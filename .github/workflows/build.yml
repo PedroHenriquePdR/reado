@@ -29,9 +29,9 @@ jobs:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -76,7 +76,7 @@ jobs:
 
       - name: Upload Playwright failure artifacts
         if: failure() && runner.os == 'Linux'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-linux
           path: |
@@ -129,7 +129,7 @@ jobs:
           "$BIN" --export-backup="$RUNNER_TEMP/todoist-import-check.json"
           node -e "const b=require(process.env.RUNNER_TEMP + '/todoist-import-check.json'); if (!b.tables.tasks.some(t => t.content === 'Tarefa importada')) process.exit(1); if (!b.tables.sections.some(s => s.name === 'Importado')) process.exit(1)"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: reado-${{ matrix.os }}
           path: ${{ matrix.artifact }}
