@@ -1,6 +1,6 @@
 # Milestones do ReaDo
 
-Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M3 concluído.
+Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M5 concluídos; M6–M10 planejados.
 
 ## Status geral
 
@@ -11,6 +11,11 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M3 conc
 | M3 | Produtividade: filtros, board/calendário, karma/histórico, templates | ✅ Concluído |
 | M4 | Paridade desktop: tray, quick add global, notificações, lembretes e deep links | ✅ Concluído |
 | M5 | Dados locais: backup/importação JSON com anexos e backup automático | ✅ Concluído |
+| M6 | Release v0.1.0: tag, changelog, checksums e publicação dos artefatos | ⏳ Pendente |
+| M7 | Validação manual de UI/instalação em Windows, macOS e Linux | ⏳ Pendente |
+| M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
+| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | ⏳ Pendente |
+| M10 | Segurança e manutenção: rotação de credenciais, auditoria e dependências | ⏳ Pendente |
 
 ---
 
@@ -85,6 +90,79 @@ O projeto é **100% offline por decisão de produto**. Não haverá nuvem, sync 
 - [x] CLI offline: `--export-backup=...` e `--import-backup=...`
 - [ ] Importação incremental/merge (backup atual substitui o banco)
 
+## M6 — Release v0.1.0 ⏳
+
+Objetivo: transformar o run verde da CI em uma versão baixável e rastreável.
+
+- [ ] Criar `CHANGELOG.md` com M1–M5
+- [ ] Criar tag anotada `v0.1.0` no commit validado pela CI
+- [ ] Baixar os artefatos do run `47428115775`
+- [ ] Gerar `SHA256SUMS` para AppImage, instalador Windows e DMG
+- [ ] Criar GitHub Release `v0.1.0` com notas e os três artefatos
+- [ ] Adicionar links de download e checksums no README
+- [ ] Confirmar que a tag aponta para o commit com CI verde
+
+**Critério de conclusão:** release publicada com três instaladores, checksums e tag apontando para um commit validado.
+
+## M7 — Validação manual de UI/instalação ⏳
+
+Objetivo: validar o que a CI não consegue clicar — a interface e o instalador real.
+
+- [ ] **Windows 11:** instalar pelo `.exe`, abrir, fechar para tray, reabrir, desinstalar
+- [ ] Windows: atalho global, quick add, notificações, backup automático e diálogos nativos
+- [ ] **macOS arm64:** montar o DMG, arrastar para Applications, abrir sem bypass, fechar/reabrir
+- [ ] macOS: tray/menu bar, atalho global, notificações e backup
+- [ ] **Linux:** executar AppImage, tray, quick add e backup
+- [ ] Registrar resultados em `docs/manual-test-matrix.md`
+- [ ] Abrir issues para falhas visuais ou de plataforma encontradas
+
+**Critério de conclusão:** fluxos críticos executados nos três sistemas; falhas registradas e priorizadas.
+
+## M8 — Assinatura e distribuição ⏳
+
+Objetivo: instalar sem SmartScreen/Gatekeeper bloqueando.
+
+- [ ] Windows: certificado de code signing e configuração `signtool`
+- [ ] Windows: validar com `signtool verify /pa` e testar em máquina limpa
+- [ ] macOS: certificado Developer ID Application
+- [ ] macOS: `hardenedRuntime`, entitlements e notarização
+- [ ] macOS: `codesign --verify`, `spctl -a -vv` e `xcrun stapler validate`
+- [ ] Guardar certificados/segredos apenas em GitHub Secrets
+- [ ] Documentar processo de renovação e expiração
+
+**Critério de conclusão:** instaladores assinados, notarizados e abrindo sem aviso de segurança.
+
+## M9 — Paridade e qualidade ⏳
+
+Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade.
+
+- [ ] Undo/redo usando `change_log`
+- [ ] Seleção múltipla e ações em lote (concluir, mover, excluir, etiquetas, prioridade)
+- [ ] Arquivar tarefas/projetos em vez de excluir
+- [ ] Importar exportação do Todoist (CSV/JSON) com mapeamento de projetos, seções, etiquetas e datas
+- [ ] Tela de ajuda de atalhos de teclado
+- [ ] Auditoria de acessibilidade: foco, ARIA, contraste e navegação por teclado
+- [ ] Testes E2E com Playwright no app empacotado
+- [ ] Teste de performance com 10 mil tarefas
+- [ ] Revisar textos, estados vazios e onboarding
+
+**Critério de conclusão:** fluxos principais cobertos por E2E, atalhos documentados, importação Todoist funcional e performance aceitável.
+
+## M10 — Segurança e manutenção ⏳
+
+Objetivo: reduzir risco operacional e manter o projeto saudável.
+
+- [ ] Revogar o Personal Access Token exposto no chat
+- [ ] Migrar credenciais para GitHub Secrets e princípio do menor privilégio
+- [ ] Rodar `npm audit` e corrigir vulnerabilidades relevantes
+- [ ] Configurar Dependabot para npm e GitHub Actions
+- [ ] Auditar chamadas de rede e confirmar modo 100% offline
+- [ ] Revisar IPC/preload/sandbox e validação de caminhos de anexos/backup
+- [ ] Testar restauração de backup corrompido e versão incompatível
+- [ ] Documentar política de retenção e rotação de backups
+
+**Critério de conclusão:** credenciais rotacionadas, auditoria registrada, dependências monitoradas e restore seguro validado.
+
 ---
 
 ## Verificação multiplataforma
@@ -111,7 +189,6 @@ Os scripts de empacotamento usam `--publish never`; os artefatos são enviados p
 - **Datas**: `due_date` para datas sem hora, `due_datetime` em UTC para datas com hora; exibição no fuso local.
 - **Recorrência**: RRULE armazenado em `tasks.recurrence`; concluir uma tarefa recorrente avança a data.
 - **Anexos**: copiados para `userData/attachments`; o banco guarda apenas metadados e o caminho interno.
-- **Templates**: devem copiar estrutura (seções, tarefas, subtarefas, prioridades e etiquetas), não datas absolutas.
 - **Filtros**: avaliados no renderer sobre o snapshot local; a mesma sintaxe deve funcionar offline.
 - **Templates**: copiam estrutura aberta (seções, tarefas, subtarefas, prioridades e etiquetas), mas não datas absolutas nem recorrências.
 - **Karma**: pontos por prioridade (P1=4, P2=3, P3=2, P4=1), sequência baseada em dias com conclusões.

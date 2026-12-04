@@ -4,7 +4,7 @@ Clone local-first do Todoist feito com **Electron + React + TypeScript + SQLite*
 
 O objetivo é recriar a experiência do Todoist desktop (Inbox, Hoje, Em breve, projetos, etiquetas, quick add com linguagem natural, prioridades, recorrência e detalhes da tarefa) sem depender da nuvem. Todos os dados ficam em um banco SQLite local.
 
-> **Status:** fundação funcional (milestone 1). Ainda não é um clone completo do Todoist.
+> **Status:** M1–M5 concluídos, com CI verde em Ubuntu/Windows/macOS. M6–M10 planejados para release, validação manual, assinatura, paridade e segurança.
 
 ---
 
@@ -206,7 +206,7 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
    - [x] Comentários com anexos locais
    - [x] Busca global
    - [x] Paleta de comandos com ações rápidas
-   - [ ] Menções e notificações: dependem de colaboração/multiusuário; movidas para o milestone de sync/desktop
+   - [ ] Menções e notificações de menção: fora do escopo local-first; exigiriam multiusuário
 
 2. **Milestone 3 — produtividade (concluído)**
    - [x] Filtros com sintaxe Todoist (`today & @trabalho`, `p1`, `overdue`)
@@ -230,6 +230,23 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
    - [x] Exportar/importar anexos
    - [x] Backup automático em pasta local com retenção
    - [x] CLI offline para exportar/importar backup
+
+5. **Milestone 6 — release v0.1.0 (planejado)**
+   - Tag `v0.1.0`, changelog, checksums e GitHub Release com os três instaladores
+
+6. **Milestone 7 — validação manual (planejado)**
+   - Instalação, tray, quick add, notificações e backup em Windows/macOS/Linux
+
+7. **Milestone 8 — assinatura e distribuição (planejado)**
+   - Code signing no Windows, Developer ID/notarização no macOS e documentação de renovação
+
+8. **Milestone 9 — paridade e qualidade (planejado)**
+   - Undo/redo, multi-seleção, arquivamento, importação Todoist, acessibilidade, E2E e performance
+
+9. **Milestone 10 — segurança e manutenção (planejado)**
+   - Rotação de credenciais, auditoria offline, `npm audit`, Dependabot e testes de restore
+
+Detalhes e critérios de conclusão: [`docs/MILESTONES.md`](docs/MILESTONES.md).
 
 ---
 
