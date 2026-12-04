@@ -12,7 +12,7 @@ import { attachments } from './schema'
 export const MAX_ATTACHMENT_FILES = 5
 export const MAX_ATTACHMENT_SIZE = 50 * 1024 * 1024
 
-function attachmentDir(): string {
+export function attachmentsDirectory(): string {
   const directory = join(app.getPath('userData'), 'attachments')
   mkdirSync(directory, { recursive: true })
   return directory
@@ -66,7 +66,7 @@ export function storeAttachments(commentId: string, picked: PickedFile[]): Attac
     throw new Error(`Cada comentário pode ter no máximo ${MAX_ATTACHMENT_FILES} anexos`)
   }
 
-  const directory = attachmentDir()
+  const directory = attachmentsDirectory()
   const db = getDatabase()
   const created: Attachment[] = []
   const copiedPaths: string[] = []

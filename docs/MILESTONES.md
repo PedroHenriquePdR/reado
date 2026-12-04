@@ -10,7 +10,7 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M3 conc
 | M2 | Organização: drag & drop, projetos/seções, favoritos, comentários, anexos, busca, paleta de comandos | ✅ Concluído |
 | M3 | Produtividade: filtros, board/calendário, karma/histórico, templates | ✅ Concluído |
 | M4 | Paridade desktop: tray, quick add global, notificações, lembretes e deep links | ✅ Concluído |
-| M5 | Dados locais: backup/importação JSON, anexos e portabilidade offline | 🚧 Em andamento |
+| M5 | Dados locais: backup/importação JSON com anexos e backup automático | ✅ Concluído |
 
 ---
 
@@ -72,16 +72,18 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M3 conc
 - [x] Reabrir/recriar a janela principal pelo tray/deep link
 - [x] Atualização automática da janela principal quando o quick add cria tarefas
 
-## M5 — Dados locais 🚧
+## M5 — Dados locais ✅
 
 O projeto é **100% offline por decisão de produto**. Não haverá nuvem, sync remoto, telemetria, login ou multiusuário. O banco fica em cada instalação.
 
 - [x] Exportar backup JSON completo (projetos, seções, tarefas, etiquetas, filtros, templates, comentários, lembretes e preferências)
 - [x] Importar backup com validação de versão, transação e checagem de referências
 - [x] Diálogos locais de salvar/abrir arquivo
-- [ ] Incluir arquivos de anexos no backup
-- [ ] Backup automático em pasta local
-- [ ] Importação incremental/merge
+- [x] Incluir arquivos de anexos no backup (base64) e restaurá-los no diretório local
+- [x] Backup automático em pasta local (ao iniciar e a cada 6 horas, retenção de 30 arquivos)
+- [x] Escolher pasta de backup nas preferências
+- [x] CLI offline: `--export-backup=...` e `--import-backup=...`
+- [ ] Importação incremental/merge (backup atual substitui o banco)
 
 ---
 
@@ -97,6 +99,7 @@ O projeto é **100% offline por decisão de produto**. Não haverá nuvem, sync 
 - **Karma**: pontos por prioridade (P1=4, P2=3, P3=2, P4=1), sequência baseada em dias com conclusões.
 - **Desktop**: o processo principal é dono de tray, quick add, lembretes, notificações e deep links; o renderer reage a eventos (`app:navigate`, `app:tasks-changed`, `app:open-preferences`).
 - **Offline**: nenhuma chamada de rede em segundo plano; atualizações e backup são responsabilidade do usuário. O banco nasce vazio em cada instalação.
+- **Backup**: JSON versionado com metadados + arquivos de anexos em base64; importação transacional com `foreign_key_check` e restauração de arquivos. Backup automático local a cada 6h, mantendo 30 arquivos.
 
 ## Nota legal
 

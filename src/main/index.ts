@@ -18,6 +18,7 @@ import {
   isDatabaseInitialized
 } from './db/database'
 import { readBackupFromFile, writeBackupToFile } from './db/backup'
+import { startAutoBackup, stopAutoBackup } from './auto-backup'
 import { getSetting, getSettings, setSetting } from './db/settings'
 import { listDueReminders, markReminderFired } from './db/reminders'
 import { registerIpcHandlers } from './ipc'
@@ -577,6 +578,7 @@ if (!gotTheLock) {
     createTray()
     registerGlobalShortcuts()
     startReminderScheduler()
+    startAutoBackup()
 
     if (pendingDeepLink) {
       const url = pendingDeepLink
@@ -604,6 +606,7 @@ if (!gotTheLock) {
 
   app.on('will-quit', () => {
     globalShortcut.unregisterAll()
+    stopAutoBackup()
     if (reminderTimer) {
       clearInterval(reminderTimer)
       reminderTimer = null

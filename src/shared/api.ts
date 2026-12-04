@@ -231,6 +231,7 @@ export interface DesktopApi {
     quickAddDone: () => Promise<ApiResult<{ done: boolean }>>
     exportBackup: () => Promise<ApiResult<{ path: string | null }>>
     importBackup: () => Promise<ApiResult<{ path: string | null; imported: boolean }>>
+    chooseBackupFolder: () => Promise<ApiResult<{ path: string | null }>>
   }
   onNavigate: (callback: (target: NavigationTarget) => void) => () => void
   onOpenPreferences: (callback: () => void) => () => void

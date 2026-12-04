@@ -26,6 +26,14 @@ export function getSettings(): AppSettings {
     map.get('notifications') ?? 'true',
     DEFAULTS.notifications
   )
+  const autoBackup = parseValue(
+    map.get('autoBackup') ?? 'false',
+    DEFAULTS.autoBackup
+  )
+  const backupFolder = parseValue(
+    map.get('backupFolder') ?? '""',
+    DEFAULTS.backupFolder
+  )
 
   return {
     theme: theme === 'light' || theme === 'dark' ? theme : 'system',
@@ -33,7 +41,9 @@ export function getSettings(): AppSettings {
     startOfWeek: startOfWeek === 'sunday' ? 'sunday' : 'monday',
     stayInTray: Boolean(stayInTray),
     openAtLogin: Boolean(openAtLogin),
-    notifications: Boolean(notifications)
+    notifications: Boolean(notifications),
+    autoBackup: Boolean(autoBackup),
+    backupFolder: typeof backupFolder === 'string' ? backupFolder : ''
   }
 }
 

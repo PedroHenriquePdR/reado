@@ -1,5 +1,12 @@
 import { dialog } from 'electron'
-import { readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync
+} from 'node:fs'
+import { basename, join } from 'node:path'
+import { attachmentsDirectory } from './attachments'
 import { getSqlite } from './database'
 
 const FORMAT_VERSION = 1
@@ -12,6 +19,7 @@ const EXPORT_TABLES = [
   'tasks',
   'task_labels',
   'comments',
+  'attachments',
   'reminders',
   'settings'
 ] as const
@@ -40,6 +48,7 @@ const IMPORT_INSERT_ORDER = [
   'tasks',
   'task_labels',
   'comments',
+  'attachments',
   'reminders',
   'settings'
 ] as const
@@ -49,6 +58,14 @@ interface BackupFile {
   appVersion: string
   exportedAt: string
   tables: Record<string, Array<Record<string, unknown>>>
+  files?: Record<
+    string,
+    {
+      fileName: string
+      mimeType: string
+      dataBase64: string
+    }
+  >
 }
 
 function backupFileName(): string {
@@ -58,10 +75,29 @@ function backupFileName(): string {
 export function writeBackupToFile(filePath: string): { path: string; tables: number } {
   const sqlite = getSqlite()
   const tables: Record<string, Array<Record<string, unknown>>> = {}
+  const files: NonNullable<BackupFile['files']> = {}
+
   for (const table of EXPORT_TABLES) {
     const rows = sqlite.prepare(`SELECT * FROM ${table}`).all() as Array<
       Record<string, unknown>
     >
+
+    if (table === 'attachments') {
+      const included: Array<Record<string, unknown>> = []
+      for (const row of rows) {
+        const storedPath = String(row.file_path)
+        if (!existsSync(storedPath)) continue
+        included.push({ ...row, file_path: '' })
+        files[String(row.id)] = {
+          fileName: String(row.file_name),
+          mimeType: String(row.mime_type),
+          dataBase64: readFileSync(storedPath).toString('base64')
+        }
+      }
+      tables[table] = included
+      continue
+    }
+
     tables[table] =
       table === 'settings' ? rows.filter((row) => row.key !== 'windowState') : rows
   }
@@ -70,7 +106,8 @@ export function writeBackupToFile(filePath: string): { path: string; tables: num
     formatVersion: FORMAT_VERSION,
     appVersion: '0.1.0',
     exportedAt: new Date().toISOString(),
-    tables
+    tables,
+    files
   }
   writeFileSync(filePath, JSON.stringify(payload, null, 2), 'utf8')
   return { path: filePath, tables: Object.keys(tables).length }
@@ -110,6 +147,13 @@ export function readBackupFromFile(filePath: string): {
   }
 
   const sqlite = getSqlite()
+  const oldAttachmentPaths = (
+    sqlite.prepare('SELECT file_path FROM attachments').all() as Array<{
+      file_path: string
+    }>
+  ).map((row) => row.file_path)
+  const newAttachmentPaths = new Set<string>()
+
   sqlite.pragma('foreign_keys = OFF')
   try {
     const run = sqlite.transaction(() => {
@@ -130,12 +174,53 @@ export function readBackupFromFile(filePath: string): {
         }
       }
 
+      const attachmentDirectory = attachmentsDirectory()
+      for (const [id, file] of Object.entries(payload.files ?? {})) {
+        const row = sqlite
+          .prepare('SELECT file_name FROM attachments WHERE id = ?')
+          .get(id) as { file_name: string } | undefined
+        if (!row) continue
+        const safeName = basename(file.fileName || row.file_name)
+          .replace(/[^\p{L}\p{N}._ -]/gu, '_')
+          .trim()
+        const storedPath = join(
+          attachmentDirectory,
+          `${id}-${safeName || 'arquivo'}`
+        )
+        writeFileSync(storedPath, Buffer.from(file.dataBase64, 'base64'))
+        sqlite
+          .prepare('UPDATE attachments SET file_path = ? WHERE id = ?')
+          .run(storedPath, id)
+        newAttachmentPaths.add(storedPath)
+      }
+      sqlite
+        .prepare("DELETE FROM attachments WHERE file_path IS NULL OR file_path = ''")
+        .run()
+
       const violations = sqlite.pragma('foreign_key_check') as unknown[]
       if (violations.length > 0) {
         throw new Error('O backup contém referências inválidas entre registros')
       }
     })
     run()
+
+    for (const oldPath of oldAttachmentPaths) {
+      if (!oldPath || newAttachmentPaths.has(oldPath)) continue
+      try {
+        unlinkSync(oldPath)
+      } catch {
+        // Best effort cleanup for files replaced by the imported backup.
+      }
+    }
+  } catch (error) {
+    for (const path of newAttachmentPaths) {
+      try {
+        unlinkSync(path)
+      } catch {
+        // Best effort cleanup after a failed import.
+      }
+    }
+    throw error
   } finally {
     sqlite.pragma('foreign_keys = ON')
   }

@@ -215,7 +215,9 @@ export const settingsUpdateSchema = z
         startOfWeek: z.enum(['monday', 'sunday']).optional(),
         stayInTray: z.boolean().optional(),
         openAtLogin: z.boolean().optional(),
-        notifications: z.boolean().optional()
+        notifications: z.boolean().optional(),
+        autoBackup: z.boolean().optional(),
+        backupFolder: z.string().max(2048).optional()
       })
       .strict()
   })

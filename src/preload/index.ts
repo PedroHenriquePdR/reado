@@ -67,7 +67,8 @@ const api: DesktopApi = {
     hideQuickAdd: () => invoke(IPC.desktopHideQuickAdd),
     quickAddDone: () => invoke(IPC.desktopQuickAddDone),
     exportBackup: () => invoke(IPC.backupExport),
-    importBackup: () => invoke(IPC.backupImport)
+    importBackup: () => invoke(IPC.backupImport),
+    chooseBackupFolder: () => invoke(IPC.backupChooseFolder)
   },
   onNavigate: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, view: NavigationTarget) =>

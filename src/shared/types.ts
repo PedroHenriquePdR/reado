@@ -104,6 +104,8 @@ export interface AppSettings {
   stayInTray: boolean
   openAtLogin: boolean
   notifications: boolean
+  autoBackup: boolean
+  backupFolder: string
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -112,7 +114,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   startOfWeek: 'monday',
   stayInTray: true,
   openAtLogin: false,
-  notifications: true
+  notifications: true,
+  autoBackup: false,
+  backupFolder: ''
 }
 
 export interface Template {

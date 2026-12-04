@@ -75,6 +75,17 @@ export function PreferencesDialog(): React.JSX.Element | null {
     }
   }
 
+  const chooseBackupFolder = async (): Promise<void> => {
+    const result = await window.rea.desktop.chooseBackupFolder()
+    if (!result.ok) {
+      notify(result.error)
+      return
+    }
+    if (result.data.path) {
+      patch({ backupFolder: result.data.path, autoBackup: true })
+    }
+  }
+
   return createPortal(
     <>
     <div className={styles.overlay} onMouseDown={closePreferences}>
@@ -168,7 +179,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
         <div className={styles.section}>
           <h3 className={styles.sectionTitle}>Dados</h3>
           <div className={styles.row}>
-            <span className={styles.rowLabel}>Backup local</span>
+            <span className={styles.rowLabel}>Backup manual</span>
             <div className={styles.dataActions}>
               <button
                 className={styles.dataButton}
@@ -186,9 +197,29 @@ export function PreferencesDialog(): React.JSX.Element | null {
               </button>
             </div>
           </div>
+          <ToggleRow
+            label="Backup automático"
+            hint="Cria um backup ao iniciar e a cada 6 horas, mantendo os 30 mais recentes."
+            checked={draft.autoBackup}
+            onChange={(checked) => patch({ autoBackup: checked })}
+          />
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>Pasta do backup</span>
+            <span className={styles.folderPath} title={draft.backupFolder}>
+              {draft.backupFolder || 'Nenhuma pasta escolhida'}
+            </span>
+            <button
+              className={styles.dataButton}
+              onClick={() => void chooseBackupFolder()}
+              disabled={backupBusy}
+            >
+              Escolher
+            </button>
+          </div>
           <p className={styles.dataHint}>
             Exporta tarefas, projetos, seções, etiquetas, filtros, templates, lembretes,
-            comentários e preferências em JSON. Anexos não são incluídos.
+            comentários, anexos e preferências em JSON. O backup automático é totalmente
+            local.
           </p>
         </div>
 

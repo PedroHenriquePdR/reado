@@ -37,7 +37,8 @@ export const IPC = {
   desktopHideQuickAdd: 'desktop:hide-quick-add',
   desktopQuickAddDone: 'desktop:quick-add-done',
   backupExport: 'backup:export',
-  backupImport: 'backup:import'
+  backupImport: 'backup:import',
+  backupChooseFolder: 'backup:choose-folder'
 } as const
 
 export const EVENTS = {

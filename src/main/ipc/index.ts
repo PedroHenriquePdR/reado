@@ -1,7 +1,8 @@
-import { app, ipcMain } from 'electron'
+import { app, dialog, ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
 import { getSnapshot } from '../db/snapshot'
 import { exportBackup, importBackup } from '../db/backup'
+import { runAutoBackup } from '../auto-backup'
 import {
   createComment,
   deleteComment,
@@ -157,6 +158,9 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     if (patch.openAtLogin !== undefined) {
       app.setLoginItemSettings({ openAtLogin: settings.openAtLogin })
     }
+    if (patch.autoBackup !== undefined || patch.backupFolder !== undefined) {
+      runAutoBackup()
+    }
     return settings
   })
 
@@ -223,6 +227,14 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   })
 
   register(IPC.backupExport, () => exportBackup())
+  register(IPC.backupChooseFolder, async () => {
+    const result = await dialog.showOpenDialog({
+      title: 'Escolher pasta para backup automático',
+      properties: ['openDirectory', 'createDirectory']
+    })
+    if (result.canceled || result.filePaths.length === 0) return { path: null }
+    return { path: result.filePaths[0] }
+  })
   register(IPC.backupImport, async () => {
     const result = await importBackup()
     if (result.imported) desktop.backupImported()

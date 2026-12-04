@@ -67,6 +67,7 @@ Essa é uma escolha natural para o projeto por três motivos:
 - [x] Preferências (tema, hora, semana, tray, startup e notificações)
 - [x] Badge de tarefas de hoje e tooltip do tray
 - [x] 100% offline: sem nuvem, sem telemetria e sem chamadas de rede em segundo plano
+- [x] Backup JSON local com anexos, importação transacional e backup automático
 - [x] Tema claro/escuro/sistema
 - [x] Atalhos `Q` (quick add), `T` (Hoje), `I` (Inbox), `U` (Em breve), `/`/`Ctrl+K` (busca), `Ctrl+Shift+P` (comandos), `Ctrl+,` (preferências), `Ctrl+Space` (quick add global), `Esc`
 - [x] Testes de parser, seletores, busca, filtros e produtividade (29 testes)
@@ -106,7 +107,9 @@ npm run package:linux
 
 ### Offline por design
 
-O ReaDo não usa nuvem, telemetria, sync ou atualização automática. Cada instalação cria seu próprio banco em `userData/reado.db`; o download do app entrega um banco local vazio. Para levar os dados a outro computador, use **Preferências → Dados → Exportar/Importar backup**.
+O ReaDo não usa nuvem, telemetria, sync ou atualização automática. Cada instalação cria seu próprio banco em `userData/reado.db`; o download do app entrega um banco local vazio. Para levar os dados a outro computador, use **Preferências → Dados → Exportar/Importar backup**. O backup inclui tarefas, projetos, seções, etiquetas, filtros, templates, comentários, lembretes, preferências e os arquivos de anexos (em base64).
+
+O backup automático pode ser ativado nas preferências: ele roda ao iniciar e a cada 6 horas, mantendo os 30 backups mais recentes na pasta escolhida.
 
 Também é possível operar o backup pela linha de comando (o app precisa estar fechado):
 
@@ -211,11 +214,12 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
    - [x] Preferências e inicialização com o sistema
    - [x] Sem auto-update/rede por design (app 100% offline)
 
-4. **Milestone 5 — dados locais (em andamento)**
+4. **Milestone 5 — dados locais (concluído)**
    - [x] Exportar backup JSON completo
    - [x] Importar backup com validação e transação
-   - [ ] Exportar/importar anexos
-   - [ ] Backup automático em pasta local
+   - [x] Exportar/importar anexos
+   - [x] Backup automático em pasta local com retenção
+   - [x] CLI offline para exportar/importar backup
 
 ---
 
