@@ -1,3 +1,4 @@
+import type { TodoistImportSummary } from './todoist-import'
 import type {
   AppSettings,
   AppSnapshot,
@@ -274,6 +275,7 @@ export interface DesktopApi {
     archiveProject: (id: string) => Promise<ApiResult<{ count: number }>>
     restoreProject: (id: string) => Promise<ApiResult<{ count: number }>>
   }
+  todoistImport: () => Promise<ApiResult<TodoistImportSummary | null>>
   onNavigate: (callback: (target: NavigationTarget) => void) => () => void
   onOpenPreferences: (callback: () => void) => () => void
   onTasksChanged: (callback: () => void) => () => void

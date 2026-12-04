@@ -10,10 +10,13 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const settings = useAppStore((state) => state.settings)
   const closePreferences = useAppStore((state) => state.closePreferences)
   const updateSettings = useAppStore((state) => state.updateSettings)
+  const refresh = useAppStore((state) => state.refresh)
+  const refreshArchive = useAppStore((state) => state.refreshArchive)
   const notify = useAppStore((state) => state.notify)
   const [draft, setDraft] = useState<AppSettings>(settings)
   const [busy, setBusy] = useState(false)
   const [backupBusy, setBackupBusy] = useState(false)
+  const [importingTodoist, setImportingTodoist] = useState(false)
   const [confirmImport, setConfirmImport] = useState(false)
 
   useEffect(() => {
@@ -73,6 +76,23 @@ export function PreferencesDialog(): React.JSX.Element | null {
       notify('Backup importado. O app foi atualizado.', 'success')
       closePreferences()
     }
+  }
+
+  const importTodoist = async (): Promise<void> => {
+    setImportingTodoist(true)
+    const result = await window.rea.todoistImport()
+    setImportingTodoist(false)
+    if (!result.ok) {
+      notify(result.error)
+      return
+    }
+    if (!result.data) return
+    await refresh()
+    await refreshArchive()
+    notify(
+      `Todoist: ${result.data.projects} projeto(s), ${result.data.tasks} tarefa(s), ${result.data.labels} etiqueta(s)`,
+      'success'
+    )
   }
 
   const chooseBackupFolder = async (): Promise<void> => {
@@ -197,6 +217,16 @@ export function PreferencesDialog(): React.JSX.Element | null {
               </button>
             </div>
           </div>
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>Importar do Todoist</span>
+            <button
+              className={styles.dataButton}
+              onClick={() => void importTodoist()}
+              disabled={importingTodoist || backupBusy}
+            >
+              {importingTodoist ? 'Importando…' : 'CSV ou JSON'}
+            </button>
+          </div>
           <ToggleRow
             label="Backup automático"
             hint="Cria um backup ao iniciar e a cada 6 horas, mantendo os 30 mais recentes."
@@ -219,7 +249,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
           <p className={styles.dataHint}>
             Exporta tarefas, projetos, seções, etiquetas, filtros, templates, lembretes,
             comentários, anexos e preferências em JSON. O backup automático é totalmente
-            local.
+            local. A importação do Todoist aceita CSV de projeto e JSON de sync.
           </p>
         </div>
 

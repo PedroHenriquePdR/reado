@@ -14,7 +14,7 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M6
 | M6 | Release v0.1.0: tag, changelog, checksums e publicação dos artefatos | ✅ Concluído |
 | M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
-| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo + lote + arquivo) |
+| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo + lote + arquivo + import) |
 | M10 | Segurança e manutenção: rotação de credenciais, auditoria e dependências | ⏳ Pendente |
 
 ---
@@ -164,7 +164,17 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
   - “Arquivar projeto” no menu do projeto;
   - undo/redo para arquivamento/restauração de tarefas;
   - validação de integração: arquivar, listar, restaurar e undo.
-- [ ] Importar exportação do Todoist (CSV/JSON) com mapeamento de projetos, seções, etiquetas e datas
+- [x] Importar exportação do Todoist (CSV/JSON) com mapeamento:
+  - CSV de projeto com seções, tarefas, subtarefas, notas, prioridade e datas;
+  - JSON de sync com projetos, seções, etiquetas, items, notes e due;
+  - prioridade Todoist (4=urgente) convertida para o padrão ReaDo (1=urgente);
+  - cores de projeto/etiqueta mapeadas;
+  - notas anexadas à descrição;
+  - tarefas concluídas ignoradas com aviso;
+  - parser testável em `todoist-import.test.ts`;
+  - UI em Preferências → Dados → Importar do Todoist;
+  - CLI `--import-todoist=...`;
+  - fixture `fixtures/todoist-import-sample.csv` usada no smoke test do CI.
 - [ ] Tela de ajuda de atalhos de teclado
 - [ ] Auditoria de acessibilidade: foco, ARIA, contraste e navegação por teclado
 - [ ] Testes E2E com Playwright no app empacotado

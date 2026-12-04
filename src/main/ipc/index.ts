@@ -11,6 +11,7 @@ import {
   restoreArchivedTasks
 } from '../db/archive'
 import { getHistoryStatus, redo, undo } from '../history'
+import { pickAndImportTodoist } from '../todoist-import'
 import {
   createComment,
   deleteComment,
@@ -259,6 +260,8 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     return restoreArchivedProject(parsed.id)
   })
+
+  register(IPC.todoistImport, () => pickAndImportTodoist())
 
   register(IPC.backupExport, () => exportBackup())
   register(IPC.backupChooseFolder, async () => {

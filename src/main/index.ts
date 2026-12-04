@@ -19,6 +19,7 @@ import {
 } from './db/database'
 import { readBackupFromFile, writeBackupToFile } from './db/backup'
 import { startAutoBackup, stopAutoBackup } from './auto-backup'
+import { importTodoistFile } from './todoist-import'
 import { getSetting, getSettings, setSetting } from './db/settings'
 import { listDueReminders, markReminderFired } from './db/reminders'
 import { registerIpcHandlers } from './ipc'
@@ -472,6 +473,31 @@ function runCliBackup(): boolean {
   return true
 }
 
+function runCliTodoistImport(): boolean {
+  const argument = process.argv.find((value) =>
+    value.startsWith('--import-todoist=')
+  )
+  if (!argument) return false
+
+  try {
+    const path = argument.slice('--import-todoist='.length)
+    const summary = importTodoistFile(path)
+    console.info(
+      `[todoist-import] ${summary.projects} projeto(s), ${summary.sections} seção(ões), ${summary.tasks} tarefa(s), ${summary.labels} etiqueta(s)`
+    )
+    for (const warning of summary.warnings) {
+      console.warn(`[todoist-import] ${warning}`)
+    }
+  } catch (error) {
+    console.error('[todoist-import] command failed:', error)
+    process.exitCode = 1
+  } finally {
+    isQuitting = true
+    app.quit()
+  }
+  return true
+}
+
 function installApplicationMenu(): void {
   if (process.platform === 'darwin') {
     const template: Electron.MenuItemConstructorOptions[] = [
@@ -558,6 +584,7 @@ if (!gotTheLock) {
     configureProtocol()
 
     if (runCliBackup()) return
+    if (runCliTodoistImport()) return
 
     const settings = getSettings()
     app.setLoginItemSettings({ openAtLogin: settings.openAtLogin })

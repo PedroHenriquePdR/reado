@@ -47,7 +47,8 @@ export const IPC = {
   archiveTasks: 'archive:tasks',
   archiveRestoreTasks: 'archive:restore-tasks',
   archiveProject: 'archive:project',
-  archiveRestoreProject: 'archive:restore-project'
+  archiveRestoreProject: 'archive:restore-project',
+  todoistImport: 'imports:todoist'
 } as const
 
 export const EVENTS = {

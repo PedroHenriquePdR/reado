@@ -1,0 +1,6 @@
+TYPE,CONTENT,DESCRIPTION,PRIORITY,INDENT,DATE
+section,"Importado","",1,1,
+task,"Tarefa importada","Descrição importada",4,1,2026-12-20
+task,"Subtarefa importada","",2,2,
+note,"Nota importada","",1,3,
+task,"Segunda tarefa","",1,1,

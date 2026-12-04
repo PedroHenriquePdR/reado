@@ -54,6 +54,11 @@ jobs:
           node -e "const b=require(process.env.RUNNER_TEMP + '/rea-backup.json'); if (b.formatVersion !== 1) process.exit(1)"
           xvfb-run -a release/linux-unpacked/rea-todoist --no-sandbox \
             --import-backup="$RUNNER_TEMP/rea-backup.json"
+          xvfb-run -a release/linux-unpacked/rea-todoist --no-sandbox \
+            --import-todoist="$GITHUB_WORKSPACE/fixtures/todoist-import-sample.csv"
+          xvfb-run -a release/linux-unpacked/rea-todoist --no-sandbox \
+            --export-backup="$RUNNER_TEMP/todoist-import-check.json"
+          node -e "const b=require(process.env.RUNNER_TEMP + '/todoist-import-check.json'); if (!b.tables.tasks.some(t => t.content === 'Tarefa importada')) process.exit(1); if (!b.tables.sections.some(s => s.name === 'Importado')) process.exit(1)"
 
       - name: Smoke test packaged app (Windows)
         if: runner.os == 'Windows'
@@ -74,6 +79,17 @@ jobs:
             -ArgumentList "--import-backup=$env:RUNNER_TEMP\rea-backup.json" `
             -Wait -PassThru
           if ($import.ExitCode -ne 0) { throw "import failed: $($import.ExitCode)" }
+          $todoistImport = Start-Process -FilePath $exe `
+            -ArgumentList "--import-todoist=$env:GITHUB_WORKSPACE\fixtures\todoist-import-sample.csv" `
+            -Wait -PassThru
+          if ($todoistImport.ExitCode -ne 0) {
+            throw "Todoist import failed: $($todoistImport.ExitCode)"
+          }
+          $check = Start-Process -FilePath $exe `
+            -ArgumentList "--export-backup=$env:RUNNER_TEMP\todoist-import-check.json" `
+            -Wait -PassThru
+          if ($check.ExitCode -ne 0) { throw "import check export failed" }
+          node -e "const b=require(process.env.RUNNER_TEMP + '/todoist-import-check.json'); if (!b.tables.tasks.some(t => t.content === 'Tarefa importada')) process.exit(1); if (!b.tables.sections.some(s => s.name === 'Importado')) process.exit(1)"
 
       - name: Smoke test packaged app (macOS)
         if: runner.os == 'macOS'
@@ -85,6 +101,9 @@ jobs:
           test -s "$RUNNER_TEMP/rea-backup.json"
           node -e "const b=require(process.env.RUNNER_TEMP + '/rea-backup.json'); if (b.formatVersion !== 1) process.exit(1)"
           "$BIN" --import-backup="$RUNNER_TEMP/rea-backup.json"
+          "$BIN" --import-todoist="$GITHUB_WORKSPACE/fixtures/todoist-import-sample.csv"
+          "$BIN" --export-backup="$RUNNER_TEMP/todoist-import-check.json"
+          node -e "const b=require(process.env.RUNNER_TEMP + '/todoist-import-check.json'); if (!b.tables.tasks.some(t => t.content === 'Tarefa importada')) process.exit(1); if (!b.tables.sections.some(s => s.name === 'Importado')) process.exit(1)"
 
       - uses: actions/upload-artifact@v4
         with:

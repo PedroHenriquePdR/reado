@@ -83,6 +83,7 @@ const api: DesktopApi = {
     archiveProject: (id) => invoke(IPC.archiveProject, { id }),
     restoreProject: (id) => invoke(IPC.archiveRestoreProject, { id })
   },
+  todoistImport: () => invoke(IPC.todoistImport),
   onNavigate: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, view: NavigationTarget) =>
       callback(view)

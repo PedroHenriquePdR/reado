@@ -4,7 +4,7 @@ Clone local-first do Todoist feito com **Electron + React + TypeScript + SQLite*
 
 O objetivo é recriar a experiência do Todoist desktop (Inbox, Hoje, Em breve, projetos, etiquetas, quick add com linguagem natural, prioridades, recorrência e detalhes da tarefa) sem depender da nuvem. Todos os dados ficam em um banco SQLite local.
 
-> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M9 em andamento com undo/redo, ações em lote e arquivamento; M8/M10 planejados.
+> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M9 em andamento com undo/redo, lote, arquivamento e importação Todoist; M8/M10 planejados.
 
 ## Download — v0.1.0
 
@@ -87,7 +87,8 @@ Essa é uma escolha natural para o projeto por três motivos:
 - [x] Undo/redo de tarefas com `change_log` e snapshots completos
 - [x] Seleção múltipla e ações em lote (concluir, prioridade, etiquetas, mover, excluir)
 - [x] Arquivar/restaurar tarefas e projetos, com visão “Arquivados”
-- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico e lote (36 testes)
+- [x] Importação do Todoist em CSV/JSON, com mapeamento e CLI offline
+- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico, lote e importação (41 testes)
 
 ---
 
@@ -137,6 +138,12 @@ npm run package:linux
 O ReaDo não usa nuvem, telemetria, sync ou atualização automática. Cada instalação cria seu próprio banco em `userData/reado.db`; o download do app entrega um banco local vazio. Para levar os dados a outro computador, use **Preferências → Dados → Exportar/Importar backup**. O backup inclui tarefas, projetos, seções, etiquetas, filtros, templates, comentários, lembretes, preferências e os arquivos de anexos (em base64).
 
 O backup automático pode ser ativado nas preferências: ele roda ao iniciar e a cada 6 horas, mantendo os 30 backups mais recentes na pasta escolhida.
+
+Para migrar dados do Todoist, use **Preferências → Dados → Importar do Todoist** (CSV de projeto ou JSON de sync). A importação também pode ser feita por CLI:
+
+```bash
+./node_modules/.bin/electron . --import-todoist=/caminho/export.csv
+```
 
 Também é possível operar o backup pela linha de comando (o app precisa estar fechado):
 
@@ -261,7 +268,8 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
    - [x] Undo/redo de tarefas via `change_log`
    - [x] Seleção múltipla e ações em lote
    - [x] Arquivar/restaurar tarefas e projetos com visão dedicada
-   - [ ] Undo/redo de reordenação/projetos, importação Todoist, acessibilidade, E2E e performance
+   - [x] Importação do Todoist em CSV/JSON
+   - [ ] Undo/redo de reordenação/projetos, ajuda de atalhos, acessibilidade, E2E e performance
 
 9. **Milestone 10 — segurança e manutenção (planejado)**
    - Rotação de credenciais, auditoria offline, `npm audit`, Dependabot e testes de restore
