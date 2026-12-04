@@ -39,6 +39,21 @@ Ambiente: WSL2 + WSLg, Ubuntu 24.04.
 | Navegação por teclado | ✅ | `Ctrl+K`, `Ctrl+,`, `Ctrl+Z`, `Ctrl+Shift+P`, `Q`, `I`, `T`, `U` e `?` validados |
 | Movimento reduzido | ✅ | regra `prefers-reduced-motion` aplicada globalmente |
 
+### E2E Playwright — Linux
+
+Execução local contra `release/linux-unpacked/rea-todoist` (app empacotado):
+
+```text
+Running 4 tests using 1 worker
+✓ cria, conclui e desfaz uma tarefa
+✓ importa uma exportação CSV do Todoist pelo app empacotado
+✓ arquiva e restaura uma tarefa
+✓ abre a ajuda de atalhos com ? e fecha com Esc
+4 passed (3.2s)
+```
+
+Cada teste usa um `--user-data-dir` temporário, então o banco SQLite nasce vazio e é descartado ao final. O CI Linux roda a mesma suíte com `xvfb-run -a npx playwright test` após o empacotamento.
+
 ## Windows x64
 
 | Verificação | Resultado | Evidência |

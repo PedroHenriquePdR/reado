@@ -60,6 +60,21 @@ jobs:
             --export-backup="$RUNNER_TEMP/todoist-import-check.json"
           node -e "const b=require(process.env.RUNNER_TEMP + '/todoist-import-check.json'); if (!b.tables.tasks.some(t => t.content === 'Tarefa importada')) process.exit(1); if (!b.tables.sections.some(s => s.name === 'Importado')) process.exit(1)"
 
+      - name: E2E tests packaged app (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: xvfb-run -a npx playwright test
+
+      - name: Upload Playwright failure artifacts
+        if: failure() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-linux
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+
       - name: Smoke test packaged app (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

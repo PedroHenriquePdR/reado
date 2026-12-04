@@ -14,7 +14,7 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M6
 | M6 | Release v0.1.0: tag, changelog, checksums e publicação dos artefatos | ✅ Concluído |
 | M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
-| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo + lote + arquivo + import + a11y) |
+| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo + lote + arquivo + import + a11y + E2E) |
 | M10 | Segurança e manutenção: rotação de credenciais, auditoria e dependências | ⏳ Pendente |
 
 ---
@@ -189,13 +189,20 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
   - respeito a `prefers-reduced-motion`;
   - testes de contraste/atalhos em `accessibility.test.ts`;
   - auditoria axe-core sem violações nas visões, detalhes e diálogos, em tema claro e escuro.
-- [ ] Testes E2E com Playwright no app empacotado
+- [x] Testes E2E com Playwright no app empacotado:
+  - fluxo criar → concluir → desfazer tarefa;
+  - importação CSV do Todoist via CLI do binário empacotado e verificação na UI;
+  - arquivar → abrir “Arquivados” → restaurar tarefa;
+  - ajuda de atalhos com `?`, foco no diálogo e fechamento com `Esc`;
+  - perfil SQLite isolado por teste;
+  - executado no CI Linux com `xvfb-run` após o empacotamento;
+  - artefatos de trace/screenshot enviados em caso de falha.
 - [ ] Teste de performance com 10 mil tarefas
 - [ ] Revisar textos, estados vazios e onboarding
 
 **Critério de conclusão:** fluxos principais cobertos por E2E, atalhos documentados, importação Todoist funcional e performance aceitável.
 
-**Progresso atual:** undo/redo, ações em lote, arquivamento, importação Todoist, ajuda de atalhos e auditoria de acessibilidade implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. CI run `47437419561` verde em Ubuntu/Windows/macOS após ajuda de atalhos e acessibilidade.
+**Progresso atual:** undo/redo, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, auditoria de acessibilidade e E2E Playwright implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E roda no app Linux empacotado dentro do CI; Windows/macOS seguem cobertos por smoke test.
 
 ## M10 — Segurança e manutenção ⏳
 
