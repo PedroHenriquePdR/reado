@@ -57,7 +57,7 @@ Running 4 tests using 1 worker
 ✓ primeiro uso mostra onboarding e atalhos
 ✓ bloqueia rede e não carrega recursos externos
 ✓ restore inválido não altera os dados existentes
-14 passed (15.5s)
+14 passed (20.1s)
 ```
 
 Cada teste usa um `--user-data-dir` temporário, então o banco SQLite nasce vazio e é descartado ao final. O CI Linux roda a mesma suíte com `xvfb-run -a npx playwright test` após o empacotamento. Run `47441469687`: etapa E2E verde, 9 testes em 15,2 s.
@@ -109,7 +109,7 @@ Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
 | Excluir etiqueta vinculada | ✅ | undo restaura etiqueta, tarefa e chip `@etiqueta` |
 | Payload de etiqueta | ✅ | `parseLabelHistoryPayload` e `planHistory` |
 
-No CI (`47444202404`): startup 1.374 ms, bootstrap 124 ms, busca 67 ms, drag 965 ms e undo 274 ms.
+No CI (`47445533034`): startup 904 ms, bootstrap 77 ms, busca 30 ms, drag 724 ms e undo 209 ms.
 
 ## Windows x64
 
