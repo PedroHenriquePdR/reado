@@ -222,7 +222,7 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
 
 **Critério de conclusão:** fluxos principais cobertos por E2E, atalhos documentados, importação Todoist funcional e performance aceitável.
 
-**Progresso atual:** undo/redo de tarefas, reordenação e projetos, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, auditoria de acessibilidade, E2E Playwright e performance com 10 mil tarefas implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E e benchmark de 10 mil tarefas rodam no app Linux empacotado dentro do CI; Windows/macOS seguem cobertos por smoke test.
+**Progresso atual:** undo/redo de tarefas, reordenação e projetos, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, auditoria de acessibilidade, E2E Playwright e performance com 10 mil tarefas implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E e benchmark de 10 mil tarefas rodam no app Linux empacotado dentro do CI (run `47442991539`: 55 unitários, 9 E2E e 1 perf verdes); Windows/macOS seguem cobertos por smoke test.
 
 ## M10 — Segurança e manutenção ⏳
 

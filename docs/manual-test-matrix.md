@@ -86,6 +86,8 @@ Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
 | Renderização inicial | ✅ | 200 linhas / 5.393 nós DOM |
 | “Mostrar mais” | ✅ | 400 linhas |
 
+No CI (`47442991539`): startup 1.102 ms, bootstrap 88 ms, busca 35 ms, drag 1.001 ms e undo 443 ms.
+
 ## Windows x64
 
 | Verificação | Resultado | Evidência |

@@ -66,4 +66,19 @@ Gargalos:
 3. **Histórico menor**: o undo/redo de reordenação grava apenas os snapshots das tarefas efetivamente movidas.
 4. **Teste unitário** em `src/renderer/src/lib/reorder.test.ts` cobre início, fim, vizinhos e esgotamento fracionário.
 
+## Resultado no CI
+
+Run `47442991539`, runner Ubuntu:
+
+| Métrica | Valor |
+|---|---:|
+| Importar backup | 587 ms |
+| Tempo até a lista | 1.102 ms |
+| IPC `bootstrap` | 88 ms |
+| Busca | 35 ms |
+| Reordenar por drag | 1.001 ms |
+| Undo da reordenação | 443 ms |
+| Linhas renderizadas | 200 |
+| Nós DOM | 5.393 |
+
 Os limites do teste de performance são generosos para CI: startup < 20 s, bootstrap < 3 s, busca < 2 s, reordenação < 3 s e undo < 3 s.
