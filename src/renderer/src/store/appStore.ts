@@ -63,6 +63,7 @@ interface AppState {
   searchOpen: boolean
   commandOpen: boolean
   preferencesOpen: boolean
+  shortcutsHelpOpen: boolean
   completedOpen: boolean
   toast: ToastMessage | null
   initialize: () => Promise<void>
@@ -86,6 +87,8 @@ interface AppState {
   closeCommandPalette: () => void
   openPreferences: () => void
   closePreferences: () => void
+  openShortcutsHelp: () => void
+  closeShortcutsHelp: () => void
   setCompletedOpen: (open: boolean) => void
   createTask: (input: CreateTaskInput) => Promise<Task | null>
   updateTask: (input: UpdateTaskInput) => Promise<Task | null>
@@ -187,6 +190,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   searchOpen: false,
   commandOpen: false,
   preferencesOpen: false,
+  shortcutsHelpOpen: false,
   completedOpen: false,
   toast: null,
 
@@ -354,6 +358,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       searchOpen: false,
       commandOpen: false,
       preferencesOpen: false,
+      shortcutsHelpOpen: false,
       completedOpen: false
     }),
 
@@ -362,7 +367,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       selectedTaskId: id,
       searchOpen: false,
       commandOpen: false,
-      preferencesOpen: false
+      preferencesOpen: false,
+      shortcutsHelpOpen: false
     }),
 
   closeTask: () => set({ selectedTaskId: null }),
@@ -373,7 +379,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       quickAddDefaults: defaults,
       searchOpen: false,
       commandOpen: false,
-      preferencesOpen: false
+      preferencesOpen: false,
+      shortcutsHelpOpen: false
     }),
 
   closeQuickAdd: () => set({ quickAddOpen: false, quickAddDefaults: {} }),
@@ -383,7 +390,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       searchOpen: true,
       quickAddOpen: false,
       commandOpen: false,
-      preferencesOpen: false
+      preferencesOpen: false,
+      shortcutsHelpOpen: false
     }),
   closeSearch: () => set({ searchOpen: false }),
 
@@ -392,7 +400,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       commandOpen: true,
       searchOpen: false,
       quickAddOpen: false,
-      preferencesOpen: false
+      preferencesOpen: false,
+      shortcutsHelpOpen: false
     }),
   closeCommandPalette: () => set({ commandOpen: false }),
 
@@ -401,9 +410,20 @@ export const useAppStore = create<AppState>((set, get) => ({
       preferencesOpen: true,
       searchOpen: false,
       quickAddOpen: false,
-      commandOpen: false
+      commandOpen: false,
+      shortcutsHelpOpen: false
     }),
   closePreferences: () => set({ preferencesOpen: false }),
+
+  openShortcutsHelp: () =>
+    set({
+      shortcutsHelpOpen: true,
+      searchOpen: false,
+      quickAddOpen: false,
+      commandOpen: false,
+      preferencesOpen: false
+    }),
+  closeShortcutsHelp: () => set({ shortcutsHelpOpen: false }),
 
   setCompletedOpen: (open) => set({ completedOpen: open }),
 

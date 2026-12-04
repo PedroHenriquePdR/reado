@@ -327,6 +327,7 @@ export function MainView(): React.JSX.Element {
                 onClick={() => setMenuOpen((open) => !open)}
                 aria-label="Ações do projeto"
                 aria-expanded={menuOpen}
+                aria-haspopup="menu"
               >
                 <MoreHorizontal size={18} />
               </button>
@@ -440,6 +441,7 @@ export function MainView(): React.JSX.Element {
                 onClick={() => setMenuOpen((open) => !open)}
                 aria-label="Ações da etiqueta"
                 aria-expanded={menuOpen}
+                aria-haspopup="menu"
               >
                 <MoreHorizontal size={18} />
               </button>
@@ -479,6 +481,7 @@ export function MainView(): React.JSX.Element {
                 onClick={() => setMenuOpen((open) => !open)}
                 aria-label="Ações do filtro"
                 aria-expanded={menuOpen}
+                aria-haspopup="menu"
               >
                 <MoreHorizontal size={18} />
               </button>

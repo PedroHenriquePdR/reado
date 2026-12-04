@@ -25,7 +25,7 @@
 
 .titleIcon {
   display: flex;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .title {
@@ -79,7 +79,7 @@
 
 .statIcon {
   display: flex;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .statLabel {
@@ -272,7 +272,7 @@
 }
 
 .empty svg {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 @media (max-width: 900px) {

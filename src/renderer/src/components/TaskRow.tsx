@@ -159,6 +159,8 @@ export function TaskRow({
             className={styles.priorityFlag}
             style={{ color: PRIORITY_COLORS[node.priority] }}
             title={PRIORITY_LABELS[node.priority]}
+            role="img"
+            aria-label={PRIORITY_LABELS[node.priority]}
           >
             <Flag size={13} fill="currentColor" />
           </span>
@@ -172,6 +174,7 @@ export function TaskRow({
             onClick={() => setMenuOpen((open) => !open)}
             aria-label="Mais ações da tarefa"
             aria-expanded={menuOpen}
+            aria-haspopup="menu"
           >
             <MoreHorizontal size={16} />
           </button>

@@ -24,7 +24,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 7px;
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
@@ -62,7 +62,7 @@
   margin: 8px 2px 6px;
   padding: 0 10px;
   border-radius: 7px;
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #fff;
   font-size: 13px;
   font-weight: 500;
@@ -71,7 +71,7 @@
 }
 
 .addTaskButton:hover {
-  background: var(--accent-strong);
+  background: var(--accent-solid-hover);
 }
 
 .addTaskButton kbd {
@@ -108,12 +108,12 @@
 .navItemActive,
 .navItemActive:hover {
   background: var(--bg-active);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 500;
 }
 
 .navItemActive .navIcon {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .navIcon {
@@ -139,7 +139,7 @@
 }
 
 .navItemActive .count {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .section {
@@ -252,12 +252,12 @@
 .projectItemActive,
 .projectItemActive:hover {
   background: var(--bg-active);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 500;
 }
 
 .projectItemActive .count {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .addRow {
@@ -300,8 +300,24 @@
   font-size: 10.5px;
 }
 
-.shortcutHint {
+.helpButton {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+}
+
+.helpButton:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.helpButton kbd {
+  height: 16px;
+  min-width: 16px;
+  font-size: 9px;
 }

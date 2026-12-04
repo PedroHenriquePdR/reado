@@ -4,7 +4,7 @@ Clone local-first do Todoist feito com **Electron + React + TypeScript + SQLite*
 
 O objetivo é recriar a experiência do Todoist desktop (Inbox, Hoje, Em breve, projetos, etiquetas, quick add com linguagem natural, prioridades, recorrência e detalhes da tarefa) sem depender da nuvem. Todos os dados ficam em um banco SQLite local.
 
-> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M9 em andamento com undo/redo, lote, arquivamento e importação Todoist; M8/M10 planejados.
+> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M9 em andamento com undo/redo, lote, arquivamento, importação Todoist, ajuda de atalhos e acessibilidade; M8/M10 planejados.
 
 ## Download — v0.1.0
 
@@ -88,7 +88,8 @@ Essa é uma escolha natural para o projeto por três motivos:
 - [x] Seleção múltipla e ações em lote (concluir, prioridade, etiquetas, mover, excluir)
 - [x] Arquivar/restaurar tarefas e projetos, com visão “Arquivados”
 - [x] Importação do Todoist em CSV/JSON, com mapeamento e CLI offline
-- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico, lote e importação (41 testes)
+- [x] Ajuda de atalhos (`?`) e auditoria de acessibilidade (foco, ARIA e contraste WCAG AA)
+- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico, lote, importação, atalhos e contraste (44 testes)
 
 ---
 
@@ -269,7 +270,8 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
    - [x] Seleção múltipla e ações em lote
    - [x] Arquivar/restaurar tarefas e projetos com visão dedicada
    - [x] Importação do Todoist em CSV/JSON
-   - [ ] Undo/redo de reordenação/projetos, ajuda de atalhos, acessibilidade, E2E e performance
+   - [x] Ajuda de atalhos e auditoria de acessibilidade
+   - [ ] Undo/redo de reordenação/projetos, E2E e performance
 
 9. **Milestone 10 — segurança e manutenção (planejado)**
    - Rotação de credenciais, auditoria offline, `npm audit`, Dependabot e testes de restore

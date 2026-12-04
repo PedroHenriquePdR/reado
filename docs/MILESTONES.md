@@ -14,7 +14,7 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M6
 | M6 | Release v0.1.0: tag, changelog, checksums e publicação dos artefatos | ✅ Concluído |
 | M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
-| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo + lote + arquivo + import) |
+| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo + lote + arquivo + import + a11y) |
 | M10 | Segurança e manutenção: rotação de credenciais, auditoria e dependências | ⏳ Pendente |
 
 ---
@@ -175,15 +175,27 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
   - UI em Preferências → Dados → Importar do Todoist;
   - CLI `--import-todoist=...`;
   - fixture `fixtures/todoist-import-sample.csv` usada no smoke test do CI.
-- [ ] Tela de ajuda de atalhos de teclado
-- [ ] Auditoria de acessibilidade: foco, ARIA, contraste e navegação por teclado
+- [x] Tela de ajuda de atalhos de teclado:
+  - diálogo “Atalhos de teclado” aberto por `?`, botão na sidebar e paleta de comandos;
+  - grupos Global, Navegação, Histórico e Edição;
+  - foco preso no modal, `Esc` fecha e devolve o foco ao elemento anterior;
+  - componentes em `KeyboardShortcutsDialog.tsx`, `shortcuts.ts` e `useFocusTrap.ts`.
+- [x] Auditoria de acessibilidade: foco, ARIA, contraste e navegação por teclado:
+  - tokens `--accent-text`, `--accent-solid` e `--accent-solid-hover` com contraste WCAG AA;
+  - textos secundários ajustados para 4,5:1;
+  - rótulos ARIA em campos de data, prioridade, projeto e seção;
+  - `aria-haspopup`, `aria-expanded`, `aria-keyshortcuts` e descrição de prioridade;
+  - foco preso em Preferências, confirmação e ajuda de atalhos;
+  - respeito a `prefers-reduced-motion`;
+  - testes de contraste/atalhos em `accessibility.test.ts`;
+  - auditoria axe-core sem violações nas visões, detalhes e diálogos, em tema claro e escuro.
 - [ ] Testes E2E com Playwright no app empacotado
 - [ ] Teste de performance com 10 mil tarefas
 - [ ] Revisar textos, estados vazios e onboarding
 
 **Critério de conclusão:** fluxos principais cobertos por E2E, atalhos documentados, importação Todoist funcional e performance aceitável.
 
-**Progresso atual:** undo/redo, ações em lote, arquivamento e importação Todoist implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. CI run `47436014729` verde em Ubuntu/Windows/macOS, incluindo smoke test de importação CSV no app empacotado.
+**Progresso atual:** undo/redo, ações em lote, arquivamento, importação Todoist, ajuda de atalhos e auditoria de acessibilidade implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. CI run `47436014729` verde em Ubuntu/Windows/macOS, incluindo smoke test de importação CSV no app empacotado.
 
 ## M10 — Segurança e manutenção ⏳
 

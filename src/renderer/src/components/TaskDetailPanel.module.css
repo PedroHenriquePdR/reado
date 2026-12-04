@@ -48,9 +48,9 @@ html[data-theme='dark'] .backdrop {
 }
 
 .headerCheckbox:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .headerCheckbox.checked {
@@ -174,7 +174,7 @@ html[data-theme='dark'] .backdrop {
 }
 
 .select:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 
 .dateGroup {
@@ -208,7 +208,7 @@ html[data-theme='dark'] .backdrop {
 
 .dateInput:focus,
 .timeInput:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 
 .timeInput:disabled {
@@ -280,7 +280,7 @@ html[data-theme='dark'] .backdrop {
 }
 
 .reminderInput:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 
 .reminderAdd {
@@ -290,12 +290,12 @@ html[data-theme='dark'] .backdrop {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #fff;
 }
 
 .reminderAdd:hover {
-  background: var(--accent-strong);
+  background: var(--accent-solid-hover);
 }
 
 .reminderAdd:disabled {
@@ -435,7 +435,7 @@ html[data-theme='dark'] .backdrop {
 }
 
 .addSubtask:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .comments {
@@ -470,7 +470,7 @@ html[data-theme='dark'] .backdrop {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #fff;
   font-size: 11px;
   font-weight: 600;
@@ -548,8 +548,8 @@ html[data-theme='dark'] .backdrop {
 }
 
 .attachment:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent-text);
+  color: var(--accent-text);
 }
 
 .attachmentName {
@@ -620,8 +620,8 @@ html[data-theme='dark'] .backdrop {
 }
 
 .attachButton:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent-text);
+  color: var(--accent-text);
 }
 
 .attachButton:disabled {
@@ -646,7 +646,7 @@ html[data-theme='dark'] .backdrop {
 }
 
 .commentInput:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 
 .commentSend {
@@ -657,12 +657,12 @@ html[data-theme='dark'] .backdrop {
   align-items: center;
   justify-content: center;
   border-radius: 5px;
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #fff;
 }
 
 .commentSend:hover {
-  background: var(--accent-strong);
+  background: var(--accent-solid-hover);
 }
 
 .commentSend:disabled {

@@ -15,6 +15,10 @@ export function useKeyboardShortcuts(): void {
       const state = useAppStore.getState()
 
       if (event.key === 'Escape') {
+        if (state.shortcutsHelpOpen) {
+          state.closeShortcutsHelp()
+          return
+        }
         if (state.commandOpen) {
           state.closeCommandPalette()
           return
@@ -34,6 +38,12 @@ export function useKeyboardShortcuts(): void {
       }
 
       if (isTypingTarget(event.target)) return
+
+      if (event.key === '?') {
+        event.preventDefault()
+        state.openShortcutsHelp()
+        return
+      }
 
       if (
         (event.metaKey || event.ctrlKey) &&

@@ -34,7 +34,7 @@ html[data-theme='dark'] .overlay {
 
 .plus {
   flex: none;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .input {
@@ -139,12 +139,12 @@ html[data-theme='dark'] .overlay {
 }
 
 .confirm {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #fff;
 }
 
 .confirm:hover {
-  background: var(--accent-strong);
+  background: var(--accent-solid-hover);
 }
 
 .confirm:disabled {

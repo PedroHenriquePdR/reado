@@ -23,7 +23,7 @@
 }
 
 .columnDragOver {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--accent-soft);
 }
 
@@ -98,9 +98,9 @@
 }
 
 .checkbox:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .cardContent {
@@ -179,5 +179,5 @@
 
 .addCard:hover {
   background: var(--bg-hover);
-  color: var(--accent);
+  color: var(--accent-text);
 }

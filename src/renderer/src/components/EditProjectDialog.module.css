@@ -52,7 +52,7 @@ html[data-theme='dark'] .overlay {
 }
 
 .input:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 
 .colors {
@@ -104,12 +104,12 @@ html[data-theme='dark'] .overlay {
 }
 
 .confirm {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #fff;
 }
 
 .confirm:hover {
-  background: var(--accent-strong);
+  background: var(--accent-solid-hover);
 }
 
 .confirm:disabled {

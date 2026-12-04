@@ -37,13 +37,13 @@
 }
 
 .selectBox:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--bg-surface);
 }
 
 .selectBoxChecked {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--accent-text);
+  background: var(--accent-solid);
   color: #fff;
 }
 
@@ -97,7 +97,7 @@
 }
 
 .checkbox:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--accent-soft);
 }
 
@@ -107,7 +107,7 @@
 
 .checkbox:hover .checkIcon {
   opacity: 0.55;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .checkbox.checked {
@@ -298,7 +298,7 @@
 
 .menuCheck {
   margin-left: auto;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .menuDivider {

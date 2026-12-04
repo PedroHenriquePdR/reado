@@ -45,7 +45,7 @@ html[data-theme='dark'] .overlay {
   justify-content: center;
   border-radius: 50%;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .description {
@@ -82,12 +82,12 @@ html[data-theme='dark'] .overlay {
 }
 
 .confirm {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #fff;
 }
 
 .confirm:hover {
-  background: var(--accent-strong);
+  background: var(--accent-solid-hover);
 }
 
 .confirmDanger {

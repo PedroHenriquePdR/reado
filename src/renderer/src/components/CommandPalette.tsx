@@ -5,6 +5,7 @@ import {
   CalendarRange,
   Command,
   Inbox,
+  Keyboard,
   Moon,
   Plus,
   Redo2,
@@ -42,6 +43,7 @@ export function CommandPalette(): React.JSX.Element | null {
   const openQuickAdd = useAppStore((state) => state.openQuickAdd)
   const openSearch = useAppStore((state) => state.openSearch)
   const openPreferences = useAppStore((state) => state.openPreferences)
+  const openShortcutsHelp = useAppStore((state) => state.openShortcutsHelp)
   const setActiveView = useAppStore((state) => state.setActiveView)
   const updateSettings = useAppStore((state) => state.updateSettings)
   const activeView = useAppStore((state) => state.activeView)
@@ -133,6 +135,14 @@ export function CommandPalette(): React.JSX.Element | null {
         keywords: ['configurações', 'ajustes', 'preferências', 'settings'],
         icon: <Settings size={16} />,
         run: () => openPreferences()
+      },
+      {
+        id: 'shortcuts',
+        label: 'Atalhos de teclado',
+        hint: '?',
+        keywords: ['atalhos', 'teclado', 'ajuda', 'shortcuts', 'help'],
+        icon: <Keyboard size={16} />,
+        run: () => openShortcutsHelp()
       }
     ],
     [
@@ -142,6 +152,7 @@ export function CommandPalette(): React.JSX.Element | null {
       openPreferences,
       openQuickAdd,
       openSearch,
+      openShortcutsHelp,
       redo,
       resolvedTheme,
       setActiveView,

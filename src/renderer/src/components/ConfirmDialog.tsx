@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle } from 'lucide-react'
+import { useFocusTrap } from '../lib/useFocusTrap'
 import styles from './ConfirmDialog.module.css'
 
 interface ConfirmDialogProps {
@@ -24,6 +25,9 @@ export function ConfirmDialog({
   onConfirm,
   onCancel
 }: ConfirmDialogProps): React.JSX.Element | null {
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  useFocusTrap(open, dialogRef)
+
   useEffect(() => {
     if (!open) return
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -41,6 +45,7 @@ export function ConfirmDialog({
   return createPortal(
     <div className={styles.overlay} onMouseDown={onCancel}>
       <div
+        ref={dialogRef}
         className={styles.dialog}
         role="alertdialog"
         aria-modal="true"

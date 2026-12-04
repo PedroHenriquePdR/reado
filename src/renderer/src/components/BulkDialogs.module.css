@@ -59,7 +59,7 @@ html[data-theme='dark'] .overlay {
 }
 
 .select:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 
 .actions {
@@ -88,12 +88,12 @@ html[data-theme='dark'] .overlay {
 }
 
 .confirm {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #fff;
 }
 
 .confirm:hover {
-  background: var(--accent-strong);
+  background: var(--accent-solid-hover);
 }
 
 .labelList {
@@ -132,15 +132,15 @@ html[data-theme='dark'] .overlay {
 }
 
 .labelCheckbox[data-checked='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--accent-text);
+  background: var(--accent-solid);
   color: #fff;
 }
 
 .labelCheckbox[data-mixed='true'] {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .labelDot {

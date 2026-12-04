@@ -327,6 +327,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   className={styles.dateInput}
                   value={dueDateValue}
                   onChange={(event) => void applySchedule(event.target.value, dueTimeValue)}
+                  aria-label="Data de vencimento"
                 />
                 <input
                   type="time"
@@ -364,6 +365,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               <select
                 className={styles.select}
                 value={task.priority}
+                aria-label="Prioridade"
                 onChange={(event) =>
                   void updateTask({
                     id: task.id,
@@ -393,6 +395,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               <select
                 className={styles.select}
                 value={task.projectId ?? ''}
+                aria-label="Projeto"
                 onChange={(event) =>
                   void updateTask({
                     id: task.id,
@@ -425,6 +428,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 <select
                   className={styles.select}
                   value={task.sectionId ?? ''}
+                  aria-label="Seção"
                   onChange={(event) =>
                     void updateTask({
                       id: task.id,

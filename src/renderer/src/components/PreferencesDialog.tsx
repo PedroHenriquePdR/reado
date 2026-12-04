@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { DEFAULT_SETTINGS, type AppSettings } from '@shared/types'
+import { useFocusTrap } from '../lib/useFocusTrap'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
 import styles from './PreferencesDialog.module.css'
@@ -18,6 +19,8 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const [backupBusy, setBackupBusy] = useState(false)
   const [importingTodoist, setImportingTodoist] = useState(false)
   const [confirmImport, setConfirmImport] = useState(false)
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  useFocusTrap(open && !confirmImport, dialogRef)
 
   useEffect(() => {
     if (open) setDraft(settings)
@@ -110,6 +113,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
     <>
     <div className={styles.overlay} onMouseDown={closePreferences}>
       <div
+        ref={dialogRef}
         className={styles.dialog}
         role="dialog"
         aria-modal="true"

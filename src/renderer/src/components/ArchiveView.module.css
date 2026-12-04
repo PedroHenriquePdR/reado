@@ -132,8 +132,8 @@
 }
 
 .restoreButton:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent-text);
+  color: var(--accent-text);
 }
 
 .empty {
@@ -158,5 +158,5 @@
 }
 
 .empty svg {
-  color: var(--accent);
+  color: var(--accent-text);
 }

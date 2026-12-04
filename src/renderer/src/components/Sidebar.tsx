@@ -26,6 +26,7 @@ import {
   GripVertical,
   Hash,
   Inbox,
+  Keyboard,
   LayoutTemplate,
   Moon,
   Plus,
@@ -145,6 +146,7 @@ export function Sidebar(): React.JSX.Element {
   const openSearch = useAppStore((state) => state.openSearch)
   const openCommandPalette = useAppStore((state) => state.openCommandPalette)
   const openPreferences = useAppStore((state) => state.openPreferences)
+  const openShortcutsHelp = useAppStore((state) => state.openShortcutsHelp)
   const createProject = useAppStore((state) => state.createProject)
   const createLabel = useAppStore((state) => state.createLabel)
   const reorderProjects = useAppStore((state) => state.reorderProjects)
@@ -203,6 +205,7 @@ export function Sidebar(): React.JSX.Element {
           className={styles.iconButton}
           title="Buscar (Ctrl+K)"
           aria-label="Buscar"
+          aria-keyshortcuts="Control+K"
           onClick={openSearch}
         >
           <Search size={15} />
@@ -211,6 +214,7 @@ export function Sidebar(): React.JSX.Element {
           className={styles.iconButton}
           title="Paleta de comandos (Ctrl+Shift+P)"
           aria-label="Paleta de comandos"
+          aria-keyshortcuts="Control+Shift+P"
           onClick={openCommandPalette}
         >
           <Command size={15} />
@@ -227,6 +231,7 @@ export function Sidebar(): React.JSX.Element {
           className={styles.iconButton}
           title="Preferências (Ctrl+,)"
           aria-label="Preferências"
+          aria-keyshortcuts="Control+,"
           onClick={openPreferences}
         >
           <Settings size={15} />
@@ -237,6 +242,7 @@ export function Sidebar(): React.JSX.Element {
         className={styles.addTaskButton}
         onClick={() => openQuickAdd(quickAddDefaults(activeView))}
         title="Adicionar tarefa (Q)"
+        aria-keyshortcuts="Q"
       >
         <Plus size={16} strokeWidth={2.4} />
         <span>Adicionar tarefa</span>
@@ -451,9 +457,17 @@ export function Sidebar(): React.JSX.Element {
         >
           Offline
         </span>
-        <span className={styles.shortcutHint}>
-          <kbd>Q</kbd> tarefa rápida
-        </span>
+        <button
+          className={styles.helpButton}
+          onClick={openShortcutsHelp}
+          aria-label="Abrir ajuda de atalhos"
+          aria-keyshortcuts="?"
+          title="Ajuda de atalhos (?)"
+        >
+          <Keyboard size={12} />
+          <kbd>?</kbd>
+          Atalhos
+        </button>
       </div>
 
       <FilterDialog

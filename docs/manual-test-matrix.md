@@ -26,6 +26,19 @@ Ambiente: WSL2 + WSLg, Ubuntu 24.04.
 | Notificação nativa visível | ⚠️ | WSL não possui serviço de notificação (`org.freedesktop.Notifications`); disparo registrado no banco |
 | AppImage | ✅ | artefato `ReaDo-0.1.0-x86_64.AppImage` (147.299.721 bytes) |
 
+### Acessibilidade e atalhos — Linux
+
+| Verificação | Resultado | Evidência |
+|---|---|---|
+| `?` abre a ajuda de atalhos | ✅ | diálogo `Atalhos de teclado` com foco no botão “Fechar ajuda” |
+| Foco preso no modal | ✅ | 12 `Tab`s consecutivos mantiveram o foco dentro do diálogo |
+| `Esc` fecha e restaura o foco | ✅ | foco voltou ao botão “Abrir ajuda de atalhos” da sidebar |
+| Auditoria axe-core (claro) | ✅ | 0 violações em caixa de entrada, Preferências, paleta, busca, quick add, detalhe e ajuda de atalhos |
+| Auditoria axe-core (escuro) | ✅ | 0 violações nos mesmos fluxos |
+| Contraste WCAG AA | ✅ | testes de `contrastRatio` com botões, textos e tokens de tema |
+| Navegação por teclado | ✅ | `Ctrl+K`, `Ctrl+,`, `Ctrl+Z`, `Ctrl+Shift+P`, `Q`, `I`, `T`, `U` e `?` validados |
+| Movimento reduzido | ✅ | regra `prefers-reduced-motion` aplicada globalmente |
+
 ## Windows x64
 
 | Verificação | Resultado | Evidência |

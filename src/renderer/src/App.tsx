@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { CheckCircle2, RefreshCw } from 'lucide-react'
 import { ArchiveView } from './components/ArchiveView'
 import { CommandPalette } from './components/CommandPalette'
+import { KeyboardShortcutsDialog } from './components/KeyboardShortcutsDialog'
 import { MainView } from './components/MainView'
 import { PreferencesDialog } from './components/PreferencesDialog'
 import { ProductivityView } from './components/ProductivityView'
@@ -27,6 +28,7 @@ export default function App(): React.JSX.Element {
   const searchOpen = useAppStore((state) => state.searchOpen)
   const commandOpen = useAppStore((state) => state.commandOpen)
   const preferencesOpen = useAppStore((state) => state.preferencesOpen)
+  const shortcutsHelpOpen = useAppStore((state) => state.shortcutsHelpOpen)
   const selectedTaskId = useAppStore((state) => state.selectedTaskId)
   const tasks = useAppStore((state) => state.tasks)
   const openTask = useAppStore((state) => state.openTask)
@@ -137,6 +139,7 @@ export default function App(): React.JSX.Element {
       {searchOpen ? <SearchDialog /> : null}
       {commandOpen ? <CommandPalette /> : null}
       {preferencesOpen ? <PreferencesDialog /> : null}
+      {shortcutsHelpOpen ? <KeyboardShortcutsDialog /> : null}
       <Toast />
     </div>
   )

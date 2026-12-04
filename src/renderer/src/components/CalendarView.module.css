@@ -48,8 +48,8 @@
 
 .navButton:hover,
 .todayButton:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent-text);
+  color: var(--accent-text);
 }
 
 .weekdays {
@@ -103,7 +103,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #fff;
 }
 
@@ -135,7 +135,7 @@
 
 .taskChip:hover {
   background: var(--bg-hover);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .priorityDot {
@@ -167,5 +167,5 @@
 }
 
 .moreTasks:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
