@@ -3,6 +3,8 @@ name: Build
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
 
@@ -39,6 +41,50 @@ jobs:
       - run: npm test
 
       - run: npm run ${{ matrix.script }}
+
+      - name: Smoke test packaged app (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libasound2t64 libgbm1 libnss3
+          xvfb-run -a release/linux-unpacked/rea-todoist --no-sandbox \
+            --export-backup="$RUNNER_TEMP/rea-backup.json"
+          test -s "$RUNNER_TEMP/rea-backup.json"
+          node -e "const b=require(process.env.RUNNER_TEMP + '/rea-backup.json'); if (b.formatVersion !== 1) process.exit(1)"
+          xvfb-run -a release/linux-unpacked/rea-todoist --no-sandbox \
+            --import-backup="$RUNNER_TEMP/rea-backup.json"
+
+      - name: Smoke test packaged app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path release -Recurse -Filter ReaDo.exe |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $exe) { throw "ReaDo.exe not found" }
+          $export = Start-Process -FilePath $exe `
+            -ArgumentList "--export-backup=$env:RUNNER_TEMP\rea-backup.json" `
+            -Wait -PassThru
+          if ($export.ExitCode -ne 0) { throw "export failed: $($export.ExitCode)" }
+          if (-not (Test-Path "$env:RUNNER_TEMP\rea-backup.json")) {
+            throw "backup file was not created"
+          }
+          node -e "const b=require(process.env.RUNNER_TEMP + '/rea-backup.json'); if (b.formatVersion !== 1) process.exit(1)"
+          $import = Start-Process -FilePath $exe `
+            -ArgumentList "--import-backup=$env:RUNNER_TEMP\rea-backup.json" `
+            -Wait -PassThru
+          if ($import.ExitCode -ne 0) { throw "import failed: $($import.ExitCode)" }
+
+      - name: Smoke test packaged app (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          BIN=$(find release -path '*ReaDo.app/Contents/MacOS/ReaDo' -type f | head -n 1)
+          if [ -z "$BIN" ]; then echo "ReaDo binary not found"; exit 1; fi
+          "$BIN" --export-backup="$RUNNER_TEMP/rea-backup.json"
+          test -s "$RUNNER_TEMP/rea-backup.json"
+          node -e "const b=require(process.env.RUNNER_TEMP + '/rea-backup.json'); if (b.formatVersion !== 1) process.exit(1)"
+          "$BIN" --import-backup="$RUNNER_TEMP/rea-backup.json"
 
       - uses: actions/upload-artifact@v4
         with:
