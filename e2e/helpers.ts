@@ -1,5 +1,5 @@
 import { _electron as electron, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -55,7 +55,10 @@ export async function launchApp(profile = createProfile()): Promise<AppHandle> {
   return { app, page, profile }
 }
 
-export async function closeApp(handle: AppHandle): Promise<void> {
+export async function closeApp(
+  handle: AppHandle,
+  keepProfile = false
+): Promise<void> {
   try {
     await handle.app.evaluate(({ app }) => app.exit(0))
   } catch {
@@ -66,7 +69,7 @@ export async function closeApp(handle: AppHandle): Promise<void> {
   } catch {
     // The app may already be closed.
   }
-  rmSync(handle.profile, { recursive: true, force: true })
+  if (!keepProfile) rmSync(handle.profile, { recursive: true, force: true })
 }
 
 export function runTodoistImport(profile: string, fixture: string): void {
@@ -83,6 +86,22 @@ export function runBackupImport(profile: string, backupPath: string): void {
     timeout: 120_000,
     stdio: 'pipe'
   })
+}
+
+export function runBackupImportExpectFailure(
+  profile: string,
+  backupPath: string
+): number {
+  const result = spawnSync(
+    packagedExecutable(),
+    [...appArgs(profile), `--import-backup=${backupPath}`],
+    {
+      env: appEnv(),
+      timeout: 120_000,
+      stdio: 'pipe'
+    }
+  )
+  return result.status ?? -1
 }
 
 export async function addTask(page: Page, content: string): Promise<void> {

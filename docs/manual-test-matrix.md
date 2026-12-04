@@ -54,7 +54,10 @@ Running 4 tests using 1 worker
 ✓ exclui projeto com tarefas e desfaz
 ✓ edita projeto e desfaz/refaz
 ✓ reordena projetos e desfaz
-9 passed (9.4s)
+✓ primeiro uso mostra onboarding e atalhos
+✓ bloqueia rede e não carrega recursos externos
+✓ restore inválido não altera os dados existentes
+14 passed (15.5s)
 ```
 
 Cada teste usa um `--user-data-dir` temporário, então o banco SQLite nasce vazio e é descartado ao final. O CI Linux roda a mesma suíte com `xvfb-run -a npx playwright test` após o empacotamento. Run `47441469687`: etapa E2E verde, 9 testes em 15,2 s.
@@ -85,6 +88,16 @@ Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
 | Undo da reordenação | ✅ | 191 ms |
 | Renderização inicial | ✅ | 200 linhas / 5.393 nós DOM |
 | “Mostrar mais” | ✅ | 400 linhas |
+
+### Onboarding e segurança — Linux
+
+| Verificação | Resultado | Evidência |
+|---|---|---|
+| Onboarding de primeiro uso | ✅ | “Bem-vindo ao ReaDo”, dicas e ações |
+| Atalhos pelo onboarding | ✅ | “Ver atalhos” abre o diálogo |
+| Bloqueio de rede no app empacotado | ✅ | `fetch` externo falha; nenhum recurso `http(s)` no DOM |
+| Restore corrompido | ✅ | exit code não zero e tarefa original preservada |
+| Backup de versão incompatível | ✅ | exit code não zero e banco intacto |
 
 ### Undo/redo de etiquetas — Linux
 

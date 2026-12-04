@@ -4,7 +4,7 @@ Clone local-first do Todoist feito com **Electron + React + TypeScript + SQLite*
 
 O objetivo é recriar a experiência do Todoist desktop (Inbox, Hoje, Em breve, projetos, etiquetas, quick add com linguagem natural, prioridades, recorrência e detalhes da tarefa) sem depender da nuvem. Todos os dados ficam em um banco SQLite local.
 
-> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M9 em andamento com undo/redo de tarefas/reordenação/projetos/etiquetas, lote, arquivamento, importação Todoist, ajuda de atalhos, acessibilidade, E2E Playwright e performance com 10 mil tarefas; M8/M10 planejados.
+> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M9 concluído (undo/redo, lote, arquivamento, importação Todoist, atalhos, acessibilidade, onboarding, E2E e performance); M10 em andamento com auditoria/Dependabot concluídos e rotação do PAT pendente; M8 aguarda certificados.
 
 ## Download — v0.1.0
 
@@ -88,9 +88,9 @@ Essa é uma escolha natural para o projeto por três motivos:
 - [x] Seleção múltipla e ações em lote (concluir, prioridade, etiquetas, mover, excluir)
 - [x] Arquivar/restaurar tarefas e projetos, com visão “Arquivados”
 - [x] Importação do Todoist em CSV/JSON, com mapeamento e CLI offline
-- [x] Ajuda de atalhos (`?`) e auditoria de acessibilidade (foco, ARIA e contraste WCAG AA)
+- [x] Ajuda de atalhos (`?`), auditoria de acessibilidade e onboarding de primeiro uso
 - [x] E2E Playwright no app empacotado: tarefa, importação Todoist, arquivamento e atalhos
-- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico, lote, importação, atalhos, contraste e reordenação (59 testes) + 11 E2E + benchmark de 10 mil tarefas
+- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico, lote, importação, atalhos, contraste e reordenação (59 testes) + 14 E2E + benchmark de 10 mil tarefas
 
 ---
 
@@ -279,11 +279,24 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
    - [x] E2E Playwright no app empacotado
    - [x] Performance com 10 mil tarefas (startup, busca e reordenação)
    - [x] Undo/redo de etiquetas
+   - [x] Revisão de textos, estados vazios e onboarding
 
-9. **Milestone 10 — segurança e manutenção (planejado)**
-   - Rotação de credenciais, auditoria offline, `npm audit`, Dependabot e testes de restore
+9. **Milestone 10 — segurança e manutenção (em andamento)**
+   - [x] `npm audit` de produção (0 vulnerabilidades) e Dependabot
+   - [x] Auditoria offline, bloqueio de rede e restore inválido
+   - [ ] Rotação do PAT exposto (ação do usuário)
 
 Detalhes e critérios de conclusão: [`docs/MILESTONES.md`](docs/MILESTONES.md).
+
+---
+
+## Segurança e privacidade
+
+- Auditoria completa em [`docs/security-audit.md`](docs/security-audit.md).
+- `npm audit --omit=dev`: 0 vulnerabilidades.
+- O app empacotado bloqueia chamadas `http(s)`/`ws(s)` em runtime.
+- Restore de backup corrompido ou de versão incompatível é rejeitado sem alterar os dados.
+- Dependabot monitora npm e GitHub Actions semanalmente.
 
 ---
 

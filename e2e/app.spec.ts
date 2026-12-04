@@ -1,4 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
+import { writeFileSync } from 'node:fs'
+import path from 'node:path'
 import {
   addTask,
   closeApp,
@@ -7,6 +9,7 @@ import {
   createProfile,
   dragTo,
   launchApp,
+  runBackupImportExpectFailure,
   runTodoistImport
 } from './helpers'
 
@@ -16,6 +19,88 @@ async function y(locator: Locator): Promise<number> {
 }
 
 test.describe('ReaDo empacotado', () => {
+  test('primeiro uso mostra onboarding e atalhos', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await expect(
+        page.getByRole('heading', { name: 'Bem-vindo ao ReaDo' })
+      ).toBeVisible()
+      await expect(
+        page.getByText('Um Todoist offline: tudo fica no seu computador, sem conta e sem nuvem.')
+      ).toBeVisible()
+
+      await page.getByRole('button', { name: 'Ver atalhos' }).click()
+      await expect(page.getByRole('dialog', { name: 'Atalhos de teclado' })).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      await page.getByRole('button', { name: 'Criar primeira tarefa' }).click()
+      await expect(page.getByRole('dialog', { name: 'Adicionar tarefa' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('bloqueia rede e não carrega recursos externos', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const blocked = await page.evaluate(async () => {
+        try {
+          await fetch('https://example.com', { mode: 'no-cors' })
+          return false
+        } catch {
+          return true
+        }
+      })
+      expect(blocked).toBe(true)
+
+      const externalResources = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('[src], [href]'))
+          .flatMap((element) => [
+            element.getAttribute('src'),
+            element.getAttribute('href')
+          ])
+          .filter(
+            (value): value is string =>
+              typeof value === 'string' && /^https?:/i.test(value)
+          )
+      )
+      expect(externalResources).toEqual([])
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('restore inválido não altera os dados existentes', async () => {
+    const profile = createProfile()
+    let handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await addTask(page, 'Sobrevive ao restore inválido')
+      await closeApp(handle, true)
+
+      const corrupt = path.join(profile, 'corrupt-backup.json')
+      writeFileSync(corrupt, '{ isso não é json', 'utf8')
+      expect(runBackupImportExpectFailure(profile, corrupt)).not.toBe(0)
+
+      const incompatible = path.join(profile, 'future-backup.json')
+      writeFileSync(
+        incompatible,
+        JSON.stringify({ formatVersion: 999, tables: {} }),
+        'utf8'
+      )
+      expect(runBackupImportExpectFailure(profile, incompatible)).not.toBe(0)
+
+      handle = await launchApp(profile)
+      await expect(
+        handle.page.getByText('Sobrevive ao restore inválido', { exact: true })
+      ).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('cria, conclui e desfaz uma tarefa', async () => {
     const handle = await launchApp()
     try {

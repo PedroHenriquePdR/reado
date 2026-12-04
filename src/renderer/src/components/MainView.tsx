@@ -28,6 +28,7 @@ import {
   GripVertical,
   Hash,
   Inbox,
+  Keyboard,
   LayoutGrid,
   LayoutTemplate,
   List,
@@ -93,6 +94,7 @@ export function MainView(): React.JSX.Element {
   const activeView = useAppStore((state) => state.activeView)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const openQuickAdd = useAppStore((state) => state.openQuickAdd)
+  const openShortcutsHelp = useAppStore((state) => state.openShortcutsHelp)
   const deleteProject = useAppStore((state) => state.deleteProject)
   const updateProject = useAppStore((state) => state.updateProject)
   const deleteFilter = useAppStore((state) => state.deleteFilter)
@@ -231,6 +233,11 @@ export function MainView(): React.JSX.Element {
   const defaults = quickAddDefaults(activeView)
   const hasTasks = view.groups.some((group) => group.tasks.length > 0)
   const isEmpty = !hasTasks && view.completed.length === 0
+  const isFirstRun =
+    tasks.length === 0 &&
+    projects.length === 0 &&
+    labels.length === 0 &&
+    filters.length === 0
   const isProjectView = activeView.type === 'project'
   const isBoard = isProjectView && view.project?.viewStyle === 'board'
   const isCalendar = activeView.type === 'upcoming' && upcomingMode === 'calendar'
@@ -565,11 +572,18 @@ export function MainView(): React.JSX.Element {
         <div className={styles.scroll}>
           <div className={styles.content}>
             {isEmpty ? (
-              <EmptyState
-                title={view.emptyTitle}
-                description={view.emptyDescription}
-                onAdd={() => openQuickAdd(defaults)}
-              />
+              activeView.type === 'inbox' && isFirstRun ? (
+                <Onboarding
+                  onAdd={() => openQuickAdd(defaults)}
+                  onShortcuts={openShortcutsHelp}
+                />
+              ) : (
+                <EmptyState
+                  title={view.emptyTitle}
+                  description={view.emptyDescription}
+                  onAdd={() => openQuickAdd(defaults)}
+                />
+              )
             ) : null}
 
             {view.groups.map((group) => (
@@ -1070,6 +1084,44 @@ function AddTaskFooter({ defaults }: { defaults: QuickAddDefaults }): React.JSX.
           <span>Adicionar tarefa</span>
         </button>
       )}
+    </div>
+  )
+}
+
+function Onboarding({
+  onAdd,
+  onShortcuts
+}: {
+  onAdd: () => void
+  onShortcuts: () => void
+}): React.JSX.Element {
+  return (
+    <div className={styles.onboarding}>
+      <span className={styles.onboardingIcon}>
+        <CheckCircle2 size={26} strokeWidth={2} />
+      </span>
+      <h2 className={styles.onboardingTitle}>Bem-vindo ao ReaDo</h2>
+      <p className={styles.onboardingText}>
+        Um Todoist offline: tudo fica no seu computador, sem conta e sem nuvem.
+      </p>
+      <div className={styles.onboardingTips}>
+        <span><kbd>Q</kbd> Adicionar tarefa</span>
+        <span><kbd>Ctrl</kbd> <kbd>K</kbd> Buscar</span>
+        <span><kbd>?</kbd> Ver todos os atalhos</span>
+      </div>
+      <div className={styles.onboardingActions}>
+        <button className={styles.onboardingPrimary} onClick={onAdd}>
+          <Plus size={14} />
+          Criar primeira tarefa
+        </button>
+        <button className={styles.onboardingSecondary} onClick={onShortcuts}>
+          <Keyboard size={14} />
+          Ver atalhos
+        </button>
+      </div>
+      <p className={styles.onboardingHint}>
+        Faça backup local em Preferências → Dados.
+      </p>
     </div>
   )
 }

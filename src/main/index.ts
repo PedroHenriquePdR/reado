@@ -8,6 +8,7 @@ import {
   globalShortcut,
   nativeImage,
   screen,
+  session,
   shell
 } from 'electron'
 import type { NavigationTarget } from '@shared/types'
@@ -452,6 +453,7 @@ function runCliBackup(): boolean {
   const importArg = process.argv.find((argument) => argument.startsWith('--import-backup='))
   if (!exportArg && !importArg) return false
 
+  let failed = false
   try {
     if (exportArg) {
       const path = exportArg.slice('--export-backup='.length)
@@ -465,10 +467,11 @@ function runCliBackup(): boolean {
     }
   } catch (error) {
     console.error('[backup] command failed:', error)
-    process.exitCode = 1
+    failed = true
   } finally {
     isQuitting = true
-    app.quit()
+    if (failed) app.exit(1)
+    else app.quit()
   }
   return true
 }
@@ -479,6 +482,7 @@ function runCliTodoistImport(): boolean {
   )
   if (!argument) return false
 
+  let failed = false
   try {
     const path = argument.slice('--import-todoist='.length)
     const summary = importTodoistFile(path)
@@ -490,12 +494,21 @@ function runCliTodoistImport(): boolean {
     }
   } catch (error) {
     console.error('[todoist-import] command failed:', error)
-    process.exitCode = 1
+    failed = true
   } finally {
     isQuitting = true
-    app.quit()
+    if (failed) app.exit(1)
+    else app.quit()
   }
   return true
+}
+
+function enforceOfflineMode(): void {
+  if (!app.isPackaged) return
+  session.defaultSession.webRequest.onBeforeRequest(
+    { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
+    (_details, callback) => callback({ cancel: true })
+  )
 }
 
 function installApplicationMenu(): void {
@@ -585,6 +598,8 @@ if (!gotTheLock) {
 
     if (runCliBackup()) return
     if (runCliTodoistImport()) return
+
+    enforceOfflineMode()
 
     const settings = getSettings()
     app.setLoginItemSettings({ openAtLogin: settings.openAtLogin })

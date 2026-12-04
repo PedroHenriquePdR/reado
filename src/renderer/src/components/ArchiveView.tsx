@@ -30,7 +30,7 @@ export function ArchiveView(): React.JSX.Element {
           <h1 className={styles.title}>Arquivados</h1>
         </div>
         <span className={styles.subtitle}>
-          Itens fora das visualizações ativas; restaure quando precisar.
+          Itens fora das visualizações ativas. Restaure quando precisar.
         </span>
       </header>
 

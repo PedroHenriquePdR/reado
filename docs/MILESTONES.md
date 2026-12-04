@@ -14,8 +14,8 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M6
 | M6 | Release v0.1.0: tag, changelog, checksums e publicação dos artefatos | ✅ Concluído |
 | M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
-| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo + projetos + lote + arquivo + import + a11y + E2E) |
-| M10 | Segurança e manutenção: rotação de credenciais, auditoria e dependências | ⏳ Pendente |
+| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | ✅ Concluído |
+| M10 | Segurança e manutenção: rotação de credenciais, auditoria e dependências | 🚧 Em andamento (auditoria/Dependabot concluídos; PAT e certificados pendentes) |
 
 ---
 
@@ -136,7 +136,7 @@ Objetivo: instalar sem SmartScreen/Gatekeeper bloqueando.
 
 **Critério de conclusão:** instaladores assinados, notarizados e abrindo sem aviso de segurança.
 
-## M9 — Paridade e qualidade 🚧
+## M9 — Paridade e qualidade ✅
 
 Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade.
 
@@ -225,26 +225,44 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
   - reordenação por `childOrder` fracionário envia apenas a tarefa movida;
   - resultado local: startup 599 ms, bootstrap 71 ms, busca 28 ms, drag 697 ms, undo 191 ms;
   - detalhes em `docs/performance.md`.
-- [ ] Revisar textos, estados vazios e onboarding
+- [x] Revisar textos, estados vazios e onboarding:
+  - card de primeiro uso “Bem-vindo ao ReaDo” com dicas de `Q`, `Ctrl+K`, `?` e backup local;
+  - ação “Criar primeira tarefa” e “Ver atalhos”;
+  - textos de estados vazios revisados (Arquivados e Produtividade);
+  - E2E específico de onboarding.
 
 **Critério de conclusão:** fluxos principais cobertos por E2E, atalhos documentados, importação Todoist funcional e performance aceitável.
 
-**Progresso atual:** undo/redo de tarefas, reordenação, projetos e etiquetas, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, auditoria de acessibilidade, E2E Playwright e performance com 10 mil tarefas implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E e benchmark de 10 mil tarefas rodam no app Linux empacotado dentro do CI (run `47444202404`: 59 unitários, 11 E2E e 1 perf verdes); Windows/macOS seguem cobertos por smoke test.
+**Progresso atual:** M9 concluído. Undo/redo de tarefas, reordenação, projetos e etiquetas, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, acessibilidade, onboarding, E2E Playwright e performance com 10 mil tarefas implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E e benchmark de 10 mil tarefas rodam no app Linux empacotado dentro do CI; Windows/macOS seguem cobertos por smoke test.
 
-## M10 — Segurança e manutenção ⏳
+## M10 — Segurança e manutenção 🚧
 
 Objetivo: reduzir risco operacional e manter o projeto saudável.
 
-- [ ] Revogar o Personal Access Token exposto no chat
-- [ ] Migrar credenciais para GitHub Secrets e princípio do menor privilégio
-- [ ] Rodar `npm audit` e corrigir vulnerabilidades relevantes
-- [ ] Configurar Dependabot para npm e GitHub Actions
-- [ ] Auditar chamadas de rede e confirmar modo 100% offline
-- [ ] Revisar IPC/preload/sandbox e validação de caminhos de anexos/backup
-- [ ] Testar restauração de backup corrompido e versão incompatível
-- [ ] Documentar política de retenção e rotação de backups
+- [ ] Revogar o Personal Access Token exposto no chat — **bloqueado: ação do usuário no GitHub**
+- [x] CI sem PAT de longa duração: usa `GITHUB_TOKEN` efêmero; repositório sem segredos
+- [x] Rodar `npm audit`:
+  - `npm audit --omit=dev`: 0 vulnerabilidades;
+  - 7 ocorrências apenas em devDependencies do `electron-builder` (`tar` high);
+  - CI falha em vulnerabilidade de produção com `--audit-level=high`;
+  - detalhes e risco aceito em `docs/security-audit.md`.
+- [x] Configurar Dependabot para npm e GitHub Actions (`.github/dependabot.yml`)
+- [x] Auditar chamadas de rede e confirmar modo 100% offline:
+  - `npm run audit:offline` varre o código e falha em APIs de rede;
+  - app empacotado bloqueia `http(s)`/`ws(s)` via `webRequest`;
+  - E2E valida `fetch` externo bloqueado e ausência de recursos externos.
+- [x] Revisar IPC/preload/sandbox e validação de caminhos:
+  - `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` nas duas janelas;
+  - IPC com validação Zod;
+  - anexos usam `basename` + diretório interno;
+  - backup valida versão, transação, `foreign_key_check` e nomes de anexos.
+- [x] Testar restauração de backup corrompido e versão incompatível:
+  - E2E confirma exit code não zero e dados originais intactos.
+- [x] Documentar política de retenção e rotação de backups em `docs/security-audit.md`
 
 **Critério de conclusão:** credenciais rotacionadas, auditoria registrada, dependências monitoradas e restore seguro validado.
+
+**Pendências do M10:** rotação do PAT (usuário) e assinatura/notarização (M8, certificados).
 
 ---
 
