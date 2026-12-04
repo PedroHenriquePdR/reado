@@ -1,6 +1,6 @@
 # Milestones do ReaDo
 
-Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M5 concluídos; M6–M10 planejados.
+Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M6 concluídos; M7–M10 planejados.
 
 ## Status geral
 
@@ -11,8 +11,8 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M5
 | M3 | Produtividade: filtros, board/calendário, karma/histórico, templates | ✅ Concluído |
 | M4 | Paridade desktop: tray, quick add global, notificações, lembretes e deep links | ✅ Concluído |
 | M5 | Dados locais: backup/importação JSON com anexos e backup automático | ✅ Concluído |
-| M6 | Release v0.1.0: tag, changelog, checksums e publicação dos artefatos | ⏳ Pendente |
-| M7 | Validação manual de UI/instalação em Windows, macOS e Linux | ⏳ Pendente |
+| M6 | Release v0.1.0: tag, changelog, checksums e publicação dos artefatos | ✅ Concluído |
+| M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
 | M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | ⏳ Pendente |
 | M10 | Segurança e manutenção: rotação de credenciais, auditoria e dependências | ⏳ Pendente |
@@ -90,21 +90,23 @@ O projeto é **100% offline por decisão de produto**. Não haverá nuvem, sync 
 - [x] CLI offline: `--export-backup=...` e `--import-backup=...`
 - [ ] Importação incremental/merge (backup atual substitui o banco)
 
-## M6 — Release v0.1.0 ⏳
+## M6 — Release v0.1.0 ✅
 
 Objetivo: transformar o run verde da CI em uma versão baixável e rastreável.
 
-- [ ] Criar `CHANGELOG.md` com M1–M5
-- [ ] Criar tag anotada `v0.1.0` no commit validado pela CI
-- [ ] Baixar os artefatos do run `47428115775`
-- [ ] Gerar `SHA256SUMS` para AppImage, instalador Windows e DMG
-- [ ] Criar GitHub Release `v0.1.0` com notas e os três artefatos
-- [ ] Adicionar links de download e checksums no README
-- [ ] Confirmar que a tag aponta para o commit com CI verde
+- [x] Criar `CHANGELOG.md` com M1–M5
+- [x] Criar tag anotada `v0.1.0` no commit validado pela CI
+- [x] Baixar os artefatos do run `47430321247`
+- [x] Gerar `SHA256SUMS` para AppImage, instalador Windows e DMG
+- [x] Criar GitHub Release `v0.1.0` com notas e os três artefatos
+- [x] Adicionar links de download e checksums no README
+- [x] Confirmar que a tag aponta para o commit com CI verde
+
+**Release:** https://github.com/PedroHenriquePdR/reado/releases/tag/v0.1.0
 
 **Critério de conclusão:** release publicada com três instaladores, checksums e tag apontando para um commit validado.
 
-## M7 — Validação manual de UI/instalação ⏳
+## M7 — Validação manual de UI/instalação 🚧
 
 Objetivo: validar o que a CI não consegue clicar — a interface e o instalador real.
 
@@ -112,11 +114,13 @@ Objetivo: validar o que a CI não consegue clicar — a interface e o instalador
 - [ ] Windows: atalho global, quick add, notificações, backup automático e diálogos nativos
 - [ ] **macOS arm64:** montar o DMG, arrastar para Applications, abrir sem bypass, fechar/reabrir
 - [ ] macOS: tray/menu bar, atalho global, notificações e backup
-- [ ] **Linux:** executar AppImage, tray, quick add e backup
-- [ ] Registrar resultados em `docs/manual-test-matrix.md`
+- [x] **Linux:** executar AppImage, tray, quick add, deep links, preferências e backup
+- [x] Registrar resultados em `docs/manual-test-matrix.md`
 - [ ] Abrir issues para falhas visuais ou de plataforma encontradas
 
 **Critério de conclusão:** fluxos críticos executados nos três sistemas; falhas registradas e priorizadas.
+
+**Bloqueio atual:** Windows e macOS exigem uma máquina/VM com sessão gráfica para a validação manual.
 
 ## M8 — Assinatura e distribuição ⏳
 
@@ -167,7 +171,7 @@ Objetivo: reduzir risco operacional e manter o projeto saudável.
 
 ## Verificação multiplataforma
 
-Run de CI **47427166718** (04/12/2026), commit `8e41ca8`:
+Run de CI **47430321247** (04/12/2026), tag `v0.1.0` / commit `a56edf3`:
 
 | Runner | Empacotamento | Smoke test do app empacotado |
 |---|---|---|

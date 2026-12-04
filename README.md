@@ -4,7 +4,21 @@ Clone local-first do Todoist feito com **Electron + React + TypeScript + SQLite*
 
 O objetivo é recriar a experiência do Todoist desktop (Inbox, Hoje, Em breve, projetos, etiquetas, quick add com linguagem natural, prioridades, recorrência e detalhes da tarefa) sem depender da nuvem. Todos os dados ficam em um banco SQLite local.
 
-> **Status:** M1–M5 concluídos, com CI verde em Ubuntu/Windows/macOS. M6–M10 planejados para release, validação manual, assinatura, paridade e segurança.
+> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M8–M10 planejados.
+
+## Download — v0.1.0
+
+[Release v0.1.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.1.0)
+
+| Plataforma | Arquivo |
+|---|---|
+| Windows x64 | [`ReaDo-0.1.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.1.0/ReaDo-0.1.0-x64.exe) |
+| macOS arm64 | [`ReaDo-0.1.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.1.0/ReaDo-0.1.0-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.1.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.1.0/ReaDo-0.1.0-x86_64.AppImage) |
+
+Checksums: [`SHA256SUMS-v0.1.0.txt`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.1.0/SHA256SUMS-v0.1.0.txt)
+
+> Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem avisar. Isso é tratado no M8.
 
 ---
 
