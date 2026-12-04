@@ -118,7 +118,7 @@ O workflow `.github/workflows/build.yml` roda em pushes para `main` e valida:
 - smoke test do binário empacotado, exportando e importando um backup local;
 - E2E Playwright no app Linux empacotado, com perfil SQLite isolado por teste.
 
-Última validação: run `47439248315`, com os três jobs verdes (Linux, Windows e macOS arm64) e E2E Playwright aprovado no Linux.
+Última validação: run `47441469687`, com os três jobs verdes (Linux, Windows e macOS arm64), 49 testes unitários e 9 E2E Playwright aprovados no Linux.
 
 ### Scripts
 
