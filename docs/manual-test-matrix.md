@@ -96,7 +96,7 @@ Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
 | Excluir etiqueta vinculada | ✅ | undo restaura etiqueta, tarefa e chip `@etiqueta` |
 | Payload de etiqueta | ✅ | `parseLabelHistoryPayload` e `planHistory` |
 
-No CI (`47442991539`): startup 1.102 ms, bootstrap 88 ms, busca 35 ms, drag 1.001 ms e undo 443 ms.
+No CI (`47444202404`): startup 1.374 ms, bootstrap 124 ms, busca 67 ms, drag 965 ms e undo 274 ms.
 
 ## Windows x64
 
