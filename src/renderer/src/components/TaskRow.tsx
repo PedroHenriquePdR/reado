@@ -25,6 +25,9 @@ interface TaskRowProps {
   depth?: number
   showProject?: boolean
   dragHandleProps?: DragHandleProps
+  selectionMode?: boolean
+  selectedIds?: string[]
+  onToggleSelect?: (id: string) => void
 }
 
 export function TaskRow({
@@ -33,7 +36,10 @@ export function TaskRow({
   timeFormat,
   depth = 0,
   showProject = true,
-  dragHandleProps
+  dragHandleProps,
+  selectionMode = false,
+  selectedIds = [],
+  onToggleSelect
 }: TaskRowProps): React.JSX.Element {
   const projects = useAppStore((state) => state.projects)
   const labels = useAppStore((state) => state.labels)
@@ -57,6 +63,7 @@ export function TaskRow({
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [menuOpen])
 
+  const selected = selectedIds.includes(node.id)
   const project = node.projectId
     ? projects.find((item) => item.id === node.projectId)
     : undefined
@@ -70,8 +77,23 @@ export function TaskRow({
 
   return (
     <div className={styles.wrapper} data-depth={depth}>
-      <div className={clsx(styles.row, node.isCompleted && styles.completed)}>
-        {dragHandleProps ? (
+      <div
+        className={clsx(
+          styles.row,
+          node.isCompleted && styles.completed,
+          selected && styles.rowSelected
+        )}
+      >
+        {selectionMode ? (
+          <button
+            className={clsx(styles.selectBox, selected && styles.selectBoxChecked)}
+            onClick={() => onToggleSelect?.(node.id)}
+            aria-label={selected ? 'Desmarcar tarefa' : 'Selecionar tarefa'}
+            aria-pressed={selected}
+          >
+            {selected ? <Check size={11} strokeWidth={3} /> : null}
+          </button>
+        ) : dragHandleProps ? (
           <button
             className={styles.dragHandle}
             {...dragHandleProps.attributes}
@@ -93,7 +115,13 @@ export function TaskRow({
           <Check className={styles.checkIcon} size={12} strokeWidth={3} />
         </button>
 
-        <button className={styles.content} onClick={() => openTask(node.id)}>
+        <button
+          className={styles.content}
+          onClick={() => {
+            if (selectionMode) onToggleSelect?.(node.id)
+            else openTask(node.id)
+          }}
+        >
           <span className={styles.contentText}>{node.content}</span>
           {hasMeta ? (
             <span className={styles.meta}>
@@ -194,6 +222,9 @@ export function TaskRow({
               timeFormat={timeFormat}
               depth={depth + 1}
               showProject={false}
+              selectionMode={selectionMode}
+              selectedIds={selectedIds}
+              onToggleSelect={onToggleSelect}
             />
           ))}
         </div>

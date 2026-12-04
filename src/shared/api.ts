@@ -66,6 +66,18 @@ export interface ReorderTasksInput {
   items: ReorderTaskItem[]
 }
 
+export type BulkTaskAction =
+  | { action: 'complete'; ids: string[]; completed: boolean }
+  | { action: 'delete'; ids: string[] }
+  | {
+      action: 'move'
+      ids: string[]
+      projectId: string | null
+      sectionId: string | null
+    }
+  | { action: 'priority'; ids: string[]; priority: Priority }
+  | { action: 'labels'; ids: string[]; addLabelIds: string[]; removeLabelIds: string[] }
+
 export interface CreateCommentInput {
   taskId: string
   content: string
@@ -188,6 +200,7 @@ export interface DesktopApi {
     toggle: (input: ToggleTaskInput) => Promise<ApiResult<Task>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
     reorder: (input: ReorderTasksInput) => Promise<ApiResult<Task[]>>
+    bulk: (input: BulkTaskAction) => Promise<ApiResult<{ count: number }>>
   }
   projects: {
     create: (input: CreateProjectInput) => Promise<ApiResult<Project>>

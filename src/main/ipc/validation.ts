@@ -74,6 +74,45 @@ const pickedFileSchema = z
   })
   .strict()
 
+export const bulkTaskSchema = z.discriminatedUnion('action', [
+  z
+    .object({
+      action: z.literal('complete'),
+      ids: z.array(id).min(1),
+      completed: z.boolean()
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal('delete'),
+      ids: z.array(id).min(1)
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal('move'),
+      ids: z.array(id).min(1),
+      projectId: id.nullable(),
+      sectionId: id.nullable()
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal('priority'),
+      ids: z.array(id).min(1),
+      priority
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal('labels'),
+      ids: z.array(id).min(1),
+      addLabelIds: z.array(id),
+      removeLabelIds: z.array(id)
+    })
+    .strict()
+])
+
 export const commentCreateSchema = z
   .object({
     taskId: id,

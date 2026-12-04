@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type {
+  BulkTaskAction,
   CreateFilterInput,
   CreateProjectFromTemplateInput,
   CreateProjectInput,
@@ -84,6 +85,7 @@ interface AppState {
   toggleTask: (id: string, completed: boolean) => Promise<Task | null>
   deleteTask: (id: string) => Promise<boolean>
   reorderTasks: (input: ReorderTasksInput) => Promise<boolean>
+  bulkTasks: (input: BulkTaskAction) => Promise<boolean>
   createProject: (input: CreateProjectInput) => Promise<Project | null>
   updateProject: (input: UpdateProjectInput) => Promise<Project | null>
   deleteProject: (id: string) => Promise<boolean>
@@ -364,6 +366,21 @@ export const useAppStore = create<AppState>((set, get) => ({
     } catch (error) {
       get().notify(messageOf(error))
       return null
+    }
+  },
+
+  bulkTasks: async (input) => {
+    try {
+      const result = await unwrap(window.rea.tasks.bulk(input))
+      await get().refresh()
+      get().notify(
+        `${result.count} tarefa(s) atualizada(s)`,
+        'success'
+      )
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
     }
   },
 

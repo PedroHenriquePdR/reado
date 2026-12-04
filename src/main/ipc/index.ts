@@ -48,6 +48,7 @@ import {
   listReminders
 } from '../db/reminders'
 import {
+  bulkTasks,
   createTask,
   deleteTask,
   reorderTasks,
@@ -55,6 +56,7 @@ import {
   updateTask
 } from '../db/tasks'
 import {
+  bulkTaskSchema,
   commentCreateSchema,
   filterCreateSchema,
   filterUpdateSchema,
@@ -114,6 +116,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     return { id: parsed.id }
   })
   register(IPC.taskReorder, (payload) => reorderTasks(taskReorderSchema.parse(payload)))
+  register(IPC.taskBulk, (payload) => bulkTasks(bulkTaskSchema.parse(payload)))
 
   register(IPC.projectCreate, (payload) => createProject(projectCreateSchema.parse(payload)))
   register(IPC.projectUpdate, (payload) => updateProject(projectUpdateSchema.parse(payload)))

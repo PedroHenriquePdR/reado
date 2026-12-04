@@ -17,6 +17,9 @@ interface SortableTaskProps {
   now: Date
   timeFormat: '12' | '24'
   showProject: boolean
+  selectionMode?: boolean
+  selectedIds?: string[]
+  onToggleSelect?: (id: string) => void
 }
 
 export function SortableTask({
@@ -26,7 +29,10 @@ export function SortableTask({
   sectionId,
   now,
   timeFormat,
-  showProject
+  showProject,
+  selectionMode,
+  selectedIds,
+  onToggleSelect
 }: SortableTaskProps): React.JSX.Element {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: node.id,
@@ -53,7 +59,10 @@ export function SortableTask({
         now={now}
         timeFormat={timeFormat}
         showProject={showProject}
-        dragHandleProps={{ attributes, listeners }}
+        dragHandleProps={selectionMode ? undefined : { attributes, listeners }}
+        selectionMode={selectionMode}
+        selectedIds={selectedIds}
+        onToggleSelect={onToggleSelect}
       />
     </div>
   )

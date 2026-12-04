@@ -14,7 +14,8 @@ const api: DesktopApi = {
     update: (input) => invoke(IPC.taskUpdate, input),
     toggle: (input) => invoke(IPC.taskToggle, input),
     delete: (id) => invoke(IPC.taskDelete, { id }),
-    reorder: (input) => invoke(IPC.taskReorder, input)
+    reorder: (input) => invoke(IPC.taskReorder, input),
+    bulk: (input) => invoke(IPC.taskBulk, input)
   },
   projects: {
     create: (input) => invoke(IPC.projectCreate, input),

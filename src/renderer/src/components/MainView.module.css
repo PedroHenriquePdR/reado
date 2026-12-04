@@ -95,6 +95,11 @@
   color: var(--text);
 }
 
+.historyButton[data-active='true'] {
+  background: var(--bg-active);
+  color: var(--accent);
+}
+
 .historyButton:disabled {
   color: var(--text-faint);
   opacity: 0.4;

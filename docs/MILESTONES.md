@@ -14,7 +14,7 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M6
 | M6 | Release v0.1.0: tag, changelog, checksums e publicação dos artefatos | ✅ Concluído |
 | M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
-| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo) |
+| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo + lote) |
 | M10 | Segurança e manutenção: rotação de credenciais, auditoria e dependências | ⏳ Pendente |
 
 ---
@@ -147,7 +147,14 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
   - botões no cabeçalho e comandos na paleta;
   - testes de payload/plano em `history-payload.test.ts`.
 - [ ] Undo/redo de reordenação e de projetos/etiquetas
-- [ ] Seleção múltipla e ações em lote (concluir, mover, excluir, etiquetas, prioridade)
+- [x] Seleção múltipla e ações em lote:
+  - modo de seleção no cabeçalho e checkboxes nas tarefas;
+  - concluir/reabrir, prioridade, etiquetas, mover e excluir;
+  - barra flutuante com contagem e “Selecionar tudo”;
+  - API `tasks:bulk` com validação Zod;
+  - diálogos de mover e etiquetas;
+  - testes de estado/diff de etiquetas em `bulk.test.ts`.
+  - Observação: cada tarefa gera sua própria entrada de histórico; o undo em lote é feito por tarefa.
 - [ ] Arquivar tarefas/projetos em vez de excluir
 - [ ] Importar exportação do Todoist (CSV/JSON) com mapeamento de projetos, seções, etiquetas e datas
 - [ ] Tela de ajuda de atalhos de teclado

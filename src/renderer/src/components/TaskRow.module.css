@@ -18,6 +18,35 @@
   background: var(--bg-hover);
 }
 
+.rowSelected,
+.rowSelected:hover {
+  background: var(--accent-soft);
+}
+
+.selectBox {
+  display: flex;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  border: 1.5px solid var(--text-faint);
+  border-radius: 4px;
+  color: transparent;
+}
+
+.selectBox:hover {
+  border-color: var(--accent);
+  background: var(--bg-surface);
+}
+
+.selectBoxChecked {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
 .dragHandle {
   display: flex;
   width: 12px;

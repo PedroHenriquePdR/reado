@@ -30,6 +30,7 @@ import {
   LayoutGrid,
   LayoutTemplate,
   List,
+  ListChecks,
   ListPlus,
   MoreHorizontal,
   Pencil,
@@ -52,6 +53,7 @@ import {
 import { quickAddDefaults } from '../lib/viewDefaults'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 import { BoardView } from './BoardView'
+import { BulkActionBar } from './BulkActionBar'
 import { CalendarView } from './CalendarView'
 import { ConfirmDialog } from './ConfirmDialog'
 import { EditLabelDialog } from './EditLabelDialog'
@@ -111,6 +113,8 @@ export function MainView(): React.JSX.Element {
   const [confirmDeleteLabel, setConfirmDeleteLabel] = useState(false)
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
   const [upcomingMode, setUpcomingMode] = useState<'list' | 'calendar'>('list')
+  const [selectionMode, setSelectionMode] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const menuRef = useRef<HTMLDivElement | null>(null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -207,6 +211,33 @@ export function MainView(): React.JSX.Element {
   const isProjectView = activeView.type === 'project'
   const isBoard = isProjectView && view.project?.viewStyle === 'board'
   const isCalendar = activeView.type === 'upcoming' && upcomingMode === 'calendar'
+  const canSelect = !isBoard && !isCalendar
+  const allSelectableIds = view.groups.flatMap((group) =>
+    flattenTree(group.tasks).map((task) => task.id)
+  )
+
+  useEffect(() => {
+    setSelectionMode(false)
+    setSelectedIds([])
+  }, [activeView])
+
+  useEffect(() => {
+    setSelectedIds((current) =>
+      current.filter((id) => tasks.some((task) => task.id === id))
+    )
+  }, [tasks])
+
+  const toggleSelected = (id: string): void => {
+    setSelectedIds((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+    )
+  }
+
+  const exitSelection = (): void => {
+    setSelectedIds([])
+    setSelectionMode(false)
+  }
+
   const titleColor = titleColorFor(
     activeView,
     view.project?.color,
@@ -244,6 +275,20 @@ export function MainView(): React.JSX.Element {
             >
               <Redo2 size={15} />
             </button>
+            {canSelect ? (
+              <button
+                className={styles.historyButton}
+                data-active={selectionMode}
+                onClick={() => {
+                  if (selectionMode) exitSelection()
+                  else setSelectionMode(true)
+                }}
+                aria-label="Selecionar tarefas"
+                title="Selecionar várias tarefas"
+              >
+                <ListChecks size={15} />
+              </button>
+            ) : null}
           </div>
           {view.project ? (
             <div className={styles.viewToggle} role="group" aria-label="Modo de visualização">
@@ -504,6 +549,9 @@ export function MainView(): React.JSX.Element {
                     : {})
                 }}
                 showAdd={isProjectView}
+                selectionMode={selectionMode}
+                selectedIds={selectedIds}
+                onToggleSelect={toggleSelected}
               />
             ))}
 
@@ -585,6 +633,13 @@ export function MainView(): React.JSX.Element {
           />
         </>
       ) : null}
+      <BulkActionBar
+        selectedIds={selectedIds}
+        allIds={allSelectableIds}
+        onSelectAll={() => setSelectedIds(allSelectableIds)}
+        onExit={exitSelection}
+      />
+
       {view.filter ? (
         <>
           <FilterDialog
@@ -638,6 +693,9 @@ interface TaskGroupProps {
   showProject: boolean
   defaults: QuickAddDefaults
   showAdd: boolean
+  selectionMode: boolean
+  selectedIds: string[]
+  onToggleSelect: (id: string) => void
 }
 
 function TaskGroup({
@@ -646,7 +704,10 @@ function TaskGroup({
   timeFormat,
   showProject,
   defaults,
-  showAdd
+  showAdd,
+  selectionMode,
+  selectedIds,
+  onToggleSelect
 }: TaskGroupProps): React.JSX.Element | null {
   const sections = useAppStore((state) => state.sections)
   const updateSection = useAppStore((state) => state.updateSection)
@@ -807,6 +868,9 @@ function TaskGroup({
                 now={now}
                 timeFormat={timeFormat}
                 showProject={showProject}
+                selectionMode={selectionMode}
+                selectedIds={selectedIds}
+                onToggleSelect={onToggleSelect}
               />
             ))}
           </SortableContext>

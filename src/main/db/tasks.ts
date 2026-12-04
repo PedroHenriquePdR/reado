@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { RRule } from 'rrule'
 import type {
+  BulkTaskAction,
   CreateTaskInput,
   ReorderTasksInput,
   ToggleTaskInput,
@@ -515,6 +516,65 @@ export function reorderTasks(input: ReorderTasksInput): Task[] {
 
   run()
   return listTasks()
+}
+
+export function bulkTasks(input: BulkTaskAction): { count: number } {
+  let count = 0
+
+  for (const id of input.ids) {
+    try {
+      if (input.action === 'complete') {
+        toggleTask({ id, completed: input.completed })
+        count += 1
+        continue
+      }
+
+      if (input.action === 'delete') {
+        deleteTask(id)
+        count += 1
+        continue
+      }
+
+      if (input.action === 'move') {
+        updateTask({
+          id,
+          projectId: input.projectId,
+          sectionId: input.sectionId
+        })
+        count += 1
+        continue
+      }
+
+      if (input.action === 'priority') {
+        updateTask({ id, priority: input.priority })
+        count += 1
+        continue
+      }
+
+      const task = getTask(id)
+      if (!task) continue
+      const remove = new Set(input.removeLabelIds)
+      const next = task.labelIds.filter((labelId) => !remove.has(labelId))
+      for (const labelId of input.addLabelIds) {
+        if (!next.includes(labelId)) next.push(labelId)
+      }
+      updateTask({ id, labelIds: next })
+      count += 1
+    } catch (error) {
+      // A parent selected together with its child can disappear during bulk
+      // delete. Skip entries that no longer exist instead of failing the batch.
+      const message = error instanceof Error ? error.message : ''
+      if (
+        message.includes('não encontrada') ||
+        message.includes('não encontrado')
+      ) {
+        continue
+      }
+      throw error
+    }
+  }
+
+  return { count }
 }
 
 export function deleteTask(id: string): void {

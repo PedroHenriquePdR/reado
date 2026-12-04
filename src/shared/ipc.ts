@@ -5,6 +5,7 @@ export const IPC = {
   taskToggle: 'tasks:toggle',
   taskDelete: 'tasks:delete',
   taskReorder: 'tasks:reorder',
+  taskBulk: 'tasks:bulk',
   projectCreate: 'projects:create',
   projectUpdate: 'projects:update',
   projectDelete: 'projects:delete',
