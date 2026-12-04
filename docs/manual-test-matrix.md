@@ -52,7 +52,7 @@ Running 4 tests using 1 worker
 4 passed (3.2s)
 ```
 
-Cada teste usa um `--user-data-dir` temporário, então o banco SQLite nasce vazio e é descartado ao final. O CI Linux roda a mesma suíte com `xvfb-run -a npx playwright test` após o empacotamento.
+Cada teste usa um `--user-data-dir` temporário, então o banco SQLite nasce vazio e é descartado ao final. O CI Linux roda a mesma suíte com `xvfb-run -a npx playwright test` após o empacotamento. Run `47439248315`: etapa E2E verde, 4 testes em 10,0 s.
 
 ## Windows x64
 
