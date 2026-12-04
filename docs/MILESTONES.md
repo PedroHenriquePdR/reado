@@ -173,7 +173,7 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
 
 **Critério de conclusão:** fluxos principais cobertos por E2E, atalhos documentados, importação Todoist funcional e performance aceitável.
 
-**Progresso atual:** undo/redo de tarefas e ações em lote implementados e validados por integração. Migração v5→v6 testada em banco existente. CI run `47433430077` verde em Ubuntu/Windows/macOS.
+**Progresso atual:** undo/redo de tarefas, ações em lote e arquivamento implementados e validados por integração. Migrações v5→v6 e v6→v7 testadas em bancos existentes. CI run `47434786904` verde em Ubuntu/Windows/macOS.
 
 ## M10 — Segurança e manutenção ⏳
 
