@@ -368,6 +368,34 @@
   color: var(--accent-text);
 }
 
+.loadMoreWrap {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.loadMore {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.loadMore:hover {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+
+.loadMore span {
+  color: var(--text-faint);
+  font-size: 10.5px;
+}
+
 .completedSection {
   margin-top: 26px;
 }

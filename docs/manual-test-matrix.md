@@ -71,6 +71,21 @@ Cada teste usa um `--user-data-dir` temporário, então o banco SQLite nasce vaz
 | Arquivar projeto com tarefas | ✅ | undo restaurou projeto e tarefas arquivadas |
 | Payload de projeto | ✅ | testes de `parseProjectHistoryPayload` e `planHistory` |
 
+### Performance — 10 mil tarefas
+
+Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
+
+| Verificação | Resultado | Evidência |
+|---|---|---|
+| Importar backup com 10 mil tarefas | ✅ | 306 ms |
+| Abrir a lista | ✅ | 599 ms até a primeira tarefa visível |
+| IPC `bootstrap` | ✅ | 71 ms para 10.000 tarefas |
+| Busca por tarefa específica | ✅ | 28 ms |
+| Arrastar e reordenar | ✅ | 697 ms |
+| Undo da reordenação | ✅ | 191 ms |
+| Renderização inicial | ✅ | 200 linhas / 5.393 nós DOM |
+| “Mostrar mais” | ✅ | 400 linhas |
+
 ## Windows x64
 
 | Verificação | Resultado | Evidência |

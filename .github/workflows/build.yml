@@ -65,6 +65,11 @@ jobs:
         shell: bash
         run: xvfb-run -a npx playwright test
 
+      - name: Performance test 10k tasks (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: xvfb-run -a npx playwright test --config=playwright.perf.config.ts
+
       - name: Upload Playwright failure artifacts
         if: failure() && runner.os == 'Linux'
         uses: actions/upload-artifact@v4

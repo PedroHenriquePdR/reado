@@ -211,12 +211,18 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
   - perfil SQLite isolado por teste;
   - executado no CI Linux com `xvfb-run` após o empacotamento;
   - artefatos de trace/screenshot enviados em caso de falha.
-- [ ] Teste de performance com 10 mil tarefas
+- [x] Teste de performance com 10 mil tarefas:
+  - backup JSON com 10.000 tarefas importado no binário empacotado;
+  - métricas de startup, bootstrap, busca, drag, undo e DOM;
+  - renderização progressiva em blocos de 200 com “Mostrar mais” e auto-load;
+  - reordenação por `childOrder` fracionário envia apenas a tarefa movida;
+  - resultado local: startup 599 ms, bootstrap 71 ms, busca 28 ms, drag 697 ms, undo 191 ms;
+  - detalhes em `docs/performance.md`.
 - [ ] Revisar textos, estados vazios e onboarding
 
 **Critério de conclusão:** fluxos principais cobertos por E2E, atalhos documentados, importação Todoist funcional e performance aceitável.
 
-**Progresso atual:** undo/redo de tarefas, reordenação e projetos, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, auditoria de acessibilidade e E2E Playwright implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E roda no app Linux empacotado dentro do CI (run `47441469687`, 9 testes verdes); Windows/macOS seguem cobertos por smoke test.
+**Progresso atual:** undo/redo de tarefas, reordenação e projetos, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, auditoria de acessibilidade, E2E Playwright e performance com 10 mil tarefas implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E e benchmark de 10 mil tarefas rodam no app Linux empacotado dentro do CI; Windows/macOS seguem cobertos por smoke test.
 
 ## M10 — Segurança e manutenção ⏳
 

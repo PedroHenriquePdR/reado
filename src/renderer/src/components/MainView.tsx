@@ -51,6 +51,7 @@ import {
   type TaskNode,
   type ViewGroup
 } from '../lib/selectors'
+import { childOrderForDrop } from '../lib/reorder'
 import { quickAddDefaults } from '../lib/viewDefaults'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 import { BoardView } from './BoardView'
@@ -65,6 +66,8 @@ import { SortableTask } from './SortableTask'
 import { TaskComposer } from './TaskComposer'
 import { TaskRow } from './TaskRow'
 import styles from './MainView.module.css'
+
+const TASK_PAGE_SIZE = 200
 
 interface TaskDragData {
   type: 'task'
@@ -163,27 +166,45 @@ export function MainView(): React.JSX.Element {
     // Cross-group moves only make sense inside a project (between sections).
     if (sourceGroup.id !== targetGroup.id && activeView.type !== 'project') return
 
+    const location =
+      activeView.type === 'project'
+        ? {
+            projectId: targetGroup.projectId ?? null,
+            sectionId: targetGroup.sectionId ?? null
+          }
+        : {}
+    const overTaskId = overData.type === 'task' ? overData.taskId : null
+    const childOrder = childOrderForDrop(targetGroup.tasks, String(active.id), overTaskId)
+
+    if (childOrder !== null) {
+      await reorderTasks({
+        items: [{ id: String(active.id), childOrder, ...location }]
+      })
+      return
+    }
+
+    // Floating point gap exhausted: renumber the target group once.
     const targetIds = targetGroup.tasks
       .map((task) => task.id)
       .filter((id) => id !== String(active.id))
 
     let targetIndex = targetIds.length
-    if (overData.type === 'task') {
-      const overIndex = targetGroup.tasks.findIndex((task) => task.id === overData.taskId)
+    if (overTaskId) {
+      const overIndex = targetGroup.tasks.findIndex((task) => task.id === overTaskId)
       if (overIndex >= 0) targetIndex = overIndex
     }
 
     targetIds.splice(targetIndex, 0, String(active.id))
 
-    const items = targetIds.map((id, childOrder) => ({
+    const items: Array<{
+      id: string
+      childOrder: number
+      projectId?: string | null
+      sectionId?: string | null
+    }> = targetIds.map((id, childOrder) => ({
       id,
       childOrder,
-      ...(activeView.type === 'project'
-        ? {
-            projectId: targetGroup.projectId ?? null,
-            sectionId: targetGroup.sectionId ?? null
-          }
-        : {})
+      ...location
     }))
 
     if (sourceGroup.id !== targetGroup.id) {
@@ -735,6 +756,9 @@ function TaskGroup({
   const [renameOpen, setRenameOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [sectionDragOver, setSectionDragOver] = useState(false)
+  const [visibleCount, setVisibleCount] = useState(TASK_PAGE_SIZE)
+  const previousTaskCount = useRef(group.tasks.length)
+  const loadMoreRef = useRef<HTMLDivElement | null>(null)
   const sectionMenuRef = useRef<HTMLDivElement | null>(null)
 
   const section = group.sectionId
@@ -761,6 +785,34 @@ function TaskGroup({
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [sectionMenuOpen])
+
+  const visibleTasks = group.tasks.slice(0, visibleCount)
+  const hasMore = visibleCount < group.tasks.length
+
+  useEffect(() => {
+    const delta = group.tasks.length - previousTaskCount.current
+    if (delta > 0) {
+      setVisibleCount((current) => Math.min(group.tasks.length, current + delta))
+    }
+    previousTaskCount.current = group.tasks.length
+  }, [group.tasks.length])
+
+  useEffect(() => {
+    if (!hasMore) return
+    const target = loadMoreRef.current
+    if (!target) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting) return
+        setVisibleCount((current) =>
+          Math.min(group.tasks.length, current + TASK_PAGE_SIZE)
+        )
+      },
+      { rootMargin: '300px' }
+    )
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [hasMore, group.tasks.length])
 
   if (!group.title && group.tasks.length === 0 && !showAdd) return null
 
@@ -871,10 +923,10 @@ function TaskGroup({
       {!collapsed ? (
         <div className={styles.groupBody} ref={setDropRef}>
           <SortableContext
-            items={group.tasks.map((task) => task.id)}
+            items={visibleTasks.map((task) => task.id)}
             strategy={verticalListSortingStrategy}
           >
-            {group.tasks.map((task) => (
+            {visibleTasks.map((task) => (
               <SortableTask
                 key={task.id}
                 node={task}
@@ -890,6 +942,24 @@ function TaskGroup({
               />
             ))}
           </SortableContext>
+          {hasMore ? (
+            <div ref={loadMoreRef} className={styles.loadMoreWrap}>
+              <button
+                className={styles.loadMore}
+                onClick={() =>
+                  setVisibleCount((current) =>
+                    Math.min(group.tasks.length, current + TASK_PAGE_SIZE)
+                  )
+                }
+              >
+                Mostrar mais tarefas
+                <span>
+                  {visibleCount.toLocaleString('pt-BR')} de{' '}
+                  {group.tasks.length.toLocaleString('pt-BR')}
+                </span>
+              </button>
+            </div>
+          ) : null}
           {showAdd ? (
             adding ? (
               <TaskComposer

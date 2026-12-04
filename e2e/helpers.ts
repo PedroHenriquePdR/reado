@@ -77,6 +77,14 @@ export function runTodoistImport(profile: string, fixture: string): void {
   })
 }
 
+export function runBackupImport(profile: string, backupPath: string): void {
+  execFileSync(packagedExecutable(), [...appArgs(profile), `--import-backup=${backupPath}`], {
+    env: appEnv(),
+    timeout: 120_000,
+    stdio: 'pipe'
+  })
+}
+
 export async function addTask(page: Page, content: string): Promise<void> {
   await page.keyboard.press('q')
   const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })

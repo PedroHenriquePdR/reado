@@ -85,6 +85,7 @@ export function TaskRow({
           node.isCompleted && styles.completed,
           selected && styles.rowSelected
         )}
+        data-task-id={node.id}
       >
         {selectionMode ? (
           <button

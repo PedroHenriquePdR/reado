@@ -4,7 +4,7 @@ Clone local-first do Todoist feito com **Electron + React + TypeScript + SQLite*
 
 O objetivo é recriar a experiência do Todoist desktop (Inbox, Hoje, Em breve, projetos, etiquetas, quick add com linguagem natural, prioridades, recorrência e detalhes da tarefa) sem depender da nuvem. Todos os dados ficam em um banco SQLite local.
 
-> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M9 em andamento com undo/redo de tarefas/reordenação/projetos, lote, arquivamento, importação Todoist, ajuda de atalhos, acessibilidade e E2E Playwright; M8/M10 planejados.
+> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M9 em andamento com undo/redo de tarefas/reordenação/projetos, lote, arquivamento, importação Todoist, ajuda de atalhos, acessibilidade, E2E Playwright e performance com 10 mil tarefas; M8/M10 planejados.
 
 ## Download — v0.1.0
 
@@ -90,7 +90,7 @@ Essa é uma escolha natural para o projeto por três motivos:
 - [x] Importação do Todoist em CSV/JSON, com mapeamento e CLI offline
 - [x] Ajuda de atalhos (`?`) e auditoria de acessibilidade (foco, ARIA e contraste WCAG AA)
 - [x] E2E Playwright no app empacotado: tarefa, importação Todoist, arquivamento e atalhos
-- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico, lote, importação, atalhos e contraste (49 testes) + 9 E2E
+- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico, lote, importação, atalhos, contraste e reordenação (55 testes) + 9 E2E + benchmark de 10 mil tarefas
 
 ---
 
@@ -116,9 +116,10 @@ O workflow `.github/workflows/build.yml` roda em pushes para `main` e valida:
 - testes unitários;
 - build e empacotamento em Ubuntu, Windows e macOS;
 - smoke test do binário empacotado, exportando e importando um backup local;
-- E2E Playwright no app Linux empacotado, com perfil SQLite isolado por teste.
+- E2E Playwright no app Linux empacotado, com perfil SQLite isolado por teste;
+- benchmark de carga, busca e reordenação com 10 mil tarefas.
 
-Última validação: run `47441469687`, com os três jobs verdes (Linux, Windows e macOS arm64), 49 testes unitários e 9 E2E Playwright aprovados no Linux.
+Última validação: run `47441469687`, com os três jobs verdes (Linux, Windows e macOS arm64), 49 testes unitários e 9 E2E Playwright aprovados no Linux. Performance de 10 mil tarefas: [`docs/performance.md`](docs/performance.md).
 
 ### Scripts
 
@@ -128,6 +129,7 @@ npm run build        # typecheck + build de produção
 npm start            # preview do build
 npm test             # testes unitários
 npm run test:e2e     # E2E Playwright (requer pacote em release/linux-unpacked)
+npm run test:perf    # benchmark de 10 mil tarefas no app empacotado
 npm run typecheck    # TypeScript
 npm run package      # instalador da plataforma atual (sem publicar release)
 npm run package:win  # instalador Windows (rodar no Windows/CI)
@@ -275,7 +277,8 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
    - [x] Importação do Todoist em CSV/JSON
    - [x] Ajuda de atalhos e auditoria de acessibilidade
    - [x] E2E Playwright no app empacotado
-   - [ ] Undo/redo de etiquetas e performance com 10 mil tarefas
+   - [x] Performance com 10 mil tarefas (startup, busca e reordenação)
+   - [ ] Undo/redo de etiquetas
 
 9. **Milestone 10 — segurança e manutenção (planejado)**
    - Rotação de credenciais, auditoria offline, `npm audit`, Dependabot e testes de restore
