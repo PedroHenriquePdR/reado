@@ -8,6 +8,7 @@ import type {
   CreateTaskInput,
   CreateTemplateInput,
   HistoryStatus,
+  ReorderLabelsInput,
   ReorderProjectsInput,
   ReorderSectionsInput,
   ReorderTasksInput,
@@ -107,6 +108,7 @@ interface AppState {
   createLabel: (name: string) => Promise<Label | null>
   updateLabel: (input: UpdateLabelInput) => Promise<Label | null>
   deleteLabel: (id: string) => Promise<boolean>
+  reorderLabels: (input: ReorderLabelsInput) => Promise<boolean>
   createFilter: (input: CreateFilterInput) => Promise<Filter | null>
   updateFilter: (input: UpdateFilterInput) => Promise<Filter | null>
   deleteFilter: (id: string) => Promise<boolean>
@@ -644,6 +646,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const label = await unwrap(window.rea.labels.create({ name }))
       set((state) => ({ labels: sortLabels([...state.labels, label]) }))
+      void get().refreshHistoryStatus()
       return label
     } catch (error) {
       get().notify(messageOf(error))
@@ -657,6 +660,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       set((state) => ({
         labels: sortLabels(state.labels.map((item) => (item.id === label.id ? label : item)))
       }))
+      void get().refreshHistoryStatus()
       return label
     } catch (error) {
       get().notify(messageOf(error))
@@ -679,6 +683,19 @@ export const useAppStore = create<AppState>((set, get) => ({
             ? { type: 'inbox' }
             : state.activeView
       }))
+      void get().refreshHistoryStatus()
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  reorderLabels: async (input) => {
+    try {
+      const labels = await unwrap(window.rea.labels.reorder(input))
+      set({ labels: sortLabels(labels) })
+      void get().refreshHistoryStatus()
       return true
     } catch (error) {
       get().notify(messageOf(error))

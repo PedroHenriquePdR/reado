@@ -217,6 +217,21 @@ export const labelUpdateSchema = z
   })
   .strict()
 
+export const labelReorderSchema = z
+  .object({
+    items: z
+      .array(
+        z
+          .object({
+            id,
+            labelOrder: z.number()
+          })
+          .strict()
+      )
+      .min(1)
+  })
+  .strict()
+
 export const filterCreateSchema = z
   .object({
     name: z.string().trim().min(1),

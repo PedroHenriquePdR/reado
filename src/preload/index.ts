@@ -32,7 +32,8 @@ const api: DesktopApi = {
   labels: {
     create: (input) => invoke(IPC.labelCreate, input),
     update: (input) => invoke(IPC.labelUpdate, input),
-    delete: (id) => invoke(IPC.labelDelete, { id })
+    delete: (id) => invoke(IPC.labelDelete, { id }),
+    reorder: (input) => invoke(IPC.labelReorder, input)
   },
   filters: {
     create: (input) => invoke(IPC.filterCreate, input),

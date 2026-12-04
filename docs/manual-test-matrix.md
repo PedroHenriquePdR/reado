@@ -86,6 +86,16 @@ Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
 | Renderização inicial | ✅ | 200 linhas / 5.393 nós DOM |
 | “Mostrar mais” | ✅ | 400 linhas |
 
+### Undo/redo de etiquetas — Linux
+
+| Verificação | Resultado | Evidência |
+|---|---|---|
+| Criar etiqueta e desfazer/refazer | ✅ | etiqueta some no undo e volta no redo |
+| Editar etiqueta e desfazer/refazer | ✅ | nome restaurado pelo undo |
+| Reordenar etiquetas e desfazer | ✅ | arrastar na sidebar restaura a ordem |
+| Excluir etiqueta vinculada | ✅ | undo restaura etiqueta, tarefa e chip `@etiqueta` |
+| Payload de etiqueta | ✅ | `parseLabelHistoryPayload` e `planHistory` |
+
 No CI (`47442991539`): startup 1.102 ms, bootstrap 88 ms, busca 35 ms, drag 1.001 ms e undo 443 ms.
 
 ## Windows x64

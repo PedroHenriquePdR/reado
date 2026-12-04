@@ -17,6 +17,7 @@ export const IPC = {
   labelCreate: 'labels:create',
   labelUpdate: 'labels:update',
   labelDelete: 'labels:delete',
+  labelReorder: 'labels:reorder',
   filterCreate: 'filters:create',
   filterUpdate: 'filters:update',
   filterDelete: 'filters:delete',

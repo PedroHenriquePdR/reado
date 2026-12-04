@@ -157,7 +157,13 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
   - arquivamento restaura o projeto e suas tarefas arquivadas;
   - payload `entity: 'project'` com snapshots do projeto e dos filhos;
   - botões de desfazer/refazer atualizam também a visão “Arquivados”.
-- [ ] Undo/redo de etiquetas
+- [x] Undo/redo de etiquetas:
+  - criar, editar nome/cor, excluir e reordenar na sidebar;
+  - exclusão restaura a etiqueta e os vínculos com tarefas;
+  - payload `entity: 'label'` com snapshots e `taskIds`;
+  - API `labels:reorder` com validação Zod;
+  - testes de payload em `history-payload.test.ts`;
+  - E2E de criação/edição/reordenação e exclusão com vínculo.
 - [x] Seleção múltipla e ações em lote:
   - modo de seleção no cabeçalho e checkboxes nas tarefas;
   - concluir/reabrir, prioridade, etiquetas, mover e excluir;
@@ -207,7 +213,8 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
   - ajuda de atalhos com `?`, foco no diálogo e fechamento com `Esc`;
   - arrastar tarefas e desfazer/refazer a ordem;
   - criar, editar, excluir e arquivar projeto com tarefas, desfazendo/refazendo;
-  - arrastar projetos na sidebar e desfazer a ordem;
+  - arrastar projetos e etiquetas na sidebar e desfazer a ordem;
+  - criar/editar/excluir etiqueta vinculada a tarefa, restaurando o vínculo;
   - perfil SQLite isolado por teste;
   - executado no CI Linux com `xvfb-run` após o empacotamento;
   - artefatos de trace/screenshot enviados em caso de falha.
@@ -222,7 +229,7 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
 
 **Critério de conclusão:** fluxos principais cobertos por E2E, atalhos documentados, importação Todoist funcional e performance aceitável.
 
-**Progresso atual:** undo/redo de tarefas, reordenação e projetos, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, auditoria de acessibilidade, E2E Playwright e performance com 10 mil tarefas implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E e benchmark de 10 mil tarefas rodam no app Linux empacotado dentro do CI (run `47442991539`: 55 unitários, 9 E2E e 1 perf verdes); Windows/macOS seguem cobertos por smoke test.
+**Progresso atual:** undo/redo de tarefas, reordenação, projetos e etiquetas, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, auditoria de acessibilidade, E2E Playwright e performance com 10 mil tarefas implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E e benchmark de 10 mil tarefas rodam no app Linux empacotado dentro do CI (run `47442991539`: 55 unitários, 9 E2E e 1 perf verdes); Windows/macOS seguem cobertos por smoke test.
 
 ## M10 — Segurança e manutenção ⏳
 

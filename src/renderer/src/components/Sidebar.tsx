@@ -37,7 +37,7 @@ import {
   Tag,
   TrendingUp
 } from 'lucide-react'
-import type { ActiveView, Project, Template } from '@shared/types'
+import type { ActiveView, Label, Project, Template } from '@shared/types'
 import { colorHex } from '../lib/colors'
 import { runFilter } from '../lib/filter'
 import { useNow, useResolvedTheme } from '../lib/hooks'
@@ -133,6 +133,54 @@ function SortableProjectRow({
   )
 }
 
+interface SortableLabelRowProps {
+  label: Label
+  active: boolean
+  count: number
+  onSelect: () => void
+}
+
+function SortableLabelRow({
+  label,
+  active,
+  count,
+  onSelect
+}: SortableLabelRowProps): React.JSX.Element {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: label.id
+  })
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={styles.projectRow}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.45 : 1
+      }}
+    >
+      <button
+        className={`${styles.projectItem} ${active ? styles.projectItemActive : ''}`}
+        onClick={onSelect}
+      >
+        <Tag size={14} style={{ color: colorHex(label.color) }} />
+        <span className={styles.navLabel}>{label.name}</span>
+        {count > 0 ? <span className={styles.count}>{count}</span> : null}
+      </button>
+      <button
+        className={styles.projectDragHandle}
+        {...attributes}
+        {...listeners}
+        aria-label="Reordenar etiqueta"
+        title="Arrastar para reordenar"
+      >
+        <GripVertical size={13} />
+      </button>
+    </div>
+  )
+}
+
 export function Sidebar(): React.JSX.Element {
   const tasks = useAppStore((state) => state.tasks)
   const projects = useAppStore((state) => state.projects)
@@ -150,6 +198,7 @@ export function Sidebar(): React.JSX.Element {
   const createProject = useAppStore((state) => state.createProject)
   const createLabel = useAppStore((state) => state.createLabel)
   const reorderProjects = useAppStore((state) => state.reorderProjects)
+  const reorderLabels = useAppStore((state) => state.reorderLabels)
   const updateSettings = useAppStore((state) => state.updateSettings)
   const now = useNow()
   const sensors = useSensors(
@@ -177,6 +226,22 @@ export function Sidebar(): React.JSX.Element {
   const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark'
   const favoriteProjects = projects.filter((project) => project.isFavorite)
   const regularProjects = projects.filter((project) => !project.isFavorite)
+
+  const handleLabelDragEnd = async (event: DragEndEvent): Promise<void> => {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+
+    const ids = labels.map((label) => label.id)
+    const oldIndex = ids.indexOf(String(active.id))
+    const newIndex = ids.indexOf(String(over.id))
+    if (oldIndex < 0 || newIndex < 0) return
+
+    const [moved] = ids.splice(oldIndex, 1)
+    ids.splice(newIndex, 0, moved)
+    await reorderLabels({
+      items: ids.map((id, index) => ({ id, labelOrder: index }))
+    })
+  }
 
   const handleProjectDragEnd = async (event: DragEndEvent): Promise<void> => {
     const { active, over } = event
@@ -344,21 +409,26 @@ export function Sidebar(): React.JSX.Element {
               <Plus size={14} />
               <span>Adicionar filtro</span>
             </button>
-            {labels.map((label) => (
-              <button
-                key={label.id}
-                className={`${styles.projectItem} ${
-                  isView(activeView, 'label', label.id) ? styles.projectItemActive : ''
-                }`}
-                onClick={() => setActiveView({ type: 'label', id: label.id })}
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={(event) => void handleLabelDragEnd(event)}
+            >
+              <SortableContext
+                items={labels.map((label) => label.id)}
+                strategy={verticalListSortingStrategy}
               >
-                <Tag size={14} style={{ color: colorHex(label.color) }} />
-                <span className={styles.navLabel}>{label.name}</span>
-                {countLabel(tasks, label.id) > 0 ? (
-                  <span className={styles.count}>{countLabel(tasks, label.id)}</span>
-                ) : null}
-              </button>
-            ))}
+                {labels.map((label) => (
+                  <SortableLabelRow
+                    key={label.id}
+                    label={label}
+                    active={isView(activeView, 'label', label.id)}
+                    count={countLabel(tasks, label.id)}
+                    onSelect={() => setActiveView({ type: 'label', id: label.id })}
+                  />
+                ))}
+              </SortableContext>
+            </DndContext>
             {addingLabel ? (
               <InlineNameForm
                 placeholder="Nome da etiqueta"

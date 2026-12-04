@@ -155,6 +155,15 @@ export interface UpdateLabelInput {
   isFavorite?: boolean
 }
 
+export interface ReorderLabelItem {
+  id: string
+  labelOrder: number
+}
+
+export interface ReorderLabelsInput {
+  items: ReorderLabelItem[]
+}
+
 export interface CreateFilterInput {
   name: string
   query: string
@@ -225,6 +234,7 @@ export interface DesktopApi {
     create: (input: CreateLabelInput) => Promise<ApiResult<Label>>
     update: (input: UpdateLabelInput) => Promise<ApiResult<Label>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    reorder: (input: ReorderLabelsInput) => Promise<ApiResult<Label[]>>
   }
   filters: {
     create: (input: CreateFilterInput) => Promise<ApiResult<Filter>>

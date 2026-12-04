@@ -1,5 +1,6 @@
 import type { TaskSnapshot } from './db/tasks'
 import type { ProjectBundle } from './db/project-snapshots'
+import type { LabelBundle } from './db/labels'
 
 export interface TaskHistoryPayload {
   undoable: true
@@ -19,15 +20,25 @@ export interface ProjectHistoryPayload {
   after: ProjectBundle[] | null
 }
 
-export type HistoryPayload = TaskHistoryPayload | ProjectHistoryPayload
+export interface LabelHistoryPayload {
+  undoable: true
+  entity: 'label'
+  action: 'create' | 'update' | 'delete' | 'reorder'
+  label: string
+  before: LabelBundle[] | null
+  after: LabelBundle[] | null
+}
+
+export type HistoryPayload = TaskHistoryPayload | ProjectHistoryPayload | LabelHistoryPayload
 
 export type HistoryDirection = 'undo' | 'redo'
 
 export interface HistoryPlan {
-  entity: 'task' | 'project'
+  entity: 'task' | 'project' | 'label'
   action: 'restore' | 'delete' | 'none'
   taskSnapshots: TaskSnapshot[]
   projectBundles: ProjectBundle[]
+  labelBundles: LabelBundle[]
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -43,6 +54,20 @@ function isTaskSnapshotArray(value: unknown): value is TaskSnapshot[] {
 
 function isSectionSnapshot(value: unknown): boolean {
   return isRecord(value) && typeof value.id === 'string' && typeof value.projectId === 'string'
+}
+
+function isLabelBundleArray(value: unknown): value is LabelBundle[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (entry) =>
+        isRecord(entry) &&
+        isRecord(entry.label) &&
+        typeof entry.label.id === 'string' &&
+        Array.isArray(entry.taskIds) &&
+        entry.taskIds.every((taskId) => typeof taskId === 'string')
+    )
+  )
 }
 
 function isProjectBundleArray(value: unknown): value is ProjectBundle[] {
@@ -106,12 +131,48 @@ function normalizeProject(
   }
 }
 
+function normalizeLabel(
+  parsed: Record<string, unknown>
+): LabelHistoryPayload | null {
+  if (parsed.undoable !== true) return null
+  const actions = ['create', 'update', 'delete', 'reorder'] as const
+  if (
+    typeof parsed.action !== 'string' ||
+    !actions.includes(parsed.action as (typeof actions)[number])
+  ) {
+    return null
+  }
+  if (typeof parsed.label !== 'string') return null
+  const before = parsed.before === null ? null : parsed.before
+  const after = parsed.after === null ? null : parsed.after
+  if (before !== null && !isLabelBundleArray(before)) return null
+  if (after !== null && !isLabelBundleArray(after)) return null
+  return {
+    undoable: true,
+    entity: 'label',
+    action: parsed.action as LabelHistoryPayload['action'],
+    label: parsed.label,
+    before,
+    after
+  }
+}
+
 export function parseTaskHistoryPayload(raw: string): TaskHistoryPayload | null {
   try {
     const parsed = JSON.parse(raw) as unknown
     if (!isRecord(parsed)) return null
     if (parsed.entity !== undefined && parsed.entity !== 'task') return null
     return normalizeTask(parsed)
+  } catch {
+    return null
+  }
+}
+
+export function parseLabelHistoryPayload(raw: string): LabelHistoryPayload | null {
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (!isRecord(parsed)) return null
+    return normalizeLabel(parsed)
   } catch {
     return null
   }
@@ -132,6 +193,7 @@ export function parseHistoryPayload(raw: string): HistoryPayload | null {
     const parsed = JSON.parse(raw) as unknown
     if (!isRecord(parsed)) return null
     if (parsed.entity === 'project') return normalizeProject(parsed)
+    if (parsed.entity === 'label') return normalizeLabel(parsed)
     if (parsed.entity === undefined || parsed.entity === 'task') {
       return normalizeTask(parsed)
     }
@@ -152,7 +214,8 @@ export function planHistory(
         entity: 'project',
         action: 'restore',
         taskSnapshots: [],
-        projectBundles: selected
+        projectBundles: selected,
+        labelBundles: []
       }
     }
     const removed = direction === 'undo' ? payload.after : payload.before
@@ -161,10 +224,47 @@ export function planHistory(
         entity: 'project',
         action: 'delete',
         taskSnapshots: [],
-        projectBundles: removed
+        projectBundles: removed,
+        labelBundles: []
       }
     }
-    return { entity: 'project', action: 'none', taskSnapshots: [], projectBundles: [] }
+    return {
+      entity: 'project',
+      action: 'none',
+      taskSnapshots: [],
+      projectBundles: [],
+      labelBundles: []
+    }
+  }
+
+  if (payload.entity === 'label') {
+    const selected = direction === 'undo' ? payload.before : payload.after
+    if (selected && selected.length > 0) {
+      return {
+        entity: 'label',
+        action: 'restore',
+        taskSnapshots: [],
+        projectBundles: [],
+        labelBundles: selected
+      }
+    }
+    const removed = direction === 'undo' ? payload.after : payload.before
+    if (removed && removed.length > 0) {
+      return {
+        entity: 'label',
+        action: 'delete',
+        taskSnapshots: [],
+        projectBundles: [],
+        labelBundles: removed
+      }
+    }
+    return {
+      entity: 'label',
+      action: 'none',
+      taskSnapshots: [],
+      projectBundles: [],
+      labelBundles: []
+    }
   }
 
   const snapshots = direction === 'undo' ? payload.before : payload.after
@@ -173,7 +273,8 @@ export function planHistory(
       entity: 'task',
       action: 'restore',
       taskSnapshots: snapshots,
-      projectBundles: []
+      projectBundles: [],
+      labelBundles: []
     }
   }
   const removed = direction === 'undo' ? payload.after : payload.before
@@ -182,8 +283,15 @@ export function planHistory(
       entity: 'task',
       action: 'delete',
       taskSnapshots: removed,
-      projectBundles: []
+      projectBundles: [],
+      labelBundles: []
     }
   }
-  return { entity: 'task', action: 'none', taskSnapshots: [], projectBundles: [] }
+  return {
+    entity: 'task',
+    action: 'none',
+    taskSnapshots: [],
+    projectBundles: [],
+    labelBundles: []
+  }
 }

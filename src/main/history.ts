@@ -6,6 +6,7 @@ import {
   restoreProjectBundles,
   softDeleteProjectSnapshots
 } from './db/project-snapshots'
+import { deleteLabelBundles, restoreLabelBundles } from './db/labels'
 import {
   parseHistoryPayload,
   planHistory,
@@ -28,7 +29,7 @@ interface HistoryRow {
 }
 
 const UNDOABLE_FILTER =
-  "entity_type IN ('task', 'project') AND payload LIKE '%\"undoable\":true%'"
+  "entity_type IN ('task', 'project', 'label') AND payload LIKE '%\"undoable\":true%'"
 
 function count(connection: Database.Database, where: string): number {
   const row = connection
@@ -93,6 +94,12 @@ function applyDirection(direction: HistoryDirection): HistoryResult {
         restoreProjectBundles(plan.projectBundles)
       } else {
         softDeleteProjectSnapshots(plan.projectBundles.map((bundle) => bundle.project.id))
+      }
+    } else if (plan.entity === 'label') {
+      if (plan.action === 'restore') {
+        restoreLabelBundles(plan.labelBundles)
+      } else {
+        deleteLabelBundles(plan.labelBundles.map((bundle) => bundle.label.id))
       }
     } else if (plan.action === 'restore') {
       restoreTaskSnapshots(plan.taskSnapshots)

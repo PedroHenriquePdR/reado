@@ -2,6 +2,7 @@ import { expect, test, type Locator } from '@playwright/test'
 import {
   addTask,
   closeApp,
+  createLabel,
   createProject,
   createProfile,
   dragTo,
@@ -206,6 +207,93 @@ test.describe('ReaDo empacotado', () => {
       await expect(page.getByRole('heading', { name: 'Projeto Renomear' })).toBeVisible()
       await page.getByRole('button', { name: 'Refazer' }).click()
       await expect(page.getByRole('heading', { name: 'Projeto Renomeado' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('cria, edita e reordena etiquetas com undo/redo', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createLabel(page, 'etiqueta-alfa')
+      const alpha = page.getByText('etiqueta-alfa', { exact: true })
+
+      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await expect(alpha).toBeHidden()
+      await page.getByRole('button', { name: 'Refazer' }).click()
+      await expect(alpha).toBeVisible()
+
+      await createLabel(page, 'etiqueta-beta')
+      const beta = page.getByText('etiqueta-beta', { exact: true })
+      expect(await y(alpha)).toBeLessThan(await y(beta))
+
+      await dragTo(
+        page,
+        page.getByRole('button', { name: 'Reordenar etiqueta' }).first(),
+        beta
+      )
+      await expect.poll(async () => (await y(alpha)) > (await y(beta))).toBe(true)
+
+      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await expect.poll(async () => (await y(alpha)) < (await y(beta))).toBe(true)
+
+      await page.getByRole('button', { name: /etiqueta-alfa/ }).first().click()
+      await page.getByRole('button', { name: 'Ações da etiqueta' }).click()
+      await page.getByRole('menuitem', { name: 'Editar etiqueta' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Editar etiqueta' })
+      await dialog.getByLabel('Nome').fill('etiqueta-alfa-editada')
+      await dialog.getByRole('button', { name: 'Salvar' }).click()
+      await expect(
+        page.getByRole('heading', { name: 'etiqueta-alfa-editada' })
+      ).toBeVisible()
+
+      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await expect(page.getByRole('heading', { name: 'etiqueta-alfa' })).toBeVisible()
+      await page.getByRole('button', { name: 'Refazer' }).click()
+      await expect(
+        page.getByRole('heading', { name: 'etiqueta-alfa-editada' })
+      ).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('exclui etiqueta vinculada e desfaz restaurando a tarefa', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Tarefa com etiqueta E2E')
+      await createLabel(page, 'etiqueta-excluir')
+
+      await page.getByText('Tarefa com etiqueta E2E', { exact: true }).click()
+      const panel = page.locator('aside[aria-label="Detalhes da tarefa"]')
+      const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      await labelInput.fill('etiqueta-excluir')
+      await labelInput.press('Enter')
+      await expect(panel.getByText('etiqueta-excluir', { exact: true })).toBeVisible()
+      await panel.getByRole('button', { name: 'Fechar detalhes' }).click()
+
+      await page.getByRole('button', { name: /etiqueta-excluir/ }).first().click()
+      await expect(page.getByRole('heading', { name: 'etiqueta-excluir' })).toBeVisible()
+      await expect(page.getByText('Tarefa com etiqueta E2E', { exact: true })).toBeVisible()
+
+      await page.getByRole('button', { name: 'Ações da etiqueta' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir etiqueta' }).click()
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Excluir etiqueta' })
+        .click()
+      await expect(page.getByText('etiqueta-excluir', { exact: true })).toBeHidden()
+
+      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await expect(page.getByRole('button', { name: /etiqueta-excluir/ }).first()).toBeVisible()
+      await page.getByRole('button', { name: /etiqueta-excluir/ }).first().click()
+      await expect(page.getByRole('heading', { name: 'etiqueta-excluir' })).toBeVisible()
+      await expect(page.getByText('Tarefa com etiqueta E2E', { exact: true })).toBeVisible()
+      await expect(
+        page.locator('[data-task-id]').getByText('@etiqueta-excluir', { exact: true })
+      ).toBeVisible()
     } finally {
       await closeApp(handle)
     }

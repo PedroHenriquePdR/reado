@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   parseHistoryPayload,
+  parseLabelHistoryPayload,
   parseProjectHistoryPayload,
   parseTaskHistoryPayload,
   planHistory,
+  type LabelHistoryPayload,
   type ProjectHistoryPayload,
   type TaskHistoryPayload
 } from './history-payload'
@@ -77,6 +79,34 @@ const baseProjectPayload: ProjectHistoryPayload = {
     {
       ...baseBundle,
       project: { ...projectSnapshot, name: 'Projeto renomeado' }
+    }
+  ]
+}
+
+const baseLabelBundle = {
+  label: {
+    id: 'l1',
+    name: 'urgente',
+    color: 'red',
+    isFavorite: false,
+    labelOrder: 1,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    updatedAt: '2026-12-01T10:00:00.000Z',
+    deletedAt: null
+  },
+  taskIds: ['t1']
+}
+
+const baseLabelPayload: LabelHistoryPayload = {
+  undoable: true,
+  entity: 'label',
+  action: 'update',
+  label: 'Editar etiqueta',
+  before: [baseLabelBundle],
+  after: [
+    {
+      ...baseLabelBundle,
+      label: { ...baseLabelBundle.label, name: 'urgente-renomeada' }
     }
   ]
 }
@@ -205,6 +235,52 @@ describe('history payload', () => {
       entity: 'project',
       action: 'restore',
       projectBundles: [{ project: { id: 'p1' } }]
+    })
+  })
+
+  it('lê payload de etiqueta com vínculos de tarefas', () => {
+    const parsed = parseLabelHistoryPayload(JSON.stringify(baseLabelPayload))
+    expect(parsed?.entity).toBe('label')
+    expect(parsed?.before?.[0].label.name).toBe('urgente')
+    expect(parsed?.before?.[0].taskIds).toEqual(['t1'])
+  })
+
+  it('planeja restaurar etiqueta e vínculos no undo', () => {
+    expect(planHistory(baseLabelPayload, 'undo')).toMatchObject({
+      entity: 'label',
+      action: 'restore',
+      labelBundles: [{ label: { name: 'urgente' } }]
+    })
+    expect(planHistory(baseLabelPayload, 'redo')).toMatchObject({
+      entity: 'label',
+      action: 'restore',
+      labelBundles: [{ label: { name: 'urgente-renomeada' } }]
+    })
+  })
+
+  it('planeja apagar etiqueta ao desfazer criação', () => {
+    const createPayload: LabelHistoryPayload = {
+      ...baseLabelPayload,
+      action: 'create',
+      before: null
+    }
+    expect(planHistory(createPayload, 'undo')).toMatchObject({
+      entity: 'label',
+      action: 'delete',
+      labelBundles: [{ label: { id: 'l1' } }]
+    })
+  })
+
+  it('planeja restaurar etiqueta ao desfazer exclusão', () => {
+    const deletePayload: LabelHistoryPayload = {
+      ...baseLabelPayload,
+      action: 'delete',
+      after: null
+    }
+    expect(planHistory(deletePayload, 'undo')).toMatchObject({
+      entity: 'label',
+      action: 'restore',
+      labelBundles: [{ label: { id: 'l1' }, taskIds: ['t1'] }]
     })
   })
 })

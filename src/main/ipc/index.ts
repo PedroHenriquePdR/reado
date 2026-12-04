@@ -29,6 +29,7 @@ import {
 import {
   createLabel,
   deleteLabel,
+  reorderLabels,
   updateLabel
 } from '../db/labels'
 import {
@@ -70,6 +71,7 @@ import {
   filterCreateSchema,
   filterUpdateSchema,
   labelCreateSchema,
+  labelReorderSchema,
   labelUpdateSchema,
   projectCreateSchema,
   projectReorderSchema,
@@ -160,6 +162,9 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     deleteLabel(parsed.id)
     return { id: parsed.id }
   })
+  register(IPC.labelReorder, (payload) =>
+    reorderLabels(labelReorderSchema.parse(payload))
+  )
 
   register(IPC.filterCreate, (payload) => createFilter(filterCreateSchema.parse(payload)))
   register(IPC.filterUpdate, (payload) => updateFilter(filterUpdateSchema.parse(payload)))

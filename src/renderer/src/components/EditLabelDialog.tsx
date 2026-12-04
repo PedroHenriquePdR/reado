@@ -66,9 +66,12 @@ export function EditLabelDialog({
         }}
       >
         <h2 className={styles.title}>Editar etiqueta</h2>
-        <label className={styles.label}>Nome</label>
+        <label className={styles.label} htmlFor="edit-label-name">
+          Nome
+        </label>
         <input
           ref={inputRef}
+          id="edit-label-name"
           className={styles.input}
           value={name}
           onChange={(event) => setName(event.target.value)}

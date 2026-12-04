@@ -103,6 +103,15 @@ export async function createProject(page: Page, name: string): Promise<void> {
   await expect(page.getByText(name, { exact: true })).toBeVisible()
 }
 
+export async function createLabel(page: Page, name: string): Promise<void> {
+  const sidebar = page.getByRole('complementary')
+  await sidebar.getByRole('button', { name: 'Adicionar etiqueta', exact: true }).click()
+  const input = page.getByPlaceholder('Nome da etiqueta')
+  await input.fill(name)
+  await input.press('Enter')
+  await expect(page.getByText(name, { exact: true })).toBeVisible()
+}
+
 export async function dragTo(
   page: Page,
   handle: Locator,
