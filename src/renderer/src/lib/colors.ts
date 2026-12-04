@@ -10,6 +10,7 @@ const COLORS: Record<string, string> = {
   teal: '#158fad',
   sky: '#14aaf5',
   blue: '#4073ff',
+  purple: '#884dff',
   grape: '#884dff',
   violet: '#af38eb',
   lavender: '#eb96eb',

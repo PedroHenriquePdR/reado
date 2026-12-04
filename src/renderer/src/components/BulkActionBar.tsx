@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  Archive,
   CheckCircle2,
   Flag,
   FolderInput,
@@ -102,6 +103,14 @@ export function BulkActionBar({
         <button className={styles.action} onClick={() => setMoveOpen(true)} disabled={busy}>
           <FolderInput size={15} />
           Mover
+        </button>
+        <button
+          className={styles.action}
+          onClick={() => void execute({ action: 'archive', ids: selectedIds })}
+          disabled={busy}
+        >
+          <Archive size={15} />
+          Arquivar
         </button>
         <button
           className={`${styles.action} ${styles.danger}`}

@@ -110,8 +110,20 @@ export const bulkTaskSchema = z.discriminatedUnion('action', [
       addLabelIds: z.array(id),
       removeLabelIds: z.array(id)
     })
+    .strict(),
+  z
+    .object({
+      action: z.literal('archive'),
+      ids: z.array(id).min(1)
+    })
     .strict()
 ])
+
+export const archiveTasksSchema = z
+  .object({
+    ids: z.array(id).min(1)
+  })
+  .strict()
 
 export const commentCreateSchema = z
   .object({

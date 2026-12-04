@@ -1,10 +1,10 @@
-import { and, asc, eq, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, isNotNull, isNull } from 'drizzle-orm'
 import type {
   CreateProjectInput,
   ReorderProjectsInput,
   UpdateProjectInput
 } from '@shared/api'
-import type { Project } from '@shared/types'
+import type { ArchivedProject, Project } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nextOrder, nowIso } from './helpers'
 import { projects } from './schema'
@@ -27,10 +27,23 @@ export function listProjects(): Project[] {
   return getDatabase()
     .select()
     .from(projects)
-    .where(isNull(projects.deletedAt))
+    .where(and(isNull(projects.deletedAt), isNull(projects.archivedAt)))
     .orderBy(asc(projects.childOrder), asc(projects.createdAt))
     .all()
     .map(toProject)
+}
+
+export function listArchivedProjects(): ArchivedProject[] {
+  return getDatabase()
+    .select()
+    .from(projects)
+    .where(and(isNull(projects.deletedAt), isNotNull(projects.archivedAt)))
+    .orderBy(desc(projects.archivedAt), asc(projects.childOrder))
+    .all()
+    .map((row) => ({
+      ...toProject(row),
+      archivedAt: row.archivedAt as string
+    }))
 }
 
 export function getProject(id: string): Project | null {

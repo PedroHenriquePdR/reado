@@ -12,6 +12,7 @@ export interface Project {
   viewStyle: ProjectViewStyle
   createdAt: string
   updatedAt: string
+  archivedAt?: string | null
 }
 
 export interface Section {
@@ -43,6 +44,20 @@ export interface Task {
   createdAt: string
   updatedAt: string
   labelIds: string[]
+  archivedAt?: string | null
+}
+
+export interface ArchivedTask extends Task {
+  archivedAt: string
+}
+
+export interface ArchivedProject extends Project {
+  archivedAt: string
+}
+
+export interface ArchiveSnapshot {
+  tasks: ArchivedTask[]
+  projects: ArchivedProject[]
 }
 
 export interface Label {
@@ -149,5 +164,6 @@ export type ActiveView =
   | { type: 'label'; id: string }
   | { type: 'filter'; id: string }
   | { type: 'productivity' }
+  | { type: 'archive' }
 
 export type NavigationTarget = ActiveView | { type: 'task'; id: string }

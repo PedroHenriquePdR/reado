@@ -16,6 +16,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
+  Archive,
   CalendarDays,
   CalendarRange,
   ChevronDown,
@@ -269,6 +270,12 @@ export function Sidebar(): React.JSX.Element {
           label="Produtividade"
           active={isView(activeView, 'productivity')}
           onClick={() => setActiveView({ type: 'productivity' })}
+        />
+        <NavItem
+          icon={<Archive size={16} />}
+          label="Arquivados"
+          active={isView(activeView, 'archive')}
+          onClick={() => setActiveView({ type: 'archive' })}
         />
       </nav>
 

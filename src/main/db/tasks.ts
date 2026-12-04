@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { RRule } from 'rrule'
 import type {
   BulkTaskAction,
@@ -8,7 +8,7 @@ import type {
   UpdateTaskInput
 } from '@shared/api'
 import { formatDateKey, localTimeZone, parseDateKey } from '@shared/date'
-import type { Task, TaskLabel } from '@shared/types'
+import type { ArchivedTask, Task, TaskLabel } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nextOrder, nowIso } from './helpers'
 import { ensureLabel, findLabelByName } from './labels'
@@ -17,6 +17,7 @@ import { taskLabels, tasks } from './schema'
 
 export interface TaskSnapshot extends Task {
   deletedAt: string | null
+  archivedAt: string | null
 }
 
 function toTask(row: typeof tasks.$inferSelect, labelIds: string[]): Task {
@@ -52,11 +53,12 @@ export function getTaskSnapshot(id: string): TaskSnapshot | null {
       row,
       links.map((link) => link.labelId)
     ),
-    deletedAt: row.deletedAt
+    deletedAt: row.deletedAt,
+    archivedAt: row.archivedAt
   }
 }
 
-function collectTaskSnapshots(id: string): TaskSnapshot[] {
+export function collectTaskSnapshots(id: string): TaskSnapshot[] {
   const rows = getSqlite()
     .prepare(
       `WITH RECURSIVE descendants(id) AS (
@@ -92,8 +94,8 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
                id, content, description, project_id, section_id, parent_id, priority,
                due_date, due_datetime, due_timezone, due_string, is_recurring,
                recurrence, child_order, is_completed, completed_at, created_at,
-               updated_at, deleted_at
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               updated_at, deleted_at, archived_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT(id) DO UPDATE SET
                content = excluded.content,
                description = excluded.description,
@@ -112,7 +114,8 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
                completed_at = excluded.completed_at,
                created_at = excluded.created_at,
                updated_at = excluded.updated_at,
-               deleted_at = excluded.deleted_at`
+               deleted_at = excluded.deleted_at,
+               archived_at = excluded.archived_at`
           )
           .run(
             snapshot.id,
@@ -133,7 +136,8 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
             snapshot.completedAt,
             snapshot.createdAt,
             snapshot.updatedAt,
-            snapshot.deletedAt
+            snapshot.deletedAt,
+            snapshot.archivedAt
           )
 
         db.delete(taskLabels).where(eq(taskLabels.taskId, snapshot.id)).run()
@@ -189,10 +193,24 @@ export function listTasks(): Task[] {
   return getDatabase()
     .select()
     .from(tasks)
-    .where(isNull(tasks.deletedAt))
+    .where(and(isNull(tasks.deletedAt), isNull(tasks.archivedAt)))
     .orderBy(asc(tasks.childOrder), asc(tasks.createdAt))
     .all()
     .map((row) => toTask(row, links.get(row.id) ?? []))
+}
+
+export function listArchivedTasks(): ArchivedTask[] {
+  const links = labelMap()
+  return getDatabase()
+    .select()
+    .from(tasks)
+    .where(and(isNull(tasks.deletedAt), isNotNull(tasks.archivedAt)))
+    .orderBy(desc(tasks.archivedAt), asc(tasks.childOrder))
+    .all()
+    .map((row) => ({
+      ...toTask(row, links.get(row.id) ?? []),
+      archivedAt: row.archivedAt as string
+    }))
 }
 
 export function getTask(id: string): Task | null {
@@ -550,6 +568,8 @@ export function bulkTasks(input: BulkTaskAction): { count: number } {
         count += 1
         continue
       }
+
+      if (input.action !== 'labels') continue
 
       const task = getTask(id)
       if (!task) continue

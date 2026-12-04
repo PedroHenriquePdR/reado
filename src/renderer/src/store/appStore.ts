@@ -22,6 +22,7 @@ import {
   type ActiveView,
   type AppSettings,
   type AppSnapshot,
+  type ArchiveSnapshot,
   type Filter,
   type Label,
   type Project,
@@ -54,6 +55,7 @@ interface AppState {
   templates: Template[]
   settings: AppSettings
   history: HistoryStatus
+  archiveSnapshot: ArchiveSnapshot
   activeView: ActiveView
   selectedTaskId: string | null
   quickAddOpen: boolean
@@ -68,6 +70,11 @@ interface AppState {
   refreshHistoryStatus: () => Promise<void>
   undo: () => Promise<boolean>
   redo: () => Promise<boolean>
+  refreshArchive: () => Promise<void>
+  archiveTasks: (ids: string[]) => Promise<boolean>
+  restoreArchivedTasks: (ids: string[]) => Promise<boolean>
+  archiveProject: (id: string) => Promise<boolean>
+  restoreArchivedProject: (id: string) => Promise<boolean>
   setActiveView: (view: ActiveView) => void
   openTask: (id: string) => void
   closeTask: () => void
@@ -172,6 +179,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   templates: [],
   settings: DEFAULT_SETTINGS,
   history: { canUndo: false, canRedo: false },
+  archiveSnapshot: { tasks: [], projects: [] },
   activeView: { type: 'inbox' },
   selectedTaskId: null,
   quickAddOpen: false,
@@ -223,6 +231,76 @@ export const useAppStore = create<AppState>((set, get) => ({
       await get().refresh()
       set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
       get().notify(result.description ?? 'Desfeito', 'success')
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  refreshArchive: async () => {
+    try {
+      const archiveSnapshot = await unwrap(window.rea.archive.list())
+      set({ archiveSnapshot })
+    } catch (error) {
+      get().notify(messageOf(error))
+    }
+  },
+
+  archiveTasks: async (ids) => {
+    try {
+      const result = await unwrap(window.rea.archive.archiveTasks({ ids }))
+      await get().refresh()
+      await get().refreshArchive()
+      get().notify(`${result.count} tarefa(s) arquivada(s)`, 'success')
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  restoreArchivedTasks: async (ids) => {
+    try {
+      const result = await unwrap(window.rea.archive.restoreTasks({ ids }))
+      await get().refresh()
+      await get().refreshArchive()
+      get().notify(`${result.count} tarefa(s) restaurada(s)`, 'success')
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  archiveProject: async (id) => {
+    try {
+      const result = await unwrap(window.rea.archive.archiveProject(id))
+      await get().refresh()
+      await get().refreshArchive()
+      set((state) => ({
+        activeView:
+          state.activeView.type === 'project' && state.activeView.id === id
+            ? { type: 'inbox' }
+            : state.activeView
+      }))
+      get().notify(
+        `Projeto arquivado (${result.count} tarefa(s))`,
+        'success'
+      )
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  restoreArchivedProject: async (id) => {
+    try {
+      await unwrap(window.rea.archive.restoreProject(id))
+      await get().refresh()
+      await get().refreshArchive()
+      get().notify('Projeto restaurado', 'success')
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -373,6 +451,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const result = await unwrap(window.rea.tasks.bulk(input))
       await get().refresh()
+      if (input.action === 'archive') await get().refreshArchive()
       get().notify(
         `${result.count} tarefa(s) atualizada(s)`,
         'success'

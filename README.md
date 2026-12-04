@@ -4,7 +4,7 @@ Clone local-first do Todoist feito com **Electron + React + TypeScript + SQLite*
 
 O objetivo é recriar a experiência do Todoist desktop (Inbox, Hoje, Em breve, projetos, etiquetas, quick add com linguagem natural, prioridades, recorrência e detalhes da tarefa) sem depender da nuvem. Todos os dados ficam em um banco SQLite local.
 
-> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M9 em andamento com undo/redo, seleção múltipla e ações em lote; M8/M10 planejados.
+> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M9 em andamento com undo/redo, ações em lote e arquivamento; M8/M10 planejados.
 
 ## Download — v0.1.0
 
@@ -86,6 +86,7 @@ Essa é uma escolha natural para o projeto por três motivos:
 - [x] Atalhos `Q` (quick add), `T` (Hoje), `I` (Inbox), `U` (Em breve), `/`/`Ctrl+K` (busca), `Ctrl+Shift+P` (comandos), `Ctrl+,` (preferências), `Ctrl+Space` (quick add global), `Esc`
 - [x] Undo/redo de tarefas com `change_log` e snapshots completos
 - [x] Seleção múltipla e ações em lote (concluir, prioridade, etiquetas, mover, excluir)
+- [x] Arquivar/restaurar tarefas e projetos, com visão “Arquivados”
 - [x] Testes de parser, seletores, busca, filtros, produtividade, histórico e lote (36 testes)
 
 ---
@@ -259,7 +260,8 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
 8. **Milestone 9 — paridade e qualidade (em andamento)**
    - [x] Undo/redo de tarefas via `change_log`
    - [x] Seleção múltipla e ações em lote
-   - [ ] Undo/redo de reordenação/projetos, arquivamento, importação Todoist, acessibilidade, E2E e performance
+   - [x] Arquivar/restaurar tarefas e projetos com visão dedicada
+   - [ ] Undo/redo de reordenação/projetos, importação Todoist, acessibilidade, E2E e performance
 
 9. **Milestone 10 — segurança e manutenção (planejado)**
    - Rotação de credenciais, auditoria offline, `npm audit`, Dependabot e testes de restore

@@ -18,6 +18,7 @@ import {
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
 import {
+  Archive,
   CalendarDays,
   CalendarRange,
   CheckCircle2,
@@ -96,6 +97,7 @@ export function MainView(): React.JSX.Element {
   const createSection = useAppStore((state) => state.createSection)
   const reorderTasks = useAppStore((state) => state.reorderTasks)
   const createTemplateFromProject = useAppStore((state) => state.createTemplateFromProject)
+  const archiveProject = useAppStore((state) => state.archiveProject)
   const history = useAppStore((state) => state.history)
   const undo = useAppStore((state) => state.undo)
   const redo = useAppStore((state) => state.redo)
@@ -379,6 +381,17 @@ export function MainView(): React.JSX.Element {
                   >
                     <LayoutTemplate size={14} />
                     Salvar como template
+                  </button>
+                  <button
+                    className={styles.menuItem}
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      void archiveProject(view.project!.id)
+                    }}
+                  >
+                    <Archive size={14} />
+                    Arquivar projeto
                   </button>
                   <div className={styles.menuDivider} />
                   <button

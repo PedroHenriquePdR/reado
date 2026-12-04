@@ -10,7 +10,8 @@ export const projects = sqliteTable('projects', {
   viewStyle: text('view_style').notNull().default('list'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
-  deletedAt: text('deleted_at')
+  deletedAt: text('deleted_at'),
+  archivedAt: text('archived_at')
 })
 
 export const sections = sqliteTable(
@@ -48,7 +49,8 @@ export const tasks = sqliteTable(
     completedAt: text('completed_at'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
-    deletedAt: text('deleted_at')
+    deletedAt: text('deleted_at'),
+    archivedAt: text('archived_at')
   },
   (table) => [
     index('tasks_project_idx').on(table.projectId),

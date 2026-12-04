@@ -1,6 +1,7 @@
 import type {
   AppSettings,
   AppSnapshot,
+  ArchiveSnapshot,
   Comment,
   Filter,
   Label,
@@ -77,6 +78,11 @@ export type BulkTaskAction =
     }
   | { action: 'priority'; ids: string[]; priority: Priority }
   | { action: 'labels'; ids: string[]; addLabelIds: string[]; removeLabelIds: string[] }
+  | { action: 'archive'; ids: string[] }
+
+export interface ArchiveTasksInput {
+  ids: string[]
+}
 
 export interface CreateCommentInput {
   taskId: string
@@ -260,6 +266,13 @@ export interface DesktopApi {
     undo: () => Promise<ApiResult<HistoryResult>>
     redo: () => Promise<ApiResult<HistoryResult>>
     status: () => Promise<ApiResult<HistoryStatus>>
+  }
+  archive: {
+    list: () => Promise<ApiResult<ArchiveSnapshot>>
+    archiveTasks: (input: ArchiveTasksInput) => Promise<ApiResult<{ count: number }>>
+    restoreTasks: (input: ArchiveTasksInput) => Promise<ApiResult<{ count: number }>>
+    archiveProject: (id: string) => Promise<ApiResult<{ count: number }>>
+    restoreProject: (id: string) => Promise<ApiResult<{ count: number }>>
   }
   onNavigate: (callback: (target: NavigationTarget) => void) => () => void
   onOpenPreferences: (callback: () => void) => () => void

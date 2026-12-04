@@ -3,6 +3,13 @@ import { IPC } from '@shared/ipc'
 import { getSnapshot } from '../db/snapshot'
 import { exportBackup, importBackup } from '../db/backup'
 import { runAutoBackup } from '../auto-backup'
+import {
+  archiveProject,
+  archiveTasks,
+  listArchive,
+  restoreArchivedProject,
+  restoreArchivedTasks
+} from '../db/archive'
 import { getHistoryStatus, redo, undo } from '../history'
 import {
   createComment,
@@ -56,6 +63,7 @@ import {
   updateTask
 } from '../db/tasks'
 import {
+  archiveTasksSchema,
   bulkTaskSchema,
   commentCreateSchema,
   filterCreateSchema,
@@ -116,7 +124,11 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     return { id: parsed.id }
   })
   register(IPC.taskReorder, (payload) => reorderTasks(taskReorderSchema.parse(payload)))
-  register(IPC.taskBulk, (payload) => bulkTasks(bulkTaskSchema.parse(payload)))
+  register(IPC.taskBulk, (payload) => {
+    const input = bulkTaskSchema.parse(payload)
+    if (input.action === 'archive') return archiveTasks(input.ids)
+    return bulkTasks(input)
+  })
 
   register(IPC.projectCreate, (payload) => createProject(projectCreateSchema.parse(payload)))
   register(IPC.projectUpdate, (payload) => updateProject(projectUpdateSchema.parse(payload)))
@@ -233,6 +245,20 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.historyUndo, () => undo())
   register(IPC.historyRedo, () => redo())
   register(IPC.historyStatus, () => getHistoryStatus())
+
+  register(IPC.archiveList, () => listArchive())
+  register(IPC.archiveTasks, (payload) => archiveTasks(archiveTasksSchema.parse(payload).ids))
+  register(IPC.archiveRestoreTasks, (payload) =>
+    restoreArchivedTasks(archiveTasksSchema.parse(payload).ids)
+  )
+  register(IPC.archiveProject, (payload) => {
+    const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
+    return archiveProject(parsed.id)
+  })
+  register(IPC.archiveRestoreProject, (payload) => {
+    const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
+    return restoreArchivedProject(parsed.id)
+  })
 
   register(IPC.backupExport, () => exportBackup())
   register(IPC.backupChooseFolder, async () => {

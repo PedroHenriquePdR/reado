@@ -14,7 +14,7 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M6
 | M6 | Release v0.1.0: tag, changelog, checksums e publicação dos artefatos | ✅ Concluído |
 | M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
-| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo + lote) |
+| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo + lote + arquivo) |
 | M10 | Segurança e manutenção: rotação de credenciais, auditoria e dependências | ⏳ Pendente |
 
 ---
@@ -155,7 +155,15 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
   - diálogos de mover e etiquetas;
   - testes de estado/diff de etiquetas em `bulk.test.ts`.
   - Observação: cada tarefa gera sua própria entrada de histórico; o undo em lote é feito por tarefa.
-- [ ] Arquivar tarefas/projetos em vez de excluir
+- [x] Arquivar/restaurar tarefas e projetos:
+  - colunas `archived_at` com migração v7;
+  - arquivamento de tarefas com subtarefas e etiquetas;
+  - arquivamento de projeto com suas tarefas;
+  - visão “Arquivados” com restauração individual;
+  - ação “Arquivar” na barra de seleção e no menu da tarefa;
+  - “Arquivar projeto” no menu do projeto;
+  - undo/redo para arquivamento/restauração de tarefas;
+  - validação de integração: arquivar, listar, restaurar e undo.
 - [ ] Importar exportação do Todoist (CSV/JSON) com mapeamento de projetos, seções, etiquetas e datas
 - [ ] Tela de ajuda de atalhos de teclado
 - [ ] Auditoria de acessibilidade: foco, ARIA, contraste e navegação por teclado

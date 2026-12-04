@@ -76,6 +76,13 @@ const api: DesktopApi = {
     redo: () => invoke(IPC.historyRedo),
     status: () => invoke(IPC.historyStatus)
   },
+  archive: {
+    list: () => invoke(IPC.archiveList),
+    archiveTasks: (input) => invoke(IPC.archiveTasks, input),
+    restoreTasks: (input) => invoke(IPC.archiveRestoreTasks, input),
+    archiveProject: (id) => invoke(IPC.archiveProject, { id }),
+    restoreProject: (id) => invoke(IPC.archiveRestoreProject, { id })
+  },
   onNavigate: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, view: NavigationTarget) =>
       callback(view)

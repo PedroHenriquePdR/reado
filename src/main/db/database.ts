@@ -168,6 +168,14 @@ const migrations: Array<(connection: Database.Database) => void> = [
     connection.exec(`
       ALTER TABLE change_log ADD COLUMN undone_at TEXT;
     `)
+  },
+  (connection) => {
+    connection.exec(`
+      ALTER TABLE projects ADD COLUMN archived_at TEXT;
+      ALTER TABLE tasks ADD COLUMN archived_at TEXT;
+      CREATE INDEX IF NOT EXISTS tasks_archived_idx ON tasks(archived_at);
+      CREATE INDEX IF NOT EXISTS projects_archived_idx ON projects(archived_at);
+    `)
   }
 ]
 

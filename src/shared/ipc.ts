@@ -42,7 +42,12 @@ export const IPC = {
   backupChooseFolder: 'backup:choose-folder',
   historyUndo: 'history:undo',
   historyRedo: 'history:redo',
-  historyStatus: 'history:status'
+  historyStatus: 'history:status',
+  archiveList: 'archive:list',
+  archiveTasks: 'archive:tasks',
+  archiveRestoreTasks: 'archive:restore-tasks',
+  archiveProject: 'archive:project',
+  archiveRestoreProject: 'archive:restore-project'
 } as const
 
 export const EVENTS = {

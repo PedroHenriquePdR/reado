@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
+  Archive,
   Check,
   Flag,
   GripVertical,
@@ -46,6 +47,7 @@ export function TaskRow({
   const toggleTask = useAppStore((state) => state.toggleTask)
   const updateTask = useAppStore((state) => state.updateTask)
   const deleteTask = useAppStore((state) => state.deleteTask)
+  const archiveTasks = useAppStore((state) => state.archiveTasks)
   const openTask = useAppStore((state) => state.openTask)
 
   const [menuOpen, setMenuOpen] = useState(false)
@@ -195,6 +197,18 @@ export function TaskRow({
                   {node.priority === priority ? <Check size={13} className={styles.menuCheck} /> : null}
                 </button>
               ))}
+              <div className={styles.menuDivider} />
+              <button
+                className={styles.menuItem}
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  void archiveTasks([node.id])
+                }}
+              >
+                <Archive size={14} />
+                <span>Arquivar tarefa</span>
+              </button>
               <div className={styles.menuDivider} />
               <button
                 className={clsx(styles.menuItem, styles.menuDanger)}

@@ -8,9 +8,11 @@ import { listTaskLabelLinks, listTasks } from './tasks'
 import { listTemplates } from './templates'
 
 export function getSnapshot(): AppSnapshot {
+  const projects = listProjects()
+  const projectIds = new Set(projects.map((project) => project.id))
   return {
-    projects: listProjects(),
-    sections: listSections(),
+    projects,
+    sections: listSections().filter((section) => projectIds.has(section.projectId)),
     tasks: listTasks(),
     labels: listLabels(),
     filters: listFilters(),

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { CheckCircle2, RefreshCw } from 'lucide-react'
+import { ArchiveView } from './components/ArchiveView'
 import { CommandPalette } from './components/CommandPalette'
 import { MainView } from './components/MainView'
 import { PreferencesDialog } from './components/PreferencesDialog'
@@ -123,7 +124,13 @@ export default function App(): React.JSX.Element {
     <div className={styles.shell}>
       <Sidebar />
       <main className={styles.main}>
-        {activeView.type === 'productivity' ? <ProductivityView /> : <MainView />}
+        {activeView.type === 'productivity' ? (
+          <ProductivityView />
+        ) : activeView.type === 'archive' ? (
+          <ArchiveView />
+        ) : (
+          <MainView />
+        )}
       </main>
       {selectedTaskId ? <TaskDetailPanel /> : null}
       {quickAddOpen ? <QuickAddDialog /> : null}
