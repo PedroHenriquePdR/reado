@@ -1,0 +1,777 @@
+import { useEffect, useState } from 'react'
+import clsx from 'clsx'
+import {
+  Bell,
+  Calendar,
+  Check,
+  Clock,
+  File,
+  FileImage,
+  FileText,
+  Flag,
+  Hash,
+  MessageSquare,
+  Paperclip,
+  Plus,
+  Send,
+  Tag,
+  Trash2,
+  X
+} from 'lucide-react'
+import type { PickedFile } from '@shared/api'
+import { formatDateKey, pad2, parseDateKey } from '@shared/date'
+import type { Attachment, Comment, Reminder, Task } from '@shared/types'
+import { colorHex, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
+import { useAutoFocus } from '../lib/hooks'
+import { useAppStore } from '../store/appStore'
+import { ConfirmDialog } from './ConfirmDialog'
+import { TaskComposer } from './TaskComposer'
+import { TaskRow } from './TaskRow'
+import styles from './TaskDetailPanel.module.css'
+
+function timeInputValue(task: Task): string {
+  if (!task.dueDatetime) return ''
+  const date = new Date(task.dueDatetime)
+  if (Number.isNaN(date.getTime())) return ''
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+}
+
+export function TaskDetailPanel(): React.JSX.Element | null {
+  const selectedTaskId = useAppStore((state) => state.selectedTaskId)
+  const tasks = useAppStore((state) => state.tasks)
+  const projects = useAppStore((state) => state.projects)
+  const sections = useAppStore((state) => state.sections)
+  const labels = useAppStore((state) => state.labels)
+  const updateTask = useAppStore((state) => state.updateTask)
+  const toggleTask = useAppStore((state) => state.toggleTask)
+  const deleteTask = useAppStore((state) => state.deleteTask)
+  const closeTask = useAppStore((state) => state.closeTask)
+  const timeFormat = useAppStore((state) => state.settings.timeFormat)
+  const notify = useAppStore((state) => state.notify)
+
+  const task = tasks.find((item) => item.id === selectedTaskId)
+  const [content, setContent] = useState(task?.content ?? '')
+  const [description, setDescription] = useState(task?.description ?? '')
+  const [labelInput, setLabelInput] = useState('')
+  const [addingSubtask, setAddingSubtask] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [comments, setComments] = useState<Comment[]>([])
+  const [commentText, setCommentText] = useState('')
+  const [pendingFiles, setPendingFiles] = useState<PickedFile[]>([])
+  const [pickingFiles, setPickingFiles] = useState(false)
+  const [commentsLoading, setCommentsLoading] = useState(false)
+  const [sendingComment, setSendingComment] = useState(false)
+  const [reminders, setReminders] = useState<Reminder[]>([])
+  const [reminderAt, setReminderAt] = useState('')
+  const [remindersLoading, setRemindersLoading] = useState(false)
+  const labelInputRef = useAutoFocus<HTMLInputElement>(false)
+
+  useEffect(() => {
+    if (!task) return
+    setContent(task.content)
+    setDescription(task.description)
+  }, [task?.id, task?.updatedAt])
+
+  useEffect(() => {
+    if (selectedTaskId && !task) closeTask()
+  }, [selectedTaskId, task, closeTask])
+
+  useEffect(() => {
+    if (!task) return
+    let cancelled = false
+    setCommentsLoading(true)
+    setCommentText('')
+    setPendingFiles([])
+    void window.rea.comments.list(task.id).then((result) => {
+      if (cancelled) return
+      setCommentsLoading(false)
+      if (result.ok) setComments(result.data)
+      else notify(result.error)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [task?.id, notify])
+
+  useEffect(() => {
+    if (!task) return
+    let cancelled = false
+    setRemindersLoading(true)
+    setReminderAt(defaultReminderValue(task))
+    void window.rea.reminders.list(task.id).then((result) => {
+      if (cancelled) return
+      setRemindersLoading(false)
+      if (result.ok) setReminders(result.data)
+      else notify(result.error)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [task?.id, notify])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && !confirmDelete) closeTask()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [closeTask, confirmDelete])
+
+  if (!task) return null
+
+  const project = task.projectId
+    ? projects.find((item) => item.id === task.projectId)
+    : undefined
+  const projectSections = task.projectId
+    ? sections.filter((section) => section.projectId === task.projectId)
+    : []
+  const nodeLabels = task.labelIds
+    .map((id) => labels.find((label) => label.id === id))
+    .filter((label): label is NonNullable<typeof label> => Boolean(label))
+  const children = tasks.filter((item) => item.parentId === task.id)
+  const dueDateValue = task.dueDate ?? ''
+  const dueTimeValue = timeInputValue(task)
+
+  const saveContent = async (): Promise<void> => {
+    const next = content.trim()
+    if (!next) {
+      setContent(task.content)
+      return
+    }
+    if (next !== task.content) {
+      await updateTask({ id: task.id, content: next })
+    }
+  }
+
+  const saveDescription = async (): Promise<void> => {
+    if (description !== task.description) {
+      await updateTask({ id: task.id, description })
+    }
+  }
+
+  const applySchedule = async (dateKey: string, time: string): Promise<void> => {
+    if (!dateKey) {
+      await updateTask({
+        id: task.id,
+        dueDate: null,
+        dueDatetime: null,
+        dueString: null,
+        recurrence: null
+      })
+      return
+    }
+
+    if (time) {
+      const [hours, minutes] = time.split(':').map(Number)
+      const date = parseDateKey(dateKey)
+      date.setHours(hours, minutes, 0, 0)
+      await updateTask({
+        id: task.id,
+        dueDate: dateKey,
+        dueDatetime: date.toISOString()
+      })
+      return
+    }
+
+    await updateTask({
+      id: task.id,
+      dueDate: dateKey,
+      dueDatetime: null
+    })
+  }
+
+  const addLabel = async (): Promise<void> => {
+    const name = labelInput.trim()
+    if (!name) return
+    setLabelInput('')
+    await updateTask({
+      id: task.id,
+      labelIds: task.labelIds,
+      labelNames: [name]
+    })
+  }
+
+  const pickFiles = async (): Promise<void> => {
+    if (pickingFiles) return
+    setPickingFiles(true)
+    const result = await window.rea.attachments.pickFiles()
+    setPickingFiles(false)
+    if (!result.ok) {
+      notify(result.error)
+      return
+    }
+    setPendingFiles((current) => {
+      const byPath = new Map(current.map((file) => [file.path, file]))
+      for (const file of result.data) byPath.set(file.path, file)
+      return [...byPath.values()].slice(0, 5)
+    })
+  }
+
+  const submitComment = async (): Promise<void> => {
+    const content = commentText.trim()
+    if ((!content && pendingFiles.length === 0) || sendingComment) return
+    setSendingComment(true)
+    const result = await window.rea.comments.create({
+      taskId: task.id,
+      content,
+      attachments: pendingFiles.length > 0 ? pendingFiles : undefined
+    })
+    setSendingComment(false)
+    if (result.ok) {
+      setComments((current) => [...current, result.data])
+      setCommentText('')
+      setPendingFiles([])
+    } else {
+      notify(result.error)
+    }
+  }
+
+  const openAttachment = async (attachment: Attachment): Promise<void> => {
+    const result = await window.rea.attachments.open(attachment.id)
+    if (!result.ok) notify(result.error)
+  }
+
+  const addReminder = async (): Promise<void> => {
+    if (!reminderAt) return
+    const date = new Date(reminderAt)
+    if (Number.isNaN(date.getTime())) {
+      notify('Data do lembrete inválida')
+      return
+    }
+    const result = await window.rea.reminders.create({
+      taskId: task.id,
+      remindAt: date.toISOString()
+    })
+    if (result.ok) {
+      setReminders((current) =>
+        [...current, result.data].sort((a, b) => a.remindAt.localeCompare(b.remindAt))
+      )
+      setReminderAt(defaultReminderValue(task))
+    } else {
+      notify(result.error)
+    }
+  }
+
+  const removeReminder = async (id: string): Promise<void> => {
+    const result = await window.rea.reminders.delete(id)
+    if (result.ok) setReminders((current) => current.filter((item) => item.id !== id))
+    else notify(result.error)
+  }
+
+  const removeComment = async (id: string): Promise<void> => {
+    const result = await window.rea.comments.delete(id)
+    if (result.ok) {
+      setComments((current) => current.filter((comment) => comment.id !== id))
+    } else {
+      notify(result.error)
+    }
+  }
+
+  return (
+    <>
+      <div className={styles.backdrop} onMouseDown={closeTask} />
+      <aside className={styles.panel} aria-label="Detalhes da tarefa">
+        <header className={styles.header}>
+          <button
+            className={clsx(styles.headerCheckbox, task.isCompleted && styles.checked)}
+            onClick={() => void toggleTask(task.id, !task.isCompleted)}
+            aria-label={task.isCompleted ? 'Reabrir tarefa' : 'Concluir tarefa'}
+          >
+            <Check size={12} strokeWidth={3} />
+          </button>
+          <span className={styles.headerLabel}>Tarefa</span>
+          <button className={styles.closeButton} onClick={closeTask} aria-label="Fechar detalhes">
+            <X size={18} />
+          </button>
+        </header>
+
+        <div className={styles.body}>
+          <textarea
+            className={styles.content}
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+            onBlur={() => void saveContent()}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault()
+                event.currentTarget.blur()
+              }
+              if (event.key === 'Escape') {
+                setContent(task.content)
+                event.currentTarget.blur()
+              }
+            }}
+            rows={1}
+            aria-label="Conteúdo da tarefa"
+          />
+
+          <textarea
+            className={styles.description}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            onBlur={() => void saveDescription()}
+            placeholder="Adicionar descrição"
+            rows={3}
+            aria-label="Descrição da tarefa"
+          />
+
+          <div className={styles.fields}>
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Calendar size={16} />
+              </span>
+              <span className={styles.fieldLabel}>Vencimento</span>
+              <div className={styles.dateGroup}>
+                <input
+                  type="date"
+                  className={styles.dateInput}
+                  value={dueDateValue}
+                  onChange={(event) => void applySchedule(event.target.value, dueTimeValue)}
+                />
+                <input
+                  type="time"
+                  className={styles.timeInput}
+                  value={dueTimeValue}
+                  onChange={(event) =>
+                    void applySchedule(dueDateValue, event.target.value)
+                  }
+                  disabled={!dueDateValue}
+                  aria-label="Hora de vencimento"
+                />
+                {dueDateValue ? (
+                  <button
+                    className={styles.clearButton}
+                    onClick={() => void applySchedule('', '')}
+                    aria-label="Remover vencimento"
+                    title="Remover vencimento"
+                  >
+                    <X size={13} />
+                  </button>
+                ) : null}
+                {task.isRecurring ? (
+                  <span className={styles.recurringBadge} title={task.recurrence ?? undefined}>
+                    Recorrente
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Flag size={16} />
+              </span>
+              <span className={styles.fieldLabel}>Prioridade</span>
+              <select
+                className={styles.select}
+                value={task.priority}
+                onChange={(event) =>
+                  void updateTask({
+                    id: task.id,
+                    priority: Number(event.target.value) as 1 | 2 | 3 | 4
+                  })
+                }
+              >
+                {([1, 2, 3, 4] as const).map((priority) => (
+                  <option key={priority} value={priority}>
+                    {PRIORITY_LABELS[priority]}
+                  </option>
+                ))}
+              </select>
+              <span
+                className={styles.priorityDot}
+                style={{ color: PRIORITY_COLORS[task.priority] }}
+              >
+                <Flag size={14} fill="currentColor" />
+              </span>
+            </div>
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Hash size={16} />
+              </span>
+              <span className={styles.fieldLabel}>Projeto</span>
+              <select
+                className={styles.select}
+                value={task.projectId ?? ''}
+                onChange={(event) =>
+                  void updateTask({
+                    id: task.id,
+                    projectId: event.target.value || null,
+                    sectionId: null
+                  })
+                }
+              >
+                <option value="">Caixa de entrada</option>
+                {projects.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+              {project ? (
+                <span
+                  className={styles.projectDot}
+                  style={{ background: colorHex(project.color) }}
+                />
+              ) : null}
+            </div>
+
+            {projectSections.length > 0 ? (
+              <div className={styles.field}>
+                <span className={styles.fieldIcon}>
+                  <Clock size={16} />
+                </span>
+                <span className={styles.fieldLabel}>Seção</span>
+                <select
+                  className={styles.select}
+                  value={task.sectionId ?? ''}
+                  onChange={(event) =>
+                    void updateTask({
+                      id: task.id,
+                      sectionId: event.target.value || null
+                    })
+                  }
+                >
+                  <option value="">Sem seção</option>
+                  {projectSections.map((section) => (
+                    <option key={section.id} value={section.id}>
+                      {section.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Bell size={16} />
+              </span>
+              <span className={styles.fieldLabel}>Lembretes</span>
+              <div className={styles.reminderColumn}>
+                <div className={styles.reminderComposer}>
+                  <input
+                    type="datetime-local"
+                    className={styles.reminderInput}
+                    value={reminderAt}
+                    onChange={(event) => setReminderAt(event.target.value)}
+                    aria-label="Data do lembrete"
+                  />
+                  <button
+                    className={styles.reminderAdd}
+                    onClick={() => void addReminder()}
+                    disabled={!reminderAt}
+                    aria-label="Adicionar lembrete"
+                    title="Adicionar lembrete"
+                  >
+                    <Plus size={13} />
+                  </button>
+                </div>
+                {remindersLoading ? (
+                  <span className={styles.reminderEmpty}>Carregando…</span>
+                ) : reminders.length === 0 ? (
+                  <span className={styles.reminderEmpty}>Nenhum lembrete</span>
+                ) : (
+                  reminders.map((reminder) => (
+                    <span key={reminder.id} className={styles.reminderItem}>
+                      <Bell size={12} />
+                      <span>{formatReminder(reminder.remindAt, timeFormat)}</span>
+                      {reminder.firedAt ? <span className={styles.firedBadge}>notificado</span> : null}
+                      <button
+                        className={styles.reminderRemove}
+                        onClick={() => void removeReminder(reminder.id)}
+                        aria-label="Remover lembrete"
+                      >
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Tag size={16} />
+              </span>
+              <span className={styles.fieldLabel}>Etiquetas</span>
+              <div className={styles.labels}>
+                {nodeLabels.map((label) => (
+                  <span key={label.id} className={styles.labelChip}>
+                    <span
+                      className={styles.labelDot}
+                      style={{ background: colorHex(label.color) }}
+                    />
+                    {label.name}
+                    <button
+                      className={styles.labelRemove}
+                      onClick={() =>
+                        void updateTask({
+                          id: task.id,
+                          labelIds: task.labelIds.filter((id) => id !== label.id)
+                        })
+                      }
+                      aria-label={`Remover etiqueta ${label.name}`}
+                    >
+                      <X size={11} />
+                    </button>
+                  </span>
+                ))}
+                <input
+                  ref={labelInputRef}
+                  className={styles.labelInput}
+                  value={labelInput}
+                  onChange={(event) => setLabelInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      void addLabel()
+                    }
+                    if (event.key === 'Escape') setLabelInput('')
+                  }}
+                  placeholder="+ etiqueta"
+                  aria-label="Adicionar etiqueta"
+                />
+              </div>
+            </div>
+          </div>
+
+          <section className={styles.subtasks}>
+            <div className={styles.sectionTitle}>
+              <span>Subtarefas</span>
+              <span className={styles.sectionCount}>{children.length}</span>
+            </div>
+            {children.map((child) => (
+              <TaskRow
+                key={child.id}
+                node={{ ...child, children: [] }}
+                now={new Date()}
+                timeFormat={timeFormat}
+                showProject={false}
+              />
+            ))}
+            {addingSubtask ? (
+              <TaskComposer
+                autoFocus
+                defaults={{ projectId: task.projectId, sectionId: task.sectionId }}
+                parentId={task.id}
+                placeholder="Adicionar subtarefa…"
+                keepOpen={false}
+                onCancel={() => setAddingSubtask(false)}
+              />
+            ) : (
+              <button className={styles.addSubtask} onClick={() => setAddingSubtask(true)}>
+                <Plus size={14} />
+                Adicionar subtarefa
+              </button>
+            )}
+          </section>
+
+          <section className={styles.comments}>
+            <div className={styles.sectionTitle}>
+              <MessageSquare size={14} />
+              <span>Comentários</span>
+              <span className={styles.sectionCount}>{comments.length}</span>
+            </div>
+
+            {commentsLoading ? (
+              <p className={styles.comingSoon}>Carregando comentários…</p>
+            ) : comments.length === 0 ? (
+              <p className={styles.comingSoon}>Nenhum comentário ainda.</p>
+            ) : (
+              <div className={styles.commentList}>
+                {comments.map((comment) => (
+                  <article key={comment.id} className={styles.comment}>
+                    <span className={styles.commentAvatar}>P</span>
+                    <div className={styles.commentBody}>
+                      <div className={styles.commentMeta}>
+                        <span className={styles.commentAuthor}>Você</span>
+                        <span className={styles.commentTime}>{formatCommentTime(comment.postedAt)}</span>
+                        <button
+                          className={styles.commentDelete}
+                          onClick={() => void removeComment(comment.id)}
+                          aria-label="Excluir comentário"
+                          title="Excluir comentário"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+                      {comment.content ? (
+                        <p className={styles.commentText}>{comment.content}</p>
+                      ) : null}
+                      {comment.attachments.length > 0 ? (
+                        <div className={styles.attachments}>
+                          {comment.attachments.map((attachment) => (
+                            <button
+                              key={attachment.id}
+                              className={styles.attachment}
+                              onClick={() => void openAttachment(attachment)}
+                              title="Abrir anexo"
+                            >
+                              <AttachmentIcon mimeType={attachment.mimeType} />
+                              <span className={styles.attachmentName}>{attachment.fileName}</span>
+                              <span className={styles.attachmentSize}>
+                                {formatFileSize(attachment.size)}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+
+            {pendingFiles.length > 0 ? (
+              <div className={styles.pendingFiles}>
+                {pendingFiles.map((file) => (
+                  <span key={file.path} className={styles.pendingFile}>
+                    <FileText size={12} />
+                    <span className={styles.attachmentName}>{file.name}</span>
+                    <span className={styles.attachmentSize}>{formatFileSize(file.size)}</span>
+                    <button
+                      className={styles.removeFile}
+                      onClick={() =>
+                        setPendingFiles((current) => current.filter((item) => item.path !== file.path))
+                      }
+                      aria-label={`Remover ${file.name}`}
+                    >
+                      <X size={11} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+
+            <div className={styles.commentComposer}>
+              <button
+                className={styles.attachButton}
+                onClick={() => void pickFiles()}
+                disabled={pickingFiles}
+                aria-label="Anexar arquivo"
+                title="Anexar arquivo"
+              >
+                <Paperclip size={15} />
+              </button>
+              <textarea
+                className={styles.commentInput}
+                value={commentText}
+                onChange={(event) => setCommentText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault()
+                    void submitComment()
+                  }
+                }}
+                placeholder="Adicionar comentário… (Enter para enviar)"
+                rows={2}
+                aria-label="Adicionar comentário"
+              />
+              <button
+                className={styles.commentSend}
+                onClick={() => void submitComment()}
+                disabled={(!commentText.trim() && pendingFiles.length === 0) || sendingComment}
+                aria-label="Enviar comentário"
+                title="Enviar comentário"
+              >
+                <Send size={14} />
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <footer className={styles.footer}>
+          <button className={styles.deleteButton} onClick={() => setConfirmDelete(true)}>
+            <Trash2 size={14} />
+            Excluir tarefa
+          </button>
+          <span className={styles.created}>Criada em {formatCreatedAt(task.createdAt)}</span>
+        </footer>
+      </aside>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Excluir tarefa?"
+        description={`“${task.content}” será removida junto com suas subtarefas.`}
+        confirmLabel="Excluir"
+        danger
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={async () => {
+          setConfirmDelete(false)
+          await deleteTask(task.id)
+        }}
+      />
+    </>
+  )
+}
+
+function formatCreatedAt(value: string): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  }).format(date)
+}
+
+function formatCommentTime(value: string): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(date)
+}
+
+function defaultReminderValue(task: Task): string {
+  let candidate: Date | null = null
+  if (task.dueDatetime) {
+    const date = new Date(task.dueDatetime)
+    if (!Number.isNaN(date.getTime())) candidate = date
+  } else if (task.dueDate) {
+    candidate = parseDateKey(task.dueDate)
+    candidate.setHours(9, 0, 0, 0)
+  }
+
+  if (candidate && candidate.getTime() > Date.now()) {
+    return dateInputValue(candidate)
+  }
+
+  const date = new Date()
+  date.setMinutes(0, 0, 0)
+  date.setHours(date.getHours() + 1)
+  return dateInputValue(date)
+}
+
+function dateInputValue(date: Date): string {
+  return `${formatDateKey(date)}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+}
+
+function formatReminder(value: string, timeFormat: '12' | '24'): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: timeFormat === '12'
+  }).format(date)
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function AttachmentIcon({ mimeType }: { mimeType: string }): React.JSX.Element {
+  if (mimeType.startsWith('image/')) return <FileImage size={13} />
+  if (mimeType === 'application/pdf' || mimeType.startsWith('text/')) {
+    return <FileText size={13} />
+  }
+  return <File size={13} />
+}

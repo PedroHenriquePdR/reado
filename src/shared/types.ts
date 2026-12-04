@@ -1,0 +1,149 @@
+export type Priority = 1 | 2 | 3 | 4
+
+export type ProjectViewStyle = 'list' | 'board'
+
+export interface Project {
+  id: string
+  name: string
+  color: string
+  parentId: string | null
+  childOrder: number
+  isFavorite: boolean
+  viewStyle: ProjectViewStyle
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Section {
+  id: string
+  projectId: string
+  name: string
+  sectionOrder: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Task {
+  id: string
+  content: string
+  description: string
+  projectId: string | null
+  sectionId: string | null
+  parentId: string | null
+  priority: Priority
+  dueDate: string | null
+  dueDatetime: string | null
+  dueTimezone: string | null
+  dueString: string | null
+  isRecurring: boolean
+  recurrence: string | null
+  childOrder: number
+  isCompleted: boolean
+  completedAt: string | null
+  createdAt: string
+  updatedAt: string
+  labelIds: string[]
+}
+
+export interface Label {
+  id: string
+  name: string
+  color: string
+  isFavorite: boolean
+  labelOrder: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Filter {
+  id: string
+  name: string
+  query: string
+  color: string
+  filterOrder: number
+  isFavorite: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface TaskLabel {
+  taskId: string
+  labelId: string
+}
+
+export interface Attachment {
+  id: string
+  commentId: string
+  fileName: string
+  mimeType: string
+  size: number
+  createdAt: string
+}
+
+export interface Reminder {
+  id: string
+  taskId: string
+  remindAt: string
+  createdAt: string
+  firedAt: string | null
+}
+
+export interface Comment {
+  id: string
+  taskId: string
+  content: string
+  postedAt: string
+  updatedAt: string
+  attachments: Attachment[]
+}
+
+export interface AppSettings {
+  theme: 'light' | 'dark' | 'system'
+  timeFormat: '12' | '24'
+  startOfWeek: 'monday' | 'sunday'
+  stayInTray: boolean
+  openAtLogin: boolean
+  notifications: boolean
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  theme: 'system',
+  timeFormat: '24',
+  startOfWeek: 'monday',
+  stayInTray: true,
+  openAtLogin: false,
+  notifications: true
+}
+
+export interface Template {
+  id: string
+  name: string
+  description: string
+  color: string
+  sectionCount: number
+  taskCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AppSnapshot {
+  projects: Project[]
+  sections: Section[]
+  tasks: Task[]
+  labels: Label[]
+  filters: Filter[]
+  templates: Template[]
+  taskLabels: TaskLabel[]
+  settings: AppSettings
+}
+
+export type ActiveView =
+  | { type: 'inbox' }
+  | { type: 'today' }
+  | { type: 'upcoming' }
+  | { type: 'project'; id: string }
+  | { type: 'label'; id: string }
+  | { type: 'filter'; id: string }
+  | { type: 'productivity' }
+
+export type NavigationTarget = ActiveView | { type: 'task'; id: string }

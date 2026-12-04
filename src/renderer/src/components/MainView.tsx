@@ -1,0 +1,948 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import clsx from 'clsx'
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy
+} from '@dnd-kit/sortable'
+import {
+  CalendarDays,
+  CalendarRange,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Filter,
+  GripVertical,
+  Hash,
+  Inbox,
+  LayoutGrid,
+  LayoutTemplate,
+  List,
+  ListPlus,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Star,
+  Tag,
+  Trash2
+} from 'lucide-react'
+import type { ActiveView } from '@shared/types'
+import { colorHex } from '../lib/colors'
+import { useNow } from '../lib/hooks'
+import {
+  buildViewData,
+  flattenTree,
+  type TaskNode,
+  type ViewGroup
+} from '../lib/selectors'
+import { quickAddDefaults } from '../lib/viewDefaults'
+import { useAppStore, type QuickAddDefaults } from '../store/appStore'
+import { BoardView } from './BoardView'
+import { CalendarView } from './CalendarView'
+import { ConfirmDialog } from './ConfirmDialog'
+import { EditLabelDialog } from './EditLabelDialog'
+import { EditProjectDialog } from './EditProjectDialog'
+import { FilterDialog } from './FilterDialog'
+import { PromptDialog } from './PromptDialog'
+import { SortableTask } from './SortableTask'
+import { TaskComposer } from './TaskComposer'
+import { TaskRow } from './TaskRow'
+import styles from './MainView.module.css'
+
+interface TaskDragData {
+  type: 'task'
+  taskId: string
+  groupId: string
+  projectId?: string | null
+  sectionId?: string | null
+}
+
+interface GroupDropData {
+  type: 'group'
+  groupId: string
+  projectId?: string | null
+  sectionId?: string | null
+}
+
+export function MainView(): React.JSX.Element {
+  const tasks = useAppStore((state) => state.tasks)
+  const projects = useAppStore((state) => state.projects)
+  const sections = useAppStore((state) => state.sections)
+  const labels = useAppStore((state) => state.labels)
+  const filters = useAppStore((state) => state.filters)
+  const activeView = useAppStore((state) => state.activeView)
+  const timeFormat = useAppStore((state) => state.settings.timeFormat)
+  const openQuickAdd = useAppStore((state) => state.openQuickAdd)
+  const deleteProject = useAppStore((state) => state.deleteProject)
+  const updateProject = useAppStore((state) => state.updateProject)
+  const deleteFilter = useAppStore((state) => state.deleteFilter)
+  const deleteLabel = useAppStore((state) => state.deleteLabel)
+  const createSection = useAppStore((state) => state.createSection)
+  const reorderTasks = useAppStore((state) => state.reorderTasks)
+  const createTemplateFromProject = useAppStore((state) => state.createTemplateFromProject)
+  const notify = useAppStore((state) => state.notify)
+  const now = useNow()
+
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [editProjectOpen, setEditProjectOpen] = useState(false)
+  const [addSectionOpen, setAddSectionOpen] = useState(false)
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
+  const [editFilterOpen, setEditFilterOpen] = useState(false)
+  const [confirmDeleteFilter, setConfirmDeleteFilter] = useState(false)
+  const [editLabelOpen, setEditLabelOpen] = useState(false)
+  const [confirmDeleteLabel, setConfirmDeleteLabel] = useState(false)
+  const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
+  const [upcomingMode, setUpcomingMode] = useState<'list' | 'calendar'>('list')
+  const menuRef = useRef<HTMLDivElement | null>(null)
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  )
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onPointerDown = (event: PointerEvent): void => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false)
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [menuOpen])
+
+  const view = useMemo(
+    () => buildViewData({ tasks, projects, sections, labels, filters }, activeView, now),
+    [tasks, projects, sections, labels, filters, activeView, now]
+  )
+
+  const activeTask = activeTaskId
+    ? tasks.find((task) => task.id === activeTaskId)
+    : undefined
+
+  const handleDragStart = (event: DragStartEvent): void => {
+    setActiveTaskId(String(event.active.id))
+  }
+
+  const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
+    setActiveTaskId(null)
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+
+    const activeData = active.data.current as TaskDragData | undefined
+    const overData = over.data.current as TaskDragData | GroupDropData | undefined
+    if (!activeData || !overData) return
+
+    const sourceGroup = view.groups.find((group) => group.id === activeData.groupId)
+    const targetGroup = view.groups.find((group) => group.id === overData.groupId)
+    if (!sourceGroup || !targetGroup) return
+
+    // Cross-group moves only make sense inside a project (between sections).
+    if (sourceGroup.id !== targetGroup.id && activeView.type !== 'project') return
+
+    const targetIds = targetGroup.tasks
+      .map((task) => task.id)
+      .filter((id) => id !== String(active.id))
+
+    let targetIndex = targetIds.length
+    if (overData.type === 'task') {
+      const overIndex = targetGroup.tasks.findIndex((task) => task.id === overData.taskId)
+      if (overIndex >= 0) targetIndex = overIndex
+    }
+
+    targetIds.splice(targetIndex, 0, String(active.id))
+
+    const items = targetIds.map((id, childOrder) => ({
+      id,
+      childOrder,
+      ...(activeView.type === 'project'
+        ? {
+            projectId: targetGroup.projectId ?? null,
+            sectionId: targetGroup.sectionId ?? null
+          }
+        : {})
+    }))
+
+    if (sourceGroup.id !== targetGroup.id) {
+      const sourceIds = sourceGroup.tasks
+        .map((task) => task.id)
+        .filter((id) => id !== String(active.id))
+      items.push(
+        ...sourceIds.map((id, childOrder) => ({
+          id,
+          childOrder,
+          ...(activeView.type === 'project'
+            ? {
+                projectId: sourceGroup.projectId ?? null,
+                sectionId: sourceGroup.sectionId ?? null
+              }
+            : {})
+        }))
+      )
+    }
+
+    await reorderTasks({ items })
+  }
+
+  const defaults = quickAddDefaults(activeView)
+  const hasTasks = view.groups.some((group) => group.tasks.length > 0)
+  const isEmpty = !hasTasks && view.completed.length === 0
+  const isProjectView = activeView.type === 'project'
+  const isBoard = isProjectView && view.project?.viewStyle === 'board'
+  const isCalendar = activeView.type === 'upcoming' && upcomingMode === 'calendar'
+  const titleColor = titleColorFor(
+    activeView,
+    view.project?.color,
+    view.label?.color,
+    view.filter?.color
+  )
+
+  return (
+    <div className={styles.view}>
+      <header className={styles.header}>
+        <div className={styles.titleWrap}>
+          <span className={styles.titleIcon} style={{ color: titleColor }}>
+            {titleIcon(activeView)}
+          </span>
+          <h1 className={styles.title}>{view.title}</h1>
+          {view.totalOpen > 0 ? <span className={styles.titleCount}>{view.totalOpen}</span> : null}
+        </div>
+        <div className={styles.headerActions}>
+          {view.project ? (
+            <div className={styles.viewToggle} role="group" aria-label="Modo de visualização">
+              <button
+                className={styles.viewToggleButton}
+                data-active={view.project.viewStyle !== 'board'}
+                onClick={() =>
+                  void updateProject({ id: view.project!.id, viewStyle: 'list' })
+                }
+                title="Visualização em lista"
+                aria-label="Visualização em lista"
+                aria-pressed={view.project.viewStyle !== 'board'}
+              >
+                <List size={15} />
+              </button>
+              <button
+                className={styles.viewToggleButton}
+                data-active={view.project.viewStyle === 'board'}
+                onClick={() =>
+                  void updateProject({ id: view.project!.id, viewStyle: 'board' })
+                }
+                title="Visualização em quadro"
+                aria-label="Visualização em quadro"
+                aria-pressed={view.project.viewStyle === 'board'}
+              >
+                <LayoutGrid size={15} />
+              </button>
+            </div>
+          ) : null}
+          {view.project ? (
+            <div className={styles.menuWrap}>
+              <button
+                className={styles.menuButton}
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-label="Ações do projeto"
+                aria-expanded={menuOpen}
+              >
+                <MoreHorizontal size={18} />
+              </button>
+              {menuOpen ? (
+                <div className={styles.menu} ref={menuRef} role="menu">
+                  <button
+                    className={styles.menuItem}
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      setEditProjectOpen(true)
+                    }}
+                  >
+                    <Pencil size={14} />
+                    Editar projeto
+                  </button>
+                  <button
+                    className={styles.menuItem}
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      void updateProject({
+                        id: view.project!.id,
+                        isFavorite: !view.project!.isFavorite
+                      })
+                    }}
+                  >
+                    <Star
+                      size={14}
+                      fill={view.project.isFavorite ? 'currentColor' : 'none'}
+                    />
+                    {view.project.isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                  </button>
+                  <button
+                    className={styles.menuItem}
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      setAddSectionOpen(true)
+                    }}
+                  >
+                    <ListPlus size={14} />
+                    Adicionar seção
+                  </button>
+                  <button
+                    className={styles.menuItem}
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      setSaveTemplateOpen(true)
+                    }}
+                  >
+                    <LayoutTemplate size={14} />
+                    Salvar como template
+                  </button>
+                  <div className={styles.menuDivider} />
+                  <button
+                    className={clsx(styles.menuItem, styles.menuDanger)}
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      setConfirmDelete(true)
+                    }}
+                  >
+                    <Trash2 size={14} />
+                    Excluir projeto
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {activeView.type === 'upcoming' ? (
+            <div className={styles.viewToggle} role="group" aria-label="Modo de visualização">
+              <button
+                className={styles.viewToggleButton}
+                data-active={upcomingMode === 'list'}
+                onClick={() => setUpcomingMode('list')}
+                title="Visualização em lista"
+                aria-label="Visualização em lista"
+                aria-pressed={upcomingMode === 'list'}
+              >
+                <List size={15} />
+              </button>
+              <button
+                className={styles.viewToggleButton}
+                data-active={upcomingMode === 'calendar'}
+                onClick={() => setUpcomingMode('calendar')}
+                title="Visualização em calendário"
+                aria-label="Visualização em calendário"
+                aria-pressed={upcomingMode === 'calendar'}
+              >
+                <CalendarDays size={15} />
+              </button>
+            </div>
+          ) : null}
+          {view.label ? (
+            <div className={styles.menuWrap}>
+              <button
+                className={styles.menuButton}
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-label="Ações da etiqueta"
+                aria-expanded={menuOpen}
+              >
+                <MoreHorizontal size={18} />
+              </button>
+              {menuOpen ? (
+                <div className={styles.menu} ref={menuRef} role="menu">
+                  <button
+                    className={styles.menuItem}
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      setEditLabelOpen(true)
+                    }}
+                  >
+                    <Pencil size={14} />
+                    Editar etiqueta
+                  </button>
+                  <div className={styles.menuDivider} />
+                  <button
+                    className={clsx(styles.menuItem, styles.menuDanger)}
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      setConfirmDeleteLabel(true)
+                    }}
+                  >
+                    <Trash2 size={14} />
+                    Excluir etiqueta
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {view.filter ? (
+            <div className={styles.menuWrap}>
+              <button
+                className={styles.menuButton}
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-label="Ações do filtro"
+                aria-expanded={menuOpen}
+              >
+                <MoreHorizontal size={18} />
+              </button>
+              {menuOpen ? (
+                <div className={styles.menu} ref={menuRef} role="menu">
+                  <button
+                    className={styles.menuItem}
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      setEditFilterOpen(true)
+                    }}
+                  >
+                    <Pencil size={14} />
+                    Editar filtro
+                  </button>
+                  <div className={styles.menuDivider} />
+                  <button
+                    className={clsx(styles.menuItem, styles.menuDanger)}
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      setConfirmDeleteFilter(true)
+                    }}
+                  >
+                    <Trash2 size={14} />
+                    Excluir filtro
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          <button
+            className={styles.addButton}
+            onClick={() => openQuickAdd(defaults)}
+            title="Adicionar tarefa (Q)"
+          >
+            <Plus size={15} strokeWidth={2.4} />
+            <span>Adicionar tarefa</span>
+          </button>
+        </div>
+      </header>
+
+      {isBoard && view.project ? (
+        <div className={styles.scroll}>
+          <BoardView project={view.project} now={now} timeFormat={timeFormat} />
+        </div>
+      ) : isCalendar ? (
+        <div className={styles.scroll}>
+          <CalendarView tasks={tasks} now={now} timeFormat={timeFormat} />
+        </div>
+      ) : (
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={handleDragStart}
+        onDragEnd={(event) => void handleDragEnd(event)}
+        onDragCancel={() => setActiveTaskId(null)}
+      >
+        <div className={styles.scroll}>
+          <div className={styles.content}>
+            {isEmpty ? (
+              <EmptyState
+                title={view.emptyTitle}
+                description={view.emptyDescription}
+                onAdd={() => openQuickAdd(defaults)}
+              />
+            ) : null}
+
+            {view.groups.map((group) => (
+              <TaskGroup
+                key={group.id}
+                group={group}
+                now={now}
+                timeFormat={timeFormat}
+                showProject={!isProjectView}
+                defaults={{
+                  ...defaults,
+                  ...(isProjectView
+                    ? { sectionId: group.sectionId ?? null }
+                    : {})
+                }}
+                showAdd={isProjectView}
+              />
+            ))}
+
+            {view.completed.length > 0 ? (
+              <CompletedSection
+                tasks={view.completed}
+                now={now}
+                timeFormat={timeFormat}
+                showProject={!isProjectView}
+              />
+            ) : null}
+
+            {!isProjectView ? <AddTaskFooter defaults={defaults} /> : null}
+          </div>
+        </div>
+        <DragOverlay dropAnimation={null}>
+          {activeTask ? (
+            <div className={styles.dragPreview}>
+              <GripVertical size={14} />
+              <span>{activeTask.content}</span>
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+      )}
+
+      {view.project ? (
+        <>
+          <ConfirmDialog
+            open={confirmDelete}
+            title="Excluir projeto?"
+            description={`O projeto “${view.project.name}” e todas as suas tarefas e seções serão removidos.`}
+            confirmLabel="Excluir projeto"
+            danger
+            onCancel={() => setConfirmDelete(false)}
+            onConfirm={async () => {
+              setConfirmDelete(false)
+              await deleteProject(view.project!.id)
+            }}
+          />
+          <EditProjectDialog
+            open={editProjectOpen}
+            project={view.project}
+            onCancel={() => setEditProjectOpen(false)}
+            onSubmit={async (input) => Boolean(await updateProject(input))}
+          />
+          <PromptDialog
+            open={addSectionOpen}
+            title="Adicionar seção"
+            description="Agrupe tarefas dentro deste projeto."
+            label="Nome da seção"
+            placeholder="Ex.: Esta semana"
+            confirmLabel="Adicionar seção"
+            onCancel={() => setAddSectionOpen(false)}
+            onSubmit={async (name) => {
+              const section = await createSection({ projectId: view.project!.id, name })
+              return Boolean(section)
+            }}
+          />
+          <PromptDialog
+            open={saveTemplateOpen}
+            title="Salvar como template"
+            description="Cria um modelo reutilizável com as seções, tarefas, subtarefas, prioridades e etiquetas deste projeto."
+            label="Nome do template"
+            initialValue={view.project.name}
+            confirmLabel="Salvar template"
+            onCancel={() => setSaveTemplateOpen(false)}
+            onSubmit={async (name) => {
+              const template = await createTemplateFromProject({
+                projectId: view.project!.id,
+                name
+              })
+              if (template) {
+                notify(`Template “${template.name}” criado`, 'success')
+                return true
+              }
+              return false
+            }}
+          />
+        </>
+      ) : null}
+      {view.filter ? (
+        <>
+          <FilterDialog
+            open={editFilterOpen}
+            filter={view.filter}
+            onCancel={() => setEditFilterOpen(false)}
+          />
+          <ConfirmDialog
+            open={confirmDeleteFilter}
+            title="Excluir filtro?"
+            description={`O filtro “${view.filter.name}” será removido. As tarefas não são afetadas.`}
+            confirmLabel="Excluir filtro"
+            danger
+            onCancel={() => setConfirmDeleteFilter(false)}
+            onConfirm={async () => {
+              setConfirmDeleteFilter(false)
+              await deleteFilter(view.filter!.id)
+            }}
+          />
+        </>
+      ) : null}
+      {view.label ? (
+        <>
+          <EditLabelDialog
+            open={editLabelOpen}
+            label={view.label}
+            onCancel={() => setEditLabelOpen(false)}
+          />
+          <ConfirmDialog
+            open={confirmDeleteLabel}
+            title="Excluir etiqueta?"
+            description={`A etiqueta “${view.label.name}” será removida de todas as tarefas. As tarefas não serão excluídas.`}
+            confirmLabel="Excluir etiqueta"
+            danger
+            onCancel={() => setConfirmDeleteLabel(false)}
+            onConfirm={async () => {
+              setConfirmDeleteLabel(false)
+              await deleteLabel(view.label!.id)
+            }}
+          />
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+interface TaskGroupProps {
+  group: ViewGroup
+  now: Date
+  timeFormat: '12' | '24'
+  showProject: boolean
+  defaults: QuickAddDefaults
+  showAdd: boolean
+}
+
+function TaskGroup({
+  group,
+  now,
+  timeFormat,
+  showProject,
+  defaults,
+  showAdd
+}: TaskGroupProps): React.JSX.Element | null {
+  const sections = useAppStore((state) => state.sections)
+  const updateSection = useAppStore((state) => state.updateSection)
+  const deleteSection = useAppStore((state) => state.deleteSection)
+  const reorderSections = useAppStore((state) => state.reorderSections)
+  const [collapsed, setCollapsed] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [sectionMenuOpen, setSectionMenuOpen] = useState(false)
+  const [renameOpen, setRenameOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [sectionDragOver, setSectionDragOver] = useState(false)
+  const sectionMenuRef = useRef<HTMLDivElement | null>(null)
+
+  const section = group.sectionId
+    ? sections.find((item) => item.id === group.sectionId)
+    : undefined
+
+  const { setNodeRef: setDropRef } = useDroppable({
+    id: `group:${group.id}`,
+    data: {
+      type: 'group',
+      groupId: group.id,
+      projectId: group.projectId,
+      sectionId: group.sectionId
+    }
+  })
+
+  useEffect(() => {
+    if (!sectionMenuOpen) return
+    const onPointerDown = (event: PointerEvent): void => {
+      if (sectionMenuRef.current && !sectionMenuRef.current.contains(event.target as Node)) {
+        setSectionMenuOpen(false)
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [sectionMenuOpen])
+
+  if (!group.title && group.tasks.length === 0 && !showAdd) return null
+
+  const count = flattenTree(group.tasks).length
+
+  const handleSectionDrop = async (
+    event: React.DragEvent<HTMLElement>
+  ): Promise<void> => {
+    event.preventDefault()
+    setSectionDragOver(false)
+    if (!section || !group.projectId) return
+
+    const sourceId = event.dataTransfer.getData('application/x-reado-section')
+    if (!sourceId || sourceId === section.id) return
+
+    const projectSections = sections
+      .filter((item) => item.projectId === group.projectId)
+      .sort((a, b) => a.sectionOrder - b.sectionOrder)
+    const ids = projectSections.map((item) => item.id).filter((id) => id !== sourceId)
+    const targetIndex = ids.indexOf(section.id)
+    if (targetIndex < 0) return
+    ids.splice(targetIndex, 0, sourceId)
+
+    await reorderSections({
+      items: ids.map((id, index) => ({ id, sectionOrder: index }))
+    })
+  }
+
+  return (
+    <section
+      className={clsx(styles.group, sectionDragOver && section && styles.groupDropTarget)}
+      onDragOver={(event) => {
+        if (!section) return
+        if (!Array.from(event.dataTransfer.types).includes('application/x-reado-section')) return
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'move'
+        setSectionDragOver(true)
+      }}
+      onDragLeave={(event) => {
+        if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget as Node)) return
+        setSectionDragOver(false)
+      }}
+      onDrop={(event) => void handleSectionDrop(event)}
+    >
+      {group.title ? (
+        <div className={styles.groupHeaderRow}>
+          {section ? (
+            <button
+              className={styles.sectionDragHandle}
+              draggable
+              onDragStart={(event) => {
+                event.dataTransfer.setData('application/x-reado-section', section.id)
+                event.dataTransfer.effectAllowed = 'move'
+              }}
+              onDragEnd={() => setSectionDragOver(false)}
+              aria-label="Reordenar seção"
+              title="Arrastar para reordenar"
+            >
+              <GripVertical size={13} />
+            </button>
+          ) : null}
+          <button className={styles.groupHeader} onClick={() => setCollapsed((value) => !value)}>
+            {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+            <span className={styles.groupTitle}>{group.title}</span>
+            <span className={styles.groupCount}>{count}</span>
+          </button>
+          {section ? (
+            <div className={styles.groupMenuWrap} ref={sectionMenuRef}>
+              <button
+                className={styles.groupMenuButton}
+                onClick={() => setSectionMenuOpen((open) => !open)}
+                aria-label="Ações da seção"
+                aria-expanded={sectionMenuOpen}
+              >
+                <MoreHorizontal size={15} />
+              </button>
+              {sectionMenuOpen ? (
+                <div className={styles.menu} role="menu">
+                  <button
+                    className={styles.menuItem}
+                    role="menuitem"
+                    onClick={() => {
+                      setSectionMenuOpen(false)
+                      setRenameOpen(true)
+                    }}
+                  >
+                    <Pencil size={14} />
+                    Renomear seção
+                  </button>
+                  <div className={styles.menuDivider} />
+                  <button
+                    className={clsx(styles.menuItem, styles.menuDanger)}
+                    role="menuitem"
+                    onClick={() => {
+                      setSectionMenuOpen(false)
+                      setDeleteOpen(true)
+                    }}
+                  >
+                    <Trash2 size={14} />
+                    Excluir seção
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {!collapsed ? (
+        <div className={styles.groupBody} ref={setDropRef}>
+          <SortableContext
+            items={group.tasks.map((task) => task.id)}
+            strategy={verticalListSortingStrategy}
+          >
+            {group.tasks.map((task) => (
+              <SortableTask
+                key={task.id}
+                node={task}
+                groupId={group.id}
+                projectId={group.projectId}
+                sectionId={group.sectionId}
+                now={now}
+                timeFormat={timeFormat}
+                showProject={showProject}
+              />
+            ))}
+          </SortableContext>
+          {showAdd ? (
+            adding ? (
+              <TaskComposer
+                autoFocus
+                defaults={defaults}
+                keepOpen
+                onCancel={() => setAdding(false)}
+              />
+            ) : (
+              <button className={styles.addRow} onClick={() => setAdding(true)}>
+                <Plus size={14} />
+                <span>Adicionar tarefa</span>
+              </button>
+            )
+          ) : null}
+        </div>
+      ) : null}
+
+      {section ? (
+        <>
+          <PromptDialog
+            open={renameOpen}
+            title="Renomear seção"
+            label="Nome da seção"
+            initialValue={section.name}
+            confirmLabel="Salvar"
+            onCancel={() => setRenameOpen(false)}
+            onSubmit={async (name) => Boolean(await updateSection({ id: section.id, name }))}
+          />
+          <ConfirmDialog
+            open={deleteOpen}
+            title="Excluir seção?"
+            description={`A seção “${section.name}” será removida. As tarefas dela serão movidas para “Sem seção”.`}
+            confirmLabel="Excluir seção"
+            danger
+            onCancel={() => setDeleteOpen(false)}
+            onConfirm={async () => {
+              setDeleteOpen(false)
+              await deleteSection(section.id)
+            }}
+          />
+        </>
+      ) : null}
+    </section>
+  )
+}
+
+interface CompletedSectionProps {
+  tasks: TaskNode[]
+  now: Date
+  timeFormat: '12' | '24'
+  showProject: boolean
+}
+
+function CompletedSection({
+  tasks,
+  now,
+  timeFormat,
+  showProject
+}: CompletedSectionProps): React.JSX.Element {
+  const completedOpen = useAppStore((state) => state.completedOpen)
+  const setCompletedOpen = useAppStore((state) => state.setCompletedOpen)
+  const count = flattenTree(tasks).length
+
+  return (
+    <section className={styles.completedSection}>
+      <button
+        className={styles.completedHeader}
+        onClick={() => setCompletedOpen(!completedOpen)}
+        aria-expanded={completedOpen}
+      >
+        {completedOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        <CheckCircle2 size={14} />
+        <span>Concluídas</span>
+        <span className={styles.groupCount}>{count}</span>
+      </button>
+      {completedOpen ? (
+        <div className={styles.completedBody}>
+          {tasks.map((task) => (
+            <TaskRow
+              key={task.id}
+              node={task}
+              now={now}
+              timeFormat={timeFormat}
+              showProject={showProject}
+            />
+          ))}
+        </div>
+      ) : null}
+    </section>
+  )
+}
+
+function AddTaskFooter({ defaults }: { defaults: QuickAddDefaults }): React.JSX.Element {
+  const [adding, setAdding] = useState(false)
+  return (
+    <div className={styles.footerAdd}>
+      {adding ? (
+        <TaskComposer
+          autoFocus
+          defaults={defaults}
+          keepOpen
+          onCancel={() => setAdding(false)}
+        />
+      ) : (
+        <button className={styles.addRow} onClick={() => setAdding(true)}>
+          <Plus size={14} />
+          <span>Adicionar tarefa</span>
+        </button>
+      )}
+    </div>
+  )
+}
+
+function EmptyState({
+  title,
+  description,
+  onAdd
+}: {
+  title: string
+  description: string
+  onAdd: () => void
+}): React.JSX.Element {
+  return (
+    <div className={styles.empty}>
+      <div className={styles.emptyIcon}>
+        <CheckCircle2 size={30} strokeWidth={1.7} />
+      </div>
+      <h2 className={styles.emptyTitle}>{title}</h2>
+      <p className={styles.emptyText}>{description}</p>
+      <button className={styles.emptyButton} onClick={onAdd}>
+        <Plus size={14} />
+        Adicionar tarefa
+      </button>
+    </div>
+  )
+}
+
+function titleColorFor(
+  view: ActiveView,
+  projectColor?: string,
+  labelColor?: string,
+  filterColor?: string
+): string {
+  if (view.type === 'inbox') return '#246fe0'
+  if (view.type === 'today') return '#058527'
+  if (view.type === 'upcoming') return '#692ec2'
+  if (view.type === 'project') return colorHex(projectColor)
+  if (view.type === 'label') return colorHex(labelColor)
+  if (view.type === 'filter') return colorHex(filterColor)
+  return 'var(--text-muted)'
+}
+
+function titleIcon(view: ActiveView): React.ReactNode {
+  if (view.type === 'inbox') return <Inbox size={20} />
+  if (view.type === 'today') return <CalendarDays size={20} />
+  if (view.type === 'upcoming') return <CalendarRange size={20} />
+  if (view.type === 'project') return <Hash size={20} />
+  if (view.type === 'label') return <Tag size={20} />
+  return <Filter size={20} />
+}

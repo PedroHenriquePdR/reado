@@ -1,0 +1,103 @@
+.overlay {
+  position: fixed;
+  z-index: 300;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.32);
+  animation: fadeIn 120ms ease-out;
+}
+
+html[data-theme='dark'] .overlay {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog {
+  width: min(420px, 100%);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+  animation: popIn 140ms ease-out;
+}
+
+.title {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.description {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.label {
+  display: block;
+  margin: 16px 0 5px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.input {
+  width: 100%;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.input:focus {
+  border-color: var(--accent);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.cancel,
+.confirm {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.cancel {
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+}
+
+.cancel:hover {
+  background: var(--bg-hover);
+}
+
+.confirm {
+  background: var(--accent);
+  color: #fff;
+}
+
+.confirm:hover {
+  background: var(--accent-strong);
+}
+
+.confirm:disabled {
+  background: var(--border);
+  color: var(--text-faint);
+  cursor: default;
+}

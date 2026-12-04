@@ -1,0 +1,154 @@
+.overlay {
+  position: fixed;
+  z-index: 150;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 14vh 24px 24px;
+  background: rgba(0, 0, 0, 0.34);
+  animation: fadeIn 120ms ease-out;
+}
+
+html[data-theme='dark'] .overlay {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.dialog {
+  width: min(680px, 100%);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+  animation: popIn 140ms ease-out;
+}
+
+.inputRow {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 17px;
+}
+
+.plus {
+  flex: none;
+  color: var(--accent);
+}
+
+.input {
+  min-width: 0;
+  flex: 1;
+  height: 56px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 17px;
+}
+
+.input::placeholder {
+  color: var(--text-faint);
+}
+
+.input:focus-visible {
+  outline: none;
+}
+
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 17px 13px 47px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-app);
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.chipNew {
+  border-color: color-mix(in srgb, var(--green) 38%, var(--border));
+  color: var(--green);
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 20px;
+  padding: 0 17px 14px 47px;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.examples strong {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 17px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-app);
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cancel,
+.confirm {
+  height: 31px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.cancel {
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+}
+
+.cancel:hover {
+  background: var(--bg-hover);
+}
+
+.confirm {
+  background: var(--accent);
+  color: #fff;
+}
+
+.confirm:hover {
+  background: var(--accent-strong);
+}
+
+.confirm:disabled {
+  background: var(--border);
+  color: var(--text-faint);
+  cursor: default;
+}

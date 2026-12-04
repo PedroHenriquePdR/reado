@@ -1,0 +1,95 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { DesktopApi } from '@shared/api'
+import { EVENTS, IPC } from '@shared/ipc'
+import type { NavigationTarget } from '@shared/types'
+
+function invoke<T>(channel: string, payload?: unknown): Promise<T> {
+  return ipcRenderer.invoke(channel, payload) as Promise<T>
+}
+
+const api: DesktopApi = {
+  bootstrap: () => invoke(IPC.bootstrap),
+  tasks: {
+    create: (input) => invoke(IPC.taskCreate, input),
+    update: (input) => invoke(IPC.taskUpdate, input),
+    toggle: (input) => invoke(IPC.taskToggle, input),
+    delete: (id) => invoke(IPC.taskDelete, { id }),
+    reorder: (input) => invoke(IPC.taskReorder, input)
+  },
+  projects: {
+    create: (input) => invoke(IPC.projectCreate, input),
+    update: (input) => invoke(IPC.projectUpdate, input),
+    delete: (id) => invoke(IPC.projectDelete, { id }),
+    reorder: (input) => invoke(IPC.projectReorder, input)
+  },
+  sections: {
+    create: (input) => invoke(IPC.sectionCreate, input),
+    update: (input) => invoke(IPC.sectionUpdate, input),
+    delete: (id) => invoke(IPC.sectionDelete, { id }),
+    reorder: (input) => invoke(IPC.sectionReorder, input)
+  },
+  labels: {
+    create: (input) => invoke(IPC.labelCreate, input),
+    update: (input) => invoke(IPC.labelUpdate, input),
+    delete: (id) => invoke(IPC.labelDelete, { id })
+  },
+  filters: {
+    create: (input) => invoke(IPC.filterCreate, input),
+    update: (input) => invoke(IPC.filterUpdate, input),
+    delete: (id) => invoke(IPC.filterDelete, { id })
+  },
+  settings: {
+    update: (input) => invoke(IPC.settingsUpdate, input)
+  },
+  comments: {
+    list: (taskId) => invoke(IPC.commentsList, { id: taskId }),
+    create: (input) => invoke(IPC.commentsCreate, input),
+    delete: (id) => invoke(IPC.commentsDelete, { id })
+  },
+  attachments: {
+    pickFiles: () => invoke(IPC.attachmentsPickFiles),
+    open: (id) => invoke(IPC.attachmentsOpen, { id })
+  },
+  templates: {
+    list: () => invoke(IPC.templatesList),
+    createFromProject: (input) => invoke(IPC.templatesCreateFromProject, input),
+    createProject: (input) => invoke(IPC.templatesCreateProject, input),
+    delete: (id) => invoke(IPC.templatesDelete, { id })
+  },
+  reminders: {
+    list: (taskId) => invoke(IPC.remindersList, { id: taskId }),
+    create: (input) => invoke(IPC.remindersCreate, input),
+    delete: (id) => invoke(IPC.remindersDelete, { id })
+  },
+  desktop: {
+    setBadge: (count) => invoke(IPC.desktopSetBadge, { count }),
+    showMainWindow: () => invoke(IPC.desktopShowMainWindow),
+    hideQuickAdd: () => invoke(IPC.desktopHideQuickAdd),
+    quickAddDone: () => invoke(IPC.desktopQuickAddDone),
+    exportBackup: () => invoke(IPC.backupExport),
+    importBackup: () => invoke(IPC.backupImport)
+  },
+  onNavigate: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, view: NavigationTarget) =>
+      callback(view)
+    ipcRenderer.on(EVENTS.navigate, listener)
+    return () => ipcRenderer.removeListener(EVENTS.navigate, listener)
+  },
+  onOpenPreferences: (callback) => {
+    const listener = () => callback()
+    ipcRenderer.on(EVENTS.openPreferences, listener)
+    return () => ipcRenderer.removeListener(EVENTS.openPreferences, listener)
+  },
+  onTasksChanged: (callback) => {
+    const listener = () => callback()
+    ipcRenderer.on(EVENTS.tasksChanged, listener)
+    return () => ipcRenderer.removeListener(EVENTS.tasksChanged, listener)
+  }
+}
+
+if (process.contextIsolated) {
+  contextBridge.exposeInMainWorld('rea', api)
+} else {
+  // Fallback only for environments where context isolation is disabled.
+  ;(globalThis as unknown as { rea: DesktopApi }).rea = api
+}

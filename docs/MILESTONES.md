@@ -1,0 +1,103 @@
+# Milestones do ReaDo
+
+Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M3 concluído.
+
+## Status geral
+
+| Milestone | Escopo | Status |
+|---|---|---|
+| M1 | Fundação: Electron, React, SQLite, IPC, Inbox/Hoje/Em breve, quick add, recorrência | ✅ Concluído |
+| M2 | Organização: drag & drop, projetos/seções, favoritos, comentários, anexos, busca, paleta de comandos | ✅ Concluído |
+| M3 | Produtividade: filtros, board/calendário, karma/histórico, templates | ✅ Concluído |
+| M4 | Paridade desktop: tray, quick add global, notificações, lembretes e deep links | ✅ Concluído |
+| M5 | Dados locais: backup/importação JSON, anexos e portabilidade offline | 🚧 Em andamento |
+
+---
+
+## M1 — Fundação ✅
+
+- [x] Shell Electron + React + TypeScript + Vite
+- [x] SQLite local com migrações versionadas
+- [x] API IPC tipada com validação Zod
+- [x] Modelo de tarefas, projetos, seções, etiquetas e filtros
+- [x] Caixa de entrada, Hoje, Em breve
+- [x] Quick add com linguagem natural em português
+- [x] Recorrência com RRULE
+- [x] Detalhe da tarefa
+- [x] Tema claro/escuro/sistema
+
+## M2 — Organização ✅
+
+- [x] Drag & drop de tarefas (`@dnd-kit`)
+- [x] Mover tarefas entre seções
+- [x] Reordenar projetos e seções
+- [x] Editar projeto (nome/cor), favoritos
+- [x] CRUD de seções
+- [x] Comentários com anexos locais
+- [x] Busca global
+- [x] Paleta de comandos
+
+### Itens que ficaram de fora do M2
+
+- **Menções (`@pessoa`)**: sem multiusuário/colaboração ainda não há destinatário. Fica para o M5 (sync/colaboração), junto com notificações de menção.
+- **Notificações nativas**: fazem parte da paridade desktop. Ficam para o M4, junto com tray, badge e deep links.
+
+## M3 — Produtividade ✅
+
+- [x] Filtros com sintaxe Todoist:
+  - `&`, `|`, `!`, parênteses e E implícito
+  - `today`, `tomorrow`, `overdue`, `no date`, `due:week`, `due:YYYY-MM-DD`
+  - `p1`–`p4`, `@etiqueta`, `#projeto`, `completed`, `recurring`, `subtask`
+  - busca textual em conteúdo/descrição
+- [x] Filtros salvos com nome, cor, edição, exclusão e preview ao vivo
+- [x] Visão board por seções, com criação de tarefas e drag & drop entre colunas
+- [x] Visão calendário mensal em “Em breve”
+- [x] Produtividade: karma por prioridade, conclusões da semana, sequência e gráfico de 7 dias
+- [x] Histórico de conclusões dos últimos 30 dias
+- [x] Templates de projeto: salvar estrutura e criar projeto a partir do template
+- [x] Testes de filtros e produtividade (29 testes no total)
+
+## M4 — Paridade desktop ✅
+
+- [x] Tray + “stay in tray”, com menu de navegação, quick add, preferências e sair
+- [x] Quick add global em janela própria (`Ctrl+Space`, fallback `Ctrl+Shift+Space`)
+- [x] Janela de quick add sem moldura, sempre no topo, com parser e preview
+- [x] Notificações nativas para lembretes
+- [x] Badge de tarefas de hoje (macOS/Linux via `app.setBadgeCount`) e tooltip do tray
+- [x] Lembretes de tarefas com data/hora, listagem e exclusão
+- [x] Deep links `reado://task/...`, `reado://project/...`, `reado://today`, `reado://quick-add`, etc.
+- [x] Preferências (tema, hora, semana, tray, startup, notificações)
+- [x] Sem auto-update/rede por design (aplicação 100% offline)
+- [x] Inicialização com o sistema via `app.setLoginItemSettings`
+- [x] Reabrir/recriar a janela principal pelo tray/deep link
+- [x] Atualização automática da janela principal quando o quick add cria tarefas
+
+## M5 — Dados locais 🚧
+
+O projeto é **100% offline por decisão de produto**. Não haverá nuvem, sync remoto, telemetria, login ou multiusuário. O banco fica em cada instalação.
+
+- [x] Exportar backup JSON completo (projetos, seções, tarefas, etiquetas, filtros, templates, comentários, lembretes e preferências)
+- [x] Importar backup com validação de versão, transação e checagem de referências
+- [x] Diálogos locais de salvar/abrir arquivo
+- [ ] Incluir arquivos de anexos no backup
+- [ ] Backup automático em pasta local
+- [ ] Importação incremental/merge
+
+---
+
+## Decisões de arquitetura
+
+- **Local-first**: SQLite é a fonte da verdade; o renderer nunca acessa o banco diretamente.
+- **Datas**: `due_date` para datas sem hora, `due_datetime` em UTC para datas com hora; exibição no fuso local.
+- **Recorrência**: RRULE armazenado em `tasks.recurrence`; concluir uma tarefa recorrente avança a data.
+- **Anexos**: copiados para `userData/attachments`; o banco guarda apenas metadados e o caminho interno.
+- **Templates**: devem copiar estrutura (seções, tarefas, subtarefas, prioridades e etiquetas), não datas absolutas.
+- **Filtros**: avaliados no renderer sobre o snapshot local; a mesma sintaxe deve funcionar offline.
+- **Templates**: copiam estrutura aberta (seções, tarefas, subtarefas, prioridades e etiquetas), mas não datas absolutas nem recorrências.
+- **Karma**: pontos por prioridade (P1=4, P2=3, P3=2, P4=1), sequência baseada em dias com conclusões.
+- **Desktop**: o processo principal é dono de tray, quick add, lembretes, notificações e deep links; o renderer reage a eventos (`app:navigate`, `app:tasks-changed`, `app:open-preferences`).
+- **Offline**: nenhuma chamada de rede em segundo plano; atualizações e backup são responsabilidade do usuário. O banco nasce vazio em cada instalação.
+
+## Nota legal
+
+Projeto de estudo/reimplementação. Não distribuir com marca, logo ou assets proprietários do Todoist.

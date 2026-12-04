@@ -1,0 +1,14 @@
+node_modules/
+out/
+release/
+dist/
+.vite/
+*.log
+.DS_Store
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.local
+*.tsbuildinfo
+instalador_windows/

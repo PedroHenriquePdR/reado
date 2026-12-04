@@ -1,0 +1,100 @@
+.overlay {
+  position: fixed;
+  z-index: 400;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.32);
+  animation: fadeIn 120ms ease-out;
+}
+
+html[data-theme='dark'] .overlay {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog {
+  width: min(400px, 100%);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+  animation: popIn 140ms ease-out;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.title {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dangerIcon {
+  display: flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.description {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.cancel,
+.confirm,
+.confirmDanger {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.cancel {
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+}
+
+.cancel:hover {
+  background: var(--bg-hover);
+}
+
+.confirm {
+  background: var(--accent);
+  color: #fff;
+}
+
+.confirm:hover {
+  background: var(--accent-strong);
+}
+
+.confirmDanger {
+  background: var(--red);
+  color: #fff;
+}
+
+.confirmDanger:hover {
+  filter: brightness(0.92);
+}

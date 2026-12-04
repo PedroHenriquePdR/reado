@@ -1,0 +1,120 @@
+import { formatDateKey, parseDateKey } from '@shared/date'
+import type { Task } from '@shared/types'
+
+export type DueTone = 'overdue' | 'today' | 'future' | 'muted'
+
+const shortDate = new Intl.DateTimeFormat('pt-BR', {
+  day: 'numeric',
+  month: 'short'
+})
+
+const longDate = new Intl.DateTimeFormat('pt-BR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long'
+})
+
+const weekdayShort = new Intl.DateTimeFormat('pt-BR', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short'
+})
+
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1)
+}
+
+export function taskDueDateKey(task: Pick<Task, 'dueDate' | 'dueDatetime'>): string | null {
+  if (task.dueDate) return task.dueDate
+  if (task.dueDatetime) {
+    const date = new Date(task.dueDatetime)
+    if (!Number.isNaN(date.getTime())) return formatDateKey(date)
+  }
+  return null
+}
+
+export function completedDateKey(task: Pick<Task, 'completedAt'>): string | null {
+  if (!task.completedAt) return null
+  const date = new Date(task.completedAt)
+  if (Number.isNaN(date.getTime())) return null
+  return formatDateKey(date)
+}
+
+export function formatClock(date: Date, timeFormat: '12' | '24'): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: timeFormat === '12'
+  }).format(date)
+}
+
+export function formatDateLabel(
+  dateKey: string,
+  todayKey: string,
+  options: { withYear?: boolean; verbose?: boolean } = {}
+): string {
+  if (dateKey === todayKey) return 'Hoje'
+  const today = parseDateKey(todayKey)
+  const date = parseDateKey(dateKey)
+  const diff = Math.round((date.getTime() - today.getTime()) / 86_400_000)
+  if (diff === 1) return 'Amanhã'
+  if (diff === -1) return 'Ontem'
+
+  if (options.verbose) {
+    const formatted = longDate.format(date)
+    return capitalize(formatted)
+  }
+
+  const needsYear = options.withYear || date.getFullYear() !== today.getFullYear()
+  if (needsYear) {
+    return new Intl.DateTimeFormat('pt-BR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    })
+      .format(date)
+      .replace('.', '')
+  }
+
+  return weekdayShort.format(date).replace('.', '')
+}
+
+export function formatDue(
+  task: Pick<Task, 'dueDate' | 'dueDatetime' | 'isCompleted'>,
+  now: Date,
+  timeFormat: '12' | '24'
+): string | null {
+  const dueKey = taskDueDateKey(task)
+  if (!dueKey) return null
+
+  const todayKey = formatDateKey(now)
+  const day = formatDateLabel(dueKey, todayKey)
+  if (task.dueDatetime) {
+    const date = new Date(task.dueDatetime)
+    if (!Number.isNaN(date.getTime())) {
+      return `${day} ${formatClock(date, timeFormat)}`
+    }
+  }
+  return day
+}
+
+export function dueTone(
+  task: Pick<Task, 'dueDate' | 'dueDatetime' | 'isCompleted'>,
+  now: Date
+): DueTone {
+  if (task.isCompleted) return 'muted'
+  const dueKey = taskDueDateKey(task)
+  if (!dueKey) return 'muted'
+  const todayKey = formatDateKey(now)
+  if (dueKey < todayKey) return 'overdue'
+  if (dueKey === todayKey) return 'today'
+  return 'future'
+}
+
+export function formatGroupTitle(dateKey: string, todayKey: string): string {
+  return formatDateLabel(dateKey, todayKey, { verbose: true, withYear: true })
+}
+
+export function formatShortDate(dateKey: string): string {
+  return shortDate.format(parseDateKey(dateKey)).replace('.', '')
+}

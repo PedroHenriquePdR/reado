@@ -1,0 +1,238 @@
+import type {
+  AppSettings,
+  AppSnapshot,
+  Comment,
+  Filter,
+  Label,
+  NavigationTarget,
+  Priority,
+  Project,
+  ProjectViewStyle,
+  Reminder,
+  Section,
+  Task,
+  Template
+} from './types'
+
+export type ApiResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: string }
+
+export interface CreateTaskInput {
+  content: string
+  description?: string
+  projectId?: string | null
+  sectionId?: string | null
+  parentId?: string | null
+  priority?: Priority
+  dueDate?: string | null
+  dueDatetime?: string | null
+  dueString?: string | null
+  recurrence?: string | null
+  labelNames?: string[]
+  labelIds?: string[]
+}
+
+export interface UpdateTaskInput {
+  id: string
+  content?: string
+  description?: string
+  projectId?: string | null
+  sectionId?: string | null
+  parentId?: string | null
+  priority?: Priority
+  dueDate?: string | null
+  dueDatetime?: string | null
+  dueString?: string | null
+  recurrence?: string | null
+  labelNames?: string[]
+  labelIds?: string[]
+  childOrder?: number
+}
+
+export interface ToggleTaskInput {
+  id: string
+  completed: boolean
+}
+
+export interface ReorderTaskItem {
+  id: string
+  childOrder: number
+  projectId?: string | null
+  sectionId?: string | null
+}
+
+export interface ReorderTasksInput {
+  items: ReorderTaskItem[]
+}
+
+export interface CreateCommentInput {
+  taskId: string
+  content: string
+  attachments?: PickedFile[]
+}
+
+export interface PickedFile {
+  name: string
+  path: string
+  size: number
+  mimeType: string
+}
+
+export interface ReorderProjectItem {
+  id: string
+  childOrder: number
+}
+
+export interface ReorderProjectsInput {
+  items: ReorderProjectItem[]
+}
+
+export interface ReorderSectionItem {
+  id: string
+  sectionOrder: number
+}
+
+export interface ReorderSectionsInput {
+  items: ReorderSectionItem[]
+}
+
+export interface CreateProjectInput {
+  name: string
+  color?: string
+  parentId?: string | null
+  viewStyle?: ProjectViewStyle
+}
+
+export interface UpdateProjectInput {
+  id: string
+  name?: string
+  color?: string
+  isFavorite?: boolean
+  viewStyle?: ProjectViewStyle
+  childOrder?: number
+}
+
+export interface CreateSectionInput {
+  projectId: string
+  name: string
+}
+
+export interface UpdateSectionInput {
+  id: string
+  name?: string
+  sectionOrder?: number
+}
+
+export interface CreateLabelInput {
+  name: string
+  color?: string
+}
+
+export interface UpdateLabelInput {
+  id: string
+  name?: string
+  color?: string
+  isFavorite?: boolean
+}
+
+export interface CreateFilterInput {
+  name: string
+  query: string
+  color?: string
+}
+
+export interface UpdateFilterInput {
+  id: string
+  name?: string
+  query?: string
+  color?: string
+  isFavorite?: boolean
+}
+
+export interface UpdateSettingsInput {
+  patch: Partial<AppSettings>
+}
+
+export interface CreateTemplateInput {
+  projectId: string
+  name: string
+  description?: string
+}
+
+export interface CreateProjectFromTemplateInput {
+  templateId: string
+  name: string
+}
+
+export interface CreateReminderInput {
+  taskId: string
+  remindAt: string
+}
+
+export interface DesktopApi {
+  bootstrap: () => Promise<ApiResult<AppSnapshot>>
+  tasks: {
+    create: (input: CreateTaskInput) => Promise<ApiResult<Task>>
+    update: (input: UpdateTaskInput) => Promise<ApiResult<Task>>
+    toggle: (input: ToggleTaskInput) => Promise<ApiResult<Task>>
+    delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    reorder: (input: ReorderTasksInput) => Promise<ApiResult<Task[]>>
+  }
+  projects: {
+    create: (input: CreateProjectInput) => Promise<ApiResult<Project>>
+    update: (input: UpdateProjectInput) => Promise<ApiResult<Project>>
+    delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    reorder: (input: ReorderProjectsInput) => Promise<ApiResult<Project[]>>
+  }
+  sections: {
+    create: (input: CreateSectionInput) => Promise<ApiResult<Section>>
+    update: (input: UpdateSectionInput) => Promise<ApiResult<Section>>
+    delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    reorder: (input: ReorderSectionsInput) => Promise<ApiResult<Section[]>>
+  }
+  labels: {
+    create: (input: CreateLabelInput) => Promise<ApiResult<Label>>
+    update: (input: UpdateLabelInput) => Promise<ApiResult<Label>>
+    delete: (id: string) => Promise<ApiResult<{ id: string }>>
+  }
+  filters: {
+    create: (input: CreateFilterInput) => Promise<ApiResult<Filter>>
+    update: (input: UpdateFilterInput) => Promise<ApiResult<Filter>>
+    delete: (id: string) => Promise<ApiResult<{ id: string }>>
+  }
+  settings: {
+    update: (input: UpdateSettingsInput) => Promise<ApiResult<AppSettings>>
+  }
+  comments: {
+    list: (taskId: string) => Promise<ApiResult<Comment[]>>
+    create: (input: CreateCommentInput) => Promise<ApiResult<Comment>>
+    delete: (id: string) => Promise<ApiResult<{ id: string }>>
+  }
+  attachments: {
+    pickFiles: () => Promise<ApiResult<PickedFile[]>>
+    open: (id: string) => Promise<ApiResult<{ opened: boolean }>>
+  }
+  templates: {
+    list: () => Promise<ApiResult<Template[]>>
+    createFromProject: (input: CreateTemplateInput) => Promise<ApiResult<Template>>
+    createProject: (input: CreateProjectFromTemplateInput) => Promise<ApiResult<Project>>
+    delete: (id: string) => Promise<ApiResult<{ id: string }>>
+  }
+  reminders: {
+    list: (taskId: string) => Promise<ApiResult<Reminder[]>>
+    create: (input: CreateReminderInput) => Promise<ApiResult<Reminder>>
+    delete: (id: string) => Promise<ApiResult<{ id: string }>>
+  }
+  desktop: {
+    setBadge: (count: number) => Promise<ApiResult<{ count: number }>>
+    showMainWindow: () => Promise<ApiResult<{ shown: boolean }>>
+    hideQuickAdd: () => Promise<ApiResult<{ hidden: boolean }>>
+    quickAddDone: () => Promise<ApiResult<{ done: boolean }>>
+    exportBackup: () => Promise<ApiResult<{ path: string | null }>>
+    importBackup: () => Promise<ApiResult<{ path: string | null; imported: boolean }>>
+  }
+  onNavigate: (callback: (target: NavigationTarget) => void) => () => void
+  onOpenPreferences: (callback: () => void) => () => void
+  onTasksChanged: (callback: () => void) => () => void
+}

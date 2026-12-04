@@ -1,0 +1,703 @@
+.backdrop {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.16);
+  animation: fadeIn 120ms ease-out;
+}
+
+html[data-theme='dark'] .backdrop {
+  background: rgba(0, 0, 0, 0.38);
+}
+
+.panel {
+  position: fixed;
+  z-index: 91;
+  top: 0;
+  right: 0;
+  display: flex;
+  width: 440px;
+  max-width: 94vw;
+  height: 100vh;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-lg);
+  animation: slideInRight 150ms ease-out;
+}
+
+.header {
+  display: flex;
+  height: 52px;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.headerCheckbox {
+  display: flex;
+  width: 19px;
+  height: 19px;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--text-faint);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.headerCheckbox:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.headerCheckbox.checked {
+  border-color: var(--text-faint);
+  background: var(--text-faint);
+  color: var(--bg-surface);
+}
+
+.headerLabel {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.closeButton {
+  display: flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  border-radius: 5px;
+  color: var(--text-muted);
+}
+
+.closeButton:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 22px 40px;
+}
+
+.content {
+  display: block;
+  width: 100%;
+  max-height: 120px;
+  padding: 2px 3px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.description {
+  display: block;
+  width: 100%;
+  min-height: 76px;
+  margin-top: 10px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.description:hover {
+  border-color: var(--border-subtle);
+}
+
+.description:focus {
+  border-color: var(--border);
+  background: var(--bg-input);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.field {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.fieldIcon {
+  display: flex;
+  width: 18px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.fieldLabel {
+  width: 82px;
+  flex: none;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.select {
+  min-width: 0;
+  max-width: 220px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  outline: none;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.select:focus {
+  border-color: var(--accent);
+}
+
+.dateGroup {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  row-gap: 4px;
+}
+
+.dateInput,
+.timeInput {
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  outline: none;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.dateInput {
+  width: 138px;
+}
+
+.timeInput {
+  width: 92px;
+}
+
+.dateInput:focus,
+.timeInput:focus {
+  border-color: var(--accent);
+}
+
+.timeInput:disabled {
+  opacity: 0.45;
+}
+
+.clearButton {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--text-muted);
+}
+
+.clearButton:hover {
+  background: var(--bg-hover);
+  color: var(--red);
+}
+
+.recurringBadge {
+  display: inline-flex;
+  height: 21px;
+  align-items: center;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.priorityDot,
+.projectDot {
+  display: inline-flex;
+  width: 12px;
+  height: 12px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.reminderColumn {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reminderComposer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.reminderInput {
+  height: 30px;
+  min-width: 0;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  outline: none;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 11.5px;
+}
+
+.reminderInput:focus {
+  border-color: var(--accent);
+}
+
+.reminderAdd {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.reminderAdd:hover {
+  background: var(--accent-strong);
+}
+
+.reminderAdd:disabled {
+  background: var(--border);
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.reminderEmpty {
+  color: var(--text-faint);
+  font-size: 10.5px;
+}
+
+.reminderItem {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-soft);
+  font-size: 11.5px;
+}
+
+.firedBadge {
+  color: var(--text-faint);
+  font-size: 9.5px;
+}
+
+.reminderRemove {
+  display: flex;
+  width: 17px;
+  height: 17px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  color: var(--text-faint);
+}
+
+.reminderRemove:hover {
+  background: var(--bg-hover);
+  color: var(--red);
+}
+
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.labelChip {
+  display: inline-flex;
+  height: 23px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-soft);
+  font-size: 11.5px;
+}
+
+.labelDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.labelRemove {
+  display: flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  color: var(--text-faint);
+}
+
+.labelRemove:hover {
+  background: var(--bg-hover);
+  color: var(--red);
+}
+
+.labelInput {
+  width: 84px;
+  height: 23px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 11.5px;
+}
+
+.labelInput:hover {
+  border-color: var(--border-subtle);
+}
+
+.labelInput:focus {
+  border-color: var(--border);
+  background: var(--bg-input);
+}
+
+.subtasks {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.sectionCount {
+  color: var(--text-faint);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.addSubtask {
+  display: flex;
+  width: 100%;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 3px;
+  border-radius: 5px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.addSubtask:hover {
+  color: var(--accent);
+}
+
+.comments {
+  margin-top: 22px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.comingSoon {
+  margin: 6px 0 0;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.commentList {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-top: 9px;
+}
+
+.comment {
+  display: flex;
+  gap: 8px;
+}
+
+.commentAvatar {
+  display: flex;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.commentBody {
+  min-width: 0;
+  flex: 1;
+}
+
+.commentMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-faint);
+  font-size: 10.5px;
+}
+
+.commentAuthor {
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.commentDelete {
+  display: flex;
+  width: 19px;
+  height: 19px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  border-radius: 3px;
+  color: var(--text-faint);
+  opacity: 0;
+}
+
+.comment:hover .commentDelete,
+.commentDelete:focus-visible {
+  opacity: 1;
+}
+
+.commentDelete:hover {
+  background: var(--bg-hover);
+  color: var(--red);
+}
+
+.commentText {
+  margin: 2px 0 0;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.attachment {
+  display: inline-flex;
+  max-width: 100%;
+  height: 25px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-app);
+  color: var(--text-soft);
+  font-size: 11.5px;
+}
+
+.attachment:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.attachmentName {
+  overflow: hidden;
+  max-width: 190px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachmentSize {
+  flex: none;
+  color: var(--text-faint);
+  font-size: 10px;
+}
+
+.pendingFiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.pendingFile {
+  display: inline-flex;
+  max-width: 100%;
+  height: 25px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 7px;
+  border: 1px dashed var(--border);
+  border-radius: 5px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.removeFile {
+  display: flex;
+  width: 17px;
+  height: 17px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  color: var(--text-faint);
+}
+
+.removeFile:hover {
+  background: var(--bg-hover);
+  color: var(--red);
+}
+
+.commentComposer {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.attachButton {
+  display: flex;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-muted);
+}
+
+.attachButton:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.attachButton:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.commentInput {
+  min-width: 0;
+  flex: 1;
+  min-height: 38px;
+  max-height: 110px;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  resize: vertical;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.commentInput:focus {
+  border-color: var(--accent);
+}
+
+.commentSend {
+  display: flex;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.commentSend:hover {
+  background: var(--accent-strong);
+}
+
+.commentSend:disabled {
+  background: var(--border);
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.deleteButton {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 7px;
+  border-radius: 5px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.deleteButton:hover {
+  background: var(--accent-soft);
+  color: var(--red);
+}
+
+.created {
+  color: var(--text-faint);
+  font-size: 10.5px;
+}

@@ -1,0 +1,607 @@
+import { create } from 'zustand'
+import type {
+  CreateFilterInput,
+  CreateProjectFromTemplateInput,
+  CreateProjectInput,
+  CreateSectionInput,
+  CreateTaskInput,
+  CreateTemplateInput,
+  ReorderProjectsInput,
+  ReorderSectionsInput,
+  ReorderTasksInput,
+  UpdateFilterInput,
+  UpdateLabelInput,
+  UpdateProjectInput,
+  UpdateSectionInput,
+  UpdateTaskInput
+} from '@shared/api'
+import {
+  DEFAULT_SETTINGS,
+  type ActiveView,
+  type AppSettings,
+  type AppSnapshot,
+  type Filter,
+  type Label,
+  type Project,
+  type Section,
+  type Task,
+  type Template
+} from '@shared/types'
+
+export interface QuickAddDefaults {
+  projectId?: string | null
+  sectionId?: string | null
+  dueDate?: string | null
+  labelIds?: string[]
+}
+
+interface ToastMessage {
+  id: number
+  kind: 'error' | 'success'
+  message: string
+}
+
+interface AppState {
+  loaded: boolean
+  error: string | null
+  projects: Project[]
+  sections: Section[]
+  tasks: Task[]
+  labels: Label[]
+  filters: Filter[]
+  templates: Template[]
+  settings: AppSettings
+  activeView: ActiveView
+  selectedTaskId: string | null
+  quickAddOpen: boolean
+  quickAddDefaults: QuickAddDefaults
+  searchOpen: boolean
+  commandOpen: boolean
+  preferencesOpen: boolean
+  completedOpen: boolean
+  toast: ToastMessage | null
+  initialize: () => Promise<void>
+  refresh: () => Promise<void>
+  setActiveView: (view: ActiveView) => void
+  openTask: (id: string) => void
+  closeTask: () => void
+  openQuickAdd: (defaults?: QuickAddDefaults) => void
+  closeQuickAdd: () => void
+  openSearch: () => void
+  closeSearch: () => void
+  openCommandPalette: () => void
+  closeCommandPalette: () => void
+  openPreferences: () => void
+  closePreferences: () => void
+  setCompletedOpen: (open: boolean) => void
+  createTask: (input: CreateTaskInput) => Promise<Task | null>
+  updateTask: (input: UpdateTaskInput) => Promise<Task | null>
+  toggleTask: (id: string, completed: boolean) => Promise<Task | null>
+  deleteTask: (id: string) => Promise<boolean>
+  reorderTasks: (input: ReorderTasksInput) => Promise<boolean>
+  createProject: (input: CreateProjectInput) => Promise<Project | null>
+  updateProject: (input: UpdateProjectInput) => Promise<Project | null>
+  deleteProject: (id: string) => Promise<boolean>
+  reorderProjects: (input: ReorderProjectsInput) => Promise<boolean>
+  createSection: (input: CreateSectionInput) => Promise<Section | null>
+  updateSection: (input: UpdateSectionInput) => Promise<Section | null>
+  deleteSection: (id: string) => Promise<boolean>
+  reorderSections: (input: ReorderSectionsInput) => Promise<boolean>
+  createLabel: (name: string) => Promise<Label | null>
+  updateLabel: (input: UpdateLabelInput) => Promise<Label | null>
+  deleteLabel: (id: string) => Promise<boolean>
+  createFilter: (input: CreateFilterInput) => Promise<Filter | null>
+  updateFilter: (input: UpdateFilterInput) => Promise<Filter | null>
+  deleteFilter: (id: string) => Promise<boolean>
+  createTemplateFromProject: (input: CreateTemplateInput) => Promise<Template | null>
+  createProjectFromTemplate: (input: CreateProjectFromTemplateInput) => Promise<Project | null>
+  deleteTemplate: (id: string) => Promise<boolean>
+  updateSettings: (patch: Partial<AppSettings>) => Promise<void>
+  notify: (message: string, kind?: 'error' | 'success') => void
+  dismissToast: () => void
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : 'Não foi possível concluir a operação'
+}
+
+async function unwrap<T>(promise: Promise<{ ok: true; data: T } | { ok: false; error: string }>): Promise<T> {
+  const result = await promise
+  if (!result.ok) throw new Error(result.error)
+  return result.data
+}
+
+function sortTasks(tasks: Task[]): Task[] {
+  return [...tasks].sort((a, b) => {
+    if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1
+    if (a.childOrder !== b.childOrder) return a.childOrder - b.childOrder
+    return a.createdAt.localeCompare(b.createdAt)
+  })
+}
+
+function sortProjects(projects: Project[]): Project[] {
+  return [...projects].sort((a, b) => a.childOrder - b.childOrder)
+}
+
+function sortLabels(labels: Label[]): Label[] {
+  return [...labels].sort((a, b) => a.labelOrder - b.labelOrder || a.name.localeCompare(b.name))
+}
+
+function sortSections(sections: Section[]): Section[] {
+  return [...sections].sort((a, b) => a.sectionOrder - b.sectionOrder)
+}
+
+function sortFilters(filters: Filter[]): Filter[] {
+  return [...filters].sort((a, b) => a.filterOrder - b.filterOrder || a.name.localeCompare(b.name))
+}
+
+function collectTaskIds(tasks: Task[], rootId: string): Set<string> {
+  const ids = new Set<string>([rootId])
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const task of tasks) {
+      if (task.parentId && ids.has(task.parentId) && !ids.has(task.id)) {
+        ids.add(task.id)
+        changed = true
+      }
+    }
+  }
+  return ids
+}
+
+let toastId = 0
+
+export const useAppStore = create<AppState>((set, get) => ({
+  loaded: false,
+  error: null,
+  projects: [],
+  sections: [],
+  tasks: [],
+  labels: [],
+  filters: [],
+  templates: [],
+  settings: DEFAULT_SETTINGS,
+  activeView: { type: 'inbox' },
+  selectedTaskId: null,
+  quickAddOpen: false,
+  quickAddDefaults: {},
+  searchOpen: false,
+  commandOpen: false,
+  preferencesOpen: false,
+  completedOpen: false,
+  toast: null,
+
+  initialize: async () => {
+    try {
+      if (!window.rea) throw new Error('A API do aplicativo não está disponível')
+      const snapshot: AppSnapshot = await unwrap(window.rea.bootstrap())
+      set({
+        loaded: true,
+        error: null,
+        projects: sortProjects(snapshot.projects),
+        sections: sortSections(snapshot.sections),
+        tasks: sortTasks(snapshot.tasks),
+        labels: sortLabels(snapshot.labels),
+        filters: snapshot.filters,
+        templates: snapshot.templates,
+        settings: snapshot.settings
+      })
+    } catch (error) {
+      set({ loaded: true, error: messageOf(error) })
+    }
+  },
+
+  refresh: async () => {
+    try {
+      if (!window.rea) return
+      const snapshot: AppSnapshot = await unwrap(window.rea.bootstrap())
+      set({
+        loaded: true,
+        error: null,
+        projects: sortProjects(snapshot.projects),
+        sections: sortSections(snapshot.sections),
+        tasks: sortTasks(snapshot.tasks),
+        labels: sortLabels(snapshot.labels),
+        filters: snapshot.filters,
+        templates: snapshot.templates,
+        settings: snapshot.settings
+      })
+    } catch (error) {
+      get().notify(messageOf(error))
+    }
+  },
+
+  setActiveView: (view) =>
+    set({
+      activeView: view,
+      selectedTaskId: null,
+      searchOpen: false,
+      commandOpen: false,
+      preferencesOpen: false,
+      completedOpen: false
+    }),
+
+  openTask: (id) =>
+    set({
+      selectedTaskId: id,
+      searchOpen: false,
+      commandOpen: false,
+      preferencesOpen: false
+    }),
+
+  closeTask: () => set({ selectedTaskId: null }),
+
+  openQuickAdd: (defaults = {}) =>
+    set({
+      quickAddOpen: true,
+      quickAddDefaults: defaults,
+      searchOpen: false,
+      commandOpen: false,
+      preferencesOpen: false
+    }),
+
+  closeQuickAdd: () => set({ quickAddOpen: false, quickAddDefaults: {} }),
+
+  openSearch: () =>
+    set({
+      searchOpen: true,
+      quickAddOpen: false,
+      commandOpen: false,
+      preferencesOpen: false
+    }),
+  closeSearch: () => set({ searchOpen: false }),
+
+  openCommandPalette: () =>
+    set({
+      commandOpen: true,
+      searchOpen: false,
+      quickAddOpen: false,
+      preferencesOpen: false
+    }),
+  closeCommandPalette: () => set({ commandOpen: false }),
+
+  openPreferences: () =>
+    set({
+      preferencesOpen: true,
+      searchOpen: false,
+      quickAddOpen: false,
+      commandOpen: false
+    }),
+  closePreferences: () => set({ preferencesOpen: false }),
+
+  setCompletedOpen: (open) => set({ completedOpen: open }),
+
+  createTask: async (input) => {
+    try {
+      const task = await unwrap(window.rea.tasks.create(input))
+      set((state) => ({ tasks: sortTasks([...state.tasks, task]) }))
+      return task
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  updateTask: async (input) => {
+    try {
+      const task = await unwrap(window.rea.tasks.update(input))
+      set((state) => ({
+        tasks: sortTasks(state.tasks.map((item) => (item.id === task.id ? task : item)))
+      }))
+      return task
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  toggleTask: async (id, completed) => {
+    try {
+      const task = await unwrap(window.rea.tasks.toggle({ id, completed }))
+      set((state) => ({
+        tasks: sortTasks(state.tasks.map((item) => (item.id === task.id ? task : item)))
+      }))
+      return task
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  deleteTask: async (id) => {
+    try {
+      await unwrap(window.rea.tasks.delete(id))
+      set((state) => {
+        const ids = collectTaskIds(state.tasks, id)
+        return {
+          tasks: state.tasks.filter((task) => !ids.has(task.id)),
+          selectedTaskId: state.selectedTaskId === id ? null : state.selectedTaskId
+        }
+      })
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  reorderTasks: async (input) => {
+    try {
+      const tasks = await unwrap(window.rea.tasks.reorder(input))
+      set({ tasks: sortTasks(tasks) })
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  createProject: async (input) => {
+    try {
+      const project = await unwrap(window.rea.projects.create(input))
+      set((state) => ({ projects: sortProjects([...state.projects, project]) }))
+      return project
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  updateProject: async (input) => {
+    try {
+      const project = await unwrap(window.rea.projects.update(input))
+      set((state) => ({
+        projects: sortProjects(
+          state.projects.map((item) => (item.id === project.id ? project : item))
+        )
+      }))
+      return project
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  deleteProject: async (id) => {
+    try {
+      await unwrap(window.rea.projects.delete(id))
+      set((state) => {
+        const sectionIds = new Set(
+          state.sections.filter((section) => section.projectId === id).map((section) => section.id)
+        )
+        return {
+          projects: state.projects.filter((project) => project.id !== id),
+          sections: state.sections.filter((section) => section.projectId !== id),
+          tasks: state.tasks.filter(
+            (task) => task.projectId !== id && (!task.sectionId || !sectionIds.has(task.sectionId))
+          ),
+          activeView:
+            state.activeView.type === 'project' && state.activeView.id === id
+              ? { type: 'inbox' }
+              : state.activeView
+        }
+      })
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  reorderProjects: async (input) => {
+    try {
+      const projects = await unwrap(window.rea.projects.reorder(input))
+      set({ projects: sortProjects(projects) })
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  createSection: async (input) => {
+    try {
+      const section = await unwrap(window.rea.sections.create(input))
+      set((state) => ({ sections: sortSections([...state.sections, section]) }))
+      return section
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  updateSection: async (input) => {
+    try {
+      const section = await unwrap(window.rea.sections.update(input))
+      set((state) => ({
+        sections: sortSections(
+          state.sections.map((item) => (item.id === section.id ? section : item))
+        )
+      }))
+      return section
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  deleteSection: async (id) => {
+    try {
+      await unwrap(window.rea.sections.delete(id))
+      set((state) => ({
+        sections: state.sections.filter((section) => section.id !== id),
+        tasks: state.tasks.map((task) =>
+          task.sectionId === id ? { ...task, sectionId: null } : task
+        )
+      }))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  reorderSections: async (input) => {
+    try {
+      const sections = await unwrap(window.rea.sections.reorder(input))
+      set({ sections: sortSections(sections) })
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  createLabel: async (name) => {
+    try {
+      const label = await unwrap(window.rea.labels.create({ name }))
+      set((state) => ({ labels: sortLabels([...state.labels, label]) }))
+      return label
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  updateLabel: async (input) => {
+    try {
+      const label = await unwrap(window.rea.labels.update(input))
+      set((state) => ({
+        labels: sortLabels(state.labels.map((item) => (item.id === label.id ? label : item)))
+      }))
+      return label
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  deleteLabel: async (id) => {
+    try {
+      await unwrap(window.rea.labels.delete(id))
+      set((state) => ({
+        labels: state.labels.filter((label) => label.id !== id),
+        tasks: state.tasks.map((task) =>
+          task.labelIds.includes(id)
+            ? { ...task, labelIds: task.labelIds.filter((labelId) => labelId !== id) }
+            : task
+        ),
+        activeView:
+          state.activeView.type === 'label' && state.activeView.id === id
+            ? { type: 'inbox' }
+            : state.activeView
+      }))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  createFilter: async (input) => {
+    try {
+      const filter = await unwrap(window.rea.filters.create(input))
+      set((state) => ({ filters: sortFilters([...state.filters, filter]) }))
+      return filter
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  updateFilter: async (input) => {
+    try {
+      const filter = await unwrap(window.rea.filters.update(input))
+      set((state) => ({
+        filters: sortFilters(
+          state.filters.map((item) => (item.id === filter.id ? filter : item))
+        )
+      }))
+      return filter
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  deleteFilter: async (id) => {
+    try {
+      await unwrap(window.rea.filters.delete(id))
+      set((state) => ({
+        filters: state.filters.filter((filter) => filter.id !== id),
+        activeView:
+          state.activeView.type === 'filter' && state.activeView.id === id
+            ? { type: 'inbox' }
+            : state.activeView
+      }))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  createTemplateFromProject: async (input) => {
+    try {
+      const template = await unwrap(window.rea.templates.createFromProject(input))
+      set((state) => ({ templates: [...state.templates, template] }))
+      return template
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  createProjectFromTemplate: async (input) => {
+    try {
+      const project = await unwrap(window.rea.templates.createProject(input))
+      // The template creates sections, tasks and labels in one main-process
+      // transaction; refresh the snapshot so the renderer sees them.
+      const snapshot = await unwrap(window.rea.bootstrap())
+      set({
+        projects: sortProjects(snapshot.projects),
+        sections: sortSections(snapshot.sections),
+        tasks: sortTasks(snapshot.tasks),
+        labels: sortLabels(snapshot.labels),
+        filters: snapshot.filters,
+        templates: snapshot.templates,
+        settings: snapshot.settings,
+        activeView: { type: 'project', id: project.id }
+      })
+      return project
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  deleteTemplate: async (id) => {
+    try {
+      await unwrap(window.rea.templates.delete(id))
+      set((state) => ({ templates: state.templates.filter((template) => template.id !== id) }))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  updateSettings: async (patch) => {
+    try {
+      const settings = await unwrap(window.rea.settings.update({ patch }))
+      set({ settings })
+    } catch (error) {
+      get().notify(messageOf(error))
+    }
+  },
+
+  notify: (message, kind = 'error') => {
+    toastId += 1
+    set({ toast: { id: toastId, kind, message } })
+  },
+
+  dismissToast: () => set({ toast: null })
+}))

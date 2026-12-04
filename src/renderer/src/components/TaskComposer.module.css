@@ -1,0 +1,90 @@
+.composer {
+  padding: 2px 0 0;
+}
+
+.inputRow {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 3px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.plus {
+  display: flex;
+  width: 18px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.input {
+  min-width: 0;
+  flex: 1;
+  height: 34px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.input::placeholder {
+  color: var(--text-faint);
+}
+
+.input:focus-visible {
+  outline: none;
+}
+
+.submit {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 5px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.submit:hover {
+  background: var(--accent-strong);
+}
+
+.submit:disabled {
+  background: var(--border);
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px 4px 3px 28px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 21px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-app);
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.chipNew {
+  border-color: color-mix(in srgb, var(--green) 35%, var(--border));
+  color: var(--green);
+}

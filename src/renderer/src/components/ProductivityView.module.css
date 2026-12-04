@@ -1,0 +1,282 @@
+.view {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+  background: var(--bg-surface);
+}
+
+.header {
+  display: flex;
+  flex: none;
+  min-height: 62px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.titleWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.titleIcon {
+  display: flex;
+  color: var(--accent);
+}
+
+.title {
+  margin: 0;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  color: var(--text-faint);
+  font-size: 11.5px;
+}
+
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.content {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 22px 30px 70px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.statCard {
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-app);
+}
+
+.statCardAccent {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: var(--accent-soft);
+}
+
+.statTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.statIcon {
+  display: flex;
+  color: var(--accent);
+}
+
+.statLabel {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.statValue {
+  margin-top: 8px;
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.statHint {
+  color: var(--text-faint);
+  font-size: 10.5px;
+}
+
+.panel {
+  margin-top: 22px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+}
+
+.panelHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.panelTitle {
+  margin: 0;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.panelHint {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.chart {
+  display: flex;
+  height: 150px;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 0 4px;
+}
+
+.chartColumn {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.chartTrack {
+  display: flex;
+  width: 100%;
+  height: 112px;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.chartBar {
+  width: min(34px, 70%);
+  min-height: 4px;
+  border-radius: 4px 4px 2px 2px;
+  background: color-mix(in srgb, var(--accent) 40%, var(--bg-hover));
+  transition: height 180ms ease;
+}
+
+.chartBarToday {
+  background: var(--accent);
+}
+
+.chartLabel {
+  color: var(--text-faint);
+  font-size: 10px;
+  text-transform: lowercase;
+}
+
+.chartCount {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.historyGroup {
+  padding-top: 4px;
+}
+
+.historyGroup + .historyGroup {
+  margin-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 12px;
+}
+
+.historyDate {
+  padding: 3px 0 5px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.historyRow {
+  display: flex;
+  width: 100%;
+  min-height: 32px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 5px;
+  border-radius: 5px;
+  text-align: left;
+}
+
+.historyRow:hover {
+  background: var(--bg-hover);
+}
+
+.historyCheck {
+  flex: none;
+  color: var(--green);
+}
+
+.historyContent {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 12.5px;
+  text-decoration: line-through;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.historyProject {
+  display: inline-flex;
+  max-width: 150px;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.projectDot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.priorityDot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.historyTime {
+  width: 34px;
+  flex: none;
+  color: var(--text-faint);
+  font-size: 10px;
+  text-align: right;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 30px 12px;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.empty svg {
+  color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

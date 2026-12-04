@@ -1,0 +1,252 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { DEFAULT_SETTINGS, type AppSettings } from '@shared/types'
+import { useAppStore } from '../store/appStore'
+import { ConfirmDialog } from './ConfirmDialog'
+import styles from './PreferencesDialog.module.css'
+
+export function PreferencesDialog(): React.JSX.Element | null {
+  const open = useAppStore((state) => state.preferencesOpen)
+  const settings = useAppStore((state) => state.settings)
+  const closePreferences = useAppStore((state) => state.closePreferences)
+  const updateSettings = useAppStore((state) => state.updateSettings)
+  const notify = useAppStore((state) => state.notify)
+  const [draft, setDraft] = useState<AppSettings>(settings)
+  const [busy, setBusy] = useState(false)
+  const [backupBusy, setBackupBusy] = useState(false)
+  const [confirmImport, setConfirmImport] = useState(false)
+
+  useEffect(() => {
+    if (open) setDraft(settings)
+  }, [open, settings])
+
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        closePreferences()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [open, closePreferences])
+
+  if (!open) return null
+
+  const patch = (value: Partial<AppSettings>): void => {
+    setDraft((current) => ({ ...current, ...value }))
+  }
+
+  const save = async (): Promise<void> => {
+    setBusy(true)
+    await updateSettings(draft)
+    setBusy(false)
+    closePreferences()
+  }
+
+  const reset = (): void => {
+    setDraft({ ...DEFAULT_SETTINGS })
+  }
+
+  const exportData = async (): Promise<void> => {
+    setBackupBusy(true)
+    const result = await window.rea.desktop.exportBackup()
+    setBackupBusy(false)
+    if (!result.ok) {
+      notify(result.error)
+      return
+    }
+    if (result.data.path) notify('Backup exportado com sucesso', 'success')
+  }
+
+  const importData = async (): Promise<void> => {
+    setConfirmImport(false)
+    setBackupBusy(true)
+    const result = await window.rea.desktop.importBackup()
+    setBackupBusy(false)
+    if (!result.ok) {
+      notify(result.error)
+      return
+    }
+    if (result.data.imported) {
+      notify('Backup importado. O app foi atualizado.', 'success')
+      closePreferences()
+    }
+  }
+
+  return createPortal(
+    <>
+    <div className={styles.overlay} onMouseDown={closePreferences}>
+      <div
+        className={styles.dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Preferências"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <div className={styles.header}>
+          <h2 className={styles.title}>Preferências</h2>
+          <button className={styles.close} onClick={closePreferences} aria-label="Fechar">
+            ×
+          </button>
+        </div>
+
+        <div className={styles.section}>
+          <h3 className={styles.sectionTitle}>Aparência</h3>
+          <label className={styles.row}>
+            <span className={styles.rowLabel}>Tema</span>
+            <select
+              className={styles.select}
+              value={draft.theme}
+              onChange={(event) =>
+                patch({ theme: event.target.value as AppSettings['theme'] })
+              }
+            >
+              <option value="system">Seguir o sistema</option>
+              <option value="light">Claro</option>
+              <option value="dark">Escuro</option>
+            </select>
+          </label>
+          <label className={styles.row}>
+            <span className={styles.rowLabel}>Formato de hora</span>
+            <select
+              className={styles.select}
+              value={draft.timeFormat}
+              onChange={(event) =>
+                patch({ timeFormat: event.target.value as AppSettings['timeFormat'] })
+              }
+            >
+              <option value="24">24 horas</option>
+              <option value="12">12 horas</option>
+            </select>
+          </label>
+          <label className={styles.row}>
+            <span className={styles.rowLabel}>Início da semana</span>
+            <select
+              className={styles.select}
+              value={draft.startOfWeek}
+              onChange={(event) =>
+                patch({ startOfWeek: event.target.value as AppSettings['startOfWeek'] })
+              }
+            >
+              <option value="monday">Segunda-feira</option>
+              <option value="sunday">Domingo</option>
+            </select>
+          </label>
+        </div>
+
+        <div className={styles.section}>
+          <h3 className={styles.sectionTitle}>Desktop</h3>
+          <ToggleRow
+            label="Ficar na bandeja ao fechar"
+            hint="O app continua rodando e pode ser aberto pelo ícone da bandeja."
+            checked={draft.stayInTray}
+            onChange={(checked) => patch({ stayInTray: checked })}
+          />
+          <ToggleRow
+            label="Iniciar com o sistema"
+            hint="Abre o ReaDo junto com o sistema operacional."
+            checked={draft.openAtLogin}
+            onChange={(checked) => patch({ openAtLogin: checked })}
+          />
+          <ToggleRow
+            label="Notificações de lembretes"
+            hint="Mostra notificações nativas quando um lembrete vence."
+            checked={draft.notifications}
+            onChange={(checked) => patch({ notifications: checked })}
+          />
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>Atalho global</span>
+            <kbd className={styles.kbd}>Ctrl</kbd>
+            <span className={styles.plus}>+</span>
+            <kbd className={styles.kbd}>Espaço</kbd>
+            <span className={styles.hint}>abre o quick add</span>
+          </div>
+        </div>
+
+        <div className={styles.section}>
+          <h3 className={styles.sectionTitle}>Dados</h3>
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>Backup local</span>
+            <div className={styles.dataActions}>
+              <button
+                className={styles.dataButton}
+                onClick={() => void exportData()}
+                disabled={backupBusy}
+              >
+                Exportar
+              </button>
+              <button
+                className={styles.dataButton}
+                onClick={() => setConfirmImport(true)}
+                disabled={backupBusy}
+              >
+                Importar
+              </button>
+            </div>
+          </div>
+          <p className={styles.dataHint}>
+            Exporta tarefas, projetos, seções, etiquetas, filtros, templates, lembretes,
+            comentários e preferências em JSON. Anexos não são incluídos.
+          </p>
+        </div>
+
+        <div className={styles.actions}>
+          <button className={styles.reset} onClick={reset}>
+            Restaurar padrões
+          </button>
+          <span className={styles.spacer} />
+          <button className={styles.cancel} onClick={closePreferences}>
+            Cancelar
+          </button>
+          <button className={styles.confirm} onClick={() => void save()} disabled={busy}>
+            {busy ? 'Salvando…' : 'Salvar'}
+          </button>
+        </div>
+      </div>
+    </div>
+    <ConfirmDialog
+      open={confirmImport}
+      title="Importar backup?"
+      description="Todos os dados atuais serão substituídos pelo conteúdo do arquivo escolhido. Exporte um backup antes se precisar manter os dados atuais."
+      confirmLabel="Escolher arquivo e importar"
+      danger
+      onCancel={() => setConfirmImport(false)}
+      onConfirm={() => void importData()}
+    />
+    </>,
+    document.body
+  )
+}
+
+function ToggleRow({
+  label,
+  hint,
+  checked,
+  onChange
+}: {
+  label: string
+  hint: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}): React.JSX.Element {
+  return (
+    <label className={styles.toggleRow}>
+      <span className={styles.toggleText}>
+        <span className={styles.rowLabel}>{label}</span>
+        <span className={styles.rowHint}>{hint}</span>
+      </span>
+      <button
+        type="button"
+        className={styles.toggle}
+        data-checked={checked}
+        onClick={() => onChange(!checked)}
+        aria-pressed={checked}
+        aria-label={label}
+      >
+        <span className={styles.toggleThumb} />
+      </button>
+    </label>
+  )
+}

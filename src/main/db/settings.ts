@@ -1,0 +1,65 @@
+import { eq } from 'drizzle-orm'
+import { DEFAULT_SETTINGS, type AppSettings } from '@shared/types'
+import { getDatabase, getSqlite } from './database'
+import { settings } from './schema'
+
+const DEFAULTS = DEFAULT_SETTINGS
+
+function parseValue<T>(raw: string, fallback: T): T {
+  try {
+    return JSON.parse(raw) as T
+  } catch {
+    return fallback
+  }
+}
+
+export function getSettings(): AppSettings {
+  const rows = getDatabase().select().from(settings).all()
+  const map = new Map(rows.map((row) => [row.key, row.value]))
+
+  const theme = parseValue(map.get('theme') ?? '"system"', DEFAULTS.theme)
+  const timeFormat = parseValue(map.get('timeFormat') ?? '"24"', DEFAULTS.timeFormat)
+  const startOfWeek = parseValue(map.get('startOfWeek') ?? '"monday"', DEFAULTS.startOfWeek)
+  const stayInTray = parseValue(map.get('stayInTray') ?? 'true', DEFAULTS.stayInTray)
+  const openAtLogin = parseValue(map.get('openAtLogin') ?? 'false', DEFAULTS.openAtLogin)
+  const notifications = parseValue(
+    map.get('notifications') ?? 'true',
+    DEFAULTS.notifications
+  )
+
+  return {
+    theme: theme === 'light' || theme === 'dark' ? theme : 'system',
+    timeFormat: timeFormat === '12' ? '12' : '24',
+    startOfWeek: startOfWeek === 'sunday' ? 'sunday' : 'monday',
+    stayInTray: Boolean(stayInTray),
+    openAtLogin: Boolean(openAtLogin),
+    notifications: Boolean(notifications)
+  }
+}
+
+export function updateSettings(patch: Partial<AppSettings>): AppSettings {
+  const connection = getSqlite()
+  const merged = { ...getSettings(), ...patch }
+
+  const run = connection.transaction(() => {
+    for (const [key, value] of Object.entries(merged)) {
+      connection
+        .prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+        .run(key, JSON.stringify(value))
+    }
+  })
+  run()
+
+  return getSettings()
+}
+
+export function getSetting(key: string): string | null {
+  const row = getDatabase().select().from(settings).where(eq(settings.key, key)).get()
+  return row?.value ?? null
+}
+
+export function setSetting(key: string, value: unknown): void {
+  getSqlite()
+    .prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+    .run(key, JSON.stringify(value))
+}

@@ -1,0 +1,44 @@
+import { useCallback } from 'react'
+import type { ParsedQuickAdd } from '@shared/parser'
+import type { Task } from '@shared/types'
+import { useAppStore, type QuickAddDefaults } from '../store/appStore'
+
+interface CreationOptions {
+  parentId?: string | null
+}
+
+export function useTaskCreation(): (
+  parsed: ParsedQuickAdd,
+  defaults?: QuickAddDefaults,
+  options?: CreationOptions
+) => Promise<Task | null> {
+  const createTask = useAppStore((state) => state.createTask)
+  const createProject = useAppStore((state) => state.createProject)
+
+  return useCallback(
+    async (parsed, defaults = {}, options = {}) => {
+      if (!parsed.content.trim()) return null
+
+      let projectId = parsed.projectId ?? defaults.projectId ?? null
+      if (!parsed.projectId && parsed.projectName) {
+        const project = await createProject({ name: parsed.projectName })
+        if (project) projectId = project.id
+      }
+
+      return createTask({
+        content: parsed.content,
+        projectId,
+        sectionId: defaults.sectionId ?? null,
+        parentId: options.parentId ?? null,
+        priority: parsed.priority ?? undefined,
+        dueDate: parsed.dueDate ?? defaults.dueDate ?? null,
+        dueDatetime: parsed.dueDatetime,
+        dueString: parsed.dueString,
+        recurrence: parsed.recurrence,
+        labelNames: parsed.labelNames,
+        labelIds: defaults.labelIds
+      })
+    },
+    [createTask, createProject]
+  )
+}

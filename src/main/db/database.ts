@@ -1,0 +1,215 @@
+import Database from 'better-sqlite3'
+import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
+import * as schema from './schema'
+
+export type AppDatabase = BetterSQLite3Database<typeof schema>
+
+let sqlite: Database.Database | null = null
+let db: AppDatabase | null = null
+let initialized = false
+
+const migrations: Array<(connection: Database.Database) => void> = [
+  (connection) => {
+    connection.exec(`
+      CREATE TABLE IF NOT EXISTS projects (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        color TEXT NOT NULL DEFAULT 'charcoal',
+        parent_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+        child_order REAL NOT NULL DEFAULT 0,
+        is_favorite INTEGER NOT NULL DEFAULT 0,
+        view_style TEXT NOT NULL DEFAULT 'list',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS sections (
+        id TEXT PRIMARY KEY NOT NULL,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        section_order REAL NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS sections_project_idx ON sections(project_id);
+
+      CREATE TABLE IF NOT EXISTS tasks (
+        id TEXT PRIMARY KEY NOT NULL,
+        content TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+        section_id TEXT REFERENCES sections(id) ON DELETE SET NULL,
+        parent_id TEXT REFERENCES tasks(id) ON DELETE CASCADE,
+        priority INTEGER NOT NULL DEFAULT 1,
+        due_date TEXT,
+        due_datetime TEXT,
+        due_timezone TEXT,
+        due_string TEXT,
+        is_recurring INTEGER NOT NULL DEFAULT 0,
+        recurrence TEXT,
+        child_order REAL NOT NULL DEFAULT 0,
+        is_completed INTEGER NOT NULL DEFAULT 0,
+        completed_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS tasks_project_idx ON tasks(project_id);
+      CREATE INDEX IF NOT EXISTS tasks_section_idx ON tasks(section_id);
+      CREATE INDEX IF NOT EXISTS tasks_parent_idx ON tasks(parent_id);
+      CREATE INDEX IF NOT EXISTS tasks_due_idx ON tasks(due_date);
+      CREATE INDEX IF NOT EXISTS tasks_completed_idx ON tasks(is_completed);
+
+      CREATE TABLE IF NOT EXISTS labels (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL UNIQUE,
+        color TEXT NOT NULL DEFAULT 'charcoal',
+        is_favorite INTEGER NOT NULL DEFAULT 0,
+        label_order REAL NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS labels_name_nocase_idx ON labels(name COLLATE NOCASE);
+
+      CREATE TABLE IF NOT EXISTS task_labels (
+        task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        label_id TEXT NOT NULL REFERENCES labels(id) ON DELETE CASCADE,
+        PRIMARY KEY (task_id, label_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS filters (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        query TEXT NOT NULL,
+        color TEXT NOT NULL DEFAULT 'charcoal',
+        filter_order REAL NOT NULL DEFAULT 0,
+        is_favorite INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY NOT NULL,
+        value TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS change_log (
+        id TEXT PRIMARY KEY NOT NULL,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        operation TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      INSERT OR IGNORE INTO settings (key, value) VALUES ('theme', '"system"');
+      INSERT OR IGNORE INTO settings (key, value) VALUES ('timeFormat', '"24"');
+      INSERT OR IGNORE INTO settings (key, value) VALUES ('startOfWeek', '"monday"');
+    `)
+  },
+  (connection) => {
+    connection.exec(`
+      CREATE TABLE IF NOT EXISTS comments (
+        id TEXT PRIMARY KEY NOT NULL,
+        task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        content TEXT NOT NULL,
+        posted_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS comments_task_idx ON comments(task_id);
+    `)
+  },
+  (connection) => {
+    connection.exec(`
+      CREATE TABLE IF NOT EXISTS attachments (
+        id TEXT PRIMARY KEY NOT NULL,
+        comment_id TEXT NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+        file_name TEXT NOT NULL,
+        file_path TEXT NOT NULL,
+        mime_type TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS attachments_comment_idx ON attachments(comment_id);
+    `)
+  },
+  (connection) => {
+    connection.exec(`
+      CREATE TABLE IF NOT EXISTS templates (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        color TEXT NOT NULL DEFAULT 'charcoal',
+        data TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    `)
+  },
+  (connection) => {
+    connection.exec(`
+      CREATE TABLE IF NOT EXISTS reminders (
+        id TEXT PRIMARY KEY NOT NULL,
+        task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        remind_at TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        fired_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS reminders_task_idx ON reminders(task_id);
+      CREATE INDEX IF NOT EXISTS reminders_due_idx ON reminders(fired_at, remind_at);
+    `)
+  }
+]
+
+function migrate(connection: Database.Database): void {
+  const current = connection.pragma('user_version', { simple: true }) as number
+  for (let index = current; index < migrations.length; index += 1) {
+    const run = connection.transaction(() => {
+      migrations[index](connection)
+      connection.pragma(`user_version = ${index + 1}`)
+    })
+    run()
+  }
+}
+
+export function initDatabase(filePath: string): AppDatabase {
+  if (db) return db
+
+  sqlite = new Database(filePath)
+  sqlite.pragma('journal_mode = WAL')
+  sqlite.pragma('foreign_keys = ON')
+  sqlite.pragma('synchronous = NORMAL')
+  migrate(sqlite)
+
+  db = drizzle(sqlite, { schema })
+  initialized = true
+  return db
+}
+
+export function isDatabaseInitialized(): boolean {
+  return initialized && sqlite !== null && db !== null
+}
+
+export function getSqlite(): Database.Database {
+  if (!sqlite) throw new Error('Banco de dados não inicializado')
+  return sqlite
+}
+
+export function getDatabase(): AppDatabase {
+  if (!db) throw new Error('Banco de dados não inicializado')
+  return db
+}
+
+export function closeDatabase(): void {
+  initialized = false
+  if (sqlite) {
+    sqlite.close()
+    sqlite = null
+    db = null
+  }
+}

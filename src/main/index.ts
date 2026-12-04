@@ -1,0 +1,616 @@
+import { join } from 'node:path'
+import {
+  app,
+  BrowserWindow,
+  Menu,
+  Notification,
+  Tray,
+  globalShortcut,
+  nativeImage,
+  screen,
+  shell
+} from 'electron'
+import type { NavigationTarget } from '@shared/types'
+import { EVENTS } from '@shared/ipc'
+import {
+  closeDatabase,
+  initDatabase,
+  isDatabaseInitialized
+} from './db/database'
+import { readBackupFromFile, writeBackupToFile } from './db/backup'
+import { getSetting, getSettings, setSetting } from './db/settings'
+import { listDueReminders, markReminderFired } from './db/reminders'
+import { registerIpcHandlers } from './ipc'
+
+process.on('uncaughtException', (error) => {
+  console.error('[main] uncaught exception:', error)
+})
+process.on('unhandledRejection', (reason) => {
+  console.error('[main] unhandled rejection:', reason)
+})
+
+interface WindowState {
+  width: number
+  height: number
+  x?: number
+  y?: number
+  maximized?: boolean
+}
+
+const DEFAULT_WINDOW_STATE: WindowState = {
+  width: 1240,
+  height: 820
+}
+
+const PROTOCOL = 'reado'
+const QUICK_ADD_SHORTCUT = 'Control+Space'
+
+let mainWindow: BrowserWindow | null = null
+let quickAddWindow: BrowserWindow | null = null
+let tray: Tray | null = null
+let reminderTimer: NodeJS.Timeout | null = null
+let isQuitting = false
+let pendingDeepLink: string | null =
+  process.argv.find((argument) => argument.startsWith(`${PROTOCOL}://`)) ?? null
+
+function readWindowState(): WindowState {
+  const raw = getSetting('windowState')
+  if (!raw) return DEFAULT_WINDOW_STATE
+  try {
+    const parsed = JSON.parse(raw) as Partial<WindowState>
+    return {
+      width: Math.max(900, Number(parsed.width) || DEFAULT_WINDOW_STATE.width),
+      height: Math.max(600, Number(parsed.height) || DEFAULT_WINDOW_STATE.height),
+      x: typeof parsed.x === 'number' ? parsed.x : undefined,
+      y: typeof parsed.y === 'number' ? parsed.y : undefined,
+      maximized: Boolean(parsed.maximized)
+    }
+  } catch {
+    return DEFAULT_WINDOW_STATE
+  }
+}
+
+function preloadPath(): string {
+  return join(__dirname, '../preload/index.js')
+}
+
+function loadRenderer(window: BrowserWindow, query?: Record<string, string>): void {
+  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
+    const url = new URL(process.env.ELECTRON_RENDERER_URL)
+    for (const [key, value] of Object.entries(query ?? {})) {
+      url.searchParams.set(key, value)
+    }
+    void window.loadURL(url.toString())
+  } else {
+    void window.loadFile(join(__dirname, '../renderer/index.html'), {
+      query
+    })
+  }
+}
+
+function secureWindow(window: BrowserWindow): void {
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://') || url.startsWith('http://')) {
+      void shell.openExternal(url)
+    }
+    return { action: 'deny' }
+  })
+
+  window.webContents.on('will-navigate', (event, url) => {
+    const current = window.webContents.getURL()
+    if (url !== current && !url.startsWith('devtools://')) {
+      event.preventDefault()
+      if (url.startsWith('https://') || url.startsWith('http://')) {
+        void shell.openExternal(url)
+      }
+    }
+  })
+}
+
+function createMainWindow(): BrowserWindow {
+  const state = readWindowState()
+  const window = new BrowserWindow({
+    width: state.width,
+    height: state.height,
+    x: state.x,
+    y: state.y,
+    minWidth: 900,
+    minHeight: 600,
+    show: false,
+    backgroundColor: '#fafafa',
+    autoHideMenuBar: true,
+    title: 'ReaDo',
+    webPreferences: {
+      preload: preloadPath(),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  })
+
+  if (state.maximized) window.maximize()
+  window.once('ready-to-show', () => window.show())
+  secureWindow(window)
+
+  const saveState = (): void => {
+    if (window.isDestroyed() || !isDatabaseInitialized()) return
+    const bounds = window.getNormalBounds()
+    setSetting('windowState', {
+      width: bounds.width,
+      height: bounds.height,
+      x: bounds.x,
+      y: bounds.y,
+      maximized: window.isMaximized()
+    })
+  }
+
+  window.on('close', (event) => {
+    saveState()
+    if (!isQuitting && getSettings().stayInTray) {
+      event.preventDefault()
+      window.hide()
+    }
+  })
+
+  window.on('closed', () => {
+    if (mainWindow === window) mainWindow = null
+  })
+
+  loadRenderer(window)
+  return window
+}
+
+function showMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    mainWindow = createMainWindow()
+    mainWindow.once('ready-to-show', () => {
+      mainWindow?.show()
+      mainWindow?.focus()
+    })
+    return
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+function sendToMain(channel: string, payload?: unknown): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  const deliver = (): void => {
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    mainWindow.webContents.send(channel, payload)
+  }
+  if (mainWindow.webContents.isLoadingMainFrame()) {
+    mainWindow.webContents.once('did-finish-load', deliver)
+  } else {
+    deliver()
+  }
+}
+
+function navigateMain(target: NavigationTarget): void {
+  showMainWindow()
+  sendToMain(EVENTS.navigate, target)
+}
+
+function broadcastTasksChanged(): void {
+  sendToMain(EVENTS.tasksChanged)
+}
+
+function quickAddPosition(): { x: number; y: number } {
+  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+  const width = 680
+  return {
+    x: Math.round(display.bounds.x + (display.bounds.width - width) / 2),
+    y: Math.round(display.bounds.y + display.bounds.height * 0.18)
+  }
+}
+
+function createQuickAddWindow(): BrowserWindow {
+  if (quickAddWindow && !quickAddWindow.isDestroyed()) return quickAddWindow
+
+  const position = quickAddPosition()
+  const window = new BrowserWindow({
+    width: 680,
+    height: 210,
+    x: position.x,
+    y: position.y,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    show: false,
+    hasShadow: true,
+    title: 'ReaDo — Quick Add',
+    webPreferences: {
+      preload: preloadPath(),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  })
+
+  window.setAlwaysOnTop(true, 'floating')
+  window.on('blur', () => {
+    if (!window.webContents.isDevToolsOpened()) {
+      setTimeout(() => {
+        if (quickAddWindow && !quickAddWindow.isDestroyed()) quickAddWindow.hide()
+      }, 150)
+    }
+  })
+  window.on('closed', () => {
+    quickAddWindow = null
+  })
+  window.once('ready-to-show', () => {
+    window.show()
+    window.focus()
+  })
+  secureWindow(window)
+  loadRenderer(window, { window: 'quick-add' })
+  quickAddWindow = window
+  return window
+}
+
+function showQuickAdd(): void {
+  const window = createQuickAddWindow()
+  const position = quickAddPosition()
+  window.setPosition(position.x, position.y)
+  window.show()
+  window.focus()
+}
+
+function hideQuickAdd(): void {
+  if (quickAddWindow && !quickAddWindow.isDestroyed()) quickAddWindow.hide()
+}
+
+function quickAddDone(): void {
+  hideQuickAdd()
+  broadcastTasksChanged()
+}
+
+function iconPath(): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, 'icon.png')
+    : join(app.getAppPath(), 'build/icon.png')
+}
+
+function buildTrayMenu(): Menu {
+  return Menu.buildFromTemplate([
+    {
+      label: 'Abrir ReaDo',
+      click: () => showMainWindow()
+    },
+    {
+      label: 'Adicionar tarefa',
+      click: () => showQuickAdd()
+    },
+    { type: 'separator' },
+    { label: 'Caixa de entrada', click: () => navigateMain({ type: 'inbox' }) },
+    { label: 'Hoje', click: () => navigateMain({ type: 'today' }) },
+    { label: 'Em breve', click: () => navigateMain({ type: 'upcoming' }) },
+    { label: 'Produtividade', click: () => navigateMain({ type: 'productivity' }) },
+    { type: 'separator' },
+    {
+      label: 'Preferências',
+      click: () => {
+        showMainWindow()
+        sendToMain(EVENTS.openPreferences)
+      }
+    },
+    { type: 'separator' },
+    {
+      label: 'Sair',
+      click: () => {
+        isQuitting = true
+        app.quit()
+      }
+    }
+  ])
+}
+
+function createTray(): void {
+  try {
+    const image = nativeImage.createFromPath(iconPath())
+    if (image.isEmpty()) {
+      console.warn('[main] tray icon not found at', iconPath())
+      return
+    }
+    tray = new Tray(image.resize({ width: 18, height: 18 }))
+    tray.setToolTip('ReaDo')
+    tray.setContextMenu(buildTrayMenu())
+    tray.on('click', () => showMainWindow())
+    tray.on('double-click', () => showMainWindow())
+    console.info('[main] tray ready')
+  } catch (error) {
+    console.error('[main] failed to create tray:', error)
+  }
+}
+
+function setBadge(count: number): void {
+  app.setBadgeCount(count)
+  if (tray) {
+    tray.setToolTip(count > 0 ? `ReaDo — ${count} tarefa(s)` : 'ReaDo')
+  }
+}
+
+function registerGlobalShortcuts(): void {
+  globalShortcut.unregisterAll()
+  const candidates = [QUICK_ADD_SHORTCUT, 'Control+Shift+Space']
+
+  for (const accelerator of candidates) {
+    try {
+      const registered = globalShortcut.register(accelerator, () => {
+        showQuickAdd()
+      })
+      if (registered) {
+        console.info(`[main] global quick add shortcut ready: ${accelerator}`)
+        return
+      }
+    } catch (error) {
+      console.warn(`[main] global shortcut ${accelerator} failed:`, error)
+    }
+  }
+
+  console.warn('[main] no global quick add shortcut available')
+}
+
+function fireReminder(reminder: {
+  id: string
+  taskId: string
+  taskContent: string
+  projectName: string | null
+}): void {
+  if (!Notification.isSupported()) return
+  try {
+    const notification = new Notification({
+      title: reminder.taskContent,
+      body: reminder.projectName
+        ? `Lembrete · ${reminder.projectName}`
+        : 'Lembrete de tarefa',
+      silent: false
+    })
+    notification.on('click', () => {
+      navigateMain({ type: 'task', id: reminder.taskId })
+    })
+    notification.show()
+    markReminderFired(reminder.id)
+  } catch (error) {
+    console.error('[main] failed to show reminder:', error)
+  }
+}
+
+function checkReminders(): void {
+  try {
+    if (!getSettings().notifications) return
+    const due = listDueReminders(new Date())
+    for (const reminder of due) {
+      fireReminder(reminder)
+    }
+  } catch (error) {
+    console.error('[main] reminder check failed:', error)
+  }
+}
+
+function startReminderScheduler(): void {
+  checkReminders()
+  reminderTimer = setInterval(checkReminders, 30_000)
+}
+
+function handleDeepLink(url: string): void {
+  if (!url.startsWith(`${PROTOCOL}://`)) return
+  try {
+    const parsed = new URL(url)
+    const host = parsed.hostname
+    const rest = parsed.pathname.replace(/^\/+/, '')
+
+    if (host === 'quick-add') {
+      showQuickAdd()
+      return
+    }
+
+    if (host === 'task' && rest) {
+      navigateMain({ type: 'task', id: rest })
+      return
+    }
+    if (host === 'project' && rest) {
+      navigateMain({ type: 'project', id: rest })
+      return
+    }
+    if (host === 'label' && rest) {
+      navigateMain({ type: 'label', id: rest })
+      return
+    }
+    if (host === 'today') {
+      navigateMain({ type: 'today' })
+      return
+    }
+    if (host === 'upcoming') {
+      navigateMain({ type: 'upcoming' })
+      return
+    }
+    if (host === 'inbox') {
+      navigateMain({ type: 'inbox' })
+      return
+    }
+    if (host === 'preferences') {
+      showMainWindow()
+      sendToMain(EVENTS.openPreferences)
+    }
+  } catch (error) {
+    console.error('[main] invalid deep link:', url, error)
+  }
+}
+
+function runCliBackup(): boolean {
+  const exportArg = process.argv.find((argument) => argument.startsWith('--export-backup='))
+  const importArg = process.argv.find((argument) => argument.startsWith('--import-backup='))
+  if (!exportArg && !importArg) return false
+
+  try {
+    if (exportArg) {
+      const path = exportArg.slice('--export-backup='.length)
+      const result = writeBackupToFile(path)
+      console.info(`[backup] exported ${result.tables} tables to ${result.path}`)
+    }
+    if (importArg) {
+      const path = importArg.slice('--import-backup='.length)
+      const result = readBackupFromFile(path)
+      console.info(`[backup] imported from ${result.path}`)
+    }
+  } catch (error) {
+    console.error('[backup] command failed:', error)
+    process.exitCode = 1
+  } finally {
+    isQuitting = true
+    app.quit()
+  }
+  return true
+}
+
+function installApplicationMenu(): void {
+  if (process.platform === 'darwin') {
+    const template: Electron.MenuItemConstructorOptions[] = [
+      {
+        label: app.name,
+        submenu: [
+          { role: 'about' },
+          { type: 'separator' },
+          { role: 'hide' },
+          { role: 'hideOthers' },
+          { role: 'unhide' },
+          { type: 'separator' },
+          {
+            label: 'Preferências…',
+            accelerator: 'Command+,',
+            click: () => {
+              showMainWindow()
+              sendToMain(EVENTS.openPreferences)
+            }
+          },
+          { type: 'separator' },
+          { role: 'quit' }
+        ]
+      },
+      {
+        label: 'Editar',
+        submenu: [
+          { role: 'undo' },
+          { role: 'redo' },
+          { type: 'separator' },
+          { role: 'cut' },
+          { role: 'copy' },
+          { role: 'paste' },
+          { role: 'selectAll' }
+        ]
+      },
+      {
+        label: 'Janela',
+        submenu: [{ role: 'minimize' }, { role: 'zoom' }, { role: 'front' }]
+      }
+    ]
+    Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+  } else {
+    Menu.setApplicationMenu(null)
+  }
+}
+
+function configureProtocol(): void {
+  if (process.defaultApp && process.argv[1]) {
+    app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [join(process.argv[1])])
+  } else {
+    app.setAsDefaultProtocolClient(PROTOCOL)
+  }
+}
+
+app.on('open-url', (event, url) => {
+  event.preventDefault()
+  if (app.isReady()) handleDeepLink(url)
+  else pendingDeepLink = url
+})
+
+process.on('SIGTERM', () => {
+  isQuitting = true
+  app.quit()
+})
+
+const gotTheLock = app.requestSingleInstanceLock()
+
+if (!gotTheLock) {
+  app.quit()
+} else {
+  app.on('second-instance', (_event, argv) => {
+    const deepLink = argv.find((argument) => argument.startsWith(`${PROTOCOL}://`))
+    if (deepLink) handleDeepLink(deepLink)
+    else showMainWindow()
+  })
+
+  app.whenReady().then(() => {
+    if (process.platform === 'win32') {
+      app.setAppUserModelId('com.rea.todoist')
+    }
+
+    initDatabase(join(app.getPath('userData'), 'reado.db'))
+    configureProtocol()
+
+    if (runCliBackup()) return
+
+    const settings = getSettings()
+    app.setLoginItemSettings({ openAtLogin: settings.openAtLogin })
+
+    registerIpcHandlers({
+      setBadge,
+      showMainWindow,
+      hideQuickAdd,
+      quickAddDone,
+      backupImported: () => {
+        navigateMain({ type: 'inbox' })
+        broadcastTasksChanged()
+      }
+    })
+    installApplicationMenu()
+
+    mainWindow = createMainWindow()
+    createTray()
+    registerGlobalShortcuts()
+    startReminderScheduler()
+
+    if (pendingDeepLink) {
+      const url = pendingDeepLink
+      pendingDeepLink = null
+      setTimeout(() => handleDeepLink(url), 600)
+    }
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        mainWindow = createMainWindow()
+      } else {
+        showMainWindow()
+      }
+    })
+  })
+
+  app.on('before-quit', () => {
+    isQuitting = true
+  })
+
+  app.on('window-all-closed', () => {
+    if (process.platform === 'darwin') return
+    if (!getSettings().stayInTray) app.quit()
+  })
+
+  app.on('will-quit', () => {
+    globalShortcut.unregisterAll()
+    if (reminderTimer) {
+      clearInterval(reminderTimer)
+      reminderTimer = null
+    }
+  })
+
+  app.on('quit', () => {
+    closeDatabase()
+  })
+}

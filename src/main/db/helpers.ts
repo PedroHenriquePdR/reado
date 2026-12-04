@@ -1,0 +1,59 @@
+import { randomUUID } from 'node:crypto'
+import type Database from 'better-sqlite3'
+
+export function nowIso(): string {
+  return new Date().toISOString()
+}
+
+export function newId(): string {
+  return randomUUID()
+}
+
+export function logChange(
+  connection: Database.Database,
+  entityType: string,
+  entityId: string,
+  operation: 'create' | 'update' | 'delete',
+  payload: unknown
+): void {
+  connection
+    .prepare(
+      `INSERT INTO change_log (id, entity_type, entity_id, operation, payload, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    )
+    .run(newId(), entityType, entityId, operation, JSON.stringify(payload), nowIso())
+}
+
+export function nextOrder(
+  connection: Database.Database,
+  table: 'projects' | 'sections' | 'tasks' | 'labels' | 'filters',
+  column: 'child_order' | 'section_order' | 'label_order' | 'filter_order',
+  where = '',
+  params: unknown[] = []
+): number {
+  const row = connection
+    .prepare(
+      `SELECT COALESCE(MAX(${column}), 0) AS max_order FROM ${table} WHERE deleted_at IS NULL ${where}`
+    )
+    .get(...params) as { max_order: number } | undefined
+  return (row?.max_order ?? 0) + 1
+}
+
+const LABEL_COLORS = [
+  'charcoal',
+  'red',
+  'orange',
+  'yellow',
+  'olive',
+  'green',
+  'teal',
+  'blue',
+  'violet',
+  'purple',
+  'magenta',
+  'pink'
+]
+
+export function pickLabelColor(index: number): string {
+  return LABEL_COLORS[index % LABEL_COLORS.length]
+}

@@ -1,0 +1,306 @@
+import { formatDateKey } from '@shared/date'
+import type { ActiveView, Filter, Label, Project, Section, Task } from '@shared/types'
+import { runFilter } from './filter'
+import { completedDateKey, formatGroupTitle, taskDueDateKey } from './format'
+
+export interface TaskNode extends Task {
+  children: TaskNode[]
+}
+
+export interface ViewGroup {
+  id: string
+  title: string
+  tasks: TaskNode[]
+  sectionId?: string | null
+  projectId?: string | null
+}
+
+export interface ViewData {
+  title: string
+  groups: ViewGroup[]
+  completed: TaskNode[]
+  totalOpen: number
+  project?: Project
+  label?: Label
+  filter?: Filter
+  filterError?: string | null
+  emptyTitle: string
+  emptyDescription: string
+}
+
+export interface ViewSource {
+  tasks: Task[]
+  projects: Project[]
+  sections: Section[]
+  labels: Label[]
+  filters: Filter[]
+}
+
+function compareTasks(a: Task, b: Task): number {
+  if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1
+  if (a.childOrder !== b.childOrder) return a.childOrder - b.childOrder
+  return a.createdAt.localeCompare(b.createdAt)
+}
+
+export function buildTaskTree(tasks: Task[]): TaskNode[] {
+  const ids = new Set(tasks.map((task) => task.id))
+  const children = new Map<string, Task[]>()
+  const roots: Task[] = []
+
+  for (const task of tasks) {
+    if (task.parentId && ids.has(task.parentId)) {
+      const list = children.get(task.parentId) ?? []
+      list.push(task)
+      children.set(task.parentId, list)
+    } else {
+      roots.push(task)
+    }
+  }
+
+  const toNode = (task: Task): TaskNode => ({
+    ...task,
+    children: (children.get(task.id) ?? []).sort(compareTasks).map(toNode)
+  })
+
+  return roots.sort(compareTasks).map(toNode)
+}
+
+export function flattenTree(nodes: TaskNode[]): TaskNode[] {
+  return nodes.flatMap((node) => [node, ...flattenTree(node.children)])
+}
+
+function openTasks(tasks: Task[]): Task[] {
+  return tasks.filter((task) => !task.isCompleted)
+}
+
+function completedTasks(tasks: Task[], limit = 50): Task[] {
+  return tasks
+    .filter((task) => task.isCompleted)
+    .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
+    .slice(0, limit)
+}
+
+function recentCompleted(tasks: Task[], todayKey: string): Task[] {
+  return tasks.filter((task) => {
+    if (!task.isCompleted) return false
+    if (completedDateKey(task) === todayKey) return true
+    return taskDueDateKey(task) === todayKey
+  })
+}
+
+export function buildViewData(
+  source: ViewSource,
+  view: ActiveView,
+  now = new Date()
+): ViewData {
+  const todayKey = formatDateKey(now)
+
+  if (view.type === 'inbox') {
+    const scoped = source.tasks.filter((task) => task.projectId === null)
+    const open = openTasks(scoped)
+    return {
+      title: 'Caixa de entrada',
+      groups: open.length > 0 ? [{ id: 'inbox', title: '', tasks: buildTaskTree(open) }] : [],
+      completed: buildTaskTree(completedTasks(scoped)),
+      totalOpen: open.length,
+      emptyTitle: 'Sua caixa de entrada está vazia',
+      emptyDescription: 'Adicione uma tarefa para começar. Você pode organizá-la depois.'
+    }
+  }
+
+  if (view.type === 'today') {
+    const scheduled = source.tasks.filter((task) => {
+      const key = taskDueDateKey(task)
+      return key !== null && key <= todayKey
+    })
+    const open = openTasks(scheduled)
+    const overdue = open.filter((task) => (taskDueDateKey(task) ?? '') < todayKey)
+    const today = open.filter((task) => taskDueDateKey(task) === todayKey)
+    const groups: ViewGroup[] = []
+    if (overdue.length > 0) {
+      groups.push({ id: 'overdue', title: 'Atrasadas', tasks: buildTaskTree(overdue) })
+    }
+    if (today.length > 0) {
+      groups.push({ id: 'today', title: 'Hoje', tasks: buildTaskTree(today) })
+    }
+
+    return {
+      title: 'Hoje',
+      groups,
+      completed: buildTaskTree(recentCompleted(source.tasks, todayKey)),
+      totalOpen: open.length,
+      emptyTitle: 'Nada para hoje',
+      emptyDescription: 'Aproveite o dia ou adicione uma tarefa com vencimento para hoje.'
+    }
+  }
+
+  if (view.type === 'upcoming') {
+    const upcoming = openTasks(
+      source.tasks.filter((task) => {
+        const key = taskDueDateKey(task)
+        return key !== null && key > todayKey
+      })
+    )
+    const byDate = new Map<string, Task[]>()
+    for (const task of upcoming) {
+      const key = taskDueDateKey(task)
+      if (!key) continue
+      const list = byDate.get(key) ?? []
+      list.push(task)
+      byDate.set(key, list)
+    }
+    const groups = [...byDate.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, tasks]) => ({
+        id: key,
+        title: formatGroupTitle(key, todayKey),
+        tasks: buildTaskTree(tasks)
+      }))
+
+    return {
+      title: 'Em breve',
+      groups,
+      completed: [],
+      totalOpen: upcoming.length,
+      emptyTitle: 'Nada agendado',
+      emptyDescription: 'Tarefas com data de vencimento aparecem aqui.'
+    }
+  }
+
+  if (view.type === 'project') {
+    const project = source.projects.find((item) => item.id === view.id)
+    const scoped = source.tasks.filter((task) => task.projectId === view.id)
+    const open = openTasks(scoped)
+    const projectSections = source.sections
+      .filter((section) => section.projectId === view.id)
+      .sort((a, b) => a.sectionOrder - b.sectionOrder)
+
+    const groups: ViewGroup[] = []
+    if (projectSections.length === 0) {
+      groups.push({
+        id: 'all',
+        title: '',
+        tasks: buildTaskTree(open),
+        projectId: view.id,
+        sectionId: null
+      })
+    } else {
+      const unsectioned = open.filter((task) => !task.sectionId)
+      if (unsectioned.length > 0) {
+        groups.push({
+          id: 'unsectioned',
+          title: 'Sem seção',
+          tasks: buildTaskTree(unsectioned),
+          projectId: view.id,
+          sectionId: null
+        })
+      }
+      for (const section of projectSections) {
+        const sectionTasks = open.filter((task) => task.sectionId === section.id)
+        groups.push({
+          id: section.id,
+          title: section.name,
+          tasks: buildTaskTree(sectionTasks),
+          projectId: view.id,
+          sectionId: section.id
+        })
+      }
+    }
+
+    return {
+      title: project?.name ?? 'Projeto',
+      groups,
+      completed: buildTaskTree(completedTasks(scoped)),
+      totalOpen: open.length,
+      project,
+      emptyTitle: project ? 'Este projeto está vazio' : 'Projeto não encontrado',
+      emptyDescription: 'Adicione a primeira tarefa deste projeto.'
+    }
+  }
+
+  if (view.type === 'label') {
+    const label = source.labels.find((item) => item.id === view.id)
+    const scoped = source.tasks.filter((task) => task.labelIds.includes(view.id))
+    const open = openTasks(scoped)
+    return {
+      title: label ? `@${label.name}` : 'Etiqueta',
+      groups: open.length > 0 ? [{ id: view.id, title: '', tasks: buildTaskTree(open) }] : [],
+      completed: buildTaskTree(completedTasks(scoped)),
+      totalOpen: open.length,
+      label,
+      emptyTitle: 'Nenhuma tarefa com esta etiqueta',
+      emptyDescription: 'Use @etiqueta ao criar tarefas para encontrá-las aqui.'
+    }
+  }
+
+  if (view.type === 'filter') {
+    const filter = source.filters.find((item) => item.id === view.id)
+    if (!filter) {
+      return {
+        title: 'Filtro',
+        groups: [],
+        completed: [],
+        totalOpen: 0,
+        emptyTitle: 'Filtro não encontrado',
+        emptyDescription: 'O filtro pode ter sido excluído.'
+      }
+    }
+
+    const result = runFilter(filter.query, {
+      tasks: source.tasks,
+      projects: source.projects,
+      labels: source.labels,
+      now
+    })
+    const open = openTasks(result.tasks)
+    return {
+      title: filter.name,
+      groups: open.length > 0 ? [{ id: filter.id, title: '', tasks: buildTaskTree(open) }] : [],
+      completed: buildTaskTree(completedTasks(result.tasks)),
+      totalOpen: open.length,
+      filter,
+      filterError: result.error,
+      emptyTitle: result.error ? 'Consulta inválida' : 'Nenhuma tarefa encontrada',
+      emptyDescription: result.error ?? 'Ajuste a consulta do filtro para ver outras tarefas.'
+    }
+  }
+
+  return {
+    title: 'Filtros',
+    groups: [],
+    completed: [],
+    totalOpen: 0,
+    emptyTitle: 'Filtros em breve',
+    emptyDescription: 'A criação de filtros personalizados será implementada em uma próxima etapa.'
+  }
+}
+
+export function countInbox(tasks: Task[]): number {
+  return tasks.filter((task) => task.projectId === null && !task.isCompleted).length
+}
+
+export function countToday(tasks: Task[], now = new Date()): number {
+  const todayKey = formatDateKey(now)
+  return tasks.filter((task) => {
+    if (task.isCompleted) return false
+    const key = taskDueDateKey(task)
+    return key !== null && key <= todayKey
+  }).length
+}
+
+export function countUpcoming(tasks: Task[], now = new Date()): number {
+  const todayKey = formatDateKey(now)
+  return tasks.filter((task) => {
+    if (task.isCompleted) return false
+    const key = taskDueDateKey(task)
+    return key !== null && key > todayKey
+  }).length
+}
+
+export function countProject(tasks: Task[], projectId: string): number {
+  return tasks.filter((task) => task.projectId === projectId && !task.isCompleted).length
+}
+
+export function countLabel(tasks: Task[], labelId: string): number {
+  return tasks.filter((task) => task.labelIds.includes(labelId) && !task.isCompleted).length
+}

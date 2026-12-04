@@ -1,0 +1,36 @@
+appId: com.rea.todoist
+productName: ReaDo
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: build/icon.png
+    to: icon.png
+asarUnpack:
+  - "**/*.node"
+npmRebuild: true
+protocols:
+  - name: ReaDo
+    schemes:
+      - reado
+win:
+  icon: build/icon.ico
+  target:
+    - nsis
+  artifactName: ${productName}-${version}-${arch}.${ext}
+mac:
+  category: public.app-category.productivity
+  icon: build/icon.png
+  target:
+    - dmg
+  artifactName: ${productName}-${version}-${arch}.${ext}
+linux:
+  icon: build/icon.png
+  syncDesktopName: true
+  target:
+    - AppImage
+  category: Utility
+  artifactName: ${productName}-${version}-${arch}.${ext}

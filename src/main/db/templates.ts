@@ -1,0 +1,193 @@
+import { asc, eq } from 'drizzle-orm'
+import type { CreateProjectFromTemplateInput, CreateTemplateInput } from '@shared/api'
+import type { Priority, Project, Task, Template } from '@shared/types'
+import { getDatabase, getSqlite } from './database'
+import { logChange, newId, nowIso } from './helpers'
+import { listLabels } from './labels'
+import { createProject, getProject } from './projects'
+import { createSection, listSections } from './sections'
+import { createTask, listTasks } from './tasks'
+import { templates } from './schema'
+
+interface TemplateTaskData {
+  content: string
+  description: string
+  priority: Priority
+  labelNames: string[]
+  children: TemplateTaskData[]
+}
+
+interface TemplateSectionData {
+  name: string
+  tasks: TemplateTaskData[]
+}
+
+interface TemplateData {
+  sections: TemplateSectionData[]
+  unsectioned: TemplateTaskData[]
+}
+
+function parseData(value: string): TemplateData {
+  try {
+    const parsed = JSON.parse(value) as Partial<TemplateData>
+    return {
+      sections: Array.isArray(parsed.sections) ? parsed.sections : [],
+      unsectioned: Array.isArray(parsed.unsectioned) ? parsed.unsectioned : []
+    }
+  } catch {
+    return { sections: [], unsectioned: [] }
+  }
+}
+
+function countTasks(tasks: TemplateTaskData[]): number {
+  return tasks.reduce((total, task) => total + 1 + countTasks(task.children), 0)
+}
+
+function toTemplate(row: typeof templates.$inferSelect, data: TemplateData): Template {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    color: row.color,
+    sectionCount: data.sections.length,
+    taskCount:
+      countTasks(data.unsectioned) +
+      data.sections.reduce((total, section) => total + countTasks(section.tasks), 0),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt
+  }
+}
+
+export function listTemplates(): Template[] {
+  return getDatabase()
+    .select()
+    .from(templates)
+    .orderBy(asc(templates.createdAt))
+    .all()
+    .map((row) => toTemplate(row, parseData(row.data)))
+}
+
+export function createTemplateFromProject(input: CreateTemplateInput): Template {
+  const project = getProject(input.projectId)
+  if (!project) throw new Error('Projeto não encontrado')
+
+  const name = input.name.trim()
+  if (!name) throw new Error('O nome do template é obrigatório')
+
+  const projectSections = listSections()
+    .filter((section) => section.projectId === project.id)
+    .sort((a, b) => a.sectionOrder - b.sectionOrder)
+  const projectTasks = listTasks().filter(
+    (task) => task.projectId === project.id && !task.isCompleted
+  )
+  const labels = new Map(listLabels().map((label) => [label.id, label.name]))
+  const taskIds = new Set(projectTasks.map((task) => task.id))
+  const children = new Map<string, Task[]>()
+  const roots: Task[] = []
+
+  for (const task of projectTasks) {
+    if (task.parentId && taskIds.has(task.parentId)) {
+      const list = children.get(task.parentId) ?? []
+      list.push(task)
+      children.set(task.parentId, list)
+    } else {
+      roots.push(task)
+    }
+  }
+
+  const toTaskData = (task: Task): TemplateTaskData => ({
+    content: task.content,
+    description: task.description,
+    priority: task.priority,
+    labelNames: task.labelIds.map((id) => labels.get(id)).filter((value): value is string => Boolean(value)),
+    children: (children.get(task.id) ?? [])
+      .sort((a, b) => a.childOrder - b.childOrder)
+      .map(toTaskData)
+  })
+
+  const data: TemplateData = {
+    sections: projectSections.map((section) => ({
+      name: section.name,
+      tasks: roots
+        .filter((task) => task.sectionId === section.id)
+        .sort((a, b) => a.childOrder - b.childOrder)
+        .map(toTaskData)
+    })),
+    unsectioned: roots
+      .filter((task) => !task.sectionId)
+      .sort((a, b) => a.childOrder - b.childOrder)
+      .map(toTaskData)
+  }
+
+  const connection = getSqlite()
+  const id = newId()
+  const timestamp = nowIso()
+  getDatabase()
+    .insert(templates)
+    .values({
+      id,
+      name,
+      description: input.description?.trim() ?? '',
+      color: project.color,
+      data: JSON.stringify(data),
+      createdAt: timestamp,
+      updatedAt: timestamp
+    })
+    .run()
+  logChange(connection, 'template', id, 'create', { name, projectId: project.id })
+
+  const row = getDatabase().select().from(templates).where(eq(templates.id, id)).get()
+  if (!row) throw new Error('Falha ao criar o template')
+  return toTemplate(row, data)
+}
+
+export function createProjectFromTemplate(input: CreateProjectFromTemplateInput): Project {
+  const row = getDatabase()
+    .select()
+    .from(templates)
+    .where(eq(templates.id, input.templateId))
+    .get()
+  if (!row) throw new Error('Template não encontrado')
+
+  const name = input.name.trim()
+  if (!name) throw new Error('O nome do projeto é obrigatório')
+  const data = parseData(row.data)
+  const project = createProject({ name, color: row.color })
+
+  const createTaskData = (
+    task: TemplateTaskData,
+    sectionId: string | null,
+    parentId: string | null
+  ): void => {
+    const created = createTask({
+      content: task.content,
+      description: task.description,
+      projectId: project.id,
+      sectionId,
+      parentId,
+      priority: task.priority,
+      labelNames: task.labelNames
+    })
+    for (const child of task.children) {
+      createTaskData(child, sectionId, created.id)
+    }
+  }
+
+  for (const section of data.sections) {
+    const createdSection = createSection({ projectId: project.id, name: section.name })
+    for (const task of section.tasks) {
+      createTaskData(task, createdSection.id, null)
+    }
+  }
+  for (const task of data.unsectioned) {
+    createTaskData(task, null, null)
+  }
+
+  return project
+}
+
+export function deleteTemplate(id: string): void {
+  const connection = getSqlite()
+  connection.prepare('DELETE FROM templates WHERE id = ?').run(id)
+  logChange(connection, 'template', id, 'delete', { id })
+}

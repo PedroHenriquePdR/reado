@@ -1,0 +1,21 @@
+import type { AppSnapshot } from '@shared/types'
+import { getSettings } from './settings'
+import { listFilters } from './filters'
+import { listLabels } from './labels'
+import { listProjects } from './projects'
+import { listSections } from './sections'
+import { listTaskLabelLinks, listTasks } from './tasks'
+import { listTemplates } from './templates'
+
+export function getSnapshot(): AppSnapshot {
+  return {
+    projects: listProjects(),
+    sections: listSections(),
+    tasks: listTasks(),
+    labels: listLabels(),
+    filters: listFilters(),
+    templates: listTemplates(),
+    taskLabels: listTaskLabelLinks(),
+    settings: getSettings()
+  }
+}
