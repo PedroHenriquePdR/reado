@@ -89,6 +89,16 @@ No Linux/WSL, o Electron precisa de bibliotecas de sistema. Em Ubuntu:
 sudo apt install libasound2t64
 ```
 
+### CI multiplataforma
+
+O workflow `.github/workflows/build.yml` roda em pushes para `main` e valida:
+
+- testes unitários;
+- build e empacotamento em Ubuntu, Windows e macOS;
+- smoke test do binário empacotado, exportando e importando um backup local.
+
+Última validação: run `47427166718`, com os três jobs verdes (Linux, Windows e macOS arm64).
+
 ### Scripts
 
 ```bash
@@ -97,7 +107,7 @@ npm run build        # typecheck + build de produção
 npm start            # preview do build
 npm test             # testes
 npm run typecheck    # TypeScript
-npm run package      # instalador da plataforma atual
+npm run package      # instalador da plataforma atual (sem publicar release)
 npm run package:win  # instalador Windows (rodar no Windows/CI)
 npm run package:mac  # instalador macOS (rodar no macOS)
 npm run package:linux

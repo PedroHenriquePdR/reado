@@ -87,6 +87,24 @@ O projeto é **100% offline por decisão de produto**. Não haverá nuvem, sync 
 
 ---
 
+## Verificação multiplataforma
+
+Run de CI **47427166718** (04/12/2026), commit `8e41ca8`:
+
+| Runner | Empacotamento | Smoke test do app empacotado |
+|---|---|---|
+| Ubuntu Linux | AppImage ✅ | backup/export/import via CLI ✅ |
+| Windows | NSIS `.exe` ✅ | backup/export/import via CLI ✅ |
+| macOS arm64 | DMG ✅ | backup/export/import via CLI ✅ |
+
+Artefatos publicados no run:
+
+- `reado-ubuntu-latest` (~147 MB)
+- `reado-windows-latest` (~136 MB)
+- `reado-macos-latest` (~141 MB)
+
+Os scripts de empacotamento usam `--publish never`; os artefatos são enviados pelo `actions/upload-artifact`, sem criar releases automáticas.
+
 ## Decisões de arquitetura
 
 - **Local-first**: SQLite é a fonte da verdade; o renderer nunca acessa o banco diretamente.
