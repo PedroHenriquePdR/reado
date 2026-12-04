@@ -151,5 +151,6 @@ export const changeLog = sqliteTable('change_log', {
   entityId: text('entity_id').notNull(),
   operation: text('operation').notNull(),
   payload: text('payload').notNull(),
-  createdAt: text('created_at').notNull()
+  createdAt: text('created_at').notNull(),
+  undoneAt: text('undone_at')
 })

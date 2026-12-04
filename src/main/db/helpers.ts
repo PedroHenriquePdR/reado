@@ -15,13 +15,26 @@ export function logChange(
   entityId: string,
   operation: 'create' | 'update' | 'delete',
   payload: unknown
-): void {
+): string {
+  const id = newId()
   connection
     .prepare(
       `INSERT INTO change_log (id, entity_type, entity_id, operation, payload, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`
     )
-    .run(newId(), entityType, entityId, operation, JSON.stringify(payload), nowIso())
+    .run(id, entityType, entityId, operation, JSON.stringify(payload), nowIso())
+
+  // Any new task action invalidates the redo stack. Non-task actions do not
+  // participate in task undo/redo.
+  if (entityType === 'task') {
+    connection
+      .prepare(
+        "UPDATE change_log SET undone_at = 'discarded' WHERE undone_at IS NOT NULL AND undone_at != 'discarded'"
+      )
+      .run()
+  }
+
+  return id
 }
 
 export function nextOrder(

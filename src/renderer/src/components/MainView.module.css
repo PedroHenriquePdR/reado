@@ -73,6 +73,34 @@
   background: var(--accent-strong);
 }
 
+.historyButtons {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  margin-right: 2px;
+}
+
+.historyButton {
+  display: flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: var(--text-muted);
+}
+
+.historyButton:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.historyButton:disabled {
+  color: var(--text-faint);
+  opacity: 0.4;
+  cursor: default;
+}
+
 .viewToggle {
   display: flex;
   height: 30px;

@@ -6,6 +6,7 @@ import type {
   CreateSectionInput,
   CreateTaskInput,
   CreateTemplateInput,
+  HistoryStatus,
   ReorderProjectsInput,
   ReorderSectionsInput,
   ReorderTasksInput,
@@ -51,6 +52,7 @@ interface AppState {
   filters: Filter[]
   templates: Template[]
   settings: AppSettings
+  history: HistoryStatus
   activeView: ActiveView
   selectedTaskId: string | null
   quickAddOpen: boolean
@@ -62,6 +64,9 @@ interface AppState {
   toast: ToastMessage | null
   initialize: () => Promise<void>
   refresh: () => Promise<void>
+  refreshHistoryStatus: () => Promise<void>
+  undo: () => Promise<boolean>
+  redo: () => Promise<boolean>
   setActiveView: (view: ActiveView) => void
   openTask: (id: string) => void
   closeTask: () => void
@@ -164,6 +169,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   filters: [],
   templates: [],
   settings: DEFAULT_SETTINGS,
+  history: { canUndo: false, canRedo: false },
   activeView: { type: 'inbox' },
   selectedTaskId: null,
   quickAddOpen: false,
@@ -189,8 +195,54 @@ export const useAppStore = create<AppState>((set, get) => ({
         templates: snapshot.templates,
         settings: snapshot.settings
       })
+      void get().refreshHistoryStatus()
     } catch (error) {
       set({ loaded: true, error: messageOf(error) })
+    }
+  },
+
+  refreshHistoryStatus: async () => {
+    try {
+      const history = await unwrap(window.rea.history.status())
+      set({ history })
+    } catch {
+      // History is an enhancement; a failure must not block the app.
+    }
+  },
+
+  undo: async () => {
+    try {
+      const result = await unwrap(window.rea.history.undo())
+      if (!result.performed) {
+        get().notify('Nada para desfazer')
+        set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
+        return false
+      }
+      await get().refresh()
+      set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
+      get().notify(result.description ?? 'Desfeito', 'success')
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  redo: async () => {
+    try {
+      const result = await unwrap(window.rea.history.redo())
+      if (!result.performed) {
+        get().notify('Nada para refazer')
+        set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
+        return false
+      }
+      await get().refresh()
+      set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
+      get().notify(result.description ?? 'Refeito', 'success')
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
     }
   },
 
@@ -209,6 +261,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         templates: snapshot.templates,
         settings: snapshot.settings
       })
+      void get().refreshHistoryStatus()
     } catch (error) {
       get().notify(messageOf(error))
     }
@@ -278,6 +331,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const task = await unwrap(window.rea.tasks.create(input))
       set((state) => ({ tasks: sortTasks([...state.tasks, task]) }))
+      void get().refreshHistoryStatus()
       return task
     } catch (error) {
       get().notify(messageOf(error))
@@ -291,6 +345,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       set((state) => ({
         tasks: sortTasks(state.tasks.map((item) => (item.id === task.id ? task : item)))
       }))
+      void get().refreshHistoryStatus()
       return task
     } catch (error) {
       get().notify(messageOf(error))
@@ -304,6 +359,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       set((state) => ({
         tasks: sortTasks(state.tasks.map((item) => (item.id === task.id ? task : item)))
       }))
+      void get().refreshHistoryStatus()
       return task
     } catch (error) {
       get().notify(messageOf(error))
@@ -321,6 +377,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           selectedTaskId: state.selectedTaskId === id ? null : state.selectedTaskId
         }
       })
+      void get().refreshHistoryStatus()
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -332,6 +389,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const tasks = await unwrap(window.rea.tasks.reorder(input))
       set({ tasks: sortTasks(tasks) })
+      void get().refreshHistoryStatus()
       return true
     } catch (error) {
       get().notify(messageOf(error))

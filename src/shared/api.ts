@@ -170,6 +170,16 @@ export interface CreateReminderInput {
   remindAt: string
 }
 
+export interface HistoryStatus {
+  canUndo: boolean
+  canRedo: boolean
+}
+
+export interface HistoryResult extends HistoryStatus {
+  performed: boolean
+  description: string | null
+}
+
 export interface DesktopApi {
   bootstrap: () => Promise<ApiResult<AppSnapshot>>
   tasks: {
@@ -232,6 +242,11 @@ export interface DesktopApi {
     exportBackup: () => Promise<ApiResult<{ path: string | null }>>
     importBackup: () => Promise<ApiResult<{ path: string | null; imported: boolean }>>
     chooseBackupFolder: () => Promise<ApiResult<{ path: string | null }>>
+  }
+  history: {
+    undo: () => Promise<ApiResult<HistoryResult>>
+    redo: () => Promise<ApiResult<HistoryResult>>
+    status: () => Promise<ApiResult<HistoryStatus>>
   }
   onNavigate: (callback: (target: NavigationTarget) => void) => () => void
   onOpenPreferences: (callback: () => void) => () => void

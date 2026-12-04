@@ -14,6 +14,10 @@ import { ensureLabel, findLabelByName } from './labels'
 import { sections } from './schema'
 import { taskLabels, tasks } from './schema'
 
+export interface TaskSnapshot extends Task {
+  deletedAt: string | null
+}
+
 function toTask(row: typeof tasks.$inferSelect, labelIds: string[]): Task {
   return {
     id: row.id,
@@ -36,6 +40,132 @@ function toTask(row: typeof tasks.$inferSelect, labelIds: string[]): Task {
     updatedAt: row.updatedAt,
     labelIds
   }
+}
+
+export function getTaskSnapshot(id: string): TaskSnapshot | null {
+  const row = getDatabase().select().from(tasks).where(eq(tasks.id, id)).get()
+  if (!row) return null
+  const links = getDatabase().select().from(taskLabels).where(eq(taskLabels.taskId, id)).all()
+  return {
+    ...toTask(
+      row,
+      links.map((link) => link.labelId)
+    ),
+    deletedAt: row.deletedAt
+  }
+}
+
+function collectTaskSnapshots(id: string): TaskSnapshot[] {
+  const rows = getSqlite()
+    .prepare(
+      `WITH RECURSIVE descendants(id) AS (
+         SELECT id FROM tasks WHERE id = ?
+         UNION ALL
+         SELECT t.id FROM tasks t JOIN descendants d ON t.parent_id = d.id
+       )
+       SELECT id FROM descendants`
+    )
+    .all(id) as Array<{ id: string }>
+  return rows
+    .map((row) => getTaskSnapshot(row.id))
+    .filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
+}
+
+export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
+  if (snapshots.length === 0) return
+  const connection = getSqlite()
+  const db = getDatabase()
+  const existingLabels = new Set(
+    (connection.prepare('SELECT id FROM labels').all() as Array<{ id: string }>).map(
+      (row) => row.id
+    )
+  )
+
+  connection.pragma('foreign_keys = OFF')
+  try {
+    const run = connection.transaction(() => {
+      for (const snapshot of snapshots) {
+        connection
+          .prepare(
+            `INSERT INTO tasks (
+               id, content, description, project_id, section_id, parent_id, priority,
+               due_date, due_datetime, due_timezone, due_string, is_recurring,
+               recurrence, child_order, is_completed, completed_at, created_at,
+               updated_at, deleted_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET
+               content = excluded.content,
+               description = excluded.description,
+               project_id = excluded.project_id,
+               section_id = excluded.section_id,
+               parent_id = excluded.parent_id,
+               priority = excluded.priority,
+               due_date = excluded.due_date,
+               due_datetime = excluded.due_datetime,
+               due_timezone = excluded.due_timezone,
+               due_string = excluded.due_string,
+               is_recurring = excluded.is_recurring,
+               recurrence = excluded.recurrence,
+               child_order = excluded.child_order,
+               is_completed = excluded.is_completed,
+               completed_at = excluded.completed_at,
+               created_at = excluded.created_at,
+               updated_at = excluded.updated_at,
+               deleted_at = excluded.deleted_at`
+          )
+          .run(
+            snapshot.id,
+            snapshot.content,
+            snapshot.description,
+            snapshot.projectId,
+            snapshot.sectionId,
+            snapshot.parentId,
+            snapshot.priority,
+            snapshot.dueDate,
+            snapshot.dueDatetime,
+            snapshot.dueTimezone,
+            snapshot.dueString,
+            snapshot.isRecurring ? 1 : 0,
+            snapshot.recurrence,
+            snapshot.childOrder,
+            snapshot.isCompleted ? 1 : 0,
+            snapshot.completedAt,
+            snapshot.createdAt,
+            snapshot.updatedAt,
+            snapshot.deletedAt
+          )
+
+        db.delete(taskLabels).where(eq(taskLabels.taskId, snapshot.id)).run()
+        const labelIds = snapshot.labelIds.filter((id) => existingLabels.has(id))
+        if (labelIds.length > 0) {
+          db.insert(taskLabels)
+            .values(labelIds.map((labelId) => ({ taskId: snapshot.id, labelId })))
+            .run()
+        }
+      }
+
+      const violations = connection.pragma('foreign_key_check') as unknown[]
+      if (violations.length > 0) {
+        throw new Error('A restauração deixou referências inválidas')
+      }
+    })
+    run()
+  } finally {
+    connection.pragma('foreign_keys = ON')
+  }
+}
+
+export function softDeleteTaskSnapshots(ids: string[]): void {
+  if (ids.length === 0) return
+  const connection = getSqlite()
+  const timestamp = nowIso()
+  const run = connection.transaction(() => {
+    const statement = connection.prepare(
+      'UPDATE tasks SET deleted_at = ?, updated_at = ? WHERE id = ?'
+    )
+    for (const id of ids) statement.run(timestamp, timestamp, id)
+  })
+  run()
 }
 
 function labelMap(): Map<string, string[]> {
@@ -143,7 +273,14 @@ export function createTask(input: CreateTaskInput): Task {
       })
       .run()
     replaceTaskLabels(id, labelIds)
-    logChange(connection, 'task', id, 'create', { content })
+    const after = getTaskSnapshot(id)
+    logChange(connection, 'task', id, 'create', {
+      undoable: true,
+      action: 'create',
+      label: 'Criar tarefa',
+      before: null,
+      after: after ? [after] : []
+    })
   })
   run()
 
@@ -155,6 +292,7 @@ export function createTask(input: CreateTaskInput): Task {
 export function updateTask(input: UpdateTaskInput): Task {
   const current = getTask(input.id)
   if (!current) throw new Error('Tarefa não encontrada')
+  const before = getTaskSnapshot(input.id)
 
   const connection = getSqlite()
   const db = getDatabase()
@@ -212,7 +350,14 @@ export function updateTask(input: UpdateTaskInput): Task {
   const run = connection.transaction(() => {
     db.update(tasks).set(patch).where(eq(tasks.id, input.id)).run()
     if (shouldReplaceLabels) replaceTaskLabels(input.id, labelIds)
-    logChange(connection, 'task', input.id, 'update', input)
+    const after = getTaskSnapshot(input.id)
+    logChange(connection, 'task', input.id, 'update', {
+      undoable: true,
+      action: 'update',
+      label: 'Editar tarefa',
+      before: before ? [before] : null,
+      after: after ? [after] : null
+    })
   })
   run()
 
@@ -260,6 +405,7 @@ function nextRecurringDue(task: Task): { dueDate: string; dueDatetime: string | 
 export function toggleTask(input: ToggleTaskInput): Task {
   const current = getTask(input.id)
   if (!current) throw new Error('Tarefa não encontrada')
+  const before = getTaskSnapshot(input.id)
 
   const connection = getSqlite()
   const db = getDatabase()
@@ -277,8 +423,13 @@ export function toggleTask(input: ToggleTaskInput): Task {
         })
         .where(eq(tasks.id, input.id))
         .run()
+      const after = getTaskSnapshot(input.id)
       logChange(connection, 'task', input.id, 'update', {
-        advancedRecurrence: next
+        undoable: true,
+        action: 'update',
+        label: 'Avançar recorrência',
+        before: before ? [before] : null,
+        after: after ? [after] : null
       })
       const advanced = getTask(input.id)
       if (!advanced) throw new Error('Tarefa não encontrada')
@@ -295,8 +446,13 @@ export function toggleTask(input: ToggleTaskInput): Task {
     .where(eq(tasks.id, input.id))
     .run()
 
+  const after = getTaskSnapshot(input.id)
   logChange(connection, 'task', input.id, 'update', {
-    isCompleted: input.completed
+    undoable: true,
+    action: 'update',
+    label: input.completed ? 'Concluir tarefa' : 'Reabrir tarefa',
+    before: before ? [before] : null,
+    after: after ? [after] : null
   })
 
   const updated = getTask(input.id)
@@ -364,6 +520,7 @@ export function reorderTasks(input: ReorderTasksInput): Task[] {
 export function deleteTask(id: string): void {
   const current = getTask(id)
   if (!current) throw new Error('Tarefa não encontrada')
+  const before = collectTaskSnapshots(id)
 
   const connection = getSqlite()
   const timestamp = nowIso()
@@ -380,7 +537,13 @@ export function deleteTask(id: string): void {
     )
     .run(id, timestamp, timestamp)
 
-  logChange(connection, 'task', id, 'delete', { id })
+  logChange(connection, 'task', id, 'delete', {
+    undoable: true,
+    action: 'delete',
+    label: 'Excluir tarefa',
+    before,
+    after: null
+  })
 }
 
 export function countOpenTasksByProject(): Map<string, number> {

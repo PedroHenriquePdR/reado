@@ -36,7 +36,9 @@ import {
   Plus,
   Star,
   Tag,
-  Trash2
+  Trash2,
+  Redo2,
+  Undo2
 } from 'lucide-react'
 import type { ActiveView } from '@shared/types'
 import { colorHex } from '../lib/colors'
@@ -92,6 +94,9 @@ export function MainView(): React.JSX.Element {
   const createSection = useAppStore((state) => state.createSection)
   const reorderTasks = useAppStore((state) => state.reorderTasks)
   const createTemplateFromProject = useAppStore((state) => state.createTemplateFromProject)
+  const history = useAppStore((state) => state.history)
+  const undo = useAppStore((state) => state.undo)
+  const redo = useAppStore((state) => state.redo)
   const notify = useAppStore((state) => state.notify)
   const now = useNow()
 
@@ -220,6 +225,26 @@ export function MainView(): React.JSX.Element {
           {view.totalOpen > 0 ? <span className={styles.titleCount}>{view.totalOpen}</span> : null}
         </div>
         <div className={styles.headerActions}>
+          <div className={styles.historyButtons}>
+            <button
+              className={styles.historyButton}
+              onClick={() => void undo()}
+              disabled={!history.canUndo}
+              aria-label="Desfazer"
+              title="Desfazer (Ctrl+Z)"
+            >
+              <Undo2 size={15} />
+            </button>
+            <button
+              className={styles.historyButton}
+              onClick={() => void redo()}
+              disabled={!history.canRedo}
+              aria-label="Refazer"
+              title="Refazer (Ctrl+Shift+Z)"
+            >
+              <Redo2 size={15} />
+            </button>
+          </div>
           {view.project ? (
             <div className={styles.viewToggle} role="group" aria-label="Modo de visualização">
               <button

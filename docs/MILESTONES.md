@@ -14,7 +14,7 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M6
 | M6 | Release v0.1.0: tag, changelog, checksums e publicação dos artefatos | ✅ Concluído |
 | M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
-| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | ⏳ Pendente |
+| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo) |
 | M10 | Segurança e manutenção: rotação de credenciais, auditoria e dependências | ⏳ Pendente |
 
 ---
@@ -136,11 +136,17 @@ Objetivo: instalar sem SmartScreen/Gatekeeper bloqueando.
 
 **Critério de conclusão:** instaladores assinados, notarizados e abrindo sem aviso de segurança.
 
-## M9 — Paridade e qualidade ⏳
+## M9 — Paridade e qualidade 🚧
 
 Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade.
 
-- [ ] Undo/redo usando `change_log`
+- [x] Undo/redo de tarefas usando `change_log`:
+  - criar, editar, concluir/reabrir, avançar recorrência e excluir;
+  - snapshots completos de tarefa, subtarefas e etiquetas;
+  - atalhos `Ctrl+Z`, `Ctrl+Shift+Z`/`Ctrl+Y`;
+  - botões no cabeçalho e comandos na paleta;
+  - testes de payload/plano em `history-payload.test.ts`.
+- [ ] Undo/redo de reordenação e de projetos/etiquetas
 - [ ] Seleção múltipla e ações em lote (concluir, mover, excluir, etiquetas, prioridade)
 - [ ] Arquivar tarefas/projetos em vez de excluir
 - [ ] Importar exportação do Todoist (CSV/JSON) com mapeamento de projetos, seções, etiquetas e datas
@@ -151,6 +157,8 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
 - [ ] Revisar textos, estados vazios e onboarding
 
 **Critério de conclusão:** fluxos principais cobertos por E2E, atalhos documentados, importação Todoist funcional e performance aceitável.
+
+**Progresso atual:** undo/redo de tarefas implementado e validado por integração; escopo deliberadamente limitado a tarefas nesta primeira etapa.
 
 ## M10 — Segurança e manutenção ⏳
 

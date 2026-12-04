@@ -38,7 +38,10 @@ export const IPC = {
   desktopQuickAddDone: 'desktop:quick-add-done',
   backupExport: 'backup:export',
   backupImport: 'backup:import',
-  backupChooseFolder: 'backup:choose-folder'
+  backupChooseFolder: 'backup:choose-folder',
+  historyUndo: 'history:undo',
+  historyRedo: 'history:redo',
+  historyStatus: 'history:status'
 } as const
 
 export const EVENTS = {

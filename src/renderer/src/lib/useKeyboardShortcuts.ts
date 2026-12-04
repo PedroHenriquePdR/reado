@@ -37,6 +37,19 @@ export function useKeyboardShortcuts(): void {
 
       if (
         (event.metaKey || event.ctrlKey) &&
+        (event.key.toLowerCase() === 'z' || event.key.toLowerCase() === 'y')
+      ) {
+        event.preventDefault()
+        if (event.key.toLowerCase() === 'y' || event.shiftKey) {
+          void state.redo()
+        } else {
+          void state.undo()
+        }
+        return
+      }
+
+      if (
+        (event.metaKey || event.ctrlKey) &&
         event.shiftKey &&
         event.key.toLowerCase() === 'p'
       ) {

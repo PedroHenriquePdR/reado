@@ -163,6 +163,11 @@ const migrations: Array<(connection: Database.Database) => void> = [
       CREATE INDEX IF NOT EXISTS reminders_task_idx ON reminders(task_id);
       CREATE INDEX IF NOT EXISTS reminders_due_idx ON reminders(fired_at, remind_at);
     `)
+  },
+  (connection) => {
+    connection.exec(`
+      ALTER TABLE change_log ADD COLUMN undone_at TEXT;
+    `)
   }
 ]
 

@@ -7,9 +7,11 @@ import {
   Inbox,
   Moon,
   Plus,
+  Redo2,
   Search,
   Settings,
-  Sun
+  Sun,
+  Undo2
 } from 'lucide-react'
 import { useAutoFocus, useResolvedTheme } from '../lib/hooks'
 import { quickAddDefaults } from '../lib/viewDefaults'
@@ -44,6 +46,9 @@ export function CommandPalette(): React.JSX.Element | null {
   const updateSettings = useAppStore((state) => state.updateSettings)
   const activeView = useAppStore((state) => state.activeView)
   const theme = useAppStore((state) => state.settings.theme)
+  const history = useAppStore((state) => state.history)
+  const undo = useAppStore((state) => state.undo)
+  const redo = useAppStore((state) => state.redo)
   const resolvedTheme = useResolvedTheme(theme)
   const inputRef = useAutoFocus<HTMLInputElement>(commandOpen)
 
@@ -59,6 +64,26 @@ export function CommandPalette(): React.JSX.Element | null {
         keywords: ['criar', 'adicionar', 'tarefa', 'quick add'],
         icon: <Plus size={16} />,
         run: () => openQuickAdd(quickAddDefaults(activeView))
+      },
+      {
+        id: 'undo',
+        label: 'Desfazer',
+        hint: 'Ctrl+Z',
+        keywords: ['desfazer', 'undo', 'voltar'],
+        icon: <Undo2 size={16} />,
+        run: () => {
+          void undo()
+        }
+      },
+      {
+        id: 'redo',
+        label: 'Refazer',
+        hint: 'Ctrl+Shift+Z',
+        keywords: ['refazer', 'redo', 'repetir'],
+        icon: <Redo2 size={16} />,
+        run: () => {
+          void redo()
+        }
       },
       {
         id: 'search',
@@ -112,11 +137,15 @@ export function CommandPalette(): React.JSX.Element | null {
     ],
     [
       activeView,
+      history.canRedo,
+      history.canUndo,
       openPreferences,
       openQuickAdd,
       openSearch,
+      redo,
       resolvedTheme,
       setActiveView,
+      undo,
       updateSettings
     ]
   )

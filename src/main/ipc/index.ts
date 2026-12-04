@@ -3,6 +3,7 @@ import { IPC } from '@shared/ipc'
 import { getSnapshot } from '../db/snapshot'
 import { exportBackup, importBackup } from '../db/backup'
 import { runAutoBackup } from '../auto-backup'
+import { getHistoryStatus, redo, undo } from '../history'
 import {
   createComment,
   deleteComment,
@@ -225,6 +226,10 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     desktop.quickAddDone()
     return { done: true }
   })
+
+  register(IPC.historyUndo, () => undo())
+  register(IPC.historyRedo, () => redo())
+  register(IPC.historyStatus, () => getHistoryStatus())
 
   register(IPC.backupExport, () => exportBackup())
   register(IPC.backupChooseFolder, async () => {

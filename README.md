@@ -4,7 +4,7 @@ Clone local-first do Todoist feito com **Electron + React + TypeScript + SQLite*
 
 O objetivo é recriar a experiência do Todoist desktop (Inbox, Hoje, Em breve, projetos, etiquetas, quick add com linguagem natural, prioridades, recorrência e detalhes da tarefa) sem depender da nuvem. Todos os dados ficam em um banco SQLite local.
 
-> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M8–M10 planejados.
+> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M9 em andamento com undo/redo de tarefas; M8/M10 planejados.
 
 ## Download — v0.1.0
 
@@ -84,7 +84,8 @@ Essa é uma escolha natural para o projeto por três motivos:
 - [x] Backup JSON local com anexos, importação transacional e backup automático
 - [x] Tema claro/escuro/sistema
 - [x] Atalhos `Q` (quick add), `T` (Hoje), `I` (Inbox), `U` (Em breve), `/`/`Ctrl+K` (busca), `Ctrl+Shift+P` (comandos), `Ctrl+,` (preferências), `Ctrl+Space` (quick add global), `Esc`
-- [x] Testes de parser, seletores, busca, filtros e produtividade (29 testes)
+- [x] Undo/redo de tarefas com `change_log` e snapshots completos
+- [x] Testes de parser, seletores, busca, filtros, produtividade e histórico (34 testes)
 
 ---
 
@@ -254,8 +255,9 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
 7. **Milestone 8 — assinatura e distribuição (planejado)**
    - Code signing no Windows, Developer ID/notarização no macOS e documentação de renovação
 
-8. **Milestone 9 — paridade e qualidade (planejado)**
-   - Undo/redo, multi-seleção, arquivamento, importação Todoist, acessibilidade, E2E e performance
+8. **Milestone 9 — paridade e qualidade (em andamento)**
+   - [x] Undo/redo de tarefas via `change_log`
+   - [ ] Undo/redo de reordenação/projetos, multi-seleção, arquivamento, importação Todoist, acessibilidade, E2E e performance
 
 9. **Milestone 10 — segurança e manutenção (planejado)**
    - Rotação de credenciais, auditoria offline, `npm audit`, Dependabot e testes de restore

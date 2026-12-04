@@ -70,6 +70,11 @@ const api: DesktopApi = {
     importBackup: () => invoke(IPC.backupImport),
     chooseBackupFolder: () => invoke(IPC.backupChooseFolder)
   },
+  history: {
+    undo: () => invoke(IPC.historyUndo),
+    redo: () => invoke(IPC.historyRedo),
+    status: () => invoke(IPC.historyStatus)
+  },
   onNavigate: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, view: NavigationTarget) =>
       callback(view)
