@@ -233,6 +233,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         return false
       }
       await get().refresh()
+      await get().refreshArchive()
       set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
       get().notify(result.description ?? 'Desfeito', 'success')
       return true
@@ -256,6 +257,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const result = await unwrap(window.rea.archive.archiveTasks({ ids }))
       await get().refresh()
       await get().refreshArchive()
+      void get().refreshHistoryStatus()
       get().notify(`${result.count} tarefa(s) arquivada(s)`, 'success')
       return true
     } catch (error) {
@@ -269,6 +271,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const result = await unwrap(window.rea.archive.restoreTasks({ ids }))
       await get().refresh()
       await get().refreshArchive()
+      void get().refreshHistoryStatus()
       get().notify(`${result.count} tarefa(s) restaurada(s)`, 'success')
       return true
     } catch (error) {
@@ -282,6 +285,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const result = await unwrap(window.rea.archive.archiveProject(id))
       await get().refresh()
       await get().refreshArchive()
+      void get().refreshHistoryStatus()
       set((state) => ({
         activeView:
           state.activeView.type === 'project' && state.activeView.id === id
@@ -304,6 +308,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       await unwrap(window.rea.archive.restoreProject(id))
       await get().refresh()
       await get().refreshArchive()
+      void get().refreshHistoryStatus()
       get().notify('Projeto restaurado', 'success')
       return true
     } catch (error) {
@@ -321,6 +326,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         return false
       }
       await get().refresh()
+      await get().refreshArchive()
       set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
       get().notify(result.description ?? 'Refeito', 'success')
       return true
@@ -472,6 +478,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const result = await unwrap(window.rea.tasks.bulk(input))
       await get().refresh()
       if (input.action === 'archive') await get().refreshArchive()
+      void get().refreshHistoryStatus()
       get().notify(
         `${result.count} tarefa(s) atualizada(s)`,
         'success'
@@ -517,6 +524,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const project = await unwrap(window.rea.projects.create(input))
       set((state) => ({ projects: sortProjects([...state.projects, project]) }))
+      void get().refreshHistoryStatus()
       return project
     } catch (error) {
       get().notify(messageOf(error))
@@ -532,6 +540,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           state.projects.map((item) => (item.id === project.id ? project : item))
         )
       }))
+      void get().refreshHistoryStatus()
       return project
     } catch (error) {
       get().notify(messageOf(error))
@@ -558,6 +567,7 @@ export const useAppStore = create<AppState>((set, get) => ({
               : state.activeView
         }
       })
+      void get().refreshHistoryStatus()
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -569,6 +579,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const projects = await unwrap(window.rea.projects.reorder(input))
       set({ projects: sortProjects(projects) })
+      void get().refreshHistoryStatus()
       return true
     } catch (error) {
       get().notify(messageOf(error))

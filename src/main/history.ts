@@ -1,12 +1,13 @@
 import type Database from 'better-sqlite3'
 import { getSqlite } from './db/database'
 import { nowIso } from './db/helpers'
+import { restoreTaskSnapshots, softDeleteTaskSnapshots } from './db/tasks'
 import {
-  restoreTaskSnapshots,
-  softDeleteTaskSnapshots
-} from './db/tasks'
+  restoreProjectBundles,
+  softDeleteProjectSnapshots
+} from './db/project-snapshots'
 import {
-  parseTaskHistoryPayload,
+  parseHistoryPayload,
   planHistory,
   type HistoryDirection
 } from './history-payload'
@@ -26,7 +27,8 @@ interface HistoryRow {
   payload: string
 }
 
-const UNDOABLE_FILTER = "entity_type = 'task' AND payload LIKE '%\"undoable\":true%'"
+const UNDOABLE_FILTER =
+  "entity_type IN ('task', 'project') AND payload LIKE '%\"undoable\":true%'"
 
 function count(connection: Database.Database, where: string): number {
   const row = connection
@@ -75,7 +77,7 @@ function applyDirection(direction: HistoryDirection): HistoryResult {
     }
   }
 
-  const payload = parseTaskHistoryPayload(row.payload)
+  const payload = parseHistoryPayload(row.payload)
   if (!payload) {
     return {
       performed: false,
@@ -85,10 +87,18 @@ function applyDirection(direction: HistoryDirection): HistoryResult {
   }
 
   const plan = planHistory(payload, direction)
-  if (plan.action === 'restore') {
-    restoreTaskSnapshots(plan.snapshots)
-  } else if (plan.action === 'delete') {
-    softDeleteTaskSnapshots(plan.snapshots.map((snapshot) => snapshot.id))
+  if (plan.action !== 'none') {
+    if (plan.entity === 'project') {
+      if (plan.action === 'restore') {
+        restoreProjectBundles(plan.projectBundles)
+      } else {
+        softDeleteProjectSnapshots(plan.projectBundles.map((bundle) => bundle.project.id))
+      }
+    } else if (plan.action === 'restore') {
+      restoreTaskSnapshots(plan.taskSnapshots)
+    } else {
+      softDeleteTaskSnapshots(plan.taskSnapshots.map((snapshot) => snapshot.id))
+    }
   }
 
   connection

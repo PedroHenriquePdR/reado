@@ -1,110 +1,210 @@
 import { describe, expect, it } from 'vitest'
 import {
+  parseHistoryPayload,
+  parseProjectHistoryPayload,
   parseTaskHistoryPayload,
   planHistory,
+  type ProjectHistoryPayload,
   type TaskHistoryPayload
 } from './history-payload'
+
+const taskBefore = {
+  id: 't1',
+  content: 'Antes',
+  description: '',
+  projectId: null,
+  sectionId: null,
+  parentId: null,
+  priority: 1 as const,
+  dueDate: null,
+  dueDatetime: null,
+  dueTimezone: null,
+  dueString: null,
+  isRecurring: false,
+  recurrence: null,
+  childOrder: 1,
+  isCompleted: false,
+  completedAt: null,
+  createdAt: '2026-12-01T10:00:00.000Z',
+  updatedAt: '2026-12-01T10:00:00.000Z',
+  labelIds: [],
+  deletedAt: null,
+  archivedAt: null
+}
 
 const basePayload: TaskHistoryPayload = {
   undoable: true,
   action: 'update',
   label: 'Editar tarefa',
-  before: [
-    {
-      id: 't1',
-      content: 'Antes',
-      description: '',
-      projectId: null,
-      sectionId: null,
-      parentId: null,
-      priority: 1,
-      dueDate: null,
-      dueDatetime: null,
-      dueTimezone: null,
-      dueString: null,
-      isRecurring: false,
-      recurrence: null,
-      childOrder: 1,
-      isCompleted: false,
-      completedAt: null,
-      createdAt: '2026-12-01T10:00:00.000Z',
-      updatedAt: '2026-12-01T10:00:00.000Z',
-      labelIds: [],
-      deletedAt: null,
-      archivedAt: null
-    }
-  ],
+  before: [taskBefore],
   after: [
     {
-      id: 't1',
+      ...taskBefore,
       content: 'Depois',
-      description: '',
-      projectId: null,
-      sectionId: null,
-      parentId: null,
-      priority: 2,
-      dueDate: null,
-      dueDatetime: null,
-      dueTimezone: null,
-      dueString: null,
-      isRecurring: false,
-      recurrence: null,
-      childOrder: 1,
-      isCompleted: false,
-      completedAt: null,
-      createdAt: '2026-12-01T10:00:00.000Z',
-      updatedAt: '2026-12-01T10:00:00.000Z',
-      labelIds: [],
-      deletedAt: null,
-      archivedAt: null
+      priority: 2 as const,
+      childOrder: 2
+    }
+  ]
+}
+
+const projectSnapshot = {
+  id: 'p1',
+  name: 'Projeto',
+  color: 'blue',
+  parentId: null,
+  childOrder: 1,
+  isFavorite: false,
+  viewStyle: 'list' as const,
+  createdAt: '2026-12-01T10:00:00.000Z',
+  updatedAt: '2026-12-01T10:00:00.000Z',
+  archivedAt: null,
+  deletedAt: null
+}
+
+const baseBundle = {
+  project: projectSnapshot,
+  sections: [],
+  tasks: []
+}
+
+const baseProjectPayload: ProjectHistoryPayload = {
+  undoable: true,
+  entity: 'project',
+  action: 'update',
+  label: 'Editar projeto',
+  before: [baseBundle],
+  after: [
+    {
+      ...baseBundle,
+      project: { ...projectSnapshot, name: 'Projeto renomeado' }
     }
   ]
 }
 
 describe('history payload', () => {
-  it('lê payload undoable válido', () => {
+  it('lê payload undoable de tarefa válido', () => {
     const parsed = parseTaskHistoryPayload(JSON.stringify(basePayload))
     expect(parsed?.label).toBe('Editar tarefa')
+    expect(parsed?.entity).toBe('task')
     expect(parsed?.before?.[0].content).toBe('Antes')
+  })
+
+  it('lê payload legado sem campo entity como tarefa', () => {
+    const parsed = parseHistoryPayload(
+      JSON.stringify({ ...basePayload, entity: undefined })
+    )
+    expect(parsed?.entity).toBe('task')
+    expect(parsed?.label).toBe('Editar tarefa')
+  })
+
+  it('lê payload de projeto com seções e tarefas aninhadas', () => {
+    const withChildren: ProjectHistoryPayload = {
+      ...baseProjectPayload,
+      before: [
+        {
+          ...baseBundle,
+          sections: [
+            {
+              id: 's1',
+              projectId: 'p1',
+              name: 'Seção',
+              sectionOrder: 1,
+              createdAt: '2026-12-01T10:00:00.000Z',
+              updatedAt: '2026-12-01T10:00:00.000Z',
+              deletedAt: null
+            }
+          ],
+          tasks: [taskBefore]
+        }
+      ]
+    }
+    const parsed = parseProjectHistoryPayload(JSON.stringify(withChildren))
+    expect(parsed?.entity).toBe('project')
+    expect(parsed?.before?.[0].sections[0].name).toBe('Seção')
+    expect(parsed?.before?.[0].tasks[0].id).toBe('t1')
   })
 
   it('rejeita payload inválido', () => {
     expect(parseTaskHistoryPayload('{"undoable":false}')).toBeNull()
     expect(parseTaskHistoryPayload('not json')).toBeNull()
+    expect(parseProjectHistoryPayload('{"undoable":true,"entity":"project"}')).toBeNull()
   })
 
   it('planeja restaurar antes no undo e depois no redo', () => {
     expect(planHistory(basePayload, 'undo')).toMatchObject({
+      entity: 'task',
       action: 'restore',
-      snapshots: [{ content: 'Antes' }]
+      taskSnapshots: [{ content: 'Antes' }]
     })
     expect(planHistory(basePayload, 'redo')).toMatchObject({
+      entity: 'task',
       action: 'restore',
-      snapshots: [{ content: 'Depois' }]
+      taskSnapshots: [{ content: 'Depois' }]
     })
   })
 
-  it('planeja apagar ao desfazer criação', () => {
+  it('planeja apagar ao desfazer criação de tarefa', () => {
     const createPayload: TaskHistoryPayload = {
       ...basePayload,
       action: 'create',
       before: null
     }
     expect(planHistory(createPayload, 'undo')).toMatchObject({
+      entity: 'task',
       action: 'delete',
-      snapshots: [{ id: 't1' }]
+      taskSnapshots: [{ id: 't1' }]
     })
   })
 
-  it('planeja restaurar ao desfazer exclusão', () => {
+  it('planeja restaurar ao desfazer exclusão de tarefa', () => {
     const deletePayload: TaskHistoryPayload = {
       ...basePayload,
       action: 'delete',
       after: null
     }
     expect(planHistory(deletePayload, 'undo')).toMatchObject({
+      entity: 'task',
       action: 'restore',
-      snapshots: [{ id: 't1' }]
+      taskSnapshots: [{ id: 't1' }]
+    })
+  })
+
+  it('planeja restaurar projeto e filhos no undo', () => {
+    expect(planHistory(baseProjectPayload, 'undo')).toMatchObject({
+      entity: 'project',
+      action: 'restore',
+      projectBundles: [{ project: { name: 'Projeto' } }]
+    })
+    expect(planHistory(baseProjectPayload, 'redo')).toMatchObject({
+      entity: 'project',
+      action: 'restore',
+      projectBundles: [{ project: { name: 'Projeto renomeado' } }]
+    })
+  })
+
+  it('planeja apagar projeto ao desfazer criação', () => {
+    const createPayload: ProjectHistoryPayload = {
+      ...baseProjectPayload,
+      action: 'create',
+      before: null
+    }
+    expect(planHistory(createPayload, 'undo')).toMatchObject({
+      entity: 'project',
+      action: 'delete',
+      projectBundles: [{ project: { id: 'p1' } }]
+    })
+  })
+
+  it('planeja restaurar projeto ao desfazer exclusão', () => {
+    const deletePayload: ProjectHistoryPayload = {
+      ...baseProjectPayload,
+      action: 'delete',
+      after: null
+    }
+    expect(planHistory(deletePayload, 'undo')).toMatchObject({
+      entity: 'project',
+      action: 'restore',
+      projectBundles: [{ project: { id: 'p1' } }]
     })
   })
 })

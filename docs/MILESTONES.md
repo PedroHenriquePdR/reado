@@ -14,7 +14,7 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M6
 | M6 | Release v0.1.0: tag, changelog, checksums e publicação dos artefatos | ✅ Concluído |
 | M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
-| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo + lote + arquivo + import + a11y + E2E) |
+| M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | 🚧 Em andamento (undo/redo + projetos + lote + arquivo + import + a11y + E2E) |
 | M10 | Segurança e manutenção: rotação de credenciais, auditoria e dependências | ⏳ Pendente |
 
 ---
@@ -146,7 +146,18 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
   - atalhos `Ctrl+Z`, `Ctrl+Shift+Z`/`Ctrl+Y`;
   - botões no cabeçalho e comandos na paleta;
   - testes de payload/plano em `history-payload.test.ts`.
-- [ ] Undo/redo de reordenação e de projetos/etiquetas
+- [x] Undo/redo de reordenação de tarefas e projetos:
+  - arrastar tarefas dentro da lista e entre seções gera uma única entrada de histórico;
+  - snapshots incluem subtarefas movidas junto com o pai;
+  - reordenação de projetos na sidebar com restauração da ordem;
+  - redo invalidado por qualquer nova alteração de tarefa ou projeto.
+- [x] Undo/redo de ações de projeto:
+  - criar, editar nome/cor, excluir, arquivar e restaurar;
+  - exclusão restaura projeto, seções, tarefas, subtarefas e etiquetas;
+  - arquivamento restaura o projeto e suas tarefas arquivadas;
+  - payload `entity: 'project'` com snapshots do projeto e dos filhos;
+  - botões de desfazer/refazer atualizam também a visão “Arquivados”.
+- [ ] Undo/redo de etiquetas
 - [x] Seleção múltipla e ações em lote:
   - modo de seleção no cabeçalho e checkboxes nas tarefas;
   - concluir/reabrir, prioridade, etiquetas, mover e excluir;
@@ -194,6 +205,9 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
   - importação CSV do Todoist via CLI do binário empacotado e verificação na UI;
   - arquivar → abrir “Arquivados” → restaurar tarefa;
   - ajuda de atalhos com `?`, foco no diálogo e fechamento com `Esc`;
+  - arrastar tarefas e desfazer/refazer a ordem;
+  - criar, editar, excluir e arquivar projeto com tarefas, desfazendo/refazendo;
+  - arrastar projetos na sidebar e desfazer a ordem;
   - perfil SQLite isolado por teste;
   - executado no CI Linux com `xvfb-run` após o empacotamento;
   - artefatos de trace/screenshot enviados em caso de falha.
@@ -202,7 +216,7 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
 
 **Critério de conclusão:** fluxos principais cobertos por E2E, atalhos documentados, importação Todoist funcional e performance aceitável.
 
-**Progresso atual:** undo/redo, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, auditoria de acessibilidade e E2E Playwright implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E roda no app Linux empacotado dentro do CI (run `47439248315`, 4 testes verdes); Windows/macOS seguem cobertos por smoke test.
+**Progresso atual:** undo/redo de tarefas, reordenação e projetos, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, auditoria de acessibilidade e E2E Playwright implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E roda no app Linux empacotado dentro do CI; Windows/macOS seguem cobertos por smoke test.
 
 ## M10 — Segurança e manutenção ⏳
 

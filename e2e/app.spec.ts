@@ -1,5 +1,18 @@
-import { expect, test } from '@playwright/test'
-import { addTask, closeApp, createProfile, launchApp, runTodoistImport } from './helpers'
+import { expect, test, type Locator } from '@playwright/test'
+import {
+  addTask,
+  closeApp,
+  createProject,
+  createProfile,
+  dragTo,
+  launchApp,
+  runTodoistImport
+} from './helpers'
+
+async function y(locator: Locator): Promise<number> {
+  const box = await locator.boundingBox()
+  return box?.y ?? Number.POSITIVE_INFINITY
+}
 
 test.describe('ReaDo empacotado', () => {
   test('cria, conclui e desfaz uma tarefa', async () => {
@@ -84,6 +97,139 @@ test.describe('ReaDo empacotado', () => {
 
       await page.keyboard.press('Escape')
       await expect(dialog).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('reordena tarefas por arrastar e desfaz/refaz', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Alpha reorder')
+      await addTask(page, 'Beta reorder')
+      const first = page.getByText('Alpha reorder', { exact: true })
+      const second = page.getByText('Beta reorder', { exact: true })
+      expect(await y(first)).toBeLessThan(await y(second))
+
+      await dragTo(
+        page,
+        page.getByRole('button', { name: 'Mover tarefa' }).first(),
+        second
+      )
+      await expect.poll(async () => (await y(first)) > (await y(second))).toBe(true)
+
+      const undo = page.getByRole('button', { name: 'Desfazer' })
+      await expect(undo).toBeEnabled()
+      await undo.click()
+      await expect.poll(async () => (await y(first)) < (await y(second))).toBe(true)
+
+      const redo = page.getByRole('button', { name: 'Refazer' })
+      await expect(redo).toBeEnabled()
+      await redo.click()
+      await expect.poll(async () => (await y(first)) > (await y(second))).toBe(true)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('cria projeto, arquiva com tarefas e desfaz/refaz', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto E2E')
+      const project = page.getByText('Projeto E2E', { exact: true })
+
+      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await expect(project).toBeHidden()
+      await page.getByRole('button', { name: 'Refazer' }).click()
+      await expect(project).toBeVisible()
+
+      await page.getByRole('button', { name: /Projeto E2E/ }).first().click()
+      await addTask(page, 'Tarefa do projeto E2E')
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Arquivar projeto' }).click()
+      await expect(project).toBeHidden()
+
+      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await expect(project).toBeVisible()
+      await page.getByRole('button', { name: /Projeto E2E/ }).first().click()
+      await expect(page.getByText('Tarefa do projeto E2E', { exact: true })).toBeVisible()
+
+      await page.getByRole('button', { name: 'Refazer' }).click()
+      await expect(project).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('exclui projeto com tarefas e desfaz', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Excluir E2E')
+      await page.getByRole('button', { name: /Projeto Excluir E2E/ }).first().click()
+      await addTask(page, 'Tarefa do projeto excluído')
+
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir projeto' }).click()
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Excluir projeto' })
+        .click()
+      await expect(page.getByText('Projeto Excluir E2E', { exact: true })).toBeHidden()
+
+      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await expect(page.getByText('Projeto Excluir E2E', { exact: true })).toBeVisible()
+      await page.getByRole('button', { name: /Projeto Excluir E2E/ }).first().click()
+      await expect(page.getByText('Tarefa do projeto excluído', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('edita projeto e desfaz/refaz', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Renomear')
+      await page.getByRole('button', { name: /Projeto Renomear/ }).first().click()
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Editar projeto' }).click()
+
+      const dialog = page.getByRole('dialog', { name: 'Editar projeto' })
+      await dialog.getByLabel('Nome').fill('Projeto Renomeado')
+      await dialog.getByRole('button', { name: 'Salvar' }).click()
+      await expect(page.getByRole('heading', { name: 'Projeto Renomeado' })).toBeVisible()
+
+      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await expect(page.getByRole('heading', { name: 'Projeto Renomear' })).toBeVisible()
+      await page.getByRole('button', { name: 'Refazer' }).click()
+      await expect(page.getByRole('heading', { name: 'Projeto Renomeado' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('reordena projetos e desfaz', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Ordem A')
+      await createProject(page, 'Projeto Ordem B')
+      const first = page.getByText('Projeto Ordem A', { exact: true })
+      const second = page.getByText('Projeto Ordem B', { exact: true })
+      expect(await y(first)).toBeLessThan(await y(second))
+
+      await dragTo(
+        page,
+        page.getByRole('button', { name: 'Reordenar projeto' }).first(),
+        second
+      )
+      await expect.poll(async () => (await y(first)) > (await y(second))).toBe(true)
+
+      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await expect.poll(async () => (await y(first)) < (await y(second))).toBe(true)
     } finally {
       await closeApp(handle)
     }

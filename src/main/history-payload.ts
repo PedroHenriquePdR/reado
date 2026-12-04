@@ -1,67 +1,189 @@
 import type { TaskSnapshot } from './db/tasks'
+import type { ProjectBundle } from './db/project-snapshots'
 
 export interface TaskHistoryPayload {
   undoable: true
+  entity?: 'task'
   action: 'create' | 'update' | 'delete'
   label: string
   before: TaskSnapshot[] | null
   after: TaskSnapshot[] | null
 }
 
+export interface ProjectHistoryPayload {
+  undoable: true
+  entity: 'project'
+  action: 'create' | 'update' | 'delete' | 'reorder' | 'archive' | 'restore'
+  label: string
+  before: ProjectBundle[] | null
+  after: ProjectBundle[] | null
+}
+
+export type HistoryPayload = TaskHistoryPayload | ProjectHistoryPayload
+
 export type HistoryDirection = 'undo' | 'redo'
 
 export interface HistoryPlan {
+  entity: 'task' | 'project'
   action: 'restore' | 'delete' | 'none'
-  snapshots: TaskSnapshot[]
+  taskSnapshots: TaskSnapshot[]
+  projectBundles: ProjectBundle[]
 }
 
-function isSnapshotArray(value: unknown): value is TaskSnapshot[] {
-  if (!Array.isArray(value)) return false
-  return value.every(
-    (entry) =>
-      entry !== null &&
-      typeof entry === 'object' &&
-      typeof (entry as { id?: unknown }).id === 'string'
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object'
+}
+
+function isTaskSnapshotArray(value: unknown): value is TaskSnapshot[] {
+  return (
+    Array.isArray(value) &&
+    value.every((entry) => isRecord(entry) && typeof entry.id === 'string')
   )
+}
+
+function isSectionSnapshot(value: unknown): boolean {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.projectId === 'string'
+}
+
+function isProjectBundleArray(value: unknown): value is ProjectBundle[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (entry) =>
+        isRecord(entry) &&
+        isRecord(entry.project) &&
+        typeof entry.project.id === 'string' &&
+        Array.isArray(entry.sections) &&
+        entry.sections.every(isSectionSnapshot) &&
+        isTaskSnapshotArray(entry.tasks)
+    )
+  )
+}
+
+function normalizeTask(parsed: Record<string, unknown>): TaskHistoryPayload | null {
+  if (parsed.undoable !== true) return null
+  if (parsed.action !== 'create' && parsed.action !== 'update' && parsed.action !== 'delete') {
+    return null
+  }
+  if (typeof parsed.label !== 'string') return null
+  const before = parsed.before === null ? null : parsed.before
+  const after = parsed.after === null ? null : parsed.after
+  if (before !== null && !isTaskSnapshotArray(before)) return null
+  if (after !== null && !isTaskSnapshotArray(after)) return null
+  return {
+    undoable: true,
+    entity: 'task',
+    action: parsed.action,
+    label: parsed.label,
+    before,
+    after
+  }
+}
+
+function normalizeProject(
+  parsed: Record<string, unknown>
+): ProjectHistoryPayload | null {
+  if (parsed.undoable !== true) return null
+  const actions = ['create', 'update', 'delete', 'reorder', 'archive', 'restore'] as const
+  if (
+    typeof parsed.action !== 'string' ||
+    !actions.includes(parsed.action as (typeof actions)[number])
+  ) {
+    return null
+  }
+  if (typeof parsed.label !== 'string') return null
+  const before = parsed.before === null ? null : parsed.before
+  const after = parsed.after === null ? null : parsed.after
+  if (before !== null && !isProjectBundleArray(before)) return null
+  if (after !== null && !isProjectBundleArray(after)) return null
+  return {
+    undoable: true,
+    entity: 'project',
+    action: parsed.action as ProjectHistoryPayload['action'],
+    label: parsed.label,
+    before,
+    after
+  }
 }
 
 export function parseTaskHistoryPayload(raw: string): TaskHistoryPayload | null {
   try {
-    const parsed = JSON.parse(raw) as Partial<TaskHistoryPayload>
-    if (parsed.undoable !== true) return null
-    if (parsed.action !== 'create' && parsed.action !== 'update' && parsed.action !== 'delete') {
-      return null
+    const parsed = JSON.parse(raw) as unknown
+    if (!isRecord(parsed)) return null
+    if (parsed.entity !== undefined && parsed.entity !== 'task') return null
+    return normalizeTask(parsed)
+  } catch {
+    return null
+  }
+}
+
+export function parseProjectHistoryPayload(raw: string): ProjectHistoryPayload | null {
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (!isRecord(parsed)) return null
+    return normalizeProject(parsed)
+  } catch {
+    return null
+  }
+}
+
+export function parseHistoryPayload(raw: string): HistoryPayload | null {
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (!isRecord(parsed)) return null
+    if (parsed.entity === 'project') return normalizeProject(parsed)
+    if (parsed.entity === undefined || parsed.entity === 'task') {
+      return normalizeTask(parsed)
     }
-    if (typeof parsed.label !== 'string') return null
-    const before = parsed.before === null ? null : parsed.before
-    const after = parsed.after === null ? null : parsed.after
-    if (before !== null && !isSnapshotArray(before)) return null
-    if (after !== null && !isSnapshotArray(after)) return null
-    return {
-      undoable: true,
-      action: parsed.action,
-      label: parsed.label,
-      before,
-      after
-    }
+    return null
   } catch {
     return null
   }
 }
 
 export function planHistory(
-  payload: TaskHistoryPayload,
+  payload: HistoryPayload,
   direction: HistoryDirection
 ): HistoryPlan {
+  if (payload.entity === 'project') {
+    const selected = direction === 'undo' ? payload.before : payload.after
+    if (selected && selected.length > 0) {
+      return {
+        entity: 'project',
+        action: 'restore',
+        taskSnapshots: [],
+        projectBundles: selected
+      }
+    }
+    const removed = direction === 'undo' ? payload.after : payload.before
+    if (removed && removed.length > 0) {
+      return {
+        entity: 'project',
+        action: 'delete',
+        taskSnapshots: [],
+        projectBundles: removed
+      }
+    }
+    return { entity: 'project', action: 'none', taskSnapshots: [], projectBundles: [] }
+  }
+
   const snapshots = direction === 'undo' ? payload.before : payload.after
   if (snapshots && snapshots.length > 0) {
-    return { action: 'restore', snapshots }
+    return {
+      entity: 'task',
+      action: 'restore',
+      taskSnapshots: snapshots,
+      projectBundles: []
+    }
   }
-
   const removed = direction === 'undo' ? payload.after : payload.before
   if (removed && removed.length > 0) {
-    return { action: 'delete', snapshots: removed }
+    return {
+      entity: 'task',
+      action: 'delete',
+      taskSnapshots: removed,
+      projectBundles: []
+    }
   }
-
-  return { action: 'none', snapshots: [] }
+  return { entity: 'task', action: 'none', taskSnapshots: [], projectBundles: [] }
 }

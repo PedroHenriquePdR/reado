@@ -24,15 +24,13 @@ export function logChange(
     )
     .run(id, entityType, entityId, operation, JSON.stringify(payload), nowIso())
 
-  // Any new task action invalidates the redo stack. Non-task actions do not
-  // participate in task undo/redo.
-  if (entityType === 'task') {
-    connection
-      .prepare(
-        "UPDATE change_log SET undone_at = 'discarded' WHERE undone_at IS NOT NULL AND undone_at != 'discarded'"
-      )
-      .run()
-  }
+  // Any new change invalidates the redo stack, including task and project
+  // actions that participate in undo/redo.
+  connection
+    .prepare(
+      "UPDATE change_log SET undone_at = 'discarded' WHERE undone_at IS NOT NULL AND undone_at != 'discarded'"
+    )
+    .run()
 
   return id
 }

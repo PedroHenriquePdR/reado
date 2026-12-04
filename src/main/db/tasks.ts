@@ -484,55 +484,123 @@ export function reorderTasks(input: ReorderTasksInput): Task[] {
   const db = getDatabase()
   const timestamp = nowIso()
 
+  const affectedIds = new Set<string>()
+  const updates: Array<{
+    id: string
+    childOrder: number
+    projectId: string | null
+    sectionId: string | null
+    moved: boolean
+  }> = []
+
+  const descendantIds = connection.prepare(
+    `WITH RECURSIVE descendants(id) AS (
+       SELECT id FROM tasks WHERE parent_id = ?
+       UNION ALL
+       SELECT t.id FROM tasks t JOIN descendants d ON t.parent_id = d.id
+     )
+     SELECT id FROM descendants`
+  )
+
+  for (const item of input.items) {
+    const current = db.select().from(tasks).where(eq(tasks.id, item.id)).get()
+    if (!current) continue
+
+    const nextProjectId = item.projectId !== undefined ? item.projectId : current.projectId
+    const nextSectionId = item.sectionId !== undefined ? item.sectionId : current.sectionId
+    const moved = nextProjectId !== current.projectId || nextSectionId !== current.sectionId
+
+    affectedIds.add(item.id)
+    if (moved) {
+      for (const row of descendantIds.all(item.id) as Array<{ id: string }>) {
+        affectedIds.add(row.id)
+      }
+    }
+
+    updates.push({
+      id: item.id,
+      childOrder: item.childOrder,
+      projectId: nextProjectId,
+      sectionId: nextSectionId,
+      moved
+    })
+  }
+
+  const before = [...affectedIds]
+    .map((id) => getTaskSnapshot(id))
+    .filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
+
   const run = connection.transaction(() => {
-    for (const item of input.items) {
-      const current = db.select().from(tasks).where(eq(tasks.id, item.id)).get()
-      if (!current) continue
-
-      const nextProjectId =
-        item.projectId !== undefined ? item.projectId : current.projectId
-      const nextSectionId =
-        item.sectionId !== undefined ? item.sectionId : current.sectionId
-      const moved =
-        nextProjectId !== current.projectId || nextSectionId !== current.sectionId
-
+    for (const update of updates) {
       db.update(tasks)
         .set({
-          childOrder: item.childOrder,
-          projectId: nextProjectId,
-          sectionId: nextSectionId,
+          childOrder: update.childOrder,
+          projectId: update.projectId,
+          sectionId: update.sectionId,
           updatedAt: timestamp
         })
-        .where(eq(tasks.id, item.id))
+        .where(eq(tasks.id, update.id))
         .run()
 
-      if (moved) {
+      if (update.moved) {
         // Subtasks follow their parent when it changes project/section.
-        connection
-          .prepare(
-            `WITH RECURSIVE descendants(id) AS (
-               SELECT id FROM tasks WHERE parent_id = ?
-               UNION ALL
-               SELECT t.id FROM tasks t JOIN descendants d ON t.parent_id = d.id
-             )
-             UPDATE tasks
-             SET project_id = ?, section_id = ?, updated_at = ?
-             WHERE id IN (SELECT id FROM descendants)`
-          )
-          .run(item.id, nextProjectId, nextSectionId, timestamp)
+        descendantIds
+          .all(update.id)
+          .forEach((row) => {
+            connection
+              .prepare(
+                'UPDATE tasks SET project_id = ?, section_id = ?, updated_at = ? WHERE id = ?'
+              )
+              .run(
+                update.projectId,
+                update.sectionId,
+                timestamp,
+                (row as { id: string }).id
+              )
+          })
       }
-
-      logChange(connection, 'task', item.id, 'update', {
-        reorder: {
-          childOrder: item.childOrder,
-          projectId: nextProjectId,
-          sectionId: nextSectionId
-        }
-      })
     }
   })
 
   run()
+
+  const after = before
+    .map((snapshot) => getTaskSnapshot(snapshot.id))
+    .filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
+  const changedBefore = before.filter((snapshot, index) => {
+    const current = after[index]
+    return (
+      current &&
+      (current.childOrder !== snapshot.childOrder ||
+        current.projectId !== snapshot.projectId ||
+        current.sectionId !== snapshot.sectionId)
+    )
+  })
+  const changedAfter = after.filter((snapshot) => {
+    const previous = before.find((item) => item.id === snapshot.id)
+    return (
+      previous &&
+      (previous.childOrder !== snapshot.childOrder ||
+        previous.projectId !== snapshot.projectId ||
+        previous.sectionId !== snapshot.sectionId)
+    )
+  })
+
+  if (changedBefore.length > 0) {
+    logChange(connection, 'task', changedBefore[0].id, 'update', {
+      undoable: true,
+      entity: 'task',
+      action: 'update',
+      label: updates.some((update) => update.moved)
+        ? 'Mover tarefa'
+        : changedBefore.length === 1
+          ? 'Reordenar tarefa'
+          : 'Reordenar tarefas',
+      before: changedBefore,
+      after: changedAfter
+    })
+  }
+
   return listTasks()
 }
 

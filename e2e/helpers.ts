@@ -1,4 +1,4 @@
-import { _electron as electron, expect, type ElectronApplication, type Page } from '@playwright/test'
+import { _electron as electron, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -85,4 +85,38 @@ export async function addTask(page: Page, content: string): Promise<void> {
   await dialog.getByRole('button', { name: 'Adicionar tarefa' }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByText(content, { exact: true })).toBeVisible()
+}
+
+export async function createProject(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: 'Adicionar projeto', exact: true }).click()
+  const input = page.getByPlaceholder('Nome do projeto')
+  await input.fill(name)
+  await input.press('Enter')
+  await expect(page.getByText(name, { exact: true })).toBeVisible()
+}
+
+export async function dragTo(
+  page: Page,
+  handle: Locator,
+  target: Locator
+): Promise<void> {
+  const source = await handle.boundingBox()
+  const destination = await target.boundingBox()
+  if (!source || !destination) throw new Error('Elemento de drag sem posição')
+
+  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(
+    source.x + source.width / 2,
+    source.y + source.height / 2 + 24,
+    { steps: 8 }
+  )
+  await page.mouse.move(
+    destination.x + destination.width / 2,
+    destination.y + destination.height / 2,
+    { steps: 15 }
+  )
+  await page.waitForTimeout(200)
+  await page.mouse.up()
+  await page.waitForTimeout(300)
 }

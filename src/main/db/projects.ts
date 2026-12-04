@@ -7,6 +7,7 @@ import type {
 import type { ArchivedProject, Project } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nextOrder, nowIso } from './helpers'
+import { getProjectBundle, getProjectSnapshot } from './project-snapshots'
 import { projects } from './schema'
 
 function toProject(row: typeof projects.$inferSelect): Project {
@@ -79,9 +80,17 @@ export function createProject(input: CreateProjectInput): Project {
     })
     .run()
 
-  logChange(connection, 'project', id, 'create', { name })
   const created = getProject(id)
   if (!created) throw new Error('Falha ao criar o projeto')
+  const snapshot = getProjectSnapshot(id)
+  logChange(connection, 'project', id, 'create', {
+    undoable: true,
+    entity: 'project',
+    action: 'create',
+    label: 'Criar projeto',
+    before: null,
+    after: snapshot ? [{ project: snapshot, sections: [], tasks: [] }] : []
+  })
   return created
 }
 
@@ -89,6 +98,10 @@ export function updateProject(input: UpdateProjectInput): Project {
   const db = getDatabase()
   const current = getProject(input.id)
   if (!current) throw new Error('Projeto não encontrado')
+  const beforeSnapshot = getProjectSnapshot(input.id)
+  const before = beforeSnapshot
+    ? { project: beforeSnapshot, sections: [], tasks: [] }
+    : null
 
   const patch: Partial<typeof projects.$inferInsert> = { updatedAt: nowIso() }
   if (input.name !== undefined) {
@@ -102,10 +115,21 @@ export function updateProject(input: UpdateProjectInput): Project {
   if (input.childOrder !== undefined) patch.childOrder = input.childOrder
 
   db.update(projects).set(patch).where(eq(projects.id, input.id)).run()
-  logChange(getSqlite(), 'project', input.id, 'update', input)
 
   const updated = getProject(input.id)
   if (!updated) throw new Error('Projeto não encontrado')
+  const afterSnapshot = getProjectSnapshot(input.id)
+  const after = afterSnapshot
+    ? { project: afterSnapshot, sections: [], tasks: [] }
+    : null
+  logChange(getSqlite(), 'project', input.id, 'update', {
+    undoable: true,
+    entity: 'project',
+    action: 'update',
+    label: 'Editar projeto',
+    before: before ? [before] : null,
+    after: after ? [after] : null
+  })
   return updated
 }
 
@@ -113,6 +137,12 @@ export function reorderProjects(input: ReorderProjectsInput): Project[] {
   const connection = getSqlite()
   const db = getDatabase()
   const timestamp = nowIso()
+  const beforeById = new Map(
+    input.items
+      .map((item) => getProjectSnapshot(item.id))
+      .filter((snapshot): snapshot is NonNullable<typeof snapshot> => snapshot !== null)
+      .map((snapshot) => [snapshot.id, snapshot])
+  )
 
   const run = connection.transaction(() => {
     for (const item of input.items) {
@@ -120,12 +150,28 @@ export function reorderProjects(input: ReorderProjectsInput): Project[] {
         .set({ childOrder: item.childOrder, updatedAt: timestamp })
         .where(eq(projects.id, item.id))
         .run()
-      logChange(connection, 'project', item.id, 'update', {
-        childOrder: item.childOrder
-      })
     }
   })
   run()
+
+  const before = []
+  const after = []
+  for (const snapshot of beforeById.values()) {
+    const current = getProjectSnapshot(snapshot.id)
+    if (!current || current.childOrder === snapshot.childOrder) continue
+    before.push(snapshot)
+    after.push(current)
+  }
+  if (before.length > 0) {
+    logChange(connection, 'project', before[0].id, 'update', {
+      undoable: true,
+      entity: 'project',
+      action: 'reorder',
+      label: 'Reordenar projetos',
+      before: before.map((project) => ({ project, sections: [], tasks: [] })),
+      after: after.map((project) => ({ project, sections: [], tasks: [] }))
+    })
+  }
 
   return listProjects()
 }
@@ -133,6 +179,7 @@ export function reorderProjects(input: ReorderProjectsInput): Project[] {
 export function deleteProject(id: string): void {
   const connection = getSqlite()
   const timestamp = nowIso()
+  const before = getProjectBundle(id)
 
   connection
     .prepare(
@@ -149,5 +196,12 @@ export function deleteProject(id: string): void {
     .prepare('UPDATE projects SET deleted_at = ?, updated_at = ? WHERE id = ?')
     .run(timestamp, timestamp, id)
 
-  logChange(connection, 'project', id, 'delete', { id })
+  logChange(connection, 'project', id, 'delete', {
+    undoable: true,
+    entity: 'project',
+    action: 'delete',
+    label: 'Excluir projeto',
+    before: before ? [before] : null,
+    after: null
+  })
 }

@@ -49,10 +49,27 @@ Running 4 tests using 1 worker
 ✓ importa uma exportação CSV do Todoist pelo app empacotado
 ✓ arquiva e restaura uma tarefa
 ✓ abre a ajuda de atalhos com ? e fecha com Esc
-4 passed (3.2s)
+✓ reordena tarefas por arrastar e desfaz/refaz
+✓ cria projeto, arquiva com tarefas e desfaz/refaz
+✓ exclui projeto com tarefas e desfaz
+✓ edita projeto e desfaz/refaz
+✓ reordena projetos e desfaz
+9 passed (9.4s)
 ```
 
-Cada teste usa um `--user-data-dir` temporário, então o banco SQLite nasce vazio e é descartado ao final. O CI Linux roda a mesma suíte com `xvfb-run -a npx playwright test` após o empacotamento. Run `47439248315`: etapa E2E verde, 4 testes em 10,0 s.
+Cada teste usa um `--user-data-dir` temporário, então o banco SQLite nasce vazio e é descartado ao final. O CI Linux roda a mesma suíte com `xvfb-run -a npx playwright test` após o empacotamento.
+
+### Undo/redo de reordenação e projetos — Linux
+
+| Verificação | Resultado | Evidência |
+|---|---|---|
+| Arrastar tarefas e desfazer | ✅ | ordem Alpha/Beta inverteu, undo restaurou e redo inverteu novamente |
+| Reordenar projetos e desfazer | ✅ | arrastar na sidebar gerou histórico e restaurou a ordem |
+| Criar projeto e desfazer | ✅ | projeto sumiu ao desfazer e voltou ao refazer |
+| Editar projeto e desfazer | ✅ | nome renomeado foi restaurado pelo undo |
+| Excluir projeto com tarefas | ✅ | undo restaurou projeto e tarefa |
+| Arquivar projeto com tarefas | ✅ | undo restaurou projeto e tarefas arquivadas |
+| Payload de projeto | ✅ | testes de `parseProjectHistoryPayload` e `planHistory` |
 
 ## Windows x64
 

@@ -4,7 +4,7 @@ Clone local-first do Todoist feito com **Electron + React + TypeScript + SQLite*
 
 O objetivo é recriar a experiência do Todoist desktop (Inbox, Hoje, Em breve, projetos, etiquetas, quick add com linguagem natural, prioridades, recorrência e detalhes da tarefa) sem depender da nuvem. Todos os dados ficam em um banco SQLite local.
 
-> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M9 em andamento com undo/redo, lote, arquivamento, importação Todoist, ajuda de atalhos, acessibilidade e E2E Playwright; M8/M10 planejados.
+> **Status:** M1–M6 concluídos, Release `v0.1.0` publicada e Linux validado manualmente. M7 aguarda teste manual em Windows/macOS; M9 em andamento com undo/redo de tarefas/reordenação/projetos, lote, arquivamento, importação Todoist, ajuda de atalhos, acessibilidade e E2E Playwright; M8/M10 planejados.
 
 ## Download — v0.1.0
 
@@ -84,13 +84,13 @@ Essa é uma escolha natural para o projeto por três motivos:
 - [x] Backup JSON local com anexos, importação transacional e backup automático
 - [x] Tema claro/escuro/sistema
 - [x] Atalhos `Q` (quick add), `T` (Hoje), `I` (Inbox), `U` (Em breve), `/`/`Ctrl+K` (busca), `Ctrl+Shift+P` (comandos), `Ctrl+,` (preferências), `Ctrl+Space` (quick add global), `Esc`
-- [x] Undo/redo de tarefas com `change_log` e snapshots completos
+- [x] Undo/redo de tarefas, reordenação e ações de projeto (criar, editar, excluir, arquivar, restaurar e reordenar) com snapshots completos
 - [x] Seleção múltipla e ações em lote (concluir, prioridade, etiquetas, mover, excluir)
 - [x] Arquivar/restaurar tarefas e projetos, com visão “Arquivados”
 - [x] Importação do Todoist em CSV/JSON, com mapeamento e CLI offline
 - [x] Ajuda de atalhos (`?`) e auditoria de acessibilidade (foco, ARIA e contraste WCAG AA)
 - [x] E2E Playwright no app empacotado: tarefa, importação Todoist, arquivamento e atalhos
-- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico, lote, importação, atalhos e contraste (44 testes) + 4 E2E
+- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico, lote, importação, atalhos e contraste (49 testes) + 9 E2E
 
 ---
 
@@ -269,13 +269,13 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
    - Code signing no Windows, Developer ID/notarização no macOS e documentação de renovação
 
 8. **Milestone 9 — paridade e qualidade (em andamento)**
-   - [x] Undo/redo de tarefas via `change_log`
+   - [x] Undo/redo de tarefas, reordenação e ações de projeto
    - [x] Seleção múltipla e ações em lote
    - [x] Arquivar/restaurar tarefas e projetos com visão dedicada
    - [x] Importação do Todoist em CSV/JSON
    - [x] Ajuda de atalhos e auditoria de acessibilidade
    - [x] E2E Playwright no app empacotado
-   - [ ] Undo/redo de reordenação/projetos e performance
+   - [ ] Undo/redo de etiquetas e performance com 10 mil tarefas
 
 9. **Milestone 10 — segurança e manutenção (planejado)**
    - Rotação de credenciais, auditoria offline, `npm audit`, Dependabot e testes de restore

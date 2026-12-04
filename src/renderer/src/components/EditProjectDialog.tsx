@@ -66,9 +66,12 @@ export function EditProjectDialog({
         }}
       >
         <h2 className={styles.title}>Editar projeto</h2>
-        <label className={styles.label}>Nome</label>
+        <label className={styles.label} htmlFor="edit-project-name">
+          Nome
+        </label>
         <input
           ref={inputRef}
+          id="edit-project-name"
           className={styles.input}
           value={name}
           onChange={(event) => setName(event.target.value)}

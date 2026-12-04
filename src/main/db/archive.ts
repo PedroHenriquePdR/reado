@@ -1,12 +1,12 @@
 import type { ArchiveSnapshot } from '@shared/types'
 import { getSqlite } from './database'
 import { logChange, nowIso } from './helpers'
-import { getProject, listArchivedProjects } from './projects'
+import { getProjectBundle } from './project-snapshots'
+import { listArchivedProjects } from './projects'
 import {
   collectTaskSnapshots,
   getTaskSnapshot,
   listArchivedTasks,
-  listTasks,
   type TaskSnapshot
 } from './tasks'
 
@@ -89,48 +89,58 @@ export function restoreArchivedTasks(ids: string[]): { count: number } {
 }
 
 export function archiveProject(id: string): { count: number } {
-  const project = getProject(id)
-  if (!project) throw new Error('Projeto não encontrado')
+  const before = getProjectBundle(id)
+  if (!before) throw new Error('Projeto não encontrado')
+  if (before.project.archivedAt) return { count: 0 }
 
-  const tasks = listTasks().filter((task) => task.projectId === id)
-  const before = uniqueSnapshots(tasks.map((task) => task.id))
+  const activeTaskIds = before.tasks
+    .filter((task) => !task.deletedAt && !task.archivedAt)
+    .map((task) => task.id)
   const connection = getSqlite()
   const timestamp = nowIso()
 
-  setTasksArchived(
-    before.map((snapshot) => snapshot.id),
-    timestamp
-  )
+  setTasksArchived(activeTaskIds, timestamp)
   connection
     .prepare('UPDATE projects SET archived_at = ?, updated_at = ? WHERE id = ?')
     .run(timestamp, timestamp, id)
-  logChange(connection, 'project', id, 'update', { archived: true })
+  const after = getProjectBundle(id)
+  logChange(connection, 'project', id, 'update', {
+    undoable: true,
+    entity: 'project',
+    action: 'archive',
+    label: 'Arquivar projeto',
+    before: [before],
+    after: after ? [after] : null
+  })
 
-  return { count: before.length }
+  return { count: activeTaskIds.length }
 }
 
 export function restoreArchivedProject(id: string): { count: number } {
-  const project = getProject(id)
-  if (!project) throw new Error('Projeto não encontrado')
+  const before = getProjectBundle(id)
+  if (!before) throw new Error('Projeto não encontrado')
 
-  const tasks = listTasks().filter((task) => task.projectId === id)
-  const before = uniqueSnapshots(tasks.map((task) => task.id))
+  const archivedTaskIds = before.tasks
+    .filter((task) => !task.deletedAt && task.archivedAt)
+    .map((task) => task.id)
   const connection = getSqlite()
   const timestamp = nowIso()
 
-  setTasksArchived(
-    before.map((snapshot) => snapshot.id),
-    null
-  )
+  setTasksArchived(archivedTaskIds, null)
   connection
     .prepare('UPDATE projects SET archived_at = NULL, updated_at = ? WHERE id = ?')
     .run(timestamp, id)
-  connection
-    .prepare('UPDATE tasks SET archived_at = NULL, updated_at = ? WHERE project_id = ?')
-    .run(timestamp, id)
-  logChange(connection, 'project', id, 'update', { archived: false })
+  const after = getProjectBundle(id)
+  logChange(connection, 'project', id, 'update', {
+    undoable: true,
+    entity: 'project',
+    action: 'restore',
+    label: 'Restaurar projeto',
+    before: [before],
+    after: after ? [after] : null
+  })
 
-  return { count: before.length }
+  return { count: archivedTaskIds.length }
 }
 
 
