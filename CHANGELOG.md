@@ -21,7 +21,8 @@ Hotfix de integridade de dados e de rede. Sem migração de banco nem mudança n
 ### Qualidade
 
 - CI em pull requests (`.github/workflows/ci.yml`): testes, auditorias, typecheck e E2E no app empacotado.
-- 77 testes unitários (+18) e 21 E2E (+5, um E2E de etiqueta estabilizado).
+- 85 testes unitários (+26, incluindo os primeiros testes com SQLite real em memória) e 21 E2E (+5, um E2E de etiqueta estabilizado).
+- Arquivar uma tarefa não regrava a data de arquivamento de subtarefas já arquivadas antes (necessário para restaurar só o que foi arquivado junto).
 
 ## [0.3.0] — 2026-12-05
 

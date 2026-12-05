@@ -35,7 +35,7 @@ backup: instale por cima da v0.3.0.
 
 - CI também em pull requests (testes, auditoria, typecheck e E2E no app
   empacotado).
-- 77 testes unitários e 21 E2E.
+- 85 testes unitários (incluindo testes com SQLite real em memória) e 21 E2E.
 
 ## Instalação
 
