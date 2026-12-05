@@ -1,10 +1,11 @@
-import { and, asc, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, isNull } from 'drizzle-orm'
 import type { CreateLabelInput, ReorderLabelsInput, UpdateLabelInput } from '@shared/api'
 import type { Label } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nextOrder, nowIso, pickLabelColor } from './helpers'
 import { labels } from './schema'
 import { AppError } from '@shared/errors'
+import { normalizeText } from '@shared/text'
 
 export interface LabelSnapshot extends Label {
   deletedAt: string | null
@@ -136,12 +137,18 @@ export function deleteLabelBundles(ids: string[]): void {
   run()
 }
 
+/**
+ * The same name up to case and accents (plan E33): "@cafe" finds "Café", and
+ * "CAFÉ" is no new label. SQLite's lower() only folds ASCII letters.
+ */
 export function findLabelByName(name: string): Label | null {
+  const wanted = normalizeText(name)
   const row = getDatabase()
     .select()
     .from(labels)
-    .where(and(isNull(labels.deletedAt), sql`lower(${labels.name}) = lower(${name})`))
-    .get()
+    .where(isNull(labels.deletedAt))
+    .all()
+    .find((label) => normalizeText(label.name) === wanted)
   return row ? toLabel(row) : null
 }
 

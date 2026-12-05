@@ -40,6 +40,20 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Adicionar tarefa mais preciso (E33)
+
+- Datas e horas com acento funcionam em qualquer ponto do texto: “toda terça”, “depois de amanhã”, “às 15h”.
+- Novas formas:
+  - “todas as segundas”, “toda segunda e quarta”, “every monday and thursday”;
+  - “de 3 em 3 dias”, “a cada mês”;
+  - “próximo sábado”, “no sábado”, “neste domingo”;
+  - “dia 15”, “até o dia 20”, “dia 10 de março”;
+  - “às 3 da tarde”, “ao meio-dia”.
+- O “até”, “para” ou “pra” antes da data sai do título: “Pagar até sexta” vira “Pagar”, com vencimento na sexta.
+- Deixaram de virar data, hora ou recorrência: “Viagem de 2 semanas”, “Lavar as 2 toalhas”, “2h de leitura”, “café da manhã”, “à noite”, “Ter paciência”, “1/2”, “Buy sun cream”. Sem acento, “as 15” só vale como hora no fim do texto (“Reunião amanhã as 15”).
+- “#42” fica no título. Nomes com espaço vão entre aspas: `#"Meu Projeto"`, `@"café da manhã"`.
+- `@cafe` usa a etiqueta “Café” que já existe. Criar ou renomear para um nome que só difere em maiúsculas ou acentos é recusado.
+
 ### Consistência (E32)
 
 - Uma etiqueta criada pelo “Adicionar tarefa” (`@nova`) ou pelo painel aparece na barra lateral na hora.

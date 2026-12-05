@@ -830,7 +830,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(page.getByText('Lavar a louça', { exact: true })).toBeVisible()
 
       // Created outside the filter: the toast says so and opens it.
-      await quickAdd('Para amanhã amanhã')
+      await quickAdd('Lavar o carro amanhã')
       await expect(page.getByText('Tarefa criada, mas fora deste filtro')).toBeVisible()
       await page.getByRole('button', { name: 'Abrir: Tarefa criada, mas fora deste filtro' }).click()
       await expect(page.getByRole('dialog', { name: 'Detalhes da tarefa' })).toBeVisible()
