@@ -267,7 +267,7 @@ Objetivo: reduzir risco operacional e manter o projeto saudável.
   - 7 ocorrências apenas em devDependencies do `electron-builder` (`tar` high);
   - CI falha em vulnerabilidade de produção com `--audit-level=high`;
   - detalhes e risco aceito em `docs/security-audit.md`.
-- [x] Configurar Dependabot para npm e GitHub Actions (`.github/dependabot.yml`)
+- [x] Configurar Dependabot para npm e GitHub Actions (`.github/dependabot.yml`); PR #1 mesclado em `c85a397`
 - [x] Auditar chamadas de rede e confirmar modo 100% offline:
   - `npm run audit:offline` varre o código e falha em APIs de rede;
   - app empacotado bloqueia `http(s)`/`ws(s)` via `webRequest`;

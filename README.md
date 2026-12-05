@@ -119,7 +119,7 @@ O workflow `.github/workflows/build.yml` roda em pushes para `main` e valida:
 - E2E Playwright no app Linux empacotado, com perfil SQLite isolado por teste;
 - benchmark de carga, busca e reordenação com 10 mil tarefas.
 
-Release `v0.2.0` validada pelo run `47453277603`: Linux, Windows e macOS arm64 verdes, 59 testes unitários, 14 E2E e benchmark de 10 mil tarefas. Detalhes: [`docs/performance.md`](docs/performance.md).
+Release `v0.2.0` validada pelo run `47453277603` (14 E2E). A `main` inclui o merge incremental, validado pelo run `47455382743`: 59 testes unitários, 15 E2E e benchmark de 10 mil tarefas. Detalhes: [`docs/performance.md`](docs/performance.md).
 
 ### Scripts
 
@@ -273,7 +273,7 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
 7. **Milestone 8 — assinatura e distribuição (planejado)**
    - Code signing no Windows, Developer ID/notarização no macOS e documentação de renovação
 
-8. **Milestone 9 — paridade e qualidade (em andamento)**
+8. **Milestone 9 — paridade e qualidade (concluído)**
    - [x] Undo/redo de tarefas, reordenação e ações de projeto
    - [x] Seleção múltipla e ações em lote
    - [x] Arquivar/restaurar tarefas e projetos com visão dedicada
@@ -284,7 +284,7 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
    - [x] Undo/redo de etiquetas
    - [x] Revisão de textos, estados vazios e onboarding
 
-9. **Milestone 10 — segurança e manutenção (em andamento)**
+9. **Milestone 10 — segurança e manutenção (em andamento; Dependabot PR #1 mesclado)**
    - [x] `npm audit` de produção (0 vulnerabilidades) e Dependabot
    - [x] Auditoria offline, bloqueio de rede e restore inválido
    - [ ] Rotação do PAT exposto (ação do usuário)
