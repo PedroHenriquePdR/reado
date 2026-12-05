@@ -106,14 +106,16 @@ Objetivo: transformar o run verde da CI em uma versão baixável e rastreável.
 
 ### Release v0.2.0
 
-- [ ] Atualizar versão para 0.2.0 e `appVersion` dinâmico no backup
-- [ ] Criar changelog e notas de release
-- [ ] Validar typecheck, 59 testes unitários, 14 E2E e benchmark de 10 mil tarefas
-- [ ] Criar tag anotada `v0.2.0`
-- [ ] Baixar os três artefatos do run da tag
-- [ ] Gerar `SHA256SUMS-v0.2.0.txt`
-- [ ] Criar GitHub Release `v0.2.0` com notas, instaladores e checksums
-- [ ] Atualizar links de download no README
+- [x] Atualizar versão para 0.2.0 e `appVersion` dinâmico no backup
+- [x] Criar changelog e notas de release
+- [x] Validar typecheck, 59 testes unitários, 14 E2E e benchmark de 10 mil tarefas
+- [x] Criar tag anotada `v0.2.0`
+- [x] Baixar os três artefatos do run da tag `47453277603`
+- [x] Gerar `SHA256SUMS-v0.2.0.txt`
+- [x] Criar GitHub Release `v0.2.0` com notas, instaladores e checksums
+- [x] Atualizar links de download no README
+
+**Release v0.2.0:** https://github.com/PedroHenriquePdR/reado/releases/tag/v0.2.0
 
 **Critério de conclusão:** release publicada com três instaladores, checksums e tag apontando para um commit validado.
 

@@ -113,6 +113,18 @@ Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
 
 No CI (`47445533034`): startup 904 ms, bootstrap 77 ms, busca 30 ms, drag 724 ms e undo 209 ms.
 
+## Release v0.2.0
+
+Run de CI da tag **47453277603** (commit `c35d835`), três jobs verdes:
+
+| Artefato | Tamanho | SHA-256 |
+|---|---:|---|
+| `ReaDo-0.2.0-x86_64.AppImage` | 147.324.246 | `0477901f...95a651` |
+| `ReaDo-0.2.0-x64.exe` | 135.965.593 | `bf297e78...26413e` |
+| `ReaDo-0.2.0-arm64.dmg` | 141.488.137 | `9bc64836...0ad15` |
+
+Release: https://github.com/PedroHenriquePdR/reado/releases/tag/v0.2.0
+
 ## Windows x64
 
 | Verificação | Resultado | Evidência |

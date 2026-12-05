@@ -119,7 +119,7 @@ O workflow `.github/workflows/build.yml` roda em pushes para `main` e valida:
 - E2E Playwright no app Linux empacotado, com perfil SQLite isolado por teste;
 - benchmark de carga, busca e reordenação com 10 mil tarefas.
 
-Última validação: run `47445533034`, com os três jobs verdes (Linux, Windows e macOS arm64), 59 testes unitários, 14 E2E e o benchmark de 10 mil tarefas aprovados no Linux. Detalhes: [`docs/performance.md`](docs/performance.md).
+Release `v0.2.0` validada pelo run `47453277603`: Linux, Windows e macOS arm64 verdes, 59 testes unitários, 14 E2E e benchmark de 10 mil tarefas. Detalhes: [`docs/performance.md`](docs/performance.md).
 
 ### Scripts
 
