@@ -17,6 +17,17 @@ export const en: Catalog = {
   toast: {
     close: 'Dismiss'
   },
+  dnd: {
+    item: 'item',
+    instructions:
+      'To pick up an item, press Space or Enter. Use the arrow keys to move it and Space or Enter again to drop it. Esc cancels.',
+    start: 'Picked up {item}.',
+    over: '{item} is over {target}.',
+    outside: '{item} is not over a place to drop.',
+    end: '{item} dropped on {target}.',
+    dropped: '{item} dropped.',
+    cancel: 'Dragging cancelled. {item} went back.'
+  },
   toasts: {
     completed: 'Task completed',
     deleted: 'Task deleted',

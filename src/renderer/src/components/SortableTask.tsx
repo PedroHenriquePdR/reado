@@ -38,6 +38,7 @@ export function SortableTask({
     id: node.id,
     data: {
       type: 'task',
+      label: node.content,
       taskId: node.id,
       groupId,
       projectId,

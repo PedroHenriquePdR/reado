@@ -48,6 +48,7 @@ import type { ActiveView, CompletionRecord } from '@shared/types'
 import { colorHex } from '../lib/colors'
 import { formatFilterIssue } from '../lib/filter'
 import { useClock } from '../lib/clock'
+import { dndAccessibility } from '../lib/dndAccessibility'
 import { useT } from '../lib/useT'
 import {
   buildViewData,
@@ -98,6 +99,7 @@ export function MainView(): React.JSX.Element {
   const recurringCompletedToday = useAppStore((state) => state.recurringCompletedToday)
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   const t = useT()
+  const dndA11y = useMemo(() => dndAccessibility(t), [t])
   const activeView = useAppStore((state) => state.activeView)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const openQuickAdd = useAppStore((state) => state.openQuickAdd)
@@ -556,6 +558,7 @@ export function MainView(): React.JSX.Element {
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
+        accessibility={dndA11y}
         onDragStart={handleDragStart}
         onDragEnd={(event) => void handleDragEnd(event)}
         onDragCancel={() => setActiveTaskId(null)}
@@ -777,6 +780,7 @@ function TaskGroup({
     id: `group:${group.id}`,
     data: {
       type: 'group',
+      label: group.title || undefined,
       groupId: group.id,
       projectId: group.projectId,
       sectionId: group.sectionId

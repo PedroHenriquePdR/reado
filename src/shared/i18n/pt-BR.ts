@@ -18,6 +18,17 @@ export const ptBR = {
   toast: {
     close: 'Fechar aviso'
   },
+  dnd: {
+    item: 'item',
+    instructions:
+      'Para pegar um item, pressione Espaço ou Enter. Use as setas para mover e Espaço ou Enter de novo para soltar. Esc cancela.',
+    start: 'Pegou {item}.',
+    over: '{item} está sobre {target}.',
+    outside: '{item} não está sobre um lugar para soltar.',
+    end: '{item} solto sobre {target}.',
+    dropped: '{item} solto.',
+    cancel: 'Arrasto cancelado. {item} voltou ao lugar.'
+  },
   toasts: {
     completed: 'Tarefa concluída',
     deleted: 'Tarefa excluída',

@@ -742,6 +742,32 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('arrastar pelo teclado é anunciado em português (E31i)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Arrastar pelo teclado E2E')
+      const row = page.locator('[data-task-id]').filter({ hasText: 'Arrastar pelo teclado E2E' })
+      const grip = row.getByRole('button', { name: 'Mover tarefa' })
+
+      const describedBy = await grip.getAttribute('aria-describedby')
+      expect(describedBy).toBeTruthy()
+      await expect(page.locator(`[id="${describedBy}"]`)).toContainText('Espaço ou Enter')
+
+      await grip.focus()
+      await page.keyboard.press('Space')
+      // One live region per drag list; "sobre" follows "Pegou" right away.
+      const live = page
+        .locator('[id^="DndLiveRegion"]')
+        .filter({ hasText: 'Arrastar pelo teclado E2E' })
+      await expect(live).toHaveText(/Pegou Arrastar pelo teclado E2E\.|está sobre/)
+      await page.keyboard.press('Escape')
+      await expect(live).toContainText('Arrasto cancelado')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('reordena tarefas por arrastar e desfaz/refaz', async () => {
     const handle = await launchApp()
     try {

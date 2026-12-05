@@ -41,6 +41,8 @@ import type { ActiveView, Label, Project, Template } from '@shared/types'
 import { colorHex } from '../lib/colors'
 import { runFilter } from '../lib/filter'
 import { useClock } from '../lib/clock'
+import { dndAccessibility } from '../lib/dndAccessibility'
+import { useT } from '../lib/useT'
 import { useResolvedTheme } from '../lib/hooks'
 import {
   countInbox,
@@ -100,7 +102,8 @@ function SortableProjectRow({
   onSelect
 }: SortableProjectRowProps): React.JSX.Element {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: project.id
+    id: project.id,
+    data: { label: project.name }
   })
 
   return (
@@ -148,7 +151,8 @@ function SortableLabelRow({
   onSelect
 }: SortableLabelRowProps): React.JSX.Element {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: label.id
+    id: label.id,
+    data: { label: `@${label.name}` }
   })
 
   return (
@@ -203,6 +207,8 @@ export function Sidebar(): React.JSX.Element {
   const updateSettings = useAppStore((state) => state.updateSettings)
   const now = useClock()
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
+  const t = useT()
+  const dndA11y = useMemo(() => dndAccessibility(t), [t])
   // Open tasks per saved filter, recomputed only when the data, the minute
   // or the filters change (each query is compiled once, plan E6g).
   const filterCounts = useMemo(
@@ -426,6 +432,7 @@ export function Sidebar(): React.JSX.Element {
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
+              accessibility={dndA11y}
               onDragEnd={(event) => void handleLabelDragEnd(event)}
             >
               <SortableContext
@@ -476,6 +483,7 @@ export function Sidebar(): React.JSX.Element {
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
+              accessibility={dndA11y}
               onDragEnd={(event) => void handleProjectDragEnd(event)}
             >
               <SortableContext
