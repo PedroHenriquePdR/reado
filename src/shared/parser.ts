@@ -1,5 +1,6 @@
 import * as chrono from 'chrono-node'
 import { addDays, formatDateKey, parseDateKey, startOfDay } from './date'
+import { firstOccurrenceOnOrAfter, monthlyDayRule } from './recurrence'
 import type { Priority, Project } from './types'
 
 export interface QuickAddContext {
@@ -92,16 +93,6 @@ function nextBusinessDay(now: Date): Date {
   return result
 }
 
-function nextMonthDay(now: Date, day: number): Date {
-  const today = startOfDay(now)
-  const clamped = Math.min(day, 28)
-  let candidate = new Date(today.getFullYear(), today.getMonth(), clamped)
-  if (candidate.getTime() < today.getTime()) {
-    candidate = new Date(today.getFullYear(), today.getMonth() + 1, clamped)
-  }
-  return candidate
-}
-
 /** Detects recurring expressions and returns an RRULE plus the first due date. */
 export function detectRecurrence(text: string, now = new Date()): RecurrenceMatch | null {
   const patterns: Array<{
@@ -112,10 +103,13 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
       regex:
         /\b(?:todo|todos|todas)\s+(?:os\s+)?(?:mês|mes)\s+(?:no\s+)?dia\s+(\d{1,2})\b/i,
       build: (match) => {
-        const day = Math.max(1, Math.min(31, Number(match[1])))
+        // Days 29–31 fall back to the month's last day (E8e); the first due
+        // date comes from the same rule ("dia 31" in December is the 31st).
+        const rrule = monthlyDayRule(Number(match[1]))
+        const first = firstOccurrenceOnOrAfter({ rrule, now })
         return {
-          rrule: `FREQ=MONTHLY;BYMONTHDAY=${day}`,
-          dueDate: nextMonthDay(now, day)
+          rrule,
+          dueDate: first ? parseDateKey(first.dueDate) : startOfDay(now)
         }
       }
     },

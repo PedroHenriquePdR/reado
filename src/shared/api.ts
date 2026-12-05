@@ -1,3 +1,4 @@
+import type { RecurrenceMode } from './recurrence'
 import type { TodoistImportSummary } from './todoist-import'
 import type {
   AppSettings,
@@ -34,6 +35,7 @@ export interface CreateTaskInput {
   dueDatetime?: string | null
   dueString?: string | null
   recurrence?: string | null
+  recurrenceMode?: RecurrenceMode
   labelNames?: string[]
   labelIds?: string[]
 }
@@ -50,6 +52,7 @@ export interface UpdateTaskInput {
   dueDatetime?: string | null
   dueString?: string | null
   recurrence?: string | null
+  recurrenceMode?: RecurrenceMode
   labelNames?: string[]
   labelIds?: string[]
   childOrder?: number

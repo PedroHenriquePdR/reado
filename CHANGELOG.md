@@ -30,6 +30,16 @@ Todas as mudanças relevantes do ReaDo.
 - Erros com código estável (ex.: `task.notFound`, `validation.invalid`, `attachment.expired`); mensagens de dados inválidos legíveis em vez do JSON do validador.
 - Etiquetas criadas automaticamente com a cor `pink` deixam de aparecer cinza.
 
+### Recorrência (E8)
+
+- Concluir uma tarefa recorrente não muda mais o dia por causa do fuso horário (em São Paulo, “segunda 22h” ia para domingo; em Tóquio, segunda ia para terça).
+- Tarefa recorrente atrasada vai para a próxima data no futuro, em vez de outra data passada; concluída adiantada avança um passo.
+- Modo “a partir da conclusão” (como o `every!` do Todoist), guardado por tarefa.
+- Séries com fim: `COUNT` diminui a cada conclusão e termina; `UNTIL` encerra a série.
+- “Todo mês dia 29/30/31” cai no último dia dos meses mais curtos em vez de pular o mês.
+- Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
+- Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
+
 ### Idiomas (E27c1, infraestrutura)
 
 - Catálogo de textos em `src/shared/i18n` (pt-BR é a fonte; inglês parcial com recurso ao pt-BR), usado pela interface e pelo processo principal.

@@ -97,4 +97,14 @@ describe('parseQuickAdd', () => {
     expect(parsed.recurrence).toBe('FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR')
     expect(parsed.dueDate).toBe('2026-12-04')
   })
+
+  it('"todo mês dia 31" usa o último dia válido e começa no dia 31 deste mês', () => {
+    const parsed = parseQuickAdd('Pagar aluguel todo mês dia 31', { now: NOW })
+    expect(parsed.content).toBe('Pagar aluguel')
+    expect(parsed.recurrence).toBe('FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1')
+    expect(parsed.dueDate).toBe('2026-12-31')
+    const fifteen = parseQuickAdd('Fatura todo mês dia 15', { now: NOW })
+    expect(fifteen.recurrence).toBe('FREQ=MONTHLY;BYMONTHDAY=15')
+    expect(fifteen.dueDate).toBe('2026-12-15')
+  })
 })

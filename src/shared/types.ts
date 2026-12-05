@@ -1,4 +1,5 @@
 import type { Language, LanguageSetting } from './i18n'
+import type { RecurrenceMode } from './recurrence'
 
 export type Priority = 1 | 2 | 3 | 4
 
@@ -40,6 +41,8 @@ export interface Task {
   dueString: string | null
   isRecurring: boolean
   recurrence: string | null
+  /** 'due': next date from the due date; 'completion': from the completion day. */
+  recurrenceMode: RecurrenceMode
   childOrder: number
   isCompleted: boolean
   completedAt: string | null

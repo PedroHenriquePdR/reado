@@ -30,6 +30,7 @@ export const taskCreateSchema = z
     dueDatetime: isoDatetime.nullable().optional(),
     dueString: z.string().max(500).nullable().optional(),
     recurrence: recurrenceRule.nullable().optional(),
+    recurrenceMode: z.enum(['due', 'completion']).optional(),
     labelNames: z.array(nameText).max(50).optional(),
     labelIds: z.array(id).max(50).optional()
   })
@@ -48,6 +49,7 @@ export const taskUpdateSchema = z
     dueDatetime: isoDatetime.nullable().optional(),
     dueString: z.string().max(500).nullable().optional(),
     recurrence: recurrenceRule.nullable().optional(),
+    recurrenceMode: z.enum(['due', 'completion']).optional(),
     labelNames: z.array(nameText).max(50).optional(),
     labelIds: z.array(id).max(50).optional(),
     childOrder: order.optional()

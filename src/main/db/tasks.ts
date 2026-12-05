@@ -1,5 +1,4 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
-import { RRule } from 'rrule'
 import type {
   BulkTaskAction,
   CreateTaskInput,
@@ -8,6 +7,7 @@ import type {
   UpdateTaskInput
 } from '@shared/api'
 import { formatDateKey, localTimeZone, parseDateKey } from '@shared/date'
+import { firstOccurrenceOnOrAfter, nextOccurrence } from '@shared/recurrence'
 import { wouldCreateCycle } from '@shared/tree'
 import type { ArchivedTask, Task, TaskLabel } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
@@ -37,6 +37,7 @@ function toTask(row: typeof tasks.$inferSelect, labelIds: string[]): Task {
     dueString: row.dueString,
     isRecurring: row.isRecurring,
     recurrence: row.recurrence,
+    recurrenceMode: row.recurrenceMode === 'completion' ? 'completion' : 'due',
     childOrder: row.childOrder,
     isCompleted: row.isCompleted,
     completedAt: row.completedAt,
@@ -98,9 +99,9 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
           `INSERT INTO tasks (
              id, content, description, project_id, section_id, parent_id, priority,
              due_date, due_datetime, due_timezone, due_string, is_recurring,
-             recurrence, child_order, is_completed, completed_at, created_at,
+             recurrence, recurrence_mode, child_order, is_completed, completed_at, created_at,
              updated_at, deleted_at, archived_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET
              content = excluded.content,
              description = excluded.description,
@@ -114,6 +115,7 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
              due_string = excluded.due_string,
              is_recurring = excluded.is_recurring,
              recurrence = excluded.recurrence,
+             recurrence_mode = excluded.recurrence_mode,
              child_order = excluded.child_order,
              is_completed = excluded.is_completed,
              completed_at = excluded.completed_at,
@@ -136,6 +138,7 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
           snapshot.dueString,
           snapshot.isRecurring ? 1 : 0,
           snapshot.recurrence,
+          snapshot.recurrenceMode ?? 'due',
           snapshot.childOrder,
           snapshot.isCompleted ? 1 : 0,
           snapshot.completedAt,
@@ -332,9 +335,14 @@ export function createTask(input: CreateTaskInput): Task {
   const id = newId()
   const timestamp = nowIso()
   const order = nextOrder(connection, 'tasks', 'child_order')
-  const dueDatetime = input.dueDatetime ?? null
-  const dueDate = input.dueDate ?? deriveDueDate(dueDatetime)
   const recurrence = input.recurrence ?? null
+  // A recurrence without a date starts at its first occurrence from today.
+  const first =
+    recurrence && !input.dueDate && !input.dueDatetime
+      ? firstOccurrenceOnOrAfter({ rrule: recurrence, now: new Date() })
+      : null
+  const dueDatetime = input.dueDatetime ?? null
+  const dueDate = input.dueDate ?? first?.dueDate ?? deriveDueDate(dueDatetime)
 
   const labelIds = resolveLabelIds(input)
   const run = connection.transaction(() => {
@@ -353,6 +361,7 @@ export function createTask(input: CreateTaskInput): Task {
         dueString: input.dueString ?? null,
         isRecurring: Boolean(recurrence),
         recurrence,
+        recurrenceMode: input.recurrenceMode ?? 'due',
         childOrder: order,
         isCompleted: false,
         completedAt: null,
@@ -440,7 +449,16 @@ export function updateTask(input: UpdateTaskInput): Task {
     patch.dueString = dueDate ? (input.dueString !== undefined ? input.dueString : current.dueString) : null
     patch.recurrence = recurrence
     patch.isRecurring = Boolean(recurrence)
+    if (recurrence && !dueDate) {
+      // A recurrence without a date starts at its first occurrence from today.
+      const first = firstOccurrenceOnOrAfter({ rrule: recurrence, now: new Date() })
+      if (first) {
+        patch.dueDate = first.dueDate
+        patch.dueTimezone = localTimeZone()
+      }
+    }
   }
+  if (input.recurrenceMode !== undefined) patch.recurrenceMode = input.recurrenceMode
 
   const shouldReplaceLabels = input.labelIds !== undefined || input.labelNames !== undefined
   const labelIds = shouldReplaceLabels ? resolveLabelIds(input) : []
@@ -464,39 +482,34 @@ export function updateTask(input: UpdateTaskInput): Task {
   return updated
 }
 
-function nextRecurringDue(task: Task): { dueDate: string; dueDatetime: string | null } | null {
-  if (!task.recurrence) return null
-  const baseDate = task.dueDatetime
-    ? new Date(task.dueDatetime)
-    : task.dueDate
-      ? parseDateKey(task.dueDate)
-      : new Date()
-  if (Number.isNaN(baseDate.getTime())) return null
+function dueInstant(due: { dueDate: string | null; dueDatetime: string | null }): number | null {
+  if (due.dueDatetime) {
+    const time = new Date(due.dueDatetime).getTime()
+    if (!Number.isNaN(time)) return time
+  }
+  return due.dueDate ? parseDateKey(due.dueDate).getTime() : null
+}
 
-  try {
-    const options = RRule.parseString(task.recurrence)
-    options.dtstart = baseDate
-    const rule = new RRule(options)
-    const next = rule.after(baseDate, false)
-    if (!next) return null
-
-    if (task.dueDatetime) {
-      const withTime = new Date(next)
-      withTime.setHours(
-        baseDate.getHours(),
-        baseDate.getMinutes(),
-        baseDate.getSeconds(),
-        0
-      )
-      return {
-        dueDate: formatDateKey(withTime),
-        dueDatetime: withTime.toISOString()
-      }
-    }
-
-    return { dueDate: formatDateKey(next), dueDatetime: null }
-  } catch {
-    return null
+/**
+ * Moves the task's reminders by as much as the due date moved and re-arms
+ * them, so "30 min before" stays 30 min before the next occurrence (E8i).
+ */
+function shiftReminders(
+  taskId: string,
+  from: { dueDate: string | null; dueDatetime: string | null },
+  to: { dueDate: string | null; dueDatetime: string | null }
+): void {
+  const start = dueInstant(from)
+  const end = dueInstant(to)
+  if (start === null || end === null || start === end) return
+  const connection = getSqlite()
+  const rows = connection
+    .prepare('SELECT id, remind_at AS remindAt FROM reminders WHERE task_id = ?')
+    .all(taskId) as Array<{ id: string; remindAt: string }>
+  const update = connection.prepare('UPDATE reminders SET remind_at = ?, fired_at = NULL WHERE id = ?')
+  for (const row of rows) {
+    const at = new Date(row.remindAt).getTime()
+    if (!Number.isNaN(at)) update.run(new Date(at + (end - start)).toISOString(), row.id)
   }
 }
 
@@ -509,25 +522,44 @@ export function toggleTask(input: ToggleTaskInput): Task {
   const db = getDatabase()
   const timestamp = nowIso()
 
-  if (input.completed && current.isRecurring) {
-    const next = nextRecurringDue(current)
+  if (input.completed && current.isRecurring && current.recurrence) {
+    const next = nextOccurrence({
+      rrule: current.recurrence,
+      mode: current.recurrenceMode,
+      dueDate: current.dueDate,
+      dueDatetime: current.dueDatetime,
+      now: new Date()
+    })
     if (next) {
+      const family = collectTaskSnapshots(input.id)
       db.update(tasks)
         .set({
           dueDate: next.dueDate,
           dueDatetime: next.dueDatetime,
           dueTimezone: localTimeZone(),
+          recurrence: next.rrule,
           updatedAt: timestamp
         })
         .where(eq(tasks.id, input.id))
         .run()
-      const after = getTaskSnapshot(input.id)
+      // The next occurrence starts with its checklist open again (E8i).
+      const reopen = connection.prepare(
+        `UPDATE tasks SET is_completed = 0, completed_at = NULL, updated_at = ?
+         WHERE id = ? AND is_completed = 1 AND deleted_at IS NULL AND archived_at IS NULL`
+      )
+      for (const snapshot of family) {
+        if (snapshot.id !== input.id) reopen.run(timestamp, snapshot.id)
+      }
+      shiftReminders(input.id, current, next)
+      const after = family
+        .map((snapshot) => getTaskSnapshot(snapshot.id))
+        .filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
       logChange(connection, 'task', input.id, 'update', {
         undoable: true,
         action: 'update',
         label: 'Avançar recorrência',
-        before: before ? [before] : null,
-        after: after ? [after] : null
+        before: family,
+        after
       })
       const advanced = getTask(input.id)
       if (!advanced) throw new AppError('task.notFound', 'Tarefa não encontrada')

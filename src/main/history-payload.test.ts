@@ -24,6 +24,7 @@ const taskBefore = {
   dueString: null,
   isRecurring: false,
   recurrence: null,
+  recurrenceMode: 'due' as const,
   childOrder: 1,
   isCompleted: false,
   completedAt: null,

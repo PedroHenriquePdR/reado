@@ -222,6 +222,12 @@ const migrations: Array<(connection: Database.Database) => void> = [
       CREATE INDEX IF NOT EXISTS change_log_redo_idx ON change_log(seq)
         WHERE undone_at IS NOT NULL AND undone_at <> 'discarded';
     `)
+  },
+  (connection) => {
+    // v9 (0.4.0): recurrence "a partir da conclusão" (plan E8c).
+    connection.exec(`
+      ALTER TABLE tasks ADD COLUMN recurrence_mode TEXT NOT NULL DEFAULT 'due';
+    `)
   }
 ]
 

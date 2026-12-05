@@ -23,6 +23,7 @@ export function makeTask(partial: Partial<Task> & Pick<Task, 'id' | 'content'>):
     dueString: null,
     isRecurring: false,
     recurrence: null,
+    recurrenceMode: 'due',
     childOrder: 1,
     isCompleted: false,
     completedAt: null,
