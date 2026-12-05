@@ -421,6 +421,40 @@
   padding-top: 1px;
 }
 
+.recurringDone {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 30px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 13.5px;
+  text-align: left;
+}
+
+.recurringDone:hover {
+  background: var(--bg-hover);
+}
+
+.recurringDoneText {
+  overflow: hidden;
+  min-width: 0;
+  flex: 1;
+  text-decoration: line-through;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recurringBadge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-active);
+  font-size: 11.5px;
+}
+
 .footerAdd {
   margin-top: 8px;
 }

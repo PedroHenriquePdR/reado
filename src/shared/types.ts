@@ -129,6 +129,7 @@ export interface BackupMergeSummary {
   comments: number
   attachments: number
   reminders: number
+  completions: number
   skipped: number
 }
 
@@ -190,6 +191,30 @@ export interface UpdateStatus {
   message: string | null
 }
 
+/** One completion of a task (a recurring task has one per occurrence). */
+export interface CompletionRecord {
+  id: string
+  taskId: string
+  projectId: string | null
+  content: string
+  priority: Priority
+  isRecurring: boolean
+  completedAt: string
+  /** Local day (YYYY-MM-DD) when it was completed. */
+  completedDay: string
+}
+
+/** Aggregates for the Productivity view (plan E7d). */
+export interface ProductivityData {
+  totalCompleted: number
+  /** Karma: P1=4, P2=3, P3=2, P4=1, by the priority at completion time. */
+  points: number
+  /** Distinct completion days, newest first (for the streak). */
+  days: string[]
+  /** Completions of the last 30 days, newest first. */
+  recent: CompletionRecord[]
+}
+
 export interface AppSnapshot {
   projects: Project[]
   sections: Section[]
@@ -201,6 +226,8 @@ export interface AppSnapshot {
   settings: AppSettings
   /** OS locale and the READO_LANGUAGE override, to resolve the language. */
   locale: { system: string; override: Language | null }
+  /** Completions of recurring tasks today (shown under "Concluídas" in Hoje). */
+  recurringCompletedToday: CompletionRecord[]
 }
 
 export type ActiveView =

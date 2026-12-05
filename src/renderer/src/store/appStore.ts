@@ -25,8 +25,10 @@ import {
   type AppSettings,
   type AppSnapshot,
   type ArchiveSnapshot,
+  type CompletionRecord,
   type Filter,
   type Label,
+  type ProductivityData,
   type Project,
   type Section,
   type Task,
@@ -61,6 +63,11 @@ interface AppState {
   settings: AppSettings
   /** OS locale and READO_LANGUAGE override (from the bootstrap snapshot). */
   locale: AppSnapshot['locale']
+  /** Completions of recurring tasks today ("Concluídas" in Hoje). */
+  recurringCompletedToday: CompletionRecord[]
+  /** Aggregates of the completions log (loaded by the Productivity view). */
+  productivity: ProductivityData | null
+  loadProductivity: () => Promise<void>
   history: HistoryStatus
   archiveSnapshot: ArchiveSnapshot
   activeView: ActiveView
@@ -225,6 +232,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   templates: [],
   settings: DEFAULT_SETTINGS,
   locale: { system: 'pt-BR', override: null },
+  recurringCompletedToday: [],
+  productivity: null,
   history: { canUndo: false, canRedo: false },
   archiveSnapshot: { tasks: [], projects: [] },
   activeView: { type: 'inbox' },
@@ -252,11 +261,21 @@ export const useAppStore = create<AppState>((set, get) => ({
         filters: snapshot.filters,
         templates: snapshot.templates,
         settings: snapshot.settings,
-        locale: snapshot.locale
+        locale: snapshot.locale,
+        recurringCompletedToday: snapshot.recurringCompletedToday
       })
       void get().refreshHistoryStatus()
     } catch (error) {
       set({ loaded: true, error: messageOf(error) })
+    }
+  },
+
+  loadProductivity: async () => {
+    try {
+      const productivity = await unwrap(window.rea.productivity.stats())
+      set({ productivity })
+    } catch (error) {
+      get().notify(messageOf(error))
     }
   },
 
@@ -409,7 +428,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         filters: snapshot.filters,
         templates: snapshot.templates,
         settings: snapshot.settings,
-        locale: snapshot.locale
+        locale: snapshot.locale,
+        recurringCompletedToday: snapshot.recurringCompletedToday
       })
       void get().refreshHistoryStatus()
     } catch (error) {
@@ -525,6 +545,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       set((state) => ({
         tasks: sortTasks(state.tasks.map((item) => (item.id === task.id ? task : item)))
       }))
+      // A recurring completion advanced the task and its subtasks and logged
+      // a completion shown under "Concluídas": reload everything.
+      if (task.isRecurring && completed) void get().refresh()
       void get().refreshHistoryStatus()
       return task
     } catch (error) {
@@ -830,6 +853,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         templates: snapshot.templates,
         settings: snapshot.settings,
         locale: snapshot.locale,
+        recurringCompletedToday: snapshot.recurringCompletedToday,
         activeView: { type: 'project', id: project.id }
       })
       return project

@@ -81,6 +81,7 @@ export const TABLES: readonly TableSpec[] = [
   { name: 'comments', exported: true, merge: 'task-children', summary: 'comments' },
   { name: 'attachments', exported: true, merge: 'attachments', summary: 'attachments' },
   { name: 'reminders', exported: true, merge: 'task-children', summary: 'reminders' },
+  { name: 'task_completions', exported: true, merge: 'task-children', summary: 'completions' },
   { name: 'settings', exported: true, merge: 'skip' },
   // Undo journal: local to this database, never exported; cleared on import.
   { name: 'change_log', exported: false, merge: 'skip' }
@@ -115,6 +116,7 @@ function emptySummary(): BackupMergeSummary {
     comments: 0,
     attachments: 0,
     reminders: 0,
+    completions: 0,
     skipped: 0
   }
 }

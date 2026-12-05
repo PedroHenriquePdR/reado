@@ -12,6 +12,11 @@ import { wouldCreateCycle } from '@shared/tree'
 import type { ArchivedTask, Task, TaskLabel } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, mutation, newId, nextOrder, nowIso } from './helpers'
+import {
+  recordCompletion,
+  removeLatestCompletion,
+  type CompletionRow
+} from './completions'
 import { ensureLabel, findLabelByName } from './labels'
 import { sections } from './schema'
 import { taskLabels, tasks } from './schema'
@@ -522,6 +527,11 @@ export function toggleTask(input: ToggleTaskInput): Task {
   const db = getDatabase()
   const timestamp = nowIso()
 
+  // Nothing to do (e.g. reopening an active recurring task): no empty undo
+  // step (E7f).
+  if (!input.completed && !current.isCompleted) return current
+  if (input.completed && current.isCompleted) return current
+
   if (input.completed && current.isRecurring && current.recurrence) {
     const next = nextOccurrence({
       rrule: current.recurrence,
@@ -551,6 +561,8 @@ export function toggleTask(input: ToggleTaskInput): Task {
         if (snapshot.id !== input.id) reopen.run(timestamp, snapshot.id)
       }
       shiftReminders(input.id, current, next)
+      // This occurrence counts for productivity like any completion (E7b).
+      const completion = recordCompletion(current, timestamp)
       const after = family
         .map((snapshot) => getTaskSnapshot(snapshot.id))
         .filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
@@ -559,7 +571,8 @@ export function toggleTask(input: ToggleTaskInput): Task {
         action: 'update',
         label: 'Avançar recorrência',
         before: family,
-        after
+        after,
+        completions: { added: [completion], removed: [] }
       })
       const advanced = getTask(input.id)
       if (!advanced) throw new AppError('task.notFound', 'Tarefa não encontrada')
@@ -576,13 +589,18 @@ export function toggleTask(input: ToggleTaskInput): Task {
     .where(eq(tasks.id, input.id))
     .run()
 
+  const added = input.completed ? [recordCompletion(current, timestamp)] : []
+  const removed = input.completed ? [] : [removeLatestCompletion(input.id)].filter(
+    (row): row is CompletionRow => row !== null
+  )
   const after = getTaskSnapshot(input.id)
   logChange(connection, 'task', input.id, 'update', {
     undoable: true,
     action: 'update',
     label: input.completed ? 'Concluir tarefa' : 'Reabrir tarefa',
     before: before ? [before] : null,
-    after: after ? [after] : null
+    after: after ? [after] : null,
+    completions: { added, removed }
   })
 
   const updated = getTask(input.id)

@@ -78,6 +78,9 @@ const api: DesktopApi = {
     redo: () => invoke(IPC.historyRedo),
     status: () => invoke(IPC.historyStatus)
   },
+  productivity: {
+    stats: () => invoke(IPC.productivityStats)
+  },
   archive: {
     list: () => invoke(IPC.archiveList),
     archiveTasks: (input) => invoke(IPC.archiveTasks, input),

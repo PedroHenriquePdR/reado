@@ -4,6 +4,7 @@ import {
   parseLabelHistoryPayload,
   parseProjectHistoryPayload,
   parseTaskHistoryPayload,
+  planCompletions,
   planHistory,
   type LabelHistoryPayload,
   type ProjectHistoryPayload,
@@ -315,5 +316,78 @@ describe('history payload', () => {
     const plan = planHistory(parsed!, 'undo')
     expect(plan).toMatchObject({ entity: 'label', action: 'restore' })
     expect(plan.restoreLabelLinks).toBe(false)
+  })
+})
+
+describe('conclusões no histórico (E7)', () => {
+  const row = {
+    id: 'c1',
+    task_id: 't1',
+    project_id: null,
+    content: 'Antes',
+    priority: 1,
+    due_date: null,
+    is_recurring: 0,
+    completed_at: '2026-12-04T13:00:00.000Z',
+    completed_day: '2026-12-04'
+  }
+  const entry = { id: 'e1', entityId: 't1', createdAt: '2026-12-04T13:00:00.000Z' }
+
+  it('desfazer tira o que a ação gravou e devolve o que ela removeu', () => {
+    const payload: TaskHistoryPayload = {
+      ...basePayload,
+      completions: { added: [row], removed: [] }
+    }
+    expect(planCompletions(payload, 'undo', entry)).toEqual({ insert: [], remove: ['c1'] })
+    expect(planCompletions(payload, 'redo', entry)).toEqual({ insert: [row], remove: [] })
+  })
+
+  it('o payload guarda as conclusões ao ser lido de novo', () => {
+    const stored = JSON.stringify({ ...basePayload, completions: { added: [row], removed: [] } })
+    expect(parseTaskHistoryPayload(stored)?.completions?.added).toEqual([row])
+  })
+
+  it('entrada antiga de concluir usa o id do backfill', () => {
+    const completedAt = '2026-12-04T13:00:00.000Z'
+    const legacy: TaskHistoryPayload = {
+      undoable: true,
+      action: 'update',
+      label: 'Concluir tarefa',
+      before: [taskBefore],
+      after: [{ ...taskBefore, isCompleted: true, completedAt }]
+    }
+    expect(planCompletions(legacy, 'undo', entry)).toEqual({
+      insert: [],
+      remove: [`task:t1:${completedAt}`]
+    })
+    const reopen: TaskHistoryPayload = {
+      ...legacy,
+      label: 'Reabrir tarefa',
+      before: legacy.after,
+      after: legacy.before
+    }
+    expect(planCompletions(reopen, 'undo', entry).insert.map((item) => item.id)).toEqual([
+      `task:t1:${completedAt}`
+    ])
+  })
+
+  it('entrada antiga de avançar recorrência usa o id da entrada', () => {
+    const legacy: TaskHistoryPayload = {
+      undoable: true,
+      action: 'update',
+      label: 'Avançar recorrência',
+      before: [taskBefore],
+      after: [{ ...taskBefore, dueDate: '2026-12-05' }]
+    }
+    expect(planCompletions(legacy, 'undo', entry)).toEqual({ insert: [], remove: ['log:e1'] })
+    expect(planCompletions(legacy, 'redo', entry).insert[0]).toMatchObject({
+      id: 'log:e1',
+      is_recurring: 1,
+      completed_at: entry.createdAt
+    })
+  })
+
+  it('outras ações antigas não mexem nas conclusões', () => {
+    expect(planCompletions(basePayload, 'undo', entry)).toEqual({ insert: [], remove: [] })
   })
 })

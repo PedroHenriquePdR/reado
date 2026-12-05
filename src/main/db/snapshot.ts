@@ -1,4 +1,6 @@
+import { formatDateKey } from '@shared/date'
 import type { AppSnapshot } from '@shared/types'
+import { listRecurringCompletedOn } from './completions'
 import { getSettings } from './settings'
 import { listFilters } from './filters'
 import { listLabels } from './labels'
@@ -19,6 +21,7 @@ export function getSnapshot(locale: AppSnapshot['locale']): AppSnapshot {
     templates: listTemplates(),
     taskLabels: listTaskLabelLinks(),
     settings: getSettings(),
-    locale
+    locale,
+    recurringCompletedToday: listRecurringCompletedOn(formatDateKey(new Date()))
   }
 }

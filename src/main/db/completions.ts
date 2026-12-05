@@ -1,0 +1,117 @@
+import { addDays, formatDateKey } from '@shared/date'
+import type { CompletionRecord, Priority, ProductivityData, Task } from '@shared/types'
+import {
+  COMPLETION_COLUMNS as COLUMNS,
+  completionRow,
+  type CompletionRow
+} from './completions-backfill'
+import { getSqlite } from './database'
+import { newId } from './helpers'
+
+export type { CompletionRow }
+
+/**
+ * Completions log (plan E7). Each completion is a row, so a recurring task
+ * counts once per occurrence and archiving or deleting a task keeps its
+ * points. Rows are written by toggleTask and travel in the undo payload.
+ */
+
+export function toCompletionRecord(row: CompletionRow): CompletionRecord {
+  return {
+    id: row.id,
+    taskId: row.task_id,
+    projectId: row.project_id,
+    content: row.content,
+    priority: (row.priority >= 1 && row.priority <= 4 ? row.priority : 4) as Priority,
+    isRecurring: row.is_recurring === 1,
+    completedAt: row.completed_at,
+    completedDay: row.completed_day
+  }
+}
+
+export function insertCompletionRows(rows: CompletionRow[]): void {
+  const insert = getSqlite().prepare(
+    `INSERT OR IGNORE INTO task_completions (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  )
+  for (const row of rows) {
+    insert.run(
+      row.id,
+      row.task_id,
+      row.project_id,
+      row.content,
+      row.priority,
+      row.due_date,
+      row.is_recurring,
+      row.completed_at,
+      row.completed_day
+    )
+  }
+}
+
+export function deleteCompletionRows(ids: string[]): void {
+  const remove = getSqlite().prepare('DELETE FROM task_completions WHERE id = ?')
+  for (const id of ids) remove.run(id)
+}
+
+/** Records that `task` (as it was before completing) was completed now. */
+export function recordCompletion(task: Task, completedAt: string): CompletionRow {
+  const row = completionRow(newId(), task, completedAt)
+  if (!row) throw new Error(`invalid completion instant: ${completedAt}`)
+  insertCompletionRows([row])
+  return row
+}
+
+/** Reopening a task takes back its latest completion. */
+export function removeLatestCompletion(taskId: string): CompletionRow | null {
+  const row = getSqlite()
+    .prepare(
+      `SELECT ${COLUMNS} FROM task_completions WHERE task_id = ?
+       ORDER BY completed_at DESC LIMIT 1`
+    )
+    .get(taskId) as CompletionRow | undefined
+  if (!row) return null
+  deleteCompletionRows([row.id])
+  return row
+}
+
+export function listRecurringCompletedOn(day: string): CompletionRecord[] {
+  return (
+    getSqlite()
+      .prepare(
+        `SELECT ${COLUMNS} FROM task_completions
+         WHERE completed_day = ? AND is_recurring = 1 ORDER BY completed_at DESC`
+      )
+      .all(day) as CompletionRow[]
+  ).map(toCompletionRecord)
+}
+
+const MAX_STREAK_DAYS = 3650
+const RECENT_DAYS = 30
+
+export function productivityStats(now = new Date()): ProductivityData {
+  const connection = getSqlite()
+  const totals = connection
+    .prepare(
+      `SELECT COUNT(*) AS total,
+              COALESCE(SUM(CASE priority WHEN 1 THEN 4 WHEN 2 THEN 3 WHEN 3 THEN 2 ELSE 1 END), 0) AS points
+       FROM task_completions`
+    )
+    .get() as { total: number; points: number }
+  const days = (
+    connection
+      .prepare(
+        'SELECT DISTINCT completed_day AS day FROM task_completions ORDER BY completed_day DESC LIMIT ?'
+      )
+      .all(MAX_STREAK_DAYS) as Array<{ day: string }>
+  ).map((row) => row.day)
+  const cutoff = formatDateKey(addDays(now, -(RECENT_DAYS - 1)))
+  const recent = (
+    connection
+      .prepare(
+        `SELECT ${COLUMNS} FROM task_completions WHERE completed_day >= ?
+         ORDER BY completed_at DESC`
+      )
+      .all(cutoff) as CompletionRow[]
+  ).map(toCompletionRecord)
+  return { totalCompleted: totals.total, points: totals.points, days, recent }
+}

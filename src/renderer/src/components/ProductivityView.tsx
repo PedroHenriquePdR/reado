@@ -1,11 +1,12 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import clsx from 'clsx'
 import { BarChart3, CheckCircle2, Flame, Star, TrendingUp } from 'lucide-react'
 import { formatDateKey } from '@shared/date'
 import { colorHex, PRIORITY_COLORS } from '../lib/colors'
 import { formatClock, formatGroupTitle } from '../lib/format'
 import { useNow } from '../lib/hooks'
-import { buildKarmaStats, groupCompletedByDay } from '../lib/productivity'
+import { useT } from '../lib/useT'
+import { buildKarmaStats, EMPTY_PRODUCTIVITY, groupCompletedByDay } from '../lib/productivity'
 import { useAppStore } from '../store/appStore'
 import styles from './ProductivityView.module.css'
 
@@ -14,10 +15,25 @@ export function ProductivityView(): React.JSX.Element {
   const projects = useAppStore((state) => state.projects)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const openTask = useAppStore((state) => state.openTask)
+  const productivity = useAppStore((state) => state.productivity) ?? EMPTY_PRODUCTIVITY
+  const loadProductivity = useAppStore((state) => state.loadProductivity)
   const now = useNow()
+  const t = useT()
+  const number = (value: number): string => value.toLocaleString(t.language)
 
-  const stats = useMemo(() => buildKarmaStats(tasks, now), [tasks, now])
-  const history = useMemo(() => groupCompletedByDay(tasks, 30, now), [tasks, now])
+  // The completions log lives in the database: reload when tasks change.
+  useEffect(() => {
+    void loadProductivity()
+  }, [tasks, loadProductivity])
+
+  const stats = useMemo(
+    () => buildKarmaStats(productivity, now, t.language),
+    [productivity, now, t.language]
+  )
+  const history = useMemo(
+    () => groupCompletedByDay(productivity.recent, 30, now),
+    [productivity, now]
+  )
   const todayKey = formatDateKey(now)
   const maxDaily = Math.max(1, ...stats.daily.map((day) => day.count))
   const projectsById = useMemo(
@@ -32,9 +48,9 @@ export function ProductivityView(): React.JSX.Element {
           <span className={styles.titleIcon}>
             <BarChart3 size={20} />
           </span>
-          <h1 className={styles.title}>Produtividade</h1>
+          <h1 className={styles.title}>{t('productivity.title')}</h1>
         </div>
-        <span className={styles.subtitle}>Seu progresso local, sem enviar dados para a nuvem</span>
+        <span className={styles.subtitle}>{t('productivity.subtitle')}</span>
       </header>
 
       <div className={styles.scroll}>
@@ -42,35 +58,37 @@ export function ProductivityView(): React.JSX.Element {
           <div className={styles.cards}>
             <StatCard
               icon={<Star size={17} />}
-              label="Karma"
-              value={stats.points.toLocaleString('pt-BR')}
-              hint="pontos"
+              label={t('productivity.karma')}
+              value={number(stats.points)}
+              hint={t('productivity.points')}
               accent
             />
             <StatCard
               icon={<CheckCircle2 size={17} />}
-              label="Concluídas"
-              value={stats.totalCompleted.toLocaleString('pt-BR')}
-              hint="no total"
+              label={t('productivity.completed')}
+              value={number(stats.totalCompleted)}
+              hint={t('productivity.inTotal')}
             />
             <StatCard
               icon={<TrendingUp size={17} />}
-              label="Esta semana"
-              value={stats.completedWeek.toLocaleString('pt-BR')}
-              hint="últimos 7 dias"
+              label={t('productivity.thisWeek')}
+              value={number(stats.completedWeek)}
+              hint={t('productivity.last7Days')}
             />
             <StatCard
               icon={<Flame size={17} />}
-              label="Sequência"
-              value={String(stats.streak)}
-              hint={stats.streak === 1 ? 'dia seguido' : 'dias seguidos'}
+              label={t('productivity.streak')}
+              value={number(stats.streak)}
+              hint={t('productivity.streakDays', { count: stats.streak })}
             />
           </div>
 
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
-              <h2 className={styles.panelTitle}>Últimos 7 dias</h2>
-              <span className={styles.panelHint}>{stats.completedWeek} conclusões</span>
+              <h2 className={styles.panelTitle}>{t('productivity.chartTitle')}</h2>
+              <span className={styles.panelHint}>
+                {t('productivity.completions', { count: stats.completedWeek })}
+              </span>
             </div>
             <div className={styles.chart}>
               {stats.daily.map((day) => (
@@ -84,7 +102,7 @@ export function ProductivityView(): React.JSX.Element {
                       style={{
                         height: `${Math.max(4, (day.count / maxDaily) * 100)}%`
                       }}
-                      title={`${day.count} conclusão(ões)`}
+                      title={t('productivity.completions', { count: day.count })}
                     />
                   </div>
                   <span className={styles.chartLabel}>{day.label}</span>
@@ -96,15 +114,15 @@ export function ProductivityView(): React.JSX.Element {
 
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
-              <h2 className={styles.panelTitle}>Histórico</h2>
-              <span className={styles.panelHint}>últimos 30 dias</span>
+              <h2 className={styles.panelTitle}>{t('productivity.history')}</h2>
+              <span className={styles.panelHint}>{t('productivity.last30Days')}</span>
             </div>
 
             {history.length === 0 ? (
               <div className={styles.empty}>
                 <CheckCircle2 size={30} strokeWidth={1.7} />
-                <span>Nenhuma tarefa concluída ainda.</span>
-                <small>Conclua tarefas para acompanhar seu histórico e karma.</small>
+                <span>{t('productivity.emptyTitle')}</span>
+                <small>{t('productivity.emptyHint')}</small>
               </div>
             ) : (
               history.map((group) => (
@@ -112,18 +130,18 @@ export function ProductivityView(): React.JSX.Element {
                   <div className={styles.historyDate}>
                     {formatGroupTitle(group.dateKey, todayKey)}
                   </div>
-                  {group.tasks.map((task) => {
-                    const project = task.projectId
-                      ? projectsById.get(task.projectId)
+                  {group.items.map((record) => {
+                    const project = record.projectId
+                      ? projectsById.get(record.projectId)
                       : undefined
                     return (
                       <button
-                        key={task.id}
+                        key={record.id}
                         className={styles.historyRow}
-                        onClick={() => openTask(task.id)}
+                        onClick={() => openTask(record.taskId)}
                       >
                         <CheckCircle2 size={14} className={styles.historyCheck} />
-                        <span className={styles.historyContent}>{task.content}</span>
+                        <span className={styles.historyContent}>{record.content}</span>
                         {project ? (
                           <span className={styles.historyProject}>
                             <span
@@ -133,19 +151,17 @@ export function ProductivityView(): React.JSX.Element {
                             {project.name}
                           </span>
                         ) : (
-                          <span className={styles.historyProject}>Caixa de entrada</span>
+                          <span className={styles.historyProject}>{t('productivity.inbox')}</span>
                         )}
-                        {task.priority < 4 ? (
+                        {record.priority < 4 ? (
                           <span
                             className={styles.priorityDot}
-                            style={{ background: PRIORITY_COLORS[task.priority] }}
-                            title={`Prioridade ${task.priority}`}
+                            style={{ background: PRIORITY_COLORS[record.priority] }}
+                            title={t('productivity.priority', { priority: record.priority })}
                           />
                         ) : null}
                         <span className={styles.historyTime}>
-                          {task.completedAt
-                            ? formatClock(new Date(task.completedAt), timeFormat)
-                            : ''}
+                          {formatClock(new Date(record.completedAt), timeFormat)}
                         </span>
                       </button>
                     )

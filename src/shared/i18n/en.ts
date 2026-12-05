@@ -13,6 +13,30 @@ export const en: Catalog = {
     undo: 'Undo',
     redo: 'Redo'
   },
+  completed: {
+    recurringBadge: 'recurring',
+    recurringTitle: 'Completed today; the next occurrence is still in the list'
+  },
+  productivity: {
+    title: 'Productivity',
+    subtitle: 'Your progress stays on this computer, nothing goes to the cloud',
+    karma: 'Karma',
+    points: 'points',
+    completed: 'Completed',
+    inTotal: 'in total',
+    thisWeek: 'This week',
+    last7Days: 'last 7 days',
+    streak: 'Streak',
+    streakDays: { one: 'day in a row', other: 'days in a row' },
+    chartTitle: 'Last 7 days',
+    completions: { one: '{count} completion', other: '{count} completions' },
+    history: 'History',
+    last30Days: 'last 30 days',
+    emptyTitle: 'No completed tasks yet.',
+    emptyHint: 'Complete tasks to follow your history and karma.',
+    inbox: 'Inbox',
+    priority: 'Priority {priority}'
+  },
   history: {
     undone: 'Undone: {action}',
     redone: 'Redone: {action}',

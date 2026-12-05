@@ -8,10 +8,14 @@ import {
   softDeleteProjectSnapshots
 } from './db/project-snapshots'
 import { deleteLabelBundles, restoreLabelBundles } from './db/labels'
+import { deleteCompletionRows, insertCompletionRows } from './db/completions'
 import {
   parseStoredHistoryPayload,
+  planCompletions,
   planHistory,
   type HistoryDirection,
+  type HistoryEntryRef,
+  type HistoryPayload,
   type HistoryPlan,
   type StoredHistoryPayload
 } from './history-payload'
@@ -34,6 +38,8 @@ export interface HistoryResult extends HistoryStatus {
 
 interface HistoryRow {
   id: string
+  entity_id: string
+  created_at: string
   payload: string
   action: string
   action_args: string | null
@@ -59,9 +65,9 @@ export function getHistoryStatus(connection: Database.Database = getSqlite()): H
 function selectRow(connection: Database.Database, direction: HistoryDirection): HistoryRow | null {
   const sql =
     direction === 'undo'
-      ? `SELECT id, payload, action, action_args FROM change_log
+      ? `SELECT id, entity_id, created_at, payload, action, action_args FROM change_log
          WHERE ${UNDO_CANDIDATE} ORDER BY seq DESC LIMIT 1`
-      : `SELECT id, payload, action, action_args FROM change_log
+      : `SELECT id, entity_id, created_at, payload, action, action_args FROM change_log
          WHERE ${REDO_CANDIDATE} ORDER BY seq ASC LIMIT 1`
   return (connection.prepare(sql).get() as HistoryRow | undefined) ?? null
 }
@@ -85,14 +91,30 @@ function applyPlan(plan: HistoryPlan): boolean {
   return true
 }
 
-function applyPayload(payload: StoredHistoryPayload, direction: HistoryDirection): boolean {
+function applyItem(
+  payload: HistoryPayload,
+  direction: HistoryDirection,
+  entry: HistoryEntryRef
+): boolean {
+  const performed = applyPlan(planHistory(payload, direction))
+  const completions = planCompletions(payload, direction, entry)
+  if (completions.remove.length > 0) deleteCompletionRows(completions.remove)
+  if (completions.insert.length > 0) insertCompletionRows(completions.insert)
+  return performed
+}
+
+function applyPayload(
+  payload: StoredHistoryPayload,
+  direction: HistoryDirection,
+  entry: HistoryEntryRef
+): boolean {
   if (payload.entity === 'batch') {
     const items = direction === 'undo' ? [...payload.items].reverse() : payload.items
     let performed = false
-    for (const item of items) performed = applyPlan(planHistory(item, direction)) || performed
+    for (const item of items) performed = applyItem(item, direction, entry) || performed
     return performed
   }
-  return applyPlan(planHistory(payload, direction))
+  return applyItem(payload, direction, entry)
 }
 
 /** A step that cannot be applied leaves the undo stack instead of blocking it. */
@@ -136,7 +158,11 @@ function applyDirection(direction: HistoryDirection): HistoryResult {
     // Deferred foreign keys let snapshots be restored in any order.
     connection.transaction(() => {
       connection.pragma('defer_foreign_keys = ON')
-      performed = applyPayload(payload, direction)
+      performed = applyPayload(payload, direction, {
+        id: row.id,
+        entityId: row.entity_id,
+        createdAt: row.created_at
+      })
       connection
         .prepare('UPDATE change_log SET undone_at = ? WHERE id = ?')
         .run(direction === 'undo' ? nowIso() : null, row.id)

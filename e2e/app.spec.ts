@@ -400,6 +400,40 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('recorrente concluída aparece em Concluídas do Hoje e conta na Produtividade', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await dialog.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Remédio E2E todo dia')
+      await dialog.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(dialog).toBeHidden()
+
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      await nav.getByRole('button', { name: /^Hoje/ }).click()
+      const row = page.locator('[data-task-id]').filter({ hasText: 'Remédio E2E' })
+      await expect(row).toBeVisible()
+      await row.getByRole('button', { name: 'Concluir tarefa' }).click()
+      // It advanced to tomorrow: out of today's list, into "Concluídas".
+      await expect(row).toBeHidden()
+      await page.getByRole('button', { name: /^Concluídas/ }).click()
+      await expect(
+        page.getByRole('button', { name: /Remédio E2E/ }).filter({ hasText: 'recorrente' })
+      ).toBeVisible()
+
+      await nav.getByRole('button', { name: 'Produtividade' }).click()
+      await expect(page.getByRole('heading', { name: 'Produtividade' })).toBeVisible()
+      const history = page.getByText('Remédio E2E', { exact: true })
+      await expect(history).toBeVisible()
+
+      await page.keyboard.press('Control+z')
+      await expect(history).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('importa uma exportação CSV do Todoist pelo app empacotado', async () => {
     const profile = createProfile()
     runTodoistImport(profile, 'todoist-import-sample.csv')

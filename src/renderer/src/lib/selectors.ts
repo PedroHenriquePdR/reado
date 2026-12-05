@@ -1,5 +1,13 @@
 import { formatDateKey } from '@shared/date'
-import type { ActiveView, Filter, Label, Project, Section, Task } from '@shared/types'
+import type {
+  ActiveView,
+  CompletionRecord,
+  Filter,
+  Label,
+  Project,
+  Section,
+  Task
+} from '@shared/types'
 import { runFilter } from './filter'
 import { completedDateKey, formatGroupTitle, taskDueDateKey } from './format'
 
@@ -26,6 +34,8 @@ export interface ViewData {
   filterError?: string | null
   emptyTitle: string
   emptyDescription: string
+  /** Hoje only: recurring tasks completed today (they advanced, so they are not in `completed`). */
+  completedRecurring?: CompletionRecord[]
 }
 
 export interface ViewSource {
@@ -34,6 +44,7 @@ export interface ViewSource {
   sections: Section[]
   labels: Label[]
   filters: Filter[]
+  recurringCompletedToday?: CompletionRecord[]
 }
 
 function compareTasks(a: Task, b: Task): number {
@@ -102,6 +113,18 @@ function recentCompleted(tasks: Task[], todayKey: string): Task[] {
   })
 }
 
+/**
+ * Recurring tasks completed on `dayKey` whose task advanced and is still in
+ * the list. A series that ended shows the completed task itself, and a task
+ * deleted or archived since then is left out (plan E7e).
+ */
+export function recurringCompletedOn(source: ViewSource, dayKey: string): CompletionRecord[] {
+  const active = new Set(source.tasks.filter((task) => !task.isCompleted).map((task) => task.id))
+  return (source.recurringCompletedToday ?? []).filter(
+    (record) => record.completedDay === dayKey && active.has(record.taskId)
+  )
+}
+
 export function buildViewData(
   source: ViewSource,
   view: ActiveView,
@@ -142,6 +165,7 @@ export function buildViewData(
       title: 'Hoje',
       groups,
       completed: buildTaskTree(recentCompleted(source.tasks, todayKey)),
+      completedRecurring: recurringCompletedOn(source, todayKey),
       totalOpen: open.length,
       emptyTitle: 'Nada para hoje',
       emptyDescription: 'Aproveite o dia ou adicione uma tarefa com vencimento para hoje.'

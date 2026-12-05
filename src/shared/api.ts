@@ -10,6 +10,7 @@ import type {
   Label,
   NavigationTarget,
   Priority,
+  ProductivityData,
   Project,
   ProjectViewStyle,
   Reminder,
@@ -300,6 +301,9 @@ export interface DesktopApi {
     undo: () => Promise<ApiResult<HistoryResult>>
     redo: () => Promise<ApiResult<HistoryResult>>
     status: () => Promise<ApiResult<HistoryStatus>>
+  }
+  productivity: {
+    stats: () => Promise<ApiResult<ProductivityData>>
   }
   archive: {
     list: () => Promise<ApiResult<ArchiveSnapshot>>

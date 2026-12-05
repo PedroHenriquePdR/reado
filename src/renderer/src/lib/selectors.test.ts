@@ -13,7 +13,8 @@ import {
   countInbox,
   countToday,
   countUpcoming,
-  flattenTree
+  flattenTree,
+  recurringCompletedOn
 } from './selectors'
 
 const projects = [makeProject({ id: 'p1', name: 'Pessoal', color: 'blue' })]
@@ -120,5 +121,61 @@ describe('selectors', () => {
     const view = buildViewData(source, { type: 'label', id: 'l1' }, NOW)
     expect(view.title).toBe('@casa')
     expect(view.groups[0].tasks[0].content).toBe('Com etiqueta')
+  })
+})
+
+describe('recorrentes concluídas hoje (E7e)', () => {
+  const record = (id: string, taskId: string, completedDay = '2026-12-04') => ({
+    id,
+    taskId,
+    projectId: null,
+    content: `Conclusão ${id}`,
+    priority: 4 as const,
+    isRecurring: true,
+    completedAt: localIso(2026, 12, 4, 9, 0),
+    completedDay
+  })
+
+  it('mostra só as do dia cuja tarefa avançou e continua na lista', () => {
+    const source = {
+      tasks: [
+        task({ id: 'ativa', content: 'Ativa', isRecurring: true, recurrence: 'FREQ=DAILY' }),
+        task({
+          id: 'terminou',
+          content: 'Terminou',
+          isRecurring: true,
+          isCompleted: true,
+          completedAt: localIso(2026, 12, 4, 9, 0)
+        })
+      ],
+      projects,
+      sections,
+      labels,
+      filters: [],
+      recurringCompletedToday: [
+        record('r1', 'ativa'),
+        record('r2', 'ativa'),
+        record('r3', 'terminou'),
+        record('r4', 'excluida'),
+        record('r5', 'ativa', '2026-12-03')
+      ]
+    }
+    expect(recurringCompletedOn(source, '2026-12-04').map((item) => item.id)).toEqual(['r1', 'r2'])
+  })
+
+  it('a visão Hoje leva essas conclusões para a seção Concluídas', () => {
+    const view = buildViewData(
+      {
+        tasks: [task({ id: 'ativa', content: 'Ativa', isRecurring: true, dueDate: '2026-12-05' })],
+        projects,
+        sections,
+        labels,
+        filters: [],
+        recurringCompletedToday: [record('r1', 'ativa')]
+      },
+      { type: 'today' },
+      NOW
+    )
+    expect(view.completedRecurring?.map((item) => item.id)).toEqual(['r1'])
   })
 })

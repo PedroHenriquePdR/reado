@@ -14,6 +14,30 @@ export const ptBR = {
     undo: 'Desfazer',
     redo: 'Refazer'
   },
+  completed: {
+    recurringBadge: 'recorrente',
+    recurringTitle: 'Concluída hoje; a próxima ocorrência continua na lista'
+  },
+  productivity: {
+    title: 'Produtividade',
+    subtitle: 'Seu progresso local, sem enviar dados para a nuvem',
+    karma: 'Karma',
+    points: 'pontos',
+    completed: 'Concluídas',
+    inTotal: 'no total',
+    thisWeek: 'Esta semana',
+    last7Days: 'últimos 7 dias',
+    streak: 'Sequência',
+    streakDays: { one: 'dia seguido', other: 'dias seguidos' },
+    chartTitle: 'Últimos 7 dias',
+    completions: { one: '{count} conclusão', other: '{count} conclusões' },
+    history: 'Histórico',
+    last30Days: 'últimos 30 dias',
+    emptyTitle: 'Nenhuma tarefa concluída ainda.',
+    emptyHint: 'Conclua tarefas para acompanhar seu histórico e karma.',
+    inbox: 'Caixa de entrada',
+    priority: 'Prioridade {priority}'
+  },
   history: {
     undone: 'Desfeito: {action}',
     redone: 'Refeito: {action}',

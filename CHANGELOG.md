@@ -40,6 +40,17 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Produtividade (E7)
+
+- As estatísticas vêm de um registro de conclusões. Cada conclusão de uma tarefa recorrente conta; antes, nenhuma contava, porque a tarefa avançava sem ficar concluída.
+- Arquivar ou excluir uma tarefa concluída não tira mais os pontos nem o histórico.
+- O karma usa a prioridade que a tarefa tinha ao ser concluída.
+- A seção “Concluídas” do Hoje mostra as recorrentes concluídas hoje, com a marca “recorrente”.
+- Reabrir uma recorrente que já avançou não cria mais um passo vazio no desfazer.
+- Na atualização, as conclusões antigas são recuperadas das tarefas concluídas e do histórico de desfazer; desfazer uma ação de antes da atualização também ajusta o registro.
+- O backup passa a levar as conclusões. Importar ou mesclar um backup antigo gera as conclusões das tarefas concluídas dele, sem duplicar as que já existem.
+- Os textos da tela de Produtividade foram para o catálogo de idiomas.
+
 ### Idiomas (E27c1, infraestrutura)
 
 - Catálogo de textos em `src/shared/i18n` (pt-BR é a fonte; inglês parcial com recurso ao pt-BR), usado pela interface e pelo processo principal.

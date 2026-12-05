@@ -45,6 +45,7 @@ export const IPC = {
   historyUndo: 'history:undo',
   historyRedo: 'history:redo',
   historyStatus: 'history:status',
+  productivityStats: 'productivity:stats',
   archiveList: 'archive:list',
   archiveTasks: 'archive:tasks',
   archiveRestoreTasks: 'archive:restore-tasks',

@@ -1,6 +1,12 @@
 import type { TaskSnapshot } from './db/tasks'
 import type { ProjectBundle } from './db/project-snapshots'
 import type { LabelBundle } from './db/labels'
+import {
+  advanceCompletionId,
+  completionRow,
+  taskCompletionId,
+  type CompletionRow
+} from './db/completions-backfill'
 
 export interface TaskHistoryPayload {
   undoable: true
@@ -9,6 +15,8 @@ export interface TaskHistoryPayload {
   label: string
   before: TaskSnapshot[] | null
   after: TaskSnapshot[] | null
+  /** Completion rows the action added/removed (plan E7b); undo inverts them. */
+  completions?: { added: CompletionRow[]; removed: CompletionRow[] }
 }
 
 export interface ProjectHistoryPayload {
@@ -116,14 +124,109 @@ function normalizeTask(parsed: Record<string, unknown>): TaskHistoryPayload | nu
   const after = parsed.after === null ? null : parsed.after
   if (before !== null && !isTaskSnapshotArray(before)) return null
   if (after !== null && !isTaskSnapshotArray(after)) return null
+  const completions = normalizeCompletions(parsed.completions)
   return {
     undoable: true,
     entity: 'task',
     action: parsed.action,
     label: parsed.label,
     before,
-    after
+    after,
+    ...(completions ? { completions } : {})
   }
+}
+
+function isCompletionRowArray(value: unknown): value is CompletionRow[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (row) =>
+        isRecord(row) &&
+        typeof row.id === 'string' &&
+        typeof row.task_id === 'string' &&
+        typeof row.completed_at === 'string' &&
+        typeof row.completed_day === 'string'
+    )
+  )
+}
+
+function normalizeCompletions(
+  value: unknown
+): TaskHistoryPayload['completions'] | undefined {
+  if (!isRecord(value)) return undefined
+  if (!isCompletionRowArray(value.added) || !isCompletionRowArray(value.removed)) return undefined
+  return { added: value.added, removed: value.removed }
+}
+
+/** The journal entry a payload came from (legacy entries need it). */
+export interface HistoryEntryRef {
+  id: string
+  entityId: string
+  createdAt: string
+}
+
+const NO_COMPLETIONS = { added: [], removed: [] }
+
+/**
+ * Entries written before the completions log (v0.3.x) carry no
+ * `completions`: rebuild them from the snapshots with the ids the migration
+ * backfill used, so undoing an old completion also takes back its row.
+ */
+function legacyCompletions(
+  payload: TaskHistoryPayload,
+  entry: HistoryEntryRef | undefined
+): NonNullable<TaskHistoryPayload['completions']> {
+  if (payload.label === 'Avançar recorrência') {
+    const before =
+      payload.before?.find((snapshot) => snapshot.id === entry?.entityId) ?? payload.before?.[0]
+    if (!entry || !before) return NO_COMPLETIONS
+    const row = completionRow(
+      advanceCompletionId(entry.id),
+      { ...before, isRecurring: true },
+      entry.createdAt
+    )
+    return row ? { added: [row], removed: [] } : NO_COMPLETIONS
+  }
+  if (payload.label !== 'Concluir tarefa' && payload.label !== 'Reabrir tarefa') {
+    return NO_COMPLETIONS
+  }
+  const added: CompletionRow[] = []
+  const removed: CompletionRow[] = []
+  const beforeById = new Map((payload.before ?? []).map((snapshot) => [snapshot.id, snapshot]))
+  for (const after of payload.after ?? []) {
+    const before = beforeById.get(after.id)
+    if (!before) continue
+    if (!before.isCompleted && after.isCompleted && after.completedAt) {
+      const row = completionRow(taskCompletionId(after.id, after.completedAt), before, after.completedAt)
+      if (row) added.push(row)
+    } else if (before.isCompleted && before.completedAt && !after.isCompleted) {
+      const row = completionRow(
+        taskCompletionId(before.id, before.completedAt),
+        before,
+        before.completedAt
+      )
+      if (row) removed.push(row)
+    }
+  }
+  return { added, removed }
+}
+
+/**
+ * Completion rows to insert/delete when undoing or redoing a task payload:
+ * undo takes back what the action added and restores what it removed.
+ */
+export function planCompletions(
+  payload: HistoryPayload,
+  direction: HistoryDirection,
+  entry?: HistoryEntryRef
+): { insert: CompletionRow[]; remove: string[] } {
+  if (payload.entity === 'project' || payload.entity === 'label') {
+    return { insert: [], remove: [] }
+  }
+  const { added, removed } = payload.completions ?? legacyCompletions(payload, entry)
+  return direction === 'undo'
+    ? { insert: removed, remove: added.map((row) => row.id) }
+    : { insert: added, remove: removed.map((row) => row.id) }
 }
 
 function normalizeProject(

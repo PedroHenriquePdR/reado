@@ -4,6 +4,7 @@ import { isAppError } from '@shared/errors'
 import { EVENTS, IPC } from '@shared/ipc'
 import { atomic } from '../db/helpers'
 import { getSnapshot } from '../db/snapshot'
+import { productivityStats } from '../db/completions'
 import { currentLocale } from '../i18n'
 import { exportBackup, importBackup, mergeBackup } from '../db/backup'
 import { runAutoBackup } from '../auto-backup'
@@ -300,6 +301,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.historyUndo, () => undo())
   register(IPC.historyRedo, () => redo())
   register(IPC.historyStatus, () => getHistoryStatus())
+  register(IPC.productivityStats, () => productivityStats())
 
   register(IPC.archiveList, () => listArchive())
   registerWrite(IPC.archiveTasks, (payload) => archiveTasks(archiveTasksSchema.parse(payload).ids))

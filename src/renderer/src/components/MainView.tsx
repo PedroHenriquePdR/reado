@@ -43,9 +43,10 @@ import {
   Redo2,
   Undo2
 } from 'lucide-react'
-import type { ActiveView } from '@shared/types'
+import type { ActiveView, CompletionRecord } from '@shared/types'
 import { colorHex } from '../lib/colors'
 import { useNow } from '../lib/hooks'
+import { useT } from '../lib/useT'
 import {
   buildViewData,
   flattenTree,
@@ -91,6 +92,7 @@ export function MainView(): React.JSX.Element {
   const sections = useAppStore((state) => state.sections)
   const labels = useAppStore((state) => state.labels)
   const filters = useAppStore((state) => state.filters)
+  const recurringCompletedToday = useAppStore((state) => state.recurringCompletedToday)
   const activeView = useAppStore((state) => state.activeView)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const openQuickAdd = useAppStore((state) => state.openQuickAdd)
@@ -140,8 +142,13 @@ export function MainView(): React.JSX.Element {
   }, [menuOpen])
 
   const view = useMemo(
-    () => buildViewData({ tasks, projects, sections, labels, filters }, activeView, now),
-    [tasks, projects, sections, labels, filters, activeView, now]
+    () =>
+      buildViewData(
+        { tasks, projects, sections, labels, filters, recurringCompletedToday },
+        activeView,
+        now
+      ),
+    [tasks, projects, sections, labels, filters, recurringCompletedToday, activeView, now]
   )
 
   const activeTask = activeTaskId
@@ -606,9 +613,10 @@ export function MainView(): React.JSX.Element {
               />
             ))}
 
-            {view.completed.length > 0 ? (
+            {view.completed.length > 0 || (view.completedRecurring?.length ?? 0) > 0 ? (
               <CompletedSection
                 tasks={view.completed}
+                recurring={view.completedRecurring ?? []}
                 now={now}
                 timeFormat={timeFormat}
                 showProject={!isProjectView}
@@ -1023,6 +1031,8 @@ function TaskGroup({
 
 interface CompletedSectionProps {
   tasks: TaskNode[]
+  /** Recurring tasks completed today (read-only: they already advanced). */
+  recurring: CompletionRecord[]
   now: Date
   timeFormat: '12' | '24'
   showProject: boolean
@@ -1030,13 +1040,16 @@ interface CompletedSectionProps {
 
 function CompletedSection({
   tasks,
+  recurring,
   now,
   timeFormat,
   showProject
 }: CompletedSectionProps): React.JSX.Element {
   const completedOpen = useAppStore((state) => state.completedOpen)
   const setCompletedOpen = useAppStore((state) => state.setCompletedOpen)
-  const count = flattenTree(tasks).length
+  const openTask = useAppStore((state) => state.openTask)
+  const t = useT()
+  const count = flattenTree(tasks).length + recurring.length
 
   return (
     <section className={styles.completedSection}>
@@ -1060,6 +1073,19 @@ function CompletedSection({
               timeFormat={timeFormat}
               showProject={showProject}
             />
+          ))}
+          {recurring.map((record) => (
+            <button
+              key={record.id}
+              type="button"
+              className={styles.recurringDone}
+              title={t('completed.recurringTitle')}
+              onClick={() => openTask(record.taskId)}
+            >
+              <CheckCircle2 size={14} aria-hidden="true" />
+              <span className={styles.recurringDoneText}>{record.content}</span>
+              <span className={styles.recurringBadge}>{t('completed.recurringBadge')}</span>
+            </button>
           ))}
         </div>
       ) : null}

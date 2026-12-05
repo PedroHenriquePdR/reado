@@ -3,6 +3,10 @@ import { dirname, join } from 'node:path'
 import Database from 'better-sqlite3'
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
 import { actionFromLegacyLabel, UNDOABLE_ENTITY_TYPES } from '@shared/history-actions'
+import {
+  backfillCompletionsFromJournal,
+  backfillCompletionsFromTasks
+} from './completions-backfill'
 import * as schema from './schema'
 
 export type AppDatabase = BetterSQLite3Database<typeof schema>
@@ -228,6 +232,27 @@ const migrations: Array<(connection: Database.Database) => void> = [
     connection.exec(`
       ALTER TABLE tasks ADD COLUMN recurrence_mode TEXT NOT NULL DEFAULT 'due';
     `)
+  },
+  (connection) => {
+    // v10 (0.4.0): completions log for productivity (plan E7). No foreign
+    // keys on purpose: archiving or deleting a task keeps its history.
+    connection.exec(`
+      CREATE TABLE IF NOT EXISTS task_completions (
+        id TEXT PRIMARY KEY NOT NULL,
+        task_id TEXT NOT NULL,
+        project_id TEXT,
+        content TEXT NOT NULL,
+        priority INTEGER NOT NULL DEFAULT 4,
+        due_date TEXT,
+        is_recurring INTEGER NOT NULL DEFAULT 0,
+        completed_at TEXT NOT NULL,
+        completed_day TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS task_completions_day_idx ON task_completions(completed_day);
+      CREATE INDEX IF NOT EXISTS task_completions_task_idx ON task_completions(task_id, completed_at);
+    `)
+    // Only here: later advances record their own rows (see the module).
+    backfillCompletionsFromJournal(connection)
   }
 ]
 
@@ -241,7 +266,9 @@ export const LATEST_SCHEMA_VERSION = migrations.length
  * after importing a backup written with an older schema, so they must be
  * idempotent.
  */
-const backfills: Partial<Record<number, (connection: Database.Database) => void>> = {}
+const backfills: Partial<Record<number, (connection: Database.Database) => void>> = {
+  10: backfillCompletionsFromTasks
+}
 
 /** Re-runs the backfills of every migration newer than `fromVersion`. */
 export function runBackfillsSince(connection: Database.Database, fromVersion: number): void {
