@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { DEFAULT_SETTINGS, type AppSettings, type UpdateStatus } from '@shared/types'
+import type { AppSettings, UpdateStatus } from '@shared/types'
+import { changedSettings, defaultSettingsKeepingBackup } from '../lib/settings'
 import { useFocusTrap } from '../lib/useFocusTrap'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -61,14 +62,17 @@ export function PreferencesDialog(): React.JSX.Element | null {
   }
 
   const save = async (): Promise<void> => {
-    setBusy(true)
-    await updateSettings(draft)
-    setBusy(false)
+    const changes = changedSettings(settings, draft)
+    if (Object.keys(changes).length > 0) {
+      setBusy(true)
+      await updateSettings(changes)
+      setBusy(false)
+    }
     closePreferences()
   }
 
   const reset = (): void => {
-    setDraft({ ...DEFAULT_SETTINGS })
+    setDraft(defaultSettingsKeepingBackup(draft))
   }
 
   const exportData = async (): Promise<void> => {

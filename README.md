@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.3.0">
+  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.3.1">
     <img src="https://img.shields.io/github/v/release/PedroHenriquePdR/reado?label=release&color=dc4c3e" alt="Release" />
   </a>
   <a href="https://github.com/PedroHenriquePdR/reado/actions/workflows/build.yml">
@@ -24,15 +24,15 @@
   <img src="docs/screenshots/01-inbox.png" width="900" alt="Caixa de entrada do ReaDo" />
 </p>
 
-## Download — v0.3.0
+## Download — v0.3.1
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.3.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.0/ReaDo-0.3.0-x64.exe) |
-| macOS arm64 | [`ReaDo-0.3.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.0/ReaDo-0.3.0-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.3.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.0/ReaDo-0.3.0-x86_64.AppImage) |
+| Windows x64 | [`ReaDo-0.3.1-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.1/ReaDo-0.3.1-x64.exe) |
+| macOS arm64 | [`ReaDo-0.3.1-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.1/ReaDo-0.3.1-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.3.1-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.1/ReaDo-0.3.1-x86_64.AppImage) |
 
-[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.3.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.0/SHA256SUMS-v0.3.0.txt) · [Changelog](CHANGELOG.md)
+[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.3.1) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.1/SHA256SUMS-v0.3.1.txt) · [Changelog](CHANGELOG.md)
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
@@ -128,7 +128,9 @@ Em **Preferências → Atualizações**:
 - **Instalar e reiniciar** aplica a atualização.
 - **Verificar ao iniciar** e **Baixar automaticamente** são opcionais e desligados por padrão.
 
-> O repositório é público e o updater acessa o GitHub Releases sem token. No macOS, a instalação automática exige assinatura/notarização (M8).
+Desde a v0.3.1, uma atualização baixada só é instalada quando você clica em **Instalar e reiniciar**; ela não é aplicada sozinha ao fechar o app, porque os instaladores ainda não são assinados (M8).
+
+> O repositório é público e o updater acessa o GitHub Releases sem token. Só o updater acessa a rede, e apenas os hosts do GitHub Releases; a interface do app não acessa a internet. No macOS, a instalação automática exige assinatura/notarização (M8).
 
 ## Stack
 
@@ -182,6 +184,7 @@ npm run test:e2e
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.3.1](docs/release-notes-v0.3.1.md)
 - [Notas da v0.3.0](docs/release-notes-v0.3.0.md)
 
 ## Status
@@ -189,6 +192,7 @@ npm run test:e2e
 - M1–M6 e M9 concluídos.
 - **M7:** validação manual pendente em Windows/macOS.
 - **M8:** assinatura e notarização pendentes de certificados.
+- **M10:** revogação do token do GitHub exposto pendente (ação do mantenedor); correções de rede e do updater entregues na v0.3.1.
 
 ## Licença
 

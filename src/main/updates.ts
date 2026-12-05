@@ -36,7 +36,9 @@ export function initUpdates(sender: (value: UpdateStatus) => void): void {
   sendStatus = sender
 
   autoUpdater.autoDownload = false
-  autoUpdater.autoInstallOnAppQuit = true
+  // Unsigned builds: the updater cannot verify the publisher, so an update is
+  // only installed when the user clicks "Instalar e reiniciar" (M8 revisits).
+  autoUpdater.autoInstallOnAppQuit = false
 
   autoUpdater.on('checking-for-update', () => {
     setStatus({ state: 'checking', message: null, availableVersion: null, percent: null })

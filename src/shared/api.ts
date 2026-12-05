@@ -290,7 +290,9 @@ export interface DesktopApi {
   archive: {
     list: () => Promise<ApiResult<ArchiveSnapshot>>
     archiveTasks: (input: ArchiveTasksInput) => Promise<ApiResult<{ count: number }>>
-    restoreTasks: (input: ArchiveTasksInput) => Promise<ApiResult<{ count: number }>>
+    restoreTasks: (
+      input: ArchiveTasksInput
+    ) => Promise<ApiResult<{ count: number; movedToInbox: number }>>
     archiveProject: (id: string) => Promise<ApiResult<{ count: number }>>
     restoreProject: (id: string) => Promise<ApiResult<{ count: number }>>
   }

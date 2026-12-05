@@ -39,6 +39,13 @@ export interface HistoryPlan {
   taskSnapshots: TaskSnapshot[]
   projectBundles: ProjectBundle[]
   labelBundles: LabelBundle[]
+  /**
+   * Whether restoring label bundles may rewrite task links. Only label
+   * create/delete payloads capture the real links; update/reorder payloads
+   * store `taskIds: []` meaning "not captured", so restoring them must keep
+   * the current links (older versions wiped every link here).
+   */
+  restoreLabelLinks: boolean
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -215,7 +222,8 @@ export function planHistory(
         action: 'restore',
         taskSnapshots: [],
         projectBundles: selected,
-        labelBundles: []
+        labelBundles: [],
+        restoreLabelLinks: false
       }
     }
     const removed = direction === 'undo' ? payload.after : payload.before
@@ -225,7 +233,8 @@ export function planHistory(
         action: 'delete',
         taskSnapshots: [],
         projectBundles: removed,
-        labelBundles: []
+        labelBundles: [],
+        restoreLabelLinks: false
       }
     }
     return {
@@ -233,7 +242,8 @@ export function planHistory(
       action: 'none',
       taskSnapshots: [],
       projectBundles: [],
-      labelBundles: []
+      labelBundles: [],
+      restoreLabelLinks: false
     }
   }
 
@@ -245,7 +255,8 @@ export function planHistory(
         action: 'restore',
         taskSnapshots: [],
         projectBundles: [],
-        labelBundles: selected
+        labelBundles: selected,
+        restoreLabelLinks: payload.action === 'create' || payload.action === 'delete'
       }
     }
     const removed = direction === 'undo' ? payload.after : payload.before
@@ -255,7 +266,8 @@ export function planHistory(
         action: 'delete',
         taskSnapshots: [],
         projectBundles: [],
-        labelBundles: removed
+        labelBundles: removed,
+        restoreLabelLinks: false
       }
     }
     return {
@@ -263,7 +275,8 @@ export function planHistory(
       action: 'none',
       taskSnapshots: [],
       projectBundles: [],
-      labelBundles: []
+      labelBundles: [],
+      restoreLabelLinks: false
     }
   }
 
@@ -274,7 +287,8 @@ export function planHistory(
       action: 'restore',
       taskSnapshots: snapshots,
       projectBundles: [],
-      labelBundles: []
+      labelBundles: [],
+      restoreLabelLinks: false
     }
   }
   const removed = direction === 'undo' ? payload.after : payload.before
@@ -284,7 +298,8 @@ export function planHistory(
       action: 'delete',
       taskSnapshots: removed,
       projectBundles: [],
-      labelBundles: []
+      labelBundles: [],
+      restoreLabelLinks: false
     }
   }
   return {
@@ -292,6 +307,7 @@ export function planHistory(
     action: 'none',
     taskSnapshots: [],
     projectBundles: [],
-    labelBundles: []
+    labelBundles: [],
+    restoreLabelLinks: false
   }
 }

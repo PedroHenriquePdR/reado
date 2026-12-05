@@ -97,7 +97,7 @@ function applyDirection(direction: HistoryDirection): HistoryResult {
       }
     } else if (plan.entity === 'label') {
       if (plan.action === 'restore') {
-        restoreLabelBundles(plan.labelBundles)
+        restoreLabelBundles(plan.labelBundles, { restoreLinks: plan.restoreLabelLinks })
       } else {
         deleteLabelBundles(plan.labelBundles.map((bundle) => bundle.label.id))
       }

@@ -1,6 +1,6 @@
 # Milestones do ReaDo
 
-Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes.
+Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento (v0.3.1).
 
 ## Status geral
 
@@ -15,6 +15,7 @@ Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6
 | M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
 | M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | ✅ Concluído |
+| M10 | Segurança e manutenção: credenciais, rede, auditoria e dependências | 🚧 Em andamento (revogação do PAT pendente) |
 
 ---
 
@@ -43,7 +44,7 @@ Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6
 
 ### Itens que ficaram de fora do M2
 
-- **Menções (`@pessoa`)**: sem multiusuário/colaboração ainda não há destinatário. Fica para o M5 (sync/colaboração), junto com notificações de menção.
+- **Menções (`@pessoa`) e colaboração**: fora do escopo por decisão de produto (04/12/2026). O ReaDo é local-first, sem contas, nuvem ou multiusuário, então não há destinatário para menções. `@` continua sendo a sintaxe de etiquetas.
 - **Notificações nativas**: fazem parte da paridade desktop. Ficam para o M4, junto com tray, badge e deep links.
 
 ## M3 — Produtividade ✅
@@ -267,6 +268,20 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
 **Critério de conclusão:** fluxos principais cobertos por E2E, atalhos documentados, importação Todoist funcional e performance aceitável.
 
 **Progresso atual:** M9 concluído. Undo/redo de tarefas, reordenação, projetos e etiquetas, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, acessibilidade, onboarding, E2E Playwright e performance com 10 mil tarefas implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E e benchmark de 10 mil tarefas rodam no app Linux empacotado dentro do CI (run `47456790965`: 59 unitários, 16 E2E e 1 perf verdes); Windows/macOS seguem cobertos por smoke test.
+
+## M10 — Segurança e manutenção 🚧
+
+Objetivo: reduzir risco operacional e manter o projeto saudável.
+
+- [ ] **Revogar o Personal Access Token exposto no chat** — ação do Pedro no GitHub. O repositório é público e o `gh` local continua autenticado com um token `github_pat_` em `~/.config/gh/hosts.yml`. Passos: revogar o token; `gh auth logout` e `gh auth login --web`; revisar o audit log, os assets das releases contra os `SHA256SUMS`, tags, secrets e deploy keys. Este item só fecha com a revogação confirmada.
+- [x] CI sem PAT de longa duração (usa o `GITHUB_TOKEN` efêmero do runner)
+- [x] `npm audit --omit=dev` sem vulnerabilidades e Dependabot (PR #1 mesclado)
+- [x] Auditoria offline (`npm run audit:offline`) e restore inválido testado
+- [x] v0.3.1: a allowlist do GitHub fica só na sessão `electron-updater`; a interface (sessão padrão) volta a bloquear toda a rede. Antes ela liberava o GitHub para a interface e não restringia o updater.
+- [x] v0.3.1: atualização só é instalada pelo botão "Instalar e reiniciar" (`autoInstallOnAppQuit=false`), já que os instaladores não são assinados (M8).
+- [x] v0.3.1: CI também em pull requests (`.github/workflows/ci.yml`).
+
+**Critério de conclusão:** credenciais rotacionadas, rede restrita ao updater opt-in, auditoria registrada e dependências monitoradas.
 
 ## Verificação multiplataforma
 

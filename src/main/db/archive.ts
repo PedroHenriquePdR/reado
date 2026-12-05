@@ -7,6 +7,7 @@ import {
   collectTaskSnapshots,
   getTaskSnapshot,
   listArchivedTasks,
+  sanitizeTaskContainers,
   type TaskSnapshot
 } from './tasks'
 
@@ -41,7 +42,11 @@ function setTasksArchived(ids: string[], archivedAt: string | null): void {
 }
 
 export function archiveTasks(ids: string[]): { count: number } {
-  const before = uniqueSnapshots(ids)
+  // Subtasks archived (or deleted) earlier keep their own state and archive
+  // date; overwriting it would make restoring the parent bring them back.
+  const before = uniqueSnapshots(ids).filter(
+    (snapshot) => !snapshot.archivedAt && !snapshot.deletedAt
+  )
   if (before.length === 0) return { count: 0 }
 
   const connection = getSqlite()
@@ -64,15 +69,37 @@ export function archiveTasks(ids: string[]): { count: number } {
   return { count: after.length }
 }
 
-export function restoreArchivedTasks(ids: string[]): { count: number } {
-  const before = uniqueSnapshots(ids)
-  if (before.length === 0) return { count: 0 }
+/**
+ * Snapshots to restore for the requested archived tasks: each task plus only
+ * the descendants archived together with it (same `archived_at`). Subtasks
+ * archived separately, earlier or later, stay archived.
+ */
+function coArchivedSnapshots(ids: string[]): TaskSnapshot[] {
+  const map = new Map<string, TaskSnapshot>()
+  for (const id of ids) {
+    const family = collectTaskSnapshots(id)
+    const root = family.find((snapshot) => snapshot.id === id)
+    if (!root?.archivedAt) continue
+    for (const snapshot of family) {
+      if (snapshot.archivedAt === root.archivedAt) map.set(snapshot.id, snapshot)
+    }
+  }
+  return [...map.values()]
+}
+
+export function restoreArchivedTasks(ids: string[]): { count: number; movedToInbox: number } {
+  const before = coArchivedSnapshots(ids)
+  if (before.length === 0) return { count: 0, movedToInbox: 0 }
 
   const connection = getSqlite()
-  setTasksArchived(
-    before.map((snapshot) => snapshot.id),
-    null
-  )
+  const restoredIds = before.map((snapshot) => snapshot.id)
+  let movedToInbox = 0
+  const run = connection.transaction(() => {
+    setTasksArchived(restoredIds, null)
+    // A task of an archived/deleted project would come back invisible.
+    movedToInbox = sanitizeTaskContainers(restoredIds).length
+  })
+  run()
   const after = before
     .map((snapshot) => getTaskSnapshot(snapshot.id))
     .filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
@@ -85,7 +112,7 @@ export function restoreArchivedTasks(ids: string[]): { count: number } {
     after
   })
 
-  return { count: after.length }
+  return { count: after.length, movedToInbox }
 }
 
 export function archiveProject(id: string): { count: number } {
@@ -120,8 +147,14 @@ export function restoreArchivedProject(id: string): { count: number } {
   const before = getProjectBundle(id)
   if (!before) throw new Error('Projeto não encontrado')
 
+  // Only tasks archived together with the project (same timestamp, see
+  // archiveProject). Tasks archived on their own before stay archived.
+  const projectArchivedAt = before.project.archivedAt
   const archivedTaskIds = before.tasks
-    .filter((task) => !task.deletedAt && task.archivedAt)
+    .filter(
+      (task) =>
+        !task.deletedAt && task.archivedAt !== null && task.archivedAt === projectArchivedAt
+    )
     .map((task) => task.id)
   const connection = getSqlite()
   const timestamp = nowIso()

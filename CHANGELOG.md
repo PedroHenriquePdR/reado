@@ -2,6 +2,28 @@
 
 Todas as mudanças relevantes do ReaDo.
 
+## [0.3.1] — 2026-12-05
+
+Hotfix de integridade de dados e de rede. Sem migração de banco nem mudança no formato de backup.
+
+### Corrigido
+
+- Desfazer/refazer a edição, o favorito ou a reordenação de uma etiqueta não remove mais a etiqueta de todas as tarefas (inclusive no histórico gravado por versões antigas).
+- Ciclos de subtarefas: `updateTask` recusa tornar uma tarefa subtarefa de uma descendente; as consultas recursivas usam `UNION` e não travam mais o processo principal; a árvore do renderer mostra tarefas presas em ciclo.
+- Tarefas novas sem prioridade explícita nascem P4 (antes P1).
+- A allowlist do GitHub passa para a sessão `electron-updater`; a sessão da interface volta a bloquear toda a rede.
+- `autoInstallOnAppQuit=false`: atualização só é instalada pelo botão “Instalar e reiniciar”.
+- A rotação do backup automático apaga só backups automáticos (apagava também os manuais na mesma pasta).
+- “Restaurar padrões” preserva a pasta e o liga/desliga do backup automático; salvar Preferências envia só as chaves alteradas.
+- Restaurar projeto traz só as tarefas arquivadas junto com ele; restaurar tarefa traz só as subtarefas arquivadas junto.
+- Tarefa restaurada de projeto arquivado/excluído vai para a Caixa de entrada; desfazer edição de tarefa cuja seção foi excluída tira a tarefa da seção (antes ficavam invisíveis).
+
+### Qualidade
+
+- CI em pull requests (`.github/workflows/ci.yml`): testes, auditorias, typecheck e E2E no app empacotado.
+- 85 testes unitários (+26, incluindo os primeiros testes com SQLite real em memória) e 21 E2E (+5, um E2E de etiqueta estabilizado).
+- Arquivar uma tarefa não regrava a data de arquivamento de subtarefas já arquivadas antes (necessário para restaurar só o que foi arquivado junto).
+
 ## [0.3.0] — 2026-12-05
 
 ### Adicionado
