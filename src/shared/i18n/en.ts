@@ -273,6 +273,8 @@ export const en: Catalog = {
     inTotal: 'in total',
     thisWeek: 'This week',
     last7Days: 'last 7 days',
+    last7DaysLabel: 'Last 7 days',
+    last7DaysHint: 'completed',
     streak: 'Streak',
     streakDays: { one: 'day in a row', other: 'days in a row' },
     chartTitle: 'Last 7 days',
@@ -320,6 +322,50 @@ export const en: Catalog = {
     warningsLabel: 'Query warnings',
     createdOutside: 'Task created, but outside this filter',
     openTask: 'Open'
+  },
+  sidebar: {
+    localBadge: 'Local',
+    localBadgeTitle:
+      'Your data stays on this computer only. The internet is used only to look for updates, when you ask.'
+  },
+  onboarding: {
+    text: 'Your tasks stay on your computer: no account and no cloud.'
+  },
+  search: {
+    hint: 'Finds tasks by text or description, and also projects, sections and labels'
+  },
+  colors: {
+    label: 'Color {color}',
+    names: {
+      charcoal: 'charcoal',
+      grey: 'grey',
+      red: 'red',
+      orange: 'orange',
+      yellow: 'yellow',
+      olive: 'olive',
+      green: 'green',
+      mint: 'mint',
+      teal: 'teal',
+      sky: 'sky blue',
+      blue: 'blue',
+      purple: 'purple',
+      grape: 'grape',
+      violet: 'violet',
+      lavender: 'lavender',
+      magenta: 'magenta',
+      salmon: 'salmon',
+      pink: 'pink',
+      peach: 'peach',
+      taupe: 'taupe'
+    }
+  },
+  preferences: {
+    globalShortcut: 'Global shortcut',
+    globalShortcutHint: 'opens Add task',
+    globalShortcutUnavailable:
+      'No global shortcut available: Ctrl+Space and Ctrl+Shift+Space are taken by another program',
+    updatesNote:
+      'Updates are optional. The app only reaches GitHub when you check or turn on the check at startup. On macOS, automatic install needs a signed app: for now, download the new version from the releases page.'
   },
   reminders: {
     label: 'Reminders',

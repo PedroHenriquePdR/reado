@@ -543,11 +543,8 @@ export function Sidebar(): React.JSX.Element {
       ) : null}
 
       <div className={styles.footer}>
-        <span
-          className={styles.localBadge}
-          title="100% offline — seus dados ficam somente neste computador"
-        >
-          Offline
+        <span className={styles.localBadge} title={t('sidebar.localBadgeTitle')}>
+          {t('sidebar.localBadge')}
         </span>
         <button
           className={styles.helpButton}

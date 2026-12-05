@@ -339,13 +339,14 @@ export function buildViewData(
     }
   }
 
+  // Views drawn elsewhere (productivity, archive) have no task list here.
   return {
-    title: 'Filtros',
+    title: '',
     groups: [],
     completed: [],
     totalOpen: 0,
-    emptyTitle: 'Filtros em breve',
-    emptyDescription: 'A criação de filtros personalizados será implementada em uma próxima etapa.'
+    emptyTitle: 'Nada para mostrar aqui',
+    emptyDescription: 'Escolha uma visão na barra lateral.'
   }
 }
 

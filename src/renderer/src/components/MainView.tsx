@@ -1306,6 +1306,7 @@ function Onboarding({
   onAdd: () => void
   onShortcuts: () => void
 }): React.JSX.Element {
+  const t = useT()
   return (
     <div className={styles.onboarding}>
       <span className={styles.onboardingIcon}>
@@ -1313,7 +1314,7 @@ function Onboarding({
       </span>
       <h2 className={styles.onboardingTitle}>Bem-vindo ao ReaDo</h2>
       <p className={styles.onboardingText}>
-        Um Todoist offline: tudo fica no seu computador, sem conta e sem nuvem.
+        {t('onboarding.text')}
       </p>
       <div className={styles.onboardingTips}>
         <span><kbd>Q</kbd> Adicionar tarefa</span>

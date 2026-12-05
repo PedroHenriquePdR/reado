@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { describeTodoistSummary, type TodoistImportSummary } from '@shared/todoist-import'
 import type { AppSettings, UpdateStatus } from '@shared/types'
 import { changedSettings, defaultSettingsKeepingBackup } from '../lib/settings'
+import { acceleratorKeys } from '../lib/accelerator'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -26,7 +27,20 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const [confirmImport, setConfirmImport] = useState(false)
   const [confirmMerge, setConfirmMerge] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
+  /** undefined while loading; null when no global shortcut could be registered. */
+  const [quickAddShortcut, setQuickAddShortcut] = useState<string | null | undefined>(undefined)
   const t = useT()
+
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    void window.rea.desktop.quickAddShortcut().then((result) => {
+      if (active) setQuickAddShortcut(result.ok ? result.data.accelerator : null)
+    })
+    return () => {
+      active = false
+    }
+  }, [open])
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null)
   const [updateBusy, setUpdateBusy] = useState(false)
 
@@ -259,11 +273,21 @@ export function PreferencesDialog(): React.JSX.Element | null {
           onChange={(checked) => patch({ notifications: checked })}
         />
         <div className={styles.row}>
-          <span className={styles.rowLabel}>Atalho global</span>
-          <kbd className={styles.kbd}>Ctrl</kbd>
-          <span className={styles.plus}>+</span>
-          <kbd className={styles.kbd}>Espaço</kbd>
-          <span className={styles.hint}>abre o quick add</span>
+          <span className={styles.rowLabel}>{t('preferences.globalShortcut')}</span>
+          {/* The shortcut in effect: Ctrl+Space may be taken by another app (E10). */}
+          {(quickAddShortcut ? acceleratorKeys(quickAddShortcut, t('commands.space')) : []).map(
+            (key, index) => (
+              <Fragment key={key}>
+                {index > 0 ? <span className={styles.plus}>+</span> : null}
+                <kbd className={styles.kbd}>{key}</kbd>
+              </Fragment>
+            )
+          )}
+          <span className={styles.hint}>
+            {quickAddShortcut === null
+              ? t('preferences.globalShortcutUnavailable')
+              : t('preferences.globalShortcutHint')}
+          </span>
         </div>
       </div>
 
@@ -319,11 +343,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
           checked={draft.autoDownloadUpdates}
           onChange={(checked) => patch({ autoDownloadUpdates: checked })}
         />
-        <p className={styles.dataHint}>
-          Atualizações são opcionais. O app só acessa o GitHub quando você verifica
-          ou habilita a verificação ao iniciar. No macOS, a instalação exige
-          assinatura/notarização (M8).
-        </p>
+        <p className={styles.dataHint}>{t('preferences.updatesNote')}</p>
       </div>
 
       <div className={styles.section}>

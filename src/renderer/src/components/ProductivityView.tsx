@@ -71,9 +71,9 @@ export function ProductivityView(): React.JSX.Element {
             />
             <StatCard
               icon={<TrendingUp size={17} />}
-              label={t('productivity.thisWeek')}
+              label={t('productivity.last7DaysLabel')}
               value={number(stats.completedWeek)}
-              hint={t('productivity.last7Days')}
+              hint={t('productivity.last7DaysHint')}
             />
             <StatCard
               icon={<Flame size={17} />}

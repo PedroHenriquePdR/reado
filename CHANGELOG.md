@@ -40,6 +40,17 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Textos (E10)
+
+- O onboarding não usa mais a marca Todoist: “Suas tarefas ficam no seu computador: sem conta e sem nuvem.”
+- O selo da barra lateral diz “Local”, e a dica explica que a internet só é usada para buscar atualizações, quando você pede. Antes dizia “100% offline”.
+- As Preferências mostram o atalho global que está valendo (Ctrl+Espaço, Ctrl+Shift+Espaço ou nenhum), em vez de “Ctrl + Espaço” fixo. O texto das atualizações não cita mais um marco interno.
+- O card “Esta semana” da Produtividade virou “Últimos 7 dias”, que é o que ele conta.
+- As cores de projetos e etiquetas têm nome para leitores de tela (“Cor grafite”, não “Cor charcoal”).
+- Os comentários não mostram mais a inicial “P” fixa.
+- A dica da busca diz o que ela encontra.
+- README e MILESTONES atualizados.
+
 ### Lembretes mais confiáveis (E21)
 
 - Tarefas arquivadas, ou de projetos arquivados, não disparam mais lembretes.

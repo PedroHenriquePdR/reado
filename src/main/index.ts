@@ -355,8 +355,12 @@ function setBadge(count: number): void {
   }
 }
 
+/** The quick add shortcut that is really registered (null: none was free). */
+let quickAddAccelerator: string | null = null
+
 function registerGlobalShortcuts(): void {
   globalShortcut.unregisterAll()
+  quickAddAccelerator = null
   const candidates = [QUICK_ADD_SHORTCUT, 'Control+Shift+Space']
 
   for (const accelerator of candidates) {
@@ -365,6 +369,7 @@ function registerGlobalShortcuts(): void {
         showQuickAdd()
       })
       if (registered) {
+        quickAddAccelerator = accelerator
         console.info(`[main] global quick add shortcut ready: ${accelerator}`)
         return
       }
@@ -643,7 +648,8 @@ if (!gotTheLock) {
         broadcastTasksChanged()
       },
       // A reminder set for now (or the past) goes off at once, not up to 30 s later.
-      remindersEdited: () => setTimeout(() => reminders?.check(), 0)
+      remindersEdited: () => setTimeout(() => reminders?.check(), 0),
+      quickAddShortcut: () => quickAddAccelerator
     })
     initUpdates((status) => sendToMain(EVENTS.updateStatus, status))
     installApplicationMenu()

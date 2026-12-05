@@ -274,6 +274,8 @@ export const ptBR = {
     inTotal: 'no total',
     thisWeek: 'Esta semana',
     last7Days: 'últimos 7 dias',
+    last7DaysLabel: 'Últimos 7 dias',
+    last7DaysHint: 'concluídas',
     streak: 'Sequência',
     streakDays: { one: 'dia seguido', other: 'dias seguidos' },
     chartTitle: 'Últimos 7 dias',
@@ -321,6 +323,50 @@ export const ptBR = {
     warningsLabel: 'Avisos da consulta',
     createdOutside: 'Tarefa criada, mas fora deste filtro',
     openTask: 'Abrir'
+  },
+  sidebar: {
+    localBadge: 'Local',
+    localBadgeTitle:
+      'Seus dados ficam só neste computador. A internet só é usada para buscar atualizações, quando você pede.'
+  },
+  onboarding: {
+    text: 'Suas tarefas ficam no seu computador: sem conta e sem nuvem.'
+  },
+  search: {
+    hint: 'Encontra tarefas pelo texto ou pela descrição, e também projetos, seções e etiquetas'
+  },
+  colors: {
+    label: 'Cor {color}',
+    names: {
+      charcoal: 'grafite',
+      grey: 'cinza',
+      red: 'vermelho',
+      orange: 'laranja',
+      yellow: 'amarelo',
+      olive: 'verde-oliva',
+      green: 'verde',
+      mint: 'menta',
+      teal: 'azul-petróleo',
+      sky: 'azul-celeste',
+      blue: 'azul',
+      purple: 'roxo',
+      grape: 'uva',
+      violet: 'violeta',
+      lavender: 'lavanda',
+      magenta: 'magenta',
+      salmon: 'salmão',
+      pink: 'rosa',
+      peach: 'pêssego',
+      taupe: 'taupe'
+    }
+  },
+  preferences: {
+    globalShortcut: 'Atalho global',
+    globalShortcutHint: 'abre o Adicionar tarefa',
+    globalShortcutUnavailable:
+      'Nenhum atalho global disponível: Ctrl+Espaço e Ctrl+Shift+Espaço estão em uso por outro programa',
+    updatesNote:
+      'Atualizações são opcionais. O app só acessa o GitHub quando você verifica ou liga a verificação ao iniciar. No macOS, a instalação automática exige um app assinado: por enquanto, baixe a versão nova na página de lançamentos.'
   },
   reminders: {
     label: 'Lembretes',

@@ -13,11 +13,13 @@ import { colorHex } from '../lib/colors'
 import { formatDue } from '../lib/format'
 import { useAutoFocus } from '../lib/hooks'
 import { searchAll, type SearchResult } from '../lib/search'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { Dialog } from './Dialog'
 import styles from './SearchDialog.module.css'
 
 export function SearchDialog(): React.JSX.Element | null {
+  const t = useT()
   const searchOpen = useAppStore((state) => state.searchOpen)
   const closeSearch = useAppStore((state) => state.closeSearch)
   const tasks = useAppStore((state) => state.tasks)
@@ -144,9 +146,7 @@ export function SearchDialog(): React.JSX.Element | null {
         <span>
           <kbd>Enter</kbd> abrir
         </span>
-        <span className={styles.footerHint}>
-          Busque por conteúdo, descrição, projeto, seção ou etiqueta
-        </span>
+        <span className={styles.footerHint}>{t('search.hint')}</span>
       </footer>
     </Dialog>
   )

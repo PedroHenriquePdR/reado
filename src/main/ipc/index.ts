@@ -116,6 +116,8 @@ export interface DesktopActions {
   backupImported: () => void
   /** A reminder was created: check now instead of at the next tick (E21). */
   remindersEdited: () => void
+  /** The global quick add shortcut in effect, for the Preferences (E10). */
+  quickAddShortcut: () => string | null
 }
 
 /**
@@ -343,6 +345,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   })
 
   register(IPC.todoistImport, () => pickAndImportTodoist())
+  register(IPC.desktopQuickAddShortcut, () => ({ accelerator: desktop.quickAddShortcut() }))
 
   register(IPC.updatesStatus, () => getUpdateStatus())
   register(IPC.updatesCheck, () => checkForUpdates())

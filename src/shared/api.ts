@@ -318,6 +318,8 @@ export interface DesktopApi {
     showMainWindow: () => Promise<ApiResult<{ shown: boolean }>>
     hideQuickAdd: () => Promise<ApiResult<{ hidden: boolean }>>
     quickAddDone: () => Promise<ApiResult<{ done: boolean }>>
+    /** The global quick add shortcut really registered; null when none was free. */
+    quickAddShortcut: () => Promise<ApiResult<{ accelerator: string | null }>>
     exportBackup: () => Promise<ApiResult<{ path: string | null }>>
     importBackup: () => Promise<ApiResult<{ path: string | null; imported: boolean }>>
     mergeBackup: () => Promise<

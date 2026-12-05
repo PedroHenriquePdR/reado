@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import type { Project } from '@shared/types'
 import { colorHex, PROJECT_COLORS } from '../lib/colors'
 import { useAutoFocus } from '../lib/hooks'
+import { useT } from '../lib/useT'
 import { Dialog } from './Dialog'
 import styles from './EditProjectDialog.module.css'
 
@@ -18,6 +19,7 @@ export function EditProjectDialog({
   onSubmit,
   onCancel
 }: EditProjectDialogProps): React.JSX.Element | null {
+  const t = useT()
   const [name, setName] = useState(project?.name ?? '')
   const [color, setColor] = useState(project?.color ?? 'charcoal')
   const [busy, setBusy] = useState(false)
@@ -78,7 +80,7 @@ export function EditProjectDialog({
             data-selected={color === option}
             style={{ background: colorHex(option) }}
             onClick={() => setColor(option)}
-            aria-label={`Cor ${option}`}
+            aria-label={t('colors.label', { color: t.dynamic(`colors.names.${option}`, undefined, option) })}
             aria-pressed={color === option}
           />
         ))}

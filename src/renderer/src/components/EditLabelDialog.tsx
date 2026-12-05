@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import type { Label } from '@shared/types'
 import { colorHex, PROJECT_COLORS } from '../lib/colors'
 import { useAutoFocus } from '../lib/hooks'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { Dialog } from './Dialog'
 import styles from './EditProjectDialog.module.css'
@@ -17,6 +18,7 @@ export function EditLabelDialog({
   label,
   onCancel
 }: EditLabelDialogProps): React.JSX.Element | null {
+  const t = useT()
   const updateLabel = useAppStore((state) => state.updateLabel)
   const [name, setName] = useState(label?.name ?? '')
   const [color, setColor] = useState(label?.color ?? 'charcoal')
@@ -78,7 +80,7 @@ export function EditLabelDialog({
             data-selected={color === option}
             style={{ background: colorHex(option) }}
             onClick={() => setColor(option)}
-            aria-label={`Cor ${option}`}
+            aria-label={t('colors.label', { color: t.dynamic(`colors.names.${option}`, undefined, option) })}
             aria-pressed={color === option}
           />
         ))}

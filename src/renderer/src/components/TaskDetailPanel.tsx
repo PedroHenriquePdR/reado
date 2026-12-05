@@ -17,6 +17,7 @@ import {
   Send,
   Tag,
   Trash2,
+  User,
   X
 } from 'lucide-react'
 import type { PickedFile } from '@shared/api'
@@ -706,7 +707,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               <div className={styles.commentList}>
                 {comments.map((comment) => (
                   <article key={comment.id} className={styles.comment}>
-                    <span className={styles.commentAvatar}>P</span>
+                    <span className={styles.commentAvatar} aria-hidden="true">
+                      <User size={13} />
+                    </span>
                     <div className={styles.commentBody}>
                       <div className={styles.commentMeta}>
                         <span className={styles.commentAuthor}>Você</span>

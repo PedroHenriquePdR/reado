@@ -77,19 +77,19 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 - Projetos, seções, favoritos e cores.
 - Drag & drop de tarefas, projetos, seções e etiquetas.
 - Visão em lista, quadro por seções e calendário mensal.
-- Filtros com sintaxe Todoist (`today & @trabalho`, `p1`, `overdue`, `due:week`).
+- Filtros com palavras em português ou inglês (`hoje & @trabalho`, `p1`, `atrasadas`, `próximos 7 dias`, `esta semana`) e avisos para consultas com erro.
 - Busca global e paleta de comandos.
 
 ### Produtividade
 
-- Karma, sequência, conclusões da semana e gráfico de 7 dias.
+- Karma, sequência, conclusões dos últimos 7 dias (cada conclusão de uma recorrente conta) e gráfico de 7 dias.
 - Histórico de conclusões dos últimos 30 dias.
 - Templates de projeto reutilizáveis.
 
 ### Desktop
 
 - Tray, “ficar na bandeja”, badge e deep links `reado://`.
-- Quick add global com `Ctrl+Space` em janela própria.
+- Quick add global com `Ctrl+Space` em janela própria (ou `Ctrl+Shift+Space`, se o primeiro estiver ocupado; as Preferências mostram o que está valendo).
 - Atalhos de teclado e ajuda integrada (`?`).
 - Tema claro, escuro ou automático.
 

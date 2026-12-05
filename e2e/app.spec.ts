@@ -38,7 +38,7 @@ test.describe('ReaDo empacotado', () => {
         page.getByRole('heading', { name: 'Bem-vindo ao ReaDo' })
       ).toBeVisible()
       await expect(
-        page.getByText('Um Todoist offline: tudo fica no seu computador, sem conta e sem nuvem.')
+        page.getByText('Suas tarefas ficam no seu computador: sem conta e sem nuvem.')
       ).toBeVisible()
 
       await page.getByRole('button', { name: 'Ver atalhos' }).click()
@@ -1191,6 +1191,33 @@ test.describe('ReaDo empacotado', () => {
       await expect(dialog).toBeHidden()
       // The dialog gives the focus back to the menu button (E31e).
       await expect(trigger).toBeFocused()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Preferências mostram o atalho global que está valendo, e o selo diz Local (E10)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const active = await app.evaluate(
+        ({ globalShortcut }) =>
+          ['Control+Space', 'Control+Shift+Space'].find((accelerator) => globalShortcut.isRegistered(accelerator)) ??
+          null
+      )
+      await expect(page.getByRole('complementary').getByText('Local', { exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Preferências' }).click()
+      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const row = preferences.locator('div', { has: page.getByText('Atalho global', { exact: true }) }).last()
+      if (active === null) {
+        await expect(row.getByText(/Nenhum atalho global disponível/)).toBeVisible()
+      } else {
+        await expect(row.locator('kbd')).toHaveText(
+          active === 'Control+Space' ? ['Ctrl', 'Espaço'] : ['Ctrl', 'Shift', 'Espaço']
+        )
+        await expect(row.getByText('abre o Adicionar tarefa')).toBeVisible()
+      }
+      await expect(preferences.getByText(/\(M8\)/)).toHaveCount(0)
     } finally {
       await closeApp(handle)
     }
