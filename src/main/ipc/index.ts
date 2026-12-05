@@ -118,6 +118,8 @@ export interface DesktopActions {
   remindersEdited: () => void
   /** The global quick add shortcut in effect, for the Preferences (E10). */
   quickAddShortcut: () => string | null
+  /** Opens userData/logs in the file manager; '' or the error text (E2d). */
+  openLogs: () => Promise<string>
 }
 
 /**
@@ -346,6 +348,11 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
 
   register(IPC.todoistImport, () => pickAndImportTodoist())
   register(IPC.desktopQuickAddShortcut, () => ({ accelerator: desktop.quickAddShortcut() }))
+  register(IPC.desktopOpenLogs, async () => {
+    const error = await desktop.openLogs()
+    if (error) throw new Error(error)
+    return { opened: true }
+  })
 
   register(IPC.updatesStatus, () => getUpdateStatus())
   register(IPC.updatesCheck, () => checkForUpdates())

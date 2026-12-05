@@ -40,6 +40,12 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Registros e validação manual (E2)
+
+- O processo principal grava um registro em arquivo (`logs/main.log` na pasta de dados), com rotação de 1 MB e no máximo 3 arquivos. Ficam lá o que ele escreve no console e os erros não tratados.
+- Preferências → Dados → Registros do app → Abrir pasta, para enviar junto quando relatar um problema.
+- `docs/manual-test-matrix.md` virou um roteiro de validação por release: perfis por sistema, 15 grupos de etapas com o resultado esperado, a tabela “Validado em” e um modelo de issue. A massa de dados sai de `npm run screenshots -- --demo-backup=demo-backup.json`.
+
 ### Desempenho com 10 mil tarefas (E36)
 
 Medido no app empacotado, com um banco de teste variado: 10 mil tarefas em 20 projetos, com seções, subtarefas, etiquetas e datas, mais 20 filtros, 2 mil comentários, 5 mil conclusões e 500 lembretes.

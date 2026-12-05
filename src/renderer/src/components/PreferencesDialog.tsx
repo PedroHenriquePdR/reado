@@ -394,6 +394,20 @@ export function PreferencesDialog(): React.JSX.Element | null {
             {t('priorityReview.open')}
           </button>
         </div>
+        <div className={styles.row}>
+          <span className={styles.rowLabel}>{t('preferences.logs')}</span>
+          <button
+            className={styles.dataButton}
+            onClick={() =>
+              void window.rea.desktop.openLogs().then((result) => {
+                if (!result.ok) notify(result.error)
+              })
+            }
+          >
+            {t('preferences.openLogs')}
+          </button>
+        </div>
+        <p className={styles.dataHint}>{t('preferences.logsHint')}</p>
         <ToggleRow
           label="Backup automático"
           hint="Cria um backup ao iniciar e a cada 6 horas, mantendo os 30 mais recentes."

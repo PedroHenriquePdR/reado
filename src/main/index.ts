@@ -30,6 +30,7 @@ import {
 } from '@shared/todoist-import'
 import { pruneHistory } from './db/helpers'
 import { getSetting, getSettings, setSetting } from './db/settings'
+import { installFileLogger } from './logger'
 import { startReminders } from './reminder-notifications'
 import type { ReminderScheduler } from './reminder-scheduler'
 import { registerIpcHandlers } from './ipc'
@@ -597,11 +598,17 @@ process.on('SIGTERM', () => {
   app.quit()
 })
 
+function logsFolder(): string {
+  return join(app.getPath('userData'), 'logs')
+}
+
 const gotTheLock = app.requestSingleInstanceLock()
 
 if (!gotTheLock) {
   app.quit()
 } else {
+  // The console and uncaught errors also go to userData/logs/main.log (E2d).
+  installFileLogger(logsFolder())
   app.on('second-instance', (_event, argv) => {
     const deepLink = argv.find((argument) => argument.startsWith(`${PROTOCOL}://`))
     if (deepLink) handleDeepLink(deepLink)
@@ -649,7 +656,8 @@ if (!gotTheLock) {
       },
       // A reminder set for now (or the past) goes off at once, not up to 30 s later.
       remindersEdited: () => setTimeout(() => reminders?.check(), 0),
-      quickAddShortcut: () => quickAddAccelerator
+      quickAddShortcut: () => quickAddAccelerator,
+      openLogs: () => shell.openPath(logsFolder())
     })
     initUpdates((status) => sendToMain(EVENTS.updateStatus, status))
     installApplicationMenu()

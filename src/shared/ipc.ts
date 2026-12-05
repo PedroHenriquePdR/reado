@@ -44,6 +44,7 @@ export const IPC = {
   desktopHideQuickAdd: 'desktop:hide-quick-add',
   desktopQuickAddDone: 'desktop:quick-add-done',
   desktopQuickAddShortcut: 'desktop:quick-add-shortcut',
+  desktopOpenLogs: 'desktop:open-logs',
   backupExport: 'backup:export',
   backupImport: 'backup:import',
   backupMerge: 'backup:merge',

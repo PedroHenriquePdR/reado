@@ -332,6 +332,8 @@ export interface DesktopApi {
     quickAddDone: () => Promise<ApiResult<{ done: boolean }>>
     /** The global quick add shortcut really registered; null when none was free. */
     quickAddShortcut: () => Promise<ApiResult<{ accelerator: string | null }>>
+    /** Opens the folder of the app's log files (E2d). */
+    openLogs: () => Promise<ApiResult<{ opened: boolean }>>
     exportBackup: () => Promise<ApiResult<{ path: string | null }>>
     importBackup: () => Promise<ApiResult<{ path: string | null; imported: boolean }>>
     mergeBackup: () => Promise<

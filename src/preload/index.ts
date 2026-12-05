@@ -74,6 +74,7 @@ const api: DesktopApi = {
     hideQuickAdd: () => invoke(IPC.desktopHideQuickAdd),
     quickAddDone: () => invoke(IPC.desktopQuickAddDone),
     quickAddShortcut: () => invoke(IPC.desktopQuickAddShortcut),
+    openLogs: () => invoke(IPC.desktopOpenLogs),
     exportBackup: () => invoke(IPC.backupExport),
     importBackup: () => invoke(IPC.backupImport),
     mergeBackup: () => invoke(IPC.backupMerge),

@@ -365,6 +365,10 @@ export const ptBR = {
     globalShortcutHint: 'abre o Adicionar tarefa',
     globalShortcutUnavailable:
       'Nenhum atalho global disponível: Ctrl+Espaço e Ctrl+Shift+Espaço estão em uso por outro programa',
+    logs: 'Registros do app',
+    openLogs: 'Abrir pasta',
+    logsHint:
+      'Os registros ajudam a entender um problema: envie a pasta junto quando relatar um. Eles podem conter nomes de tarefas.',
     updatesNote:
       'Atualizações são opcionais. O app só acessa o GitHub quando você verifica ou liga a verificação ao iniciar. No macOS, a instalação automática exige um app assinado: por enquanto, baixe a versão nova na página de lançamentos.'
   },

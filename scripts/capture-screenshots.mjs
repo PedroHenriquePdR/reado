@@ -323,6 +323,17 @@ const backup = {
   files: {}
 }
 
+// `npm run screenshots -- --demo-backup=<file>` only writes the demo data,
+// with dates relative to today, for the manual validation script
+// (docs/manual-test-matrix.md, plan E2a); nothing is launched.
+const demoTarget = process.argv.find((argument) => argument.startsWith('--demo-backup='))
+if (demoTarget) {
+  const file = path.resolve(demoTarget.slice('--demo-backup='.length))
+  writeFileSync(file, JSON.stringify(backup, null, 2), 'utf8')
+  console.log(`[demo] backup de demonstração gravado em ${file}`)
+  process.exit(0)
+}
+
 const profile = mkdtempSync(path.join(tmpdir(), 'reado-screens-'))
 const backupPath = path.join(profile, 'demo.json')
 writeFileSync(backupPath, JSON.stringify(backup), 'utf8')

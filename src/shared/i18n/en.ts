@@ -364,6 +364,9 @@ export const en: Catalog = {
     globalShortcutHint: 'opens Add task',
     globalShortcutUnavailable:
       'No global shortcut available: Ctrl+Space and Ctrl+Shift+Space are taken by another program',
+    logs: 'App logs',
+    openLogs: 'Open folder',
+    logsHint: 'Logs help to understand a problem: send the folder along when you report one. They may contain task names.',
     updatesNote:
       'Updates are optional. The app only reaches GitHub when you check or turn on the check at startup. On macOS, automatic install needs a signed app: for now, download the new version from the releases page.'
   },

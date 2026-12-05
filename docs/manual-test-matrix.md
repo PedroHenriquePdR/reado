@@ -1,4 +1,167 @@
-# Matriz de validação manual — v0.1.0
+# Roteiro de validação manual (M7)
+
+Roteiro para cada release: instalar, usar e registrar a evidência de cada passo.
+
+A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe) no app Linux empacotado, desempenho com 10 mil tarefas e o smoke da linha de comando nos 3 sistemas. Este roteiro cobre o resto: instalador, sistema operacional, notificações, atalhos globais, leitor de tela, telas de alta densidade e fuso horário.
+
+## Como usar
+
+1. Baixe o instalador da release (ou o artefato do CI da tag) e confira o SHA-256 em `docs/SHA256SUMS-vX.Y.Z.txt`.
+2. Gere a massa de dados do dia: `npm run screenshots -- --demo-backup=demo-backup.json`. As datas são relativas a hoje, então gere no dia do teste.
+3. Siga as etapas na ordem. Marque cada uma com ✅, ⚠️ ou ❌ e anote a evidência: um print, um trecho do log ou um número.
+4. Para qualquer problema, anexe a pasta de registros: Preferências → Dados → Registros do app → Abrir pasta. Os registros podem conter nomes de tarefas.
+5. Abra uma issue por problema, com o modelo do fim deste documento, e atualize a tabela “Validado em”.
+
+## Validado em
+
+| Release | Sistema | Data | Resultado | Issues |
+|---|---|---|---|---|
+| v0.1.0 | Linux x86_64 (WSLg, Ubuntu 24.04) | 04/12/2026 | ✅ com 1 aviso: o WSL não tem serviço de notificação | — |
+| v0.3.1-rc | Windows 11 x64 (host deste WSL) | — | ⏳ em validação pelo Pedro | — |
+| v0.4.0 | Windows 11 x64 (host deste WSL) | — | ⏳ depois do rc da v0.4.0 | — |
+| — | macOS arm64 | — | 🚫 bloqueado: sem Mac e sem certificado (M8) | — |
+
+## Perfis
+
+| Perfil | Onde | Observações |
+|---|---|---|
+| Windows 11 x64 | máquina física (host deste WSL) | Instalador NSIS sem assinatura: o SmartScreen aparece. Instalação por usuário, sem pedir administrador. Teste com o PowerToys e um IME instalados, se possível. Dados em `%APPDATA%\ReaDo`. |
+| Linux x86_64 | WSLg (Ubuntu 24.04) ou desktop Linux | AppImage. No WSL não há serviço de notificação: o lembrete só fica registrado no banco. |
+| macOS arm64 | — | Bloqueado até haver Mac e certificado (M8). |
+
+## Etapas
+
+### 1. Instalação e atualização
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 1.1 | Rodar `ReaDo-X.Y.Z-x64.exe` | SmartScreen “O Windows protegeu o computador” → Mais informações → Executar assim mesmo. Instala sem pedir administrador. | | |
+| 1.2 | Abrir pela primeira vez (instalação limpa) | Onboarding “Bem-vindo ao ReaDo” e selo “Local” na barra lateral | | |
+| 1.3 | Atualizar por cima da versão anterior instalada com dados | Dados preservados. Cópia do banco de antes da migração em `%APPDATA%\ReaDo\pre-migration` | | |
+| 1.4 | Desinstalar (Configurações → Aplicativos) | App removido. `%APPDATA%\ReaDo` continua, e reinstalar mostra os dados de volta | | |
+
+### 2. Dados
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 2.1 | Preferências → Dados → Importar → `demo-backup.json` | Projetos Trabalho, Pessoal e Lançamento do produto. Cópia de segurança em `%APPDATA%\ReaDo\backups\pre-import` | | |
+| 2.2 | Importar do Todoist → `fixtures/todoist-sync-sample.json` | Relatório: 2 projetos, 1 seção, 6 tarefas, 2 etiquetas, concluídas/excluídas/arquivadas contadas e 1 aviso de repetição | | |
+| 2.3 | Ctrl+Z logo depois | Importação inteira desfeita num passo | | |
+
+### 3. Bandeja e janela
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 3.1 | Fechar a janela (X) com “Ficar na bandeja ao fechar” ligado | App continua na bandeja | | |
+| 3.2 | Menu da bandeja | Abrir ReaDo, Adicionar tarefa, Caixa de entrada, Hoje, Em breve, Produtividade, Preferências, Sair | | |
+| 3.3 | Clique no ícone da bandeja | Janela volta à frente | | |
+
+### 4. Atalho global e Adicionar tarefa
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 4.1 | Ctrl+Espaço com o app em segundo plano | Janela rápida no monitor do cursor | | |
+| 4.2 | Com um IME (japonês, chinês) ou o PowerToys usando Ctrl+Espaço | As Preferências mostram o atalho que está valendo (Ctrl+Shift+Espaço) ou dizem que nenhum ficou livre | | |
+| 4.3 | Digitar `Pagar boleto dia 15 p1 @casa` | A prévia mostra o dia 15, P1 e a etiqueta. Enter cria a tarefa “Pagar boleto” | | |
+| 4.4 | Digitar `Academia toda segunda e quarta às 7h` | Repete toda segunda e quarta, às 07:00 | | |
+
+### 5. Notificações e lembretes
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 5.1 | Lembrete para daqui a 1 minuto | Notificação com o nome da tarefa. O app aparece como “ReaDo”, não “electron” (AUMID) | | |
+| 5.2 | Clicar na notificação | Abre o detalhe da tarefa | | |
+| 5.3 | Dois lembretes para daqui a 2 min; suspender o computador por 20 min; acordar | Um resumo “2 lembretes”, não duas notificações | | |
+| 5.4 | Desligar as notificações e deixar um lembrete vencer | Nada aparece. No detalhe, o lembrete mostra “já passou” | | |
+
+### 6. Contador
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 6.1 | Tarefas para hoje com o app aberto | Windows: ainda sem contador na barra de tarefas (chega na v0.6.0, E28a); só registrar o comportamento | | |
+
+### 7. Links `reado://`
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 7.1 | App fechado (Sair pela bandeja): Win+R → `reado://today` | O app abre em Hoje | | |
+| 7.2 | App aberto: Copiar link no menu de uma tarefa → Win+R → colar | A janela vem à frente com a tarefa aberta | | |
+| 7.3 | `reado://quick-add` | Janela rápida | | |
+
+### 8. Iniciar com o sistema
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 8.1 | Ligar “Iniciar com o sistema” e reiniciar o Windows | O ReaDo abre sozinho. Gerenciador de Tarefas → Aplicativos de inicialização lista o ReaDo | | |
+
+### 9. Arquivos, acentos e OneDrive
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 9.1 | Exportar backup para uma pasta com acentos (ex.: `Área de Trabalho\Cópias`) | Arquivo criado com o nome certo | | |
+| 9.2 | Exportar para uma pasta sincronizada pelo OneDrive e importar de volta | Mesmos dados | | |
+| 9.3 | Anexar `relatório final.pdf` num comentário e abrir pelo app | Arquivo abre no programa padrão | | |
+| 9.4 | Pasta do backup automático com acento | Backup criado ao iniciar | | |
+
+### 10. Telas de alta densidade e vários monitores
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 10.1 | Escala de 150% e de 200% | Texto e ícones nítidos, nada cortado | | |
+| 10.2 | Dois monitores com escalas diferentes; mover a janela entre eles | Janela se ajusta. A janela rápida abre no monitor do cursor | | |
+
+### 11. Narrador
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 11.1 | Win+Ctrl+Enter; percorrer a lista com ↑/↓ | O Narrador lê o título, a data e a prioridade de cada tarefa | | |
+| 11.2 | Shift+F10 numa tarefa | Menu anunciado; Esc fecha e devolve o foco à tarefa | | |
+| 11.3 | Enter abre o detalhe; editar o título; Esc; Esc | Diálogo anunciado; o primeiro Esc descarta a edição, o segundo fecha | | |
+| 11.4 | Espaço na alça de arrastar, setas, Espaço | Arrasto pelo teclado anunciado em português | | |
+
+### 12. Fuso horário
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 12.1 | Tarefa “toda segunda às 9h”; mudar o fuso do Windows para Tóquio e depois para Nova York | Continua segunda às 09:00, e concluir avança para a próxima segunda | | |
+
+### 13. Atualizações
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 13.1 | Preferências → Verificar atualizações | Mostra a versão mais nova ou “atualizado” | | |
+| 13.2 | Com atualização disponível: baixar e fechar o app | Não instala ao sair; só pelo botão “Instalar e reiniciar” | | |
+| 13.3 | Sem rede: verificar | Mensagem de erro; o resto do app segue normal | | |
+
+### 14. Registros
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 14.1 | Preferências → Dados → Registros do app → Abrir pasta | Pasta `logs` com `main.log` e a linha de início de hoje | | |
+
+### 15. Uso do dia a dia
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 15.1 | Arrastar tarefas na lista, no Em breve (para outro dia) e no quadro | Fica onde soltou; Ctrl+Z volta | | |
+| 15.2 | Menu da tarefa (clique direito): Agendar → Amanhã, Mover, Duplicar | Cada ação aparece na hora e desfaz num passo | | |
+| 15.3 | Selecionar várias (Espaço), Concluir em lote, Ctrl+Z | Todas voltam | | |
+
+## Modelo de issue
+
+```markdown
+**Versão:** vX.Y.Z (instalador da release ou artefato do CI)
+**Sistema:** Windows 11 23H2 x64, escala 150%, 2 monitores
+**Etapa do roteiro:** 5.3
+**Passos:**
+1. …
+**Esperado:** …
+**Aconteceu:** …
+**Evidência:** print ou vídeo; pasta de registros (Preferências → Dados → Registros do app)
+**Frequência:** sempre / às vezes / uma vez
+```
+
+## Histórico — registro da v0.1.0
 
 Data: 04/12/2026
 Tag: `v0.1.0`
@@ -8,7 +171,7 @@ A CI valida o binário empacotado (inicialização, SQLite nativo e backup/resto
 
 > A v0.2.0 reutiliza a matriz manual da v0.1.0 e adiciona validação automatizada de E2E, offline e restore inválido no CI. A validação manual de UI em Windows/macOS continua pendente (M7).
 
-## Linux x86_64
+### Linux x86_64
 
 Ambiente: WSL2 + WSLg, Ubuntu 24.04.
 
@@ -28,7 +191,7 @@ Ambiente: WSL2 + WSLg, Ubuntu 24.04.
 | Notificação nativa visível | ⚠️ | WSL não possui serviço de notificação (`org.freedesktop.Notifications`); disparo registrado no banco |
 | AppImage | ✅ | artefato `ReaDo-0.1.0-x86_64.AppImage` (147.299.721 bytes) |
 
-### Acessibilidade e atalhos — Linux
+#### Acessibilidade e atalhos — Linux
 
 | Verificação | Resultado | Evidência |
 |---|---|---|
@@ -41,7 +204,7 @@ Ambiente: WSL2 + WSLg, Ubuntu 24.04.
 | Navegação por teclado | ✅ | `Ctrl+K`, `Ctrl+,`, `Ctrl+Z`, `Ctrl+Shift+P`, `Q`, `I`, `T`, `U` e `?` validados |
 | Movimento reduzido | ✅ | regra `prefers-reduced-motion` aplicada globalmente |
 
-### E2E Playwright — Linux
+#### E2E Playwright — Linux
 
 Execução local contra `release/linux-unpacked/rea-todoist` (app empacotado):
 
@@ -64,7 +227,7 @@ Running 4 tests using 1 worker
 
 Cada teste usa um `--user-data-dir` temporário, então o banco SQLite nasce vazio e é descartado ao final. O CI Linux roda a mesma suíte com `xvfb-run -a npx playwright test` após o empacotamento. Run `47441469687`: etapa E2E verde, 9 testes em 15,2 s.
 
-### Undo/redo de reordenação e projetos — Linux
+#### Undo/redo de reordenação e projetos — Linux
 
 | Verificação | Resultado | Evidência |
 |---|---|---|
@@ -76,7 +239,7 @@ Cada teste usa um `--user-data-dir` temporário, então o banco SQLite nasce vaz
 | Arquivar projeto com tarefas | ✅ | undo restaurou projeto e tarefas arquivadas |
 | Payload de projeto | ✅ | testes de `parseProjectHistoryPayload` e `planHistory` |
 
-### Performance — 10 mil tarefas
+#### Performance — 10 mil tarefas
 
 Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
 
@@ -91,7 +254,7 @@ Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
 | Renderização inicial | ✅ | 200 linhas / 5.393 nós DOM |
 | “Mostrar mais” | ✅ | 400 linhas |
 
-### Onboarding e segurança — Linux
+#### Onboarding e segurança — Linux
 
 | Verificação | Resultado | Evidência |
 |---|---|---|
@@ -104,7 +267,7 @@ Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
 | Mesclar duas vezes | ✅ | sem duplicação de projeto, tarefa ou etiqueta |
 | Abrir página de releases | ✅ | `shell.openExternal` recebeu a URL do release mais recente |
 
-### Undo/redo de etiquetas — Linux
+#### Undo/redo de etiquetas — Linux
 
 | Verificação | Resultado | Evidência |
 |---|---|---|
@@ -116,7 +279,7 @@ Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
 
 No CI (`47456790965`): startup 1.415 ms, bootstrap 119 ms, busca 52 ms, drag 919 ms e undo 268 ms. O CI também gera `latest*.yml`, `.zip` do macOS e blockmaps para o updater.
 
-## Release v0.2.0
+### Release v0.2.0
 
 Run de CI da tag **47453277603** (commit `c35d835`), três jobs verdes:
 
@@ -128,7 +291,7 @@ Run de CI da tag **47453277603** (commit `c35d835`), três jobs verdes:
 
 Release: https://github.com/PedroHenriquePdR/reado/releases/tag/v0.2.0
 
-## Windows x64
+### Windows x64
 
 | Verificação | Resultado | Evidência |
 |---|---|---|
@@ -139,7 +302,7 @@ Release: https://github.com/PedroHenriquePdR/reado/releases/tag/v0.2.0
 | Uninstall | ⏳ pendente | precisa de máquina/VM Windows |
 | Instalador | ✅ | `ReaDo-0.1.0-x64.exe` (135.949.612 bytes) |
 
-## macOS arm64
+### macOS arm64
 
 | Verificação | Resultado | Evidência |
 |---|---|---|
@@ -150,7 +313,7 @@ Release: https://github.com/PedroHenriquePdR/reado/releases/tag/v0.2.0
 | Notificações e backup | ⏳ pendente | precisa de Mac |
 | DMG | ✅ | `ReaDo-0.1.0-arm64.dmg` (141.470.813 bytes) |
 
-## Pendências para concluir o M7
+### Pendências para concluir o M7
 
 1. Instalar e validar a UI no Windows (tray, quick add, notificações, uninstall).
 2. Instalar e validar a UI no macOS (DMG, Gatekeeper, tray/menu bar, notificações).

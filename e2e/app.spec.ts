@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test'
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import {
@@ -1218,6 +1218,38 @@ test.describe('ReaDo empacotado', () => {
         await expect(row.getByText('abre o Adicionar tarefa')).toBeVisible()
       }
       await expect(preferences.getByText(/\(M8\)/)).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('o processo principal grava log em arquivo e as Preferências abrem a pasta (E2d)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app, profile } = handle
+      const logs = path.join(profile, 'logs')
+      const logFile = path.join(logs, 'main.log')
+      await expect.poll(() => existsSync(logFile)).toBe(true)
+      expect(readFileSync(logFile, 'utf8')).toMatch(/\[info\] --- .* start \(pid \d+\)/)
+
+      await app.evaluate(({ shell }) => {
+        const opened: string[] = []
+        ;(globalThis as { __openedPaths?: string[] }).__openedPaths = opened
+        shell.openPath = async (target: string) => {
+          opened.push(target)
+          return ''
+        }
+      })
+      await page.getByRole('button', { name: 'Preferências' }).click()
+      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      await preferences
+        .locator('div', { has: page.getByText('Registros do app', { exact: true }) })
+        .last()
+        .getByRole('button', { name: 'Abrir pasta' })
+        .click()
+      await expect
+        .poll(() => app.evaluate(() => (globalThis as { __openedPaths?: string[] }).__openedPaths ?? []))
+        .toEqual([logs])
     } finally {
       await closeApp(handle)
     }
