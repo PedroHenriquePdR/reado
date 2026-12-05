@@ -40,6 +40,16 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Painel, diálogos e foco (E31)
+
+- Todos os diálogos seguram o foco enquanto abertos e o devolvem ao fechar. O resto do app fica inativo por trás, e Esc fecha só o de cima.
+- Com um diálogo aberto, atalhos de uma tecla e Ctrl+Z não disparam: apertar “i” nas Preferências não perde mais o que estava sendo ajustado.
+- O painel da tarefa é um diálogo lateral. Esc no título ou na descrição descarta a edição e mantém o painel aberto; antes, salvava e fechava. Fechar por Esc, pelo X ou clicando fora salva o que foi digitado; clicar fora perdia a edição. Ao fechar, o foco volta para a tarefa na lista.
+- Concluir, excluir, arquivar e as ações em lote mostram um aviso com “Desfazer”. O botão desfaz exatamente aquela ação; se outra alteração veio depois, ele avisa em vez de desfazer outra coisa.
+- Arrastar pelo teclado é anunciado em português aos leitores de tela.
+- Rótulos ligados aos campos, botões de recolher com estado, nomes acessíveis nas cores.
+- Verificação automática de acessibilidade (axe) nas telas principais, nos temas claro e escuro.
+
 ### Interface: base comum (infraestrutura de UI)
 
 - Esc fecha só o que está por cima: a confirmação sobre as Preferências, o seletor de data sobre o painel da tarefa, o submenu sobre o menu. Atalhos de uma tecla não disparam com um diálogo ou menu aberto.

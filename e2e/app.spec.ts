@@ -571,10 +571,10 @@ test.describe('ReaDo empacotado', () => {
       await expect(panel).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()
-      const focusedInRow = await page.evaluate(() =>
-        Boolean(document.activeElement?.closest('[data-task-id]'))
-      )
-      expect(focusedInRow).toBe(true)
+      // The focus comes back right after React re-renders (lib/useFocusTrap).
+      await expect
+        .poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[data-task-id]'))))
+        .toBe(true)
     } finally {
       await closeApp(handle)
     }
