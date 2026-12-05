@@ -2394,4 +2394,53 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('calendário acessível: grade com setas e Enter, barra "Sem data" e ocorrências futuras (E23d, E23a, E23h)', async () => {
+    const profile = createProfile()
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+      .task('e23-dated', 'Com data E2E', { due_date: today })
+      .task('e23-undated', 'Sem data E2E')
+      .task('e23-daily', 'Diária E2E', { due_date: today, is_recurring: 1, recurrence: 'FREQ=DAILY' })
+    const backupPath = path.join(profile, 'e23d-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
+      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      const grid = page.getByRole('grid')
+      await expect(grid).toBeVisible()
+
+      // Grid: today is the cell in the Tab order; ArrowRight moves to tomorrow; Enter adds on that day.
+      const todayCell = grid.locator(`[data-day="${today}"]`)
+      await expect(todayCell).toHaveAttribute('aria-current', 'date')
+      await expect(todayCell).toHaveAttribute('tabindex', '0')
+      await todayCell.focus()
+      await page.keyboard.press('ArrowRight')
+      const focusedDay = await page.evaluate(() => document.activeElement?.getAttribute('data-day'))
+      expect(focusedDay).not.toBe(today)
+      expect(focusedDay).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('dialog', { name: 'Adicionar tarefa' })).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      // "Sem data": lists the undated task; dropping a dated one removes its date.
+      const noDate = page.getByRole('region', { name: 'Sem data' })
+      await expect(noDate.getByRole('button', { name: 'Sem data E2E' })).toBeVisible()
+      await dragTo(page, todayCell.getByRole('button', { name: 'Com data E2E' }), noDate)
+      await expectToast(page, '“Com data E2E” ficou sem data')
+      await expect(noDate.getByRole('button', { name: 'Com data E2E' })).toBeVisible()
+
+      // Future occurrences of the daily task, without actions.
+      const future = page.getByTitle('Próxima ocorrência de “Diária E2E”')
+      await expect(future).toHaveCount(0)
+      await page.getByRole('checkbox', { name: 'Ocorrências futuras' }).check()
+      await expect(future.first()).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

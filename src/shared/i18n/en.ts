@@ -212,6 +212,12 @@ export const en: Catalog = {
     addOn: 'Add a task on {date}',
     allDay: 'All day',
     more: { one: '+{count} more', other: '+{count} more' },
+    future: 'Future occurrences',
+    futureOf: 'Next occurrence of “{content}”',
+    noDate: 'No date',
+    noDateHint: 'Drop a task here to remove its date.',
+    dateRemoved: '“{content}” has no date now',
+    taskCount: { one: '{count} task', other: '{count} tasks' },
     less: 'Show less'
   },
   board: {

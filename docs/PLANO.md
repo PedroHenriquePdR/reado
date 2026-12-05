@@ -1180,4 +1180,14 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **i18n:** os textos fixos do calendário foram para o catálogo; catraca de 229 para 225.
   - **Decisão de execução:** a semana ainda não tem a grade por hora com altura pela duração. Isso depende do E43 (duração); até lá, a ordem por hora dentro do dia.
   - **Testes:** 3 unit (semana e ocorrências futuras com COUNT) e 1 E2E (3 + "+2 mais" → 5; "+" cria no dia; semana mostra o dia inteiro; `Shift+→` troca a semana; o modo fica depois de reabrir).
-- [ ] Próximo: E23 parte 2b (d grade acessível com teclado, barra "Sem data" para tirar a data, h ocorrências futuras no calendário).
+- [x] E23 parte 2b (d, "Sem data", h), commit `feat: calendário acessível, "Sem data" e ocorrências futuras (E23)`.
+  - **d:** `role="grid"` com `row`, `columnheader` e `gridcell`.
+    - Roving tabindex (a célula do dia guardado, senão hoje); setas ±1 e ±7, PageUp/PageDown por período (sair da grade move a âncora); Enter abre o quick add do dia.
+    - `aria-label` "4 de dezembro, N tarefas"; `aria-current="date"` em hoje.
+    - Os chips continuam na ordem do Tab, e o "+" do mouse fica fora dela (o Enter faz o mesmo).
+  - **Sem data:** `NoDateBar` (região com nome) lista até 30 tarefas abertas sem data, que podem ser arrastadas para um dia. Soltar na barra faz `updateTask` sem data e mostra o toast "… ficou sem data".
+  - **h:** "Ocorrências futuras" (checkbox, `localStorage` `reado.calendarFuture`) mostra as `futureOccurrences` dos dias visíveis como marcas tracejadas, sem ação.
+  - **Bug achado pela bateria e corrigido:** o foco da célula ia num `requestAnimationFrame` e chegava depois da próxima leitura ou tecla (o teste passava isolado e falhava na suíte). Agora vai num `useLayoutEffect`, como no seletor do E20.
+  - **Testes:** 1 E2E (grade, setas, Enter, Sem data, ocorrências; 5 de 5 depois da correção) e o axe da bateria.
+- [x] **E23 concluído** (a–h). Pendências: a grade por hora na semana depende do E43 (duração); o `T` para voltar a hoje fica para o E41, junto com o mapa de teclas.
+- [ ] Próximo: E19 com E24c (comentários editáveis, colar e arrastar anexos, Markdown, busca em comentários; migração v14).

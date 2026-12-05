@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Calendário acessível, "Sem data" e ocorrências futuras (E23, parte 2b)
+
+- **Pelo teclado:** o calendário virou uma grade que se usa pelo teclado. Um só Tab entra nos dias; as setas andam por dia e por semana, PageUp e PageDown por mês, e Enter num dia abre o Adicionar tarefa com aquela data. O leitor de tela anuncia o dia e quantas tarefas ele tem, e o dia de hoje vem marcado.
+- **Barra "Sem data":** fica ao lado do calendário e mostra as tarefas sem data, que podem ser arrastadas para um dia. Soltar uma tarefa nela tira a data, com um aviso.
+- **"Ocorrências futuras":** uma opção que mostra as próximas datas das tarefas recorrentes, como marcas sem ação. A escolha fica salva.
+
 ### Calendário: semana, "+N mais" e adicionar num dia (E23, parte 2a)
 
 - **Semana ou mês:** o calendário do Em breve ganhou o modo Semana, ao lado do Mês, e a escolha fica salva. Na semana, cada dia mostra primeiro as tarefas de dia inteiro e depois as com hora, em ordem.

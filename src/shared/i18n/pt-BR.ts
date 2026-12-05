@@ -213,6 +213,12 @@ export const ptBR = {
     addOn: 'Adicionar tarefa em {date}',
     allDay: 'Dia inteiro',
     more: { one: '+{count} mais', other: '+{count} mais' },
+    future: 'Ocorrências futuras',
+    futureOf: 'Próxima ocorrência de “{content}”',
+    noDate: 'Sem data',
+    noDateHint: 'Solte uma tarefa aqui para tirar a data.',
+    dateRemoved: '“{content}” ficou sem data',
+    taskCount: { one: '{count} tarefa', other: '{count} tarefas' },
     less: 'Mostrar menos'
   },
   board: {
