@@ -62,7 +62,16 @@ export function getLabelBundle(id: string): LabelBundle | null {
   return { label, taskIds }
 }
 
-export function restoreLabelBundles(bundles: LabelBundle[]): void {
+/**
+ * Restores label rows from history snapshots. Task links are rewritten only
+ * when `restoreLinks` is true (label create/delete payloads, which capture the
+ * real links). Update/reorder payloads carry `taskIds: []` as "not captured",
+ * and rewriting links from them would detach the label from every task.
+ */
+export function restoreLabelBundles(
+  bundles: LabelBundle[],
+  options: { restoreLinks: boolean } = { restoreLinks: true }
+): void {
   if (bundles.length === 0) return
   const connection = getSqlite()
 
@@ -93,6 +102,8 @@ export function restoreLabelBundles(bundles: LabelBundle[]): void {
           label.updatedAt,
           label.deletedAt
         )
+
+      if (!options.restoreLinks) continue
 
       connection.prepare('DELETE FROM task_labels WHERE label_id = ?').run(label.id)
       const insertLink = connection.prepare(

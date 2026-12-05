@@ -8,6 +8,7 @@ import type {
   UpdateTaskInput
 } from '@shared/api'
 import { formatDateKey, localTimeZone, parseDateKey } from '@shared/date'
+import { wouldCreateCycle } from '@shared/tree'
 import type { ArchivedTask, Task, TaskLabel } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nextOrder, nowIso } from './helpers'
@@ -28,7 +29,7 @@ function toTask(row: typeof tasks.$inferSelect, labelIds: string[]): Task {
     projectId: row.projectId,
     sectionId: row.sectionId,
     parentId: row.parentId,
-    priority: (row.priority >= 1 && row.priority <= 4 ? row.priority : 1) as Task['priority'],
+    priority: (row.priority >= 1 && row.priority <= 4 ? row.priority : 4) as Task['priority'],
     dueDate: row.dueDate,
     dueDatetime: row.dueDatetime,
     dueTimezone: row.dueTimezone,
@@ -63,7 +64,7 @@ export function collectTaskSnapshots(id: string): TaskSnapshot[] {
     .prepare(
       `WITH RECURSIVE descendants(id) AS (
          SELECT id FROM tasks WHERE id = ?
-         UNION ALL
+         UNION
          SELECT t.id FROM tasks t JOIN descendants d ON t.parent_id = d.id
        )
        SELECT id FROM descendants`
@@ -149,6 +150,10 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
         }
       }
 
+      // A snapshot may point to a section/project removed after it was taken;
+      // without this the restored task would be invisible.
+      sanitizeTaskContainers(snapshots.map((snapshot) => snapshot.id))
+
       const violations = connection.pragma('foreign_key_check') as unknown[]
       if (violations.length > 0) {
         throw new Error('A restauração deixou referências inválidas')
@@ -158,6 +163,45 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
   } finally {
     connection.pragma('foreign_keys = ON')
   }
+}
+
+/**
+ * Keeps active tasks reachable: a task whose project is archived, deleted or
+ * missing goes to the Inbox, and a task whose section is deleted or missing
+ * leaves the section. Archived/deleted tasks are left untouched (they belong
+ * to whatever archive or deletion they are part of). Returns the ids moved to
+ * the Inbox.
+ */
+export function sanitizeTaskContainers(ids: string[]): string[] {
+  if (ids.length === 0) return []
+  const connection = getSqlite()
+  const timestamp = nowIso()
+  const toInbox = connection.prepare(
+    `UPDATE tasks SET project_id = NULL, section_id = NULL, updated_at = ?
+     WHERE id = ? AND archived_at IS NULL AND deleted_at IS NULL
+       AND project_id IS NOT NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM projects p
+         WHERE p.id = tasks.project_id AND p.deleted_at IS NULL AND p.archived_at IS NULL
+       )`
+  )
+  const leaveSection = connection.prepare(
+    `UPDATE tasks SET section_id = NULL, updated_at = ?
+     WHERE id = ? AND archived_at IS NULL AND deleted_at IS NULL
+       AND section_id IS NOT NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM sections s WHERE s.id = tasks.section_id AND s.deleted_at IS NULL
+       )`
+  )
+  const moved: string[] = []
+  const run = connection.transaction(() => {
+    for (const id of ids) {
+      if (toInbox.run(timestamp, id).changes > 0) moved.push(id)
+      leaveSection.run(timestamp, id)
+    }
+  })
+  run()
+  return moved
 }
 
 export function softDeleteTaskSnapshots(ids: string[]): void {
@@ -277,7 +321,7 @@ export function createTask(input: CreateTaskInput): Task {
         projectId: input.projectId ?? null,
         sectionId: input.sectionId ?? null,
         parentId: input.parentId ?? null,
-        priority: input.priority ?? 1,
+        priority: input.priority ?? 4,
         dueDate,
         dueDatetime,
         dueTimezone: dueDate ? localTimeZone() : null,
@@ -337,6 +381,16 @@ export function updateTask(input: UpdateTaskInput): Task {
   }
   if (input.parentId !== undefined) {
     if (input.parentId === input.id) throw new Error('Uma tarefa não pode ser subtarefa de si mesma')
+    if (input.parentId) {
+      const parentOf = connection.prepare('SELECT parent_id FROM tasks WHERE id = ?')
+      const cycle = wouldCreateCycle(input.id, input.parentId, (id) => {
+        const row = parentOf.get(id) as { parent_id: string | null } | undefined
+        return row?.parent_id ?? null
+      })
+      if (cycle) {
+        throw new Error('Uma tarefa não pode ser subtarefa de uma das suas subtarefas')
+      }
+    }
     patch.parentId = input.parentId
   }
   if (input.priority !== undefined) patch.priority = input.priority
@@ -496,7 +550,7 @@ export function reorderTasks(input: ReorderTasksInput): Task[] {
   const descendantIds = connection.prepare(
     `WITH RECURSIVE descendants(id) AS (
        SELECT id FROM tasks WHERE parent_id = ?
-       UNION ALL
+       UNION
        SELECT t.id FROM tasks t JOIN descendants d ON t.parent_id = d.id
      )
      SELECT id FROM descendants`
@@ -676,7 +730,7 @@ export function deleteTask(id: string): void {
     .prepare(
       `WITH RECURSIVE descendants(id) AS (
          SELECT id FROM tasks WHERE id = ?
-         UNION ALL
+         UNION
          SELECT t.id FROM tasks t JOIN descendants d ON t.parent_id = d.id
        )
        UPDATE tasks

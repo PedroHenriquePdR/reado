@@ -37,7 +37,9 @@ export const tasks = sqliteTable(
     projectId: text('project_id'),
     sectionId: text('section_id'),
     parentId: text('parent_id'),
-    priority: integer('priority').notNull().default(1),
+    // 4 = no priority. Migration 1's DDL still says DEFAULT 1, but every
+    // INSERT passes the priority explicitly.
+    priority: integer('priority').notNull().default(4),
     dueDate: text('due_date'),
     dueDatetime: text('due_datetime'),
     dueTimezone: text('due_timezone'),

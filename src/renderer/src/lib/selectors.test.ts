@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Label, Project, Section, Task } from '@shared/types'
-import { buildViewData, countInbox, countToday, countUpcoming } from './selectors'
+import {
+  buildTaskTree,
+  buildViewData,
+  countInbox,
+  countToday,
+  countUpcoming,
+  flattenTree
+} from './selectors'
 
 const NOW = new Date(2026, 11, 4, 10, 0, 0) // sexta, 4 dez 2026
 
@@ -107,6 +114,20 @@ const tasks: Task[] = [
 const source = { tasks, projects, sections, labels, filters: [] }
 
 describe('selectors', () => {
+  it('mostra tarefas presas em ciclo de parentId sem recursão infinita', () => {
+    const cyclic = [
+      task({ id: 'a', content: 'A', parentId: 'b', childOrder: 1 }),
+      task({ id: 'b', content: 'B', parentId: 'a', childOrder: 2 }),
+      task({ id: 'c', content: 'C', parentId: 'a', childOrder: 3 }),
+      task({ id: 'd', content: 'D', childOrder: 4 })
+    ]
+    const tree = buildTaskTree(cyclic)
+    const ids = flattenTree(tree).map((node) => node.id)
+    expect(ids.sort()).toEqual(['a', 'b', 'c', 'd'])
+    expect(new Set(ids).size).toBe(4)
+    expect(tree.map((node) => node.id)).toEqual(['d', 'a'])
+  })
+
   it('conta inbox, hoje e em breve', () => {
     expect(countInbox(tasks)).toBe(3) // inbox aberta + amanhã + com etiqueta
     expect(countToday(tasks, NOW)).toBe(2) // atrasada + hoje

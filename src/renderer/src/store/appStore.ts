@@ -274,7 +274,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       await get().refresh()
       await get().refreshArchive()
       void get().refreshHistoryStatus()
-      get().notify(`${result.count} tarefa(s) restaurada(s)`, 'success')
+      get().notify(
+        result.movedToInbox > 0
+          ? `${result.count} tarefa(s) restaurada(s); ${result.movedToInbox} foram para a Caixa de entrada porque o projeto está arquivado ou foi excluído`
+          : `${result.count} tarefa(s) restaurada(s)`,
+        'success'
+      )
       return true
     } catch (error) {
       get().notify(messageOf(error))

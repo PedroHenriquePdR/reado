@@ -78,15 +78,31 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
-      const blocked = await page.evaluate(async () => {
+      for (const url of ['https://example.com', 'https://api.github.com/zen']) {
+        const blocked = await page.evaluate(async (target) => {
+          try {
+            await fetch(target, { mode: 'no-cors' })
+            return false
+          } catch {
+            return true
+          }
+        }, url)
+        expect(blocked, `a interface não pode acessar ${url}`).toBe(true)
+      }
+
+      // The GitHub allowlist belongs to the updater partition only, and it
+      // still rejects any host outside the allowlist.
+      const updaterOutcome = await handle.app.evaluate(async ({ session }) => {
         try {
-          await fetch('https://example.com', { mode: 'no-cors' })
-          return false
+          await session
+            .fromPartition('electron-updater', { cache: false })
+            .fetch('https://example.com')
+          return 'reached'
         } catch {
-          return true
+          return 'blocked'
         }
       })
-      expect(blocked).toBe(true)
+      expect(updaterOutcome).toBe('blocked')
 
       const externalResources = await page.evaluate(() =>
         Array.from(document.querySelectorAll('[src], [href]'))
@@ -484,6 +500,209 @@ test.describe('ReaDo empacotado', () => {
       await expect(
         page.locator('[data-task-id]').getByText('@etiqueta-excluir', { exact: true })
       ).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('editar e reordenar etiqueta vinculada e desfazer mantém o vínculo', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Tarefa vinculada E2E')
+      await createLabel(page, 'etiqueta-vinculo')
+      await createLabel(page, 'etiqueta-outra')
+
+      await page.getByText('Tarefa vinculada E2E', { exact: true }).click()
+      const panel = page.locator('aside[aria-label="Detalhes da tarefa"]')
+      const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      await labelInput.fill('etiqueta-vinculo')
+      await labelInput.press('Enter')
+      await expect(panel.getByText('etiqueta-vinculo', { exact: true })).toBeVisible()
+      await panel.getByRole('button', { name: 'Fechar detalhes' }).click()
+
+      await page.getByRole('button', { name: /etiqueta-vinculo/ }).first().click()
+      const chip = (name: string) =>
+        page.locator('[data-task-id]').getByText(`@${name}`, { exact: true })
+      await expect(chip('etiqueta-vinculo')).toBeVisible()
+
+      await page.getByRole('button', { name: 'Ações da etiqueta' }).click()
+      await page.getByRole('menuitem', { name: 'Editar etiqueta' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Editar etiqueta' })
+      await dialog.getByLabel('Nome').fill('etiqueta-vinculo-2')
+      await dialog.getByRole('button', { name: 'Salvar' }).click()
+      await expect(chip('etiqueta-vinculo-2')).toBeVisible()
+
+      // Older versions removed the label from every task on undo/redo here.
+      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await expect(chip('etiqueta-vinculo')).toBeVisible()
+      await page.getByRole('button', { name: 'Refazer' }).click()
+      await expect(chip('etiqueta-vinculo-2')).toBeVisible()
+
+      await dragTo(
+        page,
+        page.getByRole('button', { name: 'Reordenar etiqueta' }).first(),
+        page.getByText('etiqueta-outra', { exact: true })
+      )
+      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await expect(chip('etiqueta-vinculo-2')).toBeVisible()
+      await expect(page.getByText('Tarefa vinculada E2E', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('recusa ciclo de subtarefas e continua respondendo', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Pai ciclo E2E')
+      await addTask(page, 'Filha ciclo E2E')
+
+      const outcome = await page.evaluate(async () => {
+        type Result = { ok: boolean; error?: string; data?: unknown }
+        const rea = (window as unknown as {
+          rea: {
+            bootstrap: () => Promise<
+              Result & { data?: { tasks: Array<{ id: string; content: string }> } }
+            >
+            tasks: {
+              update: (input: { id: string; parentId: string | null }) => Promise<Result>
+              delete: (id: string) => Promise<Result>
+            }
+          }
+        }).rea
+        const snapshot = await rea.bootstrap()
+        const find = (content: string): string => {
+          const found = snapshot.data?.tasks.find((task) => task.content === content)
+          if (!found) throw new Error(`tarefa não encontrada: ${content}`)
+          return found.id
+        }
+        const parent = find('Pai ciclo E2E')
+        const child = find('Filha ciclo E2E')
+        const nest = await rea.tasks.update({ id: child, parentId: parent })
+        const cycle = await rea.tasks.update({ id: parent, parentId: child })
+        const removed = await rea.tasks.delete(parent)
+        return { nest: nest.ok, cycle: cycle.ok, cycleError: cycle.error ?? '', removed: removed.ok }
+      })
+
+      expect(outcome.nest).toBe(true)
+      expect(outcome.cycle).toBe(false)
+      expect(outcome.cycleError).toContain('subtarefas')
+      expect(outcome.removed).toBe(true)
+
+      // The main process is still responsive after the refused cycle.
+      await addTask(page, 'Depois do ciclo E2E')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('tarefa nova sem prioridade nasce sem bandeira (P4)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Sem prioridade E2E')
+      // "p2" is consumed by the parser, so addTask() cannot wait for the raw text.
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await dialog.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Com prioridade E2E p2')
+      await dialog.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(dialog).toBeHidden()
+      await expect(page.getByText('Com prioridade E2E', { exact: true })).toBeVisible()
+
+      const plain = page.locator('[data-task-id]').filter({ hasText: 'Sem prioridade E2E' })
+      await expect(plain.getByRole('img', { name: /Prioridade/ })).toHaveCount(0)
+
+      const urgent = page.locator('[data-task-id]').filter({ hasText: 'Com prioridade E2E' })
+      await expect(urgent.getByRole('img', { name: 'Prioridade 2' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('restaura só o que foi arquivado junto e tira tarefas de projeto arquivado da invisibilidade', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const outcome = await page.evaluate(async () => {
+        const rea = (window as unknown as { rea: any }).rea
+        const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+        const project = (await rea.projects.create({ name: 'Projeto Arquivo E2E' })).data
+        const create = async (content: string) =>
+          (await rea.tasks.create({ content, projectId: project.id })).data.id as string
+        const before = await create('Arquivada antes E2E')
+        const together = await create('Arquivada com o projeto E2E')
+        const alone = await create('Restaurada sozinha E2E')
+
+        await rea.archive.archiveTasks({ ids: [before] })
+        await wait(20)
+        await rea.archive.archiveProject(project.id)
+
+        // Restoring one task while its project stays archived.
+        const restored = (await rea.archive.restoreTasks({ ids: [alone] })).data
+        await rea.archive.restoreProject(project.id)
+
+        const tasks = (await rea.bootstrap()).data.tasks as Array<{
+          id: string
+          projectId: string | null
+        }>
+        const archived = (await rea.archive.list()).data.tasks as Array<{ id: string }>
+        return {
+          movedToInbox: restored.movedToInbox as number,
+          aloneProject: tasks.find((task) => task.id === alone)?.projectId,
+          togetherActive: tasks.some((task) => task.id === together),
+          beforeActive: tasks.some((task) => task.id === before),
+          beforeArchived: archived.some((task) => task.id === before)
+        }
+      })
+
+      expect(outcome.movedToInbox).toBe(1)
+      expect(outcome.aloneProject).toBeNull()
+      expect(outcome.togetherActive).toBe(true)
+      expect(outcome.beforeActive).toBe(false)
+      expect(outcome.beforeArchived).toBe(true)
+
+      await page.reload()
+      await expect(page.getByRole('heading', { name: 'Caixa de entrada', exact: true })).toBeVisible()
+      await expect(page.getByText('Restaurada sozinha E2E', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('desfazer edição de tarefa cuja seção foi excluída mantém a tarefa visível', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const sectionId = await page.evaluate(async () => {
+        const rea = (window as unknown as { rea: any }).rea
+        const project = (await rea.projects.create({ name: 'Projeto Seções E2E' })).data
+        const doomed = (await rea.sections.create({ projectId: project.id, name: 'Seção excluída' }))
+          .data
+        await rea.sections.create({ projectId: project.id, name: 'Seção que fica' })
+        const task = (
+          await rea.tasks.create({
+            content: 'Tarefa na seção E2E',
+            projectId: project.id,
+            sectionId: doomed.id
+          })
+        ).data
+        await rea.tasks.update({ id: task.id, content: 'Tarefa na seção E2E editada' })
+        await rea.sections.delete(doomed.id)
+        // Undo the edit: the snapshot still points to the deleted section.
+        await rea.history.undo()
+        const restored = ((await rea.bootstrap()).data.tasks as Array<{
+          id: string
+          sectionId: string | null
+        }>).find((item) => item.id === task.id)
+        return restored?.sectionId ?? null
+      })
+      expect(sectionId).toBeNull()
+
+      await page.reload()
+      await page.getByRole('button', { name: /Projeto Seções E2E/ }).first().click()
+      await expect(page.getByText('Tarefa na seção E2E', { exact: true })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

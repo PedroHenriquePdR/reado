@@ -1,5 +1,10 @@
 import { mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
+import {
+  automaticBackupFileName,
+  automaticBackupsToPrune,
+  isAutomaticBackupName
+} from './backup-names'
 import { writeBackupToFile } from './db/backup'
 import { getSettings } from './db/settings'
 
@@ -10,23 +15,15 @@ const KEEP_BACKUPS = 30
 let interval: NodeJS.Timeout | null = null
 let initial: NodeJS.Timeout | null = null
 
-function backupFileName(): string {
-  return `ReaDo-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`
-}
-
 function pruneOldBackups(folder: string): void {
   try {
+    // Only automatic backups rotate; manual backups in the same folder stay.
     const files = readdirSync(folder)
-      .filter((name) => /^ReaDo-backup-.*\.json$/.test(name))
-      .map((name) => ({
-        name,
-        path: join(folder, name),
-        mtime: statSync(join(folder, name)).mtimeMs
-      }))
-      .sort((a, b) => b.mtime - a.mtime)
+      .filter(isAutomaticBackupName)
+      .map((name) => ({ name, mtime: statSync(join(folder, name)).mtimeMs }))
 
-    for (const file of files.slice(KEEP_BACKUPS)) {
-      unlinkSync(file.path)
+    for (const name of automaticBackupsToPrune(files, KEEP_BACKUPS)) {
+      unlinkSync(join(folder, name))
     }
   } catch (error) {
     console.warn('[backup] failed to prune old automatic backups:', error)
@@ -40,7 +37,7 @@ export function runAutoBackup(): string | null {
   try {
     const folder = settings.backupFolder
     mkdirSync(folder, { recursive: true })
-    const path = join(folder, backupFileName())
+    const path = join(folder, automaticBackupFileName())
     writeBackupToFile(path)
     pruneOldBackups(folder)
     console.info('[backup] automatic backup written:', path)

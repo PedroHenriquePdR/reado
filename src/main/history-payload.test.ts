@@ -280,7 +280,39 @@ describe('history payload', () => {
     expect(planHistory(deletePayload, 'undo')).toMatchObject({
       entity: 'label',
       action: 'restore',
-      labelBundles: [{ label: { id: 'l1' }, taskIds: ['t1'] }]
+      labelBundles: [{ label: { id: 'l1' }, taskIds: ['t1'] }],
+      restoreLabelLinks: true
     })
+  })
+
+  it('restaura vínculos só quando o payload de etiqueta os captura', () => {
+    const createPayload: LabelHistoryPayload = {
+      ...baseLabelPayload,
+      action: 'create',
+      before: null
+    }
+    const reorderPayload: LabelHistoryPayload = { ...baseLabelPayload, action: 'reorder' }
+    expect(planHistory(createPayload, 'redo').restoreLabelLinks).toBe(true)
+    expect(planHistory(baseLabelPayload, 'undo').restoreLabelLinks).toBe(false)
+    expect(planHistory(baseLabelPayload, 'redo').restoreLabelLinks).toBe(false)
+    expect(planHistory(reorderPayload, 'undo').restoreLabelLinks).toBe(false)
+    expect(planHistory(basePayload, 'undo').restoreLabelLinks).toBe(false)
+  })
+
+  it('não apaga vínculos ao desfazer edição gravada por versões antigas', () => {
+    // updateLabel/reorderLabels always stored `taskIds: []` ("not captured").
+    const legacy = JSON.stringify({
+      undoable: true,
+      entity: 'label',
+      action: 'update',
+      label: 'Editar etiqueta',
+      before: [{ label: baseLabelBundle.label, taskIds: [] }],
+      after: [{ label: { ...baseLabelBundle.label, name: 'nova' }, taskIds: [] }]
+    })
+    const parsed = parseHistoryPayload(legacy)
+    expect(parsed).not.toBeNull()
+    const plan = planHistory(parsed!, 'undo')
+    expect(plan).toMatchObject({ entity: 'label', action: 'restore' })
+    expect(plan.restoreLabelLinks).toBe(false)
   })
 })

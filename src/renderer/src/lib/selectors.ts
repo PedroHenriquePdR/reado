@@ -57,12 +57,26 @@ export function buildTaskTree(tasks: Task[]): TaskNode[] {
     }
   }
 
-  const toNode = (task: Task): TaskNode => ({
-    ...task,
-    children: (children.get(task.id) ?? []).sort(compareTasks).map(toNode)
-  })
+  // `visited` guards against parent_id cycles (possible in imported data):
+  // without it a cycle recursed forever, and its tasks never reached a root.
+  const visited = new Set<string>()
+  const toNode = (task: Task): TaskNode => {
+    visited.add(task.id)
+    const kids = (children.get(task.id) ?? []).sort(compareTasks)
+    return {
+      ...task,
+      children: kids.flatMap((child) => (visited.has(child.id) ? [] : [toNode(child)]))
+    }
+  }
 
-  return roots.sort(compareTasks).map(toNode)
+  const tree = roots.sort(compareTasks).map(toNode)
+  const unreached = tasks.filter((task) => !visited.has(task.id))
+  if (unreached.length > 0) {
+    for (const task of unreached.sort(compareTasks)) {
+      if (!visited.has(task.id)) tree.push(toNode(task))
+    }
+  }
+  return tree
 }
 
 export function flattenTree(nodes: TaskNode[]): TaskNode[] {

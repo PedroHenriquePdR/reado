@@ -25,6 +25,11 @@ import { getSetting, getSettings, setSetting } from './db/settings'
 import { listDueReminders, markReminderFired } from './db/reminders'
 import { registerIpcHandlers } from './ipc'
 import { initUpdates, scheduleStartupUpdateCheck, stopUpdateChecks } from './updates'
+import {
+  applyNetworkPolicy,
+  UPDATER_PARTITION,
+  UPDATER_PARTITION_OPTIONS
+} from './network-policy'
 
 process.on('uncaughtException', (error) => {
   console.error('[main] uncaught exception:', error)
@@ -512,29 +517,14 @@ function runCliTodoistImport(): boolean {
   return true
 }
 
-const UPDATE_HOSTS = new Set([
-  'api.github.com',
-  'github.com',
-  'objects.githubusercontent.com',
-  'release-assets.githubusercontent.com'
-])
-
-function isAllowedUpdateRequest(value: string): boolean {
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' && UPDATE_HOSTS.has(url.hostname)
-  } catch {
-    return false
-  }
-}
-
 function enforceOfflineMode(): void {
   if (!app.isPackaged) return
-  session.defaultSession.webRequest.onBeforeRequest(
-    { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
-    (details, callback) =>
-      callback({ cancel: !isAllowedUpdateRequest(details.url) })
-  )
+  // Must run before initUpdates(): the updater session is created here with
+  // the same partition and options electron-updater uses.
+  applyNetworkPolicy({
+    defaultSession: session.defaultSession,
+    updaterSession: session.fromPartition(UPDATER_PARTITION, UPDATER_PARTITION_OPTIONS)
+  })
 }
 
 function installApplicationMenu(): void {
