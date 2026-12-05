@@ -48,4 +48,15 @@ instaladores ainda **não são assinados/notarizados** (M8).
 
 ## Checksums SHA-256
 
-Preenchidos com os artefatos do CI da tag `v0.3.1`.
+```text
+61878b1d32fe104efd48e44d0f98b7ce11e5b9ca145c60213bb19c23fd3e3b1f  ReaDo-0.3.1-x86_64.AppImage
+904482463c5253513220d01711a95dbd1ab6edaf9711907ecbbdf29818046ab9  latest-linux.yml
+df83a1e611c6924e2b53564b30cc8e2d9b8bd1849c3046c81871666fc049035a  ReaDo-0.3.1-x64.exe
+c618bcdd008ebe2004ce6c4be5eaec192269dbd7b9ed034e18a44524786a16b1  ReaDo-0.3.1-x64.exe.blockmap
+cd242e37cc54c9314f4e712b7957a65131a855ad150e5ca22e4091093d38e56b  latest.yml
+cb22dd6e1f8f63c3c53803d07f8fa286fca37c1df390bcabb1104912e510714a  ReaDo-0.3.1-arm64.dmg
+b693dcdb2373958ae3789c4653d37ee793b6f1496ab3bf05db5706a223c77954  ReaDo-0.3.1-arm64.dmg.blockmap
+8a658cea7813958579842572e605a6db14d61f0297654c54ce1a18a301047bc8  ReaDo-0.3.1-arm64.zip
+7b723a5da361e68435571862b3709995ecdd7d9c16cfeabc6a3a258bdf9f0735  ReaDo-0.3.1-arm64.zip.blockmap
+431242943146cce51ee28dfde139f6bd77d2f131a53fd3dea95745efcf773974  latest-mac.yml
+```
