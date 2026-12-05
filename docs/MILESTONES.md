@@ -125,6 +125,15 @@ Objetivo: transformar o run verde da CI em uma versão baixável e rastreável.
 
 **Release v0.2.0:** https://github.com/PedroHenriquePdR/reado/releases/tag/v0.2.0
 
+### Preparação da v0.3.0
+
+- [x] Versão 0.3.0 e changelog
+- [x] Merge incremental e updater opt-in
+- [x] Metadados `latest*.yml`, `.zip` do macOS e blockmaps no CI
+- [ ] Tag `v0.3.0`, CI de release e publicação dos artefatos
+- [ ] Notas de release e checksums finais
+- [ ] Atualizar links de download do README
+
 **Critério de conclusão:** release publicada com três instaladores, checksums e tag apontando para um commit validado.
 
 ## M7 — Validação manual de UI/instalação 🚧

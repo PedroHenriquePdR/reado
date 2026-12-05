@@ -60,7 +60,7 @@ export function writePerformanceBackup(
 
   const backup = {
     formatVersion: 1,
-    appVersion: '0.2.0',
+    appVersion: '0.3.0',
     exportedAt: BASE_DATE,
     tables: {
       projects: projectRows,

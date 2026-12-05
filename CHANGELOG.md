@@ -2,7 +2,7 @@
 
 Todas as mudanças relevantes do ReaDo.
 
-## [Não lançado]
+## [0.3.0] — 2026-12-05
 
 ### Adicionado
 
@@ -14,6 +14,18 @@ Todas as mudanças relevantes do ReaDo.
 - Metadados `latest*.yml`, zip macOS e blockmaps preparados no empacotamento.
 - Botões “Verificar agora”, “Abrir releases”, “Baixar atualização” e “Instalar e reiniciar”.
 - Configurações “Verificar ao iniciar” e “Baixar automaticamente”, desligadas por padrão.
+- Bloqueio de rede com allowlist restrita aos hosts do GitHub usados pelo updater.
+
+### Qualidade
+
+- 59 testes unitários e 16 E2E.
+- Metadados de atualização (`latest*.yml`) e `.zip` do macOS gerados no CI.
+- Auditoria offline atualizada para o updater opt-in.
+
+### Limitações conhecidas
+
+- A v0.3.0 é a primeira versão com updater; instalações da v0.2.0 precisam instalá-la manualmente uma vez.
+- macOS ainda depende de assinatura/notarização (M8) para auto-update completo.
 
 ## [0.2.0] — 2026-12-04
 

@@ -4,7 +4,7 @@ Clone local-first do Todoist feito com **Electron + React + TypeScript + SQLite*
 
 O objetivo é recriar a experiência do Todoist desktop (Inbox, Hoje, Em breve, projetos, etiquetas, quick add com linguagem natural, prioridades, recorrência e detalhes da tarefa) sem depender da nuvem. Todos os dados ficam em um banco SQLite local.
 
-> **Status:** M1–M6 concluídos e Release `v0.2.0` publicada. M7 aguarda teste manual em Windows/macOS; M9 concluído (undo/redo, lote, arquivamento, importação Todoist, atalhos, acessibilidade, onboarding, E2E e performance); M10 em andamento com auditoria/Dependabot concluídos e rotação do PAT pendente; M8 aguarda certificados.
+> **Status:** M1–M6 concluídos, Release `v0.2.0` publicada e `v0.3.0` em preparação (merge incremental + updater opt-in). M7 aguarda teste manual em Windows/macOS; M9 concluído (undo/redo, lote, arquivamento, importação Todoist, atalhos, acessibilidade, onboarding, E2E e performance); M10 em andamento com auditoria/Dependabot concluídos e rotação do PAT pendente; M8 aguarda certificados.
 
 ## Download — v0.2.0
 
