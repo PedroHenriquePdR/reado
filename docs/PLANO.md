@@ -1070,4 +1070,13 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o aviso fica no `localStorage`, e não numa setting;
     - `-N dias` vai de hoje−N a ontem.
   - **Testes:** `filter-syntax.test.ts` (52 casos em pt e en), seletores (vírgula), validação (1.024), E2E (aviso uma vez e duas listas, com backup do `BackupBuilder`). O teste antigo `created:ontem` foi reescrito, porque `ontem` agora é válido. 5 mutantes, todos mortos, num worktree isolado.
-- [ ] Próximo: E21a–d (lembretes relativos, automáticos, ações na notificação e lembrete de teste; migração v13).
+- [x] E21a lembrete antes da tarefa, commit `feat: lembrete antes da tarefa (E21a)` (o E21 sai em partes: a, b, c, d).
+  - **MIGRAÇÃO v13:** `reminders.relative_minutes`, `source` (padrão 'manual') e `deleted_at` (este ainda sem uso, reservado para o E24; as leituras já filtram `deleted_at IS NULL`).
+  - **Propagação:** schema, `toReminder`, tipo `Reminder` (`relativeMinutes`, `source`), `CreateReminderInput` como união (`remindAt` ou `relativeMinutes`), zod em união e builder de backup no esquema 13. O teste de colunas do builder acusou a migração, como previsto no E37.
+  - **Regra:** `planReminderShift` (`src/main/reminder-shift.ts`, pura) substitui o deslocamento do E21.
+    - O absoluto anda pelo delta, como antes.
+    - O relativo é recalculado a partir da hora nova; sem hora, fica parado, e o `listDueReminders` não o dispara.
+    - O relativo só pode ser criado em tarefa com hora (`AppError reminder.needsTime`).
+  - **Interface:** abas no painel (`aria-pressed`), seletor com `RELATIVE_REMINDER_MINUTES` (`@shared/reminders`), item da lista com "N antes" e o horário real no `title`, selo "suspenso".
+  - **Testes:** 6 unit com relógio fixo (os cenários do relativo têm o horário guardado defasado, para recalcular ≠ deslocar), 3 db, formatação em pt e en, 1 E2E. 3 mutantes, todos mortos, num worktree isolado.
+- [ ] Próximo: E21b (lembretes automáticos, setting `autoReminderMinutes`).

@@ -265,6 +265,16 @@ const migrations: Array<(connection: Database.Database) => void> = [
     connection.exec(`
       ALTER TABLE tasks ADD COLUMN day_order REAL;
     `)
+  },
+  (connection) => {
+    // v13 (0.6.0): reminders "N min before the task" (plan E21a), created
+    // by hand or by the automatic reminder setting (E21b), and a soft
+    // delete for the undo of a removed reminder (E24).
+    connection.exec(`
+      ALTER TABLE reminders ADD COLUMN relative_minutes INTEGER;
+      ALTER TABLE reminders ADD COLUMN source TEXT NOT NULL DEFAULT 'manual';
+      ALTER TABLE reminders ADD COLUMN deleted_at TEXT;
+    `)
   }
 ]
 

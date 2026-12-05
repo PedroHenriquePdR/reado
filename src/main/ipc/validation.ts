@@ -314,12 +314,20 @@ export const filterUpdateSchema = z
   })
   .strict()
 
-export const reminderCreateSchema = z
-  .object({
-    taskId: id,
-    remindAt: isoDatetime
-  })
-  .strict()
+export const reminderCreateSchema = z.union([
+  z
+    .object({
+      taskId: id,
+      remindAt: isoDatetime
+    })
+    .strict(),
+  z
+    .object({
+      taskId: id,
+      relativeMinutes: z.number().int().min(0).max(10_080)
+    })
+    .strict()
+])
 
 export const templateCreateFromProjectSchema = z
   .object({

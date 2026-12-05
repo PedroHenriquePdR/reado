@@ -251,10 +251,10 @@ export interface CreateProjectFromTemplateInput {
   name: string
 }
 
-export interface CreateReminderInput {
-  taskId: string
-  remindAt: string
-}
+/** A fixed time (`remindAt`) or "N min before the task" (`relativeMinutes`, plan E21a). */
+export type CreateReminderInput =
+  | { taskId: string; remindAt: string }
+  | { taskId: string; relativeMinutes: number }
 
 export interface HistoryStatus {
   canUndo: boolean

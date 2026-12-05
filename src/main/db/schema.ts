@@ -141,7 +141,10 @@ export const reminders = sqliteTable(
     taskId: text('task_id').notNull(),
     remindAt: text('remind_at').notNull(),
     createdAt: text('created_at').notNull(),
-    firedAt: text('fired_at')
+    firedAt: text('fired_at'),
+    relativeMinutes: integer('relative_minutes'),
+    source: text('source').notNull().default('manual'),
+    deletedAt: text('deleted_at')
   },
   (table) => [index('reminders_task_idx').on(table.taskId)]
 )

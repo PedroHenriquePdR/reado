@@ -21,10 +21,11 @@ import {
   User,
   X
 } from 'lucide-react'
-import type { PickedFile } from '@shared/api'
+import type { CreateReminderInput, PickedFile } from '@shared/api'
 import { rruleProblem } from '@shared/recurrence'
 import { describeSpec, rruleToSpec } from '@shared/recurrence-spec'
 import { formatDateKey, pad2, parseDateKey } from '@shared/date'
+import { RELATIVE_REMINDER_MINUTES } from '@shared/reminders'
 import type { Attachment, Comment, Reminder, Task } from '@shared/types'
 import { useClock } from '../lib/clock'
 import { colorVar, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
@@ -32,6 +33,7 @@ import { formatDue } from '../lib/format'
 import { buildTaskTree } from '../lib/selectors'
 import { descendantsOf } from '../lib/taskTree'
 import { useT } from '../lib/useT'
+import { formatRelativeReminder } from '../lib/reminders'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
@@ -78,6 +80,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [sendingComment, setSendingComment] = useState(false)
   const [reminders, setReminders] = useState<Reminder[]>([])
   const [reminderAt, setReminderAt] = useState('')
+  // "Data e hora" or "Antes da tarefa" (plan E21a).
+  const [reminderMode, setReminderMode] = useState<'at' | 'before'>('at')
+  const [beforeMinutes, setBeforeMinutes] = useState(30)
   const [remindersLoading, setRemindersLoading] = useState(false)
   const [remindersVersion, setRemindersVersion] = useState(0)
   const remindersLoadedFor = useRef<string | null>(null)
@@ -312,16 +317,19 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   }
 
   const addReminder = async (): Promise<void> => {
-    if (!reminderAt) return
-    const date = new Date(reminderAt)
-    if (Number.isNaN(date.getTime())) {
-      notify('Data do lembrete inválida')
-      return
+    let input: CreateReminderInput
+    if (reminderMode === 'before') {
+      input = { taskId: task.id, relativeMinutes: beforeMinutes }
+    } else {
+      if (!reminderAt) return
+      const date = new Date(reminderAt)
+      if (Number.isNaN(date.getTime())) {
+        notify('Data do lembrete inválida')
+        return
+      }
+      input = { taskId: task.id, remindAt: date.toISOString() }
     }
-    const result = await window.rea.reminders.create({
-      taskId: task.id,
-      remindAt: date.toISOString()
-    })
+    const result = await window.rea.reminders.create(input)
     if (result.ok) {
       setReminders((current) =>
         [...current, result.data].sort((a, b) => a.remindAt.localeCompare(b.remindAt))
@@ -573,24 +581,56 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               </span>
               <span className={styles.fieldLabel}>{t('reminders.label')}</span>
               <div className={styles.reminderColumn}>
-                <div className={styles.reminderComposer}>
-                  <input
-                    type="datetime-local"
-                    className={styles.reminderInput}
-                    value={reminderAt}
-                    onChange={(event) => setReminderAt(event.target.value)}
-                    aria-label={t('reminders.dateLabel')}
-                  />
-                  <button
-                    className={styles.reminderAdd}
-                    onClick={() => void addReminder()}
-                    disabled={!reminderAt}
-                    aria-label={t('reminders.add')}
-                    title={t('reminders.add')}
-                  >
-                    <Plus size={13} />
-                  </button>
+                <div className={styles.reminderModes} role="group" aria-label={t('reminders.modeGroup')}>
+                  {(['at', 'before'] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={styles.reminderMode}
+                      aria-pressed={reminderMode === mode}
+                      onClick={() => setReminderMode(mode)}
+                    >
+                      {t(mode === 'at' ? 'reminders.modeAt' : 'reminders.modeBefore')}
+                    </button>
+                  ))}
                 </div>
+                {reminderMode === 'before' && !task.dueDatetime ? (
+                  <span className={styles.reminderEmpty}>{t('reminders.needsTime')}</span>
+                ) : (
+                  <div className={styles.reminderComposer}>
+                    {reminderMode === 'at' ? (
+                      <input
+                        type="datetime-local"
+                        className={styles.reminderInput}
+                        value={reminderAt}
+                        onChange={(event) => setReminderAt(event.target.value)}
+                        aria-label={t('reminders.dateLabel')}
+                      />
+                    ) : (
+                      <select
+                        className={styles.reminderInput}
+                        value={beforeMinutes}
+                        onChange={(event) => setBeforeMinutes(Number(event.target.value))}
+                        aria-label={t('reminders.before')}
+                      >
+                        {RELATIVE_REMINDER_MINUTES.map((minutes) => (
+                          <option key={minutes} value={minutes}>
+                            {formatRelativeReminder(minutes, t)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <button
+                      className={styles.reminderAdd}
+                      onClick={() => void addReminder()}
+                      disabled={reminderMode === 'at' && !reminderAt}
+                      aria-label={t('reminders.add')}
+                      title={t('reminders.add')}
+                    >
+                      <Plus size={13} />
+                    </button>
+                  </div>
+                )}
                 {remindersLoading ? (
                   <span className={styles.reminderEmpty}>{t('reminders.loading')}</span>
                 ) : reminders.length === 0 ? (
@@ -599,8 +639,16 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   reminders.map((reminder) => (
                     <span key={reminder.id} className={styles.reminderItem}>
                       <Bell size={12} />
-                      <span>{formatReminder(reminder.remindAt, timeFormat)}</span>
-                      {reminder.firedAt ? (
+                      {reminder.relativeMinutes !== null ? (
+                        <span title={formatReminder(reminder.remindAt, timeFormat)}>
+                          {formatRelativeReminder(reminder.relativeMinutes, t)}
+                        </span>
+                      ) : (
+                        <span>{formatReminder(reminder.remindAt, timeFormat)}</span>
+                      )}
+                      {reminder.relativeMinutes !== null && !task.dueDatetime ? (
+                        <span className={styles.firedBadge}>{t('reminders.suspended')}</span>
+                      ) : reminder.firedAt ? (
                         <span className={styles.firedBadge}>{t('reminders.fired')}</span>
                       ) : null}
                       <button

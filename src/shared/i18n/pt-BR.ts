@@ -491,6 +491,19 @@ export const ptBR = {
     loading: 'Carregando…',
     empty: 'Nenhum lembrete',
     fired: 'já passou',
+    modeGroup: 'Tipo de lembrete',
+    modeAt: 'Data e hora',
+    modeBefore: 'Antes da tarefa',
+    before: 'Antecedência',
+    needsTime: 'Dê uma hora à tarefa para lembrar antes dela',
+    suspended: 'suspenso: a tarefa está sem hora',
+    relative: {
+      atTime: 'Na hora da tarefa',
+      minutes: { one: '{count} min antes', other: '{count} min antes' },
+      hours: { one: '{count} hora antes', other: '{count} horas antes' },
+      days: { one: '{count} dia antes', other: '{count} dias antes' },
+      weeks: { one: '{count} semana antes', other: '{count} semanas antes' }
+    },
     body: 'Lembrete · {project}',
     bodyNoProject: 'Lembrete de tarefa',
     lateBody: 'Lembrete atrasado · {project}',
@@ -628,6 +641,7 @@ export const ptBR = {
       invalidJson: 'O arquivo não é um JSON válido',
       noTasks: 'O JSON não tem tarefas (items ou tasks)'
     },
+    reminder: { needsTime: 'Lembrete antes da tarefa só em tarefa com hora' },
     attachment: {
       notFound: 'Anexo não encontrado',
       expired: 'O anexo expirou; selecione o arquivo de novo',

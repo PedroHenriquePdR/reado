@@ -489,6 +489,19 @@ export const en: Catalog = {
     loading: 'Loading…',
     empty: 'No reminders',
     fired: 'past',
+    modeGroup: 'Reminder type',
+    modeAt: 'Date and time',
+    modeBefore: 'Before the task',
+    before: 'How long before',
+    needsTime: 'Give the task a time to be reminded before it',
+    suspended: 'suspended: the task has no time',
+    relative: {
+      atTime: 'At the time of the task',
+      minutes: { one: '{count} min before', other: '{count} min before' },
+      hours: { one: '{count} hour before', other: '{count} hours before' },
+      days: { one: '{count} day before', other: '{count} days before' },
+      weeks: { one: '{count} week before', other: '{count} weeks before' }
+    },
     body: 'Reminder · {project}',
     bodyNoProject: 'Task reminder',
     lateBody: 'Late reminder · {project}',
@@ -574,6 +587,7 @@ export const en: Catalog = {
   errors: {
     generic: 'The operation could not be completed',
     validation: { invalid: 'Invalid data.' },
+    reminder: { needsTime: 'A reminder before the task needs a task with a time' },
     task: {
       notFound: 'Task not found',
       cycle: 'A task cannot be a subtask of one of its subtasks',

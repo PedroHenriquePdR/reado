@@ -109,6 +109,10 @@ export interface Reminder {
   remindAt: string
   createdAt: string
   firedAt: string | null
+  /** "N min before the task" (plan E21a); null = at a fixed time. */
+  relativeMinutes: number | null
+  /** 'auto' = created by the automatic reminder setting (E21b). */
+  source: 'manual' | 'auto'
 }
 
 export interface Comment {

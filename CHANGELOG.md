@@ -4,6 +4,15 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Lembrete antes da tarefa (E21a)
+
+- **Abas no painel:** o campo Lembretes ganhou "Data e hora" e "Antes da tarefa".
+- **Antecedências:** as mesmas do Todoist (na hora, 10, 30 e 45 min, 1, 2 e 3 horas, 1, 2 e 3 dias, 1 semana).
+- **Só em tarefa com hora:** o lembrete antes da tarefa existe só quando a tarefa tem hora, como no original.
+- **Acompanha a tarefa:** quando a hora muda, ou quando a recorrência avança, ele é recalculado.
+- **Sem hora:** se a tarefa perde a hora, o lembrete fica suspenso, sem disparar, e volta quando a hora volta.
+- **Banco no esquema 13:** os lembretes ganharam a antecedência, a origem (manual ou automática, para o E21b) e a exclusão lógica (para o desfazer do E24).
+
 ### Sintaxe de filtros do original (E22)
 
 - **Datas:**

@@ -2047,4 +2047,35 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('lembrete antes da tarefa: aba no painel, 30 min antes e aviso sem hora (E21a)', async () => {
+    const profile = createProfile()
+    const backup = new BackupBuilder()
+      .task('e21-timed', 'Reunião com hora E2E', { due_date: '2027-01-10', due_datetime: '2027-01-10T18:00:00.000Z' })
+      .task('e21-allday', 'Dia inteiro E2E', { due_date: '2027-01-11' })
+    const backupPath = path.join(profile, 'e21-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      let panel = await openPanel(page, 'Reunião com hora E2E')
+      await panel.getByRole('button', { name: 'Antes da tarefa' }).click()
+      await expect(panel.getByRole('button', { name: 'Antes da tarefa' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(panel.getByRole('combobox', { name: 'Antecedência' })).toHaveValue('30')
+      await panel.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      // The list item (the select has an option with the same text); its title is the real time.
+      await expect(panel.locator('span[title]', { hasText: '30 min antes' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+
+      panel = await openPanel(page, 'Dia inteiro E2E')
+      await panel.getByRole('button', { name: 'Antes da tarefa' }).click()
+      await expect(panel.getByText('Dê uma hora à tarefa para lembrar antes dela')).toBeVisible()
+      await expect(panel.getByRole('combobox', { name: 'Antecedência' })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

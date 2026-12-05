@@ -9,7 +9,7 @@ import type {
   UpdateTaskInput
 } from '@shared/api'
 import { normalizeDuePatch } from '@shared/due'
-import { formatDateKey, localTimeZone, parseDateKey } from '@shared/date'
+import { formatDateKey, localTimeZone } from '@shared/date'
 import { firstOccurrenceOnOrAfter, nextOccurrence } from '@shared/recurrence'
 import type { ArchivedTask, Task } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
@@ -22,6 +22,7 @@ import {
 import { ensureLabel, findLabelByName } from './labels'
 import { assertParent, descendantIds, endOrder, propagateContainer } from './task-tree'
 import { listReminderTimes, writeReminderTimes, type ReminderTime } from './reminders'
+import { planReminderShift } from '../reminder-shift'
 import { sections } from './schema'
 import { taskLabels, tasks } from './schema'
 import { AppError, isAppError } from '@shared/errors'
@@ -572,42 +573,19 @@ export function updateTask(input: UpdateTaskInput): Task {
   return updated
 }
 
-function dueInstant(due: { dueDate: string | null; dueDatetime: string | null }): number | null {
-  if (due.dueDatetime) {
-    const time = new Date(due.dueDatetime).getTime()
-    if (!Number.isNaN(time)) return time
-  }
-  return due.dueDate ? parseDateKey(due.dueDate).getTime() : null
-}
-
 /**
- * Moves the task's reminders by as much as the due date moved, so "30 min
- * before" stays 30 min before (E8i, E21): when a recurrence advances and
- * when the date is changed. A reminder still ahead is re-armed; one moved
- * into the past counts as gone off. Returns the times before and after for
- * the undo step (undo used to leave the reminders moved and re-armed).
+ * Applies a new due date to the task's reminders (plan E21a): see
+ * planReminderShift. Returns the times before and after for the undo step
+ * (undo used to leave the reminders moved and re-armed).
  */
 function shiftReminders(
   taskId: string,
   from: { dueDate: string | null; dueDatetime: string | null },
   to: { dueDate: string | null; dueDatetime: string | null }
 ): { before: ReminderTime[]; after: ReminderTime[] } | null {
-  const start = dueInstant(from)
-  const end = dueInstant(to)
-  if (start === null || end === null || start === end) return null
   const before = listReminderTimes(taskId)
-  if (before.length === 0) return null
-  const now = Date.now()
-  const after = before.map((row): ReminderTime => {
-    const at = new Date(row.remindAt).getTime()
-    if (Number.isNaN(at)) return row
-    const moved = at + (end - start)
-    return {
-      id: row.id,
-      remindAt: new Date(moved).toISOString(),
-      firedAt: moved > now ? null : (row.firedAt ?? new Date(now).toISOString())
-    }
-  })
+  const after = planReminderShift(before, from, to, Date.now())
+  if (!after) return null
   writeReminderTimes(after)
   return { before, after }
 }

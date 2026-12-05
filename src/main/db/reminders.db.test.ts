@@ -97,3 +97,52 @@ describe('mudar a data leva os lembretes junto (E21)', () => {
     })
   })
 })
+
+describe('lembrete antes da tarefa (E21a)', () => {
+  it('nasce de "N min antes" da hora da tarefa; sem hora, é recusado', () => {
+    const timed = createTask({ content: 'Reunião', dueDate: day(1), dueDatetime: at(1, 15, 0) })
+    expect(createReminder({ taskId: timed.id, relativeMinutes: 45 })).toMatchObject({
+      remindAt: at(1, 14, 15),
+      relativeMinutes: 45,
+      source: 'manual',
+      firedAt: null
+    })
+    const allDay = createTask({ content: 'Sem hora', dueDate: day(1) })
+    expect(() => createReminder({ taskId: allDay.id, relativeMinutes: 30 })).toThrow(
+      expect.objectContaining({ code: 'reminder.needsTime' })
+    )
+  })
+
+  it('acompanha a hora nova; sem hora fica suspenso e não dispara; com a hora de volta, vale de novo', () => {
+    const task = createTask({ content: 'Consulta', dueDate: day(0), dueDatetime: at(0, 23, 0) })
+    const reminder = createReminder({ taskId: task.id, relativeMinutes: 30 })
+
+    updateTask({ id: task.id, dueDate: day(2), dueDatetime: at(2, 8, 0) })
+    expect(listReminders(task.id)[0]).toMatchObject({ remindAt: at(2, 7, 30), relativeMinutes: 30 })
+
+    // Without a time: suspended, even when its stored time has passed.
+    updateTask({ id: task.id, dueDate: day(-1), dueDatetime: null })
+    expect(listReminders(task.id)[0]).toMatchObject({ remindAt: at(2, 7, 30), firedAt: null })
+    expect(listDueReminders(new Date(at(3, 0, 0))).map((due) => due.id)).not.toContain(reminder.id)
+
+    updateTask({ id: task.id, dueDate: day(4), dueDatetime: at(4, 18, 0) })
+    expect(listReminders(task.id)[0]).toMatchObject({ remindAt: at(4, 17, 30), firedAt: null })
+    expect(listDueReminders(new Date(at(4, 17, 31))).map((due) => due.id)).toContain(reminder.id)
+
+    // One undo step per change, as before.
+    undo()
+    expect(listReminders(task.id)[0]).toMatchObject({ remindAt: at(2, 7, 30) })
+  })
+
+  it('avançar a recorrência recalcula a partir da próxima ocorrência', () => {
+    const task = createTask({
+      content: 'Remédio',
+      dueDate: day(0),
+      dueDatetime: at(0, 20, 0),
+      recurrence: 'FREQ=DAILY'
+    })
+    createReminder({ taskId: task.id, relativeMinutes: 10 })
+    toggleTask({ id: task.id, completed: true })
+    expect(listReminders(task.id)[0]).toMatchObject({ remindAt: at(1, 19, 50), firedAt: null })
+  })
+})
