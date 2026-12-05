@@ -137,6 +137,23 @@ describe('desfazer "Criar projeto" (E29.4)', () => {
   })
 })
 
+describe('desfazer pelo toast (E31h)', () => {
+  it('desfaz só o próprio passo; se outro veio depois, recusa sem mexer em nada', () => {
+    createTask({ content: 'Primeira' })
+    const own = getHistoryStatus().undoSeq
+    expect(own).not.toBeNull()
+    createTask({ content: 'Segunda' })
+
+    expect(undo(own!)).toMatchObject({ performed: false, error: 'history.stale' })
+    expect(listTasks().map((task) => task.content).sort()).toEqual(['Primeira', 'Segunda'])
+
+    const top = getHistoryStatus().undoSeq!
+    expect(top).toBeGreaterThan(own!)
+    expect(undo(top)).toMatchObject({ performed: true })
+    expect(listTasks().map((task) => task.content)).toEqual(['Primeira'])
+  })
+})
+
 describe('entrada inválida não trava o desfazer (E9c/d)', () => {
   it('payload corrompido é descartado e o próximo desfazer segue', () => {
     const task = createTask({ content: 'Antes' })

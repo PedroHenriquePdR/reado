@@ -18,6 +18,12 @@ export const ptBR = {
   toast: {
     close: 'Fechar aviso'
   },
+  toasts: {
+    completed: 'Tarefa concluída',
+    deleted: 'Tarefa excluída',
+    archived: { one: '{count} tarefa arquivada', other: '{count} tarefas arquivadas' },
+    updated: { one: '{count} tarefa atualizada', other: '{count} tarefas atualizadas' }
+  },
   quickAdd: {
     preview: {
       recurring: 'recorrente',
@@ -148,6 +154,7 @@ export const ptBR = {
     nothingToRedo: 'Nada para refazer',
     droppedUndo: 'Esta alteração não pôde ser desfeita e foi removida do histórico.',
     droppedRedo: 'Esta alteração não pôde ser refeita e foi removida do histórico.',
+    stale: 'Outra alteração veio depois; use Desfazer no topo para voltar passo a passo.',
     actions: {
       task: {
         create: { one: 'Criar tarefa', other: 'Criar tarefas' },

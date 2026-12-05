@@ -76,7 +76,7 @@ const api: DesktopApi = {
     chooseBackupFolder: () => invoke(IPC.backupChooseFolder)
   },
   history: {
-    undo: () => invoke(IPC.historyUndo),
+    undo: (input) => invoke(IPC.historyUndo, input),
     redo: () => invoke(IPC.historyRedo),
     status: () => invoke(IPC.historyStatus)
   },

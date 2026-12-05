@@ -81,6 +81,7 @@ import {
   archiveTasksSchema,
   bulkTaskSchema,
   resetPrioritiesSchema,
+  historyUndoSchema,
   commentCreateSchema,
   filterCreateSchema,
   filterUpdateSchema,
@@ -304,7 +305,9 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     return { done: true }
   })
 
-  register(IPC.historyUndo, () => undo())
+  register(IPC.historyUndo, (payload) =>
+    undo(historyUndoSchema.parse(payload ?? {}).expectedSeq)
+  )
   register(IPC.historyRedo, () => redo())
   register(IPC.historyStatus, () => getHistoryStatus())
   register(IPC.productivityStats, () => productivityStats())

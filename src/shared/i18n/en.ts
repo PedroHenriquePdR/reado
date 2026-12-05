@@ -17,6 +17,12 @@ export const en: Catalog = {
   toast: {
     close: 'Dismiss'
   },
+  toasts: {
+    completed: 'Task completed',
+    deleted: 'Task deleted',
+    archived: { one: '{count} task archived', other: '{count} tasks archived' },
+    updated: { one: '{count} task updated', other: '{count} tasks updated' }
+  },
   quickAdd: {
     preview: {
       recurring: 'recurring',
@@ -147,6 +153,7 @@ export const en: Catalog = {
     nothingToRedo: 'Nothing to redo',
     droppedUndo: 'This change could not be undone and was removed from the history.',
     droppedRedo: 'This change could not be redone and was removed from the history.',
+    stale: 'Another change came after it; use Undo at the top to go back step by step.',
     actions: {
       task: {
         create: { one: 'Create task', other: 'Create tasks' },

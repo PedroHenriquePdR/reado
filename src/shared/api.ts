@@ -213,6 +213,8 @@ export interface CreateReminderInput {
 export interface HistoryStatus {
   canUndo: boolean
   canRedo: boolean
+  /** Step the next undo takes (a toast's "Desfazer" asks for exactly it). */
+  undoSeq: number | null
 }
 
 export interface HistoryResult extends HistoryStatus {
@@ -222,7 +224,10 @@ export interface HistoryResult extends HistoryStatus {
   action: string | null
   /** Arguments of the action (e.g. { count }) to build the localized text. */
   actionArgs?: { count?: number } | null
-  /** 'history.invalid' | 'history.applyFailed' when the step was dropped. */
+  /**
+   * 'history.invalid' | 'history.applyFailed' when the step was dropped;
+   * 'history.stale' when another step came after the one asked for.
+   */
   error?: string
 }
 
@@ -302,7 +307,7 @@ export interface DesktopApi {
     chooseBackupFolder: () => Promise<ApiResult<{ path: string | null }>>
   }
   history: {
-    undo: () => Promise<ApiResult<HistoryResult>>
+    undo: (input?: { expectedSeq?: number }) => Promise<ApiResult<HistoryResult>>
     redo: () => Promise<ApiResult<HistoryResult>>
     status: () => Promise<ApiResult<HistoryStatus>>
   }

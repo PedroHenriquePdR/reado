@@ -1,3 +1,4 @@
+import type { HistoryResult, HistoryStatus } from '@shared/api'
 import type Database from 'better-sqlite3'
 import { describeHistoryAction } from '@shared/history-actions'
 import { getSqlite } from './db/database'
@@ -20,24 +21,12 @@ import {
   type StoredHistoryPayload
 } from './history-payload'
 
-export interface HistoryStatus {
-  canUndo: boolean
-  canRedo: boolean
-}
-
-export interface HistoryResult extends HistoryStatus {
-  performed: boolean
-  description: string | null
-  /** Action code (see @shared/history-actions), null when nothing ran. */
-  action: string | null
-  /** Arguments of the action (e.g. { count }) to build the localized text. */
-  actionArgs?: { count?: number } | null
-  /** 'history.invalid' | 'history.applyFailed' when the entry was dropped. */
-  error?: string
-}
+// One definition, shared with the renderer.
+export type { HistoryResult, HistoryStatus }
 
 interface HistoryRow {
   id: string
+  seq: number
   entity_id: string
   created_at: string
   payload: string
@@ -55,7 +44,10 @@ export function getHistoryStatus(connection: Database.Database = getSqlite()): H
         .prepare(`SELECT EXISTS (SELECT 1 FROM change_log WHERE ${where}) AS found`)
         .get() as { found: number }
     ).found === 1
-  return { canUndo: exists(UNDO_CANDIDATE), canRedo: exists(REDO_CANDIDATE) }
+  const top = connection
+    .prepare(`SELECT seq FROM change_log WHERE ${UNDO_CANDIDATE} ORDER BY seq DESC LIMIT 1`)
+    .get() as { seq: number } | undefined
+  return { canUndo: top !== undefined, canRedo: exists(REDO_CANDIDATE), undoSeq: top?.seq ?? null }
 }
 
 /**
@@ -65,9 +57,9 @@ export function getHistoryStatus(connection: Database.Database = getSqlite()): H
 function selectRow(connection: Database.Database, direction: HistoryDirection): HistoryRow | null {
   const sql =
     direction === 'undo'
-      ? `SELECT id, entity_id, created_at, payload, action, action_args FROM change_log
+      ? `SELECT id, seq, entity_id, created_at, payload, action, action_args FROM change_log
          WHERE ${UNDO_CANDIDATE} ORDER BY seq DESC LIMIT 1`
-      : `SELECT id, entity_id, created_at, payload, action, action_args FROM change_log
+      : `SELECT id, seq, entity_id, created_at, payload, action, action_args FROM change_log
          WHERE ${REDO_CANDIDATE} ORDER BY seq ASC LIMIT 1`
   return (connection.prepare(sql).get() as HistoryRow | undefined) ?? null
 }
@@ -133,11 +125,21 @@ function parseArgs(raw: string | null): { count?: number } | null {
   }
 }
 
-function applyDirection(direction: HistoryDirection): HistoryResult {
+function applyDirection(direction: HistoryDirection, expectedSeq?: number): HistoryResult {
   const connection = getSqlite()
   const row = selectRow(connection, direction)
   if (!row) {
     return { performed: false, description: null, action: null, ...getHistoryStatus(connection) }
+  }
+  // A toast's "Desfazer" undoes its own step or nothing (plan E31h).
+  if (expectedSeq !== undefined && row.seq !== expectedSeq) {
+    return {
+      performed: false,
+      description: null,
+      action: row.action,
+      error: 'history.stale',
+      ...getHistoryStatus(connection)
+    }
   }
 
   const payload = parseStoredHistoryPayload(row.payload)
@@ -191,8 +193,8 @@ function applyDirection(direction: HistoryDirection): HistoryResult {
   }
 }
 
-export function undo(): HistoryResult {
-  return applyDirection('undo')
+export function undo(expectedSeq?: number): HistoryResult {
+  return applyDirection('undo', expectedSeq)
 }
 
 export function redo(): HistoryResult {

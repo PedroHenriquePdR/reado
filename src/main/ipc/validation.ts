@@ -91,6 +91,10 @@ const pickedFileSchema = z
 
 export const resetPrioritiesSchema = z.object({ ids: idList }).strict()
 
+export const historyUndoSchema = z
+  .object({ expectedSeq: z.number().int().nonnegative().optional() })
+  .strict()
+
 export const bulkTaskSchema = z.discriminatedUnion('action', [
   z
     .object({

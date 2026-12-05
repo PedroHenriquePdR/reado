@@ -54,6 +54,7 @@ function ToastItem({
         <button
           type="button"
           className={styles.action}
+          aria-label={`${toast.action.label}: ${toast.message}`}
           onClick={() => {
             toast.action?.run()
             onDismiss(toast.id)

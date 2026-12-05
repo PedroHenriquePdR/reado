@@ -430,7 +430,7 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('button', { name: 'Concluir tarefa' }).click()
       await expect(task).toBeHidden()
 
-      const undo = page.getByRole('button', { name: 'Desfazer' })
+      const undo = page.getByRole('button', { name: 'Desfazer', exact: true })
       await expect(undo).toBeEnabled()
       await undo.click()
       await expect(task).toBeVisible()
@@ -575,6 +575,32 @@ test.describe('ReaDo empacotado', () => {
         Boolean(document.activeElement?.closest('[data-task-id]'))
       )
       expect(focusedInRow).toBe(true)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('toast "Desfazer" desfaz a própria ação e recusa se outra veio depois', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Concluir pelo toast E2E')
+      const row = page.locator('[data-task-id]').filter({ hasText: 'Concluir pelo toast E2E' })
+      await row.getByRole('button', { name: 'Concluir tarefa' }).click()
+      await expect(row).toBeHidden()
+      await page.getByRole('button', { name: 'Desfazer: Tarefa concluída' }).click()
+      await expect(row).toBeVisible()
+
+      // Complete again, then make another change: the old toast refuses.
+      await row.getByRole('button', { name: 'Concluir tarefa' }).click()
+      await expect(row).toBeHidden()
+      const stale = page.getByRole('button', { name: 'Desfazer: Tarefa concluída' })
+      await expect(stale).toBeVisible()
+      await addTask(page, 'Outra alteração E2E')
+      await stale.click()
+      await expect(page.getByRole('alert').filter({ hasText: 'Outra alteração veio depois' })).toBeVisible()
+      await expect(row).toBeHidden()
+      await expect(page.getByText('Outra alteração E2E', { exact: true })).toBeVisible()
     } finally {
       await closeApp(handle)
     }
@@ -733,7 +759,7 @@ test.describe('ReaDo empacotado', () => {
       )
       await expect.poll(async () => (await y(first)) > (await y(second))).toBe(true)
 
-      const undo = page.getByRole('button', { name: 'Desfazer' })
+      const undo = page.getByRole('button', { name: 'Desfazer', exact: true })
       await expect(undo).toBeEnabled()
       await undo.click()
       await expect.poll(async () => (await y(first)) < (await y(second))).toBe(true)
@@ -754,7 +780,7 @@ test.describe('ReaDo empacotado', () => {
       await createProject(page, 'Projeto E2E')
       const project = page.getByText('Projeto E2E', { exact: true })
 
-      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
       await expect(project).toBeHidden()
       await page.getByRole('button', { name: 'Refazer' }).click()
       await expect(project).toBeVisible()
@@ -765,7 +791,7 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('menuitem', { name: 'Arquivar projeto' }).click()
       await expect(project).toBeHidden()
 
-      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
       await expect(project).toBeVisible()
       await page.getByRole('button', { name: /Projeto E2E/ }).first().click()
       await expect(page.getByText('Tarefa do projeto E2E', { exact: true })).toBeVisible()
@@ -793,7 +819,7 @@ test.describe('ReaDo empacotado', () => {
         .click()
       await expect(page.getByText('Projeto Excluir E2E', { exact: true })).toBeHidden()
 
-      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
       await expect(page.getByText('Projeto Excluir E2E', { exact: true })).toBeVisible()
       await page.getByRole('button', { name: /Projeto Excluir E2E/ }).first().click()
       await expect(page.getByText('Tarefa do projeto excluído', { exact: true })).toBeVisible()
@@ -816,7 +842,7 @@ test.describe('ReaDo empacotado', () => {
       await dialog.getByRole('button', { name: 'Salvar' }).click()
       await expect(page.getByRole('heading', { name: 'Projeto Renomeado' })).toBeVisible()
 
-      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
       await expect(page.getByRole('heading', { name: 'Projeto Renomear' })).toBeVisible()
       await page.getByRole('button', { name: 'Refazer' }).click()
       await expect(page.getByRole('heading', { name: 'Projeto Renomeado' })).toBeVisible()
@@ -832,7 +858,7 @@ test.describe('ReaDo empacotado', () => {
       await createLabel(page, 'etiqueta-alfa')
       const alpha = page.getByText('etiqueta-alfa', { exact: true })
 
-      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
       await expect(alpha).toBeHidden()
       await page.getByRole('button', { name: 'Refazer' }).click()
       await expect(alpha).toBeVisible()
@@ -848,7 +874,7 @@ test.describe('ReaDo empacotado', () => {
       )
       await expect.poll(async () => (await y(alpha)) > (await y(beta))).toBe(true)
 
-      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
       await expect.poll(async () => (await y(alpha)) < (await y(beta))).toBe(true)
 
       await page.getByRole('button', { name: /etiqueta-alfa/ }).first().click()
@@ -861,7 +887,7 @@ test.describe('ReaDo empacotado', () => {
         page.getByRole('heading', { name: 'etiqueta-alfa-editada' })
       ).toBeVisible()
 
-      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
       await expect(page.getByRole('heading', { name: 'etiqueta-alfa' })).toBeVisible()
       await page.getByRole('button', { name: 'Refazer' }).click()
       await expect(
@@ -904,7 +930,7 @@ test.describe('ReaDo empacotado', () => {
         page.getByRole('heading', { name: 'Caixa de entrada', exact: true })
       ).toBeVisible()
 
-      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
       await expect(page.getByRole('button', { name: /etiqueta-excluir/ }).first()).toBeVisible()
       await page.getByRole('button', { name: /etiqueta-excluir/ }).first().click()
       await expect(page.getByRole('heading', { name: 'etiqueta-excluir' })).toBeVisible()
@@ -946,7 +972,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(chip('etiqueta-vinculo-2')).toBeVisible()
 
       // Older versions removed the label from every task on undo/redo here.
-      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
       await expect(chip('etiqueta-vinculo')).toBeVisible()
       await page.getByRole('button', { name: 'Refazer' }).click()
       await expect(chip('etiqueta-vinculo-2')).toBeVisible()
@@ -956,7 +982,7 @@ test.describe('ReaDo empacotado', () => {
         page.getByRole('button', { name: 'Reordenar etiqueta' }).first(),
         page.getByText('etiqueta-outra', { exact: true })
       )
-      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
       await expect(chip('etiqueta-vinculo-2')).toBeVisible()
       await expect(page.getByText('Tarefa vinculada E2E', { exact: true })).toBeVisible()
     } finally {
@@ -1137,7 +1163,7 @@ test.describe('ReaDo empacotado', () => {
       )
       await expect.poll(async () => (await y(first)) > (await y(second))).toBe(true)
 
-      await page.getByRole('button', { name: 'Desfazer' }).click()
+      await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
       await expect.poll(async () => (await y(first)) < (await y(second))).toBe(true)
     } finally {
       await closeApp(handle)

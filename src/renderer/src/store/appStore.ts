@@ -82,7 +82,10 @@ interface AppState {
   refresh: () => Promise<void>
   refreshHistoryStatus: () => Promise<void>
   setHistoryStatus: (history: HistoryStatus) => void
-  undo: () => Promise<boolean>
+  /** With `expectedSeq` (a toast's button), undoes that step or nothing. */
+  undo: (expectedSeq?: number) => Promise<boolean>
+  /** Success toast with "Desfazer" tied to the step just recorded (E31h). */
+  notifyUndoable: (message: string) => Promise<void>
   redo: () => Promise<boolean>
   refreshArchive: () => Promise<void>
   archiveTasks: (ids: string[]) => Promise<boolean>
@@ -143,6 +146,11 @@ function historyToast(
   }
   const action = describeHistoryAction(result.action, result.actionArgs, undefined, t)
   return t(key === 'undone' ? 'history.undone' : 'history.redone', { action })
+}
+
+/** The history part of a status or result (the store keeps only that). */
+function statusOf(status: HistoryStatus): HistoryStatus {
+  return { canUndo: status.canUndo, canRedo: status.canRedo, undoSeq: status.undoSeq }
 }
 
 /** Error returned by the main process, with its stable code when known. */
@@ -232,7 +240,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   locale: { system: 'pt-BR', override: null },
   recurringCompletedToday: [],
   productivity: null,
-  history: { canUndo: false, canRedo: false },
+  history: { canUndo: false, canRedo: false, undoSeq: null },
   archiveSnapshot: { tasks: [], projects: [] },
   activeView: { type: 'inbox' },
   selectedTaskId: null,
@@ -273,7 +281,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const result = await unwrap(window.rea.tasks.resetPriorities({ ids }))
       await get().refresh()
       void get().refreshHistoryStatus()
-      get().notify(currentT()('priorityReview.converted', { count: result.count }), 'success')
+      void get().notifyUndoable(currentT()('priorityReview.converted', { count: result.count }))
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -288,6 +296,22 @@ export const useAppStore = create<AppState>((set, get) => ({
     } catch (error) {
       get().notify(messageOf(error))
     }
+  },
+
+  notifyUndoable: async (message) => {
+    let seq: number | null = null
+    try {
+      const history = await unwrap(window.rea.history.status())
+      set({ history })
+      seq = history.undoSeq
+    } catch {
+      // Without the step, the toast simply has no button.
+    }
+    get().notify(
+      message,
+      'success',
+      seq === null ? undefined : { label: currentT()('common.undo'), run: () => void get().undo(seq) }
+    )
   },
 
   setHistoryStatus: (history) => {
@@ -306,18 +330,26 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  undo: async () => {
+  undo: async (expectedSeq) => {
     try {
-      const result = await unwrap(window.rea.history.undo())
+      const result = await unwrap(
+        window.rea.history.undo(expectedSeq === undefined ? undefined : { expectedSeq })
+      )
       if (!result.performed) {
         const t = currentT()
-        get().notify(result.error ? t('history.droppedUndo') : t('history.nothingToUndo'))
-        set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
+        get().notify(
+          result.error === 'history.stale'
+            ? t('history.stale')
+            : result.error
+              ? t('history.droppedUndo')
+              : t('history.nothingToUndo')
+        )
+        set({ history: statusOf(result) })
         return false
       }
       await get().refresh()
       await get().refreshArchive()
-      set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
+      set({ history: statusOf(result) })
       get().notify(historyToast(result, 'undone', currentT()), 'success')
       return true
     } catch (error) {
@@ -340,8 +372,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const result = await unwrap(window.rea.archive.archiveTasks({ ids }))
       await get().refresh()
       await get().refreshArchive()
-      void get().refreshHistoryStatus()
-      get().notify(`${result.count} tarefa(s) arquivada(s)`, 'success')
+      void get().notifyUndoable(currentT()('toasts.archived', { count: result.count }))
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -411,12 +442,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       if (!result.performed) {
         const t = currentT()
         get().notify(result.error ? t('history.droppedRedo') : t('history.nothingToRedo'))
-        set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
+        set({ history: statusOf(result) })
         return false
       }
       await get().refresh()
       await get().refreshArchive()
-      set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
+      set({ history: statusOf(result) })
       get().notify(historyToast(result, 'redone', currentT()), 'success')
       return true
     } catch (error) {
@@ -559,7 +590,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       // A recurring completion advanced the task and its subtasks and logged
       // a completion shown under "Concluídas": reload everything.
       if (task.isRecurring && completed) void get().refresh()
-      void get().refreshHistoryStatus()
+      if (completed) void get().notifyUndoable(currentT()('toasts.completed'))
+      else void get().refreshHistoryStatus()
       return task
     } catch (error) {
       get().notify(messageOf(error))
@@ -572,11 +604,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const result = await unwrap(window.rea.tasks.bulk(input))
       await get().refresh()
       if (input.action === 'archive') await get().refreshArchive()
-      void get().refreshHistoryStatus()
-      get().notify(
-        `${result.count} tarefa(s) atualizada(s)`,
-        'success'
-      )
+      void get().notifyUndoable(currentT()('toasts.updated', { count: result.count }))
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -594,7 +622,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           selectedTaskId: state.selectedTaskId === id ? null : state.selectedTaskId
         }
       })
-      void get().refreshHistoryStatus()
+      void get().notifyUndoable(currentT()('toasts.deleted'))
       return true
     } catch (error) {
       get().notify(messageOf(error))
