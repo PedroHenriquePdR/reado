@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "test:perf": "playwright test --config=playwright.perf.config.ts",
     "audit:offline": "node scripts/audit-offline.mjs",
+    "screenshots": "node scripts/capture-screenshots.mjs",
     "postinstall": "electron-builder install-app-deps",
     "package": "npm run build && electron-builder --publish never",
     "package:win": "npm run build && electron-builder --win --publish never",

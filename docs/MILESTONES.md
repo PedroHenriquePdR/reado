@@ -1,6 +1,6 @@
 # Milestones do ReaDo
 
-Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M6 concluídos; M7–M10 planejados.
+Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes.
 
 ## Status geral
 
@@ -11,11 +11,10 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M6
 | M3 | Produtividade: filtros, board/calendário, karma/histórico, templates | ✅ Concluído |
 | M4 | Paridade desktop: tray, quick add global, notificações, lembretes e deep links | ✅ Concluído |
 | M5 | Dados locais: backup/importação JSON com anexos e backup automático | ✅ Concluído |
-| M6 | Releases v0.1.0/v0.2.0: tags, changelog, checksums e publicação dos artefatos | ✅ Concluído |
+| M6 | Releases v0.1.0/v0.2.0/v0.3.0: tags, changelog, checksums e publicação dos artefatos | ✅ Concluído |
 | M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
 | M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | ✅ Concluído |
-| M10 | Segurança e manutenção: rotação de credenciais, auditoria e dependências | 🚧 Em andamento (auditoria/Dependabot concluídos; PAT e certificados pendentes) |
 
 ---
 
@@ -125,14 +124,16 @@ Objetivo: transformar o run verde da CI em uma versão baixável e rastreável.
 
 **Release v0.2.0:** https://github.com/PedroHenriquePdR/reado/releases/tag/v0.2.0
 
-### Preparação da v0.3.0
+### Release v0.3.0
 
 - [x] Versão 0.3.0 e changelog
 - [x] Merge incremental e updater opt-in
 - [x] Metadados `latest*.yml`, `.zip` do macOS e blockmaps no CI
-- [x] Tag `v0.3.0`, CI de release e publicação dos artefatos
+- [x] Tag `v0.3.0` e CI de release `47457682814`
 - [x] Notas de release e checksums finais
 - [x] Atualizar links de download do README
+
+**Release v0.3.0:** https://github.com/PedroHenriquePdR/reado/releases/tag/v0.3.0
 
 **Release v0.3.0:** https://github.com/PedroHenriquePdR/reado/releases/tag/v0.3.0
 
@@ -266,37 +267,6 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
 **Critério de conclusão:** fluxos principais cobertos por E2E, atalhos documentados, importação Todoist funcional e performance aceitável.
 
 **Progresso atual:** M9 concluído. Undo/redo de tarefas, reordenação, projetos e etiquetas, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, acessibilidade, onboarding, E2E Playwright e performance com 10 mil tarefas implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E e benchmark de 10 mil tarefas rodam no app Linux empacotado dentro do CI (run `47456790965`: 59 unitários, 16 E2E e 1 perf verdes); Windows/macOS seguem cobertos por smoke test.
-
-## M10 — Segurança e manutenção 🚧
-
-Objetivo: reduzir risco operacional e manter o projeto saudável.
-
-- [ ] Revogar o Personal Access Token exposto no chat — **bloqueado: ação do usuário no GitHub**
-- [x] CI sem PAT de longa duração: usa `GITHUB_TOKEN` efêmero; repositório sem segredos
-- [x] Rodar `npm audit`:
-  - `npm audit --omit=dev`: 0 vulnerabilidades;
-  - 7 ocorrências apenas em devDependencies do `electron-builder` (`tar` high);
-  - CI falha em vulnerabilidade de produção com `--audit-level=high`;
-  - detalhes e risco aceito em `docs/security-audit.md`.
-- [x] Configurar Dependabot para npm e GitHub Actions (`.github/dependabot.yml`); PR #1 mesclado em `c85a397`
-- [x] Auditar chamadas de rede e confirmar modo offline por padrão:
-  - `npm run audit:offline` varre o código e falha em APIs de rede;
-  - app empacotado bloqueia `http(s)`/`ws(s)`, exceto endpoints do GitHub usados pelo updater opt-in;
-  - E2E valida `fetch` externo bloqueado e ausência de recursos externos.
-- [x] Revisar IPC/preload/sandbox e validação de caminhos:
-  - `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` nas duas janelas;
-  - IPC com validação Zod;
-  - anexos usam `basename` + diretório interno;
-  - backup valida versão, transação, `foreign_key_check` e nomes de anexos.
-- [x] Testar restauração de backup corrompido e versão incompatível:
-  - E2E confirma exit code não zero e dados originais intactos.
-- [x] Documentar política de retenção e rotação de backups em `docs/security-audit.md`
-
-**Critério de conclusão:** credenciais rotacionadas, auditoria registrada, dependências monitoradas e restore seguro validado.
-
-**Pendências do M10:** rotação do PAT (usuário) e assinatura/notarização (M8, certificados).
-
----
 
 ## Verificação multiplataforma
 

@@ -1,4 +1,4 @@
-# Auditoria de segurança e modo offline — M10
+# Auditoria de segurança e modo offline
 
 Data: 04/12/2026
 Versão: 0.3.0
@@ -92,14 +92,11 @@ mantém as preferências atuais.
 - Recomenda-se manter cópias fora da pasta do app e testar a restauração
   periodicamente. A rotação é feita pelo próprio app ao exceder 30 arquivos.
 
-## Credenciais
+## Credenciais e CI
 
 - Nenhum token, senha ou chave está no repositório.
-- O Personal Access Token colado no chat **precisa ser revogado/rotacionado
-  pelo usuário** no GitHub. Essa ação não pode ser feita pelo agente.
-- Após a rotação, usar `gh auth login` ou GitHub Secrets para o CI. O workflow
-  atual não precisa de PAT para build/testes; usa o `GITHUB_TOKEN` efêmero do
-  runner.
+- O CI não exige PAT de longa duração: usa o `GITHUB_TOKEN` efêmero do runner.
+- Para operações locais, prefira `gh auth login` ou chave SSH a tokens em texto.
 
 ## Assinatura e notarização
 
