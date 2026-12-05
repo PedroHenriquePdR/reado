@@ -1,12 +1,13 @@
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import Database from 'better-sqlite3'
 import { afterAll, describe, expect, it } from 'vitest'
 import { redo, undo } from '../history'
 import { useTestDatabase } from '../testing/database'
 import { purgeDeletedCommentAttachments } from './attachments'
-import { createComment, deleteComment, listComments, updateComment } from './comments'
-import { getSqlite } from './database'
+import { createComment, deleteComment, listComments, searchComments, updateComment } from './comments'
+import { applyMigrations, getSqlite } from './database'
 import { createTask } from './tasks'
 
 useTestDatabase()
@@ -69,5 +70,35 @@ describe('excluir comentário com Desfazer (E19f, E24c)', () => {
     expect(purgeDeletedCommentAttachments(new Date(Date.now() + 31 * day))).toBe(1)
     expect(existsSync(filePath)).toBe(false)
     expect(getSqlite().prepare('SELECT COUNT(*) AS n FROM attachments WHERE comment_id = ?').get(commentId)).toEqual({ n: 0 })
+  })
+})
+
+describe('busca em comentários (E19c)', () => {
+  it('acha pelo texto sem acentos, ignora excluídos e acompanha edição e desfazer', () => {
+    const task = createTask({ content: 'Tarefa sem a palavra' })
+    const comment = createComment({ taskId: task.id, content: 'Lembrar do Café da manhã com a equipe' })
+    expect(searchComments('cafe da manha')).toEqual([{ taskId: task.id, snippet: expect.stringContaining('Café da manhã') }])
+
+    updateComment({ id: comment.id, content: 'Agora fala de almoço' })
+    expect(searchComments('cafe')).toEqual([])
+    expect(searchComments('almoco')).toHaveLength(1)
+    undo()
+    expect(searchComments('cafe')).toHaveLength(1)
+
+    deleteComment(comment.id)
+    expect(searchComments('cafe')).toEqual([])
+    expect(searchComments('')).toEqual([])
+  })
+
+  it('a migração v14 preenche o texto de busca dos comentários antigos', () => {
+    const legacy = new Database(':memory:')
+    applyMigrations(legacy, ':memory:', 13)
+    legacy.prepare("INSERT INTO tasks (id, content, created_at, updated_at) VALUES ('t', 'T', 'x', 'x')").run()
+    legacy
+      .prepare("INSERT INTO comments (id, task_id, content, posted_at, updated_at) VALUES ('c', 't', 'Reunião às 15h', 'x', 'x')")
+      .run()
+    applyMigrations(legacy, ':memory:')
+    expect(legacy.prepare("SELECT search_text FROM comments WHERE id = 'c'").get()).toEqual({ search_text: 'reuniao as 15h' })
+    legacy.close()
   })
 })

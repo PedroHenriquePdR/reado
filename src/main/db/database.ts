@@ -7,6 +7,7 @@ import {
   backfillCompletionsFromJournal,
   backfillCompletionsFromTasks
 } from './completions-backfill'
+import { normalizeText } from '@shared/text'
 import * as schema from './schema'
 
 export type AppDatabase = BetterSQLite3Database<typeof schema>
@@ -275,6 +276,13 @@ const migrations: Array<(connection: Database.Database) => void> = [
       ALTER TABLE reminders ADD COLUMN source TEXT NOT NULL DEFAULT 'manual';
       ALTER TABLE reminders ADD COLUMN deleted_at TEXT;
     `)
+  },
+  (connection) => {
+    // v14 (0.6.0): comment text without accents or case, for the global
+    // search (plan E19c). Filled by the backfill below and on every write.
+    connection.exec(`
+      ALTER TABLE comments ADD COLUMN search_text TEXT NOT NULL DEFAULT '';
+    `)
   }
 ]
 
@@ -290,7 +298,17 @@ export const LATEST_SCHEMA_VERSION = migrations.length
  */
 const backfills: Partial<Record<number, (connection: Database.Database) => void>> = {
   10: backfillCompletionsFromTasks,
-  11: markPriorityReviewCutoff
+  11: markPriorityReviewCutoff,
+  14: backfillCommentSearchText
+}
+
+/** Fills comments.search_text where it is empty (v14; also old backups on import). */
+function backfillCommentSearchText(connection: Database.Database): void {
+  const rows = connection
+    .prepare("SELECT id, content FROM comments WHERE search_text = '' AND content <> ''")
+    .all() as Array<{ id: string; content: string }>
+  const update = connection.prepare('UPDATE comments SET search_text = ? WHERE id = ?')
+  for (const row of rows) update.run(normalizeText(row.content), row.id)
 }
 
 /**

@@ -176,6 +176,8 @@ export const archiveTasksSchema = z
   })
   .strict()
 
+export const searchCommentsSchema = z.object({ query: z.string().max(200) }).strict()
+
 export const commentUpdateSchema = z.object({ id, content: z.string().trim().max(15_000) }).strict()
 
 export const commentCreateSchema = z

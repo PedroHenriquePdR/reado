@@ -16,7 +16,7 @@
  * No Node or Electron imports: the Playwright suite imports it directly.
  */
 
-export const BUILDER_SCHEMA_VERSION = 13
+export const BUILDER_SCHEMA_VERSION = 14
 export const BUILDER_LEGACY_SCHEMA_VERSION = 7
 export const BUILDER_BASE_DATE = '2026-01-01T00:00:00.000Z'
 
@@ -136,7 +136,8 @@ const DEFAULTS: Record<BackupTable, (at: string) => BackupRow> = {
     content: '',
     posted_at: at,
     updated_at: at,
-    deleted_at: null
+    deleted_at: null,
+    search_text: ''
   }),
   attachments: (at) => ({
     id: '',
@@ -175,6 +176,7 @@ const DEFAULTS: Record<BackupTable, (at: string) => BackupRow> = {
 const NEWER_THAN_LEGACY: Partial<Record<BackupTable, readonly string[] | 'table'>> = {
   tasks: ['recurrence_mode', 'day_order'],
   reminders: ['relative_minutes', 'source', 'deleted_at'],
+  comments: ['search_text'],
   task_completions: 'table'
 }
 

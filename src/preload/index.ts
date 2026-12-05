@@ -89,6 +89,9 @@ const api: DesktopApi = {
     redo: () => invoke(IPC.historyRedo),
     status: () => invoke(IPC.historyStatus)
   },
+  search: {
+    comments: (query) => invoke(IPC.searchComments, { query })
+  },
   productivity: {
     stats: () => invoke(IPC.productivityStats)
   },

@@ -25,7 +25,7 @@ import {
   installUpdate,
   openLatestRelease
 } from '../updates'
-import { createComment, deleteComment, listComments, updateComment } from '../db/comments'
+import { createComment, deleteComment, listComments, searchComments, updateComment } from '../db/comments'
 import {
   openAttachment,
   pickAttachmentFiles
@@ -86,6 +86,7 @@ import {
   moveTasksSchema,
   commentCreateSchema,
   commentUpdateSchema,
+  searchCommentsSchema,
   filterCreateSchema,
   filterReorderSchema,
   filterUpdateSchema,
@@ -342,6 +343,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.historyRedo, () => redo())
   register(IPC.historyStatus, () => getHistoryStatus())
   register(IPC.productivityStats, () => productivityStats())
+  register(IPC.searchComments, (payload) => searchComments(searchCommentsSchema.parse(payload).query))
 
   register(IPC.archiveList, () => listArchive())
   registerWrite(IPC.archiveTasks, (payload) => archiveTasks(archiveTasksSchema.parse(payload).ids))

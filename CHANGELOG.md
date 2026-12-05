@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Busca em comentários (E19, parte 2)
+
+- **Busca global:** a busca (`Ctrl+K`) passa a achar a tarefa pelo texto dos comentários, sem diferença de acentos, e mostra o trecho encontrado. As tarefas que batem no título, no projeto, nas etiquetas ou na descrição continuam aparecendo antes.
+- **Filtros salvos:** `search:` continua procurando só no título e na descrição, como no Todoist.
+- **Banco no esquema 14:** os comentários ganharam um texto de busca, preenchido também ao importar backups antigos.
+
 ### Comentários: editar e excluir com Desfazer (E19, parte 1, e E24c)
 
 - **Editar:** o lápis abre a edição do comentário no próprio painel. `Ctrl+Enter` salva, como no Todoist, e `Esc` descarta só a edição. O comentário editado passa a mostrar "(editado)", e "Desfazer" volta o texto anterior.

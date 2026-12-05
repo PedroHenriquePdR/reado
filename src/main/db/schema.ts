@@ -105,7 +105,8 @@ export const comments = sqliteTable(
     content: text('content').notNull(),
     postedAt: text('posted_at').notNull(),
     updatedAt: text('updated_at').notNull(),
-    deletedAt: text('deleted_at')
+    deletedAt: text('deleted_at'),
+    searchText: text('search_text').notNull().default('')
   },
   (table) => [index('comments_task_idx').on(table.taskId)]
 )

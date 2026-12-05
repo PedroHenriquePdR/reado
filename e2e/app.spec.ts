@@ -2480,4 +2480,31 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('busca global acha a tarefa pelo texto de um comentário, com o trecho (E19c)', async () => {
+    const profile = createProfile()
+    const backup = new BackupBuilder()
+      .task('e19-task', 'Reunião de equipe E2E')
+      .comment('e19-comment', 'e19-task', 'Lembrar de combinar o cardápio do almoço')
+    const backupPath = path.join(profile, 'e19c-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    // An older backup (schema 13): the import fills the search text (v14 backfill).
+    const old = JSON.parse(backup.toJSON()) as { schemaVersion: number; tables: { comments: Array<Record<string, unknown>> } }
+    old.schemaVersion = 13
+    for (const row of old.tables.comments) delete row.search_text
+    writeFileSync(backupPath, JSON.stringify(old), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.keyboard.press('Control+k')
+      const search = page.getByRole('dialog', { name: 'Buscar' })
+      await search.getByRole('textbox', { name: 'Buscar tarefas, projetos e etiquetas' }).fill('cardapio')
+      await expect(search.getByText('Reunião de equipe E2E')).toBeVisible()
+      await expect(search.getByText(/combinar o cardápio/)).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

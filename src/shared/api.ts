@@ -382,6 +382,10 @@ export interface DesktopApi {
     redo: () => Promise<ApiResult<HistoryResult>>
     status: () => Promise<ApiResult<HistoryStatus>>
   }
+  search: {
+    /** Tasks found by the text of their comments, with a snippet (plan E19c). */
+    comments: (query: string) => Promise<ApiResult<Array<{ taskId: string; snippet: string }>>>
+  }
   productivity: {
     stats: () => Promise<ApiResult<ProductivityData>>
   }

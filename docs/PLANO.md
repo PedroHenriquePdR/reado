@@ -1200,4 +1200,11 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Histórico:** payload `comment` (`before`/`after` = `CommentRow`: id, content, updated_at, deleted_at). `applyItem` escreve a linha com `writeCommentRow`; `comment` entrou em `UNDOABLE_ENTITY_TYPES`; códigos `comment.update`/`comment.delete` no catálogo; `priority-review` ignora o payload novo.
   - **Interface:** lápis e edição inline (Ctrl+Enter salva; o `onEscape` do painel descarta só a edição), "(editado)", toast "Desfazer", confirmação só com anexo (decisão 12). O painel recarrega os comentários quando o histórico anda (`history.undoSeq`).
   - **Testes:** 3 db (editar e desfazer/refazer; excluir mantém o arquivo e desfazer devolve; limpeza só depois de 30 dias; vermelhos antes), 1 de validação (15.000; vermelho antes) e 1 E2E.
-- [ ] Próximo: E19 parte 2 (c: busca em comentários com `comments.search_text`, migração v14).
+- [x] E19 parte 2 (c), commit `feat: busca em comentários (E19)`.
+  - **MIGRAÇÃO v14:** `comments.search_text` (NOT NULL DEFAULT ''), com o backfill 14 (`backfillCommentSearchText`, idempotente, onde está vazio). Roda na migração e, pelo `runBackfillsSince`, na importação de backups antigos.
+  - **Escrita:** `createComment`/`writeCommentRow` gravam `normalizeText(content)`.
+  - **Busca:** `searchComments` (LIKE com `\` escapando `%`/`_`, sem os excluídos, uma por tarefa, trecho com reticências) e o IPC `search:comments` (zod `searchCommentsSchema`).
+  - **Renderer:** `searchAll` aceita `commentMatches` (pontuação 5, depois de título, projeto, etiqueta e descrição; `commentSnippet` no resultado). O `SearchDialog` pede os comentários depois de 150 ms e mostra "💬 trecho".
+  - **Builder** no esquema 14 (`comments.search_text`, que não existia no formato 1).
+  - **Testes:** 2 db (busca, edição, desfazer e exclusão; migração v14; vermelhos antes), 1 unit da busca (vermelho antes), uma sonda do LIKE com `%` e `_`, e 1 E2E (backup de esquema 13 importado, Ctrl+K acha pelo comentário, com o trecho).
+- [ ] Próximo: E19 parte 3 (d: Markdown e links, sem `innerHTML`).

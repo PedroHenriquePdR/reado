@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import type { CreateCommentInput, UpdateCommentInput } from '@shared/api'
 import { AppError } from '@shared/errors'
+import { normalizeText } from '@shared/text'
 import type { Comment } from '@shared/types'
 import { listAttachmentsForComments, storeAttachments } from './attachments'
 import { getDatabase, getSqlite } from './database'
@@ -52,7 +53,8 @@ export function createComment(input: CreateCommentInput): Comment {
         taskId: input.taskId,
         content,
         postedAt: timestamp,
-        updatedAt: timestamp
+        updatedAt: timestamp,
+        searchText: normalizeText(content)
       })
       .run()
     storeAttachments(id, attachments)
@@ -92,8 +94,50 @@ function commentRow(id: string): CommentRow {
 /** Writes a comment row back (undo and redo of an edit or a deletion). */
 export function writeCommentRow(row: CommentRow): void {
   getSqlite()
-    .prepare('UPDATE comments SET content = ?, updated_at = ?, deleted_at = ? WHERE id = ?')
-    .run(row.content, row.updated_at, row.deleted_at, row.id)
+    .prepare('UPDATE comments SET content = ?, search_text = ?, updated_at = ?, deleted_at = ? WHERE id = ?')
+    .run(row.content, normalizeText(row.content), row.updated_at, row.deleted_at, row.id)
+}
+
+export interface CommentMatch {
+  taskId: string
+  /** The comment text around what was found. */
+  snippet: string
+}
+
+/**
+ * Comments whose text contains `query` (no accents, any case), for the
+ * global search (plan E19c); one entry per task. Saved filters do not look
+ * at comments (`search:` stays on the title and description, as in the
+ * original).
+ */
+export function searchComments(query: string, limit = 50): CommentMatch[] {
+  const wanted = normalizeText(query).trim()
+  if (!wanted) return []
+  const pattern = `%${wanted.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
+  const rows = getSqlite()
+    .prepare(
+      `SELECT c.task_id AS taskId, c.content AS content, c.search_text AS searchText
+       FROM comments c JOIN tasks t ON t.id = c.task_id
+       WHERE c.deleted_at IS NULL AND t.deleted_at IS NULL AND c.search_text LIKE ? ESCAPE '\\'
+       ORDER BY c.posted_at DESC`
+    )
+    .all(pattern) as Array<{ taskId: string; content: string; searchText: string }>
+  const seen = new Set<string>()
+  const matches: CommentMatch[] = []
+  for (const row of rows) {
+    if (seen.has(row.taskId)) continue
+    seen.add(row.taskId)
+    // normalizeText keeps the length of the text, so the position maps back.
+    const at = Math.max(0, row.searchText.indexOf(wanted))
+    const start = Math.max(0, at - 30)
+    const end = Math.min(row.content.length, at + wanted.length + 50)
+    matches.push({
+      taskId: row.taskId,
+      snippet: `${start > 0 ? '…' : ''}${row.content.slice(start, end)}${end < row.content.length ? '…' : ''}`
+    })
+    if (matches.length >= limit) break
+  }
+  return matches
 }
 
 /** Edits the text of a comment (plan E19a): "editado" from then on; one undo step. */
