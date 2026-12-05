@@ -193,6 +193,15 @@ export const en: Catalog = {
     current: 'Current place',
     empty: 'No project or section with that name'
   },
+  board: {
+    tasks: 'Tasks',
+    unsectioned: 'No section',
+    complete: 'Complete task',
+    priority: 'Priority {priority}',
+    subtasks: { one: '{count} open subtask', other: '{count} open subtasks' },
+    add: 'Add task',
+    addPlaceholder: 'Add task…'
+  },
   subtasks: {
     collapse: 'Collapse subtasks',
     expand: 'Expand subtasks',

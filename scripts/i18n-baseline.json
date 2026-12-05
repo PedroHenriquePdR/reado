@@ -1,9 +1,8 @@
 {
-  "total": 287,
+  "total": 284,
   "files": {
     "src/renderer/src/App.tsx": 4,
     "src/renderer/src/components/ArchiveView.tsx": 8,
-    "src/renderer/src/components/BoardView.tsx": 3,
     "src/renderer/src/components/BulkActionBar.tsx": 10,
     "src/renderer/src/components/BulkDialogs.tsx": 15,
     "src/renderer/src/components/CalendarView.tsx": 4,

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { addTask, closeApp, launchApp } from './helpers'
+import { addTask, closeApp, createProject, launchApp } from './helpers'
 
 /**
  * Automated accessibility check (plan E37f): no serious or critical axe
@@ -75,12 +75,25 @@ test.describe('acessibilidade (axe)', () => {
         await nav.getByRole('button', { name: 'Produtividade' }).click()
         found['produtividade'] = await seriousViolations(page)
 
+        // The board (E34a): columns as regions, the flag with a label.
+        await createProject(page, 'Quadro')
+        await page.keyboard.press('q')
+        await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Cartão do axe p1 @casa amanhã #Quadro')
+        await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+        await expect(quickAdd).toBeHidden()
+        await page.getByRole('complementary').getByRole('button', { name: /^Quadro/ }).click()
+        await page.getByRole('button', { name: 'Visualização em quadro' }).click()
+        await expect(page.getByRole('region', { name: 'Tarefas' })).toBeVisible()
+        await expect(page.getByRole('img', { name: 'Prioridade 1' })).toBeVisible()
+        found['quadro'] = await seriousViolations(page)
+
         expect(found).toEqual({
           lista: [],
           painel: [],
           preferências: [],
           adicionar: [],
-          produtividade: []
+          produtividade: [],
+          quadro: []
         })
       } finally {
         await closeApp(handle)

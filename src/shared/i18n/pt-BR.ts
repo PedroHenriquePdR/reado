@@ -194,6 +194,15 @@ export const ptBR = {
     current: 'Lugar atual',
     empty: 'Nenhum projeto ou seção com esse nome'
   },
+  board: {
+    tasks: 'Tarefas',
+    unsectioned: 'Sem seção',
+    complete: 'Concluir tarefa',
+    priority: 'Prioridade {priority}',
+    subtasks: { one: '{count} subtarefa aberta', other: '{count} subtarefas abertas' },
+    add: 'Adicionar tarefa',
+    addPlaceholder: 'Adicionar tarefa…'
+  },
   subtasks: {
     collapse: 'Recolher subtarefas',
     expand: 'Expandir subtarefas',

@@ -849,6 +849,84 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('quadro: cartão solto vai para o fim da coluna com as subtarefas, e o desfazer volta (E34a)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Quadro E2E')
+      await page.getByRole('complementary').getByRole('button', { name: /^Quadro E2E/ }).click()
+      for (const name of ['Fazer', 'Feito']) {
+        await page.getByRole('button', { name: 'Ações do projeto' }).click()
+        await page.getByRole('menuitem', { name: 'Adicionar seção' }).click()
+        const dialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+        await dialog.getByLabel('Nome da seção').fill(name)
+        await dialog.getByRole('button', { name: 'Adicionar seção' }).click()
+        await expect(dialog).toBeHidden()
+      }
+      await page.getByRole('button', { name: 'Visualização em quadro' }).click()
+
+      const column = (name: string) => page.getByRole('region', { name, exact: true })
+      const addCard = async (name: string, content: string): Promise<void> => {
+        await column(name).getByRole('button', { name: 'Adicionar tarefa', exact: true }).click()
+        const input = column(name).getByRole('textbox').first()
+        await input.fill(content)
+        await input.press('Enter')
+        await expect(column(name).getByText(content, { exact: true })).toBeVisible()
+      }
+      await addCard('Feito', 'Já feito')
+      await addCard('Feito', 'Também feito')
+      await addCard('Fazer', 'Arrastar E2E')
+
+      // A subtask from the details panel: the card counts it, with a label.
+      await column('Fazer').getByText('Arrastar E2E', { exact: true }).click()
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      await panel.getByRole('button', { name: 'Adicionar subtarefa' }).click()
+      const subtaskInput = panel.getByPlaceholder('Adicionar subtarefa…')
+      await subtaskInput.fill('Filha E2E')
+      await subtaskInput.press('Enter')
+      await expect(panel.getByText('Filha E2E', { exact: true })).toBeVisible()
+      await panel.getByRole('button', { name: 'Fechar detalhes' }).click()
+      await expect(panel).toBeHidden()
+      await expect(column('Fazer').getByText('Filha E2E', { exact: true })).toBeHidden()
+      await expect(column('Fazer').getByTitle('1 subtarefa aberta')).toBeVisible()
+
+      await column('Fazer')
+        .getByText('Arrastar E2E', { exact: true })
+        .dragTo(column('Feito').getByRole('button', { name: 'Adicionar tarefa', exact: true }))
+      // Exactly three cards, in this order: the dropped one is last.
+      await expect(column('Feito').getByRole('article')).toHaveCount(3)
+      await expect(column('Feito').getByRole('article')).toContainText([
+        'Já feito',
+        'Também feito',
+        'Arrastar E2E'
+      ])
+      const sectionOf = async (content: string): Promise<string | null> =>
+        page.evaluate(async (text) => {
+          const rea = (window as unknown as {
+            rea: {
+              bootstrap: () => Promise<{
+                data: {
+                  tasks: Array<{ content: string; sectionId: string | null }>
+                  sections: Array<{ id: string; name: string }>
+                }
+              }>
+            }
+          }).rea
+          const { data } = await rea.bootstrap()
+          const task = data.tasks.find((item) => item.content === text)
+          return data.sections.find((section) => section.id === task?.sectionId)?.name ?? null
+        }, content)
+      expect(await sectionOf('Arrastar E2E')).toBe('Feito')
+      expect(await sectionOf('Filha E2E')).toBe('Feito')
+
+      await page.keyboard.press('Control+z')
+      await expect(column('Fazer').getByText('Arrastar E2E', { exact: true })).toBeVisible()
+      expect(await sectionOf('Filha E2E')).toBe('Fazer')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('importa uma exportação CSV do Todoist pelo app empacotado', async () => {
     const profile = createProfile()
     runTodoistImport(profile, 'todoist-import-sample.csv')

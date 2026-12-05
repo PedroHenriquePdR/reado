@@ -40,6 +40,12 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Quadro (E34a)
+
+- Um cartão solto em outra coluna vai para o fim dela. Antes ele podia parar no topo.
+- O número de subtarefas do cartão conta só as abertas, como na lista. Ele é calculado uma vez a cada mudança, em vez de cada cartão percorrer todas as tarefas.
+- As colunas são regiões com nome para leitores de tela, e a bandeira de prioridade tem rótulo. O quadro entrou na verificação automática de acessibilidade.
+
 ### Adicionar tarefa mais preciso (E33)
 
 - Datas e horas com acento funcionam em qualquer ponto do texto: “toda terça”, “depois de amanhã”, “às 15h”.
