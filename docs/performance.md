@@ -68,16 +68,16 @@ Gargalos:
 
 ## Resultado no CI
 
-Run `47455382743`, runner Ubuntu:
+Run `47456790965`, runner Ubuntu:
 
 | Métrica | Valor |
 |---|---:|
-| Importar backup | 469 ms |
-| Tempo até a lista | 813 ms |
-| IPC `bootstrap` | 61 ms |
-| Busca | 33 ms |
-| Reordenar por drag | 668 ms |
-| Undo da reordenação | 229 ms |
+| Importar backup | 781 ms |
+| Tempo até a lista | 1.415 ms |
+| IPC `bootstrap` | 119 ms |
+| Busca | 52 ms |
+| Reordenar por drag | 919 ms |
+| Undo da reordenação | 268 ms |
 | Linhas renderizadas | 200 |
 | Nós DOM | 5.393 |
 

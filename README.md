@@ -120,7 +120,7 @@ O workflow `.github/workflows/build.yml` roda em pushes para `main` e valida:
 - E2E Playwright no app Linux empacotado, com perfil SQLite isolado por teste;
 - benchmark de carga, busca e reordenação com 10 mil tarefas.
 
-Release `v0.2.0` validada pelo run `47453277603` (14 E2E). A `main` inclui o merge incremental, validado pelo run `47455382743`: 59 testes unitários, 15 E2E e benchmark de 10 mil tarefas. Detalhes: [`docs/performance.md`](docs/performance.md).
+Release `v0.2.0` validada pelo run `47453277603` (14 E2E). A `main` inclui merge incremental e atualizações opcionais, validados pelo run `47456790965`: 59 testes unitários, 16 E2E e benchmark de 10 mil tarefas. Detalhes: [`docs/performance.md`](docs/performance.md).
 
 ### Scripts
 

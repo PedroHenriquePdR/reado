@@ -114,7 +114,7 @@ Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
 | Excluir etiqueta vinculada | ✅ | undo restaura etiqueta, tarefa e chip `@etiqueta` |
 | Payload de etiqueta | ✅ | `parseLabelHistoryPayload` e `planHistory` |
 
-No CI (`47455382743`): startup 813 ms, bootstrap 61 ms, busca 33 ms, drag 668 ms e undo 229 ms.
+No CI (`47456790965`): startup 1.415 ms, bootstrap 119 ms, busca 52 ms, drag 919 ms e undo 268 ms. O CI também gera `latest*.yml`, `.zip` do macOS e blockmaps para o updater.
 
 ## Release v0.2.0
 
