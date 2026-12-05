@@ -1,3 +1,4 @@
+import type { ViewOptionsMap } from './view-options'
 import type { Language, LanguageSetting } from './i18n'
 import type { RecurrenceMode } from './recurrence'
 
@@ -44,6 +45,8 @@ export interface Task {
   /** 'due': next date from the due date; 'completion': from the completion day. */
   recurrenceMode: RecurrenceMode
   childOrder: number
+  /** Order inside its day in Hoje/Em breve (E17b); null until placed there. */
+  dayOrder: number | null
   isCompleted: boolean
   completedAt: string | null
   createdAt: string
@@ -146,6 +149,8 @@ export interface AppSettings {
   backupFolder: string
   checkUpdatesOnStartup: boolean
   autoDownloadUpdates: boolean
+  /** Sort and group options per view (plan E17a); absent = defaults. */
+  viewOptions: ViewOptionsMap
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -159,7 +164,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoBackup: false,
   backupFolder: '',
   checkUpdatesOnStartup: false,
-  autoDownloadUpdates: false
+  autoDownloadUpdates: false,
+  viewOptions: {}
 }
 
 export interface Template {

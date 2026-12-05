@@ -1,0 +1,74 @@
+.trigger {
+  display: flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: var(--text-muted);
+}
+
+.trigger:hover,
+.trigger:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.trigger[data-active='true'] {
+  color: var(--accent-text);
+}
+
+.popover {
+  display: flex;
+  width: 248px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.field select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.field select:disabled {
+  opacity: 0.55;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.reset {
+  align-self: flex-start;
+  padding: 5px 8px;
+  border-radius: 5px;
+  color: var(--accent-text);
+  font-size: 12px;
+}
+
+.reset:hover {
+  background: var(--bg-hover);
+}

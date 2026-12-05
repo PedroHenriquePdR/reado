@@ -9,6 +9,14 @@ import type {
   Task
 } from '@shared/types'
 import { createTranslator } from '@shared/i18n'
+import { buildProjectRows } from '@shared/project-tree'
+import {
+  DEFAULT_VIEW_OPTIONS,
+  compareDayOrder,
+  taskComparator,
+  type GroupBy,
+  type ViewOptions
+} from '@shared/view-options'
 import { formatFilterIssue, runFilter, type FilterIssue } from './filter'
 import { completedDateKey, formatGroupTitle, taskDueDateKey } from './format'
 
@@ -63,6 +71,8 @@ export interface ViewSource {
   startOfWeek?: 'monday' | 'sunday'
   /** How many completed tasks to show ("Mostrar mais" adds 50, E32.8). */
   completedLimit?: number
+  /** Sort and group options of the view being built (plan E17a). */
+  viewOptions?: ViewOptions
 }
 
 export function compareTasks(a: Task, b: Task): number {
@@ -82,7 +92,9 @@ function sameNodes(a: readonly TaskNode[], b: readonly TaskNode[]): boolean {
   return a.length === b.length && a.every((node, index) => node === b[index])
 }
 
-export function buildTaskTree(tasks: Task[]): TaskNode[] {
+export type TaskCompare = (a: Task, b: Task) => number
+
+export function buildTaskTree(tasks: Task[], compare: TaskCompare = compareTasks): TaskNode[] {
   const ids = new Set(tasks.map((task) => task.id))
   const children = new Map<string, Task[]>()
   const roots: Task[] = []
@@ -102,7 +114,7 @@ export function buildTaskTree(tasks: Task[]): TaskNode[] {
   const visited = new Set<string>()
   const toNode = (task: Task): TaskNode => {
     visited.add(task.id)
-    const kids = (children.get(task.id) ?? []).sort(compareTasks)
+    const kids = (children.get(task.id) ?? []).sort(compare)
     const childNodes = kids.flatMap((child) => (visited.has(child.id) ? [] : [toNode(child)]))
     const cached = nodeCache.get(task)
     if (cached && sameNodes(cached.children, childNodes)) return cached
@@ -111,10 +123,10 @@ export function buildTaskTree(tasks: Task[]): TaskNode[] {
     return node
   }
 
-  const tree = roots.sort(compareTasks).map(toNode)
+  const tree = roots.sort(compare).map(toNode)
   const unreached = tasks.filter((task) => !visited.has(task.id))
   if (unreached.length > 0) {
-    for (const task of unreached.sort(compareTasks)) {
+    for (const task of unreached.sort(compare)) {
       if (!visited.has(task.id)) tree.push(toNode(task))
     }
   }
@@ -158,19 +170,93 @@ export function recurringCompletedOn(source: ViewSource, dayKey: string): Comple
   )
 }
 
+const PRIORITY_TITLES: Record<number, string> = {
+  1: 'Prioridade 1',
+  2: 'Prioridade 2',
+  3: 'Prioridade 3',
+  4: 'Prioridade 4'
+}
+
+/**
+ * Groups of a view regrouped by `groupBy` (plan E17a). Only top-level tasks
+ * are bucketed; subtasks stay under their parent. A task with several
+ * labels goes to its first one, so each row exists once.
+ */
+function regroup(
+  open: Task[],
+  groupBy: Exclude<GroupBy, 'default'>,
+  compare: TaskCompare,
+  source: ViewSource,
+  todayKey: string,
+  container: Pick<ViewGroup, 'projectId' | 'sectionId'>
+): ViewGroup[] {
+  const roots = buildTaskTree(open, compare)
+  if (roots.length === 0) return []
+  if (groupBy === 'none') return [{ id: 'all', title: '', tasks: roots, ...container }]
+
+  const buckets = new Map<string, { title: string; rank: string; tasks: TaskNode[] }>()
+  const add = (id: string, title: string, rank: string, node: TaskNode): void => {
+    const bucket = buckets.get(id) ?? { title, rank, tasks: [] }
+    bucket.tasks.push(node)
+    buckets.set(id, bucket)
+  }
+  const projectRank = new Map(
+    buildProjectRows(source.projects).map((row, index) => [row.node.id, index])
+  )
+  const labelRank = new Map(source.labels.map((label, index) => [label.id, index]))
+  const pad = (value: number): string => String(value).padStart(6, '0')
+
+  for (const node of roots) {
+    if (groupBy === 'dueDate') {
+      const key = taskDueDateKey(node)
+      if (key === null) add('nodate', 'Sem data', '3', node)
+      else if (key < todayKey) add('overdue', 'Atrasadas', '0', node)
+      else add(`date:${key}`, formatGroupTitle(key, todayKey), `1${key}`, node)
+    } else if (groupBy === 'priority') {
+      add(`priority:${node.priority}`, PRIORITY_TITLES[node.priority], String(node.priority), node)
+    } else if (groupBy === 'project') {
+      const project = node.projectId
+        ? source.projects.find((item) => item.id === node.projectId)
+        : undefined
+      if (!project) add('project:inbox', 'Caixa de entrada', '0', node)
+      else add(`project:${project.id}`, project.name, `1${pad(projectRank.get(project.id) ?? 0)}`, node)
+    } else {
+      const first = node.labelIds
+        .filter((id) => labelRank.has(id))
+        .sort((a, b) => (labelRank.get(a) ?? 0) - (labelRank.get(b) ?? 0))[0]
+      const label = first ? source.labels.find((item) => item.id === first) : undefined
+      if (!label) add('label:none', 'Sem etiqueta', '2', node)
+      else add(`label:${label.id}`, label.name, `1${pad(labelRank.get(label.id) ?? 0)}`, node)
+    }
+  }
+  return [...buckets.entries()]
+    .sort(([, a], [, b]) => a.rank.localeCompare(b.rank))
+    .map(([id, bucket]) => ({ id, title: bucket.title, tasks: bucket.tasks, ...container }))
+}
+
 export function buildViewData(
   source: ViewSource,
   view: ActiveView,
   now = new Date()
 ): ViewData {
   const todayKey = formatDateKey(now)
+  const options = source.viewOptions ?? DEFAULT_VIEW_OPTIONS
+  const sorted = options.sortBy !== 'manual' ? taskComparator(options) : null
+  // Hoje and each day of Em breve keep their own manual order (E17b).
+  const compare: TaskCompare =
+    sorted ?? (view.type === 'today' || view.type === 'upcoming' ? compareDayOrder : compareTasks)
+  const grouped = options.groupBy !== 'default' ? options.groupBy : null
 
   if (view.type === 'inbox') {
     const scoped = source.tasks.filter((task) => task.projectId === null)
     const open = openTasks(scoped)
     return {
       title: 'Caixa de entrada',
-      groups: open.length > 0 ? [{ id: 'inbox', title: '', tasks: buildTaskTree(open) }] : [],
+      groups: grouped
+        ? regroup(open, grouped, compare, source, todayKey, {})
+        : open.length > 0
+          ? [{ id: 'inbox', title: '', tasks: buildTaskTree(open, compare) }]
+          : [],
       completed: buildTaskTree(completedTasks(scoped, source.completedLimit)),
       completedTotal: scoped.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
@@ -187,12 +273,17 @@ export function buildViewData(
     const open = openTasks(scheduled)
     const overdue = open.filter((task) => (taskDueDateKey(task) ?? '') < todayKey)
     const today = open.filter((task) => taskDueDateKey(task) === todayKey)
-    const groups: ViewGroup[] = []
-    if (overdue.length > 0) {
-      groups.push({ id: 'overdue', title: 'Atrasadas', tasks: buildTaskTree(overdue), kind: 'overdue' })
+    const groups: ViewGroup[] = grouped ? regroup(open, grouped, compare, source, todayKey, {}) : []
+    if (!grouped && overdue.length > 0) {
+      groups.push({
+        id: 'overdue',
+        title: 'Atrasadas',
+        tasks: buildTaskTree(overdue, compare),
+        kind: 'overdue'
+      })
     }
-    if (today.length > 0) {
-      groups.push({ id: 'today', title: 'Hoje', tasks: buildTaskTree(today), dueDate: todayKey })
+    if (!grouped && today.length > 0) {
+      groups.push({ id: 'today', title: 'Hoje', tasks: buildTaskTree(today, compare), dueDate: todayKey })
     }
 
     return {
@@ -232,7 +323,7 @@ export function buildViewData(
       .map(([key, tasks]) => ({
         id: key,
         title: formatGroupTitle(key, todayKey),
-        tasks: buildTaskTree(tasks),
+        tasks: buildTaskTree(tasks, compare),
         dueDate: key
       }))
 
@@ -255,11 +346,15 @@ export function buildViewData(
       .sort((a, b) => a.sectionOrder - b.sectionOrder)
 
     const groups: ViewGroup[] = []
-    if (projectSections.length === 0) {
+    if (grouped) {
+      groups.push(
+        ...regroup(open, grouped, compare, source, todayKey, { projectId: view.id, sectionId: null })
+      )
+    } else if (projectSections.length === 0) {
       groups.push({
         id: 'all',
         title: '',
-        tasks: buildTaskTree(open),
+        tasks: buildTaskTree(open, compare),
         projectId: view.id,
         sectionId: null
       })
@@ -269,7 +364,7 @@ export function buildViewData(
         groups.push({
           id: 'unsectioned',
           title: 'Sem seção',
-          tasks: buildTaskTree(unsectioned),
+          tasks: buildTaskTree(unsectioned, compare),
           projectId: view.id,
           sectionId: null
         })
@@ -279,7 +374,7 @@ export function buildViewData(
         groups.push({
           id: section.id,
           title: section.name,
-          tasks: buildTaskTree(sectionTasks),
+          tasks: buildTaskTree(sectionTasks, compare),
           projectId: view.id,
           sectionId: section.id
         })
@@ -304,7 +399,11 @@ export function buildViewData(
     const open = openTasks(scoped)
     return {
       title: label ? `@${label.name}` : 'Etiqueta',
-      groups: open.length > 0 ? [{ id: view.id, title: '', tasks: buildTaskTree(open) }] : [],
+      groups: grouped
+        ? regroup(open, grouped, compare, source, todayKey, {})
+        : open.length > 0
+          ? [{ id: view.id, title: '', tasks: buildTaskTree(open, compare) }]
+          : [],
       completed: buildTaskTree(completedTasks(scoped, source.completedLimit)),
       completedTotal: scoped.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
@@ -337,7 +436,11 @@ export function buildViewData(
     const open = openTasks(result.tasks)
     return {
       title: filter.name,
-      groups: open.length > 0 ? [{ id: filter.id, title: '', tasks: buildTaskTree(open) }] : [],
+      groups: grouped
+        ? regroup(open, grouped, compare, source, todayKey, {})
+        : open.length > 0
+          ? [{ id: filter.id, title: '', tasks: buildTaskTree(open, compare) }]
+          : [],
       completed: buildTaskTree(completedTasks(result.tasks, source.completedLimit)),
       completedTotal: result.tasks.filter((task) => task.isCompleted).length,
       totalOpen: open.length,

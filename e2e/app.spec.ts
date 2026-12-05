@@ -1809,6 +1809,61 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('opções de visão: ordem do dia no Hoje sem mexer na caixa de entrada; ordenar por nome tira o arrastar (E17)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      const quickAdd = async (text: string): Promise<void> => {
+        await page.keyboard.press('q')
+        const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+        await dialog.getByRole('textbox', { name: 'Adicionar tarefa' }).fill(text)
+        await dialog.getByRole('button', { name: 'Adicionar tarefa' }).click()
+        await expect(dialog).toBeHidden()
+      }
+      await quickAdd('Dia Alfa hoje')
+      await quickAdd('Dia Beta hoje')
+      const alfa = page.getByText('Dia Alfa', { exact: true })
+      const beta = page.getByText('Dia Beta', { exact: true })
+
+      // Reordenar no Hoje muda só a ordem do dia (E17b).
+      await nav.getByRole('button', { name: /^Hoje/ }).click()
+      await expect(alfa).toBeVisible()
+      expect(await y(alfa)).toBeLessThan(await y(beta))
+      await dragTo(page, page.getByRole('button', { name: 'Mover tarefa' }).first(), beta)
+      await expect.poll(async () => (await y(alfa)) > (await y(beta))).toBe(true)
+
+      await nav.getByRole('button', { name: /^Caixa de entrada/ }).click()
+      await expect(alfa).toBeVisible()
+      expect(await y(alfa)).toBeLessThan(await y(beta))
+
+      // Ordenar por nome, decrescente: sem alça de arrastar (E17a).
+      await expect(page.getByRole('button', { name: 'Mover tarefa' }).first()).toBeVisible()
+      const options = page.getByRole('button', { name: 'Opções de visão' })
+      await options.click()
+      const box = page.getByRole('dialog', { name: 'Opções de visão' })
+      await box.getByLabel('Ordenar por').selectOption('name')
+      await box.getByLabel('Direção').selectOption('desc')
+      await expect.poll(async () => (await y(alfa)) > (await y(beta))).toBe(true)
+      await expect(page.getByRole('button', { name: 'Mover tarefa' })).toHaveCount(0)
+      await page.keyboard.press('Escape')
+
+      // A escolha fica guardada por visão: o Hoje continua na ordem do dia.
+      await nav.getByRole('button', { name: /^Hoje/ }).click()
+      await expect(page.getByRole('button', { name: 'Mover tarefa' }).first()).toBeVisible()
+      await nav.getByRole('button', { name: /^Caixa de entrada/ }).click()
+      await expect(options).toHaveAttribute('data-active', 'true')
+      expect(await y(alfa)).toBeGreaterThan(await y(beta))
+
+      await options.click()
+      await box.getByRole('button', { name: 'Restaurar padrão' }).click()
+      await expect.poll(async () => (await y(alfa)) < (await y(beta))).toBe(true)
+      await expect(options).toHaveAttribute('data-active', 'false')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('subprojetos: criar pelo menu, recolher, caminho, mover pelo diálogo e para o lado, excluir em cascata (E16)', async () => {
     const handle = await launchApp()
     try {

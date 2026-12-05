@@ -1,0 +1,179 @@
+import { taskDueDateKey } from './due'
+import type { ActiveView, Task } from './types'
+
+/**
+ * Sort and group options per view (plan E17a). They are saved in the
+ * settings under one key per view; a view without an entry uses the
+ * defaults: manual order and the view's own grouping (sections in a
+ * project, Atrasadas/Hoje in Hoje, days in Em breve).
+ */
+
+export type SortBy = 'manual' | 'dueDate' | 'priority' | 'name' | 'createdAt'
+export type SortDirection = 'asc' | 'desc'
+export type GroupBy = 'default' | 'none' | 'dueDate' | 'priority' | 'project' | 'label'
+
+export interface ViewOptions {
+  sortBy: SortBy
+  sortDirection: SortDirection
+  groupBy: GroupBy
+}
+
+export type ViewOptionsMap = Record<string, ViewOptions>
+
+export type ListViewType = 'inbox' | 'today' | 'upcoming' | 'project' | 'label' | 'filter'
+
+export const DEFAULT_VIEW_OPTIONS: ViewOptions = {
+  sortBy: 'manual',
+  sortDirection: 'asc',
+  groupBy: 'default'
+}
+
+export const SORTS: readonly SortBy[] = ['manual', 'dueDate', 'priority', 'name', 'createdAt']
+
+/** Groupings each view offers ('default' is the view's own one). */
+const GROUPINGS: Record<ListViewType, readonly GroupBy[]> = {
+  inbox: ['default', 'dueDate', 'priority', 'label'],
+  today: ['default', 'none', 'priority', 'project', 'label'],
+  upcoming: ['default'],
+  project: ['default', 'none', 'dueDate', 'priority', 'label'],
+  label: ['default', 'dueDate', 'priority', 'project'],
+  filter: ['default', 'dueDate', 'priority', 'project', 'label']
+}
+
+export function groupingsFor(type: ListViewType): readonly GroupBy[] {
+  return GROUPINGS[type]
+}
+
+/** Settings key of a view's options, or null for views without a list. */
+export function viewOptionsKey(view: ActiveView): string | null {
+  switch (view.type) {
+    case 'inbox':
+    case 'today':
+    case 'upcoming':
+      return view.type
+    case 'project':
+    case 'label':
+    case 'filter':
+      return `${view.type}:${view.id}`
+    default:
+      return null
+  }
+}
+
+const KEY_PATTERN = /^(inbox|today|upcoming|(project|label|filter):[^\s]{1,100})$/
+const MAX_ENTRIES = 1_000
+
+/** Options of one view, with anything unknown replaced by the default. */
+export function normalizeViewOptions(raw: unknown, type?: ListViewType): ViewOptions {
+  const value = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const sortBy = SORTS.includes(value.sortBy as SortBy)
+    ? (value.sortBy as SortBy)
+    : DEFAULT_VIEW_OPTIONS.sortBy
+  const sortDirection = value.sortDirection === 'desc' ? 'desc' : 'asc'
+  const allowed: readonly GroupBy[] = type ? GROUPINGS[type] : Object.values(GROUPINGS).flat()
+  const groupBy = allowed.includes(value.groupBy as GroupBy)
+    ? (value.groupBy as GroupBy)
+    : DEFAULT_VIEW_OPTIONS.groupBy
+  return { sortBy, sortDirection, groupBy }
+}
+
+export function normalizeViewOptionsMap(raw: unknown): ViewOptionsMap {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const result: ViewOptionsMap = {}
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>).slice(0, MAX_ENTRIES)) {
+    if (!KEY_PATTERN.test(key)) continue
+    const options = normalizeViewOptions(value)
+    if (!isDefaultViewOptions(options)) result[key] = options
+  }
+  return result
+}
+
+export function isDefaultViewOptions(options: ViewOptions): boolean {
+  return (
+    options.sortBy === DEFAULT_VIEW_OPTIONS.sortBy &&
+    options.sortDirection === DEFAULT_VIEW_OPTIONS.sortDirection &&
+    options.groupBy === DEFAULT_VIEW_OPTIONS.groupBy
+  )
+}
+
+/**
+ * Manual order and the view's own grouping: only then a drag can put a task
+ * in a place that stays (the drag handle shows only in this mode, E17a).
+ */
+export function isManualOrder(options: ViewOptions): boolean {
+  return options.sortBy === 'manual' && options.groupBy === 'default'
+}
+
+/** The map with `key` set to `options` (dropped when back to the default). */
+export function withViewOptions(
+  map: ViewOptionsMap,
+  key: string,
+  options: ViewOptions
+): ViewOptionsMap {
+  const next = { ...map }
+  if (isDefaultViewOptions(options)) delete next[key]
+  else next[key] = options
+  return next
+}
+
+/** Due instant used for sorting: the time when there is one, else the day. */
+function dueSortKey(task: Task): string | null {
+  return task.dueDatetime ?? taskDueDateKey(task)
+}
+
+function manualTieBreak(a: Task, b: Task): number {
+  return a.childOrder - b.childOrder || a.createdAt.localeCompare(b.createdAt)
+}
+
+/**
+ * Comparator of a non-manual sort. "Crescente" is the natural order: P1
+ * first, earliest date first, A to Z, oldest first. Tasks without a date go
+ * last in both directions. Ties keep the manual order.
+ */
+export function taskComparator(
+  options: Pick<ViewOptions, 'sortBy' | 'sortDirection'>,
+  collator: Intl.Collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true })
+): (a: Task, b: Task) => number {
+  const sign = options.sortDirection === 'desc' ? -1 : 1
+  return (a, b) => {
+    if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1
+    let result = 0
+    switch (options.sortBy) {
+      case 'dueDate': {
+        const left = dueSortKey(a)
+        const right = dueSortKey(b)
+        if (left === null || right === null) {
+          if (left !== right) return left === null ? 1 : -1
+        } else {
+          result = left.localeCompare(right)
+        }
+        break
+      }
+      case 'priority':
+        result = a.priority - b.priority
+        break
+      case 'name':
+        result = collator.compare(a.content, b.content)
+        break
+      case 'createdAt':
+        result = a.createdAt.localeCompare(b.createdAt)
+        break
+      case 'manual':
+        return manualTieBreak(a, b)
+    }
+    return result !== 0 ? sign * result : manualTieBreak(a, b)
+  }
+}
+
+/**
+ * Manual order inside a day (Hoje, each day of Em breve, plan E17b): the
+ * day's own order first; tasks never placed in the day follow, in their
+ * project order.
+ */
+export function compareDayOrder(a: Task, b: Task): number {
+  if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1
+  const left = a.dayOrder ?? Number.POSITIVE_INFINITY
+  const right = b.dayOrder ?? Number.POSITIVE_INFINITY
+  if (left !== right) return left < right ? -1 : 1
+  return manualTieBreak(a, b)
+}

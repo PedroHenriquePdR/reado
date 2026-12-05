@@ -24,6 +24,7 @@ export function makeTask(partial: Partial<Task> & Pick<Task, 'id' | 'content'>):
     isRecurring: false,
     recurrence: null,
     recurrenceMode: 'due',
+    dayOrder: null,
     childOrder: 1,
     isCompleted: false,
     completedAt: null,

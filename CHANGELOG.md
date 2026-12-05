@@ -14,6 +14,14 @@ Todas as mudanças relevantes do ReaDo.
 - “Mover para…”, o painel da tarefa e as ações em lote mostram os projetos em árvore. O cabeçalho de um subprojeto mostra o caminho até ele, com links.
 - A barra lateral passou a usar o catálogo de textos (i18n).
 
+### Opções de visão (E17)
+
+- Cada lista ganhou “Opções de visão”: agrupar (por data, prioridade, projeto, etiqueta ou o agrupamento da própria visão) e ordenar (manual, data, prioridade, nome ou data de criação, em ordem crescente ou decrescente). A escolha fica guardada por visão e vai junto no backup; “Restaurar padrão” volta ao original.
+- A alça de arrastar só aparece com a ordem manual e o agrupamento da própria visão, quando o arraste tem como ficar.
+- Hoje e cada dia do Em breve têm a sua própria ordem: arrastar ali não muda mais a ordem da tarefa no projeto. Quando a data muda, a tarefa perde o lugar que tinha no dia antigo (banco migrado para o esquema 12).
+- As visões de etiqueta e de filtro não permitem mais arrastar, porque isso embaralhava a ordem dos projetos.
+- Alternar entre lista e quadro não entra mais no Desfazer, e desfazer outra edição do projeto não troca a visualização.
+
 ## [0.4.0] — 2026-12-05
 
 ### Backup e dados (E1)

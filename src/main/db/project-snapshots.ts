@@ -103,7 +103,7 @@ export function restoreProjectBundles(bundles: ProjectBundle[]): void {
              parent_id = excluded.parent_id,
              child_order = excluded.child_order,
              is_favorite = excluded.is_favorite,
-             view_style = excluded.view_style,
+             -- List/board is not undoable (E17d): an undo keeps the current one.
              created_at = excluded.created_at,
              updated_at = excluded.updated_at,
              deleted_at = excluded.deleted_at,

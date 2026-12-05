@@ -257,6 +257,14 @@ const migrations: Array<(connection: Database.Database) => void> = [
   () => {
     // v11 (0.4.0): no schema change. Its backfill marks when this data got
     // the "new tasks are P4" fix, for the P1 review assistant (plan E29.3).
+  },
+  (connection) => {
+    // v12 (0.5.0): order of a task inside its day, in Hoje and in each day
+    // of Em breve (plan E17b). NULL until the task is placed in its day;
+    // a new date clears it.
+    connection.exec(`
+      ALTER TABLE tasks ADD COLUMN day_order REAL;
+    `)
   }
 ]
 

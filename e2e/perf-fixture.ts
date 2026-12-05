@@ -141,6 +141,9 @@ export function writePerformanceBackup(
       due_timezone: null,
       due_string: null,
       recurrence_mode: 'due',
+      // Some tasks already placed in their day (v12, plan E17b), so the
+      // Hoje/Em breve sort runs on mixed data.
+      day_order: index % 3 === 0 ? (index % 50) + 1 : null,
       created_at: BASE_DATE,
       updated_at: BASE_DATE,
       deleted_at: null,

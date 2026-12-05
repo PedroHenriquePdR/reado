@@ -363,6 +363,39 @@ export const en: Catalog = {
     localBadgeTitle:
       'Your data stays on this computer only. The internet is used only to look for updates, when you ask.'
   },
+  viewOptions: {
+    button: 'View options',
+    title: 'View options',
+    groupBy: 'Group by',
+    sortBy: 'Sort by',
+    direction: 'Direction',
+    asc: 'Ascending',
+    desc: 'Descending',
+    reset: 'Reset to default',
+    dragHint: 'Drag to reorder works only with manual order and the default grouping.',
+    defaultGroup: {
+      inbox: 'None',
+      today: 'Overdue and Today',
+      upcoming: 'Days',
+      project: 'Sections',
+      label: 'None',
+      filter: 'None'
+    },
+    groups: {
+      none: 'None',
+      dueDate: 'Date',
+      priority: 'Priority',
+      project: 'Project',
+      label: 'Label'
+    },
+    sorts: {
+      manual: 'Manual',
+      dueDate: 'Date',
+      priority: 'Priority',
+      name: 'Name',
+      createdAt: 'Date added'
+    }
+  },
   projectDialog: {
     editTitle: 'Edit project',
     newTitle: 'New project',

@@ -267,3 +267,99 @@ describe('nós estáveis da árvore (E36c)', () => {
     expect(changed[1]).toBe(first[1])
   })
 })
+
+describe('opções de visão nas listas (E17)', () => {
+  const todayKey = '2026-12-05'
+  const now = new Date(2026, 11, 5, 12, 0, 0)
+  const baseSource = {
+    projects: [
+      makeProject({ id: 'casa', name: 'Casa', childOrder: 1 }),
+      makeProject({ id: 'trabalho', name: 'Trabalho', childOrder: 2 })
+    ],
+    sections: [],
+    labels: [makeLabel({ id: 'l1', name: 'urgente' }), makeLabel({ id: 'l2', name: 'leve' })],
+    filters: []
+  }
+
+  it('Hoje segue a ordem do dia, não a do projeto (E17b)', () => {
+    const tasks = [
+      task({ id: 'a', content: 'A', projectId: 'casa', childOrder: 1, dueDate: todayKey }),
+      task({ id: 'b', content: 'B', projectId: 'casa', childOrder: 2, dueDate: todayKey, dayOrder: 1 }),
+      task({ id: 'c', content: 'C', projectId: 'trabalho', childOrder: 0, dueDate: todayKey, dayOrder: 2 })
+    ]
+    const view = buildViewData({ ...baseSource, tasks }, { type: 'today' }, now)
+    expect(view.groups.map((group) => group.id)).toEqual(['today'])
+    expect(view.groups[0].tasks.map((node) => node.id)).toEqual(['b', 'c', 'a'])
+    // O projeto continua na ordem dele.
+    const project = buildViewData({ ...baseSource, tasks }, { type: 'project', id: 'casa' }, now)
+    expect(project.groups[0].tasks.map((node) => node.id)).toEqual(['a', 'b'])
+  })
+
+  it('agrupar por prioridade num projeto, com as subtarefas sob a tarefa-mãe', () => {
+    const tasks = [
+      task({ id: 'p4', content: 'Sem prioridade', projectId: 'casa', childOrder: 1 }),
+      task({ id: 'p1', content: 'Urgente', projectId: 'casa', priority: 1, childOrder: 2 }),
+      task({ id: 'filha', content: 'Filha', projectId: 'casa', parentId: 'p1', priority: 4 })
+    ]
+    const view = buildViewData(
+      { ...baseSource, tasks, viewOptions: { sortBy: 'manual', sortDirection: 'asc', groupBy: 'priority' } },
+      { type: 'project', id: 'casa' },
+      now
+    )
+    expect(view.groups.map((group) => [group.id, group.title])).toEqual([
+      ['priority:1', 'Prioridade 1'],
+      ['priority:4', 'Prioridade 4']
+    ])
+    expect(view.groups[0].tasks[0].children.map((node) => node.id)).toEqual(['filha'])
+    expect(view.groups[0]).toMatchObject({ projectId: 'casa', sectionId: null })
+  })
+
+  it('Hoje sem agrupamento junta atrasadas e de hoje; ordenar por nome', () => {
+    const tasks = [
+      task({ id: 'ontem', content: 'Zinco', dueDate: '2026-12-04' }),
+      task({ id: 'hoje', content: 'Alface', dueDate: todayKey })
+    ]
+    const view = buildViewData(
+      { ...baseSource, tasks, viewOptions: { sortBy: 'name', sortDirection: 'asc', groupBy: 'none' } },
+      { type: 'today' },
+      now
+    )
+    expect(view.groups.map((group) => group.id)).toEqual(['all'])
+    expect(view.groups[0].tasks.map((node) => node.id)).toEqual(['hoje', 'ontem'])
+  })
+
+  it('agrupar por etiqueta usa a primeira etiqueta (cada tarefa aparece uma vez)', () => {
+    const tasks = [
+      task({ id: 'duas', content: 'Duas', labelIds: ['l2', 'l1'] }),
+      task({ id: 'nenhuma', content: 'Nenhuma' })
+    ]
+    const view = buildViewData(
+      { ...baseSource, tasks, viewOptions: { sortBy: 'manual', sortDirection: 'asc', groupBy: 'label' } },
+      { type: 'inbox' },
+      now
+    )
+    expect(view.groups.map((group) => [group.id, group.tasks.map((node) => node.id)])).toEqual([
+      ['label:l1', ['duas']],
+      ['label:none', ['nenhuma']]
+    ])
+  })
+
+  it('agrupar por projeto num filtro segue a ordem da árvore de projetos', () => {
+    const tasks = [
+      task({ id: 't', content: 'T', projectId: 'trabalho' }),
+      task({ id: 'c', content: 'C', projectId: 'casa' }),
+      task({ id: 'i', content: 'I' })
+    ]
+    const view = buildViewData(
+      {
+        ...baseSource,
+        tasks,
+        filters: [{ id: 'f', name: 'Tudo', query: 'p4', color: 'blue', filterOrder: 1, isFavorite: false, createdAt: '', updatedAt: '' }],
+        viewOptions: { sortBy: 'manual', sortDirection: 'asc', groupBy: 'project' }
+      },
+      { type: 'filter', id: 'f' },
+      now
+    )
+    expect(view.groups.map((group) => group.id)).toEqual(['project:inbox', 'project:casa', 'project:trabalho'])
+  })
+})

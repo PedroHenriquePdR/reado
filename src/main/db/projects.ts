@@ -173,8 +173,19 @@ export function updateProject(input: UpdateProjectInput): Project {
   const onlyMoved =
     moving &&
     [input.name, input.color, input.isFavorite, input.viewStyle].every((value) => value === undefined)
+  // List or board is how the project is shown, not a change to undo (E17d):
+  // no history entry, so it does not clear the redo stack either.
+  const onlyViewStyle =
+    input.viewStyle !== undefined &&
+    !moving &&
+    [input.name, input.color, input.isFavorite, input.childOrder].every((value) => value === undefined)
 
   db.update(projects).set(patch).where(eq(projects.id, input.id)).run()
+  if (onlyViewStyle) {
+    const updated = getProject(input.id)
+    if (!updated) throw new AppError('project.notFound', 'Projeto não encontrado')
+    return updated
+  }
 
   const updated = getProject(input.id)
   if (!updated) throw new AppError('project.notFound', 'Projeto não encontrado')

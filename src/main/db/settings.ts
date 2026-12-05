@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { DEFAULT_SETTINGS, type AppSettings } from '@shared/types'
+import { normalizeViewOptionsMap } from '@shared/view-options'
 import { getDatabase, getSqlite } from './database'
 import { settings } from './schema'
 
@@ -43,6 +44,7 @@ export function getSettings(): AppSettings {
     map.get('autoDownloadUpdates') ?? 'false',
     DEFAULTS.autoDownloadUpdates
   )
+  const viewOptions = parseValue<unknown>(map.get('viewOptions') ?? '{}', {})
 
   return {
     language: language === 'system' || language === 'en' ? language : 'pt-BR',
@@ -55,7 +57,8 @@ export function getSettings(): AppSettings {
     autoBackup: Boolean(autoBackup),
     backupFolder: typeof backupFolder === 'string' ? backupFolder : '',
     checkUpdatesOnStartup: Boolean(checkUpdatesOnStartup),
-    autoDownloadUpdates: Boolean(autoDownloadUpdates)
+    autoDownloadUpdates: Boolean(autoDownloadUpdates),
+    viewOptions: normalizeViewOptionsMap(viewOptions)
   }
 }
 

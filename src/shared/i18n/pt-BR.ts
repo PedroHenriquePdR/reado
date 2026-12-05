@@ -364,6 +364,39 @@ export const ptBR = {
     localBadgeTitle:
       'Seus dados ficam só neste computador. A internet só é usada para buscar atualizações, quando você pede.'
   },
+  viewOptions: {
+    button: 'Opções de visão',
+    title: 'Opções de visão',
+    groupBy: 'Agrupar por',
+    sortBy: 'Ordenar por',
+    direction: 'Direção',
+    asc: 'Crescente',
+    desc: 'Decrescente',
+    reset: 'Restaurar padrão',
+    dragHint: 'Arrastar para reordenar só funciona com ordem manual e o agrupamento padrão.',
+    defaultGroup: {
+      inbox: 'Nenhum',
+      today: 'Atrasadas e Hoje',
+      upcoming: 'Dias',
+      project: 'Seções',
+      label: 'Nenhum',
+      filter: 'Nenhum'
+    },
+    groups: {
+      none: 'Nenhum',
+      dueDate: 'Data',
+      priority: 'Prioridade',
+      project: 'Projeto',
+      label: 'Etiqueta'
+    },
+    sorts: {
+      manual: 'Manual',
+      dueDate: 'Data',
+      priority: 'Prioridade',
+      name: 'Nome',
+      createdAt: 'Data de criação'
+    }
+  },
   projectDialog: {
     editTitle: 'Editar projeto',
     newTitle: 'Novo projeto',

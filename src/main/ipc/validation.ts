@@ -73,11 +73,15 @@ export const taskReorderSchema = z
         z
           .object({
             id,
-            childOrder: order,
+            childOrder: order.optional(),
+            dayOrder: order.optional(),
             projectId: nullableId,
             sectionId: nullableId
           })
           .strict()
+          .refine((item) => item.childOrder !== undefined || item.dayOrder !== undefined, {
+            message: 'childOrder ou dayOrder'
+          })
       )
       .min(1)
   })
@@ -329,7 +333,20 @@ export const settingsUpdateSchema = z
         autoBackup: z.boolean().optional(),
         backupFolder: z.string().max(2048).optional(),
         checkUpdatesOnStartup: z.boolean().optional(),
-        autoDownloadUpdates: z.boolean().optional()
+        autoDownloadUpdates: z.boolean().optional(),
+        viewOptions: z
+          .record(
+            z.string().max(120),
+            z
+              .object({
+                sortBy: z.enum(['manual', 'dueDate', 'priority', 'name', 'createdAt']),
+                sortDirection: z.enum(['asc', 'desc']),
+                groupBy: z.enum(['default', 'none', 'dueDate', 'priority', 'project', 'label'])
+              })
+              .strict()
+          )
+          .refine((value) => Object.keys(value).length <= 1_000, { message: 'Opções demais' })
+          .optional()
       })
       .strict()
   })

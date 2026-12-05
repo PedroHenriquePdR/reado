@@ -69,7 +69,10 @@ export interface ToggleTaskInput {
 
 export interface ReorderTaskItem {
   id: string
-  childOrder: number
+  /** Order in the project (or the Inbox). */
+  childOrder?: number
+  /** Order inside the day, in Hoje and Em breve (plan E17b). */
+  dayOrder?: number
   projectId?: string | null
   sectionId?: string | null
 }

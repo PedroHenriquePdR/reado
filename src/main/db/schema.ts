@@ -47,6 +47,7 @@ export const tasks = sqliteTable(
     isRecurring: integer('is_recurring', { mode: 'boolean' }).notNull().default(false),
     recurrence: text('recurrence'),
     recurrenceMode: text('recurrence_mode').notNull().default('due'),
+    dayOrder: real('day_order'),
     childOrder: real('child_order').notNull().default(0),
     isCompleted: integer('is_completed', { mode: 'boolean' }).notNull().default(false),
     completedAt: text('completed_at'),

@@ -47,6 +47,14 @@ import {
 } from 'lucide-react'
 import { MAX_TASK_LEVELS } from '@shared/tree'
 import {
+  isManualOrder,
+  normalizeViewOptions,
+  viewOptionsKey,
+  withViewOptions,
+  type ListViewType,
+  type ViewOptions
+} from '@shared/view-options'
+import {
   MAX_PROJECT_LEVELS,
   projectAncestors,
   projectDescendantIds,
@@ -92,6 +100,7 @@ import { PromptDialog } from './PromptDialog'
 import { SortableTask } from './SortableTask'
 import { TaskComposer } from './TaskComposer'
 import { TaskRow } from './TaskRow'
+import { ViewOptionsButton } from './ViewOptionsButton'
 import styles from './MainView.module.css'
 
 const TASK_PAGE_SIZE = 200
@@ -128,6 +137,8 @@ export function MainView(): React.JSX.Element {
   const dndA11y = useMemo(() => dndAccessibility(t), [t])
   const activeView = useAppStore((state) => state.activeView)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
+  const viewOptionsMap = useAppStore((state) => state.settings.viewOptions)
+  const updateSettings = useAppStore((state) => state.updateSettings)
   const openQuickAdd = useAppStore((state) => state.openQuickAdd)
   const openShortcutsHelp = useAppStore((state) => state.openShortcutsHelp)
   const deleteProject = useAppStore((state) => state.deleteProject)
@@ -173,6 +184,33 @@ export function MainView(): React.JSX.Element {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
+  // Sort and group options of this view (plan E17a).
+  const optionsKey = viewOptionsKey(activeView)
+  const listType = optionsKey ? (activeView.type as ListViewType) : null
+  const viewOptions = useMemo(
+    () => normalizeViewOptions(optionsKey ? viewOptionsMap[optionsKey] : undefined, listType ?? undefined),
+    [viewOptionsMap, optionsKey, listType]
+  )
+  const changeViewOptions = useCallback(
+    (options: ViewOptions) => {
+      if (!optionsKey) return
+      // Entries of projects, labels and filters that no longer exist go away.
+      const live = new Set([
+        'inbox',
+        'today',
+        'upcoming',
+        ...projects.map((item) => `project:${item.id}`),
+        ...labels.map((item) => `label:${item.id}`),
+        ...filters.map((item) => `filter:${item.id}`)
+      ])
+      const kept = Object.fromEntries(
+        Object.entries(viewOptionsMap).filter(([key]) => live.has(key))
+      )
+      void updateSettings({ viewOptions: withViewOptions(kept, optionsKey, options) })
+    },
+    [optionsKey, viewOptionsMap, projects, labels, filters, updateSettings]
+  )
+
   const view = useMemo(
     () =>
       buildViewData(
@@ -184,7 +222,8 @@ export function MainView(): React.JSX.Element {
           filters,
           recurringCompletedToday,
           startOfWeek,
-          completedLimit
+          completedLimit,
+          viewOptions
         },
         activeView,
         now
@@ -198,6 +237,7 @@ export function MainView(): React.JSX.Element {
       recurringCompletedToday,
       startOfWeek,
       completedLimit,
+      viewOptions,
       activeView,
       now
     ]
@@ -235,7 +275,12 @@ export function MainView(): React.JSX.Element {
     : undefined
 
   // Projects and the Inbox are trees; other views only reorder top-level tasks.
-  const canNest = activeView.type === 'project' || activeView.type === 'inbox'
+  // Dragging needs manual order and the view's own grouping; labels and
+  // filters show tasks of many projects, so a drag there would scramble the
+  // project order (plan E17a, E17c).
+  const canDrag =
+    isManualOrder(viewOptions) && activeView.type !== 'label' && activeView.type !== 'filter'
+  const canNest = canDrag && (activeView.type === 'project' || activeView.type === 'inbox')
 
   const handleDragStart = (event: DragStartEvent): void => {
     setActiveTaskId(String(event.active.id))
@@ -258,6 +303,19 @@ export function MainView(): React.JSX.Element {
     // time (E12b).
     if (sourceGroup.id !== targetGroup.id && targetGroup.dueDate) {
       await updateTask({ id: String(active.id), dueDate: targetGroup.dueDate })
+      return
+    }
+
+    // Hoje and Em breve: a drop inside a day sets the order of that day and
+    // leaves the project order alone (plan E17b).
+    if ((activeView.type === 'today' || activeView.type === 'upcoming') && sourceGroup.id === targetGroup.id) {
+      if (active.id === over.id) return
+      const activeId = String(active.id)
+      const ids = targetGroup.tasks.map((task) => task.id).filter((id) => id !== activeId)
+      const overIndex =
+        overData.type === 'task' ? targetGroup.tasks.findIndex((task) => task.id === overData.taskId) : -1
+      ids.splice(overIndex < 0 ? ids.length : Math.min(overIndex, ids.length), 0, activeId)
+      await reorderTasks({ items: ids.map((id, order) => ({ id, dayOrder: order + 1 })) })
       return
     }
 
@@ -515,6 +573,13 @@ export function MainView(): React.JSX.Element {
               </button>
             ) : null}
           </div>
+          {listType && !isBoard && !isCalendar ? (
+            <ViewOptionsButton
+              viewType={listType}
+              options={viewOptions}
+              onChange={changeViewOptions}
+            />
+          ) : null}
           {view.project ? (
             <div className={styles.viewToggle} role="group" aria-label="Modo de visualização">
               <button
@@ -776,6 +841,7 @@ export function MainView(): React.JSX.Element {
                 key={group.id}
                 group={group}
                 rowLimit={groupLimits[groupIndex] ?? 0}
+                canDrag={canDrag}
                 canNest={canNest}
                 draggingId={activeTaskId}
                 now={now}
@@ -966,6 +1032,8 @@ interface TaskGroupProps {
   /** Rows of this group mounted so far (the view mounts in slices, E36). */
   rowLimit: number
   group: ViewGroup
+  /** Manual order with the view's own grouping (E17a); off in labels/filters. */
+  canDrag: boolean
   /** Projects and the Inbox: subtasks can be dragged and nested. */
   canNest: boolean
   /** Task being dragged: its subtasks travel with it (hidden meanwhile). */
@@ -986,6 +1054,7 @@ interface TaskGroupProps {
 function TaskGroup({
   rowLimit,
   group,
+  canDrag,
   canNest,
   draggingId,
   tabbableId,
@@ -1224,7 +1293,7 @@ function TaskGroup({
                 depth={row.depth}
                 collapsed={row.collapsed}
                 hasChildren={row.hasChildren}
-                sortable={canNest || row.depth === 0}
+                sortable={canDrag && (canNest || row.depth === 0)}
                 tabbable={row.node.id === tabbableId}
                 onFocusRow={onFocusRow}
                 onSelectKey={onSelectKey}

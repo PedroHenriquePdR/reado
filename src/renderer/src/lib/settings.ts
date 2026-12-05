@@ -9,7 +9,9 @@ export function defaultSettingsKeepingBackup(current: AppSettings): AppSettings 
   return {
     ...DEFAULT_SETTINGS,
     autoBackup: current.autoBackup,
-    backupFolder: current.backupFolder
+    backupFolder: current.backupFolder,
+    // Sort/group options belong to each view, not to this dialog (E17a).
+    viewOptions: current.viewOptions
   }
 }
 

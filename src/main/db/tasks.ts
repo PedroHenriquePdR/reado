@@ -48,6 +48,7 @@ function toTask(row: typeof tasks.$inferSelect, labelIds: string[]): Task {
     recurrence: row.recurrence,
     recurrenceMode: row.recurrenceMode === 'completion' ? 'completion' : 'due',
     childOrder: row.childOrder,
+    dayOrder: row.dayOrder ?? null,
     isCompleted: row.isCompleted,
     completedAt: row.completedAt,
     createdAt: row.createdAt,
@@ -110,9 +111,9 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
           `INSERT INTO tasks (
              id, content, description, project_id, section_id, parent_id, priority,
              due_date, due_datetime, due_timezone, due_string, is_recurring,
-             recurrence, recurrence_mode, child_order, is_completed, completed_at, created_at,
-             updated_at, deleted_at, archived_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             recurrence, recurrence_mode, child_order, day_order, is_completed, completed_at,
+             created_at, updated_at, deleted_at, archived_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET
              content = excluded.content,
              description = excluded.description,
@@ -128,6 +129,7 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
              recurrence = excluded.recurrence,
              recurrence_mode = excluded.recurrence_mode,
              child_order = excluded.child_order,
+             day_order = excluded.day_order,
              is_completed = excluded.is_completed,
              completed_at = excluded.completed_at,
              created_at = excluded.created_at,
@@ -151,6 +153,8 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
           snapshot.recurrence,
           snapshot.recurrenceMode ?? 'due',
           snapshot.childOrder,
+          // Payloads written before v12 have no day order.
+          snapshot.dayOrder ?? null,
           snapshot.isCompleted ? 1 : 0,
           snapshot.completedAt,
           snapshot.createdAt,
@@ -526,6 +530,8 @@ export function updateTask(input: UpdateTaskInput): Task {
         patch.dueTimezone = localTimeZone()
       }
     }
+    // Another day: the place it had inside the old day no longer applies.
+    if ((patch.dueDate ?? null) !== current.dueDate) patch.dayOrder = null
   }
   if (input.recurrenceMode !== undefined) patch.recurrenceMode = input.recurrenceMode
 
@@ -636,6 +642,7 @@ export function toggleTask(input: ToggleTaskInput): Task {
           dueDatetime: next.dueDatetime,
           dueTimezone: localTimeZone(),
           recurrence: next.rrule,
+          dayOrder: null,
           updatedAt: timestamp
         })
         .where(eq(tasks.id, input.id))
@@ -705,7 +712,8 @@ export function reorderTasks(input: ReorderTasksInput): TaskChanges {
   const affectedIds = new Set<string>()
   const updates: Array<{
     id: string
-    childOrder: number
+    childOrder: number | undefined
+    dayOrder: number | undefined
     projectId: string | null
     sectionId: string | null
     moved: boolean
@@ -738,6 +746,7 @@ export function reorderTasks(input: ReorderTasksInput): TaskChanges {
     updates.push({
       id: item.id,
       childOrder: item.childOrder,
+      dayOrder: item.dayOrder,
       projectId: nextProjectId,
       sectionId: nextSectionId,
       moved
@@ -752,7 +761,10 @@ export function reorderTasks(input: ReorderTasksInput): TaskChanges {
     for (const update of updates) {
       db.update(tasks)
         .set({
-          childOrder: update.childOrder,
+          // Hoje/Em breve reorder the day (dayOrder) and leave the project
+          // order alone (E17b).
+          ...(update.childOrder !== undefined ? { childOrder: update.childOrder } : {}),
+          ...(update.dayOrder !== undefined ? { dayOrder: update.dayOrder } : {}),
           projectId: update.projectId,
           sectionId: update.sectionId,
           updatedAt: timestamp
@@ -790,6 +802,7 @@ export function reorderTasks(input: ReorderTasksInput): TaskChanges {
     return (
       current &&
       (current.childOrder !== snapshot.childOrder ||
+        current.dayOrder !== snapshot.dayOrder ||
         current.projectId !== snapshot.projectId ||
         current.sectionId !== snapshot.sectionId)
     )
@@ -800,6 +813,7 @@ export function reorderTasks(input: ReorderTasksInput): TaskChanges {
     return (
       previous &&
       (previous.childOrder !== snapshot.childOrder ||
+        previous.dayOrder !== snapshot.dayOrder ||
         previous.projectId !== snapshot.projectId ||
         previous.sectionId !== snapshot.sectionId)
     )
