@@ -19,6 +19,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.1.0 | Linux x86_64 (WSLg, Ubuntu 24.04) | 04/12/2026 | ✅ com 1 aviso: o WSL não tem serviço de notificação | — |
 | v0.3.1-rc (`c0091dd`) | Windows 11 x64 | 05/12/2026 | ⚠️ só teste rápido: instalou e abriu (relato do Pedro). Roteiro completo não executado | — |
 | v0.4.0-rc (`8145c9a`) | Windows 11 x64 | 05/12/2026 | ⚠️ só teste rápido: instalou por cima da versão anterior, migrou o banco (cópia em `pre-migration`), bandeja e atalho global carregaram, log sem erros. Roteiro completo não executado | — |
+| v0.5.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.4.0 (migração 11 → 12) | — |
 | — | macOS arm64 | — | 🚫 bloqueado: sem Mac e sem certificado (M8) | — |
 
 ## Perfis

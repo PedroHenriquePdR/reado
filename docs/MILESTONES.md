@@ -1,6 +1,6 @@
 # Milestones do ReaDo
 
-Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1 e v0.4.0 publicadas em 05/12/2026.
+Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1, v0.4.0 e v0.5.0 publicadas em 05/12/2026.
 
 ## Status geral
 
@@ -11,12 +11,13 @@ Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6
 | M3 | Produtividade: filtros, board/calendário, karma/histórico, templates | ✅ Concluído |
 | M4 | Paridade desktop: tray, quick add global, notificações, lembretes e deep links | ✅ Concluído |
 | M5 | Dados locais: backup/importação JSON com anexos e backup automático | ✅ Concluído |
-| M6 | Releases v0.1.0 a v0.4.0: tags, changelog, checksums e publicação dos artefatos | ✅ Concluído |
+| M6 | Releases v0.1.0 a v0.5.0: tags, changelog, checksums e publicação dos artefatos | ✅ Concluído |
 | M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado; Windows só no teste rápido) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
 | M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | ✅ Concluído |
 | M10 | Segurança e manutenção: credenciais, rede, auditoria e dependências | 🚧 Em andamento (PAT revogado; falta a revisão pós-revogação) |
 | v0.4.0 | Bugs e lacunas do dia a dia: histórico, recorrência, filtros, menus, teclado, subtarefas, i18n | ✅ Publicada em 05/12/2026 |
+| v0.5.0 | Subprojetos, opções de visão, favoritos de etiquetas e filtros, esquema de cores do original | ✅ Publicada em 05/12/2026 (escopo reduzido; o restante foi para a v0.6.0) |
 
 ---
 
@@ -284,6 +285,17 @@ Publicada em 05/12/2026 (PR #3). Cada etapa do plano tem um commit e uma entrada
 - [x] Consistência entre store e visões (E32), parser do Adicionar tarefa (E33), quadro (E34a), importação do Todoist (E35a), lembretes (E21), textos (E10)
 - [x] Desempenho com 10 mil tarefas (E36), logger e roteiro de validação manual (E2)
 - [x] Release: screenshots, notas, tag e publicação. M7 no Windows só com o teste rápido (ver `docs/manual-test-matrix.md`).
+
+## v0.5.0 — Organização e cores ✅
+
+Publicada em 05/12/2026 a pedido do mantenedor, com parte do escopo planejado. Cada etapa tem um commit e uma entrada no CHANGELOG.
+
+- [x] Subprojetos (E16)
+- [x] Opções de visão e ordem do dia; banco no esquema 12 (E17)
+- [x] Favoritos de etiquetas e filtros, filtros reordenáveis (E18)
+- [x] Esquema de cores do Todoist atual, conferido no app instalado (E39)
+- [x] Release: screenshots, notas, tag e publicação. M7 no Windows ainda não feito para esta versão.
+- Para a v0.6.0: sintaxe de filtros (E22), lembretes relativos/automáticos e ações na notificação (E21a–c), Adicionar tarefa (E20), comentários (E19, E24c), quadro (E34b), importação pela API do Todoist (E35b) e o passe de desempenho e acessibilidade.
 
 ## M10 — Segurança e manutenção 🚧
 
