@@ -26,6 +26,7 @@ import {
   ChevronDown,
   ChevronRight,
   Filter,
+  FolderPlus,
   GripVertical,
   Hash,
   Inbox,
@@ -45,6 +46,12 @@ import {
   Undo2
 } from 'lucide-react'
 import { MAX_TASK_LEVELS } from '@shared/tree'
+import {
+  MAX_PROJECT_LEVELS,
+  projectAncestors,
+  projectDescendantIds,
+  projectLevel
+} from '@shared/project-tree'
 import { matchCommand, nextRowIndex } from '../lib/commands'
 import { useLayer } from '../lib/layers'
 import type { ActiveView, CompletionRecord } from '@shared/types'
@@ -125,6 +132,8 @@ export function MainView(): React.JSX.Element {
   const openShortcutsHelp = useAppStore((state) => state.openShortcutsHelp)
   const deleteProject = useAppStore((state) => state.deleteProject)
   const updateProject = useAppStore((state) => state.updateProject)
+  const createProject = useAppStore((state) => state.createProject)
+  const setActiveView = useAppStore((state) => state.setActiveView)
   const deleteFilter = useAppStore((state) => state.deleteFilter)
   const deleteLabel = useAppStore((state) => state.deleteLabel)
   const createSection = useAppStore((state) => state.createSection)
@@ -144,6 +153,7 @@ export function MainView(): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [editProjectOpen, setEditProjectOpen] = useState(false)
+  const [addSubprojectOpen, setAddSubprojectOpen] = useState(false)
   const [addSectionOpen, setAddSectionOpen] = useState(false)
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
   const [editFilterOpen, setEditFilterOpen] = useState(false)
@@ -437,8 +447,31 @@ export function MainView(): React.JSX.Element {
     view.filter?.color
   )
 
+  const projectPath = view.project ? projectAncestors(projects, view.project.id) : []
+  const subprojectCount = view.project ? projectDescendantIds(projects, view.project.id).length : 0
+  const canAddSubproject =
+    view.project !== null &&
+    view.project !== undefined &&
+    projectLevel(projects, view.project.id) < MAX_PROJECT_LEVELS
+
   return (
     <div className={styles.view}>
+      {projectPath.length > 0 ? (
+        <nav className={styles.breadcrumb} aria-label={t('projectView.breadcrumb')}>
+          {projectPath.map((ancestor) => (
+            <span key={ancestor.id} className={styles.breadcrumbItem}>
+              <button
+                type="button"
+                className={styles.breadcrumbLink}
+                onClick={() => setActiveView({ type: 'project', id: ancestor.id })}
+              >
+                {ancestor.name}
+              </button>
+              <ChevronRight size={12} aria-hidden="true" />
+            </span>
+          ))}
+        </nav>
+      ) : null}
       <header className={styles.header}>
         <div className={styles.titleWrap}>
           <span className={styles.titleIcon} style={{ color: titleColor }}>
@@ -552,6 +585,16 @@ export function MainView(): React.JSX.Element {
                     icon: <ListPlus size={14} />,
                     onSelect: () => setAddSectionOpen(true)
                   },
+                  ...(canAddSubproject
+                    ? [
+                        {
+                          id: 'subproject',
+                          label: t('menus.project.addSubproject'),
+                          icon: <FolderPlus size={14} />,
+                          onSelect: () => setAddSubprojectOpen(true)
+                        }
+                      ]
+                    : []),
                   {
                     id: 'template',
                     label: t('menus.project.saveTemplate'),
@@ -790,9 +833,16 @@ export function MainView(): React.JSX.Element {
         <>
           <ConfirmDialog
             open={confirmDelete}
-            title="Excluir projeto?"
-            description={`O projeto “${view.project.name}” e todas as suas tarefas e seções serão removidos.`}
-            confirmLabel="Excluir projeto"
+            title={t('projectView.deleteTitle')}
+            description={
+              subprojectCount > 0
+                ? t('projectView.deleteDescriptionWithSubprojects', {
+                    name: view.project.name,
+                    count: subprojectCount
+                  })
+                : t('projectView.deleteDescription', { name: view.project.name })
+            }
+            confirmLabel={t('projectView.deleteConfirm')}
             danger
             onCancel={() => setConfirmDelete(false)}
             onConfirm={async () => {
@@ -804,7 +854,25 @@ export function MainView(): React.JSX.Element {
             open={editProjectOpen}
             project={view.project}
             onCancel={() => setEditProjectOpen(false)}
-            onSubmit={async (input) => Boolean(await updateProject(input))}
+            onSubmit={async ({ id, name, color, parentId }) =>
+              Boolean(
+                await updateProject({
+                  id: id ?? view.project!.id,
+                  name,
+                  color,
+                  ...(parentId !== view.project!.parentId ? { parentId } : {})
+                })
+              )
+            }
+          />
+          <EditProjectDialog
+            open={addSubprojectOpen}
+            project={null}
+            parentId={view.project.id}
+            onCancel={() => setAddSubprojectOpen(false)}
+            onSubmit={async ({ name, color, parentId }) =>
+              Boolean(await createProject({ name, color, parentId }))
+            }
           />
           <PromptDialog
             open={addSectionOpen}

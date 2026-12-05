@@ -321,3 +321,33 @@
   min-width: 16px;
   font-size: 9px;
 }
+
+/* Project tree (plan E16): indentation by depth and a slot for the
+   show/hide subprojects toggle. */
+.treeRow {
+  --depth: 0;
+}
+
+.treeRow .projectItem {
+  padding-left: calc(26px + var(--depth) * 16px);
+}
+
+.treeToggle {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  left: calc(5px + var(--depth) * 16px);
+  display: flex;
+  width: 19px;
+  height: 19px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--text-faint);
+}
+
+.treeToggle:hover,
+.treeToggle:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text-soft);
+}

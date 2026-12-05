@@ -143,6 +143,8 @@ export interface PickedFile {
 export interface ReorderProjectItem {
   id: string
   childOrder: number
+  /** New parent when the drop changes the level (plan E16b). */
+  parentId?: string | null
 }
 
 export interface ReorderProjectsInput {
@@ -169,6 +171,8 @@ export interface UpdateProjectInput {
   id: string
   name?: string
   color?: string
+  /** Moves the project under another one, or to the top level (null). */
+  parentId?: string | null
   isFavorite?: boolean
   viewStyle?: ProjectViewStyle
   childOrder?: number

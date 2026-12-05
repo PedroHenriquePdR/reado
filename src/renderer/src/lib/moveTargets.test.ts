@@ -31,4 +31,22 @@ describe('destinos de "Mover para…" (E11b)', () => {
     ])
     expect(moveTargets(projects, sections, 'caixa', 'Caixa de entrada')[0].key).toBe('inbox')
   })
+
+  it('subprojetos vêm logo depois do pai, recuados pelo nível (E16e)', () => {
+    const tree = [
+      ...projects,
+      makeProject({ id: 'cozinha', name: 'Cozinha', parentId: 'casa', childOrder: 1 })
+    ]
+    const targets = moveTargets(tree, sections, '', 'Caixa de entrada')
+    expect(targets.map((target) => [target.key, target.depth])).toEqual([
+      ['inbox', 0],
+      ['project:casa', 0],
+      ['section:reformas', 1],
+      ['section:compras', 1],
+      ['project:cozinha', 1],
+      ['project:trabalho', 0],
+      ['section:reunioes', 1]
+    ])
+    expect(targets.find((target) => target.key === 'project:cozinha')?.kind).toBe('project')
+  })
 })

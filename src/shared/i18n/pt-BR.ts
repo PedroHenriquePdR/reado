@@ -251,6 +251,7 @@ export const ptBR = {
       favorite: 'Adicionar aos favoritos',
       unfavorite: 'Remover dos favoritos',
       addSection: 'Adicionar seção',
+      addSubproject: 'Adicionar subprojeto',
       saveTemplate: 'Salvar como template',
       archive: 'Arquivar projeto',
       delete: 'Excluir projeto'
@@ -325,9 +326,66 @@ export const ptBR = {
     openTask: 'Abrir'
   },
   sidebar: {
+    search: 'Buscar',
+    searchTitle: 'Buscar (Ctrl+K)',
+    palette: 'Paleta de comandos',
+    paletteTitle: 'Paleta de comandos (Ctrl+Shift+P)',
+    darkTheme: 'Usar tema escuro',
+    lightTheme: 'Usar tema claro',
+    preferences: 'Preferências',
+    preferencesTitle: 'Preferências (Ctrl+,)',
+    addTask: 'Adicionar tarefa',
+    addTaskTitle: 'Adicionar tarefa (Q)',
+    mainNav: 'Navegação principal',
+    inbox: 'Caixa de entrada',
+    today: 'Hoje',
+    upcoming: 'Em breve',
+    productivity: 'Produtividade',
+    archive: 'Arquivados',
+    favorites: 'Favoritos',
+    filtersAndLabels: 'Filtros e etiquetas',
+    addFilter: 'Adicionar filtro',
+    labelName: 'Nome da etiqueta',
+    addLabel: 'Adicionar etiqueta',
+    reorderLabel: 'Reordenar etiqueta',
+    projects: 'Projetos',
+    projectName: 'Nome do projeto',
+    addProject: 'Adicionar projeto',
+    reorderProject: 'Reordenar projeto',
+    dragToReorder: 'Arrastar para reordenar',
+    dragProjectHint: 'Arraste para reordenar; para a direita vira subprojeto, para a esquerda sobe um nível',
+    showSubprojects: 'Mostrar subprojetos de {name}',
+    hideSubprojects: 'Esconder subprojetos de {name}',
+    templates: 'Templates',
+    shortcutsHelp: 'Abrir ajuda de atalhos',
+    shortcutsHelpTitle: 'Ajuda de atalhos (?)',
+    shortcuts: 'Atalhos',
     localBadge: 'Local',
     localBadgeTitle:
       'Seus dados ficam só neste computador. A internet só é usada para buscar atualizações, quando você pede.'
+  },
+  projectDialog: {
+    editTitle: 'Editar projeto',
+    newTitle: 'Novo projeto',
+    newSubprojectTitle: 'Novo subprojeto',
+    name: 'Nome',
+    color: 'Cor',
+    parent: 'Projeto pai',
+    noParent: 'Nenhum (projeto principal)',
+    save: 'Salvar',
+    create: 'Criar projeto',
+    saving: 'Salvando…'
+  },
+  projectView: {
+    breadcrumb: 'Caminho do projeto',
+    deleteTitle: 'Excluir projeto?',
+    deleteConfirm: 'Excluir projeto',
+    deleteDescription: 'O projeto “{name}” e todas as suas tarefas e seções serão removidos.',
+    deleteDescriptionWithSubprojects: {
+      one: 'O projeto “{name}”, o subprojeto dele e todas as tarefas e seções serão removidos.',
+      other:
+        'O projeto “{name}”, os {count} subprojetos dele e todas as tarefas e seções serão removidos.'
+    }
   },
   onboarding: {
     text: 'Suas tarefas ficam no seu computador: sem conta e sem nuvem.'
@@ -470,6 +528,7 @@ export const ptBR = {
         create: { one: 'Criar projeto', other: 'Criar projetos' },
         update: { one: 'Editar projeto', other: 'Editar projetos' },
         reorder: { one: 'Reordenar projetos', other: 'Reordenar projetos' },
+        move: { one: 'Mover projeto', other: 'Mover projetos' },
         delete: { one: 'Excluir projeto', other: 'Excluir projetos' },
         archive: { one: 'Arquivar projeto', other: 'Arquivar projetos' },
         restore: { one: 'Restaurar projeto', other: 'Restaurar projetos' }
@@ -500,7 +559,12 @@ export const ptBR = {
       parentNotFound: 'A tarefa-mãe não foi encontrada',
       parentInactive: 'A tarefa-mãe está arquivada'
     },
-    project: { notFound: 'Projeto não encontrado' },
+    project: {
+      notFound: 'Projeto não encontrado',
+      parentNotFound: 'O projeto pai não foi encontrado',
+      cycle: 'Um projeto não pode ficar dentro de um dos seus subprojetos',
+      tooDeep: 'Os subprojetos vão até 3 níveis'
+    },
     section: { notFound: 'Seção não encontrada' },
     label: { notFound: 'Etiqueta não encontrada' },
     filter: { notFound: 'Filtro não encontrado' },

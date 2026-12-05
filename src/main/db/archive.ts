@@ -1,8 +1,8 @@
 import type { ArchiveSnapshot } from '@shared/types'
 import { getSqlite } from './database'
 import { logChange, nowIso } from './helpers'
-import { getProjectBundle } from './project-snapshots'
-import { listArchivedProjects } from './projects'
+import { getProjectBundle, getProjectSnapshot, type ProjectBundle } from './project-snapshots'
+import { listArchivedProjects, projectSubtreeIds } from './projects'
 import {
   collectTaskSnapshots,
   getTaskSnapshot,
@@ -116,65 +116,101 @@ export function restoreArchivedTasks(ids: string[]): { count: number; movedToInb
   return { count: after.length, movedToInbox }
 }
 
-export function archiveProject(id: string): { count: number } {
-  const before = getProjectBundle(id)
-  if (!before) throw new AppError('project.notFound', 'Projeto não encontrado')
-  if (before.project.archivedAt) return { count: 0 }
+function bundlesOf(ids: string[]): ProjectBundle[] {
+  return ids
+    .map((projectId) => getProjectBundle(projectId))
+    .filter((bundle): bundle is ProjectBundle => bundle !== null)
+}
 
-  const activeTaskIds = before.tasks
-    .filter((task) => !task.deletedAt && !task.archivedAt)
-    .map((task) => task.id)
+/**
+ * Archives the project and its active subprojects with one timestamp, so
+ * restoring brings back exactly what went together (plan E16c).
+ */
+export function archiveProject(id: string): { count: number } {
+  const root = getProjectBundle(id)
+  if (!root) throw new AppError('project.notFound', 'Projeto não encontrado')
+  if (root.project.archivedAt) return { count: 0 }
+
+  const ids = [id, ...projectSubtreeIds(id)].filter((projectId) => {
+    const snapshot = getProjectSnapshot(projectId)
+    return snapshot !== null && !snapshot.archivedAt && !snapshot.deletedAt
+  })
+  const before = bundlesOf(ids)
+  const activeTaskIds = before.flatMap((bundle) =>
+    bundle.tasks.filter((task) => !task.deletedAt && !task.archivedAt).map((task) => task.id)
+  )
   const connection = getSqlite()
   const timestamp = nowIso()
 
-  setTasksArchived(activeTaskIds, timestamp)
-  connection
-    .prepare('UPDATE projects SET archived_at = ?, updated_at = ? WHERE id = ?')
-    .run(timestamp, timestamp, id)
-  const after = getProjectBundle(id)
+  const run = connection.transaction(() => {
+    setTasksArchived(activeTaskIds, timestamp)
+    const archive = connection.prepare(
+      'UPDATE projects SET archived_at = ?, updated_at = ? WHERE id = ?'
+    )
+    for (const projectId of ids) archive.run(timestamp, timestamp, projectId)
+  })
+  run()
+  const after = bundlesOf(ids)
   logChange(connection, 'project', id, 'update', {
     undoable: true,
     entity: 'project',
     action: 'archive',
     label: 'Arquivar projeto',
-    before: [before],
-    after: after ? [after] : null
+    before,
+    after
   })
 
   return { count: activeTaskIds.length }
 }
 
+/**
+ * Restores the project, the subprojects archived together with it and the
+ * tasks archived together with each. Things archived on their own, before
+ * or after, stay archived. A subproject whose parent is still archived (or
+ * was deleted) comes back at the top level, so it does not stay invisible.
+ */
 export function restoreArchivedProject(id: string): { count: number } {
-  const before = getProjectBundle(id)
-  if (!before) throw new AppError('project.notFound', 'Projeto não encontrado')
+  const root = getProjectSnapshot(id)
+  if (!root || root.deletedAt) throw new AppError('project.notFound', 'Projeto não encontrado')
+  const projectArchivedAt = root.archivedAt
+  if (!projectArchivedAt) return { count: 0 }
 
-  // Only tasks archived together with the project (same timestamp, see
-  // archiveProject). Tasks archived on their own before stay archived.
-  const projectArchivedAt = before.project.archivedAt
-  const archivedTaskIds = before.tasks
-    .filter(
-      (task) =>
-        !task.deletedAt && task.archivedAt !== null && task.archivedAt === projectArchivedAt
-    )
-    .map((task) => task.id)
+  const ids = [id, ...projectSubtreeIds(id)].filter(
+    (projectId) => getProjectSnapshot(projectId)?.archivedAt === projectArchivedAt
+  )
+  const before = bundlesOf(ids)
+  const archivedTaskIds = before.flatMap((bundle) =>
+    bundle.tasks
+      .filter((task) => !task.deletedAt && task.archivedAt === projectArchivedAt)
+      .map((task) => task.id)
+  )
+  const parent = root.parentId ? getProjectSnapshot(root.parentId) : null
+  const parentActive = parent !== null && !parent.archivedAt && !parent.deletedAt
   const connection = getSqlite()
   const timestamp = nowIso()
 
-  setTasksArchived(archivedTaskIds, null)
-  connection
-    .prepare('UPDATE projects SET archived_at = NULL, updated_at = ? WHERE id = ?')
-    .run(timestamp, id)
-  const after = getProjectBundle(id)
+  const run = connection.transaction(() => {
+    setTasksArchived(archivedTaskIds, null)
+    const restore = connection.prepare(
+      'UPDATE projects SET archived_at = NULL, updated_at = ? WHERE id = ?'
+    )
+    for (const projectId of ids) restore.run(timestamp, projectId)
+    if (root.parentId && !parentActive) {
+      connection
+        .prepare('UPDATE projects SET parent_id = NULL WHERE id = ?')
+        .run(id)
+    }
+  })
+  run()
+  const after = bundlesOf(ids)
   logChange(connection, 'project', id, 'update', {
     undoable: true,
     entity: 'project',
     action: 'restore',
     label: 'Restaurar projeto',
-    before: [before],
-    after: after ? [after] : null
+    before,
+    after
   })
 
   return { count: archivedTaskIds.length }
 }
-
-

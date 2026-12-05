@@ -2,6 +2,18 @@
 
 Todas as mudanças relevantes do ReaDo.
 
+## [Não publicado] — v0.5.0
+
+### Subprojetos (E16)
+
+- Projetos podem ficar dentro de outros, até 3 níveis. Na barra lateral eles aparecem em árvore, e cada projeto com subprojetos pode ser recolhido; o que fica recolhido continua assim na próxima vez.
+- Para criar um subprojeto, use “Adicionar subprojeto” no menu do projeto. Para mudar de lugar, escolha o “Projeto pai” em Editar projeto, ou arraste na barra lateral: para a direita o projeto entra no de cima, para a esquerda sobe um nível.
+- Mover para dentro de um subprojeto do próprio projeto, ou passar de 3 níveis, é recusado com uma mensagem clara.
+- Excluir ou arquivar um projeto leva os subprojetos junto, num passo só de desfazer. Restaurar traz de volta só o que foi arquivado junto; um subprojeto restaurado com o pai ainda arquivado volta como projeto principal.
+- Os favoritos continuam também na lista de Projetos, e reordenar usa a lista inteira: a ordem não se embaralha mais.
+- “Mover para…”, o painel da tarefa e as ações em lote mostram os projetos em árvore. O cabeçalho de um subprojeto mostra o caminho até ele, com links.
+- A barra lateral passou a usar o catálogo de textos (i18n).
+
 ## [0.4.0] — 2026-12-05
 
 ### Backup e dados (E1)

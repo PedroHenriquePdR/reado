@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react'
+import { buildProjectRows, indentedName } from '@shared/project-tree'
 import { Check, Minus } from 'lucide-react'
 import type { Task } from '@shared/types'
 import { colorHex } from '../lib/colors'
@@ -62,9 +63,9 @@ export function BulkMoveDialog({
         }}
       >
         <option value="">Caixa de entrada</option>
-        {projects.map((project) => (
-          <option key={project.id} value={project.id}>
-            {project.name}
+        {buildProjectRows(projects).map((row) => (
+          <option key={row.node.id} value={row.node.id}>
+            {indentedName(row.node.name, row.depth)}
           </option>
         ))}
       </select>

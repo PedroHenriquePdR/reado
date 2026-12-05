@@ -92,7 +92,8 @@ export function MoveTaskDialog({
             id={`${listId}-${index}`}
             role="option"
             aria-selected={index === active}
-            className={clsx(styles.option, target.depth === 1 && styles.section)}
+            className={clsx(styles.option, target.kind === 'section' && styles.section)}
+            style={target.depth > 0 ? { paddingLeft: `calc(10px + ${target.depth * 16}px)` } : undefined}
             onMouseEnter={() => setActive(index)}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => choose(target)}
@@ -100,7 +101,7 @@ export function MoveTaskDialog({
             <span className={styles.icon} aria-hidden="true">
               {target.projectId === null ? (
                 <Inbox size={14} />
-              ) : target.depth === 1 ? (
+              ) : target.kind === 'section' ? (
                 <Rows3 size={14} />
               ) : (
                 <Hash size={14} />

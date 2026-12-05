@@ -57,8 +57,14 @@ export function groupRowLimits(counts: readonly number[], budget: number): numbe
   })
 }
 
+/** Any flat tree row: tasks (E14) and projects in the sidebar (E16). */
+export interface TreeRowLike {
+  node: { id: string }
+  depth: number
+}
+
 /** The rows without what is under `id` (it travels with `id` while dragged). */
-export function withoutDescendants(rows: FlatRow[], id: string): FlatRow[] {
+export function withoutDescendants<R extends TreeRowLike>(rows: R[], id: string): R[] {
   const index = rows.findIndex((row) => row.node.id === id)
   if (index < 0) return rows
   let end = index + 1
@@ -80,7 +86,7 @@ export interface DropProjection {
  * the row below and one more than the row above, capped by `maxDepth`.
  */
 export function projectDrop(
-  rows: FlatRow[],
+  rows: readonly TreeRowLike[],
   activeId: string,
   overId: string,
   offsetX: number,

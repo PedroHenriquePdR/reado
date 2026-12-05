@@ -251,6 +251,7 @@ export const en: Catalog = {
       unfavorite: 'Remove from favorites',
       addSection: 'Add section',
       saveTemplate: 'Save as template',
+      addSubproject: 'Add subproject',
       archive: 'Archive project',
       delete: 'Delete project'
     },
@@ -324,9 +325,66 @@ export const en: Catalog = {
     openTask: 'Open'
   },
   sidebar: {
+    search: 'Search',
+    searchTitle: 'Search (Ctrl+K)',
+    palette: 'Command palette',
+    paletteTitle: 'Command palette (Ctrl+Shift+P)',
+    darkTheme: 'Use dark theme',
+    lightTheme: 'Use light theme',
+    preferences: 'Preferences',
+    preferencesTitle: 'Preferences (Ctrl+,)',
+    addTask: 'Add task',
+    addTaskTitle: 'Add task (Q)',
+    mainNav: 'Main navigation',
+    inbox: 'Inbox',
+    today: 'Today',
+    upcoming: 'Upcoming',
+    productivity: 'Productivity',
+    archive: 'Archived',
+    favorites: 'Favorites',
+    filtersAndLabels: 'Filters and labels',
+    addFilter: 'Add filter',
+    labelName: 'Label name',
+    addLabel: 'Add label',
+    reorderLabel: 'Reorder label',
+    projects: 'Projects',
+    projectName: 'Project name',
+    addProject: 'Add project',
+    reorderProject: 'Reorder project',
+    dragToReorder: 'Drag to reorder',
+    dragProjectHint: 'Drag to reorder; to the right makes it a subproject, to the left moves it up a level',
+    showSubprojects: 'Show subprojects of {name}',
+    hideSubprojects: 'Hide subprojects of {name}',
+    templates: 'Templates',
+    shortcutsHelp: 'Open shortcuts help',
+    shortcutsHelpTitle: 'Shortcuts help (?)',
+    shortcuts: 'Shortcuts',
     localBadge: 'Local',
     localBadgeTitle:
       'Your data stays on this computer only. The internet is used only to look for updates, when you ask.'
+  },
+  projectDialog: {
+    editTitle: 'Edit project',
+    newTitle: 'New project',
+    newSubprojectTitle: 'New subproject',
+    name: 'Name',
+    color: 'Color',
+    parent: 'Parent project',
+    noParent: 'None (top-level project)',
+    save: 'Save',
+    create: 'Create project',
+    saving: 'Saving…'
+  },
+  projectView: {
+    breadcrumb: 'Project path',
+    deleteTitle: 'Delete project?',
+    deleteConfirm: 'Delete project',
+    deleteDescription: 'The project “{name}” and all its tasks and sections will be removed.',
+    deleteDescriptionWithSubprojects: {
+      one: 'The project “{name}”, its subproject and all their tasks and sections will be removed.',
+      other:
+        'The project “{name}”, its {count} subprojects and all their tasks and sections will be removed.'
+    }
   },
   onboarding: {
     text: 'Your tasks stay on your computer: no account and no cloud.'
@@ -469,6 +527,12 @@ export const en: Catalog = {
       tooDeep: 'Subtasks go down to 5 levels',
       parentNotFound: 'The parent task was not found',
       parentInactive: 'The parent task is archived'
+    },
+    project: {
+      notFound: 'Project not found',
+      parentNotFound: 'The parent project was not found',
+      cycle: 'A project cannot go inside one of its subprojects',
+      tooDeep: 'Subprojects go down to 3 levels'
     },
     todoist: {
       empty: 'The file is empty',

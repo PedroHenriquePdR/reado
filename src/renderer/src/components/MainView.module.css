@@ -604,3 +604,33 @@
   color: var(--text-faint);
   font-size: 11px;
 }
+
+/* Path of a subproject above its title (plan E16e). */
+.breadcrumb {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 22px 0;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.breadcrumbItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.breadcrumbLink {
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: var(--text-soft);
+}
+
+.breadcrumbLink:hover,
+.breadcrumbLink:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text);
+}

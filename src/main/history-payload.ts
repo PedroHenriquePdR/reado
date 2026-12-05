@@ -25,7 +25,7 @@ export interface TaskHistoryPayload {
 export interface ProjectHistoryPayload {
   undoable: true
   entity: 'project'
-  action: 'create' | 'update' | 'delete' | 'reorder' | 'archive' | 'restore'
+  action: 'create' | 'update' | 'move' | 'delete' | 'reorder' | 'archive' | 'restore'
   label: string
   before: ProjectBundle[] | null
   after: ProjectBundle[] | null
@@ -263,7 +263,7 @@ function normalizeProject(
   parsed: Record<string, unknown>
 ): ProjectHistoryPayload | null {
   if (parsed.undoable !== true) return null
-  const actions = ['create', 'update', 'delete', 'reorder', 'archive', 'restore'] as const
+  const actions = ['create', 'update', 'move', 'delete', 'reorder', 'archive', 'restore'] as const
   if (
     typeof parsed.action !== 'string' ||
     !actions.includes(parsed.action as (typeof actions)[number])

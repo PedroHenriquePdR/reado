@@ -1808,4 +1808,86 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('subprojetos: criar pelo menu, recolher, caminho, mover pelo diálogo e para o lado, excluir em cascata (E16)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const sidebar = page.getByRole('complementary')
+      const rowOf = (name: string) =>
+        sidebar.locator('[data-depth]').filter({ has: page.getByText(name, { exact: true }) })
+
+      await createProject(page, 'Casa E2E')
+      await sidebar.getByRole('button', { name: 'Casa E2E', exact: true }).click()
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Adicionar subprojeto' }).click()
+      const create = page.getByRole('dialog', { name: 'Novo subprojeto' })
+      await expect(create.getByLabel('Projeto pai')).toHaveValue(/.+/)
+      await create.getByLabel('Nome').fill('Cozinha E2E')
+      await create.getByRole('button', { name: 'Criar projeto' }).click()
+      await expect(rowOf('Cozinha E2E')).toHaveAttribute('data-depth', '1')
+
+      // Recolher esconde o subprojeto; mostrar traz de volta.
+      await sidebar.getByRole('button', { name: 'Esconder subprojetos de Casa E2E' }).click()
+      await expect(sidebar.getByText('Cozinha E2E', { exact: true })).toBeHidden()
+      await sidebar.getByRole('button', { name: 'Mostrar subprojetos de Casa E2E' }).click()
+      await expect(rowOf('Cozinha E2E')).toBeVisible()
+
+      // O cabeçalho do subprojeto mostra o caminho, que leva ao pai.
+      await sidebar.getByRole('button', { name: 'Cozinha E2E', exact: true }).click()
+      const path = page.getByRole('navigation', { name: 'Caminho do projeto' })
+      await expect(path.getByRole('button', { name: 'Casa E2E', exact: true })).toBeVisible()
+
+      // Diálogo: sem pai vira projeto principal; o desfazer devolve.
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Editar projeto' }).click()
+      const edit = page.getByRole('dialog', { name: 'Editar projeto' })
+      await edit.getByLabel('Projeto pai').selectOption('')
+      await edit.getByRole('button', { name: 'Salvar' }).click()
+      await expect(rowOf('Cozinha E2E')).toHaveAttribute('data-depth', '0')
+      await expect(path).toBeHidden()
+      await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
+      await expect(rowOf('Cozinha E2E')).toHaveAttribute('data-depth', '1')
+
+      // Arrastar para a direita põe o projeto dentro do de cima. Com Casa
+      // recolhida, ele só pode descer um nível e vai para o fim dela.
+      await createProject(page, 'Trabalho E2E')
+      await expect(rowOf('Trabalho E2E')).toHaveAttribute('data-depth', '0')
+      await sidebar.getByRole('button', { name: 'Esconder subprojetos de Casa E2E' }).click()
+      const grip = rowOf('Trabalho E2E').getByRole('button', { name: 'Reordenar projeto' })
+      const box = await grip.boundingBox()
+      if (!box) throw new Error('no drag handle')
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      for (let step = 1; step <= 10; step += 1) {
+        await page.mouse.move(box.x + box.width / 2 + step * 7, box.y + box.height / 2 + 1)
+      }
+      await page.mouse.up()
+      await expect(sidebar.getByText('Trabalho E2E', { exact: true })).toBeHidden()
+      // dnd-kit swallows document clicks for 50 ms after a drag ends.
+      await page.waitForTimeout(150)
+      await sidebar.getByRole('button', { name: 'Mostrar subprojetos de Casa E2E' }).click()
+      await expect(rowOf('Trabalho E2E')).toHaveAttribute('data-depth', '1')
+      expect(await y(sidebar.getByText('Cozinha E2E', { exact: true }))).toBeLessThan(
+        await y(sidebar.getByText('Trabalho E2E', { exact: true }))
+      )
+
+      // Excluir o pai leva os dois subprojetos; um desfazer traz tudo.
+      await sidebar.getByRole('button', { name: 'Casa E2E', exact: true }).click()
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir projeto' }).click()
+      const confirm = page.getByRole('alertdialog')
+      await expect(confirm).toContainText('os 2 subprojetos')
+      await confirm.getByRole('button', { name: 'Excluir projeto' }).click()
+      for (const name of ['Casa E2E', 'Cozinha E2E', 'Trabalho E2E']) {
+        await expect(sidebar.getByText(name, { exact: true })).toBeHidden()
+      }
+      await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
+      await expect(rowOf('Casa E2E')).toHaveAttribute('data-depth', '0')
+      await expect(rowOf('Cozinha E2E')).toHaveAttribute('data-depth', '1')
+      await expect(rowOf('Trabalho E2E')).toHaveAttribute('data-depth', '1')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

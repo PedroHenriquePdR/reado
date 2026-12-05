@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { projectDescendantIds } from '@shared/project-tree'
 import type {
   BulkTaskAction,
   CreateFilterInput,
@@ -529,13 +530,15 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   archiveProject: async (id) => {
     try {
+      // Subprojects go with it (plan E16c): leave the view if it is one.
+      const subtree = new Set([id, ...projectDescendantIds(get().projects, id)])
       const result = await unwrap(window.rea.archive.archiveProject(id))
       await get().refresh()
       await get().refreshArchive()
       void get().refreshHistoryStatus()
       set((state) => ({
         activeView:
-          state.activeView.type === 'project' && state.activeView.id === id
+          state.activeView.type === 'project' && subtree.has(state.activeView.id)
             ? { type: 'inbox' }
             : state.activeView
       }))
@@ -841,17 +844,23 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       await unwrap(window.rea.projects.delete(id))
       set((state) => {
+        // The subprojects are deleted with it (plan E16c).
+        const projectIds = new Set([id, ...projectDescendantIds(state.projects, id)])
         const sectionIds = new Set(
-          state.sections.filter((section) => section.projectId === id).map((section) => section.id)
+          state.sections
+            .filter((section) => projectIds.has(section.projectId))
+            .map((section) => section.id)
         )
         return {
-          projects: state.projects.filter((project) => project.id !== id),
-          sections: state.sections.filter((section) => section.projectId !== id),
+          projects: state.projects.filter((project) => !projectIds.has(project.id)),
+          sections: state.sections.filter((section) => !projectIds.has(section.projectId)),
           tasks: state.tasks.filter(
-            (task) => task.projectId !== id && (!task.sectionId || !sectionIds.has(task.sectionId))
+            (task) =>
+              !(task.projectId && projectIds.has(task.projectId)) &&
+              (!task.sectionId || !sectionIds.has(task.sectionId))
           ),
           activeView:
-            state.activeView.type === 'project' && state.activeView.id === id
+            state.activeView.type === 'project' && projectIds.has(state.activeView.id)
               ? { type: 'inbox' }
               : state.activeView
         }

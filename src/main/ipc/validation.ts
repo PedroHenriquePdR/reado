@@ -184,7 +184,8 @@ export const projectReorderSchema = z
         z
           .object({
             id,
-            childOrder: order
+            childOrder: order,
+            parentId: nullableId
           })
           .strict()
       )
@@ -221,6 +222,7 @@ export const projectUpdateSchema = z
     id,
     name: nameText.optional(),
     color: color.optional(),
+    parentId: nullableId,
     isFavorite: z.boolean().optional(),
     viewStyle: z.enum(['list', 'board']).optional(),
     childOrder: order.optional()

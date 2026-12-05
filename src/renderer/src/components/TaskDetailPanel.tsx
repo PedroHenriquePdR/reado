@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { buildProjectRows, indentedName } from '@shared/project-tree'
 import clsx from 'clsx'
 import {
   Bell,
@@ -525,9 +526,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 }
               >
                 <option value="">Caixa de entrada</option>
-                {projects.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
+                {buildProjectRows(projects).map((row) => (
+                  <option key={row.node.id} value={row.node.id}>
+                    {indentedName(row.node.name, row.depth)}
                   </option>
                 ))}
               </select>

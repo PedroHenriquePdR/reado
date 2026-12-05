@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   DndContext,
   KeyboardSensor,
@@ -6,7 +6,9 @@ import {
   closestCenter,
   useSensor,
   useSensors,
-  type DragEndEvent
+  type DragEndEvent,
+  type DragMoveEvent,
+  type DragStartEvent
 } from '@dnd-kit/core'
 import {
   SortableContext,
@@ -37,6 +39,12 @@ import {
   Tag,
   TrendingUp
 } from 'lucide-react'
+import {
+  MAX_PROJECT_LEVELS,
+  buildProjectRows,
+  projectHeight,
+  type ProjectRow
+} from '@shared/project-tree'
 import type { ActiveView, Label, Project, Template } from '@shared/types'
 import { colorHex } from '../lib/colors'
 import { runFilter } from '../lib/filter'
@@ -44,9 +52,8 @@ import { useClock } from '../lib/clock'
 import { dndAccessibility } from '../lib/dndAccessibility'
 import { useT } from '../lib/useT'
 import { useResolvedTheme } from '../lib/hooks'
-import {
-  computeCounts
-} from '../lib/selectors'
+import { computeCounts } from '../lib/selectors'
+import { projectDrop, withoutDescendants } from '../lib/taskTree'
 import { quickAddDefaults } from '../lib/viewDefaults'
 import { useAppStore } from '../store/appStore'
 import { FilterDialog } from './FilterDialog'
@@ -84,19 +91,67 @@ function NavItem({ icon, label, count, active, onClick }: NavItemProps): React.J
   )
 }
 
+/** Pixels of horizontal drag per tree level (matches the CSS indent). */
+const PROJECT_INDENT = 16
+const COLLAPSED_PROJECTS_KEY = 'reado.collapsedProjects'
+
+function readCollapsedProjects(): string[] {
+  try {
+    const value = JSON.parse(
+      globalThis.localStorage?.getItem(COLLAPSED_PROJECTS_KEY) ?? '[]'
+    ) as unknown
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Projects whose subprojects are hidden in the sidebar, kept between
+ * sessions and pruned to the projects that still exist (plan E16a).
+ */
+function useCollapsedProjects(projects: Project[]): [ReadonlySet<string>, (id: string) => void] {
+  const [ids, setIds] = useState<string[]>(readCollapsedProjects)
+  const existing = useMemo(() => new Set(projects.map((project) => project.id)), [projects])
+  const collapsed = useMemo(() => new Set(ids.filter((id) => existing.has(id))), [ids, existing])
+  const toggle = useCallback(
+    (id: string) => {
+      setIds((current) => {
+        const kept = current.filter((item) => existing.has(item) && item !== id)
+        const next = current.includes(id) ? kept : [...kept, id]
+        try {
+          globalThis.localStorage?.setItem(COLLAPSED_PROJECTS_KEY, JSON.stringify(next))
+        } catch {
+          // Not critical: the tree just opens expanded next time.
+        }
+        return next
+      })
+    },
+    [existing]
+  )
+  return [collapsed, toggle]
+}
+
 interface SortableProjectRowProps {
-  project: Project
+  row: ProjectRow<Project>
+  /** Depth shown while the row is dragged (the projected level). */
+  depth: number
   active: boolean
   count: number
   onSelect: () => void
+  onToggle: () => void
 }
 
 function SortableProjectRow({
-  project,
+  row,
+  depth,
   active,
   count,
-  onSelect
+  onSelect,
+  onToggle
 }: SortableProjectRowProps): React.JSX.Element {
+  const t = useT()
+  const project = row.node
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: project.id,
     data: { label: project.name }
@@ -105,16 +160,36 @@ function SortableProjectRow({
   return (
     <div
       ref={setNodeRef}
-      className={styles.projectRow}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.45 : 1
-      }}
+      className={`${styles.projectRow} ${styles.treeRow}`}
+      data-depth={depth}
+      style={
+        {
+          '--depth': depth,
+          transform: CSS.Transform.toString(transform),
+          transition,
+          opacity: isDragging ? 0.45 : 1
+        } as React.CSSProperties
+      }
     >
+      {row.hasChildren ? (
+        <button
+          type="button"
+          className={styles.treeToggle}
+          onClick={onToggle}
+          aria-expanded={!row.collapsed}
+          aria-label={
+            row.collapsed
+              ? t('sidebar.showSubprojects', { name: project.name })
+              : t('sidebar.hideSubprojects', { name: project.name })
+          }
+        >
+          {row.collapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+        </button>
+      ) : null}
       <button
         className={`${styles.projectItem} ${active ? styles.projectItemActive : ''}`}
         onClick={onSelect}
+        aria-current={active ? 'page' : undefined}
       >
         <Hash size={14} style={{ color: colorHex(project.color) }} />
         <span className={styles.navLabel}>{project.name}</span>
@@ -124,8 +199,8 @@ function SortableProjectRow({
         className={styles.projectDragHandle}
         {...attributes}
         {...listeners}
-        aria-label="Reordenar projeto"
-        title="Arrastar para reordenar"
+        aria-label={t('sidebar.reorderProject')}
+        title={t('sidebar.dragProjectHint')}
       >
         <GripVertical size={13} />
       </button>
@@ -146,6 +221,7 @@ function SortableLabelRow({
   count,
   onSelect
 }: SortableLabelRowProps): React.JSX.Element {
+  const t = useT()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: label.id,
     data: { label: `@${label.name}` }
@@ -173,8 +249,8 @@ function SortableLabelRow({
         className={styles.projectDragHandle}
         {...attributes}
         {...listeners}
-        aria-label="Reordenar etiqueta"
-        title="Arrastar para reordenar"
+        aria-label={t('sidebar.reorderLabel')}
+        title={t('sidebar.dragToReorder')}
       >
         <GripVertical size={13} />
       </button>
@@ -230,13 +306,43 @@ export function Sidebar(): React.JSX.Element {
   const [addingLabel, setAddingLabel] = useState(false)
   const [addingFilter, setAddingFilter] = useState(false)
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null)
+  const [collapsedProjects, toggleProjectCollapsed] = useCollapsedProjects(projects)
+  const [projectDrag, setProjectDrag] = useState<{
+    activeId: string
+    overId: string
+    offsetX: number
+  } | null>(null)
 
   const counts = useMemo(() => computeCounts(tasks, now), [tasks, now])
 
   const resolvedTheme = useResolvedTheme(theme)
   const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark'
   const favoriteProjects = projects.filter((project) => project.isFavorite)
-  const regularProjects = projects.filter((project) => !project.isFavorite)
+  // Favorites stay in the tree too, and reordering uses the whole tree, so
+  // orders never collide (plan E16d).
+  const projectRows = useMemo(
+    () => buildProjectRows(projects, collapsedProjects),
+    [projects, collapsedProjects]
+  )
+  const visibleProjectRows = useMemo(
+    () => (projectDrag ? withoutDescendants(projectRows, projectDrag.activeId) : projectRows),
+    [projectRows, projectDrag]
+  )
+  const projectDropFor = useCallback(
+    (activeId: string, overId: string, offsetX: number) =>
+      projectDrop(
+        withoutDescendants(projectRows, activeId),
+        activeId,
+        overId,
+        offsetX,
+        PROJECT_INDENT,
+        MAX_PROJECT_LEVELS - projectHeight(projects, activeId)
+      ),
+    [projectRows, projects]
+  )
+  const draggedDepth = projectDrag
+    ? (projectDropFor(projectDrag.activeId, projectDrag.overId, projectDrag.offsetX)?.depth ?? null)
+    : null
 
   const handleLabelDragEnd = async (event: DragEndEvent): Promise<void> => {
     const { active, over } = event
@@ -254,19 +360,59 @@ export function Sidebar(): React.JSX.Element {
     })
   }
 
+  const handleProjectDragStart = (event: DragStartEvent): void => {
+    const id = String(event.active.id)
+    setProjectDrag({ activeId: id, overId: id, offsetX: 0 })
+  }
+
+  const handleProjectDragMove = (event: DragMoveEvent): void => {
+    const activeId = String(event.active.id)
+    const overId = event.over ? String(event.over.id) : activeId
+    setProjectDrag((current) =>
+      current &&
+      current.overId === overId &&
+      Math.round(current.offsetX / PROJECT_INDENT) === Math.round(event.delta.x / PROJECT_INDENT)
+        ? current
+        : { activeId, overId, offsetX: event.delta.x }
+    )
+  }
+
+  /**
+   * A drop takes the place of the row under it, and the horizontal offset
+   * picks the level (the subtask pattern of E14): the new siblings are
+   * renumbered and the parent goes along only when it changed (E16b).
+   */
   const handleProjectDragEnd = async (event: DragEndEvent): Promise<void> => {
-    const { active, over } = event
-    if (!over || active.id === over.id) return
+    setProjectDrag(null)
+    const { active, over, delta } = event
+    if (!over) return
+    const activeId = String(active.id)
+    const projection = projectDropFor(activeId, String(over.id), delta.x)
+    if (!projection) return
 
-    const ids = regularProjects.map((project) => project.id)
-    const oldIndex = ids.indexOf(String(active.id))
-    const newIndex = ids.indexOf(String(over.id))
-    if (oldIndex < 0 || newIndex < 0) return
+    const parentId = projection.parentId
+    const tree = buildProjectRows(projects)
+    const current = tree.find((row) => row.node.id === activeId)
+    const before = tree.filter((row) => row.parentId === parentId).map((row) => row.node.id)
+    const siblings = before.filter((id) => id !== activeId)
+    let index = 0
+    if (projection.previousSiblingId && siblings.includes(projection.previousSiblingId)) {
+      index = siblings.indexOf(projection.previousSiblingId) + 1
+    } else if (projection.nextSiblingId && siblings.includes(projection.nextSiblingId)) {
+      index = siblings.indexOf(projection.nextSiblingId)
+    } else if (parentId && collapsedProjects.has(parentId)) {
+      index = siblings.length
+    }
+    siblings.splice(index, 0, activeId)
 
-    const [moved] = ids.splice(oldIndex, 1)
-    ids.splice(newIndex, 0, moved)
+    const parentChanged = (current?.parentId ?? null) !== parentId
+    if (!parentChanged && before.join('|') === siblings.join('|')) return
     await reorderProjects({
-      items: ids.map((id, index) => ({ id, childOrder: index }))
+      items: siblings.map((id, order) => ({
+        id,
+        childOrder: order,
+        ...(id === activeId && parentChanged ? { parentId } : {})
+      }))
     })
   }
 
@@ -279,8 +425,8 @@ export function Sidebar(): React.JSX.Element {
         <div className={styles.brandName}>ReaDo</div>
         <button
           className={styles.iconButton}
-          title="Buscar (Ctrl+K)"
-          aria-label="Buscar"
+          title={t('sidebar.searchTitle')}
+          aria-label={t('sidebar.search')}
           aria-keyshortcuts="Control+K"
           onClick={openSearch}
         >
@@ -288,8 +434,8 @@ export function Sidebar(): React.JSX.Element {
         </button>
         <button
           className={styles.iconButton}
-          title="Paleta de comandos (Ctrl+Shift+P)"
-          aria-label="Paleta de comandos"
+          title={t('sidebar.paletteTitle')}
+          aria-label={t('sidebar.palette')}
           aria-keyshortcuts="Control+Shift+P"
           onClick={openCommandPalette}
         >
@@ -297,16 +443,16 @@ export function Sidebar(): React.JSX.Element {
         </button>
         <button
           className={styles.iconButton}
-          title={nextTheme === 'dark' ? 'Usar tema escuro' : 'Usar tema claro'}
-          aria-label={nextTheme === 'dark' ? 'Usar tema escuro' : 'Usar tema claro'}
+          title={nextTheme === 'dark' ? t('sidebar.darkTheme') : t('sidebar.lightTheme')}
+          aria-label={nextTheme === 'dark' ? t('sidebar.darkTheme') : t('sidebar.lightTheme')}
           onClick={() => void updateSettings({ theme: nextTheme })}
         >
           {resolvedTheme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
         </button>
         <button
           className={styles.iconButton}
-          title="Preferências (Ctrl+,)"
-          aria-label="Preferências"
+          title={t('sidebar.preferencesTitle')}
+          aria-label={t('sidebar.preferences')}
           aria-keyshortcuts="Control+,"
           onClick={openPreferences}
         >
@@ -317,45 +463,45 @@ export function Sidebar(): React.JSX.Element {
       <button
         className={styles.addTaskButton}
         onClick={() => openQuickAdd(quickAddDefaults(activeView, { filters, labels, projects }))}
-        title="Adicionar tarefa (Q)"
+        title={t('sidebar.addTaskTitle')}
         aria-keyshortcuts="Q"
       >
         <Plus size={16} strokeWidth={2.4} />
-        <span>Adicionar tarefa</span>
+        <span>{t('sidebar.addTask')}</span>
         <kbd>Q</kbd>
       </button>
 
-      <nav className={styles.nav} aria-label="Navegação principal">
+      <nav className={styles.nav} aria-label={t('sidebar.mainNav')}>
         <NavItem
           icon={<Inbox size={16} />}
-          label="Caixa de entrada"
+          label={t('sidebar.inbox')}
           count={counts.inbox}
           active={isView(activeView, 'inbox')}
           onClick={() => setActiveView({ type: 'inbox' })}
         />
         <NavItem
           icon={<CalendarDays size={16} />}
-          label="Hoje"
+          label={t('sidebar.today')}
           count={counts.today}
           active={isView(activeView, 'today')}
           onClick={() => setActiveView({ type: 'today' })}
         />
         <NavItem
           icon={<CalendarRange size={16} />}
-          label="Em breve"
+          label={t('sidebar.upcoming')}
           count={counts.upcoming}
           active={isView(activeView, 'upcoming')}
           onClick={() => setActiveView({ type: 'upcoming' })}
         />
         <NavItem
           icon={<TrendingUp size={16} />}
-          label="Produtividade"
+          label={t('sidebar.productivity')}
           active={isView(activeView, 'productivity')}
           onClick={() => setActiveView({ type: 'productivity' })}
         />
         <NavItem
           icon={<Archive size={16} />}
-          label="Arquivados"
+          label={t('sidebar.archive')}
           active={isView(activeView, 'archive')}
           onClick={() => setActiveView({ type: 'archive' })}
         />
@@ -365,7 +511,7 @@ export function Sidebar(): React.JSX.Element {
         <div className={styles.section}>
           <div className={styles.sectionHeaderStatic}>
             <Star size={13} fill="currentColor" />
-            <span>Favoritos</span>
+            <span>{t('sidebar.favorites')}</span>
           </div>
           <div className={styles.sectionList}>
             {favoriteProjects.map((project) => (
@@ -394,7 +540,7 @@ export function Sidebar(): React.JSX.Element {
           aria-expanded={labelsOpen}
         >
           {labelsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          <span>Filtros e etiquetas</span>
+          <span>{t('sidebar.filtersAndLabels')}</span>
         </button>
         {labelsOpen ? (
           <div className={styles.sectionList}>
@@ -416,7 +562,7 @@ export function Sidebar(): React.JSX.Element {
             })}
             <button className={styles.addRow} onClick={() => setAddingFilter(true)}>
               <Plus size={14} />
-              <span>Adicionar filtro</span>
+              <span>{t('sidebar.addFilter')}</span>
             </button>
             <DndContext
               sensors={sensors}
@@ -441,7 +587,7 @@ export function Sidebar(): React.JSX.Element {
             </DndContext>
             {addingLabel ? (
               <InlineNameForm
-                placeholder="Nome da etiqueta"
+                placeholder={t('sidebar.labelName')}
                 onSubmit={async (name) => {
                   const label = await createLabel(name)
                   return Boolean(label)
@@ -451,7 +597,7 @@ export function Sidebar(): React.JSX.Element {
             ) : (
               <button className={styles.addRow} onClick={() => setAddingLabel(true)}>
                 <Plus size={14} />
-                <span>Adicionar etiqueta</span>
+                <span>{t('sidebar.addLabel')}</span>
               </button>
             )}
           </div>
@@ -465,7 +611,7 @@ export function Sidebar(): React.JSX.Element {
           aria-expanded={projectsOpen}
         >
           {projectsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          <span>Projetos</span>
+          <span>{t('sidebar.projects')}</span>
         </button>
         {projectsOpen ? (
           <div className={styles.sectionList}>
@@ -473,26 +619,35 @@ export function Sidebar(): React.JSX.Element {
               sensors={sensors}
               collisionDetection={closestCenter}
               accessibility={dndA11y}
+              onDragStart={handleProjectDragStart}
+              onDragMove={handleProjectDragMove}
+              onDragCancel={() => setProjectDrag(null)}
               onDragEnd={(event) => void handleProjectDragEnd(event)}
             >
               <SortableContext
-                items={regularProjects.map((project) => project.id)}
+                items={visibleProjectRows.map((row) => row.node.id)}
                 strategy={verticalListSortingStrategy}
               >
-                {regularProjects.map((project) => (
+                {visibleProjectRows.map((row) => (
                   <SortableProjectRow
-                    key={project.id}
-                    project={project}
-                    active={isView(activeView, 'project', project.id)}
-                    count={counts.byProject.get(project.id) ?? 0}
-                    onSelect={() => setActiveView({ type: 'project', id: project.id })}
+                    key={row.node.id}
+                    row={row}
+                    depth={
+                      projectDrag?.activeId === row.node.id && draggedDepth !== null
+                        ? draggedDepth
+                        : row.depth
+                    }
+                    active={isView(activeView, 'project', row.node.id)}
+                    count={counts.byProject.get(row.node.id) ?? 0}
+                    onSelect={() => setActiveView({ type: 'project', id: row.node.id })}
+                    onToggle={() => toggleProjectCollapsed(row.node.id)}
                   />
                 ))}
               </SortableContext>
             </DndContext>
             {addingProject ? (
               <InlineNameForm
-                placeholder="Nome do projeto"
+                placeholder={t('sidebar.projectName')}
                 onSubmit={async (name) => {
                   const project = await createProject({ name })
                   return Boolean(project)
@@ -502,7 +657,7 @@ export function Sidebar(): React.JSX.Element {
             ) : (
               <button className={styles.addRow} onClick={() => setAddingProject(true)}>
                 <Plus size={14} />
-                <span>Adicionar projeto</span>
+                <span>{t('sidebar.addProject')}</span>
               </button>
             )}
           </div>
@@ -513,7 +668,7 @@ export function Sidebar(): React.JSX.Element {
         <div className={styles.section}>
           <div className={styles.sectionHeaderStatic}>
             <LayoutTemplate size={13} />
-            <span>Templates</span>
+            <span>{t('sidebar.templates')}</span>
           </div>
           <div className={styles.sectionList}>
             {templates.map((template) => (
@@ -538,13 +693,13 @@ export function Sidebar(): React.JSX.Element {
         <button
           className={styles.helpButton}
           onClick={openShortcutsHelp}
-          aria-label="Abrir ajuda de atalhos"
+          aria-label={t('sidebar.shortcutsHelp')}
           aria-keyshortcuts="?"
-          title="Ajuda de atalhos (?)"
+          title={t('sidebar.shortcutsHelpTitle')}
         >
           <Keyboard size={12} />
           <kbd>?</kbd>
-          Atalhos
+          {t('sidebar.shortcuts')}
         </button>
       </div>
 
