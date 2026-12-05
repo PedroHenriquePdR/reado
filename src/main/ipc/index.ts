@@ -114,6 +114,8 @@ export interface DesktopActions {
   hideQuickAdd: () => void
   quickAddDone: () => void
   backupImported: () => void
+  /** A reminder was created: check now instead of at the next tick (E21). */
+  remindersEdited: () => void
 }
 
 /**
@@ -285,9 +287,11 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.remindersList, (payload) =>
     listReminders(taskToggleSchema.pick({ id: true }).parse(payload).id)
   )
-  registerWrite(IPC.remindersCreate, (payload) =>
-    createReminder(reminderCreateSchema.parse(payload))
-  )
+  registerWrite(IPC.remindersCreate, (payload) => {
+    const reminder = createReminder(reminderCreateSchema.parse(payload))
+    desktop.remindersEdited()
+    return reminder
+  })
   registerWrite(IPC.remindersDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteReminder(parsed.id)

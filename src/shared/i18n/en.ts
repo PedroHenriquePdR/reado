@@ -321,6 +321,21 @@ export const en: Catalog = {
     createdOutside: 'Task created, but outside this filter',
     openTask: 'Open'
   },
+  reminders: {
+    label: 'Reminders',
+    dateLabel: 'Reminder date',
+    add: 'Add reminder',
+    remove: 'Remove reminder',
+    loading: 'Loading…',
+    empty: 'No reminders',
+    fired: 'past',
+    body: 'Reminder · {project}',
+    bodyNoProject: 'Task reminder',
+    lateBody: 'Late reminder · {project}',
+    lateBodyNoProject: 'Late reminder',
+    summaryTitle: { one: '{count} reminder', other: '{count} reminders' },
+    summaryMore: { one: 'and 1 more', other: 'and {count} more' }
+  },
   todoistImport: {
     rowLabel: 'Import from Todoist',
     button: 'CSV or JSON',

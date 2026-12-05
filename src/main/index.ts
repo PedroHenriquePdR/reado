@@ -4,7 +4,6 @@ import {
   BrowserWindow,
   dialog,
   Menu,
-  Notification,
   Tray,
   globalShortcut,
   nativeImage,
@@ -31,7 +30,8 @@ import {
 } from '@shared/todoist-import'
 import { pruneHistory } from './db/helpers'
 import { getSetting, getSettings, setSetting } from './db/settings'
-import { listDueReminders, markReminderFired } from './db/reminders'
+import { startReminders } from './reminder-notifications'
+import type { ReminderScheduler } from './reminder-scheduler'
 import { registerIpcHandlers } from './ipc'
 import { initUpdates, scheduleStartupUpdateCheck, stopUpdateChecks } from './updates'
 import {
@@ -66,7 +66,7 @@ const QUICK_ADD_SHORTCUT = 'Control+Space'
 let mainWindow: BrowserWindow | null = null
 let quickAddWindow: BrowserWindow | null = null
 let tray: Tray | null = null
-let reminderTimer: NodeJS.Timeout | null = null
+let reminders: ReminderScheduler | null = null
 let isQuitting = false
 let pendingDeepLink: string | null =
   process.argv.find((argument) => argument.startsWith(`${PROTOCOL}://`)) ?? null
@@ -376,48 +376,6 @@ function registerGlobalShortcuts(): void {
   console.warn('[main] no global quick add shortcut available')
 }
 
-function fireReminder(reminder: {
-  id: string
-  taskId: string
-  taskContent: string
-  projectName: string | null
-}): void {
-  if (!Notification.isSupported()) return
-  try {
-    const notification = new Notification({
-      title: reminder.taskContent,
-      body: reminder.projectName
-        ? `Lembrete · ${reminder.projectName}`
-        : 'Lembrete de tarefa',
-      silent: false
-    })
-    notification.on('click', () => {
-      navigateMain({ type: 'task', id: reminder.taskId })
-    })
-    notification.show()
-    markReminderFired(reminder.id)
-  } catch (error) {
-    console.error('[main] failed to show reminder:', error)
-  }
-}
-
-function checkReminders(): void {
-  try {
-    if (!getSettings().notifications) return
-    const due = listDueReminders(new Date())
-    for (const reminder of due) {
-      fireReminder(reminder)
-    }
-  } catch (error) {
-    console.error('[main] reminder check failed:', error)
-  }
-}
-
-function startReminderScheduler(): void {
-  checkReminders()
-  reminderTimer = setInterval(checkReminders, 30_000)
-}
-
 function handleDeepLink(url: string): void {
   if (!url.startsWith(`${PROTOCOL}://`)) return
   try {
@@ -683,7 +641,9 @@ if (!gotTheLock) {
       backupImported: () => {
         navigateMain({ type: 'inbox' })
         broadcastTasksChanged()
-      }
+      },
+      // A reminder set for now (or the past) goes off at once, not up to 30 s later.
+      remindersEdited: () => setTimeout(() => reminders?.check(), 0)
     })
     initUpdates((status) => sendToMain(EVENTS.updateStatus, status))
     installApplicationMenu()
@@ -691,7 +651,7 @@ if (!gotTheLock) {
     mainWindow = createMainWindow()
     createTray()
     registerGlobalShortcuts()
-    startReminderScheduler()
+    reminders = startReminders(navigateMain)
     startAutoBackup()
     scheduleStartupUpdateCheck()
 
@@ -723,10 +683,8 @@ if (!gotTheLock) {
     globalShortcut.unregisterAll()
     stopUpdateChecks()
     stopAutoBackup()
-    if (reminderTimer) {
-      clearInterval(reminderTimer)
-      reminderTimer = null
-    }
+    reminders?.stop()
+    reminders = null
   })
 
   app.on('quit', () => {

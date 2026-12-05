@@ -118,6 +118,11 @@ const api: DesktopApi = {
     ipcRenderer.on(EVENTS.openPreferences, listener)
     return () => ipcRenderer.removeListener(EVENTS.openPreferences, listener)
   },
+  onRemindersChanged: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, taskIds: string[]): void => callback(taskIds)
+    ipcRenderer.on(EVENTS.remindersChanged, listener)
+    return () => ipcRenderer.removeListener(EVENTS.remindersChanged, listener)
+  },
   onTasksChanged: (callback) => {
     const listener = () => callback()
     ipcRenderer.on(EVENTS.tasksChanged, listener)

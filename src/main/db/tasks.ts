@@ -20,6 +20,7 @@ import {
 } from './completions'
 import { ensureLabel, findLabelByName } from './labels'
 import { assertParent, endOrder, propagateContainer } from './task-tree'
+import { listReminderTimes, writeReminderTimes, type ReminderTime } from './reminders'
 import { sections } from './schema'
 import { taskLabels, tasks } from './schema'
 import { AppError, isAppError } from '@shared/errors'
@@ -496,13 +497,21 @@ export function updateTask(input: UpdateTaskInput): Task {
       const moved = getTask(input.id)
       if (moved) propagateContainer(input.id, moved.projectId, moved.sectionId, patch.updatedAt ?? nowIso())
     }
+    // A new date takes the reminders along (E21).
+    const reminderShift = touchesDue
+      ? shiftReminders(input.id, current, {
+          dueDate: patch.dueDate ?? null,
+          dueDatetime: patch.dueDatetime ?? null
+        })
+      : null
     const after = familyBefore ? collectTaskSnapshots(input.id) : getTaskSnapshot(input.id)
     logChange(connection, 'task', input.id, 'update', {
       undoable: true,
       action: 'update',
       label: 'Editar tarefa',
       before: familyBefore ?? (before ? [before] : null),
-      after: Array.isArray(after) ? after : after ? [after] : null
+      after: Array.isArray(after) ? after : after ? [after] : null,
+      ...(reminderShift ? { reminders: reminderShift } : {})
     })
   })
   run()
@@ -521,26 +530,35 @@ function dueInstant(due: { dueDate: string | null; dueDatetime: string | null })
 }
 
 /**
- * Moves the task's reminders by as much as the due date moved and re-arms
- * them, so "30 min before" stays 30 min before the next occurrence (E8i).
+ * Moves the task's reminders by as much as the due date moved, so "30 min
+ * before" stays 30 min before (E8i, E21): when a recurrence advances and
+ * when the date is changed. A reminder still ahead is re-armed; one moved
+ * into the past counts as gone off. Returns the times before and after for
+ * the undo step (undo used to leave the reminders moved and re-armed).
  */
 function shiftReminders(
   taskId: string,
   from: { dueDate: string | null; dueDatetime: string | null },
   to: { dueDate: string | null; dueDatetime: string | null }
-): void {
+): { before: ReminderTime[]; after: ReminderTime[] } | null {
   const start = dueInstant(from)
   const end = dueInstant(to)
-  if (start === null || end === null || start === end) return
-  const connection = getSqlite()
-  const rows = connection
-    .prepare('SELECT id, remind_at AS remindAt FROM reminders WHERE task_id = ?')
-    .all(taskId) as Array<{ id: string; remindAt: string }>
-  const update = connection.prepare('UPDATE reminders SET remind_at = ?, fired_at = NULL WHERE id = ?')
-  for (const row of rows) {
+  if (start === null || end === null || start === end) return null
+  const before = listReminderTimes(taskId)
+  if (before.length === 0) return null
+  const now = Date.now()
+  const after = before.map((row): ReminderTime => {
     const at = new Date(row.remindAt).getTime()
-    if (!Number.isNaN(at)) update.run(new Date(at + (end - start)).toISOString(), row.id)
-  }
+    if (Number.isNaN(at)) return row
+    const moved = at + (end - start)
+    return {
+      id: row.id,
+      remindAt: new Date(moved).toISOString(),
+      firedAt: moved > now ? null : (row.firedAt ?? new Date(now).toISOString())
+    }
+  })
+  writeReminderTimes(after)
+  return { before, after }
 }
 
 export function toggleTask(input: ToggleTaskInput): Task {
@@ -585,7 +603,7 @@ export function toggleTask(input: ToggleTaskInput): Task {
       for (const snapshot of family) {
         if (snapshot.id !== input.id) reopen.run(timestamp, snapshot.id)
       }
-      shiftReminders(input.id, current, next)
+      const reminderShift = shiftReminders(input.id, current, next)
       // This occurrence counts for productivity like any completion (E7b).
       const completion = recordCompletion(current, timestamp)
       const after = family
@@ -597,7 +615,8 @@ export function toggleTask(input: ToggleTaskInput): Task {
         label: 'Avançar recorrência',
         before: family,
         after,
-        completions: { added: [completion], removed: [] }
+        completions: { added: [completion], removed: [] },
+        ...(reminderShift ? { reminders: reminderShift } : {})
       })
       const advanced = getTask(input.id)
       if (!advanced) throw new AppError('task.notFound', 'Tarefa não encontrada')

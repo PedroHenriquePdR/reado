@@ -40,6 +40,17 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Lembretes mais confiáveis (E21)
+
+- Tarefas arquivadas, ou de projetos arquivados, não disparam mais lembretes.
+- Ao abrir o app ou acordar o computador, os lembretes atrasados há mais de 15 minutos chegam num resumo único, em vez de um por um. Com mais de três na mesma hora, três aparecem sozinhos e o resto vai para o resumo.
+- Com as notificações desligadas, os lembretes que vencem contam como passados. Antes eles se acumulavam e disparavam todos quando as notificações voltavam.
+- O app confere os lembretes ao voltar da suspensão ou do bloqueio de tela, e um lembrete criado para agora dispara na hora (antes, até 30 s depois).
+- O clique na notificação não se perde mais: o app guarda a notificação até ela ser clicada ou fechada.
+- Mudar a data da tarefa (no painel, no menu ou em lote) leva os lembretes junto. Um lembrete levado para o passado conta como passado.
+- Desfazer a conclusão de uma tarefa recorrente devolve os lembretes à hora e ao estado de antes. Antes eles ficavam na próxima ocorrência e podiam disparar de novo.
+- O painel aberto mostra na hora quando um lembrete passa ou muda de hora. O selo agora diz “já passou” (antes dizia “notificado”, mesmo quando nada tinha aparecido).
+
 ### Importação do Todoist (E35a)
 
 - A importação é feita de uma vez: se algo falhar no meio, nada fica pela metade, e um único Desfazer tira tudo.

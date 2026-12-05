@@ -1,6 +1,7 @@
 import type { TaskSnapshot } from './db/tasks'
 import type { ProjectBundle } from './db/project-snapshots'
 import type { LabelBundle } from './db/labels'
+import type { ReminderTime } from './db/reminders'
 import {
   advanceCompletionId,
   completionRow,
@@ -17,6 +18,8 @@ export interface TaskHistoryPayload {
   after: TaskSnapshot[] | null
   /** Completion rows the action added/removed (plan E7b); undo inverts them. */
   completions?: { added: CompletionRow[]; removed: CompletionRow[] }
+  /** Reminder times a due change moved (E21): undo writes `before` back, redo `after`. */
+  reminders?: { before: ReminderTime[]; after: ReminderTime[] }
 }
 
 export interface ProjectHistoryPayload {
@@ -125,6 +128,7 @@ function normalizeTask(parsed: Record<string, unknown>): TaskHistoryPayload | nu
   if (before !== null && !isTaskSnapshotArray(before)) return null
   if (after !== null && !isTaskSnapshotArray(after)) return null
   const completions = normalizeCompletions(parsed.completions)
+  const reminders = normalizeReminders(parsed.reminders)
   return {
     undoable: true,
     entity: 'task',
@@ -132,8 +136,34 @@ function normalizeTask(parsed: Record<string, unknown>): TaskHistoryPayload | nu
     label: parsed.label,
     before,
     after,
-    ...(completions ? { completions } : {})
+    ...(completions ? { completions } : {}),
+    ...(reminders ? { reminders } : {})
   }
+}
+
+function isReminderTimeArray(value: unknown): value is ReminderTime[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (row) =>
+        isRecord(row) &&
+        typeof row.id === 'string' &&
+        typeof row.remindAt === 'string' &&
+        (row.firedAt === null || typeof row.firedAt === 'string')
+    )
+  )
+}
+
+function normalizeReminders(value: unknown): TaskHistoryPayload['reminders'] | undefined {
+  if (!isRecord(value)) return undefined
+  if (!isReminderTimeArray(value.before) || !isReminderTimeArray(value.after)) return undefined
+  return { before: value.before, after: value.after }
+}
+
+/** Reminder times to write back when undoing or redoing a task payload (E21). */
+export function planReminders(payload: HistoryPayload, direction: HistoryDirection): ReminderTime[] {
+  if (payload.entity === 'project' || payload.entity === 'label' || !payload.reminders) return []
+  return direction === 'undo' ? payload.reminders.before : payload.reminders.after
 }
 
 function isCompletionRowArray(value: unknown): value is CompletionRow[] {

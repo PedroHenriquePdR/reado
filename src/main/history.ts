@@ -10,9 +10,11 @@ import {
 } from './db/project-snapshots'
 import { deleteLabelBundles, restoreLabelBundles } from './db/labels'
 import { deleteCompletionRows, insertCompletionRows } from './db/completions'
+import { writeReminderTimes } from './db/reminders'
 import {
   parseStoredHistoryPayload,
   planCompletions,
+  planReminders,
   planHistory,
   type HistoryDirection,
   type HistoryEntryRef,
@@ -92,6 +94,8 @@ function applyItem(
   const completions = planCompletions(payload, direction, entry)
   if (completions.remove.length > 0) deleteCompletionRows(completions.remove)
   if (completions.insert.length > 0) insertCompletionRows(completions.insert)
+  const reminderTimes = planReminders(payload, direction)
+  if (reminderTimes.length > 0) writeReminderTimes(reminderTimes)
   return performed
 }
 

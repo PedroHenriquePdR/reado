@@ -985,6 +985,53 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('lembrete na hora notifica e o painel aberto mostra; com notificações desligadas não acumula (E21)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      // Notification mocked in the main process: what would show is recorded.
+      await app.evaluate(({ Notification }) => {
+        const shown: string[] = []
+        ;(globalThis as { __shownNotifications?: string[] }).__shownNotifications = shown
+        Notification.isSupported = () => true
+        Notification.prototype.show = function (this: { title: string; body: string }) {
+          shown.push(`${this.title} | ${this.body}`)
+        }
+      })
+      const shown = (): Promise<string[]> =>
+        app.evaluate(() => (globalThis as { __shownNotifications?: string[] }).__shownNotifications ?? [])
+      const minutesAgo = (minutes: number): Promise<string> =>
+        page.evaluate((offset) => {
+          const date = new Date(Date.now() - offset * 60_000)
+          const pad = (value: number): string => String(value).padStart(2, '0')
+          return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+        }, minutes)
+
+      await addTask(page, 'Tomar remédio E2E')
+      await page.getByText('Tomar remédio E2E', { exact: true }).click()
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      await panel.getByLabel('Data do lembrete').fill(await minutesAgo(1))
+      await panel.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      // Goes off at once (not at the next 30 s tick) and the open panel hears it.
+      await expect(panel.getByText('já passou')).toBeVisible()
+      expect(await shown()).toEqual(['Tomar remédio E2E | Lembrete de tarefa'])
+
+      // Notifications off: marked as gone off, nothing shows, nothing piles up.
+      await page.evaluate(async () => {
+        const rea = (window as unknown as {
+          rea: { settings: { update: (input: unknown) => Promise<unknown> } }
+        }).rea
+        await rea.settings.update({ patch: { notifications: false } })
+      })
+      await panel.getByLabel('Data do lembrete').fill(await minutesAgo(2))
+      await panel.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      await expect(panel.getByText('já passou')).toHaveCount(2)
+      expect(await shown()).toHaveLength(1)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('arquiva e restaura uma tarefa', async () => {
     const handle = await launchApp()
     try {

@@ -322,6 +322,21 @@ export const ptBR = {
     createdOutside: 'Tarefa criada, mas fora deste filtro',
     openTask: 'Abrir'
   },
+  reminders: {
+    label: 'Lembretes',
+    dateLabel: 'Data do lembrete',
+    add: 'Adicionar lembrete',
+    remove: 'Remover lembrete',
+    loading: 'Carregando…',
+    empty: 'Nenhum lembrete',
+    fired: 'já passou',
+    body: 'Lembrete · {project}',
+    bodyNoProject: 'Lembrete de tarefa',
+    lateBody: 'Lembrete atrasado · {project}',
+    lateBodyNoProject: 'Lembrete atrasado',
+    summaryTitle: { one: '{count} lembrete', other: '{count} lembretes' },
+    summaryMore: { one: 'e mais 1', other: 'e mais {count}' }
+  },
   todoistImport: {
     rowLabel: 'Importar do Todoist',
     button: 'CSV ou JSON',

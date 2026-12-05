@@ -77,7 +77,9 @@ export function listDueReminders(now = new Date()): DueReminder[] {
        WHERE r.fired_at IS NULL
          AND r.remind_at <= ?
          AND t.deleted_at IS NULL
+         AND t.archived_at IS NULL
          AND t.is_completed = 0
+         AND (p.id IS NULL OR (p.deleted_at IS NULL AND p.archived_at IS NULL))
        ORDER BY r.remind_at`
     )
     .all(now.toISOString()) as DueReminder[]
@@ -90,4 +92,32 @@ export function markReminderFired(id: string, firedAt = nowIso()): void {
     .set({ firedAt })
     .where(and(eq(reminders.id, id), isNull(reminders.firedAt)))
     .run()
+}
+
+/** Marks reminders as fired (shown, or due while notifications were off). */
+export function markRemindersFired(ids: string[], firedAt = nowIso()): void {
+  const update = getSqlite().prepare('UPDATE reminders SET fired_at = ? WHERE id = ? AND fired_at IS NULL')
+  const run = getSqlite().transaction(() => {
+    for (const id of ids) update.run(firedAt, id)
+  })
+  run()
+}
+
+/** When a reminder goes off and whether it already did: what a due change moves (E21). */
+export interface ReminderTime {
+  id: string
+  remindAt: string
+  firedAt: string | null
+}
+
+export function listReminderTimes(taskId: string): ReminderTime[] {
+  return getSqlite()
+    .prepare('SELECT id, remind_at AS remindAt, fired_at AS firedAt FROM reminders WHERE task_id = ? ORDER BY remind_at')
+    .all(taskId) as ReminderTime[]
+}
+
+/** Writes reminder times back (a shift, its undo or its redo). */
+export function writeReminderTimes(rows: ReminderTime[]): void {
+  const update = getSqlite().prepare('UPDATE reminders SET remind_at = ?, fired_at = ? WHERE id = ?')
+  for (const row of rows) update.run(row.remindAt, row.firedAt, row.id)
 }

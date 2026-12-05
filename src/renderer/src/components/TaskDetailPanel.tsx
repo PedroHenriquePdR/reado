@@ -77,6 +77,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [reminders, setReminders] = useState<Reminder[]>([])
   const [reminderAt, setReminderAt] = useState('')
   const [remindersLoading, setRemindersLoading] = useState(false)
+  const [remindersVersion, setRemindersVersion] = useState(0)
+  const remindersLoadedFor = useRef<string | null>(null)
   const labelInputRef = useRef<HTMLInputElement | null>(null)
   const titleRef = useRef<HTMLTextAreaElement | null>(null)
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null)
@@ -114,13 +116,29 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     }
   }, [task?.id, notify])
 
+  // The composer starts from the task's due time, once per task: a reload
+  // below must not wipe what the user is typing.
+  useEffect(() => {
+    if (task) setReminderAt(defaultReminderValue(task))
+  }, [task?.id])
+
+  // Reminders went off or moved in the main process (E21).
+  useEffect(() => {
+    if (!task) return
+    const id = task.id
+    return window.rea.onRemindersChanged((taskIds) => {
+      if (taskIds.includes(id)) setRemindersVersion((version) => version + 1)
+    })
+  }, [task?.id])
+
+  // Loaded per task, and again when the date moves them or one goes off.
   useEffect(() => {
     if (!task) return
     let cancelled = false
-    setRemindersLoading(true)
-    setReminderAt(defaultReminderValue(task))
+    if (remindersLoadedFor.current !== task.id) setRemindersLoading(true)
     void window.rea.reminders.list(task.id).then((result) => {
       if (cancelled) return
+      remindersLoadedFor.current = task.id
       setRemindersLoading(false)
       if (result.ok) setReminders(result.data)
       else notify(result.error)
@@ -128,7 +146,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     return () => {
       cancelled = true
     }
-  }, [task?.id, notify])
+  }, [task?.id, task?.dueDate, task?.dueDatetime, remindersVersion, notify])
 
   if (!task) return null
 
@@ -551,7 +569,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               <span className={styles.fieldIcon}>
                 <Bell size={16} />
               </span>
-              <span className={styles.fieldLabel}>Lembretes</span>
+              <span className={styles.fieldLabel}>{t('reminders.label')}</span>
               <div className={styles.reminderColumn}>
                 <div className={styles.reminderComposer}>
                   <input
@@ -559,32 +577,34 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     className={styles.reminderInput}
                     value={reminderAt}
                     onChange={(event) => setReminderAt(event.target.value)}
-                    aria-label="Data do lembrete"
+                    aria-label={t('reminders.dateLabel')}
                   />
                   <button
                     className={styles.reminderAdd}
                     onClick={() => void addReminder()}
                     disabled={!reminderAt}
-                    aria-label="Adicionar lembrete"
-                    title="Adicionar lembrete"
+                    aria-label={t('reminders.add')}
+                    title={t('reminders.add')}
                   >
                     <Plus size={13} />
                   </button>
                 </div>
                 {remindersLoading ? (
-                  <span className={styles.reminderEmpty}>Carregando…</span>
+                  <span className={styles.reminderEmpty}>{t('reminders.loading')}</span>
                 ) : reminders.length === 0 ? (
-                  <span className={styles.reminderEmpty}>Nenhum lembrete</span>
+                  <span className={styles.reminderEmpty}>{t('reminders.empty')}</span>
                 ) : (
                   reminders.map((reminder) => (
                     <span key={reminder.id} className={styles.reminderItem}>
                       <Bell size={12} />
                       <span>{formatReminder(reminder.remindAt, timeFormat)}</span>
-                      {reminder.firedAt ? <span className={styles.firedBadge}>notificado</span> : null}
+                      {reminder.firedAt ? (
+                        <span className={styles.firedBadge}>{t('reminders.fired')}</span>
+                      ) : null}
                       <button
                         className={styles.reminderRemove}
                         onClick={() => void removeReminder(reminder.id)}
-                        aria-label="Remover lembrete"
+                        aria-label={t('reminders.remove')}
                       >
                         <X size={11} />
                       </button>

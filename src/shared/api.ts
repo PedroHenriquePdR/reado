@@ -358,5 +358,7 @@ export interface DesktopApi {
   onNavigate: (callback: (target: NavigationTarget) => void) => () => void
   onOpenPreferences: (callback: () => void) => () => void
   onTasksChanged: (callback: () => void) => () => void
+  /** Reminders of these tasks went off or moved (E21). */
+  onRemindersChanged: (callback: (taskIds: string[]) => void) => () => void
   onHistoryChanged: (callback: (status: HistoryStatus) => void) => () => void
 }
