@@ -1,7 +1,7 @@
 # Auditoria de segurança e modo offline
 
 Data: 04/12/2026
-Versão: 0.3.0
+Versão: 0.3.1
 
 ## Dependências (`npm audit`)
 
@@ -55,11 +55,22 @@ Resultado:
 [offline] a única integração de rede é o updater opt-in via GitHub Releases (src/main/updates.ts).
 ```
 
-Além da auditoria estática, o app empacotado instala um bloqueio no
-`session.defaultSession.webRequest` para `http(s)`/`ws(s)`, com allowlist
-restrita aos hosts do GitHub Releases usados pelo updater. O E2E
-“bloqueia rede e não carrega recursos externos” valida que um `fetch` externo
-falha e que nenhum recurso `http(s)` é carregado na inicialização.
+Além da auditoria estática, o app empacotado aplica a política de
+`src/main/network-policy.ts`:
+
+- a sessão padrão (a interface) cancela todo `http(s)`/`ws(s)`, sem exceção;
+- a allowlist dos hosts do GitHub Releases vale só na sessão `electron-updater`,
+  que é a partition usada pelo `electron-updater` para as suas requisições.
+
+Até a v0.3.0 a allowlist estava na sessão padrão: ela liberava o GitHub para a
+interface e não restringia o updater, que usa outra sessão. Corrigido na
+v0.3.1. O E2E “bloqueia rede e não carrega recursos externos” valida que um
+`fetch` da interface para `example.com` e para `api.github.com` falha, que a
+sessão do updater recusa hosts fora da allowlist e que nenhum recurso `http(s)`
+é carregado na inicialização.
+
+Como os instaladores ainda não são assinados (M8), uma atualização baixada só é
+instalada pelo botão “Instalar e reiniciar” (`autoInstallOnAppQuit=false`).
 
 A verificação de atualizações é opt-in: manual pelo botão ou automática apenas
 se “Verificar ao iniciar” estiver habilitado. Links externos continuam abrindo
@@ -91,12 +102,25 @@ mantém as preferências atuais.
 - O backup é JSON versionado e inclui anexos em base64.
 - Recomenda-se manter cópias fora da pasta do app e testar a restauração
   periodicamente. A rotação é feita pelo próprio app ao exceder 30 arquivos.
+- A rotação apaga só backups automáticos (`ReaDo-backup-AAAA-MM-DDTHH-MM-SS-mmmZ.json`).
+  Até a v0.3.0 ela também apagava backups manuais salvos na mesma pasta
+  (`ReaDo-backup-AAAA-MM-DD.json`); corrigido na v0.3.1.
+- “Restaurar padrões” nas Preferências preserva a pasta e o liga/desliga do
+  backup automático (v0.3.1).
 
 ## Credenciais e CI
 
-- Nenhum token, senha ou chave está no repositório.
+- Nenhum token, senha ou chave está no repositório (working tree e histórico
+  verificados em 04/12/2026).
 - O CI não exige PAT de longa duração: usa o `GITHUB_TOKEN` efêmero do runner.
 - Para operações locais, prefira `gh auth login` ou chave SSH a tokens em texto.
+- **Pendente (M10):** o Personal Access Token colado no chat em 04/12/2026
+  ainda não foi revogado, e o repositório agora é público. O `gh` local segue
+  autenticado com um token `github_pat_` em `~/.config/gh/hosts.yml`, em texto
+  plano. Ação do usuário: revogar o token no GitHub, rodar `gh auth logout` e
+  `gh auth login --web`, e revisar o audit log, os assets das releases contra
+  os `SHA256SUMS`, tags, secrets e deploy keys. Este item só sai daqui com a
+  revogação confirmada.
 
 ## Assinatura e notarização
 

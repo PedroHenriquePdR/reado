@@ -128,7 +128,9 @@ Em **Preferências → Atualizações**:
 - **Instalar e reiniciar** aplica a atualização.
 - **Verificar ao iniciar** e **Baixar automaticamente** são opcionais e desligados por padrão.
 
-> O repositório é público e o updater acessa o GitHub Releases sem token. No macOS, a instalação automática exige assinatura/notarização (M8).
+Desde a v0.3.1, uma atualização baixada só é instalada quando você clica em **Instalar e reiniciar**; ela não é aplicada sozinha ao fechar o app, porque os instaladores ainda não são assinados (M8).
+
+> O repositório é público e o updater acessa o GitHub Releases sem token. Só o updater acessa a rede, e apenas os hosts do GitHub Releases; a interface do app não acessa a internet. No macOS, a instalação automática exige assinatura/notarização (M8).
 
 ## Stack
 
@@ -182,6 +184,7 @@ npm run test:e2e
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.3.1](docs/release-notes-v0.3.1.md)
 - [Notas da v0.3.0](docs/release-notes-v0.3.0.md)
 
 ## Status
@@ -189,6 +192,7 @@ npm run test:e2e
 - M1–M6 e M9 concluídos.
 - **M7:** validação manual pendente em Windows/macOS.
 - **M8:** assinatura e notarização pendentes de certificados.
+- **M10:** revogação do token do GitHub exposto pendente (ação do mantenedor); correções de rede e do updater entregues na v0.3.1.
 
 ## Licença
 
