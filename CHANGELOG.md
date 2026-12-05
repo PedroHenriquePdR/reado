@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes do ReaDo.
 
+## [Não publicado]
+
+### Pacote .deb para Ubuntu e Debian
+
+- Além do AppImage, o Linux ganhou um pacote `.deb` (amd64): instala com `sudo apt install ./ReaDo-<versão>-amd64.deb`, traz as dependências, o atalho no menu, o ícone em 8 tamanhos, o perfil do AppArmor para o Ubuntu 24.04 e o link `reado://`. O pacote da v0.5.0 foi anexado à release depois da publicação, gerado pelo CI a partir do mesmo código da tag.
+
 ## [0.5.0] — 2026-12-05
 
 ### Subprojetos (E16)

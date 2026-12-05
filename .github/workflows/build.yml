@@ -18,6 +18,7 @@ jobs:
             script: package:linux
             artifact: |
               release/*.AppImage
+              release/*.deb
               release/latest-linux.yml
               release/*.blockmap
           - os: windows-latest

@@ -16,6 +16,10 @@ cores do Todoist atual. O detalhe de cada item está no `CHANGELOG.md`.
 
 ## Novidades
 
+- **Pacote .deb para Ubuntu e Debian** (anexado depois da publicação):
+  `sudo apt install ./ReaDo-0.5.0-amd64.deb`. Instala o atalho no menu e as
+  dependências. O AppImage continua disponível.
+
 - **Subprojetos:** projetos dentro de projetos, até 3 níveis. A barra lateral
   mostra a árvore, com recolher e expandir; “Adicionar subprojeto” no menu do
   projeto, “Projeto pai” em Editar projeto, ou arrastar para os lados na barra

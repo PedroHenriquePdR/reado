@@ -31,8 +31,11 @@
 | Windows x64 | [`ReaDo-0.5.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.5.0/ReaDo-0.5.0-x64.exe) |
 | macOS arm64 | [`ReaDo-0.5.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.5.0/ReaDo-0.5.0-arm64.dmg) |
 | Linux x86_64 | [`ReaDo-0.5.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.5.0/ReaDo-0.5.0-x86_64.AppImage) |
+| Ubuntu/Debian amd64 | [`ReaDo-0.5.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.5.0/ReaDo-0.5.0-amd64.deb) |
 
 [Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.5.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.5.0/SHA256SUMS-v0.5.0.txt) · [Changelog](CHANGELOG.md)
+
+No Ubuntu, instale o `.deb` com `sudo apt install ./ReaDo-0.5.0-amd64.deb`: o ReaDo aparece no menu de aplicativos e as dependências vêm junto.
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
