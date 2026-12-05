@@ -118,7 +118,8 @@ describe('exportar e importar (E1a–d)', () => {
       priority: 2,
       labelIds: [label.id]
     })
-    expect([...files.files.keys()]).toEqual([`/attachments/a-${task.id}-nota.txt`])
+    // join: the restore builds the path with the platform separator (\ on Windows).
+    expect([...files.files.keys()]).toEqual([join('/attachments', `a-${task.id}-nota.txt`)])
   })
 
   it('lê backup do formato 1 com booleanos e linhas de colunas diferentes', () => {

@@ -217,6 +217,8 @@ Medido no app empacotado, com um banco de teste variado: 10 mil tarefas em 20 pr
 
 ### Qualidade
 
+- O CI dos pull requests também roda os testes de unidade e de banco no Windows. Um teste que comparava o caminho de um anexo com `/` falhava lá (o caminho usa `\` no Windows) e só apareceu no build dos instaladores.
+
 - Testes unitários rodam em cinco fusos (São Paulo, Tóquio, Kiritimati, UTC e Nova York) com fábricas e relógio de teste compartilhados (E37a/b).
 - Testes da camada de dados com SQLite real em memória (E37e).
 - Testes de formatação de datas (E37c).
