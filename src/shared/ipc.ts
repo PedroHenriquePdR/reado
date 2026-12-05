@@ -50,12 +50,18 @@ export const IPC = {
   archiveRestoreTasks: 'archive:restore-tasks',
   archiveProject: 'archive:project',
   archiveRestoreProject: 'archive:restore-project',
-  todoistImport: 'imports:todoist'
+  todoistImport: 'imports:todoist',
+  updatesStatus: 'updates:status',
+  updatesCheck: 'updates:check',
+  updatesDownload: 'updates:download',
+  updatesInstall: 'updates:install',
+  updatesOpenRelease: 'updates:open-release'
 } as const
 
 export const EVENTS = {
   navigate: 'app:navigate',
   openPreferences: 'app:open-preferences',
   tasksChanged: 'app:tasks-changed',
-  remindersChanged: 'app:reminders-changed'
+  remindersChanged: 'app:reminders-changed',
+  updateStatus: 'updates:status-changed'
 } as const

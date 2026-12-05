@@ -24,6 +24,7 @@ import { importTodoistFile } from './todoist-import'
 import { getSetting, getSettings, setSetting } from './db/settings'
 import { listDueReminders, markReminderFired } from './db/reminders'
 import { registerIpcHandlers } from './ipc'
+import { initUpdates, scheduleStartupUpdateCheck, stopUpdateChecks } from './updates'
 
 process.on('uncaughtException', (error) => {
   console.error('[main] uncaught exception:', error)
@@ -511,11 +512,28 @@ function runCliTodoistImport(): boolean {
   return true
 }
 
+const UPDATE_HOSTS = new Set([
+  'api.github.com',
+  'github.com',
+  'objects.githubusercontent.com',
+  'release-assets.githubusercontent.com'
+])
+
+function isAllowedUpdateRequest(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && UPDATE_HOSTS.has(url.hostname)
+  } catch {
+    return false
+  }
+}
+
 function enforceOfflineMode(): void {
   if (!app.isPackaged) return
   session.defaultSession.webRequest.onBeforeRequest(
     { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
-    (_details, callback) => callback({ cancel: true })
+    (details, callback) =>
+      callback({ cancel: !isAllowedUpdateRequest(details.url) })
   )
 }
 
@@ -622,6 +640,7 @@ if (!gotTheLock) {
         broadcastTasksChanged()
       }
     })
+    initUpdates((status) => sendToMain(EVENTS.updateStatus, status))
     installApplicationMenu()
 
     mainWindow = createMainWindow()
@@ -629,6 +648,7 @@ if (!gotTheLock) {
     registerGlobalShortcuts()
     startReminderScheduler()
     startAutoBackup()
+    scheduleStartupUpdateCheck()
 
     if (pendingDeepLink) {
       const url = pendingDeepLink
@@ -656,6 +676,7 @@ if (!gotTheLock) {
 
   app.on('will-quit', () => {
     globalShortcut.unregisterAll()
+    stopUpdateChecks()
     stopAutoBackup()
     if (reminderTimer) {
       clearInterval(reminderTimer)

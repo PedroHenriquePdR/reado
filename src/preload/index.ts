@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { DesktopApi } from '@shared/api'
 import { EVENTS, IPC } from '@shared/ipc'
-import type { NavigationTarget } from '@shared/types'
+import type { NavigationTarget, UpdateStatus } from '@shared/types'
 
 function invoke<T>(channel: string, payload?: unknown): Promise<T> {
   return ipcRenderer.invoke(channel, payload) as Promise<T>
@@ -86,6 +86,19 @@ const api: DesktopApi = {
     restoreProject: (id) => invoke(IPC.archiveRestoreProject, { id })
   },
   todoistImport: () => invoke(IPC.todoistImport),
+  updates: {
+    status: () => invoke(IPC.updatesStatus),
+    check: () => invoke(IPC.updatesCheck),
+    download: () => invoke(IPC.updatesDownload),
+    install: () => invoke(IPC.updatesInstall),
+    openRelease: () => invoke(IPC.updatesOpenRelease),
+    onStatus: (callback) => {
+      const listener = (_event: Electron.IpcRendererEvent, status: UpdateStatus) =>
+        callback(status)
+      ipcRenderer.on(EVENTS.updateStatus, listener)
+      return () => ipcRenderer.removeListener(EVENTS.updateStatus, listener)
+    }
+  },
   onNavigate: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, view: NavigationTarget) =>
       callback(view)

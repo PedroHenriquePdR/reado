@@ -136,6 +136,8 @@ export interface AppSettings {
   notifications: boolean
   autoBackup: boolean
   backupFolder: string
+  checkUpdatesOnStartup: boolean
+  autoDownloadUpdates: boolean
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -146,7 +148,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   openAtLogin: false,
   notifications: true,
   autoBackup: false,
-  backupFolder: ''
+  backupFolder: '',
+  checkUpdatesOnStartup: false,
+  autoDownloadUpdates: false
 }
 
 export interface Template {
@@ -158,6 +162,24 @@ export interface Template {
   taskCount: number
   createdAt: string
   updatedAt: string
+}
+
+export type UpdateState =
+  | 'idle'
+  | 'disabled'
+  | 'checking'
+  | 'available'
+  | 'not-available'
+  | 'downloading'
+  | 'downloaded'
+  | 'error'
+
+export interface UpdateStatus {
+  state: UpdateState
+  currentVersion: string
+  availableVersion: string | null
+  percent: number | null
+  message: string | null
 }
 
 export interface AppSnapshot {

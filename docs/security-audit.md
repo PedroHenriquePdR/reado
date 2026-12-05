@@ -45,22 +45,25 @@ npm run audit:offline
 
 O script percorre `src/` e `electron.vite.config.ts` e falha se encontrar
 `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`,
-`autoUpdater`, `net.request`, `https.request`, `https.get` ou `axios`.
+`net.request`, `https.request`, `https.get` ou `axios`.
 
 Resultado:
 
 ```text
-[offline] auditado 88 arquivos: nenhuma API de rede no runtime do app.
+[offline] auditado 89 arquivos: nenhuma API de rede no runtime do app.
 [offline] links externos usam shell.openExternal apenas após ação explícita do usuário.
+[offline] a única integração de rede é o updater opt-in via GitHub Releases (src/main/updates.ts).
 ```
 
 Além da auditoria estática, o app empacotado instala um bloqueio no
-`session.defaultSession.webRequest` para `http(s)`/`ws(s)`. O E2E
+`session.defaultSession.webRequest` para `http(s)`/`ws(s)`, com allowlist
+restrita aos hosts do GitHub Releases usados pelo updater. O E2E
 “bloqueia rede e não carrega recursos externos” valida que um `fetch` externo
 falha e que nenhum recurso `http(s)` é carregado na inicialização.
 
-Links externos continuam abrindo no navegador somente quando o usuário clica,
-via `shell.openExternal`.
+A verificação de atualizações é opt-in: manual pelo botão ou automática apenas
+se “Verificar ao iniciar” estiver habilitado. Links externos continuam abrindo
+no navegador somente quando o usuário clica, via `shell.openExternal`.
 
 ## Restore de backup
 

@@ -9,7 +9,6 @@ const rules = [
   { name: 'WebSocket', pattern: /\bnew\s+WebSocket\b/ },
   { name: 'EventSource', pattern: /\bnew\s+EventSource\b/ },
   { name: 'sendBeacon', pattern: /\bsendBeacon\s*\(/ },
-  { name: 'autoUpdater', pattern: /\bautoUpdater\b/ },
   { name: 'net.request', pattern: /\bnet\.request\b/ },
   { name: 'http.request', pattern: /\bhttps?\.request\b/ },
   { name: 'http.get', pattern: /\bhttps?\.get\b/ },
@@ -47,4 +46,7 @@ console.log(
 )
 console.log(
   '[offline] links externos usam shell.openExternal apenas após ação explícita do usuário.'
+)
+console.log(
+  '[offline] a única integração de rede é o updater opt-in via GitHub Releases (src/main/updates.ts).'
 )

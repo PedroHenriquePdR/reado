@@ -14,7 +14,8 @@ import type {
   Reminder,
   Section,
   Task,
-  Template
+  Template,
+  UpdateStatus
 } from './types'
 
 export type ApiResult<T> =
@@ -294,6 +295,14 @@ export interface DesktopApi {
     restoreProject: (id: string) => Promise<ApiResult<{ count: number }>>
   }
   todoistImport: () => Promise<ApiResult<TodoistImportSummary | null>>
+  updates: {
+    status: () => Promise<ApiResult<UpdateStatus>>
+    check: () => Promise<ApiResult<UpdateStatus>>
+    download: () => Promise<ApiResult<UpdateStatus>>
+    install: () => Promise<ApiResult<{ started: boolean }>>
+    openRelease: () => Promise<ApiResult<{ opened: boolean }>>
+    onStatus: (callback: (status: UpdateStatus) => void) => () => void
+  }
   onNavigate: (callback: (target: NavigationTarget) => void) => () => void
   onOpenPreferences: (callback: () => void) => () => void
   onTasksChanged: (callback: () => void) => () => void

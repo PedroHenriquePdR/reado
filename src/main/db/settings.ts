@@ -34,6 +34,14 @@ export function getSettings(): AppSettings {
     map.get('backupFolder') ?? '""',
     DEFAULTS.backupFolder
   )
+  const checkUpdatesOnStartup = parseValue(
+    map.get('checkUpdatesOnStartup') ?? 'false',
+    DEFAULTS.checkUpdatesOnStartup
+  )
+  const autoDownloadUpdates = parseValue(
+    map.get('autoDownloadUpdates') ?? 'false',
+    DEFAULTS.autoDownloadUpdates
+  )
 
   return {
     theme: theme === 'light' || theme === 'dark' ? theme : 'system',
@@ -43,7 +51,9 @@ export function getSettings(): AppSettings {
     openAtLogin: Boolean(openAtLogin),
     notifications: Boolean(notifications),
     autoBackup: Boolean(autoBackup),
-    backupFolder: typeof backupFolder === 'string' ? backupFolder : ''
+    backupFolder: typeof backupFolder === 'string' ? backupFolder : '',
+    checkUpdatesOnStartup: Boolean(checkUpdatesOnStartup),
+    autoDownloadUpdates: Boolean(autoDownloadUpdates)
   }
 }
 

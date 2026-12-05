@@ -10,6 +10,10 @@ Todas as mudanças relevantes do ReaDo.
 - Reutilização de etiquetas existentes por nome e remapeamento dos vínculos com tarefas.
 - Restauração de anexos de comentários durante a mesclagem.
 - E2E de merge, idempotência e etiquetas compartilhadas.
+- Verificação manual de releases e auto-update opt-in com `electron-updater`.
+- Metadados `latest*.yml`, zip macOS e blockmaps preparados no empacotamento.
+- Botões “Verificar agora”, “Abrir releases”, “Baixar atualização” e “Instalar e reiniciar”.
+- Configurações “Verificar ao iniciar” e “Baixar automaticamente”, desligadas por padrão.
 
 ## [0.2.0] — 2026-12-04
 

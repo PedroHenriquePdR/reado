@@ -13,6 +13,13 @@ import {
 import { getHistoryStatus, redo, undo } from '../history'
 import { pickAndImportTodoist } from '../todoist-import'
 import {
+  checkForUpdates,
+  downloadUpdate,
+  getUpdateStatus,
+  installUpdate,
+  openLatestRelease
+} from '../updates'
+import {
   createComment,
   deleteComment,
   listComments
@@ -267,6 +274,12 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   })
 
   register(IPC.todoistImport, () => pickAndImportTodoist())
+
+  register(IPC.updatesStatus, () => getUpdateStatus())
+  register(IPC.updatesCheck, () => checkForUpdates())
+  register(IPC.updatesDownload, () => downloadUpdate())
+  register(IPC.updatesInstall, () => installUpdate())
+  register(IPC.updatesOpenRelease, () => openLatestRelease())
 
   register(IPC.backupExport, () => exportBackup())
   register(IPC.backupChooseFolder, async () => {

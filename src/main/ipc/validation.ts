@@ -283,7 +283,9 @@ export const settingsUpdateSchema = z
         openAtLogin: z.boolean().optional(),
         notifications: z.boolean().optional(),
         autoBackup: z.boolean().optional(),
-        backupFolder: z.string().max(2048).optional()
+        backupFolder: z.string().max(2048).optional(),
+        checkUpdatesOnStartup: z.boolean().optional(),
+        autoDownloadUpdates: z.boolean().optional()
       })
       .strict()
   })

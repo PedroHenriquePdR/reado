@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { DEFAULT_SETTINGS, type AppSettings } from '@shared/types'
+import { DEFAULT_SETTINGS, type AppSettings, type UpdateStatus } from '@shared/types'
 import { useFocusTrap } from '../lib/useFocusTrap'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -20,12 +20,27 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const [importingTodoist, setImportingTodoist] = useState(false)
   const [confirmImport, setConfirmImport] = useState(false)
   const [confirmMerge, setConfirmMerge] = useState(false)
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null)
+  const [updateBusy, setUpdateBusy] = useState(false)
   const dialogRef = useRef<HTMLDivElement | null>(null)
   useFocusTrap(open && !confirmImport && !confirmMerge, dialogRef)
 
   useEffect(() => {
     if (open) setDraft(settings)
   }, [open, settings])
+
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    void window.rea.updates.status().then((result) => {
+      if (active && result.ok) setUpdateStatus(result.data)
+    })
+    const off = window.rea.updates.onStatus((status) => setUpdateStatus(status))
+    return () => {
+      active = false
+      off()
+    }
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -80,6 +95,38 @@ export function PreferencesDialog(): React.JSX.Element | null {
       notify('Backup importado. O app foi atualizado.', 'success')
       closePreferences()
     }
+  }
+
+  const checkUpdates = async (): Promise<void> => {
+    setUpdateBusy(true)
+    const result = await window.rea.updates.check()
+    setUpdateBusy(false)
+    if (!result.ok) {
+      notify(result.error)
+      return
+    }
+    setUpdateStatus(result.data)
+  }
+
+  const downloadUpdate = async (): Promise<void> => {
+    setUpdateBusy(true)
+    const result = await window.rea.updates.download()
+    setUpdateBusy(false)
+    if (!result.ok) {
+      notify(result.error)
+      return
+    }
+    setUpdateStatus(result.data)
+  }
+
+  const installUpdate = async (): Promise<void> => {
+    const result = await window.rea.updates.install()
+    if (!result.ok) notify(result.error)
+  }
+
+  const openRelease = async (): Promise<void> => {
+    const result = await window.rea.updates.openRelease()
+    if (!result.ok) notify(result.error)
   }
 
   const mergeData = async (): Promise<void> => {
@@ -222,6 +269,65 @@ export function PreferencesDialog(): React.JSX.Element | null {
             <kbd className={styles.kbd}>Espaço</kbd>
             <span className={styles.hint}>abre o quick add</span>
           </div>
+        </div>
+
+        <div className={styles.section}>
+          <h3 className={styles.sectionTitle}>Atualizações</h3>
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>Versão atual</span>
+            <span className={styles.folderPath}>
+              v{updateStatus?.currentVersion ?? '—'}
+            </span>
+            <div className={styles.dataActions}>
+              <button
+                className={styles.dataButton}
+                onClick={() => void checkUpdates()}
+                disabled={updateBusy || updateStatus?.state === 'checking'}
+              >
+                {updateStatus?.state === 'checking' ? 'Verificando…' : 'Verificar agora'}
+              </button>
+              <button className={styles.dataButton} onClick={() => void openRelease()}>
+                Abrir releases
+              </button>
+              {updateStatus?.state === 'available' ? (
+                <button
+                  className={styles.dataButton}
+                  onClick={() => void downloadUpdate()}
+                  disabled={updateBusy}
+                >
+                  Baixar atualização
+                </button>
+              ) : null}
+              {updateStatus?.state === 'downloaded' ? (
+                <button
+                  className={styles.dataButton}
+                  onClick={() => void installUpdate()}
+                >
+                  Instalar e reiniciar
+                </button>
+              ) : null}
+            </div>
+          </div>
+          {updateStatus?.message ? (
+            <p className={styles.dataHint}>{updateStatus.message}</p>
+          ) : null}
+          <ToggleRow
+            label="Verificar ao iniciar"
+            hint="Consulta o GitHub alguns segundos após abrir o app. Desligado por padrão."
+            checked={draft.checkUpdatesOnStartup}
+            onChange={(checked) => patch({ checkUpdatesOnStartup: checked })}
+          />
+          <ToggleRow
+            label="Baixar automaticamente"
+            hint="Quando uma atualização for encontrada, baixa em segundo plano."
+            checked={draft.autoDownloadUpdates}
+            onChange={(checked) => patch({ autoDownloadUpdates: checked })}
+          />
+          <p className={styles.dataHint}>
+            Atualizações são opcionais. O app só acessa o GitHub quando você verifica
+            ou habilita a verificação ao iniciar. No macOS, a instalação exige
+            assinatura/notarização (M8).
+          </p>
         </div>
 
         <div className={styles.section}>

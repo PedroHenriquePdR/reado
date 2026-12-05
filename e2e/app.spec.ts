@@ -43,6 +43,37 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('abre a página de releases pelo GitHub', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await handle.app.evaluate(({ shell }) => {
+        ;(globalThis as unknown as { __openedRelease: string | null }).__openedRelease =
+          null
+        shell.openExternal = async (url: string) => {
+          ;(globalThis as unknown as { __openedRelease: string | null }).__openedRelease =
+            url
+        }
+      })
+
+      await page.getByRole('button', { name: 'Preferências' }).click()
+      await page
+        .getByRole('dialog', { name: 'Preferências' })
+        .getByRole('button', { name: 'Abrir releases' })
+        .click()
+
+      const opened = await handle.app.evaluate(
+        () =>
+          (globalThis as unknown as { __openedRelease: string | null }).__openedRelease
+      )
+      expect(opened).toBe(
+        'https://github.com/PedroHenriquePdR/reado/releases/latest'
+      )
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('bloqueia rede e não carrega recursos externos', async () => {
     const handle = await launchApp()
     try {

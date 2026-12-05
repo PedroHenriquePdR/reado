@@ -102,6 +102,7 @@ Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
 | Backup de versão incompatível | ✅ | exit code não zero e banco intacto |
 | Mesclar backup | ✅ | dados atuais preservados, projeto/tarefa adicionados e etiqueta existente reutilizada |
 | Mesclar duas vezes | ✅ | sem duplicação de projeto, tarefa ou etiqueta |
+| Abrir página de releases | ✅ | `shell.openExternal` recebeu a URL do release mais recente |
 
 ### Undo/redo de etiquetas — Linux
 

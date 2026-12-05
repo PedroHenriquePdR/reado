@@ -16,13 +16,23 @@ jobs:
         include:
           - os: ubuntu-latest
             script: package:linux
-            artifact: release/*.AppImage
+            artifact: |
+              release/*.AppImage
+              release/latest-linux.yml
+              release/*.blockmap
           - os: windows-latest
             script: package:win
-            artifact: release/*.exe
+            artifact: |
+              release/*.exe
+              release/latest.yml
+              release/*.blockmap
           - os: macos-latest
             script: package:mac
-            artifact: release/*.dmg
+            artifact: |
+              release/*.dmg
+              release/*.zip
+              release/latest-mac.yml
+              release/*.blockmap
 
     runs-on: ${{ matrix.os }}
     env:

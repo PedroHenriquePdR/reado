@@ -1,0 +1,156 @@
+import { app, shell } from 'electron'
+import { autoUpdater } from 'electron-updater'
+import type { UpdateStatus } from '@shared/types'
+import { getSettings } from './db/settings'
+
+export const RELEASE_PAGE =
+  'https://github.com/PedroHenriquePdR/reado/releases/latest'
+
+let status: UpdateStatus = {
+  state: 'idle',
+  currentVersion: app.getVersion(),
+  availableVersion: null,
+  percent: null,
+  message: null
+}
+let sendStatus: (value: UpdateStatus) => void = () => {}
+let initialized = false
+let startupTimer: NodeJS.Timeout | null = null
+
+function setStatus(patch: Partial<UpdateStatus>): UpdateStatus {
+  status = { ...status, ...patch, currentVersion: app.getVersion() }
+  sendStatus(status)
+  return status
+}
+
+export function getUpdateStatus(): UpdateStatus {
+  return { ...status, currentVersion: app.getVersion() }
+}
+
+export function initUpdates(sender: (value: UpdateStatus) => void): void {
+  if (initialized) {
+    sendStatus = sender
+    return
+  }
+  initialized = true
+  sendStatus = sender
+
+  autoUpdater.autoDownload = false
+  autoUpdater.autoInstallOnAppQuit = true
+
+  autoUpdater.on('checking-for-update', () => {
+    setStatus({ state: 'checking', message: null, availableVersion: null, percent: null })
+  })
+  autoUpdater.on('update-available', (info) => {
+    setStatus({
+      state: 'available',
+      availableVersion: info.version,
+      percent: null,
+      message: `Versão ${info.version} disponível.`
+    })
+  })
+  autoUpdater.on('update-not-available', () => {
+    setStatus({
+      state: 'not-available',
+      availableVersion: null,
+      percent: null,
+      message: 'Você já está na versão mais recente.'
+    })
+  })
+  autoUpdater.on('download-progress', (progress) => {
+    setStatus({
+      state: 'downloading',
+      percent: Math.round(progress.percent),
+      message: `Baixando atualização: ${Math.round(progress.percent)}%`
+    })
+  })
+  autoUpdater.on('update-downloaded', (info) => {
+    setStatus({
+      state: 'downloaded',
+      availableVersion: info.version,
+      percent: 100,
+      message: 'Atualização pronta para instalar.'
+    })
+  })
+  autoUpdater.on('error', (error) => {
+    setStatus({
+      state: 'error',
+      message:
+        error instanceof Error && error.message
+          ? error.message
+          : 'Não foi possível verificar atualizações.'
+    })
+  })
+}
+
+export async function checkForUpdates(): Promise<UpdateStatus> {
+  if (!app.isPackaged) {
+    return setStatus({
+      state: 'disabled',
+      message: 'Atualizações automáticas estão disponíveis apenas no app instalado.'
+    })
+  }
+
+  autoUpdater.autoDownload = getSettings().autoDownloadUpdates
+  setStatus({ state: 'checking', message: null, availableVersion: null, percent: null })
+  try {
+    await autoUpdater.checkForUpdates()
+  } catch (error) {
+    setStatus({
+      state: 'error',
+      message:
+        error instanceof Error && error.message
+          ? error.message
+          : 'Não foi possível verificar atualizações.'
+    })
+  }
+  return getUpdateStatus()
+}
+
+export async function downloadUpdate(): Promise<UpdateStatus> {
+  if (status.state !== 'available' && status.state !== 'downloading') {
+    return getUpdateStatus()
+  }
+  setStatus({ state: 'downloading', percent: 0, message: 'Iniciando download…' })
+  try {
+    await autoUpdater.downloadUpdate()
+  } catch (error) {
+    setStatus({
+      state: 'error',
+      message:
+        error instanceof Error && error.message
+          ? error.message
+          : 'Não foi possível baixar a atualização.'
+    })
+  }
+  return getUpdateStatus()
+}
+
+export function installUpdate(): { started: boolean } {
+  if (status.state !== 'downloaded') return { started: false }
+  setImmediate(() => autoUpdater.quitAndInstall(false, true))
+  return { started: true }
+}
+
+export async function openLatestRelease(): Promise<{ opened: boolean }> {
+  await shell.openExternal(RELEASE_PAGE)
+  return { opened: true }
+}
+
+export function scheduleStartupUpdateCheck(): void {
+  if (!app.isPackaged) return
+  if (!getSettings().checkUpdatesOnStartup) return
+  if (startupTimer) clearTimeout(startupTimer)
+  startupTimer = setTimeout(() => {
+    startupTimer = null
+    void checkForUpdates()
+  }, 10_000)
+  startupTimer.unref?.()
+}
+
+export function stopUpdateChecks(): void {
+  if (startupTimer) {
+    clearTimeout(startupTimer)
+    startupTimer = null
+  }
+}

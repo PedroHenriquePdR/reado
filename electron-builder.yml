@@ -12,6 +12,10 @@ extraResources:
 asarUnpack:
   - "**/*.node"
 npmRebuild: true
+publish:
+  provider: github
+  owner: PedroHenriquePdR
+  repo: reado
 protocols:
   - name: ReaDo
     schemes:
@@ -26,6 +30,7 @@ mac:
   icon: build/icon.png
   target:
     - dmg
+    - zip
   artifactName: ${productName}-${version}-${arch}.${ext}
 linux:
   icon: build/icon.png

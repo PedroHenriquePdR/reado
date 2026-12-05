@@ -80,7 +80,7 @@ Essa é uma escolha natural para o projeto por três motivos:
 - [x] Deep links `reado://` para tarefas, projetos, views e quick add
 - [x] Preferências (tema, hora, semana, tray, startup e notificações)
 - [x] Badge de tarefas de hoje e tooltip do tray
-- [x] 100% offline: sem nuvem, sem telemetria e sem chamadas de rede em segundo plano
+- [x] Offline por padrão: sem nuvem, telemetria ou sync; única rede opcional é a atualização via GitHub
 - [x] Backup JSON local com anexos, importação transacional, mesclagem incremental e backup automático
 - [x] Tema claro/escuro/sistema
 - [x] Atalhos `Q` (quick add), `T` (Hoje), `I` (Inbox), `U` (Em breve), `/`/`Ctrl+K` (busca), `Ctrl+Shift+P` (comandos), `Ctrl+,` (preferências), `Ctrl+Space` (quick add global), `Esc`
@@ -89,8 +89,9 @@ Essa é uma escolha natural para o projeto por três motivos:
 - [x] Arquivar/restaurar tarefas e projetos, com visão “Arquivados”
 - [x] Importação do Todoist em CSV/JSON, com mapeamento e CLI offline
 - [x] Ajuda de atalhos (`?`), auditoria de acessibilidade e onboarding de primeiro uso
+- [x] Verificação manual e auto-update opt-in via GitHub Releases
 - [x] E2E Playwright no app empacotado: tarefa, importação Todoist, arquivamento e atalhos
-- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico, lote, importação, atalhos, contraste e reordenação (59 testes) + 15 E2E + benchmark de 10 mil tarefas
+- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico, lote, importação, atalhos, contraste e reordenação (59 testes) + 16 E2E + benchmark de 10 mil tarefas
 
 ---
 
@@ -253,7 +254,7 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
    - [x] Lembretes e notificações nativas
    - [x] Badge e deep links `reado://`
    - [x] Preferências e inicialização com o sistema
-   - [x] Sem auto-update/rede por design (app 100% offline)
+   - [x] Atualizações opcionais via GitHub Releases; desligadas por padrão
 
 4. **Milestone 5 — dados locais (concluído)**
    - [x] Exportar backup JSON completo
@@ -293,11 +294,26 @@ Detalhes e critérios de conclusão: [`docs/MILESTONES.md`](docs/MILESTONES.md).
 
 ---
 
+## Atualizações
+
+A seção **Preferências → Atualizações** permite:
+
+- **Abrir releases**: abre a página do GitHub no navegador (funciona sempre).
+- **Verificar agora**: usa o `electron-updater` para comparar a versão instalada com o último release.
+- **Baixar atualização** e **Instalar e reiniciar** quando houver uma versão disponível.
+- **Verificar ao iniciar** e **Baixar automaticamente**: desligados por padrão.
+
+O app continua offline por padrão. A única rede permitida é para os endpoints do GitHub usados pelo updater; nenhuma verificação acontece sem ação do usuário ou sem habilitar a opção.
+
+> A v0.2.0 foi publicada antes da infraestrutura de atualização. Para receber auto-update, será necessário instalar uma versão futura (v0.3.0+) uma vez; a partir dela, os releases seguintes podem ser atualizados pelo app. No macOS, a instalação automática exige assinatura/notarização (M8).
+
+Ao publicar uma release compatível com auto-update, inclua também os metadados `latest.yml`, `latest-mac.yml` ou `latest-linux.yml`, o `.zip` do macOS e os arquivos `.blockmap`. Eles são gerados pelo `electron-builder` e já fazem parte dos artefatos do CI.
+
 ## Segurança e privacidade
 
 - Auditoria completa em [`docs/security-audit.md`](docs/security-audit.md).
 - `npm audit --omit=dev`: 0 vulnerabilidades.
-- O app empacotado bloqueia chamadas `http(s)`/`ws(s)` em runtime.
+- O app empacotado bloqueia `http(s)`/`ws(s)`, exceto os endpoints do GitHub usados pelo updater opt-in.
 - Restore de backup corrompido ou de versão incompatível é rejeitado sem alterar os dados.
 - Dependabot monitora npm e GitHub Actions semanalmente.
 

@@ -72,14 +72,14 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M6
 - [x] Lembretes de tarefas com data/hora, listagem e exclusão
 - [x] Deep links `reado://task/...`, `reado://project/...`, `reado://today`, `reado://quick-add`, etc.
 - [x] Preferências (tema, hora, semana, tray, startup, notificações)
-- [x] Sem auto-update/rede por design (aplicação 100% offline)
+- [x] Atualizações opcionais via GitHub Releases; sem rede por padrão
 - [x] Inicialização com o sistema via `app.setLoginItemSettings`
 - [x] Reabrir/recriar a janela principal pelo tray/deep link
 - [x] Atualização automática da janela principal quando o quick add cria tarefas
 
 ## M5 — Dados locais ✅
 
-O projeto é **100% offline por decisão de produto**. Não haverá nuvem, sync remoto, telemetria, login ou multiusuário. O banco fica em cada instalação.
+O projeto é **local-first por decisão de produto**. Não há nuvem, sync remoto, telemetria, login ou multiusuário. A única integração opcional de rede é a verificação de atualizações via GitHub; ela fica desligada por padrão. O banco fica em cada instalação.
 
 - [x] Exportar backup JSON completo (projetos, seções, tarefas, etiquetas, filtros, templates, comentários, lembretes e preferências)
 - [x] Importar backup com validação de versão, transação e checagem de referências
@@ -268,9 +268,9 @@ Objetivo: reduzir risco operacional e manter o projeto saudável.
   - CI falha em vulnerabilidade de produção com `--audit-level=high`;
   - detalhes e risco aceito em `docs/security-audit.md`.
 - [x] Configurar Dependabot para npm e GitHub Actions (`.github/dependabot.yml`); PR #1 mesclado em `c85a397`
-- [x] Auditar chamadas de rede e confirmar modo 100% offline:
+- [x] Auditar chamadas de rede e confirmar modo offline por padrão:
   - `npm run audit:offline` varre o código e falha em APIs de rede;
-  - app empacotado bloqueia `http(s)`/`ws(s)` via `webRequest`;
+  - app empacotado bloqueia `http(s)`/`ws(s)`, exceto endpoints do GitHub usados pelo updater opt-in;
   - E2E valida `fetch` externo bloqueado e ausência de recursos externos.
 - [x] Revisar IPC/preload/sandbox e validação de caminhos:
   - `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` nas duas janelas;
@@ -315,7 +315,7 @@ Os scripts de empacotamento usam `--publish never`; os artefatos são enviados p
 - **Templates**: copiam estrutura aberta (seções, tarefas, subtarefas, prioridades e etiquetas), mas não datas absolutas nem recorrências.
 - **Karma**: pontos por prioridade (P1=4, P2=3, P3=2, P4=1), sequência baseada em dias com conclusões.
 - **Desktop**: o processo principal é dono de tray, quick add, lembretes, notificações e deep links; o renderer reage a eventos (`app:navigate`, `app:tasks-changed`, `app:open-preferences`).
-- **Offline**: nenhuma chamada de rede em segundo plano; atualizações e backup são responsabilidade do usuário. O banco nasce vazio em cada instalação.
+- **Offline por padrão**: nenhuma chamada de rede em segundo plano; verificação de atualização é opt-in via GitHub. Backup é local. O banco nasce vazio em cada instalação.
 - **Backup**: JSON versionado com metadados + arquivos de anexos em base64; importação transacional com `foreign_key_check` e restauração de arquivos. Backup automático local a cada 6h, mantendo 30 arquivos.
 
 ## Nota legal
