@@ -1,6 +1,6 @@
 # Plano de desenvolvimento do ReaDo
 
-> Plano de trabalho das versões v0.3.1 a v0.6.0, com as etapas (E1–E39), as regras de execução e o progresso. Foi escrito a partir da análise de 04/12/2026 e atualizado a cada etapa. Para preparar o ambiente e seguir as convenções, veja [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
+> Plano de trabalho das versões v0.3.1 a v0.9.0, com as etapas (E1–E51), as regras de execução e o progresso. Foi escrito a partir da análise de 04/12/2026, revisto com o estudo do Todoist original de 05/12/2026 ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)) e atualizado a cada etapa. Para preparar o ambiente e seguir as convenções, veja [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
 
 ## Contexto
 
@@ -26,7 +26,7 @@ Adotadas por padrão (recomendação do planejamento; dá para vetar na aprovaç
 5. Uma tarefa restaurada de projeto arquivado vai para a Caixa de entrada, com a ação "Restaurar projeto".
 6. Filtros salvos com `,` `/` `*` `##` passam a ter a nova semântica. Um aviso único no upgrade lista os filtros afetados.
 7. Idioma: instalações existentes ficam em pt-BR; instalações novas seguem o sistema.
-8. Profundidade máxima: subprojetos até 3 níveis, subtarefas até 5.
+8. Profundidade máxima: subprojetos até 3 níveis, subtarefas até 5. *(Subprojetos: substituída pela 19.)*
 9. O painel de detalhe vira um diálogo modal lateral.
 10. Duplicar tarefa ou projeto não copia comentários nem anexos.
 11. Notas do Todoist (JSON) viram comentários. Reimportar pula o que já existe.
@@ -34,7 +34,7 @@ Adotadas por padrão (recomendação do planejamento; dá para vetar na aprovaç
 13. Lembrete automático vem desligado; quando ligado, o padrão é 30 min.
 14. Retenção: undo guarda 500 entradas ou 64 MB; atividade guarda 100 mil linhas.
 15. `autoInstallOnAppQuit=false` até haver assinatura.
-16. Teclas da lista:
+16. Teclas da lista *(substituída pela 18; a tabela fica como registro)*:
 
     | Tecla | Ação |
     |---|---|
@@ -50,6 +50,16 @@ Adotadas por padrão (recomendação do planejamento; dá para vetar na aprovaç
     | Shift+F10 | menu |
 
 17. E2E no Windows só em tags. `dueTimezone` fica só informativo.
+
+Do Pedro, em 05/12/2026, depois do estudo do Todoist ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)); em todas ele escolheu a opção recomendada:
+18. **Teclas do original** (substitui a decisão 16): o mapa de teclas do Todoist vira o padrão (`e` concluir, `Ctrl+E` editar, `t` data, `v` mover, `x` selecionar, `y` prioridade, `l` etiquetas, `c` comentar, `d` prazo, `Shift+Delete` excluir, `m` barra lateral, `g`+letra para navegar). As teclas antigas do ReaDo que não colidem ficam como apelidos (`Enter`, `Ctrl+Enter`, `Delete`, `Espaço`, `Shift+F10`); `E` deixa de editar e `M`, `D`, `I`, `T`, `U` mudam de sentido.
+19. **Profundidade de subprojetos** (substitui a parte de projetos da decisão 8): raiz + 3 níveis, como no original. Subtarefas continuam com 5 níveis.
+20. **`!` no quick add:** `!` é sempre lembrete (relativo com `a`/`b` = antes, "daqui a N" com unidade, horário com `:`, `pm` ou `às`, e os presets); prioridade é `p1`–`p4` ou `!!1`–`!!4`; `!1`–`!4` sozinhos continuam prioridade, como apelido.
+21. **Subtarefas de recorrente:** preferência "Reabrir subtarefas ao concluir uma recorrente", ligada por padrão (mantém o comportamento atual; no original vem desligada).
+22. **Arquivar seção:** as tarefas ativas da seção são arquivadas junto, com o mesmo timestamp, e voltam ativas ao desarquivar (no original, pela doc, elas aparecem como concluídas e continuam concluídas ao desarquivar).
+23. **Limites de texto:** o ReaDo mantém os limites atuais onde são maiores que os do original (nada existente fica inválido), sobe os menores (etiquetas por tarefa 100, comentário 15.000, consulta 1.024) e ganha contador e transbordo do texto colado do título para a descrição.
+24. **Karma e sequências:** os pontos continuam por prioridade (P1 = 4 … P4 = 1), com os níveis do original por cima e opção de desligar; não há perda de pontos por atraso. As sequências passam a contar dias (e semanas) com a meta cumprida; com meta 1, o resultado é o mesmo de hoje.
+25. **Quick Find:** `Ctrl+K` abre um menu único de busca e comandos, como no original; `Ctrl+Shift+P` abre o mesmo menu já filtrado em comandos.
 
 Recurso que só o Pedro pode fornecer: um export real do Todoist (CSV + JSON), para validar a ordem de prioridade do CSV (E35b).
 
@@ -77,15 +87,19 @@ Migrações reservadas:
 | v | release | conteúdo |
 |---|---|---|
 | 8 | 0.4.0 | `change_log`: `undoable`, `action`, `action_args`, `seq` + índices + backfill |
-| 9 | 0.4.0 | `task_completions` + backfill |
-| 10 | 0.4.0 | `tasks.recurrence_mode` |
-| 11 | 0.4.0 | `settings.language` |
+| 9 | 0.4.0 | `tasks.recurrence_mode` (aplicada; a reserva original era `task_completions`) |
+| 10 | 0.4.0 | `task_completions` + backfill (aplicada; a reserva original era `recurrence_mode`) |
+| 11 | 0.4.0 | sem DDL: backfill do setting `priorityReviewCutoff` (`language` ficou sem migração) |
 | 12 | 0.5.0 | `tasks.day_order` |
-| 13 | 0.6.0 | `reminders`: `relative_minutes`, `source`, `deleted_at` |
-| 14 | 0.6.0 | `comments.search_text` |
-| 15 | 0.6.0 | `external_refs` (reimportação do Todoist) |
-| 16 | 0.6.0 | `sections.archived_at` |
-| 17 | 0.6.0 | `activity_log` |
+| 13 | 0.6.0 | `reminders`: `relative_minutes`, `source`, `deleted_at` (E21a, E24) |
+| 14 | 0.6.0 | `comments.search_text` + backfill (E19c) |
+| 15 | 0.7.0 | `tasks.deadline` (TEXT `AAAA-MM-DD`, NULL) + índice (E42) |
+| 16 | 0.7.0 | `tasks.duration_amount` (INTEGER, NULL), `tasks.duration_unit` (TEXT `minute`/`day`, NULL) (E43) |
+| 17 | 0.8.0 | `sections.archived_at` (E25a) |
+| 18 | 0.8.0 | `activity_log` + índices por data, projeto e tipo (E25e) |
+| 19 | 0.8.0 | `external_refs` (reimportação do Todoist, E35b) |
+
+Settings novos sem migração (checklist de setting): `smartDateRecognition` (E20h), `autoReminderMinutes` (E21b), `resetRecurringSubtasks` (E40g), `viewOptions.viewMode`/`filterBy`/`showCompleted` (E44, E45), `dailyGoal`, `weeklyGoal`, `daysOff`, `vacationMode`, `vacationPeriods`, `karmaEnabled`, `celebrations` (E26), `quickAddShortcut`, `showAppShortcut`, intervalo e retenção do backup (E27), `dateFormat`, `nextWeekDay`, `weekendStartDay`, `startPage`, `navigation`, `completedSound` (E50), zoom, janela no topo e iniciar minimizado (E51, locais).
 
 ## Releases e ordem
 
@@ -143,19 +157,65 @@ Recomendo incluir no mesmo hotfix (se quiser só os 4 bugs, estes vão para a v0
 
 O restante da v0.5.0 (E22, E21a–c, E20, E19 com E24c, E34b, E35b e o passe de E36 e de acessibilidade) passou para o começo da v0.6.0, nessa ordem.
 
-**v0.6.0 — acabamento** (começa pelo que veio da v0.5.0: E22, E21a–c, E20, E19 com E24c, E34b, E35b, passe de E36/a11y):
-1. E24
-2. E25
-3. E28b
-4. E23
-5. E26
-6. E27a/b
-7. E28a
-8. E27c2 (inglês)
-9. E10 final
-10. Preparo de E3
-11. M7
-12. Release
+Com o estudo do Todoist original ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md), 05/12/2026), o trabalho a partir da v0.6.0 foi redistribuído em releases menores, com no máximo 8 etapas cada, na ordem de valor para o uso no dia a dia. M7, o passe de E36/a11y, o preparo do E3, o E10 final e a publicação são itens de processo. Toda release segue o gate de [Verificação](#verificação).
+
+**v0.6.0 — captura e rotina do dia** (v13, v14):
+1. E37 restante (d completo, g, i, k, l)
+2. E22 (sintaxe de filtros)
+3. E21a–d (lembretes relativos, automáticos, ações na notificação e lembrete de teste)
+4. E20 (quick add; depende do E21a)
+5. E40 (ações da tarefa do original: adiar, concluir para sempre, não concluível, colar várias linhas)
+6. E23 restante (calendário semanal, Em breve com Atrasadas e Hoje no topo)
+7. E19 com o E24c (comentários, anexos, Markdown, busca em comentários)
+8. E41 (teclado do original; depende da decisão 18)
+9. Passe de E36 e de acessibilidade
+10. M7 no Windows
+11. Release
+
+Critério de conclusão: filtros, quick add e lembretes com a sintaxe do original (dentro das decisões 3, 6 e 20), ações de adiar e concluir para sempre, calendário semanal, comentários editáveis com Markdown e o mapa de teclas novo, tudo com testes e o gate verde.
+
+**v0.7.0 — planejamento e visões** (v15, v16):
+1. E42 (prazo)
+2. E24 (desfazer de seções, filtros, lembretes e templates)
+3. E44 (opções de visão do original e visão Concluídas)
+4. E43 (duração)
+5. E46 (busca e Quick Find; depende do E19c)
+6. E34b (quadro pelo teclado, colunas recolhíveis)
+7. E45 (layouts em todas as visões; depende do E23a e do E34b)
+8. Passe de E36 e de acessibilidade
+9. M7 no Windows
+10. Release
+
+Critério de conclusão: prazo e duração em toda a cadeia (painel, quick add, filtros, visões, backup), desfazer cobrindo seções, filtros, comentários e lembretes, "filtrar por" e "mostrar concluídas" por visão, quadro e calendário fora dos projetos e a busca única com comandos.
+
+**v0.8.0 — organização, histórico e dados** (v17, v18, v19):
+1. E25 (arquivar e mover seção, duplicar projeto e seção, Atividade)
+2. E26 (metas, sequências, folga e férias, níveis de karma)
+3. E47 (limites e profundidade; decisões 19 e 23)
+4. E48 (datas e recorrências que faltam)
+5. E35b (importação completa do Todoist; precisa do export real)
+6. E49 (CSV por projeto e modelos)
+7. Passe de E36 e de acessibilidade
+8. M7 no Windows
+9. Release
+
+Critério de conclusão: seções arquiváveis e móveis, registro de atividades navegável, produtividade com metas e níveis, parser cobrindo as formas de data do original, importação do Todoist sem perda dos campos estudados (validada com o export real) e CSV de ida e volta.
+
+**v0.9.0 — preferências, desktop e idioma** (sem migração prevista):
+1. E50 (preferências gerais do original)
+2. E27a/b (atalhos globais configuráveis, backup automático configurável)
+3. E28 (contador no Windows, deep links)
+4. E51 (menus da aplicação, zoom, impressão, janela no topo, autostart no Linux, bandeja)
+5. E27c2 (inglês completo e seletor de idioma; por último, para traduzir os textos novos de todas as etapas)
+6. E10 final (textos, docs e screenshots)
+7. Preparo do E3 (assinatura; conclusão bloqueada por certificados)
+8. Passe de E36 e de acessibilidade
+9. M7 no Windows
+10. Release
+
+Critério de conclusão: preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja no Linux e no Windows, interface completa em inglês com seletor de idioma e docs atualizadas.
+
+Fica sem release o [Backlog](#backlog-sem-release) do Grupo 5 (tabela, comentários de projeto, ícones, insights, várias janelas, outros idiomas de sintaxe e afins).
 
 ## Etapas
 
@@ -370,34 +430,64 @@ O restante da v0.5.0 (E22, E21a–c, E20, E19 com E24c, E34b, E35b e o passe de 
 - **b.** `filters.reorder` e SortableFilterRow; `sortFilters` no initialize/refresh.
 - T db e E2E (a ordem persiste após reiniciar).
 
-**E19 — Comentários e textos** · v0.5.0 (v14)
-- **a.** Editar comentário: `comments.update`, edição inline, marca "editado".
+**E19 — Comentários e textos** · v0.6.0 (v14)
+- **a.** Editar comentário: `comments.update`, edição inline e a marca "editado" (quando `updated_at` difere de `posted_at`).
+  - `Ctrl+Enter` salva o comentário, como no original; `Esc` descarta só a edição.
+  - Os comentários seguem em ordem cronológica, sem reordenação (igual ao original).
 - **b.** Arrastar e colar anexos:
   - o preload usa `webUtils.getPathForFile` e o main emite um token;
   - imagem colada → `stageClipboardImage` (até 50 MB, TTL de 1 h);
-  - `createComment` só aceita tokens.
-- **c.** Busca em comentários e filtros salvos: `comments.search_text` e IPC `search.query` assíncrono com debounce.
+  - `createComment` só aceita tokens;
+  - **(novo)** colar um arquivo (`Ctrl+V`) com a lista de um projeto em foco cria uma tarefa com o nome do arquivo e o anexo num comentário, numa única entrada de histórico (no original, o arquivo colado vira tarefa com anexo);
+  - **(novo)** arquivo aberto pelo sistema com o ReaDo (`open-file`/`second-instance`) abre o quick add com o anexo, como no original.
+- **c.** Busca em comentários: `comments.search_text` (v14), preenchido na migração e a cada escrita, e IPC `search.query` assíncrono com debounce.
+  - A busca global encontra a tarefa pelo texto dos comentários e mostra o trecho.
+  - **Mudança:** `search:` em filtros salvos continua só em conteúdo e descrição. O original não pesquisa comentários em filtros.
 - **d.** Markdown e links:
   - `shared/markdown.ts` gera elementos React, sem `innerHTML`.
+  - Elementos por campo, como no original:
+    - nome da tarefa: negrito, itálico, tachado, código e links;
+    - descrição e comentários: tudo isso mais títulos (H1 e H2), citação, bloco de código e listas com marcadores e numeradas.
+  - Link com `[texto](url)`; URL entre crases não vira link.
   - `RichText` tem três modos:
     - `inline`, sem `<a>`, porque a linha da tarefa é um `<button>`;
     - `block`, com `<a>` aberto via `desktop.openExternal` (http, https, mailto);
     - `plain`.
   - Imagem vira link.
   - O E2E "bloqueia rede" passa a verificar só elementos que carregam recursos.
-- T unit (strings maliciosas viram texto), T db e E2E.
+- **e. (novo)** Limites: comentário até 15.000 caracteres (hoje 10.000); anexos por comentário continuam 5 (o original aceita 1). Ver decisão 23.
+- **f. (era E24c)** Excluir comentário não apaga o arquivo do disco na hora; a limpeza roda no boot para anexos excluídos há mais de 30 dias. Toast "Desfazer"; só comentário com anexo pede confirmação (decisão 12).
+- T: unit (strings maliciosas viram texto; elementos permitidos por modo; `search_text` normalizado), db (migração v14 com backfill; editar e desfazer; colar arquivo = 1 passo; exclusão lógica e limpeza de 30 dias com relógio falso) e E2E (editar comentário; colar imagem; busca acha texto de comentário; filtro `search:` não acha).
 
-**E20 — Quick add** · v0.5.0
-- **a.** `/Seção`: as seções entram no contexto; não herdar `defaults.sectionId` quando o projeto muda.
-- **b.** `//descrição`: exige espaço antes, para ignorar URLs.
-- **c.** Lembrete `!30min`/`!1h`/`!9h`: unidade obrigatória para não colidir com `!1-4`. Depende do E21a.
-- **d.** `every!`/`a cada!` → modo "a partir da conclusão".
-- **e.** `até`/`until`/`por N vezes` → UNTIL/COUNT, só quando há recorrência.
-- QuickAddPreview único (hoje são 3 cópias); nomes com espaço via aspas.
-- T: `parser.test.ts` com casos positivos e negativos.
+**E20 — Quick add** · v0.6.0
+- **a.** Gatilhos com seletor: ao digitar `#`, `/` ou `@`/`%`, abre um seletor com busca e a opção "Criar …", como no original.
+  - `/Seção` procura no projeto indicado por `#` antes dela ou, sem `#`, no projeto padrão do composer (a doc do original exige o projeto antes).
+  - As seções entram no contexto do parser; não herdar `defaults.sectionId` quando o projeto muda.
+  - Criar pelo seletor gera o projeto, a seção ou a etiqueta junto com a tarefa, numa única entrada de histórico.
+- **b.** Descrição: campo de descrição no quick add, aberto pela seta para baixo no fim do título, como no original. Substitui o `//descrição` planejado antes (o original não tem sintaxe para descrição).
+- **c.** Lembrete com `!` (depende do E21a), na forma da decisão 20:
+  - relativo ao vencimento: `!30ma`, `!1ha`, `!1da`, `!1sa` (pt, `a` = antes) e `!30mb`, `!1hb`, `!1db`, `!1wb` (en); exige tarefa com hora;
+  - daqui a N: `!15m`, `!2h`, `!em 30 min`, `!in 30 min`;
+  - horário: `!15:00`, `!3pm`, `!às 15h`;
+  - presets: `!depois`/`!later` (agora + 4 h, arredondado), `!amanhã`/`!tomorrow` (amanhã às 9h), `!próxima semana`/`!nextweek` (próxima semana às 9h);
+  - lembrete absoluto sem hora é recusado, com aviso na prévia (igual ao original).
+- **d.** Prioridade: `p1`–`p4` e `!!1`–`!!4` (original). `!1`–`!4` sozinhos continuam como apelido de prioridade, porque o lembrete sempre exige unidade ou palavra.
+- **e.** `every!`/`a cada!` (palavra de recorrência terminada em `!`) → modo "a partir da conclusão". `after N days`/`depois de N dias` vira `every! N days` (doc).
+- **f.** Início e fim da recorrência, só quando há recorrência:
+  - `starting X`/`a partir de X`/`começando X` → DTSTART;
+  - `until X`/`ending X`/`até X`/`terminando em X` → UNTIL;
+  - `for N months`/`por N meses`/`durante N meses` → UNTIL calculado; `por N vezes` → COUNT.
+- **g.** `%etiqueta` como apelido de `@etiqueta` (o original aceita os dois). Só vale no início de palavra e seguido de letra, para "50%" não virar etiqueta.
+- **h.** Desligar o reconhecimento:
+  - setting `smartDateRecognition` (portável, padrão ligado): desligado, data e prazo só pelo seletor, como no original;
+  - por ocorrência: clicar na data destacada na prévia, ou Backspace logo depois dela, devolve o trecho ao título.
+- **i.** Teclas do editor, como no original: `Enter` salva e abre outra logo abaixo; `Shift+Enter` salva e cria abaixo; `Ctrl+Enter` salva e cria acima (hoje "acima/abaixo" só existe no menu).
+- QuickAddPreview único (feito na infra de UI); nomes com espaço via aspas (feito no E33).
+- `{prazo}` e `for 30min` (duração) entram com o E42 e o E43.
+- T: `parser.test.ts` com casos positivos e negativos de cada marcador (inclusive `50%`, `!1` contra `!1h`, `!15h` contra `!às 15h`), em pt e en e em 3 fusos; unit do seletor (busca, criar novo); db (criar com projeto e etiqueta novos = 1 passo); E2E (quick add com `/Seção`, `%etiqueta` e `!30ma` cria tarefa com lembrete relativo).
 
 **E21 — Lembretes**
-- **Robustez (v0.4.0)**:
+- **Robustez (v0.4.0, feito)**:
   - ignorar tarefas arquivadas;
   - um resumo único para lembretes atrasados há mais de 15 min no boot ou ao voltar da suspensão;
   - com as notificações desligadas, marcar como disparados em vez de acumular;
@@ -406,89 +496,129 @@ O restante da v0.5.0 (E22, E21a–c, E20, E19 com E24c, E34b, E35b e o passe de 
   - checar ao voltar da suspensão ou desbloqueio (`powerMonitor`);
   - usar `EVENTS.remindersChanged`;
   - scheduler extraído para `main/reminder-scheduler.ts`.
-- **a.** Relativos (v13): `relative_minutes`, recalculado quando o vencimento muda.
-- **b.** Automáticos: `autoReminderMinutes` cria e remove lembretes `source='auto'`.
-- **c.** Ações Concluir/Adiar:
+- **a.** Relativos (v13): `relative_minutes`, `source` e `deleted_at`.
+  - Só em tarefa com hora, como no original. Se a tarefa perde a hora, o relativo fica suspenso (não dispara) e volta a valer quando a hora volta (regra do ReaDo).
+  - `remind_at` é recalculado quando o vencimento muda ou a recorrência avança.
+  - Painel com duas abas, "Data e hora" e "Antes da tarefa" (doc), com as antecedências do original: na hora, 10 min, 30 min, 45 min, 1 h, 2 h, 3 h, 1 dia, 2 dias, 3 dias e 1 semana.
+- **b.** Automáticos: `autoReminderMinutes` cria e remove lembretes `source='auto'` em tarefas com hora. Desligado por padrão; ao ligar, 30 min (decisão 13). O original usa 0 (na hora) como padrão.
+- **c.** Ações na notificação, como no original: Concluir, Adiar 30 min, Adiar 3 h e Adiar para amanhã às 9h (texto em 12 h ou 24 h conforme a preferência).
   - macOS: `actions`;
   - Windows: `toastXml` com `reado://reminder-action/<token>/<ação>` (token de uso único, válido por 24 h);
-  - Linux: só o clique.
-- T unit com relógio falso, T db, E2E (Notification mockada) e M7.
+  - Linux: só o clique, que abre a tarefa (igual ao original).
+- **d. (novo)** Botão "Enviar lembrete de teste" nas Preferências, como no original.
+- T: unit com relógio falso (relativo recalculado; suspenso sem hora; adiar 3 h e amanhã 9h em 3 fusos), db (migração v13; automático criado e removido; undo), E2E (Notification mockada; lembrete de teste) e M7 (ações no Windows).
 
-**E22 — Sintaxe de filtros** · v0.5.0
-- **a.** `due before/after`, `vence antes/depois`, `created before/after`, via `parseDue`.
-- **b.** `##Projeto` incluindo subprojetos.
-- **c.** `/Seção`: `FilterContext.sections` nos 3 chamadores (Sidebar, FilterDialog, selectors).
-- **d.** `no labels` / `sem etiqueta`.
-- **e.** Curingas `*` em `@`, `#` e `/`.
+**E22 — Sintaxe de filtros** · v0.6.0
+- **a.** Critérios de data, via `parseDue`:
+  - `date: X`, `date before: X`, `date after: X` (pt: `vencimento:`, `vencimento antes de:`, `vencimento depois de:`);
+  - `due: X`, `due before: X`, `due after: X` (pt: `com vencimento em:`, `para fazer:`, `com vencimento antes de:`, `para fazer antes de:`, `com vencimento depois de:`); `due:` mantém os valores atuais (`none`, `week`…);
+  - `created: X`, `created before: X`, `created after: X` e `added:` (pt: `criada em:`, `criado em:`, `adicionada em:`, `criada antes de:`, `criada depois de:`);
+  - um termo inteiro que o `parseDue` reconhece como data (`segunda`, `3 maio`, `-2 dias`) vira critério de data, como no original; senão segue a regra atual (texto com aviso);
+  - com hora em X (`today at 2pm`), a comparação usa a hora.
+- **b.** `##Projeto` e `p: X` incluem os subprojetos; `#Projeto` e `project:`/`projeto:` não.
+- **c.** `/Seção` (seção com esse nome em qualquer projeto) e `!/*` (fora de seção): `FilterContext.sections` nos 3 chamadores (Sidebar, FilterDialog, selectors).
+- **d.** `no labels`/`no label`/`sem etiqueta(s)`, `no time`/`sem horário`/`sem hora`, `no priority`/`sem prioridade` (= p4) e `no due date`/`sem data de vencimento` (igual a `no date` até o E42).
+- **e.** Curingas `*` em `#`, `##`, `@`, `%`, `/`, `project:`, `label:`. `*` sozinho continua "todas", com aviso no upgrade (decisão 6).
+- **f. (novo)** Barra invertida escapa `( ) | & ! ,` dentro de um nome (`#One \& Two`), além das aspas do ReaDo.
+- **g. (novo)** Períodos: `this/next/last week|month|quarter|year` e as formas pt (`esta semana`, `semana que vem`, `semana passada`, `este mês`, `mês que vem`, `mês passado`, `este trimestre`, `próximo trimestre`, `trimestre passado`, `este ano`, `ano que vem`, `ano passado`, e as variantes com `próximo`/`anterior`). Semana pela `startOfWeek` (decisão 2); mês, trimestre e ano do calendário.
+- **h.** `next N days`/`within N days`/`próximos N dias`/`dentro de N dias`/`em N dias`, com N negativo contando para trás. `N days`/`N dias` solto só vale como termo inteiro, para não capturar texto (regra do E6).
+- **i. (novo)** Apelidos do original: `od`, `over due`, `q:`, `pesquisar:`, `buscar:`, `%etiqueta`, `label:`/`etiqueta:`, `priority: N`/`prioridade: N`, `view all`/`ver todas`/`ver tudo`, `added:`.
+- **j.** Vírgula separa a consulta em listas, uma por parte, cada uma com o próprio título; vírgula escapada (`\,`) ou entre aspas não separa.
 - **Extras:**
-  - vírgula separa a consulta em grupos;
-  - `sem hora`, `sem prioridade`, `próximos N dias`;
-  - aviso no upgrade para filtros salvos afetados.
-- T unit em pt e en, e E2E.
+  - aviso único no upgrade para filtros salvos com `,` `/` `*` `##` `\` (decisão 6);
+  - `overdue` continua considerando a hora (decisão 3; o avaliador do original não foi achado);
+  - a consulta aceita até 1.024 caracteres (decisão 23).
+- Tokens de prazo (`deadline:`, `{X}`, `no deadline`) ficam no E42; `uncompletable` no E40c; colaboração e `workspace:` ficam fora do escopo.
+- T: unit em pt e en, em 3 fusos e com 2 inícios de semana (cada token; escape; vírgula; N negativo; períodos na virada de mês, trimestre e ano), a suíte de compatibilidade com as consultas de exemplo e E2E (filtro com vírgula mostra duas listas; aviso de upgrade aparece uma vez).
 
 **E23 — Calendário e Em breve** · v0.6.0 (b na v0.4.0)
-- **a.** Visão semanal, com o modo escolhido persistido.
-- **b.** Em breve contínuo de 14 dias, com "Adicionar tarefa" por dia já com a data do grupo.
+- **a.** Visão semanal, com o modo (semana ou mês) persistido.
+  - Navegação como no original: `Shift+→`/`Shift+←` para a semana ou o mês seguinte e anterior, `T` volta a hoje, e um botão "Hoje".
+  - Na semana, uma faixa "dia inteiro" no topo para tarefas sem hora e as tarefas com hora na grade; a duração (E43) define a altura quando existir.
+  - Barra lateral "Sem data": soltar uma tarefa nela remove a data, com anúncio para leitor de tela.
+  - No Em breve em lista, `Shift+→`/`Shift+←` rolam uma semana e `T` volta a hoje.
+- **b. (feito na v0.4.0)** Em breve contínuo de 14 dias, com "Adicionar tarefa" por dia já com a data do grupo.
 - **c.** "+N mais" abre a lista do dia (hoje abre a 4ª tarefa).
 - **d.** Grade acessível: grid/gridcell, rótulos e navegação por teclado.
 - **e.** Criar tarefa direto num dia.
-- **f.** Atrasadas e Hoje no topo do Em breve.
+- **f.** Atrasadas (com "Reagendar") e Hoje no topo do Em breve (decisão 1; no original, as atrasadas também vêm antes).
 - **g.** Títulos como "Amanhã · 5 dez"; `withYear` respeitado (`format.ts:63-66`). Criar `format.test.ts`.
+- **h. (novo)** Recorrentes: em lista e quadro, só a próxima ocorrência; no calendário, a opção "Ocorrências futuras" mostra as seguintes, sem ação (doc).
+- T: unit (`calendarGrid` semanal com 2 inícios de semana; ocorrências futuras de RRULE em 3 fusos; títulos), db (soltar na barra "Sem data" = 1 passo) e E2E (alternar semana/mês persiste; `Shift+→` e `T`; soltar sem data; "+N mais").
 
-**E24 — Desfazer** · v0.6.0 (c na v0.5.0)
-- **a.** Seções: criar, renomear, reordenar e excluir junto com as tarefas.
-- **b.** Filtros: criar, editar, excluir, reordenar e favoritar.
-- **c.** Comentários: excluir não apaga o arquivo do disco na hora; limpeza no boot após 30 dias.
+**E24 — Desfazer** · v0.7.0 (c na v0.6.0, com o E19)
+- **a.** Seções: criar, renomear, reordenar e excluir junto com as tarefas. Fecha a limitação do E35a (seção criada pela importação sai no Desfazer).
+- **b.** Filtros: criar, editar, excluir, reordenar e favoritar (hoje favoritar e reordenar são informativos).
+- **c.** Comentários: entregue com o E19f.
 - **d.** Lote: entregue no E9.
-- **Extras:** lembretes (exclusão lógica) e templates; toast "Desfazer"; confirmação só para comentário com anexo.
-- T db por entidade e E2E.
+- **Extras:**
+  - lembretes com exclusão lógica (`deleted_at`, v13) e templates;
+  - toast "Desfazer" em toda exclusão desfazível; confirmação só para comentário com anexo (decisão 12);
+  - o ReaDo continua indo além do original (que não desfaz exclusão de tarefa nem de seção).
+- A tecla `z` para desfazer, como no original, entra com o E41.
+- T: db por entidade (fazer, desfazer, refazer; payload antigo sem os campos novos) e E2E (excluir seção com tarefas e desfazer; excluir filtro e desfazer).
 
-**E25 — Seções e projetos** · v0.6.0
-- **a.** Arquivar seção (v16), com timestamp comum à seção e às tarefas; `ArchiveSnapshot.sections`.
-- **b.** Mover seção para outro projeto com tarefas e descendentes, numa única entrada.
-- **c.** Duplicar projeto remapeando os IDs, sem comentários.
-- **d.** Atividade:
-  - `activity_log` (v17), derivada no fechamento de cada `mutation`;
-  - visão "Atividade" paginada e com filtros;
-  - deep link.
-- T db e E2E.
+**E25 — Seções e projetos** · v0.8.0 (v17, v18)
+- **a.** Arquivar seção (v17: `sections.archived_at`), na forma da decisão 22: as tarefas ativas são arquivadas com o mesmo timestamp da seção; desarquivar traz de volta só as que foram arquivadas junto.
+  - Confirmação antes de arquivar, como no original.
+  - `ArchiveSnapshot.sections`; a seção arquivada aparece em Arquivados e, com "Mostrar concluídas" ligado (E44b), acinzentada no fim do projeto com a ação "Desarquivar".
+- **b.** Mover seção para outro projeto (com confirmação, como no original), levando tarefas e descendentes, numa única entrada.
+- **c.** Duplicar projeto, como no original: "Cópia de <nome>", logo abaixo do original; leva cor, layout, opções de visão, seções e tarefas ativas com datas, prioridades e etiquetas.
+  - Não leva comentários (decisão 10), lembretes, tarefas concluídas, seções arquivadas, favorito nem subprojetos (doc).
+  - IDs remapeados; uma entrada no histórico.
+- **d. (novo, só pela doc)** Duplicar seção ("Cópia de <nome>", com as tarefas ativas) e copiar o link da seção (`reado://section/<id>`, resolvido no E28b).
+- **e.** Atividade:
+  - `activity_log` (v18), derivada no fechamento de cada `mutation`;
+  - tipos de evento do original: adicionada, atualizada, concluída, reaberta, excluída, arquivada, desarquivada e movida, para tarefas, projetos, seções e comentários (comentário: adicionado e excluído);
+  - visão "Atividade" paginada, com filtros por projeto, tipo de evento e intervalo de datas;
+  - histórico da tarefa no painel (só os eventos dela);
+  - exportar a visão filtrada em Markdown (doc);
+  - retenção de 100 mil linhas (decisão 14);
+  - deep link `reado://activity`.
+- T: db (arquivar e desarquivar seção com subtarefas; mover seção entre projetos com undo; duplicar projeto sem comentários, lembretes e concluídas; evento gerado em cada ação; poda em 100 mil) e E2E (arquivar seção e restaurar; visão Atividade filtrada por projeto).
 
-**E26 — Produtividade** · v0.6.0
-- **a.** Metas diária e semanal com progresso; exibir `completedToday`; "esta semana" do calendário nos cards.
-- **b.** Férias e dias de folga (`vacationPeriods`, `daysOff`) sem quebrar a sequência; laço limitado.
-- T unit e E2E.
+**E26 — Produtividade** · v0.8.0
+- **a.** Metas diária e semanal com progresso; meta 0 desliga.
+  - Padrões: diária 5 (doc); semanal 25 (doc, não confirmado no app).
+  - Exibir `completedToday`; "esta semana" do calendário nos cards.
+  - Sequências diária e semanal, com a atual e a maior, contando dias ou semanas em que a meta foi cumprida (decisão 24).
+- **b.** Dias de folga e modo férias, sem quebrar a sequência:
+  - `daysOff` com os dias da semana (1 = segunda … 7 = domingo, como no original);
+  - modo férias é um interruptor, como no original; cada vez que liga e desliga grava um período em `vacationPeriods`, para o cálculo do passado;
+  - laço limitado.
+- **c. (novo)** Níveis de karma do original sobre os pontos do ReaDo (decisão 24): Iniciante (0), Novato (500), Intermediário (2.500), Profissional (5.000), Especialista (7.500), Mestre (10.000), Grão-mestre (20.000) e Iluminado (50.000).
+- **d. (novo)** Desligar o karma (`karmaEnabled`) e as comemorações ao bater a meta (`celebrations`), como no original.
+- **e. (novo)** Gráfico das últimas 4 semanas, além do de 7 dias, com as barras na cor do projeto e a linha da meta.
+- Settings novos (portáveis): `dailyGoal`, `weeklyGoal`, `daysOff`, `vacationMode`, `vacationPeriods`, `karmaEnabled`, `celebrations`.
+- T: unit (sequência com folga, férias e virada de ano; níveis nos cortes; 4 semanas com `startOfWeek`) e E2E (bater a meta; ligar férias não quebra a sequência; desligar o karma esconde os pontos).
 
 **E27 — Preferências**
-- **a. (v0.6.0) Atalho global configurável.**
+- **a. (v0.9.0) Atalhos globais configuráveis.**
   - `quickAddShortcut` e gravador de atalho (`lib/accelerator.ts`).
+  - **(novo)** `showAppShortcut`: atalho global para mostrar ou ocultar a janela, como o "activate" do original. Sem padrão (o original também não tem no Linux).
   - `applyShortcut` devolve `{ok, active, error}`.
-  - A UI mostra o atalho efetivo e o fallback (hoje fixo em Ctrl+Space, `main/index.ts:344-363`).
+  - A UI mostra o atalho efetivo e o fallback (hoje fixo em Ctrl+Space, `main/index.ts:344-363`). O ReaDo mantém o padrão `Ctrl+Space` também no Linux, onde o original não tem padrão.
 - **b. Backup automático.**
-  - **Hotfix:**
-    - a rotação só apaga os automáticos (hoje a regex `^ReaDo-backup-.*\.json$` também apaga os manuais);
+  - **Hotfix (feito na v0.3.1):**
+    - a rotação só apaga os automáticos;
     - "Restaurar padrões" preserva a pasta e o backup automático;
     - as Preferências salvam só o que mudou.
-  - **v0.6.0:**
-    - intervalo e retenção configuráveis;
+  - **v0.9.0:**
+    - intervalo (6 h, 12 h, diário) e retenção configuráveis; o original faz um por dia e guarda 21;
     - timers reiniciados ao mudar;
-    - pular o backup quando nada mudou.
-- **c1. (v0.4.0) Infra de i18n.**
-  - `shared/i18n`: pt-BR como fonte; en parcial.
-  - `t()` com plural.
-  - Formatadores por locale.
-  - Palavras-chave em pt e en sempre ativas.
-  - Setting `language` (v11).
-  - `AppError` com códigos.
-  - O main traduz tray, menus, notificações, diálogos e CLI.
-  - `READO_LANGUAGE` no E2E.
-  - Ratchet `scripts/check-i18n.mjs` no CI, com `@babel/parser`, porque o TypeScript 7 não tem API.
-  - Inventário: cerca de 640 ocorrências, 425 strings únicas, em 51 arquivos.
-- **c2. (v0.6.0)** Tradução completa para inglês, seletor de idioma e smoke E2E em inglês.
+    - pular o backup quando nada mudou (o original também só faz backup nos dias com atividade);
+    - botão "Fazer backup agora".
+- **c1. (v0.4.0, feito)** Infra de i18n: `shared/i18n` (pt-BR fonte, en parcial), `t()` com plural, formatadores por locale, palavras-chave pt e en sempre ativas, `AppError` com códigos, ratchet `check-i18n` no CI.
+- **c2. (v0.9.0)** Tradução completa para inglês, seletor de idioma e smoke E2E em inglês.
+  - Instalações novas seguem o sistema; as existentes ficam em pt-BR (decisão 7).
+  - **(novo)** Menu da bandeja, menus da aplicação (E51), notificações e diálogos do main no idioma escolhido; hoje o menu da bandeja está fixo em português (`main/index.ts:299-330`).
+- T: unit (`accelerator` e conflitos; agenda do backup com relógio falso; catálogo en sem chaves faltando), db (backup pulado sem mudança) e E2E (gravar atalho; trocar idioma muda a interface e o menu da bandeja).
 
-**E28 — Desktop** · v0.6.0
-- **a.** Contador no Windows: `setOverlayIcon` com selo desenhado no renderer (1–9, 9+). M7.
+**E28 — Desktop** · v0.9.0
+- **a.** Contador no Windows: `setOverlayIcon` com selo desenhado no renderer (1–9, 9+), com a dica "tarefas para hoje", como no original. M7.
 - **b.** Deep links:
-  - `shared/deeplink.ts` com `filter`, `productivity`, `archive`, `activity`, `search`, `add` e `reminder-action`;
+  - `shared/deeplink.ts` com `filter`, `label` (já existe), `section`, `search?query=`, `productivity`, `completed`, `archive`, `activity`, `add` e `reminder-action`;
+  - **(novo)** `reado://quick-add` aceita `content`, `description`, `date` e `priority`, como o `openquickadd` do original;
   - destino inexistente mostra um toast.
   - T unit e E2E second-instance.
 
@@ -583,32 +713,31 @@ O restante da v0.5.0 (E22, E21a–c, E20, E19 com E24c, E34b, E35b e o passe de 
 - T: tabela de casos positivos e negativos em `parser.test.ts`, em 3 fusos.
 
 **E34 — Quadro e seções**
-- **a. (v0.4.0)** Card solto vai para o fim da coluna (hoje vai para o topo, `BoardView.tsx:90`); contagem de subtarefas por mapa (hoje O(n²)); `aria-label` na bandeira.
-- **b. (v0.5.0)** dnd-kit por coluna e entre colunas, com teclado; seções ordenáveis pelo teclado; renderização progressiva.
-- T: E2E e perf com 2 mil cartões.
+- **a. (v0.4.0, feito)** Card solto vai para o fim da coluna; contagem de subtarefas por mapa; `aria-label` na bandeira.
+- **b. (v0.7.0)** dnd-kit por coluna e entre colunas, com teclado; seções ordenáveis pelo teclado; renderização progressiva.
+  - **(novo)** Colunas recolhíveis (estado por projeto em localStorage) e a coluna "Sem seção" sempre primeiro, como no original.
+  - **(novo)** `←`/`→` levam o foco à coluna vizinha, como no original.
+- T: E2E (mover card entre colunas pelo teclado; recolher coluna persiste) e perf com 2 mil cartões.
 
 **E35 — Importação do Todoist**
-- **a. (v0.4.0) Robustez:**
-  - uma `mutation` só: atômica e com um único undo;
-  - `due.date` com hora é separado em data e hora;
-  - fim do `new Date(text)` ("Dec 10" vira 2001);
-  - recorrência do CSV via `parseDue`, ou aviso;
-  - pular `is_deleted`/`is_archived`, com contagem;
-  - Map no lugar do O(n²);
-  - remover o ramo morto.
-- **b. (v0.5.0) Novos mapeamentos:**
-  - `parent_id` de projetos e `inbox_project`;
-  - favoritos, `view_style`, `collapsed`;
-  - `due.string` e `every!`;
-  - `day_order`;
+- **a. (v0.4.0, feito)** Robustez: uma `mutation` só; `due.date` com hora separado em data e hora; fim do `new Date(text)`; recorrência do CSV via `parseDue`, ou aviso; pular `is_deleted`/`is_archived`, com contagem; Map no lugar do O(n²); ramo morto removido.
+- **b. (v0.8.0) Novos mapeamentos:**
+  - `parent_id` de projetos (até a profundidade da decisão 19) e `inbox_project`;
+  - favoritos, `view_style` (`calendar` e `table` viram lista, com aviso), `collapsed`;
+  - `due.string`, `every!` (`from_completion`) e `due.date` em fuso fixo (vira hora local, com `dueTimezone` informativo, decisão 17);
+  - `day_order` (`-1` vira nulo);
   - concluídas → `task_completions`;
-  - notas → comentários;
-  - lembretes e filtros;
-  - etiquetas com cor, ordem e favorito;
-  - `deadline` e `duration` geram aviso;
-  - reimportar não duplica (`external_refs`, v15);
-  - validar a prioridade do CSV com um export real.
-- Criar `fixtures/todoist-sync-sample.json`. Não alterar o CSV do smoke test.
+  - notas de tarefa → comentários (decisão 11); notas de projeto → aviso com contagem;
+  - lembretes `absolute` e `relative` (`minute_offset`); `location` é pulado e contado;
+  - filtros, com aviso para tokens fora do escopo (`assigned`, `shared`, `workspace:`);
+  - etiquetas com cor, ordem e favorito; tarefa aponta etiqueta pelo nome;
+  - seções arquivadas → `archived_at` (E25a);
+  - **mudança:** `deadline` → prazo (E42) e `duration` → duração (E43), em vez de aviso;
+  - `icon` de projeto ignorado com aviso;
+  - reimportar não duplica (`external_refs`, v19);
+  - CSV: `PRIORITY` com 1 = p1 (o inverso da API, segundo a doc), `DEADLINE`, `DURATION`/`DURATION_UNIT`, `DATE_LANG`; validar tudo com um export real.
+- Criar `fixtures/todoist-sync-sample.json` (feito no E35a; ampliar com prazo, duração, lembrete relativo e seção arquivada). Não alterar o CSV do smoke test.
+- T: unit (cada mapeamento; prioridade do CSV contra a da API), db (migração v19; reimportar 2 vezes = sem duplicata; undo único) e E2E (importar o fixture e ver prazo, duração e seção arquivada).
 
 **E39 — Esquema de cores igual ao original** · v0.5.0 (decidido pelo Pedro em 05/12/2026: paleta oficial atual; valores conferidos no Todoist instalado)
 
@@ -664,6 +793,148 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 - **k.** Teste de migração v7 → LATEST.
 - **l.** Teste "nenhuma tabela esquecida".
 - **m.** Perf-fixture rica (E36h).
+
+### Grupo 5 — Paridade com o Todoist
+
+**E40 — Ações da tarefa do original** · v0.6.0
+- **a.** Adiar: ação "Adiar" no menu da tarefa, no lote e no bloco de Atrasadas, com o toast "N tarefas adiadas".
+  - Recorrente vai para a próxima ocorrência futura; atrasada vai para amanhã (regra da doc do original). Mantém a hora.
+  - Uma entrada de histórico por ação.
+- **b.** Concluir para sempre: no menu de uma recorrente, conclui e encerra a recorrência (a tarefa sai da lista e conta nas estatísticas uma vez). Desfazer devolve a recorrência.
+- **c.** Tarefa não concluível: conteúdo que começa com `* ` (asterisco e espaço) aparece sem a caixa de conclusão.
+  - Não pode ser concluída pela linha, pelo teclado, pelo lote nem pela notificação; como subtarefa de uma tarefa comum, é concluída junto com a mãe (doc).
+  - Recorrente não concluível nunca avança.
+  - Apagar o prefixo volta ao normal. O prefixo aparece no título editável e some na exibição.
+  - Filtro `uncompletable`/`incompletable`/`não completável`/`incompletável` (tokenizer do E22).
+- **d.** Duplicar leva só as subtarefas ativas, como no original (hoje copia também as concluídas). Continua sem comentários nem anexos (decisão 10) e sem lembretes absolutos.
+- **e.** Copiar como texto: copia a tarefa em Markdown, com o nome como título e a descrição abaixo, sem etiquetas, datas nem subtarefas (doc). `Shift+Ctrl+C` copia o link da tarefa em foco ou, sem tarefa, o da visão.
+- **f.** Colar várias linhas no título (quick add, composer e janela global): pergunta "Adicionar N tarefas?" com Cancelar, Uma tarefa só e Uma por linha. Data, prioridade, etiquetas e projeto já escritos valem para todas; tudo numa única entrada de histórico.
+- **g.** Preferência "Reabrir subtarefas ao concluir uma recorrente" (`resetRecurringSubtasks`, portável), na forma da decisão 21. Hoje a reabertura é sempre ligada (E8i).
+- T: unit (próxima data do Adiar em 3 fusos; prefixo `* `; texto copiado; divisão das linhas coladas), db (adiar em lote = 1 passo; concluir para sempre e desfazer; não concluível recusa `toggleTask`; duplicar sem concluídas; colar 5 linhas = 1 passo) e E2E (adiar atrasada; colar 3 linhas e escolher "Uma por linha"; clipboard lido via `app.evaluate`).
+
+**E41 — Teclado do original** · v0.6.0
+- Na forma da decisão 18: o mapa de teclas do original vira o padrão, e as teclas do ReaDo que não colidem ficam como apelidos. Tudo pelo registro único de comandos (`lib/commands.ts`), que já alimenta a paleta e a ajuda.
+- **a.** Tarefa em foco: `e` concluir, `Ctrl+E` editar, `t`/`Shift+T` definir e remover data, `y` prioridade, `l` etiquetas, `c` comentar, `Shift+!` lembretes, `v` mover, `Shift+G` abrir no projeto, `Shift+E` expandir ou recolher, `.` mais ações, `Shift+Delete` excluir, `Ctrl+↑`/`Ctrl+↓` editar a de cima ou a de baixo; `d`/`Shift+D` (prazo) chegam com o E42.
+  - Apelidos mantidos: `Enter` abrir, `Ctrl+Enter` concluir na lista, `Delete` excluir (com confirmação), `Shift+F10` e tecla Menu.
+- **b.** Seleção: `x` seleciona, `Ctrl+clique` e `Shift+clique`, `Shift+↑`/`Shift+↓` estendem, `Ctrl+A` seleciona todas, `,` leva o foco à barra de lote. `Espaço` continua selecionando.
+- **c.** Navegação: sequências `g i`, `g t`, `g u`, `g c`, `g h` (ou `h`), `g p`, `g l`, `g /` (as três últimas abrem um seletor com busca), `o p` (Produtividade) e `o s` (Preferências). `I`, `T` e `U` sozinhos deixam de navegar, porque `t` passa a ser data na tarefa em foco.
+- **d.** Global: `m` mostra ou oculta a barra lateral, `F6`/`Shift+F6` alternam o foco entre barra lateral e visão, `a`/`Shift+A` criam tarefa no fim ou no topo da lista, `f` e `Shift+/` abrem a busca, `z` desfaz, `Alt+P` cria projeto, `Ctrl+Home`/`Ctrl+End` e `Ctrl+Alt+0` (recolher ou expandir tudo).
+- **e.** Projeto: `s` nova seção, `Shift+V` troca o layout, `d`/`p`/`n` ordenam por data, prioridade e nome (sem tarefa em foco), `w` abre as ações do projeto.
+- **f.** Arrasto pelo teclado como no original: `Shift+Espaço` pega a tarefa, a seção ou o projeto; setas movem; `F6` leva à barra lateral (soltar num projeto move; no Em breve, soltar na barra "Sem data" tira a data); `Espaço` solta; `Esc` cancela. Anúncios pelo catálogo.
+- **g.** Ajuda de atalhos (`?`) e paleta regeradas a partir do registro, agrupadas como no original (global, navegação, tarefa, seleção, projeto, calendário); a ajuda mostra também os apelidos.
+- Os atalhos de uma tecla continuam suspensos em campo de texto, com modal aberto e durante arrasto (E15b, E31c).
+- T: unit (sequências `g`/`o` com tempo-limite; conflitos por escopo; nenhum comando sem tecla na ajuda) e E2E (`e` conclui e `z` desfaz; `x` + `Shift+↓` + `,`; `g u` abre o Em breve; arrasto com `Shift+Espaço` entre seções).
+
+**E42 — Prazo (deadline)** · v0.7.0 (v15)
+- **a.** Coluna `tasks.deadline` (v15, `AAAA-MM-DD`, só dia, nulo por padrão), com o checklist de propagação completo (upserts, history-payload, zod, create/update/move/duplicate, archive, templates, backup, fixtures).
+  - Prazo com hora é recusado, como no original.
+  - Independente do vencimento: a tarefa pode ter os dois.
+- **b.** Painel e menu: campo "Prazo" com o DueDatePicker em modo só dia; "Sem prazo" remove. Teclas `d` e `Shift+D` (E41).
+- **c.** Quick add: `{data}` define e `{sem prazo}`/`{no deadline}` remove; prévia mostra o prazo.
+- **d.** Filtros: `deadline: X`, `deadline before: X`, `deadline after: X`, `{X}`, `no deadline` e as formas pt (`prazo:`, `prazo antes de:`, `prazo depois de:`, `sem prazo`). `no due date` passa a diferir de `no date` só se o estudo manual confirmar a diferença; até lá, os dois continuam iguais.
+- **e.** Opções de visão: ordenar e agrupar por prazo (E17 ganha a chave `deadline`).
+- **f.** Exibição na linha da tarefa: selo do prazo, com a cor de atrasado quando o dia passou. O jeito exato do original (contagem regressiva) não foi estudado; ver lacunas.
+- **g.** Templates guardam o prazo como deslocamento relativo, igual às datas de vencimento (hoje elas não são copiadas: segue a mesma regra).
+- T: unit (parser `{…}` em pt e en; tokens de filtro; ordenação), db (migração v15; prazo com hora recusado; undo; duplicar copia o prazo; backup round-trip) e E2E (definir prazo com `d`; filtro `deadline before: today`).
+
+**E43 — Duração** · v0.7.0 (v16)
+- **a.** Colunas `tasks.duration_amount` (inteiro) e `tasks.duration_unit` (`minute` ou `day`) (v16), com o checklist de propagação.
+  - Em minutos, de 1 a 1.439 (igual ao original); `day` só aparece pela importação.
+  - Remover a data não remove a duração (doc).
+- **b.** Painel: campo "Duração" no seletor de data, disponível com ou sem data e hora (como no original); selo na linha (por exemplo, "1h30").
+- **c.** Quick add: `for 30min`, `for 1h 30m`, `por 30min`, `por 2 horas`, `[45m]`, intervalo `9:30-10:00` e `das 21:00 às 22:00` (hora de início e duração); `sem duração`/`no duration` remove. Duração colada logo depois de `!` não conta (regra do original).
+- **d.** Calendário semanal (E23a): a altura do bloco segue a duração; arrastar a borda muda a duração; soltar uma tarefa sem hora num horário cria 30 min (doc).
+- **e.** Importação e exportação: `duration` do JSON e `DURATION`/`DURATION_UNIT` do CSV (E35b, E49).
+- A duração vale com ou sem data e hora (artigo "Set a task duration", conferido em 05/12/2026: "Write paper for 1h" cria uma tarefa de 1 h sem data). Sem hora, ela aparece só como selo; o bloco no calendário semanal exige hora.
+- T: unit (parser em pt e en; limites 1–1.439; intervalo `9:30-10:00` em 3 fusos), db (migração v16; undo; duplicar e backup) e E2E (criar com `for 45min` e ver o bloco na semana).
+
+**E44 — Opções de visão do original** · v0.7.0
+- **a.** "Filtrar por" dentro da visão, com os presets do original: data (atrasadas ou hoje; até o fim da semana; até o fim do mês; atrasadas ou próximos 7 dias; atrasadas ou próximos 30 dias; sem data), prazo (antes de amanhã; antes de daqui a 7 dias; sem prazo, com o E42), data de criação, prioridade e etiqueta. Cada critério uma vez; guardado em `viewOptions` e avaliado pelo motor de filtros.
+- **b.** "Mostrar concluídas" por visão (desligado por padrão, como no original): as concluídas aparecem no fim de cada seção ou abaixo da tarefa-mãe, e é ali que se reabre.
+- **c.** Ordenar também por projeto e por prazo (E42); hoje há manual, data, prioridade, nome e criação.
+- **d.** Agrupar também por data de criação e por prazo.
+- **e.** Resumo da visão: um ponto no botão quando a visão difere do padrão, o rótulo "Ordenado por …"/"Agrupado por …" no topo e "Redefinir tudo", com toast "Desfazer" local (fora do histórico, como o E17d).
+- **f.** Visão "Concluídas" (`g c`): lista das conclusões por dia a partir de `task_completions`, com filtro por projeto; as recorrentes aparecem uma vez por conclusão; não reabre (igual ao original).
+- T: unit (presets viram consultas; normalize de `viewOptions` antigo; agrupamento por criação) e E2E (filtrar por "sem data"; mostrar concluídas e reabrir; redefinir e desfazer; `g c`).
+
+**E45 — Layouts em todas as visões** · v0.7.0
+- **a.** O layout passa a ser por visão (`viewOptions.viewMode`): lista, quadro e calendário em projetos, etiquetas, filtros, Hoje e Em breve, como no original. `projects.view_style` continua valendo para projetos (migração de settings, sem DDL).
+- **b.** Quadro fora de projeto: as colunas são os grupos do agrupamento ativo (por exemplo, prioridade ou etiqueta) ou, no Hoje e no Em breve, os dias. Soltar numa coluna aplica o valor do grupo (data, prioridade, projeto). Regra do ReaDo; o original não foi observado nesse ponto.
+- **c.** Calendário em projeto, etiqueta e filtro, reaproveitando o E23 (semana e mês, barra "Sem data").
+- **d.** `Shift+V` alterna o layout (E41e); trocar o layout não gera histórico (E17d).
+- **e.** Board, Calendar e Table ocupam a largura toda no original; o ReaDo faz o mesmo com quadro e calendário. A tabela fica no Backlog.
+- T: unit (colunas por agrupamento; valor aplicado ao soltar) e E2E (quadro no Hoje e soltar muda a prioridade; calendário num filtro; perf com 2 mil cartões no quadro de filtro).
+
+**E46 — Busca e Quick Find** · v0.7.0 (depende do E19c)
+- **a.** Quick Find num menu só, na forma da decisão 25: `Ctrl+K` abre a busca com os comandos misturados nos resultados; `Ctrl+Shift+P` abre o mesmo menu já filtrado em comandos.
+- **b.** Resultados em abas, como na doc do original: "Principais" e uma aba por tipo (tarefas, projetos, seções, etiquetas, filtros, comentários).
+- **c.** A busca aceita a sintaxe de filtros (`#`, `##`, `/`, `@`, `%`, `*`, `&`, `|`, `!`), avaliada pelo motor do E22.
+- **d.** Buscar concluídas: uma ação "Buscar nas concluídas" que procura só por nome e descrição nas tarefas concluídas (doc).
+- **e.** Buscas recentes (5) e "Salvar como filtro".
+- **f.** Teclas `f`, `/` e `Shift+/` abrem a busca (E41d).
+- T: unit (ranking com sintaxe de filtro; recentes), E2E (`Ctrl+K` → digitar comando e executar; busca com `#Projeto & p1`; buscar nas concluídas) e perf (busca em 10 mil tarefas + 2 mil comentários < 50 ms).
+
+**E47 — Limites e profundidade** · v0.8.0
+- **a.** Subprojetos até a profundidade da decisão 19 (`MAX_PROJECT_LEVELS` em `shared/project-tree.ts`), com teste do arrasto e da importação.
+- **b.** Limites de texto na forma da decisão 23:
+  - etiquetas por tarefa: 100 (hoje 50);
+  - comentário: 15.000 (E19e);
+  - contador perto do limite no título, na descrição e nos nomes;
+  - texto colado que passa do limite do título vai para a descrição, com toast;
+  - um único módulo `shared/limits.ts` usado pelo zod, pela UI e pela importação.
+- **c.** Limites que o ReaDo não impõe continuam sem limite (seções por projeto, tarefas por projeto, número de projetos, filtros e etiquetas), porque no original vêm do plano comercial.
+- T: unit (limites por campo; transbordo do texto colado), db (subprojeto no nível máximo; importação acima do limite gera aviso) e E2E (colar texto longo no título).
+
+**E48 — Datas e recorrências: formas que faltam** · v0.8.0
+- Formas do dateist do original que o parser do ReaDo ainda não aceita, em pt e en:
+- **a.** Datas: fim do mês (`end of month`/`fim do mês`), meio do mês (`mid January`/`meados de janeiro`), último dia (`last day of may`/`último dia de maio`), n-ésimo dia da semana (`3rd monday in may`/`3ª segunda de maio`), n-ésimo dia útil (`3rd workday`/`3º dia útil`), `someday`/`algum dia` (sem data), `later this week`/`ainda esta semana`, partes do dia (`de manhã` 9h, `à tarde` 12h, `à noite` 19h, segundo a doc). Hora que já passou hoje agenda para amanhã (doc).
+- **b.** Recorrências: `every N hours`/`a cada N horas` (FREQ=HOURLY no motor e no RecurrenceEditor), `every quarter`/`todo trimestre`, `every other …`/`dia sim, dia não`, `every last day of the month`/`todo último dia do mês`, `every 3rd workday`/`todo 3º dia útil`, `every mon, fri at 20:00`.
+- **c.** O que o original recusa fica recusado com aviso na prévia: horários diferentes por dia, "todo dia exceto", dois padrões `every` combinados.
+- **d.** Preferências que mudam o sentido das palavras chegam com o E50 ("próxima semana" e "fim de semana").
+- T: `parser.test.ts` e `recurrence.test.ts` com tabelas de casos positivos e negativos, em 3 fusos e na matriz de fusos do E8 para a recorrência por hora.
+
+**E49 — CSV por projeto e modelos** · v0.8.0
+- **a.** Exportar projeto em CSV no formato do original: colunas `TYPE`, `CONTENT`, `DESCRIPTION`, `PRIORITY` (1 = p1), `INDENT`, `AUTHOR`, `RESPONSIBLE`, `DATE`, `DATE_LANG`, `TIMEZONE`, `DURATION`, `DURATION_UNIT`, `DEADLINE`, `DEADLINE_LANG`, a linha meta do layout e as notas como comentários; opção "datas relativas" (amanhã vira "+1 dia", como no original). UTF-8. Também pela CLI (`--export-csv=<projeto>`).
+- **b.** Importar CSV para um projeto existente ou como projeto novo (hoje a importação traz tudo de uma vez), com prévia e contagem. Formato errado recusa tudo, como no original; importar é desfazível (o ReaDo vai além).
+- **c.** Modelo a partir de CSV: importar um CSV como template (`templates`), além de "Salvar como modelo".
+- **d.** O CSV gerado pelo ReaDo volta igual pela importação (round-trip).
+- T: unit (escrita e leitura do CSV; datas relativas; prioridade), db (importar para projeto existente = 1 passo e desfazível) e E2E (exportar e reimportar um projeto com seções, subtarefas, prazo e duração).
+
+**E50 — Preferências gerais do original** · v0.9.0
+- Settings novos (portáveis, com o checklist de setting):
+- **a.** Formato de data: `DD-MM-AAAA` ou `MM-DD-AAAA` (`dateFormat`), aplicado a `format.ts` e ao parser de datas numéricas (`27/1` contra `1/27`).
+- **b.** Dia da "próxima semana" (`nextWeekDay`, 1–7) e início do fim de semana (`weekendStartDay`, 1–7), como no original; `quickScheduleDate` e o parser passam a usá-los. Os padrões mantêm o comportamento atual.
+- **c.** Visão inicial (`startPage`): Entrada, Hoje, Em breve ou qualquer projeto, etiqueta ou filtro; padrão Hoje (doc). `g h`/`h` vão para ela.
+- **d.** Barra lateral configurável: mostrar ou ocultar cada visão fixa (Entrada, Hoje, Em breve, Concluídas, Produtividade, Arquivados, Atividade) e os contadores (`navigation`), como no original.
+- **e.** Som ao concluir (`completedSound`), local, sem arquivo de som do original (som próprio).
+- **f.** Reconhecimento inteligente de datas (`smartDateRecognition`) entra no diálogo de Preferências (a lógica vem do E20h).
+- T: unit (formatos; próxima semana e fim de semana com cada valor; visão inicial inexistente cai no Hoje) e E2E (trocar o formato de data muda a lista; ocultar o Em breve da barra lateral).
+
+**E51 — Desktop: menus, janela, zoom e bandeja** · v0.9.0
+- **a.** Menu da aplicação também no Linux e no Windows (hoje só no macOS), como no original: Arquivo, Editar (padrões), Exibir (recarregar, tela cheia, zoom, voltar e avançar), Janela (minimizar, manter no topo) e Ajuda (atalhos, registros do app, sobre). Textos pelo catálogo (E27c2).
+- **b.** Zoom `Ctrl+=` (no Linux também `Ctrl+Shift+=`), `Ctrl+-` e `Ctrl+0`, persistido em settings locais.
+- **c.** Imprimir a visão atual (`Ctrl+P`), com folha de estilo de impressão; o quadro não imprime (igual ao original).
+- **d.** Voltar e avançar entre visões (`Alt+←`/`Alt+→`), com histórico de navegação na memória.
+- **e.** Manter a janela no topo (`Ctrl+F11`), persistido.
+- **f.** Iniciar com o sistema também no Linux: o ReaDo grava um `.desktop` em `~/.config/autostart` (o `setLoginItemSettings` do Electron só funciona no macOS e no Windows) e, nos três sistemas, a opção "Iniciar minimizado" (`--hidden`), como no original.
+- **g.** Menu da bandeja como o do original no Linux: Mostrar o ReaDo, Adicionar tarefa (já existe), tarefas de hoje (título truncado em 50 caracteres, com ícone por prioridade), atalhos para Entrada, Hoje, Em breve e Concluídas, Favoritos, Preferências, "Manter na bandeja" e Sair; textos pelo catálogo.
+- T: unit (montagem do menu e da bandeja a partir do estado; `.desktop` gerado), E2E (zoom persiste; `Alt+←` volta; menu da aplicação presente no Linux) e M7 (autostart no Linux e no Windows; bandeja no Windows).
+
+### Backlog sem release
+
+Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
+- **Layout de tabela** (colunas configuráveis com ordem e largura) — o maior dos layouts que faltam; recurso pago no original.
+- **Comentários de projeto** (`c` sem tarefa em foco) — `comments.task_id` é `NOT NULL`, então exige uma tabela nova (por exemplo, `project_comments`) com anexos próprios.
+- **Ícones de projeto** — exigiria um catálogo de ícones próprio (os do original não podem ser usados, pela nota legal).
+- **Insights do projeto** (`i`) — o conteúdo da tela não foi estudado.
+- **Tarefa de continuação** (linha especial na descrição que cria uma tarefa ao concluir) — não se sabe se está liberada para todos no original.
+- **Temas nomeados** (*não confirmado*: 7 a 10 temas, conforme a fonte) — as cores de cada tema não foram estudadas.
+- **Personalizar os botões do quick add** (quais aparecem e em que ordem).
+- **Várias janelas** (`Ctrl+Shift+N`, `Ctrl+Alt+Shift+N`).
+- **Palavras-chave de filtro e de datas em outros idiomas** (o original tem 19; o ReaDo, pt e en).
+- **Idioma de datas separado do idioma da interface** (`dateist_lang`).
+- **Visão "Filtros e Etiquetas"** (`g v`) — no ReaDo, filtros e etiquetas ficam só na barra lateral.
+- **Fuso fixo efetivo** — contraria a decisão 17; só se aparecer necessidade real.
 
 ## Verificação
 
@@ -753,7 +1024,18 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
 - [x] E18 etiquetas e filtros — f639aa8. Favoritar etiqueta/filtro no menu da visão (labels já undoable; filtro não); Favoritos mistos (projetos em ordem de árvore, filtros, etiquetas; ícone do tipo); filters:reorder (transação, entrada informativa não-undoable, não apaga redo) + SortableFilterRow; store ordena filtros no initialize/refresh. 2.045 unit, 50 E2E (o novo 5×/5 estável, com reinício do app).
 - [x] E39 esquema de cores — 1ba118a. Paleta oficial atual (decisão do Pedro em 05/12), valores do Todoist 9.37.0 instalado. 2.085 unit, 50 E2E, screenshots regeradas.
 - [x] Release v0.5.0 (pedido do Pedro em 05/12, escopo reduzido: E16, E17, E18, E39) — 037f5dc; main por fast-forward e tag v0.5.0; Build 47530843297 ✅; release publicada (Latest, 11 assets, 10/10 conferidos contra SHA256SUMS); docs/SHA256SUMS-v0.5.0.txt em 3d4ee84. M7 Windows da v0.5.0 não feito. Sem PR (o token da época não podia criar PRs).
-- [ ] v0.6.0 recebe o que sobrou da v0.5.0: E22, E21a–c, E20, E19+E24c, E34b, E35b, passe E36/a11y; mais o escopo original da v0.6.0.
-- [ ] Próximo do plano: E22 sintaxe de filtros (agora na v0.6.0).
+- [x] O que sobrou da v0.5.0 foi redistribuído entre a v0.6.0 e a v0.9.0 pelo estudo do Todoist (ver “Releases e ordem”).
 - [x] Pacote .deb (fora do plano, pedido do mantenedor em 05/12/2026) — d1aa6fb: alvo `deb` ao lado do AppImage, dependências do Electron (ALSA, GBM), ícones 16–512 px, CI envia `release/*.deb`. O .deb da v0.5.0 foi anexado à release depois (gerado pelo CI da main, run 47534802272, com o mesmo código da tag); SHA256SUMS da release e de docs/ atualizados.
 - [x] Documentação para continuar em outra máquina: este plano em `docs/PLANO.md`, `docs/DESENVOLVIMENTO.md`, `scripts/publish-release.sh` e `CLAUDE.md`.
+
+### v0.6.0 (branch `release/v0.6.0`)
+- [x] Estudo do Todoist original (05/12/2026), commit `docs: estudo do Todoist e plano revisado`. Feito por 5 agentes:
+  - A1 estudou o app 9.37.0 instalado no Linux (cache da interface, estrutura dos dados locais e casca Electron);
+  - A2 estudou a documentação pública;
+  - A3 levantou o inventário do ReaDo;
+  - A4 montou a matriz de 150 itens (146 confirmados e 11 afirmações refutadas);
+  - A5 redigiu a proposta.
+  - Na 2ª conferência por amostragem (8 itens), 1 afirmação caiu: a duração vale também sem hora. Já está corrigida no estudo e no E43.
+  - Resultado: E19–E28, E34 e E35 refinadas, E40–E51 novas, releases v0.6.0 a v0.9.0, migrações v13–v19 remapeadas e decisões 18–25.
+  - Linha de base, com `src/` igual ao da v0.5.0: 2.085 unit (mais 5 falhas esperadas), 50 E2E, i18n com 229 textos fixos.
+- [ ] Próximo: E37 restante (d, g, i, k, l), depois o E22.

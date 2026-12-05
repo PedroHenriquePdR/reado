@@ -1,6 +1,6 @@
 # Milestones do ReaDo
 
-Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1, v0.4.0 e v0.5.0 publicadas em 05/12/2026.
+Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1, v0.4.0 e v0.5.0 publicadas em 05/12/2026; estudo do Todoist original concluído ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)) e releases v0.6.0 a v0.9.0 planejadas.
 
 O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e publicação, em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
 
@@ -18,10 +18,13 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
 | M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | ✅ Concluído |
 | M10 | Segurança e manutenção: credenciais, rede, auditoria e dependências | 🚧 Em andamento (PAT revogado; falta a revisão pós-revogação) |
+| Estudo | Estudo do Todoist original: 150 recursos comparados, catálogos de filtros, quick add e atalhos ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)) | ✅ Concluído em 05/12/2026 |
 | v0.4.0 | Bugs e lacunas do dia a dia: histórico, recorrência, filtros, menus, teclado, subtarefas, i18n | ✅ Publicada em 05/12/2026 |
-| v0.5.0 | Subprojetos, opções de visão, favoritos de etiquetas e filtros, esquema de cores do original | ✅ Publicada em 05/12/2026 (escopo reduzido; o restante foi para a v0.6.0) |
-
----
+| v0.5.0 | Subprojetos, opções de visão, favoritos de etiquetas e filtros, esquema de cores do original | ✅ Publicada em 05/12/2026 (escopo reduzido; o restante foi redistribuído entre a v0.6.0 e a v0.8.0) |
+| v0.6.0 | Captura e rotina do dia: filtros, quick add e lembretes do original, adiar, calendário semanal, comentários, teclado do original | ⏳ Planejada (próxima) |
+| v0.7.0 | Planejamento e visões: prazo, duração, desfazer completo, opções de visão, layouts em todas as visões, busca única | ⏳ Planejada |
+| v0.8.0 | Organização, histórico e dados: seções arquiváveis, atividade, metas e karma, datas que faltam, importação completa e CSV | ⏳ Planejada |
+| v0.9.0 | Preferências, desktop e idioma: preferências do original, atalhos globais, menus e bandeja, inglês completo | ⏳ Planejada |
 
 ## M1 — Fundação ✅
 
@@ -297,7 +300,75 @@ Publicada em 05/12/2026 a pedido do mantenedor, com parte do escopo planejado. C
 - [x] Favoritos de etiquetas e filtros, filtros reordenáveis (E18)
 - [x] Esquema de cores do Todoist atual, conferido no app instalado (E39)
 - [x] Release: screenshots, notas, tag e publicação. M7 no Windows ainda não feito para esta versão.
-- Para a v0.6.0: sintaxe de filtros (E22), lembretes relativos/automáticos e ações na notificação (E21a–c), Adicionar tarefa (E20), comentários (E19, E24c), quadro (E34b), importação pela API do Todoist (E35b) e o passe de desempenho e acessibilidade.
+- O restante foi redistribuído entre a v0.6.0 e a v0.9.0 pelo estudo do Todoist (ver abaixo e o [PLANO](PLANO.md)).
+
+## v0.6.0 — Captura e rotina do dia ⏳
+
+Planejada. Uma etapa do plano = um commit e uma entrada no CHANGELOG. Migrações v13 e v14.
+
+- [ ] Base de testes restante: CI completo, helpers de E2E, E2E no Windows em tags, testes de migração e de tabelas (E37 restante)
+- [ ] Filtros com a sintaxe do original: datas antes/depois, `##`, `/Seção`, curingas, escape, vírgula, períodos, N dias e apelidos; aviso único no upgrade (E22)
+- [ ] Lembretes relativos e automáticos, ações Concluir e Adiar na notificação, lembrete de teste; banco no esquema 13 (E21)
+- [ ] Quick add do original: seletores com "criar", `/Seção`, descrição, lembrete com `!`, `!!` para prioridade, `every!`, início e fim de recorrência, `%etiqueta`, desligar o reconhecimento (E20)
+- [ ] Ações da tarefa: adiar, concluir para sempre, tarefa não concluível, duplicar só ativas, copiar como texto, colar várias linhas, preferência de subtarefas recorrentes (E40)
+- [ ] Calendário semanal, barra "Sem data", "+N mais", Atrasadas e Hoje no topo do Em breve, títulos com data (E23)
+- [ ] Comentários editáveis, colar e arrastar anexos, Markdown, busca em comentários; banco no esquema 14 (E19, E24c)
+- [ ] Teclado do original, com apelidos do ReaDo e arrasto pelo teclado (E41)
+- [ ] Passe de desempenho e de acessibilidade (E36)
+- [ ] M7 no Windows
+- [ ] Release: screenshots, notas, tag e publicação
+
+**Critério de conclusão:** filtros, quick add e lembretes com a sintaxe do original (dentro das decisões 3, 6 e 20), adiar e concluir para sempre, calendário semanal, comentários com Markdown e o mapa de teclas novo, com testes e o gate de verificação verde.
+
+## v0.7.0 — Planejamento e visões ⏳
+
+Planejada. Migrações v15 e v16.
+
+- [ ] Prazo (deadline) no painel, no quick add (`{data}`), nos filtros e nas opções de visão; banco no esquema 15 (E42)
+- [ ] Desfazer de seções, filtros, lembretes e templates (E24)
+- [ ] Opções de visão do original: filtrar por, mostrar concluídas, ordenar e agrupar por prazo, projeto e criação, "Redefinir tudo", visão Concluídas (E44)
+- [ ] Duração no painel, no quick add e no calendário semanal; banco no esquema 16 (E43)
+- [ ] Busca e Quick Find num menu só, com sintaxe de filtros e busca nas concluídas (E46)
+- [ ] Quadro pelo teclado, colunas recolhíveis e perf com 2 mil cartões (E34b)
+- [ ] Lista, quadro e calendário em projetos, etiquetas, filtros, Hoje e Em breve (E45)
+- [ ] Passe de desempenho e de acessibilidade (E36)
+- [ ] M7 no Windows
+- [ ] Release: screenshots, notas, tag e publicação
+
+**Critério de conclusão:** prazo e duração em toda a cadeia (painel, quick add, filtros, visões, backup), desfazer cobrindo seções, filtros, comentários e lembretes, opções de visão do original e busca única com comandos.
+
+## v0.8.0 — Organização, histórico e dados ⏳
+
+Planejada. Migrações v17, v18 e v19. A importação completa depende do export real do Todoist (CSV + JSON) fornecido pelo mantenedor.
+
+- [ ] Arquivar e mover seção, duplicar projeto e seção, registro de atividades com filtros; banco nos esquemas 17 e 18 (E25)
+- [ ] Metas diária e semanal, sequências, dias de folga, modo férias, níveis de karma, gráfico de 4 semanas (E26)
+- [ ] Limites de texto e profundidade de subprojetos (E47)
+- [ ] Formas de data e de recorrência que faltam, inclusive recorrência por hora (E48)
+- [ ] Importação completa do Todoist, com prazo, duração, lembretes e seções arquivadas, sem duplicar ao reimportar; banco no esquema 19 (E35b)
+- [ ] Exportar e importar CSV por projeto; modelo a partir de CSV (E49)
+- [ ] Passe de desempenho e de acessibilidade (E36)
+- [ ] M7 no Windows
+- [ ] Release: screenshots, notas, tag e publicação
+
+**Critério de conclusão:** seções arquiváveis e móveis, atividade navegável, produtividade com metas e níveis, parser com as formas de data do original, importação validada com o export real e CSV de ida e volta.
+
+## v0.9.0 — Preferências, desktop e idioma ⏳
+
+Planejada. Sem migração prevista.
+
+- [ ] Preferências do original: formato de data, próxima semana e fim de semana, visão inicial, barra lateral configurável, som ao concluir (E50)
+- [ ] Atalhos globais configuráveis (quick add e mostrar o app) e backup automático configurável (E27a/b)
+- [ ] Contador no Windows e deep links novos, inclusive quick add com parâmetros (E28)
+- [ ] Menus da aplicação no Linux e no Windows, zoom, impressão, voltar e avançar, janela no topo, iniciar com o sistema no Linux, bandeja como a do original (E51)
+- [ ] Interface completa em inglês e seletor de idioma, inclusive bandeja e menus (E27c2)
+- [ ] Textos, docs e screenshots finais (E10)
+- [ ] Preparo da assinatura (E3; conclusão segue no M8)
+- [ ] Passe de desempenho e de acessibilidade (E36)
+- [ ] M7 no Windows
+- [ ] Release: screenshots, notas, tag e publicação
+
+**Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
 ## M10 — Segurança e manutenção 🚧
 
@@ -352,3 +423,4 @@ Os scripts de empacotamento usam `--publish never`; os artefatos são enviados p
 ## Nota legal
 
 Projeto de estudo/reimplementação. Não distribuir com marca, logo ou assets proprietários do Todoist.
+
