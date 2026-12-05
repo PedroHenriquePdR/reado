@@ -5,7 +5,7 @@ import { nowIso } from './db/helpers'
 import { restoreTaskSnapshots, softDeleteTaskSnapshots } from './db/tasks'
 import {
   restoreProjectBundles,
-  softDeleteProjectSnapshots
+  softDeleteProjectBundles
 } from './db/project-snapshots'
 import { deleteLabelBundles, restoreLabelBundles } from './db/labels'
 import { deleteCompletionRows, insertCompletionRows } from './db/completions'
@@ -76,7 +76,7 @@ function applyPlan(plan: HistoryPlan): boolean {
   if (plan.action === 'none') return false
   if (plan.entity === 'project') {
     if (plan.action === 'restore') restoreProjectBundles(plan.projectBundles)
-    else softDeleteProjectSnapshots(plan.projectBundles.map((bundle) => bundle.project.id))
+    else softDeleteProjectBundles(plan.projectBundles)
   } else if (plan.entity === 'label') {
     if (plan.action === 'restore') {
       restoreLabelBundles(plan.labelBundles, { restoreLinks: plan.restoreLabelLinks })

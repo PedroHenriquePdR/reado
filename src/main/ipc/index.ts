@@ -5,6 +5,7 @@ import { EVENTS, IPC } from '@shared/ipc'
 import { atomic } from '../db/helpers'
 import { getSnapshot } from '../db/snapshot'
 import { productivityStats } from '../db/completions'
+import { listPriorityReview, resetPriorities } from '../db/priority-review'
 import { currentLocale } from '../i18n'
 import { exportBackup, importBackup, mergeBackup } from '../db/backup'
 import { runAutoBackup } from '../auto-backup'
@@ -79,6 +80,7 @@ import {
 import {
   archiveTasksSchema,
   bulkTaskSchema,
+  resetPrioritiesSchema,
   commentCreateSchema,
   filterCreateSchema,
   filterUpdateSchema,
@@ -182,6 +184,10 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     if (input.action === 'archive') return archiveTasks(input.ids)
     return bulkTasks(input)
   })
+  register(IPC.taskPriorityReview, () => listPriorityReview())
+  registerWrite(IPC.taskResetPriorities, (payload) =>
+    resetPriorities(resetPrioritiesSchema.parse(payload).ids)
+  )
 
   registerWrite(IPC.projectCreate, (payload) => createProject(projectCreateSchema.parse(payload)))
   registerWrite(IPC.projectUpdate, (payload) => updateProject(projectUpdateSchema.parse(payload)))

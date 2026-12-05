@@ -86,3 +86,59 @@ export function writeMergeBackup(filePath: string): void {
   }
   writeFileSync(filePath, JSON.stringify(backup), 'utf8')
 }
+
+function legacyTask(id: string, content: string, priority: number, childOrder: number) {
+  return {
+    id,
+    content,
+    description: '',
+    project_id: null,
+    section_id: null,
+    parent_id: null,
+    priority,
+    due_date: null,
+    due_datetime: null,
+    due_timezone: null,
+    due_string: null,
+    is_recurring: 0,
+    recurrence: null,
+    child_order: childOrder,
+    is_completed: 0,
+    completed_at: null,
+    created_at: BASE_DATE,
+    updated_at: BASE_DATE,
+    deleted_at: null,
+    archived_at: null
+  }
+}
+
+/**
+ * Backup of v0.3.0, when a task created without a priority was saved as P1
+ * (exercises the P1 review assistant).
+ */
+export function writeLegacyP1Backup(filePath: string): void {
+  const backup = {
+    formatVersion: 1,
+    appVersion: '0.3.0',
+    exportedAt: BASE_DATE,
+    tables: {
+      projects: [],
+      sections: [],
+      labels: [],
+      filters: [],
+      templates: [],
+      tasks: [
+        legacyTask('p1-old-a', 'P1 antiga A', 1, 1),
+        legacyTask('p1-on-purpose', 'P1 de propósito', 1, 2),
+        legacyTask('p4-old', 'P4 antiga', 4, 3)
+      ],
+      task_labels: [],
+      comments: [],
+      attachments: [],
+      reminders: [],
+      settings: []
+    },
+    files: {}
+  }
+  writeFileSync(filePath, JSON.stringify(backup), 'utf8')
+}

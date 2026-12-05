@@ -17,7 +17,7 @@ import {
   runCliStatus,
   runTodoistImport
 } from './helpers'
-import { writeMergeBackup } from './merge-fixture'
+import { writeLegacyP1Backup, writeMergeBackup } from './merge-fixture'
 
 async function y(locator: Locator): Promise<number> {
   const box = await locator.boundingBox()
@@ -274,6 +274,45 @@ test.describe('ReaDo empacotado', () => {
         })
       })
       expect(forged).toMatchObject({ ok: false, code: 'attachment.expired' })
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('assistente de P1 muda só as escolhidas para P4 e o desfazer volta', async () => {
+    const profile = createProfile()
+    const backupPath = path.join(profile, 'p1-antigas.json')
+    writeLegacyP1Backup(backupPath)
+    runBackupImport(profile, backupPath)
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('button', { name: 'Preferências' }).click()
+      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const review = page.getByRole('dialog', { name: 'Revisar prioridades P1' })
+
+      // Esc closes only the assistant, not the Preferences under it.
+      await preferences.getByRole('button', { name: 'Revisar…' }).click()
+      await expect(review).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(review).toBeHidden()
+      await expect(preferences).toBeVisible()
+
+      await preferences.getByRole('button', { name: 'Revisar…' }).click()
+      await expect(review.getByRole('checkbox')).toHaveCount(2)
+      await review.getByRole('checkbox', { name: /P1 de propósito/ }).uncheck()
+      await review.getByRole('button', { name: 'Mudar 1 tarefa para P4' }).click()
+      await expect(review).toBeHidden()
+      await page.keyboard.press('Escape')
+      await expect(preferences).toBeHidden()
+
+      const converted = page.locator('[data-task-id]').filter({ hasText: 'P1 antiga A' })
+      const kept = page.locator('[data-task-id]').filter({ hasText: 'P1 de propósito' })
+      await expect(converted.getByRole('img', { name: /Prioridade/ })).toHaveCount(0)
+      await expect(kept.getByRole('img', { name: 'Prioridade 1' })).toBeVisible()
+
+      await page.keyboard.press('Control+z')
+      await expect(converted.getByRole('img', { name: 'Prioridade 1' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

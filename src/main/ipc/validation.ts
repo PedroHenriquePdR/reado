@@ -89,6 +89,8 @@ const pickedFileSchema = z
   })
   .strict()
 
+export const resetPrioritiesSchema = z.object({ ids: idList }).strict()
+
 export const bulkTaskSchema = z.discriminatedUnion('action', [
   z
     .object({

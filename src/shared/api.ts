@@ -10,6 +10,7 @@ import type {
   Label,
   NavigationTarget,
   Priority,
+  PriorityReview,
   ProductivityData,
   Project,
   ProjectViewStyle,
@@ -234,6 +235,9 @@ export interface DesktopApi {
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
     reorder: (input: ReorderTasksInput) => Promise<ApiResult<Task[]>>
     bulk: (input: BulkTaskAction) => Promise<ApiResult<{ count: number }>>
+    /** P1 review assistant: candidates, then P4 for the chosen ones. */
+    priorityReview: () => Promise<ApiResult<PriorityReview>>
+    resetPriorities: (input: { ids: string[] }) => Promise<ApiResult<{ count: number }>>
   }
   projects: {
     create: (input: CreateProjectInput) => Promise<ApiResult<Project>>

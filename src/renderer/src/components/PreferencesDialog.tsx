@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom'
 import type { AppSettings, UpdateStatus } from '@shared/types'
 import { changedSettings, defaultSettingsKeepingBackup } from '../lib/settings'
 import { useFocusTrap } from '../lib/useFocusTrap'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
+import { PriorityReviewDialog } from './PriorityReviewDialog'
 import styles from './PreferencesDialog.module.css'
 
 export function PreferencesDialog(): React.JSX.Element | null {
@@ -21,10 +23,15 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const [importingTodoist, setImportingTodoist] = useState(false)
   const [confirmImport, setConfirmImport] = useState(false)
   const [confirmMerge, setConfirmMerge] = useState(false)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const t = useT()
+  // A dialog opened on top of this one owns Esc and the focus (E31d, until
+  // the layer stack of E31 replaces this).
+  const childOpen = confirmImport || confirmMerge || reviewOpen
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null)
   const [updateBusy, setUpdateBusy] = useState(false)
   const dialogRef = useRef<HTMLDivElement | null>(null)
-  useFocusTrap(open && !confirmImport && !confirmMerge, dialogRef)
+  useFocusTrap(open && !childOpen, dialogRef)
 
   useEffect(() => {
     if (open) setDraft(settings)
@@ -44,7 +51,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
   }, [open])
 
   useEffect(() => {
-    if (!open) return
+    if (!open || childOpen) return
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         event.stopPropagation()
@@ -53,7 +60,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
     }
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [open, closePreferences])
+  }, [open, childOpen, closePreferences])
 
   if (!open) return null
 
@@ -372,6 +379,16 @@ export function PreferencesDialog(): React.JSX.Element | null {
               {importingTodoist ? 'Importando…' : 'CSV ou JSON'}
             </button>
           </div>
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>{t('priorityReview.rowLabel')}</span>
+            <button
+              className={styles.dataButton}
+              onClick={() => setReviewOpen(true)}
+              disabled={backupBusy}
+            >
+              {t('priorityReview.open')}
+            </button>
+          </div>
           <ToggleRow
             label="Backup automático"
             hint="Cria um backup ao iniciar e a cada 6 horas, mantendo os 30 mais recentes."
@@ -413,6 +430,12 @@ export function PreferencesDialog(): React.JSX.Element | null {
         </div>
       </div>
     </div>
+    <PriorityReviewDialog
+      open={reviewOpen}
+      onClose={() => setReviewOpen(false)}
+      onExportBackup={() => void exportData()}
+      backupBusy={backupBusy}
+    />
     <ConfirmDialog
       open={confirmImport}
       title="Importar backup?"

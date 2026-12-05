@@ -68,6 +68,8 @@ interface AppState {
   /** Aggregates of the completions log (loaded by the Productivity view). */
   productivity: ProductivityData | null
   loadProductivity: () => Promise<void>
+  /** P1 review assistant: turns the chosen tasks into P4 (one undo step). */
+  resetPriorities: (ids: string[]) => Promise<boolean>
   history: HistoryStatus
   archiveSnapshot: ArchiveSnapshot
   activeView: ActiveView
@@ -267,6 +269,19 @@ export const useAppStore = create<AppState>((set, get) => ({
       void get().refreshHistoryStatus()
     } catch (error) {
       set({ loaded: true, error: messageOf(error) })
+    }
+  },
+
+  resetPriorities: async (ids) => {
+    try {
+      const result = await unwrap(window.rea.tasks.resetPriorities({ ids }))
+      await get().refresh()
+      void get().refreshHistoryStatus()
+      get().notify(currentT()('priorityReview.converted', { count: result.count }), 'success')
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
     }
   },
 

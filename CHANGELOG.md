@@ -51,6 +51,12 @@ Todas as mudanças relevantes do ReaDo.
 - O backup passa a levar as conclusões. Importar ou mesclar um backup antigo gera as conclusões das tarefas concluídas dele, sem duplicar as que já existem.
 - Os textos da tela de Produtividade foram para o catálogo de idiomas.
 
+### Integridade de dados (E29.4 e assistente de P1)
+
+- Desfazer “Criar projeto” exclui só o projeto e o que foi criado junto com ele. Uma tarefa que chegou ao projeto por outro caminho vai para a Caixa de entrada em vez de ser excluída; seções criadas depois ficam com o projeto e voltam com ele no refazer.
+- Assistente opcional em Preferências › Dados › “Prioridades P1 antigas”. Até a 0.3.0, tarefa criada sem prioridade nascia P1. O assistente lista as tarefas P1 abertas de antes da correção cuja prioridade ninguém trocou para P1 depois. Você desmarca as que são P1 de propósito, e as demais passam para P4 num único passo desfazível. Nada muda sem confirmação, e o assistente sugere exportar um backup antes.
+- Esc num diálogo aberto sobre as Preferências fecha só esse diálogo.
+
 ### Idiomas (E27c1, infraestrutura)
 
 - Catálogo de textos em `src/shared/i18n` (pt-BR é a fonte; inglês parcial com recurso ao pt-BR), usado pela interface e pelo processo principal.

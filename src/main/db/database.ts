@@ -253,6 +253,10 @@ const migrations: Array<(connection: Database.Database) => void> = [
     `)
     // Only here: later advances record their own rows (see the module).
     backfillCompletionsFromJournal(connection)
+  },
+  () => {
+    // v11 (0.4.0): no schema change. Its backfill marks when this data got
+    // the "new tasks are P4" fix, for the P1 review assistant (plan E29.3).
   }
 ]
 
@@ -267,7 +271,23 @@ export const LATEST_SCHEMA_VERSION = migrations.length
  * idempotent.
  */
 const backfills: Partial<Record<number, (connection: Database.Database) => void>> = {
-  10: backfillCompletionsFromTasks
+  10: backfillCompletionsFromTasks,
+  11: markPriorityReviewCutoff
+}
+
+/**
+ * Setting with the instant this data reached v11. Before it, a task created
+ * without a priority was stored as P1 (fixed in 0.3.1); after it, a P1 task
+ * was always chosen by the user, so the P1 review only lists older tasks.
+ * Kept when it exists: importing a newer backup brings its own, and merging
+ * an older one must not move the local mark.
+ */
+export const PRIORITY_REVIEW_CUTOFF_KEY = 'priorityReviewCutoff'
+
+function markPriorityReviewCutoff(connection: Database.Database): void {
+  connection
+    .prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)')
+    .run(PRIORITY_REVIEW_CUTOFF_KEY, JSON.stringify(new Date().toISOString()))
 }
 
 /** Re-runs the backfills of every migration newer than `fromVersion`. */

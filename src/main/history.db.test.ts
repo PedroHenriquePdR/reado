@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { applyMigrations, getSqlite } from './db/database'
 import { HISTORY_KEEP_UNDO, pruneHistory } from './db/helpers'
 import { createProject, listProjects } from './db/projects'
-import { createSection } from './db/sections'
+import { createSection, listSections } from './db/sections'
 import { createProjectFromTemplate, createTemplateFromProject } from './db/templates'
 import { bulkTasks, createTask, getTask, listTasks, updateTask } from './db/tasks'
 import { getHistoryStatus, redo, undo } from './history'
@@ -111,6 +111,29 @@ describe('pilha de refazer', () => {
 
     createTask({ content: 'Nova' })
     expect(getHistoryStatus().canRedo).toBe(false)
+  })
+})
+
+describe('desfazer "Criar projeto" (E29.4)', () => {
+  it('apaga só o que veio com o projeto; tarefa que chegou depois vai para a Caixa de entrada', () => {
+    const project = createProject({ name: 'Viagem' })
+    const section = createSection({ projectId: project.id, name: 'Malas' })
+    const later = createTask({ content: 'Passaporte', projectId: project.id, sectionId: section.id })
+    // A task that reached the project by a step that cannot be undone
+    // (dropped or informative entry): before E29.4 it was deleted too.
+    getSqlite().prepare('UPDATE change_log SET undoable = 0 WHERE entity_id = ?').run(later.id)
+
+    undo()
+    expect(listProjects().map((item) => item.id)).not.toContain(project.id)
+    expect(listTasks().find((task) => task.id === later.id)).toMatchObject({
+      projectId: null,
+      sectionId: null
+    })
+
+    redo()
+    expect(listProjects().map((item) => item.id)).toContain(project.id)
+    // The section stayed with the project and comes back with it.
+    expect(listSections().map((item) => item.id)).toContain(section.id)
   })
 })
 

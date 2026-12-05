@@ -204,6 +204,15 @@ export interface CompletionRecord {
   completedDay: string
 }
 
+/** P1 review assistant (plan E29.3): tasks that may be P1 only by the old default. */
+export interface PriorityReview {
+  candidates: Task[]
+  /** When this data got the P4 default; null = unknown (every P1 task counts). */
+  cutoff: string | null
+  /** Undo journal size: 0 right after importing a backup (no edits to rule out). */
+  historyEntries: number
+}
+
 /** Aggregates for the Productivity view (plan E7d). */
 export interface ProductivityData {
   totalCompleted: number

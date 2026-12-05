@@ -37,6 +37,25 @@ export const en: Catalog = {
     inbox: 'Inbox',
     priority: 'Priority {priority}'
   },
+  priorityReview: {
+    rowLabel: 'Old P1 priorities',
+    open: 'Review…',
+    title: 'Review P1 priorities',
+    intro:
+      'Up to version 0.3.0, a task created without a priority was saved as P1. These P1 tasks are from before the fix, and their priority was never changed to P1 afterwards. Uncheck the ones you made P1 on purpose; the checked ones become P4.',
+    noHistory:
+      'The undo history is empty (for example, after importing a backup), so every old P1 task shows up here.',
+    backupHint: 'Recommended: export a backup before changing them.',
+    exportBackup: 'Export backup',
+    loading: 'Loading…',
+    empty: 'No old P1 tasks to review.',
+    selectAll: 'Select all',
+    selectNone: 'Clear selection',
+    selected: { one: '{count} of {total} selected', other: '{count} of {total} selected' },
+    inbox: 'Inbox',
+    convert: { one: 'Change {count} task to P4', other: 'Change {count} tasks to P4' },
+    converted: { one: '{count} task changed to P4', other: '{count} tasks changed to P4' }
+  },
   history: {
     undone: 'Undone: {action}',
     redone: 'Redone: {action}',
@@ -53,7 +72,8 @@ export const en: Catalog = {
         delete: { one: 'Delete task', other: 'Delete tasks' },
         move: { one: 'Move task', other: 'Move tasks' },
         archive: { one: 'Archive task', other: 'Archive tasks' },
-        restore: { one: 'Restore task', other: 'Restore tasks' }
+        restore: { one: 'Restore task', other: 'Restore tasks' },
+        priorityReview: { one: 'Review P1 priority', other: 'Review P1 priorities' }
       }
     }
   },

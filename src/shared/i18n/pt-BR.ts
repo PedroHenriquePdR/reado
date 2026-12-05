@@ -38,6 +38,25 @@ export const ptBR = {
     inbox: 'Caixa de entrada',
     priority: 'Prioridade {priority}'
   },
+  priorityReview: {
+    rowLabel: 'Prioridades P1 antigas',
+    open: 'Revisar…',
+    title: 'Revisar prioridades P1',
+    intro:
+      'Até a versão 0.3.0, uma tarefa criada sem prioridade era gravada como P1. Estas tarefas P1 são de antes da correção e ninguém trocou a prioridade delas para P1 depois. Desmarque as que você marcou como P1 de propósito; as marcadas passam para P4.',
+    noHistory:
+      'O histórico de desfazer está vazio (por exemplo, depois de importar um backup), então todas as tarefas P1 antigas aparecem aqui.',
+    backupHint: 'Recomendado: exporte um backup antes de mudar.',
+    exportBackup: 'Exportar backup',
+    loading: 'Carregando…',
+    empty: 'Nenhuma tarefa P1 antiga para revisar.',
+    selectAll: 'Selecionar todas',
+    selectNone: 'Limpar seleção',
+    selected: { one: '{count} de {total} selecionada', other: '{count} de {total} selecionadas' },
+    inbox: 'Caixa de entrada',
+    convert: { one: 'Mudar {count} tarefa para P4', other: 'Mudar {count} tarefas para P4' },
+    converted: { one: '{count} tarefa passou para P4', other: '{count} tarefas passaram para P4' }
+  },
   history: {
     undone: 'Desfeito: {action}',
     redone: 'Refeito: {action}',
@@ -58,6 +77,7 @@ export const ptBR = {
         archive: { one: 'Arquivar tarefa', other: 'Arquivar tarefas' },
         restore: { one: 'Restaurar tarefa', other: 'Restaurar tarefas' },
         priority: { one: 'Alterar prioridade', other: 'Alterar prioridades' },
+        priorityReview: { one: 'Revisar prioridade P1', other: 'Revisar prioridades P1' },
         labels: { one: 'Alterar etiquetas', other: 'Alterar etiquetas' }
       },
       project: {
