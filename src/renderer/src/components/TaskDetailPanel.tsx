@@ -24,6 +24,8 @@ import type { Attachment, Comment, Reminder, Task } from '@shared/types'
 import { useClock } from '../lib/clock'
 import { colorHex, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
 import { formatDue } from '../lib/format'
+import { buildTaskTree } from '../lib/selectors'
+import { descendantsOf } from '../lib/taskTree'
 import { useAutoFocus } from '../lib/hooks'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
@@ -132,7 +134,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const nodeLabels = task.labelIds
     .map((id) => labels.find((label) => label.id === id))
     .filter((label): label is NonNullable<typeof label> => Boolean(label))
-  const children = tasks.filter((item) => item.parentId === task.id)
+  // The whole subtree, not only the first level (E14c).
+  const children = buildTaskTree(descendantsOf(tasks, task.id))
   const dueDateValue = task.dueDate ?? ''
   const dueText = formatDue(task, now, timeFormat) ?? t('dueDatePicker.noDate')
 
@@ -597,7 +600,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             {children.map((child) => (
               <TaskRow
                 key={child.id}
-                node={{ ...child, children: [] }}
+                node={child}
                 now={now}
                 timeFormat={timeFormat}
                 showProject={false}

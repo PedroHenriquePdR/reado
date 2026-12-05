@@ -1,5 +1,5 @@
 import { AppError } from '@shared/errors'
-import { wouldCreateCycle } from '@shared/tree'
+import { MAX_TASK_LEVELS, wouldCreateCycle } from '@shared/tree'
 import { getSqlite } from './database'
 
 /**
@@ -7,9 +7,6 @@ import { getSqlite } from './database'
  * a parent must exist and be active, no cycles, at most five levels
  * (decision 8), and a subtree always lives in its root's project/section.
  */
-
-/** Levels of a task tree: a top-level task is level 1. */
-export const MAX_TASK_LEVELS = 5
 
 interface ParentRow {
   id: string

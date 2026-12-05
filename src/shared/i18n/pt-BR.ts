@@ -29,6 +29,11 @@ export const ptBR = {
     dropped: '{item} solto.',
     cancel: 'Arrasto cancelado. {item} voltou ao lugar.'
   },
+  subtasks: {
+    collapse: 'Recolher subtarefas',
+    expand: 'Expandir subtarefas',
+    cannotIndent: 'Não há tarefa acima, no mesmo nível, para virar a tarefa-mãe'
+  },
   toasts: {
     completed: 'Tarefa concluída',
     deleted: 'Tarefa excluída',

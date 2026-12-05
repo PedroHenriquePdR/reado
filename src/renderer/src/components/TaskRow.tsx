@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import clsx from 'clsx'
 import {
   Archive,
   Check,
+  ChevronDown,
+  ChevronRight,
   Flag,
   GripVertical,
   Hash,
@@ -14,6 +16,7 @@ import {
 import { colorHex, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
 import { dueTone, formatDue } from '../lib/format'
 import type { TaskNode } from '../lib/selectors'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
 import type { DragHandleProps } from './SortableTask'
@@ -29,6 +32,10 @@ interface TaskRowProps {
   selectionMode?: boolean
   selectedIds?: string[]
   onToggleSelect?: (id: string) => void
+  /** One row of a flat list (plan E14): indented by depth, children not drawn here. */
+  flat?: boolean
+  collapsed?: boolean
+  onToggleCollapse?: () => void
 }
 
 export function TaskRow({
@@ -40,8 +47,12 @@ export function TaskRow({
   dragHandleProps,
   selectionMode = false,
   selectedIds = [],
-  onToggleSelect
+  onToggleSelect,
+  flat = false,
+  collapsed = false,
+  onToggleCollapse
 }: TaskRowProps): React.JSX.Element {
+  const t = useT()
   const projects = useAppStore((state) => state.projects)
   const labels = useAppStore((state) => state.labels)
   const toggleTask = useAppStore((state) => state.toggleTask)
@@ -78,7 +89,12 @@ export function TaskRow({
   const hasMeta = Boolean(due) || nodeLabels.length > 0 || (showProject && project) || node.children.length > 0
 
   return (
-    <div className={styles.wrapper} data-depth={depth}>
+    <div
+      className={styles.wrapper}
+      data-depth={depth}
+      data-flat={flat || undefined}
+      style={flat ? ({ '--depth': depth } as CSSProperties) : undefined}
+    >
       <div
         className={clsx(
           styles.row,
@@ -109,6 +125,21 @@ export function TaskRow({
         ) : (
           <span className={styles.dragHandleSpacer} />
         )}
+        {flat ? (
+          node.children.length > 0 && onToggleCollapse ? (
+            <button
+              className={styles.collapseToggle}
+              onClick={onToggleCollapse}
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? t('subtasks.expand') : t('subtasks.collapse')}
+              title={collapsed ? t('subtasks.expand') : t('subtasks.collapse')}
+            >
+              {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+            </button>
+          ) : (
+            <span className={styles.collapseSpacer} />
+          )
+        ) : null}
         <button
           className={clsx(styles.checkbox, node.isCompleted && styles.checked)}
           onClick={() => void toggleTask(node.id, !node.isCompleted)}
@@ -120,6 +151,7 @@ export function TaskRow({
 
         <button
           className={styles.content}
+          data-row-focus=""
           onClick={() => {
             if (selectionMode) onToggleSelect?.(node.id)
             else openTask(node.id)
@@ -230,7 +262,7 @@ export function TaskRow({
         </div>
       </div>
 
-      {node.children.length > 0 ? (
+      {!flat && node.children.length > 0 ? (
         <div className={styles.children}>
           {node.children.map((child) => (
             <TaskRow

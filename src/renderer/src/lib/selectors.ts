@@ -54,7 +54,7 @@ export interface ViewSource {
   startOfWeek?: 'monday' | 'sunday'
 }
 
-function compareTasks(a: Task, b: Task): number {
+export function compareTasks(a: Task, b: Task): number {
   if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1
   if (a.childOrder !== b.childOrder) return a.childOrder - b.childOrder
   return a.createdAt.localeCompare(b.createdAt)

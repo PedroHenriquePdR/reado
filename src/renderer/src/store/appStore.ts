@@ -12,6 +12,7 @@ import type {
   ReorderLabelsInput,
   ReorderProjectsInput,
   ReorderSectionsInput,
+  MoveTasksInput,
   ReorderTasksInput,
   UpdateFilterInput,
   UpdateLabelInput,
@@ -36,6 +37,7 @@ import {
 } from '@shared/types'
 import { describeHistoryAction } from '@shared/history-actions'
 import type { Translator } from '@shared/i18n'
+import { indentTarget, outdentTarget, pruneCollapsed } from '../lib/taskTree'
 import { enqueueToast, type ToastAction, type ToastMessage } from '../lib/toasts'
 import { translatorFor } from '../lib/i18n'
 
@@ -60,6 +62,13 @@ interface AppState {
   locale: AppSnapshot['locale']
   /** Completions of recurring tasks today ("Concluídas" in Hoje). */
   recurringCompletedToday: CompletionRecord[]
+  /** Tasks whose subtasks are hidden (kept in localStorage, plan E14b). */
+  collapsedTaskIds: string[]
+  toggleCollapsed: (id: string) => void
+  /** Moves tasks with their subtasks; indent/outdent use it (plan E14). */
+  moveTasks: (input: MoveTasksInput) => Promise<boolean>
+  indentTask: (id: string) => Promise<boolean>
+  outdentTask: (id: string) => Promise<boolean>
   /** Aggregates of the completions log (loaded by the Productivity view). */
   productivity: ProductivityData | null
   loadProductivity: () => Promise<void>
@@ -146,6 +155,32 @@ function historyToast(
   }
   const action = describeHistoryAction(result.action, result.actionArgs, undefined, t)
   return t(key === 'undone' ? 'history.undone' : 'history.redone', { action })
+}
+
+const COLLAPSED_KEY = 'reado.collapsedTasks'
+
+function readCollapsed(): string[] {
+  try {
+    const value = JSON.parse(globalThis.localStorage?.getItem(COLLAPSED_KEY) ?? '[]') as unknown
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function writeCollapsed(ids: string[]): void {
+  try {
+    globalThis.localStorage?.setItem(COLLAPSED_KEY, JSON.stringify(ids))
+  } catch {
+    // Not critical: the tree just opens expanded next time.
+  }
+}
+
+/** Drops ids of tasks that no longer exist (and saves when that changed). */
+function keepCollapsed(ids: string[], tasks: Task[]): string[] {
+  const kept = pruneCollapsed(ids, tasks)
+  if (kept.length !== ids.length) writeCollapsed(kept)
+  return kept.length === ids.length ? ids : kept
 }
 
 /** The history part of a status or result (the store keeps only that). */
@@ -239,6 +274,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   settings: DEFAULT_SETTINGS,
   locale: { system: 'pt-BR', override: null },
   recurringCompletedToday: [],
+  collapsedTaskIds: readCollapsed(),
   productivity: null,
   history: { canUndo: false, canRedo: false, undoSeq: null },
   archiveSnapshot: { tasks: [], projects: [] },
@@ -268,7 +304,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         templates: snapshot.templates,
         settings: snapshot.settings,
         locale: snapshot.locale,
-        recurringCompletedToday: snapshot.recurringCompletedToday
+        recurringCompletedToday: snapshot.recurringCompletedToday,
+        collapsedTaskIds: keepCollapsed(get().collapsedTaskIds, snapshot.tasks)
       })
       void get().refreshHistoryStatus()
     } catch (error) {
@@ -287,6 +324,45 @@ export const useAppStore = create<AppState>((set, get) => ({
       get().notify(messageOf(error))
       return false
     }
+  },
+
+  toggleCollapsed: (id) => {
+    const current = get().collapsedTaskIds
+    const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+    writeCollapsed(next)
+    set({ collapsedTaskIds: next })
+  },
+
+  moveTasks: async (input) => {
+    try {
+      await unwrap(window.rea.tasks.move(input))
+      await get().refresh()
+      void get().refreshHistoryStatus()
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  indentTask: async (id) => {
+    const tasks = get().tasks
+    const task = tasks.find((item) => item.id === id)
+    if (!task) return false
+    const parentId = indentTarget(tasks, task)
+    if (!parentId) {
+      get().notify(currentT()('subtasks.cannotIndent'))
+      return false
+    }
+    return get().moveTasks({ ids: [id], parentId })
+  },
+
+  outdentTask: async (id) => {
+    const tasks = get().tasks
+    const task = tasks.find((item) => item.id === id)
+    const target = task ? outdentTarget(tasks, task) : null
+    if (!target) return false
+    return get().moveTasks({ ids: [id], parentId: target.parentId, childOrder: target.childOrder })
   },
 
   loadProductivity: async () => {
@@ -471,7 +547,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         templates: snapshot.templates,
         settings: snapshot.settings,
         locale: snapshot.locale,
-        recurringCompletedToday: snapshot.recurringCompletedToday
+        recurringCompletedToday: snapshot.recurringCompletedToday,
+        collapsedTaskIds: keepCollapsed(get().collapsedTaskIds, snapshot.tasks)
       })
       void get().refreshHistoryStatus()
     } catch (error) {

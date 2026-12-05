@@ -44,6 +44,7 @@ import {
   Redo2,
   Undo2
 } from 'lucide-react'
+import { MAX_TASK_LEVELS } from '@shared/tree'
 import type { ActiveView, CompletionRecord } from '@shared/types'
 import { colorHex } from '../lib/colors'
 import { formatFilterIssue } from '../lib/filter'
@@ -57,6 +58,13 @@ import {
   type ViewGroup
 } from '../lib/selectors'
 import { childOrderForDrop } from '../lib/reorder'
+import {
+  flattenVisible,
+  nodeHeight,
+  orderBetween,
+  projectDrop,
+  withoutDescendants
+} from '../lib/taskTree'
 import { quickAddDefaults } from '../lib/viewDefaults'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 import { BoardView } from './BoardView'
@@ -74,6 +82,8 @@ import { TaskRow } from './TaskRow'
 import styles from './MainView.module.css'
 
 const TASK_PAGE_SIZE = 200
+/** Indentation of one level, in px (TaskRow.module.css). */
+const INDENT_WIDTH = 26
 
 interface TaskDragData {
   type: 'task'
@@ -110,6 +120,9 @@ export function MainView(): React.JSX.Element {
   const deleteLabel = useAppStore((state) => state.deleteLabel)
   const createSection = useAppStore((state) => state.createSection)
   const reorderTasks = useAppStore((state) => state.reorderTasks)
+  const moveTasks = useAppStore((state) => state.moveTasks)
+  const collapsedTaskIds = useAppStore((state) => state.collapsedTaskIds)
+  const collapsedSet = useMemo(() => new Set(collapsedTaskIds), [collapsedTaskIds])
   const createTemplateFromProject = useAppStore((state) => state.createTemplateFromProject)
   const archiveProject = useAppStore((state) => state.archiveProject)
   const history = useAppStore((state) => state.history)
@@ -162,14 +175,17 @@ export function MainView(): React.JSX.Element {
     ? tasks.find((task) => task.id === activeTaskId)
     : undefined
 
+  // Projects and the Inbox are trees; other views only reorder top-level tasks.
+  const canNest = activeView.type === 'project' || activeView.type === 'inbox'
+
   const handleDragStart = (event: DragStartEvent): void => {
     setActiveTaskId(String(event.active.id))
   }
 
   const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
     setActiveTaskId(null)
-    const { active, over } = event
-    if (!over || active.id === over.id) return
+    const { active, over, delta } = event
+    if (!over) return
 
     const activeData = active.data.current as TaskDragData | undefined
     const overData = over.data.current as TaskDragData | GroupDropData | undefined
@@ -181,6 +197,47 @@ export function MainView(): React.JSX.Element {
 
     // Cross-group moves only make sense inside a project (between sections).
     if (sourceGroup.id !== targetGroup.id && activeView.type !== 'project') return
+
+    // Projects and the Inbox are trees: the horizontal offset sets the level
+    // (dnd-kit tree pattern, plan E14a).
+    if (canNest && overData.type === 'task') {
+      const activeId = String(active.id)
+      const activeRow = flattenVisible(sourceGroup.tasks, collapsedSet).find(
+        (row) => row.node.id === activeId
+      )
+      if (!activeRow) return
+      let rows = withoutDescendants(flattenVisible(targetGroup.tasks, collapsedSet), activeId)
+      if (!rows.some((row) => row.node.id === activeId)) rows = [...rows, activeRow]
+      const projection = projectDrop(
+        rows,
+        activeId,
+        overData.taskId,
+        delta.x,
+        INDENT_WIDTH,
+        MAX_TASK_LEVELS - nodeHeight(activeRow.node)
+      )
+      if (!projection) return
+      const byId = new Map(tasks.map((task) => [task.id, task]))
+      const current = byId.get(activeId)
+      if (!current) return
+      const sameSpot =
+        activeId === overData.taskId &&
+        projection.parentId === current.parentId &&
+        sourceGroup.id === targetGroup.id
+      if (sameSpot) return
+      const previous = projection.previousSiblingId ? byId.get(projection.previousSiblingId) : null
+      const next = projection.nextSiblingId ? byId.get(projection.nextSiblingId) : null
+      await moveTasks({
+        ids: [activeId],
+        parentId: projection.parentId,
+        childOrder: orderBetween(previous?.childOrder ?? null, next?.childOrder ?? null),
+        ...(projection.parentId === null && activeView.type === 'project'
+          ? { projectId: targetGroup.projectId ?? null, sectionId: targetGroup.sectionId ?? null }
+          : {})
+      })
+      return
+    }
+    if (active.id === over.id) return
 
     const location =
       activeView.type === 'project'
@@ -257,7 +314,7 @@ export function MainView(): React.JSX.Element {
   const isCalendar = activeView.type === 'upcoming' && upcomingMode === 'calendar'
   const canSelect = !isBoard && !isCalendar
   const allSelectableIds = view.groups.flatMap((group) =>
-    flattenTree(group.tasks).map((task) => task.id)
+    flattenVisible(group.tasks, collapsedSet).map((row) => row.node.id)
   )
 
   useEffect(() => {
@@ -584,6 +641,8 @@ export function MainView(): React.JSX.Element {
               <TaskGroup
                 key={group.id}
                 group={group}
+                canNest={canNest}
+                draggingId={activeTaskId}
                 now={now}
                 timeFormat={timeFormat}
                 showProject={!isProjectView}
@@ -734,6 +793,10 @@ export function MainView(): React.JSX.Element {
 
 interface TaskGroupProps {
   group: ViewGroup
+  /** Projects and the Inbox: subtasks can be dragged and nested. */
+  canNest: boolean
+  /** Task being dragged: its subtasks travel with it (hidden meanwhile). */
+  draggingId: string | null
   now: Date
   timeFormat: '12' | '24'
   showProject: boolean
@@ -746,6 +809,8 @@ interface TaskGroupProps {
 
 function TaskGroup({
   group,
+  canNest,
+  draggingId,
   now,
   timeFormat,
   showProject,
@@ -759,6 +824,14 @@ function TaskGroup({
   const updateSection = useAppStore((state) => state.updateSection)
   const deleteSection = useAppStore((state) => state.deleteSection)
   const reorderSections = useAppStore((state) => state.reorderSections)
+  const collapsedTaskIds = useAppStore((state) => state.collapsedTaskIds)
+  const toggleCollapsed = useAppStore((state) => state.toggleCollapsed)
+  const collapsedSet = useMemo(() => new Set(collapsedTaskIds), [collapsedTaskIds])
+  const allRows = useMemo(
+    () => flattenVisible(group.tasks, collapsedSet),
+    [group.tasks, collapsedSet]
+  )
+  const rows = draggingId ? withoutDescendants(allRows, draggingId) : allRows
   const [collapsed, setCollapsed] = useState(false)
   const [adding, setAdding] = useState(false)
   const [sectionMenuOpen, setSectionMenuOpen] = useState(false)
@@ -766,7 +839,7 @@ function TaskGroup({
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [sectionDragOver, setSectionDragOver] = useState(false)
   const [visibleCount, setVisibleCount] = useState(TASK_PAGE_SIZE)
-  const previousTaskCount = useRef(group.tasks.length)
+  const previousTaskCount = useRef(rows.length)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
   const sectionMenuRef = useRef<HTMLButtonElement | null>(null)
   const closeSectionMenu = useCallback(() => setSectionMenuOpen(false), [])
@@ -787,16 +860,16 @@ function TaskGroup({
     }
   })
 
-  const visibleTasks = group.tasks.slice(0, visibleCount)
-  const hasMore = visibleCount < group.tasks.length
+  const visibleRows = rows.slice(0, visibleCount)
+  const hasMore = visibleCount < rows.length
 
   useEffect(() => {
-    const delta = group.tasks.length - previousTaskCount.current
+    const delta = rows.length - previousTaskCount.current
     if (delta > 0) {
-      setVisibleCount((current) => Math.min(group.tasks.length, current + delta))
+      setVisibleCount((current) => Math.min(rows.length, current + delta))
     }
-    previousTaskCount.current = group.tasks.length
-  }, [group.tasks.length])
+    previousTaskCount.current = rows.length
+  }, [rows.length])
 
   useEffect(() => {
     if (!hasMore) return
@@ -805,15 +878,13 @@ function TaskGroup({
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries[0]?.isIntersecting) return
-        setVisibleCount((current) =>
-          Math.min(group.tasks.length, current + TASK_PAGE_SIZE)
-        )
+        setVisibleCount((current) => Math.min(rows.length, current + TASK_PAGE_SIZE))
       },
       { rootMargin: '300px' }
     )
     observer.observe(target)
     return () => observer.disconnect()
-  }, [hasMore, group.tasks.length])
+  }, [hasMore, rows.length])
 
   if (!group.title && group.tasks.length === 0 && !showAdd) return null
 
@@ -925,13 +996,15 @@ function TaskGroup({
       {!collapsed ? (
         <div className={styles.groupBody} ref={setDropRef}>
           <SortableContext
-            items={visibleTasks.map((task) => task.id)}
+            items={visibleRows.map((row) => row.node.id)}
             strategy={verticalListSortingStrategy}
           >
-            {visibleTasks.map((task) => (
+            {visibleRows.map((row) => (
               <SortableTask
-                key={task.id}
-                node={task}
+                key={row.node.id}
+                row={row}
+                sortable={canNest || row.depth === 0}
+                onToggleCollapse={row.hasChildren ? () => toggleCollapsed(row.node.id) : undefined}
                 groupId={group.id}
                 projectId={group.projectId}
                 sectionId={group.sectionId}
@@ -949,15 +1022,13 @@ function TaskGroup({
               <button
                 className={styles.loadMore}
                 onClick={() =>
-                  setVisibleCount((current) =>
-                    Math.min(group.tasks.length, current + TASK_PAGE_SIZE)
-                  )
+                  setVisibleCount((current) => Math.min(rows.length, current + TASK_PAGE_SIZE))
                 }
               >
                 Mostrar mais tarefas
                 <span>
                   {visibleCount.toLocaleString('pt-BR')} de{' '}
-                  {group.tasks.length.toLocaleString('pt-BR')}
+                  {rows.length.toLocaleString('pt-BR')}
                 </span>
               </button>
             </div>

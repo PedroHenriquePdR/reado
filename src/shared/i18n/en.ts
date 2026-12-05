@@ -28,6 +28,11 @@ export const en: Catalog = {
     dropped: '{item} dropped.',
     cancel: 'Dragging cancelled. {item} went back.'
   },
+  subtasks: {
+    collapse: 'Collapse subtasks',
+    expand: 'Expand subtasks',
+    cannotIndent: 'There is no task above, at the same level, to become the parent'
+  },
   toasts: {
     completed: 'Task completed',
     deleted: 'Task deleted',

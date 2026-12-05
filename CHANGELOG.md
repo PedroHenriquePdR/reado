@@ -40,6 +40,14 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Subtarefas (E14)
+
+- Ctrl+] põe a tarefa sob a de cima; Ctrl+[ a sobe um nível, logo depois da antiga tarefa-mãe. Em projetos e na Caixa de entrada, arrastar para a direita ou para a esquerda faz o mesmo, e as subtarefas também podem ser arrastadas.
+- Tarefas com subtarefas podem ser recolhidas e expandidas. O app lembra o que ficou recolhido, e “Selecionar tudo” pula o que está escondido.
+- O painel da tarefa mostra a árvore inteira de subtarefas, não só o primeiro nível.
+- As subtarefas acompanham a tarefa-mãe quando ela muda de projeto ou seção, inclusive no “Mover” em lote; antes ficavam para trás. Uma subtarefa nova fica no projeto da tarefa-mãe.
+- Limites: até 5 níveis, sem ciclos, e uma tarefa arquivada ou excluída não recebe subtarefas.
+
 ### Painel, diálogos e foco (E31)
 
 - Todos os diálogos seguram o foco enquanto abertos e o devolvem ao fechar. O resto do app fica inativo por trás, e Esc fecha só o de cima.

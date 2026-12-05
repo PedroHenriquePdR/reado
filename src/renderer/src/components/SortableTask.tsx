@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import type { TaskNode } from '../lib/selectors'
+import type { FlatRow } from '../lib/taskTree'
 import { TaskRow } from './TaskRow'
 import styles from './SortableTask.module.css'
 
@@ -10,7 +10,10 @@ export interface DragHandleProps {
 }
 
 interface SortableTaskProps {
-  node: TaskNode
+  row: FlatRow
+  /** Off for subtask rows in views that cannot nest (E14). */
+  sortable?: boolean
+  onToggleCollapse?: () => void
   groupId: string
   projectId?: string | null
   sectionId?: string | null
@@ -23,7 +26,9 @@ interface SortableTaskProps {
 }
 
 export function SortableTask({
-  node,
+  row,
+  sortable = true,
+  onToggleCollapse,
   groupId,
   projectId,
   sectionId,
@@ -34,8 +39,10 @@ export function SortableTask({
   selectedIds,
   onToggleSelect
 }: SortableTaskProps): React.JSX.Element {
+  const node = row.node
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: node.id,
+    disabled: !sortable,
     data: {
       type: 'task',
       label: node.content,
@@ -57,10 +64,14 @@ export function SortableTask({
     >
       <TaskRow
         node={node}
+        depth={row.depth}
+        flat
+        collapsed={row.collapsed}
+        onToggleCollapse={onToggleCollapse}
         now={now}
         timeFormat={timeFormat}
         showProject={showProject}
-        dragHandleProps={selectionMode ? undefined : { attributes, listeners }}
+        dragHandleProps={selectionMode || !sortable ? undefined : { attributes, listeners }}
         selectionMode={selectionMode}
         selectedIds={selectedIds}
         onToggleSelect={onToggleSelect}

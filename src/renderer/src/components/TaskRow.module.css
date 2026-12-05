@@ -2,6 +2,32 @@
   min-width: 0;
 }
 
+.wrapper[data-flat] {
+  padding-left: calc(var(--depth, 0) * 26px);
+}
+
+.collapseToggle {
+  display: flex;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+  border-radius: 4px;
+  color: var(--text-muted);
+}
+
+.collapseToggle:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.collapseSpacer {
+  width: 18px;
+  flex: none;
+}
+
 .row {
   position: relative;
   display: flex;

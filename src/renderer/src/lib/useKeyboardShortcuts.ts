@@ -19,6 +19,24 @@ export function useKeyboardShortcuts(): void {
       if (layers.blocksShortcuts()) return
       if (isTypingTarget(event.target)) return
 
+      // Ctrl+] indents the focused task under the one above; Ctrl+[ outdents.
+      if ((event.metaKey || event.ctrlKey) && (event.key === ']' || event.key === '[')) {
+        const row = document.activeElement?.closest<HTMLElement>('[data-task-id]')
+        const id = row?.dataset.taskId
+        if (!id) return
+        event.preventDefault()
+        const done = event.key === ']' ? state.indentTask(id) : state.outdentTask(id)
+        void done.then(() =>
+          // The row moved in the list: keep the keyboard on it.
+          window.requestAnimationFrame(() =>
+            document
+              .querySelector<HTMLElement>(`[data-task-id="${CSS.escape(id)}"] [data-row-focus]`)
+              ?.focus()
+          )
+        )
+        return
+      }
+
       if (event.key === '?') {
         event.preventDefault()
         state.openShortcutsHelp()

@@ -768,6 +768,74 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('subtarefas: Ctrl+] e Ctrl+[, recolher que persiste, arrasto horizontal e árvore no painel', async () => {
+    const profile = createProfile()
+    let handle = await launchApp(profile)
+    const rowOf = (content: string) =>
+      handle.page.locator('[data-task-id]').filter({ hasText: content }).first()
+    const depthOf = (content: string) =>
+      handle.page.locator(`[data-depth]:has(> [data-task-id]:has-text("${content}"))`)
+    try {
+      const { page } = handle
+      await createProject(page, 'Árvore E2E')
+      await page.getByRole('button', { name: /Árvore E2E/ }).first().click()
+      await addTask(page, 'Pai E2E')
+      await addTask(page, 'Filha E2E')
+      await addTask(page, 'Neta E2E')
+
+      // Ctrl+] puts "Filha" under "Pai"; Ctrl+Z undoes; Ctrl+] again.
+      await rowOf('Filha E2E').locator('[data-row-focus]').focus()
+      await page.keyboard.press('Control+BracketRight')
+      await expect(depthOf('Filha E2E')).toHaveAttribute('data-depth', '1')
+      await page.keyboard.press('Control+z')
+      await expect(depthOf('Filha E2E')).toHaveAttribute('data-depth', '0')
+      await rowOf('Filha E2E').locator('[data-row-focus]').focus()
+      await page.keyboard.press('Control+BracketRight')
+      await expect(depthOf('Filha E2E')).toHaveAttribute('data-depth', '1')
+
+      // Dragging "Neta" to the right puts it under "Filha" (tree pattern).
+      const grip = rowOf('Neta E2E').getByRole('button', { name: 'Mover tarefa' })
+      const box = await grip.boundingBox()
+      if (!box) throw new Error('no drag handle')
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      for (let step = 1; step <= 10; step += 1) {
+        await page.mouse.move(box.x + box.width / 2 + step * 7, box.y + box.height / 2 + 1)
+      }
+      await page.mouse.up()
+      await expect(depthOf('Neta E2E')).toHaveAttribute('data-depth', '2')
+
+      // Ctrl+[ takes it one level up again.
+      await rowOf('Neta E2E').locator('[data-row-focus]').focus()
+      await page.keyboard.press('Control+BracketLeft')
+      await expect(depthOf('Neta E2E')).toHaveAttribute('data-depth', '1')
+      await rowOf('Neta E2E').locator('[data-row-focus]').focus()
+      await page.keyboard.press('Control+BracketRight')
+      await expect(depthOf('Neta E2E')).toHaveAttribute('data-depth', '2')
+
+      // The panel of "Pai" shows the whole tree.
+      await rowOf('Pai E2E').locator('[data-row-focus]').click()
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      await expect(panel.getByText('Filha E2E', { exact: true })).toBeVisible()
+      await expect(panel.getByText('Neta E2E', { exact: true })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+
+      // Collapsing hides the subtasks and survives a restart.
+      await rowOf('Pai E2E').getByRole('button', { name: 'Recolher subtarefas' }).click()
+      await expect(page.getByText('Filha E2E', { exact: true })).toBeHidden()
+      await closeApp(handle, true)
+      handle = await launchApp(profile)
+      await handle.page.getByRole('button', { name: /Árvore E2E/ }).first().click()
+      await expect(handle.page.getByText('Pai E2E', { exact: true })).toBeVisible()
+      await expect(handle.page.getByText('Filha E2E', { exact: true })).toBeHidden()
+      await rowOf('Pai E2E').getByRole('button', { name: 'Expandir subtarefas' }).click()
+      await expect(handle.page.getByText('Neta E2E', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('reordena tarefas por arrastar e desfaz/refaz', async () => {
     const handle = await launchApp()
     try {
