@@ -8,3 +8,16 @@ export function formatRelativeReminder(minutes: number, t: Translator): string {
   if (minutes % 60 === 0) return t('reminders.relative.hours', { count: minutes / 60 })
   return t('reminders.relative.minutes', { count: minutes })
 }
+
+/** Day and time of a reminder ("5 de dez., 09:30"). */
+export function formatReminder(value: string, timeFormat: '12' | '24'): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: timeFormat === '12'
+  }).format(date)
+}

@@ -33,7 +33,7 @@ import { formatDue } from '../lib/format'
 import { buildTaskTree } from '../lib/selectors'
 import { descendantsOf } from '../lib/taskTree'
 import { useT } from '../lib/useT'
-import { formatRelativeReminder } from '../lib/reminders'
+import { formatRelativeReminder, formatReminder } from '../lib/reminders'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
@@ -926,18 +926,6 @@ function defaultReminderValue(task: Task): string {
 
 function dateInputValue(date: Date): string {
   return `${formatDateKey(date)}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`
-}
-
-function formatReminder(value: string, timeFormat: '12' | '24'): string {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('pt-BR', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: timeFormat === '12'
-  }).format(date)
 }
 
 function formatFileSize(bytes: number): string {

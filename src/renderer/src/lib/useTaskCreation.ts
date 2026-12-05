@@ -16,6 +16,7 @@ export function useTaskCreation(): (
 ) => Promise<Task | null> {
   const createTask = useAppStore((state) => state.createTask)
   const createProject = useAppStore((state) => state.createProject)
+  const notify = useAppStore((state) => state.notify)
 
   return useCallback(
     async (parsed, defaults = {}, options = {}) => {
@@ -27,7 +28,7 @@ export function useTaskCreation(): (
         if (project) projectId = project.id
       }
 
-      return createTask({
+      const task = await createTask({
         content: parsed.content,
         projectId,
         // "#Outro" sends the task elsewhere: the view's section stays behind (E32.2).
@@ -39,10 +40,19 @@ export function useTaskCreation(): (
         dueDatetime: parsed.dueDatetime,
         dueString: parsed.dueString,
         recurrence: parsed.recurrence,
+        recurrenceMode: parsed.recurrenceMode,
         labelNames: parsed.labelNames,
         labelIds: defaults.labelIds
       })
+      // Reminders typed with "!" (plan E20c).
+      if (task) {
+        for (const reminder of parsed.reminders) {
+          const result = await window.rea.reminders.create({ taskId: task.id, ...reminder })
+          if (!result.ok) notify(result.error)
+        }
+      }
+      return task
     },
-    [createTask, createProject]
+    [createTask, createProject, notify]
   )
 }

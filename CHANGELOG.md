@@ -4,6 +4,23 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Adicionar tarefa com a escrita do original, parte 1 (E20)
+
+- **Lembrete com `!`:**
+  - antes da tarefa: `!30ma`, `!1ha`, `!1da`, `!1sa` (ou `!30mb`, `!1hb`, `!1db`, `!1wb` em inglês), só em tarefa com hora; sem hora, a prévia avisa;
+  - daqui a um tempo: `!15m`, `!2h`, `!em 30 min`;
+  - num horário: `!15:00`, `!3pm`, `!às 15h`;
+  - atalhos: `!depois`, `!amanhã` (9h) e `!próxima semana` (segunda, 9h).
+  - A prévia mostra cada lembrete.
+- **Prioridade:** `!!1` a `!!4` também valem, como no original. `p1`–`p4` e `!1`–`!4` continuam funcionando.
+- **Etiquetas:** `%mercado` vale como `@mercado`. "50%" continua no título.
+- **Repetir a partir da conclusão:** `a cada! 3 dias`, `every! week`, `depois de 3 dias` e `after 2 weeks`.
+- **Começo e fim da repetição:**
+  - `até 31 dez`/`until dec 31`/`terminando em …` marcam o fim;
+  - `a partir de 4 jan`/`starting jan 6` marcam o começo;
+  - `por 5 vezes` limita o número de vezes, e `por 3 meses` limita o tempo.
+  - Sem repetição, "até" continua sendo a data da tarefa ("Pagar até o dia 20").
+
 ### Lembrete de teste (E21d)
 
 - **Onde fica:** "Enviar lembrete de teste" nas Preferências, como no Todoist.

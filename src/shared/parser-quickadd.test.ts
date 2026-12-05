@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest'
+import { localDate } from './testing/clock'
+import { parseQuickAdd } from './parser'
+
+/** Plan E20, part 1 (parser). "Now" is Friday 2026-12-04, 10:00 local. */
+const NOW = localDate(2026, 12, 4, 10, 0)
+const parse = (text: string): ReturnType<typeof parseQuickAdd> => parseQuickAdd(text, { now: NOW })
+const iso = (day: number, hour: number, minute = 0, month = 12, year = 2026): string =>
+  localDate(year, month, day, hour, minute).toISOString()
+
+describe('E20d: prioridade', () => {
+  it.each([
+    ['Pagar !!1', 1],
+    ['Pagar !!4', 4],
+    ['Pagar p3', 3],
+    ['Pagar !2', 2]
+  ])('%s', (text, priority) => {
+    const parsed = parse(text)
+    expect(parsed.priority).toBe(priority)
+    expect(parsed.content).toBe('Pagar')
+    expect(parsed.reminders).toEqual([])
+  })
+})
+
+describe('E20g: %etiqueta', () => {
+  it('vale como @etiqueta no início de uma palavra', () => {
+    expect(parse('Comprar pão %mercado').labelNames).toEqual(['mercado'])
+    expect(parse('Comprar pão %mercado @casa').labelNames).toEqual(['mercado', 'casa'])
+  })
+
+  it('50% continua no título', () => {
+    const parsed = parse('Desconto de 50% na loja')
+    expect(parsed.labelNames).toEqual([])
+    expect(parsed.content).toBe('Desconto de 50% na loja')
+  })
+})
+
+describe('E20c: lembrete com !', () => {
+  it.each([
+    ['Reunião amanhã às 15h !30ma', 30],
+    ['Reunião amanhã às 15h !1ha', 60],
+    ['Reunião amanhã às 15h !1da', 1_440],
+    ['Reunião amanhã às 15h !1sa', 10_080],
+    ['Meeting tomorrow at 3pm !30mb', 30],
+    ['Meeting tomorrow at 3pm !1hb', 60],
+    ['Meeting tomorrow at 3pm !1db', 1_440],
+    ['Meeting tomorrow at 3pm !1wb', 10_080]
+  ])('antes da tarefa: %s', (text, minutes) => {
+    const parsed = parse(text)
+    expect(parsed.reminders).toEqual([{ relativeMinutes: minutes }])
+    expect(parsed.content).toMatch(/^(Reunião|Meeting)$/)
+    expect(parsed.dueDatetime).toBe(iso(5, 15))
+    expect(parsed.issues).toEqual([])
+  })
+
+  it('antes da tarefa sem hora: recusado, com aviso', () => {
+    const parsed = parse('Reunião amanhã !30ma')
+    expect(parsed.reminders).toEqual([])
+    expect(parsed.issues).toEqual(['reminderNeedsTime'])
+    expect(parsed.content).toBe('Reunião')
+  })
+
+  it.each([
+    ['Ligar !15m', iso(4, 10, 15)],
+    ['Ligar !2h', iso(4, 12)],
+    ['Ligar !15h', iso(5, 1)],
+    ['Ligar !em 30 min', iso(4, 10, 30)],
+    ['Ligar !in 30 min', iso(4, 10, 30)]
+  ])('daqui a N: %s', (text, remindAt) => {
+    const parsed = parse(text)
+    expect(parsed.reminders).toEqual([{ remindAt }])
+    expect(parsed.content).toBe('Ligar')
+    expect(parsed.priority).toBeNull()
+  })
+
+  it.each([
+    ['Ligar !15:00', iso(4, 15)],
+    ['Ligar !3pm', iso(4, 15)],
+    ['Ligar !às 15h', iso(4, 15)],
+    ['Ligar amanhã !15:00', iso(5, 15)]
+  ])('num horário (no dia da tarefa, ou hoje): %s', (text, remindAt) => {
+    const parsed = parse(text)
+    expect(parsed.reminders).toEqual([{ remindAt }])
+    expect(parsed.content).toBe('Ligar')
+  })
+
+  it.each([
+    ['Ligar !depois', iso(4, 14)],
+    ['Ligar !later', iso(4, 14)],
+    ['Ligar !amanhã', iso(5, 9)],
+    ['Ligar !tomorrow', iso(5, 9)],
+    ['Ligar !próxima semana', iso(7, 9)],
+    ['Ligar !nextweek', iso(7, 9)]
+  ])('atalhos: %s (não viram data da tarefa)', (text, remindAt) => {
+    const parsed = parse(text)
+    expect(parsed.reminders).toEqual([{ remindAt }])
+    expect(parsed.content).toBe('Ligar')
+    expect(parsed.dueDate).toBeNull()
+  })
+
+  it('!1 sozinho é prioridade; !1h é lembrete; dois lembretes juntos', () => {
+    expect(parse('Pagar !1')).toMatchObject({ priority: 1, reminders: [] })
+    expect(parse('Pagar !1h')).toMatchObject({ priority: null, reminders: [{ remindAt: iso(4, 11) }] })
+    expect(parse('Reunião amanhã às 15h !30ma !1da').reminders).toEqual([
+      { relativeMinutes: 30 },
+      { relativeMinutes: 1_440 }
+    ])
+  })
+
+  it('"!" no meio do texto continua no título', () => {
+    expect(parse('Que dia!').content).toBe('Que dia!')
+    expect(parse('Que dia!').reminders).toEqual([])
+  })
+})
+
+describe('E20e: repetir a partir da conclusão', () => {
+  it.each([
+    ['Regar plantas a cada! 3 dias', 'FREQ=DAILY;INTERVAL=3'],
+    ['Water plants every! week', 'FREQ=WEEKLY'],
+    ['Regar plantas depois de 3 dias', 'FREQ=DAILY;INTERVAL=3'],
+    ['Water plants after 2 weeks', 'FREQ=WEEKLY;INTERVAL=2']
+  ])('%s', (text, recurrence) => {
+    const parsed = parse(text)
+    expect(parsed.recurrence).toBe(recurrence)
+    expect(parsed.recurrenceMode).toBe('completion')
+    expect(parsed.content).toMatch(/^(Regar plantas|Water plants)$/)
+  })
+
+  it('sem !, segue o vencimento', () => {
+    expect(parse('Regar plantas a cada 3 dias')).toMatchObject({ recurrence: 'FREQ=DAILY;INTERVAL=3', recurrenceMode: 'due' })
+    expect(parse('Regar plantas').recurrenceMode).toBe('due')
+  })
+})
+
+describe('E20f: início e fim da recorrência', () => {
+  it('até X vira UNTIL só quando há recorrência', () => {
+    const parsed = parse('Academia toda segunda até 31 dez')
+    expect(parsed.recurrence).toBe('FREQ=WEEKLY;BYDAY=MO;UNTIL=20261231T235959Z')
+    expect(parsed.dueDate).toBe('2026-12-07')
+    expect(parsed.content).toBe('Academia')
+    // Without a recurrence, "até" is still the due date (E33).
+    expect(parse('Pagar até o dia 20')).toMatchObject({ content: 'Pagar', dueDate: '2026-12-20', recurrence: null })
+  })
+
+  it.each([
+    ['Gym every monday until dec 31', 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20261231T235959Z'],
+    ['Academia toda segunda terminando em 31 dez', 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20261231T235959Z'],
+    ['Remédio todo dia por 5 vezes', 'FREQ=DAILY;COUNT=5'],
+    ['Curso toda semana por 3 meses', 'FREQ=WEEKLY;UNTIL=20270304T235959Z'],
+    ['Course every week for 3 months', 'FREQ=WEEKLY;UNTIL=20270304T235959Z']
+  ])('%s', (text, recurrence) => {
+    expect(parse(text).recurrence).toBe(recurrence)
+  })
+
+  it('a partir de X: a primeira data é a primeira ocorrência a partir de X', () => {
+    const parsed = parse('Academia toda segunda a partir de 4 jan')
+    expect(parsed).toMatchObject({ recurrence: 'FREQ=WEEKLY;BYDAY=MO', dueDate: '2027-01-04', content: 'Academia' })
+    expect(parse('Gym every monday starting jan 6').dueDate).toBe('2027-01-11')
+  })
+})

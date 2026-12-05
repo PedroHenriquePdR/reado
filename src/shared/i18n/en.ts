@@ -218,7 +218,8 @@ export const en: Catalog = {
       recurring: 'recurring',
       priority: 'P{priority}',
       priorityLabel: 'Priority {priority}',
-      newProject: '{name} (new)'
+      newProject: '{name} (new)',
+      reminderNeedsTime: 'reminder before needs a time'
     }
   },
   dueDatePicker: {

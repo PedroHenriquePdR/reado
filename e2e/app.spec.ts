@@ -2126,4 +2126,29 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('quick add do original: %etiqueta e lembrete !30ma; sem hora, a prévia avisa (E20)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const input = quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })
+
+      // Without a time, "!30ma" is refused and the preview says why.
+      await input.fill('Sem hora E2E amanhã !30ma')
+      await expect(quickAdd.getByText('lembrete antes só com hora')).toBeVisible()
+
+      await input.fill('Reunião E2E amanhã às 15h %etiqueta-e2e !30ma')
+      await expect(quickAdd.getByText('30 min antes', { exact: true })).toBeVisible()
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(quickAdd).toBeHidden()
+
+      const panel = await openPanel(page, 'Reunião E2E')
+      await expect(panel.locator('span[title]', { hasText: '30 min antes' })).toBeVisible()
+      await expect(panel.getByText('etiqueta-e2e')).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

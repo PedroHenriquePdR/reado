@@ -1,9 +1,10 @@
 import clsx from 'clsx'
-import { Calendar, Flag, Hash, Repeat2, Tag } from 'lucide-react'
+import { AlertCircle, Bell, Calendar, Flag, Hash, Repeat2, Tag } from 'lucide-react'
 import type { ParsedQuickAdd } from '@shared/parser'
 import type { Project } from '@shared/types'
 import { PRIORITY_COLORS } from '../lib/colors'
 import { formatDue } from '../lib/format'
+import { formatRelativeReminder, formatReminder } from '../lib/reminders'
 import { useT } from '../lib/useT'
 import styles from './QuickAddPreview.module.css'
 
@@ -53,6 +54,20 @@ export function QuickAddPreview({
         >
           <Flag size={12} fill="currentColor" aria-hidden="true" />
           {t('quickAdd.preview.priority', { priority: parsed.priority })}
+        </span>
+      ) : null}
+      {parsed.reminders.map((reminder, index) => (
+        <span key={index} className={styles.chip}>
+          <Bell size={12} aria-hidden="true" />
+          {'relativeMinutes' in reminder
+            ? formatRelativeReminder(reminder.relativeMinutes, t)
+            : formatReminder(reminder.remindAt, timeFormat)}
+        </span>
+      ))}
+      {parsed.issues.includes('reminderNeedsTime') ? (
+        <span className={clsx(styles.chip, styles.chipWarning)}>
+          <AlertCircle size={12} aria-hidden="true" />
+          {t('quickAdd.preview.reminderNeedsTime')}
         </span>
       ) : null}
       {parsed.labelNames.map((label) => (

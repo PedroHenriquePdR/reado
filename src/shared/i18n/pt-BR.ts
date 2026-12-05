@@ -219,7 +219,8 @@ export const ptBR = {
       recurring: 'recorrente',
       priority: 'P{priority}',
       priorityLabel: 'Prioridade {priority}',
-      newProject: '{name} (novo)'
+      newProject: '{name} (novo)',
+      reminderNeedsTime: 'lembrete antes só com hora'
     }
   },
   dueDatePicker: {

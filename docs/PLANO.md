@@ -1101,4 +1101,16 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Interface:** botão nas Preferências; os textos ficam no catálogo.
   - **Teste:** E2E com a `Notification` simulada no processo principal.
 - [x] **E21 concluído** (a, b, c, d). Pendência: M7 dos botões da notificação no Windows e no macOS (itens 5.5–5.9).
-- [ ] Próximo: E20 (quick add do original; depende do E21a, já feito).
+- [x] E20 parte 1 (parser: c, d, e, f, g), commit `feat: adicionar tarefa com a escrita do original, parte 1 (E20)`.
+  - **`parseQuickAdd`** devolve `recurrenceMode`, `reminders` (`QuickAddReminder`: `relativeMinutes` ou `remindAt`) e `issues` (`reminderNeedsTime`).
+  - **Ordem de extração:** os lembretes `!` saem primeiro (`extractReminders`), para `!amanhã` não virar o vencimento; depois os tokens (`!!N`, `%etiqueta` numa só passada com `@`, para manter a ordem); depois o `parseDue`.
+  - **`detectRecurrence`:** aceita `every!`/`a cada!` e `depois de N`/`after N` (modo `completion`). O `parseDue` ganhou `recurrenceMode` e `extractRecurrenceBounds` (UNTIL, COUNT, "a partir de" via `firstOccurrenceOnOrAfter`), que só roda com recorrência e antes das outras datas.
+  - **Interface:** `useTaskCreation` envia `recurrenceMode` e cria os lembretes depois da tarefa. `QuickAddPreview` mostra os lembretes e o aviso. `formatReminder` passou para `lib/reminders.ts`.
+  - **Decisões de execução:**
+    - `!15h` = daqui a 15 h e `!às 15h` = às 15h (decisão 20, opção A);
+    - `!depois` = agora + 4 h, arredondado para a hora cheia seguinte;
+    - `!próxima semana` = próxima segunda às 9h;
+    - um lembrete `!` num horário cai no dia da tarefa, ou hoje;
+    - os lembretes do quick add são entradas próprias, e não o mesmo passo de desfazer da tarefa (E24).
+  - **Testes:** `parser-quickadd.test.ts` (44 casos em pt e en; 43 vermelhos pela asserção antes da implementação), os antigos do parser e do chrono intactos, e 1 E2E.
+- [ ] Próximo: E20 parte 2 (interface: a seletores com "Criar…" e `/Seção`, b descrição, h desligar o reconhecimento, i teclas do editor).
