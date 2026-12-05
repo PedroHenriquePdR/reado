@@ -73,6 +73,7 @@ import {
   bulkTasks,
   createTask,
   deleteTask,
+  moveTasks,
   reorderTasks,
   toggleTask,
   updateTask
@@ -82,6 +83,7 @@ import {
   bulkTaskSchema,
   resetPrioritiesSchema,
   historyUndoSchema,
+  moveTasksSchema,
   commentCreateSchema,
   filterCreateSchema,
   filterUpdateSchema,
@@ -185,6 +187,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     if (input.action === 'archive') return archiveTasks(input.ids)
     return bulkTasks(input)
   })
+  registerWrite(IPC.taskMove, (payload) => moveTasks(moveTasksSchema.parse(payload)))
   register(IPC.taskPriorityReview, () => listPriorityReview())
   registerWrite(IPC.taskResetPriorities, (payload) =>
     resetPriorities(resetPrioritiesSchema.parse(payload).ids)

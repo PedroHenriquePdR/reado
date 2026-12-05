@@ -91,6 +91,16 @@ const pickedFileSchema = z
 
 export const resetPrioritiesSchema = z.object({ ids: idList }).strict()
 
+export const moveTasksSchema = z
+  .object({
+    ids: idList,
+    parentId: id.nullable().optional(),
+    projectId: id.nullable().optional(),
+    sectionId: id.nullable().optional(),
+    childOrder: order.optional()
+  })
+  .strict()
+
 export const historyUndoSchema = z
   .object({ expectedSeq: z.number().int().nonnegative().optional() })
   .strict()

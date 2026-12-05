@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm
 import type {
   BulkTaskAction,
   CreateTaskInput,
+  MoveTasksInput,
   ReorderTasksInput,
   ToggleTaskInput,
   UpdateTaskInput
@@ -9,7 +10,6 @@ import type {
 import { normalizeDuePatch } from '@shared/due'
 import { formatDateKey, localTimeZone, parseDateKey } from '@shared/date'
 import { firstOccurrenceOnOrAfter, nextOccurrence } from '@shared/recurrence'
-import { wouldCreateCycle } from '@shared/tree'
 import type { ArchivedTask, Task, TaskLabel } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, mutation, newId, nextOrder, nowIso } from './helpers'
@@ -19,6 +19,7 @@ import {
   type CompletionRow
 } from './completions'
 import { ensureLabel, findLabelByName } from './labels'
+import { assertParent, endOrder, propagateContainer } from './task-tree'
 import { sections } from './schema'
 import { taskLabels, tasks } from './schema'
 import { AppError, isAppError } from '@shared/errors'
@@ -351,15 +352,17 @@ export function createTask(input: CreateTaskInput): Task {
   const dueDate = input.dueDate ?? first?.dueDate ?? deriveDueDate(dueDatetime)
 
   const labelIds = resolveLabelIds(input)
+  // A subtask lives in its parent's project and section (E14).
+  const parent = input.parentId ? assertParent(null, input.parentId) : null
   const run = connection.transaction(() => {
     db.insert(tasks)
       .values({
         id,
         content,
         description: input.description ?? '',
-        projectId: input.projectId ?? null,
-        sectionId: input.sectionId ?? null,
-        parentId: input.parentId ?? null,
+        projectId: parent ? parent.project_id : (input.projectId ?? null),
+        sectionId: parent ? parent.section_id : (input.sectionId ?? null),
+        parentId: parent?.id ?? null,
         priority: input.priority ?? 4,
         dueDate,
         dueDatetime,
@@ -420,19 +423,24 @@ export function updateTask(input: UpdateTaskInput): Task {
     }
   }
   if (input.parentId !== undefined) {
-    if (input.parentId === input.id) throw new Error('Uma tarefa não pode ser subtarefa de si mesma')
     if (input.parentId) {
-      const parentOf = connection.prepare('SELECT parent_id FROM tasks WHERE id = ?')
-      const cycle = wouldCreateCycle(input.id, input.parentId, (id) => {
-        const row = parentOf.get(id) as { parent_id: string | null } | undefined
-        return row?.parent_id ?? null
-      })
-      if (cycle) {
-        throw new Error('Uma tarefa não pode ser subtarefa de uma das suas subtarefas')
-      }
+      // Under a parent, the task goes to its project and section.
+      const parent = assertParent(input.id, input.parentId)
+      patch.projectId = parent.project_id
+      patch.sectionId = parent.section_id
     }
     patch.parentId = input.parentId
+  } else if (
+    current.parentId &&
+    ((patch.projectId !== undefined && patch.projectId !== current.projectId) ||
+      (patch.sectionId !== undefined && patch.sectionId !== current.sectionId))
+  ) {
+    // Moved out of its parent's project/section: it becomes top level.
+    patch.parentId = null
   }
+  const containerChanged =
+    (patch.projectId !== undefined && patch.projectId !== current.projectId) ||
+    (patch.sectionId !== undefined && patch.sectionId !== current.sectionId)
   if (input.priority !== undefined) patch.priority = input.priority
   if (input.childOrder !== undefined) patch.childOrder = input.childOrder
 
@@ -470,16 +478,23 @@ export function updateTask(input: UpdateTaskInput): Task {
   const shouldReplaceLabels = input.labelIds !== undefined || input.labelNames !== undefined
   const labelIds = shouldReplaceLabels ? resolveLabelIds(input) : []
 
+  // When the task changes project/section, its subtasks go along (E14);
+  // the undo step then holds the whole subtree.
+  const familyBefore = containerChanged ? collectTaskSnapshots(input.id) : null
   const run = connection.transaction(() => {
     db.update(tasks).set(patch).where(eq(tasks.id, input.id)).run()
     if (shouldReplaceLabels) replaceTaskLabels(input.id, labelIds)
-    const after = getTaskSnapshot(input.id)
+    if (containerChanged) {
+      const moved = getTask(input.id)
+      if (moved) propagateContainer(input.id, moved.projectId, moved.sectionId, patch.updatedAt ?? nowIso())
+    }
+    const after = familyBefore ? collectTaskSnapshots(input.id) : getTaskSnapshot(input.id)
     logChange(connection, 'task', input.id, 'update', {
       undoable: true,
       action: 'update',
       label: 'Editar tarefa',
-      before: before ? [before] : null,
-      after: after ? [after] : null
+      before: familyBefore ?? (before ? [before] : null),
+      after: Array.isArray(after) ? after : after ? [after] : null
     })
   })
   run()
@@ -735,6 +750,92 @@ export function reorderTasks(input: ReorderTasksInput): Task[] {
   return listTasks()
 }
 
+/** Moves tasks with their subtasks in one undo step (plan E14). */
+export function moveTasks(input: MoveTasksInput): { count: number } {
+  return mutation('task.move', () => applyMove(input), { count: input.ids.length })
+}
+
+function hasAncestorIn(id: string, ids: ReadonlySet<string>): boolean {
+  const parentOf = getSqlite().prepare('SELECT parent_id FROM tasks WHERE id = ?')
+  const seen = new Set<string>()
+  let current = (parentOf.get(id) as { parent_id: string | null } | undefined)?.parent_id ?? null
+  while (current && !seen.has(current)) {
+    if (ids.has(current)) return true
+    seen.add(current)
+    current = (parentOf.get(current) as { parent_id: string | null } | undefined)?.parent_id ?? null
+  }
+  return false
+}
+
+function applyMove(input: MoveTasksInput): { count: number } {
+  const connection = getSqlite()
+  const timestamp = nowIso()
+  const selected = new Set(input.ids)
+  const roots = input.ids.filter((id) => !hasAncestorIn(id, selected))
+  const sectionProject = connection.prepare(
+    'SELECT project_id FROM sections WHERE id = ? AND deleted_at IS NULL'
+  )
+  let count = 0
+
+  for (const id of roots) {
+    const current = getTask(id)
+    if (!current) continue
+
+    let parentId: string | null
+    let projectId: string | null
+    let sectionId: string | null
+    if (input.parentId) {
+      const parent = assertParent(id, input.parentId)
+      parentId = parent.id
+      projectId = parent.project_id
+      sectionId = parent.section_id
+    } else {
+      projectId = input.projectId !== undefined ? input.projectId : current.projectId
+      if (input.sectionId) {
+        const section = sectionProject.get(input.sectionId) as { project_id: string } | undefined
+        if (!section) throw new AppError('section.notFound', 'Seção não encontrada')
+        if (input.projectId === undefined) projectId = section.project_id
+        sectionId = input.sectionId
+      } else if (input.sectionId === null) {
+        sectionId = null
+      } else {
+        sectionId = projectId === current.projectId ? current.sectionId : null
+      }
+      const sameContainer = projectId === current.projectId && sectionId === current.sectionId
+      parentId = input.parentId === null ? null : sameContainer ? current.parentId : null
+    }
+
+    const unchanged =
+      parentId === current.parentId &&
+      projectId === current.projectId &&
+      sectionId === current.sectionId &&
+      input.childOrder === undefined
+    if (unchanged) continue
+
+    const childOrder =
+      roots.length === 1 && input.childOrder !== undefined
+        ? input.childOrder
+        : endOrder(parentId, projectId, sectionId)
+    const before = collectTaskSnapshots(id)
+    connection
+      .prepare(
+        `UPDATE tasks SET parent_id = ?, project_id = ?, section_id = ?, child_order = ?, updated_at = ?
+         WHERE id = ?`
+      )
+      .run(parentId, projectId, sectionId, childOrder, timestamp, id)
+    propagateContainer(id, projectId, sectionId, timestamp)
+    logChange(connection, 'task', id, 'update', {
+      undoable: true,
+      action: 'update',
+      label: 'Mover tarefa',
+      before,
+      after: collectTaskSnapshots(id)
+    })
+    count += 1
+  }
+  return { count }
+}
+
 function bulkActionCode(input: BulkTaskAction): string {
   switch (input.action) {
     case 'complete':
@@ -758,6 +859,11 @@ export function bulkTasks(input: BulkTaskAction): { count: number } {
 }
 
 function applyBulk(input: BulkTaskAction): { count: number } {
+  // Subtasks go with their tasks; a selected subtask whose parent is also
+  // selected moves with it (E14).
+  if (input.action === 'move') {
+    return applyMove({ ids: input.ids, projectId: input.projectId, sectionId: input.sectionId })
+  }
   let count = 0
 
   for (const id of input.ids) {
@@ -774,15 +880,6 @@ function applyBulk(input: BulkTaskAction): { count: number } {
         continue
       }
 
-      if (input.action === 'move') {
-        updateTask({
-          id,
-          projectId: input.projectId,
-          sectionId: input.sectionId
-        })
-        count += 1
-        continue
-      }
 
       if (input.action === 'priority') {
         updateTask({ id, priority: input.priority })

@@ -182,6 +182,12 @@ export const en: Catalog = {
   errors: {
     generic: 'The operation could not be completed',
     validation: { invalid: 'Invalid data.' },
-    task: { notFound: 'Task not found' }
+    task: {
+      notFound: 'Task not found',
+      cycle: 'A task cannot be a subtask of one of its subtasks',
+      tooDeep: 'Subtasks go down to 5 levels',
+      parentNotFound: 'The parent task was not found',
+      parentInactive: 'The parent task is archived'
+    }
   }
 }

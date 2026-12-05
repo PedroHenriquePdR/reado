@@ -76,6 +76,20 @@ export interface ReorderTasksInput {
   items: ReorderTaskItem[]
 }
 
+/**
+ * Moves tasks with their subtasks (plan E14). With `parentId` the subtree
+ * goes under that task (and to its project/section); `null` makes them top
+ * level. Without it, a container move leaves the parent behind.
+ */
+export interface MoveTasksInput {
+  ids: string[]
+  parentId?: string | null
+  projectId?: string | null
+  sectionId?: string | null
+  /** Position among the new siblings (one task only; default: last). */
+  childOrder?: number
+}
+
 export type BulkTaskAction =
   | { action: 'complete'; ids: string[]; completed: boolean }
   | { action: 'delete'; ids: string[] }
@@ -239,6 +253,7 @@ export interface DesktopApi {
     toggle: (input: ToggleTaskInput) => Promise<ApiResult<Task>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
     reorder: (input: ReorderTasksInput) => Promise<ApiResult<Task[]>>
+    move: (input: MoveTasksInput) => Promise<ApiResult<{ count: number }>>
     bulk: (input: BulkTaskAction) => Promise<ApiResult<{ count: number }>>
     /** P1 review assistant: candidates, then P4 for the chosen ones. */
     priorityReview: () => Promise<ApiResult<PriorityReview>>

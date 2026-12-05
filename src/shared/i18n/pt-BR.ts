@@ -208,7 +208,13 @@ export const ptBR = {
   errors: {
     generic: 'Não foi possível concluir a operação',
     validation: { invalid: 'Dados inválidos.' },
-    task: { notFound: 'Tarefa não encontrada' },
+    task: {
+      notFound: 'Tarefa não encontrada',
+      cycle: 'Uma tarefa não pode ser subtarefa de uma das suas subtarefas',
+      tooDeep: 'As subtarefas vão até 5 níveis',
+      parentNotFound: 'A tarefa-mãe não foi encontrada',
+      parentInactive: 'A tarefa-mãe está arquivada'
+    },
     project: { notFound: 'Projeto não encontrado' },
     section: { notFound: 'Seção não encontrada' },
     label: { notFound: 'Etiqueta não encontrada' },
