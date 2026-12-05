@@ -83,6 +83,7 @@ export function restoreProjectBundles(bundles: ProjectBundle[]): void {
   const connection = getSqlite()
 
   const run = connection.transaction(() => {
+    connection.pragma('defer_foreign_keys = ON')
     for (const bundle of bundles) {
       const project = bundle.project
       connection

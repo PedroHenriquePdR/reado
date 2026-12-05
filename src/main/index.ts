@@ -23,6 +23,7 @@ import {
 import { mergeBackupFromFile, readBackupFromFile, writeBackupToFile } from './db/backup'
 import { startAutoBackup, stopAutoBackup } from './auto-backup'
 import { importTodoistFile } from './todoist-import'
+import { pruneHistory } from './db/helpers'
 import { getSetting, getSettings, setSetting } from './db/settings'
 import { listDueReminders, markReminderFired } from './db/reminders'
 import { registerIpcHandlers } from './ipc'
@@ -654,6 +655,12 @@ if (!gotTheLock) {
 
     if (runCliBackup()) return
     if (runCliTodoistImport()) return
+
+    try {
+      pruneHistory()
+    } catch (error) {
+      console.warn('[history] could not prune the undo journal:', error)
+    }
 
     enforceOfflineMode()
 

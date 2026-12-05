@@ -1,5 +1,5 @@
 import { app, dialog, ipcMain } from 'electron'
-import { IPC } from '@shared/ipc'
+import { EVENTS, IPC } from '@shared/ipc'
 import { getSnapshot } from '../db/snapshot'
 import { exportBackup, importBackup, mergeBackup } from '../db/backup'
 import { runAutoBackup } from '../auto-backup'
@@ -104,14 +104,29 @@ export interface DesktopActions {
   backupImported: () => void
 }
 
+/**
+ * Every call may have changed the undo journal (including actions that are
+ * not undoable but discard the redo stack), so the renderer gets the fresh
+ * status after each one. Two indexed EXISTS queries: cheap.
+ */
+function notifyHistoryStatus(sender: Electron.WebContents): void {
+  try {
+    if (!sender.isDestroyed()) sender.send(EVENTS.historyChanged, getHistoryStatus())
+  } catch (error) {
+    console.warn('[history] could not send the history status:', error)
+  }
+}
+
 function register(
   channel: string,
   handler: (payload: unknown) => unknown | Promise<unknown>
 ): void {
   ipcMain.removeHandler(channel)
-  ipcMain.handle(channel, async (_event, payload: unknown) => {
+  ipcMain.handle(channel, async (event, payload: unknown) => {
     try {
-      return { ok: true, data: await handler(payload) }
+      const data = await handler(payload)
+      notifyHistoryStatus(event.sender)
+      return { ok: true, data }
     } catch (error) {
       const message =
         error instanceof Error && error.message

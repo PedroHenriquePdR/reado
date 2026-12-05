@@ -11,7 +11,7 @@ import { formatDateKey, localTimeZone, parseDateKey } from '@shared/date'
 import { wouldCreateCycle } from '@shared/tree'
 import type { ArchivedTask, Task, TaskLabel } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
-import { logChange, newId, nextOrder, nowIso } from './helpers'
+import { logChange, mutation, newId, nextOrder, nowIso } from './helpers'
 import { ensureLabel, findLabelByName } from './labels'
 import { sections } from './schema'
 import { taskLabels, tasks } from './schema'
@@ -85,84 +85,79 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
     )
   )
 
-  connection.pragma('foreign_keys = OFF')
-  try {
-    const run = connection.transaction(() => {
-      for (const snapshot of snapshots) {
-        connection
-          .prepare(
-            `INSERT INTO tasks (
-               id, content, description, project_id, section_id, parent_id, priority,
-               due_date, due_datetime, due_timezone, due_string, is_recurring,
-               recurrence, child_order, is_completed, completed_at, created_at,
-               updated_at, deleted_at, archived_at
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT(id) DO UPDATE SET
-               content = excluded.content,
-               description = excluded.description,
-               project_id = excluded.project_id,
-               section_id = excluded.section_id,
-               parent_id = excluded.parent_id,
-               priority = excluded.priority,
-               due_date = excluded.due_date,
-               due_datetime = excluded.due_datetime,
-               due_timezone = excluded.due_timezone,
-               due_string = excluded.due_string,
-               is_recurring = excluded.is_recurring,
-               recurrence = excluded.recurrence,
-               child_order = excluded.child_order,
-               is_completed = excluded.is_completed,
-               completed_at = excluded.completed_at,
-               created_at = excluded.created_at,
-               updated_at = excluded.updated_at,
-               deleted_at = excluded.deleted_at,
-               archived_at = excluded.archived_at`
-          )
-          .run(
-            snapshot.id,
-            snapshot.content,
-            snapshot.description,
-            snapshot.projectId,
-            snapshot.sectionId,
-            snapshot.parentId,
-            snapshot.priority,
-            snapshot.dueDate,
-            snapshot.dueDatetime,
-            snapshot.dueTimezone,
-            snapshot.dueString,
-            snapshot.isRecurring ? 1 : 0,
-            snapshot.recurrence,
-            snapshot.childOrder,
-            snapshot.isCompleted ? 1 : 0,
-            snapshot.completedAt,
-            snapshot.createdAt,
-            snapshot.updatedAt,
-            snapshot.deletedAt,
-            snapshot.archivedAt
-          )
+  const run = connection.transaction(() => {
+    // Snapshots may list a child before its parent: check foreign keys at
+    // the commit of the outermost transaction instead of row by row (the old
+    // foreign_keys=OFF had no effect inside a transaction, and the global
+    // foreign_key_check scanned the whole database on every undo).
+    connection.pragma('defer_foreign_keys = ON')
+    for (const snapshot of snapshots) {
+      connection
+        .prepare(
+          `INSERT INTO tasks (
+             id, content, description, project_id, section_id, parent_id, priority,
+             due_date, due_datetime, due_timezone, due_string, is_recurring,
+             recurrence, child_order, is_completed, completed_at, created_at,
+             updated_at, deleted_at, archived_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             content = excluded.content,
+             description = excluded.description,
+             project_id = excluded.project_id,
+             section_id = excluded.section_id,
+             parent_id = excluded.parent_id,
+             priority = excluded.priority,
+             due_date = excluded.due_date,
+             due_datetime = excluded.due_datetime,
+             due_timezone = excluded.due_timezone,
+             due_string = excluded.due_string,
+             is_recurring = excluded.is_recurring,
+             recurrence = excluded.recurrence,
+             child_order = excluded.child_order,
+             is_completed = excluded.is_completed,
+             completed_at = excluded.completed_at,
+             created_at = excluded.created_at,
+             updated_at = excluded.updated_at,
+             deleted_at = excluded.deleted_at,
+             archived_at = excluded.archived_at`
+        )
+        .run(
+          snapshot.id,
+          snapshot.content,
+          snapshot.description,
+          snapshot.projectId,
+          snapshot.sectionId,
+          snapshot.parentId,
+          snapshot.priority,
+          snapshot.dueDate,
+          snapshot.dueDatetime,
+          snapshot.dueTimezone,
+          snapshot.dueString,
+          snapshot.isRecurring ? 1 : 0,
+          snapshot.recurrence,
+          snapshot.childOrder,
+          snapshot.isCompleted ? 1 : 0,
+          snapshot.completedAt,
+          snapshot.createdAt,
+          snapshot.updatedAt,
+          snapshot.deletedAt,
+          snapshot.archivedAt
+        )
 
-        db.delete(taskLabels).where(eq(taskLabels.taskId, snapshot.id)).run()
-        const labelIds = snapshot.labelIds.filter((id) => existingLabels.has(id))
-        if (labelIds.length > 0) {
-          db.insert(taskLabels)
-            .values(labelIds.map((labelId) => ({ taskId: snapshot.id, labelId })))
-            .run()
-        }
+      db.delete(taskLabels).where(eq(taskLabels.taskId, snapshot.id)).run()
+      const labelIds = snapshot.labelIds.filter((id) => existingLabels.has(id))
+      if (labelIds.length > 0) {
+        db.insert(taskLabels)
+          .values(labelIds.map((labelId) => ({ taskId: snapshot.id, labelId })))
+          .run()
       }
+    }
 
-      // A snapshot may point to a section/project removed after it was taken;
-      // without this the restored task would be invisible.
-      sanitizeTaskContainers(snapshots.map((snapshot) => snapshot.id))
-
-      const violations = connection.pragma('foreign_key_check') as unknown[]
-      if (violations.length > 0) {
-        throw new Error('A restauração deixou referências inválidas')
-      }
-    })
-    run()
-  } finally {
-    connection.pragma('foreign_keys = ON')
-  }
+    // A snapshot may point to a section/project removed after it was taken;
+    // without this the restored task would be invisible.
+    sanitizeTaskContainers(snapshots.map((snapshot) => snapshot.id))
+  })
+  run()
 }
 
 /**
@@ -687,7 +682,29 @@ export function reorderTasks(input: ReorderTasksInput): Task[] {
   return listTasks()
 }
 
+function bulkActionCode(input: BulkTaskAction): string {
+  switch (input.action) {
+    case 'complete':
+      return input.completed ? 'task.complete' : 'task.reopen'
+    case 'delete':
+      return 'task.delete'
+    case 'move':
+      return 'task.move'
+    case 'priority':
+      return 'task.priority'
+    case 'labels':
+      return 'task.labels'
+    case 'archive':
+      return 'task.archive'
+  }
+}
+
+/** Applies one action to many tasks as a single transaction and undo step. */
 export function bulkTasks(input: BulkTaskAction): { count: number } {
+  return mutation(bulkActionCode(input), () => applyBulk(input), { count: input.ids.length })
+}
+
+function applyBulk(input: BulkTaskAction): { count: number } {
   let count = 0
 
   for (const id of input.ids) {

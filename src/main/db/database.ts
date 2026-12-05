@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import Database from 'better-sqlite3'
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
+import { actionFromLegacyLabel, UNDOABLE_ENTITY_TYPES } from '@shared/history-actions'
 import * as schema from './schema'
 
 export type AppDatabase = BetterSQLite3Database<typeof schema>
@@ -183,6 +184,43 @@ const migrations: Array<(connection: Database.Database) => void> = [
       ALTER TABLE tasks ADD COLUMN archived_at TEXT;
       CREATE INDEX IF NOT EXISTS tasks_archived_idx ON tasks(archived_at);
       CREATE INDEX IF NOT EXISTS projects_archived_idx ON projects(archived_at);
+    `)
+  },
+  (connection) => {
+    // v8 (0.4.0): change_log becomes an indexed undo journal (plan E9).
+    // `seq` orders entries, `undoable`/`action` replace LIKE searches and
+    // Portuguese labels inside the JSON payload.
+    connection.exec(`
+      ALTER TABLE change_log ADD COLUMN undoable INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE change_log ADD COLUMN action TEXT NOT NULL DEFAULT 'legacy';
+      ALTER TABLE change_log ADD COLUMN action_args TEXT;
+      ALTER TABLE change_log ADD COLUMN seq INTEGER;
+    `)
+    const rows = connection
+      .prepare(
+        'SELECT rowid AS rid, entity_type AS entityType, payload FROM change_log ORDER BY created_at, rowid'
+      )
+      .all() as Array<{ rid: number; entityType: string; payload: string }>
+    const update = connection.prepare(
+      'UPDATE change_log SET seq = ?, undoable = ?, action = ? WHERE rowid = ?'
+    )
+    rows.forEach((row, index) => {
+      let undoable = false
+      let action: string = 'legacy'
+      try {
+        const parsed = JSON.parse(row.payload) as { undoable?: unknown; label?: unknown }
+        undoable = parsed.undoable === true && UNDOABLE_ENTITY_TYPES.has(row.entityType)
+        action = actionFromLegacyLabel(parsed.label)
+      } catch {
+        // Unreadable payload: keep it as a non-undoable legacy entry.
+      }
+      update.run(index + 1, undoable ? 1 : 0, action, row.rid)
+    })
+    connection.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS change_log_seq_idx ON change_log(seq);
+      CREATE INDEX IF NOT EXISTS change_log_undo_idx ON change_log(undoable, undone_at, seq);
+      CREATE INDEX IF NOT EXISTS change_log_redo_idx ON change_log(seq)
+        WHERE undone_at IS NOT NULL AND undone_at <> 'discarded';
     `)
   }
 ]

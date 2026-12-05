@@ -14,6 +14,14 @@ Todas as mudanças relevantes do ReaDo.
 - O app se recusa a abrir um banco criado por uma versão mais nova (aviso e saída com código 3) e copia o banco para `pre-migration/` antes de migrar.
 - Gravação de backup atômica (arquivo temporário + renomear).
 
+### Desfazer e refazer (E9)
+
+- O histórico ganhou ordem própria e índices: consultar se há algo para desfazer não varre mais o histórico inteiro a cada ação.
+- Ações em lote (concluir, mover, prioridade, etiquetas, excluir) e “criar projeto a partir de template” viram um único passo: um Ctrl+Z desfaz a ação inteira.
+- Desfazer e refazer acontecem numa transação só; uma entrada corrompida é descartada com aviso em vez de travar o desfazer.
+- O histórico é podado (500 passos ou 64 MB), sem nunca apagar o que ainda pode ser refeito.
+- O botão Refazer fica correto depois de qualquer ação (seções, filtros, comentários e lembretes incluídos); ações que não entram no desfazer não apagam mais a pilha de refazer.
+
 ### Segurança
 
 - Content Security Policy no renderer empacotado: só scripts, estilos, fontes e imagens do próprio app; nada remoto, sem eval, plugins ou frames (E4c).

@@ -35,6 +35,7 @@ export default function App(): React.JSX.Element {
   const setActiveView = useAppStore((state) => state.setActiveView)
   const openPreferences = useAppStore((state) => state.openPreferences)
   const refresh = useAppStore((state) => state.refresh)
+  const setHistoryStatus = useAppStore((state) => state.setHistoryStatus)
   const started = useRef(false)
   const isQuickAddWindow = useMemo(
     () => new URLSearchParams(window.location.search).get('window') === 'quick-add',
@@ -64,12 +65,14 @@ export default function App(): React.JSX.Element {
     const offTasksChanged = window.rea.onTasksChanged(() => {
       void refresh()
     })
+    const offHistory = window.rea.onHistoryChanged((status) => setHistoryStatus(status))
     return () => {
       offNavigate()
       offPreferences()
       offTasksChanged()
+      offHistory()
     }
-  }, [isQuickAddWindow, openTask, setActiveView, openPreferences, refresh])
+  }, [isQuickAddWindow, openTask, setActiveView, openPreferences, refresh, setHistoryStatus])
 
   useEffect(() => {
     if (isQuickAddWindow) return

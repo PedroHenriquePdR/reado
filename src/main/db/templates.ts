@@ -2,7 +2,7 @@ import { asc, eq } from 'drizzle-orm'
 import type { CreateProjectFromTemplateInput, CreateTemplateInput } from '@shared/api'
 import type { Priority, Project, Task, Template } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
-import { logChange, newId, nowIso } from './helpers'
+import { logChange, mutation, newId, nowIso } from './helpers'
 import { listLabels } from './labels'
 import { createProject, getProject } from './projects'
 import { createSection, listSections } from './sections'
@@ -141,7 +141,12 @@ export function createTemplateFromProject(input: CreateTemplateInput): Template 
   return toTemplate(row, data)
 }
 
+/** Creates the project, sections and tasks as one transaction and undo step. */
 export function createProjectFromTemplate(input: CreateProjectFromTemplateInput): Project {
+  return mutation('template.apply', () => applyTemplate(input))
+}
+
+function applyTemplate(input: CreateProjectFromTemplateInput): Project {
   const row = getDatabase()
     .select()
     .from(templates)

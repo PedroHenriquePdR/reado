@@ -156,5 +156,10 @@ export const changeLog = sqliteTable('change_log', {
   operation: text('operation').notNull(),
   payload: text('payload').notNull(),
   createdAt: text('created_at').notNull(),
-  undoneAt: text('undone_at')
+  undoneAt: text('undone_at'),
+  // v8: indexed undo journal (written with raw SQL by helpers.logChange).
+  undoable: integer('undoable', { mode: 'boolean' }).notNull().default(false),
+  action: text('action').notNull().default('legacy'),
+  actionArgs: text('action_args'),
+  seq: integer('seq')
 })

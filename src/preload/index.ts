@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { DesktopApi } from '@shared/api'
+import type { DesktopApi, HistoryStatus } from '@shared/api'
 import { EVENTS, IPC } from '@shared/ipc'
 import type { NavigationTarget, UpdateStatus } from '@shared/types'
 
@@ -114,6 +114,12 @@ const api: DesktopApi = {
     const listener = () => callback()
     ipcRenderer.on(EVENTS.tasksChanged, listener)
     return () => ipcRenderer.removeListener(EVENTS.tasksChanged, listener)
+  },
+  onHistoryChanged: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, status: HistoryStatus) =>
+      callback(status)
+    ipcRenderer.on(EVENTS.historyChanged, listener)
+    return () => ipcRenderer.removeListener(EVENTS.historyChanged, listener)
   }
 }
 

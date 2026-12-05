@@ -70,6 +70,7 @@ interface AppState {
   initialize: () => Promise<void>
   refresh: () => Promise<void>
   refreshHistoryStatus: () => Promise<void>
+  setHistoryStatus: (history: HistoryStatus) => void
   undo: () => Promise<boolean>
   redo: () => Promise<boolean>
   refreshArchive: () => Promise<void>
@@ -217,6 +218,13 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  setHistoryStatus: (history) => {
+    const current = get().history
+    if (current.canUndo !== history.canUndo || current.canRedo !== history.canRedo) {
+      set({ history })
+    }
+  },
+
   refreshHistoryStatus: async () => {
     try {
       const history = await unwrap(window.rea.history.status())
@@ -230,7 +238,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const result = await unwrap(window.rea.history.undo())
       if (!result.performed) {
-        get().notify('Nada para desfazer')
+        get().notify(
+          result.error
+            ? 'Esta alteração não pôde ser desfeita e foi removida do histórico.'
+            : 'Nada para desfazer'
+        )
         set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
         return false
       }
@@ -328,7 +340,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const result = await unwrap(window.rea.history.redo())
       if (!result.performed) {
-        get().notify('Nada para refazer')
+        get().notify(
+          result.error
+            ? 'Esta alteração não pôde ser refeita e foi removida do histórico.'
+            : 'Nada para refazer'
+        )
         set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
         return false
       }

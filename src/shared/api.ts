@@ -208,6 +208,10 @@ export interface HistoryStatus {
 export interface HistoryResult extends HistoryStatus {
   performed: boolean
   description: string | null
+  /** Action code (see @shared/history-actions), null when nothing ran. */
+  action: string | null
+  /** 'history.invalid' | 'history.applyFailed' when the step was dropped. */
+  error?: string
 }
 
 export interface DesktopApi {
@@ -308,4 +312,5 @@ export interface DesktopApi {
   onNavigate: (callback: (target: NavigationTarget) => void) => () => void
   onOpenPreferences: (callback: () => void) => () => void
   onTasksChanged: (callback: () => void) => () => void
+  onHistoryChanged: (callback: (status: HistoryStatus) => void) => () => void
 }

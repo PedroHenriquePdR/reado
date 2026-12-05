@@ -63,5 +63,6 @@ export const EVENTS = {
   openPreferences: 'app:open-preferences',
   tasksChanged: 'app:tasks-changed',
   remindersChanged: 'app:reminders-changed',
+  historyChanged: 'history:status-changed',
   updateStatus: 'updates:status-changed'
 } as const

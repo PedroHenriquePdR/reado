@@ -31,6 +31,20 @@ export interface LabelHistoryPayload {
 
 export type HistoryPayload = TaskHistoryPayload | ProjectHistoryPayload | LabelHistoryPayload
 
+/**
+ * One undo step made of several changes (written by mutation(), e.g. a bulk
+ * completion). Undo applies the items in reverse order, redo in order.
+ */
+export interface BatchHistoryPayload {
+  undoable: true
+  entity: 'batch'
+  action: string
+  label: string
+  items: HistoryPayload[]
+}
+
+export type StoredHistoryPayload = HistoryPayload | BatchHistoryPayload
+
 export type HistoryDirection = 'undo' | 'redo'
 
 export interface HistoryPlan {
@@ -190,6 +204,40 @@ export function parseProjectHistoryPayload(raw: string): ProjectHistoryPayload |
     const parsed = JSON.parse(raw) as unknown
     if (!isRecord(parsed)) return null
     return normalizeProject(parsed)
+  } catch {
+    return null
+  }
+}
+
+function normalizeSingle(parsed: Record<string, unknown>): HistoryPayload | null {
+  if (parsed.entity === 'project') return normalizeProject(parsed)
+  if (parsed.entity === 'label') return normalizeLabel(parsed)
+  if (parsed.entity === undefined || parsed.entity === 'task') return normalizeTask(parsed)
+  return null
+}
+
+/** Parses any stored change_log payload, including batches. */
+export function parseStoredHistoryPayload(raw: string): StoredHistoryPayload | null {
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (!isRecord(parsed)) return null
+    if (parsed.entity !== 'batch') return normalizeSingle(parsed)
+    if (parsed.undoable !== true || !Array.isArray(parsed.items) || parsed.items.length === 0) {
+      return null
+    }
+    const items: HistoryPayload[] = []
+    for (const item of parsed.items) {
+      const normalized = isRecord(item) ? normalizeSingle(item) : null
+      if (!normalized) return null
+      items.push(normalized)
+    }
+    return {
+      undoable: true,
+      entity: 'batch',
+      action: typeof parsed.action === 'string' ? parsed.action : 'legacy',
+      label: typeof parsed.label === 'string' ? parsed.label : '',
+      items
+    }
   } catch {
     return null
   }
