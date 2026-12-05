@@ -32,7 +32,7 @@ import { pruneHistory } from './db/helpers'
 import { getSetting, getSettings, setSetting } from './db/settings'
 import { installFileLogger } from './logger'
 import { parseReminderActionUrl } from './reminder-actions'
-import { applyReminderAction, reminderActionTokens, startReminders } from './reminder-notifications'
+import { applyReminderAction, reminderActionTokens, showTestReminder, startReminders } from './reminder-notifications'
 import type { ReminderScheduler } from './reminder-scheduler'
 import { registerIpcHandlers } from './ipc'
 import { initUpdates, scheduleStartupUpdateCheck, stopUpdateChecks } from './updates'
@@ -666,6 +666,7 @@ if (!gotTheLock) {
       },
       // A reminder set for now (or the past) goes off at once, not up to 30 s later.
       remindersEdited: () => setTimeout(() => reminders?.check(), 0),
+      testReminder: () => showTestReminder(),
       quickAddShortcut: () => quickAddAccelerator,
       openLogs: () => shell.openPath(logsFolder())
     })

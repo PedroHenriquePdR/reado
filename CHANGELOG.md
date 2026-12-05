@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Lembrete de teste (E21d)
+
+- **Onde fica:** "Enviar lembrete de teste" nas Preferências, como no Todoist.
+- **O que faz:** mostra na hora uma notificação de exemplo, para conferir se o sistema exibe os lembretes do ReaDo. Funciona mesmo com as notificações de lembretes desligadas.
+- **Sem suporte:** se o sistema não tem notificações, uma mensagem avisa.
+
 ### Concluir e adiar pela notificação (E21c)
 
 - **Botões:** no Windows e no macOS, a notificação de um lembrete ganhou **Concluir**, **Adiar 30 min**, **Adiar 3 h** e **Amanhã às 9h**, como no Todoist. "Amanhã às 9h" segue o formato de hora escolhido.

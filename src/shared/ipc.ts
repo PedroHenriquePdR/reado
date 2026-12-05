@@ -39,6 +39,7 @@ export const IPC = {
   remindersList: 'reminders:list',
   remindersCreate: 'reminders:create',
   remindersDelete: 'reminders:delete',
+  remindersTest: 'reminders:test',
   desktopSetBadge: 'desktop:set-badge',
   desktopCopyText: 'desktop:copy-text',
   desktopShowMainWindow: 'desktop:show-main',

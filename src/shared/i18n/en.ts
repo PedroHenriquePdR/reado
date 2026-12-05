@@ -471,6 +471,8 @@ export const en: Catalog = {
     }
   },
   preferences: {
+    testReminder: 'Send a test reminder',
+    testReminderUnsupported: 'This system does not show notifications',
     autoReminder: 'Automatic reminder',
     autoReminderOff: 'Off',
     globalShortcut: 'Global shortcut',
@@ -498,6 +500,8 @@ export const en: Catalog = {
       tomorrow9: 'Tomorrow at 9:00',
       tomorrow9Am: 'Tomorrow at 9 AM'
     },
+    testTitle: 'ReaDo test reminder',
+    testBody: 'If you can see this, reminders will show up here.',
     modeGroup: 'Reminder type',
     modeAt: 'Date and time',
     modeBefore: 'Before the task',

@@ -66,7 +66,8 @@ const api: DesktopApi = {
   reminders: {
     list: (taskId) => invoke(IPC.remindersList, { id: taskId }),
     create: (input) => invoke(IPC.remindersCreate, input),
-    delete: (id) => invoke(IPC.remindersDelete, { id })
+    delete: (id) => invoke(IPC.remindersDelete, { id }),
+    test: () => invoke(IPC.remindersTest)
   },
   desktop: {
     setBadge: (count) => invoke(IPC.desktopSetBadge, { count }),

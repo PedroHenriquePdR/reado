@@ -472,6 +472,8 @@ export const ptBR = {
     }
   },
   preferences: {
+    testReminder: 'Enviar lembrete de teste',
+    testReminderUnsupported: 'Este sistema não mostra notificações',
     autoReminder: 'Lembrete automático',
     autoReminderOff: 'Desligado',
     globalShortcut: 'Atalho global',
@@ -500,6 +502,8 @@ export const ptBR = {
       tomorrow9: 'Amanhã às 9h',
       tomorrow9Am: 'Amanhã às 9 AM'
     },
+    testTitle: 'Lembrete de teste do ReaDo',
+    testBody: 'Se você está vendo isto, os lembretes vão aparecer aqui.',
     modeGroup: 'Tipo de lembrete',
     modeAt: 'Data e hora',
     modeBefore: 'Antes da tarefa',

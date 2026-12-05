@@ -2103,4 +2103,27 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('Preferências: "Enviar lembrete de teste" mostra uma notificação (E21d)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await app.evaluate(({ Notification }) => {
+        const shown: string[] = []
+        ;(globalThis as { __shownNotifications?: string[] }).__shownNotifications = shown
+        Notification.isSupported = () => true
+        Notification.prototype.show = function (this: { title: string; body: string }) {
+          shown.push(`${this.title} | ${this.body}`)
+        }
+      })
+      await page.getByRole('button', { name: 'Preferências' }).click()
+      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      await preferences.getByRole('button', { name: 'Enviar lembrete de teste' }).click()
+      await expect
+        .poll(() => app.evaluate(() => (globalThis as { __shownNotifications?: string[] }).__shownNotifications ?? []))
+        .toEqual(['Lembrete de teste do ReaDo | Se você está vendo isto, os lembretes vão aparecer aqui.'])
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

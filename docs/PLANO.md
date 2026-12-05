@@ -1095,4 +1095,10 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:** 4 unit (puros) e 3 db; 2 mutantes, todos mortos. O roteiro M7 ganhou os itens 5.5–5.9.
   - **NÃO VALIDADO:** os botões no Windows e no macOS dependem do M7 manual (não há como clicar numa notificação nativa no CI).
   - **Decisão de execução:** os tokens ficam só na memória. Depois de reiniciar o app, um botão de um aviso antigo não faz nada (item 5.9).
-- [ ] Próximo: E21d (botão "Enviar lembrete de teste" nas Preferências).
+- [x] E21d lembrete de teste, commit `feat: lembrete de teste (E21d)`.
+  - **Canal novo:** IPC `reminders:test` (`IPC.remindersTest`, preload, `RemindersApi.test`) chama `desktop.testReminder` → `showTestReminder` (`reminder-notifications.ts`).
+  - **Comportamento:** mostra mesmo com a preferência de notificações desligada e devolve `{ shown: false }` quando o sistema não tem notificações.
+  - **Interface:** botão nas Preferências; os textos ficam no catálogo.
+  - **Teste:** E2E com a `Notification` simulada no processo principal.
+- [x] **E21 concluído** (a, b, c, d). Pendência: M7 dos botões da notificação no Windows e no macOS (itens 5.5–5.9).
+- [ ] Próximo: E20 (quick add do original; depende do E21a, já feito).

@@ -106,6 +106,23 @@ function buildNotification(title: string, body: string, target: ActionTarget | n
   return notification
 }
 
+/**
+ * A sample notification, as the original's "send a test reminder" (plan
+ * E21d): shows even with reminder notifications turned off, so the user can
+ * check the system's settings. False when the system has no notifications.
+ */
+export function showTestReminder(): boolean {
+  if (!Notification.isSupported()) return false
+  const t = mainT()
+  const notification = new Notification({ title: t('reminders.testTitle'), body: t('reminders.testBody'), silent: false })
+  const release = keep(notification)
+  notification.on('close', release)
+  notification.on('failed', release)
+  notification.on('click', release)
+  notification.show()
+  return true
+}
+
 /** Starts the reminder checks: every 30 s, at start, and when the computer wakes up. */
 export function startReminders(navigate: (target: NavigationTarget) => void): ReminderScheduler {
   const scheduler = createReminderScheduler({

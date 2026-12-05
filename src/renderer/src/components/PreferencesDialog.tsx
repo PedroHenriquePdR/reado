@@ -292,6 +292,21 @@ export function PreferencesDialog(): React.JSX.Element | null {
             ))}
           </select>
         </label>
+        {/* As in the original: check that the system shows the notifications (E21d). */}
+        <div className={styles.row}>
+          <button
+            type="button"
+            className={styles.dataButton}
+            onClick={() =>
+              void window.rea.reminders.test().then((result) => {
+                if (!result.ok) notify(result.error)
+                else if (!result.data.shown) notify(t('preferences.testReminderUnsupported'))
+              })
+            }
+          >
+            {t('preferences.testReminder')}
+          </button>
+        </div>
         <div className={styles.row}>
           <span className={styles.rowLabel}>{t('preferences.globalShortcut')}</span>
           {/* The shortcut in effect: Ctrl+Space may be taken by another app (E10). */}

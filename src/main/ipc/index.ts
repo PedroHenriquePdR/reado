@@ -118,6 +118,8 @@ export interface DesktopActions {
   backupImported: () => void
   /** A reminder was created: check now instead of at the next tick (E21). */
   remindersEdited: () => void
+  /** "Enviar lembrete de teste" in Preferences (E21d); false = no notifications here. */
+  testReminder: () => boolean
   /** The global quick add shortcut in effect, for the Preferences (E10). */
   quickAddShortcut: () => string | null
   /** Opens userData/logs in the file manager; '' or the error text (E2d). */
@@ -301,6 +303,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     desktop.remindersEdited()
     return reminder
   })
+  register(IPC.remindersTest, () => ({ shown: desktop.testReminder() }))
   registerWrite(IPC.remindersDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteReminder(parsed.id)

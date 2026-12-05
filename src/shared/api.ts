@@ -339,6 +339,8 @@ export interface DesktopApi {
     list: (taskId: string) => Promise<ApiResult<Reminder[]>>
     create: (input: CreateReminderInput) => Promise<ApiResult<Reminder>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    /** Shows a sample reminder notification now (plan E21d); false = the system has none. */
+    test: () => Promise<ApiResult<{ shown: boolean }>>
   }
   desktop: {
     setBadge: (count: number) => Promise<ApiResult<{ count: number }>>
