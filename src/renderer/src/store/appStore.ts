@@ -62,6 +62,11 @@ interface AppState {
   locale: AppSnapshot['locale']
   /** Completions of recurring tasks today ("Concluídas" in Hoje). */
   recurringCompletedToday: CompletionRecord[]
+  /** The task focused when the palette opened: its actions are offered (E15c). */
+  paletteTaskId: string | null
+  /** An action asked from outside the row (the palette); the row runs it. */
+  rowAction: RowActionRequest | null
+  requestRowAction: (taskId: string, action: RowActionRequest['action']) => void
   /** Tasks whose subtasks are hidden (kept in localStorage, plan E14b). */
   collapsedTaskIds: string[]
   toggleCollapsed: (id: string) => void
@@ -106,7 +111,9 @@ interface AppState {
   archiveProject: (id: string) => Promise<boolean>
   restoreArchivedProject: (id: string) => Promise<boolean>
   setActiveView: (view: ActiveView) => void
-  openTask: (id: string) => void
+  /** `editTitle`: the panel opens with the title focused (key E, E15b). */
+  openTask: (id: string, options?: { editTitle?: boolean }) => void
+  panelEditsTitle: boolean
   closeTask: () => void
   openQuickAdd: (defaults?: QuickAddDefaults) => void
   closeQuickAdd: () => void
@@ -160,6 +167,14 @@ function historyToast(
   const action = describeHistoryAction(result.action, result.actionArgs, undefined, t)
   return t(key === 'undone' ? 'history.undone' : 'history.redone', { action })
 }
+
+export interface RowActionRequest {
+  taskId: string
+  action: 'schedule' | 'move' | 'delete'
+  nonce: number
+}
+
+let rowActionNonce = 0
 
 const COLLAPSED_KEY = 'reado.collapsedTasks'
 
@@ -278,6 +293,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   settings: DEFAULT_SETTINGS,
   locale: { system: 'pt-BR', override: null },
   recurringCompletedToday: [],
+  paletteTaskId: null,
+  rowAction: null,
+  panelEditsTitle: false,
   collapsedTaskIds: readCollapsed(),
   productivity: null,
   history: { canUndo: false, canRedo: false, undoSeq: null },
@@ -328,6 +346,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       get().notify(messageOf(error))
       return false
     }
+  },
+
+  requestRowAction: (taskId, action) => {
+    rowActionNonce += 1
+    set({ rowAction: { taskId, action, nonce: rowActionNonce } })
   },
 
   toggleCollapsed: (id) => {
@@ -592,8 +615,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       completedOpen: false
     }),
 
-  openTask: (id) =>
+  openTask: (id, options) =>
     set({
+      panelEditsTitle: Boolean(options?.editTitle),
       selectedTaskId: id,
       searchOpen: false,
       commandOpen: false,
@@ -627,6 +651,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   openCommandPalette: () =>
     set({
+      // Before the palette takes the focus: which task row had it.
+      paletteTaskId:
+        (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-task-id]')?.dataset
+          .taskId ?? null,
       commandOpen: true,
       searchOpen: false,
       quickAddOpen: false,

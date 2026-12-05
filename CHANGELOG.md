@@ -40,6 +40,13 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Teclado (E15)
+
+- Na lista, ↑/↓ (ou J/K), Home e End andam entre as tarefas. A lista é uma única parada de Tab, e ao fechar o painel o foco volta para a tarefa.
+- Na tarefa focada: Enter abre, E edita o título, Ctrl+Enter conclui, 1–4 mudam a prioridade, D escolhe a data, M move, Delete exclui (com confirmação), Espaço seleciona, Ctrl+] e Ctrl+[ recuam e promovem, Shift+F10 abre o menu.
+- A paleta de comandos (Ctrl+Shift+P) leva a qualquer lugar (visões, projetos, etiquetas, filtros) e, se havia uma tarefa focada, oferece as ações dela.
+- A ajuda de atalhos (?) e a paleta saem do mesmo registro de comandos dos atalhos, então não ficam mais desatualizadas.
+
 ### Editor de recorrência (E13)
 
 - O painel da tarefa tem o campo “Repetir”, no lugar do selo que mostrava a regra técnica. Ele abre um editor com frequência, intervalo (“a cada 2 semanas”), dias da semana, dia do mês (um dia fixo, o último dia ou “a segunda terça-feira”), término (nunca, depois de N vezes ou numa data) e “Repetir a partir da conclusão”, com a prévia das próximas datas.

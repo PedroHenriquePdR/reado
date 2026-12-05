@@ -855,7 +855,9 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.type('?')
       const dialog = page.getByRole('dialog', { name: 'Atalhos de teclado' })
       await expect(dialog).toBeVisible()
-      await expect(dialog.getByText('Desfazer última ação de tarefa')).toBeVisible()
+      // The help lists the command registry (E15c).
+      await expect(dialog.getByText('Próxima tarefa', { exact: true })).toBeVisible()
+      await expect(dialog.getByText('Concluir a tarefa', { exact: true })).toBeVisible()
 
       const focusInsideDialog = await page.evaluate(() => {
         const active = document.activeElement
@@ -865,6 +867,78 @@ test.describe('ReaDo empacotado', () => {
 
       await page.keyboard.press('Escape')
       await expect(dialog).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('teclado na lista: setas, uma parada de Tab e ações na tarefa focada (E15)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      for (const content of ['Teclado A', 'Teclado B', 'Teclado C']) await addTask(page, content)
+      const row = (content: string) => page.locator('[data-task-id]').filter({ hasText: content }).first()
+      const button = (content: string) => row(content).locator('[data-row-focus]')
+
+      // ↑/↓, J/K, Home/End move between rows; only one row is a Tab stop.
+      await button('Teclado A').focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(button('Teclado B')).toBeFocused()
+      await page.keyboard.press('j')
+      await expect(button('Teclado C')).toBeFocused()
+      await page.keyboard.press('k')
+      await expect(button('Teclado B')).toBeFocused()
+      await page.keyboard.press('Home')
+      await expect(button('Teclado A')).toBeFocused()
+      await page.keyboard.press('End')
+      await expect(button('Teclado C')).toBeFocused()
+      await expect(button('Teclado C')).toHaveAttribute('tabindex', '0')
+      await expect(button('Teclado A')).toHaveAttribute('tabindex', '-1')
+
+      // 1–4 set the priority; Ctrl+Enter completes.
+      await button('Teclado B').focus()
+      await page.keyboard.press('1')
+      await expect(row('Teclado B').getByRole('img', { name: 'Prioridade 1' })).toBeVisible()
+      await button('Teclado C').focus()
+      await page.keyboard.press('Control+Enter')
+      await expect(page.getByText('Teclado C', { exact: true })).toBeHidden()
+
+      // E opens the panel editing the title.
+      await button('Teclado A').focus()
+      await page.keyboard.press('e')
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toBeFocused()
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+
+      // D, M and Delete open their dialogs on the row.
+      await button('Teclado A').focus()
+      await page.keyboard.press('d')
+      await expect(page.getByRole('dialog', { name: 'Escolher data' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await button('Teclado A').focus()
+      await page.keyboard.press('m')
+      await expect(page.getByRole('dialog', { name: 'Mover tarefa' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await button('Teclado A').focus()
+      await page.keyboard.press('Delete')
+      await expect(page.getByRole('alertdialog', { name: 'Excluir tarefa?' })).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      // Space selects.
+      await button('Teclado A').focus()
+      await page.keyboard.press(' ')
+      await expect(page.getByRole('toolbar', { name: 'Ações em lote' })).toContainText('1 selecionada')
+      await page.getByRole('button', { name: 'Sair da seleção' }).click()
+
+      // The palette offers the focused task's actions.
+      await button('Teclado B').focus()
+      await page.keyboard.press('Control+Shift+P')
+      const palette = page.getByRole('dialog', { name: 'Paleta de comandos' })
+      await expect(palette.getByText('Tarefa: Teclado B')).toBeVisible()
+      await palette.getByRole('button', { name: 'Concluir a tarefa' }).click()
+      await expect(page.getByText('Teclado B', { exact: true })).toBeHidden()
     } finally {
       await closeApp(handle)
     }

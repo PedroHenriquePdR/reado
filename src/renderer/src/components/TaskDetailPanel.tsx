@@ -50,6 +50,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const toggleTask = useAppStore((state) => state.toggleTask)
   const deleteTask = useAppStore((state) => state.deleteTask)
   const closeTask = useAppStore((state) => state.closeTask)
+  const editsTitle = useAppStore((state) => state.panelEditsTitle)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   const now = useClock()
@@ -336,7 +337,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         label="Detalhes da tarefa"
         overlayClassName={styles.backdrop}
         className={styles.panel}
-        initialFocusRef={closeButtonRef}
+        initialFocusRef={editsTitle ? titleRef : closeButtonRef}
       >
         <header className={styles.header}>
           <button

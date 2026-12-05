@@ -131,3 +131,9 @@ html[data-theme='dark'] .overlay {
     grid-template-columns: 1fr;
   }
 }
+
+.or {
+  margin: 0 4px;
+  color: var(--text-faint);
+  font-size: 11px;
+}

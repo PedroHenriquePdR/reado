@@ -49,6 +49,8 @@ interface TaskMenuProps {
    * the store made every change slow.
    */
   onIdle?: () => void
+  /** Opens straight on one of its dialogs (keys D, M, Delete; the palette). */
+  startWith?: 'schedule' | 'move' | 'delete'
 }
 
 /**
@@ -63,7 +65,8 @@ export function TaskMenu({
   anchorRef,
   point,
   onAddAt,
-  onIdle
+  onIdle,
+  startWith
 }: TaskMenuProps): React.JSX.Element {
   const t = useT()
   const now = useClock()
@@ -78,9 +81,9 @@ export function TaskMenu({
   const copyTaskLink = useAppStore((state) => state.copyTaskLink)
   const archiveTasks = useAppStore((state) => state.archiveTasks)
   const deleteTask = useAppStore((state) => state.deleteTask)
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const [moveOpen, setMoveOpen] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(startWith === 'schedule')
+  const [moveOpen, setMoveOpen] = useState(startWith === 'move')
+  const [confirmDelete, setConfirmDelete] = useState(startWith === 'delete')
   const idle = !open && !pickerOpen && !moveOpen && !confirmDelete
   useEffect(() => {
     if (idle) onIdle?.()

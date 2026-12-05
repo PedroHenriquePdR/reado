@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import clsx from 'clsx'
 import {
   Check,
@@ -14,6 +14,7 @@ import {
 import { colorHex, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
 import { dueTone, formatDue } from '../lib/format'
 import type { TaskNode } from '../lib/selectors'
+import { matchCommand } from '../lib/commands'
 import { orderNextTo } from '../lib/taskTree'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
@@ -36,6 +37,11 @@ interface TaskRowProps {
   flat?: boolean
   collapsed?: boolean
   onToggleCollapse?: () => void
+  /** Roving tabindex (E15a): only one row of a list is a Tab stop. */
+  tabbable?: boolean
+  onFocusRow?: (id: string) => void
+  /** Space on the row: selection (E15b). */
+  onSelectKey?: (id: string) => void
 }
 
 export function TaskRow({
@@ -50,18 +56,30 @@ export function TaskRow({
   onToggleSelect,
   flat = false,
   collapsed = false,
-  onToggleCollapse
+  onToggleCollapse,
+  tabbable = true,
+  onFocusRow,
+  onSelectKey
 }: TaskRowProps): React.JSX.Element {
   const t = useT()
   const projects = useAppStore((state) => state.projects)
   const labels = useAppStore((state) => state.labels)
   const toggleTask = useAppStore((state) => state.toggleTask)
   const openTask = useAppStore((state) => state.openTask)
+  const updateTask = useAppStore((state) => state.updateTask)
+  const indentTask = useAppStore((state) => state.indentTask)
+  const outdentTask = useAppStore((state) => state.outdentTask)
+  const rowAction = useAppStore((state) =>
+    state.rowAction?.taskId === node.id ? state.rowAction : null
+  )
+  const tabIndex = tabbable ? 0 : -1
 
   const [menuOpen, setMenuOpen] = useState(false)
   // Mounted only while the menu (or a dialog it opened) is in use.
   const [menuActive, setMenuActive] = useState(false)
   const menuIdle = useCallback(() => setMenuActive(false), [])
+  // Which dialog the menu opens straight on (D, M, Delete); the key remounts it.
+  const [menuStart, setMenuStart] = useState<{ action?: 'schedule' | 'move' | 'delete'; key: number }>({ key: 0 })
   // Context menu at the pointer; null opens it under the "more" button.
   const [menuPoint, setMenuPoint] = useState<{ x: number; y: number } | null>(null)
   const [addingAt, setAddingAt] = useState<{ position: 'above' | 'below'; order: number } | null>(
@@ -71,8 +89,78 @@ export function TaskRow({
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const openMenu = (point: { x: number; y: number } | null): void => {
     setMenuPoint(point)
+    setMenuStart((current) => ({ key: current.key + 1 }))
     setMenuActive(true)
     setMenuOpen(true)
+  }
+  const openAction = (action: 'schedule' | 'move' | 'delete'): void => {
+    setMenuPoint(null)
+    setMenuStart((current) => ({ action, key: current.key + 1 }))
+    setMenuOpen(false)
+    setMenuActive(true)
+  }
+  useEffect(() => {
+    if (rowAction) openAction(rowAction.action)
+    // Each palette request has its own nonce.
+  }, [rowAction?.nonce])
+
+  /** Keys of the focused row (decision 16, plan E15b). */
+  const onRowKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.defaultPrevented) return
+    const command = matchCommand(event, 'task')
+    if (!command) return
+    if (command === 'taskMenu') {
+      event.preventDefault()
+      openMenu(null)
+      return
+    }
+    // The other keys belong to the row's main button (not the checkbox,
+    // the drag handle during a keyboard drag, or a text field).
+    if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute('data-row-focus')) return
+    const refocus = (): void => {
+      window.requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>(`[data-task-id="${CSS.escape(node.id)}"] [data-row-focus]`)
+          ?.focus()
+      )
+    }
+    switch (command) {
+      case 'openTask':
+        return
+      case 'editTask':
+        openTask(node.id, { editTitle: true })
+        break
+      case 'completeTask':
+        void toggleTask(node.id, !node.isCompleted)
+        break
+      case 'priority1':
+      case 'priority2':
+      case 'priority3':
+      case 'priority4':
+        void updateTask({ id: node.id, priority: Number(command.slice(-1)) as 1 | 2 | 3 | 4 })
+        break
+      case 'scheduleTask':
+        openAction('schedule')
+        break
+      case 'moveTask':
+        openAction('move')
+        break
+      case 'deleteTask':
+        openAction('delete')
+        break
+      case 'selectTask':
+        onSelectKey?.(node.id)
+        break
+      case 'indentTask':
+        void indentTask(node.id).then(refocus)
+        break
+      case 'outdentTask':
+        void outdentTask(node.id).then(refocus)
+        break
+      default:
+        return
+    }
+    event.preventDefault()
   }
   const addAt = (position: 'above' | 'below'): void => {
     const tasks = useAppStore.getState().tasks
@@ -122,12 +210,8 @@ export function TaskRow({
           event.preventDefault()
           openMenu({ x: event.clientX, y: event.clientY })
         }}
-        onKeyDown={(event) => {
-          if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') {
-            event.preventDefault()
-            openMenu(null)
-          }
-        }}
+        onKeyDown={onRowKeyDown}
+        onFocusCapture={() => onFocusRow?.(node.id)}
       >
         {selectionMode ? (
           <button
@@ -143,6 +227,7 @@ export function TaskRow({
             className={styles.dragHandle}
             {...dragHandleProps.attributes}
             {...dragHandleProps.listeners}
+            tabIndex={tabIndex}
             aria-label="Mover tarefa"
             title="Mover tarefa"
           >
@@ -155,6 +240,7 @@ export function TaskRow({
           node.children.length > 0 && onToggleCollapse ? (
             <button
               className={styles.collapseToggle}
+              tabIndex={tabIndex}
               onClick={onToggleCollapse}
               aria-expanded={!collapsed}
               aria-label={collapsed ? t('subtasks.expand') : t('subtasks.collapse')}
@@ -167,6 +253,7 @@ export function TaskRow({
           )
         ) : null}
         <button
+          tabIndex={tabIndex}
           className={clsx(styles.checkbox, node.isCompleted && styles.checked)}
           onClick={() => void toggleTask(node.id, !node.isCompleted)}
           aria-label={node.isCompleted ? 'Reabrir tarefa' : 'Concluir tarefa'}
@@ -178,6 +265,7 @@ export function TaskRow({
         <button
           className={styles.content}
           data-row-focus=""
+          tabIndex={tabIndex}
           onClick={() => {
             if (selectionMode) onToggleSelect?.(node.id)
             else openTask(node.id)
@@ -230,6 +318,7 @@ export function TaskRow({
         <div className={styles.moreWrap}>
           <button
             ref={moreRef}
+            tabIndex={tabIndex}
             className={clsx(styles.more, menuOpen && styles.moreOpen)}
             onClick={() => (menuOpen ? closeMenu() : openMenu(null))}
             aria-label={t('taskMenu.more')}
@@ -240,6 +329,8 @@ export function TaskRow({
           </button>
           {menuActive ? (
             <TaskMenu
+              key={menuStart.key}
+              startWith={menuStart.action}
               task={node}
               open={menuOpen}
               onClose={closeMenu}

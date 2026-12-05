@@ -45,6 +45,7 @@ import {
   Undo2
 } from 'lucide-react'
 import { MAX_TASK_LEVELS } from '@shared/tree'
+import { matchCommand, nextRowIndex } from '../lib/commands'
 import type { ActiveView, CompletionRecord } from '@shared/types'
 import { colorHex } from '../lib/colors'
 import { formatFilterIssue } from '../lib/filter'
@@ -146,6 +147,7 @@ export function MainView(): React.JSX.Element {
   const [upcomingMode, setUpcomingMode] = useState<'list' | 'calendar'>('list')
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const sensors = useSensors(
@@ -325,6 +327,29 @@ export function MainView(): React.JSX.Element {
   const allSelectableIds = view.groups.flatMap((group) =>
     flattenVisible(group.tasks, collapsedSet).map((row) => row.node.id)
   )
+  // One Tab stop for the whole list: the last focused row, else the first.
+  const tabbableId =
+    focusedTaskId && (allSelectableIds.includes(focusedTaskId) || flattenTree(view.completed).some((task) => task.id === focusedTaskId))
+      ? focusedTaskId
+      : (allSelectableIds[0] ?? null)
+  const selectByKey = (id: string): void => {
+    setSelectionMode(true)
+    toggleSelected(id)
+  }
+  /** ↑/↓, J/K, Home/End move between the rows in display order (E15a). */
+  const onListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.defaultPrevented) return
+    const target = event.target
+    if (!(target instanceof HTMLElement) || !target.hasAttribute('data-row-focus')) return
+    const command = matchCommand(event, 'list')
+    if (!command) return
+    const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-row-focus]')]
+    const next = rows[nextRowIndex(command as 'nextTask', rows.indexOf(target), rows.length)]
+    if (!next) return
+    event.preventDefault()
+    next.focus()
+    next.scrollIntoView({ block: 'nearest' })
+  }
 
   useEffect(() => {
     setSelectionMode(false)
@@ -630,7 +655,7 @@ export function MainView(): React.JSX.Element {
         onDragCancel={() => setActiveTaskId(null)}
       >
         <div className={styles.scroll}>
-          <div className={styles.content}>
+          <div className={styles.content} onKeyDown={onListKeyDown}>
             {isEmpty ? (
               activeView.type === 'inbox' && isFirstRun ? (
                 <Onboarding
@@ -666,11 +691,16 @@ export function MainView(): React.JSX.Element {
                 selectionMode={selectionMode}
                 selectedIds={selectedIds}
                 onToggleSelect={toggleSelected}
+                tabbableId={tabbableId}
+                onFocusRow={setFocusedTaskId}
+                onSelectKey={selectByKey}
               />
             ))}
 
             {view.completed.length > 0 || (view.completedRecurring?.length ?? 0) > 0 ? (
               <CompletedSection
+                tabbableId={tabbableId}
+                onFocusRow={setFocusedTaskId}
                 tasks={view.completed}
                 recurring={view.completedRecurring ?? []}
                 now={now}
@@ -807,6 +837,9 @@ interface TaskGroupProps {
   canNest: boolean
   /** Task being dragged: its subtasks travel with it (hidden meanwhile). */
   draggingId: string | null
+  tabbableId: string | null
+  onFocusRow: (id: string) => void
+  onSelectKey: (id: string) => void
   now: Date
   timeFormat: '12' | '24'
   showProject: boolean
@@ -821,6 +854,9 @@ function TaskGroup({
   group,
   canNest,
   draggingId,
+  tabbableId,
+  onFocusRow,
+  onSelectKey,
   now,
   timeFormat,
   showProject,
@@ -1051,6 +1087,9 @@ function TaskGroup({
                 key={row.node.id}
                 row={row}
                 sortable={canNest || row.depth === 0}
+                tabbable={row.node.id === tabbableId}
+                onFocusRow={onFocusRow}
+                onSelectKey={onSelectKey}
                 onToggleCollapse={row.hasChildren ? () => toggleCollapsed(row.node.id) : undefined}
                 groupId={group.id}
                 projectId={group.projectId}
@@ -1128,6 +1167,8 @@ function TaskGroup({
 }
 
 interface CompletedSectionProps {
+  tabbableId: string | null
+  onFocusRow: (id: string) => void
   tasks: TaskNode[]
   /** Recurring tasks completed today (read-only: they already advanced). */
   recurring: CompletionRecord[]
@@ -1137,6 +1178,8 @@ interface CompletedSectionProps {
 }
 
 function CompletedSection({
+  tabbableId,
+  onFocusRow,
   tasks,
   recurring,
   now,
@@ -1170,6 +1213,8 @@ function CompletedSection({
               now={now}
               timeFormat={timeFormat}
               showProject={showProject}
+              tabbable={task.id === tabbableId}
+              onFocusRow={onFocusRow}
             />
           ))}
           {recurring.map((record) => (

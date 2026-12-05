@@ -13,6 +13,9 @@ interface SortableTaskProps {
   row: FlatRow
   /** Off for subtask rows in views that cannot nest (E14). */
   sortable?: boolean
+  tabbable?: boolean
+  onFocusRow?: (id: string) => void
+  onSelectKey?: (id: string) => void
   onToggleCollapse?: () => void
   groupId: string
   projectId?: string | null
@@ -28,6 +31,9 @@ interface SortableTaskProps {
 export function SortableTask({
   row,
   sortable = true,
+  tabbable,
+  onFocusRow,
+  onSelectKey,
   onToggleCollapse,
   groupId,
   projectId,
@@ -68,6 +74,9 @@ export function SortableTask({
         flat
         collapsed={row.collapsed}
         onToggleCollapse={onToggleCollapse}
+        tabbable={tabbable}
+        onFocusRow={onFocusRow}
+        onSelectKey={onSelectKey}
         now={now}
         timeFormat={timeFormat}
         showProject={showProject}
