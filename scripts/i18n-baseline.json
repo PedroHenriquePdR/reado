@@ -1,5 +1,5 @@
 {
-  "total": 331,
+  "total": 316,
   "files": {
     "src/renderer/src/App.tsx": 4,
     "src/renderer/src/components/ArchiveView.tsx": 8,
@@ -12,7 +12,7 @@
     "src/renderer/src/components/EditProjectDialog.tsx": 5,
     "src/renderer/src/components/InlineNameForm.tsx": 1,
     "src/renderer/src/components/KeyboardShortcutsDialog.tsx": 3,
-    "src/renderer/src/components/MainView.tsx": 63,
+    "src/renderer/src/components/MainView.tsx": 48,
     "src/renderer/src/components/PreferencesDialog.tsx": 45,
     "src/renderer/src/components/PromptDialog.tsx": 1,
     "src/renderer/src/components/QuickAddDialog.tsx": 18,

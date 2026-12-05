@@ -568,6 +568,45 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('menu do projeto funciona pelo teclado e devolve o foco', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Teclado')
+      await page.getByRole('button', { name: /Projeto Teclado/ }).first().click()
+      const trigger = page.getByRole('button', { name: 'Ações do projeto' })
+      const menu = page.getByRole('menu', { name: 'Ações do projeto' })
+      const item = (name: string) => menu.getByRole('menuitem', { name })
+
+      await trigger.focus()
+      await page.keyboard.press('Enter')
+      await expect(item('Editar projeto')).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      await expect(item('Adicionar aos favoritos')).toBeFocused()
+      await page.keyboard.press('End')
+      await expect(item('Excluir projeto')).toBeFocused()
+      await page.keyboard.press('s')
+      await expect(item('Salvar como template')).toBeFocused()
+
+      // Esc closes only the menu and gives the focus back to its button.
+      await page.keyboard.press('Escape')
+      await expect(menu).toBeHidden()
+      await expect(trigger).toBeFocused()
+      await expect(page.getByRole('heading', { name: 'Projeto Teclado' })).toBeVisible()
+
+      // Enter chooses the focused item.
+      await page.keyboard.press('Enter')
+      await expect(item('Editar projeto')).toBeFocused()
+      await page.keyboard.press('Enter')
+      const dialog = page.getByRole('dialog', { name: 'Editar projeto' })
+      await expect(dialog).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('reordena tarefas por arrastar e desfaz/refaz', async () => {
     const handle = await launchApp()
     try {

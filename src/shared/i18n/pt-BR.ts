@@ -18,6 +18,21 @@ export const ptBR = {
   toast: {
     close: 'Fechar aviso'
   },
+  menus: {
+    project: {
+      label: 'Ações do projeto',
+      edit: 'Editar projeto',
+      favorite: 'Adicionar aos favoritos',
+      unfavorite: 'Remover dos favoritos',
+      addSection: 'Adicionar seção',
+      saveTemplate: 'Salvar como template',
+      archive: 'Arquivar projeto',
+      delete: 'Excluir projeto'
+    },
+    label: { label: 'Ações da etiqueta', edit: 'Editar etiqueta', delete: 'Excluir etiqueta' },
+    filter: { label: 'Ações do filtro', edit: 'Editar filtro', delete: 'Excluir filtro' },
+    section: { label: 'Ações da seção', rename: 'Renomear seção', delete: 'Excluir seção' }
+  },
   completed: {
     recurringBadge: 'recorrente',
     recurringTitle: 'Concluída hoje; a próxima ocorrência continua na lista'

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
   DndContext,
@@ -65,6 +65,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { EditLabelDialog } from './EditLabelDialog'
 import { EditProjectDialog } from './EditProjectDialog'
 import { FilterDialog } from './FilterDialog'
+import { Menu } from './Menu'
 import { PromptDialog } from './PromptDialog'
 import { SortableTask } from './SortableTask'
 import { TaskComposer } from './TaskComposer'
@@ -128,22 +129,12 @@ export function MainView(): React.JSX.Element {
   const [upcomingMode, setUpcomingMode] = useState<'list' | 'calendar'>('list')
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const menuRef = useRef<HTMLDivElement | null>(null)
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null)
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
-
-  useEffect(() => {
-    if (!menuOpen) return
-    const onPointerDown = (event: PointerEvent): void => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false)
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [menuOpen])
 
   const view = useMemo(
     () =>
@@ -372,91 +363,67 @@ export function MainView(): React.JSX.Element {
           {view.project ? (
             <div className={styles.menuWrap}>
               <button
+                ref={menuButtonRef}
                 className={styles.menuButton}
                 onClick={() => setMenuOpen((open) => !open)}
-                aria-label="Ações do projeto"
+                aria-label={t('menus.project.label')}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
               >
                 <MoreHorizontal size={18} />
               </button>
-              {menuOpen ? (
-                <div className={styles.menu} ref={menuRef} role="menu">
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setEditProjectOpen(true)
-                    }}
-                  >
-                    <Pencil size={14} />
-                    Editar projeto
-                  </button>
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
+              <Menu
+                open={menuOpen}
+                onClose={closeMenu}
+                anchorRef={menuButtonRef}
+                label={t('menus.project.label')}
+                items={[
+                  {
+                    id: 'edit',
+                    label: t('menus.project.edit'),
+                    icon: <Pencil size={14} />,
+                    onSelect: () => setEditProjectOpen(true)
+                  },
+                  {
+                    id: 'favorite',
+                    label: view.project.isFavorite
+                      ? t('menus.project.unfavorite')
+                      : t('menus.project.favorite'),
+                    icon: <Star size={14} fill={view.project.isFavorite ? 'currentColor' : 'none'} />,
+                    onSelect: () =>
                       void updateProject({
                         id: view.project!.id,
                         isFavorite: !view.project!.isFavorite
                       })
-                    }}
-                  >
-                    <Star
-                      size={14}
-                      fill={view.project.isFavorite ? 'currentColor' : 'none'}
-                    />
-                    {view.project.isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-                  </button>
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setAddSectionOpen(true)
-                    }}
-                  >
-                    <ListPlus size={14} />
-                    Adicionar seção
-                  </button>
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setSaveTemplateOpen(true)
-                    }}
-                  >
-                    <LayoutTemplate size={14} />
-                    Salvar como template
-                  </button>
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      void archiveProject(view.project!.id)
-                    }}
-                  >
-                    <Archive size={14} />
-                    Arquivar projeto
-                  </button>
-                  <div className={styles.menuDivider} />
-                  <button
-                    className={clsx(styles.menuItem, styles.menuDanger)}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setConfirmDelete(true)
-                    }}
-                  >
-                    <Trash2 size={14} />
-                    Excluir projeto
-                  </button>
-                </div>
-              ) : null}
+                  },
+                  {
+                    id: 'section',
+                    label: t('menus.project.addSection'),
+                    icon: <ListPlus size={14} />,
+                    onSelect: () => setAddSectionOpen(true)
+                  },
+                  {
+                    id: 'template',
+                    label: t('menus.project.saveTemplate'),
+                    icon: <LayoutTemplate size={14} />,
+                    onSelect: () => setSaveTemplateOpen(true)
+                  },
+                  {
+                    id: 'archive',
+                    label: t('menus.project.archive'),
+                    icon: <Archive size={14} />,
+                    onSelect: () => void archiveProject(view.project!.id)
+                  },
+                  { id: 'separator', separator: true },
+                  {
+                    id: 'delete',
+                    label: t('menus.project.delete'),
+                    icon: <Trash2 size={14} />,
+                    danger: true,
+                    onSelect: () => setConfirmDelete(true)
+                  }
+                ]}
+              />
             </div>
           ) : null}
           {activeView.type === 'upcoming' ? (
@@ -486,81 +453,73 @@ export function MainView(): React.JSX.Element {
           {view.label ? (
             <div className={styles.menuWrap}>
               <button
+                ref={menuButtonRef}
                 className={styles.menuButton}
                 onClick={() => setMenuOpen((open) => !open)}
-                aria-label="Ações da etiqueta"
+                aria-label={t('menus.label.label')}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
               >
                 <MoreHorizontal size={18} />
               </button>
-              {menuOpen ? (
-                <div className={styles.menu} ref={menuRef} role="menu">
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setEditLabelOpen(true)
-                    }}
-                  >
-                    <Pencil size={14} />
-                    Editar etiqueta
-                  </button>
-                  <div className={styles.menuDivider} />
-                  <button
-                    className={clsx(styles.menuItem, styles.menuDanger)}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setConfirmDeleteLabel(true)
-                    }}
-                  >
-                    <Trash2 size={14} />
-                    Excluir etiqueta
-                  </button>
-                </div>
-              ) : null}
+              <Menu
+                open={menuOpen}
+                onClose={closeMenu}
+                anchorRef={menuButtonRef}
+                label={t('menus.label.label')}
+                items={[
+                  {
+                    id: 'edit',
+                    label: t('menus.label.edit'),
+                    icon: <Pencil size={14} />,
+                    onSelect: () => setEditLabelOpen(true)
+                  },
+                  { id: 'separator', separator: true },
+                  {
+                    id: 'delete',
+                    label: t('menus.label.delete'),
+                    icon: <Trash2 size={14} />,
+                    danger: true,
+                    onSelect: () => setConfirmDeleteLabel(true)
+                  }
+                ]}
+              />
             </div>
           ) : null}
           {view.filter ? (
             <div className={styles.menuWrap}>
               <button
+                ref={menuButtonRef}
                 className={styles.menuButton}
                 onClick={() => setMenuOpen((open) => !open)}
-                aria-label="Ações do filtro"
+                aria-label={t('menus.filter.label')}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
               >
                 <MoreHorizontal size={18} />
               </button>
-              {menuOpen ? (
-                <div className={styles.menu} ref={menuRef} role="menu">
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setEditFilterOpen(true)
-                    }}
-                  >
-                    <Pencil size={14} />
-                    Editar filtro
-                  </button>
-                  <div className={styles.menuDivider} />
-                  <button
-                    className={clsx(styles.menuItem, styles.menuDanger)}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setConfirmDeleteFilter(true)
-                    }}
-                  >
-                    <Trash2 size={14} />
-                    Excluir filtro
-                  </button>
-                </div>
-              ) : null}
+              <Menu
+                open={menuOpen}
+                onClose={closeMenu}
+                anchorRef={menuButtonRef}
+                label={t('menus.filter.label')}
+                items={[
+                  {
+                    id: 'edit',
+                    label: t('menus.filter.edit'),
+                    icon: <Pencil size={14} />,
+                    onSelect: () => setEditFilterOpen(true)
+                  },
+                  { id: 'separator', separator: true },
+                  {
+                    id: 'delete',
+                    label: t('menus.filter.delete'),
+                    icon: <Trash2 size={14} />,
+                    danger: true,
+                    onSelect: () => setConfirmDeleteFilter(true)
+                  }
+                ]}
+              />
             </div>
           ) : null}
           <button
@@ -806,7 +765,9 @@ function TaskGroup({
   const [visibleCount, setVisibleCount] = useState(TASK_PAGE_SIZE)
   const previousTaskCount = useRef(group.tasks.length)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
-  const sectionMenuRef = useRef<HTMLDivElement | null>(null)
+  const sectionMenuRef = useRef<HTMLButtonElement | null>(null)
+  const closeSectionMenu = useCallback(() => setSectionMenuOpen(false), [])
+  const t = useT()
 
   const section = group.sectionId
     ? sections.find((item) => item.id === group.sectionId)
@@ -821,17 +782,6 @@ function TaskGroup({
       sectionId: group.sectionId
     }
   })
-
-  useEffect(() => {
-    if (!sectionMenuOpen) return
-    const onPointerDown = (event: PointerEvent): void => {
-      if (sectionMenuRef.current && !sectionMenuRef.current.contains(event.target as Node)) {
-        setSectionMenuOpen(false)
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [sectionMenuOpen])
 
   const visibleTasks = group.tasks.slice(0, visibleCount)
   const hasMore = visibleCount < group.tasks.length
@@ -927,42 +877,39 @@ function TaskGroup({
             <span className={styles.groupCount}>{count}</span>
           </button>
           {section ? (
-            <div className={styles.groupMenuWrap} ref={sectionMenuRef}>
+            <div className={styles.groupMenuWrap}>
               <button
+                ref={sectionMenuRef}
                 className={styles.groupMenuButton}
                 onClick={() => setSectionMenuOpen((open) => !open)}
-                aria-label="Ações da seção"
+                aria-label={t('menus.section.label')}
                 aria-expanded={sectionMenuOpen}
+                aria-haspopup="menu"
               >
                 <MoreHorizontal size={15} />
               </button>
-              {sectionMenuOpen ? (
-                <div className={styles.menu} role="menu">
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setSectionMenuOpen(false)
-                      setRenameOpen(true)
-                    }}
-                  >
-                    <Pencil size={14} />
-                    Renomear seção
-                  </button>
-                  <div className={styles.menuDivider} />
-                  <button
-                    className={clsx(styles.menuItem, styles.menuDanger)}
-                    role="menuitem"
-                    onClick={() => {
-                      setSectionMenuOpen(false)
-                      setDeleteOpen(true)
-                    }}
-                  >
-                    <Trash2 size={14} />
-                    Excluir seção
-                  </button>
-                </div>
-              ) : null}
+              <Menu
+                open={sectionMenuOpen}
+                onClose={closeSectionMenu}
+                anchorRef={sectionMenuRef}
+                label={t('menus.section.label')}
+                items={[
+                  {
+                    id: 'rename',
+                    label: t('menus.section.rename'),
+                    icon: <Pencil size={14} />,
+                    onSelect: () => setRenameOpen(true)
+                  },
+                  { id: 'separator', separator: true },
+                  {
+                    id: 'delete',
+                    label: t('menus.section.delete'),
+                    icon: <Trash2 size={14} />,
+                    danger: true,
+                    onSelect: () => setDeleteOpen(true)
+                  }
+                ]}
+              />
             </div>
           ) : null}
         </div>

@@ -1,0 +1,105 @@
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject
+} from 'react'
+import { createPortal } from 'react-dom'
+import clsx from 'clsx'
+import { useLayer } from '../lib/layers'
+import { computePosition, type Placement } from '../lib/popoverPosition'
+import styles from './Popover.module.css'
+
+const ROOT_ATTRIBUTE = 'data-popover-root'
+const FOCUSABLE =
+  'input:not([disabled]), button:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+interface PopoverProps {
+  open: boolean
+  onClose: () => void
+  anchorRef: RefObject<HTMLElement | null>
+  /** Accessible name (e.g. "Escolher data"). */
+  label: string
+  placement?: Placement
+  className?: string
+  children: ReactNode
+}
+
+/**
+ * Non-modal box next to a trigger (plan E13 infra, e.g. the date picker):
+ * portal, positioned like menus, first field focused, Esc (lib/layers) and
+ * a click outside close it; Esc gives the focus back to the trigger.
+ */
+export function Popover({
+  open,
+  onClose,
+  anchorRef,
+  label,
+  placement = 'bottom-start',
+  className,
+  children
+}: PopoverProps): React.JSX.Element | null {
+  const rootId = useId()
+  const boxRef = useRef<HTMLDivElement | null>(null)
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
+  useLayer(open, 'popover', () => {
+    onClose()
+    anchorRef.current?.focus()
+  })
+
+  useEffect(() => {
+    if (!open) {
+      setPosition(null)
+      return
+    }
+    const onPointerDown = (event: PointerEvent): void => {
+      const target = event.target instanceof Element ? event.target : null
+      if (!target) return
+      if (target.closest(`[${ROOT_ATTRIBUTE}]`)?.getAttribute(ROOT_ATTRIBUTE) === rootId) return
+      if (anchorRef.current?.contains(target)) return
+      onClose()
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => document.removeEventListener('pointerdown', onPointerDown, true)
+  }, [open, onClose, anchorRef, rootId])
+
+  useLayoutEffect(() => {
+    if (!open || position) return
+    const box = boxRef.current
+    const rect = anchorRef.current?.getBoundingClientRect()
+    if (!box || !rect) return
+    setPosition(
+      computePosition(
+        { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
+        { width: box.offsetWidth, height: box.offsetHeight },
+        { width: window.innerWidth, height: window.innerHeight },
+        placement
+      )
+    )
+  }, [open, position, anchorRef, placement])
+
+  useEffect(() => {
+    if (position) boxRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
+  }, [position])
+
+  if (!open) return null
+
+  return createPortal(
+    <div
+      ref={boxRef}
+      role="dialog"
+      aria-label={label}
+      {...{ [ROOT_ATTRIBUTE]: rootId }}
+      className={clsx(styles.popover, className)}
+      style={
+        position ? { top: position.top, left: position.left } : { top: 0, left: 0, visibility: 'hidden' }
+      }
+    >
+      {children}
+    </div>,
+    document.body
+  )
+}

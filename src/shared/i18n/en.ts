@@ -17,6 +17,21 @@ export const en: Catalog = {
   toast: {
     close: 'Dismiss'
   },
+  menus: {
+    project: {
+      label: 'Project actions',
+      edit: 'Edit project',
+      favorite: 'Add to favorites',
+      unfavorite: 'Remove from favorites',
+      addSection: 'Add section',
+      saveTemplate: 'Save as template',
+      archive: 'Archive project',
+      delete: 'Delete project'
+    },
+    label: { label: 'Label actions', edit: 'Edit label', delete: 'Delete label' },
+    filter: { label: 'Filter actions', edit: 'Edit filter', delete: 'Delete filter' },
+    section: { label: 'Section actions', rename: 'Rename section', delete: 'Delete section' }
+  },
   completed: {
     recurringBadge: 'recurring',
     recurringTitle: 'Completed today; the next occurrence is still in the list'
