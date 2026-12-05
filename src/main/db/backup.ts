@@ -1,4 +1,4 @@
-import { dialog } from 'electron'
+import { app, dialog } from 'electron'
 import {
   existsSync,
   readFileSync,
@@ -104,7 +104,7 @@ export function writeBackupToFile(filePath: string): { path: string; tables: num
 
   const payload: BackupFile = {
     formatVersion: FORMAT_VERSION,
-    appVersion: '0.1.0',
+    appVersion: app.getVersion(),
     exportedAt: new Date().toISOString(),
     tables,
     files

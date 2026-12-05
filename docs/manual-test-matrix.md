@@ -6,6 +6,8 @@ Commit validado: `a56edf3`
 
 A CI valida o binário empacotado (inicialização, SQLite nativo e backup/restore via CLI) nas três plataformas. Esta matriz cobre a validação manual de interface e instalação.
 
+> A v0.2.0 reutiliza a matriz manual da v0.1.0 e adiciona validação automatizada de E2E, offline e restore inválido no CI. A validação manual de UI em Windows/macOS continua pendente (M7).
+
 ## Linux x86_64
 
 Ambiente: WSL2 + WSLg, Ubuntu 24.04.

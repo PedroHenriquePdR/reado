@@ -1,7 +1,7 @@
 # Auditoria de segurança e modo offline — M10
 
 Data: 04/12/2026
-Versão: 0.1.0
+Versão: 0.2.0
 
 ## Dependências (`npm audit`)
 

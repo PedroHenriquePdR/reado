@@ -2,6 +2,52 @@
 
 Todas as mudanças relevantes do ReaDo.
 
+## [0.2.0] — 2026-12-04
+
+Atualização de paridade e qualidade sobre a v0.1.0. O formato de backup continua o mesmo (versão 1); não há migração manual necessária.
+
+### Adicionado
+
+- Undo/redo de tarefas com snapshots completos (`change_log`), cobrindo criar, editar, concluir, reabrir, excluir e arquivar.
+- Reordenação de tarefas com `childOrder` fracionário e undo/redo.
+- Undo/redo de projetos: criar, editar, excluir, arquivar, restaurar e reordenar.
+- Undo/redo de etiquetas: criar, editar, excluir (restaurando vínculos com tarefas) e reordenar.
+- Seleção múltipla e ações em lote (concluir, prioridade, etiquetas, mover, excluir, arquivar).
+- Visão “Arquivados” para tarefas e projetos, com restauração.
+- Importação do Todoist em CSV e JSON, com mapeamento de projetos, seções, etiquetas, prioridades, datas e subtarefas.
+- Ajuda de atalhos (`?`) com foco preso em modais e grupos de atalhos.
+- Onboarding de primeiro uso com dicas e ações rápidas.
+- E2E Playwright no app empacotado, incluindo importação, arquivamento, undo/redo, offline e restore inválido.
+- Benchmark automatizado com 10.000 tarefas.
+
+### Alterado
+
+- Listas grandes renderizam 200 tarefas por vez, com “Mostrar mais” e auto-load.
+- Contraste de textos, botões e ícones ajustado para WCAG AA.
+- Estados vazios e textos de Arquivados/Produtividade revisados.
+- Backup passa a registrar a versão real do app (`app.getVersion()`).
+- CLI retorna código de saída não zero em falhas de backup/importação.
+
+### Segurança
+
+- App empacotado bloqueia `http(s)`/`ws(s)` em runtime.
+- `npm run audit:offline` verifica APIs de rede no código.
+- Dependabot para npm e GitHub Actions.
+- Restore de backup corrompido ou de versão incompatível é rejeitado sem alterar o banco.
+- Auditoria e política de retenção em `docs/security-audit.md`.
+
+### Qualidade
+
+- 59 testes unitários, 14 E2E e 1 benchmark de 10 mil tarefas no CI.
+- Typecheck, build e empacotamento Linux/Windows/macOS.
+- Startup com 10 mil tarefas: ~0,6 s local; reordenação: ~0,7 s.
+
+### Limitações conhecidas
+
+- Instaladores ainda não assinados/notarizados (M8).
+- Validação manual de UI pendente em Windows/macOS (M7).
+- Sem sincronização, multiusuário, menções ou colaboração (produto 100% offline).
+
 ## [0.1.0] — 2026-12-04
 
 Primeira versão offline completa. Banco SQLite local por instalação, sem nuvem, telemetria ou chamadas de rede em segundo plano.

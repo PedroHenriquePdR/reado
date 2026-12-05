@@ -11,7 +11,7 @@ Documento de acompanhamento do projeto. Atualizado em **04/12/2026** — M1–M6
 | M3 | Produtividade: filtros, board/calendário, karma/histórico, templates | ✅ Concluído |
 | M4 | Paridade desktop: tray, quick add global, notificações, lembretes e deep links | ✅ Concluído |
 | M5 | Dados locais: backup/importação JSON com anexos e backup automático | ✅ Concluído |
-| M6 | Release v0.1.0: tag, changelog, checksums e publicação dos artefatos | ✅ Concluído |
+| M6 | Releases v0.1.0/v0.2.0: tags, changelog, checksums e publicação dos artefatos | ✅ Concluído |
 | M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
 | M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | ✅ Concluído |
@@ -90,7 +90,7 @@ O projeto é **100% offline por decisão de produto**. Não haverá nuvem, sync 
 - [x] CLI offline: `--export-backup=...` e `--import-backup=...`
 - [ ] Importação incremental/merge (backup atual substitui o banco)
 
-## M6 — Release v0.1.0 ✅
+## M6 — Releases ✅
 
 Objetivo: transformar o run verde da CI em uma versão baixável e rastreável.
 
@@ -103,6 +103,17 @@ Objetivo: transformar o run verde da CI em uma versão baixável e rastreável.
 - [x] Confirmar que a tag aponta para o commit com CI verde
 
 **Release:** https://github.com/PedroHenriquePdR/reado/releases/tag/v0.1.0
+
+### Release v0.2.0
+
+- [ ] Atualizar versão para 0.2.0 e `appVersion` dinâmico no backup
+- [ ] Criar changelog e notas de release
+- [ ] Validar typecheck, 59 testes unitários, 14 E2E e benchmark de 10 mil tarefas
+- [ ] Criar tag anotada `v0.2.0`
+- [ ] Baixar os três artefatos do run da tag
+- [ ] Gerar `SHA256SUMS-v0.2.0.txt`
+- [ ] Criar GitHub Release `v0.2.0` com notas, instaladores e checksums
+- [ ] Atualizar links de download no README
 
 **Critério de conclusão:** release publicada com três instaladores, checksums e tag apontando para um commit validado.
 
