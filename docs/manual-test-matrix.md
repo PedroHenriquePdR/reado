@@ -74,6 +74,11 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | 5.2 | Clicar na notificação | Abre o detalhe da tarefa | | |
 | 5.3 | Dois lembretes para daqui a 2 min; suspender o computador por 20 min; acordar | Um resumo “2 lembretes”, não duas notificações | | |
 | 5.4 | Desligar as notificações e deixar um lembrete vencer | Nada aparece. No detalhe, o lembrete mostra “já passou” | | |
+| 5.5 | (Windows e macOS) Lembrete para daqui a 1 minuto; na notificação, **Concluir** | A tarefa fica concluída; “Desfazer” na barra volta | | |
+| 5.6 | (Windows e macOS) Outro lembrete; **Adiar 30 min** | A notificação volta 30 min depois; no detalhe aparece o lembrete avulso | | |
+| 5.7 | (Windows e macOS) **Adiar 3 h** e **Amanhã às 9h** (com o formato de 12 h: “9 AM”) | Lembrete avulso na hora certa; o lembrete original continua igual | | |
+| 5.8 | (Windows) Clicar no corpo do aviso, fora dos botões | Abre o detalhe da tarefa | | |
+| 5.9 | (Windows) Fechar o app, clicar num botão de um aviso antigo na central de notificações | O app abre e nada acontece com a tarefa (o token só vale enquanto o app está aberto) | | |
 
 ### 6. Contador
 

@@ -31,7 +31,8 @@ import {
 import { pruneHistory } from './db/helpers'
 import { getSetting, getSettings, setSetting } from './db/settings'
 import { installFileLogger } from './logger'
-import { startReminders } from './reminder-notifications'
+import { parseReminderActionUrl } from './reminder-actions'
+import { applyReminderAction, reminderActionTokens, startReminders } from './reminder-notifications'
 import type { ReminderScheduler } from './reminder-scheduler'
 import { registerIpcHandlers } from './ipc'
 import { initUpdates, scheduleStartupUpdateCheck, stopUpdateChecks } from './updates'
@@ -391,6 +392,15 @@ function handleDeepLink(url: string): void {
 
     if (host === 'quick-add') {
       showQuickAdd()
+      return
+    }
+
+    // A button of a reminder notification on Windows (plan E21c).
+    if (host === 'reminder-action') {
+      const parsed = parseReminderActionUrl(url)
+      const target = parsed ? reminderActionTokens.consume(parsed.token) : null
+      if (parsed && target) applyReminderAction(target, parsed.action)
+      else console.warn('[main] reminder action ignored (unknown or used token)')
       return
     }
 

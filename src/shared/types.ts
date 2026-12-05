@@ -111,8 +111,8 @@ export interface Reminder {
   firedAt: string | null
   /** "N min before the task" (plan E21a); null = at a fixed time. */
   relativeMinutes: number | null
-  /** 'auto' = created by the automatic reminder setting (E21b). */
-  source: 'manual' | 'auto'
+  /** 'auto' = automatic reminder setting (E21b); 'snooze' = "Adiar" in a notification (E21c). */
+  source: 'manual' | 'auto' | 'snooze'
 }
 
 export interface Comment {

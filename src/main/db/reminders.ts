@@ -23,7 +23,7 @@ function toReminder(row: typeof reminders.$inferSelect): Reminder {
     createdAt: row.createdAt,
     firedAt: row.firedAt,
     relativeMinutes: row.relativeMinutes ?? null,
-    source: row.source === 'auto' ? 'auto' : 'manual'
+    source: row.source === 'auto' || row.source === 'snooze' ? row.source : 'manual'
   }
 }
 
@@ -104,6 +104,20 @@ export function syncAutoReminder(taskId: string, minutes: number | null): void {
        VALUES (?, ?, ?, ?, NULL, ?, 'auto')`
     )
     .run(newId(), taskId, relativeRemindAt(task.dueDatetime, minutes), nowIso(), minutes)
+}
+
+/**
+ * "Adiar" in a notification (plan E21c): a one-off reminder at `until`;
+ * the reminder that went off stays as it was (a relative one keeps
+ * following the task).
+ */
+export function snoozeReminder(taskId: string, until: Date): void {
+  getSqlite()
+    .prepare(
+      `INSERT INTO reminders (id, task_id, remind_at, created_at, fired_at, relative_minutes, source)
+       VALUES (?, ?, ?, ?, NULL, NULL, 'snooze')`
+    )
+    .run(newId(), taskId, until.toISOString(), nowIso())
 }
 
 export function deleteReminder(id: string): void {

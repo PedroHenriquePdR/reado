@@ -4,6 +4,14 @@ import type { NavigationTarget } from '@shared/types'
 import { listDueReminders, markRemindersFired } from './db/reminders'
 import { getSettings } from './db/settings'
 import { mainT } from './i18n'
+import { performReminderAction } from './reminder-action-apply'
+import {
+  createActionTokens,
+  REMINDER_ACTIONS,
+  windowsToastXml,
+  type ActionTarget,
+  type ReminderAction
+} from './reminder-actions'
 import { createReminderScheduler, type ReminderNotice, type ReminderScheduler } from './reminder-scheduler'
 
 /**
@@ -43,6 +51,61 @@ function content(notice: ReminderNotice): { title: string; body: string; target:
   }
 }
 
+/** Tokens of the action buttons (plan E21c): one per notification, single use, 24 h. */
+export const reminderActionTokens = createActionTokens()
+
+function actionLabels(): Record<ReminderAction, string> {
+  const t = mainT()
+  return {
+    complete: t('reminders.actions.complete'),
+    snooze30: t('reminders.actions.snooze30'),
+    snooze3h: t('reminders.actions.snooze3h'),
+    tomorrow9: t(getSettings().timeFormat === '12' ? 'reminders.actions.tomorrow9Am' : 'reminders.actions.tomorrow9')
+  }
+}
+
+function broadcast(channel: string, ...args: unknown[]): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.isDestroyed()) window.webContents.send(channel, ...args)
+  }
+}
+
+/** Completes the task or snoozes its reminder, from a notification button (E21c). */
+export function applyReminderAction(target: ActionTarget, action: ReminderAction): void {
+  const taskId = performReminderAction(target, action)
+  if (!taskId) return
+  broadcast(EVENTS.tasksChanged)
+  broadcast(EVENTS.remindersChanged, [taskId])
+}
+
+/**
+ * The notification of one reminder, with the action buttons where the
+ * system has them: macOS actions, Windows toast buttons (protocol links with
+ * a single-use token); Linux keeps the plain notification (click only).
+ */
+function buildNotification(title: string, body: string, target: ActionTarget | null): Notification {
+  if (!target || (process.platform !== 'darwin' && process.platform !== 'win32')) {
+    return new Notification({ title, body, silent: false })
+  }
+  const labels = actionLabels()
+  const token = reminderActionTokens.issue(target)
+  if (process.platform === 'win32') {
+    return new Notification({ toastXml: windowsToastXml({ title, body, token, taskId: target.taskId, labels }) })
+  }
+  const notification = new Notification({
+    title,
+    body,
+    silent: false,
+    actions: REMINDER_ACTIONS.map((action) => ({ type: 'button' as const, text: labels[action] }))
+  })
+  notification.on('action', (_event, index) => {
+    const action = REMINDER_ACTIONS[index]
+    const consumed = action ? reminderActionTokens.consume(token) : null
+    if (action && consumed) applyReminderAction(consumed, action)
+  })
+  return notification
+}
+
 /** Starts the reminder checks: every 30 s, at start, and when the computer wakes up. */
 export function startReminders(navigate: (target: NavigationTarget) => void): ReminderScheduler {
   const scheduler = createReminderScheduler({
@@ -51,7 +114,11 @@ export function startReminders(navigate: (target: NavigationTarget) => void): Re
     canNotify: () => getSettings().notifications && Notification.isSupported(),
     show: (notice) => {
       const { title, body, target } = content(notice)
-      const notification = new Notification({ title, body, silent: false })
+      const notification = buildNotification(
+        title,
+        body,
+        notice.kind === 'single' ? { reminderId: notice.reminder.id, taskId: notice.reminder.taskId } : null
+      )
       const release = keep(notification)
       notification.on('click', () => {
         release()
@@ -61,11 +128,7 @@ export function startReminders(navigate: (target: NavigationTarget) => void): Re
       notification.on('failed', release)
       notification.show()
     },
-    changed: (taskIds) => {
-      for (const window of BrowserWindow.getAllWindows()) {
-        if (!window.isDestroyed()) window.webContents.send(EVENTS.remindersChanged, taskIds)
-      }
-    }
+    changed: (taskIds) => broadcast(EVENTS.remindersChanged, taskIds)
   })
   // Timers stand still while the computer sleeps: check as soon as it is back.
   powerMonitor.on('resume', scheduler.check)

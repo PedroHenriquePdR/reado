@@ -4,6 +4,15 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Concluir e adiar pela notificação (E21c)
+
+- **Botões:** no Windows e no macOS, a notificação de um lembrete ganhou **Concluir**, **Adiar 30 min**, **Adiar 3 h** e **Amanhã às 9h**, como no Todoist. "Amanhã às 9h" segue o formato de hora escolhido.
+- **Concluir:** conclui a tarefa, com "Desfazer" como sempre.
+- **Adiar:** cria um lembrete avulso para mais tarde e deixa o lembrete original como estava.
+- **Linux:** continua só com o clique, que abre a tarefa, igual ao original.
+- **Segurança:** no Windows, cada botão abre um link `reado://` com um código de uso único, válido por 24 horas enquanto o app está aberto. O link não leva o id da tarefa.
+- **Validação manual pendente:** os botões precisam ser conferidos à mão no Windows e no macOS (roteiro M7, itens 5.5 a 5.9).
+
 ### Lembrete automático (E21b)
 
 - **Onde fica:** "Lembrete automático" nas Preferências, com as mesmas antecedências do lembrete antes da tarefa. Vem desligado.

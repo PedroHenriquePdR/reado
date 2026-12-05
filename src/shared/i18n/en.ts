@@ -491,6 +491,13 @@ export const en: Catalog = {
     loading: 'Loading…',
     empty: 'No reminders',
     fired: 'past',
+    actions: {
+      complete: 'Complete',
+      snooze30: 'Snooze 30 min',
+      snooze3h: 'Snooze 3 h',
+      tomorrow9: 'Tomorrow at 9:00',
+      tomorrow9Am: 'Tomorrow at 9 AM'
+    },
     modeGroup: 'Reminder type',
     modeAt: 'Date and time',
     modeBefore: 'Before the task',

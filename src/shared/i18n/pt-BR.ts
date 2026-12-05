@@ -493,6 +493,13 @@ export const ptBR = {
     loading: 'Carregando…',
     empty: 'Nenhum lembrete',
     fired: 'já passou',
+    actions: {
+      complete: 'Concluir',
+      snooze30: 'Adiar 30 min',
+      snooze3h: 'Adiar 3 h',
+      tomorrow9: 'Amanhã às 9h',
+      tomorrow9Am: 'Amanhã às 9 AM'
+    },
     modeGroup: 'Tipo de lembrete',
     modeAt: 'Data e hora',
     modeBefore: 'Antes da tarefa',

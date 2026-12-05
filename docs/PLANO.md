@@ -1088,4 +1088,11 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - um automático que já existe mantém a antecedência quando a configuração muda;
     - o automático não entra no passo de desfazer da tarefa: desfazer a edição volta a tarefa, mas não recria nem apaga o automático. Ele se acerta na próxima gravação da tarefa.
   - **Testes:** 3 db (vermelhos pela asserção antes da implementação) e 1 E2E (Preferências → quick add com hora → "30 min antes" no painel).
-- [ ] Próximo: E21c (ações Concluir e Adiar na notificação: macOS `actions`, Windows `toastXml` com deep link de token único; Linux só o clique).
+- [x] E21c ações na notificação, commit `feat: concluir e adiar pela notificação (E21c)`.
+  - **Parte pura (`src/main/reminder-actions.ts`):** `REMINDER_ACTIONS`, `snoozeUntil` (30 min, 3 h, amanhã às 9h locais), `createActionTokens` (uso único, 24 h, em memória), `parseReminderActionUrl` e `windowsToastXml` (escape, `launch` abre a tarefa, 4 botões `activationType="protocol"`).
+  - **Aplicação:** `performReminderAction` (`src/main/reminder-action-apply.ts`, sem electron): Concluir usa `toggleTask`, então tem 1 passo de desfazer; Adiar chama `snoozeReminder`, que cria um lembrete avulso `source='snooze'`.
+  - **Notificação (`reminder-notifications.ts`):** botões no macOS (`actions` + evento `action`) e no Windows (`toastXml`); no Linux, sem mudança. O `handleDeepLink` trata `reminder-action`.
+  - **Testes:** 4 unit (puros) e 3 db; 2 mutantes, todos mortos. O roteiro M7 ganhou os itens 5.5–5.9.
+  - **NÃO VALIDADO:** os botões no Windows e no macOS dependem do M7 manual (não há como clicar numa notificação nativa no CI).
+  - **Decisão de execução:** os tokens ficam só na memória. Depois de reiniciar o app, um botão de um aviso antigo não faz nada (item 5.9).
+- [ ] Próximo: E21d (botão "Enviar lembrete de teste" nas Preferências).
