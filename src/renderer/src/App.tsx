@@ -73,6 +73,8 @@ export default function App(): React.JSX.Element {
       else setActiveView(target)
     })
     const offPreferences = window.rea.onOpenPreferences(() => openPreferences())
+    // A file opened with the ReaDo: quick add with it attached (plan E19b).
+    const offFiles = window.rea.onOpenFiles((files) => useAppStore.getState().openQuickAdd({ attachments: files }))
     const offTasksChanged = window.rea.onTasksChanged(() => {
       void refresh()
     })
@@ -80,6 +82,7 @@ export default function App(): React.JSX.Element {
     return () => {
       offNavigate()
       offPreferences()
+      offFiles()
       offTasksChanged()
       offHistory()
     }

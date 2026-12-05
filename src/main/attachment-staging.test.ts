@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import { AttachmentStaging } from './attachment-staging'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it } from 'vitest'
+import { AttachmentStaging, stageBytes, stagePaths } from './attachment-staging'
 
 const file = { path: '/home/user/nota.txt', name: 'nota.txt', size: 5, mimeType: 'text/plain' }
 
@@ -25,5 +28,30 @@ describe('staging de anexos', () => {
 
     now = 100
     expect(staging.resolve(second.token)).toBeNull()
+  })
+})
+
+describe('arrastar e colar anexos (E19b)', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'reado-staging-'))
+  afterAll(() => rmSync(folder, { recursive: true, force: true }))
+
+  it('prepara só arquivos que existem, até 5 e até 50 MB', () => {
+    const staging = new AttachmentStaging(() => 1_000)
+    const note = join(folder, 'nota.txt')
+    writeFileSync(note, 'texto')
+    const picked = stagePaths([note, join(folder, 'sumiu.txt'), folder], staging)
+    expect(picked).toEqual([{ token: expect.any(String), name: 'nota.txt', size: 5, mimeType: 'text/plain' }])
+    expect(staging.resolve(picked[0].token)?.path).toBe(note)
+    expect(stagePaths(Array.from({ length: 7 }, () => note), staging)).toHaveLength(5)
+    expect(stagePaths([note], staging, 4)).toEqual([])
+  })
+
+  it('imagem colada vira um arquivo temporário com token', () => {
+    const staging = new AttachmentStaging(() => 1_000)
+    const bytes = new Uint8Array([137, 80, 78, 71])
+    const picked = stageBytes(bytes, 'image/png', folder, staging, new Date(2026, 11, 4, 10, 5, 0))
+    expect(picked).toEqual({ token: expect.any(String), name: 'imagem-colada-2026-12-04-1005.png', size: 4, mimeType: 'image/png' })
+    expect(readFileSync(staging.resolve(picked!.token)!.path)).toEqual(Buffer.from(bytes))
+    expect(stageBytes(new Uint8Array(10), 'image/png', folder, staging, new Date(), 5)).toBeNull()
   })
 })

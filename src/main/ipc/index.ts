@@ -1,4 +1,6 @@
 import { app, clipboard, dialog, ipcMain } from 'electron'
+import { join } from 'node:path'
+import { stageBytes, stagePaths } from '../attachment-staging'
 import { ZodError } from 'zod'
 import { isAppError } from '@shared/errors'
 import { EVENTS, IPC } from '@shared/ipc'
@@ -70,6 +72,7 @@ import {
   bulkTasks,
   createTask,
   createTasks,
+  createTaskWithAttachments,
   deleteTask,
   duplicateTask,
   moveTasks,
@@ -86,6 +89,9 @@ import {
   moveTasksSchema,
   commentCreateSchema,
   commentUpdateSchema,
+  stageImageSchema,
+  stagePathsSchema,
+  taskCreateWithAttachmentsSchema,
   searchCommentsSchema,
   filterCreateSchema,
   filterReorderSchema,
@@ -281,6 +287,15 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   registerWrite(IPC.commentsUpdate, (payload) => updateComment(commentUpdateSchema.parse(payload)))
 
   register(IPC.attachmentsPickFiles, () => pickAttachmentFiles())
+  register(IPC.attachmentsStagePaths, (payload) => stagePaths(stagePathsSchema.parse(payload).paths))
+  register(IPC.attachmentsStageImage, (payload) => {
+    const parsed = stageImageSchema.parse(payload)
+    return stageBytes(parsed.bytes, parsed.mimeType, join(app.getPath('temp'), 'reado-paste'))
+  })
+  registerWrite(IPC.taskCreateWithAttachments, (payload) => {
+    const parsed = taskCreateWithAttachmentsSchema.parse(payload)
+    return createTaskWithAttachments(parsed.input, parsed.attachments)
+  })
   register(IPC.attachmentsOpen, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     return openAttachment(parsed.id)

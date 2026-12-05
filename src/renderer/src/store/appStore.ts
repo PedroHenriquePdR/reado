@@ -10,6 +10,7 @@ import type {
   CreateTemplateInput,
   HistoryResult,
   HistoryStatus,
+  PickedFile,
   ReorderFiltersInput,
   ReorderLabelsInput,
   ReorderProjectsInput,
@@ -51,6 +52,8 @@ export interface QuickAddDefaults {
   dueDate?: string | null
   labelIds?: string[]
   priority?: 1 | 2 | 3 | 4
+  /** Files opened with the ReaDo (plan E19b): attached to the new task. */
+  attachments?: PickedFile[]
 }
 
 interface AppState {
@@ -131,11 +134,14 @@ interface AppState {
   openShortcutsHelp: () => void
   closeShortcutsHelp: () => void
   setCompletedOpen: (open: boolean) => void
-  createTask: (input: CreateTaskInput) => Promise<Task | null>
+  /** With `attachments`, the files go in a comment, in the same undo step (plan E19b). */
+  createTask: (input: CreateTaskInput, attachments?: PickedFile[]) => Promise<Task | null>
   updateTask: (input: UpdateTaskInput) => Promise<Task | null>
   toggleTask: (id: string, completed: boolean, forever?: boolean) => Promise<Task | null>
   /** Several tasks in one undo step (plan E40f). */
   createTasks: (inputs: CreateTaskInput[]) => Promise<Task[] | null>
+  /** Files pasted on a list (plan E19b): one task per file, with the file attached. */
+  pasteFilesAsTasks: (files: File[], projectId: string | null) => Promise<number>
   deleteTask: (id: string) => Promise<boolean>
   reorderTasks: (input: ReorderTasksInput) => Promise<boolean>
   bulkTasks: (input: BulkTaskAction) => Promise<boolean>
@@ -702,9 +708,13 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setCompletedOpen: (open) => set({ completedOpen: open }),
 
-  createTask: async (input) => {
+  createTask: async (input, attachments) => {
     try {
-      const task = await unwrap(window.rea.tasks.create(input))
+      const task = await unwrap(
+        attachments && attachments.length > 0
+          ? window.rea.tasks.createWithAttachments(input, attachments)
+          : window.rea.tasks.create(input)
+      )
       set((state) => ({ tasks: sortTasks([...state.tasks, task]) }))
       void get().refreshHistoryStatus()
       // "@nova" in quick add creates the label in the main process (E32.1).
@@ -769,6 +779,31 @@ export const useAppStore = create<AppState>((set, get) => ({
       get().notify(messageOf(error))
       return null
     }
+  },
+
+  pasteFilesAsTasks: async (files, projectId) => {
+    let created = 0
+    try {
+      const onDisk = await unwrap(window.rea.attachments.stageFiles(files))
+      const staged = [...onDisk]
+      if (staged.length === 0) {
+        for (const file of files.filter((item) => item.type.startsWith('image/')).slice(0, 5)) {
+          const image = await unwrap(window.rea.attachments.stageImage(file))
+          if (image) staged.push(image)
+        }
+      }
+      for (const file of staged) {
+        const task = await unwrap(
+          window.rea.tasks.createWithAttachments({ content: file.name, projectId, sectionId: null }, [file])
+        )
+        set((state) => ({ tasks: sortTasks([...state.tasks, task]) }))
+        created += 1
+      }
+      if (created > 0) void get().notifyUndoable(currentT()('toasts.created', { count: created }))
+    } catch (error) {
+      get().notify(messageOf(error))
+    }
+    return created
   },
 
   toggleTask: async (id, completed, forever) => {

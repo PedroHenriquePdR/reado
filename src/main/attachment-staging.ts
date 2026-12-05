@@ -1,4 +1,8 @@
 import { randomUUID } from 'node:crypto'
+import { mkdirSync, statSync, writeFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import { lookup } from 'mime-types'
+import type { PickedFile } from '@shared/api'
 
 /**
  * Files chosen by the user before they become attachments. The main process
@@ -53,3 +57,67 @@ export class AttachmentStaging {
 }
 
 export const attachmentStaging = new AttachmentStaging()
+
+/** At most this many files per comment, and this size per file. */
+export const STAGE_MAX_FILES = 5
+export const STAGE_MAX_SIZE = 50 * 1024 * 1024
+
+function picked(file: StagedFile): PickedFile {
+  return { token: file.token, name: file.name, size: file.size, mimeType: file.mimeType }
+}
+
+/**
+ * Stages files by path (the file dialog, or files dropped on the window,
+ * whose paths the preload takes from real File objects, plan E19b).
+ * Missing files, folders and files over the size limit are skipped.
+ */
+export function stagePaths(
+  paths: string[],
+  staging: AttachmentStaging = attachmentStaging,
+  maxSize = STAGE_MAX_SIZE
+): PickedFile[] {
+  const result: PickedFile[] = []
+  for (const filePath of paths) {
+    if (result.length >= STAGE_MAX_FILES) break
+    try {
+      const stat = statSync(filePath)
+      if (!stat.isFile() || stat.size > maxSize) continue
+      result.push(
+        picked(
+          staging.stage({
+            path: filePath,
+            name: basename(filePath),
+            size: stat.size,
+            mimeType: lookup(filePath) || 'application/octet-stream'
+          })
+        )
+      )
+    } catch {
+      // Gone or unreadable: skipped.
+    }
+  }
+  return result
+}
+
+const pad = (value: number): string => String(value).padStart(2, '0')
+
+/**
+ * Stages a pasted image (plan E19b): its bytes go to a file in `folder` and
+ * the renderer gets a token, as for a picked file. Null when over the limit.
+ */
+export function stageBytes(
+  bytes: Uint8Array,
+  mimeType: string,
+  folder: string,
+  staging: AttachmentStaging = attachmentStaging,
+  now = new Date(),
+  maxSize = STAGE_MAX_SIZE
+): PickedFile | null {
+  if (bytes.byteLength === 0 || bytes.byteLength > maxSize) return null
+  const extension = mimeType === 'image/jpeg' ? 'jpg' : (mimeType.split('/')[1] ?? 'png').replace(/[^a-z0-9]/gi, '') || 'png'
+  const name = `imagem-colada-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}.${extension}`
+  mkdirSync(folder, { recursive: true })
+  const filePath = join(folder, `${randomUUID()}-${name}`)
+  writeFileSync(filePath, bytes)
+  return picked(staging.stage({ path: filePath, name, size: bytes.byteLength, mimeType }))
+}

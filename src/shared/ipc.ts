@@ -32,6 +32,9 @@ export const IPC = {
   commentsCreate: 'comments:create',
   commentsDelete: 'comments:delete',
   commentsUpdate: 'comments:update',
+  attachmentsStagePaths: 'attachments:stagePaths',
+  attachmentsStageImage: 'attachments:stageImage',
+  taskCreateWithAttachments: 'tasks:createWithAttachments',
   attachmentsPickFiles: 'attachments:pick-files',
   attachmentsOpen: 'attachments:open',
   templatesList: 'templates:list',
@@ -77,5 +80,7 @@ export const EVENTS = {
   tasksChanged: 'app:tasks-changed',
   remindersChanged: 'app:reminders-changed',
   historyChanged: 'history:status-changed',
-  updateStatus: 'updates:status-changed'
+  updateStatus: 'updates:status-changed',
+  /** Files opened with the ReaDo, staged (plan E19b). */
+  openFiles: 'app:open-files'
 } as const

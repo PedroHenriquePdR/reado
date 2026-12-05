@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Arrastar e colar anexos (E19, parte 4)
+
+- **No comentário:** arraste arquivos para o campo, ou cole com `Ctrl+V`, e eles entram como anexos. Uma imagem copiada de outro programa vira `imagem-colada-AAAA-MM-DD-HHMM.png`.
+- **Na Caixa de entrada ou num projeto:** colar um arquivo cria uma tarefa com o nome dele e o arquivo anexado num comentário. O Desfazer desfaz tudo de uma vez.
+- **Abrir um arquivo com o ReaDo:** o quick add abre com o arquivo anexado à nova tarefa. Isso vale para "Abrir com…", `reado arquivo.pdf` e, no macOS, para um arquivo solto no ícone do Dock.
+- **Segurança:** a interface continua sem ver caminhos. O arquivo vira um token de uso único, e só arquivos reais, de até 50 MB e no máximo 5 por vez, são aceitos.
+
 ### Markdown e links (E19, parte 3)
 
 - **No título da tarefa:** negrito, itálico, tachado e código, como no Todoist.

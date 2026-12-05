@@ -2545,4 +2545,64 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('colar imagem: no comentário vira anexo; na lista vira tarefa com o anexo (E19b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      // A real image in the system clipboard (1×1 PNG). Electron 45's clipboard
+      // is async and takes ClipboardItem entries (writeImage is gone).
+      const putImage = (): Promise<void> =>
+        app.evaluate(async ({ clipboard, ClipboardItem }) => {
+          const png = Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+            'base64'
+          )
+          await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })])
+        })
+
+      // In a comment.
+      await addTask(page, 'Com imagem E2E')
+      const panel = await openPanel(page, 'Com imagem E2E')
+      await putImage()
+      const composer = panel.getByRole('textbox', { name: 'Adicionar comentário' })
+      await composer.focus()
+      await page.keyboard.press('Control+V')
+      await expect(panel.getByText(/^imagem-colada-.*\.png$/)).toBeVisible()
+      await panel.getByRole('button', { name: 'Enviar comentário' }).click()
+      await expect(panel.getByRole('button', { name: /imagem-colada-.*\.png/ })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+
+      // On the Inbox list (focus on a row, not in a field): a new task with the file.
+      await putImage()
+      await page.locator('[data-task-id] [data-row-focus]').first().focus()
+      await page.keyboard.press('Control+V')
+      await expectToast(page, '1 tarefa criada')
+      const pasted = page.locator('[data-task-id]').filter({ hasText: /imagem-colada-.*\.png/ })
+      await expect(pasted).toHaveCount(1)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('arquivo aberto com o ReaDo abre o quick add com o anexo (E19b)', async () => {
+    const profile = createProfile()
+    const file = path.join(profile, 'proposta-e2e.txt')
+    writeFileSync(file, 'conteúdo', 'utf8')
+    const handle = await launchApp(profile, { extraArgs: [file] })
+    try {
+      const { page } = handle
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await expect(dialog.getByRole('list', { name: 'Anexos da nova tarefa' })).toContainText('proposta-e2e.txt')
+      await dialog.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Ler proposta E2E')
+      await page.keyboard.press('Enter')
+      await expect(dialog).toBeHidden()
+
+      const panel = await openPanel(page, 'Ler proposta E2E')
+      await expect(panel.getByRole('button', { name: /proposta-e2e\.txt/ })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

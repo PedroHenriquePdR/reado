@@ -6,7 +6,8 @@ import type {
   ReorderTasksInput,
   TaskChanges,
   ToggleTaskInput,
-  UpdateTaskInput
+  UpdateTaskInput,
+  PickedFile
 } from '@shared/api'
 import { normalizeDuePatch } from '@shared/due'
 import { formatDateKey, localTimeZone } from '@shared/date'
@@ -23,6 +24,7 @@ import { ensureLabel, findLabelByName } from './labels'
 import { assertParent, descendantIds, endOrder, propagateContainer } from './task-tree'
 import { listReminderTimes, syncAutoReminder, writeReminderTimes, type ReminderTime } from './reminders'
 import { getSettings } from './settings'
+import { createComment } from './comments'
 import { isUncompletable, postponeDate } from '@shared/postpone'
 import { planReminderShift } from '../reminder-shift'
 import { sections } from './schema'
@@ -463,6 +465,18 @@ export function createTask(input: CreateTaskInput): Task {
  */
 export function createTasks(inputs: CreateTaskInput[]): Task[] {
   return mutation('task.create', () => inputs.map((input) => createTask(input)), { count: inputs.length })
+}
+
+/**
+ * A task with files attached in a comment, in one undo step (plan E19b:
+ * a file pasted on a project list becomes a task named after it).
+ */
+export function createTaskWithAttachments(input: CreateTaskInput, attachments: PickedFile[]): Task {
+  return mutation('task.create', () => {
+    const task = createTask(input)
+    if (attachments.length > 0) createComment({ taskId: task.id, content: '', attachments })
+    return task
+  })
 }
 
 export function updateTask(input: UpdateTaskInput): Task {

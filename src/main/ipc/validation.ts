@@ -178,6 +178,21 @@ export const archiveTasksSchema = z
 
 export const searchCommentsSchema = z.object({ query: z.string().max(200) }).strict()
 
+/** Files dropped or pasted (plan E19b): paths from the preload, at most 20 looked at. */
+export const stagePathsSchema = z.object({ paths: z.array(z.string().min(1).max(4_096)).max(20) }).strict()
+
+/** A pasted image (plan E19b). */
+export const stageImageSchema = z
+  .object({
+    bytes: z.instanceof(Uint8Array),
+    mimeType: z.string().regex(/^image\/[a-z0-9.+-]+$/i)
+  })
+  .strict()
+
+export const taskCreateWithAttachmentsSchema = z
+  .object({ input: taskCreateSchema, attachments: z.array(pickedFileSchema).min(1).max(5) })
+  .strict()
+
 export const commentUpdateSchema = z.object({ id, content: z.string().trim().max(15_000) }).strict()
 
 export const commentCreateSchema = z

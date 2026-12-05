@@ -317,12 +317,36 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       notify(result.error)
       return
     }
+    addPending(result.data)
+  }
+
+  const addPending = (files: PickedFile[]): void => {
     setPendingFiles((current) => {
       // Picking the same file twice gives a new token: dedupe by name + size.
       const byFile = new Map(current.map((file) => [`${file.name}|${file.size}`, file]))
-      for (const file of result.data) byFile.set(`${file.name}|${file.size}`, file)
+      for (const file of files) byFile.set(`${file.name}|${file.size}`, file)
       return [...byFile.values()].slice(0, 5)
     })
+  }
+
+  /**
+   * Files dropped on the composer, or pasted into it (plan E19b): files on
+   * disk go by path (taken by the preload), pasted images by their bytes.
+   */
+  const stageDropped = async (files: File[]): Promise<void> => {
+    if (files.length === 0) return
+    const onDisk = await window.rea.attachments.stageFiles(files)
+    const staged: PickedFile[] = onDisk.ok ? [...onDisk.data] : []
+    if (!onDisk.ok) notify(onDisk.error)
+    // An image copied from another app has no file on disk: send its bytes.
+    if (staged.length === 0) {
+      for (const file of files.filter((item) => item.type.startsWith('image/')).slice(0, 5)) {
+        const image = await window.rea.attachments.stageImage(file)
+        if (image.ok && image.data) staged.push(image.data)
+        else if (!image.ok) notify(image.error)
+      }
+    }
+    addPending(staged)
   }
 
   const submitComment = async (): Promise<void> => {
@@ -925,7 +949,22 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               </div>
             ) : null}
 
-            <div className={styles.commentComposer}>
+            <div
+              className={styles.commentComposer}
+              onDragOver={(event) => {
+                if (event.dataTransfer.types.includes('Files')) event.preventDefault()
+              }}
+              onDrop={(event) => {
+                if (event.dataTransfer.files.length === 0) return
+                event.preventDefault()
+                void stageDropped([...event.dataTransfer.files])
+              }}
+              onPaste={(event) => {
+                if (event.clipboardData.files.length === 0) return
+                event.preventDefault()
+                void stageDropped([...event.clipboardData.files])
+              }}
+            >
               <button
                 className={styles.attachButton}
                 onClick={() => void pickFiles()}

@@ -292,6 +292,8 @@ export interface DesktopApi {
     create: (input: CreateTaskInput) => Promise<ApiResult<Task>>
     /** Several tasks in one undo step (plan E40f). */
     createMany: (inputs: CreateTaskInput[]) => Promise<ApiResult<Task[]>>
+    /** A task with files attached in a comment, in one undo step (plan E19b). */
+    createWithAttachments: (input: CreateTaskInput, attachments: PickedFile[]) => Promise<ApiResult<Task>>
     update: (input: UpdateTaskInput) => Promise<ApiResult<Task>>
     toggle: (input: ToggleTaskInput) => Promise<ApiResult<Task>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
@@ -340,6 +342,10 @@ export interface DesktopApi {
   }
   attachments: {
     pickFiles: () => Promise<ApiResult<PickedFile[]>>
+    /** Files dropped or pasted (plan E19b): the preload takes their paths from the real File objects. */
+    stageFiles: (files: File[]) => Promise<ApiResult<PickedFile[]>>
+    /** A pasted image (plan E19b): its bytes, up to 50 MB. */
+    stageImage: (image: Blob) => Promise<ApiResult<PickedFile | null>>
     open: (id: string) => Promise<ApiResult<{ opened: boolean }>>
   }
   templates: {
@@ -409,6 +415,8 @@ export interface DesktopApi {
   }
   onNavigate: (callback: (target: NavigationTarget) => void) => () => void
   onOpenPreferences: (callback: () => void) => () => void
+  /** Files opened with the ReaDo (plan E19b): quick add opens with them attached. */
+  onOpenFiles: (callback: (files: PickedFile[]) => void) => () => void
   onTasksChanged: (callback: () => void) => () => void
   /** Reminders of these tasks went off or moved (E21). */
   onRemindersChanged: (callback: (taskIds: string[]) => void) => () => void

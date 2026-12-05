@@ -1215,4 +1215,21 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Painel:** a descrição é mostrada formatada; clique (fora de link) ou "Editar descrição" volta à `textarea`.
   - **Rede que mudou:** o E2E "bloqueia rede" passou a olhar só os elementos que carregam recursos (`img`, `script`, `iframe`, `video`, `audio`, `source`, `link`), como o plano previa: um `<a>` não carrega nada.
   - **Testes:** 7 unit do parser (inclusive `javascript:` e `<img onerror>` virando texto); 3 mutantes. O M2 (itálico no meio da palavra) sobreviveu na 1ª rodada e ganhou o caso `snake_case_ fim`, que o mata. E 1 E2E (negrito na linha sem `<a>`, título e lista na descrição, link com `href`, código sem virar elemento, editar a descrição).
-- [ ] Próximo: E19 parte 4 (b: arrastar e colar anexos, colar arquivo cria tarefa, abrir arquivo com o ReaDo).
+- [x] E19 parte 4 (b), commit `feat: arrastar e colar anexos, colar arquivo cria tarefa (E19)`.
+  - **Staging (`attachment-staging.ts`):**
+    - `stagePaths` passou a ser usado também pelo seletor de arquivos;
+    - `stageBytes` grava a imagem colada em `temp/reado-paste` e devolve um token;
+    - os canais novos são `attachments:stagePaths` e `attachments:stageImage`, com zod.
+    - O preload tira os caminhos com `webUtils.getPathForFile`. Um `File` criado pela página não tem caminho e é descartado.
+  - **Comentário:** `onDrop` e `onPaste` no campo de comentário. Quando o arquivo não existe em disco (imagem copiada), o renderer manda os bytes.
+  - **Lista:** colar com arquivos na Caixa de entrada ou num projeto, fora de um campo e de um diálogo, chama `pasteFilesAsTasks`. Esse método usa `tasks:createWithAttachments` (`createTaskWithAttachments` num `mutation` só) e cria uma tarefa por arquivo.
+  - **Abrir com o ReaDo:** `filesFromArgv` lê o `argv` na abertura e no `second-instance`; o macOS usa `open-file`. O main prepara os arquivos e manda `app:open-files`, e o quick add abre com `defaults.attachments`. A `store.createTask(input, attachments)` usa o mesmo canal de um passo só.
+  - **Fica para decidir:** associar tipos de arquivo ao ReaDo no `.desktop` do Linux (`fileAssociations`). Sem isso, o app não aparece no "Abrir com" do GNOME, e registrá-lo mexeria nos padrões do sistema do usuário.
+  - **Electron 45:** o `clipboard` do main ficou assíncrono, com `write([ClipboardItem])`, e não tem mais `writeImage`. O E2E usa `ClipboardItem` com um `Blob`.
+  - **Testes:**
+    - unit: 2 de staging, 1 de `createTaskWithAttachments` (com desfazer) e 3 de `filesFromArgv`;
+    - E2E: colar imagem no comentário e na lista, e abrir arquivo pelo `argv`. O `launchApp` ganhou `extraArgs`.
+    - Mutante sem o listener de colar da lista: morto no toast. Para isso, o renderer mutado foi trocado numa cópia do `app.asar`, porque empacotar num worktree com `node_modules` em symlink não funciona.
+    - O E2E de abrir arquivo é vermelho no app anterior.
+- [x] **E19 concluída** (a–f; o f é o E24c).
+- [ ] Próximo: E41 (teclado do original, inclusive E20i e `T`).

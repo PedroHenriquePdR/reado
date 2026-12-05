@@ -256,6 +256,7 @@ export const ptBR = {
     updated: { one: '{count} tarefa atualizada', other: '{count} tarefas atualizadas' }
   },
   quickAdd: {
+    attachments: 'Anexos da nova tarefa',
     description: 'Descrição',
     descriptionPlaceholder: 'Descrição',
     paste: {

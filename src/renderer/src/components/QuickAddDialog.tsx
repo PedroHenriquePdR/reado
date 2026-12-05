@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Paperclip, Plus } from 'lucide-react'
+import { useT } from '../lib/useT'
 import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
 import { useQuickAdd } from '../lib/useQuickAdd'
@@ -30,6 +31,7 @@ export function QuickAddDialog(): React.JSX.Element {
     })
   })
   const [busy, setBusy] = useState(false)
+  const t = useT()
 
   const submit = async (): Promise<void> => {
     if (busy || !parsed.content.trim()) return
@@ -77,6 +79,16 @@ export function QuickAddDialog(): React.JSX.Element {
         {picker.list}
         {paste.dialog}
         <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
+        {defaults.attachments && defaults.attachments.length > 0 ? (
+          <ul className={styles.attachments} aria-label={t('quickAdd.attachments')}>
+            {defaults.attachments.map((file) => (
+              <li key={file.token} className={styles.attachment}>
+                <Paperclip size={12} aria-hidden />
+                {file.name}
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
         {value.trim() ? (
           <QuickAddPreview

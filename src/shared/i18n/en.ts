@@ -255,6 +255,7 @@ export const en: Catalog = {
     updated: { one: '{count} task updated', other: '{count} tasks updated' }
   },
   quickAdd: {
+    attachments: 'Attachments of the new task',
     description: 'Description',
     descriptionPlaceholder: 'Description',
     paste: {

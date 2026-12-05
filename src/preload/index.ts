@@ -1,5 +1,5 @@
-import { contextBridge, ipcRenderer } from 'electron'
-import type { DesktopApi, HistoryStatus } from '@shared/api'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import type { DesktopApi, HistoryStatus, PickedFile } from '@shared/api'
 import { EVENTS, IPC } from '@shared/ipc'
 import type { NavigationTarget, UpdateStatus } from '@shared/types'
 
@@ -12,6 +12,7 @@ const api: DesktopApi = {
   tasks: {
     create: (input) => invoke(IPC.taskCreate, input),
     createMany: (inputs) => invoke(IPC.taskCreateMany, { inputs }),
+    createWithAttachments: (input, attachments) => invoke(IPC.taskCreateWithAttachments, { input, attachments }),
     update: (input) => invoke(IPC.taskUpdate, input),
     toggle: (input) => invoke(IPC.taskToggle, input),
     delete: (id) => invoke(IPC.taskDelete, { id }),
@@ -57,6 +58,13 @@ const api: DesktopApi = {
   },
   attachments: {
     pickFiles: () => invoke(IPC.attachmentsPickFiles),
+    // Paths come from real File objects only: a File made by the page has none (E30d, E19b).
+    stageFiles: (files) =>
+      invoke(IPC.attachmentsStagePaths, {
+        paths: files.map((file) => webUtils.getPathForFile(file)).filter((path) => path.length > 0)
+      }),
+    stageImage: async (image) =>
+      invoke(IPC.attachmentsStageImage, { bytes: new Uint8Array(await image.arrayBuffer()), mimeType: image.type }),
     open: (id) => invoke(IPC.attachmentsOpen, { id })
   },
   templates: {
@@ -121,6 +129,11 @@ const api: DesktopApi = {
       callback(view)
     ipcRenderer.on(EVENTS.navigate, listener)
     return () => ipcRenderer.removeListener(EVENTS.navigate, listener)
+  },
+  onOpenFiles: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, files: PickedFile[]): void => callback(files)
+    ipcRenderer.on(EVENTS.openFiles, listener)
+    return () => ipcRenderer.removeListener(EVENTS.openFiles, listener)
   },
   onOpenPreferences: (callback) => {
     const listener = () => callback()

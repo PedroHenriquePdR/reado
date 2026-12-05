@@ -13,6 +13,7 @@ interface CreationOptions {
   description?: string
 }
 
+
 /** Projects and sections created while building several inputs, by name. */
 type Created = Map<string, string>
 
@@ -92,7 +93,7 @@ export function useTaskCreation(): (
   return useCallback(
     async (parsed, defaults = {}, options = {}) => {
       if (!parsed.content.trim()) return null
-      const task = await createTask(await buildInput(parsed, defaults, options))
+      const task = await createTask(await buildInput(parsed, defaults, options), defaults.attachments)
       // Reminders typed with "!" (plan E20c).
       if (task) {
         for (const reminder of parsed.reminders) {

@@ -2,11 +2,10 @@ import { app, dialog, shell } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, statSync, unlinkSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { asc, eq, inArray } from 'drizzle-orm'
-import { lookup } from 'mime-types'
 import type { PickedFile } from '@shared/api'
 import { AppError } from '@shared/errors'
 import type { Attachment } from '@shared/types'
-import { attachmentStaging } from '../attachment-staging'
+import { attachmentStaging, stagePaths } from '../attachment-staging'
 import { getDatabase, getSqlite } from './database'
 import { newId, nowIso } from './helpers'
 import { attachments } from './schema'
@@ -43,29 +42,7 @@ export async function pickAttachmentFiles(): Promise<PickedFile[]> {
     properties: ['openFile', 'multiSelections']
   })
   if (result.canceled) return []
-
-  const picked: PickedFile[] = []
-  for (const filePath of result.filePaths.slice(0, MAX_ATTACHMENT_FILES)) {
-    try {
-      const stat = statSync(filePath)
-      if (!stat.isFile() || stat.size > MAX_ATTACHMENT_SIZE) continue
-      const staged = attachmentStaging.stage({
-        path: filePath,
-        name: basename(filePath),
-        size: stat.size,
-        mimeType: lookup(filePath) || 'application/octet-stream'
-      })
-      picked.push({
-        token: staged.token,
-        name: staged.name,
-        size: staged.size,
-        mimeType: staged.mimeType
-      })
-    } catch {
-      // Ignore files that disappeared or cannot be read.
-    }
-  }
-  return picked
+  return stagePaths(result.filePaths)
 }
 
 export function storeAttachments(commentId: string, picked: PickedFile[]): Attachment[] {

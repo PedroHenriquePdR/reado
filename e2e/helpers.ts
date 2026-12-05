@@ -54,15 +54,17 @@ const INBOX_TITLE: Record<string, string> = { 'pt-BR': 'Caixa de entrada', en: '
 export interface LaunchOptions {
   /** Interface language (READO_LANGUAGE); default pt-BR, the suite's language. */
   language?: 'pt-BR' | 'en'
+  /** More command-line arguments, such as a file to open (plan E19b). */
+  extraArgs?: string[]
 }
 
 export async function launchApp(
   profile = createProfile(),
-  { language = 'pt-BR' }: LaunchOptions = {}
+  { language = 'pt-BR', extraArgs = [] }: LaunchOptions = {}
 ): Promise<AppHandle> {
   const app = await electron.launch({
     executablePath: packagedExecutable(),
-    args: appArgs(profile),
+    args: [...appArgs(profile), ...extraArgs],
     env: appEnv(language)
   })
   try {

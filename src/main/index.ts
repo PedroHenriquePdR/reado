@@ -37,6 +37,8 @@ import { applyReminderAction, reminderActionTokens, showTestReminder, startRemin
 import type { ReminderScheduler } from './reminder-scheduler'
 import { registerIpcHandlers } from './ipc'
 import { initUpdates, scheduleStartupUpdateCheck, stopUpdateChecks } from './updates'
+import { filesFromArgv } from './open-files'
+import { stagePaths } from './attachment-staging'
 import {
   applyNetworkPolicy,
   UPDATER_PARTITION,
@@ -73,6 +75,18 @@ let reminders: ReminderScheduler | null = null
 let isQuitting = false
 let pendingDeepLink: string | null =
   process.argv.find((argument) => argument.startsWith(`${PROTOCOL}://`)) ?? null
+// Files the system asked to open with the ReaDo (plan E19b). In development
+// argv also carries the app path, after the executable.
+const ARGV_SKIP = process.defaultApp ? 2 : 1
+let pendingFiles: string[] = filesFromArgv(process.argv, process.cwd(), ARGV_SKIP)
+
+/** Opens quick add in the main window with the files attached (plan E19b). */
+function openFilesInQuickAdd(paths: string[]): void {
+  const staged = stagePaths(paths)
+  if (staged.length === 0) return
+  showMainWindow()
+  sendToMain(EVENTS.openFiles, staged)
+}
 
 function readWindowState(): WindowState {
   const raw = getSetting('windowState')
@@ -599,6 +613,13 @@ function configureProtocol(): void {
   }
 }
 
+// macOS: a file dropped on the Dock icon or opened with the ReaDo (plan E19b).
+app.on('open-file', (event, path) => {
+  event.preventDefault()
+  if (app.isReady() && mainWindow) openFilesInQuickAdd([path])
+  else pendingFiles.push(path)
+})
+
 app.on('open-url', (event, url) => {
   event.preventDefault()
   if (app.isReady()) handleDeepLink(url)
@@ -621,9 +642,11 @@ if (!gotTheLock) {
 } else {
   // The console and uncaught errors also go to userData/logs/main.log (E2d).
   installFileLogger(logsFolder())
-  app.on('second-instance', (_event, argv) => {
+  app.on('second-instance', (_event, argv, workingDirectory) => {
     const deepLink = argv.find((argument) => argument.startsWith(`${PROTOCOL}://`))
+    const files = deepLink ? [] : filesFromArgv(argv, workingDirectory, ARGV_SKIP)
     if (deepLink) handleDeepLink(deepLink)
+    else if (files.length > 0) openFilesInQuickAdd(files)
     else showMainWindow()
   })
 
@@ -688,6 +711,10 @@ if (!gotTheLock) {
       const url = pendingDeepLink
       pendingDeepLink = null
       setTimeout(() => handleDeepLink(url), 600)
+    } else if (pendingFiles.length > 0) {
+      const files = pendingFiles
+      pendingFiles = []
+      openFilesInQuickAdd(files)
     }
 
     app.on('activate', () => {
