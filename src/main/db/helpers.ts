@@ -25,7 +25,8 @@ interface PendingEntry {
 }
 
 interface HistoryScope {
-  action: string
+  /** null: derive the action from what was recorded (see atomic()). */
+  action: string | null
   args: Record<string, unknown> | undefined
   entries: PendingEntry[]
 }
@@ -123,31 +124,41 @@ function payloadCount(payload: unknown): number {
   )
 }
 
+function derivedAction(entry: PendingEntry): string {
+  return actionFromLegacyLabel((entry.payload as { label?: unknown } | null)?.label)
+}
+
 function flushScope(connection: Database.Database, own: HistoryScope): void {
   const undoable = own.entries.filter((entry) =>
     isUndoablePayload(entry.entityType, entry.payload)
   )
   for (const entry of own.entries) {
     if (undoable.includes(entry)) continue
-    const label = (entry.payload as { label?: unknown } | null)?.label
-    writeEntry(connection, { ...entry, action: actionFromLegacyLabel(label) })
+    writeEntry(connection, { ...entry, action: derivedAction(entry) })
   }
   if (undoable.length === 0) return
   if (undoable.length === 1) {
-    writeEntry(connection, { ...undoable[0], action: own.action, args: own.args })
+    const count = payloadCount(undoable[0].payload)
+    writeEntry(connection, {
+      ...undoable[0],
+      action: own.action ?? derivedAction(undoable[0]),
+      args: own.args ?? (count > 1 ? { count } : undefined)
+    })
     return
   }
+  const action = own.action ?? derivedAction(undoable[0])
+  const args = own.args ?? { count: undoable.length }
   writeEntry(connection, {
     entityType: 'batch',
     entityId: undoable[0].entityId,
     operation: 'update',
-    action: own.action,
-    args: own.args,
+    action,
+    args,
     payload: {
       undoable: true,
       entity: 'batch',
-      action: own.action,
-      label: describeHistoryAction(own.action, own.args as { count?: number } | undefined),
+      action,
+      label: describeHistoryAction(action, args as { count?: number }),
       items: undoable.map((entry) => entry.payload)
     }
   })
@@ -160,11 +171,18 @@ function flushScope(connection: Database.Database, own: HistoryScope): void {
  * outer action.
  */
 export function mutation<T>(
-  action: string,
+  action: string | null,
   fn: () => T,
   args?: Record<string, unknown>
 ): T {
-  if (scope) return fn()
+  if (scope) {
+    // Nested: join the outer action; an inner code names an anonymous outer one.
+    if (scope.action === null && action !== null) {
+      scope.action = action
+      scope.args = args
+    }
+    return fn()
+  }
   const connection = getSqlite()
   const own: HistoryScope = { action, args, entries: [] }
   scope = own
@@ -179,6 +197,14 @@ export function mutation<T>(
   } finally {
     scope = null
   }
+}
+
+/**
+ * Runs `fn` atomically (one transaction, one undo step) without naming the
+ * action: the code comes from what `fn` records. Used for every IPC write.
+ */
+export function atomic<T>(fn: () => T): T {
+  return mutation(null, fn)
 }
 
 /** Undo steps kept (the redo stack is never pruned). */

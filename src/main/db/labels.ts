@@ -4,6 +4,7 @@ import type { Label } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nextOrder, nowIso, pickLabelColor } from './helpers'
 import { labels } from './schema'
+import { AppError } from '@shared/errors'
 
 export interface LabelSnapshot extends Label {
   deletedAt: string | null
@@ -215,7 +216,7 @@ export function createLabel(input: CreateLabelInput): Label {
 
 export function updateLabel(input: UpdateLabelInput): Label {
   const current = getLabel(input.id)
-  if (!current) throw new Error('Etiqueta não encontrada')
+  if (!current) throw new AppError('label.notFound', 'Etiqueta não encontrada')
   const beforeSnapshot = getLabelSnapshot(input.id)
   const before = beforeSnapshot
     ? { label: beforeSnapshot, taskIds: [] }
@@ -237,7 +238,7 @@ export function updateLabel(input: UpdateLabelInput): Label {
   getDatabase().update(labels).set(patch).where(eq(labels.id, input.id)).run()
 
   const updated = getLabel(input.id)
-  if (!updated) throw new Error('Etiqueta não encontrada')
+  if (!updated) throw new AppError('label.notFound', 'Etiqueta não encontrada')
   const afterSnapshot = getLabelSnapshot(input.id)
   logChange(getSqlite(), 'label', input.id, 'update', {
     undoable: true,

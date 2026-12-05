@@ -1,5 +1,8 @@
 import { app, dialog, ipcMain } from 'electron'
+import { ZodError } from 'zod'
+import { isAppError } from '@shared/errors'
 import { EVENTS, IPC } from '@shared/ipc'
+import { atomic } from '../db/helpers'
 import { getSnapshot } from '../db/snapshot'
 import { exportBackup, importBackup, mergeBackup } from '../db/backup'
 import { runAutoBackup } from '../auto-backup'
@@ -117,6 +120,25 @@ function notifyHistoryStatus(sender: Electron.WebContents): void {
   }
 }
 
+/** Error result with a stable code for callers that need to decide by it. */
+function failure(error: unknown): { ok: false; error: string; code?: string } {
+  if (error instanceof ZodError) {
+    const field = error.issues[0]?.path.join('.')
+    console.warn('[ipc] invalid payload:', JSON.stringify(error.issues))
+    return {
+      ok: false,
+      error: field ? `Dados inválidos (${field}).` : 'Dados inválidos.',
+      code: 'validation.invalid'
+    }
+  }
+  if (isAppError(error)) return { ok: false, error: error.message, code: error.code }
+  const message =
+    error instanceof Error && error.message
+      ? error.message
+      : 'Não foi possível concluir a operação'
+  return { ok: false, error: message }
+}
+
 function register(
   channel: string,
   handler: (payload: unknown) => unknown | Promise<unknown>
@@ -128,69 +150,73 @@ function register(
       notifyHistoryStatus(event.sender)
       return { ok: true, data }
     } catch (error) {
-      const message =
-        error instanceof Error && error.message
-          ? error.message
-          : 'Não foi possível concluir a operação'
-      return { ok: false, error: message }
+      return failure(error)
     }
   })
+}
+
+/**
+ * Synchronous database write: runs in one transaction and becomes at most
+ * one undo step (plan E30a), so a failure in the middle leaves nothing behind.
+ */
+function registerWrite(channel: string, handler: (payload: unknown) => unknown): void {
+  register(channel, (payload) => atomic(() => handler(payload)))
 }
 
 export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.bootstrap, () => getSnapshot())
 
-  register(IPC.taskCreate, (payload) => createTask(taskCreateSchema.parse(payload)))
-  register(IPC.taskUpdate, (payload) => updateTask(taskUpdateSchema.parse(payload)))
-  register(IPC.taskToggle, (payload) => toggleTask(taskToggleSchema.parse(payload)))
-  register(IPC.taskDelete, (payload) => {
+  registerWrite(IPC.taskCreate, (payload) => createTask(taskCreateSchema.parse(payload)))
+  registerWrite(IPC.taskUpdate, (payload) => updateTask(taskUpdateSchema.parse(payload)))
+  registerWrite(IPC.taskToggle, (payload) => toggleTask(taskToggleSchema.parse(payload)))
+  registerWrite(IPC.taskDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteTask(parsed.id)
     return { id: parsed.id }
   })
-  register(IPC.taskReorder, (payload) => reorderTasks(taskReorderSchema.parse(payload)))
-  register(IPC.taskBulk, (payload) => {
+  registerWrite(IPC.taskReorder, (payload) => reorderTasks(taskReorderSchema.parse(payload)))
+  registerWrite(IPC.taskBulk, (payload) => {
     const input = bulkTaskSchema.parse(payload)
     if (input.action === 'archive') return archiveTasks(input.ids)
     return bulkTasks(input)
   })
 
-  register(IPC.projectCreate, (payload) => createProject(projectCreateSchema.parse(payload)))
-  register(IPC.projectUpdate, (payload) => updateProject(projectUpdateSchema.parse(payload)))
-  register(IPC.projectDelete, (payload) => {
+  registerWrite(IPC.projectCreate, (payload) => createProject(projectCreateSchema.parse(payload)))
+  registerWrite(IPC.projectUpdate, (payload) => updateProject(projectUpdateSchema.parse(payload)))
+  registerWrite(IPC.projectDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteProject(parsed.id)
     return { id: parsed.id }
   })
-  register(IPC.projectReorder, (payload) =>
+  registerWrite(IPC.projectReorder, (payload) =>
     reorderProjects(projectReorderSchema.parse(payload))
   )
 
-  register(IPC.sectionCreate, (payload) => createSection(sectionCreateSchema.parse(payload)))
-  register(IPC.sectionUpdate, (payload) => updateSection(sectionUpdateSchema.parse(payload)))
-  register(IPC.sectionDelete, (payload) => {
+  registerWrite(IPC.sectionCreate, (payload) => createSection(sectionCreateSchema.parse(payload)))
+  registerWrite(IPC.sectionUpdate, (payload) => updateSection(sectionUpdateSchema.parse(payload)))
+  registerWrite(IPC.sectionDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteSection(parsed.id)
     return { id: parsed.id }
   })
-  register(IPC.sectionReorder, (payload) =>
+  registerWrite(IPC.sectionReorder, (payload) =>
     reorderSections(sectionReorderSchema.parse(payload))
   )
 
-  register(IPC.labelCreate, (payload) => createLabel(labelCreateSchema.parse(payload)))
-  register(IPC.labelUpdate, (payload) => updateLabel(labelUpdateSchema.parse(payload)))
-  register(IPC.labelDelete, (payload) => {
+  registerWrite(IPC.labelCreate, (payload) => createLabel(labelCreateSchema.parse(payload)))
+  registerWrite(IPC.labelUpdate, (payload) => updateLabel(labelUpdateSchema.parse(payload)))
+  registerWrite(IPC.labelDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteLabel(parsed.id)
     return { id: parsed.id }
   })
-  register(IPC.labelReorder, (payload) =>
+  registerWrite(IPC.labelReorder, (payload) =>
     reorderLabels(labelReorderSchema.parse(payload))
   )
 
-  register(IPC.filterCreate, (payload) => createFilter(filterCreateSchema.parse(payload)))
-  register(IPC.filterUpdate, (payload) => updateFilter(filterUpdateSchema.parse(payload)))
-  register(IPC.filterDelete, (payload) => {
+  registerWrite(IPC.filterCreate, (payload) => createFilter(filterCreateSchema.parse(payload)))
+  registerWrite(IPC.filterUpdate, (payload) => updateFilter(filterUpdateSchema.parse(payload)))
+  registerWrite(IPC.filterDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteFilter(parsed.id)
     return { id: parsed.id }
@@ -211,10 +237,10 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.commentsList, (payload) =>
     listComments(taskToggleSchema.pick({ id: true }).parse(payload).id)
   )
-  register(IPC.commentsCreate, (payload) =>
+  registerWrite(IPC.commentsCreate, (payload) =>
     createComment(commentCreateSchema.parse(payload))
   )
-  register(IPC.commentsDelete, (payload) => {
+  registerWrite(IPC.commentsDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteComment(parsed.id)
     return { id: parsed.id }
@@ -227,13 +253,13 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   })
 
   register(IPC.templatesList, () => listTemplates())
-  register(IPC.templatesCreateFromProject, (payload) =>
+  registerWrite(IPC.templatesCreateFromProject, (payload) =>
     createTemplateFromProject(templateCreateFromProjectSchema.parse(payload))
   )
-  register(IPC.templatesCreateProject, (payload) =>
+  registerWrite(IPC.templatesCreateProject, (payload) =>
     createProjectFromTemplate(templateCreateProjectSchema.parse(payload))
   )
-  register(IPC.templatesDelete, (payload) => {
+  registerWrite(IPC.templatesDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteTemplate(parsed.id)
     return { id: parsed.id }
@@ -242,10 +268,10 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.remindersList, (payload) =>
     listReminders(taskToggleSchema.pick({ id: true }).parse(payload).id)
   )
-  register(IPC.remindersCreate, (payload) =>
+  registerWrite(IPC.remindersCreate, (payload) =>
     createReminder(reminderCreateSchema.parse(payload))
   )
-  register(IPC.remindersDelete, (payload) => {
+  registerWrite(IPC.remindersDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteReminder(parsed.id)
     return { id: parsed.id }
@@ -275,15 +301,15 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.historyStatus, () => getHistoryStatus())
 
   register(IPC.archiveList, () => listArchive())
-  register(IPC.archiveTasks, (payload) => archiveTasks(archiveTasksSchema.parse(payload).ids))
-  register(IPC.archiveRestoreTasks, (payload) =>
+  registerWrite(IPC.archiveTasks, (payload) => archiveTasks(archiveTasksSchema.parse(payload).ids))
+  registerWrite(IPC.archiveRestoreTasks, (payload) =>
     restoreArchivedTasks(archiveTasksSchema.parse(payload).ids)
   )
-  register(IPC.archiveProject, (payload) => {
+  registerWrite(IPC.archiveProject, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     return archiveProject(parsed.id)
   })
-  register(IPC.archiveRestoreProject, (payload) => {
+  registerWrite(IPC.archiveRestoreProject, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     return restoreArchivedProject(parsed.id)
   })

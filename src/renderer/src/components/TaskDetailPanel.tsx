@@ -201,9 +201,10 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       return
     }
     setPendingFiles((current) => {
-      const byPath = new Map(current.map((file) => [file.path, file]))
-      for (const file of result.data) byPath.set(file.path, file)
-      return [...byPath.values()].slice(0, 5)
+      // Picking the same file twice gives a new token: dedupe by name + size.
+      const byFile = new Map(current.map((file) => [`${file.name}|${file.size}`, file]))
+      for (const file of result.data) byFile.set(`${file.name}|${file.size}`, file)
+      return [...byFile.values()].slice(0, 5)
     })
   }
 
@@ -629,14 +630,14 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             {pendingFiles.length > 0 ? (
               <div className={styles.pendingFiles}>
                 {pendingFiles.map((file) => (
-                  <span key={file.path} className={styles.pendingFile}>
+                  <span key={file.token} className={styles.pendingFile}>
                     <FileText size={12} />
                     <span className={styles.attachmentName}>{file.name}</span>
                     <span className={styles.attachmentSize}>{formatFileSize(file.size)}</span>
                     <button
                       className={styles.removeFile}
                       onClick={() =>
-                        setPendingFiles((current) => current.filter((item) => item.path !== file.path))
+                        setPendingFiles((current) => current.filter((item) => item.token !== file.token))
                       }
                       aria-label={`Remover ${file.name}`}
                     >

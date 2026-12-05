@@ -22,6 +22,14 @@ Todas as mudanças relevantes do ReaDo.
 - O histórico é podado (500 passos ou 64 MB), sem nunca apagar o que ainda pode ser refeito.
 - O botão Refazer fica correto depois de qualquer ação (seções, filtros, comentários e lembretes incluídos); ações que não entram no desfazer não apagam mais a pilha de refazer.
 
+### Transações e validação (E30)
+
+- Toda escrita feita pela interface roda numa transação só: uma falha no meio não deixa dados pela metade nem entrada solta no histórico.
+- Validação mais estrita do que chega ao banco: data/hora em ISO, regra de recorrência que o app sabe avançar, cor da paleta, limites de tamanho (título 2.000, descrição 20.000, nomes 200 caracteres) e números finitos nas ordens.
+- Anexos só entram por arquivos escolhidos no diálogo do próprio app (token de uso único, válido por 1 hora); a interface não consegue mais pedir a cópia de um caminho qualquer.
+- Erros com código estável (ex.: `task.notFound`, `validation.invalid`, `attachment.expired`); mensagens de dados inválidos legíveis em vez do JSON do validador.
+- Etiquetas criadas automaticamente com a cor `pink` deixam de aparecer cinza.
+
 ### Segurança
 
 - Content Security Policy no renderer empacotado: só scripts, estilos, fontes e imagens do próprio app; nada remoto, sem eval, plugins ou frames (E4c).

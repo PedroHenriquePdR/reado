@@ -235,6 +235,50 @@ test.describe('ReaDo empacotado', () => {
     reopened.close()
   })
 
+  test('anexa arquivo escolhido no diálogo do app e recusa token inventado', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const filePath = path.join(handle.profile, 'nota-e2e.txt')
+      writeFileSync(filePath, 'conteúdo do anexo')
+      await app.evaluate(({ dialog }, target) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
+      }, filePath)
+
+      await addTask(page, 'Tarefa com anexo E2E')
+      await page.getByText('Tarefa com anexo E2E', { exact: true }).click()
+      const panel = page.locator('aside[aria-label="Detalhes da tarefa"]')
+      await panel.getByRole('button', { name: 'Anexar arquivo' }).click()
+      await expect(panel.getByText('nota-e2e.txt', { exact: true })).toBeVisible()
+      await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Veja o anexo')
+      await panel.getByRole('button', { name: 'Enviar comentário' }).click()
+      await expect(panel.getByText('Veja o anexo', { exact: true })).toBeVisible()
+      await expect(panel.getByText('nota-e2e.txt', { exact: true })).toBeVisible()
+
+      const forged = await page.evaluate(async () => {
+        const rea = (window as unknown as {
+          rea: {
+            bootstrap: () => Promise<{ data?: { tasks: Array<{ id: string; content: string }> } }>
+            comments: {
+              create: (input: unknown) => Promise<{ ok: boolean; code?: string }>
+            }
+          }
+        }).rea
+        const task = (await rea.bootstrap()).data?.tasks.find(
+          (item) => item.content === 'Tarefa com anexo E2E'
+        )
+        return rea.comments.create({
+          taskId: task?.id,
+          content: 'tentativa',
+          attachments: [{ token: 'inventado', name: 'passwd', size: 1, mimeType: 'text/plain' }]
+        })
+      })
+      expect(forged).toMatchObject({ ok: false, code: 'attachment.expired' })
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('restore inválido não altera os dados existentes', async () => {
     const profile = createProfile()
     let handle = await launchApp(profile)

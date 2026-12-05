@@ -20,7 +20,8 @@ import type {
 
 export type ApiResult<T> =
   | { ok: true; data: T }
-  | { ok: false; error: string }
+  /** `code` is stable (e.g. 'task.notFound', 'validation.invalid'). */
+  | { ok: false; error: string; code?: string }
 
 export interface CreateTaskInput {
   content: string
@@ -93,9 +94,13 @@ export interface CreateCommentInput {
   attachments?: PickedFile[]
 }
 
+/**
+ * A file chosen in the main process dialog. The renderer never sees the
+ * path: `token` refers to it and is valid for one hour, once.
+ */
 export interface PickedFile {
+  token: string
   name: string
-  path: string
   size: number
   mimeType: string
 }

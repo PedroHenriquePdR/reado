@@ -10,6 +10,7 @@ import {
   sanitizeTaskContainers,
   type TaskSnapshot
 } from './tasks'
+import { AppError } from '@shared/errors'
 
 function uniqueSnapshots(ids: string[]): TaskSnapshot[] {
   const map = new Map<string, TaskSnapshot>()
@@ -117,7 +118,7 @@ export function restoreArchivedTasks(ids: string[]): { count: number; movedToInb
 
 export function archiveProject(id: string): { count: number } {
   const before = getProjectBundle(id)
-  if (!before) throw new Error('Projeto não encontrado')
+  if (!before) throw new AppError('project.notFound', 'Projeto não encontrado')
   if (before.project.archivedAt) return { count: 0 }
 
   const activeTaskIds = before.tasks
@@ -145,7 +146,7 @@ export function archiveProject(id: string): { count: number } {
 
 export function restoreArchivedProject(id: string): { count: number } {
   const before = getProjectBundle(id)
-  if (!before) throw new Error('Projeto não encontrado')
+  if (!before) throw new AppError('project.notFound', 'Projeto não encontrado')
 
   // Only tasks archived together with the project (same timestamp, see
   // archiveProject). Tasks archived on their own before stay archived.

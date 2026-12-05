@@ -8,6 +8,7 @@ import { createProject, getProject } from './projects'
 import { createSection, listSections } from './sections'
 import { createTask, listTasks } from './tasks'
 import { templates } from './schema'
+import { AppError } from '@shared/errors'
 
 interface TemplateTaskData {
   content: string
@@ -69,7 +70,7 @@ export function listTemplates(): Template[] {
 
 export function createTemplateFromProject(input: CreateTemplateInput): Template {
   const project = getProject(input.projectId)
-  if (!project) throw new Error('Projeto não encontrado')
+  if (!project) throw new AppError('project.notFound', 'Projeto não encontrado')
 
   const name = input.name.trim()
   if (!name) throw new Error('O nome do template é obrigatório')
@@ -152,7 +153,7 @@ function applyTemplate(input: CreateProjectFromTemplateInput): Project {
     .from(templates)
     .where(eq(templates.id, input.templateId))
     .get()
-  if (!row) throw new Error('Template não encontrado')
+  if (!row) throw new AppError('template.notFound', 'Template não encontrado')
 
   const name = input.name.trim()
   if (!name) throw new Error('O nome do projeto é obrigatório')

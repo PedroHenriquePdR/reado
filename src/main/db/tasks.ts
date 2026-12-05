@@ -15,6 +15,7 @@ import { logChange, mutation, newId, nextOrder, nowIso } from './helpers'
 import { ensureLabel, findLabelByName } from './labels'
 import { sections } from './schema'
 import { taskLabels, tasks } from './schema'
+import { AppError, isAppError } from '@shared/errors'
 
 export interface TaskSnapshot extends Task {
   deletedAt: string | null
@@ -378,7 +379,7 @@ export function createTask(input: CreateTaskInput): Task {
 
 export function updateTask(input: UpdateTaskInput): Task {
   const current = getTask(input.id)
-  if (!current) throw new Error('Tarefa não encontrada')
+  if (!current) throw new AppError('task.notFound', 'Tarefa não encontrada')
   const before = getTaskSnapshot(input.id)
 
   const connection = getSqlite()
@@ -459,7 +460,7 @@ export function updateTask(input: UpdateTaskInput): Task {
   run()
 
   const updated = getTask(input.id)
-  if (!updated) throw new Error('Tarefa não encontrada')
+  if (!updated) throw new AppError('task.notFound', 'Tarefa não encontrada')
   return updated
 }
 
@@ -501,7 +502,7 @@ function nextRecurringDue(task: Task): { dueDate: string; dueDatetime: string | 
 
 export function toggleTask(input: ToggleTaskInput): Task {
   const current = getTask(input.id)
-  if (!current) throw new Error('Tarefa não encontrada')
+  if (!current) throw new AppError('task.notFound', 'Tarefa não encontrada')
   const before = getTaskSnapshot(input.id)
 
   const connection = getSqlite()
@@ -529,7 +530,7 @@ export function toggleTask(input: ToggleTaskInput): Task {
         after: after ? [after] : null
       })
       const advanced = getTask(input.id)
-      if (!advanced) throw new Error('Tarefa não encontrada')
+      if (!advanced) throw new AppError('task.notFound', 'Tarefa não encontrada')
       return advanced
     }
   }
@@ -553,7 +554,7 @@ export function toggleTask(input: ToggleTaskInput): Task {
   })
 
   const updated = getTask(input.id)
-  if (!updated) throw new Error('Tarefa não encontrada')
+  if (!updated) throw new AppError('task.notFound', 'Tarefa não encontrada')
   return updated
 }
 
@@ -751,13 +752,7 @@ function applyBulk(input: BulkTaskAction): { count: number } {
     } catch (error) {
       // A parent selected together with its child can disappear during bulk
       // delete. Skip entries that no longer exist instead of failing the batch.
-      const message = error instanceof Error ? error.message : ''
-      if (
-        message.includes('não encontrada') ||
-        message.includes('não encontrado')
-      ) {
-        continue
-      }
+      if (isAppError(error, 'task.notFound')) continue
       throw error
     }
   }
@@ -767,7 +762,7 @@ function applyBulk(input: BulkTaskAction): { count: number } {
 
 export function deleteTask(id: string): void {
   const current = getTask(id)
-  if (!current) throw new Error('Tarefa não encontrada')
+  if (!current) throw new AppError('task.notFound', 'Tarefa não encontrada')
   const before = collectTaskSnapshots(id)
 
   const connection = getSqlite()
