@@ -38,6 +38,8 @@ function appEnv(): Record<string, string> {
   }
   env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
   env.TZ = process.env.TZ ?? 'America/Sao_Paulo'
+  // Texts asserted by the suite are pt-BR regardless of the machine locale.
+  env.READO_LANGUAGE = process.env.READO_LANGUAGE ?? 'pt-BR'
   return env
 }
 

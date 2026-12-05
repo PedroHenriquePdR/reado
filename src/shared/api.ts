@@ -215,6 +215,8 @@ export interface HistoryResult extends HistoryStatus {
   description: string | null
   /** Action code (see @shared/history-actions), null when nothing ran. */
   action: string | null
+  /** Arguments of the action (e.g. { count }) to build the localized text. */
+  actionArgs?: { count?: number } | null
   /** 'history.invalid' | 'history.applyFailed' when the step was dropped. */
   error?: string
 }

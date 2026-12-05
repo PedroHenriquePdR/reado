@@ -4,6 +4,7 @@ import { isAppError } from '@shared/errors'
 import { EVENTS, IPC } from '@shared/ipc'
 import { atomic } from '../db/helpers'
 import { getSnapshot } from '../db/snapshot'
+import { currentLocale } from '../i18n'
 import { exportBackup, importBackup, mergeBackup } from '../db/backup'
 import { runAutoBackup } from '../auto-backup'
 import {
@@ -164,7 +165,7 @@ function registerWrite(channel: string, handler: (payload: unknown) => unknown):
 }
 
 export function registerIpcHandlers(desktop: DesktopActions): void {
-  register(IPC.bootstrap, () => getSnapshot())
+  register(IPC.bootstrap, () => getSnapshot(currentLocale()))
 
   registerWrite(IPC.taskCreate, (payload) => createTask(taskCreateSchema.parse(payload)))
   registerWrite(IPC.taskUpdate, (payload) => updateTask(taskUpdateSchema.parse(payload)))

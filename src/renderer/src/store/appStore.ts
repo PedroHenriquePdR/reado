@@ -7,6 +7,7 @@ import type {
   CreateSectionInput,
   CreateTaskInput,
   CreateTemplateInput,
+  HistoryResult,
   HistoryStatus,
   ReorderLabelsInput,
   ReorderProjectsInput,
@@ -31,6 +32,9 @@ import {
   type Task,
   type Template
 } from '@shared/types'
+import { describeHistoryAction } from '@shared/history-actions'
+import type { Translator } from '@shared/i18n'
+import { translatorFor } from '../lib/i18n'
 
 export interface QuickAddDefaults {
   projectId?: string | null
@@ -55,6 +59,8 @@ interface AppState {
   filters: Filter[]
   templates: Template[]
   settings: AppSettings
+  /** OS locale and READO_LANGUAGE override (from the bootstrap snapshot). */
+  locale: AppSnapshot['locale']
   history: HistoryStatus
   archiveSnapshot: ArchiveSnapshot
   activeView: ActiveView
@@ -121,15 +127,49 @@ interface AppState {
   dismissToast: () => void
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Não foi possível concluir a operação'
+/** "Desfeito: Concluir tarefas" from the action code, in the current language. */
+function historyToast(
+  result: HistoryResult,
+  key: 'undone' | 'redone',
+  t: Translator
+): string {
+  if (!result.action || result.action === 'legacy') {
+    return result.description ?? t(key === 'undone' ? 'common.undo' : 'common.redo')
+  }
+  const action = describeHistoryAction(result.action, result.actionArgs, undefined, t)
+  return t(key === 'undone' ? 'history.undone' : 'history.redone', { action })
 }
 
-async function unwrap<T>(promise: Promise<{ ok: true; data: T } | { ok: false; error: string }>): Promise<T> {
+/** Error returned by the main process, with its stable code when known. */
+class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string
+  ) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+/** Translator for the current language (store code runs outside React). */
+function currentT(): Translator {
+  const state = useAppStore.getState()
+  return translatorFor(state.settings.language, state.locale)
+}
+
+function messageOf(error: unknown): string {
+  const t = currentT()
+  if (error instanceof ApiError && error.code) {
+    return t.dynamic(`errors.${error.code}`, undefined, error.message)
+  }
+  return error instanceof Error && error.message ? error.message : t('errors.generic')
+}
+
+async function unwrap<T>(
+  promise: Promise<{ ok: true; data: T } | { ok: false; error: string; code?: string }>
+): Promise<T> {
   const result = await promise
-  if (!result.ok) throw new Error(result.error)
+  if (!result.ok) throw new ApiError(result.error, result.code)
   return result.data
 }
 
@@ -184,6 +224,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   filters: [],
   templates: [],
   settings: DEFAULT_SETTINGS,
+  locale: { system: 'pt-BR', override: null },
   history: { canUndo: false, canRedo: false },
   archiveSnapshot: { tasks: [], projects: [] },
   activeView: { type: 'inbox' },
@@ -210,7 +251,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         labels: sortLabels(snapshot.labels),
         filters: snapshot.filters,
         templates: snapshot.templates,
-        settings: snapshot.settings
+        settings: snapshot.settings,
+        locale: snapshot.locale
       })
       void get().refreshHistoryStatus()
     } catch (error) {
@@ -238,18 +280,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const result = await unwrap(window.rea.history.undo())
       if (!result.performed) {
-        get().notify(
-          result.error
-            ? 'Esta alteração não pôde ser desfeita e foi removida do histórico.'
-            : 'Nada para desfazer'
-        )
+        const t = currentT()
+        get().notify(result.error ? t('history.droppedUndo') : t('history.nothingToUndo'))
         set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
         return false
       }
       await get().refresh()
       await get().refreshArchive()
       set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
-      get().notify(result.description ?? 'Desfeito', 'success')
+      get().notify(historyToast(result, 'undone', currentT()), 'success')
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -340,18 +379,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const result = await unwrap(window.rea.history.redo())
       if (!result.performed) {
-        get().notify(
-          result.error
-            ? 'Esta alteração não pôde ser refeita e foi removida do histórico.'
-            : 'Nada para refazer'
-        )
+        const t = currentT()
+        get().notify(result.error ? t('history.droppedRedo') : t('history.nothingToRedo'))
         set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
         return false
       }
       await get().refresh()
       await get().refreshArchive()
       set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
-      get().notify(result.description ?? 'Refeito', 'success')
+      get().notify(historyToast(result, 'redone', currentT()), 'success')
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -372,7 +408,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         labels: sortLabels(snapshot.labels),
         filters: snapshot.filters,
         templates: snapshot.templates,
-        settings: snapshot.settings
+        settings: snapshot.settings,
+        locale: snapshot.locale
       })
       void get().refreshHistoryStatus()
     } catch (error) {
@@ -792,6 +829,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         filters: snapshot.filters,
         templates: snapshot.templates,
         settings: snapshot.settings,
+        locale: snapshot.locale,
         activeView: { type: 'project', id: project.id }
       })
       return project

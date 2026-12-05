@@ -7,7 +7,7 @@ import { listSections } from './sections'
 import { listTaskLabelLinks, listTasks } from './tasks'
 import { listTemplates } from './templates'
 
-export function getSnapshot(): AppSnapshot {
+export function getSnapshot(locale: AppSnapshot['locale']): AppSnapshot {
   const projects = listProjects()
   const projectIds = new Set(projects.map((project) => project.id))
   return {
@@ -18,6 +18,7 @@ export function getSnapshot(): AppSnapshot {
     filters: listFilters(),
     templates: listTemplates(),
     taskLabels: listTaskLabelLinks(),
-    settings: getSettings()
+    settings: getSettings(),
+    locale
   }
 }

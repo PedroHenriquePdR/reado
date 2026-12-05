@@ -1,40 +1,40 @@
+import { createTranslator, type Translator } from './i18n'
+
 /**
  * Codes of history (undo/redo) actions. The change_log stores the code; the
- * text shown to the user comes from it (pt-BR here until the i18n catalog of
- * E27c1 takes over), so changing a label never rewrites stored history.
+ * text shown to the user comes from the i18n catalog
+ * (`history.actions.<code>`), so wording changes never rewrite history.
  */
+export const HISTORY_ACTION_CODES = [
+  'task.create',
+  'task.update',
+  'task.complete',
+  'task.reopen',
+  'task.advanceRecurrence',
+  'task.delete',
+  'task.move',
+  'task.reorder',
+  'task.archive',
+  'task.restore',
+  'task.priority',
+  'task.labels',
+  'project.create',
+  'project.update',
+  'project.reorder',
+  'project.delete',
+  'project.archive',
+  'project.restore',
+  'label.create',
+  'label.update',
+  'label.reorder',
+  'label.delete',
+  'template.apply',
+  'legacy'
+] as const
 
-export const HISTORY_ACTIONS = {
-  'task.create': { one: 'Criar tarefa', many: 'Criar tarefas' },
-  'task.update': { one: 'Editar tarefa', many: 'Editar tarefas' },
-  'task.complete': { one: 'Concluir tarefa', many: 'Concluir tarefas' },
-  'task.reopen': { one: 'Reabrir tarefa', many: 'Reabrir tarefas' },
-  'task.advanceRecurrence': { one: 'Avançar recorrência', many: 'Avançar recorrências' },
-  'task.delete': { one: 'Excluir tarefa', many: 'Excluir tarefas' },
-  'task.move': { one: 'Mover tarefa', many: 'Mover tarefas' },
-  'task.reorder': { one: 'Reordenar tarefa', many: 'Reordenar tarefas' },
-  'task.archive': { one: 'Arquivar tarefa', many: 'Arquivar tarefas' },
-  'task.restore': { one: 'Restaurar tarefa', many: 'Restaurar tarefas' },
-  'task.priority': { one: 'Alterar prioridade', many: 'Alterar prioridades' },
-  'task.labels': { one: 'Alterar etiquetas', many: 'Alterar etiquetas' },
-  'project.create': { one: 'Criar projeto', many: 'Criar projetos' },
-  'project.update': { one: 'Editar projeto', many: 'Editar projetos' },
-  'project.reorder': { one: 'Reordenar projetos', many: 'Reordenar projetos' },
-  'project.delete': { one: 'Excluir projeto', many: 'Excluir projetos' },
-  'project.archive': { one: 'Arquivar projeto', many: 'Arquivar projetos' },
-  'project.restore': { one: 'Restaurar projeto', many: 'Restaurar projetos' },
-  'label.create': { one: 'Criar etiqueta', many: 'Criar etiquetas' },
-  'label.update': { one: 'Editar etiqueta', many: 'Editar etiquetas' },
-  'label.reorder': { one: 'Reordenar etiquetas', many: 'Reordenar etiquetas' },
-  'label.delete': { one: 'Excluir etiqueta', many: 'Excluir etiquetas' },
-  'template.apply': {
-    one: 'Criar projeto a partir de template',
-    many: 'Criar projetos a partir de template'
-  },
-  legacy: { one: 'Alteração', many: 'Alterações' }
-} as const
+export type HistoryActionCode = (typeof HISTORY_ACTION_CODES)[number]
 
-export type HistoryActionCode = keyof typeof HISTORY_ACTIONS
+const CODES: ReadonlySet<string> = new Set(HISTORY_ACTION_CODES)
 
 /** change_log entity types whose entries can be undone. */
 export const UNDOABLE_ENTITY_TYPES: ReadonlySet<string> = new Set([
@@ -45,20 +45,22 @@ export const UNDOABLE_ENTITY_TYPES: ReadonlySet<string> = new Set([
 ])
 
 export function isHistoryActionCode(value: string): value is HistoryActionCode {
-  return Object.prototype.hasOwnProperty.call(HISTORY_ACTIONS, value)
+  return CODES.has(value)
 }
+
+const defaultTranslator = createTranslator('pt-BR')
 
 /** Text of an action ("Concluir tarefas"); `count` picks singular/plural. */
 export function describeHistoryAction(
   action: string,
   args?: { count?: number } | null,
-  fallback?: string
+  fallback?: string,
+  t: Translator = defaultTranslator
 ): string {
   if (!isHistoryActionCode(action) || action === 'legacy') {
-    return fallback && fallback.trim() ? fallback : HISTORY_ACTIONS.legacy.one
+    return fallback && fallback.trim() ? fallback : t('history.actions.legacy')
   }
-  const texts = HISTORY_ACTIONS[action]
-  return (args?.count ?? 1) > 1 ? texts.many : texts.one
+  return t.dynamic(`history.actions.${action}`, { count: args?.count ?? 1 }, fallback)
 }
 
 const LEGACY_LABELS: Record<string, HistoryActionCode> = {

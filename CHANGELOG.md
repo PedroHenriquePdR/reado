@@ -30,6 +30,13 @@ Todas as mudanças relevantes do ReaDo.
 - Erros com código estável (ex.: `task.notFound`, `validation.invalid`, `attachment.expired`); mensagens de dados inválidos legíveis em vez do JSON do validador.
 - Etiquetas criadas automaticamente com a cor `pink` deixam de aparecer cinza.
 
+### Idiomas (E27c1, infraestrutura)
+
+- Catálogo de textos em `src/shared/i18n` (pt-BR é a fonte; inglês parcial com recurso ao pt-BR), usado pela interface e pelo processo principal.
+- Preferência `language` (padrão pt-BR; o seletor aparece quando a tradução estiver completa, na v0.6.0) e `READO_LANGUAGE` para forçar o idioma.
+- Mensagens de desfazer/refazer e de erros com código já saem do catálogo; `<html lang>` acompanha o idioma.
+- O CI impede novos textos fixos na interface (`npm run check:i18n`).
+
 ### Segurança
 
 - Content Security Policy no renderer empacotado: só scripts, estilos, fontes e imagens do próprio app; nada remoto, sem eval, plugins ou frames (E4c).

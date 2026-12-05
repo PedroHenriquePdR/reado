@@ -1,0 +1,30 @@
+{
+  "total": 360,
+  "files": {
+    "src/renderer/src/App.tsx": 4,
+    "src/renderer/src/components/ArchiveView.tsx": 8,
+    "src/renderer/src/components/BoardView.tsx": 3,
+    "src/renderer/src/components/BulkActionBar.tsx": 10,
+    "src/renderer/src/components/BulkDialogs.tsx": 15,
+    "src/renderer/src/components/CalendarView.tsx": 4,
+    "src/renderer/src/components/CommandPalette.tsx": 12,
+    "src/renderer/src/components/EditLabelDialog.tsx": 5,
+    "src/renderer/src/components/EditProjectDialog.tsx": 5,
+    "src/renderer/src/components/FilterDialog.tsx": 15,
+    "src/renderer/src/components/InlineNameForm.tsx": 1,
+    "src/renderer/src/components/KeyboardShortcutsDialog.tsx": 3,
+    "src/renderer/src/components/MainView.tsx": 63,
+    "src/renderer/src/components/PreferencesDialog.tsx": 45,
+    "src/renderer/src/components/ProductivityView.tsx": 13,
+    "src/renderer/src/components/PromptDialog.tsx": 1,
+    "src/renderer/src/components/QuickAddDialog.tsx": 18,
+    "src/renderer/src/components/QuickAddWindow.tsx": 18,
+    "src/renderer/src/components/SearchDialog.tsx": 9,
+    "src/renderer/src/components/Sidebar.tsx": 34,
+    "src/renderer/src/components/TaskComposer.tsx": 6,
+    "src/renderer/src/components/TaskDetailPanel.tsx": 51,
+    "src/renderer/src/components/TaskRow.tsx": 7,
+    "src/renderer/src/components/TemplateDialog.tsx": 9,
+    "src/renderer/src/components/Toast.tsx": 1
+  }
+}

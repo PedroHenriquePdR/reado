@@ -15,6 +15,7 @@ import { Toast } from './components/Toast'
 import { useNow } from './lib/hooks'
 import { countToday } from './lib/selectors'
 import { useKeyboardShortcuts } from './lib/useKeyboardShortcuts'
+import { useT } from './lib/useT'
 import { useAppStore } from './store/appStore'
 import styles from './App.module.css'
 
@@ -47,7 +48,13 @@ export default function App(): React.JSX.Element {
     [isQuickAddWindow, tasks, now]
   )
 
+  const t = useT()
+
   useKeyboardShortcuts()
+
+  useEffect(() => {
+    document.documentElement.lang = t.language
+  }, [t.language])
 
   useEffect(() => {
     if (started.current) return

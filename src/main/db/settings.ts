@@ -17,6 +17,7 @@ export function getSettings(): AppSettings {
   const rows = getDatabase().select().from(settings).all()
   const map = new Map(rows.map((row) => [row.key, row.value]))
 
+  const language = parseValue(map.get('language') ?? '"pt-BR"', DEFAULTS.language)
   const theme = parseValue(map.get('theme') ?? '"system"', DEFAULTS.theme)
   const timeFormat = parseValue(map.get('timeFormat') ?? '"24"', DEFAULTS.timeFormat)
   const startOfWeek = parseValue(map.get('startOfWeek') ?? '"monday"', DEFAULTS.startOfWeek)
@@ -44,6 +45,7 @@ export function getSettings(): AppSettings {
   )
 
   return {
+    language: language === 'system' || language === 'en' ? language : 'pt-BR',
     theme: theme === 'light' || theme === 'dark' ? theme : 'system',
     timeFormat: timeFormat === '12' ? '12' : '24',
     startOfWeek: startOfWeek === 'sunday' ? 'sunday' : 'monday',

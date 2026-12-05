@@ -289,6 +289,7 @@ export const settingsUpdateSchema = z
   .object({
     patch: z
       .object({
+        language: z.enum(['system', 'pt-BR', 'en']).optional(),
         theme: z.enum(['light', 'dark', 'system']).optional(),
         timeFormat: z.enum(['12', '24']).optional(),
         startOfWeek: z.enum(['monday', 'sunday']).optional(),

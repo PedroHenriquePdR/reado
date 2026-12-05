@@ -26,6 +26,8 @@ export interface HistoryResult extends HistoryStatus {
   description: string | null
   /** Action code (see @shared/history-actions), null when nothing ran. */
   action: string | null
+  /** Arguments of the action (e.g. { count }) to build the localized text. */
+  actionArgs?: { count?: number } | null
   /** 'history.invalid' | 'history.applyFailed' when the entry was dropped. */
   error?: string
 }
@@ -151,11 +153,14 @@ function applyDirection(direction: HistoryDirection): HistoryResult {
     }
   }
 
-  const text = describeHistoryAction(row.action, parseArgs(row.action_args), payload.label)
+  const args = parseArgs(row.action_args)
+  const text = describeHistoryAction(row.action, args, payload.label)
   return {
     performed,
+    // pt-BR fallback; the renderer builds the localized text from action/args.
     description: `${direction === 'undo' ? 'Desfeito' : 'Refeito'}: ${text}`,
     action: row.action,
+    actionArgs: args,
     ...getHistoryStatus(connection)
   }
 }

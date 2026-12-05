@@ -1,3 +1,5 @@
+import type { Language, LanguageSetting } from './i18n'
+
 export type Priority = 1 | 2 | 3 | 4
 
 export type ProjectViewStyle = 'list' | 'board'
@@ -128,6 +130,8 @@ export interface BackupMergeSummary {
 }
 
 export interface AppSettings {
+  /** Interface language; 'system' follows the OS (selector shown from v0.6.0). */
+  language: LanguageSetting
   theme: 'light' | 'dark' | 'system'
   timeFormat: '12' | '24'
   startOfWeek: 'monday' | 'sunday'
@@ -141,6 +145,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  language: 'pt-BR',
   theme: 'system',
   timeFormat: '24',
   startOfWeek: 'monday',
@@ -191,6 +196,8 @@ export interface AppSnapshot {
   templates: Template[]
   taskLabels: TaskLabel[]
   settings: AppSettings
+  /** OS locale and the READO_LANGUAGE override, to resolve the language. */
+  locale: { system: string; override: Language | null }
 }
 
 export type ActiveView =
