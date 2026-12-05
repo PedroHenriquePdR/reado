@@ -314,6 +314,7 @@ export function Sidebar(): React.JSX.Element {
   const tasks = useAppStore((state) => state.tasks)
   const projects = useAppStore((state) => state.projects)
   const labels = useAppStore((state) => state.labels)
+  const sections = useAppStore((state) => state.sections)
   const filters = useAppStore((state) => state.filters)
   const templates = useAppStore((state) => state.templates)
   const activeView = useAppStore((state) => state.activeView)
@@ -341,12 +342,12 @@ export function Sidebar(): React.JSX.Element {
       new Map(
         filters.map((filter) => [
           filter.id,
-          runFilter(filter.query, { tasks, projects, labels, now, startOfWeek }).tasks.filter(
+          runFilter(filter.query, { tasks, projects, labels, sections, now, startOfWeek }).tasks.filter(
             (task) => !task.isCompleted
           ).length
         ])
       ),
-    [filters, tasks, projects, labels, now, startOfWeek]
+    [filters, tasks, projects, labels, sections, now, startOfWeek]
   )
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),

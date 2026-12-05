@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   commentCreateSchema,
+  filterCreateSchema,
+  filterUpdateSchema,
   labelUpdateSchema,
   projectCreateSchema,
   reminderCreateSchema,
@@ -64,5 +66,15 @@ describe('validação do IPC (E30b)', () => {
         attachments: [{ ...file, path: '/etc/passwd' }]
       }).success
     ).toBe(false)
+  })
+})
+
+describe('consulta de filtro até 1.024 caracteres, como no original (E22, decisão 23)', () => {
+  it('aceita 1.024 e recusa 1.025, ao criar e ao editar', () => {
+    const query = (length: number): string => 'a'.repeat(length)
+    expect(filterCreateSchema.safeParse({ name: 'F', query: query(1_024) }).success).toBe(true)
+    expect(filterCreateSchema.safeParse({ name: 'F', query: query(1_025) }).success).toBe(false)
+    expect(filterUpdateSchema.safeParse({ id: 'f1', query: query(1_024) }).success).toBe(true)
+    expect(filterUpdateSchema.safeParse({ id: 'f1', query: query(1_025) }).success).toBe(false)
   })
 })

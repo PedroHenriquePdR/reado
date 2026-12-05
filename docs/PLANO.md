@@ -513,7 +513,7 @@ Fica sem release o [Backlog](#backlog-sem-release) do Grupo 5 (tabela, comentár
   - `date: X`, `date before: X`, `date after: X` (pt: `vencimento:`, `vencimento antes de:`, `vencimento depois de:`);
   - `due: X`, `due before: X`, `due after: X` (pt: `com vencimento em:`, `para fazer:`, `com vencimento antes de:`, `para fazer antes de:`, `com vencimento depois de:`); `due:` mantém os valores atuais (`none`, `week`…);
   - `created: X`, `created before: X`, `created after: X` e `added:` (pt: `criada em:`, `criado em:`, `adicionada em:`, `criada antes de:`, `criada depois de:`);
-  - um termo inteiro que o `parseDue` reconhece como data (`segunda`, `3 maio`, `-2 dias`) vira critério de data, como no original; senão segue a regra atual (texto com aviso);
+  - um termo inteiro que o `parseDue` reconhece como data (`segunda`, `3 maio`) vira critério de data, como no original; senão segue a regra atual (texto). `-2 dias` não é data: é a janela do item h (lexer `WITHIN_DAYS` do app e documentação; conferido na execução);
   - com hora em X (`today at 2pm`), a comparação usa a hora.
 - **b.** `##Projeto` e `p: X` incluem os subprojetos; `#Projeto` e `project:`/`projeto:` não.
 - **c.** `/Seção` (seção com esse nome em qualquer projeto) e `!/*` (fora de seção): `FilterContext.sections` nos 3 chamadores (Sidebar, FilterDialog, selectors).
@@ -1047,8 +1047,27 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **k:** `migrations.db.test.ts` (v7 com dados em todas as tabelas até a última versão, mesmo esquema de um banco novo).
   - **l:** já existia (`backup.db.test.ts`, "nenhuma tabela esquecida").
   - **Provas:** 7 testes de banco novos; 6 mutantes, todos mortos, num worktree isolado; bateria com 2.120 unit (mais 5 falhas esperadas), 51 de 51 E2E e perf verde.
+  - **No GitHub:** CI da branch verde (run 47560575849, Linux e Windows) e Build manual com `e2e_windows` verde nos 3 sistemas (run 47560591300). No Windows, o subconjunto `@windows` passou 9 de 9 no app empacotado.
   - **LIÇÕES:**
     - um `launchApp` que falha sem fechar o app deixa processos vivos depois da suíte. Na 1ª rodada, o teste de subtarefas falhou junto (isolado passa 3 de 3; a ligação com o processo vivo é provável, não provada);
     - o catálogo `en` ainda não traduz o título das visões (E27c2), então o E2E em inglês espera pela navegação;
     - `pkill -f` com o nome do binário mata o próprio shell.
-- [ ] Próximo: E22 (sintaxe de filtros).
+- [x] E22 sintaxe de filtros, commit `feat: sintaxe de filtros do original (E22)`.
+  - **Motor (`lib/filter.ts`):**
+    - a vírgula divide a consulta em partes (`FilterResult.parts`); escape com barra invertida;
+    - prefixos com dois-pontos vêm de `FILTER_COLON_PREFIXES` (`@shared/i18n/keywords`): `date before:`, `com vencimento em:`, `criada antes de:`, `projeto:`, `p:`, `label:`, `priority:`, `q:`…;
+    - `##`, `%` e `/`; curinga `*` por regex;
+    - um termo inteiro que é data (via `parseDue`) ou "N dias";
+    - períodos (semana, mês, trimestre, ano: este, próximo, anterior), `sem etiqueta`/`sem hora`/`sem prioridade`/`sem data de vencimento`, `od`, `view all`;
+    - datas relativas "±N dias" também em português (o `parseDue` só lê o inglês);
+    - o valor de uma data é resolvido de novo quando o dia muda, porque a consulta compilada fica em cache;
+    - `FilterContext.sections` nos 4 chamadores (Sidebar, FilterDialog, selectors e o aviso "criada fora do filtro" no store); o cache confere também as seções.
+  - **Visão:** com vírgula, uma lista por parte (`filterPartGroups`, ids `<filtro>:part:<n>`), cada tarefa só na primeira parte. Com vírgula, a opção de agrupar não se aplica.
+  - **Aviso de upgrade:** `takeFilterSyntaxNotice`, uma vez por instalação, marcado em `localStorage` (`reado.filterSyntaxNotice`). Consulta até 1.024 caracteres no zod e no diálogo.
+  - **Decisões de execução** (contestáveis):
+    - o argumento de `#`/`@`/`/` continua sendo uma palavra, entre aspas ou com escape (no original ele vai até o próximo operador), para não quebrar o E implícito (`#Trabalho hoje`);
+    - uma tarefa aparece só na primeira parte da vírgula (no original ela se repete), pelo mesmo motivo do agrupar por etiqueta do E17: cada linha precisa de um id único para foco, seleção e arrasto;
+    - o aviso fica no `localStorage`, e não numa setting;
+    - `-N dias` vai de hoje−N a ontem.
+  - **Testes:** `filter-syntax.test.ts` (52 casos em pt e en), seletores (vírgula), validação (1.024), E2E (aviso uma vez e duas listas, com backup do `BackupBuilder`). O teste antigo `created:ontem` foi reescrito, porque `ontem` agora é válido. 5 mutantes, todos mortos, num worktree isolado.
+- [ ] Próximo: E21a–d (lembretes relativos, automáticos, ações na notificação e lembrete de teste; migração v13).

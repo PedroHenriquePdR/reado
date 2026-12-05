@@ -2,6 +2,7 @@ import { expect, test, type Locator } from '@playwright/test'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
+import { BackupBuilder } from '../src/shared/testing/backup-builder'
 import {
   addTask,
   closeApp,
@@ -1996,6 +1997,52 @@ test.describe('ReaDo empacotado', () => {
       await expect(rowOf('Casa E2E')).toHaveAttribute('data-depth', '0')
       await expect(rowOf('Cozinha E2E')).toHaveAttribute('data-depth', '1')
       await expect(rowOf('Trabalho E2E')).toHaveAttribute('data-depth', '1')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('sintaxe de filtros (E22): aviso único no upgrade e uma lista por parte da vírgula', async () => {
+    const profile = createProfile()
+    // "Today" in the app's time zone (helpers set TZ=America/Sao_Paulo).
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+      .task('e22-today', 'Lista hoje E2E', { due_date: today })
+      .task('e22-p1', 'Lista p1 E2E', { priority: 1 })
+      .filter('e22-filter', 'Duas listas E2E', 'hoje, p1')
+    const backupPath = path.join(profile, 'e22-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    let handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      // First launch after the change: one notice naming the affected filter.
+      await expectToast(page, /A sintaxe de filtros mudou.*Duas listas E2E/)
+
+      await page.getByRole('complementary').getByRole('button', { name: /^Duas listas E2E/ }).first().click()
+      const todayHeader = page.getByRole('button', { name: /^hoje/, expanded: true })
+      const p1Header = page.getByRole('button', { name: /^p1/, expanded: true })
+      await expect(todayHeader).toBeVisible()
+      await expect(p1Header).toBeVisible()
+      const todayTask = page.getByText('Lista hoje E2E', { exact: true })
+      const p1Task = page.getByText('Lista p1 E2E', { exact: true })
+      await expect(todayTask).toBeVisible()
+      await expect(p1Task).toBeVisible()
+      expect(await y(todayHeader)).toBeLessThan(await y(todayTask))
+      expect(await y(todayTask)).toBeLessThan(await y(p1Header))
+      expect(await y(p1Header)).toBeLessThan(await y(p1Task))
+    } finally {
+      await closeApp(handle, true)
+    }
+
+    handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('complementary').getByRole('button', { name: /^Duas listas E2E/ }).first().click()
+      await expect(page.getByText('Lista p1 E2E', { exact: true })).toBeVisible()
+      // The notice does not come back.
+      await expect(page.getByRole('status').filter({ hasText: 'A sintaxe de filtros mudou' })).toHaveCount(0)
     } finally {
       await closeApp(handle)
     }

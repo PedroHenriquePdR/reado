@@ -309,15 +309,18 @@ export const ptBR = {
       incomplete: 'Consulta incompleta',
       unknownLabel: 'A etiqueta @{name} não existe',
       unknownProject: 'O projeto #{name} não existe',
+      unknownSection: 'Nenhuma seção se chama /{name}',
       unknownPrefix: '“{prefix}” não é um filtro conhecido; a consulta procura esse texto',
-      invalidDue: '“due:{value}” não é uma data válida (use AAAA-MM-DD, today, tomorrow, overdue, week ou none)',
-      invalidCreated: '“created:{value}” não é uma data válida (use AAAA-MM-DD ou today)'
+      invalidDue: '“{value}” não é uma data válida (ex.: hoje, segunda, 3 maio, AAAA-MM-DD, none)',
+      invalidCreated: '“{value}” não é uma data de criação válida (ex.: hoje, -30 dias, AAAA-MM-DD)',
+      invalidDate: '“{value}” não é uma data válida (ex.: hoje, segunda, 3 maio, hoje às 14h)',
+      invalidPriority: '“{value}” não é uma prioridade (use 1 a 4)'
     },
     dialog: {
       newTitle: 'Novo filtro',
       editTitle: 'Editar filtro',
       description:
-        'Combine condições com & (e), | (ou), ! (não) e parênteses. Nomes com espaço vão entre aspas: #"Meu projeto".',
+        'Combine condições com & (e), | (ou), ! (não) e parênteses; a vírgula separa em listas. Nomes com espaço vão entre aspas (#"Meu projeto") e \\ escapa um caractere. ##Projeto inclui os subprojetos, /Seção procura a seção e * é curinga (#Trab*).',
       name: 'Nome',
       namePlaceholder: 'Ex.: Trabalho urgente',
       query: 'Consulta',
@@ -335,6 +338,10 @@ export const ptBR = {
     },
     warningsLabel: 'Avisos da consulta',
     createdOutside: 'Tarefa criada, mas fora deste filtro',
+    syntaxNotice: {
+      one: 'A sintaxe de filtros mudou (vírgula, /, *, ## e \\). Confira o filtro {names}.',
+      other: 'A sintaxe de filtros mudou (vírgula, /, *, ## e \\). Confira os filtros {names}.'
+    },
     openTask: 'Abrir'
   },
   sidebar: {

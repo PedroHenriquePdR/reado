@@ -308,15 +308,18 @@ export const en: Catalog = {
       incomplete: 'Incomplete query',
       unknownLabel: 'There is no label @{name}',
       unknownProject: 'There is no project #{name}',
+      unknownSection: 'No section is called /{name}',
       unknownPrefix: '“{prefix}” is not a known filter; the query searches for that text',
-      invalidDue: '“due:{value}” is not a valid date (use YYYY-MM-DD, today, tomorrow, overdue, week or none)',
-      invalidCreated: '“created:{value}” is not a valid date (use YYYY-MM-DD or today)'
+      invalidDue: '“{value}” is not a valid date (e.g. today, monday, may 3, YYYY-MM-DD, none)',
+      invalidCreated: '“{value}” is not a valid creation date (e.g. today, -30 days, YYYY-MM-DD)',
+      invalidDate: '“{value}” is not a valid date (e.g. today, monday, may 3, today at 2pm)',
+      invalidPriority: '“{value}” is not a priority (use 1 to 4)'
     },
     dialog: {
       newTitle: 'New filter',
       editTitle: 'Edit filter',
       description:
-        'Combine conditions with & (and), | (or), ! (not) and parentheses. Names with spaces go in quotes: #"My project".',
+        'Combine conditions with & (and), | (or), ! (not) and parentheses; a comma splits into lists. Names with spaces go in quotes (#"My project") and \\ escapes a character. ##Project includes subprojects, /Section finds the section and * is a wildcard (#Wor*).',
       name: 'Name',
       namePlaceholder: 'E.g. Urgent work',
       query: 'Query',
@@ -334,6 +337,10 @@ export const en: Catalog = {
     },
     warningsLabel: 'Query warnings',
     createdOutside: 'Task created, but outside this filter',
+    syntaxNotice: {
+      one: 'The filter syntax changed (comma, /, *, ## and \\). Check the filter {names}.',
+      other: 'The filter syntax changed (comma, /, *, ## and \\). Check the filters {names}.'
+    },
     openTask: 'Open'
   },
   sidebar: {

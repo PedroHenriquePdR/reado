@@ -39,7 +39,7 @@ import {
 } from '@shared/types'
 import { describeHistoryAction } from '@shared/history-actions'
 import type { Translator } from '@shared/i18n'
-import { runFilter } from '../lib/filter'
+import { runFilter, takeFilterSyntaxNotice } from '../lib/filter'
 import { mergeTaskChanges } from '../lib/taskChanges'
 import { indentTarget, outdentTarget, pruneCollapsed } from '../lib/taskTree'
 import { enqueueToast, type ToastAction, type ToastMessage } from '../lib/toasts'
@@ -336,6 +336,12 @@ export const useAppStore = create<AppState>((set, get) => ({
         collapsedTaskIds: keepCollapsed(get().collapsedTaskIds, snapshot.tasks)
       })
       void get().refreshHistoryStatus()
+      // Once per installation: saved filters whose query reads differently
+      // since the syntax of the original app (plan E22, decision 6).
+      const changed = takeFilterSyntaxNotice(snapshot.filters, globalThis.localStorage)
+      if (changed.length > 0) {
+        get().notify(currentT()('filters.syntaxNotice', { count: changed.length, names: changed.join(', ') }), 'success')
+      }
     } catch (error) {
       set({ loaded: true, error: messageOf(error) })
     }
@@ -714,6 +720,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             tasks: [task],
             projects: state.projects,
             labels: state.labels,
+            sections: state.sections,
             startOfWeek: state.settings.startOfWeek
           }).tasks.length === 0
         ) {

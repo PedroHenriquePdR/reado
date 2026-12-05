@@ -4,6 +4,27 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Sintaxe de filtros do original (E22)
+
+- **Datas:**
+  - `vencimento antes de: segunda`, `date after: 3 may`, `com vencimento em: amanhã`, `criada antes de: -365 dias`, `added: hoje` e as demais formas do Todoist, com qualquer data que o Adicionar tarefa entende;
+  - uma data escrita sozinha também vale (`segunda`, `20 dez`);
+  - com hora no valor (`hoje às 14h`), a comparação usa a hora.
+- **Projetos, seções e etiquetas:**
+  - `##Projeto` e `p: Projeto` incluem os subprojetos (`#Projeto` e `projeto:` não);
+  - `/Seção` procura a seção em qualquer projeto, `/*` pega as tarefas com seção e `!/*` as sem seção;
+  - `%etiqueta`, `label:` e `etiqueta:` valem como `@etiqueta`;
+  - `*` é curinga nos nomes (`#Trab*`, `@urg*`).
+- **Palavras novas:**
+  - `sem etiqueta`, `sem hora` (com data, sem hora), `sem prioridade` (= p4) e `sem data de vencimento`;
+  - `od`, `over due`, `ver todas`, `priority: 1`/`prioridade 1`, `q:`/`pesquisar:`/`buscar:`;
+  - os períodos `este mês`, `mês que vem`, `mês passado`, `semana passada`, `este trimestre`, `ano que vem` e as formas em inglês;
+  - `próximos N dias`, `dentro de N dias`, `em N dias` e `N dias` (N negativo conta para trás).
+- **Vírgula:** separa a consulta em listas. A visão do filtro mostra uma lista por parte, com o texto da parte como título, e cada tarefa aparece só na primeira lista em que casa.
+- **Escape:** a barra invertida (`\`) escapa `& | ! ( ) ,` dentro de um nome (`#Casa\&Jardim`).
+- **Consulta maior:** a consulta aceita até 1.024 caracteres, como no original.
+- **Aviso único:** na primeira abertura depois da atualização, um aviso lista os filtros salvos que usam vírgula, `/`, `*`, `##` ou `\` e agora são lidos de outro jeito.
+
 ### Base de testes e CI (E37)
 
 - **CI nas branches de release:** o CI passa a rodar também nos pushes para `release/**`, e não só em pull requests, porque uma release pode chegar à `main` sem PR. O typecheck virou um passo próprio.

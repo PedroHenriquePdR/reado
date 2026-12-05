@@ -430,17 +430,21 @@ export function buildViewData(
       tasks: source.tasks,
       projects: source.projects,
       labels: source.labels,
+      sections: source.sections,
       now,
       startOfWeek: source.startOfWeek
     })
     const open = openTasks(result.tasks)
     return {
       title: filter.name,
-      groups: grouped
-        ? regroup(open, grouped, compare, source, todayKey, {})
-        : open.length > 0
-          ? [{ id: filter.id, title: '', tasks: buildTaskTree(open, compare) }]
-          : [],
+      groups:
+        result.parts.length > 1
+          ? filterPartGroups(filter.id, result.parts, compare)
+          : grouped
+            ? regroup(open, grouped, compare, source, todayKey, {})
+            : open.length > 0
+              ? [{ id: filter.id, title: '', tasks: buildTaskTree(open, compare) }]
+              : [],
       completed: buildTaskTree(completedTasks(result.tasks, source.completedLimit)),
       completedTotal: result.tasks.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
@@ -464,6 +468,25 @@ export function buildViewData(
     emptyTitle: 'Nada para mostrar aqui',
     emptyDescription: 'Escolha uma visão na barra lateral.'
   }
+}
+
+/**
+ * One list per comma-separated part of a filter (plan E22j), titled with
+ * the part. A task shows only in the first part it matches: every row of a
+ * view needs a unique id (focus, selection, drag), as with "group by label"
+ * (plan E17).
+ */
+function filterPartGroups(
+  filterId: string,
+  parts: Array<{ query: string; tasks: Task[] }>,
+  compare: (a: Task, b: Task) => number
+): ViewGroup[] {
+  const shown = new Set<string>()
+  return parts.map((part, index) => {
+    const open = openTasks(part.tasks).filter((task) => !shown.has(task.id))
+    for (const task of open) shown.add(task.id)
+    return { id: `${filterId}:part:${index}`, title: part.query, tasks: buildTaskTree(open, compare) }
+  })
 }
 
 export interface SidebarCounts {

@@ -283,7 +283,7 @@ export const labelReorderSchema = z
 export const filterCreateSchema = z
   .object({
     name: nameText,
-    query: z.string().trim().min(1).max(1_000),
+    query: z.string().trim().min(1).max(1_024),
     color: color.optional()
   })
   .strict()
@@ -308,7 +308,7 @@ export const filterUpdateSchema = z
   .object({
     id,
     name: nameText.optional(),
-    query: z.string().trim().min(1).max(1_000).optional(),
+    query: z.string().trim().min(1).max(1_024).optional(),
     color: color.optional(),
     isFavorite: z.boolean().optional()
   })

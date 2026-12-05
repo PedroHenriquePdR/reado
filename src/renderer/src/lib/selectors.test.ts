@@ -362,4 +362,28 @@ describe('opções de visão nas listas (E17)', () => {
     )
     expect(view.groups.map((group) => group.id)).toEqual(['project:inbox', 'project:casa', 'project:trabalho'])
   })
+
+  it('vírgula: uma lista por parte, com o texto da parte, e cada tarefa só na primeira (E22j)', () => {
+    const tasks = [
+      task({ id: 'p1-hoje', content: 'P1 de hoje', priority: 1, dueDate: '2026-12-05' }),
+      task({ id: 'hoje', content: 'Só hoje', dueDate: '2026-12-05' }),
+      task({ id: 'p1', content: 'Só P1', priority: 1 })
+    ]
+    const view = buildViewData(
+      {
+        ...baseSource,
+        tasks,
+        filters: [{ id: 'f', name: 'Duas', query: 'hoje, p1', color: 'blue', filterOrder: 1, isFavorite: false, createdAt: '', updatedAt: '' }],
+        // A grouping option does not apply: the parts are the lists.
+        viewOptions: { sortBy: 'name', sortDirection: 'asc', groupBy: 'priority' }
+      },
+      { type: 'filter', id: 'f' },
+      now
+    )
+    expect(view.groups.map((group) => [group.id, group.title, group.tasks.map((node) => node.id)])).toEqual([
+      ['f:part:0', 'hoje', ['p1-hoje', 'hoje']],
+      ['f:part:1', 'p1', ['p1']]
+    ])
+    expect(view.totalOpen).toBe(3)
+  })
 })
