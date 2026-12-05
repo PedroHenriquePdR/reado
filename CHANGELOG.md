@@ -51,7 +51,7 @@ Todas as mudanças relevantes do ReaDo.
 Medido no app empacotado, com um banco de teste variado: 10 mil tarefas em 20 projetos, com seções, subtarefas, etiquetas e datas, mais 20 filtros, 2 mil comentários, 5 mil conclusões e 500 lembretes.
 
 - “Em breve” abria em 2,4 s e um projeto grande em cerca de 1 s. Agora cada visão aparece em cerca de 40 ms: as primeiras linhas entram na hora e o resto vem em seguida, aos poucos, sem travar a tela.
-- Mover, reordenar e as ações em lote respondem só com as tarefas que mudaram, em vez de recarregar as 10 mil. Do soltar à lista atualizada caiu de cerca de 250 ms para cerca de 110 ms.
+- Mover, reordenar e as ações em lote respondem só com as tarefas que mudaram, em vez de recarregar as 10 mil. Do soltar à lista atualizada leva cerca de 110 ms; o Desfazer, que ainda recarrega tudo, leva cerca de 260 ms.
 - Concluir uma tarefa redesenha só a linha dela (cerca de 70 ms do clique à lista atualizada). A seleção em lote não faz mais buscas lineares a cada mudança.
 - As contagens da barra lateral saem de uma passada só pelas tarefas. A busca responde ao teclado na hora, e os resultados vêm logo depois.
 - O teste de desempenho mede dentro da página e cobra os orçamentos do plano: concluir < 150 ms, trocar de visão < 300 ms, estatísticas < 200 ms, lote de 500 < 1,5 s. No CI a margem é de 3×.

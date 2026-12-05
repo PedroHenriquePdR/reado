@@ -67,10 +67,13 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 
 ### Tarefas
 
-- Caixa de entrada, Hoje, Em breve e visão por projeto/etiqueta.
-- Subtarefas, descrição, prioridades, vencimento, recorrência e lembretes.
+- Caixa de entrada, Hoje, Em breve (14 dias seguidos) e visão por projeto/etiqueta.
+- Subtarefas até 5 níveis, com recuar/promover (`Ctrl+]`/`Ctrl+[`), arrastar para mudar o nível e recolher.
+- Descrição, prioridades, vencimento com seletor de data, recorrência com editor e prévia, e lembretes.
+- Menu da tarefa (clique direito ou `Shift+F10`): agendar, mover, duplicar, copiar link, adicionar acima/abaixo.
+- “Adicionar tarefa” em linguagem natural: `Pagar boleto dia 15 p1 @casa`, `Academia toda segunda e quarta às 7h`.
 - Comentários com anexos locais.
-- Conclusão, reabertura e avanço automático de tarefas recorrentes.
+- Conclusão, reabertura e avanço automático de tarefas recorrentes; desfazer e refazer de tudo isso.
 
 ### Organização
 
@@ -78,7 +81,8 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 - Drag & drop de tarefas, projetos, seções e etiquetas.
 - Visão em lista, quadro por seções e calendário mensal.
 - Filtros com palavras em português ou inglês (`hoje & @trabalho`, `p1`, `atrasadas`, `próximos 7 dias`, `esta semana`) e avisos para consultas com erro.
-- Busca global e paleta de comandos.
+- Reagendar atrasadas de uma vez, arrastar entre dias e ações em lote (concluir, data, prioridade, etiquetas, mover).
+- Busca global e paleta de comandos com navegação completa e ações da tarefa em foco.
 
 ### Produtividade
 
@@ -90,7 +94,8 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 
 - Tray, “ficar na bandeja”, badge e deep links `reado://`.
 - Quick add global com `Ctrl+Space` em janela própria (ou `Ctrl+Shift+Space`, se o primeiro estiver ocupado; as Preferências mostram o que está valendo).
-- Atalhos de teclado e ajuda integrada (`?`).
+- Teclado em tudo: ↑/↓ entre tarefas, Enter abre, `Ctrl+Enter` conclui, `1`–`4` prioridade, `D` data, `M` mover, e ajuda integrada (`?`).
+- Registros do app (log) para relatar problemas.
 - Tema claro, escuro ou automático.
 
 ### Dados
@@ -98,7 +103,7 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 - SQLite local com migrações versionadas.
 - Backup JSON com anexos em base64.
 - Importação, restauração e **mesclagem incremental** de backups.
-- Importação do Todoist em CSV e JSON.
+- Importação do Todoist em CSV e JSON, atômica, com relatório do que ficou de fora.
 - Backup automático local a cada 6 horas, mantendo os 30 mais recentes.
 
 ### Atualizações
