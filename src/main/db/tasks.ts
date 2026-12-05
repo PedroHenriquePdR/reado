@@ -6,6 +6,7 @@ import type {
   ToggleTaskInput,
   UpdateTaskInput
 } from '@shared/api'
+import { normalizeDuePatch } from '@shared/due'
 import { formatDateKey, localTimeZone, parseDateKey } from '@shared/date'
 import { firstOccurrenceOnOrAfter, nextOccurrence } from '@shared/recurrence'
 import { wouldCreateCycle } from '@shared/tree'
@@ -442,19 +443,20 @@ export function updateTask(input: UpdateTaskInput): Task {
     input.recurrence !== undefined
 
   if (touchesDue) {
-    const dueDatetime =
-      input.dueDatetime !== undefined ? input.dueDatetime : input.dueDate === null ? null : current.dueDatetime
-    const dueDate =
-      input.dueDate !== undefined ? input.dueDate : input.dueDatetime !== undefined ? deriveDueDate(dueDatetime) : current.dueDate
+    // Only a new day keeps the time; a new date drops the old typed text.
+    const due = normalizeDuePatch(
+      { dueDate: input.dueDate, dueDatetime: input.dueDatetime, dueString: input.dueString },
+      { dueDate: current.dueDate, dueDatetime: current.dueDatetime, dueString: current.dueString }
+    )
     const recurrence = input.recurrence !== undefined ? input.recurrence : input.dueDate === null ? null : current.recurrence
 
-    patch.dueDate = dueDate
-    patch.dueDatetime = dueDate ? dueDatetime : null
-    patch.dueTimezone = dueDate ? localTimeZone() : null
-    patch.dueString = dueDate ? (input.dueString !== undefined ? input.dueString : current.dueString) : null
+    patch.dueDate = due.dueDate
+    patch.dueDatetime = due.dueDatetime
+    patch.dueTimezone = due.dueDate ? localTimeZone() : null
+    patch.dueString = due.dueString
     patch.recurrence = recurrence
     patch.isRecurring = Boolean(recurrence)
-    if (recurrence && !dueDate) {
+    if (recurrence && !due.dueDate) {
       // A recurrence without a date starts at its first occurrence from today.
       const first = firstOccurrenceOnOrAfter({ rrule: recurrence, now: new Date() })
       if (first) {
