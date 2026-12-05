@@ -457,6 +457,14 @@ export function createTask(input: CreateTaskInput): Task {
   return created
 }
 
+/**
+ * Several tasks at once, in one undo step (plan E40f: lines pasted into
+ * "Adicionar tarefa").
+ */
+export function createTasks(inputs: CreateTaskInput[]): Task[] {
+  return mutation('task.create', () => inputs.map((input) => createTask(input)), { count: inputs.length })
+}
+
 export function updateTask(input: UpdateTaskInput): Task {
   const current = getTask(input.id)
   if (!current) throw new AppError('task.notFound', 'Tarefa não encontrada')

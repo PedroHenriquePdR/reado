@@ -47,6 +47,7 @@ export const en: Catalog = {
     selectTask: 'Select',
     indentTask: 'Indent',
     outdentTask: 'Outdent',
+    copyTaskLink: 'Copy task link',
     taskMenu: 'Task menu',
     groups: {
       global: 'Global',
@@ -106,6 +107,8 @@ export const en: Catalog = {
     outdent: 'Outdent',
     duplicate: 'Duplicate',
     copyLink: 'Copy link',
+    copyText: 'Copy as text',
+    textCopied: 'Task text copied',
     linkCopied: 'Task link copied',
     addAbove: 'Add task above',
     addBelow: 'Add task below',
@@ -211,6 +214,7 @@ export const en: Catalog = {
     cannotIndent: 'There is no task above, at the same level, to become the parent'
   },
   toasts: {
+    created: { one: '{count} task created', other: '{count} tasks created' },
     postponed: { one: '{count} task postponed', other: '{count} tasks postponed' },
     completed: 'Task completed',
     deleted: 'Task deleted',
@@ -220,6 +224,12 @@ export const en: Catalog = {
   quickAdd: {
     description: 'Description',
     descriptionPlaceholder: 'Description',
+    paste: {
+      title: { one: 'Add {count} task?', other: 'Add {count} tasks?' },
+      description: 'The pasted text has several lines. Date, priority, labels and project already typed apply to all of them.',
+      oneTask: 'One task',
+      perLine: 'One per line'
+    },
     picker: { label: 'Suggestions', create: 'Create “{name}”' },
     preview: {
       section: '/{name}',

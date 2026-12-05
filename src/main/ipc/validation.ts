@@ -60,6 +60,9 @@ export const taskUpdateSchema = z
   })
   .strict()
 
+/** Lines pasted into "Adicionar tarefa" (plan E40f): up to 200 tasks in one step. */
+export const taskCreateManySchema = z.object({ inputs: z.array(taskCreateSchema).min(1).max(200) }).strict()
+
 export const taskToggleSchema = z
   .object({
     id,

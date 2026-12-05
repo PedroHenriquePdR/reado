@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { parseQuickAdd, type ParsedQuickAdd } from '@shared/parser'
 import type { Project } from '@shared/types'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
@@ -13,6 +13,8 @@ export interface QuickAddState {
   datesOff: boolean
   keepDatesInTitle: () => void
   parsed: ParsedQuickAdd
+  /** Reads another text with the same context (pasted lines, plan E40f). */
+  parseText: (text: string) => ParsedQuickAdd
   /** Where the task goes: the project typed, or the default of the view. */
   project: Project | undefined
   reset: () => void
@@ -30,16 +32,17 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}): QuickAddState {
   const [description, setDescription] = useState<string | null>(null)
   const [datesOff, setDatesOff] = useState(false)
 
-  const parsed = useMemo(
-    () =>
-      parseQuickAdd(value, {
+  const parseText = useCallback(
+    (text: string) =>
+      parseQuickAdd(text, {
         projects,
         sections,
         defaultProjectId: defaults.projectId ?? null,
         parseDates: smartDates && !datesOff
       }),
-    [value, projects, sections, defaults.projectId, smartDates, datesOff]
+    [projects, sections, defaults.projectId, smartDates, datesOff]
   )
+  const parsed = useMemo(() => parseText(value), [parseText, value])
   const project = parsed.projectId
     ? projects.find((item) => item.id === parsed.projectId)
     : defaults.projectId
@@ -58,6 +61,7 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}): QuickAddState {
     datesOff,
     keepDatesInTitle: () => setDatesOff(true),
     parsed,
+    parseText,
     project,
     reset: () => {
       setRawValue('')

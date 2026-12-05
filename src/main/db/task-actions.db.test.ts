@@ -4,7 +4,7 @@ import { undo } from '../history'
 import { useTestDatabase } from '../testing/database'
 import { getSqlite } from './database'
 import { updateSettings } from './settings'
-import { bulkTasks, createTask, duplicateTask, getTask, listTasks, toggleTask } from './tasks'
+import { bulkTasks, createTask, createTasks, duplicateTask, getTask, listTasks, toggleTask } from './tasks'
 
 useTestDatabase()
 
@@ -84,5 +84,16 @@ describe('Reabrir subtarefas da recorrente é uma preferência (E40g, decisão 2
     expect(run()).toBe(false)
     updateSettings({ resetRecurringSubtasks: false })
     expect(run()).toBe(true)
+  })
+})
+
+describe('Colar várias linhas cria tudo num passo (E40f)', () => {
+  it('5 tarefas, 1 desfazer', () => {
+    const before = listTasks().length
+    const created = createTasks(['Pão', 'Leite', 'Café', 'Ovos', 'Frutas'].map((content) => ({ content, labelNames: ['mercado'] })))
+    expect(created.map((task) => task.content)).toEqual(['Pão', 'Leite', 'Café', 'Ovos', 'Frutas'])
+    expect(listTasks()).toHaveLength(before + 5)
+    undo()
+    expect(listTasks()).toHaveLength(before)
   })
 })

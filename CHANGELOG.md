@@ -4,6 +4,16 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Ações da tarefa do original, parte 2 (E40)
+
+- **Copiar como texto:** no menu da tarefa, copia o título e, abaixo, a descrição, como no Todoist.
+- **`Shift+Ctrl+C`:** copia o link da tarefa em foco.
+- **Colar várias linhas:** no campo de título do Adicionar tarefa, colar várias linhas pergunta "Adicionar N tarefas?".
+  - **Uma por linha:** cria uma tarefa para cada linha, e um único "Desfazer" volta todas.
+  - **Uma tarefa só:** junta as linhas no título.
+  - **O que já estava escrito no campo** (data, prioridade, etiquetas, projeto) vale para todas as linhas.
+  - **Marcadores de lista:** "- " e "• " no começo das linhas saem.
+
 ### Ações da tarefa do original, parte 1 (E40)
 
 - **Adiar:** no menu da tarefa, nas ações em lote e no bloco de Atrasadas. Uma recorrente vai para a próxima ocorrência; as outras vão para amanhã (ou um dia depois, se já são futuras), mantendo a hora. Um só "Desfazer" volta todas.

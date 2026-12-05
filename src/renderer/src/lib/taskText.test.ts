@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest'
+import { parseQuickAdd } from '@shared/parser'
+import { localDate } from '@shared/testing/clock'
+import { makeTask } from '@shared/testing/factories'
+import { mergePastedLine, splitPastedLines, taskAsText } from './taskText'
+
+const NOW = localDate(2026, 12, 4, 10, 0)
+
+describe('Copiar como texto (E40e)', () => {
+  it('título e, abaixo, a descrição; sem etiquetas, datas nem o "* "', () => {
+    expect(taskAsText(makeTask({ id: 't', content: 'Pagar conta', description: 'Boleto no e-mail', dueDate: '2026-12-05' }))).toBe(
+      'Pagar conta\n\nBoleto no e-mail'
+    )
+    expect(taskAsText(makeTask({ id: 't', content: '* Ideias' }))).toBe('Ideias')
+  })
+})
+
+describe('Colar várias linhas (E40f)', () => {
+  it('separa as linhas, sem vazias e sem marcadores de lista', () => {
+    expect(splitPastedLines('Pão\n\n- Leite\r\n• Café\n  Ovos  \n')).toEqual(['Pão', 'Leite', 'Café', 'Ovos'])
+    expect(splitPastedLines('Uma linha só')).toEqual(['Uma linha só'])
+  })
+
+  it('o que já estava no campo vale para todas; o da linha prevalece', () => {
+    const base = parseQuickAdd('amanhã p2 @mercado', { now: NOW })
+    const plain = mergePastedLine(parseQuickAdd('Leite', { now: NOW }), base)
+    expect(plain).toMatchObject({ content: 'Leite', dueDate: '2026-12-05', priority: 2, labelNames: ['mercado'] })
+    const own = mergePastedLine(parseQuickAdd('Café hoje p1 @padaria', { now: NOW }), base)
+    expect(own).toMatchObject({ content: 'Café', dueDate: '2026-12-04', priority: 1, labelNames: ['padaria', 'mercado'] })
+  })
+})

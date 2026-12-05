@@ -60,6 +60,8 @@ export const COMMANDS = [
   { id: 'selectTask', scope: 'task', bindings: [{ key: ' ' }], label: 'commands.selectTask', group: 'task' },
   { id: 'indentTask', scope: 'task', bindings: [{ key: ']', ctrl: true }], label: 'commands.indentTask', group: 'task', palette: true },
   { id: 'outdentTask', scope: 'task', bindings: [{ key: '[', ctrl: true }], label: 'commands.outdentTask', group: 'task', palette: true },
+  // As in the original (plan E40e).
+  { id: 'copyTaskLink', scope: 'task', bindings: [{ key: 'c', ctrl: true, shift: true }], label: 'commands.copyTaskLink', group: 'task', palette: true },
   { id: 'taskMenu', scope: 'task', bindings: [{ key: 'f10', shift: true }, { key: 'contextmenu' }], label: 'commands.taskMenu', group: 'task' }
 ] as const satisfies readonly CommandSpec[]
 

@@ -73,6 +73,7 @@ import {
 import {
   bulkTasks,
   createTask,
+  createTasks,
   deleteTask,
   duplicateTask,
   moveTasks,
@@ -102,6 +103,7 @@ import {
   sectionUpdateSchema,
   reminderCreateSchema,
   settingsUpdateSchema,
+  taskCreateManySchema,
   taskCreateSchema,
   taskReorderSchema,
   taskToggleSchema,
@@ -186,6 +188,9 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.bootstrap, () => getSnapshot(currentLocale()))
 
   registerWrite(IPC.taskCreate, (payload) => createTask(taskCreateSchema.parse(payload)))
+  registerWrite(IPC.taskCreateMany, (payload) =>
+    createTasks(taskCreateManySchema.parse(payload).inputs)
+  )
   registerWrite(IPC.taskUpdate, (payload) => updateTask(taskUpdateSchema.parse(payload)))
   registerWrite(IPC.taskToggle, (payload) => toggleTask(taskToggleSchema.parse(payload)))
   registerWrite(IPC.taskDelete, (payload) => {

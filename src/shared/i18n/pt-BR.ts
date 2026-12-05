@@ -48,6 +48,7 @@ export const ptBR = {
     selectTask: 'Selecionar',
     indentTask: 'Recuar',
     outdentTask: 'Promover',
+    copyTaskLink: 'Copiar link da tarefa',
     taskMenu: 'Menu da tarefa',
     groups: {
       global: 'Global',
@@ -107,6 +108,8 @@ export const ptBR = {
     outdent: 'Promover',
     duplicate: 'Duplicar',
     copyLink: 'Copiar link',
+    copyText: 'Copiar como texto',
+    textCopied: 'Texto da tarefa copiado',
     linkCopied: 'Link da tarefa copiado',
     addAbove: 'Adicionar tarefa acima',
     addBelow: 'Adicionar tarefa abaixo',
@@ -212,6 +215,7 @@ export const ptBR = {
     cannotIndent: 'Não há tarefa acima, no mesmo nível, para virar a tarefa-mãe'
   },
   toasts: {
+    created: { one: '{count} tarefa criada', other: '{count} tarefas criadas' },
     postponed: { one: '{count} tarefa adiada', other: '{count} tarefas adiadas' },
     completed: 'Tarefa concluída',
     deleted: 'Tarefa excluída',
@@ -221,6 +225,12 @@ export const ptBR = {
   quickAdd: {
     description: 'Descrição',
     descriptionPlaceholder: 'Descrição',
+    paste: {
+      title: { one: 'Adicionar {count} tarefa?', other: 'Adicionar {count} tarefas?' },
+      description: 'O texto colado tem várias linhas. Data, prioridade, etiquetas e projeto já escritos valem para todas.',
+      oneTask: 'Uma tarefa só',
+      perLine: 'Uma por linha'
+    },
     picker: { label: 'Sugestões', create: 'Criar “{name}”' },
     preview: {
       section: '/{name}',

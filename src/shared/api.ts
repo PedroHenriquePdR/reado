@@ -285,6 +285,8 @@ export interface DesktopApi {
   bootstrap: () => Promise<ApiResult<AppSnapshot>>
   tasks: {
     create: (input: CreateTaskInput) => Promise<ApiResult<Task>>
+    /** Several tasks in one undo step (plan E40f). */
+    createMany: (inputs: CreateTaskInput[]) => Promise<ApiResult<Task[]>>
     update: (input: UpdateTaskInput) => Promise<ApiResult<Task>>
     toggle: (input: ToggleTaskInput) => Promise<ApiResult<Task>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>

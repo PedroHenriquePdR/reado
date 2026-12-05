@@ -4,6 +4,7 @@ import {
   ArrowDownToLine,
   ArrowUpToLine,
   CalendarClock,
+  ClipboardCopy,
   CalendarDays,
   CheckCheck,
   Copy,
@@ -27,6 +28,7 @@ import { DueDatePicker } from './DueDatePicker'
 import { Menu, type MenuEntry } from './Menu'
 import { MoveTaskDialog } from './MoveTaskDialog'
 import { isUncompletable } from '@shared/postpone'
+import { taskAsText } from '../lib/taskText'
 
 const QUICK_KEYS = {
   today: 'dueDatePicker.quick.today',
@@ -85,6 +87,7 @@ export function TaskMenu({
   const archiveTasks = useAppStore((state) => state.archiveTasks)
   const deleteTask = useAppStore((state) => state.deleteTask)
   const bulkTasks = useAppStore((state) => state.bulkTasks)
+  const notify = useAppStore((state) => state.notify)
   const toggleTask = useAppStore((state) => state.toggleTask)
   const [pickerOpen, setPickerOpen] = useState(startWith === 'schedule')
   const [moveOpen, setMoveOpen] = useState(startWith === 'move')
@@ -181,6 +184,17 @@ export function TaskMenu({
       label: t('taskMenu.copyLink'),
       icon: <Link size={14} />,
       onSelect: () => void copyTaskLink(task.id)
+    },
+    // "Copiar como texto" (plan E40e): title and description, as in the original.
+    {
+      id: 'copyText',
+      label: t('taskMenu.copyText'),
+      icon: <ClipboardCopy size={14} />,
+      onSelect: () =>
+        void window.rea.desktop.copyText(taskAsText(task)).then((result) => {
+          if (result.ok) notify(t('taskMenu.textCopied'), 'success')
+          else notify(result.error)
+        })
     },
     ...(onAddAt
       ? [

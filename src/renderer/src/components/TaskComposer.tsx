@@ -3,9 +3,10 @@ import type { Task } from '@shared/types'
 import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
 import { useQuickAdd } from '../lib/useQuickAdd'
-import { useTaskCreation } from '../lib/useTaskCreation'
+import { useTaskCreation, useTasksCreation } from '../lib/useTaskCreation'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
+import { usePasteLines } from './QuickAddPaste'
 import { useTriggerPicker } from './QuickAddPicker'
 import { QuickAddPreview } from './QuickAddPreview'
 import styles from './TaskComposer.module.css'
@@ -40,6 +41,15 @@ export function TaskComposer({
   const createTaskFromParsed = useTaskCreation()
   const inputRef = useAutoFocus<HTMLInputElement>(autoFocus)
   const picker = useTriggerPicker(quickAdd, inputRef, defaults.projectId ?? null)
+  const createMany = useTasksCreation()
+  const paste = usePasteLines(quickAdd, (parsedList) => {
+    void createMany(parsedList, defaults, { parentId }).then((tasks) => {
+      if (!tasks) return
+      quickAdd.reset()
+      if (!keepOpen) onCancel?.()
+      else inputRef.current?.focus()
+    })
+  })
 
   const submit = async (): Promise<void> => {
     if (busy || !parsed.content.trim()) return
@@ -78,6 +88,7 @@ export function TaskComposer({
             picker.syncCaret(event.target.selectionStart)
           }}
           onSelect={(event) => picker.syncCaret(event.currentTarget.selectionStart)}
+          onPaste={paste.onPaste}
           {...picker.inputProps}
           onKeyDown={(event) => {
             if (picker.handleKey(event)) return
@@ -105,6 +116,7 @@ export function TaskComposer({
       </div>
 
       {picker.list}
+      {paste.dialog}
       <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
       {value.trim() ? (
         <QuickAddPreview

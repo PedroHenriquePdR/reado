@@ -3,9 +3,10 @@ import { Plus, X } from 'lucide-react'
 import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
 import { useQuickAdd } from '../lib/useQuickAdd'
-import { useTaskCreation } from '../lib/useTaskCreation'
+import { useTaskCreation, useTasksCreation } from '../lib/useTaskCreation'
 import { useAppStore } from '../store/appStore'
 import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
+import { usePasteLines } from './QuickAddPaste'
 import { useTriggerPicker } from './QuickAddPicker'
 import { QuickAddPreview } from './QuickAddPreview'
 import styles from './QuickAddWindow.module.css'
@@ -18,6 +19,15 @@ export function QuickAddWindow(): React.JSX.Element {
   const quickAdd = useQuickAdd()
   const { value, parsed } = quickAdd
   const picker = useTriggerPicker(quickAdd, inputRef)
+  const createMany = useTasksCreation()
+  const paste = usePasteLines(quickAdd, (parsedList) => {
+    void createMany(parsedList).then((tasks) => {
+      if (tasks) {
+        quickAdd.reset()
+        void window.rea.desktop.quickAddDone()
+      }
+    })
+  })
   // The window has no view behind it: only the project typed counts.
   const project = parsed.projectId ? quickAdd.project : undefined
   const [busy, setBusy] = useState(false)
@@ -70,6 +80,7 @@ export function QuickAddWindow(): React.JSX.Element {
               picker.syncCaret(event.target.selectionStart)
             }}
             onSelect={(event) => picker.syncCaret(event.currentTarget.selectionStart)}
+            onPaste={paste.onPaste}
             {...picker.inputProps}
             onKeyDown={(event) => {
               if (picker.handleKey(event)) return
@@ -85,6 +96,7 @@ export function QuickAddWindow(): React.JSX.Element {
           />
         </div>
         {picker.list}
+        {paste.dialog}
         <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
 
         {value.trim() ? (

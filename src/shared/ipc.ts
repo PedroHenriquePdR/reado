@@ -1,6 +1,7 @@
 export const IPC = {
   bootstrap: 'app:bootstrap',
   taskCreate: 'tasks:create',
+  taskCreateMany: 'tasks:createMany',
   taskUpdate: 'tasks:update',
   taskToggle: 'tasks:toggle',
   taskDelete: 'tasks:delete',

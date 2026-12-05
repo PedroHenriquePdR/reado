@@ -11,6 +11,7 @@ const api: DesktopApi = {
   bootstrap: () => invoke(IPC.bootstrap),
   tasks: {
     create: (input) => invoke(IPC.taskCreate, input),
+    createMany: (inputs) => invoke(IPC.taskCreateMany, { inputs }),
     update: (input) => invoke(IPC.taskUpdate, input),
     toggle: (input) => invoke(IPC.taskToggle, input),
     delete: (id) => invoke(IPC.taskDelete, { id }),

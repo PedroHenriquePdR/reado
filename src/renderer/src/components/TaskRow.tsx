@@ -159,6 +159,9 @@ export function TaskRow({
       case 'outdentTask':
         void outdentTask(node.id).then(refocus)
         break
+      case 'copyTaskLink':
+        void useAppStore.getState().copyTaskLink(node.id)
+        break
       default:
         return
     }

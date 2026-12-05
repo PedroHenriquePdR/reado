@@ -134,6 +134,8 @@ interface AppState {
   createTask: (input: CreateTaskInput) => Promise<Task | null>
   updateTask: (input: UpdateTaskInput) => Promise<Task | null>
   toggleTask: (id: string, completed: boolean, forever?: boolean) => Promise<Task | null>
+  /** Several tasks in one undo step (plan E40f). */
+  createTasks: (inputs: CreateTaskInput[]) => Promise<Task[] | null>
   deleteTask: (id: string) => Promise<boolean>
   reorderTasks: (input: ReorderTasksInput) => Promise<boolean>
   bulkTasks: (input: BulkTaskAction) => Promise<boolean>
@@ -749,6 +751,20 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
       void get().refreshHistoryStatus()
       return task
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  createTasks: async (inputs) => {
+    try {
+      const created = await unwrap(window.rea.tasks.createMany(inputs))
+      set((state) => ({ tasks: sortTasks([...state.tasks, ...created]) }))
+      // New labels typed in the lines live in the main process: reload them.
+      void get().refresh()
+      void get().notifyUndoable(currentT()('toasts.created', { count: created.length }))
+      return created
     } catch (error) {
       get().notify(messageOf(error))
       return null

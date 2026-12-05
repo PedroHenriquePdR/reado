@@ -3,9 +3,10 @@ import { Plus } from 'lucide-react'
 import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
 import { useQuickAdd } from '../lib/useQuickAdd'
-import { useTaskCreation } from '../lib/useTaskCreation'
+import { useTaskCreation, useTasksCreation } from '../lib/useTaskCreation'
 import { useAppStore } from '../store/appStore'
 import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
+import { usePasteLines } from './QuickAddPaste'
 import { useTriggerPicker } from './QuickAddPicker'
 import { QuickAddPreview } from './QuickAddPreview'
 import { Dialog } from './Dialog'
@@ -22,6 +23,12 @@ export function QuickAddDialog(): React.JSX.Element {
   const quickAdd = useQuickAdd(defaults)
   const { value, parsed, project } = quickAdd
   const picker = useTriggerPicker(quickAdd, inputRef, defaults.projectId ?? null)
+  const createMany = useTasksCreation()
+  const paste = usePasteLines(quickAdd, (parsedList) => {
+    void createMany(parsedList, defaults).then((tasks) => {
+      if (tasks) closeQuickAdd()
+    })
+  })
   const [busy, setBusy] = useState(false)
 
   const submit = async (): Promise<void> => {
@@ -61,12 +68,14 @@ export function QuickAddDialog(): React.JSX.Element {
               titleKeyHandler(quickAdd)(event)
             }}
             onSelect={(event) => picker.syncCaret(event.currentTarget.selectionStart)}
+            onPaste={paste.onPaste}
             {...picker.inputProps}
             placeholder="Adicionar tarefa… ex.: Revisar proposta amanhã às 15h @trabalho p1 #Projetos"
             aria-label="Adicionar tarefa"
           />
         </div>
         {picker.list}
+        {paste.dialog}
         <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
 
         {value.trim() ? (

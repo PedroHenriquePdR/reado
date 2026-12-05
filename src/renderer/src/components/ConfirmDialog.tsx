@@ -13,6 +13,9 @@ interface ConfirmDialogProps {
   danger?: boolean
   onConfirm: () => void | Promise<void>
   onCancel: () => void
+  /** A third choice between cancel and confirm (plan E40f: "Uma tarefa só"). */
+  secondaryLabel?: string
+  onSecondary?: () => void
 }
 
 export function ConfirmDialog({
@@ -23,7 +26,9 @@ export function ConfirmDialog({
   cancelLabel,
   danger = false,
   onConfirm,
-  onCancel
+  onCancel,
+  secondaryLabel,
+  onSecondary
 }: ConfirmDialogProps): React.JSX.Element | null {
   const t = useT()
   const titleId = useId()
@@ -58,6 +63,11 @@ export function ConfirmDialog({
         <button className={styles.cancel} onClick={onCancel} autoFocus>
           {cancelLabel ?? t('common.cancel')}
         </button>
+        {secondaryLabel && onSecondary ? (
+          <button className={styles.cancel} onClick={onSecondary}>
+            {secondaryLabel}
+          </button>
+        ) : null}
         <button
           className={danger ? styles.confirmDanger : styles.confirm}
           onClick={() => void onConfirm()}

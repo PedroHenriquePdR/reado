@@ -2262,4 +2262,49 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('colar várias linhas cria uma tarefa por linha num passo; copiar como texto e Shift+Ctrl+C (E40e, E40f)', async () => {
+    const profile = createProfile()
+    const backup = new BackupBuilder().task('e40-text', 'Pagar conta E2E', { description: 'Boleto no e-mail' })
+    const backupPath = path.join(profile, 'e40f-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page, app } = handle
+      const clipboard = (): Promise<string> => app.evaluate(({ clipboard }) => clipboard.readText())
+
+      // Copy as text: title and description.
+      const menu = await openTaskMenu(page, 'Pagar conta E2E')
+      await menu.getByRole('menuitem', { name: 'Copiar como texto' }).click()
+      await expect.poll(clipboard).toBe('Pagar conta E2E\n\nBoleto no e-mail')
+
+      // Shift+Ctrl+C on the focused row copies its link.
+      await page.locator('[data-task-id="e40-text"] [data-row-focus]').focus()
+      await page.keyboard.press('Control+Shift+C')
+      await expect.poll(clipboard).toBe('reado://task/e40-text')
+
+      // Paste three lines: one task per line, with the label already typed, in one undo step.
+      await app.evaluate(({ clipboard }) => clipboard.writeText('Pão E2E\nLeite E2E\n- Café E2E'))
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.fill('@mercado-e2e ')
+      await title.press('Control+V')
+      const confirm = page.getByRole('alertdialog', { name: 'Adicionar 3 tarefas?' })
+      await confirm.getByRole('button', { name: 'Uma por linha' }).click()
+      await expect(quickAdd).toBeHidden()
+      for (const name of ['Pão E2E', 'Leite E2E', 'Café E2E']) {
+        await expect(page.getByText(name, { exact: true })).toBeVisible()
+      }
+      await expectToast(page, '3 tarefas criadas')
+      await page.keyboard.press('Control+z')
+      for (const name of ['Pão E2E', 'Leite E2E', 'Café E2E']) {
+        await expect(page.getByText(name, { exact: true })).toBeHidden()
+      }
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

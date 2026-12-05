@@ -1147,4 +1147,17 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - interruptor nas Preferências.
   - **Decisão de execução:** como subtarefa, a não concluível não é concluída junto com a mãe, porque no ReaDo concluir a mãe não conclui as filhas.
   - **Testes:** 8 unit (vermelhos contra um stub com o comportamento antigo), 5 db (vermelhos antes), filtro em 4 formas e 1 E2E.
-- [ ] Próximo: E40 parte 2 (e: copiar como texto e `Shift+Ctrl+C`; f: colar várias linhas).
+- [x] E40 parte 2 (e, f), commit `feat: copiar como texto e colar várias linhas (E40)`.
+  - **Parte pura (`lib/taskText.ts`):** `taskAsText`, `splitPastedLines` e `mergePastedLine` (o que está no campo vale para todas as linhas; o da linha prevalece; as etiquetas se somam).
+  - **Main:** `createTasks` (uma `mutation` `task.create` com `count`) e o IPC `tasks:createMany` (zod `taskCreateManySchema`, até 200).
+  - **Renderer:**
+    - `useTaskCreation` separado em `useInputBuilder`, para criar projeto e seção novos uma vez só, mais `useTasksCreation`;
+    - store `createTasks` (toast "N tarefas criadas");
+    - `usePasteLines` (`QuickAddPaste.tsx`) nos 3 lugares;
+    - `ConfirmDialog` com uma ação secundária opcional;
+    - `useQuickAdd.parseText`.
+  - **e:** item "Copiar como texto" no menu e comando `copyTaskLink` (`Shift+Ctrl+C`, escopo `task`) no registro único.
+  - **Decisão de execução:** sem tarefa em foco, o `Shift+Ctrl+C` não copia o link da visão. Os links `reado://` de filtro e das outras visões só existem no E28b, que vai ligar esse caso.
+  - **Testes:** 3 unit (vermelhos contra um stub), 1 db (5 linhas = 1 passo; vermelho antes) e 1 E2E (copiar como texto, `Shift+Ctrl+C`, colar 3 linhas, desfazer as 3 com um Ctrl+Z).
+- [x] **E40 concluído** (a–g).
+- [ ] Próximo: E23 restante (calendário semanal, Em breve com Atrasadas e Hoje no topo, "+N mais", grade acessível).

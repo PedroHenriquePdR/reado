@@ -1,5 +1,7 @@
 import { useCallback } from 'react'
+import type { CreateTaskInput } from '@shared/api'
 import type { ParsedQuickAdd } from '@shared/parser'
+import { normalizeText } from '@shared/text'
 import type { Task } from '@shared/types'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 
@@ -11,41 +13,56 @@ interface CreationOptions {
   description?: string
 }
 
-export function useTaskCreation(): (
+/** Projects and sections created while building several inputs, by name. */
+type Created = Map<string, string>
+
+/**
+ * Turns what quick add understood into the input of a new task, creating a
+ * project typed with "#Novo" and a section typed with "/Nova" when needed
+ * (each once, when several lines share it).
+ */
+function useInputBuilder(): (
   parsed: ParsedQuickAdd,
-  defaults?: QuickAddDefaults,
-  options?: CreationOptions
-) => Promise<Task | null> {
-  const createTask = useAppStore((state) => state.createTask)
+  defaults: QuickAddDefaults,
+  options: CreationOptions,
+  created?: Created
+) => Promise<CreateTaskInput> {
   const createProject = useAppStore((state) => state.createProject)
-  const notify = useAppStore((state) => state.notify)
   const createSection = useAppStore((state) => state.createSection)
 
   return useCallback(
-    async (parsed, defaults = {}, options = {}) => {
-      if (!parsed.content.trim()) return null
-
+    async (parsed, defaults, options, created = new Map()) => {
       let projectId = parsed.projectId ?? defaults.projectId ?? null
       if (!parsed.projectId && parsed.projectName) {
-        const project = await createProject({ name: parsed.projectName })
-        if (project) projectId = project.id
+        const key = `project:${normalizeText(parsed.projectName)}`
+        let id = created.get(key)
+        if (!id) {
+          const project = await createProject({ name: parsed.projectName })
+          if (project) created.set(key, (id = project.id))
+        }
+        if (id) projectId = id
       }
 
       // "/Seção" (plan E20a): found in the target project, or created there.
+      // "#Outro" sends the task elsewhere: the view's section stays behind (E32.2).
       let sectionId: string | null =
         projectId === (defaults.projectId ?? null) ? (defaults.sectionId ?? null) : null
       if (parsed.sectionId) {
         sectionId = parsed.sectionId
       } else if (parsed.sectionName && projectId) {
-        const section = await createSection({ projectId, name: parsed.sectionName })
-        if (section) sectionId = section.id
+        const key = `section:${projectId}:${normalizeText(parsed.sectionName)}`
+        let id = created.get(key)
+        if (!id) {
+          const section = await createSection({ projectId, name: parsed.sectionName })
+          if (section) created.set(key, (id = section.id))
+        }
+        if (id) sectionId = id
       }
 
-      const task = await createTask({
+      return {
         content: parsed.content,
         ...(options.description?.trim() ? { description: options.description.trim() } : {}),
         projectId,
-        // "#Outro" sends the task elsewhere: the view's section stays behind (E32.2).
         sectionId,
         parentId: options.parentId ?? null,
         ...(options.childOrder !== undefined ? { childOrder: options.childOrder } : {}),
@@ -57,7 +74,25 @@ export function useTaskCreation(): (
         recurrenceMode: parsed.recurrenceMode,
         labelNames: parsed.labelNames,
         labelIds: defaults.labelIds
-      })
+      }
+    },
+    [createProject, createSection]
+  )
+}
+
+export function useTaskCreation(): (
+  parsed: ParsedQuickAdd,
+  defaults?: QuickAddDefaults,
+  options?: CreationOptions
+) => Promise<Task | null> {
+  const createTask = useAppStore((state) => state.createTask)
+  const notify = useAppStore((state) => state.notify)
+  const buildInput = useInputBuilder()
+
+  return useCallback(
+    async (parsed, defaults = {}, options = {}) => {
+      if (!parsed.content.trim()) return null
+      const task = await createTask(await buildInput(parsed, defaults, options))
       // Reminders typed with "!" (plan E20c).
       if (task) {
         for (const reminder of parsed.reminders) {
@@ -67,6 +102,28 @@ export function useTaskCreation(): (
       }
       return task
     },
-    [createTask, createProject, createSection, notify]
+    [createTask, buildInput, notify]
+  )
+}
+
+/** Several tasks from pasted lines, in one undo step (plan E40f). */
+export function useTasksCreation(): (
+  parsedList: ParsedQuickAdd[],
+  defaults?: QuickAddDefaults,
+  options?: CreationOptions
+) => Promise<Task[] | null> {
+  const createTasks = useAppStore((state) => state.createTasks)
+  const buildInput = useInputBuilder()
+
+  return useCallback(
+    async (parsedList, defaults = {}, options = {}) => {
+      const created: Created = new Map()
+      const inputs: CreateTaskInput[] = []
+      for (const parsed of parsedList) {
+        if (parsed.content.trim()) inputs.push(await buildInput(parsed, defaults, options, created))
+      }
+      return inputs.length > 0 ? createTasks(inputs) : null
+    },
+    [createTasks, buildInput]
   )
 }
