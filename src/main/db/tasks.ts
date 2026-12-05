@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNotNull, isNull } from 'drizzle-orm'
 import type {
   BulkTaskAction,
   CreateTaskInput,
@@ -10,7 +10,7 @@ import type {
 import { normalizeDuePatch } from '@shared/due'
 import { formatDateKey, localTimeZone, parseDateKey } from '@shared/date'
 import { firstOccurrenceOnOrAfter, nextOccurrence } from '@shared/recurrence'
-import type { ArchivedTask, Task, TaskLabel } from '@shared/types'
+import type { ArchivedTask, Task } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, mutation, newId, nextOrder, nowIso } from './helpers'
 import {
@@ -88,6 +88,8 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
   if (snapshots.length === 0) return
   const connection = getSqlite()
   const db = getDatabase()
+  // Undoing is a change too: the row is "updated now", not back in time (E32.14).
+  const restoredAt = nowIso()
   const existingLabels = new Set(
     (connection.prepare('SELECT id FROM labels').all() as Array<{ id: string }>).map(
       (row) => row.id
@@ -150,7 +152,7 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
           snapshot.isCompleted ? 1 : 0,
           snapshot.completedAt,
           snapshot.createdAt,
-          snapshot.updatedAt,
+          restoredAt,
           snapshot.deletedAt,
           snapshot.archivedAt
         )
@@ -263,9 +265,6 @@ function labelMap(): Map<string, string[]> {
   return map
 }
 
-export function listTaskLabelLinks(): TaskLabel[] {
-  return getDatabase().select().from(taskLabels).all()
-}
 
 export function listTasks(): Task[] {
   const links = labelMap()
@@ -354,6 +353,15 @@ export function createTask(input: CreateTaskInput): Task {
   const labelIds = resolveLabelIds(input)
   // A subtask lives in its parent's project and section (E14).
   const parent = input.parentId ? assertParent(null, input.parentId) : null
+  // A section of another project is dropped (E32.2: "#Outro" with the
+  // section of the current project left the task in no list).
+  const sectionOwner = input.sectionId
+    ? (connection
+        .prepare('SELECT project_id FROM sections WHERE id = ? AND deleted_at IS NULL')
+        .get(input.sectionId) as { project_id: string } | undefined)
+    : undefined
+  const sectionId =
+    sectionOwner && sectionOwner.project_id === (input.projectId ?? null) ? input.sectionId : null
   const run = connection.transaction(() => {
     db.insert(tasks)
       .values({
@@ -361,7 +369,7 @@ export function createTask(input: CreateTaskInput): Task {
         content,
         description: input.description ?? '',
         projectId: parent ? parent.project_id : (input.projectId ?? null),
-        sectionId: parent ? parent.section_id : (input.sectionId ?? null),
+        sectionId: parent ? parent.section_id : (sectionId ?? null),
         parentId: parent?.id ?? null,
         priority: input.priority ?? 4,
         dueDate,
@@ -1018,41 +1026,5 @@ export function deleteTask(id: string): void {
   })
 }
 
-export function countOpenTasksByProject(): Map<string, number> {
-  const rows = getDatabase()
-    .select({ projectId: tasks.projectId, count: sql<number>`count(*)` })
-    .from(tasks)
-    .where(and(isNull(tasks.deletedAt), eq(tasks.isCompleted, false), sql`${tasks.projectId} IS NOT NULL`))
-    .groupBy(tasks.projectId)
-    .all()
 
-  const map = new Map<string, number>()
-  for (const row of rows) {
-    if (row.projectId) map.set(row.projectId, row.count)
-  }
-  return map
-}
 
-export function countOpenTasksByLabel(): Map<string, number> {
-  const rows = getSqlite()
-    .prepare(
-      `SELECT tl.label_id AS labelId, COUNT(*) AS count
-       FROM task_labels tl
-       JOIN tasks t ON t.id = tl.task_id
-       WHERE t.deleted_at IS NULL AND t.is_completed = 0
-       GROUP BY tl.label_id`
-    )
-    .all() as Array<{ labelId: string; count: number }>
-  return new Map(rows.map((row) => [row.labelId, row.count]))
-}
-
-export function listTasksByIds(ids: string[]): Task[] {
-  if (ids.length === 0) return []
-  const links = labelMap()
-  return getDatabase()
-    .select()
-    .from(tasks)
-    .where(and(isNull(tasks.deletedAt), inArray(tasks.id, ids)))
-    .all()
-    .map((row) => toTask(row, links.get(row.id) ?? []))
-}

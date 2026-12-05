@@ -46,6 +46,7 @@ import {
 } from 'lucide-react'
 import { MAX_TASK_LEVELS } from '@shared/tree'
 import { matchCommand, nextRowIndex } from '../lib/commands'
+import { useLayer } from '../lib/layers'
 import type { ActiveView, CompletionRecord } from '@shared/types'
 import { colorHex } from '../lib/colors'
 import { formatFilterIssue } from '../lib/filter'
@@ -53,6 +54,7 @@ import { useClock } from '../lib/clock'
 import { dndAccessibility } from '../lib/dndAccessibility'
 import { useT } from '../lib/useT'
 import {
+  COMPLETED_PAGE,
   buildViewData,
   flattenTree,
   type TaskNode,
@@ -148,6 +150,7 @@ export function MainView(): React.JSX.Element {
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null)
+  const [completedLimit, setCompletedLimit] = useState(COMPLETED_PAGE)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const sensors = useSensors(
@@ -158,7 +161,16 @@ export function MainView(): React.JSX.Element {
   const view = useMemo(
     () =>
       buildViewData(
-        { tasks, projects, sections, labels, filters, recurringCompletedToday, startOfWeek },
+        {
+          tasks,
+          projects,
+          sections,
+          labels,
+          filters,
+          recurringCompletedToday,
+          startOfWeek,
+          completedLimit
+        },
         activeView,
         now
       ),
@@ -170,6 +182,7 @@ export function MainView(): React.JSX.Element {
       filters,
       recurringCompletedToday,
       startOfWeek,
+      completedLimit,
       activeView,
       now
     ]
@@ -312,7 +325,7 @@ export function MainView(): React.JSX.Element {
     await reorderTasks({ items })
   }
 
-  const defaults = quickAddDefaults(activeView)
+  const defaults = quickAddDefaults(activeView, { filters, labels, projects })
   const hasTasks = view.groups.some((group) => group.tasks.length > 0)
   const isEmpty = !hasTasks && view.completed.length === 0
   const isFirstRun =
@@ -372,6 +385,9 @@ export function MainView(): React.JSX.Element {
     setSelectedIds([])
     setSelectionMode(false)
   }
+  // Esc leaves selection mode (E32.12); a "panel" layer does not block keys.
+  useLayer(selectionMode, 'panel', exitSelection)
+  useEffect(() => setCompletedLimit(COMPLETED_PAGE), [activeView])
 
   const titleColor = titleColorFor(
     activeView,
@@ -701,6 +717,11 @@ export function MainView(): React.JSX.Element {
               <CompletedSection
                 tabbableId={tabbableId}
                 onFocusRow={setFocusedTaskId}
+                total={view.completedTotal}
+                onShowMore={() => setCompletedLimit((limit) => limit + COMPLETED_PAGE)}
+                selectionMode={selectionMode}
+                selectedIds={selectedIds}
+                onToggleSelect={toggleSelected}
                 tasks={view.completed}
                 recurring={view.completedRecurring ?? []}
                 now={now}
@@ -1169,6 +1190,12 @@ function TaskGroup({
 interface CompletedSectionProps {
   tabbableId: string | null
   onFocusRow: (id: string) => void
+  /** All completed tasks of the view; the list shows the first ones. */
+  total?: number
+  onShowMore: () => void
+  selectionMode: boolean
+  selectedIds: string[]
+  onToggleSelect: (id: string) => void
   tasks: TaskNode[]
   /** Recurring tasks completed today (read-only: they already advanced). */
   recurring: CompletionRecord[]
@@ -1180,6 +1207,11 @@ interface CompletedSectionProps {
 function CompletedSection({
   tabbableId,
   onFocusRow,
+  total,
+  onShowMore,
+  selectionMode,
+  selectedIds,
+  onToggleSelect,
   tasks,
   recurring,
   now,
@@ -1190,7 +1222,8 @@ function CompletedSection({
   const setCompletedOpen = useAppStore((state) => state.setCompletedOpen)
   const openTask = useAppStore((state) => state.openTask)
   const t = useT()
-  const count = flattenTree(tasks).length + recurring.length
+  const shown = flattenTree(tasks).length
+  const count = (total ?? shown) + recurring.length
 
   return (
     <section className={styles.completedSection}>
@@ -1215,8 +1248,17 @@ function CompletedSection({
               showProject={showProject}
               tabbable={task.id === tabbableId}
               onFocusRow={onFocusRow}
+              selectionMode={selectionMode}
+              selectedIds={selectedIds}
+              onToggleSelect={onToggleSelect}
             />
           ))}
+          {total !== undefined && tasks.length < total ? (
+            <button type="button" className={styles.loadMore} onClick={onShowMore}>
+              {t('completed.showMore')}
+              <span>{t('completed.shownOf', { shown: tasks.length, total })}</span>
+            </button>
+          ) : null}
           {recurring.map((record) => (
             <button
               key={record.id}

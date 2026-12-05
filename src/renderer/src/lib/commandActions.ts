@@ -10,7 +10,7 @@ export function runGlobalCommand(id: CommandId): boolean {
   const state = useAppStore.getState()
   switch (id) {
     case 'quickAdd':
-      state.openQuickAdd(quickAddDefaults(state.activeView))
+      state.openQuickAdd(quickAddDefaults(state.activeView, state))
       return true
     case 'search':
       state.openSearch()

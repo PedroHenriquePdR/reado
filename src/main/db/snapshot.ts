@@ -6,7 +6,7 @@ import { listFilters } from './filters'
 import { listLabels } from './labels'
 import { listProjects } from './projects'
 import { listSections } from './sections'
-import { listTaskLabelLinks, listTasks } from './tasks'
+import { listTasks } from './tasks'
 import { listTemplates } from './templates'
 
 export function getSnapshot(locale: AppSnapshot['locale']): AppSnapshot {
@@ -19,7 +19,6 @@ export function getSnapshot(locale: AppSnapshot['locale']): AppSnapshot {
     labels: listLabels(),
     filters: listFilters(),
     templates: listTemplates(),
-    taskLabels: listTaskLabelLinks(),
     settings: getSettings(),
     locale,
     recurringCompletedToday: listRecurringCompletedOn(formatDateKey(new Date()))

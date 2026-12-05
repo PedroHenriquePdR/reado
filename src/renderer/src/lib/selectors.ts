@@ -37,6 +37,8 @@ export interface ViewData {
   title: string
   groups: ViewGroup[]
   completed: TaskNode[]
+  /** All completed tasks of the view (the list shows `completedLimit`). */
+  completedTotal?: number
   totalOpen: number
   project?: Project
   label?: Label
@@ -59,6 +61,8 @@ export interface ViewSource {
   recurringCompletedToday?: CompletionRecord[]
   /** Calendar week of "esta semana" in filters (default monday). */
   startOfWeek?: 'monday' | 'sunday'
+  /** How many completed tasks to show ("Mostrar mais" adds 50, E32.8). */
+  completedLimit?: number
 }
 
 export function compareTasks(a: Task, b: Task): number {
@@ -112,7 +116,9 @@ function openTasks(tasks: Task[]): Task[] {
   return tasks.filter((task) => !task.isCompleted)
 }
 
-function completedTasks(tasks: Task[], limit = 50): Task[] {
+export const COMPLETED_PAGE = 50
+
+function completedTasks(tasks: Task[], limit = COMPLETED_PAGE): Task[] {
   return tasks
     .filter((task) => task.isCompleted)
     .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
@@ -152,7 +158,8 @@ export function buildViewData(
     return {
       title: 'Caixa de entrada',
       groups: open.length > 0 ? [{ id: 'inbox', title: '', tasks: buildTaskTree(open) }] : [],
-      completed: buildTaskTree(completedTasks(scoped)),
+      completed: buildTaskTree(completedTasks(scoped, source.completedLimit)),
+      completedTotal: scoped.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
       emptyTitle: 'Sua caixa de entrada está vazia',
       emptyDescription: 'Adicione uma tarefa para começar. Você pode organizá-la depois.'
@@ -269,7 +276,8 @@ export function buildViewData(
     return {
       title: project?.name ?? 'Projeto',
       groups,
-      completed: buildTaskTree(completedTasks(scoped)),
+      completed: buildTaskTree(completedTasks(scoped, source.completedLimit)),
+      completedTotal: scoped.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
       project,
       emptyTitle: project ? 'Este projeto está vazio' : 'Projeto não encontrado',
@@ -284,7 +292,8 @@ export function buildViewData(
     return {
       title: label ? `@${label.name}` : 'Etiqueta',
       groups: open.length > 0 ? [{ id: view.id, title: '', tasks: buildTaskTree(open) }] : [],
-      completed: buildTaskTree(completedTasks(scoped)),
+      completed: buildTaskTree(completedTasks(scoped, source.completedLimit)),
+      completedTotal: scoped.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
       label,
       emptyTitle: 'Nenhuma tarefa com esta etiqueta',
@@ -316,7 +325,8 @@ export function buildViewData(
     return {
       title: filter.name,
       groups: open.length > 0 ? [{ id: filter.id, title: '', tasks: buildTaskTree(open) }] : [],
-      completed: buildTaskTree(completedTasks(result.tasks)),
+      completed: buildTaskTree(completedTasks(result.tasks, source.completedLimit)),
+      completedTotal: result.tasks.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
       filter,
       filterError: result.error,

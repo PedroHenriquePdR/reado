@@ -252,7 +252,9 @@ export const ptBR = {
   },
   completed: {
     recurringBadge: 'recorrente',
-    recurringTitle: 'Concluída hoje; a próxima ocorrência continua na lista'
+    recurringTitle: 'Concluída hoje; a próxima ocorrência continua na lista',
+    showMore: 'Mostrar mais',
+    shownOf: '{shown} de {total}'
   },
   productivity: {
     title: 'Produtividade',
@@ -307,7 +309,9 @@ export const ptBR = {
       create: 'Criar filtro',
       saving: 'Salvando…'
     },
-    warningsLabel: 'Avisos da consulta'
+    warningsLabel: 'Avisos da consulta',
+    createdOutside: 'Tarefa criada, mas fora deste filtro',
+    openTask: 'Abrir'
   },
   priorityReview: {
     rowLabel: 'Prioridades P1 antigas',

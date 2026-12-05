@@ -29,7 +29,6 @@ import { colorHex, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
 import { formatDue } from '../lib/format'
 import { buildTaskTree } from '../lib/selectors'
 import { descendantsOf } from '../lib/taskTree'
-import { useAutoFocus } from '../lib/hooks'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -78,7 +77,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [reminders, setReminders] = useState<Reminder[]>([])
   const [reminderAt, setReminderAt] = useState('')
   const [remindersLoading, setRemindersLoading] = useState(false)
-  const labelInputRef = useAutoFocus<HTMLInputElement>(false)
+  const labelInputRef = useRef<HTMLInputElement | null>(null)
   const titleRef = useRef<HTMLTextAreaElement | null>(null)
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -691,7 +690,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     <div className={styles.commentBody}>
                       <div className={styles.commentMeta}>
                         <span className={styles.commentAuthor}>Você</span>
-                        <span className={styles.commentTime}>{formatCommentTime(comment.postedAt)}</span>
+                        <span className={styles.commentTime}>{formatCommentTime(comment.postedAt, timeFormat)}</span>
                         <button
                           className={styles.commentDelete}
                           onClick={() => void removeComment(comment.id)}
@@ -821,14 +820,15 @@ function formatCreatedAt(value: string): string {
   }).format(date)
 }
 
-function formatCommentTime(value: string): string {
+function formatCommentTime(value: string, timeFormat: '12' | '24'): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
   return new Intl.DateTimeFormat('pt-BR', {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
+    hour12: timeFormat === '12'
   }).format(date)
 }
 

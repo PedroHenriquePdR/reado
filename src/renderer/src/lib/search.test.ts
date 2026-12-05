@@ -48,3 +48,10 @@ describe('searchAll', () => {
     expect(results.some((result) => result.type === 'task' && result.task.id === 't1')).toBe(true)
   })
 })
+
+describe('busca sem o nome sintético da Caixa de entrada (E32.9)', () => {
+  it('"caixa" não acha toda tarefa da Caixa de entrada', () => {
+    const results = searchAll('caixa', { tasks, projects, sections, labels })
+    expect(results.filter((result) => result.type === 'task' && result.subtitle === 'Caixa de entrada')).toEqual([])
+  })
+})

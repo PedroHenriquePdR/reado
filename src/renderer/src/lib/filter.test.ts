@@ -3,7 +3,7 @@ import { createTranslator } from '@shared/i18n'
 import { localIso, TEST_NOW as NOW } from '@shared/testing/clock'
 import { makeLabel, makeProject, makeTask as task } from '@shared/testing/factories'
 import type { Label, Task } from '@shared/types'
-import { compileFilter, formatFilterIssue, runFilter, validateFilter } from './filter'
+import { compileFilter, filterDefaults, formatFilterIssue, runFilter, validateFilter } from './filter'
 
 const projects = [
   makeProject({ id: 'p1', name: 'Trabalho', color: 'blue' }),
@@ -274,5 +274,23 @@ describe('filtros: compilação única (E6g)', () => {
       runFilter(query, { tasks: many, projects, labels, now: NOW })
     }
     expect(performance.now() - start).toBeLessThan(1_500)
+  })
+})
+
+describe('filtros: tarefa criada na visão do filtro (E32.5)', () => {
+  it('herda projeto, etiquetas, data e prioridade dos termos ligados por E', () => {
+    expect(filterDefaults('#Trabalho & @urgente & hoje & p1', context, NOW)).toEqual({
+      projectId: 'p1',
+      labelIds: ['l1'],
+      dueDate: '2026-12-04',
+      priority: 1
+    })
+    expect(filterDefaults('#inbox amanhã', context, NOW)).toEqual({ projectId: null, dueDate: '2026-12-05' })
+  })
+
+  it('OU, NÃO e consultas inválidas não dão padrão', () => {
+    expect(filterDefaults('#Trabalho | #"Meu Projeto"', context, NOW)).toEqual({})
+    expect(filterDefaults('!@urgente', context, NOW)).toEqual({})
+    expect(filterDefaults('hoje & (p1', context, NOW)).toEqual({})
   })
 })

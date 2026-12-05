@@ -37,6 +37,7 @@ import {
 } from '@shared/types'
 import { describeHistoryAction } from '@shared/history-actions'
 import type { Translator } from '@shared/i18n'
+import { runFilter } from '../lib/filter'
 import { indentTarget, outdentTarget, pruneCollapsed } from '../lib/taskTree'
 import { enqueueToast, type ToastAction, type ToastMessage } from '../lib/toasts'
 import { translatorFor } from '../lib/i18n'
@@ -46,6 +47,7 @@ export interface QuickAddDefaults {
   sectionId?: string | null
   dueDate?: string | null
   labelIds?: string[]
+  priority?: 1 | 2 | 3 | 4
 }
 
 interface AppState {
@@ -690,6 +692,31 @@ export const useAppStore = create<AppState>((set, get) => ({
       const task = await unwrap(window.rea.tasks.create(input))
       set((state) => ({ tasks: sortTasks([...state.tasks, task]) }))
       void get().refreshHistoryStatus()
+      // "@nova" in quick add creates the label in the main process (E32.1).
+      if (task.labelIds.some((id) => !get().labels.some((label) => label.id === id))) {
+        void get().refresh()
+      }
+      // Created in a filter view but outside the filter: say where it went (E32.5).
+      const view = get().activeView
+      if (view.type === 'filter') {
+        const filter = get().filters.find((item) => item.id === view.id)
+        const state = get()
+        if (
+          filter &&
+          runFilter(filter.query, {
+            tasks: [task],
+            projects: state.projects,
+            labels: state.labels,
+            startOfWeek: state.settings.startOfWeek
+          }).tasks.length === 0
+        ) {
+          const t = currentT()
+          state.notify(t('filters.createdOutside'), 'success', {
+            label: t('filters.openTask'),
+            run: () => get().openTask(task.id)
+          })
+        }
+      }
       return task
     } catch (error) {
       get().notify(messageOf(error))
@@ -703,6 +730,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       set((state) => ({
         tasks: sortTasks(state.tasks.map((item) => (item.id === task.id ? task : item)))
       }))
+      if (task.labelIds.some((id) => !get().labels.some((label) => label.id === id))) {
+        void get().refresh()
+      }
       void get().refreshHistoryStatus()
       return task
     } catch (error) {

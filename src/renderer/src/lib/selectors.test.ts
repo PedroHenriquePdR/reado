@@ -195,3 +195,21 @@ describe('recorrentes concluídas hoje (E7e)', () => {
     expect(view.completedRecurring?.map((item) => item.id)).toEqual(['r1'])
   })
 })
+
+describe('concluídas em páginas (E32.8)', () => {
+  it('mostra as mais recentes até o limite e informa o total', () => {
+    const many = Array.from({ length: 60 }, (_, index) =>
+      task({
+        id: `feita-${index}`,
+        content: `Feita ${index}`,
+        isCompleted: true,
+        completedAt: localIso(2026, 12, 4, 0, index % 60)
+      })
+    )
+    const base = { tasks: many, projects, sections, labels, filters: [] }
+    const first = buildViewData(base, { type: 'inbox' }, NOW)
+    expect(first.completed).toHaveLength(50)
+    expect(first.completedTotal).toBe(60)
+    expect(buildViewData({ ...base, completedLimit: 100 }, { type: 'inbox' }, NOW).completed).toHaveLength(60)
+  })
+})

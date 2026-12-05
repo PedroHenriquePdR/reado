@@ -803,6 +803,52 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('consistência: etiqueta nova na barra, criar dentro de filtro, aviso fora dele e Esc na seleção (E32)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const quickAdd = async (text: string): Promise<void> => {
+        await page.keyboard.press('q')
+        const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+        await dialog.getByRole('textbox', { name: 'Adicionar tarefa' }).fill(text)
+        await dialog.getByRole('button', { name: 'Adicionar tarefa' }).click()
+        await expect(dialog).toBeHidden()
+      }
+
+      // "@casa" creates the label: it shows in the sidebar right away (E32.1).
+      await quickAdd('Varrer a sala @casa')
+      await expect(page.getByRole('button', { name: /^casa/ })).toBeVisible()
+
+      // A filter view gives its query to new tasks (E32.5).
+      await page.getByRole('button', { name: 'Adicionar filtro' }).click()
+      const filterDialog = page.getByRole('dialog', { name: 'Novo filtro' })
+      await filterDialog.getByLabel('Nome').fill('Casa hoje')
+      await filterDialog.getByLabel('Consulta').fill('@casa & hoje')
+      await filterDialog.getByRole('button', { name: 'Criar filtro' }).click()
+      await page.getByRole('button', { name: /^Casa hoje/ }).click()
+      await quickAdd('Lavar a louça')
+      await expect(page.getByText('Lavar a louça', { exact: true })).toBeVisible()
+
+      // Created outside the filter: the toast says so and opens it.
+      await quickAdd('Para amanhã amanhã')
+      await expect(page.getByText('Tarefa criada, mas fora deste filtro')).toBeVisible()
+      await page.getByRole('button', { name: 'Abrir: Tarefa criada, mas fora deste filtro' }).click()
+      await expect(page.getByRole('dialog', { name: 'Detalhes da tarefa' })).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      // Esc leaves selection mode (E32.12).
+      await page.getByRole('button', { name: 'Selecionar tarefas' }).click()
+      await expect(page.getByRole('button', { name: 'Selecionar tarefa' }).first()).toBeVisible()
+      await page.locator('[data-task-id]').first().getByRole('button', { name: 'Selecionar tarefa' }).click()
+      await expect(page.getByRole('toolbar', { name: 'Ações em lote' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('toolbar', { name: 'Ações em lote' })).toBeHidden()
+      await expect(page.getByRole('button', { name: 'Selecionar tarefa', exact: true })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('importa uma exportação CSV do Todoist pelo app empacotado', async () => {
     const profile = createProfile()
     runTodoistImport(profile, 'todoist-import-sample.csv')

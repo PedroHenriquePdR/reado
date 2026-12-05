@@ -251,7 +251,9 @@ export const en: Catalog = {
   },
   completed: {
     recurringBadge: 'recurring',
-    recurringTitle: 'Completed today; the next occurrence is still in the list'
+    recurringTitle: 'Completed today; the next occurrence is still in the list',
+    showMore: 'Show more',
+    shownOf: '{shown} of {total}'
   },
   productivity: {
     title: 'Productivity',
@@ -306,7 +308,9 @@ export const en: Catalog = {
       create: 'Create filter',
       saving: 'Saving…'
     },
-    warningsLabel: 'Query warnings'
+    warningsLabel: 'Query warnings',
+    createdOutside: 'Task created, but outside this filter',
+    openTask: 'Open'
   },
   priorityReview: {
     rowLabel: 'Old P1 priorities',

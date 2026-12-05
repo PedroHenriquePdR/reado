@@ -231,7 +231,6 @@ export interface AppSnapshot {
   labels: Label[]
   filters: Filter[]
   templates: Template[]
-  taskLabels: TaskLabel[]
   settings: AppSettings
   /** OS locale and the READO_LANGUAGE override, to resolve the language. */
   locale: { system: string; override: Language | null }

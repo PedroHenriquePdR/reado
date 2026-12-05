@@ -522,3 +522,60 @@ export function validateFilter(query: string): { valid: boolean; error: FilterIs
     throw error
   }
 }
+
+/** What a task created in a filter view gets so it shows there (E32.5). */
+export interface FilterDefaults {
+  projectId?: string | null
+  labelIds?: string[]
+  dueDate?: string
+  priority?: 1 | 2 | 3 | 4
+}
+
+/**
+ * Defaults from the positive terms joined by AND (#project, @label,
+ * today/tomorrow, p1–p4). OR and NOT have no single answer and are skipped.
+ */
+export function filterDefaults(
+  query: string,
+  context: Pick<FilterContext, 'labels' | 'projects'>,
+  now = new Date()
+): FilterDefaults {
+  let root: FilterNode
+  try {
+    root = parseFilter(query)
+  } catch {
+    return {}
+  }
+  const terms: Term[] = []
+  const collect = (node: FilterNode): void => {
+    if (node.type === 'and') {
+      collect(node.left)
+      collect(node.right)
+    } else if (node.type === 'term') {
+      terms.push(node.term)
+    }
+  }
+  collect(root)
+
+  const env = buildEnv(now, 'monday')
+  const defaults: FilterDefaults = {}
+  for (const term of terms) {
+    if (term.kind === 'keyword') {
+      if (term.keyword === 'today') defaults.dueDate = env.today
+      if (term.keyword === 'tomorrow') defaults.dueDate = env.tomorrow
+    } else if (term.kind === 'priority') {
+      defaults.priority = term.priority as 1 | 2 | 3 | 4
+    } else if (term.kind === 'prefixed') {
+      const name = normalizeText(term.value)
+      if (term.prefix === '@') {
+        const label = context.labels.find((item) => normalizeText(item.name) === name)
+        if (label) defaults.labelIds = [...(defaults.labelIds ?? []), label.id]
+      } else if (term.prefix === '#') {
+        if (INBOX_NAMES.has(name)) defaults.projectId = null
+        const project = context.projects.find((item) => normalizeText(item.name) === name)
+        if (project) defaults.projectId = project.id
+      }
+    }
+  }
+  return defaults
+}

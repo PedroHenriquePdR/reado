@@ -43,7 +43,8 @@ export function searchAll(query: string, source: SearchSource, limit = 12): Sear
         .filter(Boolean)
       const score = normalized
         ? Math.min(
-            taskScore(task, normalized, projectName),
+            // The Inbox has no name of its own to match (E32.9).
+            taskScore(task, normalized, task.projectId ? projectName : ''),
             ...labelNames.map((name) => (normalize(name).includes(normalized) ? 3 : Infinity))
           )
         : 0

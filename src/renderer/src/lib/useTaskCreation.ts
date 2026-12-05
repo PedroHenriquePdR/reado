@@ -30,10 +30,11 @@ export function useTaskCreation(): (
       return createTask({
         content: parsed.content,
         projectId,
-        sectionId: defaults.sectionId ?? null,
+        // "#Outro" sends the task elsewhere: the view's section stays behind (E32.2).
+        sectionId: projectId === (defaults.projectId ?? null) ? (defaults.sectionId ?? null) : null,
         parentId: options.parentId ?? null,
         ...(options.childOrder !== undefined ? { childOrder: options.childOrder } : {}),
-        priority: parsed.priority ?? undefined,
+        priority: parsed.priority ?? defaults.priority ?? undefined,
         dueDate: parsed.dueDate ?? defaults.dueDate ?? null,
         dueDatetime: parsed.dueDatetime,
         dueString: parsed.dueString,

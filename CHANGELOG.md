@@ -40,6 +40,17 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Consistência (E32)
+
+- Uma etiqueta criada pelo “Adicionar tarefa” (`@nova`) ou pelo painel aparece na barra lateral na hora.
+- Com `#Outro projeto`, a tarefa não leva mais a seção do projeto aberto. Antes, ela ficava numa seção que não era dela e sumia das listas.
+- Criar uma tarefa dentro de um filtro aplica o que a consulta pede (projeto, etiquetas, hoje/amanhã, prioridade). Se mesmo assim ela não aparecer no filtro, um aviso diz isso e oferece “Abrir”.
+- “Concluídas” mostra 50 tarefas por vez, com “Mostrar mais (50 de N)”, e aceita seleção em lote.
+- A busca não acha mais todas as tarefas da Caixa de entrada só porque o termo bate com “Caixa de entrada”.
+- O horário dos comentários segue a preferência de 12 ou 24 horas.
+- Esc sai do modo de seleção.
+- Desfazer marca a tarefa como alterada agora, em vez de voltar a data de alteração.
+
 ### Teclado (E15)
 
 - Na lista, ↑/↓ (ou J/K), Home e End andam entre as tarefas. A lista é uma única parada de Tab, e ao fechar o painel o foco volta para a tarefa.

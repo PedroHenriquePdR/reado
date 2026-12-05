@@ -142,3 +142,24 @@ describe('mover em lote leva as subtarefas (E14, E11b)', () => {
     ])
   })
 })
+
+describe('consistência (E32)', () => {
+  it('seção de outro projeto não vai junto com "#Outro" (E32.2)', () => {
+    const home = createProject({ name: 'Casa' })
+    const work = createProject({ name: 'Trabalho' })
+    const section = createSection({ projectId: home.id, name: 'Compras' })
+    expect(createTask({ content: 'Planilha', projectId: work.id, sectionId: section.id })).toMatchObject({
+      projectId: work.id,
+      sectionId: null
+    })
+  })
+
+  it('desfazer grava a hora atual em updated_at (E32.14)', () => {
+    const task = createTask({ content: 'Original' })
+    updateTask({ id: task.id, content: 'Editada' })
+    const before = getTask(task.id)?.updatedAt as string
+    undo()
+    expect((getTask(task.id)?.updatedAt ?? '') >= before).toBe(true)
+    expect(getTask(task.id)?.content).toBe('Original')
+  })
+})
