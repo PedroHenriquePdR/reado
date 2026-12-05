@@ -491,6 +491,11 @@ test.describe('ReaDo empacotado', () => {
         .getByRole('button', { name: 'Excluir etiqueta' })
         .click()
       await expect(page.getByText('etiqueta-excluir', { exact: true })).toBeHidden()
+      // Deleting the open label switches the view to the Inbox; clicking
+      // "Desfazer" while that header re-renders was occasionally lost.
+      await expect(
+        page.getByRole('heading', { name: 'Caixa de entrada', exact: true })
+      ).toBeVisible()
 
       await page.getByRole('button', { name: 'Desfazer' }).click()
       await expect(page.getByRole('button', { name: /etiqueta-excluir/ }).first()).toBeVisible()
