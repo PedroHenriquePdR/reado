@@ -7,7 +7,7 @@ import type { PickedFile } from '@shared/api'
 import { AppError } from '@shared/errors'
 import type { Attachment } from '@shared/types'
 import { attachmentStaging } from '../attachment-staging'
-import { getDatabase } from './database'
+import { getDatabase, getSqlite } from './database'
 import { newId, nowIso } from './helpers'
 import { attachments } from './schema'
 
@@ -161,18 +161,6 @@ export function listAttachmentsForComments(commentIds: string[]): Map<string, At
   return map
 }
 
-export function deleteAttachmentsForComment(commentId: string): void {
-  const db = getDatabase()
-  const rows = db.select().from(attachments).where(eq(attachments.commentId, commentId)).all()
-  for (const row of rows) {
-    try {
-      unlinkSync(row.filePath)
-    } catch {
-      // Best effort cleanup; the database row still gets removed.
-    }
-  }
-  db.delete(attachments).where(eq(attachments.commentId, commentId)).run()
-}
 
 export async function openAttachment(id: string): Promise<{ opened: boolean }> {
   const row = getDatabase().select().from(attachments).where(eq(attachments.id, id)).get()
@@ -181,4 +169,33 @@ export async function openAttachment(id: string): Promise<{ opened: boolean }> {
   const error = await shell.openPath(row.filePath)
   if (error) throw new Error(error)
   return { opened: true }
+}
+
+/** Days a deleted comment keeps its files, so "Desfazer" can bring them back (plan E19f). */
+export const DELETED_ATTACHMENT_DAYS = 30
+
+/**
+ * Removes the files (and rows) of attachments whose comment was deleted more
+ * than 30 days before `now`. Runs at startup. Returns how many files went.
+ */
+export function purgeDeletedCommentAttachments(now = new Date()): number {
+  const cutoff = new Date(now.getTime() - DELETED_ATTACHMENT_DAYS * 86_400_000).toISOString()
+  const connection = getSqlite()
+  const rows = connection
+    .prepare(
+      `SELECT a.id AS id, a.file_path AS filePath FROM attachments a
+       JOIN comments c ON c.id = a.comment_id
+       WHERE c.deleted_at IS NOT NULL AND c.deleted_at < ?`
+    )
+    .all(cutoff) as Array<{ id: string; filePath: string }>
+  const remove = connection.prepare('DELETE FROM attachments WHERE id = ?')
+  for (const row of rows) {
+    try {
+      unlinkSync(row.filePath)
+    } catch {
+      // Already gone: the row still goes.
+    }
+    remove.run(row.id)
+  }
+  return rows.length
 }

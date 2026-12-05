@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Comentários: editar e excluir com Desfazer (E19, parte 1, e E24c)
+
+- **Editar:** o lápis abre a edição do comentário no próprio painel. `Ctrl+Enter` salva, como no Todoist, e `Esc` descarta só a edição. O comentário editado passa a mostrar "(editado)", e "Desfazer" volta o texto anterior.
+- **Excluir:** passou a ter "Desfazer" no aviso. O arquivo de um anexo fica guardado por 30 dias, para o Desfazer trazê-lo de volta, e é apagado na primeira abertura do app depois disso. Só comentário com anexo pede confirmação antes de excluir.
+- **Tamanho:** um comentário aceita até 15.000 caracteres (antes, 10.000), como no original.
+
 ### Calendário acessível, "Sem data" e ocorrências futuras (E23, parte 2b)
 
 - **Pelo teclado:** o calendário virou uma grade que se usa pelo teclado. Um só Tab entra nos dias; as setas andam por dia e por semana, PageUp e PageDown por mês, e Enter num dia abre o Adicionar tarefa com aquela data. O leitor de tela anuncia o dia e quantas tarefas ele tem, e o dia de hoje vem marcado.

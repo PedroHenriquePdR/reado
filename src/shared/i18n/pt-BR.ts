@@ -200,6 +200,15 @@ export const ptBR = {
     current: 'Lugar atual',
     empty: 'Nenhum projeto ou seção com esse nome'
   },
+  comments: {
+    edit: 'Editar comentário',
+    editLabel: 'Texto do comentário',
+    edited: '(editado)',
+    deleted: 'Comentário excluído',
+    confirmTitle: 'Excluir comentário com anexo?',
+    confirmDescription: { one: 'O anexo some junto (dá para desfazer por 30 dias).', other: 'Os {count} anexos somem junto (dá para desfazer por 30 dias).' },
+    confirmDelete: 'Excluir'
+  },
   calendar: {
     mode: 'Modo do calendário',
     month: 'Mês',
@@ -632,6 +641,10 @@ export const ptBR = {
     droppedRedo: 'Esta alteração não pôde ser refeita e foi removida do histórico.',
     stale: 'Outra alteração veio depois; use Desfazer no topo para voltar passo a passo.',
     actions: {
+      comment: {
+        update: { one: 'Editar comentário', other: 'Editar comentários' },
+        delete: { one: 'Excluir comentário', other: 'Excluir comentários' }
+      },
       task: {
         create: { one: 'Criar tarefa', other: 'Criar tarefas' },
         update: { one: 'Editar tarefa', other: 'Editar tarefas' },

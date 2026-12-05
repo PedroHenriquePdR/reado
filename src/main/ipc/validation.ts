@@ -176,10 +176,13 @@ export const archiveTasksSchema = z
   })
   .strict()
 
+export const commentUpdateSchema = z.object({ id, content: z.string().trim().max(15_000) }).strict()
+
 export const commentCreateSchema = z
   .object({
     taskId: id,
-    content: z.string().trim().max(10_000),
+    // 15 000 characters, as in the original (plan E19e, decision 23).
+    content: z.string().trim().max(15_000),
     attachments: z.array(pickedFileSchema).max(5).optional()
   })
   .strict()

@@ -17,6 +17,7 @@ import {
   Repeat2,
   Send,
   Tag,
+  Pencil,
   Trash2,
   User,
   X
@@ -65,6 +66,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const repeatButtonRef = useRef<HTMLButtonElement | null>(null)
   const closeRepeat = useCallback(() => setRepeatOpen(false), [])
   const notify = useAppStore((state) => state.notify)
+  const notifyUndoable = useAppStore((state) => state.notifyUndoable)
+  const refreshHistoryStatus = useAppStore((state) => state.refreshHistoryStatus)
 
   const task = tasks.find((item) => item.id === selectedTaskId)
   const [content, setContent] = useState(task?.content ?? '')
@@ -94,6 +97,12 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const savedRef = useRef({ content: task?.content ?? '', description: task?.description ?? '' })
   // Esc in a field discards it: the blur that follows must not save.
   const discardRef = useRef(false)
+  // Editing a comment in place (plan E19a).
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
+  const [commentDraft, setCommentDraft] = useState('')
+  const commentEditRef = useRef<HTMLTextAreaElement>(null)
+  // A comment with attachments asks before deleting (decision 12).
+  const [confirmComment, setConfirmComment] = useState<Comment | null>(null)
 
   useEffect(() => {
     if (!task) return
@@ -122,6 +131,23 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       cancelled = true
     }
   }, [task?.id, notify])
+
+  // Undo/redo can bring a comment back or take an edit away (plan E19f):
+  // reload the list quietly when the history moves, keeping the composer.
+  const historySeq = useAppStore((state) => state.history.undoSeq)
+  const historyLoadedFor = useRef<number | null | undefined>(undefined)
+  useEffect(() => {
+    if (!task) return
+    if (historyLoadedFor.current === undefined) {
+      historyLoadedFor.current = historySeq
+      return
+    }
+    if (historyLoadedFor.current === historySeq) return
+    historyLoadedFor.current = historySeq
+    void window.rea.comments.list(task.id).then((result) => {
+      if (result.ok) setComments(result.data)
+    })
+  }, [historySeq, task?.id])
 
   // The composer starts from the task's due time, once per task: a reload
   // below must not wipe what the user is typing.
@@ -215,6 +241,11 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   /** Esc in the title or description discards that edit and keeps the panel (E31a). */
   const onEscape = (): void => {
     const active = document.activeElement
+    if (editingCommentId !== null && active === commentEditRef.current) {
+      // Esc discards only the comment edit (plan E19a).
+      setEditingCommentId(null)
+      return
+    }
     if (active === titleRef.current || active === descriptionRef.current) {
       discardRef.current = true
       setContent(savedRef.current.content)
@@ -350,6 +381,19 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     const result = await window.rea.comments.delete(id)
     if (result.ok) {
       setComments((current) => current.filter((comment) => comment.id !== id))
+      // Undoable (plan E19f/E24c): the toast brings the comment back.
+      void notifyUndoable(t('comments.deleted'))
+    } else {
+      notify(result.error)
+    }
+  }
+
+  const saveCommentEdit = async (id: string): Promise<void> => {
+    const result = await window.rea.comments.update({ id, content: commentDraft })
+    if (result.ok) {
+      setComments((current) => current.map((comment) => (comment.id === id ? result.data : comment)))
+      setEditingCommentId(null)
+      void refreshHistoryStatus()
     } else {
       notify(result.error)
     }
@@ -763,16 +807,47 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                       <div className={styles.commentMeta}>
                         <span className={styles.commentAuthor}>Você</span>
                         <span className={styles.commentTime}>{formatCommentTime(comment.postedAt, timeFormat)}</span>
+                        {comment.edited ? <span className={styles.commentTime}>{t('comments.edited')}</span> : null}
                         <button
                           className={styles.commentDelete}
-                          onClick={() => void removeComment(comment.id)}
+                          onClick={() => {
+                            setEditingCommentId(comment.id)
+                            setCommentDraft(comment.content)
+                          }}
+                          aria-label={t('comments.edit')}
+                          title={t('comments.edit')}
+                        >
+                          <Pencil size={12} />
+                        </button>
+                        <button
+                          className={styles.commentDelete}
+                          onClick={() =>
+                            comment.attachments.length > 0 ? setConfirmComment(comment) : void removeComment(comment.id)
+                          }
                           aria-label="Excluir comentário"
                           title="Excluir comentário"
                         >
                           <Trash2 size={12} />
                         </button>
                       </div>
-                      {comment.content ? (
+                      {editingCommentId === comment.id ? (
+                        <textarea
+                          ref={commentEditRef}
+                          className={styles.commentInput}
+                          value={commentDraft}
+                          maxLength={15_000}
+                          autoFocus
+                          aria-label={t('comments.editLabel')}
+                          onChange={(event) => setCommentDraft(event.target.value)}
+                          onKeyDown={(event) => {
+                            // Ctrl+Enter saves, as in the original; Esc discards (onEscape).
+                            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                              event.preventDefault()
+                              void saveCommentEdit(comment.id)
+                            }
+                          }}
+                        />
+                      ) : comment.content ? (
                         <p className={styles.commentText}>{comment.content}</p>
                       ) : null}
                       {comment.attachments.length > 0 ? (
@@ -866,6 +941,18 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         </footer>
       </Dialog>
 
+      <ConfirmDialog
+        open={confirmComment !== null}
+        title={t('comments.confirmTitle')}
+        description={t('comments.confirmDescription', { count: confirmComment?.attachments.length ?? 0 })}
+        confirmLabel={t('comments.confirmDelete')}
+        danger
+        onCancel={() => setConfirmComment(null)}
+        onConfirm={() => {
+          if (confirmComment) void removeComment(confirmComment.id)
+          setConfirmComment(null)
+        }}
+      />
       <ConfirmDialog
         open={confirmDelete}
         title="Excluir tarefa?"

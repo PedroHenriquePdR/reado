@@ -52,7 +52,8 @@ const api: DesktopApi = {
   comments: {
     list: (taskId) => invoke(IPC.commentsList, { id: taskId }),
     create: (input) => invoke(IPC.commentsCreate, input),
-    delete: (id) => invoke(IPC.commentsDelete, { id })
+    delete: (id) => invoke(IPC.commentsDelete, { id }),
+    update: (input) => invoke(IPC.commentsUpdate, input)
   },
   attachments: {
     pickFiles: () => invoke(IPC.attachmentsPickFiles),

@@ -39,7 +39,7 @@ function chosenP1(connection: Database.Database): Set<string> {
     if (!payload) continue
     const items = payload.entity === 'batch' ? payload.items : [payload]
     for (const item of items) {
-      if (item.entity === 'project' || item.entity === 'label') continue
+      if (item.entity === 'project' || item.entity === 'label' || item.entity === 'comment') continue
       const before = new Map((item.before ?? []).map((snapshot) => [snapshot.id, snapshot]))
       for (const after of item.after ?? []) {
         const previous = before.get(after.id)

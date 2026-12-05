@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   commentCreateSchema,
+  commentUpdateSchema,
   filterCreateSchema,
   filterUpdateSchema,
   labelUpdateSchema,
@@ -76,5 +77,15 @@ describe('consulta de filtro até 1.024 caracteres, como no original (E22, decis
     expect(filterCreateSchema.safeParse({ name: 'F', query: query(1_025) }).success).toBe(false)
     expect(filterUpdateSchema.safeParse({ id: 'f1', query: query(1_024) }).success).toBe(true)
     expect(filterUpdateSchema.safeParse({ id: 'f1', query: query(1_025) }).success).toBe(false)
+  })
+})
+
+describe('comentário até 15.000 caracteres, como no original (E19e)', () => {
+  it('aceita 15.000 e recusa 15.001, ao criar e ao editar', () => {
+    const text = (length: number): string => 'a'.repeat(length)
+    expect(commentCreateSchema.safeParse({ taskId: 't1', content: text(15_000) }).success).toBe(true)
+    expect(commentCreateSchema.safeParse({ taskId: 't1', content: text(15_001) }).success).toBe(false)
+    expect(commentUpdateSchema.safeParse({ id: 'c1', content: text(15_000) }).success).toBe(true)
+    expect(commentUpdateSchema.safeParse({ id: 'c1', content: text(15_001) }).success).toBe(false)
   })
 })

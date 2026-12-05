@@ -1190,4 +1190,14 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Bug achado pela bateria e corrigido:** o foco da célula ia num `requestAnimationFrame` e chegava depois da próxima leitura ou tecla (o teste passava isolado e falhava na suíte). Agora vai num `useLayoutEffect`, como no seletor do E20.
   - **Testes:** 1 E2E (grade, setas, Enter, Sem data, ocorrências; 5 de 5 depois da correção) e o axe da bateria.
 - [x] **E23 concluído** (a–h). Pendências: a grade por hora na semana depende do E43 (duração); o `T` para voltar a hoje fica para o E41, junto com o mapa de teclas.
-- [ ] Próximo: E19 com E24c (comentários editáveis, colar e arrastar anexos, Markdown, busca em comentários; migração v14).
+- [x] E19 parte 1 (a, e, f = **E24c**), commit `feat: editar comentário e excluir com Desfazer (E19, E24c)`.
+  - **Main:**
+    - `updateComment` (1 passo, `comment.update`);
+    - `deleteComment` lógico e desfazível (`comment.delete`); o arquivo do anexo fica no disco;
+    - `purgeDeletedCommentAttachments` no boot apaga arquivo e linha dos comentários excluídos há mais de 30 dias (`DELETED_ATTACHMENT_DAYS`). `deleteAttachmentsForComment`, que apagava na hora, foi removida;
+    - `Comment.edited` (`updated_at` ≠ `posted_at`);
+    - IPC `comments:update` (zod `commentUpdateSchema`); criar e editar com até 15.000 caracteres.
+  - **Histórico:** payload `comment` (`before`/`after` = `CommentRow`: id, content, updated_at, deleted_at). `applyItem` escreve a linha com `writeCommentRow`; `comment` entrou em `UNDOABLE_ENTITY_TYPES`; códigos `comment.update`/`comment.delete` no catálogo; `priority-review` ignora o payload novo.
+  - **Interface:** lápis e edição inline (Ctrl+Enter salva; o `onEscape` do painel descarta só a edição), "(editado)", toast "Desfazer", confirmação só com anexo (decisão 12). O painel recarrega os comentários quando o histórico anda (`history.undoSeq`).
+  - **Testes:** 3 db (editar e desfazer/refazer; excluir mantém o arquivo e desfazer devolve; limpeza só depois de 30 dias; vermelhos antes), 1 de validação (15.000; vermelho antes) e 1 E2E.
+- [ ] Próximo: E19 parte 2 (c: busca em comentários com `comments.search_text`, migração v14).

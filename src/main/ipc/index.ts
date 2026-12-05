@@ -25,11 +25,7 @@ import {
   installUpdate,
   openLatestRelease
 } from '../updates'
-import {
-  createComment,
-  deleteComment,
-  listComments
-} from '../db/comments'
+import { createComment, deleteComment, listComments, updateComment } from '../db/comments'
 import {
   openAttachment,
   pickAttachmentFiles
@@ -89,6 +85,7 @@ import {
   historyUndoSchema,
   moveTasksSchema,
   commentCreateSchema,
+  commentUpdateSchema,
   filterCreateSchema,
   filterReorderSchema,
   filterUpdateSchema,
@@ -280,6 +277,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     deleteComment(parsed.id)
     return { id: parsed.id }
   })
+  registerWrite(IPC.commentsUpdate, (payload) => updateComment(commentUpdateSchema.parse(payload)))
 
   register(IPC.attachmentsPickFiles, () => pickAttachmentFiles())
   register(IPC.attachmentsOpen, (payload) => {

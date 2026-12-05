@@ -130,6 +130,11 @@ export interface ArchiveTasksInput {
   ids: string[]
 }
 
+export interface UpdateCommentInput {
+  id: string
+  content: string
+}
+
 export interface CreateCommentInput {
   taskId: string
   content: string
@@ -330,6 +335,8 @@ export interface DesktopApi {
     list: (taskId: string) => Promise<ApiResult<Comment[]>>
     create: (input: CreateCommentInput) => Promise<ApiResult<Comment>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    /** Edits the text (plan E19a); one undo step. */
+    update: (input: UpdateCommentInput) => Promise<ApiResult<Comment>>
   }
   attachments: {
     pickFiles: () => Promise<ApiResult<PickedFile[]>>

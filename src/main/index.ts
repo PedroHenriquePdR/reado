@@ -31,6 +31,7 @@ import {
 import { pruneHistory } from './db/helpers'
 import { getSetting, getSettings, setSetting } from './db/settings'
 import { installFileLogger } from './logger'
+import { purgeDeletedCommentAttachments } from './db/attachments'
 import { parseReminderActionUrl } from './reminder-actions'
 import { applyReminderAction, reminderActionTokens, showTestReminder, startReminders } from './reminder-notifications'
 import type { ReminderScheduler } from './reminder-scheduler'
@@ -632,6 +633,8 @@ if (!gotTheLock) {
 
     try {
       initDatabase(join(app.getPath('userData'), 'reado.db'))
+      // Files of comments deleted more than 30 days ago (plan E19f).
+      purgeDeletedCommentAttachments()
     } catch (error) {
       if (error instanceof NewerSchemaError) {
         refuseNewerDatabase(error)

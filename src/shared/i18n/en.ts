@@ -199,6 +199,15 @@ export const en: Catalog = {
     current: 'Current place',
     empty: 'No project or section with that name'
   },
+  comments: {
+    edit: 'Edit comment',
+    editLabel: 'Comment text',
+    edited: '(edited)',
+    deleted: 'Comment deleted',
+    confirmTitle: 'Delete comment with attachment?',
+    confirmDescription: { one: 'The attachment goes too (you can undo it for 30 days).', other: 'The {count} attachments go too (you can undo it for 30 days).' },
+    confirmDelete: 'Delete'
+  },
   calendar: {
     mode: 'Calendar mode',
     month: 'Month',
@@ -627,6 +636,10 @@ export const en: Catalog = {
     droppedRedo: 'This change could not be redone and was removed from the history.',
     stale: 'Another change came after it; use Undo at the top to go back step by step.',
     actions: {
+      comment: {
+        update: { one: 'Edit comment', other: 'Edit comments' },
+        delete: { one: 'Delete comment', other: 'Delete comments' }
+      },
       task: {
         create: { one: 'Create task', other: 'Create tasks' },
         update: { one: 'Edit task', other: 'Edit tasks' },

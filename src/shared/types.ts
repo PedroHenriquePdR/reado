@@ -121,6 +121,8 @@ export interface Comment {
   content: string
   postedAt: string
   updatedAt: string
+  /** Edited after posting (plan E19a): updatedAt differs from postedAt. */
+  edited: boolean
   attachments: Attachment[]
 }
 

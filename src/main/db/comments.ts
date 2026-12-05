@@ -1,7 +1,8 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
-import type { CreateCommentInput } from '@shared/api'
+import type { CreateCommentInput, UpdateCommentInput } from '@shared/api'
+import { AppError } from '@shared/errors'
 import type { Comment } from '@shared/types'
-import { deleteAttachmentsForComment, listAttachmentsForComments, storeAttachments } from './attachments'
+import { listAttachmentsForComments, storeAttachments } from './attachments'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nowIso } from './helpers'
 import { comments } from './schema'
@@ -16,6 +17,7 @@ function toComment(
     content: row.content,
     postedAt: row.postedAt,
     updatedAt: row.updatedAt,
+    edited: row.updatedAt !== row.postedAt,
     attachments
   }
 }
@@ -71,12 +73,79 @@ export function createComment(input: CreateCommentInput): Comment {
   return toComment(row, listAttachmentsForComments([id]).get(id) ?? [])
 }
 
+/** What the undo of a comment change writes back (plan E19, E24c). */
+export interface CommentRow {
+  id: string
+  content: string
+  updated_at: string
+  deleted_at: string | null
+}
+
+function commentRow(id: string): CommentRow {
+  const row = getSqlite()
+    .prepare('SELECT id, content, updated_at, deleted_at FROM comments WHERE id = ?')
+    .get(id) as CommentRow | undefined
+  if (!row) throw new AppError('comment.notFound', 'Comentário não encontrado')
+  return row
+}
+
+/** Writes a comment row back (undo and redo of an edit or a deletion). */
+export function writeCommentRow(row: CommentRow): void {
+  getSqlite()
+    .prepare('UPDATE comments SET content = ?, updated_at = ?, deleted_at = ? WHERE id = ?')
+    .run(row.content, row.updated_at, row.deleted_at, row.id)
+}
+
+/** Edits the text of a comment (plan E19a): "editado" from then on; one undo step. */
+export function updateComment(input: UpdateCommentInput): Comment {
+  const content = input.content.trim()
+  const before = commentRow(input.id)
+  if (before.deleted_at !== null) throw new AppError('comment.notFound', 'Comentário não encontrado')
+  const attachmentCount = listAttachmentsForComments([input.id]).get(input.id)?.length ?? 0
+  if (!content && attachmentCount === 0) throw new Error('O comentário precisa de texto ou de um anexo')
+  if (content === before.content) return getComment(input.id)
+  const connection = getSqlite()
+  const after: CommentRow = { ...before, content, updated_at: nowIso() }
+  connection.transaction(() => {
+    writeCommentRow(after)
+    logChange(connection, 'comment', input.id, 'update', {
+      undoable: true,
+      entity: 'comment',
+      action: 'update',
+      label: 'Editar comentário',
+      before,
+      after
+    })
+  })()
+  return getComment(input.id)
+}
+
+function getComment(id: string): Comment {
+  const row = getDatabase().select().from(comments).where(eq(comments.id, id)).get()
+  if (!row) throw new AppError('comment.notFound', 'Comentário não encontrado')
+  return toComment(row, listAttachmentsForComments([id]).get(id) ?? [])
+}
+
+/**
+ * Deletes a comment, undoably (plan E19f/E24c): the row is marked deleted and
+ * its attachment files stay on disk until purgeDeletedCommentAttachments
+ * runs at startup, 30 days later.
+ */
 export function deleteComment(id: string): void {
   const connection = getSqlite()
+  const before = commentRow(id)
+  if (before.deleted_at !== null) return
   const timestamp = nowIso()
-  connection
-    .prepare('UPDATE comments SET deleted_at = ?, updated_at = ? WHERE id = ?')
-    .run(timestamp, timestamp, id)
-  deleteAttachmentsForComment(id)
-  logChange(connection, 'comment', id, 'delete', { id })
+  const after: CommentRow = { ...before, deleted_at: timestamp }
+  connection.transaction(() => {
+    writeCommentRow(after)
+    logChange(connection, 'comment', id, 'delete', {
+      undoable: true,
+      entity: 'comment',
+      action: 'delete',
+      label: 'Excluir comentário',
+      before,
+      after
+    })
+  })()
 }

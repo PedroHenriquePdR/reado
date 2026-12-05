@@ -2443,4 +2443,41 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('comentários: editar com Ctrl+Enter, Esc descarta, excluir e desfazer pelo toast (E19a, E19f)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Tarefa com comentário E2E')
+      const panel = await openPanel(page, 'Tarefa com comentário E2E')
+      const composer = panel.getByRole('textbox', { name: 'Adicionar comentário' })
+      await composer.fill('Primeira versão E2E')
+      await composer.press('Enter')
+      await expect(panel.getByText('Primeira versão E2E')).toBeVisible()
+
+      // Edit: Ctrl+Enter saves and marks it edited.
+      await panel.getByRole('button', { name: 'Editar comentário' }).click()
+      const editor = panel.getByRole('textbox', { name: 'Texto do comentário' })
+      await editor.fill('Segunda versão E2E')
+      await editor.press('Control+Enter')
+      await expect(panel.getByText('Segunda versão E2E')).toBeVisible()
+      await expect(panel.getByText('(editado)')).toBeVisible()
+
+      // Esc discards only the edit; the panel stays open.
+      await panel.getByRole('button', { name: 'Editar comentário' }).click()
+      await panel.getByRole('textbox', { name: 'Texto do comentário' }).fill('Descartada E2E')
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeVisible()
+      await expect(panel.getByText('Segunda versão E2E')).toBeVisible()
+      await expect(panel.getByText('Descartada E2E')).toHaveCount(0)
+
+      // Delete (no attachment: no confirmation) and undo from the toast.
+      await panel.getByRole('button', { name: 'Excluir comentário' }).click()
+      await expect(panel.getByText('Segunda versão E2E')).toBeHidden()
+      await page.getByRole('button', { name: 'Desfazer: Comentário excluído' }).click()
+      await expect(panel.getByText('Segunda versão E2E')).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

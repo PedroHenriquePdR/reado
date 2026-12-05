@@ -31,6 +31,7 @@ export const IPC = {
   commentsList: 'comments:list',
   commentsCreate: 'comments:create',
   commentsDelete: 'comments:delete',
+  commentsUpdate: 'comments:update',
   attachmentsPickFiles: 'attachments:pick-files',
   attachmentsOpen: 'attachments:open',
   templatesList: 'templates:list',
