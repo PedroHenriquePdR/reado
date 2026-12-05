@@ -3,6 +3,7 @@ import type {
   AppSettings,
   AppSnapshot,
   ArchiveSnapshot,
+  BackupMergeSummary,
   Comment,
   Filter,
   Label,
@@ -271,6 +272,13 @@ export interface DesktopApi {
     quickAddDone: () => Promise<ApiResult<{ done: boolean }>>
     exportBackup: () => Promise<ApiResult<{ path: string | null }>>
     importBackup: () => Promise<ApiResult<{ path: string | null; imported: boolean }>>
+    mergeBackup: () => Promise<
+      ApiResult<{
+        path: string | null
+        imported: boolean
+        summary: BackupMergeSummary | null
+      }>
+    >
     chooseBackupFolder: () => Promise<ApiResult<{ path: string | null }>>
   }
   history: {

@@ -10,8 +10,10 @@ import {
   dragTo,
   launchApp,
   runBackupImportExpectFailure,
+  runBackupMerge,
   runTodoistImport
 } from './helpers'
+import { writeMergeBackup } from './merge-fixture'
 
 async function y(locator: Locator): Promise<number> {
   const box = await locator.boundingBox()
@@ -95,6 +97,78 @@ test.describe('ReaDo empacotado', () => {
       handle = await launchApp(profile)
       await expect(
         handle.page.getByText('Sobrevive ao restore inválido', { exact: true })
+      ).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('mescla backup sem substituir dados e reutiliza etiquetas', async () => {
+    const profile = createProfile()
+    let handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await addTask(page, 'Tarefa atual')
+      await createLabel(page, 'etiqueta-existente')
+
+      await page.getByText('Tarefa atual', { exact: true }).click()
+      const panel = page.locator('aside[aria-label="Detalhes da tarefa"]')
+      const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      await labelInput.fill('etiqueta-existente')
+      await labelInput.press('Enter')
+      await panel.getByRole('button', { name: 'Fechar detalhes' }).click()
+
+      await page.evaluate(async () => {
+        const rea = (window as unknown as {
+          rea: { settings: { update: (input: unknown) => Promise<unknown> } }
+        }).rea
+        await rea.settings.update({ patch: { theme: 'dark' } })
+      })
+
+      await closeApp(handle, true)
+      const backupPath = path.join(profile, 'merge-backup.json')
+      writeMergeBackup(backupPath)
+      runBackupMerge(profile, backupPath)
+
+      handle = await launchApp(profile)
+      await expect(
+        handle.page.getByText('Tarefa atual', { exact: true })
+      ).toBeVisible()
+      const sidebar = handle.page.getByRole('complementary')
+      await expect(
+        sidebar.getByRole('button', { name: /Projeto Mesclado/ })
+      ).toHaveCount(1)
+      await expect(
+        sidebar.getByRole('button', { name: /etiqueta-existente/ })
+      ).toHaveCount(1)
+      await expect(
+        sidebar.getByRole('button', { name: /etiqueta-nova/ })
+      ).toHaveCount(1)
+      expect(
+        await handle.page.evaluate(() => document.documentElement.dataset.theme)
+      ).toBe('dark')
+
+      await sidebar.getByRole('button', { name: /etiqueta-existente/ }).click()
+      await expect(
+        handle.page.getByText('Tarefa atual', { exact: true })
+      ).toBeVisible()
+      await expect(
+        handle.page.getByText('Tarefa mesclada', { exact: true })
+      ).toBeVisible()
+
+      await sidebar.getByRole('button', { name: /Projeto Mesclado/ }).click()
+      await expect(
+        handle.page.getByText('Tarefa mesclada', { exact: true })
+      ).toBeVisible()
+
+      await closeApp(handle, true)
+      runBackupMerge(profile, backupPath)
+      handle = await launchApp(profile)
+      await expect(
+        handle.page.getByRole('complementary').getByRole('button', { name: /Projeto Mesclado/ })
+      ).toHaveCount(1)
+      await expect(
+        handle.page.getByText('Tarefa atual', { exact: true })
       ).toBeVisible()
     } finally {
       await closeApp(handle)

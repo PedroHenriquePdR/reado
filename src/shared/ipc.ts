@@ -40,6 +40,7 @@ export const IPC = {
   desktopQuickAddDone: 'desktop:quick-add-done',
   backupExport: 'backup:export',
   backupImport: 'backup:import',
+  backupMerge: 'backup:merge',
   backupChooseFolder: 'backup:choose-folder',
   historyUndo: 'history:undo',
   historyRedo: 'history:redo',

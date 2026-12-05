@@ -70,6 +70,7 @@ const api: DesktopApi = {
     quickAddDone: () => invoke(IPC.desktopQuickAddDone),
     exportBackup: () => invoke(IPC.backupExport),
     importBackup: () => invoke(IPC.backupImport),
+    mergeBackup: () => invoke(IPC.backupMerge),
     chooseBackupFolder: () => invoke(IPC.backupChooseFolder)
   },
   history: {

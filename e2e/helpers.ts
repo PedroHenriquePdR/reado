@@ -104,6 +104,18 @@ export function runBackupImportExpectFailure(
   return result.status ?? -1
 }
 
+export function runBackupMerge(profile: string, backupPath: string): void {
+  execFileSync(
+    packagedExecutable(),
+    [...appArgs(profile), `--merge-backup=${backupPath}`],
+    {
+      env: appEnv(),
+      timeout: 120_000,
+      stdio: 'pipe'
+    }
+  )
+}
+
 export async function addTask(page: Page, content: string): Promise<void> {
   await page.keyboard.press('q')
   const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
@@ -141,18 +153,20 @@ export async function dragTo(
   if (!source || !destination) throw new Error('Elemento de drag sem posição')
 
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2)
+  await page.waitForTimeout(80)
   await page.mouse.down()
   await page.mouse.move(
     source.x + source.width / 2,
-    source.y + source.height / 2 + 24,
+    source.y + source.height / 2 + 30,
     { steps: 8 }
   )
+  await page.waitForTimeout(100)
   await page.mouse.move(
     destination.x + destination.width / 2,
     destination.y + destination.height / 2,
-    { steps: 15 }
+    { steps: 25 }
   )
-  await page.waitForTimeout(200)
+  await page.waitForTimeout(150)
   await page.mouse.up()
-  await page.waitForTimeout(300)
+  await page.waitForTimeout(350)
 }

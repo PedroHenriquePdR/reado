@@ -112,6 +112,21 @@ export interface Comment {
   attachments: Attachment[]
 }
 
+export interface BackupMergeSummary {
+  projects: number
+  sections: number
+  labels: number
+  labelsReused: number
+  filters: number
+  templates: number
+  tasks: number
+  taskLabels: number
+  comments: number
+  attachments: number
+  reminders: number
+  skipped: number
+}
+
 export interface AppSettings {
   theme: 'light' | 'dark' | 'system'
   timeFormat: '12' | '24'

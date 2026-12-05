@@ -59,7 +59,7 @@ Running 4 tests using 1 worker
 ✓ primeiro uso mostra onboarding e atalhos
 ✓ bloqueia rede e não carrega recursos externos
 ✓ restore inválido não altera os dados existentes
-14 passed (20.1s)
+15 passed (20.1s)
 ```
 
 Cada teste usa um `--user-data-dir` temporário, então o banco SQLite nasce vazio e é descartado ao final. O CI Linux roda a mesma suíte com `xvfb-run -a npx playwright test` após o empacotamento. Run `47441469687`: etapa E2E verde, 9 testes em 15,2 s.
@@ -100,6 +100,8 @@ Teste automatizado `e2e/performance.spec.ts` contra o binário empacotado:
 | Bloqueio de rede no app empacotado | ✅ | `fetch` externo falha; nenhum recurso `http(s)` no DOM |
 | Restore corrompido | ✅ | exit code não zero e tarefa original preservada |
 | Backup de versão incompatível | ✅ | exit code não zero e banco intacto |
+| Mesclar backup | ✅ | dados atuais preservados, projeto/tarefa adicionados e etiqueta existente reutilizada |
+| Mesclar duas vezes | ✅ | sem duplicação de projeto, tarefa ou etiqueta |
 
 ### Undo/redo de etiquetas — Linux
 

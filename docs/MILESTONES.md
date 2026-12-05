@@ -88,7 +88,15 @@ O projeto é **100% offline por decisão de produto**. Não haverá nuvem, sync 
 - [x] Backup automático em pasta local (ao iniciar e a cada 6 horas, retenção de 30 arquivos)
 - [x] Escolher pasta de backup nas preferências
 - [x] CLI offline: `--export-backup=...` e `--import-backup=...`
-- [ ] Importação incremental/merge (backup atual substitui o banco)
+- [x] Importação incremental/merge:
+  - adiciona apenas registros que ainda não existem;
+  - mantém os dados e preferências atuais;
+  - reutiliza etiquetas pelo nome e remapeia `task_labels`;
+  - restaura anexos de comentários existentes;
+  - ignora IDs já existentes e valida referências com `foreign_key_check`;
+  - UI “Mesclar” em Preferências → Dados;
+  - CLI `--merge-backup=...`;
+  - E2E cobre merge, reutilização de etiqueta, dados atuais preservados e idempotência.
 
 ## M6 — Releases ✅
 

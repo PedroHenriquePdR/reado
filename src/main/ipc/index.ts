@@ -1,7 +1,7 @@
 import { app, dialog, ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
 import { getSnapshot } from '../db/snapshot'
-import { exportBackup, importBackup } from '../db/backup'
+import { exportBackup, importBackup, mergeBackup } from '../db/backup'
 import { runAutoBackup } from '../auto-backup'
 import {
   archiveProject,
@@ -279,6 +279,11 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   })
   register(IPC.backupImport, async () => {
     const result = await importBackup()
+    if (result.imported) desktop.backupImported()
+    return result
+  })
+  register(IPC.backupMerge, async () => {
+    const result = await mergeBackup()
     if (result.imported) desktop.backupImported()
     return result
   })

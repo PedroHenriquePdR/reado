@@ -81,7 +81,7 @@ Essa é uma escolha natural para o projeto por três motivos:
 - [x] Preferências (tema, hora, semana, tray, startup e notificações)
 - [x] Badge de tarefas de hoje e tooltip do tray
 - [x] 100% offline: sem nuvem, sem telemetria e sem chamadas de rede em segundo plano
-- [x] Backup JSON local com anexos, importação transacional e backup automático
+- [x] Backup JSON local com anexos, importação transacional, mesclagem incremental e backup automático
 - [x] Tema claro/escuro/sistema
 - [x] Atalhos `Q` (quick add), `T` (Hoje), `I` (Inbox), `U` (Em breve), `/`/`Ctrl+K` (busca), `Ctrl+Shift+P` (comandos), `Ctrl+,` (preferências), `Ctrl+Space` (quick add global), `Esc`
 - [x] Undo/redo de tarefas, reordenação, projetos e etiquetas (criar, editar, excluir, arquivar, restaurar e reordenar) com snapshots completos
@@ -90,7 +90,7 @@ Essa é uma escolha natural para o projeto por três motivos:
 - [x] Importação do Todoist em CSV/JSON, com mapeamento e CLI offline
 - [x] Ajuda de atalhos (`?`), auditoria de acessibilidade e onboarding de primeiro uso
 - [x] E2E Playwright no app empacotado: tarefa, importação Todoist, arquivamento e atalhos
-- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico, lote, importação, atalhos, contraste e reordenação (59 testes) + 14 E2E + benchmark de 10 mil tarefas
+- [x] Testes de parser, seletores, busca, filtros, produtividade, histórico, lote, importação, atalhos, contraste e reordenação (59 testes) + 15 E2E + benchmark de 10 mil tarefas
 
 ---
 
@@ -141,7 +141,7 @@ npm run package:linux
 
 ### Offline por design
 
-O ReaDo não usa nuvem, telemetria, sync ou atualização automática. Cada instalação cria seu próprio banco em `userData/reado.db`; o download do app entrega um banco local vazio. Para levar os dados a outro computador, use **Preferências → Dados → Exportar/Importar backup**. O backup inclui tarefas, projetos, seções, etiquetas, filtros, templates, comentários, lembretes, preferências e os arquivos de anexos (em base64).
+O ReaDo não usa nuvem, telemetria, sync ou atualização automática. Cada instalação cria seu próprio banco em `userData/reado.db`; o download do app entrega um banco local vazio. Para levar os dados a outro computador, use **Preferências → Dados → Exportar/Importar backup**. Para unir dois bancos sem apagar o atual, use **Mesclar**. O backup inclui tarefas, projetos, seções, etiquetas, filtros, templates, comentários, lembretes, preferências e os arquivos de anexos (em base64).
 
 O backup automático pode ser ativado nas preferências: ele roda ao iniciar e a cada 6 horas, mantendo os 30 backups mais recentes na pasta escolhida.
 
@@ -156,6 +156,7 @@ Também é possível operar o backup pela linha de comando (o app precisa estar 
 ```bash
 ./node_modules/.bin/electron . --export-backup=/caminho/rea-do.json
 ./node_modules/.bin/electron . --import-backup=/caminho/rea-do.json
+./node_modules/.bin/electron . --merge-backup=/caminho/rea-do.json
 ```
 
 ### Atalho global
@@ -257,9 +258,10 @@ Esses achados guiaram a UI (tokens, layout, fonte) e a arquitetura (shell + web 
 4. **Milestone 5 — dados locais (concluído)**
    - [x] Exportar backup JSON completo
    - [x] Importar backup com validação e transação
+   - [x] Mesclar backup sem substituir os dados atuais
    - [x] Exportar/importar anexos
    - [x] Backup automático em pasta local com retenção
-   - [x] CLI offline para exportar/importar backup
+   - [x] CLI offline para exportar/importar/mesclar backup
 
 5. **Milestone 6 — releases (concluído)**
    - v0.1.0 publicada com tag, changelog e checksums

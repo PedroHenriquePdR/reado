@@ -18,7 +18,7 @@ import {
   initDatabase,
   isDatabaseInitialized
 } from './db/database'
-import { readBackupFromFile, writeBackupToFile } from './db/backup'
+import { mergeBackupFromFile, readBackupFromFile, writeBackupToFile } from './db/backup'
 import { startAutoBackup, stopAutoBackup } from './auto-backup'
 import { importTodoistFile } from './todoist-import'
 import { getSetting, getSettings, setSetting } from './db/settings'
@@ -451,7 +451,8 @@ function handleDeepLink(url: string): void {
 function runCliBackup(): boolean {
   const exportArg = process.argv.find((argument) => argument.startsWith('--export-backup='))
   const importArg = process.argv.find((argument) => argument.startsWith('--import-backup='))
-  if (!exportArg && !importArg) return false
+  const mergeArg = process.argv.find((argument) => argument.startsWith('--merge-backup='))
+  if (!exportArg && !importArg && !mergeArg) return false
 
   let failed = false
   try {
@@ -464,6 +465,13 @@ function runCliBackup(): boolean {
       const path = importArg.slice('--import-backup='.length)
       const result = readBackupFromFile(path)
       console.info(`[backup] imported from ${result.path}`)
+    }
+    if (mergeArg) {
+      const path = mergeArg.slice('--merge-backup='.length)
+      const result = mergeBackupFromFile(path)
+      console.info(
+        `[backup] merged ${result.path}: ${result.summary.tasks} tarefa(s), ${result.summary.projects} projeto(s), ${result.summary.labels} etiqueta(s), ${result.summary.skipped} item(ns) ignorado(s)`
+      )
     }
   } catch (error) {
     console.error('[backup] command failed:', error)

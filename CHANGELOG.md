@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes do ReaDo.
 
+## [Não lançado]
+
+### Adicionado
+
+- Importação incremental de backup (`Mesclar` e `--merge-backup`), preservando os dados atuais.
+- Reutilização de etiquetas existentes por nome e remapeamento dos vínculos com tarefas.
+- Restauração de anexos de comentários durante a mesclagem.
+- E2E de merge, idempotência e etiquetas compartilhadas.
+
 ## [0.2.0] — 2026-12-04
 
 Atualização de paridade e qualidade sobre a v0.1.0. O formato de backup continua o mesmo (versão 1); não há migração manual necessária.

@@ -19,8 +19,9 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const [backupBusy, setBackupBusy] = useState(false)
   const [importingTodoist, setImportingTodoist] = useState(false)
   const [confirmImport, setConfirmImport] = useState(false)
+  const [confirmMerge, setConfirmMerge] = useState(false)
   const dialogRef = useRef<HTMLDivElement | null>(null)
-  useFocusTrap(open && !confirmImport, dialogRef)
+  useFocusTrap(open && !confirmImport && !confirmMerge, dialogRef)
 
   useEffect(() => {
     if (open) setDraft(settings)
@@ -77,6 +78,29 @@ export function PreferencesDialog(): React.JSX.Element | null {
     }
     if (result.data.imported) {
       notify('Backup importado. O app foi atualizado.', 'success')
+      closePreferences()
+    }
+  }
+
+  const mergeData = async (): Promise<void> => {
+    setConfirmMerge(false)
+    setBackupBusy(true)
+    const result = await window.rea.desktop.mergeBackup()
+    setBackupBusy(false)
+    if (!result.ok) {
+      notify(result.error)
+      return
+    }
+    if (result.data.imported) {
+      await refresh()
+      await refreshArchive()
+      const summary = result.data.summary
+      notify(
+        summary
+          ? `Backup mesclado: ${summary.tasks} tarefa(s), ${summary.projects} projeto(s), ${summary.labels} etiqueta(s); ${summary.skipped} item(ns) ignorado(s)`
+          : 'Backup mesclado',
+        'success'
+      )
       closePreferences()
     }
   }
@@ -219,6 +243,13 @@ export function PreferencesDialog(): React.JSX.Element | null {
               >
                 Importar
               </button>
+              <button
+                className={styles.dataButton}
+                onClick={() => setConfirmMerge(true)}
+                disabled={backupBusy}
+              >
+                Mesclar
+              </button>
             </div>
           </div>
           <div className={styles.row}>
@@ -253,7 +284,8 @@ export function PreferencesDialog(): React.JSX.Element | null {
           <p className={styles.dataHint}>
             Exporta tarefas, projetos, seções, etiquetas, filtros, templates, lembretes,
             comentários, anexos e preferências em JSON. O backup automático é totalmente
-            local. A importação do Todoist aceita CSV de projeto e JSON de sync.
+            local. “Mesclar” adiciona itens que ainda não existem e mantém os dados atuais;
+            etiquetas com o mesmo nome são reaproveitadas.
           </p>
         </div>
 
@@ -279,6 +311,14 @@ export function PreferencesDialog(): React.JSX.Element | null {
       danger
       onCancel={() => setConfirmImport(false)}
       onConfirm={() => void importData()}
+    />
+    <ConfirmDialog
+      open={confirmMerge}
+      title="Mesclar backup?"
+      description="O app adiciona os itens que ainda não existem e mantém todos os dados atuais. Itens com o mesmo ID são ignorados; etiquetas com o mesmo nome são reaproveitadas. As preferências atuais não são alteradas."
+      confirmLabel="Escolher arquivo e mesclar"
+      onCancel={() => setConfirmMerge(false)}
+      onConfirm={() => void mergeData()}
     />
     </>,
     document.body
