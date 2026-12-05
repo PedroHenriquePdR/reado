@@ -74,6 +74,42 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('aplica Content Security Policy no renderer empacotado', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const policy = await page.evaluate(
+        () =>
+          document
+            .querySelector('meta[http-equiv="Content-Security-Policy"]')
+            ?.getAttribute('content') ?? ''
+      )
+      expect(policy).toContain("default-src 'self'")
+      expect(policy).toContain("script-src 'self'")
+      expect(policy).toContain("object-src 'none'")
+      expect(policy).not.toContain('unsafe-eval')
+
+      // A remote image is refused by the policy itself, before any request.
+      const violated = await page.evaluate(
+        () =>
+          new Promise<string>((resolve) => {
+            document.addEventListener(
+              'securitypolicyviolation',
+              (event) => resolve(event.violatedDirective),
+              { once: true }
+            )
+            const image = document.createElement('img')
+            image.src = 'https://example.com/pixel.png'
+            document.body.appendChild(image)
+            setTimeout(() => resolve('none'), 3000)
+          })
+      )
+      expect(violated).toMatch(/^img-src/)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('bloqueia rede e não carrega recursos externos', async () => {
     const handle = await launchApp()
     try {

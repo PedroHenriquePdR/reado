@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes do ReaDo.
 
+## [Não publicado] — v0.4.0
+
+### Segurança
+
+- Content Security Policy no renderer empacotado: só scripts, estilos, fontes e imagens do próprio app; nada remoto, sem eval, plugins ou frames (E4c).
+
+### Qualidade
+
+- Testes unitários rodam em cinco fusos (São Paulo, Tóquio, Kiritimati, UTC e Nova York) com fábricas e relógio de teste compartilhados (E37a/b).
+- Testes da camada de dados com SQLite real em memória (E37e).
+- Testes de formatação de datas (E37c).
+- Auditoria offline ignora comentários e arquivos de teste, audita os bundles main/preload e só permite `electron-updater` em `src/main/updates.ts` (E37h).
+
 ## [0.3.1] — 2026-12-05
 
 Hotfix de integridade de dados e de rede. Sem migração de banco nem mudança no formato de backup.

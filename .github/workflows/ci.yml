@@ -37,6 +37,9 @@ jobs:
       # package:linux runs the full typecheck (node, web and e2e) before building.
       - run: npm run package:linux
 
+      # Second pass now that out/main and out/preload exist (built bundles).
+      - run: npm run audit:offline
+
       - name: E2E tests packaged app
         shell: bash
         run: |
