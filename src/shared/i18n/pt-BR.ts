@@ -200,6 +200,9 @@ export const ptBR = {
     current: 'Lugar atual',
     empty: 'Nenhum projeto ou seção com esse nome'
   },
+  panel: {
+    editDescription: 'Editar descrição'
+  },
   comments: {
     edit: 'Editar comentário',
     editLabel: 'Texto do comentário',

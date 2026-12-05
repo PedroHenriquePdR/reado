@@ -735,3 +735,15 @@ html[data-theme='dark'] .backdrop {
   border-color: var(--accent-solid);
   color: var(--accent-text);
 }
+
+/* Description shown with its Markdown (plan E19d). */
+.descriptionView {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.descriptionView .description {
+  flex: 1;
+  cursor: text;
+}

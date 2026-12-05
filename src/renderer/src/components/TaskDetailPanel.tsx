@@ -43,6 +43,7 @@ import { RecurrenceEditor } from './RecurrenceEditor'
 import { TaskComposer } from './TaskComposer'
 import { TaskRow } from './TaskRow'
 import styles from './TaskDetailPanel.module.css'
+import { RichText } from './RichText'
 
 export function TaskDetailPanel(): React.JSX.Element | null {
   const selectedTaskId = useAppStore((state) => state.selectedTaskId)
@@ -97,6 +98,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const savedRef = useRef({ content: task?.content ?? '', description: task?.description ?? '' })
   // Esc in a field discards it: the blur that follows must not save.
   const discardRef = useRef(false)
+  const [editingDescription, setEditingDescription] = useState(false)
   // Editing a comment in place (plan E19a).
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
   const [commentDraft, setCommentDraft] = useState('')
@@ -446,16 +448,44 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             aria-label="Conteúdo da tarefa"
           />
 
-          <textarea
-            ref={descriptionRef}
-            className={styles.description}
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            onBlur={() => onFieldBlur(saveDescription)}
-            placeholder="Adicionar descrição"
-            rows={3}
-            aria-label="Descrição da tarefa"
-          />
+          {/* The description shows its Markdown; a click (not on a link) edits it (plan E19d). */}
+          {!editingDescription && description.trim() ? (
+            <div className={styles.descriptionView}>
+              <div
+                className={styles.description}
+                onClick={(event) => {
+                  if ((event.target as HTMLElement).closest('a')) return
+                  setEditingDescription(true)
+                }}
+              >
+                <RichText text={description} mode="block" />
+              </div>
+              <button
+                type="button"
+                className={styles.commentDelete}
+                onClick={() => setEditingDescription(true)}
+                aria-label={t('panel.editDescription')}
+                title={t('panel.editDescription')}
+              >
+                <Pencil size={12} />
+              </button>
+            </div>
+          ) : (
+            <textarea
+              ref={descriptionRef}
+              className={styles.description}
+              value={description}
+              autoFocus={editingDescription}
+              onChange={(event) => setDescription(event.target.value)}
+              onBlur={() => {
+                setEditingDescription(false)
+                onFieldBlur(saveDescription)
+              }}
+              placeholder="Adicionar descrição"
+              rows={3}
+              aria-label="Descrição da tarefa"
+            />
+          )}
 
           <div className={styles.fields}>
             <div className={styles.field}>
@@ -848,7 +878,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                           }}
                         />
                       ) : comment.content ? (
-                        <p className={styles.commentText}>{comment.content}</p>
+                        <RichText text={comment.content} mode="block" className={styles.commentText} />
                       ) : null}
                       {comment.attachments.length > 0 ? (
                         <div className={styles.attachments}>

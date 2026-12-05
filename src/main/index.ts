@@ -111,7 +111,8 @@ function loadRenderer(window: BrowserWindow, query?: Record<string, string>): vo
 
 function secureWindow(window: BrowserWindow): void {
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://') || url.startsWith('http://')) {
+    // Links in descriptions and comments (plan E19d): http, https and mailto.
+    if (url.startsWith('https://') || url.startsWith('http://') || url.startsWith('mailto:')) {
       void shell.openExternal(url)
     }
     return { action: 'deny' }

@@ -154,8 +154,12 @@ test.describe('ReaDo empacotado', () => {
       })
       expect(updaterOutcome).toBe('blocked')
 
+      // Only elements that load something (plan E19d): an <a> in a
+      // description or comment is opened outside the app, never loaded.
       const externalResources = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('[src], [href]'))
+        Array.from(
+          document.querySelectorAll('img[src], script[src], iframe[src], video[src], audio[src], source[src], link[href]')
+        )
           .flatMap((element) => [
             element.getAttribute('src'),
             element.getAttribute('href')
@@ -2503,6 +2507,40 @@ test.describe('ReaDo empacotado', () => {
       await search.getByRole('textbox', { name: 'Buscar tarefas, projetos e etiquetas' }).fill('cardapio')
       await expect(search.getByText('Reunião de equipe E2E')).toBeVisible()
       await expect(search.getByText(/combinar o cardápio/)).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Markdown: título com negrito, comentário com link e lista, descrição renderizada (E19d)', async () => {
+    const profile = createProfile()
+    const backup = new BackupBuilder()
+      .task('e19d', 'Revisar **contrato** E2E', { description: '# Passos\n- ler\n- assinar' })
+      .comment('e19d-c', 'e19d', 'Veja [o modelo](https://exemplo.com/modelo) e `<b>código</b>`')
+    const backupPath = path.join(profile, 'e19d-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      const row = page.locator('[data-task-id="e19d"]')
+      await expect(row.locator('strong', { hasText: 'contrato' })).toBeVisible()
+      // The row is a button: no <a> inside it.
+      await expect(row.locator('a')).toHaveCount(0)
+
+      const panel = await openPanel(page, 'Revisar contrato E2E')
+      await expect(panel.getByRole('heading', { name: 'Passos' })).toBeVisible()
+      await expect(panel.getByRole('listitem').filter({ hasText: 'assinar' })).toBeVisible()
+      const link = panel.getByRole('link', { name: 'o modelo' })
+      await expect(link).toHaveAttribute('href', 'https://exemplo.com/modelo')
+      // Code stays text: no <b> element is created from a comment.
+      await expect(panel.locator('code', { hasText: '<b>código</b>' })).toBeVisible()
+      await expect(panel.locator('b')).toHaveCount(0)
+
+      // A click on the description (not on a link) edits it.
+      await panel.getByRole('button', { name: 'Editar descrição' }).click()
+      await expect(panel.getByRole('textbox', { name: 'Descrição da tarefa' })).toBeFocused()
     } finally {
       await closeApp(handle)
     }

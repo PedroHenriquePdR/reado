@@ -1,0 +1,61 @@
+/* Markdown of titles, descriptions and comments (plan E19d). */
+.block {
+  overflow-wrap: anywhere;
+}
+
+.paragraph {
+  margin: 0 0 6px;
+}
+
+.paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.h1 {
+  margin: 6px 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.h2 {
+  margin: 6px 0 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.quote {
+  margin: 4px 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--border);
+  color: var(--text-muted);
+}
+
+.list {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.pre {
+  margin: 4px 0;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--bg-hover);
+  overflow-x: auto;
+  font-size: 12px;
+}
+
+.code {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--bg-hover);
+  font-size: 0.92em;
+}
+
+.link {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.linkText {
+  text-decoration: underline;
+}

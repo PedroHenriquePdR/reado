@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Markdown e links (E19, parte 3)
+
+- **No título da tarefa:** negrito, itálico, tachado e código, como no Todoist.
+- **Na descrição e nos comentários:** também títulos, citações, listas, blocos de código e links (`[texto](endereço)`, ou o endereço solto).
+- **Abrir um link:** o link abre no navegador do sistema. Só `http`, `https` e `mailto` viram link; qualquer outra coisa continua texto, e nenhum HTML é interpretado.
+- **Editar a descrição:** a descrição aparece formatada no painel. Clicar nela, ou em "Editar descrição", volta ao campo de edição.
+
 ### Busca em comentários (E19, parte 2)
 
 - **Busca global:** a busca (`Ctrl+K`) passa a achar a tarefa pelo texto dos comentários, sem diferença de acentos, e mostra o trecho encontrado. As tarefas que batem no título, no projeto, nas etiquetas ou na descrição continuam aparecendo antes.

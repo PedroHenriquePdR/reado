@@ -23,6 +23,7 @@ import { TaskMenu } from './TaskMenu'
 import type { DragHandleProps } from './SortableTask'
 import styles from './TaskRow.module.css'
 import { isUncompletable, taskDisplayContent } from '@shared/postpone'
+import { RichText } from './RichText'
 
 interface TaskRowProps {
   node: TaskNode
@@ -281,7 +282,7 @@ export function TaskRow({
             else openTask(node.id)
           }}
         >
-          <span className={styles.contentText}>{taskDisplayContent(node.content)}</span>
+          <RichText text={taskDisplayContent(node.content)} mode="inline" className={styles.contentText} />
           {hasMeta ? (
             <span className={styles.meta}>
               {due ? (

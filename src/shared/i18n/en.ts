@@ -199,6 +199,9 @@ export const en: Catalog = {
     current: 'Current place',
     empty: 'No project or section with that name'
   },
+  panel: {
+    editDescription: 'Edit description'
+  },
   comments: {
     edit: 'Edit comment',
     editLabel: 'Comment text',

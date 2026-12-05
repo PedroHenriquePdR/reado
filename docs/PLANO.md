@@ -1207,4 +1207,12 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Renderer:** `searchAll` aceita `commentMatches` (pontuação 5, depois de título, projeto, etiqueta e descrição; `commentSnippet` no resultado). O `SearchDialog` pede os comentários depois de 150 ms e mostra "💬 trecho".
   - **Builder** no esquema 14 (`comments.search_text`, que não existia no formato 1).
   - **Testes:** 2 db (busca, edição, desfazer e exclusão; migração v14; vermelhos antes), 1 unit da busca (vermelho antes), uma sonda do LIKE com `%` e `_`, e 1 E2E (backup de esquema 13 importado, Ctrl+K acha pelo comentário, com o trecho).
-- [ ] Próximo: E19 parte 3 (d: Markdown e links, sem `innerHTML`).
+- [x] E19 parte 3 (d), commit `feat: Markdown e links em títulos, descrições e comentários (E19)`.
+  - **`@shared/markdown`:** `parseInline`, `parseBlocks` e `safeUrl` devolvem **dados** (`InlineNode`/`BlockNode`), não elementos React, porque o `shared` também compila para o main. O `RichText` (renderer) monta os elementos, sem `innerHTML`.
+    - Linha: negrito, itálico (só no começo de palavra), tachado, código e links `[t](u)`, URL solta e imagem como link.
+    - Bloco: H1/H2, citação, listas e bloco de código.
+  - **`RichText`:** modos `inline` (sem `<a>`; título da linha e cartão do quadro), `block` (comentários e descrição) e `plain`. Os links usam `<a target="_blank">`: o `secureWindow` nega a janela e chama `shell.openExternal`; o `mailto:` foi acrescentado lá.
+  - **Painel:** a descrição é mostrada formatada; clique (fora de link) ou "Editar descrição" volta à `textarea`.
+  - **Rede que mudou:** o E2E "bloqueia rede" passou a olhar só os elementos que carregam recursos (`img`, `script`, `iframe`, `video`, `audio`, `source`, `link`), como o plano previa: um `<a>` não carrega nada.
+  - **Testes:** 7 unit do parser (inclusive `javascript:` e `<img onerror>` virando texto); 3 mutantes. O M2 (itálico no meio da palavra) sobreviveu na 1ª rodada e ganhou o caso `snake_case_ fim`, que o mata. E 1 E2E (negrito na linha sem `<a>`, título e lista na descrição, link com `href`, código sem virar elemento, editar a descrição).
+- [ ] Próximo: E19 parte 4 (b: arrastar e colar anexos, colar arquivo cria tarefa, abrir arquivo com o ReaDo).
