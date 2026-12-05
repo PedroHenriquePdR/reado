@@ -1168,4 +1168,16 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o E2E do E12, que conta 15 grupos no Em breve (Hoje + 14 dias) e arrasta para o dia 4: com o Hoje no topo, o dia 5 caiu na faixa de rolagem automática do dnd-kit perto da borda de baixo, e a tarefa ia parar no dia seguinte. Medido com uma sonda (destino em y≈653 numa janela de 783).
   - **Decisão de execução:** as teclas `Shift+→`/`Shift+←`/`T` da lista passaram para a parte 2, com a navegação do calendário (o `T` ainda é "Ir para Hoje" até o mapa de teclas do E41).
   - **Testes:** 6 de título (vermelhos antes), 2 de seletor (vermelhos antes) e 1 E2E (ordem Atrasadas › Hoje › Amanhã).
-- [ ] Próximo: E23 parte 2 (calendário: a semana, c "+N mais", d grade acessível, e criar num dia, h ocorrências futuras; teclas de navegação).
+- [x] E23 parte 2a (a semana, c "+N mais", e criar num dia), commit `feat: calendário com semana, "+N mais" e adicionar num dia (E23)`.
+  - **Parte pura (`lib/calendarGrid.ts`):** `weekDays` (2 inícios de semana) e `futureOccurrences` (usa o `nextOccurrence`, então respeita COUNT e UNTIL; a interface fica para a 2b).
+  - **`CalendarView` reescrito:**
+    - data âncora; modo mês ou semana guardado em `localStorage` (`reado.calendarMode`);
+    - `Shift+←`/`Shift+→` e o botão Hoje;
+    - semana com "dia inteiro" primeiro e as com hora em ordem;
+    - "+N mais" expande o dia na célula (`aria-expanded`);
+    - "+" por dia abre o quick add com `dueDate`;
+    - o `data-day` foi mantido (E12).
+  - **i18n:** os textos fixos do calendário foram para o catálogo; catraca de 229 para 225.
+  - **Decisão de execução:** a semana ainda não tem a grade por hora com altura pela duração. Isso depende do E43 (duração); até lá, a ordem por hora dentro do dia.
+  - **Testes:** 3 unit (semana e ocorrências futuras com COUNT) e 1 E2E (3 + "+2 mais" → 5; "+" cria no dia; semana mostra o dia inteiro; `Shift+→` troca a semana; o modo fica depois de reabrir).
+- [ ] Próximo: E23 parte 2b (d grade acessível com teclado, barra "Sem data" para tirar a data, h ocorrências futuras no calendário).

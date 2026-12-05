@@ -8,11 +8,14 @@ import {
   useSensors
 } from '@dnd-kit/core'
 import clsx from 'clsx'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { addDays, addMonths, formatDateKey } from '@shared/date'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { formatDateKey, parseDateKey } from '@shared/date'
+import { taskDisplayContent } from '@shared/postpone'
 import type { Task } from '@shared/types'
+import { monthGrid, shiftDay, shiftMonth, weekDays, weekdayNames } from '../lib/calendarGrid'
 import { PRIORITY_COLORS } from '../lib/colors'
 import { formatClock, taskDueDateKey } from '../lib/format'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { TaskMenuArea } from './TaskMenuArea'
 import styles from './CalendarView.module.css'
@@ -23,21 +26,36 @@ interface CalendarViewProps {
   timeFormat: '12' | '24'
 }
 
-export function CalendarView({
-  tasks,
-  now,
-  timeFormat
-}: CalendarViewProps): React.JSX.Element {
+export type CalendarMode = 'month' | 'week'
+
+/** Month or week, kept between sessions on this computer (plan E23a). */
+const MODE_KEY = 'reado.calendarMode'
+
+function storedMode(): CalendarMode {
+  return globalThis.localStorage?.getItem(MODE_KEY) === 'week' ? 'week' : 'month'
+}
+
+/** "4 de dezembro", for labels read aloud. */
+const spokenDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' })
+
+/** Tasks shown in a cell before "+N mais" (plan E23c). */
+const VISIBLE_PER_DAY = 3
+
+export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): React.JSX.Element {
+  const t = useT()
   const updateTask = useAppStore((state) => state.updateTask)
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   // A few pixels before dragging, so a click still opens the task.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
-  const [month, setMonth] = useState(
-    () => new Date(now.getFullYear(), now.getMonth(), 1)
-  )
-
-  const weekStartsOn = startOfWeek === 'sunday' ? 0 : 1
   const todayKey = formatDateKey(now)
+  const [mode, setModeState] = useState<CalendarMode>(storedMode)
+  const [anchor, setAnchor] = useState(todayKey)
+  const weekStartsOn = startOfWeek === 'sunday' ? 0 : 1
+
+  const setMode = (next: CalendarMode): void => {
+    setModeState(next)
+    globalThis.localStorage?.setItem(MODE_KEY, next)
+  }
 
   const tasksByDay = useMemo(() => {
     const map = new Map<string, Task[]>()
@@ -59,51 +77,62 @@ export function CalendarView({
     return map
   }, [tasks])
 
-  const days = useMemo(() => {
-    const first = new Date(month.getFullYear(), month.getMonth(), 1)
-    const offset = (first.getDay() - weekStartsOn + 7) % 7
-    const start = addDays(first, -offset)
-    return Array.from({ length: 42 }, (_, index) => addDays(start, index))
-  }, [month, weekStartsOn])
+  const anchorDate = parseDateKey(anchor)
+  const days =
+    mode === 'week'
+      ? weekDays(anchor, weekStartsOn)
+      : monthGrid(anchorDate.getFullYear(), anchorDate.getMonth(), weekStartsOn).flat()
+  const title =
+    mode === 'week'
+      ? weekTitle(days[0], days[6])
+      : capitalize(new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(anchorDate))
 
-  const weekdayLabels = useMemo(() => {
-    const base = new Date(2024, 0, 7) // domingo
-    return Array.from({ length: 7 }, (_, index) => {
-      const date = addDays(base, (weekStartsOn + index) % 7)
-      return new Intl.DateTimeFormat('pt-BR', { weekday: 'short' })
-        .format(date)
-        .replace('.', '')
-    })
-  }, [weekStartsOn])
-
-  const monthLabel = new Intl.DateTimeFormat('pt-BR', {
-    month: 'long',
-    year: 'numeric'
-  }).format(month)
-
-  const goToday = (): void => {
-    setMonth(new Date(now.getFullYear(), now.getMonth(), 1))
+  // Previous or next month / week; Shift+←/→ do the same, as in the original.
+  const move = (step: number): void => {
+    setAnchor((current) => (mode === 'week' ? shiftDay(current, step * 7) : shiftMonth(current, step)))
   }
 
   return (
-    <div className={styles.calendar}>
+    <div
+      className={styles.calendar}
+      onKeyDown={(event) => {
+        if (!event.shiftKey || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
+        event.preventDefault()
+        move(event.key === 'ArrowRight' ? 1 : -1)
+      }}
+    >
       <div className={styles.toolbar}>
-        <div className={styles.monthTitle}>{capitalize(monthLabel)}</div>
+        <div className={styles.monthTitle} aria-live="polite">
+          {title}
+        </div>
         <div className={styles.nav}>
+          <div className={styles.modes} role="group" aria-label={t('calendar.mode')}>
+            {(['month', 'week'] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={styles.modeButton}
+                aria-pressed={mode === item}
+                onClick={() => setMode(item)}
+              >
+                {t(item === 'month' ? 'calendar.month' : 'calendar.week')}
+              </button>
+            ))}
+          </div>
           <button
             className={styles.navButton}
-            onClick={() => setMonth(addMonths(month, -1))}
-            aria-label="Mês anterior"
+            onClick={() => move(-1)}
+            aria-label={t(mode === 'week' ? 'calendar.previousWeek' : 'calendar.previousMonth')}
           >
             <ChevronLeft size={16} />
           </button>
-          <button className={styles.todayButton} onClick={goToday}>
-            Hoje
+          <button className={styles.todayButton} onClick={() => setAnchor(todayKey)}>
+            {t('calendar.today')}
           </button>
           <button
             className={styles.navButton}
-            onClick={() => setMonth(addMonths(month, 1))}
-            aria-label="Próximo mês"
+            onClick={() => move(1)}
+            aria-label={t(mode === 'week' ? 'calendar.nextWeek' : 'calendar.nextMonth')}
           >
             <ChevronRight size={16} />
           </button>
@@ -111,9 +140,10 @@ export function CalendarView({
       </div>
 
       <div className={styles.weekdays}>
-        {weekdayLabels.map((label) => (
+        {weekdayNames(weekStartsOn, 'pt-BR').map((label, index) => (
           <div key={label} className={styles.weekday}>
             {label}
+            {mode === 'week' ? ` ${parseDateKey(days[index]).getDate()}` : null}
           </div>
         ))}
       </div>
@@ -130,21 +160,18 @@ export function CalendarView({
           void updateTask({ id: taskId, dueDate: dayKey })
         }}
       >
-        <div className={styles.grid}>
-          {days.map((date) => {
-            const key = formatDateKey(date)
-            return (
-              <CalendarDay
-                key={key}
-                date={date}
-                dayKey={key}
-                tasks={tasksByDay.get(key) ?? []}
-                inMonth={date.getMonth() === month.getMonth()}
-                isToday={key === todayKey}
-                timeFormat={timeFormat}
-              />
-            )
-          })}
+        <div className={clsx(styles.grid, mode === 'week' && styles.gridWeek)}>
+          {days.map((key) => (
+            <CalendarDay
+              key={key}
+              dayKey={key}
+              tasks={tasksByDay.get(key) ?? []}
+              inMonth={mode === 'week' || parseDateKey(key).getMonth() === anchorDate.getMonth()}
+              isToday={key === todayKey}
+              week={mode === 'week'}
+              timeFormat={timeFormat}
+            />
+          ))}
         </div>
       </DndContext>
     </div>
@@ -155,26 +182,39 @@ function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
+/** "30 nov – 6 dez 2026". */
+function weekTitle(first: string, last: string): string {
+  const short = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' })
+  const a = parseDateKey(first)
+  const b = parseDateKey(last)
+  const clean = (date: Date): string => short.format(date).replace(' de ', ' ').replace('.', '')
+  return `${clean(a)} – ${clean(b)} ${b.getFullYear()}`
+}
+
 interface CalendarDayProps {
-  date: Date
   dayKey: string
   tasks: Task[]
   inMonth: boolean
   isToday: boolean
+  /** Week view: tasks without a time first ("dia inteiro"), then by time; no limit. */
+  week: boolean
   timeFormat: '12' | '24'
 }
 
-/** A day cell: tasks can be dropped on it (E12c). */
-function CalendarDay({
-  date,
-  dayKey,
-  tasks,
-  inMonth,
-  isToday,
-  timeFormat
-}: CalendarDayProps): React.JSX.Element {
-  const openTask = useAppStore((state) => state.openTask)
+/** A day cell: tasks can be dropped on it (E12c); "+" adds a task on that day (E23e). */
+function CalendarDay({ dayKey, tasks, inMonth, isToday, week, timeFormat }: CalendarDayProps): React.JSX.Element {
+  const t = useT()
+  const openQuickAdd = useAppStore((state) => state.openQuickAdd)
   const { setNodeRef, isOver } = useDroppable({ id: `day:${dayKey}`, data: { dayKey } })
+  const [expanded, setExpanded] = useState(false)
+  const allDay = tasks.filter((task) => !task.dueDatetime)
+  const timed = tasks.filter((task) => task.dueDatetime)
+  const visible = week || expanded ? tasks : tasks.slice(0, VISIBLE_PER_DAY)
+  const chip = (task: Task): React.JSX.Element => (
+    <TaskMenuArea key={task.id} task={task}>
+      <CalendarChip task={task} timeFormat={timeFormat} />
+    </TaskMenuArea>
+  )
   return (
     <div
       ref={setNodeRef}
@@ -183,33 +223,54 @@ function CalendarDay({
         styles.day,
         !inMonth && styles.dayOutside,
         isToday && styles.dayToday,
-        isOver && styles.dayOver
+        isOver && styles.dayOver,
+        week && styles.dayWeek
       )}
     >
-      <div className={styles.dayNumber}>{date.getDate()}</div>
-      <div className={styles.dayTasks}>
-        {tasks.slice(0, 3).map((task) => (
-          <TaskMenuArea key={task.id} task={task}>
-            <CalendarChip task={task} timeFormat={timeFormat} />
-          </TaskMenuArea>
-        ))}
-        {tasks.length > 3 ? (
-          <button className={styles.moreTasks} onClick={() => openTask(tasks[3].id)}>
-            +{tasks.length - 3} mais
-          </button>
-        ) : null}
+      <div className={styles.dayHeader}>
+        <div className={styles.dayNumber}>{parseDateKey(dayKey).getDate()}</div>
+        <button
+          type="button"
+          className={styles.dayAdd}
+          onClick={() => openQuickAdd({ dueDate: dayKey })}
+          aria-label={t('calendar.addOn', { date: spokenDate.format(parseDateKey(dayKey)) })}
+          title={t('calendar.add')}
+        >
+          <Plus size={12} />
+        </button>
       </div>
+      {week ? (
+        <div className={styles.dayTasks}>
+          {allDay.length > 0 ? (
+            <div className={styles.allDay} aria-label={t('calendar.allDay')} role="group">
+              {allDay.map(chip)}
+            </div>
+          ) : null}
+          {timed.map(chip)}
+        </div>
+      ) : (
+        <div className={styles.dayTasks}>
+          {visible.map(chip)}
+          {tasks.length > VISIBLE_PER_DAY ? (
+            // "+N mais" opens the whole day in the cell (plan E23c).
+            <button className={styles.moreTasks} onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>
+              {expanded ? t('calendar.less') : t('calendar.more', { count: tasks.length - VISIBLE_PER_DAY })}
+            </button>
+          ) : null}
+        </div>
+      )}
     </div>
   )
 }
 
-/** A task in the month grid; drag it to another day (E12c). */
+/** A task in the calendar; drag it to another day (E12c). */
 function CalendarChip({ task, timeFormat }: { task: Task; timeFormat: '12' | '24' }): React.JSX.Element {
   const openTask = useAppStore((state) => state.openTask)
   const { setNodeRef, listeners, attributes, transform, isDragging } = useDraggable({
     id: task.id,
     data: { label: task.content }
   })
+  const content = taskDisplayContent(task.content)
   return (
     <button
       ref={setNodeRef}
@@ -218,12 +279,12 @@ function CalendarChip({ task, timeFormat }: { task: Task; timeFormat: '12' | '24
       className={clsx(styles.taskChip, isDragging && styles.chipDragging)}
       style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}
       onClick={() => openTask(task.id)}
-      title={task.content}
+      title={content}
     >
       {task.priority < 4 ? (
         <span className={styles.priorityDot} style={{ background: PRIORITY_COLORS[task.priority] }} />
       ) : null}
-      <span className={styles.taskTitle}>{task.content}</span>
+      <span className={styles.taskTitle}>{content}</span>
       {task.dueDatetime ? (
         <span className={styles.taskTime}>{formatClock(new Date(task.dueDatetime), timeFormat)}</span>
       ) : null}

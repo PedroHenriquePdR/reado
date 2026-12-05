@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Calendário: semana, "+N mais" e adicionar num dia (E23, parte 2a)
+
+- **Semana ou mês:** o calendário do Em breve ganhou o modo Semana, ao lado do Mês, e a escolha fica salva. Na semana, cada dia mostra primeiro as tarefas de dia inteiro e depois as com hora, em ordem.
+- **Navegação:** `Shift+→` e `Shift+←` passam para o mês ou a semana seguinte e anterior, como no Todoist; o botão "Hoje" volta para hoje.
+- **"+N mais":** abre o dia inteiro na própria célula, em vez de abrir a quarta tarefa.
+- **"+" em cada dia:** abre o Adicionar tarefa já com aquela data.
+- **Textos do calendário:** passaram para o catálogo de idiomas.
+
 ### Em breve: Atrasadas e Hoje no topo, títulos com a data (E23, parte 1)
 
 - **No topo do Em breve:** as Atrasadas (com "Reagendar" e "Adiar") e o Hoje aparecem antes dos próximos dias, como no Todoist. O Hoje aparece mesmo vazio, para dar para adicionar uma tarefa para hoje.

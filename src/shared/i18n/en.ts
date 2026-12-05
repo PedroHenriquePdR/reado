@@ -199,6 +199,21 @@ export const en: Catalog = {
     current: 'Current place',
     empty: 'No project or section with that name'
   },
+  calendar: {
+    mode: 'Calendar mode',
+    month: 'Month',
+    week: 'Week',
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    previousWeek: 'Previous week',
+    nextWeek: 'Next week',
+    today: 'Today',
+    add: 'Add a task on this day',
+    addOn: 'Add a task on {date}',
+    allDay: 'All day',
+    more: { one: '+{count} more', other: '+{count} more' },
+    less: 'Show less'
+  },
   board: {
     tasks: 'Tasks',
     unsectioned: 'No section',

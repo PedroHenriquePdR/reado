@@ -2339,4 +2339,59 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('calendário: semana que fica salva, Shift+→, "+N mais" e "+" num dia (E23a, E23c, E23e)', async () => {
+    const profile = createProfile()
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+    for (let index = 1; index <= 5; index += 1) backup.task(`e23-cal-${index}`, `Calendário ${index} E2E`, { due_date: today })
+    const backupPath = path.join(profile, 'e23-cal-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    let handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      await nav.getByRole('button', { name: /^Em breve/ }).click()
+      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      const cell = page.locator(`[data-day="${today}"]`)
+
+      // Month: 3 tasks and "+2 mais", which opens the whole day.
+      await expect(cell.getByRole('button', { name: /^Calendário \d E2E$/ })).toHaveCount(3)
+      await cell.getByRole('button', { name: '+2 mais' }).click()
+      await expect(cell.getByRole('button', { name: /^Calendário \d E2E$/ })).toHaveCount(5)
+
+      // "+" on the day opens "Adicionar tarefa" with that date.
+      await cell.hover()
+      await cell.getByRole('button', { name: /^Adicionar tarefa em / }).click()
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Novo no dia E2E')
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(cell.getByText('Novo no dia E2E')).toBeVisible()
+
+      // Week: all of the day, and Shift+→ goes to the next week.
+      await page.getByRole('button', { name: 'Semana', exact: true }).click()
+      await expect(cell.getByRole('button', { name: /E2E$/ })).toHaveCount(6)
+      const title = page.locator('[aria-live="polite"]').filter({ hasText: /–/ })
+      const before = await title.textContent()
+      await cell.getByRole('button', { name: 'Calendário 1 E2E' }).focus()
+      await page.keyboard.press('Shift+ArrowRight')
+      await expect(title).not.toHaveText(before ?? '')
+      await expect(cell).toHaveCount(0)
+    } finally {
+      await closeApp(handle, true)
+    }
+
+    // The week mode is kept.
+    handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
+      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      await expect(page.getByRole('button', { name: 'Semana', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

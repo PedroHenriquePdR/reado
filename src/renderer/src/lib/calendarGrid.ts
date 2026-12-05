@@ -1,4 +1,6 @@
 import { addDays, addMonths, formatDateKey, parseDateKey } from '@shared/date'
+import { nextOccurrence } from '@shared/recurrence'
+import type { Task } from '@shared/types'
 
 /**
  * Month grid of the date picker (plan E13b): 6 weeks × 7 days, starting on
@@ -33,4 +35,38 @@ export function weekdayNames(weekStartsOn: 0 | 1, locale: string): string[] {
   return Array.from({ length: 7 }, (_, index) =>
     format.format(new Date(2026, 0, 4 + ((weekStartsOn + index) % 7))).replace('.', '')
   )
+}
+
+/** The 7 days of the week `dayKey` falls in (plan E23a). */
+export function weekDays(dayKey: string, weekStartsOn: 0 | 1): string[] {
+  const date = parseDateKey(dayKey)
+  const start = addDays(date, -((date.getDay() - weekStartsOn + 7) % 7))
+  return Array.from({ length: 7 }, (_, day) => formatDateKey(addDays(start, day)))
+}
+
+/**
+ * The next occurrences of a recurring task after its current date, within
+ * [from, to] (plan E23h: "Ocorrências futuras", shown without actions). It
+ * walks the same engine that advances the task, so COUNT and UNTIL hold.
+ */
+export function futureOccurrences(
+  task: Pick<Task, 'dueDate' | 'dueDatetime' | 'isRecurring' | 'recurrence'>,
+  from: string,
+  to: string,
+  limit = 62
+): string[] {
+  if (!task.isRecurring || !task.recurrence || !task.dueDate) return []
+  const result: string[] = []
+  let rrule = task.recurrence
+  let dueDate = task.dueDate
+  let dueDatetime = task.dueDatetime
+  for (let step = 0; step < limit; step += 1) {
+    const next = nextOccurrence({ rrule, mode: 'due', dueDate, dueDatetime, now: parseDateKey(dueDate) })
+    if (!next?.dueDate || next.dueDate <= dueDate || next.dueDate > to) break
+    if (next.dueDate >= from) result.push(next.dueDate)
+    rrule = next.rrule
+    dueDate = next.dueDate
+    dueDatetime = next.dueDatetime
+  }
+  return result
 }

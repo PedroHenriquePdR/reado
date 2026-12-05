@@ -200,6 +200,21 @@ export const ptBR = {
     current: 'Lugar atual',
     empty: 'Nenhum projeto ou seção com esse nome'
   },
+  calendar: {
+    mode: 'Modo do calendário',
+    month: 'Mês',
+    week: 'Semana',
+    previousMonth: 'Mês anterior',
+    nextMonth: 'Próximo mês',
+    previousWeek: 'Semana anterior',
+    nextWeek: 'Próxima semana',
+    today: 'Hoje',
+    add: 'Adicionar tarefa neste dia',
+    addOn: 'Adicionar tarefa em {date}',
+    allDay: 'Dia inteiro',
+    more: { one: '+{count} mais', other: '+{count} mais' },
+    less: 'Mostrar menos'
+  },
   board: {
     tasks: 'Tarefas',
     unsectioned: 'Sem seção',
