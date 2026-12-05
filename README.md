@@ -198,7 +198,7 @@ npm run test:e2e
 - M1–M6 e M9 concluídos.
 - **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco); roteiro completo e macOS pendentes.
 - **M8:** assinatura e notarização pendentes de certificados.
-- **M10:** revogação do token do GitHub exposto pendente (ação do mantenedor); correções de rede e do updater entregues na v0.3.1.
+- **M10:** token do GitHub exposto revogado em 05/12/2026; falta a revisão pós-revogação. Correções de rede e do updater entregues na v0.3.1.
 
 ## Licença
 

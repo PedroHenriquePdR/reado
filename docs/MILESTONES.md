@@ -15,7 +15,7 @@ Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6
 | M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado; Windows só no teste rápido) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
 | M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | ✅ Concluído |
-| M10 | Segurança e manutenção: credenciais, rede, auditoria e dependências | 🚧 Em andamento (revogação do PAT pendente) |
+| M10 | Segurança e manutenção: credenciais, rede, auditoria e dependências | 🚧 Em andamento (PAT revogado; falta a revisão pós-revogação) |
 | v0.4.0 | Bugs e lacunas do dia a dia: histórico, recorrência, filtros, menus, teclado, subtarefas, i18n | ✅ Publicada em 05/12/2026 |
 
 ---
@@ -289,7 +289,8 @@ Publicada em 05/12/2026 (PR #3). Cada etapa do plano tem um commit e uma entrada
 
 Objetivo: reduzir risco operacional e manter o projeto saudável.
 
-- [ ] **Revogar o Personal Access Token exposto no chat** — ação do Pedro no GitHub. O repositório é público e o `gh` local continua autenticado com um token `github_pat_` em `~/.config/gh/hosts.yml`. Passos: revogar o token; `gh auth logout` e `gh auth login --web`; revisar o audit log, os assets das releases contra os `SHA256SUMS`, tags, secrets e deploy keys. Este item só fecha com a revogação confirmada.
+- [x] **Revogar o Personal Access Token exposto no chat** — revogado pelo Pedro em 05/12/2026; o `gh` local passou a recusar o token (HTTP 401).
+- [ ] Depois da revogação: `gh auth login --web`; revisar o audit log, os assets das releases v0.1.0 a v0.3.0 contra os `SHA256SUMS` (v0.3.1 e v0.4.0 já conferidos), as tags, os secrets e as deploy keys.
 - [x] CI sem PAT de longa duração (usa o `GITHUB_TOKEN` efêmero do runner)
 - [x] `npm audit --omit=dev` sem vulnerabilidades e Dependabot (PR #1 mesclado)
 - [x] Auditoria offline (`npm run audit:offline`) e restore inválido testado

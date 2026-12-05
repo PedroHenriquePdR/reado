@@ -114,13 +114,13 @@ mantém as preferências atuais.
   verificados em 04/12/2026).
 - O CI não exige PAT de longa duração: usa o `GITHUB_TOKEN` efêmero do runner.
 - Para operações locais, prefira `gh auth login` ou chave SSH a tokens em texto.
-- **Pendente (M10):** o Personal Access Token colado no chat em 04/12/2026
-  ainda não foi revogado, e o repositório agora é público. O `gh` local segue
-  autenticado com um token `github_pat_` em `~/.config/gh/hosts.yml`, em texto
-  plano. Ação do usuário: revogar o token no GitHub, rodar `gh auth logout` e
-  `gh auth login --web`, e revisar o audit log, os assets das releases contra
-  os `SHA256SUMS`, tags, secrets e deploy keys. Este item só sai daqui com a
-  revogação confirmada.
+- **Revogado (M10):** o Personal Access Token colado no chat em 04/12/2026 foi
+  revogado pelo Pedro em 05/12/2026; o `gh` local passou a recusar o token
+  (HTTP 401). Os assets das releases v0.3.1 e v0.4.0 batem com os
+  `SHA256SUMS` (digest informado pelo GitHub).
+- **Pendente (M10):** `gh auth login --web` (sem token em texto plano) e, com
+  ele, revisar o audit log, os assets das releases v0.1.0 a v0.3.0 contra os
+  `SHA256SUMS`, as tags, os secrets e as deploy keys.
 
 ## Assinatura e notarização
 
