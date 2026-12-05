@@ -4,19 +4,21 @@ Clone local-first do Todoist feito com **Electron + React + TypeScript + SQLite*
 
 O objetivo é recriar a experiência do Todoist desktop (Inbox, Hoje, Em breve, projetos, etiquetas, quick add com linguagem natural, prioridades, recorrência e detalhes da tarefa) sem depender da nuvem. Todos os dados ficam em um banco SQLite local.
 
-> **Status:** M1–M6 concluídos, Release `v0.2.0` publicada e `v0.3.0` em preparação (merge incremental + updater opt-in). M7 aguarda teste manual em Windows/macOS; M9 concluído (undo/redo, lote, arquivamento, importação Todoist, atalhos, acessibilidade, onboarding, E2E e performance); M10 em andamento com auditoria/Dependabot concluídos e rotação do PAT pendente; M8 aguarda certificados.
+> **Status:** M1–M6 concluídos e Release `v0.3.0` publicada (merge incremental + updater opt-in). M7 aguarda teste manual em Windows/macOS; M9 concluído (undo/redo, lote, arquivamento, importação Todoist, atalhos, acessibilidade, onboarding, E2E e performance); M10 em andamento com auditoria/Dependabot concluídos e rotação do PAT pendente; M8 aguarda certificados.
 
-## Download — v0.2.0
+## Download — v0.3.0
 
-[Release v0.2.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.2.0)
+[Release v0.3.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.3.0)
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.2.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.2.0/ReaDo-0.2.0-x64.exe) |
-| macOS arm64 | [`ReaDo-0.2.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.2.0/ReaDo-0.2.0-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.2.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.2.0/ReaDo-0.2.0-x86_64.AppImage) |
+| Windows x64 | [`ReaDo-0.3.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.0/ReaDo-0.3.0-x64.exe) |
+| macOS arm64 | [`ReaDo-0.3.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.0/ReaDo-0.3.0-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.3.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.0/ReaDo-0.3.0-x86_64.AppImage) |
 
-Checksums: [`SHA256SUMS-v0.2.0.txt`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.2.0/SHA256SUMS-v0.2.0.txt)
+Checksums: [`SHA256SUMS-v0.3.0.txt`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.0/SHA256SUMS-v0.3.0.txt)
+
+Arquivos de atualização (`latest.yml`, `latest-mac.yml`, `latest-linux.yml`, `.zip` e blockmaps) também estão anexados à release.
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem avisar. Isso é tratado no M8.
 
@@ -120,7 +122,7 @@ O workflow `.github/workflows/build.yml` roda em pushes para `main` e valida:
 - E2E Playwright no app Linux empacotado, com perfil SQLite isolado por teste;
 - benchmark de carga, busca e reordenação com 10 mil tarefas.
 
-Release `v0.2.0` validada pelo run `47453277603` (14 E2E). A `main` inclui merge incremental e atualizações opcionais, validados pelo run `47456790965`: 59 testes unitários, 16 E2E e benchmark de 10 mil tarefas. Detalhes: [`docs/performance.md`](docs/performance.md).
+Release `v0.3.0` validada pelo run `47457682814`: Linux, Windows e macOS arm64 verdes, 59 testes unitários, 16 E2E e benchmark de 10 mil tarefas. Detalhes: [`docs/performance.md`](docs/performance.md).
 
 ### Scripts
 
@@ -305,7 +307,9 @@ A seção **Preferências → Atualizações** permite:
 
 O app continua offline por padrão. A única rede permitida é para os endpoints do GitHub usados pelo updater; nenhuma verificação acontece sem ação do usuário ou sem habilitar a opção.
 
-> A v0.2.0 foi publicada antes da infraestrutura de atualização. Para receber auto-update, será necessário instalar uma versão futura (v0.3.0+) uma vez; a partir dela, os releases seguintes podem ser atualizados pelo app. No macOS, a instalação automática exige assinatura/notarização (M8).
+> A v0.3.0 é a primeira versão com updater. Quem está na v0.2.0 precisa instalá-la manualmente uma vez; a partir da v0.3.0, os releases seguintes podem ser atualizados pelo app. No macOS, a instalação automática exige assinatura/notarização (M8).
+>
+> **Requisito atual:** o repositório `reado` está privado. O GitHub Releases não é acessível sem autenticação, então o auto-update ainda não funciona para os usuários. É necessário tornar o repositório público ou usar um host público de releases.
 
 Ao publicar uma release compatível com auto-update, inclua também os metadados `latest.yml`, `latest-mac.yml` ou `latest-linux.yml`, o `.zip` do macOS e os arquivos `.blockmap`. Eles são gerados pelo `electron-builder` e já fazem parte dos artefatos do CI.
 

@@ -130,9 +130,11 @@ Objetivo: transformar o run verde da CI em uma versão baixável e rastreável.
 - [x] Versão 0.3.0 e changelog
 - [x] Merge incremental e updater opt-in
 - [x] Metadados `latest*.yml`, `.zip` do macOS e blockmaps no CI
-- [ ] Tag `v0.3.0`, CI de release e publicação dos artefatos
-- [ ] Notas de release e checksums finais
-- [ ] Atualizar links de download do README
+- [x] Tag `v0.3.0`, CI de release e publicação dos artefatos
+- [x] Notas de release e checksums finais
+- [x] Atualizar links de download do README
+
+**Release v0.3.0:** https://github.com/PedroHenriquePdR/reado/releases/tag/v0.3.0
 
 **Critério de conclusão:** release publicada com três instaladores, checksums e tag apontando para um commit validado.
 
