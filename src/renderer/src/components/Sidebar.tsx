@@ -45,7 +45,7 @@ import {
   projectHeight,
   type ProjectRow
 } from '@shared/project-tree'
-import type { ActiveView, Label, Project, Template } from '@shared/types'
+import type { ActiveView, Filter, Label, Project, Template } from '@shared/types'
 import { colorHex } from '../lib/colors'
 import { runFilter } from '../lib/filter'
 import { useClock } from '../lib/clock'
@@ -208,6 +208,58 @@ function SortableProjectRow({
   )
 }
 
+interface SortableFilterRowProps {
+  filter: Filter
+  active: boolean
+  count: number
+  onSelect: () => void
+}
+
+/** A saved filter in the sidebar, reordered by dragging (plan E18b). */
+function SortableFilterRow({
+  filter,
+  active,
+  count,
+  onSelect
+}: SortableFilterRowProps): React.JSX.Element {
+  const t = useT()
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: filter.id,
+    data: { label: filter.name }
+  })
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={styles.projectRow}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.45 : 1
+      }}
+    >
+      <button
+        className={`${styles.projectItem} ${active ? styles.projectItemActive : ''}`}
+        onClick={onSelect}
+        aria-current={active ? 'page' : undefined}
+      >
+        <FilterIcon size={14} style={{ color: colorHex(filter.color) }} />
+        <span className={styles.navLabel}>{filter.name}</span>
+        {count > 0 ? <span className={styles.count}>{count}</span> : null}
+      </button>
+      <button
+        className={styles.projectDragHandle}
+        {...attributes}
+        {...listeners}
+        aria-label={t('sidebar.reorderFilter')}
+        title={t('sidebar.dragToReorder')}
+      >
+        <GripVertical size={13} />
+      </button>
+    </div>
+  )
+}
+
 interface SortableLabelRowProps {
   label: Label
   active: boolean
@@ -276,6 +328,7 @@ export function Sidebar(): React.JSX.Element {
   const createLabel = useAppStore((state) => state.createLabel)
   const reorderProjects = useAppStore((state) => state.reorderProjects)
   const reorderLabels = useAppStore((state) => state.reorderLabels)
+  const reorderFilters = useAppStore((state) => state.reorderFilters)
   const updateSettings = useAppStore((state) => state.updateSettings)
   const now = useClock()
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
@@ -317,7 +370,40 @@ export function Sidebar(): React.JSX.Element {
 
   const resolvedTheme = useResolvedTheme(theme)
   const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark'
-  const favoriteProjects = projects.filter((project) => project.isFavorite)
+  // Favorites mix projects, filters and labels, each type in its own order
+  // (plan E18a).
+  const favorites = useMemo(
+    () => [
+      ...buildProjectRows(projects)
+        .filter((row) => row.node.isFavorite)
+        .map((row) => ({
+          key: `project:${row.node.id}`,
+          view: { type: 'project', id: row.node.id } as ActiveView,
+          name: row.node.name,
+          icon: <Hash size={14} style={{ color: colorHex(row.node.color) }} />,
+          count: counts.byProject.get(row.node.id) ?? 0
+        })),
+      ...filters
+        .filter((filter) => filter.isFavorite)
+        .map((filter) => ({
+          key: `filter:${filter.id}`,
+          view: { type: 'filter', id: filter.id } as ActiveView,
+          name: filter.name,
+          icon: <FilterIcon size={14} style={{ color: colorHex(filter.color) }} />,
+          count: filterCounts.get(filter.id) ?? 0
+        })),
+      ...labels
+        .filter((label) => label.isFavorite)
+        .map((label) => ({
+          key: `label:${label.id}`,
+          view: { type: 'label', id: label.id } as ActiveView,
+          name: label.name,
+          icon: <Tag size={14} style={{ color: colorHex(label.color) }} />,
+          count: counts.byLabel.get(label.id) ?? 0
+        }))
+    ],
+    [projects, filters, labels, counts, filterCounts]
+  )
   // Favorites stay in the tree too, and reordering uses the whole tree, so
   // orders never collide (plan E16d).
   const projectRows = useMemo(
@@ -357,6 +443,22 @@ export function Sidebar(): React.JSX.Element {
     ids.splice(newIndex, 0, moved)
     await reorderLabels({
       items: ids.map((id, index) => ({ id, labelOrder: index }))
+    })
+  }
+
+  const handleFilterDragEnd = async (event: DragEndEvent): Promise<void> => {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+
+    const ids = filters.map((filter) => filter.id)
+    const oldIndex = ids.indexOf(String(active.id))
+    const newIndex = ids.indexOf(String(over.id))
+    if (oldIndex < 0 || newIndex < 0) return
+
+    const [moved] = ids.splice(oldIndex, 1)
+    ids.splice(newIndex, 0, moved)
+    await reorderFilters({
+      items: ids.map((id, index) => ({ id, filterOrder: index }))
     })
   }
 
@@ -507,26 +609,29 @@ export function Sidebar(): React.JSX.Element {
         />
       </nav>
 
-      {favoriteProjects.length > 0 ? (
+      {favorites.length > 0 ? (
         <div className={styles.section}>
           <div className={styles.sectionHeaderStatic}>
             <Star size={13} fill="currentColor" />
             <span>{t('sidebar.favorites')}</span>
           </div>
           <div className={styles.sectionList}>
-            {favoriteProjects.map((project) => (
+            {favorites.map((item) => (
               <button
-                key={project.id}
+                key={item.key}
                 className={`${styles.projectItem} ${
-                  isView(activeView, 'project', project.id) ? styles.projectItemActive : ''
+                  item.view.type === activeView.type &&
+                  'id' in item.view &&
+                  'id' in activeView &&
+                  item.view.id === activeView.id
+                    ? styles.projectItemActive
+                    : ''
                 }`}
-                onClick={() => setActiveView({ type: 'project', id: project.id })}
+                onClick={() => setActiveView(item.view)}
               >
-                <Star size={13} fill="currentColor" style={{ color: colorHex(project.color) }} />
-                <span className={styles.navLabel}>{project.name}</span>
-                {(counts.byProject.get(project.id) ?? 0) > 0 ? (
-                  <span className={styles.count}>{counts.byProject.get(project.id)}</span>
-                ) : null}
+                {item.icon}
+                <span className={styles.navLabel}>{item.name}</span>
+                {item.count > 0 ? <span className={styles.count}>{item.count}</span> : null}
               </button>
             ))}
           </div>
@@ -544,22 +649,27 @@ export function Sidebar(): React.JSX.Element {
         </button>
         {labelsOpen ? (
           <div className={styles.sectionList}>
-            {filters.map((filter) => {
-              const count = filterCounts.get(filter.id) ?? 0
-              return (
-                <button
-                  key={filter.id}
-                  className={`${styles.projectItem} ${
-                    isView(activeView, 'filter', filter.id) ? styles.projectItemActive : ''
-                  }`}
-                  onClick={() => setActiveView({ type: 'filter', id: filter.id })}
-                >
-                  <FilterIcon size={14} style={{ color: colorHex(filter.color) }} />
-                  <span className={styles.navLabel}>{filter.name}</span>
-                  {count > 0 ? <span className={styles.count}>{count}</span> : null}
-                </button>
-              )
-            })}
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              accessibility={dndA11y}
+              onDragEnd={(event) => void handleFilterDragEnd(event)}
+            >
+              <SortableContext
+                items={filters.map((filter) => filter.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                {filters.map((filter) => (
+                  <SortableFilterRow
+                    key={filter.id}
+                    filter={filter}
+                    active={isView(activeView, 'filter', filter.id)}
+                    count={filterCounts.get(filter.id) ?? 0}
+                    onSelect={() => setActiveView({ type: 'filter', id: filter.id })}
+                  />
+                ))}
+              </SortableContext>
+            </DndContext>
             <button className={styles.addRow} onClick={() => setAddingFilter(true)}>
               <Plus size={14} />
               <span>{t('sidebar.addFilter')}</span>

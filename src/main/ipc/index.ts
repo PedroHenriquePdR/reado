@@ -37,7 +37,8 @@ import {
 import {
   createFilter,
   deleteFilter,
-  updateFilter
+  updateFilter,
+  reorderFilters
 } from '../db/filters'
 import {
   createLabel,
@@ -88,6 +89,7 @@ import {
   moveTasksSchema,
   commentCreateSchema,
   filterCreateSchema,
+  filterReorderSchema,
   filterUpdateSchema,
   labelCreateSchema,
   labelReorderSchema,
@@ -239,6 +241,9 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
 
   registerWrite(IPC.filterCreate, (payload) => createFilter(filterCreateSchema.parse(payload)))
   registerWrite(IPC.filterUpdate, (payload) => updateFilter(filterUpdateSchema.parse(payload)))
+  registerWrite(IPC.filterReorder, (payload) =>
+    reorderFilters(filterReorderSchema.parse(payload))
+  )
   registerWrite(IPC.filterDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteFilter(parsed.id)

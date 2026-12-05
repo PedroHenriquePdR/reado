@@ -147,6 +147,8 @@ export function MainView(): React.JSX.Element {
   const setActiveView = useAppStore((state) => state.setActiveView)
   const deleteFilter = useAppStore((state) => state.deleteFilter)
   const deleteLabel = useAppStore((state) => state.deleteLabel)
+  const updateFilter = useAppStore((state) => state.updateFilter)
+  const updateLabel = useAppStore((state) => state.updateLabel)
   const createSection = useAppStore((state) => state.createSection)
   const reorderTasks = useAppStore((state) => state.reorderTasks)
   const moveTasks = useAppStore((state) => state.moveTasks)
@@ -732,6 +734,15 @@ export function MainView(): React.JSX.Element {
                     icon: <Pencil size={14} />,
                     onSelect: () => setEditLabelOpen(true)
                   },
+                  {
+                    id: 'favorite',
+                    label: view.label.isFavorite
+                      ? t('menus.label.unfavorite')
+                      : t('menus.label.favorite'),
+                    icon: <Star size={14} fill={view.label.isFavorite ? 'currentColor' : 'none'} />,
+                    onSelect: () =>
+                      void updateLabel({ id: view.label!.id, isFavorite: !view.label!.isFavorite })
+                  },
                   { id: 'separator', separator: true },
                   {
                     id: 'delete',
@@ -767,6 +778,15 @@ export function MainView(): React.JSX.Element {
                     label: t('menus.filter.edit'),
                     icon: <Pencil size={14} />,
                     onSelect: () => setEditFilterOpen(true)
+                  },
+                  {
+                    id: 'favorite',
+                    label: view.filter.isFavorite
+                      ? t('menus.filter.unfavorite')
+                      : t('menus.filter.favorite'),
+                    icon: <Star size={14} fill={view.filter.isFavorite ? 'currentColor' : 'none'} />,
+                    onSelect: () =>
+                      void updateFilter({ id: view.filter!.id, isFavorite: !view.filter!.isFavorite })
                   },
                   { id: 'separator', separator: true },
                   {

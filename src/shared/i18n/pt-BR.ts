@@ -256,8 +256,20 @@ export const ptBR = {
       archive: 'Arquivar projeto',
       delete: 'Excluir projeto'
     },
-    label: { label: 'Ações da etiqueta', edit: 'Editar etiqueta', delete: 'Excluir etiqueta' },
-    filter: { label: 'Ações do filtro', edit: 'Editar filtro', delete: 'Excluir filtro' },
+    label: {
+      label: 'Ações da etiqueta',
+      edit: 'Editar etiqueta',
+      favorite: 'Adicionar aos favoritos',
+      unfavorite: 'Remover dos favoritos',
+      delete: 'Excluir etiqueta'
+    },
+    filter: {
+      label: 'Ações do filtro',
+      edit: 'Editar filtro',
+      favorite: 'Adicionar aos favoritos',
+      unfavorite: 'Remover dos favoritos',
+      delete: 'Excluir filtro'
+    },
     section: { label: 'Ações da seção', rename: 'Renomear seção', delete: 'Excluir seção' }
   },
   completed: {
@@ -348,6 +360,7 @@ export const ptBR = {
     labelName: 'Nome da etiqueta',
     addLabel: 'Adicionar etiqueta',
     reorderLabel: 'Reordenar etiqueta',
+    reorderFilter: 'Reordenar filtro',
     projects: 'Projetos',
     projectName: 'Nome do projeto',
     addProject: 'Adicionar projeto',

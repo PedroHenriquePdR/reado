@@ -1864,6 +1864,55 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('favoritos de etiqueta e filtro, e ordem dos filtros que fica depois de reiniciar (E18)', async () => {
+    const profile = createProfile()
+    let handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      const sidebar = page.getByRole('complementary')
+      const createFilter = async (name: string, query: string): Promise<void> => {
+        await sidebar.getByRole('button', { name: 'Adicionar filtro' }).click()
+        const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+        await dialog.getByLabel('Nome').fill(name)
+        await dialog.getByLabel('Consulta').fill(query)
+        await dialog.getByRole('button', { name: 'Criar filtro' }).click()
+        await expect(dialog).toBeHidden()
+      }
+      await createLabel(page, 'etiqueta-fav')
+      await createFilter('Filtro Um', 'hoje')
+      await createFilter('Filtro Dois', 'p1')
+      const one = sidebar.getByText('Filtro Um', { exact: true })
+      const two = sidebar.getByText('Filtro Dois', { exact: true })
+      expect(await y(one)).toBeLessThan(await y(two))
+
+      // Favoritar pelo menu da etiqueta e do filtro (E18a).
+      await sidebar.getByRole('button', { name: 'etiqueta-fav', exact: true }).click()
+      await page.getByRole('button', { name: 'Ações da etiqueta' }).click()
+      await page.getByRole('menuitem', { name: 'Adicionar aos favoritos' }).click()
+      await sidebar.getByRole('button', { name: 'Filtro Dois', exact: true }).first().click()
+      await page.getByRole('button', { name: 'Ações do filtro' }).click()
+      await page.getByRole('menuitem', { name: 'Adicionar aos favoritos' }).click()
+      // Favoritos fica no topo: cada item aparece ali e na própria lista.
+      await expect(sidebar.getByText('etiqueta-fav', { exact: true })).toHaveCount(2)
+      await expect(two).toHaveCount(2)
+
+      // Arrastar "Filtro Um" para baixo de "Filtro Dois" (E18b).
+      await dragTo(page, sidebar.getByRole('button', { name: 'Reordenar filtro' }).first(), two.last())
+      await expect.poll(async () => (await y(one)) > (await y(two.last()))).toBe(true)
+
+      await closeApp(handle, true)
+      handle = await launchApp(profile)
+      const again = handle.page.getByRole('complementary')
+      await expect(again.getByText('etiqueta-fav', { exact: true })).toHaveCount(2)
+      await expect(again.getByText('Filtro Dois', { exact: true })).toHaveCount(2)
+      expect(await y(again.getByText('Filtro Um', { exact: true }))).toBeGreaterThan(
+        await y(again.getByText('Filtro Dois', { exact: true }).last())
+      )
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('subprojetos: criar pelo menu, recolher, caminho, mover pelo diálogo e para o lado, excluir em cascata (E16)', async () => {
     const handle = await launchApp()
     try {

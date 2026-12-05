@@ -25,6 +25,7 @@ export const IPC = {
   filterCreate: 'filters:create',
   filterUpdate: 'filters:update',
   filterDelete: 'filters:delete',
+  filterReorder: 'filters:reorder',
   settingsUpdate: 'settings:update',
   commentsList: 'comments:list',
   commentsCreate: 'comments:create',

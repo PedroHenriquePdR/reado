@@ -10,6 +10,7 @@ import type {
   CreateTemplateInput,
   HistoryResult,
   HistoryStatus,
+  ReorderFiltersInput,
   ReorderLabelsInput,
   ReorderProjectsInput,
   ReorderSectionsInput,
@@ -148,6 +149,7 @@ interface AppState {
   updateLabel: (input: UpdateLabelInput) => Promise<Label | null>
   deleteLabel: (id: string) => Promise<boolean>
   reorderLabels: (input: ReorderLabelsInput) => Promise<boolean>
+  reorderFilters: (input: ReorderFiltersInput) => Promise<boolean>
   createFilter: (input: CreateFilterInput) => Promise<Filter | null>
   updateFilter: (input: UpdateFilterInput) => Promise<Filter | null>
   deleteFilter: (id: string) => Promise<boolean>
@@ -326,7 +328,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         sections: sortSections(snapshot.sections),
         tasks: sortTasks(snapshot.tasks),
         labels: sortLabels(snapshot.labels),
-        filters: snapshot.filters,
+        filters: sortFilters(snapshot.filters),
         templates: snapshot.templates,
         settings: snapshot.settings,
         locale: snapshot.locale,
@@ -598,7 +600,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         sections: sortSections(snapshot.sections),
         tasks: sortTasks(snapshot.tasks),
         labels: sortLabels(snapshot.labels),
-        filters: snapshot.filters,
+        filters: sortFilters(snapshot.filters),
         templates: snapshot.templates,
         settings: snapshot.settings,
         locale: snapshot.locale,
@@ -999,6 +1001,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  reorderFilters: async (input) => {
+    try {
+      const filters = await unwrap(window.rea.filters.reorder(input))
+      set({ filters: sortFilters(filters) })
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
   createFilter: async (input) => {
     try {
       const filter = await unwrap(window.rea.filters.create(input))
@@ -1064,7 +1077,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         sections: sortSections(snapshot.sections),
         tasks: sortTasks(snapshot.tasks),
         labels: sortLabels(snapshot.labels),
-        filters: snapshot.filters,
+        filters: sortFilters(snapshot.filters),
         templates: snapshot.templates,
         settings: snapshot.settings,
         locale: snapshot.locale,

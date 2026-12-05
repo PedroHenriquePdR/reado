@@ -287,6 +287,22 @@ export const filterCreateSchema = z
   })
   .strict()
 
+export const filterReorderSchema = z
+  .object({
+    items: z
+      .array(
+        z
+          .object({
+            id,
+            filterOrder: order
+          })
+          .strict()
+      )
+      .min(1)
+      .max(1_000)
+  })
+  .strict()
+
 export const filterUpdateSchema = z
   .object({
     id,

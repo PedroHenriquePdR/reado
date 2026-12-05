@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { getHistoryStatus, undo } from '../history'
+import { useTestDatabase } from '../testing/database'
+import { createFilter, listFilters, reorderFilters, updateFilter } from './filters'
+import { createLabel, getLabel, updateLabel } from './labels'
+import { createProject, updateProject } from './projects'
+
+useTestDatabase()
+
+describe('filtros e etiquetas: favoritos e ordem (E18)', () => {
+  it('reordenar filtros grava a ordem nova, que a lista devolve', () => {
+    const a = createFilter({ name: 'A', query: 'hoje' })
+    const b = createFilter({ name: 'B', query: 'p1' })
+    const c = createFilter({ name: 'C', query: 'sem data' })
+
+    const result = reorderFilters({
+      items: [
+        { id: c.id, filterOrder: 0 },
+        { id: a.id, filterOrder: 1 },
+        { id: b.id, filterOrder: 2 }
+      ]
+    })
+    expect(result.map((filter) => filter.name)).toEqual(['C', 'A', 'B'])
+    expect(listFilters().map((filter) => filter.name)).toEqual(['C', 'A', 'B'])
+  })
+
+  it('reordenar filtros não entra no desfazer nem apaga o refazer (até o E24b)', () => {
+    const a = createFilter({ name: 'A', query: 'hoje' })
+    const b = createFilter({ name: 'B', query: 'p1' })
+    const project = createProject({ name: 'Obra' })
+    updateProject({ id: project.id, name: 'Obra 2' })
+    undo()
+    expect(getHistoryStatus().canRedo).toBe(true)
+
+    reorderFilters({ items: [{ id: b.id, filterOrder: 0 }, { id: a.id, filterOrder: 1 }] })
+    expect(getHistoryStatus().canRedo).toBe(true)
+  })
+
+  it('favoritar filtro e etiqueta; o da etiqueta se desfaz', () => {
+    const filter = createFilter({ name: 'Urgentes', query: 'p1' })
+    expect(updateFilter({ id: filter.id, isFavorite: true }).isFavorite).toBe(true)
+    expect(listFilters()[0].isFavorite).toBe(true)
+
+    const label = createLabel({ name: 'casa' })
+    updateLabel({ id: label.id, isFavorite: true })
+    expect(getLabel(label.id)?.isFavorite).toBe(true)
+    undo()
+    expect(getLabel(label.id)?.isFavorite).toBe(false)
+  })
+})

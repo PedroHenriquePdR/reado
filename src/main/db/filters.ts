@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
-import type { CreateFilterInput, UpdateFilterInput } from '@shared/api'
+import type { CreateFilterInput, ReorderFiltersInput, UpdateFilterInput } from '@shared/api'
 import type { Filter } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nextOrder, nowIso } from './helpers'
@@ -93,6 +93,25 @@ export function updateFilter(input: UpdateFilterInput): Filter {
   const updated = getFilter(input.id)
   if (!updated) throw new AppError('filter.notFound', 'Filtro não encontrado')
   return updated
+}
+
+/**
+ * New order of the filters (sidebar drag, plan E18b). Filters are not
+ * undoable yet (E24b, v0.6.0): the journal entry is informational and does
+ * not touch the redo stack.
+ */
+export function reorderFilters(input: ReorderFiltersInput): Filter[] {
+  const connection = getSqlite()
+  const timestamp = nowIso()
+  const update = connection.prepare(
+    'UPDATE filters SET filter_order = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL'
+  )
+  const run = connection.transaction(() => {
+    for (const item of input.items) update.run(item.filterOrder, timestamp, item.id)
+  })
+  run()
+  logChange(connection, 'filter', input.items[0].id, 'update', { reorder: input.items })
+  return listFilters()
 }
 
 export function deleteFilter(id: string): void {

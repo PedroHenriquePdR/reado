@@ -219,6 +219,15 @@ export interface CreateFilterInput {
   color?: string
 }
 
+export interface ReorderFilterItem {
+  id: string
+  filterOrder: number
+}
+
+export interface ReorderFiltersInput {
+  items: ReorderFilterItem[]
+}
+
 export interface UpdateFilterInput {
   id: string
   name?: string
@@ -306,6 +315,7 @@ export interface DesktopApi {
     create: (input: CreateFilterInput) => Promise<ApiResult<Filter>>
     update: (input: UpdateFilterInput) => Promise<ApiResult<Filter>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    reorder: (input: ReorderFiltersInput) => Promise<ApiResult<Filter[]>>
   }
   settings: {
     update: (input: UpdateSettingsInput) => Promise<ApiResult<AppSettings>>

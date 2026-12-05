@@ -22,6 +22,11 @@ Todas as mudanças relevantes do ReaDo.
 - As visões de etiqueta e de filtro não permitem mais arrastar, porque isso embaralhava a ordem dos projetos.
 - Alternar entre lista e quadro não entra mais no Desfazer, e desfazer outra edição do projeto não troca a visualização.
 
+### Etiquetas e filtros (E18)
+
+- Etiquetas e filtros podem ser favoritados pelo menu “…” da própria visão. A seção Favoritos da barra lateral mostra projetos, filtros e etiquetas juntos, cada um com o seu ícone e contador.
+- Os filtros podem ser reordenados arrastando na barra lateral, e a ordem fica depois de reiniciar o app. Reordenar filtros ainda não entra no Desfazer (chega com o Desfazer de filtros, na v0.6.0) e não apaga o Refazer.
+
 ## [0.4.0] — 2026-12-05
 
 ### Backup e dados (E1)

@@ -255,8 +255,20 @@ export const en: Catalog = {
       archive: 'Archive project',
       delete: 'Delete project'
     },
-    label: { label: 'Label actions', edit: 'Edit label', delete: 'Delete label' },
-    filter: { label: 'Filter actions', edit: 'Edit filter', delete: 'Delete filter' },
+    label: {
+      label: 'Label actions',
+      edit: 'Edit label',
+      favorite: 'Add to favorites',
+      unfavorite: 'Remove from favorites',
+      delete: 'Delete label'
+    },
+    filter: {
+      label: 'Filter actions',
+      edit: 'Edit filter',
+      favorite: 'Add to favorites',
+      unfavorite: 'Remove from favorites',
+      delete: 'Delete filter'
+    },
     section: { label: 'Section actions', rename: 'Rename section', delete: 'Delete section' }
   },
   completed: {
@@ -347,6 +359,7 @@ export const en: Catalog = {
     labelName: 'Label name',
     addLabel: 'Add label',
     reorderLabel: 'Reorder label',
+    reorderFilter: 'Reorder filter',
     projects: 'Projects',
     projectName: 'Project name',
     addProject: 'Add project',
