@@ -142,3 +142,28 @@ export function writeLegacyP1Backup(filePath: string): void {
   }
   writeFileSync(filePath, JSON.stringify(backup), 'utf8')
 }
+
+/** Backup with a task whose stored recurrence is not a valid rule (E8f). */
+export function writeInvalidRecurrenceBackup(filePath: string): void {
+  const task = { ...legacyTask('bad-rule', 'Regra quebrada', 4, 1), is_recurring: 1, recurrence: 'FREQ=QUANDO_DER', due_date: '2026-12-10' }
+  const backup = {
+    formatVersion: 1,
+    appVersion: '0.3.0',
+    exportedAt: BASE_DATE,
+    tables: {
+      projects: [],
+      sections: [],
+      labels: [],
+      filters: [],
+      templates: [],
+      tasks: [task],
+      task_labels: [],
+      comments: [],
+      attachments: [],
+      reminders: [],
+      settings: []
+    },
+    files: {}
+  }
+  writeFileSync(filePath, JSON.stringify(backup), 'utf8')
+}

@@ -40,6 +40,11 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Editor de recorrência (E13)
+
+- O painel da tarefa tem o campo “Repetir”, no lugar do selo que mostrava a regra técnica. Ele abre um editor com frequência, intervalo (“a cada 2 semanas”), dias da semana, dia do mês (um dia fixo, o último dia ou “a segunda terça-feira”), término (nunca, depois de N vezes ou numa data) e “Repetir a partir da conclusão”, com a prévia das próximas datas.
+- A repetição aparece descrita em português (“Toda semana: seg, qua”, “Todo mês, no último sábado”). Uma regra que não é válida aparece como “Recorrência inválida”, em vez de sumir.
+
 ### Reagendar (E12) e Em breve contínuo (E23b)
 
 - O grupo “Atrasadas” do Hoje tem o botão “Reagendar”: escolha o dia, e todas as atrasadas vão para ele num único passo desfazível, cada uma com a sua hora.

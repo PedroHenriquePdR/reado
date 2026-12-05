@@ -249,16 +249,9 @@ html[data-theme='dark'] .backdrop {
   color: var(--red);
 }
 
-.recurringBadge {
-  display: inline-flex;
-  height: 21px;
-  align-items: center;
-  padding: 0 6px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--text-muted);
-  font-size: 10.5px;
-  white-space: nowrap;
+.dueButton[data-invalid] {
+  border-color: color-mix(in srgb, var(--orange) 45%, var(--border));
+  color: var(--orange);
 }
 
 .priorityDot,

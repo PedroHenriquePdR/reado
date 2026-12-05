@@ -17,7 +17,11 @@ import {
   runCliStatus,
   runTodoistImport
 } from './helpers'
-import { writeLegacyP1Backup, writeMergeBackup } from './merge-fixture'
+import {
+  writeInvalidRecurrenceBackup,
+  writeLegacyP1Backup,
+  writeMergeBackup
+} from './merge-fixture'
 
 async function y(locator: Locator): Promise<number> {
   const box = await locator.boundingBox()
@@ -730,6 +734,70 @@ test.describe('ReaDo empacotado', () => {
       const chip = page.locator(`[data-day="${dayKey(1)}"]`).getByRole('button', { name: /Mover E2E/ })
       await dragTo(page, chip, page.locator(`[data-day="${dayKey(2)}"]`))
       await expect(page.locator(`[data-day="${dayKey(2)}"]`)).toContainText('Mover E2E')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('editor de recorrência: semanal, n-ésimo dia do mês, remover e regra inválida (E13, E8f)', async () => {
+    const profile = createProfile()
+    const backupPath = path.join(profile, 'regra-invalida.json')
+    writeInvalidRecurrenceBackup(backupPath)
+    runBackupImport(profile, backupPath)
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const repeat = panel.getByRole('button', { name: /^Repetir:/ })
+      const editor = page.getByRole('dialog', { name: 'Repetir' })
+
+      // An invalid stored rule is shown as such (E8f).
+      await page.getByText('Regra quebrada', { exact: true }).click()
+      await expect(repeat).toHaveText('Recorrência inválida')
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+
+      await addTask(page, 'Academia E2E')
+      await page.getByText('Academia E2E', { exact: true }).click()
+      await expect(repeat).toHaveText('Não repete')
+
+      // Weekly on Monday and Wednesday.
+      await repeat.click()
+      await editor.getByLabel('Frequência').selectOption('weekly')
+      for (const pressed of await editor.getByRole('group', { name: 'Dias da semana' }).getByRole('button', { pressed: true }).all()) {
+        await pressed.click()
+      }
+      await editor.getByRole('button', { name: 'segunda-feira' }).click()
+      await editor.getByRole('button', { name: 'quarta-feira' }).click()
+      await expect(editor).toContainText('Toda semana: seg, qua')
+      await editor.getByRole('button', { name: 'Aplicar' }).click()
+      await expect(editor).toBeHidden()
+      await expect(repeat).toHaveText('Toda semana: seg, qua')
+      await expect(panel.getByRole('button', { name: /^Vencimento:/ })).not.toHaveText('Sem data')
+
+      // Monthly on the second Tuesday; Esc closes only the editor.
+      await repeat.click()
+      await editor.getByLabel('Frequência').selectOption('monthly')
+      await editor.getByRole('radio', { name: /^Na / }).check()
+      await editor.getByLabel('Qual').selectOption('2')
+      await editor.getByLabel('Dia da semana').selectOption('TU')
+      await expect(editor).toContainText('Todo mês, na segunda terça-feira')
+      await page.keyboard.press('Escape')
+      await expect(editor).toBeHidden()
+      await expect(panel).toBeVisible()
+      await expect(repeat).toHaveText('Toda semana: seg, qua')
+
+      await repeat.click()
+      await editor.getByLabel('Frequência').selectOption('monthly')
+      await editor.getByRole('radio', { name: /^Na / }).check()
+      await editor.getByLabel('Qual').selectOption('2')
+      await editor.getByLabel('Dia da semana').selectOption('TU')
+      await editor.getByRole('button', { name: 'Aplicar' }).click()
+      await expect(repeat).toHaveText('Todo mês, na segunda terça-feira')
+
+      await repeat.click()
+      await editor.getByRole('button', { name: 'Não repetir' }).click()
+      await expect(repeat).toHaveText('Não repete')
     } finally {
       await closeApp(handle)
     }

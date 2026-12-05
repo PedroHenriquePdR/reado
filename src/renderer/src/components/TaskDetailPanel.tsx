@@ -13,12 +13,15 @@ import {
   MessageSquare,
   Paperclip,
   Plus,
+  Repeat2,
   Send,
   Tag,
   Trash2,
   X
 } from 'lucide-react'
 import type { PickedFile } from '@shared/api'
+import { rruleProblem } from '@shared/recurrence'
+import { describeSpec, rruleToSpec } from '@shared/recurrence-spec'
 import { formatDateKey, pad2, parseDateKey } from '@shared/date'
 import type { Attachment, Comment, Reminder, Task } from '@shared/types'
 import { useClock } from '../lib/clock'
@@ -32,6 +35,7 @@ import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
 import { DueDatePicker } from './DueDatePicker'
+import { RecurrenceEditor } from './RecurrenceEditor'
 import { TaskComposer } from './TaskComposer'
 import { TaskRow } from './TaskRow'
 import styles from './TaskDetailPanel.module.css'
@@ -53,6 +57,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [dueOpen, setDueOpen] = useState(false)
   const dueButtonRef = useRef<HTMLButtonElement | null>(null)
   const closeDue = useCallback(() => setDueOpen(false), [])
+  const [repeatOpen, setRepeatOpen] = useState(false)
+  const repeatButtonRef = useRef<HTMLButtonElement | null>(null)
+  const closeRepeat = useCallback(() => setRepeatOpen(false), [])
   const notify = useAppStore((state) => state.notify)
 
   const task = tasks.find((item) => item.id === selectedTaskId)
@@ -138,6 +145,21 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const children = buildTaskTree(descendantsOf(tasks, task.id))
   const dueDateValue = task.dueDate ?? ''
   const dueText = formatDue(task, now, timeFormat) ?? t('dueDatePicker.noDate')
+  // An invalid stored rule is shown, not hidden (E8f).
+  const repeatInvalid = Boolean(task.recurrence && rruleProblem(task.recurrence))
+  const repeatSpec = task.recurrence && !repeatInvalid ? rruleToSpec(task.recurrence) : null
+  const repeatText = !task.recurrence
+    ? t('recurrenceEditor.none')
+    : repeatInvalid
+      ? t('recurrenceEditor.invalid')
+      : repeatSpec
+        ? [
+            describeSpec(repeatSpec, t),
+            task.recurrenceMode === 'completion' ? t('recurrenceEditor.fromCompletionShort') : null
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : t('recurrenceEditor.custom')
 
   const saveContent = async (): Promise<void> => {
     const next = content.trim()
@@ -392,11 +414,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     <X size={13} />
                   </button>
                 ) : null}
-                {task.isRecurring ? (
-                  <span className={styles.recurringBadge} title={task.recurrence ?? undefined}>
-                    Recorrente
-                  </span>
-                ) : null}
               </div>
               <DueDatePicker
                 open={dueOpen}
@@ -406,6 +423,37 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 now={now}
                 startOfWeek={startOfWeek}
                 timeFormat={timeFormat}
+                onApply={(change) => void updateTask({ id: task.id, ...change })}
+              />
+            </div>
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Repeat2 size={16} />
+              </span>
+              <span className={styles.fieldLabel}>{t('recurrenceEditor.field')}</span>
+              <button
+                ref={repeatButtonRef}
+                type="button"
+                className={styles.dueButton}
+                data-empty={!task.recurrence}
+                data-invalid={repeatInvalid || undefined}
+                onClick={() => setRepeatOpen((open) => !open)}
+                aria-haspopup="dialog"
+                aria-expanded={repeatOpen}
+                aria-label={t('recurrenceEditor.trigger', { value: repeatText })}
+                title={task.recurrence ?? undefined}
+              >
+                {repeatText}
+              </button>
+              <RecurrenceEditor
+                open={repeatOpen}
+                onClose={closeRepeat}
+                anchorRef={repeatButtonRef}
+                rule={task.recurrence}
+                mode={task.recurrenceMode}
+                dueDate={task.dueDate}
+                now={now}
                 onApply={(change) => void updateTask({ id: task.id, ...change })}
               />
             </div>

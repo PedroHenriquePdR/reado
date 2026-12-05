@@ -50,6 +50,69 @@ export const en: Catalog = {
     deleteConfirm: 'Delete',
     duplicated: 'Task duplicated'
   },
+  recurrence: {
+    describe: {
+      daily: { one: 'Every day', other: 'Every {count} days' },
+      weekly: { one: 'Every week', other: 'Every {count} weeks' },
+      workdays: 'Every weekday',
+      monthly: { one: 'Every month', other: 'Every {count} months' },
+      monthDay: 'on day {day}',
+      lastDay: 'on the last day',
+      nthWeekday: { f: 'on the {ordinal} {weekday}', m: 'on the {ordinal} {weekday}' },
+      yearly: { one: 'Every year', other: 'Every {count} years' },
+      times: { one: '{count} time', other: '{count} times' },
+      until: 'until {date}'
+    },
+    ordinal: {
+      f1: 'first',
+      f2: 'second',
+      f3: 'third',
+      f4: 'fourth',
+      fLast: 'last',
+      m1: 'first',
+      m2: 'second',
+      m3: 'third',
+      m4: 'fourth',
+      mLast: 'last'
+    }
+  },
+  recurrenceEditor: {
+    title: 'Repeat',
+    field: 'Repeat',
+    trigger: 'Repeat: {value}',
+    none: 'Does not repeat',
+    invalid: 'Invalid recurrence',
+    custom: 'Custom recurrence',
+    fromCompletionShort: 'after completion',
+    replacesCustom: 'The current rule ({rule}) does not fit the editor; applying replaces it.',
+    frequency: 'Frequency',
+    frequencies: { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' },
+    every: 'Every',
+    units: {
+      daily: { one: 'day', other: 'days' },
+      weekly: { one: 'week', other: 'weeks' },
+      monthly: { one: 'month', other: 'months' },
+      yearly: { one: 'year', other: 'years' }
+    },
+    weekdays: 'Days of the week',
+    monthDay: 'Day of the month',
+    sameDay: 'Same day as the due date (day {day})',
+    onDay: 'On day',
+    dayOfMonth: 'Day of the month',
+    lastDay: 'On the last day',
+    nthWeekday: 'On the',
+    which: 'Which',
+    weekday: 'Weekday',
+    end: 'Ends',
+    never: 'Never',
+    after: 'After',
+    times: 'times',
+    until: 'On',
+    fromCompletion: 'Repeat after completion',
+    next: 'Next: {dates}',
+    remove: 'Do not repeat',
+    apply: 'Apply'
+  },
   reschedule: {
     button: 'Reschedule',
     bulk: 'Date'

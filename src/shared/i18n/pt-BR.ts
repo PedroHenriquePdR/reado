@@ -51,6 +51,69 @@ export const ptBR = {
     deleteConfirm: 'Excluir',
     duplicated: 'Tarefa duplicada'
   },
+  recurrence: {
+    describe: {
+      daily: { one: 'Todo dia', other: 'A cada {count} dias' },
+      weekly: { one: 'Toda semana', other: 'A cada {count} semanas' },
+      workdays: 'Dias úteis',
+      monthly: { one: 'Todo mês', other: 'A cada {count} meses' },
+      monthDay: 'dia {day}',
+      lastDay: 'último dia',
+      nthWeekday: { f: 'na {ordinal} {weekday}', m: 'no {ordinal} {weekday}' },
+      yearly: { one: 'Todo ano', other: 'A cada {count} anos' },
+      times: { one: '{count} vez', other: '{count} vezes' },
+      until: 'até {date}'
+    },
+    ordinal: {
+      f1: 'primeira',
+      f2: 'segunda',
+      f3: 'terceira',
+      f4: 'quarta',
+      fLast: 'última',
+      m1: 'primeiro',
+      m2: 'segundo',
+      m3: 'terceiro',
+      m4: 'quarto',
+      mLast: 'último'
+    }
+  },
+  recurrenceEditor: {
+    title: 'Repetir',
+    field: 'Repetir',
+    trigger: 'Repetir: {value}',
+    none: 'Não repete',
+    invalid: 'Recorrência inválida',
+    custom: 'Recorrência personalizada',
+    fromCompletionShort: 'a partir da conclusão',
+    replacesCustom: 'A regra atual ({rule}) não cabe no editor; ao aplicar, ela será substituída.',
+    frequency: 'Frequência',
+    frequencies: { daily: 'Diária', weekly: 'Semanal', monthly: 'Mensal', yearly: 'Anual' },
+    every: 'A cada',
+    units: {
+      daily: { one: 'dia', other: 'dias' },
+      weekly: { one: 'semana', other: 'semanas' },
+      monthly: { one: 'mês', other: 'meses' },
+      yearly: { one: 'ano', other: 'anos' }
+    },
+    weekdays: 'Dias da semana',
+    monthDay: 'Dia do mês',
+    sameDay: 'No mesmo dia do vencimento (dia {day})',
+    onDay: 'No dia',
+    dayOfMonth: 'Dia do mês',
+    lastDay: 'No último dia',
+    nthWeekday: 'Na',
+    which: 'Qual',
+    weekday: 'Dia da semana',
+    end: 'Termina',
+    never: 'Nunca',
+    after: 'Depois de',
+    times: 'vezes',
+    until: 'Em',
+    fromCompletion: 'Repetir a partir da conclusão',
+    next: 'Próximas: {dates}',
+    remove: 'Não repetir',
+    apply: 'Aplicar'
+  },
   reschedule: {
     button: 'Reagendar',
     bulk: 'Data'
