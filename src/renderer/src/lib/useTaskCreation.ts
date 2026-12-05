@@ -7,6 +7,8 @@ interface CreationOptions {
   parentId?: string | null
   /** Position among the siblings ("Adicionar acima/abaixo"). */
   childOrder?: number
+  /** From the description field of quick add (plan E20b). */
+  description?: string
 }
 
 export function useTaskCreation(): (
@@ -30,6 +32,7 @@ export function useTaskCreation(): (
 
       const task = await createTask({
         content: parsed.content,
+        ...(options.description?.trim() ? { description: options.description.trim() } : {}),
         projectId,
         // "#Outro" sends the task elsewhere: the view's section stays behind (E32.2).
         sectionId: projectId === (defaults.projectId ?? null) ? (defaults.sectionId ?? null) : null,

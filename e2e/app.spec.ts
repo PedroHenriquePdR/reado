@@ -2151,4 +2151,37 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('quick add: seta para baixo abre a descrição; clicar na data a mantém no título (E20b, E20h)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      let quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.fill('Com descrição E2E')
+      await title.press('ArrowDown')
+      const description = quickAdd.getByRole('textbox', { name: 'Descrição' })
+      await expect(description).toBeFocused()
+      await description.fill('Detalhes da tarefa E2E')
+      await description.press('Enter')
+      await expect(quickAdd).toBeHidden()
+      const panel = await openPanel(page, 'Com descrição E2E')
+      await expect(panel.getByText('Detalhes da tarefa E2E')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+
+      await page.keyboard.press('q')
+      quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Reunião de sexta E2E')
+      await quickAdd.getByRole('button', { name: /^Manter .* no título$/ }).click()
+      await expect(quickAdd.getByRole('button', { name: /^Manter .* no título$/ })).toHaveCount(0)
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(quickAdd).toBeHidden()
+      // The whole text is the title, and the task has no date (it stays in the Inbox list without a date chip).
+      await expect(page.getByText('Reunião de sexta E2E', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

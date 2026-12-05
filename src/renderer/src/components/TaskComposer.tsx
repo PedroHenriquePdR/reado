@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
-import { parseQuickAdd } from '@shared/parser'
+import { useState } from 'react'
 import type { Task } from '@shared/types'
 import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
+import { useQuickAdd } from '../lib/useQuickAdd'
 import { useTaskCreation } from '../lib/useTaskCreation'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
+import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
 import { QuickAddPreview } from './QuickAddPreview'
 import styles from './TaskComposer.module.css'
 
@@ -30,32 +31,25 @@ export function TaskComposer({
   onCancel,
   onCreated
 }: TaskComposerProps): React.JSX.Element {
-  const [value, setValue] = useState('')
+  const quickAdd = useQuickAdd(defaults)
+  const { value, parsed, project } = quickAdd
   const [busy, setBusy] = useState(false)
-  const projects = useAppStore((state) => state.projects)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const now = useClock()
   const createTaskFromParsed = useTaskCreation()
   const inputRef = useAutoFocus<HTMLInputElement>(autoFocus)
 
-  const parsed = useMemo(
-    () => parseQuickAdd(value, { projects }),
-    [value, projects]
-  )
-
-  const project = parsed.projectId
-    ? projects.find((item) => item.id === parsed.projectId)
-    : defaults.projectId
-      ? projects.find((item) => item.id === defaults.projectId)
-      : undefined
-
   const submit = async (): Promise<void> => {
     if (busy || !parsed.content.trim()) return
     setBusy(true)
-    const task = await createTaskFromParsed(parsed, defaults, { parentId, childOrder })
+    const task = await createTaskFromParsed(parsed, defaults, {
+      parentId,
+      childOrder,
+      description: quickAdd.description ?? undefined
+    })
     setBusy(false)
     if (!task) return
-    setValue('')
+    quickAdd.reset()
     onCreated?.(task)
     if (!keepOpen) onCancel?.()
     else inputRef.current?.focus()
@@ -77,13 +71,15 @@ export function TaskComposer({
           ref={inputRef}
           className={styles.input}
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => quickAdd.setValue(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.preventDefault()
-              if (value) setValue('')
+              if (value || quickAdd.description !== null) quickAdd.reset()
               else onCancel?.()
+              return
             }
+            titleKeyHandler(quickAdd)(event)
           }}
           placeholder={placeholder}
           disabled={busy}
@@ -100,6 +96,7 @@ export function TaskComposer({
         </button>
       </div>
 
+      <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
       {value.trim() ? (
         <QuickAddPreview
           parsed={parsed}
@@ -107,6 +104,7 @@ export function TaskComposer({
           now={now}
           timeFormat={timeFormat}
           className={styles.preview}
+          onKeepDateInTitle={quickAdd.keepDatesInTitle}
         />
       ) : null}
     </form>

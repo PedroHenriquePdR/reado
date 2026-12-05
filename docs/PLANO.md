@@ -1113,4 +1113,11 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - um lembrete `!` num horário cai no dia da tarefa, ou hoje;
     - os lembretes do quick add são entradas próprias, e não o mesmo passo de desfazer da tarefa (E24).
   - **Testes:** `parser-quickadd.test.ts` (44 casos em pt e en; 43 vermelhos pela asserção antes da implementação), os antigos do parser e do chrono intactos, e 1 E2E.
-- [ ] Próximo: E20 parte 2 (interface: a seletores com "Criar…" e `/Seção`, b descrição, h desligar o reconhecimento, i teclas do editor).
+- [x] E20 parte 2 (b descrição, h reconhecimento), commit `feat: descrição e reconhecimento de datas no Adicionar tarefa (E20)`.
+  - **Hook `useQuickAdd`** (`lib/useQuickAdd.ts`): os 3 lugares (diálogo, janela rápida, composer) passam a usar o mesmo estado (texto, descrição, `datesOff`).
+  - **Descrição:** `QuickAddDescription` + `titleKeyHandler` (seta para baixo no fim do título abre; Enter salva; seta para cima no começo volta).
+  - **Datas:** `parseQuickAdd({ parseDates })`. O chip de data da prévia vira botão "Manter … no título". O campo vazio volta a ler datas.
+  - **Setting `smartDateRecognition`** (portável, padrão true): `AppSettings`, `DEFAULT_SETTINGS`, `getSettings`, zod e um interruptor nas Preferências.
+  - **Decisão de execução:** em vez do Backspace logo depois da data (no plano), o modo por ocorrência é só o clique no chip, que é visível e acessível. Backspace no fim do título já apaga texto e teria dois sentidos.
+  - **Testes:** parser com `parseDates: false` (vermelho antes) e 1 E2E (descrição e manter a data no título).
+- [ ] Próximo: E20 parte 3 (a: seletores ao digitar `#`, `/`, `@`/`%`, com "Criar…" e `/Seção`; i: teclas do editor).

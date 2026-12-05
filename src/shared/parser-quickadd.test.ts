@@ -158,3 +158,18 @@ describe('E20f: início e fim da recorrência', () => {
     expect(parse('Gym every monday starting jan 6').dueDate).toBe('2027-01-11')
   })
 })
+
+describe('E20h: reconhecimento de datas desligado', () => {
+  it('as datas ficam no título; etiquetas, prioridade e lembretes continuam', () => {
+    const parsed = parseQuickAdd('Pagar conta amanhã às 15h toda segunda @casa !!2 !2h', { now: NOW, parseDates: false })
+    expect(parsed).toMatchObject({
+      content: 'Pagar conta amanhã às 15h toda segunda',
+      dueDate: null,
+      dueDatetime: null,
+      recurrence: null,
+      priority: 2,
+      labelNames: ['casa'],
+      reminders: [{ remindAt: iso(4, 12) }]
+    })
+  })
+})

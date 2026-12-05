@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Plus } from 'lucide-react'
-import { parseQuickAdd } from '@shared/parser'
 import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
+import { useQuickAdd } from '../lib/useQuickAdd'
 import { useTaskCreation } from '../lib/useTaskCreation'
 import { useAppStore } from '../store/appStore'
+import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
 import { QuickAddPreview } from './QuickAddPreview'
 import { Dialog } from './Dialog'
 import styles from './QuickAddDialog.module.css'
@@ -12,27 +13,19 @@ import styles from './QuickAddDialog.module.css'
 export function QuickAddDialog(): React.JSX.Element {
   const defaults = useAppStore((state) => state.quickAddDefaults)
   const closeQuickAdd = useAppStore((state) => state.closeQuickAdd)
-  const projects = useAppStore((state) => state.projects)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const now = useClock()
   const createTaskFromParsed = useTaskCreation()
   const inputRef = useAutoFocus<HTMLInputElement>()
 
-  const [value, setValue] = useState('')
+  const quickAdd = useQuickAdd(defaults)
+  const { value, parsed, project } = quickAdd
   const [busy, setBusy] = useState(false)
-
-  const parsed = useMemo(() => parseQuickAdd(value, { projects }), [value, projects])
-
-  const project = parsed.projectId
-    ? projects.find((item) => item.id === parsed.projectId)
-    : defaults.projectId
-      ? projects.find((item) => item.id === defaults.projectId)
-      : undefined
 
   const submit = async (): Promise<void> => {
     if (busy || !parsed.content.trim()) return
     setBusy(true)
-    const task = await createTaskFromParsed(parsed, defaults)
+    const task = await createTaskFromParsed(parsed, defaults, { description: quickAdd.description ?? undefined })
     setBusy(false)
     if (task) closeQuickAdd()
   }
@@ -57,11 +50,13 @@ export function QuickAddDialog(): React.JSX.Element {
             ref={inputRef}
             className={styles.input}
             value={value}
-            onChange={(event) => setValue(event.target.value)}
+            onChange={(event) => quickAdd.setValue(event.target.value)}
+            onKeyDown={titleKeyHandler(quickAdd)}
             placeholder="Adicionar tarefa… ex.: Revisar proposta amanhã às 15h @trabalho p1 #Projetos"
             aria-label="Adicionar tarefa"
           />
         </div>
+        <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
 
         {value.trim() ? (
           <QuickAddPreview
@@ -70,6 +65,7 @@ export function QuickAddDialog(): React.JSX.Element {
             now={now}
             timeFormat={timeFormat}
             className={styles.preview}
+            onKeepDateInTitle={quickAdd.keepDatesInTitle}
           />
         ) : (
           <div className={styles.examples}>

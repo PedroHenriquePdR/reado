@@ -274,6 +274,12 @@ export function PreferencesDialog(): React.JSX.Element | null {
           checked={draft.notifications}
           onChange={(checked) => patch({ notifications: checked })}
         />
+        <ToggleRow
+          label={t('preferences.smartDates')}
+          hint={t('preferences.smartDatesHint')}
+          checked={draft.smartDateRecognition}
+          onChange={(checked) => patch({ smartDateRecognition: checked })}
+        />
         {/* "N min before" for every task with a time (plan E21b, decision 13). */}
         <label className={styles.row}>
           <span className={styles.rowLabel}>{t('preferences.autoReminder')}</span>

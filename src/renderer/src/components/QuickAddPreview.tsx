@@ -16,6 +16,8 @@ interface QuickAddPreviewProps {
   timeFormat: '12' | '24'
   /** Spacing of the place it is shown in. */
   className?: string
+  /** Gives the date back to the title (plan E20h); the date chip becomes a button. */
+  onKeepDateInTitle?: () => void
 }
 
 /**
@@ -28,17 +30,31 @@ export function QuickAddPreview({
   project,
   now,
   timeFormat,
-  className
+  className,
+  onKeepDateInTitle
 }: QuickAddPreviewProps): React.JSX.Element {
   const t = useT()
   const due = formatDue({ ...parsed, isCompleted: false }, now, timeFormat)
   return (
     <div className={clsx(styles.preview, className)} aria-live="polite">
       {due ? (
-        <span className={styles.chip}>
-          <Calendar size={12} aria-hidden="true" />
-          {due}
-        </span>
+        onKeepDateInTitle ? (
+          <button
+            type="button"
+            className={clsx(styles.chip, styles.chipButton)}
+            onClick={onKeepDateInTitle}
+            aria-label={t('quickAdd.preview.keepDate', { value: due })}
+            title={t('quickAdd.preview.keepDate', { value: due })}
+          >
+            <Calendar size={12} aria-hidden="true" />
+            {due}
+          </button>
+        ) : (
+          <span className={styles.chip}>
+            <Calendar size={12} aria-hidden="true" />
+            {due}
+          </span>
+        )
       ) : null}
       {parsed.recurrence ? (
         <span className={styles.chip}>

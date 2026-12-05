@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Adicionar tarefa: descrição e reconhecimento de datas (E20, parte 2)
+
+- **Descrição:** a seta para baixo no fim do título abre o campo de descrição, como no Todoist. Enter salva a tarefa, Shift+Enter quebra a linha e a seta para cima, no começo da descrição, volta ao título. Vale no diálogo, na janela rápida e no "Adicionar tarefa" das listas.
+- **Data só nesta tarefa:** clicar na data na prévia mantém aquele trecho no título. Exemplo: "Reunião de sexta" fica com esse nome e sem data.
+- **Nas Preferências:** "Reconhecer datas ao digitar" vem ligado. Desligado, a data fica no título e só o seletor define a data; etiquetas, prioridade e lembretes continuam.
+
 ### Adicionar tarefa com a escrita do original, parte 1 (E20)
 
 - **Lembrete com `!`:**

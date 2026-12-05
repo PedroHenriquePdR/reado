@@ -9,6 +9,11 @@ export interface QuickAddContext {
   projects?: Pick<Project, 'id' | 'name'>[]
   /** Day a time alone ("às 15h") falls on; default today (plan E33). */
   baseDate?: string | null
+  /**
+   * False: dates stay in the title (plan E20h: the "smart date
+   * recognition" setting, or a date given back to the title in the preview).
+   */
+  parseDates?: boolean
 }
 
 /** Due date found in a text (plan E13b), and what is left of the text. */
@@ -996,7 +1001,10 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
   const { content: withoutTokens, projectName, labelNames, priority } = splitTokens(working)
   working = withoutTokens
 
-  const due = parseDue(working, { now, baseDate: context.baseDate })
+  const due: ParsedDue =
+    context.parseDates === false
+      ? { dueDate: null, dueDatetime: null, dueString: null, recurrence: null, recurrenceMode: 'due', rest: working, clear: false }
+      : parseDue(working, { now, baseDate: context.baseDate })
   // "sem data" alone clears a date in the picker; in quick add it is a title.
   if (!due.clear) working = due.rest
   const project = findProject(projectName, projects)

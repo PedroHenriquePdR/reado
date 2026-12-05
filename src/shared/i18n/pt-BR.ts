@@ -215,7 +215,10 @@ export const ptBR = {
     updated: { one: '{count} tarefa atualizada', other: '{count} tarefas atualizadas' }
   },
   quickAdd: {
+    description: 'Descrição',
+    descriptionPlaceholder: 'Descrição',
     preview: {
+      keepDate: 'Manter “{value}” no título',
       recurring: 'recorrente',
       priority: 'P{priority}',
       priorityLabel: 'Prioridade {priority}',
@@ -475,6 +478,8 @@ export const ptBR = {
   preferences: {
     testReminder: 'Enviar lembrete de teste',
     testReminderUnsupported: 'Este sistema não mostra notificações',
+    smartDates: 'Reconhecer datas ao digitar',
+    smartDatesHint: 'Lê “amanhã”, “sexta 15h” e “toda segunda” no Adicionar tarefa. Desligado, a data fica no título.',
     autoReminder: 'Lembrete automático',
     autoReminderOff: 'Desligado',
     globalShortcut: 'Atalho global',

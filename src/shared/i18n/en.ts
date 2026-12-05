@@ -214,7 +214,10 @@ export const en: Catalog = {
     updated: { one: '{count} task updated', other: '{count} tasks updated' }
   },
   quickAdd: {
+    description: 'Description',
+    descriptionPlaceholder: 'Description',
     preview: {
+      keepDate: 'Keep “{value}” in the title',
       recurring: 'recurring',
       priority: 'P{priority}',
       priorityLabel: 'Priority {priority}',
@@ -474,6 +477,8 @@ export const en: Catalog = {
   preferences: {
     testReminder: 'Send a test reminder',
     testReminderUnsupported: 'This system does not show notifications',
+    smartDates: 'Recognize dates while typing',
+    smartDatesHint: 'Reads “tomorrow”, “friday 3pm” and “every monday” in Add task. Off, the date stays in the title.',
     autoReminder: 'Automatic reminder',
     autoReminderOff: 'Off',
     globalShortcut: 'Global shortcut',

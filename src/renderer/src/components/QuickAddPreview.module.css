@@ -27,3 +27,27 @@
 .chipWarning {
   color: var(--red);
 }
+
+/* The date chip gives the date back to the title (plan E20h). */
+.chipButton {
+  cursor: pointer;
+  font: inherit;
+}
+
+.chipButton:hover {
+  text-decoration: line-through;
+}
+
+/* Description field of "Adicionar tarefa" (plan E20b). */
+.description {
+  width: 100%;
+  margin-top: 6px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+}

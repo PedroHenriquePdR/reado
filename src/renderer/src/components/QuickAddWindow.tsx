@@ -1,31 +1,29 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Plus, X } from 'lucide-react'
-import { parseQuickAdd } from '@shared/parser'
 import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
+import { useQuickAdd } from '../lib/useQuickAdd'
 import { useTaskCreation } from '../lib/useTaskCreation'
 import { useAppStore } from '../store/appStore'
+import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
 import { QuickAddPreview } from './QuickAddPreview'
 import styles from './QuickAddWindow.module.css'
 
 export function QuickAddWindow(): React.JSX.Element {
-  const projects = useAppStore((state) => state.projects)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const now = useClock()
   const createTaskFromParsed = useTaskCreation()
   const inputRef = useAutoFocus<HTMLInputElement>()
-  const [value, setValue] = useState('')
+  const quickAdd = useQuickAdd()
+  const { value, parsed } = quickAdd
+  // The window has no view behind it: only the project typed counts.
+  const project = parsed.projectId ? quickAdd.project : undefined
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     document.body.classList.add('quick-add-window')
     return () => document.body.classList.remove('quick-add-window')
   }, [])
-
-  const parsed = useMemo(() => parseQuickAdd(value, { projects }), [value, projects])
-  const project = parsed.projectId
-    ? projects.find((item) => item.id === parsed.projectId)
-    : undefined
 
   const close = (): void => {
     void window.rea.desktop.hideQuickAdd()
@@ -34,10 +32,10 @@ export function QuickAddWindow(): React.JSX.Element {
   const submit = async (): Promise<void> => {
     if (busy || !parsed.content.trim()) return
     setBusy(true)
-    const task = await createTaskFromParsed(parsed)
+    const task = await createTaskFromParsed(parsed, {}, { description: quickAdd.description ?? undefined })
     setBusy(false)
     if (task) {
-      setValue('')
+      quickAdd.reset()
       void window.rea.desktop.quickAddDone()
     }
   }
@@ -65,17 +63,20 @@ export function QuickAddWindow(): React.JSX.Element {
             ref={inputRef}
             className={styles.input}
             value={value}
-            onChange={(event) => setValue(event.target.value)}
+            onChange={(event) => quickAdd.setValue(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
                 event.preventDefault()
                 close()
+                return
               }
+              titleKeyHandler(quickAdd)(event)
             }}
             placeholder="Adicionar tarefa… amanhã às 10h @trabalho p1 #Projeto"
             aria-label="Adicionar tarefa"
           />
         </div>
+        <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
 
         {value.trim() ? (
           <QuickAddPreview
@@ -84,6 +85,7 @@ export function QuickAddWindow(): React.JSX.Element {
             now={now}
             timeFormat={timeFormat}
             className={styles.preview}
+            onKeepDateInTitle={quickAdd.keepDatesInTitle}
           />
         ) : (
           <div className={styles.examples}>

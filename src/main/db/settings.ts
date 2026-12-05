@@ -46,6 +46,7 @@ export function getSettings(): AppSettings {
   )
   const viewOptions = parseValue<unknown>(map.get('viewOptions') ?? '{}', {})
   const autoReminderMinutes = parseValue<unknown>(map.get('autoReminderMinutes') ?? 'null', null)
+  const smartDateRecognition = parseValue(map.get('smartDateRecognition') ?? 'true', DEFAULTS.smartDateRecognition)
 
   return {
     language: language === 'system' || language === 'en' ? language : 'pt-BR',
@@ -66,7 +67,8 @@ export function getSettings(): AppSettings {
       autoReminderMinutes >= 0 &&
       autoReminderMinutes <= 10_080
         ? autoReminderMinutes
-        : null
+        : null,
+    smartDateRecognition: smartDateRecognition !== false
   }
 }
 

@@ -160,6 +160,8 @@ export interface AppSettings {
    * null = off (decision 13: off by default, 30 min when turned on).
    */
   autoReminderMinutes: number | null
+  /** Quick add reads dates in the text ("amanhã", "toda segunda"); plan E20h, on by default. */
+  smartDateRecognition: boolean
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -175,7 +177,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   checkUpdatesOnStartup: false,
   autoDownloadUpdates: false,
   viewOptions: {},
-  autoReminderMinutes: null
+  autoReminderMinutes: null,
+  smartDateRecognition: true
 }
 
 export interface Template {
