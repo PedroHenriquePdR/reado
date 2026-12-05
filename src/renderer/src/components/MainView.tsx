@@ -871,7 +871,11 @@ function TaskGroup({
               <GripVertical size={13} />
             </button>
           ) : null}
-          <button className={styles.groupHeader} onClick={() => setCollapsed((value) => !value)}>
+          <button
+            className={styles.groupHeader}
+            onClick={() => setCollapsed((value) => !value)}
+            aria-expanded={!collapsed}
+          >
             {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
             <span className={styles.groupTitle}>{group.title}</span>
             <span className={styles.groupCount}>{count}</span>

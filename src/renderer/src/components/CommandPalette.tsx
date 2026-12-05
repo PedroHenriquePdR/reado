@@ -18,6 +18,7 @@ import { normalizeText as normalize } from '@shared/text'
 import { useAutoFocus, useResolvedTheme } from '../lib/hooks'
 import { quickAddDefaults } from '../lib/viewDefaults'
 import { useAppStore } from '../store/appStore'
+import { Dialog } from './Dialog'
 import searchStyles from './SearchDialog.module.css'
 import styles from './CommandPalette.module.css'
 
@@ -175,84 +176,79 @@ export function CommandPalette(): React.JSX.Element | null {
   }
 
   return (
-    <div className={searchStyles.overlay} onMouseDown={closeCommandPalette} role="presentation">
-      <div
-        className={searchStyles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Paleta de comandos"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <div className={searchStyles.inputRow}>
-          <Command size={18} className={searchStyles.searchIcon} />
-          <input
-            ref={inputRef}
-            className={searchStyles.input}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowDown') {
-                event.preventDefault()
-                setActiveIndex((index) =>
-                  filtered.length === 0 ? 0 : Math.min(index + 1, filtered.length - 1)
-                )
-              } else if (event.key === 'ArrowUp') {
-                event.preventDefault()
-                setActiveIndex((index) => Math.max(index - 1, 0))
-              } else if (event.key === 'Enter') {
-                event.preventDefault()
-                const command = filtered[activeIndex]
-                if (command) run(command)
-              } else if (event.key === 'Escape') {
-                event.preventDefault()
-                closeCommandPalette()
-              }
-            }}
-            placeholder="Digite um comando…"
-            aria-label="Comando"
-          />
-          <kbd className={searchStyles.esc}>Esc</kbd>
-        </div>
-
-        <div className={searchStyles.results}>
-          {filtered.length === 0 ? (
-            <div className={searchStyles.empty}>Nenhum comando encontrado.</div>
-          ) : (
-            <>
-              <div className={searchStyles.groupLabel}>Ações rápidas</div>
-              {filtered.map((command, index) => {
-                const active = index === activeIndex
-                return (
-                  <button
-                    key={command.id}
-                    className={clsx(searchStyles.result, active && searchStyles.resultActive)}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onClick={() => run(command)}
-                  >
-                    <span className={searchStyles.resultIcon}>{command.icon}</span>
-                    <span className={searchStyles.resultText}>
-                      <span className={searchStyles.resultTitle}>{command.label}</span>
-                    </span>
-                    {command.hint ? <kbd className={styles.hint}>{command.hint}</kbd> : null}
-                  </button>
-                )
-              })}
-            </>
-          )}
-        </div>
-
-        <footer className={searchStyles.footer}>
-          <span>
-            <kbd>↑</kbd> <kbd>↓</kbd> navegar
-          </span>
-          <span>
-            <kbd>Enter</kbd> executar
-          </span>
-          <span className={searchStyles.footerHint}>
-            <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>
-          </span>
-        </footer>
+    <Dialog
+      open
+      onClose={closeCommandPalette}
+      label="Paleta de comandos"
+      overlayClassName={searchStyles.overlay}
+      className={searchStyles.dialog}
+    >
+      <div className={searchStyles.inputRow}>
+        <Command size={18} className={searchStyles.searchIcon} />
+        <input
+          ref={inputRef}
+          className={searchStyles.input}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown') {
+              event.preventDefault()
+              setActiveIndex((index) =>
+                filtered.length === 0 ? 0 : Math.min(index + 1, filtered.length - 1)
+              )
+            } else if (event.key === 'ArrowUp') {
+              event.preventDefault()
+              setActiveIndex((index) => Math.max(index - 1, 0))
+            } else if (event.key === 'Enter') {
+              event.preventDefault()
+              const command = filtered[activeIndex]
+              if (command) run(command)
+            }
+          }}
+          placeholder="Digite um comando…"
+          aria-label="Comando"
+        />
+        <kbd className={searchStyles.esc}>Esc</kbd>
       </div>
-    </div>
+
+      <div className={searchStyles.results}>
+        {filtered.length === 0 ? (
+          <div className={searchStyles.empty}>Nenhum comando encontrado.</div>
+        ) : (
+          <>
+            <div className={searchStyles.groupLabel}>Ações rápidas</div>
+            {filtered.map((command, index) => {
+              const active = index === activeIndex
+              return (
+                <button
+                  key={command.id}
+                  className={clsx(searchStyles.result, active && searchStyles.resultActive)}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => run(command)}
+                >
+                  <span className={searchStyles.resultIcon}>{command.icon}</span>
+                  <span className={searchStyles.resultText}>
+                    <span className={searchStyles.resultTitle}>{command.label}</span>
+                  </span>
+                  {command.hint ? <kbd className={styles.hint}>{command.hint}</kbd> : null}
+                </button>
+              )
+            })}
+          </>
+        )}
+      </div>
+
+      <footer className={searchStyles.footer}>
+        <span>
+          <kbd>↑</kbd> <kbd>↓</kbd> navegar
+        </span>
+        <span>
+          <kbd>Enter</kbd> executar
+        </span>
+        <span className={searchStyles.footerHint}>
+          <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>
+        </span>
+      </footer>
+    </Dialog>
   )
 }

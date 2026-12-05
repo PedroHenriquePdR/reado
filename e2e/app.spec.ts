@@ -643,6 +643,36 @@ test.describe('ReaDo empacotado', () => {
       await expect(dialog).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(dialog).toBeHidden()
+      // The dialog gives the focus back to the menu button (E31e).
+      await expect(trigger).toBeFocused()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Preferências: Esc fecha só a confirmação e atalhos não descartam o rascunho', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.getByRole('button', { name: 'Preferências' }).click()
+      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      await expect(preferences).toBeVisible()
+
+      await preferences.getByRole('button', { name: 'Importar' }).click()
+      const confirm = page.getByRole('alertdialog', { name: 'Importar backup?' })
+      await expect(confirm).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(confirm).toBeHidden()
+      await expect(preferences).toBeVisible()
+
+      // "i" (go to Inbox) must not close the dialog and lose the draft (E31c).
+      await preferences.getByRole('button', { name: 'Cancelar' }).focus()
+      await page.keyboard.press('i')
+      await page.keyboard.press('Control+z')
+      await expect(preferences).toBeVisible()
+
+      await page.keyboard.press('Escape')
+      await expect(preferences).toBeHidden()
     } finally {
       await closeApp(handle)
     }

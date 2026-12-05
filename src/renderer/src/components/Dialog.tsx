@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { isCovered, useLayer } from '../lib/layers'
 import { useFocusTrap } from '../lib/useFocusTrap'
@@ -18,6 +18,8 @@ interface DialogProps {
   overlayClassName?: string
   /** Clicking outside closes (default); off for dialogs with typed content. */
   closeOnOverlay?: boolean
+  /** Makes the box a <form> (Enter submits). */
+  onSubmit?: (event: FormEvent<HTMLFormElement>) => void
   children: ReactNode
 }
 
@@ -36,9 +38,10 @@ export function Dialog({
   className,
   overlayClassName,
   closeOnOverlay = true,
+  onSubmit,
   children
 }: DialogProps): React.JSX.Element | null {
-  const boxRef = useRef<HTMLDivElement | null>(null)
+  const boxRef = useRef<HTMLElement | null>(null)
   const layerId = useLayer(open, 'modal', onClose)
   const covered = isCovered(layerId)
   // Stays on while covered: switching it off would give the focus back
@@ -47,24 +50,42 @@ export function Dialog({
 
   if (!open) return null
 
+  const boxProps = {
+    className: className ?? styles.box,
+    role,
+    'aria-modal': true,
+    'aria-labelledby': labelledBy,
+    'aria-label': labelledBy ? undefined : label,
+    'aria-describedby': describedBy,
+    onMouseDown: (event: React.MouseEvent) => event.stopPropagation()
+  } as const
+
   return createPortal(
     <div
       className={overlayClassName ?? styles.overlay}
       onMouseDown={closeOnOverlay ? onClose : undefined}
       inert={covered}
     >
-      <div
-        ref={boxRef}
-        className={className ?? styles.box}
-        role={role}
-        aria-modal="true"
-        aria-labelledby={labelledBy}
-        aria-label={labelledBy ? undefined : label}
-        aria-describedby={describedBy}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        {children}
-      </div>
+      {onSubmit ? (
+        <form
+          ref={(element) => {
+            boxRef.current = element
+          }}
+          {...boxProps}
+          onSubmit={onSubmit}
+        >
+          {children}
+        </form>
+      ) : (
+        <div
+          ref={(element) => {
+            boxRef.current = element
+          }}
+          {...boxProps}
+        >
+          {children}
+        </div>
+      )}
     </div>,
     document.body
   )
