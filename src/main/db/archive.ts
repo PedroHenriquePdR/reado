@@ -42,7 +42,11 @@ function setTasksArchived(ids: string[], archivedAt: string | null): void {
 }
 
 export function archiveTasks(ids: string[]): { count: number } {
-  const before = uniqueSnapshots(ids)
+  // Subtasks archived (or deleted) earlier keep their own state and archive
+  // date; overwriting it would make restoring the parent bring them back.
+  const before = uniqueSnapshots(ids).filter(
+    (snapshot) => !snapshot.archivedAt && !snapshot.deletedAt
+  )
   if (before.length === 0) return { count: 0 }
 
   const connection = getSqlite()
