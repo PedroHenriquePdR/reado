@@ -28,6 +28,40 @@ export const en: Catalog = {
     dropped: '{item} dropped.',
     cancel: 'Dragging cancelled. {item} went back.'
   },
+  taskMenu: {
+    label: 'Task actions',
+    more: 'More task actions',
+    schedule: 'Schedule',
+    schedulePick: 'Pick a date…',
+    priority: 'Priority',
+    priorityItem: 'Priority {priority}',
+    move: 'Move to…',
+    indent: 'Indent',
+    outdent: 'Outdent',
+    duplicate: 'Duplicate',
+    copyLink: 'Copy link',
+    linkCopied: 'Task link copied',
+    addAbove: 'Add task above',
+    addBelow: 'Add task below',
+    archive: 'Archive task',
+    delete: 'Delete task',
+    deleteTitle: 'Delete task?',
+    deleteDescription: '“{content}” will be deleted with its subtasks.',
+    deleteConfirm: 'Delete',
+    duplicated: 'Task duplicated'
+  },
+  archiveMenu: {
+    label: 'Archived task actions',
+    restore: 'Restore',
+    delete: 'Delete'
+  },
+  moveDialog: {
+    title: 'Move task',
+    search: 'Search project or section',
+    inbox: 'Inbox',
+    current: 'Current place',
+    empty: 'No project or section with that name'
+  },
   subtasks: {
     collapse: 'Collapse subtasks',
     expand: 'Expand subtasks',
@@ -177,6 +211,7 @@ export const en: Catalog = {
         complete: { one: 'Complete task', other: 'Complete tasks' },
         reopen: { one: 'Reopen task', other: 'Reopen tasks' },
         delete: { one: 'Delete task', other: 'Delete tasks' },
+        duplicate: { one: 'Duplicate task', other: 'Duplicate tasks' },
         move: { one: 'Move task', other: 'Move tasks' },
         archive: { one: 'Archive task', other: 'Archive tasks' },
         restore: { one: 'Restore task', other: 'Restore tasks' },

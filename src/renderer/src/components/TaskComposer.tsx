@@ -14,6 +14,8 @@ interface TaskComposerProps {
   placeholder?: string
   autoFocus?: boolean
   keepOpen?: boolean
+  /** Position among the siblings (E11e). */
+  childOrder?: number
   onCancel?: () => void
   onCreated?: (task: Task) => void
 }
@@ -24,6 +26,7 @@ export function TaskComposer({
   placeholder = 'Adicionar tarefa… ex.: Pagar conta amanhã @finanças p2 #Pessoal',
   autoFocus = false,
   keepOpen = true,
+  childOrder,
   onCancel,
   onCreated
 }: TaskComposerProps): React.JSX.Element {
@@ -49,7 +52,7 @@ export function TaskComposer({
   const submit = async (): Promise<void> => {
     if (busy || !parsed.content.trim()) return
     setBusy(true)
-    const task = await createTaskFromParsed(parsed, defaults, { parentId })
+    const task = await createTaskFromParsed(parsed, defaults, { parentId, childOrder })
     setBusy(false)
     if (!task) return
     setValue('')

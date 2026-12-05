@@ -40,6 +40,15 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Menu da tarefa (E11)
+
+- Novo menu da tarefa: Agendar (Hoje, Amanhã, Fim de semana, Próxima semana, Sem data, Escolher data…), Prioridade, Mover para… (com busca por projeto ou seção), Recuar e Promover, Duplicar, Copiar link, Adicionar tarefa acima ou abaixo, Arquivar e Excluir.
+- O menu abre pelo botão “Mais ações”, pelo clique direito e por Shift+F10 ou pela tecla Menu, e funciona inteiro pelo teclado.
+- O mesmo menu vale no quadro e no calendário. Em Arquivados, o clique direito oferece Restaurar e Excluir.
+- Duplicar copia a tarefa com as subtarefas e etiquetas, logo abaixo da original, num único passo desfazível. Comentários, anexos e lembretes ficam só na original.
+- Copiar link põe `reado://task/…` na área de transferência; o link abre a tarefa.
+- Agendar pelo menu mantém a hora que a tarefa já tinha.
+
 ### Subtarefas (E14)
 
 - Ctrl+] põe a tarefa sob a de cima; Ctrl+[ a sobe um nível, logo depois da antiga tarefa-mãe. Em projetos e na Caixa de entrada, arrastar para a direita ou para a esquerda faz o mesmo, e as subtarefas também podem ser arrastadas.

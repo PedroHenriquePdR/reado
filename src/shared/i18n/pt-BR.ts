@@ -29,6 +29,40 @@ export const ptBR = {
     dropped: '{item} solto.',
     cancel: 'Arrasto cancelado. {item} voltou ao lugar.'
   },
+  taskMenu: {
+    label: 'Ações da tarefa',
+    more: 'Mais ações da tarefa',
+    schedule: 'Agendar',
+    schedulePick: 'Escolher data…',
+    priority: 'Prioridade',
+    priorityItem: 'Prioridade {priority}',
+    move: 'Mover para…',
+    indent: 'Recuar',
+    outdent: 'Promover',
+    duplicate: 'Duplicar',
+    copyLink: 'Copiar link',
+    linkCopied: 'Link da tarefa copiado',
+    addAbove: 'Adicionar tarefa acima',
+    addBelow: 'Adicionar tarefa abaixo',
+    archive: 'Arquivar tarefa',
+    delete: 'Excluir tarefa',
+    deleteTitle: 'Excluir tarefa?',
+    deleteDescription: '“{content}” será removida junto com suas subtarefas.',
+    deleteConfirm: 'Excluir',
+    duplicated: 'Tarefa duplicada'
+  },
+  archiveMenu: {
+    label: 'Ações da tarefa arquivada',
+    restore: 'Restaurar',
+    delete: 'Excluir'
+  },
+  moveDialog: {
+    title: 'Mover tarefa',
+    search: 'Buscar projeto ou seção',
+    inbox: 'Caixa de entrada',
+    current: 'Lugar atual',
+    empty: 'Nenhum projeto ou seção com esse nome'
+  },
   subtasks: {
     collapse: 'Recolher subtarefas',
     expand: 'Expandir subtarefas',
@@ -179,6 +213,7 @@ export const ptBR = {
         reopen: { one: 'Reabrir tarefa', other: 'Reabrir tarefas' },
         advanceRecurrence: { one: 'Avançar recorrência', other: 'Avançar recorrências' },
         delete: { one: 'Excluir tarefa', other: 'Excluir tarefas' },
+        duplicate: { one: 'Duplicar tarefa', other: 'Duplicar tarefas' },
         move: { one: 'Mover tarefa', other: 'Mover tarefas' },
         reorder: { one: 'Reordenar tarefa', other: 'Reordenar tarefas' },
         archive: { one: 'Arquivar tarefa', other: 'Arquivar tarefas' },

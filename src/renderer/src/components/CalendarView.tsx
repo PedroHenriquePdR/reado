@@ -6,6 +6,7 @@ import type { Task } from '@shared/types'
 import { PRIORITY_COLORS } from '../lib/colors'
 import { formatClock, taskDueDateKey } from '../lib/format'
 import { useAppStore } from '../store/appStore'
+import { TaskMenuArea } from './TaskMenuArea'
 import styles from './CalendarView.module.css'
 
 interface CalendarViewProps {
@@ -125,8 +126,8 @@ export function CalendarView({
               <div className={styles.dayNumber}>{date.getDate()}</div>
               <div className={styles.dayTasks}>
                 {dayTasks.slice(0, 3).map((task) => (
+                  <TaskMenuArea key={task.id} task={task}>
                   <button
-                    key={task.id}
                     className={styles.taskChip}
                     onClick={() => openTask(task.id)}
                     title={task.content}
@@ -144,6 +145,7 @@ export function CalendarView({
                       </span>
                     ) : null}
                   </button>
+                  </TaskMenuArea>
                 ))}
                 {dayTasks.length > 3 ? (
                   <button

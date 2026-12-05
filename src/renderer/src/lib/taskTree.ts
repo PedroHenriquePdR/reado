@@ -182,3 +182,13 @@ export function descendantsOf(tasks: Task[], id: string): Task[] {
   }
   return result
 }
+
+/** Order for a new task right above or below `task`, among its siblings (E11e). */
+export function orderNextTo(tasks: Task[], task: Task, position: 'above' | 'below'): number {
+  const siblings = siblingsOf(tasks, task)
+  const index = siblings.findIndex((item) => item.id === task.id)
+  const neighbor = siblings[position === 'above' ? index - 1 : index + 1]
+  return position === 'above'
+    ? orderBetween(neighbor ? neighbor.childOrder : null, task.childOrder)
+    : orderBetween(task.childOrder, neighbor ? neighbor.childOrder : null)
+}

@@ -5,6 +5,8 @@ import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 
 interface CreationOptions {
   parentId?: string | null
+  /** Position among the siblings ("Adicionar acima/abaixo"). */
+  childOrder?: number
 }
 
 export function useTaskCreation(): (
@@ -30,6 +32,7 @@ export function useTaskCreation(): (
         projectId,
         sectionId: defaults.sectionId ?? null,
         parentId: options.parentId ?? null,
+        ...(options.childOrder !== undefined ? { childOrder: options.childOrder } : {}),
         priority: parsed.priority ?? undefined,
         dueDate: parsed.dueDate ?? defaults.dueDate ?? null,
         dueDatetime: parsed.dueDatetime,

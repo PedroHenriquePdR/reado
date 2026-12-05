@@ -32,9 +32,12 @@ export const taskCreateSchema = z
     recurrence: recurrenceRule.nullable().optional(),
     recurrenceMode: z.enum(['due', 'completion']).optional(),
     labelNames: z.array(nameText).max(50).optional(),
-    labelIds: z.array(id).max(50).optional()
+    labelIds: z.array(id).max(50).optional(),
+    childOrder: order.optional()
   })
   .strict()
+
+export const copyTextSchema = z.object({ text: z.string().max(2_000) }).strict()
 
 export const taskUpdateSchema = z
   .object({

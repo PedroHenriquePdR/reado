@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useRef, useState, type CSSProperties } from 'react'
 import clsx from 'clsx'
 import {
-  Archive,
   Check,
   ChevronDown,
   ChevronRight,
@@ -10,15 +9,16 @@ import {
   Hash,
   ListTree,
   MoreHorizontal,
-  Repeat2,
-  Trash2
+  Repeat2
 } from 'lucide-react'
 import { colorHex, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
 import { dueTone, formatDue } from '../lib/format'
 import type { TaskNode } from '../lib/selectors'
+import { orderNextTo } from '../lib/taskTree'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
-import { ConfirmDialog } from './ConfirmDialog'
+import { TaskComposer } from './TaskComposer'
+import { TaskMenu } from './TaskMenu'
 import type { DragHandleProps } from './SortableTask'
 import styles from './TaskRow.module.css'
 
@@ -56,25 +56,39 @@ export function TaskRow({
   const projects = useAppStore((state) => state.projects)
   const labels = useAppStore((state) => state.labels)
   const toggleTask = useAppStore((state) => state.toggleTask)
-  const updateTask = useAppStore((state) => state.updateTask)
-  const deleteTask = useAppStore((state) => state.deleteTask)
-  const archiveTasks = useAppStore((state) => state.archiveTasks)
   const openTask = useAppStore((state) => state.openTask)
 
   const [menuOpen, setMenuOpen] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  const menuRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (!menuOpen) return
-    const onPointerDown = (event: PointerEvent): void => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false)
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [menuOpen])
+  // Mounted only while the menu (or a dialog it opened) is in use.
+  const [menuActive, setMenuActive] = useState(false)
+  const menuIdle = useCallback(() => setMenuActive(false), [])
+  // Context menu at the pointer; null opens it under the "more" button.
+  const [menuPoint, setMenuPoint] = useState<{ x: number; y: number } | null>(null)
+  const [addingAt, setAddingAt] = useState<{ position: 'above' | 'below'; order: number } | null>(
+    null
+  )
+  const moreRef = useRef<HTMLButtonElement | null>(null)
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
+  const openMenu = (point: { x: number; y: number } | null): void => {
+    setMenuPoint(point)
+    setMenuActive(true)
+    setMenuOpen(true)
+  }
+  const addAt = (position: 'above' | 'below'): void => {
+    const tasks = useAppStore.getState().tasks
+    setAddingAt({ position, order: orderNextTo(tasks, node, position) })
+  }
+  const composer = addingAt ? (
+    <TaskComposer
+      autoFocus
+      keepOpen={false}
+      defaults={{ projectId: node.projectId, sectionId: node.sectionId }}
+      parentId={node.parentId}
+      childOrder={addingAt.order}
+      onCancel={() => setAddingAt(null)}
+      onCreated={() => setAddingAt(null)}
+    />
+  ) : null
 
   const selected = selectedIds.includes(node.id)
   const project = node.projectId
@@ -95,6 +109,7 @@ export function TaskRow({
       data-flat={flat || undefined}
       style={flat ? ({ '--depth': depth } as CSSProperties) : undefined}
     >
+      {addingAt?.position === 'above' ? composer : null}
       <div
         className={clsx(
           styles.row,
@@ -102,6 +117,17 @@ export function TaskRow({
           selected && styles.rowSelected
         )}
         data-task-id={node.id}
+        onContextMenu={(event) => {
+          // Right click opens the task menu at the pointer (E11f).
+          event.preventDefault()
+          openMenu({ x: event.clientX, y: event.clientY })
+        }}
+        onKeyDown={(event) => {
+          if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') {
+            event.preventDefault()
+            openMenu(null)
+          }
+        }}
       >
         {selectionMode ? (
           <button
@@ -203,64 +229,29 @@ export function TaskRow({
 
         <div className={styles.moreWrap}>
           <button
+            ref={moreRef}
             className={clsx(styles.more, menuOpen && styles.moreOpen)}
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-label="Mais ações da tarefa"
+            onClick={() => (menuOpen ? closeMenu() : openMenu(null))}
+            aria-label={t('taskMenu.more')}
             aria-expanded={menuOpen}
             aria-haspopup="menu"
           >
             <MoreHorizontal size={16} />
           </button>
-          {menuOpen ? (
-            <div className={styles.menu} ref={menuRef} role="menu">
-              <div className={styles.menuLabel}>Prioridade</div>
-              {([1, 2, 3, 4] as const).map((priority) => (
-                <button
-                  key={priority}
-                  className={styles.menuItem}
-                  role="menuitem"
-                  onClick={() => {
-                    void updateTask({ id: node.id, priority })
-                    setMenuOpen(false)
-                  }}
-                >
-                  <Flag
-                    size={14}
-                    fill={priority < 4 ? 'currentColor' : 'none'}
-                    style={{ color: PRIORITY_COLORS[priority] }}
-                  />
-                  <span>{PRIORITY_LABELS[priority]}</span>
-                  {node.priority === priority ? <Check size={13} className={styles.menuCheck} /> : null}
-                </button>
-              ))}
-              <div className={styles.menuDivider} />
-              <button
-                className={styles.menuItem}
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  void archiveTasks([node.id])
-                }}
-              >
-                <Archive size={14} />
-                <span>Arquivar tarefa</span>
-              </button>
-              <div className={styles.menuDivider} />
-              <button
-                className={clsx(styles.menuItem, styles.menuDanger)}
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  setConfirmDelete(true)
-                }}
-              >
-                <Trash2 size={14} />
-                <span>Excluir tarefa</span>
-              </button>
-            </div>
+          {menuActive ? (
+            <TaskMenu
+              task={node}
+              open={menuOpen}
+              onClose={closeMenu}
+              anchorRef={moreRef}
+              point={menuPoint}
+              onAddAt={flat ? addAt : undefined}
+              onIdle={menuIdle}
+            />
           ) : null}
         </div>
       </div>
+      {addingAt?.position === 'below' ? composer : null}
 
       {!flat && node.children.length > 0 ? (
         <div className={styles.children}>
@@ -280,18 +271,6 @@ export function TaskRow({
         </div>
       ) : null}
 
-      <ConfirmDialog
-        open={confirmDelete}
-        title="Excluir tarefa?"
-        description={`“${node.content}” será removida junto com suas subtarefas.`}
-        confirmLabel="Excluir"
-        danger
-        onCancel={() => setConfirmDelete(false)}
-        onConfirm={async () => {
-          setConfirmDelete(false)
-          await deleteTask(node.id)
-        }}
-      />
     </div>
   )
 }

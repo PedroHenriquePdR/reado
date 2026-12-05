@@ -69,6 +69,10 @@ interface AppState {
   moveTasks: (input: MoveTasksInput) => Promise<boolean>
   indentTask: (id: string) => Promise<boolean>
   outdentTask: (id: string) => Promise<boolean>
+  /** Copy with subtasks right below the original (E11c). */
+  duplicateTask: (id: string) => Promise<Task | null>
+  /** reado://task/<id> to the clipboard (E11d). */
+  copyTaskLink: (id: string) => Promise<void>
   /** Aggregates of the completions log (loaded by the Productivity view). */
   productivity: ProductivityData | null
   loadProductivity: () => Promise<void>
@@ -363,6 +367,27 @@ export const useAppStore = create<AppState>((set, get) => ({
     const target = task ? outdentTarget(tasks, task) : null
     if (!target) return false
     return get().moveTasks({ ids: [id], parentId: target.parentId, childOrder: target.childOrder })
+  },
+
+  duplicateTask: async (id) => {
+    try {
+      const copy = await unwrap(window.rea.tasks.duplicate(id))
+      await get().refresh()
+      void get().notifyUndoable(currentT()('taskMenu.duplicated'))
+      return copy
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  copyTaskLink: async (id) => {
+    try {
+      await unwrap(window.rea.desktop.copyText(`reado://task/${id}`))
+      get().notify(currentT()('taskMenu.linkCopied'), 'success')
+    } catch (error) {
+      get().notify(messageOf(error))
+    }
   },
 
   loadProductivity: async () => {

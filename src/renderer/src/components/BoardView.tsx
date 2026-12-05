@@ -6,6 +6,7 @@ import { PRIORITY_COLORS } from '../lib/colors'
 import { dueTone, formatDue } from '../lib/format'
 import { useAppStore } from '../store/appStore'
 import { TaskComposer } from './TaskComposer'
+import { TaskMenuArea } from './TaskMenuArea'
 import styles from './BoardView.module.css'
 
 interface BoardViewProps {
@@ -129,8 +130,8 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
               const tone = dueTone(task, now)
               const subtaskCount = tasks.filter((item) => item.parentId === task.id).length
               return (
+                <TaskMenuArea key={task.id} task={task}>
                 <article
-                  key={task.id}
                   className={styles.card}
                   draggable
                   onDragStart={(event) => {
@@ -177,6 +178,7 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
                     ) : null}
                   </div>
                 </article>
+                </TaskMenuArea>
               )
             })}
           </div>

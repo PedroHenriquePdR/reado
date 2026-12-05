@@ -1,4 +1,4 @@
-import { app, dialog, ipcMain } from 'electron'
+import { app, clipboard, dialog, ipcMain } from 'electron'
 import { ZodError } from 'zod'
 import { isAppError } from '@shared/errors'
 import { EVENTS, IPC } from '@shared/ipc'
@@ -73,6 +73,7 @@ import {
   bulkTasks,
   createTask,
   deleteTask,
+  duplicateTask,
   moveTasks,
   reorderTasks,
   toggleTask,
@@ -82,6 +83,7 @@ import {
   archiveTasksSchema,
   bulkTaskSchema,
   resetPrioritiesSchema,
+  copyTextSchema,
   historyUndoSchema,
   moveTasksSchema,
   commentCreateSchema,
@@ -188,6 +190,9 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     return bulkTasks(input)
   })
   registerWrite(IPC.taskMove, (payload) => moveTasks(moveTasksSchema.parse(payload)))
+  registerWrite(IPC.taskDuplicate, (payload) =>
+    duplicateTask(taskToggleSchema.pick({ id: true }).parse(payload).id)
+  )
   register(IPC.taskPriorityReview, () => listPriorityReview())
   registerWrite(IPC.taskResetPriorities, (payload) =>
     resetPriorities(resetPrioritiesSchema.parse(payload).ids)
@@ -294,6 +299,10 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     const safe = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
     desktop.setBadge(safe)
     return { count: safe }
+  })
+  register(IPC.desktopCopyText, (payload) => {
+    clipboard.writeText(copyTextSchema.parse(payload).text)
+    return { copied: true }
   })
   register(IPC.desktopShowMainWindow, () => {
     desktop.showMainWindow()

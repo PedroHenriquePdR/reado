@@ -7,6 +7,7 @@ import {
   nodeHeight,
   indentTarget,
   orderBetween,
+  orderNextTo,
   outdentTarget,
   projectDrop,
   pruneCollapsed,
@@ -113,5 +114,15 @@ describe('árvore no painel (E14c)', () => {
     expect(descendantsOf(tasks, 'B')).toEqual([])
     expect(nodeHeight(tree[0])).toBe(3)
     expect(nodeHeight(tree[1])).toBe(1)
+  })
+})
+
+describe('adicionar acima/abaixo (E11e)', () => {
+  const byId = (id: string) => tasks.find((item) => item.id === id)!
+  it('fica entre a tarefa e a vizinha do mesmo nível', () => {
+    expect(orderNextTo(tasks, byId('A2'), 'above')).toBe(1.5)
+    expect(orderNextTo(tasks, byId('A2'), 'below')).toBe(3)
+    expect(orderNextTo(tasks, byId('A'), 'above')).toBe(0)
+    expect(orderNextTo(tasks, byId('A'), 'below')).toBe(1.5)
   })
 })

@@ -40,6 +40,8 @@ export interface CreateTaskInput {
   recurrenceMode?: RecurrenceMode
   labelNames?: string[]
   labelIds?: string[]
+  /** Position among its siblings ("Adicionar acima/abaixo"); default: last. */
+  childOrder?: number
 }
 
 export interface UpdateTaskInput {
@@ -254,6 +256,8 @@ export interface DesktopApi {
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
     reorder: (input: ReorderTasksInput) => Promise<ApiResult<Task[]>>
     move: (input: MoveTasksInput) => Promise<ApiResult<{ count: number }>>
+    /** Copy with subtasks and labels, right below the original (E11c). */
+    duplicate: (id: string) => Promise<ApiResult<Task>>
     bulk: (input: BulkTaskAction) => Promise<ApiResult<{ count: number }>>
     /** P1 review assistant: candidates, then P4 for the chosen ones. */
     priorityReview: () => Promise<ApiResult<PriorityReview>>
@@ -307,6 +311,8 @@ export interface DesktopApi {
   }
   desktop: {
     setBadge: (count: number) => Promise<ApiResult<{ count: number }>>
+    /** The renderer has no clipboard access (E11d). */
+    copyText: (text: string) => Promise<ApiResult<{ copied: boolean }>>
     showMainWindow: () => Promise<ApiResult<{ shown: boolean }>>
     hideQuickAdd: () => Promise<ApiResult<{ hidden: boolean }>>
     quickAddDone: () => Promise<ApiResult<{ done: boolean }>>

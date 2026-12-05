@@ -16,6 +16,7 @@ const api: DesktopApi = {
     delete: (id) => invoke(IPC.taskDelete, { id }),
     reorder: (input) => invoke(IPC.taskReorder, input),
     move: (input) => invoke(IPC.taskMove, input),
+    duplicate: (id) => invoke(IPC.taskDuplicate, { id }),
     bulk: (input) => invoke(IPC.taskBulk, input),
     priorityReview: () => invoke(IPC.taskPriorityReview),
     resetPriorities: (input) => invoke(IPC.taskResetPriorities, input)
@@ -68,6 +69,7 @@ const api: DesktopApi = {
   },
   desktop: {
     setBadge: (count) => invoke(IPC.desktopSetBadge, { count }),
+    copyText: (text) => invoke(IPC.desktopCopyText, { text }),
     showMainWindow: () => invoke(IPC.desktopShowMainWindow),
     hideQuickAdd: () => invoke(IPC.desktopHideQuickAdd),
     quickAddDone: () => invoke(IPC.desktopQuickAddDone),

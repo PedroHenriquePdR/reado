@@ -606,6 +606,68 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('menu da tarefa: clique direito, agendar, copiar link, duplicar, adicionar abaixo e mover', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await createProject(page, 'Destino E2E')
+      await page
+        .getByRole('navigation', { name: 'Navegação principal' })
+        .getByRole('button', { name: /^Caixa de entrada/ })
+        .click()
+      await addTask(page, 'Menu E2E')
+      const rows = page.locator('[data-task-id]').filter({ hasText: 'Menu E2E' })
+      const row = rows.first()
+      const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
+      const openByRightClick = () => row.locator('[data-row-focus]').click({ button: 'right' })
+
+      // Right click → Agendar ▸ Amanhã (E11a, E11f).
+      await openByRightClick()
+      await menu.getByRole('menuitem', { name: 'Agendar' }).click()
+      await page.getByRole('menu', { name: 'Agendar' }).getByRole('menuitem', { name: /^Amanhã/ }).click()
+      await expect(row).toContainText('Amanhã')
+
+      // Copiar link (E11d).
+      await openByRightClick()
+      await menu.getByRole('menuitem', { name: 'Copiar link' }).click()
+      const id = await row.getAttribute('data-task-id')
+      await expect
+        .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()))
+        .toBe(`reado://task/${id}`)
+
+      // Duplicar: the copy goes right below (E11c).
+      await openByRightClick()
+      await menu.getByRole('menuitem', { name: 'Duplicar' }).click()
+      await expect(rows).toHaveCount(2)
+
+      // Shift+F10 on the focused row, then "Adicionar tarefa abaixo" (E11e/f).
+      await row.locator('[data-row-focus]').focus()
+      await page.keyboard.press('Shift+F10')
+      await expect(menu).toBeVisible()
+      await menu.getByRole('menuitem', { name: 'Adicionar tarefa abaixo' }).click()
+      await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Logo abaixo E2E')
+      await page.keyboard.press('Enter')
+      const below = page.getByText('Logo abaixo E2E', { exact: true })
+      await expect(below).toBeVisible()
+      const first = await row.boundingBox()
+      const added = await below.boundingBox()
+      const copy = await rows.nth(1).boundingBox()
+      expect(first!.y).toBeLessThan(added!.y)
+      expect(added!.y).toBeLessThan(copy!.y)
+
+      // Mover para… with the search box (E11b).
+      await openByRightClick()
+      await menu.getByRole('menuitem', { name: 'Mover para…' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Mover tarefa' })
+      await dialog.getByRole('combobox').fill('destino')
+      await page.keyboard.press('Enter')
+      await expect(dialog).toBeHidden()
+      await expect(rows).toHaveCount(1)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('importa uma exportação CSV do Todoist pelo app empacotado', async () => {
     const profile = createProfile()
     runTodoistImport(profile, 'todoist-import-sample.csv')
@@ -761,8 +823,12 @@ test.describe('ReaDo empacotado', () => {
         .locator('[id^="DndLiveRegion"]')
         .filter({ hasText: 'Arrastar pelo teclado E2E' })
       await expect(live).toHaveText(/Pegou Arrastar pelo teclado E2E\.|está sobre/)
-      await page.keyboard.press('Escape')
-      await expect(live).toContainText('Arrasto cancelado')
+      // dnd-kit's keyboard sensor starts listening a tick after the drag
+      // starts; under load an early Esc can be missed, so retry it.
+      await expect(async () => {
+        await page.keyboard.press('Escape')
+        await expect(live).toContainText('Arrasto cancelado', { timeout: 500 })
+      }).toPass({ timeout: 5_000 })
     } finally {
       await closeApp(handle)
     }

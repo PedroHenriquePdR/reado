@@ -341,7 +341,7 @@ export function createTask(input: CreateTaskInput): Task {
   const db = getDatabase()
   const id = newId()
   const timestamp = nowIso()
-  const order = nextOrder(connection, 'tasks', 'child_order')
+  const order = input.childOrder ?? nextOrder(connection, 'tasks', 'child_order')
   const recurrence = input.recurrence ?? null
   // A recurrence without a date starts at its first occurrence from today.
   const first =
@@ -748,6 +748,77 @@ export function reorderTasks(input: ReorderTasksInput): Task[] {
   }
 
   return listTasks()
+}
+
+/**
+ * Copies a task with its subtasks and labels right below it, in one undo
+ * step (plan E11c). Comments, attachments and reminders stay with the
+ * original (decision 10).
+ */
+export function duplicateTask(id: string): Task {
+  return mutation('task.duplicate', () => {
+    const source = getTask(id)
+    if (!source) throw new AppError('task.notFound', 'Tarefa não encontrada')
+    const connection = getSqlite()
+    const db = getDatabase()
+    const timestamp = nowIso()
+    const family = collectTaskSnapshots(id).filter(
+      (snapshot) => snapshot.deletedAt === null && snapshot.archivedAt === null
+    )
+    const ids = new Map(family.map((snapshot) => [snapshot.id, newId()]))
+    const next = connection
+      .prepare(
+        `SELECT MIN(child_order) AS next FROM tasks
+         WHERE deleted_at IS NULL AND archived_at IS NULL AND child_order > ?
+           AND parent_id IS ? AND project_id IS ? AND section_id IS ?`
+      )
+      .get(source.childOrder, source.parentId, source.projectId, source.sectionId) as {
+      next: number | null
+    }
+    const rootOrder =
+      next.next === null ? source.childOrder + 1 : (source.childOrder + next.next) / 2
+
+    for (const snapshot of family) {
+      const copyId = ids.get(snapshot.id) as string
+      db.insert(tasks)
+        .values({
+          id: copyId,
+          content: snapshot.content,
+          description: snapshot.description,
+          projectId: snapshot.projectId,
+          sectionId: snapshot.sectionId,
+          parentId: snapshot.id === id ? snapshot.parentId : (ids.get(snapshot.parentId ?? '') ?? null),
+          priority: snapshot.priority,
+          dueDate: snapshot.dueDate,
+          dueDatetime: snapshot.dueDatetime,
+          dueTimezone: snapshot.dueTimezone,
+          dueString: snapshot.dueString,
+          isRecurring: snapshot.isRecurring,
+          recurrence: snapshot.recurrence,
+          recurrenceMode: snapshot.recurrenceMode,
+          childOrder: snapshot.id === id ? rootOrder : snapshot.childOrder,
+          isCompleted: snapshot.isCompleted,
+          completedAt: snapshot.completedAt,
+          createdAt: timestamp,
+          updatedAt: timestamp
+        })
+        .run()
+      replaceTaskLabels(copyId, snapshot.labelIds)
+    }
+    const copyId = ids.get(id) as string
+    logChange(connection, 'task', copyId, 'create', {
+      undoable: true,
+      action: 'create',
+      label: 'Duplicar tarefa',
+      before: null,
+      after: [...ids.values()]
+        .map((taskId) => getTaskSnapshot(taskId))
+        .filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
+    })
+    const copy = getTask(copyId)
+    if (!copy) throw new AppError('task.notFound', 'Tarefa não encontrada')
+    return copy
+  })
 }
 
 /** Moves tasks with their subtasks in one undo step (plan E14). */
