@@ -18,6 +18,14 @@ export const ptBR = {
   toast: {
     close: 'Fechar aviso'
   },
+  quickAdd: {
+    preview: {
+      recurring: 'recorrente',
+      priority: 'P{priority}',
+      priorityLabel: 'Prioridade {priority}',
+      newProject: '{name} (novo)'
+    }
+  },
   dueDatePicker: {
     trigger: 'Vencimento: {value}',
     noDate: 'Sem data',

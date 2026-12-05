@@ -40,6 +40,16 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Interface: base comum (infraestrutura de UI)
+
+- Esc fecha só o que está por cima: a confirmação sobre as Preferências, o seletor de data sobre o painel da tarefa, o submenu sobre o menu. Atalhos de uma tecla não disparam com um diálogo ou menu aberto.
+- Os menus de projeto, etiqueta, filtro e seção funcionam pelo teclado (setas, Home/End, a letra inicial, Enter) e devolvem o foco ao botão quando fecham.
+- Novo seletor de data no painel da tarefa: digite “amanhã 15h”, “toda segunda” ou “sem data”, use os atalhos (Hoje, Amanhã, Fim de semana, Próxima semana) ou o calendário, navegável pelas setas. Trocar o dia mantém a hora.
+- Mudar só a data de uma tarefa com hora leva a hora junto; antes a hora ficava no dia antigo. O texto antigo da data (“sexta 15h”) é descartado quando a data muda.
+- Avisos aparecem em fila (até três), e os de erro são anunciados aos leitores de tela.
+- O app usa um relógio só, alinhado ao minuto, que se atualiza ao voltar da suspensão.
+- A prévia do que o “Adicionar tarefa” entendeu é a mesma no diálogo, na janela rápida e no composer.
+
 ### Filtros (E6)
 
 - “próximos 7 dias”/“next 7 days” (de hoje até hoje+6), “esta semana”/“this week” (semana do calendário, conforme o início da semana nas Preferências) e “próxima semana”/“next week”/“semana que vem” funcionam. Antes eram aceitas e não traziam nada.

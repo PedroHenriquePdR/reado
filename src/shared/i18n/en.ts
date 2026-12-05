@@ -17,6 +17,14 @@ export const en: Catalog = {
   toast: {
     close: 'Dismiss'
   },
+  quickAdd: {
+    preview: {
+      recurring: 'recurring',
+      priority: 'P{priority}',
+      priorityLabel: 'Priority {priority}',
+      newProject: '{name} (new)'
+    }
+  },
   dueDatePicker: {
     trigger: 'Due date: {value}',
     noDate: 'No date',
