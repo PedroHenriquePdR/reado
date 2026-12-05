@@ -1,12 +1,13 @@
 import { z } from 'zod'
-import { COLOR_NAMES } from '@shared/palette'
+import { COLOR_NAMES, canonicalColor } from '@shared/palette'
 import { rruleProblem } from '@shared/recurrence'
 
 const id = z.string().min(1).max(100)
 const nameText = z.string().trim().min(1).max(200)
 const contentText = z.string().trim().min(1).max(2_000)
 const longText = z.string().max(20_000)
-const color = z.enum(COLOR_NAMES)
+// Old names are still accepted (older backups, E39); new writes use the official one.
+const color = z.enum(COLOR_NAMES).transform((value) => canonicalColor(value))
 const order = z.number().finite()
 /** UTC ISO timestamp as produced by Date#toISOString (offsets accepted). */
 const isoDatetime = z.iso.datetime({ offset: true })

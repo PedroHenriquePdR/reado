@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { buildProjectRows, indentedName, parentCandidates } from '@shared/project-tree'
 import type { Project } from '@shared/types'
-import { colorHex, PROJECT_COLORS } from '../lib/colors'
+import { canonicalColor } from '@shared/palette'
+import { colorVar, PROJECT_COLORS } from '../lib/colors'
 import { useAutoFocus } from '../lib/hooks'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
@@ -36,7 +37,7 @@ export function EditProjectDialog({
   const t = useT()
   const projects = useAppStore((state) => state.projects)
   const [name, setName] = useState(project?.name ?? '')
-  const [color, setColor] = useState(project?.color ?? 'charcoal')
+  const [color, setColor] = useState<string>(canonicalColor(project?.color))
   const [parent, setParent] = useState<string | null>(project?.parentId ?? parentId)
   const [busy, setBusy] = useState(false)
   const nameId = useId()
@@ -48,7 +49,7 @@ export function EditProjectDialog({
   useEffect(() => {
     if (!open) return
     setName(project?.name ?? '')
-    setColor(project?.color ?? 'charcoal')
+    setColor(canonicalColor(project?.color))
     setParent(project ? project.parentId : parentId)
   }, [open, project, parentId])
 
@@ -132,7 +133,8 @@ export function EditProjectDialog({
             type="button"
             className={styles.colorButton}
             data-selected={color === option}
-            style={{ background: colorHex(option) }}
+            style={{ background: colorVar(option) }}
+            title={t.dynamic(`colors.names.${option}`, undefined, option)}
             onClick={() => setColor(option)}
             aria-label={t('colors.label', { color: t.dynamic(`colors.names.${option}`, undefined, option) })}
             aria-pressed={color === option}

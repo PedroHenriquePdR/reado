@@ -83,7 +83,7 @@ html[data-theme='dark'] .overlay {
 
 .confirm {
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--accent-contrast);
 }
 
 .confirm:hover {
@@ -92,7 +92,7 @@ html[data-theme='dark'] .overlay {
 
 .confirmDanger {
   background: var(--red);
-  color: #fff;
+  color: var(--accent-contrast);
 }
 
 .confirmDanger:hover {

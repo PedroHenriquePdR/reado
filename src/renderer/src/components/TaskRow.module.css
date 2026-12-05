@@ -70,7 +70,7 @@
 .selectBoxChecked {
   border-color: var(--accent-text);
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--accent-contrast);
 }
 
 .dragHandle {
@@ -198,11 +198,19 @@
 }
 
 .overdue {
-  color: var(--red);
+  color: var(--date-overdue);
 }
 
 .today {
-  color: var(--green);
+  color: var(--date-today);
+}
+
+.tomorrow {
+  color: var(--date-tomorrow);
+}
+
+.nextWeek {
+  color: var(--date-next-week);
 }
 
 .future {

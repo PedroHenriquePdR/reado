@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Archive, RotateCcw, Trash2 } from 'lucide-react'
-import { colorHex } from '../lib/colors'
+import { colorVar } from '../lib/colors'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -59,7 +59,7 @@ export function ArchiveView(): React.JSX.Element {
                 <div key={project.id} className={styles.projectRow}>
                   <span
                     className={styles.projectDot}
-                    style={{ background: colorHex(project.color) }}
+                    style={{ background: colorVar(project.color) }}
                   />
                   <span className={styles.projectName}>{project.name}</span>
                   <span className={styles.date}>{formatDate(project.archivedAt)}</span>

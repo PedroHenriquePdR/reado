@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type Database from 'better-sqlite3'
+import type { OfficialColor } from '@shared/palette'
 import {
   actionFromLegacyLabel,
   describeHistoryAction,
@@ -291,19 +292,20 @@ export function nextOrder(
   return (row?.max_order ?? 0) + 1
 }
 
-const LABEL_COLORS = [
+/** Colors given to labels created on the fly (official names, E39). */
+const LABEL_COLORS: readonly OfficialColor[] = [
   'charcoal',
   'red',
   'orange',
   'yellow',
-  'olive',
+  'olive_green',
   'green',
   'teal',
   'blue',
   'violet',
-  'purple',
+  'grape',
   'magenta',
-  'pink'
+  'salmon'
 ]
 
 export function pickLabelColor(index: number): string {

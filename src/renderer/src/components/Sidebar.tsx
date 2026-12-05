@@ -46,7 +46,7 @@ import {
   type ProjectRow
 } from '@shared/project-tree'
 import type { ActiveView, Filter, Label, Project, Template } from '@shared/types'
-import { colorHex } from '../lib/colors'
+import { colorVar } from '../lib/colors'
 import { runFilter } from '../lib/filter'
 import { useClock } from '../lib/clock'
 import { dndAccessibility } from '../lib/dndAccessibility'
@@ -191,7 +191,7 @@ function SortableProjectRow({
         onClick={onSelect}
         aria-current={active ? 'page' : undefined}
       >
-        <Hash size={14} style={{ color: colorHex(project.color) }} />
+        <Hash size={14} style={{ color: colorVar(project.color) }} />
         <span className={styles.navLabel}>{project.name}</span>
         {count > 0 ? <span className={styles.count}>{count}</span> : null}
       </button>
@@ -243,7 +243,7 @@ function SortableFilterRow({
         onClick={onSelect}
         aria-current={active ? 'page' : undefined}
       >
-        <FilterIcon size={14} style={{ color: colorHex(filter.color) }} />
+        <FilterIcon size={14} style={{ color: colorVar(filter.color) }} />
         <span className={styles.navLabel}>{filter.name}</span>
         {count > 0 ? <span className={styles.count}>{count}</span> : null}
       </button>
@@ -293,7 +293,7 @@ function SortableLabelRow({
         className={`${styles.projectItem} ${active ? styles.projectItemActive : ''}`}
         onClick={onSelect}
       >
-        <Tag size={14} style={{ color: colorHex(label.color) }} />
+        <Tag size={14} style={{ color: colorVar(label.color) }} />
         <span className={styles.navLabel}>{label.name}</span>
         {count > 0 ? <span className={styles.count}>{count}</span> : null}
       </button>
@@ -380,7 +380,7 @@ export function Sidebar(): React.JSX.Element {
           key: `project:${row.node.id}`,
           view: { type: 'project', id: row.node.id } as ActiveView,
           name: row.node.name,
-          icon: <Hash size={14} style={{ color: colorHex(row.node.color) }} />,
+          icon: <Hash size={14} style={{ color: colorVar(row.node.color) }} />,
           count: counts.byProject.get(row.node.id) ?? 0
         })),
       ...filters
@@ -389,7 +389,7 @@ export function Sidebar(): React.JSX.Element {
           key: `filter:${filter.id}`,
           view: { type: 'filter', id: filter.id } as ActiveView,
           name: filter.name,
-          icon: <FilterIcon size={14} style={{ color: colorHex(filter.color) }} />,
+          icon: <FilterIcon size={14} style={{ color: colorVar(filter.color) }} />,
           count: filterCounts.get(filter.id) ?? 0
         })),
       ...labels
@@ -398,7 +398,7 @@ export function Sidebar(): React.JSX.Element {
           key: `label:${label.id}`,
           view: { type: 'label', id: label.id } as ActiveView,
           name: label.name,
-          icon: <Tag size={14} style={{ color: colorHex(label.color) }} />,
+          icon: <Tag size={14} style={{ color: colorVar(label.color) }} />,
           count: counts.byLabel.get(label.id) ?? 0
         }))
     ],
@@ -787,7 +787,7 @@ export function Sidebar(): React.JSX.Element {
                 className={styles.projectItem}
                 onClick={() => setSelectedTemplate(template)}
               >
-                <LayoutTemplate size={14} style={{ color: colorHex(template.color) }} />
+                <LayoutTemplate size={14} style={{ color: colorVar(template.color) }} />
                 <span className={styles.navLabel}>{template.name}</span>
                 <span className={styles.count}>{template.taskCount}</span>
               </button>

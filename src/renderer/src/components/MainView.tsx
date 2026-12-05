@@ -63,7 +63,7 @@ import {
 import { matchCommand, nextRowIndex } from '../lib/commands'
 import { useLayer } from '../lib/layers'
 import type { ActiveView, CompletionRecord } from '@shared/types'
-import { colorHex } from '../lib/colors'
+import { colorVar } from '../lib/colors'
 import { formatFilterIssue } from '../lib/filter'
 import { useClock } from '../lib/clock'
 import { dndAccessibility } from '../lib/dndAccessibility'
@@ -1574,12 +1574,13 @@ function titleColorFor(
   labelColor?: string,
   filterColor?: string
 ): string {
-  if (view.type === 'inbox') return '#246fe0'
-  if (view.type === 'today') return '#058527'
-  if (view.type === 'upcoming') return '#692ec2'
-  if (view.type === 'project') return colorHex(projectColor)
-  if (view.type === 'label') return colorHex(labelColor)
-  if (view.type === 'filter') return colorHex(filterColor)
+  // As in the original's default theme: built-in views use the accent (E39e).
+  if (view.type === 'inbox' || view.type === 'today' || view.type === 'upcoming') {
+    return 'var(--accent)'
+  }
+  if (view.type === 'project') return colorVar(projectColor)
+  if (view.type === 'label') return colorVar(labelColor)
+  if (view.type === 'filter') return colorVar(filterColor)
   return 'var(--text-muted)'
 }
 

@@ -89,7 +89,7 @@ html[data-theme='dark'] .overlay {
 
 .confirm {
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--accent-contrast);
 }
 
 .confirm:hover {
@@ -134,7 +134,7 @@ html[data-theme='dark'] .overlay {
 .labelCheckbox[data-checked='true'] {
   border-color: var(--accent-text);
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--accent-contrast);
 }
 
 .labelCheckbox[data-mixed='true'] {

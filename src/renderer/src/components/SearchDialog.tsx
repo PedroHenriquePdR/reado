@@ -9,7 +9,7 @@ import {
   Search,
   Tag
 } from 'lucide-react'
-import { colorHex } from '../lib/colors'
+import { colorVar } from '../lib/colors'
 import { formatDue } from '../lib/format'
 import { useAutoFocus } from '../lib/hooks'
 import { searchAll, type SearchResult } from '../lib/search'
@@ -166,10 +166,10 @@ function resultIcon(result: SearchResult): React.ReactNode {
     return result.task.isCompleted ? <CheckCircle2 size={16} /> : <Circle size={16} />
   }
   if (result.type === 'project') {
-    return <Hash size={16} style={{ color: colorHex(result.project.color) }} />
+    return <Hash size={16} style={{ color: colorVar(result.project.color) }} />
   }
   if (result.type === 'label') {
-    return <Tag size={16} style={{ color: colorHex(result.label.color) }} />
+    return <Tag size={16} style={{ color: colorVar(result.label.color) }} />
   }
   return <ListTree size={16} />
 }

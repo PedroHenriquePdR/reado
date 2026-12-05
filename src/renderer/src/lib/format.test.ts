@@ -73,7 +73,11 @@ describe('hora e vencimento', () => {
     const base = { dueDatetime: null, isCompleted: false }
     expect(dueTone({ ...base, dueDate: '2026-12-03' }, TEST_NOW)).toBe('overdue')
     expect(dueTone({ ...base, dueDate: TODAY }, TEST_NOW)).toBe('today')
-    expect(dueTone({ ...base, dueDate: '2026-12-05' }, TEST_NOW)).toBe('future')
+    expect(dueTone({ ...base, dueDate: '2026-12-05' }, TEST_NOW)).toBe('tomorrow')
+    expect(dueTone({ ...base, dueDate: '2026-12-06' }, TEST_NOW)).toBe('nextWeek')
+    expect(dueTone({ ...base, dueDate: '2026-12-11' }, TEST_NOW)).toBe('nextWeek')
+    expect(dueTone({ ...base, dueDate: '2026-12-12' }, TEST_NOW)).toBe('future')
+    expect(dueTone({ ...base, dueDate: '2027-01-04' }, TEST_NOW)).toBe('future')
     expect(dueTone({ ...base, dueDate: null }, TEST_NOW)).toBe('muted')
     expect(dueTone({ ...base, dueDate: '2026-12-03', isCompleted: true }, TEST_NOW)).toBe('muted')
   })
@@ -86,5 +90,10 @@ describe('hora e vencimento', () => {
     })
     expect(dueTone(at(9), TEST_NOW)).toBe('overdue')
     expect(dueTone(at(11), TEST_NOW)).toBe('today')
+  })
+
+  it('amanhã com hora continua com o tom de amanhã (E39f)', () => {
+    const task = { dueDate: '2026-12-05', dueDatetime: localIso(2026, 12, 5, 8, 0), isCompleted: false }
+    expect(dueTone(task, TEST_NOW)).toBe('tomorrow')
   })
 })

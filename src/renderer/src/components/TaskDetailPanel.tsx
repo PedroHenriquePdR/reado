@@ -27,7 +27,7 @@ import { describeSpec, rruleToSpec } from '@shared/recurrence-spec'
 import { formatDateKey, pad2, parseDateKey } from '@shared/date'
 import type { Attachment, Comment, Reminder, Task } from '@shared/types'
 import { useClock } from '../lib/clock'
-import { colorHex, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
+import { colorVar, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
 import { formatDue } from '../lib/format'
 import { buildTaskTree } from '../lib/selectors'
 import { descendantsOf } from '../lib/taskTree'
@@ -535,7 +535,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               {project ? (
                 <span
                   className={styles.projectDot}
-                  style={{ background: colorHex(project.color) }}
+                  style={{ background: colorVar(project.color) }}
                 />
               ) : null}
             </div>
@@ -626,7 +626,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   <span key={label.id} className={styles.labelChip}>
                     <span
                       className={styles.labelDot}
-                      style={{ background: colorHex(label.color) }}
+                      style={{ background: colorVar(label.color) }}
                     />
                     {label.name}
                     <button

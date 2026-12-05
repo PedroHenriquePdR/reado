@@ -39,7 +39,7 @@
   margin-bottom: 6px;
   border-radius: 16px;
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--accent-contrast);
   box-shadow: var(--shadow-md);
 }
 
@@ -76,7 +76,7 @@
   padding: 8px 14px;
   border-radius: 6px;
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--accent-contrast);
   font-weight: 500;
 }
 

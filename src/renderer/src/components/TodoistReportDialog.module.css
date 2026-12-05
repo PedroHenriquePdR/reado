@@ -93,7 +93,7 @@ html[data-theme='dark'] .overlay {
   padding: 0 13px;
   border-radius: 6px;
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--accent-contrast);
   font-size: 13px;
   font-weight: 500;
 }

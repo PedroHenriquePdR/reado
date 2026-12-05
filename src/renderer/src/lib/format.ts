@@ -2,7 +2,7 @@ import { formatDateKey, parseDateKey } from '@shared/date'
 import { isOverdue, taskDueDateKey } from '@shared/due'
 import type { Task } from '@shared/types'
 
-export type DueTone = 'overdue' | 'today' | 'future' | 'muted'
+export type DueTone = 'overdue' | 'today' | 'tomorrow' | 'nextWeek' | 'future' | 'muted'
 
 const shortDate = new Intl.DateTimeFormat('pt-BR', {
   day: 'numeric',
@@ -102,8 +102,20 @@ export function dueTone(
   if (!dueKey) return 'muted'
   // A time that has passed is overdue even today (plan E6d).
   if (isOverdue(task, now)) return 'overdue'
-  if (dueKey === formatDateKey(now)) return 'today'
+  // Calendar days, as the original colors them: tomorrow orange, the next
+  // 7 days purple, later the default (E39f).
+  const days = calendarDaysBetween(formatDateKey(now), dueKey)
+  if (days <= 0) return 'today'
+  if (days === 1) return 'tomorrow'
+  if (days <= 7) return 'nextWeek'
   return 'future'
+}
+
+function calendarDaysBetween(fromKey: string, toKey: string): number {
+  const from = parseDateKey(fromKey)
+  const to = parseDateKey(toKey)
+  const utc = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  return Math.round((utc(to) - utc(from)) / 86_400_000)
 }
 
 export function formatGroupTitle(dateKey: string, todayKey: string): string {

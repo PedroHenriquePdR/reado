@@ -27,6 +27,16 @@ Todas as mudanças relevantes do ReaDo.
 - Etiquetas e filtros podem ser favoritados pelo menu “…” da própria visão. A seção Favoritos da barra lateral mostra projetos, filtros e etiquetas juntos, cada um com o seu ícone e contador.
 - Os filtros podem ser reordenados arrastando na barra lateral, e a ordem fica depois de reiniciar o app. Reordenar filtros ainda não entra no Desfazer (chega com o Desfazer de filtros, na v0.6.0) e não apaga o Refazer.
 
+### Esquema de cores do original (E39)
+
+- A paleta passou a ser a atual do Todoist, com as 20 cores, nomes e valores lidos do app Todoist 9.37.0 instalado: vermelho-framboesa, verde-limão e azul-claro chegaram ao seletor, que agora mostra as 20 cores, cada uma com o nome ao passar o mouse.
+- As cores dos projetos, etiquetas e filtros e as de prioridade acompanham o tema: no escuro usam a variante clara que o original usa.
+- A data da tarefa ganhou as cores do original: amanhã em laranja e os próximos 7 dias em roxo, além de atrasada (vermelho) e hoje (verde).
+- Os ícones de Caixa de entrada, Hoje e Em breve no título usam a cor de destaque, como no tema padrão do original.
+- Fundo da barra lateral, realce ao passar o mouse e item selecionado com os tons do original, nos dois temas.
+- A importação do Todoist não perde mais cor: as 20 cores oficiais e os números de cor de exports antigos (30 a 49) chegam como estavam.
+- Projetos e etiquetas com nomes de cor antigos continuam como estão (cada nome antigo vale como a cor oficial mais próxima), sem mudança no banco nem nos backups.
+
 ## [0.4.0] — 2026-12-05
 
 ### Backup e dados (E1)

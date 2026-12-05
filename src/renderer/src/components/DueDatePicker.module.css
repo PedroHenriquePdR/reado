@@ -126,7 +126,7 @@
 
 .day[aria-pressed='true'] {
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--accent-contrast);
 }
 
 .timeRow {

@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { buildProjectRows, indentedName } from '@shared/project-tree'
 import { Check, Minus } from 'lucide-react'
 import type { Task } from '@shared/types'
-import { colorHex } from '../lib/colors'
+import { colorVar } from '../lib/colors'
 import { buildBulkLabelInput, getBulkLabelState } from '../lib/bulk'
 import { useAppStore } from '../store/appStore'
 import { Dialog } from './Dialog'
@@ -181,7 +181,7 @@ export function BulkLabelsDialog({
                 </span>
                 <span
                   className={styles.labelDot}
-                  style={{ background: colorHex(label.color) }}
+                  style={{ background: colorVar(label.color) }}
                 />
                 <span className={styles.labelName}>{label.name}</span>
               </button>

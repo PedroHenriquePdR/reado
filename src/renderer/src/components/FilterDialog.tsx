@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import type { Filter } from '@shared/types'
-import { colorHex, PROJECT_COLORS } from '../lib/colors'
+import { canonicalColor } from '@shared/palette'
+import { colorVar, PROJECT_COLORS } from '../lib/colors'
 import { formatFilterIssue, runFilter } from '../lib/filter'
 import { useAutoFocus } from '../lib/hooks'
 import { useT } from '../lib/useT'
@@ -45,7 +46,7 @@ export function FilterDialog({
 
   const [name, setName] = useState(filter?.name ?? '')
   const [query, setQuery] = useState(filter?.query ?? '')
-  const [color, setColor] = useState(filter?.color ?? 'charcoal')
+  const [color, setColor] = useState<string>(canonicalColor(filter?.color))
   const [busy, setBusy] = useState(false)
   const nameRef = useAutoFocus<HTMLInputElement>(open)
 
@@ -53,7 +54,7 @@ export function FilterDialog({
     if (!open) return
     setName(filter?.name ?? '')
     setQuery(filter?.query ?? '')
-    setColor(filter?.color ?? 'charcoal')
+    setColor(canonicalColor(filter?.color))
   }, [open, filter])
 
   const preview = useMemo(
@@ -159,9 +160,12 @@ export function FilterDialog({
             type="button"
             className={styles.colorButton}
             data-selected={color === option}
-            style={{ background: colorHex(option) }}
+            style={{ background: colorVar(option) }}
+            title={t.dynamic(`colors.names.${option}`, undefined, option)}
             onClick={() => setColor(option)}
-            aria-label={t('filters.dialog.colorOption', { color: option })}
+            aria-label={t('filters.dialog.colorOption', {
+              color: t.dynamic(`colors.names.${option}`, undefined, option)
+            })}
             aria-pressed={color === option}
           />
         ))}

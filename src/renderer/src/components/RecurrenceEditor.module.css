@@ -62,7 +62,7 @@
 .weekday[aria-pressed='true'] {
   border-color: var(--accent-solid);
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--accent-contrast);
 }
 
 .group {
@@ -138,7 +138,7 @@
 
 .confirm {
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--accent-contrast);
 }
 
 .confirm:hover {

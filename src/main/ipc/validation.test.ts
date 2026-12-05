@@ -37,6 +37,10 @@ describe('validação do IPC (E30b)', () => {
   it('cores só da paleta (inclui a pink antiga das etiquetas automáticas)', () => {
     expect(projectCreateSchema.safeParse({ name: 'P', color: 'salmon' }).success).toBe(true)
     expect(labelUpdateSchema.safeParse({ id: 'l', color: 'pink' }).success).toBe(true)
+    // Old names are kept for older backups, but saved under the official name (E39).
+    expect(labelUpdateSchema.parse({ id: 'l', color: 'pink' }).color).toBe('salmon')
+    expect(projectCreateSchema.parse({ name: 'P', color: 'lime_green' }).color).toBe('lime_green')
+    expect(projectCreateSchema.safeParse({ name: 'P', color: 'fúcsia' }).success).toBe(false)
     expect(projectCreateSchema.safeParse({ name: 'P', color: 'neon' }).success).toBe(false)
   })
 

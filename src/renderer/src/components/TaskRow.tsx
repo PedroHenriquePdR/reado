@@ -11,7 +11,7 @@ import {
   MoreHorizontal,
   Repeat2
 } from 'lucide-react'
-import { colorHex, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
+import { colorVar, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
 import { dueTone, formatDue } from '../lib/format'
 import type { TaskNode } from '../lib/selectors'
 import { matchCommand } from '../lib/commands'
@@ -288,7 +288,7 @@ export function TaskRow({
               ))}
               {showProject && project ? (
                 <span className={styles.project}>
-                  <Hash size={11} style={{ color: colorHex(project.color) }} />
+                  <Hash size={11} style={{ color: colorVar(project.color) }} />
                   {project.name}
                 </span>
               ) : null}

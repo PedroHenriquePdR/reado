@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import type { Label } from '@shared/types'
-import { colorHex, PROJECT_COLORS } from '../lib/colors'
+import { canonicalColor } from '@shared/palette'
+import { colorVar, PROJECT_COLORS } from '../lib/colors'
 import { useAutoFocus } from '../lib/hooks'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
@@ -21,7 +22,7 @@ export function EditLabelDialog({
   const t = useT()
   const updateLabel = useAppStore((state) => state.updateLabel)
   const [name, setName] = useState(label?.name ?? '')
-  const [color, setColor] = useState(label?.color ?? 'charcoal')
+  const [color, setColor] = useState<string>(canonicalColor(label?.color))
   const [busy, setBusy] = useState(false)
   const nameId = useId()
   const colorId = useId()
@@ -78,7 +79,8 @@ export function EditLabelDialog({
             type="button"
             className={styles.colorButton}
             data-selected={color === option}
-            style={{ background: colorHex(option) }}
+            style={{ background: colorVar(option) }}
+            title={t.dynamic(`colors.names.${option}`, undefined, option)}
             onClick={() => setColor(option)}
             aria-label={t('colors.label', { color: t.dynamic(`colors.names.${option}`, undefined, option) })}
             aria-pressed={color === option}

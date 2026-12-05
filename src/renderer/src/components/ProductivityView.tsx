@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import clsx from 'clsx'
 import { BarChart3, CheckCircle2, Flame, Star, TrendingUp } from 'lucide-react'
 import { formatDateKey } from '@shared/date'
-import { colorHex, PRIORITY_COLORS } from '../lib/colors'
+import { colorVar, PRIORITY_COLORS } from '../lib/colors'
 import { formatClock, formatGroupTitle } from '../lib/format'
 import { useClock } from '../lib/clock'
 import { useT } from '../lib/useT'
@@ -146,7 +146,7 @@ export function ProductivityView(): React.JSX.Element {
                           <span className={styles.historyProject}>
                             <span
                               className={styles.projectDot}
-                              style={{ background: colorHex(project.color) }}
+                              style={{ background: colorVar(project.color) }}
                             />
                             {project.name}
                           </span>

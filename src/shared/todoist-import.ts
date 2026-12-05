@@ -2,6 +2,7 @@ import { formatDateKey, parseDateKey } from './date'
 import { AppError } from './errors'
 import type { Translator } from './i18n'
 import { parseDue } from './parser'
+import { DEFAULT_COLOR, OFFICIAL_COLORS, canonicalColor, isColorName, type OfficialColor } from './palette'
 import type { Priority } from './types'
 
 export interface TodoistImportProject {
@@ -77,33 +78,20 @@ export interface TodoistImportSummary {
   warnings: TodoistWarning[]
 }
 
-const COLOR_MAP: Record<string, string> = {
-  charcoal: 'charcoal',
-  grey: 'charcoal',
-  gray: 'charcoal',
-  red: 'red',
-  berry_red: 'red',
-  orange: 'orange',
-  yellow: 'yellow',
-  olive: 'olive',
-  green: 'green',
-  mint: 'teal',
-  teal: 'teal',
-  sky_blue: 'sky',
-  light_blue: 'blue',
-  blue: 'blue',
-  grape: 'grape',
-  violet: 'violet',
-  lavender: 'violet',
-  magenta: 'magenta',
-  salmon: 'salmon',
-  peach: 'peach',
-  taupe: 'charcoal'
-}
-
-export function mapTodoistColor(value: unknown): string {
-  if (typeof value !== 'string') return 'charcoal'
-  return COLOR_MAP[value.toLowerCase()] ?? 'charcoal'
+/**
+ * Todoist color of a project or label, by official name, by numeric id
+ * (30–49, older exports) or by a few spellings seen in the wild. The 20
+ * official colors all exist in ReaDo, so none is lost (E39c).
+ */
+export function mapTodoistColor(value: unknown): OfficialColor {
+  if (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value.trim()))) {
+    const id = Number(value)
+    return OFFICIAL_COLORS[id - 30] ?? DEFAULT_COLOR
+  }
+  if (typeof value !== 'string') return DEFAULT_COLOR
+  const name = value.trim().toLowerCase().replace(/[\s-]+/g, '_')
+  if (name === 'gray') return 'grey'
+  return isColorName(name) ? canonicalColor(name) : DEFAULT_COLOR
 }
 
 /** Todoist API/CSV priority 4=urgent..1=normal; ReaDo 1=urgent..4=normal. */
