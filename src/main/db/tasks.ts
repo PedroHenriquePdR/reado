@@ -21,7 +21,8 @@ import {
 } from './completions'
 import { ensureLabel, findLabelByName } from './labels'
 import { assertParent, descendantIds, endOrder, propagateContainer } from './task-tree'
-import { listReminderTimes, writeReminderTimes, type ReminderTime } from './reminders'
+import { listReminderTimes, syncAutoReminder, writeReminderTimes, type ReminderTime } from './reminders'
+import { getSettings } from './settings'
 import { planReminderShift } from '../reminder-shift'
 import { sections } from './schema'
 import { taskLabels, tasks } from './schema'
@@ -438,6 +439,7 @@ export function createTask(input: CreateTaskInput): Task {
       })
       .run()
     replaceTaskLabels(id, labelIds)
+    syncAutoReminder(id, getSettings().autoReminderMinutes)
     const after = getTaskSnapshot(id)
     logChange(connection, 'task', id, 'create', {
       undoable: true,
@@ -556,6 +558,7 @@ export function updateTask(input: UpdateTaskInput): Task {
           dueDatetime: patch.dueDatetime ?? null
         })
       : null
+    if (touchesDue) syncAutoReminder(input.id, getSettings().autoReminderMinutes)
     const after = familyBefore ? collectTaskSnapshots(input.id) : getTaskSnapshot(input.id)
     logChange(connection, 'task', input.id, 'update', {
       undoable: true,

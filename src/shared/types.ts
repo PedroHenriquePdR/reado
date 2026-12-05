@@ -155,6 +155,11 @@ export interface AppSettings {
   autoDownloadUpdates: boolean
   /** Sort and group options per view (plan E17a); absent = defaults. */
   viewOptions: ViewOptionsMap
+  /**
+   * Automatic reminder "N min before" for tasks with a time (plan E21b);
+   * null = off (decision 13: off by default, 30 min when turned on).
+   */
+  autoReminderMinutes: number | null
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -169,7 +174,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   backupFolder: '',
   checkUpdatesOnStartup: false,
   autoDownloadUpdates: false,
-  viewOptions: {}
+  viewOptions: {},
+  autoReminderMinutes: null
 }
 
 export interface Template {

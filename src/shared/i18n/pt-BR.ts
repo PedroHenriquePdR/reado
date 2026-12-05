@@ -472,6 +472,8 @@ export const ptBR = {
     }
   },
   preferences: {
+    autoReminder: 'Lembrete automático',
+    autoReminderOff: 'Desligado',
     globalShortcut: 'Atalho global',
     globalShortcutHint: 'abre o Adicionar tarefa',
     globalShortcutUnavailable:

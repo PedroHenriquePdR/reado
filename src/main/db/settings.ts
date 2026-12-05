@@ -45,6 +45,7 @@ export function getSettings(): AppSettings {
     DEFAULTS.autoDownloadUpdates
   )
   const viewOptions = parseValue<unknown>(map.get('viewOptions') ?? '{}', {})
+  const autoReminderMinutes = parseValue<unknown>(map.get('autoReminderMinutes') ?? 'null', null)
 
   return {
     language: language === 'system' || language === 'en' ? language : 'pt-BR',
@@ -58,7 +59,14 @@ export function getSettings(): AppSettings {
     backupFolder: typeof backupFolder === 'string' ? backupFolder : '',
     checkUpdatesOnStartup: Boolean(checkUpdatesOnStartup),
     autoDownloadUpdates: Boolean(autoDownloadUpdates),
-    viewOptions: normalizeViewOptionsMap(viewOptions)
+    viewOptions: normalizeViewOptionsMap(viewOptions),
+    autoReminderMinutes:
+      typeof autoReminderMinutes === 'number' &&
+      Number.isInteger(autoReminderMinutes) &&
+      autoReminderMinutes >= 0 &&
+      autoReminderMinutes <= 10_080
+        ? autoReminderMinutes
+        : null
   }
 }
 

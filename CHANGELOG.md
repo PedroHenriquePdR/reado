@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Lembrete automático (E21b)
+
+- **Onde fica:** "Lembrete automático" nas Preferências, com as mesmas antecedências do lembrete antes da tarefa. Vem desligado.
+- **Ligado:** toda tarefa que ganha hora recebe um lembrete antes dela, e a tarefa que perde a hora perde esse lembrete. Os lembretes criados à mão não mudam.
+- **Desligar:** não apaga os automáticos que já existem. A mudança vale para as tarefas gravadas daí em diante.
+- **Backup:** a escolha vai junto no backup.
+
 ### Lembrete antes da tarefa (E21a)
 
 - **Abas no painel:** o campo Lembretes ganhou "Data e hora" e "Antes da tarefa".

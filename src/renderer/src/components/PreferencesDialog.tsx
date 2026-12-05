@@ -10,6 +10,8 @@ import { Dialog } from './Dialog'
 import { PriorityReviewDialog } from './PriorityReviewDialog'
 import { TodoistReportDialog } from './TodoistReportDialog'
 import styles from './PreferencesDialog.module.css'
+import { RELATIVE_REMINDER_MINUTES } from '@shared/reminders'
+import { formatRelativeReminder } from '../lib/reminders'
 
 export function PreferencesDialog(): React.JSX.Element | null {
   const open = useAppStore((state) => state.preferencesOpen)
@@ -272,6 +274,24 @@ export function PreferencesDialog(): React.JSX.Element | null {
           checked={draft.notifications}
           onChange={(checked) => patch({ notifications: checked })}
         />
+        {/* "N min before" for every task with a time (plan E21b, decision 13). */}
+        <label className={styles.row}>
+          <span className={styles.rowLabel}>{t('preferences.autoReminder')}</span>
+          <select
+            className={styles.select}
+            value={draft.autoReminderMinutes ?? 'off'}
+            onChange={(event) =>
+              patch({ autoReminderMinutes: event.target.value === 'off' ? null : Number(event.target.value) })
+            }
+          >
+            <option value="off">{t('preferences.autoReminderOff')}</option>
+            {RELATIVE_REMINDER_MINUTES.map((minutes) => (
+              <option key={minutes} value={minutes}>
+                {formatRelativeReminder(minutes, t)}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className={styles.row}>
           <span className={styles.rowLabel}>{t('preferences.globalShortcut')}</span>
           {/* The shortcut in effect: Ctrl+Space may be taken by another app (E10). */}

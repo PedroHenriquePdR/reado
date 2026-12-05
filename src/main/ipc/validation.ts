@@ -371,7 +371,8 @@ export const settingsUpdateSchema = z
               .strict()
           )
           .refine((value) => Object.keys(value).length <= 1_000, { message: 'Opções demais' })
-          .optional()
+          .optional(),
+        autoReminderMinutes: z.number().int().min(0).max(10_080).nullable().optional()
       })
       .strict()
   })

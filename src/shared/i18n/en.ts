@@ -471,6 +471,8 @@ export const en: Catalog = {
     }
   },
   preferences: {
+    autoReminder: 'Automatic reminder',
+    autoReminderOff: 'Off',
     globalShortcut: 'Global shortcut',
     globalShortcutHint: 'opens Add task',
     globalShortcutUnavailable:

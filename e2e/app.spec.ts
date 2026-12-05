@@ -2078,4 +2078,29 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('lembrete automático: ligado nas Preferências, a tarefa com hora já nasce com "30 min antes" (E21b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.getByRole('button', { name: 'Preferências' }).click()
+      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const select = preferences.getByRole('combobox', { name: 'Lembrete automático' })
+      await expect(select).toHaveValue('off')
+      await select.selectOption('30')
+      await preferences.getByRole('button', { name: 'Salvar' }).click()
+      await expect(preferences).toBeHidden()
+
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Automático E2E amanhã às 10h')
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(quickAdd).toBeHidden()
+
+      const panel = await openPanel(page, 'Automático E2E')
+      await expect(panel.locator('span[title]', { hasText: '30 min antes' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

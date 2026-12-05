@@ -1079,4 +1079,13 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - O relativo só pode ser criado em tarefa com hora (`AppError reminder.needsTime`).
   - **Interface:** abas no painel (`aria-pressed`), seletor com `RELATIVE_REMINDER_MINUTES` (`@shared/reminders`), item da lista com "N antes" e o horário real no `title`, selo "suspenso".
   - **Testes:** 6 unit com relógio fixo (os cenários do relativo têm o horário guardado defasado, para recalcular ≠ deslocar), 3 db, formatação em pt e en, 1 E2E. 3 mutantes, todos mortos, num worktree isolado.
-- [ ] Próximo: E21b (lembretes automáticos, setting `autoReminderMinutes`).
+- [x] E21b lembrete automático, commit `feat: lembrete automático (E21b)`.
+  - **Setting `autoReminderMinutes`** (`number | null`, padrão null): `AppSettings`, `DEFAULT_SETTINGS`, `getSettings` (inteiro de 0 a 10.080, senão null), zod (`nullable`). Portável, porque não entra em `MACHINE_LOCAL_SETTINGS`.
+  - **`syncAutoReminder`** roda dentro da transação de `createTask` e de `updateTask` (quando a data muda): tarefa com hora ganha um lembrete relativo `source='auto'`, sem duplicar; tarefa sem hora perde o seu. Os manuais nunca são tocados.
+  - **Preferências:** seletor com "Desligado" e as antecedências do E21a.
+  - **Decisões de execução** (contestáveis):
+    - desligar não apaga os automáticos existentes;
+    - um automático que já existe mantém a antecedência quando a configuração muda;
+    - o automático não entra no passo de desfazer da tarefa: desfazer a edição volta a tarefa, mas não recria nem apaga o automático. Ele se acerta na próxima gravação da tarefa.
+  - **Testes:** 3 db (vermelhos pela asserção antes da implementação) e 1 E2E (Preferências → quick add com hora → "30 min antes" no painel).
+- [ ] Próximo: E21c (ações Concluir e Adiar na notificação: macOS `actions`, Windows `toastXml` com deep link de token único; Linux só o clique).

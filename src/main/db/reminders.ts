@@ -77,6 +77,35 @@ export function createReminder(input: CreateReminderInput): Reminder {
   return toReminder(row)
 }
 
+/**
+ * The automatic reminder of a task (plan E21b): with the setting on, a task
+ * with a time has one "N min before" reminder with source 'auto'; a task
+ * without a time has none. Reminders set by hand are never touched, and an
+ * existing automatic one keeps its minutes (the setting applies to new ones).
+ */
+export function syncAutoReminder(taskId: string, minutes: number | null): void {
+  const connection = getSqlite()
+  const task = connection.prepare('SELECT due_datetime AS dueDatetime FROM tasks WHERE id = ?').get(taskId) as
+    | { dueDatetime: string | null }
+    | undefined
+  if (!task) return
+  if (!task.dueDatetime) {
+    connection.prepare("DELETE FROM reminders WHERE task_id = ? AND source = 'auto'").run(taskId)
+    return
+  }
+  if (minutes === null) return
+  const existing = connection
+    .prepare("SELECT 1 FROM reminders WHERE task_id = ? AND source = 'auto' AND deleted_at IS NULL")
+    .get(taskId)
+  if (existing) return
+  connection
+    .prepare(
+      `INSERT INTO reminders (id, task_id, remind_at, created_at, fired_at, relative_minutes, source)
+       VALUES (?, ?, ?, ?, NULL, ?, 'auto')`
+    )
+    .run(newId(), taskId, relativeRemindAt(task.dueDatetime, minutes), nowIso(), minutes)
+}
+
 export function deleteReminder(id: string): void {
   const connection = getSqlite()
   connection.prepare('DELETE FROM reminders WHERE id = ?').run(id)
