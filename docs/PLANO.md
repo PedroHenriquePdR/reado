@@ -823,6 +823,7 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 - **f.** Arrasto pelo teclado como no original: `Shift+Espaço` pega a tarefa, a seção ou o projeto; setas movem; `F6` leva à barra lateral (soltar num projeto move; no Em breve, soltar na barra "Sem data" tira a data); `Espaço` solta; `Esc` cancela. Anúncios pelo catálogo.
 - **g.** Ajuda de atalhos (`?`) e paleta regeradas a partir do registro, agrupadas como no original (global, navegação, tarefa, seleção, projeto, calendário); a ajuda mostra também os apelidos.
 - Os atalhos de uma tecla continuam suspensos em campo de texto, com modal aberto e durante arrasto (E15b, E31c).
+- **(do E20i)** Teclas do editor de Adicionar tarefa: Enter salva e abre outra abaixo; Shift+Enter salva e cria abaixo; Ctrl+Enter salva e cria acima.
 - T: unit (sequências `g`/`o` com tempo-limite; conflitos por escopo; nenhum comando sem tecla na ajuda) e E2E (`e` conclui e `z` desfaz; `x` + `Shift+↓` + `,`; `g u` abre o Em breve; arrasto com `Shift+Espaço` entre seções).
 
 **E42 — Prazo (deadline)** · v0.7.0 (v15)
@@ -1120,4 +1121,14 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Setting `smartDateRecognition`** (portável, padrão true): `AppSettings`, `DEFAULT_SETTINGS`, `getSettings`, zod e um interruptor nas Preferências.
   - **Decisão de execução:** em vez do Backspace logo depois da data (no plano), o modo por ocorrência é só o clique no chip, que é visível e acessível. Backspace no fim do título já apaga texto e teria dois sentidos.
   - **Testes:** parser com `parseDates: false` (vermelho antes) e 1 E2E (descrição e manter a data no título).
-- [ ] Próximo: E20 parte 3 (a: seletores ao digitar `#`, `/`, `@`/`%`, com "Criar…" e `/Seção`; i: teclas do editor).
+- [x] E20 parte 3 (a seletores e `/Seção`), commit `feat: sugestões de projeto, seção e etiqueta no Adicionar tarefa (E20)`.
+  - **Parte pura (`lib/quickAddTrigger.ts`):** `activeTrigger`, `triggerOptions` (busca sem acentos; "Criar" sem nome igual; seções do `#Projeto` digitado antes ou do projeto da visão) e `applyTriggerChoice` (aspas em nome com espaço; `%` vira `@`).
+  - **Interface:** `useTriggerPicker` (`QuickAddPicker.tsx`). A lista é uma camada `popover` (`useLayer`), então o Esc fecha só ela. O campo continua `textbox` (com `aria-autocomplete`, `aria-controls` e `aria-activedescendant`), para não mudar o papel que todo lugar e todo teste usam.
+  - **Parser:** `/Seção` e `/"Seção"` (`sectionId`, `sectionName`). Sem projeto, o trecho volta ao título; datas como `27/1` e URLs ficam no texto. `useTaskCreation` cria a seção nova.
+  - **Bug achado no E2E e corrigido:** depois de escolher, o cursor era posto num `requestAnimationFrame`. Digitando rápido, ele voltava para trás do que já tinha sido digitado. Agora é aplicado num `useLayoutEffect`. Uma sonda tecla a tecla isolou a causa.
+  - **Decisões de execução:**
+    - a seção, o projeto e as etiquetas novos não entram no mesmo passo de desfazer da tarefa (E24);
+    - o **E20i (teclas do editor: Shift+Enter, Ctrl+Enter acima e abaixo) passou para o E41** (teclado do original), porque depende da linha em que o composer está e do mapa de teclas.
+  - **Testes:** 5 unit dos gatilhos (2 mutantes, todos mortos), 4 do parser para a seção (vermelhos antes) e 1 E2E (Esc só na lista, `#` com Enter, `/` com Tab em "Criar", seção nova no projeto).
+- [x] **E20 concluído** (a, b, c, d, e, f, g, h; i → E41).
+- [ ] Próximo: E40 (ações da tarefa do original: adiar, concluir para sempre, não concluível, colar várias linhas).

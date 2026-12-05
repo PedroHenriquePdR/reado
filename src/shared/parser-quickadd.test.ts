@@ -173,3 +173,41 @@ describe('E20h: reconhecimento de datas desligado', () => {
     })
   })
 })
+
+describe('E20a: /Seção', () => {
+  const projects = [
+    { id: 'work', name: 'Trabalho' },
+    { id: 'home', name: 'Casa' }
+  ]
+  const sections = [
+    { id: 's-meet', projectId: 'work', name: 'Reuniões' },
+    { id: 's-home', projectId: 'home', name: 'Reuniões' },
+    { id: 's-plan', projectId: 'home', name: 'Plano de obra' }
+  ]
+  const run = (text: string, defaultProjectId: string | null = null): ReturnType<typeof parseQuickAdd> =>
+    parseQuickAdd(text, { now: NOW, projects, sections, defaultProjectId })
+
+  it('procura no projeto digitado com #, sem acentos', () => {
+    expect(run('Pauta #Trabalho /reunioes')).toMatchObject({
+      content: 'Pauta',
+      projectId: 'work',
+      sectionId: 's-meet',
+      sectionName: 'Reuniões'
+    })
+  })
+
+  it('sem #, procura no projeto da visão; nome com espaço entre aspas', () => {
+    expect(run('Pauta /Reuniões', 'home')).toMatchObject({ sectionId: 's-home', content: 'Pauta' })
+    expect(run('Comprar tinta /"Plano de obra"', 'home')).toMatchObject({ sectionId: 's-plan', content: 'Comprar tinta' })
+  })
+
+  it('seção que não existe: nome para criar junto', () => {
+    expect(run('Pauta #Trabalho /Diretoria')).toMatchObject({ sectionId: null, sectionName: 'Diretoria', content: 'Pauta' })
+  })
+
+  it('sem projeto (Caixa de entrada) o trecho fica no título; datas e URLs não são seção', () => {
+    expect(run('Ler /docs hoje')).toMatchObject({ sectionId: null, sectionName: null, content: 'Ler /docs' })
+    expect(run('Pagar dia 27/1', 'home')).toMatchObject({ sectionName: null })
+    expect(run('Abrir https://exemplo.com/site', 'home')).toMatchObject({ sectionName: null })
+  })
+})

@@ -6,6 +6,7 @@ import { useQuickAdd } from '../lib/useQuickAdd'
 import { useTaskCreation } from '../lib/useTaskCreation'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
+import { useTriggerPicker } from './QuickAddPicker'
 import { QuickAddPreview } from './QuickAddPreview'
 import styles from './TaskComposer.module.css'
 
@@ -38,6 +39,7 @@ export function TaskComposer({
   const now = useClock()
   const createTaskFromParsed = useTaskCreation()
   const inputRef = useAutoFocus<HTMLInputElement>(autoFocus)
+  const picker = useTriggerPicker(quickAdd, inputRef, defaults.projectId ?? null)
 
   const submit = async (): Promise<void> => {
     if (busy || !parsed.content.trim()) return
@@ -71,8 +73,14 @@ export function TaskComposer({
           ref={inputRef}
           className={styles.input}
           value={value}
-          onChange={(event) => quickAdd.setValue(event.target.value)}
+          onChange={(event) => {
+            quickAdd.setValue(event.target.value)
+            picker.syncCaret(event.target.selectionStart)
+          }}
+          onSelect={(event) => picker.syncCaret(event.currentTarget.selectionStart)}
+          {...picker.inputProps}
           onKeyDown={(event) => {
+            if (picker.handleKey(event)) return
             if (event.key === 'Escape') {
               event.preventDefault()
               if (value || quickAdd.description !== null) quickAdd.reset()
@@ -96,6 +104,7 @@ export function TaskComposer({
         </button>
       </div>
 
+      {picker.list}
       <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
       {value.trim() ? (
         <QuickAddPreview

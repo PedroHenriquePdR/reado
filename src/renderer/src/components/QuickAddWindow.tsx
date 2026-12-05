@@ -6,6 +6,7 @@ import { useQuickAdd } from '../lib/useQuickAdd'
 import { useTaskCreation } from '../lib/useTaskCreation'
 import { useAppStore } from '../store/appStore'
 import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
+import { useTriggerPicker } from './QuickAddPicker'
 import { QuickAddPreview } from './QuickAddPreview'
 import styles from './QuickAddWindow.module.css'
 
@@ -16,6 +17,7 @@ export function QuickAddWindow(): React.JSX.Element {
   const inputRef = useAutoFocus<HTMLInputElement>()
   const quickAdd = useQuickAdd()
   const { value, parsed } = quickAdd
+  const picker = useTriggerPicker(quickAdd, inputRef)
   // The window has no view behind it: only the project typed counts.
   const project = parsed.projectId ? quickAdd.project : undefined
   const [busy, setBusy] = useState(false)
@@ -63,8 +65,14 @@ export function QuickAddWindow(): React.JSX.Element {
             ref={inputRef}
             className={styles.input}
             value={value}
-            onChange={(event) => quickAdd.setValue(event.target.value)}
+            onChange={(event) => {
+              quickAdd.setValue(event.target.value)
+              picker.syncCaret(event.target.selectionStart)
+            }}
+            onSelect={(event) => picker.syncCaret(event.currentTarget.selectionStart)}
+            {...picker.inputProps}
             onKeyDown={(event) => {
+              if (picker.handleKey(event)) return
               if (event.key === 'Escape') {
                 event.preventDefault()
                 close()
@@ -76,6 +84,7 @@ export function QuickAddWindow(): React.JSX.Element {
             aria-label="Adicionar tarefa"
           />
         </div>
+        {picker.list}
         <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
 
         {value.trim() ? (

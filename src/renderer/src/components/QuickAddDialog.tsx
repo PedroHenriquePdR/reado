@@ -6,6 +6,7 @@ import { useQuickAdd } from '../lib/useQuickAdd'
 import { useTaskCreation } from '../lib/useTaskCreation'
 import { useAppStore } from '../store/appStore'
 import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
+import { useTriggerPicker } from './QuickAddPicker'
 import { QuickAddPreview } from './QuickAddPreview'
 import { Dialog } from './Dialog'
 import styles from './QuickAddDialog.module.css'
@@ -20,6 +21,7 @@ export function QuickAddDialog(): React.JSX.Element {
 
   const quickAdd = useQuickAdd(defaults)
   const { value, parsed, project } = quickAdd
+  const picker = useTriggerPicker(quickAdd, inputRef, defaults.projectId ?? null)
   const [busy, setBusy] = useState(false)
 
   const submit = async (): Promise<void> => {
@@ -50,12 +52,21 @@ export function QuickAddDialog(): React.JSX.Element {
             ref={inputRef}
             className={styles.input}
             value={value}
-            onChange={(event) => quickAdd.setValue(event.target.value)}
-            onKeyDown={titleKeyHandler(quickAdd)}
+            onChange={(event) => {
+              quickAdd.setValue(event.target.value)
+              picker.syncCaret(event.target.selectionStart)
+            }}
+            onKeyDown={(event) => {
+              if (picker.handleKey(event)) return
+              titleKeyHandler(quickAdd)(event)
+            }}
+            onSelect={(event) => picker.syncCaret(event.currentTarget.selectionStart)}
+            {...picker.inputProps}
             placeholder="Adicionar tarefa… ex.: Revisar proposta amanhã às 15h @trabalho p1 #Projetos"
             aria-label="Adicionar tarefa"
           />
         </div>
+        {picker.list}
         <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
 
         {value.trim() ? (

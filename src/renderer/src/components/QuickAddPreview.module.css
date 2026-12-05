@@ -51,3 +51,30 @@
   font: inherit;
   font-size: 13px;
 }
+
+/* Picker of #, /, @ and % (plan E20a). */
+.picker {
+  margin: 4px 0 0;
+  padding: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-input);
+}
+
+.pickerOption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pickerOption[aria-selected='true'] {
+  background: var(--bg-hover);
+}

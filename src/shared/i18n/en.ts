@@ -216,7 +216,10 @@ export const en: Catalog = {
   quickAdd: {
     description: 'Description',
     descriptionPlaceholder: 'Description',
+    picker: { label: 'Suggestions', create: 'Create “{name}”' },
     preview: {
+      section: '/{name}',
+      newSection: '/{name} (new)',
       keepDate: 'Keep “{value}” in the title',
       recurring: 'recurring',
       priority: 'P{priority}',

@@ -4,6 +4,15 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Adicionar tarefa: sugestões de projeto, seção e etiqueta (E20, parte 3)
+
+- **Sugestões ao digitar:** `#`, `/`, `@` ou `%` no começo de uma palavra abre uma lista de projetos, seções ou etiquetas, filtrada pelo que você digita (sem diferença de acentos).
+- **Teclas:** as setas escolhem, e Enter ou Tab confirma. Esc fecha só a lista, e o "Adicionar tarefa" continua aberto.
+- **Criar:** quando nada tem aquele nome, a lista oferece "Criar …".
+- **Nomes com espaço:** entram entre aspas sozinhos (`#"Viagem de férias"`).
+- **`/Seção`:** procura a seção no projeto digitado antes ou, sem ele, no projeto da lista onde você está. Uma seção nova é criada junto com a tarefa, e a prévia mostra "(nova)". Na Caixa de entrada, que não tem seções, o texto fica no título.
+- **Vale nos três lugares:** no diálogo, na janela rápida e no "Adicionar tarefa" das listas.
+
 ### Adicionar tarefa: descrição e reconhecimento de datas (E20, parte 2)
 
 - **Descrição:** a seta para baixo no fim do título abre o campo de descrição, como no Todoist. Enter salva a tarefa, Shift+Enter quebra a linha e a seta para cima, no começo da descrição, volta ao título. Vale no diálogo, na janela rápida e no "Adicionar tarefa" das listas.

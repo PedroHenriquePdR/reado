@@ -19,6 +19,7 @@ export function useTaskCreation(): (
   const createTask = useAppStore((state) => state.createTask)
   const createProject = useAppStore((state) => state.createProject)
   const notify = useAppStore((state) => state.notify)
+  const createSection = useAppStore((state) => state.createSection)
 
   return useCallback(
     async (parsed, defaults = {}, options = {}) => {
@@ -30,12 +31,22 @@ export function useTaskCreation(): (
         if (project) projectId = project.id
       }
 
+      // "/Seção" (plan E20a): found in the target project, or created there.
+      let sectionId: string | null =
+        projectId === (defaults.projectId ?? null) ? (defaults.sectionId ?? null) : null
+      if (parsed.sectionId) {
+        sectionId = parsed.sectionId
+      } else if (parsed.sectionName && projectId) {
+        const section = await createSection({ projectId, name: parsed.sectionName })
+        if (section) sectionId = section.id
+      }
+
       const task = await createTask({
         content: parsed.content,
         ...(options.description?.trim() ? { description: options.description.trim() } : {}),
         projectId,
         // "#Outro" sends the task elsewhere: the view's section stays behind (E32.2).
-        sectionId: projectId === (defaults.projectId ?? null) ? (defaults.sectionId ?? null) : null,
+        sectionId,
         parentId: options.parentId ?? null,
         ...(options.childOrder !== undefined ? { childOrder: options.childOrder } : {}),
         priority: parsed.priority ?? defaults.priority ?? undefined,
@@ -56,6 +67,6 @@ export function useTaskCreation(): (
       }
       return task
     },
-    [createTask, createProject, notify]
+    [createTask, createProject, createSection, notify]
   )
 }

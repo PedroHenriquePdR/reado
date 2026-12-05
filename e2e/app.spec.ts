@@ -2184,4 +2184,47 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('quick add: seletor de #projeto e /seção com "Criar"; Esc fecha só a lista (E20a)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Trabalho E2E')
+      await page
+        .getByRole('navigation', { name: 'Navegação principal' })
+        .getByRole('button', { name: /^Caixa de entrada/ })
+        .click()
+
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })
+      const list = quickAdd.getByRole('listbox', { name: 'Sugestões' })
+
+      // Esc closes the list, not the dialog.
+      await title.pressSequentially('Pauta E2E @ur')
+      await expect(list.getByRole('option', { name: 'Criar “ur”' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(list).toBeHidden()
+      await expect(quickAdd).toBeVisible()
+
+      await title.fill('')
+      await title.pressSequentially('Pauta E2E #Tra')
+      await expect(list.getByRole('option', { name: 'Trabalho E2E' })).toHaveAttribute('aria-selected', 'true')
+      await title.press('Enter')
+      await expect(title).toHaveValue('Pauta E2E #"Trabalho E2E" ')
+      await title.pressSequentially('/Reuniões')
+      await expect(list.getByRole('option', { name: 'Criar “Reuniões”' })).toBeVisible()
+      await title.press('Tab')
+      await expect(title).toHaveValue('Pauta E2E #"Trabalho E2E" /Reuniões ')
+      await expect(quickAdd.getByText('/Reuniões (nova)')).toBeVisible()
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(quickAdd).toBeHidden()
+
+      await page.getByRole('complementary').getByRole('button', { name: /^Trabalho E2E/ }).first().click()
+      await expect(page.getByRole('button', { name: /^Reuniões/ }).first()).toBeVisible()
+      await expect(page.getByText('Pauta E2E', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

@@ -24,14 +24,21 @@ export interface QuickAddState {
  */
 export function useQuickAdd(defaults: QuickAddDefaults = {}): QuickAddState {
   const projects = useAppStore((state) => state.projects)
+  const sections = useAppStore((state) => state.sections)
   const smartDates = useAppStore((state) => state.settings.smartDateRecognition)
   const [value, setRawValue] = useState('')
   const [description, setDescription] = useState<string | null>(null)
   const [datesOff, setDatesOff] = useState(false)
 
   const parsed = useMemo(
-    () => parseQuickAdd(value, { projects, parseDates: smartDates && !datesOff }),
-    [value, projects, smartDates, datesOff]
+    () =>
+      parseQuickAdd(value, {
+        projects,
+        sections,
+        defaultProjectId: defaults.projectId ?? null,
+        parseDates: smartDates && !datesOff
+      }),
+    [value, projects, sections, defaults.projectId, smartDates, datesOff]
   )
   const project = parsed.projectId
     ? projects.find((item) => item.id === parsed.projectId)

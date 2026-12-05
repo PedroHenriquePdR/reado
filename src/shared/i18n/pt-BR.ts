@@ -217,7 +217,10 @@ export const ptBR = {
   quickAdd: {
     description: 'Descrição',
     descriptionPlaceholder: 'Descrição',
+    picker: { label: 'Sugestões', create: 'Criar “{name}”' },
     preview: {
+      section: '/{name}',
+      newSection: '/{name} (nova)',
       keepDate: 'Manter “{value}” no título',
       recurring: 'recorrente',
       priority: 'P{priority}',

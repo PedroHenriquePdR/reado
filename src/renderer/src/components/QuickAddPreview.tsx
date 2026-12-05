@@ -102,6 +102,13 @@ export function QuickAddPreview({
           {t('quickAdd.preview.newProject', { name: parsed.projectName })}
         </span>
       ) : null}
+      {parsed.sectionName ? (
+        <span className={clsx(styles.chip, !parsed.sectionId && styles.chipNew)}>
+          {parsed.sectionId
+            ? t('quickAdd.preview.section', { name: parsed.sectionName })
+            : t('quickAdd.preview.newSection', { name: parsed.sectionName })}
+        </span>
+      ) : null}
     </div>
   )
 }

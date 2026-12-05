@@ -2,11 +2,15 @@ import * as chrono from 'chrono-node'
 import { addDays, formatDateKey, parseDateKey, startOfDay } from './date'
 import { firstOccurrenceOnOrAfter, monthlyDayRule } from './recurrence'
 import { normalizeText as normalize } from './text'
-import type { Priority, Project } from './types'
+import type { Priority, Project, Section } from './types'
 
 export interface QuickAddContext {
   now?: Date
   projects?: Pick<Project, 'id' | 'name'>[]
+  /** For "/Seção" (plan E20a). */
+  sections?: Pick<Section, 'id' | 'projectId' | 'name'>[]
+  /** The view's project: where "/Seção" looks without a "#Projeto". */
+  defaultProjectId?: string | null
   /** Day a time alone ("às 15h") falls on; default today (plan E33). */
   baseDate?: string | null
   /**
@@ -49,6 +53,10 @@ export interface ParsedQuickAdd {
   priority: Priority | null
   projectId: string | null
   projectName: string | null
+  /** "/Seção" found in the target project (plan E20a). */
+  sectionId: string | null
+  /** The name typed after "/" when it is to be created (or found). */
+  sectionName: string | null
   labelNames: string[]
   reminders: QuickAddReminder[]
   issues: QuickAddIssue[]
@@ -317,11 +325,15 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
 function splitTokens(text: string): {
   content: string
   projectName: string | null
+  sectionName: string | null
+  sectionToken: string | null
   labelNames: string[]
   priority: Priority | null
 } {
   let content = text
   let projectName: string | null = null
+  let sectionName: string | null = null
+  let sectionToken: string | null = null
   const labelNames: string[] = []
 
   // #"Meu projeto" and @"café da manhã" take names with spaces (E33).
@@ -334,6 +346,17 @@ function splitTokens(text: string): {
     if (!projectName) projectName = name
     return space
   })
+
+  // "/Seção" and /"Seção com espaço" (plan E20a): at the start of a word and
+  // with a letter, so "27/1" and URLs stay in the text.
+  content = content.replace(
+    /(^|\s)\/(?:"([^"]+)"|(?=[\p{N}_-]*\p{L})([\p{L}\p{N}_-]+))/u,
+    (full: string, space: string, quoted: string | undefined, plain: string | undefined) => {
+      sectionName = (quoted ?? plain ?? '').trim()
+      sectionToken = full.slice(space.length)
+      return space
+    }
+  )
 
   const addLabel = (name: string): void => {
     if (!labelNames.some((label) => normalize(label) === normalize(name))) labelNames.push(name)
@@ -364,7 +387,7 @@ function splitTokens(text: string): {
     }
   )
 
-  return { content, projectName, labelNames, priority }
+  return { content, projectName, sectionName, sectionToken, labelNames, priority }
 }
 
 function stripSpan(text: string, index: number, length: number): string {
@@ -998,7 +1021,7 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
   const extractedReminders = extractReminders(working, now)
   working = extractedReminders.rest
 
-  const { content: withoutTokens, projectName, labelNames, priority } = splitTokens(working)
+  const { content: withoutTokens, projectName, sectionName, sectionToken, labelNames, priority } = splitTokens(working)
   working = withoutTokens
 
   const due: ParsedDue =
@@ -1008,6 +1031,22 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
   // "sem data" alone clears a date in the picker; in quick add it is a title.
   if (!due.clear) working = due.rest
   const project = findProject(projectName, projects)
+
+  // The section lives in the target project: the one typed, or the view's.
+  // Without a project (the Inbox has no sections) the text stays in the title.
+  const targetProjectId = project.id ?? (project.name ? null : (context.defaultProjectId ?? null))
+  let sectionId: string | null = null
+  let resolvedSectionName: string | null = null
+  if (sectionName && (targetProjectId || project.name)) {
+    const wanted = normalize(sectionName)
+    const section = targetProjectId
+      ? context.sections?.find((item) => item.projectId === targetProjectId && normalize(item.name) === wanted)
+      : undefined
+    sectionId = section?.id ?? null
+    resolvedSectionName = section?.name ?? sectionName
+  } else if (sectionToken) {
+    working = `${working} ${sectionToken}`
+  }
 
   const reminders: QuickAddReminder[] = []
   const issues: QuickAddIssue[] = []
@@ -1036,6 +1075,8 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
     priority,
     projectId: project.id,
     projectName: project.name,
+    sectionId,
+    sectionName: resolvedSectionName,
     labelNames,
     reminders,
     issues
