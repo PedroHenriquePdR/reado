@@ -1,6 +1,6 @@
 # Milestones do ReaDo
 
-Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento (v0.3.1); v0.4.0 em andamento (PR #3).
+Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1 e v0.4.0 publicadas em 05/12/2026.
 
 ## Status geral
 
@@ -11,12 +11,12 @@ Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6
 | M3 | Produtividade: filtros, board/calendário, karma/histórico, templates | ✅ Concluído |
 | M4 | Paridade desktop: tray, quick add global, notificações, lembretes e deep links | ✅ Concluído |
 | M5 | Dados locais: backup/importação JSON com anexos e backup automático | ✅ Concluído |
-| M6 | Releases v0.1.0/v0.2.0/v0.3.0: tags, changelog, checksums e publicação dos artefatos | ✅ Concluído |
-| M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
+| M6 | Releases v0.1.0 a v0.4.0: tags, changelog, checksums e publicação dos artefatos | ✅ Concluído |
+| M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado; Windows só no teste rápido) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
 | M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | ✅ Concluído |
 | M10 | Segurança e manutenção: credenciais, rede, auditoria e dependências | 🚧 Em andamento (revogação do PAT pendente) |
-| v0.4.0 | Bugs e lacunas do dia a dia: histórico, recorrência, filtros, menus, teclado, subtarefas, i18n | 🚧 Em andamento (ver seção abaixo e o CHANGELOG) |
+| v0.4.0 | Bugs e lacunas do dia a dia: histórico, recorrência, filtros, menus, teclado, subtarefas, i18n | ✅ Publicada em 05/12/2026 |
 
 ---
 
@@ -269,9 +269,9 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
 
 **Progresso atual:** M9 concluído. Undo/redo de tarefas, reordenação, projetos e etiquetas, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, acessibilidade, onboarding, E2E Playwright e performance com 10 mil tarefas implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E e benchmark de 10 mil tarefas rodam no app Linux empacotado dentro do CI (run `47456790965`: 59 unitários, 16 E2E e 1 perf verdes); Windows/macOS seguem cobertos por smoke test.
 
-## v0.4.0 — Bugs e lacunas do dia a dia 🚧
+## v0.4.0 — Bugs e lacunas do dia a dia ✅
 
-Branch `release/v0.4.0` (PR #3, rascunho). Cada etapa do plano tem um commit e uma entrada no CHANGELOG.
+Publicada em 05/12/2026 (PR #3). Cada etapa do plano tem um commit e uma entrada no CHANGELOG.
 
 - [x] Base de testes: SQLite real em memória, 5 fusos, axe nos temas claro e escuro (E37)
 - [x] CSP no build (E4c); backup v2 e merge seguro (E1)
@@ -282,8 +282,8 @@ Branch `release/v0.4.0` (PR #3, rascunho). Cada etapa do plano tem um commit e u
 - [x] Infra de UI: camadas, Dialog, Menu, Popover, toasts, DueDatePicker (E31)
 - [x] Subtarefas (E14), menu da tarefa (E11), reagendar e Em breve contínuo (E12, E23b), editor de recorrência (E13), teclado (E15)
 - [x] Consistência entre store e visões (E32), parser do Adicionar tarefa (E33), quadro (E34a), importação do Todoist (E35a), lembretes (E21), textos (E10)
-- [ ] Desempenho com 10 mil tarefas (E36), logger e roteiro de validação manual (E2)
-- [ ] Release: screenshots, notas, M7 no Windows, tag
+- [x] Desempenho com 10 mil tarefas (E36), logger e roteiro de validação manual (E2)
+- [x] Release: screenshots, notas, tag e publicação. M7 no Windows só com o teste rápido (ver `docs/manual-test-matrix.md`).
 
 ## M10 — Segurança e manutenção 🚧
 

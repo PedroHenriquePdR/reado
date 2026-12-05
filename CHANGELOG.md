@@ -2,7 +2,7 @@
 
 Todas as mudanças relevantes do ReaDo.
 
-## [Não publicado] — v0.4.0
+## [0.4.0] — 2026-12-05
 
 ### Backup e dados (E1)
 
