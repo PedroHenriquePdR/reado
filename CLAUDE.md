@@ -5,7 +5,7 @@ TypeScript, SQLite com better-sqlite3 e Drizzle, Zustand). Repositório público
 Documentação, mensagens ao mantenedor e textos da interface em português do Brasil.
 
 Antes de trabalhar, leia:
-- [docs/PLANO.md](docs/PLANO.md): etapas (E1–E39), regras de execução, migrações
+- [docs/PLANO.md](docs/PLANO.md): etapas (E1–E51), regras de execução, migrações
   reservadas e a seção “Progresso da execução”, que diz o que já foi feito e qual é a próxima etapa.
 - [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md): ambiente, comandos,
   convenções, armadilhas e o roteiro de publicação.
