@@ -111,6 +111,13 @@ export const historyUndoSchema = z
 export const bulkTaskSchema = z.discriminatedUnion('action', [
   z
     .object({
+      action: z.literal('schedule'),
+      ids: idList,
+      dueDate: dateKey.nullable()
+    })
+    .strict(),
+  z
+    .object({
       action: z.literal('complete'),
       ids: idList,
       completed: z.boolean()

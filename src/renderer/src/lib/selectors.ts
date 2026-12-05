@@ -1,4 +1,4 @@
-import { formatDateKey } from '@shared/date'
+import { addDays, formatDateKey } from '@shared/date'
 import type {
   ActiveView,
   CompletionRecord,
@@ -24,7 +24,14 @@ export interface ViewGroup {
   tasks: TaskNode[]
   sectionId?: string | null
   projectId?: string | null
+  /** Day groups (Hoje, Em breve): dropping a task here reschedules it (E12b). */
+  dueDate?: string
+  /** The overdue group offers "Reagendar" (E12a). */
+  kind?: 'overdue'
 }
+
+/** Days the Upcoming view always shows, empty or not (plan E23b). */
+export const UPCOMING_DAYS = 14
 
 export interface ViewData {
   title: string
@@ -162,10 +169,10 @@ export function buildViewData(
     const today = open.filter((task) => taskDueDateKey(task) === todayKey)
     const groups: ViewGroup[] = []
     if (overdue.length > 0) {
-      groups.push({ id: 'overdue', title: 'Atrasadas', tasks: buildTaskTree(overdue) })
+      groups.push({ id: 'overdue', title: 'Atrasadas', tasks: buildTaskTree(overdue), kind: 'overdue' })
     }
     if (today.length > 0) {
-      groups.push({ id: 'today', title: 'Hoje', tasks: buildTaskTree(today) })
+      groups.push({ id: 'today', title: 'Hoje', tasks: buildTaskTree(today), dueDate: todayKey })
     }
 
     return {
@@ -194,12 +201,19 @@ export function buildViewData(
       list.push(task)
       byDate.set(key, list)
     }
-    const groups = [...byDate.entries()]
+    // The next 14 days always show, so a task can be dropped on an empty
+    // day (E12b); later dates only when they have tasks.
+    for (let offset = 1; offset <= UPCOMING_DAYS; offset += 1) {
+      const key = formatDateKey(addDays(now, offset))
+      if (!byDate.has(key)) byDate.set(key, [])
+    }
+    const groups: ViewGroup[] = [...byDate.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([key, tasks]) => ({
         id: key,
         title: formatGroupTitle(key, todayKey),
-        tasks: buildTaskTree(tasks)
+        tasks: buildTaskTree(tasks),
+        dueDate: key
       }))
 
     return {

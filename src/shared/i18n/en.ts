@@ -50,6 +50,10 @@ export const en: Catalog = {
     deleteConfirm: 'Delete',
     duplicated: 'Task duplicated'
   },
+  reschedule: {
+    button: 'Reschedule',
+    bulk: 'Date'
+  },
   archiveMenu: {
     label: 'Archived task actions',
     restore: 'Restore',
@@ -215,6 +219,7 @@ export const en: Catalog = {
         move: { one: 'Move task', other: 'Move tasks' },
         archive: { one: 'Archive task', other: 'Archive tasks' },
         restore: { one: 'Restore task', other: 'Restore tasks' },
+        schedule: { one: 'Reschedule task', other: 'Reschedule tasks' },
         priorityReview: { one: 'Review P1 priority', other: 'Review P1 priorities' }
       }
     }

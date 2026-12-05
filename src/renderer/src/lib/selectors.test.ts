@@ -103,11 +103,27 @@ describe('selectors', () => {
     expect(view.completed).toHaveLength(1)
   })
 
-  it('agrupa em breve por data', () => {
+  it('em breve mostra 14 dias seguidos, vazios inclusive, cada um com a sua data (E23b)', () => {
     const view = buildViewData(source, { type: 'upcoming' }, NOW)
-    expect(view.groups).toHaveLength(1)
+    expect(view.groups).toHaveLength(14)
+    expect(view.groups[0]).toMatchObject({ dueDate: '2026-12-05' })
     expect(view.groups[0].title).toContain('Amanhã')
     expect(view.groups[0].tasks[0].content).toBe('Amanhã')
+    expect(view.groups[1]).toMatchObject({ dueDate: '2026-12-06', tasks: [] })
+    expect(view.groups[13].dueDate).toBe('2026-12-18')
+
+    const later = buildViewData(
+      { ...source, tasks: [...source.tasks, task({ id: 'longe', content: 'Longe', dueDate: '2027-01-20' })] },
+      { type: 'upcoming' },
+      NOW
+    )
+    expect(later.groups.at(-1)).toMatchObject({ dueDate: '2027-01-20' })
+    expect(later.groups).toHaveLength(15)
+  })
+
+  it('hoje: o grupo de atrasadas é marcado e o de hoje tem a data', () => {
+    const view = buildViewData(source, { type: 'today' }, NOW)
+    expect(view.groups.map((group) => group.kind ?? group.dueDate)).toEqual(['overdue', '2026-12-04'])
   })
 
   it('agrupa projeto por seção e mantém tarefas sem seção', () => {

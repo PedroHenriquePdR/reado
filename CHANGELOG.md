@@ -40,6 +40,13 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Reagendar (E12) e Em breve contínuo (E23b)
+
+- O grupo “Atrasadas” do Hoje tem o botão “Reagendar”: escolha o dia, e todas as atrasadas vão para ele num único passo desfazível, cada uma com a sua hora.
+- A barra de seleção em lote ganhou “Data”, para reagendar as tarefas escolhidas do mesmo jeito.
+- O Em breve mostra os próximos 14 dias seguidos, mesmo os vazios, cada um com “Adicionar tarefa” já na data do dia. Arrastar uma tarefa para outro dia a reagenda, e no Hoje uma atrasada pode ser arrastada para “Hoje”.
+- No calendário, arrastar a tarefa para outro dia a reagenda. Pelo teclado, o menu da tarefa tem “Agendar”.
+
 ### Menu da tarefa (E11)
 
 - Novo menu da tarefa: Agendar (Hoje, Amanhã, Fim de semana, Próxima semana, Sem data, Escolher data…), Prioridade, Mover para… (com busca por projeto ou seção), Recuar e Promover, Duplicar, Copiar link, Adicionar tarefa acima ou abaixo, Arquivar e Excluir.

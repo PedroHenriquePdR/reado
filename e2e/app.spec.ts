@@ -668,6 +668,73 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('reagendar: atrasadas, dias do Em breve, lote e calendário (E12, E23b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      const dayKey = (offset: number): string => {
+        const date = new Date()
+        date.setDate(date.getDate() + offset)
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+      }
+      const group = (id: string) => page.locator(`[data-group="${id}"]`)
+      const quickAdd = async (text: string): Promise<void> => {
+        await page.keyboard.press('q')
+        const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+        await dialog.getByRole('textbox', { name: 'Adicionar tarefa' }).fill(text)
+        await dialog.getByRole('button', { name: 'Adicionar tarefa' }).click()
+        await expect(dialog).toBeHidden()
+      }
+      await quickAdd('Atrasada E2E ontem')
+      await quickAdd('Mover E2E amanhã')
+
+      // "Reagendar" on the overdue group (E12a).
+      await nav.getByRole('button', { name: /^Hoje/ }).click()
+      await expect(group('overdue')).toContainText('Atrasada E2E')
+      await group('overdue').getByRole('button', { name: 'Reagendar' }).click()
+      await page.getByRole('dialog', { name: 'Escolher data' }).getByRole('button', { name: /^Hoje/ }).click()
+      await expect(group('overdue')).toHaveCount(0)
+      await expect(group('today')).toContainText('Atrasada E2E')
+
+      // Em breve: 14 days in a row; add on an empty day (E23b).
+      await nav.getByRole('button', { name: /^Em breve/ }).click()
+      await expect(page.locator('[data-group]')).toHaveCount(14)
+      const empty = group(dayKey(3))
+      await empty.getByRole('button', { name: /Adicionar tarefa/ }).click()
+      await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('No dia vazio E2E')
+      await page.keyboard.press('Enter')
+      await expect(empty).toContainText('No dia vazio E2E')
+      await page.keyboard.press('Escape')
+
+      // Drag from tomorrow to another day reschedules it (E12b).
+      const grip = group(dayKey(1))
+        .locator('[data-task-id]')
+        .filter({ hasText: 'Mover E2E' })
+        .getByRole('button', { name: 'Mover tarefa' })
+      await dragTo(page, grip, group(dayKey(5)))
+      await expect(group(dayKey(5))).toContainText('Mover E2E')
+
+      // Bulk "Data" (E12d).
+      await page.getByRole('button', { name: 'Selecionar tarefas' }).click()
+      for (const content of ['Mover E2E', 'No dia vazio E2E']) {
+        await page.locator('[data-task-id]').filter({ hasText: content }).getByRole('button', { name: 'Selecionar tarefa' }).click()
+      }
+      await page.getByRole('toolbar', { name: 'Ações em lote' }).getByRole('button', { name: 'Data' }).click()
+      await page.getByRole('dialog', { name: 'Escolher data' }).getByRole('button', { name: /^Amanhã/ }).click()
+      await expect(group(dayKey(1))).toContainText('Mover E2E')
+      await expect(group(dayKey(1))).toContainText('No dia vazio E2E')
+
+      // Calendar: drag a chip to another day (E12c).
+      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      const chip = page.locator(`[data-day="${dayKey(1)}"]`).getByRole('button', { name: /Mover E2E/ })
+      await dragTo(page, chip, page.locator(`[data-day="${dayKey(2)}"]`))
+      await expect(page.locator(`[data-day="${dayKey(2)}"]`)).toContainText('Mover E2E')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('importa uma exportação CSV do Todoist pelo app empacotado', async () => {
     const profile = createProfile()
     runTodoistImport(profile, 'todoist-import-sample.csv')

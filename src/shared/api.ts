@@ -102,6 +102,8 @@ export type BulkTaskAction =
       sectionId: string | null
     }
   | { action: 'priority'; ids: string[]; priority: Priority }
+  /** New day for each task, keeping its time (plan E12); null removes the date. */
+  | { action: 'schedule'; ids: string[]; dueDate: string | null }
   | { action: 'labels'; ids: string[]; addLabelIds: string[]; removeLabelIds: string[] }
   | { action: 'archive'; ids: string[] }
 

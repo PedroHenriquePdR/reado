@@ -18,6 +18,7 @@ export const HISTORY_ACTION_CODES = [
   'task.archive',
   'task.restore',
   'task.priority',
+  'task.schedule',
   'task.priorityReview',
   'task.labels',
   'project.create',

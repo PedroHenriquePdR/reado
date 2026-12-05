@@ -169,3 +169,14 @@
 .moreTasks:hover {
   color: var(--accent-text);
 }
+
+.dayOver {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.chipDragging {
+  position: relative;
+  z-index: 5;
+  opacity: 0.85;
+}

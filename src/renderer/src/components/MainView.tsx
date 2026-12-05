@@ -71,6 +71,7 @@ import { BoardView } from './BoardView'
 import { BulkActionBar } from './BulkActionBar'
 import { CalendarView } from './CalendarView'
 import { ConfirmDialog } from './ConfirmDialog'
+import { DueDatePicker } from './DueDatePicker'
 import { EditLabelDialog } from './EditLabelDialog'
 import { EditProjectDialog } from './EditProjectDialog'
 import { FilterDialog } from './FilterDialog'
@@ -121,6 +122,7 @@ export function MainView(): React.JSX.Element {
   const createSection = useAppStore((state) => state.createSection)
   const reorderTasks = useAppStore((state) => state.reorderTasks)
   const moveTasks = useAppStore((state) => state.moveTasks)
+  const updateTask = useAppStore((state) => state.updateTask)
   const collapsedTaskIds = useAppStore((state) => state.collapsedTaskIds)
   const collapsedSet = useMemo(() => new Set(collapsedTaskIds), [collapsedTaskIds])
   const createTemplateFromProject = useAppStore((state) => state.createTemplateFromProject)
@@ -194,6 +196,13 @@ export function MainView(): React.JSX.Element {
     const sourceGroup = view.groups.find((group) => group.id === activeData.groupId)
     const targetGroup = view.groups.find((group) => group.id === overData.groupId)
     if (!sourceGroup || !targetGroup) return
+
+    // Dropping on another day (Hoje, Em breve) reschedules it, keeping the
+    // time (E12b).
+    if (sourceGroup.id !== targetGroup.id && targetGroup.dueDate) {
+      await updateTask({ id: String(active.id), dueDate: targetGroup.dueDate })
+      return
+    }
 
     // Cross-group moves only make sense inside a project (between sections).
     if (sourceGroup.id !== targetGroup.id && activeView.type !== 'project') return
@@ -650,9 +659,10 @@ export function MainView(): React.JSX.Element {
                   ...defaults,
                   ...(isProjectView
                     ? { sectionId: group.sectionId ?? null }
-                    : {})
+                    : {}),
+                  ...(group.dueDate ? { dueDate: group.dueDate } : {})
                 }}
-                showAdd={isProjectView}
+                showAdd={isProjectView || (activeView.type === 'upcoming' && Boolean(group.dueDate))}
                 selectionMode={selectionMode}
                 selectedIds={selectedIds}
                 onToggleSelect={toggleSelected}
@@ -844,6 +854,11 @@ function TaskGroup({
   const sectionMenuRef = useRef<HTMLButtonElement | null>(null)
   const closeSectionMenu = useCallback(() => setSectionMenuOpen(false), [])
   const t = useT()
+  const bulkTasks = useAppStore((state) => state.bulkTasks)
+  const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
+  const [rescheduleOpen, setRescheduleOpen] = useState(false)
+  const rescheduleRef = useRef<HTMLButtonElement | null>(null)
+  const closeReschedule = useCallback(() => setRescheduleOpen(false), [])
 
   const section = group.sectionId
     ? sections.find((item) => item.id === group.sectionId)
@@ -916,6 +931,7 @@ function TaskGroup({
   return (
     <section
       className={clsx(styles.group, sectionDragOver && section && styles.groupDropTarget)}
+      data-group={group.id}
       onDragOver={(event) => {
         if (!section) return
         if (!Array.from(event.dataTransfer.types).includes('application/x-reado-section')) return
@@ -955,6 +971,37 @@ function TaskGroup({
             <span className={styles.groupTitle}>{group.title}</span>
             <span className={styles.groupCount}>{count}</span>
           </button>
+          {group.kind === 'overdue' ? (
+            <>
+              <button
+                ref={rescheduleRef}
+                className={styles.rescheduleButton}
+                onClick={() => setRescheduleOpen((open) => !open)}
+                aria-haspopup="dialog"
+                aria-expanded={rescheduleOpen}
+              >
+                {t('reschedule.button')}
+              </button>
+              <DueDatePicker
+                open={rescheduleOpen}
+                onClose={closeReschedule}
+                anchorRef={rescheduleRef}
+                due={{ dueDate: null, dueDatetime: null, dueString: null }}
+                now={now}
+                startOfWeek={startOfWeek}
+                timeFormat={timeFormat}
+                onApply={(change) => {
+                  // Only the day: each task keeps its own time (E12a).
+                  if (change.dueDate === undefined) return
+                  void bulkTasks({
+                    action: 'schedule',
+                    ids: flattenTree(group.tasks).map((task) => task.id),
+                    dueDate: change.dueDate
+                  })
+                }}
+              />
+            </>
+          ) : null}
           {section ? (
             <div className={styles.groupMenuWrap}>
               <button

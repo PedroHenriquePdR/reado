@@ -917,6 +917,8 @@ function bulkActionCode(input: BulkTaskAction): string {
       return 'task.move'
     case 'priority':
       return 'task.priority'
+    case 'schedule':
+      return 'task.schedule'
     case 'labels':
       return 'task.labels'
     case 'archive':
@@ -954,6 +956,13 @@ function applyBulk(input: BulkTaskAction): { count: number } {
 
       if (input.action === 'priority') {
         updateTask({ id, priority: input.priority })
+        count += 1
+        continue
+      }
+
+      if (input.action === 'schedule') {
+        // normalizeDuePatch keeps each task's time on the new day.
+        updateTask({ id, dueDate: input.dueDate })
         count += 1
         continue
       }

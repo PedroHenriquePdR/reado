@@ -51,6 +51,10 @@ export const ptBR = {
     deleteConfirm: 'Excluir',
     duplicated: 'Tarefa duplicada'
   },
+  reschedule: {
+    button: 'Reagendar',
+    bulk: 'Data'
+  },
   archiveMenu: {
     label: 'Ações da tarefa arquivada',
     restore: 'Restaurar',
@@ -219,6 +223,7 @@ export const ptBR = {
         archive: { one: 'Arquivar tarefa', other: 'Arquivar tarefas' },
         restore: { one: 'Restaurar tarefa', other: 'Restaurar tarefas' },
         priority: { one: 'Alterar prioridade', other: 'Alterar prioridades' },
+        schedule: { one: 'Reagendar tarefa', other: 'Reagendar tarefas' },
         priorityReview: { one: 'Revisar prioridade P1', other: 'Revisar prioridades P1' },
         labels: { one: 'Alterar etiquetas', other: 'Alterar etiquetas' }
       },

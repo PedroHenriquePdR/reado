@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { localIso } from '@shared/testing/clock'
 import { undo } from '../history'
 import { useTestDatabase } from '../testing/database'
-import { createTask, getTask, updateTask } from './tasks'
+import { getSqlite } from './database'
+import { bulkTasks, createTask, getTask, updateTask } from './tasks'
 
 useTestDatabase()
 
@@ -54,5 +55,32 @@ describe('mudar a data da tarefa (E11a, E32.13)', () => {
       dueDate: '2026-12-04',
       dueDatetime: null
     })
+  })
+})
+
+describe('reagendar em lote (E12)', () => {
+  it('cada tarefa vai para o dia novo com a sua hora, num passo só', () => {
+    const timed = createTask({
+      content: 'Com hora',
+      dueDate: '2026-12-01',
+      dueDatetime: localIso(2026, 12, 1, 9, 30)
+    })
+    const plain = createTask({ content: 'Sem hora', dueDate: '2026-11-28' })
+    const steps = (getSqlite().prepare('SELECT COUNT(*) AS n FROM change_log').get() as { n: number }).n
+
+    expect(bulkTasks({ action: 'schedule', ids: [timed.id, plain.id], dueDate: '2026-12-04' })).toEqual({
+      count: 2
+    })
+    expect(getTask(timed.id)).toMatchObject({
+      dueDate: '2026-12-04',
+      dueDatetime: localIso(2026, 12, 4, 9, 30)
+    })
+    expect(getTask(plain.id)?.dueDate).toBe('2026-12-04')
+    expect((getSqlite().prepare('SELECT COUNT(*) AS n FROM change_log').get() as { n: number }).n).toBe(
+      steps + 1
+    )
+
+    expect(undo().action).toBe('task.schedule')
+    expect([getTask(timed.id)?.dueDate, getTask(plain.id)?.dueDate]).toEqual(['2026-12-01', '2026-11-28'])
   })
 })
