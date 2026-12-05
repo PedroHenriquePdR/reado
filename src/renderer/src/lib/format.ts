@@ -118,8 +118,23 @@ function calendarDaysBetween(fromKey: string, toKey: string): number {
   return Math.round((utc(to) - utc(from)) / 86_400_000)
 }
 
+const monthShort = new Intl.DateTimeFormat('pt-BR', { month: 'short' })
+const weekdayLong = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' })
+
+/**
+ * Title of a day group, as in the original (plan E23g): "Hoje · 4 dez",
+ * "Amanhã · 5 dez", "Segunda-feira · 7 dez"; the year only when it is not
+ * this year ("Sexta-feira · 15 jan 2027").
+ */
 export function formatGroupTitle(dateKey: string, todayKey: string): string {
-  return formatDateLabel(dateKey, todayKey, { verbose: true, withYear: true })
+  const date = parseDateKey(dateKey)
+  const today = parseDateKey(todayKey)
+  const diff = Math.round((date.getTime() - today.getTime()) / 86_400_000)
+  const label =
+    diff === 0 ? 'Hoje' : diff === 1 ? 'Amanhã' : diff === -1 ? 'Ontem' : capitalize(weekdayLong.format(date))
+  const month = monthShort.format(date).replace('.', '')
+  const year = date.getFullYear() !== today.getFullYear() ? ` ${date.getFullYear()}` : ''
+  return `${label} · ${date.getDate()} ${month}${year}`
 }
 
 export function formatShortDate(dateKey: string): string {

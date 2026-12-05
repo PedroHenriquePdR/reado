@@ -318,20 +318,37 @@ export function buildViewData(
       const key = formatDateKey(addDays(now, offset))
       if (!byDate.has(key)) byDate.set(key, [])
     }
-    const groups: ViewGroup[] = [...byDate.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, tasks]) => ({
-        id: key,
-        title: formatGroupTitle(key, todayKey),
-        tasks: buildTaskTree(tasks, compare),
-        dueDate: key
-      }))
+    // Overdue (with "Reagendar" and "Adiar") and today on top, as in the
+    // original (plan E23f, decision 1); "Hoje" shows even empty, to add to it.
+    const current = openTasks(
+      source.tasks.filter((task) => {
+        const key = taskDueDateKey(task)
+        return key !== null && key <= todayKey
+      })
+    )
+    const overdue = current.filter((task) => (taskDueDateKey(task) ?? '') < todayKey)
+    const dueToday = current.filter((task) => taskDueDateKey(task) === todayKey)
+    const groups: ViewGroup[] = []
+    if (overdue.length > 0) {
+      groups.push({ id: 'overdue', title: 'Atrasadas', tasks: buildTaskTree(overdue, compare), kind: 'overdue' })
+    }
+    groups.push({ id: 'today', title: formatGroupTitle(todayKey, todayKey), tasks: buildTaskTree(dueToday, compare), dueDate: todayKey })
+    groups.push(
+      ...[...byDate.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, tasks]) => ({
+          id: key,
+          title: formatGroupTitle(key, todayKey),
+          tasks: buildTaskTree(tasks, compare),
+          dueDate: key
+        }))
+    )
 
     return {
       title: 'Em breve',
       groups,
       completed: [],
-      totalOpen: upcoming.length,
+      totalOpen: upcoming.length + current.length,
       emptyTitle: 'Nada agendado',
       emptyDescription: 'Tarefas com data de vencimento aparecem aqui.'
     }

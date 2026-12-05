@@ -1160,4 +1160,12 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Decisão de execução:** sem tarefa em foco, o `Shift+Ctrl+C` não copia o link da visão. Os links `reado://` de filtro e das outras visões só existem no E28b, que vai ligar esse caso.
   - **Testes:** 3 unit (vermelhos contra um stub), 1 db (5 linhas = 1 passo; vermelho antes) e 1 E2E (copiar como texto, `Shift+Ctrl+C`, colar 3 linhas, desfazer as 3 com um Ctrl+Z).
 - [x] **E40 concluído** (a–g).
-- [ ] Próximo: E23 restante (calendário semanal, Em breve com Atrasadas e Hoje no topo, "+N mais", grade acessível).
+- [x] E23 parte 1 (f, g), commit `feat: Em breve com Atrasadas e Hoje no topo (E23)`.
+  - **f:** o Em breve começa por `overdue` (só com atrasadas; `kind: 'overdue'` traz "Reagendar" e "Adiar") e `today` (sempre, com `dueDate`). `totalOpen` conta os dois.
+  - **g:** `formatGroupTitle` → "Hoje · 4 dez" / "Amanhã · 5 dez" / "Segunda-feira · 7 dez" e o ano quando é outro. O `it.fails` do bug do ano virou um teste normal: **a suíte não tem mais falhas esperadas**.
+  - **Redes que mudaram:**
+    - o teste de seletor do E23b (14 grupos → 16 com Atrasadas e Hoje; o título de amanhã é "Amanhã · 5 dez");
+    - o E2E do E12, que conta 15 grupos no Em breve (Hoje + 14 dias) e arrasta para o dia 4: com o Hoje no topo, o dia 5 caiu na faixa de rolagem automática do dnd-kit perto da borda de baixo, e a tarefa ia parar no dia seguinte. Medido com uma sonda (destino em y≈653 numa janela de 783).
+  - **Decisão de execução:** as teclas `Shift+→`/`Shift+←`/`T` da lista passaram para a parte 2, com a navegação do calendário (o `T` ainda é "Ir para Hoje" até o mapa de teclas do E41).
+  - **Testes:** 6 de título (vermelhos antes), 2 de seletor (vermelhos antes) e 1 E2E (ordem Atrasadas › Hoje › Amanhã).
+- [ ] Próximo: E23 parte 2 (calendário: a semana, c "+N mais", d grade acessível, e criar num dia, h ocorrências futuras; teclas de navegação).

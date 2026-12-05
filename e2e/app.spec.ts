@@ -712,9 +712,10 @@ test.describe('ReaDo empacotado', () => {
       await expect(group('overdue')).toHaveCount(0)
       await expect(group('today')).toContainText('Atrasada E2E')
 
-      // Em breve: 14 days in a row; add on an empty day (E23b).
+      // Em breve: "Hoje" on top (E23f; no overdue left after the reschedule
+      // above) + 14 days in a row = 15 groups; add on an empty day (E23b).
       await nav.getByRole('button', { name: /^Em breve/ }).click()
-      await expect(page.locator('[data-group]')).toHaveCount(14)
+      await expect(page.locator('[data-group]')).toHaveCount(15)
       const empty = group(dayKey(3))
       await empty.getByRole('button', { name: /Adicionar tarefa/ }).click()
       await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('No dia vazio E2E')
@@ -727,8 +728,10 @@ test.describe('ReaDo empacotado', () => {
         .locator('[data-task-id]')
         .filter({ hasText: 'Mover E2E' })
         .getByRole('button', { name: 'Mover tarefa' })
-      await dragTo(page, grip, group(dayKey(5)))
-      await expect(group(dayKey(5))).toContainText('Mover E2E')
+      // Day 4, not 5: with "Hoje" on top (E23f) day 5 sits in the auto-scroll
+      // band at the bottom of the window and the list scrolls during the drag.
+      await dragTo(page, grip, group(dayKey(4)))
+      await expect(group(dayKey(4))).toContainText('Mover E2E')
 
       // Bulk "Data" (E12d).
       await page.getByRole('button', { name: 'Selecionar tarefas' }).click()
@@ -2303,6 +2306,35 @@ test.describe('ReaDo empacotado', () => {
       for (const name of ['Pão E2E', 'Leite E2E', 'Café E2E']) {
         await expect(page.getByText(name, { exact: true })).toBeHidden()
       }
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Em breve: Atrasadas e Hoje no topo, títulos "Amanhã · 5 dez" (E23f, E23g)', async () => {
+    const profile = createProfile()
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+      .task('e23-late', 'Atrasada no Em breve E2E', { due_date: '2026-01-05' })
+      .task('e23-today', 'Hoje no Em breve E2E', { due_date: today })
+    const backupPath = path.join(profile, 'e23-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
+      const overdue = page.getByRole('button', { name: /^Atrasadas/, expanded: true })
+      const todayHeader = page.getByRole('button', { name: /^Hoje · /, expanded: true })
+      const tomorrow = page.getByRole('button', { name: /^Amanhã · \d{1,2} [a-zç]{3}/, expanded: true })
+      await expect(overdue).toBeVisible()
+      await expect(todayHeader).toBeVisible()
+      await expect(tomorrow).toBeVisible()
+      expect(await y(overdue)).toBeLessThan(await y(page.getByText('Atrasada no Em breve E2E', { exact: true })))
+      expect(await y(page.getByText('Atrasada no Em breve E2E', { exact: true }))).toBeLessThan(await y(todayHeader))
+      expect(await y(todayHeader)).toBeLessThan(await y(page.getByText('Hoje no Em breve E2E', { exact: true })))
+      expect(await y(page.getByText('Hoje no Em breve E2E', { exact: true }))).toBeLessThan(await y(tomorrow))
     } finally {
       await closeApp(handle)
     }

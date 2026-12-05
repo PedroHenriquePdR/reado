@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Em breve: Atrasadas e Hoje no topo, títulos com a data (E23, parte 1)
+
+- **No topo do Em breve:** as Atrasadas (com "Reagendar" e "Adiar") e o Hoje aparecem antes dos próximos dias, como no Todoist. O Hoje aparece mesmo vazio, para dar para adicionar uma tarefa para hoje.
+- **Títulos dos dias:** passam a ser "Hoje · 4 dez", "Amanhã · 5 dez" e "Segunda-feira · 7 dez", e mostram o ano quando ele é outro ("Sexta-feira · 15 jan 2027"). Antes, o ano não aparecia. Vale também para o agrupar por data e para o histórico da Produtividade.
+
 ### Ações da tarefa do original, parte 2 (E40)
 
 - **Copiar como texto:** no menu da tarefa, copia o título e, abaixo, a descrição, como no Todoist.
