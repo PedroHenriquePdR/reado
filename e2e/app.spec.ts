@@ -247,7 +247,7 @@ test.describe('ReaDo empacotado', () => {
 
       await addTask(page, 'Tarefa com anexo E2E')
       await page.getByText('Tarefa com anexo E2E', { exact: true }).click()
-      const panel = page.locator('aside[aria-label="Detalhes da tarefa"]')
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
       await panel.getByRole('button', { name: 'Anexar arquivo' }).click()
       await expect(panel.getByText('nota-e2e.txt', { exact: true })).toBeVisible()
       await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Veja o anexo')
@@ -356,7 +356,7 @@ test.describe('ReaDo empacotado', () => {
       await createLabel(page, 'etiqueta-existente')
 
       await page.getByText('Tarefa atual', { exact: true }).click()
-      const panel = page.locator('aside[aria-label="Detalhes da tarefa"]')
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
       const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-existente')
       await labelInput.press('Enter')
@@ -507,7 +507,7 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       await addTask(page, 'Consulta E2E')
       await page.getByText('Consulta E2E', { exact: true }).click()
-      const panel = page.locator('aside[aria-label="Detalhes da tarefa"]')
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
       const trigger = panel.getByRole('button', { name: /^Vencimento:/ })
       const picker = page.getByRole('dialog', { name: 'Escolher data' })
       await expect(trigger).toHaveText('Sem data')
@@ -537,6 +537,44 @@ test.describe('ReaDo empacotado', () => {
       await expect(picker.getByText('Remove a data')).toBeVisible()
       await page.keyboard.press('Enter')
       await expect(trigger).toHaveText('Sem data')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('painel: Esc no título descarta, clique fora salva e o foco volta à linha', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Título original E2E')
+      const row = page.getByText('Título original E2E', { exact: true })
+      await row.click()
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const title = panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })
+      await expect(panel.getByRole('button', { name: 'Fechar detalhes' })).toBeFocused()
+
+      // Esc in the title: back to the saved text, the panel stays (E31a).
+      await title.fill('Título descartado E2E')
+      await page.keyboard.press('Escape')
+      await expect(title).toHaveValue('Título original E2E')
+      await expect(panel).toBeVisible()
+
+      // A click outside the panel saves what was typed and closes it (E31b).
+      await title.fill('Título salvo ao fechar E2E')
+      await page.mouse.click(20, 300)
+      await expect(panel).toBeHidden()
+      await expect(page.getByText('Título salvo ao fechar E2E', { exact: true })).toBeVisible()
+      await expect(page.getByText('Título descartado E2E', { exact: true })).toHaveCount(0)
+
+      // Esc outside the fields closes; the list gets the focus back.
+      await page.getByText('Título salvo ao fechar E2E', { exact: true }).click()
+      await expect(panel).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+      const focusedInRow = await page.evaluate(() =>
+        Boolean(document.activeElement?.closest('[data-task-id]'))
+      )
+      expect(focusedInRow).toBe(true)
     } finally {
       await closeApp(handle)
     }
@@ -842,7 +880,7 @@ test.describe('ReaDo empacotado', () => {
       await createLabel(page, 'etiqueta-excluir')
 
       await page.getByText('Tarefa com etiqueta E2E', { exact: true }).click()
-      const panel = page.locator('aside[aria-label="Detalhes da tarefa"]')
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
       const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-excluir')
       await labelInput.press('Enter')
@@ -888,7 +926,7 @@ test.describe('ReaDo empacotado', () => {
       await createLabel(page, 'etiqueta-outra')
 
       await page.getByText('Tarefa vinculada E2E', { exact: true }).click()
-      const panel = page.locator('aside[aria-label="Detalhes da tarefa"]')
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
       const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-vinculo')
       await labelInput.press('Enter')

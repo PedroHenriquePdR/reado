@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { AlertCircle, CheckCircle2, X } from 'lucide-react'
 import { toastDuration, type ToastMessage } from '../lib/toasts'
 import { useT } from '../lib/useT'
@@ -10,12 +11,14 @@ export function Toast(): React.JSX.Element | null {
   const toasts = useAppStore((state) => state.toasts)
   const dismiss = useAppStore((state) => state.dismissToast)
   if (toasts.length === 0) return null
-  return (
+  // Outside #root: it stays usable while a dialog makes the app inert.
+  return createPortal(
     <div className={styles.stack}>
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} onDismiss={dismiss} />
       ))}
-    </div>
+    </div>,
+    document.body
   )
 }
 

@@ -1,4 +1,4 @@
-import { useRef, type FormEvent, type ReactNode } from 'react'
+import { useRef, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { isCovered, useLayer } from '../lib/layers'
 import { useFocusTrap } from '../lib/useFocusTrap'
@@ -20,6 +20,10 @@ interface DialogProps {
   closeOnOverlay?: boolean
   /** Makes the box a <form> (Enter submits). */
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void
+  /** Element focused on open (default: the first focusable one). */
+  initialFocusRef?: RefObject<HTMLElement | null>
+  /** Esc, when it should differ from a click outside (default: onClose). */
+  onEscape?: () => void
   children: ReactNode
 }
 
@@ -39,14 +43,16 @@ export function Dialog({
   overlayClassName,
   closeOnOverlay = true,
   onSubmit,
+  initialFocusRef,
+  onEscape,
   children
 }: DialogProps): React.JSX.Element | null {
   const boxRef = useRef<HTMLElement | null>(null)
-  const layerId = useLayer(open, 'modal', onClose)
+  const layerId = useLayer(open, 'modal', onEscape ?? onClose)
   const covered = isCovered(layerId)
   // Stays on while covered: switching it off would give the focus back
   // behind both dialogs. The covered one is inert, so its trap is idle.
-  useFocusTrap(open, boxRef)
+  useFocusTrap(open, boxRef, initialFocusRef)
 
   if (!open) return null
 

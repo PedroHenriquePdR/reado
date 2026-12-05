@@ -28,6 +28,7 @@ import { useAutoFocus } from '../lib/hooks'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
+import { Dialog } from './Dialog'
 import { DueDatePicker } from './DueDatePicker'
 import { TaskComposer } from './TaskComposer'
 import { TaskRow } from './TaskRow'
@@ -68,11 +69,19 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [reminderAt, setReminderAt] = useState('')
   const [remindersLoading, setRemindersLoading] = useState(false)
   const labelInputRef = useAutoFocus<HTMLInputElement>(false)
+  const titleRef = useRef<HTMLTextAreaElement | null>(null)
+  const descriptionRef = useRef<HTMLTextAreaElement | null>(null)
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null)
+  // Last values sent: closing right after a blur does not save twice.
+  const savedRef = useRef({ content: task?.content ?? '', description: task?.description ?? '' })
+  // Esc in a field discards it: the blur that follows must not save.
+  const discardRef = useRef(false)
 
   useEffect(() => {
     if (!task) return
     setContent(task.content)
     setDescription(task.description)
+    savedRef.current = { content: task.content, description: task.description }
   }, [task?.id, task?.updatedAt])
 
   useEffect(() => {
@@ -112,14 +121,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     }
   }, [task?.id, notify])
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !confirmDelete) closeTask()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [closeTask, confirmDelete])
-
   if (!task) return null
 
   const project = task.projectId
@@ -141,15 +142,45 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       setContent(task.content)
       return
     }
-    if (next !== task.content) {
+    if (next !== savedRef.current.content) {
+      savedRef.current.content = next
       await updateTask({ id: task.id, content: next })
     }
   }
 
   const saveDescription = async (): Promise<void> => {
-    if (description !== task.description) {
+    if (description !== savedRef.current.description) {
+      savedRef.current.description = description
       await updateTask({ id: task.id, description })
     }
+  }
+
+  /** Closing by Esc, the X or a click outside keeps what was typed (E31b). */
+  const closePanel = (): void => {
+    void saveContent()
+    void saveDescription()
+    closeTask()
+  }
+
+  /** Esc in the title or description discards that edit and keeps the panel (E31a). */
+  const onEscape = (): void => {
+    const active = document.activeElement
+    if (active === titleRef.current || active === descriptionRef.current) {
+      discardRef.current = true
+      setContent(savedRef.current.content)
+      setDescription(savedRef.current.description)
+      ;(active as HTMLElement).blur()
+      return
+    }
+    closePanel()
+  }
+
+  const onFieldBlur = (save: () => Promise<void>): void => {
+    if (discardRef.current) {
+      discardRef.current = false
+      return
+    }
+    void save()
   }
 
   const applySchedule = async (dateKey: string, time: string): Promise<void> => {
@@ -273,8 +304,15 @@ export function TaskDetailPanel(): React.JSX.Element | null {
 
   return (
     <>
-      <div className={styles.backdrop} onMouseDown={closeTask} />
-      <aside className={styles.panel} aria-label="Detalhes da tarefa">
+      <Dialog
+        open
+        onClose={closePanel}
+        onEscape={onEscape}
+        label="Detalhes da tarefa"
+        overlayClassName={styles.backdrop}
+        className={styles.panel}
+        initialFocusRef={closeButtonRef}
+      >
         <header className={styles.header}>
           <button
             className={clsx(styles.headerCheckbox, task.isCompleted && styles.checked)}
@@ -284,24 +322,26 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             <Check size={12} strokeWidth={3} />
           </button>
           <span className={styles.headerLabel}>Tarefa</span>
-          <button className={styles.closeButton} onClick={closeTask} aria-label="Fechar detalhes">
+          <button
+            ref={closeButtonRef}
+            className={styles.closeButton}
+            onClick={closePanel}
+            aria-label="Fechar detalhes"
+          >
             <X size={18} />
           </button>
         </header>
 
         <div className={styles.body}>
           <textarea
+            ref={titleRef}
             className={styles.content}
             value={content}
             onChange={(event) => setContent(event.target.value)}
-            onBlur={() => void saveContent()}
+            onBlur={() => onFieldBlur(saveContent)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault()
-                event.currentTarget.blur()
-              }
-              if (event.key === 'Escape') {
-                setContent(task.content)
                 event.currentTarget.blur()
               }
             }}
@@ -310,10 +350,11 @@ export function TaskDetailPanel(): React.JSX.Element | null {
           />
 
           <textarea
+            ref={descriptionRef}
             className={styles.description}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            onBlur={() => void saveDescription()}
+            onBlur={() => onFieldBlur(saveDescription)}
             placeholder="Adicionar descrição"
             rows={3}
             aria-label="Descrição da tarefa"
@@ -700,7 +741,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
           </button>
           <span className={styles.created}>Criada em {formatCreatedAt(task.createdAt)}</span>
         </footer>
-      </aside>
+      </Dialog>
 
       <ConfirmDialog
         open={confirmDelete}

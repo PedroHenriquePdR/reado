@@ -15,29 +15,6 @@ export function useKeyboardShortcuts(): void {
     const onKeyDown = (event: KeyboardEvent): void => {
       const state = useAppStore.getState()
 
-      if (event.key === 'Escape') {
-        if (state.shortcutsHelpOpen) {
-          state.closeShortcutsHelp()
-          return
-        }
-        if (state.commandOpen) {
-          state.closeCommandPalette()
-          return
-        }
-        if (state.searchOpen) {
-          state.closeSearch()
-          return
-        }
-        if (state.quickAddOpen) {
-          state.closeQuickAdd()
-          return
-        }
-        if (state.selectedTaskId) {
-          state.closeTask()
-          return
-        }
-      }
-
       // A dialog or menu owns the keyboard (Esc goes through lib/layers).
       if (layers.blocksShortcuts()) return
       if (isTypingTarget(event.target)) return

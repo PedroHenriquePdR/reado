@@ -9,7 +9,8 @@ const FOCUSABLE_SELECTOR =
  */
 export function useFocusTrap(
   active: boolean,
-  containerRef: RefObject<HTMLElement | null>
+  containerRef: RefObject<HTMLElement | null>,
+  initialFocusRef?: RefObject<HTMLElement | null>
 ): void {
   useEffect(() => {
     if (!active) return
@@ -22,7 +23,7 @@ export function useFocusTrap(
         (element) => !element.hasAttribute('disabled') && element.offsetParent !== null
       )
 
-    const first = focusables()[0]
+    const first = initialFocusRef?.current ?? focusables()[0]
     first?.focus()
 
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -50,5 +51,5 @@ export function useFocusTrap(
         if (previous?.isConnected) previous.focus()
       }, 0)
     }
-  }, [active, containerRef])
+  }, [active, containerRef, initialFocusRef])
 }
