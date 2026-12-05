@@ -31,7 +31,7 @@ function appArgs(profile: string): string[] {
   return args
 }
 
-function appEnv(): Record<string, string> {
+function appEnv(language?: string): Record<string, string> {
   const env: Record<string, string> = {}
   for (const [key, value] of Object.entries(process.env)) {
     if (value !== undefined) env[key] = value
@@ -39,22 +39,48 @@ function appEnv(): Record<string, string> {
   env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
   env.TZ = process.env.TZ ?? 'America/Sao_Paulo'
   // Texts asserted by the suite are pt-BR regardless of the machine locale.
-  env.READO_LANGUAGE = process.env.READO_LANGUAGE ?? 'pt-BR'
+  env.READO_LANGUAGE = language ?? process.env.READO_LANGUAGE ?? 'pt-BR'
   return env
 }
 
-export async function launchApp(profile = createProfile()): Promise<AppHandle> {
+/**
+ * Texts the app shows once it is ready, per interface language: the main
+ * navigation and its Inbox entry (already in the partial English catalog;
+ * the view heading is not yet, plan E27c2).
+ */
+const MAIN_NAVIGATION: Record<string, string> = { 'pt-BR': 'Navegação principal', en: 'Main navigation' }
+const INBOX_TITLE: Record<string, string> = { 'pt-BR': 'Caixa de entrada', en: 'Inbox' }
+
+export interface LaunchOptions {
+  /** Interface language (READO_LANGUAGE); default pt-BR, the suite's language. */
+  language?: 'pt-BR' | 'en'
+}
+
+export async function launchApp(
+  profile = createProfile(),
+  { language = 'pt-BR' }: LaunchOptions = {}
+): Promise<AppHandle> {
   const app = await electron.launch({
     executablePath: packagedExecutable(),
     args: appArgs(profile),
-    env: appEnv()
+    env: appEnv(language)
   })
-  const page = await app.firstWindow()
-  await page.waitForLoadState('domcontentloaded')
-  await expect(
-    page.getByRole('heading', { name: 'Caixa de entrada', exact: true })
-  ).toBeVisible()
-  return { app, page, profile }
+  try {
+    const page = await app.firstWindow()
+    await page.waitForLoadState('domcontentloaded')
+    await expect(page.locator('html')).toHaveAttribute('lang', language)
+    await expect(
+      page
+        .getByRole('navigation', { name: MAIN_NAVIGATION[language] })
+        .getByRole('button', { name: new RegExp(`^${INBOX_TITLE[language]}`) })
+    ).toBeVisible()
+    return { app, page, profile }
+  } catch (error) {
+    // The caller never gets a handle to close: close here, or the app keeps
+    // running and disturbs the next tests.
+    await app.close().catch(() => undefined)
+    throw error
+  }
 }
 
 export async function closeApp(
@@ -193,4 +219,47 @@ export async function dragTo(
   await page.waitForTimeout(150)
   await page.mouse.up()
   await page.waitForTimeout(350)
+}
+
+/** The row of the (first) task whose text contains `content`. */
+export function taskRow(page: Page, content: string): Locator {
+  return page.locator('[data-task-id]').filter({ hasText: content }).first()
+}
+
+/** Opens the details panel of a task by clicking its title; returns the panel. */
+export async function openPanel(page: Page, content: string): Promise<Locator> {
+  await page.getByText(content, { exact: true }).first().click()
+  const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+  await expect(panel).toBeVisible()
+  return panel
+}
+
+/** Opens the task menu with a right click on the row; returns the menu. */
+export async function openTaskMenu(page: Page, content: string): Promise<Locator> {
+  await taskRow(page, content).locator('[data-row-focus]').click({ button: 'right' })
+  const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
+  await expect(menu).toBeVisible()
+  return menu
+}
+
+/** Task menu › Agendar › `option` (e.g. /^Amanhã/). */
+export async function schedule(page: Page, content: string, option: string | RegExp): Promise<void> {
+  const menu = await openTaskMenu(page, content)
+  await menu.getByRole('menuitem', { name: 'Agendar' }).click()
+  await page.getByRole('menu', { name: 'Agendar' }).getByRole('menuitem', { name: option }).click()
+  await expect(menu).toBeHidden()
+}
+
+/**
+ * Waits for a toast with `message`; `kind` is its role: 'status' for
+ * information, 'alert' for errors. Returns the toast.
+ */
+export async function expectToast(
+  page: Page,
+  message: string | RegExp,
+  kind: 'status' | 'alert' = 'status'
+): Promise<Locator> {
+  const toast = page.getByRole(kind).filter({ hasText: message })
+  await expect(toast).toBeVisible()
+  return toast
 }

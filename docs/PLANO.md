@@ -1038,4 +1038,17 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - Na 2ª conferência por amostragem (8 itens), 1 afirmação caiu: a duração vale também sem hora. Já está corrigida no estudo e no E43.
   - Resultado: E19–E28, E34 e E35 refinadas, E40–E51 novas, releases v0.6.0 a v0.9.0, migrações v13–v19 remapeadas e decisões 18–25.
   - Linha de base, com `src/` igual ao da v0.5.0: 2.085 unit (mais 5 falhas esperadas), 50 E2E, i18n com 229 textos fixos.
-- [ ] Próximo: E37 restante (d, g, i, k, l), depois o E22.
+- [x] E37 restante (d, g, i, k, l), commit `test: base de testes e CI (E37)`.
+  - **d:** o `ci.yml` roda também nos pushes para `release/**`, com typecheck como passo próprio.
+  - **g:** `BackupBuilder` em `src/shared/testing/backup-builder.ts`, nos formatos 2 e 1.
+    - As fixtures de mescla, P1 antiga, recorrência inválida e desempenho passaram a usá-lo, com saída idêntica (0 diferenças em 17.727 linhas). A de desempenho declara o esquema 12 em vez de 11.
+    - Helpers `openPanel`, `openTaskMenu`, `schedule`, `expectToast` e `launchApp(perfil, { language })`, que fecha o app se a abertura falhar.
+  - **i:** passo "E2E subset packaged app (Windows)" no `build.yml`, nas tags ou pelo `workflow_dispatch` com `e2e_windows`; 9 testes marcados `@windows`.
+  - **k:** `migrations.db.test.ts` (v7 com dados em todas as tabelas até a última versão, mesmo esquema de um banco novo).
+  - **l:** já existia (`backup.db.test.ts`, "nenhuma tabela esquecida").
+  - **Provas:** 7 testes de banco novos; 6 mutantes, todos mortos, num worktree isolado; bateria com 2.120 unit (mais 5 falhas esperadas), 51 de 51 E2E e perf verde.
+  - **LIÇÕES:**
+    - um `launchApp` que falha sem fechar o app deixa processos vivos depois da suíte. Na 1ª rodada, o teste de subtarefas falhou junto (isolado passa 3 de 3; a ligação com o processo vivo é provável, não provada);
+    - o catálogo `en` ainda não traduz o título das visões (E27c2), então o E2E em inglês espera pela navegação;
+    - `pkill -f` com o nome do binário mata o próprio shell.
+- [ ] Próximo: E22 (sintaxe de filtros).

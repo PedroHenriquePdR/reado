@@ -1,12 +1,17 @@
 name: CI
 
-# Pull request gate. build.yml keeps running on main and tags (all three
-# platforms, smoke tests, performance and release artifacts).
+# Gate for pull requests and for pushes to release branches (a release can
+# reach main by fast-forward, without a PR: plan E37d). build.yml keeps
+# running on main and tags (all three platforms, smoke tests, performance and
+# release artifacts).
 on:
   pull_request:
+  push:
+    branches:
+      - 'release/**'
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -28,6 +33,9 @@ jobs:
 
       - run: npm ci
 
+      - run: npm run typecheck
+
+      # Unit tests in five time zones plus the database tests (vitest projects).
       - run: npm test
 
       - run: npm run audit:offline
@@ -37,12 +45,12 @@ jobs:
 
       - run: npm audit --omit=dev --audit-level=high
 
-      # package:linux runs the full typecheck (node, web and e2e) before building.
       - run: npm run package:linux
 
       # Second pass now that out/main and out/preload exist (built bundles).
       - run: npm run audit:offline
 
+      # The whole Playwright suite, accessibility (axe) included.
       - name: E2E tests packaged app
         shell: bash
         run: |

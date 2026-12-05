@@ -29,8 +29,12 @@ Tudo o que o projeto precisa está no GitHub: código, testes, fixtures, scripts
    em 5 fusos horários).
 
 No Windows nativo, `npm ci`, `npm test` e `npm run package:win` funcionam (o CI
-roda os testes de unidade e de banco no Windows). O E2E roda só no Linux, sobre
-o app empacotado em `release/linux-unpacked`.
+roda os testes de unidade e de banco no Windows). O E2E roda no Linux, sobre o
+app empacotado em `release/linux-unpacked`. No Windows, o CI roda o subconjunto
+marcado com `@windows` nas tags de release; para rodá-lo à mão, dispare o
+workflow Build com a opção `e2e_windows`, ou, numa máquina Windows, aponte
+`REA_E2E_EXECUTABLE` para `release\win-unpacked\ReaDo.exe` e rode
+`npx playwright test --grep @windows`.
 
 **Seus dados do ReaDo** (tarefas, projetos) não estão no Git: ficam na pasta de
 dados do app em cada computador. Para levar, use **Preferências → Dados →
@@ -78,6 +82,14 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
 - **Testes de banco com hora:** use `localIso()` de `src/shared/testing/clock`
   (UTC quebra nos fusos de Tóquio e Kiritimati). Fábricas em
   `src/shared/testing/factories.ts`.
+- **Backups de teste:** monte com o `BackupBuilder` de
+  `src/shared/testing/backup-builder.ts` (formato 2 por padrão; `{ format: 1 }`
+  para um backup de antes da v0.4.0). Migração nova que mude colunas exige
+  atualizar o builder: o teste `backup-builder.db.test.ts` compara as colunas
+  com o esquema real.
+- **E2E:** use os helpers de `e2e/helpers.ts` (`openPanel`, `openTaskMenu`,
+  `schedule`, `expectToast`, `launchApp(perfil, { language: 'en' })`). Teste
+  que deve rodar também no Windows leva `{ tag: '@windows' }`.
 
 ## Armadilhas conhecidas
 
@@ -129,7 +141,7 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
 | `src/preload/` | ponte tipada entre renderer e main |
 | `src/renderer/src/` | React: `components/`, `lib/` (lógica pura da UI), `store/` (Zustand), `styles/` |
 | `src/shared/` | lógica pura comum: datas, parser, recorrência, filtros, paleta, árvore de projetos, i18n, tipos da API |
-| `e2e/` | Playwright no app empacotado, fixtures de desempenho e de mescla |
+| `e2e/` | Playwright no app empacotado, helpers e fixtures (desempenho, mescla, backups antigos) |
 | `scripts/` | auditoria offline, catraca de i18n, capturas, publicação |
 | `fixtures/` | amostras de importação do Todoist |
 | `build/` | ícones do app |

@@ -6,17 +6,21 @@ import {
   addTask,
   closeApp,
   createLabel,
-  createProject,
   createProfile,
+  createProject,
   dragTo,
+  expectToast,
   fixturePath,
   launchApp,
+  openPanel,
+  openTaskMenu,
   runBackupExport,
   runBackupImport,
   runBackupImportExpectFailure,
   runBackupMerge,
   runCliStatus,
-  runTodoistImport
+  runTodoistImport,
+  schedule
 } from './helpers'
 import {
   writeInvalidRecurrenceBackup,
@@ -30,7 +34,7 @@ async function y(locator: Locator): Promise<number> {
 }
 
 test.describe('ReaDo empacotado', () => {
-  test('primeiro uso mostra onboarding e atalhos', async () => {
+  test('primeiro uso mostra onboarding e atalhos', { tag: '@windows' }, async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
@@ -251,8 +255,7 @@ test.describe('ReaDo empacotado', () => {
       }, filePath)
 
       await addTask(page, 'Tarefa com anexo E2E')
-      await page.getByText('Tarefa com anexo E2E', { exact: true }).click()
-      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const panel = await openPanel(page, 'Tarefa com anexo E2E')
       await panel.getByRole('button', { name: 'Anexar arquivo' }).click()
       await expect(panel.getByText('nota-e2e.txt', { exact: true })).toBeVisible()
       await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Veja o anexo')
@@ -352,7 +355,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('mescla backup sem substituir dados e reutiliza etiquetas', async () => {
+  test('mescla backup sem substituir dados e reutiliza etiquetas', { tag: '@windows' }, async () => {
     const profile = createProfile()
     let handle = await launchApp(profile)
     try {
@@ -360,8 +363,7 @@ test.describe('ReaDo empacotado', () => {
       await addTask(page, 'Tarefa atual')
       await createLabel(page, 'etiqueta-existente')
 
-      await page.getByText('Tarefa atual', { exact: true }).click()
-      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const panel = await openPanel(page, 'Tarefa atual')
       const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-existente')
       await labelInput.press('Enter')
@@ -424,7 +426,18 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('cria, conclui e desfaz uma tarefa', async () => {
+  test('abre em inglês com READO_LANGUAGE=en (E37g)', { tag: '@windows' }, async () => {
+    const handle = await launchApp(undefined, { language: 'en' })
+    try {
+      const { page } = handle
+      // launchApp already waited for lang="en" and "Main navigation › Inbox".
+      await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('cria, conclui e desfaz uma tarefa', { tag: '@windows' }, async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
@@ -511,8 +524,7 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       await addTask(page, 'Consulta E2E')
-      await page.getByText('Consulta E2E', { exact: true }).click()
-      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const panel = await openPanel(page, 'Consulta E2E')
       const trigger = panel.getByRole('button', { name: /^Vencimento:/ })
       const picker = page.getByRole('dialog', { name: 'Escolher data' })
       await expect(trigger).toHaveText('Sem data')
@@ -547,7 +559,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('painel: Esc no título descarta, clique fora salva e o foco volta à linha', async () => {
+  test('painel: Esc no título descarta, clique fora salva e o foco volta à linha', { tag: '@windows' }, async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
@@ -585,7 +597,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('toast "Desfazer" desfaz a própria ação e recusa se outra veio depois', async () => {
+  test('toast "Desfazer" desfaz a própria ação e recusa se outra veio depois', { tag: '@windows' }, async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
@@ -603,7 +615,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(stale).toBeVisible()
       await addTask(page, 'Outra alteração E2E')
       await stale.click()
-      await expect(page.getByRole('alert').filter({ hasText: 'Outra alteração veio depois' })).toBeVisible()
+      await expectToast(page, 'Outra alteração veio depois', 'alert')
       await expect(row).toBeHidden()
       await expect(page.getByText('Outra alteração E2E', { exact: true })).toBeVisible()
     } finally {
@@ -611,7 +623,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('menu da tarefa: clique direito, agendar, copiar link, duplicar, adicionar abaixo e mover', async () => {
+  test('menu da tarefa: clique direito, agendar, copiar link, duplicar, adicionar abaixo e mover', { tag: '@windows' }, async () => {
     const handle = await launchApp()
     try {
       const { page, app } = handle
@@ -624,16 +636,13 @@ test.describe('ReaDo empacotado', () => {
       const rows = page.locator('[data-task-id]').filter({ hasText: 'Menu E2E' })
       const row = rows.first()
       const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
-      const openByRightClick = () => row.locator('[data-row-focus]').click({ button: 'right' })
 
       // Right click → Agendar ▸ Amanhã (E11a, E11f).
-      await openByRightClick()
-      await menu.getByRole('menuitem', { name: 'Agendar' }).click()
-      await page.getByRole('menu', { name: 'Agendar' }).getByRole('menuitem', { name: /^Amanhã/ }).click()
+      await schedule(page, 'Menu E2E', /^Amanhã/)
       await expect(row).toContainText('Amanhã')
 
       // Copiar link (E11d).
-      await openByRightClick()
+      await openTaskMenu(page, 'Menu E2E')
       await menu.getByRole('menuitem', { name: 'Copiar link' }).click()
       const id = await row.getAttribute('data-task-id')
       await expect
@@ -641,7 +650,7 @@ test.describe('ReaDo empacotado', () => {
         .toBe(`reado://task/${id}`)
 
       // Duplicar: the copy goes right below (E11c).
-      await openByRightClick()
+      await openTaskMenu(page, 'Menu E2E')
       await menu.getByRole('menuitem', { name: 'Duplicar' }).click()
       await expect(rows).toHaveCount(2)
 
@@ -661,7 +670,7 @@ test.describe('ReaDo empacotado', () => {
       expect(added!.y).toBeLessThan(copy!.y)
 
       // Mover para… with the search box (E11b).
-      await openByRightClick()
+      await openTaskMenu(page, 'Menu E2E')
       await menu.getByRole('menuitem', { name: 'Mover para…' }).click()
       const dialog = page.getByRole('dialog', { name: 'Mover tarefa' })
       await dialog.getByRole('combobox').fill('destino')
@@ -928,7 +937,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('importa uma exportação CSV do Todoist pelo app empacotado', async () => {
+  test('importa uma exportação CSV do Todoist pelo app empacotado', { tag: '@windows' }, async () => {
     const profile = createProfile()
     runTodoistImport(profile, 'todoist-import-sample.csv')
     const handle = await launchApp(profile)
@@ -1008,8 +1017,7 @@ test.describe('ReaDo empacotado', () => {
         }, minutes)
 
       await addTask(page, 'Tomar remédio E2E')
-      await page.getByText('Tomar remédio E2E', { exact: true }).click()
-      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const panel = await openPanel(page, 'Tomar remédio E2E')
       await panel.getByLabel('Data do lembrete').fill(await minutesAgo(1))
       await panel.getByRole('button', { name: 'Adicionar lembrete' }).click()
       // Goes off at once (not at the next 30 s tick) and the open panel hears it.
@@ -1032,7 +1040,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('arquiva e restaura uma tarefa', async () => {
+  test('arquiva e restaura uma tarefa', { tag: '@windows' }, async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
@@ -1544,8 +1552,7 @@ test.describe('ReaDo empacotado', () => {
       await addTask(page, 'Tarefa com etiqueta E2E')
       await createLabel(page, 'etiqueta-excluir')
 
-      await page.getByText('Tarefa com etiqueta E2E', { exact: true }).click()
-      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const panel = await openPanel(page, 'Tarefa com etiqueta E2E')
       const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-excluir')
       await labelInput.press('Enter')
@@ -1590,8 +1597,7 @@ test.describe('ReaDo empacotado', () => {
       await createLabel(page, 'etiqueta-vinculo')
       await createLabel(page, 'etiqueta-outra')
 
-      await page.getByText('Tarefa vinculada E2E', { exact: true }).click()
-      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const panel = await openPanel(page, 'Tarefa vinculada E2E')
       const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-vinculo')
       await labelInput.press('Enter')

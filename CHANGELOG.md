@@ -4,6 +4,16 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Base de testes e CI (E37)
+
+- **CI nas branches de release:** o CI passa a rodar também nos pushes para `release/**`, e não só em pull requests, porque uma release pode chegar à `main` sem PR. O typecheck virou um passo próprio.
+- **E2E no Windows:** o build das tags de release roda no Windows um subconjunto do E2E, com os 9 testes marcados `@windows`. Ele também pode ser disparado à mão no workflow Build, com a opção `e2e_windows`.
+- **Builder de backup:** o `BackupBuilder` (`src/shared/testing/backup-builder.ts`) monta backups de teste no formato 2 ou no formato antigo. As fixtures de mescla, de backups antigos e de desempenho passaram a usá-lo e geram os mesmos dados de antes. A de desempenho também passou a declarar o esquema certo (12).
+- **Testes novos:**
+  - o builder escreve exatamente as colunas do esquema atual e do esquema 7;
+  - um banco v7, com linhas em todas as tabelas, migra até a última versão sem perder nada e fica com as mesmas tabelas, colunas e índices de um banco novo.
+- **Helpers de E2E:** `openPanel`, `openTaskMenu`, `schedule`, `expectToast` e a opção de idioma no `launchApp`, com um teste do app em inglês.
+
 ### Pacote .deb para Ubuntu e Debian
 
 - Além do AppImage, o Linux ganhou um pacote `.deb` (amd64): instala com `sudo apt install ./ReaDo-<versão>-amd64.deb`, traz as dependências, o atalho no menu, o ícone em 8 tamanhos, o perfil do AppArmor para o Ubuntu 24.04 e o link `reado://`. O pacote da v0.5.0 foi anexado à release depois da publicação, gerado pelo CI a partir do mesmo código da tag.
