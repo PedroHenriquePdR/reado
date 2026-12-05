@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import {
   app,
   BrowserWindow,
+  dialog,
   Menu,
   Notification,
   Tray,
@@ -16,7 +17,8 @@ import { EVENTS } from '@shared/ipc'
 import {
   closeDatabase,
   initDatabase,
-  isDatabaseInitialized
+  isDatabaseInitialized,
+  NewerSchemaError
 } from './db/database'
 import { mergeBackupFromFile, readBackupFromFile, writeBackupToFile } from './db/backup'
 import { startAutoBackup, stopAutoBackup } from './auto-backup'
@@ -454,6 +456,34 @@ function handleDeepLink(url: string): void {
   }
 }
 
+const CLI_ARGUMENTS = ['--export-backup=', '--import-backup=', '--merge-backup=', '--import-todoist=']
+
+/**
+ * The data folder holds a database written by a newer ReaDo (downgrade).
+ * Opening it could lose data, so the app explains and exits with code 3.
+ */
+function refuseNewerDatabase(error: NewerSchemaError): void {
+  isQuitting = true
+  const dataFolder = app.getPath('userData')
+  const isCli = process.argv.some((argument) =>
+    CLI_ARGUMENTS.some((prefix) => argument.startsWith(prefix))
+  )
+  console.error(`[db] ${error.message} Pasta de dados: ${dataFolder}`)
+  if (!isCli) {
+    const choice = dialog.showMessageBoxSync({
+      type: 'error',
+      title: 'ReaDo',
+      message: 'Este banco de dados foi criado por uma versão mais nova do ReaDo.',
+      detail: `${error.message}\n\nInstale a versão mais recente do ReaDo para abrir seus dados. Nada foi alterado.\n\nPasta de dados: ${dataFolder}`,
+      buttons: ['Abrir pasta de dados', 'Sair'],
+      defaultId: 1,
+      cancelId: 1
+    })
+    if (choice === 0) void shell.openPath(dataFolder)
+  }
+  app.exit(3)
+}
+
 function runCliBackup(): boolean {
   const exportArg = process.argv.find((argument) => argument.startsWith('--export-backup='))
   const importArg = process.argv.find((argument) => argument.startsWith('--import-backup='))
@@ -471,6 +501,7 @@ function runCliBackup(): boolean {
       const path = importArg.slice('--import-backup='.length)
       const result = readBackupFromFile(path)
       console.info(`[backup] imported from ${result.path}`)
+      for (const warning of result.warnings) console.warn(`[backup] ${warning}`)
     }
     if (mergeArg) {
       const path = mergeArg.slice('--merge-backup='.length)
@@ -478,6 +509,7 @@ function runCliBackup(): boolean {
       console.info(
         `[backup] merged ${result.path}: ${result.summary.tasks} tarefa(s), ${result.summary.projects} projeto(s), ${result.summary.labels} etiqueta(s), ${result.summary.skipped} item(ns) ignorado(s)`
       )
+      for (const warning of result.warnings) console.warn(`[backup] ${warning}`)
     }
   } catch (error) {
     console.error('[backup] command failed:', error)
@@ -609,7 +641,15 @@ if (!gotTheLock) {
       app.setAppUserModelId('com.rea.todoist')
     }
 
-    initDatabase(join(app.getPath('userData'), 'reado.db'))
+    try {
+      initDatabase(join(app.getPath('userData'), 'reado.db'))
+    } catch (error) {
+      if (error instanceof NewerSchemaError) {
+        refuseNewerDatabase(error)
+        return
+      }
+      throw error
+    }
     configureProtocol()
 
     if (runCliBackup()) return

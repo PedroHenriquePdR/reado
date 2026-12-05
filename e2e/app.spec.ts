@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test'
-import { writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import Database from 'better-sqlite3'
 import {
   addTask,
   closeApp,
@@ -9,8 +10,11 @@ import {
   createProfile,
   dragTo,
   launchApp,
+  runBackupExport,
+  runBackupImport,
   runBackupImportExpectFailure,
   runBackupMerge,
+  runCliStatus,
   runTodoistImport
 } from './helpers'
 import { writeMergeBackup } from './merge-fixture'
@@ -155,6 +159,80 @@ test.describe('ReaDo empacotado', () => {
     } finally {
       await closeApp(handle)
     }
+  })
+
+  test('importar backup preserva preferências desta máquina e guarda cópia antes', async () => {
+    const profile = createProfile()
+    let handle = await launchApp(profile)
+    try {
+      await addTask(handle.page, 'Tarefa antes do import')
+      await handle.page.evaluate(async () => {
+        const rea = (window as unknown as {
+          rea: { settings: { update: (input: unknown) => Promise<unknown> } }
+        }).rea
+        await rea.settings.update({
+          patch: { theme: 'light', backupFolder: '/meu/backup', checkUpdatesOnStartup: false }
+        })
+      })
+      await closeApp(handle, true)
+
+      const exportPath = path.join(profile, 'export.json')
+      runBackupExport(profile, exportPath)
+      const backup = JSON.parse(readFileSync(exportPath, 'utf8')) as {
+        formatVersion: number
+        schemaVersion: number
+        tables: Record<string, unknown[]>
+      }
+      expect(backup.formatVersion).toBe(2)
+      expect(Number.isInteger(backup.schemaVersion)).toBe(true)
+
+      // Another machine's preferences inside the backup.
+      backup.tables.settings = [
+        { key: 'theme', value: '"dark"' },
+        { key: 'backupFolder', value: '"/outra/maquina"' },
+        { key: 'checkUpdatesOnStartup', value: 'true' }
+      ]
+      const importPath = path.join(profile, 'import.json')
+      writeFileSync(importPath, JSON.stringify(backup))
+      runBackupImport(profile, importPath)
+
+      const copies = readdirSync(path.join(profile, 'backups', 'pre-import'))
+      expect(copies).toHaveLength(1)
+
+      handle = await launchApp(profile)
+      const settings = await handle.page.evaluate(async () => {
+        const rea = (window as unknown as {
+          rea: { bootstrap: () => Promise<{ data?: { settings: Record<string, unknown> } }> }
+        }).rea
+        return (await rea.bootstrap()).data?.settings
+      })
+      expect(settings).toMatchObject({
+        theme: 'dark',
+        backupFolder: '/meu/backup',
+        checkUpdatesOnStartup: false
+      })
+      await expect(handle.page.getByText('Tarefa antes do import', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('banco de uma versão mais nova faz a CLI sair com código 3 sem alterá-lo', async () => {
+    const profile = createProfile()
+    const handle = await launchApp(profile)
+    await closeApp(handle, true)
+
+    const databasePath = path.join(profile, 'reado.db')
+    const database = new Database(databasePath)
+    database.pragma('user_version = 999')
+    database.close()
+
+    const status = runCliStatus(profile, [`--export-backup=${path.join(profile, 'x.json')}`])
+    expect(status).toBe(3)
+
+    const reopened = new Database(databasePath, { readonly: true })
+    expect(reopened.pragma('user_version', { simple: true })).toBe(999)
+    reopened.close()
   })
 
   test('restore inválido não altera os dados existentes', async () => {

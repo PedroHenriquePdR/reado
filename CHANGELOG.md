@@ -4,6 +4,16 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado] — v0.4.0
 
+### Backup e dados (E1)
+
+- Formato de backup 2, com a versão do esquema do banco: backups de versões antigas (formato 1) continuam sendo lidos; backup de uma versão mais nova do app é recusado sem tocar nos dados.
+- Importar e mesclar usam só colunas que existem no banco (nomes vindos do arquivo nunca entram no SQL), aceitam linhas com colunas diferentes e booleanos, e recusam valores inválidos e subtarefas/projetos em ciclo.
+- Importar mantém as preferências desta máquina (pasta e liga/desliga do backup automático, abrir no login, atualizações).
+- Antes de importar ou mesclar, o app guarda uma cópia do banco atual em `backups/pre-import` (últimas 5).
+- Mesclar não altera registros existentes: vínculos, comentários, anexos e lembretes só entram com tarefas novas; etiquetas são reaproveitadas pelo nome sem acento e caixa.
+- O app se recusa a abrir um banco criado por uma versão mais nova (aviso e saída com código 3) e copia o banco para `pre-migration/` antes de migrar.
+- Gravação de backup atômica (arquivo temporário + renomear).
+
 ### Segurança
 
 - Content Security Policy no renderer empacotado: só scripts, estilos, fontes e imagens do próprio app; nada remoto, sem eval, plugins ou frames (E4c).

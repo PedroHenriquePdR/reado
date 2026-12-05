@@ -1,0 +1,580 @@
+import type Database from 'better-sqlite3'
+import { basename, join } from 'node:path'
+import { normalizeText } from '@shared/text'
+import type { BackupMergeSummary } from '@shared/types'
+import { LATEST_SCHEMA_VERSION, runBackfillsSince } from './database'
+import { sanitizeAllTaskContainers, sanitizeTaskContainers } from './tasks'
+
+/**
+ * Backup format, independent of Electron so it can be unit tested against a
+ * real (in-memory) database.
+ *
+ * Format 2 adds `schemaVersion` (the database `user_version`), so an app can
+ * refuse a backup written by a newer schema and re-run data backfills for a
+ * backup written by an older one. Format 1 files (v0.1–v0.3) are still read.
+ */
+
+export const BACKUP_FORMAT_VERSION = 2
+/** Format 1 files were written by v0.1–v0.3.x, whose newest schema was 7. */
+const LEGACY_SCHEMA_VERSION = 7
+
+type Connection = Database.Database
+type Row = Record<string, unknown>
+
+export interface BackupBlob {
+  fileName: string
+  mimeType: string
+  dataBase64: string
+}
+
+export interface BackupFile {
+  formatVersion: number
+  schemaVersion: number
+  appVersion: string
+  exportedAt: string
+  tables: Record<string, Row[]>
+  files?: Record<string, BackupBlob>
+}
+
+export class BackupError extends Error {
+  constructor(
+    readonly code: string,
+    message: string
+  ) {
+    super(message)
+    this.name = 'BackupError'
+  }
+}
+
+type MergeRule =
+  /** insert rows whose id does not exist yet */
+  | 'insert'
+  /** reuse labels by (normalized) name, remap links */
+  | 'labels'
+  /** only rows whose task was inserted by this same merge */
+  | 'task-children'
+  /** only files of comments inserted by this same merge */
+  | 'attachments'
+  /** never merged */
+  | 'skip'
+
+interface TableSpec {
+  name: string
+  exported: boolean
+  merge: MergeRule
+  summary?: Exclude<keyof BackupMergeSummary, 'skipped' | 'labelsReused'>
+}
+
+/**
+ * Every table of the database, in insert (dependency) order; import deletes
+ * in reverse order. A table missing here is a bug: the test "nenhuma tabela
+ * esquecida" compares this list with sqlite_master.
+ */
+export const TABLES: readonly TableSpec[] = [
+  { name: 'projects', exported: true, merge: 'insert', summary: 'projects' },
+  { name: 'sections', exported: true, merge: 'insert', summary: 'sections' },
+  { name: 'labels', exported: true, merge: 'labels', summary: 'labels' },
+  { name: 'filters', exported: true, merge: 'insert', summary: 'filters' },
+  { name: 'templates', exported: true, merge: 'insert', summary: 'templates' },
+  { name: 'tasks', exported: true, merge: 'insert', summary: 'tasks' },
+  { name: 'task_labels', exported: true, merge: 'task-children', summary: 'taskLabels' },
+  { name: 'comments', exported: true, merge: 'task-children', summary: 'comments' },
+  { name: 'attachments', exported: true, merge: 'attachments', summary: 'attachments' },
+  { name: 'reminders', exported: true, merge: 'task-children', summary: 'reminders' },
+  { name: 'settings', exported: true, merge: 'skip' },
+  // Undo journal: local to this database, never exported; cleared on import.
+  { name: 'change_log', exported: false, merge: 'skip' }
+]
+
+/**
+ * Settings that describe this machine. A full import keeps the local values
+ * instead of taking them from the backup (another computer's backup folder,
+ * login item or update preferences must not leak in).
+ */
+export const MACHINE_LOCAL_SETTINGS = [
+  'windowState',
+  'backupFolder',
+  'autoBackup',
+  'openAtLogin',
+  'checkUpdatesOnStartup',
+  'autoDownloadUpdates'
+] as const
+
+const LOCAL_SETTING_KEYS: ReadonlySet<string> = new Set(MACHINE_LOCAL_SETTINGS)
+
+function emptySummary(): BackupMergeSummary {
+  return {
+    projects: 0,
+    sections: 0,
+    labels: 0,
+    labelsReused: 0,
+    filters: 0,
+    templates: 0,
+    tasks: 0,
+    taskLabels: 0,
+    comments: 0,
+    attachments: 0,
+    reminders: 0,
+    skipped: 0
+  }
+}
+
+export function safeFileName(value: string): string {
+  return (
+    basename(value)
+      .replace(/[^\p{L}\p{N}._ -]/gu, '_')
+      .trim() || 'arquivo'
+  )
+}
+
+function quoteIdentifier(identifier: string): string {
+  return `"${identifier.replaceAll('"', '""')}"`
+}
+
+/** Parses and validates a backup file's JSON text. */
+export function parseBackup(raw: string): BackupFile {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    throw new BackupError('backup.invalid', 'Arquivo de backup inválido ou de versão incompatível')
+  }
+  if (parsed === null || typeof parsed !== 'object') {
+    throw new BackupError('backup.invalid', 'Arquivo de backup inválido ou de versão incompatível')
+  }
+  const payload = parsed as Partial<BackupFile>
+  if (payload.formatVersion !== 1 && payload.formatVersion !== BACKUP_FORMAT_VERSION) {
+    throw new BackupError(
+      'backup.unsupportedFormat',
+      'Arquivo de backup inválido ou de versão incompatível'
+    )
+  }
+  if (!payload.tables || typeof payload.tables !== 'object') {
+    throw new BackupError('backup.invalid', 'Arquivo de backup inválido ou de versão incompatível')
+  }
+  const schemaVersion =
+    payload.formatVersion === 1 ? LEGACY_SCHEMA_VERSION : Number(payload.schemaVersion)
+  if (!Number.isInteger(schemaVersion) || schemaVersion < 1) {
+    throw new BackupError('backup.invalid', 'Arquivo de backup inválido ou de versão incompatível')
+  }
+  if (schemaVersion > LATEST_SCHEMA_VERSION) {
+    throw new BackupError(
+      'backup.newerSchema',
+      `Este backup foi feito por uma versão mais nova do ReaDo (esquema ${schemaVersion}). Atualize o app para importá-lo.`
+    )
+  }
+  for (const [table, rows] of Object.entries(payload.tables)) {
+    if (!Array.isArray(rows) || rows.some((row) => row === null || typeof row !== 'object')) {
+      throw new BackupError('backup.invalid', `Tabela inválida no backup: ${table}`)
+    }
+  }
+  return {
+    formatVersion: payload.formatVersion,
+    schemaVersion,
+    appVersion: String(payload.appVersion ?? ''),
+    exportedAt: String(payload.exportedAt ?? ''),
+    tables: payload.tables,
+    files: payload.files ?? {}
+  }
+}
+
+function toSqlValue(table: string, column: string, value: unknown): unknown {
+  if (value === undefined || value === null) return null
+  if (typeof value === 'boolean') return value ? 1 : 0
+  if (typeof value === 'number' || typeof value === 'string' || typeof value === 'bigint') {
+    return value
+  }
+  throw new BackupError('backup.invalidValue', `Valor inválido no backup em ${table}.${column}`)
+}
+
+/**
+ * Inserts backup rows using only columns that exist in the table (names are
+ * never taken verbatim from the file into SQL) and one statement per column
+ * set, so rows with different keys import correctly and missing columns get
+ * their DEFAULT.
+ */
+class RowWriter {
+  private readonly columns = new Map<string, Set<string>>()
+  private readonly statements = new Map<string, Database.Statement>()
+  private readonly warned = new Set<string>()
+
+  constructor(
+    private readonly connection: Connection,
+    private readonly verb: 'INSERT' | 'INSERT OR IGNORE',
+    private readonly warnings: string[]
+  ) {}
+
+  private columnsOf(table: string): Set<string> {
+    let set = this.columns.get(table)
+    if (!set) {
+      const info = this.connection.prepare(`PRAGMA table_info(${quoteIdentifier(table)})`).all() as Array<{
+        name: string
+      }>
+      set = new Set(info.map((column) => column.name))
+      this.columns.set(table, set)
+    }
+    return set
+  }
+
+  write(table: string, row: Row): boolean {
+    const allowed = this.columnsOf(table)
+    const keys: string[] = []
+    for (const key of Object.keys(row)) {
+      if (allowed.has(key)) {
+        keys.push(key)
+      } else if (!this.warned.has(`${table}.${key}`)) {
+        this.warned.add(`${table}.${key}`)
+        this.warnings.push(`Coluna desconhecida ignorada: ${table}.${key}`)
+      }
+    }
+    if (keys.length === 0) return false
+    const signature = `${table}\u0000${keys.join('\u0000')}`
+    let statement = this.statements.get(signature)
+    if (!statement) {
+      statement = this.connection.prepare(
+        `${this.verb} INTO ${quoteIdentifier(table)} (${keys.map(quoteIdentifier).join(', ')}) VALUES (${keys
+          .map(() => '?')
+          .join(', ')})`
+      )
+      this.statements.set(signature, statement)
+    }
+    return statement.run(...keys.map((key) => toSqlValue(table, key, row[key]))).changes > 0
+  }
+}
+
+/** First id found inside a parent_id cycle, or null. */
+function findParentCycle(connection: Connection, table: 'tasks' | 'projects'): string | null {
+  const rows = connection
+    .prepare(`SELECT id, parent_id FROM ${table} WHERE parent_id IS NOT NULL`)
+    .all() as Array<{ id: string; parent_id: string }>
+  const parentOf = new Map(rows.map((row) => [row.id, row.parent_id]))
+  const acyclic = new Set<string>()
+  for (const start of parentOf.keys()) {
+    const path = new Set<string>()
+    let current: string | undefined = start
+    while (current !== undefined && parentOf.has(current) && !acyclic.has(current)) {
+      if (path.has(current)) return current
+      path.add(current)
+      current = parentOf.get(current)
+    }
+    for (const id of path) acyclic.add(id)
+  }
+  return null
+}
+
+function assertNoCycles(connection: Connection): void {
+  for (const table of ['tasks', 'projects'] as const) {
+    if (findParentCycle(connection, table)) {
+      throw new BackupError(
+        'backup.cycle',
+        table === 'tasks'
+          ? 'O backup contém subtarefas em ciclo (uma tarefa é subtarefa de si mesma).'
+          : 'O backup contém projetos em ciclo (um projeto é subprojeto de si mesmo).'
+      )
+    }
+  }
+}
+
+function assertForeignKeys(connection: Connection): void {
+  const violations = connection.pragma('foreign_key_check') as unknown[]
+  if (violations.length > 0) {
+    throw new BackupError(
+      'backup.invalidReferences',
+      'O backup contém referências inválidas entre registros'
+    )
+  }
+}
+
+export interface ExportOptions {
+  appVersion: string
+  /** File contents of a stored attachment, or null when it is missing. */
+  readAttachment: (storedPath: string) => Buffer | null
+  now?: Date
+}
+
+/** Builds the backup payload of the whole database. */
+export function buildBackup(connection: Connection, options: ExportOptions): BackupFile {
+  const tables: Record<string, Row[]> = {}
+  const files: Record<string, BackupBlob> = {}
+
+  for (const spec of TABLES) {
+    if (!spec.exported) continue
+    const rows = connection.prepare(`SELECT * FROM ${quoteIdentifier(spec.name)}`).all() as Row[]
+
+    if (spec.name === 'attachments') {
+      tables.attachments = []
+      for (const row of rows) {
+        const data = options.readAttachment(String(row.file_path ?? ''))
+        if (!data) continue
+        tables.attachments.push({ ...row, file_path: '' })
+        files[String(row.id)] = {
+          fileName: String(row.file_name),
+          mimeType: String(row.mime_type),
+          dataBase64: data.toString('base64')
+        }
+      }
+      continue
+    }
+
+    tables[spec.name] =
+      spec.name === 'settings' ? rows.filter((row) => row.key !== 'windowState') : rows
+  }
+
+  return {
+    formatVersion: BACKUP_FORMAT_VERSION,
+    schemaVersion: connection.pragma('user_version', { simple: true }) as number,
+    appVersion: options.appVersion,
+    exportedAt: (options.now ?? new Date()).toISOString(),
+    tables,
+    files
+  }
+}
+
+export interface FileStore {
+  attachmentsDirectory: string
+  writeFile: (path: string, data: Buffer) => void
+  removeFile: (path: string) => void
+}
+
+export interface RestoreResult {
+  warnings: string[]
+}
+
+function storedAttachmentPath(directory: string, id: string, fileName: string): string {
+  return join(directory, `${id}-${safeFileName(fileName)}`)
+}
+
+/**
+ * Replaces the whole database with the backup (one transaction), keeping
+ * this machine's local settings. Attachment files are written first and
+ * removed again if anything fails; replaced files are removed only after
+ * the commit.
+ */
+export function restoreBackup(
+  connection: Connection,
+  payload: BackupFile,
+  files: FileStore
+): RestoreResult {
+  const warnings: string[] = []
+  const writer = new RowWriter(connection, 'INSERT', warnings)
+  const oldAttachmentPaths = (
+    connection.prepare('SELECT file_path FROM attachments').all() as Array<{ file_path: string }>
+  ).map((row) => row.file_path)
+  const localSettings = connection
+    .prepare(
+      `SELECT key, value FROM settings WHERE key IN (${MACHINE_LOCAL_SETTINGS.map(() => '?').join(', ')})`
+    )
+    .all(...MACHINE_LOCAL_SETTINGS) as Array<{ key: string; value: string }>
+  const writtenPaths = new Set<string>()
+
+  connection.pragma('foreign_keys = OFF')
+  try {
+    const run = connection.transaction(() => {
+      for (const spec of [...TABLES].reverse()) {
+        connection.prepare(`DELETE FROM ${quoteIdentifier(spec.name)}`).run()
+      }
+
+      for (const spec of TABLES) {
+        if (!spec.exported) continue
+        for (const row of payload.tables[spec.name] ?? []) {
+          if (spec.name === 'settings' && LOCAL_SETTING_KEYS.has(String(row.key))) {
+            continue
+          }
+          writer.write(spec.name, row)
+        }
+      }
+
+      const keepLocal = connection.prepare(
+        'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+      )
+      for (const setting of localSettings) keepLocal.run(setting.key, setting.value)
+
+      for (const [id, file] of Object.entries(payload.files ?? {})) {
+        const row = connection.prepare('SELECT file_name FROM attachments WHERE id = ?').get(id) as
+          | { file_name: string }
+          | undefined
+        if (!row) continue
+        const storedPath = storedAttachmentPath(
+          files.attachmentsDirectory,
+          id,
+          file.fileName || row.file_name
+        )
+        files.writeFile(storedPath, Buffer.from(file.dataBase64, 'base64'))
+        writtenPaths.add(storedPath)
+        connection.prepare('UPDATE attachments SET file_path = ? WHERE id = ?').run(storedPath, id)
+      }
+      connection
+        .prepare("DELETE FROM attachments WHERE file_path IS NULL OR file_path = ''")
+        .run()
+
+      runBackfillsSince(connection, payload.schemaVersion)
+      assertNoCycles(connection)
+      sanitizeAllTaskContainers()
+      assertForeignKeys(connection)
+    })
+    run()
+  } catch (error) {
+    for (const path of writtenPaths) {
+      try {
+        files.removeFile(path)
+      } catch {
+        // Best effort cleanup after a failed import.
+      }
+    }
+    throw error
+  } finally {
+    connection.pragma('foreign_keys = ON')
+  }
+
+  for (const oldPath of oldAttachmentPaths) {
+    if (!oldPath || writtenPaths.has(oldPath)) continue
+    try {
+      files.removeFile(oldPath)
+    } catch {
+      // Best effort cleanup for files replaced by the imported backup.
+    }
+  }
+
+  return { warnings }
+}
+
+export interface MergeResult {
+  summary: BackupMergeSummary
+  warnings: string[]
+}
+
+/**
+ * Adds what does not exist yet and never changes existing records:
+ * - projects, sections, filters, templates and tasks are inserted when their
+ *   id is new;
+ * - labels are reused by name (accents and case ignored) or id;
+ * - links, comments and reminders only come with tasks inserted by this
+ *   merge, and attachment files only with comments inserted by it (older
+ *   versions attached them to existing, even deleted, records).
+ */
+export function mergeBackup(
+  connection: Connection,
+  payload: BackupFile,
+  files: FileStore
+): MergeResult {
+  const warnings: string[] = []
+  const writer = new RowWriter(connection, 'INSERT OR IGNORE', warnings)
+  const summary = emptySummary()
+  const insertedTasks = new Set<string>()
+  const insertedComments = new Set<string>()
+  const labelMap = new Map<string, string>()
+  const copiedPaths: string[] = []
+
+  const count = (spec: TableSpec, inserted: boolean): void => {
+    if (inserted && spec.summary) summary[spec.summary] += 1
+    else if (!inserted) summary.skipped += 1
+  }
+
+  connection.pragma('foreign_keys = OFF')
+  try {
+    const run = connection.transaction(() => {
+      for (const spec of TABLES) {
+        const rows = payload.tables[spec.name] ?? []
+        if (spec.merge === 'skip') continue
+
+        if (spec.merge === 'insert') {
+          for (const row of rows) {
+            const inserted = writer.write(spec.name, row)
+            if (inserted && spec.name === 'tasks') insertedTasks.add(String(row.id))
+            count(spec, inserted)
+          }
+          continue
+        }
+
+        if (spec.merge === 'labels') {
+          const existing = connection.prepare('SELECT id, name FROM labels').all() as Array<{
+            id: string
+            name: string
+          }>
+          const byName = new Map(existing.map((label) => [normalizeText(label.name), label.id]))
+          const byId = new Set(existing.map((label) => label.id))
+          for (const row of rows) {
+            const backupId = String(row.id)
+            const key = normalizeText(String(row.name ?? ''))
+            const reused = byName.get(key) ?? (byId.has(backupId) ? backupId : undefined)
+            if (reused) {
+              labelMap.set(backupId, reused)
+              summary.labelsReused += 1
+              continue
+            }
+            if (writer.write('labels', row)) {
+              labelMap.set(backupId, backupId)
+              byName.set(key, backupId)
+              byId.add(backupId)
+              summary.labels += 1
+            } else {
+              summary.skipped += 1
+            }
+          }
+          continue
+        }
+
+        if (spec.merge === 'task-children') {
+          for (const row of rows) {
+            if (!insertedTasks.has(String(row.task_id))) {
+              summary.skipped += 1
+              continue
+            }
+            const target =
+              spec.name === 'task_labels'
+                ? { ...row, label_id: labelMap.get(String(row.label_id)) ?? row.label_id }
+                : row
+            if (
+              spec.name === 'task_labels' &&
+              !connection.prepare('SELECT 1 FROM labels WHERE id = ?').get(target.label_id)
+            ) {
+              summary.skipped += 1
+              continue
+            }
+            const inserted = writer.write(spec.name, target)
+            if (inserted && spec.name === 'comments') insertedComments.add(String(row.id))
+            count(spec, inserted)
+          }
+          continue
+        }
+
+        // attachments
+        for (const row of rows) {
+          const id = String(row.id)
+          const commentId = String(row.comment_id)
+          const file = payload.files?.[id]
+          const comment = connection
+            .prepare('SELECT deleted_at FROM comments WHERE id = ?')
+            .get(commentId) as { deleted_at: string | null } | undefined
+          if (!file || !insertedComments.has(commentId) || !comment || comment.deleted_at) {
+            summary.skipped += 1
+            continue
+          }
+          const storedPath = storedAttachmentPath(files.attachmentsDirectory, id, file.fileName)
+          files.writeFile(storedPath, Buffer.from(file.dataBase64, 'base64'))
+          copiedPaths.push(storedPath)
+          count(spec, writer.write('attachments', { ...row, file_path: storedPath }))
+        }
+      }
+
+      runBackfillsSince(connection, payload.schemaVersion)
+      assertNoCycles(connection)
+      sanitizeTaskContainers([...insertedTasks])
+      assertForeignKeys(connection)
+    })
+    run()
+  } catch (error) {
+    for (const path of copiedPaths) {
+      try {
+        files.removeFile(path)
+      } catch {
+        // Best effort cleanup after a failed merge.
+      }
+    }
+    throw error
+  } finally {
+    connection.pragma('foreign_keys = ON')
+  }
+
+  return { summary, warnings }
+}

@@ -204,6 +204,35 @@ export function sanitizeTaskContainers(ids: string[]): string[] {
   return moved
 }
 
+/**
+ * Set-based version of sanitizeTaskContainers for every active task, used
+ * after importing or merging a backup. Returns how many tasks changed.
+ */
+export function sanitizeAllTaskContainers(): number {
+  const connection = getSqlite()
+  const timestamp = nowIso()
+  const toInbox = connection
+    .prepare(
+      `UPDATE tasks SET project_id = NULL, section_id = NULL, updated_at = ?
+       WHERE archived_at IS NULL AND deleted_at IS NULL AND project_id IS NOT NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM projects p
+           WHERE p.id = tasks.project_id AND p.deleted_at IS NULL AND p.archived_at IS NULL
+         )`
+    )
+    .run(timestamp).changes
+  const leaveSection = connection
+    .prepare(
+      `UPDATE tasks SET section_id = NULL, updated_at = ?
+       WHERE archived_at IS NULL AND deleted_at IS NULL AND section_id IS NOT NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM sections s WHERE s.id = tasks.section_id AND s.deleted_at IS NULL
+         )`
+    )
+    .run(timestamp).changes
+  return toInbox + leaveSection
+}
+
 export function softDeleteTaskSnapshots(ids: string[]): void {
   if (ids.length === 0) return
   const connection = getSqlite()

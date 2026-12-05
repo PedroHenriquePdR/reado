@@ -80,6 +80,24 @@ export function runTodoistImport(profile: string, fixture: string): void {
   })
 }
 
+export function runBackupExport(profile: string, backupPath: string): void {
+  execFileSync(packagedExecutable(), [...appArgs(profile), `--export-backup=${backupPath}`], {
+    env: appEnv(),
+    timeout: 120_000,
+    stdio: 'pipe'
+  })
+}
+
+/** Runs the packaged app with CLI arguments and returns its exit code. */
+export function runCliStatus(profile: string, args: string[]): number {
+  const result = spawnSync(packagedExecutable(), [...appArgs(profile), ...args], {
+    env: appEnv(),
+    timeout: 120_000,
+    stdio: 'pipe'
+  })
+  return result.status ?? -1
+}
+
 export function runBackupImport(profile: string, backupPath: string): void {
   execFileSync(packagedExecutable(), [...appArgs(profile), `--import-backup=${backupPath}`], {
     env: appEnv(),

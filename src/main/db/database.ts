@@ -1,3 +1,5 @@
+import { mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import Database from 'better-sqlite3'
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
 import * as schema from './schema'
@@ -8,6 +10,12 @@ let sqlite: Database.Database | null = null
 let db: AppDatabase | null = null
 let initialized = false
 
+/**
+ * Schema migrations, append-only: migration N (1-based) brings the database
+ * to `user_version = N`. Never edit or reorder a published migration, and
+ * keep them additive (ADD COLUMN with NULL/DEFAULT, CREATE TABLE/INDEX) so a
+ * previous app version can still open a newer database file.
+ */
 const migrations: Array<(connection: Database.Database) => void> = [
   (connection) => {
     connection.exec(`
@@ -179,12 +187,91 @@ const migrations: Array<(connection: Database.Database) => void> = [
   }
 ]
 
-function migrate(connection: Database.Database): void {
+/** Schema version this app writes (and the newest it can open). */
+export const LATEST_SCHEMA_VERSION = migrations.length
+
+/**
+ * Data backfills for migrations whose new column/table derives from data
+ * that already exists (e.g. a completions log built from completed tasks).
+ * Keyed by migration version. They run right after the migration and again
+ * after importing a backup written with an older schema, so they must be
+ * idempotent.
+ */
+const backfills: Partial<Record<number, (connection: Database.Database) => void>> = {}
+
+/** Re-runs the backfills of every migration newer than `fromVersion`. */
+export function runBackfillsSince(connection: Database.Database, fromVersion: number): void {
+  for (let version = fromVersion + 1; version <= LATEST_SCHEMA_VERSION; version += 1) {
+    backfills[version]?.(connection)
+  }
+}
+
+/** The database file was written by a newer app (schema we do not know). */
+export class NewerSchemaError extends Error {
+  readonly code = 'db.newerSchema'
+
+  constructor(
+    readonly found: number,
+    readonly supported: number
+  ) {
+    super(
+      `Este banco de dados foi criado por uma versão mais nova do ReaDo (esquema ${found}; esta versão entende até ${supported}).`
+    )
+    this.name = 'NewerSchemaError'
+  }
+}
+
+const PRE_MIGRATION_COPIES = 3
+
+/**
+ * Copies the database before an upgrade migrates it, into
+ * `<data>/pre-migration/`, keeping the newest copies. Best effort: a failed
+ * copy is logged and the migration still runs.
+ */
+function snapshotBeforeMigration(
+  connection: Database.Database,
+  filePath: string,
+  fromVersion: number
+): void {
+  try {
+    const folder = join(dirname(filePath), 'pre-migration')
+    mkdirSync(folder, { recursive: true })
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    connection.prepare('VACUUM INTO ?').run(join(folder, `reado-v${fromVersion}-${stamp}.db`))
+    const copies = readdirSync(folder)
+      .filter((name) => /^reado-v\d+-.+\.db$/.test(name))
+      .map((name) => ({ name, mtime: statSync(join(folder, name)).mtimeMs }))
+      .sort((a, b) => b.mtime - a.mtime)
+    for (const copy of copies.slice(PRE_MIGRATION_COPIES)) {
+      unlinkSync(join(folder, copy.name))
+    }
+  } catch (error) {
+    console.warn('[db] could not copy the database before migrating:', error)
+  }
+}
+
+/**
+ * Brings `connection` to `target` (default: latest). Exported for tests that
+ * need a database at an older schema.
+ */
+export function applyMigrations(
+  connection: Database.Database,
+  filePath: string,
+  target = LATEST_SCHEMA_VERSION
+): void {
   const current = connection.pragma('user_version', { simple: true }) as number
-  for (let index = current; index < migrations.length; index += 1) {
+  if (current > LATEST_SCHEMA_VERSION) {
+    throw new NewerSchemaError(current, LATEST_SCHEMA_VERSION)
+  }
+  if (current > 0 && current < target && filePath !== ':memory:') {
+    snapshotBeforeMigration(connection, filePath, current)
+  }
+  for (let index = current; index < target; index += 1) {
+    const version = index + 1
     const run = connection.transaction(() => {
       migrations[index](connection)
-      connection.pragma(`user_version = ${index + 1}`)
+      backfills[version]?.(connection)
+      connection.pragma(`user_version = ${version}`)
     })
     run()
   }
@@ -193,11 +280,17 @@ function migrate(connection: Database.Database): void {
 export function initDatabase(filePath: string): AppDatabase {
   if (db) return db
 
-  sqlite = new Database(filePath)
-  sqlite.pragma('journal_mode = WAL')
-  sqlite.pragma('foreign_keys = ON')
-  sqlite.pragma('synchronous = NORMAL')
-  migrate(sqlite)
+  const connection = new Database(filePath)
+  try {
+    connection.pragma('journal_mode = WAL')
+    connection.pragma('foreign_keys = ON')
+    connection.pragma('synchronous = NORMAL')
+    applyMigrations(connection, filePath)
+  } catch (error) {
+    connection.close()
+    throw error
+  }
+  sqlite = connection
 
   db = drizzle(sqlite, { schema })
   initialized = true
