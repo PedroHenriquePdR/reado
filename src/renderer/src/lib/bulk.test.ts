@@ -1,26 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { Label, Task } from '@shared/types'
+import type { Task } from '@shared/types'
+import { makeLabel } from '@shared/testing/factories'
 import { buildBulkLabelInput, getBulkLabelState } from './bulk'
 
-const labels: Label[] = [
-  {
-    id: 'l1',
-    name: 'casa',
-    color: 'green',
-    isFavorite: false,
-    labelOrder: 1,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z'
-  },
-  {
-    id: 'l2',
-    name: 'trabalho',
-    color: 'blue',
-    isFavorite: false,
-    labelOrder: 2,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z'
-  }
+const labels = [
+  makeLabel({ id: 'l1', name: 'casa', color: 'green', labelOrder: 1 }),
+  makeLabel({ id: 'l2', name: 'trabalho', color: 'blue', labelOrder: 2 })
 ]
 
 function task(labelIds: string[]): Pick<Task, 'labelIds'> {

@@ -1,31 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Task } from '@shared/types'
+import { localIso, TEST_NOW as NOW } from '@shared/testing/clock'
+import { makeTask as task } from '@shared/testing/factories'
 import { buildKarmaStats, groupCompletedByDay } from './productivity'
-
-const NOW = new Date(2026, 11, 4, 10, 0, 0) // sexta, 4 dez 2026
-
-function task(partial: Partial<Task> & Pick<Task, 'id' | 'content'>): Task {
-  return {
-    description: '',
-    projectId: null,
-    sectionId: null,
-    parentId: null,
-    priority: 1,
-    dueDate: null,
-    dueDatetime: null,
-    dueTimezone: null,
-    dueString: null,
-    isRecurring: false,
-    recurrence: null,
-    childOrder: 1,
-    isCompleted: false,
-    completedAt: null,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z',
-    labelIds: [],
-    ...partial
-  }
-}
 
 describe('produtividade', () => {
   const tasks = [
@@ -34,21 +10,21 @@ describe('produtividade', () => {
       content: 'Hoje',
       isCompleted: true,
       priority: 1,
-      completedAt: '2026-12-04T12:00:00.000Z'
+      completedAt: localIso(2026, 12, 4)
     }),
     task({
       id: 't2',
       content: 'Ontem',
       isCompleted: true,
       priority: 3,
-      completedAt: '2026-12-03T12:00:00.000Z'
+      completedAt: localIso(2026, 12, 3)
     }),
     task({
       id: 't3',
       content: 'Anteontem',
       isCompleted: true,
       priority: 4,
-      completedAt: '2026-12-02T12:00:00.000Z'
+      completedAt: localIso(2026, 12, 2)
     }),
     task({
       id: 't4',

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import type { Label, Project, Section, Task } from '@shared/types'
+import type { Task } from '@shared/types'
+import { localIso, TEST_NOW as NOW } from '@shared/testing/clock'
+import {
+  makeLabel,
+  makeProject,
+  makeSection,
+  makeTask as task
+} from '@shared/testing/factories'
 import {
   buildTaskTree,
   buildViewData,
@@ -9,67 +16,11 @@ import {
   flattenTree
 } from './selectors'
 
-const NOW = new Date(2026, 11, 4, 10, 0, 0) // sexta, 4 dez 2026
+const projects = [makeProject({ id: 'p1', name: 'Pessoal', color: 'blue' })]
 
-function task(partial: Partial<Task> & Pick<Task, 'id' | 'content'>): Task {
-  return {
-    description: '',
-    projectId: null,
-    sectionId: null,
-    parentId: null,
-    priority: 1,
-    dueDate: null,
-    dueDatetime: null,
-    dueTimezone: null,
-    dueString: null,
-    isRecurring: false,
-    recurrence: null,
-    childOrder: 1,
-    isCompleted: false,
-    completedAt: null,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z',
-    labelIds: [],
-    ...partial
-  }
-}
+const sections = [makeSection({ id: 's1', projectId: 'p1', name: 'Semana' })]
 
-const projects: Project[] = [
-  {
-    id: 'p1',
-    name: 'Pessoal',
-    color: 'blue',
-    parentId: null,
-    childOrder: 1,
-    isFavorite: false,
-    viewStyle: 'list',
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z'
-  }
-]
-
-const sections: Section[] = [
-  {
-    id: 's1',
-    projectId: 'p1',
-    name: 'Semana',
-    sectionOrder: 1,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z'
-  }
-]
-
-const labels: Label[] = [
-  {
-    id: 'l1',
-    name: 'casa',
-    color: 'green',
-    isFavorite: false,
-    labelOrder: 1,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z'
-  }
-]
+const labels = [makeLabel({ id: 'l1', name: 'casa', color: 'green' })]
 
 const tasks: Task[] = [
   task({ id: 't1', content: 'Inbox aberta', childOrder: 1 }),
@@ -100,7 +51,7 @@ const tasks: Task[] = [
     content: 'Concluída hoje',
     dueDate: '2026-12-04',
     isCompleted: true,
-    completedAt: '2026-12-04T12:00:00.000Z',
+    completedAt: localIso(2026, 12, 4),
     childOrder: 5
   }),
   task({

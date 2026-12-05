@@ -1,57 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import type { Label, Project, Task } from '@shared/types'
+import type { Task } from '@shared/types'
+import { TEST_NOW as NOW } from '@shared/testing/clock'
+import { makeLabel, makeProject, makeTask as task } from '@shared/testing/factories'
 import { runFilter, validateFilter } from './filter'
 
-const NOW = new Date(2026, 11, 4, 10, 0, 0) // sexta, 4 dez 2026
+const projects = [makeProject({ id: 'p1', name: 'Trabalho', color: 'blue' })]
 
-const projects: Project[] = [
-  {
-    id: 'p1',
-    name: 'Trabalho',
-    color: 'blue',
-    parentId: null,
-    childOrder: 1,
-    isFavorite: false,
-    viewStyle: 'list',
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z'
-  }
-]
-
-const labels: Label[] = [
-  {
-    id: 'l1',
-    name: 'urgente',
-    color: 'red',
-    isFavorite: false,
-    labelOrder: 1,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z'
-  }
-]
-
-function task(partial: Partial<Task> & Pick<Task, 'id' | 'content'>): Task {
-  return {
-    description: '',
-    projectId: null,
-    sectionId: null,
-    parentId: null,
-    priority: 1,
-    dueDate: null,
-    dueDatetime: null,
-    dueTimezone: null,
-    dueString: null,
-    isRecurring: false,
-    recurrence: null,
-    childOrder: 1,
-    isCompleted: false,
-    completedAt: null,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z',
-    labelIds: [],
-    ...partial
-  }
-}
+const labels = [makeLabel({ id: 'l1', name: 'urgente', color: 'red' })]
 
 const tasks: Task[] = [
   task({
