@@ -1,43 +1,61 @@
 import { z } from 'zod'
+import { COLOR_NAMES } from '@shared/palette'
+import { rruleProblem } from '@shared/recurrence'
 
-const id = z.string().min(1)
+const id = z.string().min(1).max(100)
+const nameText = z.string().trim().min(1).max(200)
+const contentText = z.string().trim().min(1).max(2_000)
+const longText = z.string().max(20_000)
+const color = z.enum(COLOR_NAMES)
+const order = z.number().finite()
+/** UTC ISO timestamp as produced by Date#toISOString (offsets accepted). */
+const isoDatetime = z.iso.datetime({ offset: true })
+const recurrenceRule = z
+  .string()
+  .refine((value) => rruleProblem(value) === null, { message: 'Regra de recorrência inválida' })
+const idList = z.array(id).min(1).max(10_000)
 const priority = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])
 const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
-const nullableId = z.string().min(1).nullable().optional()
+const nullableId = z.string().min(1).max(100).nullable().optional()
 
 export const taskCreateSchema = z
   .object({
-    content: z.string().trim().min(1),
-    description: z.string().optional(),
+    content: contentText,
+    description: longText.optional(),
     projectId: nullableId,
     sectionId: nullableId,
     parentId: nullableId,
     priority: priority.optional(),
     dueDate: dateKey.nullable().optional(),
-    dueDatetime: z.string().nullable().optional(),
-    dueString: z.string().nullable().optional(),
-    recurrence: z.string().nullable().optional(),
-    labelNames: z.array(z.string().min(1)).optional(),
-    labelIds: z.array(id).optional()
+    dueDatetime: isoDatetime.nullable().optional(),
+    dueString: z.string().max(500).nullable().optional(),
+    recurrence: recurrenceRule.nullable().optional(),
+    recurrenceMode: z.enum(['due', 'completion']).optional(),
+    labelNames: z.array(nameText).max(50).optional(),
+    labelIds: z.array(id).max(50).optional(),
+    childOrder: order.optional()
   })
   .strict()
+
+export const copyTextSchema = z.object({ text: z.string().max(2_000) }).strict()
 
 export const taskUpdateSchema = z
   .object({
     id,
-    content: z.string().trim().min(1).optional(),
-    description: z.string().optional(),
+    content: contentText.optional(),
+    description: longText.optional(),
     projectId: nullableId,
     sectionId: nullableId,
     parentId: nullableId,
     priority: priority.optional(),
     dueDate: dateKey.nullable().optional(),
-    dueDatetime: z.string().nullable().optional(),
-    dueString: z.string().nullable().optional(),
-    recurrence: z.string().nullable().optional(),
-    labelNames: z.array(z.string().min(1)).optional(),
-    labelIds: z.array(id).optional(),
-    childOrder: z.number().optional()
+    dueDatetime: isoDatetime.nullable().optional(),
+    dueString: z.string().max(500).nullable().optional(),
+    recurrence: recurrenceRule.nullable().optional(),
+    recurrenceMode: z.enum(['due', 'completion']).optional(),
+    labelNames: z.array(nameText).max(50).optional(),
+    labelIds: z.array(id).max(50).optional(),
+    childOrder: order.optional()
   })
   .strict()
 
@@ -55,7 +73,7 @@ export const taskReorderSchema = z
         z
           .object({
             id,
-            childOrder: z.number(),
+            childOrder: order,
             projectId: nullableId,
             sectionId: nullableId
           })
@@ -67,31 +85,54 @@ export const taskReorderSchema = z
 
 const pickedFileSchema = z
   .object({
-    name: z.string().min(1),
-    path: z.string().min(1),
+    token: z.string().min(1).max(100),
+    name: z.string().min(1).max(255),
     size: z.number().int().nonnegative(),
-    mimeType: z.string().min(1)
+    mimeType: z.string().min(1).max(255)
   })
+  .strict()
+
+export const resetPrioritiesSchema = z.object({ ids: idList }).strict()
+
+export const moveTasksSchema = z
+  .object({
+    ids: idList,
+    parentId: id.nullable().optional(),
+    projectId: id.nullable().optional(),
+    sectionId: id.nullable().optional(),
+    childOrder: order.optional()
+  })
+  .strict()
+
+export const historyUndoSchema = z
+  .object({ expectedSeq: z.number().int().nonnegative().optional() })
   .strict()
 
 export const bulkTaskSchema = z.discriminatedUnion('action', [
   z
     .object({
+      action: z.literal('schedule'),
+      ids: idList,
+      dueDate: dateKey.nullable()
+    })
+    .strict(),
+  z
+    .object({
       action: z.literal('complete'),
-      ids: z.array(id).min(1),
+      ids: idList,
       completed: z.boolean()
     })
     .strict(),
   z
     .object({
       action: z.literal('delete'),
-      ids: z.array(id).min(1)
+      ids: idList
     })
     .strict(),
   z
     .object({
       action: z.literal('move'),
-      ids: z.array(id).min(1),
+      ids: idList,
       projectId: id.nullable(),
       sectionId: id.nullable()
     })
@@ -99,29 +140,29 @@ export const bulkTaskSchema = z.discriminatedUnion('action', [
   z
     .object({
       action: z.literal('priority'),
-      ids: z.array(id).min(1),
+      ids: idList,
       priority
     })
     .strict(),
   z
     .object({
       action: z.literal('labels'),
-      ids: z.array(id).min(1),
-      addLabelIds: z.array(id),
-      removeLabelIds: z.array(id)
+      ids: idList,
+      addLabelIds: z.array(id).max(50),
+      removeLabelIds: z.array(id).max(50)
     })
     .strict(),
   z
     .object({
       action: z.literal('archive'),
-      ids: z.array(id).min(1)
+      ids: idList
     })
     .strict()
 ])
 
 export const archiveTasksSchema = z
   .object({
-    ids: z.array(id).min(1)
+    ids: idList
   })
   .strict()
 
@@ -143,7 +184,7 @@ export const projectReorderSchema = z
         z
           .object({
             id,
-            childOrder: z.number()
+            childOrder: order
           })
           .strict()
       )
@@ -158,7 +199,7 @@ export const sectionReorderSchema = z
         z
           .object({
             id,
-            sectionOrder: z.number()
+            sectionOrder: order
           })
           .strict()
       )
@@ -168,8 +209,8 @@ export const sectionReorderSchema = z
 
 export const projectCreateSchema = z
   .object({
-    name: z.string().trim().min(1),
-    color: z.string().optional(),
+    name: nameText,
+    color: color.optional(),
     parentId: nullableId,
     viewStyle: z.enum(['list', 'board']).optional()
   })
@@ -178,41 +219,41 @@ export const projectCreateSchema = z
 export const projectUpdateSchema = z
   .object({
     id,
-    name: z.string().trim().min(1).optional(),
-    color: z.string().optional(),
+    name: nameText.optional(),
+    color: color.optional(),
     isFavorite: z.boolean().optional(),
     viewStyle: z.enum(['list', 'board']).optional(),
-    childOrder: z.number().optional()
+    childOrder: order.optional()
   })
   .strict()
 
 export const sectionCreateSchema = z
   .object({
     projectId: id,
-    name: z.string().trim().min(1)
+    name: nameText
   })
   .strict()
 
 export const sectionUpdateSchema = z
   .object({
     id,
-    name: z.string().trim().min(1).optional(),
-    sectionOrder: z.number().optional()
+    name: nameText.optional(),
+    sectionOrder: order.optional()
   })
   .strict()
 
 export const labelCreateSchema = z
   .object({
-    name: z.string().trim().min(1),
-    color: z.string().optional()
+    name: nameText,
+    color: color.optional()
   })
   .strict()
 
 export const labelUpdateSchema = z
   .object({
     id,
-    name: z.string().trim().min(1).optional(),
-    color: z.string().optional(),
+    name: nameText.optional(),
+    color: color.optional(),
     isFavorite: z.boolean().optional()
   })
   .strict()
@@ -224,7 +265,7 @@ export const labelReorderSchema = z
         z
           .object({
             id,
-            labelOrder: z.number()
+            labelOrder: order
           })
           .strict()
       )
@@ -234,18 +275,18 @@ export const labelReorderSchema = z
 
 export const filterCreateSchema = z
   .object({
-    name: z.string().trim().min(1),
-    query: z.string().trim().min(1),
-    color: z.string().optional()
+    name: nameText,
+    query: z.string().trim().min(1).max(1_000),
+    color: color.optional()
   })
   .strict()
 
 export const filterUpdateSchema = z
   .object({
     id,
-    name: z.string().trim().min(1).optional(),
-    query: z.string().trim().min(1).optional(),
-    color: z.string().optional(),
+    name: nameText.optional(),
+    query: z.string().trim().min(1).max(1_000).optional(),
+    color: color.optional(),
     isFavorite: z.boolean().optional()
   })
   .strict()
@@ -253,22 +294,22 @@ export const filterUpdateSchema = z
 export const reminderCreateSchema = z
   .object({
     taskId: id,
-    remindAt: z.string().min(1)
+    remindAt: isoDatetime
   })
   .strict()
 
 export const templateCreateFromProjectSchema = z
   .object({
     projectId: id,
-    name: z.string().trim().min(1),
-    description: z.string().optional()
+    name: nameText,
+    description: z.string().max(2_000).optional()
   })
   .strict()
 
 export const templateCreateProjectSchema = z
   .object({
     templateId: id,
-    name: z.string().trim().min(1)
+    name: nameText
   })
   .strict()
 
@@ -276,6 +317,7 @@ export const settingsUpdateSchema = z
   .object({
     patch: z
       .object({
+        language: z.enum(['system', 'pt-BR', 'en']).optional(),
         theme: z.enum(['light', 'dark', 'system']).optional(),
         timeFormat: z.enum(['12', '24']).optional(),
         startOfWeek: z.enum(['monday', 'sunday']).optional(),

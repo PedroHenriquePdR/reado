@@ -1,3 +1,6 @@
+import type { Language, LanguageSetting } from './i18n'
+import type { RecurrenceMode } from './recurrence'
+
 export type Priority = 1 | 2 | 3 | 4
 
 export type ProjectViewStyle = 'list' | 'board'
@@ -38,6 +41,8 @@ export interface Task {
   dueString: string | null
   isRecurring: boolean
   recurrence: string | null
+  /** 'due': next date from the due date; 'completion': from the completion day. */
+  recurrenceMode: RecurrenceMode
   childOrder: number
   isCompleted: boolean
   completedAt: string | null
@@ -124,10 +129,13 @@ export interface BackupMergeSummary {
   comments: number
   attachments: number
   reminders: number
+  completions: number
   skipped: number
 }
 
 export interface AppSettings {
+  /** Interface language; 'system' follows the OS (selector shown from v0.6.0). */
+  language: LanguageSetting
   theme: 'light' | 'dark' | 'system'
   timeFormat: '12' | '24'
   startOfWeek: 'monday' | 'sunday'
@@ -141,6 +149,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  language: 'pt-BR',
   theme: 'system',
   timeFormat: '24',
   startOfWeek: 'monday',
@@ -182,6 +191,39 @@ export interface UpdateStatus {
   message: string | null
 }
 
+/** One completion of a task (a recurring task has one per occurrence). */
+export interface CompletionRecord {
+  id: string
+  taskId: string
+  projectId: string | null
+  content: string
+  priority: Priority
+  isRecurring: boolean
+  completedAt: string
+  /** Local day (YYYY-MM-DD) when it was completed. */
+  completedDay: string
+}
+
+/** P1 review assistant (plan E29.3): tasks that may be P1 only by the old default. */
+export interface PriorityReview {
+  candidates: Task[]
+  /** When this data got the P4 default; null = unknown (every P1 task counts). */
+  cutoff: string | null
+  /** Undo journal size: 0 right after importing a backup (no edits to rule out). */
+  historyEntries: number
+}
+
+/** Aggregates for the Productivity view (plan E7d). */
+export interface ProductivityData {
+  totalCompleted: number
+  /** Karma: P1=4, P2=3, P3=2, P4=1, by the priority at completion time. */
+  points: number
+  /** Distinct completion days, newest first (for the streak). */
+  days: string[]
+  /** Completions of the last 30 days, newest first. */
+  recent: CompletionRecord[]
+}
+
 export interface AppSnapshot {
   projects: Project[]
   sections: Section[]
@@ -189,8 +231,11 @@ export interface AppSnapshot {
   labels: Label[]
   filters: Filter[]
   templates: Template[]
-  taskLabels: TaskLabel[]
   settings: AppSettings
+  /** OS locale and the READO_LANGUAGE override, to resolve the language. */
+  locale: { system: string; override: Language | null }
+  /** Completions of recurring tasks today (shown under "Concluídas" in Hoje). */
+  recurringCompletedToday: CompletionRecord[]
 }
 
 export type ActiveView =

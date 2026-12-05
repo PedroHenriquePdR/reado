@@ -38,6 +38,8 @@ function appEnv(): Record<string, string> {
   }
   env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
   env.TZ = process.env.TZ ?? 'America/Sao_Paulo'
+  // Texts asserted by the suite are pt-BR regardless of the machine locale.
+  env.READO_LANGUAGE = process.env.READO_LANGUAGE ?? 'pt-BR'
   return env
 }
 
@@ -78,6 +80,24 @@ export function runTodoistImport(profile: string, fixture: string): void {
     timeout: 60_000,
     stdio: 'pipe'
   })
+}
+
+export function runBackupExport(profile: string, backupPath: string): void {
+  execFileSync(packagedExecutable(), [...appArgs(profile), `--export-backup=${backupPath}`], {
+    env: appEnv(),
+    timeout: 120_000,
+    stdio: 'pipe'
+  })
+}
+
+/** Runs the packaged app with CLI arguments and returns its exit code. */
+export function runCliStatus(profile: string, args: string[]): number {
+  const result = spawnSync(packagedExecutable(), [...appArgs(profile), ...args], {
+    env: appEnv(),
+    timeout: 120_000,
+    stdio: 'pipe'
+  })
+  return result.status ?? -1
 }
 
 export function runBackupImport(profile: string, backupPath: string): void {
@@ -132,6 +152,9 @@ export async function createProject(page: Page, name: string): Promise<void> {
   await input.fill(name)
   await input.press('Enter')
   await expect(page.getByText(name, { exact: true })).toBeVisible()
+  // The form closes only after the store has the project: until then a key
+  // press would still type into it.
+  await expect(input).toBeHidden()
 }
 
 export async function createLabel(page: Page, name: string): Promise<void> {
@@ -141,6 +164,7 @@ export async function createLabel(page: Page, name: string): Promise<void> {
   await input.fill(name)
   await input.press('Enter')
   await expect(page.getByText(name, { exact: true })).toBeVisible()
+  await expect(input).toBeHidden()
 }
 
 export async function dragTo(

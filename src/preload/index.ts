@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { DesktopApi } from '@shared/api'
+import type { DesktopApi, HistoryStatus } from '@shared/api'
 import { EVENTS, IPC } from '@shared/ipc'
 import type { NavigationTarget, UpdateStatus } from '@shared/types'
 
@@ -15,7 +15,11 @@ const api: DesktopApi = {
     toggle: (input) => invoke(IPC.taskToggle, input),
     delete: (id) => invoke(IPC.taskDelete, { id }),
     reorder: (input) => invoke(IPC.taskReorder, input),
-    bulk: (input) => invoke(IPC.taskBulk, input)
+    move: (input) => invoke(IPC.taskMove, input),
+    duplicate: (id) => invoke(IPC.taskDuplicate, { id }),
+    bulk: (input) => invoke(IPC.taskBulk, input),
+    priorityReview: () => invoke(IPC.taskPriorityReview),
+    resetPriorities: (input) => invoke(IPC.taskResetPriorities, input)
   },
   projects: {
     create: (input) => invoke(IPC.projectCreate, input),
@@ -65,18 +69,24 @@ const api: DesktopApi = {
   },
   desktop: {
     setBadge: (count) => invoke(IPC.desktopSetBadge, { count }),
+    copyText: (text) => invoke(IPC.desktopCopyText, { text }),
     showMainWindow: () => invoke(IPC.desktopShowMainWindow),
     hideQuickAdd: () => invoke(IPC.desktopHideQuickAdd),
     quickAddDone: () => invoke(IPC.desktopQuickAddDone),
+    quickAddShortcut: () => invoke(IPC.desktopQuickAddShortcut),
+    openLogs: () => invoke(IPC.desktopOpenLogs),
     exportBackup: () => invoke(IPC.backupExport),
     importBackup: () => invoke(IPC.backupImport),
     mergeBackup: () => invoke(IPC.backupMerge),
     chooseBackupFolder: () => invoke(IPC.backupChooseFolder)
   },
   history: {
-    undo: () => invoke(IPC.historyUndo),
+    undo: (input) => invoke(IPC.historyUndo, input),
     redo: () => invoke(IPC.historyRedo),
     status: () => invoke(IPC.historyStatus)
+  },
+  productivity: {
+    stats: () => invoke(IPC.productivityStats)
   },
   archive: {
     list: () => invoke(IPC.archiveList),
@@ -110,10 +120,21 @@ const api: DesktopApi = {
     ipcRenderer.on(EVENTS.openPreferences, listener)
     return () => ipcRenderer.removeListener(EVENTS.openPreferences, listener)
   },
+  onRemindersChanged: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, taskIds: string[]): void => callback(taskIds)
+    ipcRenderer.on(EVENTS.remindersChanged, listener)
+    return () => ipcRenderer.removeListener(EVENTS.remindersChanged, listener)
+  },
   onTasksChanged: (callback) => {
     const listener = () => callback()
     ipcRenderer.on(EVENTS.tasksChanged, listener)
     return () => ipcRenderer.removeListener(EVENTS.tasksChanged, listener)
+  },
+  onHistoryChanged: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, status: HistoryStatus) =>
+      callback(status)
+    ipcRenderer.on(EVENTS.historyChanged, listener)
+    return () => ipcRenderer.removeListener(EVENTS.historyChanged, listener)
   }
 }
 

@@ -1,0 +1,220 @@
+import { RRule, type Options } from 'rrule'
+import { pad2 } from './date'
+
+/**
+ * Recurrence engine (plan E8). Pure: every function takes `now` explicitly.
+ *
+ * rrule computes weekdays and month days in UTC. Feeding it local instants
+ * (as before) moved occurrences to the wrong day: in São Paulo a "Monday
+ * 22:00" task advanced to Sunday, in Tokyo a dateless Monday task to
+ * Tuesday. Here every date is "floating": the local wall-clock components
+ * are written as a UTC instant, rrule works on them, and the result is read
+ * back with getUTC*. The wall-clock time is kept across DST changes too.
+ */
+
+export type RecurrenceMode = 'due' | 'completion'
+
+const ALLOWED_FREQUENCIES = new Set([RRule.DAILY, RRule.WEEKLY, RRule.MONTHLY, RRule.YEARLY])
+const FORBIDDEN_PARTS = ['DTSTART', 'BYHOUR', 'BYMINUTE', 'BYSECOND', 'TZID']
+
+/**
+ * Null when `rule` is a recurrence the app can advance: parseable, with a
+ * daily/weekly/monthly/yearly FREQ, INTERVAL 1–999 and no time-of-day or
+ * start parts (the task's due date/time is the anchor). Otherwise the reason.
+ */
+export function rruleProblem(rule: string): string | null {
+  const text = rule.trim()
+  if (!text) return 'A regra de recorrência está vazia'
+  if (text.length > 500) return 'A regra de recorrência é longa demais'
+  const upper = text.toUpperCase()
+  for (const part of FORBIDDEN_PARTS) {
+    if (upper.includes(`${part}=`) || upper.includes(`${part}:`)) {
+      return `A regra de recorrência não pode conter ${part}`
+    }
+  }
+  let options: Partial<Options>
+  try {
+    options = RRule.parseString(text)
+  } catch {
+    return 'Regra de recorrência inválida'
+  }
+  if (options.freq === undefined || !ALLOWED_FREQUENCIES.has(options.freq)) {
+    return 'A recorrência precisa ser diária, semanal, mensal ou anual'
+  }
+  const interval = options.interval ?? 1
+  if (!Number.isInteger(interval) || interval < 1 || interval > 999) {
+    return 'O intervalo da recorrência deve ficar entre 1 e 999'
+  }
+  return null
+}
+
+export function isValidRRule(rule: string): boolean {
+  return rruleProblem(rule) === null
+}
+
+/** "Every month on day N": days 29–31 fall back to the month's last day. */
+export function monthlyDayRule(day: number): string {
+  const clamped = Math.max(1, Math.min(31, Math.trunc(day)))
+  if (clamped <= 28) return `FREQ=MONTHLY;BYMONTHDAY=${clamped}`
+  const days: number[] = []
+  for (let value = 28; value <= clamped; value += 1) days.push(value)
+  return `FREQ=MONTHLY;BYMONTHDAY=${days.join(',')};BYSETPOS=-1`
+}
+
+interface Parts {
+  year: number
+  month: number
+  day: number
+  hour: number
+  minute: number
+}
+
+function localParts(date: Date): Parts {
+  return {
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+    hour: date.getHours(),
+    minute: date.getMinutes()
+  }
+}
+
+function keyParts(key: string): Pick<Parts, 'year' | 'month' | 'day'> {
+  const [year, month, day] = key.split('-').map(Number)
+  return { year, month, day }
+}
+
+function keyOf(parts: Pick<Parts, 'year' | 'month' | 'day'>): string {
+  return `${parts.year}-${pad2(parts.month)}-${pad2(parts.day)}`
+}
+
+/** Wall-clock components written as a UTC instant (what rrule works on). */
+function floating(parts: Parts, second = 0, millisecond = 0): Date {
+  return new Date(
+    Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, second, millisecond)
+  )
+}
+
+function fromFloating(date: Date): Parts {
+  return {
+    year: date.getUTCFullYear(),
+    month: date.getUTCMonth() + 1,
+    day: date.getUTCDate(),
+    hour: date.getUTCHours(),
+    minute: date.getUTCMinutes()
+  }
+}
+
+/** Local wall-clock instant for floating parts, as stored in due_datetime. */
+function toLocalIso(parts: Parts): string {
+  return new Date(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute).toISOString()
+}
+
+function withCount(rule: string, count: number): string {
+  return rule.replace(/COUNT=\d+/i, `COUNT=${count}`)
+}
+
+export interface DueState {
+  dueDate: string | null
+  dueDatetime: string | null
+}
+
+export interface NextDue {
+  dueDate: string
+  dueDatetime: string | null
+  /** The rule to store from now on (COUNT decremented). */
+  rrule: string
+}
+
+/**
+ * Next due date after completing a recurring task, or null when the series
+ * is over (COUNT exhausted, UNTIL passed) or the rule cannot be advanced.
+ *
+ * - mode 'due' (default): the first occurrence strictly after
+ *   max(due day, today). Completing early advances one step; completing an
+ *   overdue task jumps to the future instead of another past date.
+ * - mode 'completion' ("a partir da conclusão", Todoist's every!): the
+ *   pattern restarts from today at the task's time.
+ */
+export function nextOccurrence(input: DueState & {
+  rrule: string
+  mode?: RecurrenceMode
+  now: Date
+}): NextDue | null {
+  if (rruleProblem(input.rrule)) return null
+  const mode = input.mode ?? 'due'
+  const options = RRule.parseString(input.rrule)
+  const today = { ...localParts(input.now), hour: 0, minute: 0 }
+
+  const hasTime = Boolean(input.dueDatetime)
+  const dueInstant = input.dueDatetime ? new Date(input.dueDatetime) : null
+  const due: Parts =
+    dueInstant && !Number.isNaN(dueInstant.getTime())
+      ? localParts(dueInstant)
+      : input.dueDate
+        ? { ...keyParts(input.dueDate), hour: 0, minute: 0 }
+        : today
+  const anchor = mode === 'completion' ? { ...today, hour: due.hour, minute: due.minute } : due
+
+  const count = options.count ?? null
+  if (mode === 'completion' && count !== null && count <= 1) return null
+  const rule = new RRule({
+    ...options,
+    // In completion mode COUNT counts completions, not occurrences from today.
+    count: mode === 'completion' ? null : count,
+    dtstart: floating(anchor)
+  })
+
+  const baseKey =
+    mode === 'completion' ? keyOf(today) : [keyOf(due), keyOf(today)].sort().at(-1)!
+  const endOfBase = floating({ ...keyParts(baseKey), hour: 23, minute: 59 }, 59, 999)
+  const next = rule.after(endOfBase, false)
+  if (!next) return null
+
+  let rrule = input.rrule
+  if (count !== null) {
+    if (mode === 'completion') {
+      rrule = withCount(input.rrule, count - 1)
+    } else {
+      // Occurrences from the current due date up to `next`; what is left of
+      // the series starts at `next`.
+      const index = rule.all((date) => date.getTime() <= next.getTime()).length - 1
+      rrule = withCount(input.rrule, count - index)
+    }
+  }
+
+  const parts = fromFloating(next)
+  return {
+    dueDate: keyOf(parts),
+    dueDatetime: hasTime ? toLocalIso({ ...parts, hour: due.hour, minute: due.minute }) : null,
+    rrule
+  }
+}
+
+/**
+ * First occurrence on or after today, for a recurrence created without a
+ * date (or for the first due date of "todo mês dia 31"). `time` keeps a
+ * wall-clock time when the task has one.
+ */
+export function firstOccurrenceOnOrAfter(input: {
+  rrule: string
+  now: Date
+  time?: { hour: number; minute: number } | null
+}): { dueDate: string; dueDatetime: string | null } | null {
+  if (rruleProblem(input.rrule)) return null
+  const options = RRule.parseString(input.rrule)
+  const today = { ...localParts(input.now), hour: 0, minute: 0 }
+  const start = {
+    ...today,
+    hour: input.time?.hour ?? 0,
+    minute: input.time?.minute ?? 0
+  }
+  const rule = new RRule({ ...options, dtstart: floating(start) })
+  const first = rule.after(floating(today), true)
+  if (!first) return null
+  const parts = fromFloating(first)
+  return {
+    dueDate: keyOf(parts),
+    dueDatetime: input.time ? toLocalIso({ ...parts, hour: start.hour, minute: start.minute }) : null
+  }
+}

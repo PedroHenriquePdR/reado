@@ -9,6 +9,7 @@ import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nextOrder, nowIso } from './helpers'
 import { getProjectBundle, getProjectSnapshot } from './project-snapshots'
 import { projects } from './schema'
+import { AppError } from '@shared/errors'
 
 function toProject(row: typeof projects.$inferSelect): Project {
   return {
@@ -97,7 +98,7 @@ export function createProject(input: CreateProjectInput): Project {
 export function updateProject(input: UpdateProjectInput): Project {
   const db = getDatabase()
   const current = getProject(input.id)
-  if (!current) throw new Error('Projeto não encontrado')
+  if (!current) throw new AppError('project.notFound', 'Projeto não encontrado')
   const beforeSnapshot = getProjectSnapshot(input.id)
   const before = beforeSnapshot
     ? { project: beforeSnapshot, sections: [], tasks: [] }
@@ -117,7 +118,7 @@ export function updateProject(input: UpdateProjectInput): Project {
   db.update(projects).set(patch).where(eq(projects.id, input.id)).run()
 
   const updated = getProject(input.id)
-  if (!updated) throw new Error('Projeto não encontrado')
+  if (!updated) throw new AppError('project.notFound', 'Projeto não encontrado')
   const afterSnapshot = getProjectSnapshot(input.id)
   const after = afterSnapshot
     ? { project: afterSnapshot, sections: [], tasks: [] }

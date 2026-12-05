@@ -1,66 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import type { Label, Project, Section, Task } from '@shared/types'
+import {
+  makeLabel,
+  makeProject,
+  makeSection,
+  makeTask as task
+} from '@shared/testing/factories'
 import { searchAll } from './search'
 
-const projects: Project[] = [
-  {
-    id: 'p1',
-    name: 'Trabalho',
-    color: 'blue',
-    parentId: null,
-    childOrder: 1,
-    isFavorite: false,
-    viewStyle: 'list',
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z'
-  }
-]
+const projects = [makeProject({ id: 'p1', name: 'Trabalho', color: 'blue' })]
 
-const labels: Label[] = [
-  {
-    id: 'l1',
-    name: 'urgente',
-    color: 'red',
-    isFavorite: false,
-    labelOrder: 1,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z'
-  }
-]
+const labels = [makeLabel({ id: 'l1', name: 'urgente', color: 'red' })]
 
-const sections: Section[] = [
-  {
-    id: 's1',
-    projectId: 'p1',
-    name: 'Reuniões',
-    sectionOrder: 1,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z'
-  }
-]
-
-function task(partial: Partial<Task> & Pick<Task, 'id' | 'content'>): Task {
-  return {
-    description: '',
-    projectId: null,
-    sectionId: null,
-    parentId: null,
-    priority: 1,
-    dueDate: null,
-    dueDatetime: null,
-    dueTimezone: null,
-    dueString: null,
-    isRecurring: false,
-    recurrence: null,
-    childOrder: 1,
-    isCompleted: false,
-    completedAt: null,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z',
-    labelIds: [],
-    ...partial
-  }
-}
+const sections = [makeSection({ id: 's1', projectId: 'p1', name: 'Reuniões' })]
 
 const tasks = [
   task({ id: 't1', content: 'Preparar apresentação', projectId: 'p1', labelIds: ['l1'] }),
@@ -95,5 +46,12 @@ describe('searchAll', () => {
   it('ignora acentos e caixa', () => {
     const results = searchAll('APRESENTACAO', { tasks, projects, sections, labels })
     expect(results.some((result) => result.type === 'task' && result.task.id === 't1')).toBe(true)
+  })
+})
+
+describe('busca sem o nome sintético da Caixa de entrada (E32.9)', () => {
+  it('"caixa" não acha toda tarefa da Caixa de entrada', () => {
+    const results = searchAll('caixa', { tasks, projects, sections, labels })
+    expect(results.filter((result) => result.type === 'task' && result.subtitle === 'Caixa de entrada')).toEqual([])
   })
 })

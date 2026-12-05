@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest'
+import { localDate, localIso, TEST_NOW } from './testing/clock'
+import {
+  firstOccurrenceOnOrAfter,
+  monthlyDayRule,
+  nextOccurrence,
+  rruleProblem
+} from './recurrence'
+
+// TEST_NOW: sexta, 4 dez 2026, 10:00 (horário local de cada fuso de teste).
+
+function localTime(iso: string | null): string {
+  if (!iso) return 'sem hora'
+  const date = new Date(iso)
+  return `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`
+}
+
+describe('próxima ocorrência (E8a/b)', () => {
+  it('segunda 22h avança para a próxima segunda 22h em qualquer fuso', () => {
+    const next = nextOccurrence({
+      rrule: 'FREQ=WEEKLY;BYDAY=MO',
+      dueDate: '2026-12-07',
+      dueDatetime: localIso(2026, 12, 7, 22, 0),
+      now: TEST_NOW
+    })
+    expect(next?.dueDate).toBe('2026-12-14')
+    expect(localTime(next?.dueDatetime ?? null)).toBe('22:00')
+  })
+
+  it('segunda sem hora continua segunda (antes ia para terça a leste de UTC)', () => {
+    const next = nextOccurrence({
+      rrule: 'FREQ=WEEKLY;BYDAY=MO',
+      dueDate: '2026-12-07',
+      dueDatetime: null,
+      now: TEST_NOW
+    })
+    expect(next).toEqual({ dueDate: '2026-12-14', dueDatetime: null, rrule: 'FREQ=WEEKLY;BYDAY=MO' })
+  })
+
+  it('tarefa diária atrasada pula para amanhã em vez de outra data passada', () => {
+    const next = nextOccurrence({ rrule: 'FREQ=DAILY', dueDate: '2026-11-29', dueDatetime: null, now: TEST_NOW })
+    expect(next?.dueDate).toBe('2026-12-05')
+  })
+
+  it('vencida hoje vai para amanhã; concluída adiantada avança um passo', () => {
+    expect(
+      nextOccurrence({ rrule: 'FREQ=DAILY', dueDate: '2026-12-04', dueDatetime: null, now: TEST_NOW })?.dueDate
+    ).toBe('2026-12-05')
+    expect(
+      nextOccurrence({ rrule: 'FREQ=DAILY', dueDate: '2026-12-06', dueDatetime: null, now: TEST_NOW })?.dueDate
+    ).toBe('2026-12-07')
+  })
+
+  it('mensal dia 15 às 22h mantém o dia e a hora', () => {
+    const next = nextOccurrence({
+      rrule: 'FREQ=MONTHLY;BYMONTHDAY=15',
+      dueDate: '2026-12-15',
+      dueDatetime: localIso(2026, 12, 15, 22, 0),
+      now: TEST_NOW
+    })
+    expect(next?.dueDate).toBe('2027-01-15')
+    expect(localTime(next?.dueDatetime ?? null)).toBe('22:00')
+  })
+
+  it('mantém a hora de parede na virada do horário de verão', () => {
+    const next = nextOccurrence({
+      rrule: 'FREQ=DAILY',
+      dueDate: '2026-03-07',
+      dueDatetime: localIso(2026, 3, 7, 0, 30),
+      now: localDate(2026, 3, 7, 0, 10)
+    })
+    expect(next?.dueDate).toBe('2026-03-08')
+    expect(localTime(next?.dueDatetime ?? null)).toBe('0:30')
+  })
+})
+
+describe('fim da série (E8d)', () => {
+  it('COUNT decrementa e termina', () => {
+    const first = nextOccurrence({ rrule: 'FREQ=DAILY;COUNT=3', dueDate: '2026-12-04', dueDatetime: null, now: TEST_NOW })
+    expect(first).toEqual({ dueDate: '2026-12-05', dueDatetime: null, rrule: 'FREQ=DAILY;COUNT=2' })
+    expect(
+      nextOccurrence({ rrule: 'FREQ=DAILY;COUNT=1', dueDate: '2026-12-04', dueDatetime: null, now: TEST_NOW })
+    ).toBeNull()
+  })
+
+  it('COUNT desconta as ocorrências puladas por atraso', () => {
+    const next = nextOccurrence({ rrule: 'FREQ=DAILY;COUNT=10', dueDate: '2026-12-01', dueDatetime: null, now: TEST_NOW })
+    expect(next).toMatchObject({ dueDate: '2026-12-05', rrule: 'FREQ=DAILY;COUNT=6' })
+  })
+
+  it('UNTIL no passado encerra a série', () => {
+    expect(
+      nextOccurrence({
+        rrule: 'FREQ=DAILY;UNTIL=20261201T235959Z',
+        dueDate: '2026-11-30',
+        dueDatetime: null,
+        now: TEST_NOW
+      })
+    ).toBeNull()
+  })
+})
+
+describe('dia 29–31 (E8e)', () => {
+  it('usa o último dia válido do mês', () => {
+    const rule = monthlyDayRule(31)
+    expect(rule).toBe('FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1')
+    expect(rruleProblem(rule)).toBeNull()
+    const january = localDate(2027, 1, 31, 9, 0)
+    const february = nextOccurrence({ rrule: rule, dueDate: '2027-01-31', dueDatetime: null, now: january })
+    expect(february?.dueDate).toBe('2027-02-28')
+    const march = nextOccurrence({ rrule: rule, dueDate: '2027-02-28', dueDatetime: null, now: localDate(2027, 2, 28) })
+    expect(march?.dueDate).toBe('2027-03-31')
+    expect(monthlyDayRule(15)).toBe('FREQ=MONTHLY;BYMONTHDAY=15')
+  })
+})
+
+describe('a partir da conclusão (E8c)', () => {
+  it('recomeça o padrão a partir de hoje', () => {
+    const next = nextOccurrence({
+      rrule: 'FREQ=WEEKLY',
+      mode: 'completion',
+      dueDate: '2026-11-30',
+      dueDatetime: null,
+      now: TEST_NOW
+    })
+    expect(next?.dueDate).toBe('2026-12-11')
+  })
+
+  it('COUNT conta conclusões', () => {
+    const next = nextOccurrence({ rrule: 'FREQ=DAILY;COUNT=2', mode: 'completion', dueDate: '2026-12-01', dueDatetime: null, now: TEST_NOW })
+    expect(next).toMatchObject({ dueDate: '2026-12-05', rrule: 'FREQ=DAILY;COUNT=1' })
+    expect(
+      nextOccurrence({ rrule: 'FREQ=DAILY;COUNT=1', mode: 'completion', dueDate: '2026-12-05', dueDatetime: null, now: TEST_NOW })
+    ).toBeNull()
+  })
+})
+
+describe('primeira ocorrência (E8g)', () => {
+  it('a partir de hoje, inclusive', () => {
+    expect(firstOccurrenceOnOrAfter({ rrule: 'FREQ=WEEKLY;BYDAY=MO', now: TEST_NOW })).toEqual({
+      dueDate: '2026-12-07',
+      dueDatetime: null
+    })
+    expect(firstOccurrenceOnOrAfter({ rrule: 'FREQ=WEEKLY;BYDAY=FR', now: TEST_NOW })?.dueDate).toBe(
+      '2026-12-04'
+    )
+    expect(firstOccurrenceOnOrAfter({ rrule: monthlyDayRule(31), now: TEST_NOW })?.dueDate).toBe(
+      '2026-12-31'
+    )
+    const withTime = firstOccurrenceOnOrAfter({ rrule: 'FREQ=DAILY', now: TEST_NOW, time: { hour: 7, minute: 15 } })
+    expect(localTime(withTime?.dueDatetime ?? null)).toBe('7:15')
+  })
+
+  it('regra inválida não avança', () => {
+    expect(nextOccurrence({ rrule: 'FREQ=HOURLY', dueDate: '2026-12-04', dueDatetime: null, now: TEST_NOW })).toBeNull()
+  })
+})

@@ -2,6 +2,228 @@
 
 Todas as mudanças relevantes do ReaDo.
 
+## [0.4.0] — 2026-12-05
+
+### Backup e dados (E1)
+
+- Formato de backup 2, com a versão do esquema do banco: backups de versões antigas (formato 1) continuam sendo lidos; backup de uma versão mais nova do app é recusado sem tocar nos dados.
+- Importar e mesclar usam só colunas que existem no banco (nomes vindos do arquivo nunca entram no SQL), aceitam linhas com colunas diferentes e booleanos, e recusam valores inválidos e subtarefas/projetos em ciclo.
+- Importar mantém as preferências desta máquina (pasta e liga/desliga do backup automático, abrir no login, atualizações).
+- Antes de importar ou mesclar, o app guarda uma cópia do banco atual em `backups/pre-import` (últimas 5).
+- Mesclar não altera registros existentes: vínculos, comentários, anexos e lembretes só entram com tarefas novas; etiquetas são reaproveitadas pelo nome sem acento e caixa.
+- O app se recusa a abrir um banco criado por uma versão mais nova (aviso e saída com código 3) e copia o banco para `pre-migration/` antes de migrar.
+- Gravação de backup atômica (arquivo temporário + renomear).
+
+### Desfazer e refazer (E9)
+
+- O histórico ganhou ordem própria e índices: consultar se há algo para desfazer não varre mais o histórico inteiro a cada ação.
+- Ações em lote (concluir, mover, prioridade, etiquetas, excluir) e “criar projeto a partir de template” viram um único passo: um Ctrl+Z desfaz a ação inteira.
+- Desfazer e refazer acontecem numa transação só; uma entrada corrompida é descartada com aviso em vez de travar o desfazer.
+- O histórico é podado (500 passos ou 64 MB), sem nunca apagar o que ainda pode ser refeito.
+- O botão Refazer fica correto depois de qualquer ação (seções, filtros, comentários e lembretes incluídos); ações que não entram no desfazer não apagam mais a pilha de refazer.
+
+### Transações e validação (E30)
+
+- Toda escrita feita pela interface roda numa transação só: uma falha no meio não deixa dados pela metade nem entrada solta no histórico.
+- Validação mais estrita do que chega ao banco: data/hora em ISO, regra de recorrência que o app sabe avançar, cor da paleta, limites de tamanho (título 2.000, descrição 20.000, nomes 200 caracteres) e números finitos nas ordens.
+- Anexos só entram por arquivos escolhidos no diálogo do próprio app (token de uso único, válido por 1 hora); a interface não consegue mais pedir a cópia de um caminho qualquer.
+- Erros com código estável (ex.: `task.notFound`, `validation.invalid`, `attachment.expired`); mensagens de dados inválidos legíveis em vez do JSON do validador.
+- Etiquetas criadas automaticamente com a cor `pink` deixam de aparecer cinza.
+
+### Recorrência (E8)
+
+- Concluir uma tarefa recorrente não muda mais o dia por causa do fuso horário (em São Paulo, “segunda 22h” ia para domingo; em Tóquio, segunda ia para terça).
+- Tarefa recorrente atrasada vai para a próxima data no futuro, em vez de outra data passada; concluída adiantada avança um passo.
+- Modo “a partir da conclusão” (como o `every!` do Todoist), guardado por tarefa.
+- Séries com fim: `COUNT` diminui a cada conclusão e termina; `UNTIL` encerra a série.
+- “Todo mês dia 29/30/31” cai no último dia dos meses mais curtos em vez de pular o mês.
+- Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
+- Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
+
+### Registros e validação manual (E2)
+
+- O processo principal grava um registro em arquivo (`logs/main.log` na pasta de dados), com rotação de 1 MB e no máximo 3 arquivos. Ficam lá o que ele escreve no console e os erros não tratados.
+- Preferências → Dados → Registros do app → Abrir pasta, para enviar junto quando relatar um problema.
+- `docs/manual-test-matrix.md` virou um roteiro de validação por release: perfis por sistema, 15 grupos de etapas com o resultado esperado, a tabela “Validado em” e um modelo de issue. A massa de dados sai de `npm run screenshots -- --demo-backup=demo-backup.json`.
+
+### Desempenho com 10 mil tarefas (E36)
+
+Medido no app empacotado, com um banco de teste variado: 10 mil tarefas em 20 projetos, com seções, subtarefas, etiquetas e datas, mais 20 filtros, 2 mil comentários, 5 mil conclusões e 500 lembretes.
+
+- “Em breve” abria em 2,4 s e um projeto grande em cerca de 1 s. Agora cada visão aparece em cerca de 40 ms: as primeiras linhas entram na hora e o resto vem em seguida, aos poucos, sem travar a tela.
+- Mover, reordenar e as ações em lote respondem só com as tarefas que mudaram, em vez de recarregar as 10 mil. Do soltar à lista atualizada leva cerca de 110 ms; o Desfazer, que ainda recarrega tudo, leva cerca de 260 ms.
+- Concluir uma tarefa redesenha só a linha dela (cerca de 70 ms do clique à lista atualizada). A seleção em lote não faz mais buscas lineares a cada mudança.
+- As contagens da barra lateral saem de uma passada só pelas tarefas. A busca responde ao teclado na hora, e os resultados vêm logo depois.
+- O teste de desempenho mede dentro da página e cobra os orçamentos do plano: concluir < 150 ms, trocar de visão < 300 ms, estatísticas < 200 ms, lote de 500 < 1,5 s. No CI a margem é de 3×.
+
+### Textos (E10)
+
+- O onboarding não usa mais a marca Todoist: “Suas tarefas ficam no seu computador: sem conta e sem nuvem.”
+- O selo da barra lateral diz “Local”, e a dica explica que a internet só é usada para buscar atualizações, quando você pede. Antes dizia “100% offline”.
+- As Preferências mostram o atalho global que está valendo (Ctrl+Espaço, Ctrl+Shift+Espaço ou nenhum), em vez de “Ctrl + Espaço” fixo. O texto das atualizações não cita mais um marco interno.
+- O card “Esta semana” da Produtividade virou “Últimos 7 dias”, que é o que ele conta.
+- As cores de projetos e etiquetas têm nome para leitores de tela (“Cor grafite”, não “Cor charcoal”).
+- Os comentários não mostram mais a inicial “P” fixa.
+- A dica da busca diz o que ela encontra.
+- README e MILESTONES atualizados.
+
+### Lembretes mais confiáveis (E21)
+
+- Tarefas arquivadas, ou de projetos arquivados, não disparam mais lembretes.
+- Ao abrir o app ou acordar o computador, os lembretes atrasados há mais de 15 minutos chegam num resumo único, em vez de um por um. Com mais de três na mesma hora, três aparecem sozinhos e o resto vai para o resumo.
+- Com as notificações desligadas, os lembretes que vencem contam como passados. Antes eles se acumulavam e disparavam todos quando as notificações voltavam.
+- O app confere os lembretes ao voltar da suspensão ou do bloqueio de tela, e um lembrete criado para agora dispara na hora (antes, até 30 s depois).
+- O clique na notificação não se perde mais: o app guarda a notificação até ela ser clicada ou fechada.
+- Mudar a data da tarefa (no painel, no menu ou em lote) leva os lembretes junto. Um lembrete levado para o passado conta como passado.
+- Desfazer a conclusão de uma tarefa recorrente devolve os lembretes à hora e ao estado de antes. Antes eles ficavam na próxima ocorrência e podiam disparar de novo.
+- O painel aberto mostra na hora quando um lembrete passa ou muda de hora. O selo agora diz “já passou” (antes dizia “notificado”, mesmo quando nada tinha aparecido).
+
+### Importação do Todoist (E35a)
+
+- A importação é feita de uma vez: se algo falhar no meio, nada fica pela metade, e um único Desfazer tira tudo.
+- No JSON, a data com hora (“2026-12-10T15:00:00”) vira dia e hora. Antes o texto inteiro ia para o campo de data.
+- O DATE do CSV passa pelo mesmo leitor do “Adicionar tarefa”: “Dec 10” é o próximo 10 de dezembro (antes virava 2001), e repetições como “every monday” entram como repetição.
+- No JSON, a repetição (“every day”) é importada quando o leitor a reconhece. As outras entram sem repetir, com aviso.
+- Tarefas concluídas, itens excluídos e projetos e seções arquivados (com o que havia dentro) ficam de fora e são contados.
+- Um relatório mostra o que ficou de fora e os avisos (datas ou repetições não reconhecidas). A linha de comando mostra o mesmo.
+- Aceita também a lista de tarefas da API REST do Todoist.
+- Arquivos grandes e malformados: as buscas lineares viraram mapas. Uma cadeia de subtarefas cíclica ou muito longa não trava mais a importação, e subtarefas além de 5 níveis vão para o 5º nível, com aviso.
+
+### Quadro (E34a)
+
+- Um cartão solto em outra coluna vai para o fim dela. Antes ele podia parar no topo.
+- O número de subtarefas do cartão conta só as abertas, como na lista. Ele é calculado uma vez a cada mudança, em vez de cada cartão percorrer todas as tarefas.
+- As colunas são regiões com nome para leitores de tela, e a bandeira de prioridade tem rótulo. O quadro entrou na verificação automática de acessibilidade.
+
+### Adicionar tarefa mais preciso (E33)
+
+- Datas e horas com acento funcionam em qualquer ponto do texto: “toda terça”, “depois de amanhã”, “às 15h”.
+- Novas formas:
+  - “todas as segundas”, “toda segunda e quarta”, “every monday and thursday”;
+  - “de 3 em 3 dias”, “a cada mês”;
+  - “próximo sábado”, “no sábado”, “neste domingo”;
+  - “dia 15”, “até o dia 20”, “dia 10 de março”;
+  - “às 3 da tarde”, “ao meio-dia”.
+- O “até”, “para” ou “pra” antes da data sai do título: “Pagar até sexta” vira “Pagar”, com vencimento na sexta.
+- Deixaram de virar data, hora ou recorrência: “Viagem de 2 semanas”, “Lavar as 2 toalhas”, “2h de leitura”, “café da manhã”, “à noite”, “Ter paciência”, “1/2”, “Buy sun cream”. Sem acento, “as 15” só vale como hora no fim do texto (“Reunião amanhã as 15”).
+- “#42” fica no título. Nomes com espaço vão entre aspas: `#"Meu Projeto"`, `@"café da manhã"`.
+- `@cafe` usa a etiqueta “Café” que já existe. Criar ou renomear para um nome que só difere em maiúsculas ou acentos é recusado.
+
+### Consistência (E32)
+
+- Uma etiqueta criada pelo “Adicionar tarefa” (`@nova`) ou pelo painel aparece na barra lateral na hora.
+- Com `#Outro projeto`, a tarefa não leva mais a seção do projeto aberto. Antes, ela ficava numa seção que não era dela e sumia das listas.
+- Criar uma tarefa dentro de um filtro aplica o que a consulta pede (projeto, etiquetas, hoje/amanhã, prioridade). Se mesmo assim ela não aparecer no filtro, um aviso diz isso e oferece “Abrir”.
+- “Concluídas” mostra 50 tarefas por vez, com “Mostrar mais (50 de N)”, e aceita seleção em lote.
+- A busca não acha mais todas as tarefas da Caixa de entrada só porque o termo bate com “Caixa de entrada”.
+- O horário dos comentários segue a preferência de 12 ou 24 horas.
+- Esc sai do modo de seleção.
+- Desfazer marca a tarefa como alterada agora, em vez de voltar a data de alteração.
+
+### Teclado (E15)
+
+- Na lista, ↑/↓ (ou J/K), Home e End andam entre as tarefas. A lista é uma única parada de Tab, e ao fechar o painel o foco volta para a tarefa.
+- Na tarefa focada: Enter abre, E edita o título, Ctrl+Enter conclui, 1–4 mudam a prioridade, D escolhe a data, M move, Delete exclui (com confirmação), Espaço seleciona, Ctrl+] e Ctrl+[ recuam e promovem, Shift+F10 abre o menu.
+- A paleta de comandos (Ctrl+Shift+P) leva a qualquer lugar (visões, projetos, etiquetas, filtros) e, se havia uma tarefa focada, oferece as ações dela.
+- A ajuda de atalhos (?) e a paleta saem do mesmo registro de comandos dos atalhos, então não ficam mais desatualizadas.
+
+### Editor de recorrência (E13)
+
+- O painel da tarefa tem o campo “Repetir”, no lugar do selo que mostrava a regra técnica. Ele abre um editor com frequência, intervalo (“a cada 2 semanas”), dias da semana, dia do mês (um dia fixo, o último dia ou “a segunda terça-feira”), término (nunca, depois de N vezes ou numa data) e “Repetir a partir da conclusão”, com a prévia das próximas datas.
+- A repetição aparece descrita em português (“Toda semana: seg, qua”, “Todo mês, no último sábado”). Uma regra que não é válida aparece como “Recorrência inválida”, em vez de sumir.
+
+### Reagendar (E12) e Em breve contínuo (E23b)
+
+- O grupo “Atrasadas” do Hoje tem o botão “Reagendar”: escolha o dia, e todas as atrasadas vão para ele num único passo desfazível, cada uma com a sua hora.
+- A barra de seleção em lote ganhou “Data”, para reagendar as tarefas escolhidas do mesmo jeito.
+- O Em breve mostra os próximos 14 dias seguidos, mesmo os vazios, cada um com “Adicionar tarefa” já na data do dia. Arrastar uma tarefa para outro dia a reagenda, e no Hoje uma atrasada pode ser arrastada para “Hoje”.
+- No calendário, arrastar a tarefa para outro dia a reagenda. Pelo teclado, o menu da tarefa tem “Agendar”.
+
+### Menu da tarefa (E11)
+
+- Novo menu da tarefa: Agendar (Hoje, Amanhã, Fim de semana, Próxima semana, Sem data, Escolher data…), Prioridade, Mover para… (com busca por projeto ou seção), Recuar e Promover, Duplicar, Copiar link, Adicionar tarefa acima ou abaixo, Arquivar e Excluir.
+- O menu abre pelo botão “Mais ações”, pelo clique direito e por Shift+F10 ou pela tecla Menu, e funciona inteiro pelo teclado.
+- O mesmo menu vale no quadro e no calendário. Em Arquivados, o clique direito oferece Restaurar e Excluir.
+- Duplicar copia a tarefa com as subtarefas e etiquetas, logo abaixo da original, num único passo desfazível. Comentários, anexos e lembretes ficam só na original.
+- Copiar link põe `reado://task/…` na área de transferência; o link abre a tarefa.
+- Agendar pelo menu mantém a hora que a tarefa já tinha.
+
+### Subtarefas (E14)
+
+- Ctrl+] põe a tarefa sob a de cima; Ctrl+[ a sobe um nível, logo depois da antiga tarefa-mãe. Em projetos e na Caixa de entrada, arrastar para a direita ou para a esquerda faz o mesmo, e as subtarefas também podem ser arrastadas.
+- Tarefas com subtarefas podem ser recolhidas e expandidas. O app lembra o que ficou recolhido, e “Selecionar tudo” pula o que está escondido.
+- O painel da tarefa mostra a árvore inteira de subtarefas, não só o primeiro nível.
+- As subtarefas acompanham a tarefa-mãe quando ela muda de projeto ou seção, inclusive no “Mover” em lote; antes ficavam para trás. Uma subtarefa nova fica no projeto da tarefa-mãe.
+- Limites: até 5 níveis, sem ciclos, e uma tarefa arquivada ou excluída não recebe subtarefas.
+
+### Painel, diálogos e foco (E31)
+
+- Todos os diálogos seguram o foco enquanto abertos e o devolvem ao fechar. O resto do app fica inativo por trás, e Esc fecha só o de cima.
+- Com um diálogo aberto, atalhos de uma tecla e Ctrl+Z não disparam: apertar “i” nas Preferências não perde mais o que estava sendo ajustado.
+- O painel da tarefa é um diálogo lateral. Esc no título ou na descrição descarta a edição e mantém o painel aberto; antes, salvava e fechava. Fechar por Esc, pelo X ou clicando fora salva o que foi digitado; clicar fora perdia a edição. Ao fechar, o foco volta para a tarefa na lista.
+- Concluir, excluir, arquivar e as ações em lote mostram um aviso com “Desfazer”. O botão desfaz exatamente aquela ação; se outra alteração veio depois, ele avisa em vez de desfazer outra coisa.
+- Arrastar pelo teclado é anunciado em português aos leitores de tela.
+- Rótulos ligados aos campos, botões de recolher com estado, nomes acessíveis nas cores.
+- Verificação automática de acessibilidade (axe) nas telas principais, nos temas claro e escuro.
+
+### Interface: base comum (infraestrutura de UI)
+
+- Esc fecha só o que está por cima: a confirmação sobre as Preferências, o seletor de data sobre o painel da tarefa, o submenu sobre o menu. Atalhos de uma tecla não disparam com um diálogo ou menu aberto.
+- Os menus de projeto, etiqueta, filtro e seção funcionam pelo teclado (setas, Home/End, a letra inicial, Enter) e devolvem o foco ao botão quando fecham.
+- Novo seletor de data no painel da tarefa: digite “amanhã 15h”, “toda segunda” ou “sem data”, use os atalhos (Hoje, Amanhã, Fim de semana, Próxima semana) ou o calendário, navegável pelas setas. Trocar o dia mantém a hora.
+- Mudar só a data de uma tarefa com hora leva a hora junto; antes a hora ficava no dia antigo. O texto antigo da data (“sexta 15h”) é descartado quando a data muda.
+- Avisos aparecem em fila (até três), e os de erro são anunciados aos leitores de tela.
+- O app usa um relógio só, alinhado ao minuto, que se atualiza ao voltar da suspensão.
+- A prévia do que o “Adicionar tarefa” entendeu é a mesma no diálogo, na janela rápida e no composer.
+
+### Filtros (E6)
+
+- “próximos 7 dias”/“next 7 days” (de hoje até hoje+6), “esta semana”/“this week” (semana do calendário, conforme o início da semana nas Preferências) e “próxima semana”/“next week”/“semana que vem” funcionam. Antes eram aceitas e não traziam nada.
+- As palavras-chave em português valem sempre, junto com as em inglês: hoje, amanhã, ontem, atrasadas/vencidas, sem data, concluídas, recorrentes e subtarefas.
+- `due:week` cobre 7 dias (eram 8).
+- “atrasadas”/`overdue` consideram a hora: uma tarefa para hoje às 9h fica atrasada às 10h, e a data dela aparece em vermelho. O agrupamento por dia do Hoje não muda.
+- Texto entre aspas é sempre busca de texto. Nomes com espaço vão entre aspas: `#"Meu Projeto"`, `@"café da manhã"`, `search:"proposta comercial"`.
+- O diálogo e o topo da visão do filtro avisam quando a consulta cita etiqueta ou projeto que não existe, usa um prefixo desconhecido ou uma data inválida.
+- Cada consulta é compilada uma vez, e as contagens da barra lateral só são recalculadas quando os dados mudam.
+- Os textos do diálogo de filtro foram para o catálogo de idiomas.
+
+### Produtividade (E7)
+
+- As estatísticas vêm de um registro de conclusões. Cada conclusão de uma tarefa recorrente conta; antes, nenhuma contava, porque a tarefa avançava sem ficar concluída.
+- Arquivar ou excluir uma tarefa concluída não tira mais os pontos nem o histórico.
+- O karma usa a prioridade que a tarefa tinha ao ser concluída.
+- A seção “Concluídas” do Hoje mostra as recorrentes concluídas hoje, com a marca “recorrente”.
+- Reabrir uma recorrente que já avançou não cria mais um passo vazio no desfazer.
+- Na atualização, as conclusões antigas são recuperadas das tarefas concluídas e do histórico de desfazer; desfazer uma ação de antes da atualização também ajusta o registro.
+- O backup passa a levar as conclusões. Importar ou mesclar um backup antigo gera as conclusões das tarefas concluídas dele, sem duplicar as que já existem.
+- Os textos da tela de Produtividade foram para o catálogo de idiomas.
+
+### Integridade de dados (E29.4 e assistente de P1)
+
+- Desfazer “Criar projeto” exclui só o projeto e o que foi criado junto com ele. Uma tarefa que chegou ao projeto por outro caminho vai para a Caixa de entrada em vez de ser excluída; seções criadas depois ficam com o projeto e voltam com ele no refazer.
+- Assistente opcional em Preferências › Dados › “Prioridades P1 antigas”. Até a 0.3.0, tarefa criada sem prioridade nascia P1. O assistente lista as tarefas P1 abertas de antes da correção cuja prioridade ninguém trocou para P1 depois. Você desmarca as que são P1 de propósito, e as demais passam para P4 num único passo desfazível. Nada muda sem confirmação, e o assistente sugere exportar um backup antes.
+- Esc num diálogo aberto sobre as Preferências fecha só esse diálogo.
+
+### Idiomas (E27c1, infraestrutura)
+
+- Catálogo de textos em `src/shared/i18n` (pt-BR é a fonte; inglês parcial com recurso ao pt-BR), usado pela interface e pelo processo principal.
+- Preferência `language` (padrão pt-BR; o seletor aparece quando a tradução estiver completa, na v0.6.0) e `READO_LANGUAGE` para forçar o idioma.
+- Mensagens de desfazer/refazer e de erros com código já saem do catálogo; `<html lang>` acompanha o idioma.
+- O CI impede novos textos fixos na interface (`npm run check:i18n`).
+
+### Segurança
+
+- Content Security Policy no renderer empacotado: só scripts, estilos, fontes e imagens do próprio app; nada remoto, sem eval, plugins ou frames (E4c).
+
+### Qualidade
+
+- O CI dos pull requests também roda os testes de unidade e de banco no Windows. Um teste que comparava o caminho de um anexo com `/` falhava lá (o caminho usa `\` no Windows) e só apareceu no build dos instaladores.
+
+- Testes unitários rodam em cinco fusos (São Paulo, Tóquio, Kiritimati, UTC e Nova York) com fábricas e relógio de teste compartilhados (E37a/b).
+- Testes da camada de dados com SQLite real em memória (E37e).
+- Testes de formatação de datas (E37c).
+- Auditoria offline ignora comentários e arquivos de teste, audita os bundles main/preload e só permite `electron-updater` em `src/main/updates.ts` (E37h).
+
 ## [0.3.1] — 2026-12-05
 
 Hotfix de integridade de dados e de rede. Sem migração de banco nem mudança no formato de backup.

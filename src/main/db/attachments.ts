@@ -4,7 +4,9 @@ import { basename, join } from 'node:path'
 import { asc, eq, inArray } from 'drizzle-orm'
 import { lookup } from 'mime-types'
 import type { PickedFile } from '@shared/api'
+import { AppError } from '@shared/errors'
 import type { Attachment } from '@shared/types'
+import { attachmentStaging } from '../attachment-staging'
 import { getDatabase } from './database'
 import { newId, nowIso } from './helpers'
 import { attachments } from './schema'
@@ -47,11 +49,17 @@ export async function pickAttachmentFiles(): Promise<PickedFile[]> {
     try {
       const stat = statSync(filePath)
       if (!stat.isFile() || stat.size > MAX_ATTACHMENT_SIZE) continue
-      picked.push({
-        name: basename(filePath),
+      const staged = attachmentStaging.stage({
         path: filePath,
+        name: basename(filePath),
         size: stat.size,
         mimeType: lookup(filePath) || 'application/octet-stream'
+      })
+      picked.push({
+        token: staged.token,
+        name: staged.name,
+        size: staged.size,
+        mimeType: staged.mimeType
       })
     } catch {
       // Ignore files that disappeared or cannot be read.
@@ -73,19 +81,28 @@ export function storeAttachments(commentId: string, picked: PickedFile[]): Attac
 
   try {
     for (const file of picked) {
-      if (!file.path || !existsSync(file.path)) {
-        throw new Error(`Arquivo não encontrado: ${file.name}`)
+      // Only paths chosen through the main process (staging tokens) are used.
+      const staged = attachmentStaging.resolve(file.token)
+      if (!staged) {
+        throw new AppError(
+          'attachment.expired',
+          `O anexo “${file.name}” expirou; selecione o arquivo de novo`
+        )
       }
-      const stat = statSync(file.path)
+      const sourcePath = staged.path
+      if (!existsSync(sourcePath)) {
+        throw new AppError('attachment.missing', `Arquivo não encontrado: ${file.name}`)
+      }
+      const stat = statSync(sourcePath)
       if (!stat.isFile()) throw new Error(`“${file.name}” não é um arquivo`)
       if (stat.size > MAX_ATTACHMENT_SIZE) {
         throw new Error(`“${file.name}” excede o limite de 50 MB`)
       }
 
       const id = newId()
-      const fileName = sanitizeFileName(file.name || basename(file.path))
+      const fileName = sanitizeFileName(file.name || basename(sourcePath))
       const storedPath = join(directory, `${id}-${fileName}`)
-      copyFileSync(file.path, storedPath)
+      copyFileSync(sourcePath, storedPath)
       copiedPaths.push(storedPath)
 
       const timestamp = nowIso()
@@ -121,6 +138,7 @@ export function storeAttachments(commentId: string, picked: PickedFile[]): Attac
     throw error
   }
 
+  attachmentStaging.consume(picked.map((file) => file.token))
   return created
 }
 
@@ -158,7 +176,7 @@ export function deleteAttachmentsForComment(commentId: string): void {
 
 export async function openAttachment(id: string): Promise<{ opened: boolean }> {
   const row = getDatabase().select().from(attachments).where(eq(attachments.id, id)).get()
-  if (!row) throw new Error('Anexo não encontrado')
+  if (!row) throw new AppError('attachment.notFound', 'Anexo não encontrado')
   if (!existsSync(row.filePath)) throw new Error('O arquivo do anexo não existe mais')
   const error = await shell.openPath(row.filePath)
   if (error) throw new Error(error)

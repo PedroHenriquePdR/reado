@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import clsx from 'clsx'
 import {
   CheckCircle2,
@@ -13,10 +13,13 @@ import { colorHex } from '../lib/colors'
 import { formatDue } from '../lib/format'
 import { useAutoFocus } from '../lib/hooks'
 import { searchAll, type SearchResult } from '../lib/search'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
+import { Dialog } from './Dialog'
 import styles from './SearchDialog.module.css'
 
 export function SearchDialog(): React.JSX.Element | null {
+  const t = useT()
   const searchOpen = useAppStore((state) => state.searchOpen)
   const closeSearch = useAppStore((state) => state.closeSearch)
   const tasks = useAppStore((state) => state.tasks)
@@ -29,11 +32,13 @@ export function SearchDialog(): React.JSX.Element | null {
   const inputRef = useAutoFocus<HTMLInputElement>(searchOpen)
 
   const [query, setQuery] = useState('')
+  // The input answers every key; results over 10 000 tasks follow at a lower priority (E36g).
+  const deferredQuery = useDeferredValue(query)
   const [activeIndex, setActiveIndex] = useState(0)
 
   const results = useMemo(
-    () => searchAll(query, { tasks, projects, sections, labels }),
-    [query, tasks, projects, sections, labels]
+    () => searchAll(deferredQuery, { tasks, projects, sections, labels }),
+    [deferredQuery, tasks, projects, sections, labels]
   )
 
   useEffect(() => {
@@ -56,103 +61,96 @@ export function SearchDialog(): React.JSX.Element | null {
   }
 
   return (
-    <div className={styles.overlay} onMouseDown={closeSearch} role="presentation">
-      <div
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Buscar"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <div className={styles.inputRow}>
-          <Search size={18} className={styles.searchIcon} />
-          <input
-            ref={inputRef}
-            className={styles.input}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowDown') {
-                event.preventDefault()
-                setActiveIndex((index) =>
-                  results.length === 0 ? 0 : Math.min(index + 1, results.length - 1)
-                )
-              } else if (event.key === 'ArrowUp') {
-                event.preventDefault()
-                setActiveIndex((index) => Math.max(index - 1, 0))
-              } else if (event.key === 'Enter') {
-                event.preventDefault()
-                const result = results[activeIndex]
-                if (result) select(result)
-              } else if (event.key === 'Escape') {
-                event.preventDefault()
-                closeSearch()
-              }
-            }}
-            placeholder="Buscar tarefas, projetos e etiquetas…"
-            aria-label="Buscar tarefas, projetos e etiquetas"
-          />
-          <kbd className={styles.esc}>Esc</kbd>
-        </div>
-
-        <div className={styles.results}>
-          {results.length === 0 ? (
-            <div className={styles.empty}>
-              {query.trim()
-                ? `Nenhum resultado para “${query.trim()}”.`
-                : 'Digite para buscar em suas tarefas, projetos e etiquetas.'}
-            </div>
-          ) : (
-            <>
-              {!query.trim() ? <div className={styles.groupLabel}>Recentes</div> : null}
-              {results.map((result, index) => {
-                const active = index === activeIndex
-                return (
-                  <button
-                    key={resultKey(result)}
-                    className={clsx(styles.result, active && styles.resultActive)}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onClick={() => select(result)}
-                  >
-                    <span className={styles.resultIcon}>{resultIcon(result)}</span>
-                    <span className={styles.resultText}>
-                      <span
-                        className={clsx(
-                          styles.resultTitle,
-                          result.type === 'task' &&
-                            result.task.isCompleted &&
-                            styles.completedTitle
-                        )}
-                      >
-                        {resultTitle(result)}
-                      </span>
-                      <span className={styles.resultSubtitle}>{resultSubtitle(result, timeFormat)}</span>
-                    </span>
-                    {active ? (
-                      <span className={styles.enterHint}>
-                        <CornerDownLeft size={13} />
-                      </span>
-                    ) : null}
-                  </button>
-                )
-              })}
-            </>
-          )}
-        </div>
-
-        <footer className={styles.footer}>
-          <span>
-            <kbd>↑</kbd> <kbd>↓</kbd> navegar
-          </span>
-          <span>
-            <kbd>Enter</kbd> abrir
-          </span>
-          <span className={styles.footerHint}>
-            Busque por conteúdo, descrição, projeto, seção ou etiqueta
-          </span>
-        </footer>
+    <Dialog
+      open
+      onClose={closeSearch}
+      label="Buscar"
+      overlayClassName={styles.overlay}
+      className={styles.dialog}
+    >
+      <div className={styles.inputRow}>
+        <Search size={18} className={styles.searchIcon} />
+        <input
+          ref={inputRef}
+          className={styles.input}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown') {
+              event.preventDefault()
+              setActiveIndex((index) =>
+                results.length === 0 ? 0 : Math.min(index + 1, results.length - 1)
+              )
+            } else if (event.key === 'ArrowUp') {
+              event.preventDefault()
+              setActiveIndex((index) => Math.max(index - 1, 0))
+            } else if (event.key === 'Enter') {
+              event.preventDefault()
+              const result = results[activeIndex]
+              if (result) select(result)
+            }
+          }}
+          placeholder="Buscar tarefas, projetos e etiquetas…"
+          aria-label="Buscar tarefas, projetos e etiquetas"
+        />
+        <kbd className={styles.esc}>Esc</kbd>
       </div>
-    </div>
+
+      <div className={styles.results}>
+        {results.length === 0 ? (
+          <div className={styles.empty}>
+            {query.trim()
+              ? `Nenhum resultado para “${query.trim()}”.`
+              : 'Digite para buscar em suas tarefas, projetos e etiquetas.'}
+          </div>
+        ) : (
+          <>
+            {!query.trim() ? <div className={styles.groupLabel}>Recentes</div> : null}
+            {results.map((result, index) => {
+              const active = index === activeIndex
+              return (
+                <button
+                  key={resultKey(result)}
+                  className={clsx(styles.result, active && styles.resultActive)}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => select(result)}
+                >
+                  <span className={styles.resultIcon}>{resultIcon(result)}</span>
+                  <span className={styles.resultText}>
+                    <span
+                      className={clsx(
+                        styles.resultTitle,
+                        result.type === 'task' &&
+                          result.task.isCompleted &&
+                          styles.completedTitle
+                      )}
+                    >
+                      {resultTitle(result)}
+                    </span>
+                    <span className={styles.resultSubtitle}>{resultSubtitle(result, timeFormat)}</span>
+                  </span>
+                  {active ? (
+                    <span className={styles.enterHint}>
+                      <CornerDownLeft size={13} />
+                    </span>
+                  ) : null}
+                </button>
+              )
+            })}
+          </>
+        )}
+      </div>
+
+      <footer className={styles.footer}>
+        <span>
+          <kbd>↑</kbd> <kbd>↓</kbd> navegar
+        </span>
+        <span>
+          <kbd>Enter</kbd> abrir
+        </span>
+        <span className={styles.footerHint}>{t('search.hint')}</span>
+      </footer>
+    </Dialog>
   )
 }
 

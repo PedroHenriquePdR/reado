@@ -1,0 +1,524 @@
+/**
+ * pt-BR catalog: the source of truth for every user-facing text. Other
+ * catalogs (en.ts) mirror its shape; a missing key falls back to pt-BR.
+ *
+ * Plural entries are `{ one, other }`. Placeholders use `{name}`.
+ * New UI text is added here, never hardcoded (plan E27c1).
+ */
+export const ptBR = {
+  common: {
+    cancel: 'Cancelar',
+    confirm: 'Confirmar',
+    save: 'Salvar',
+    close: 'Fechar',
+    delete: 'Excluir',
+    undo: 'Desfazer',
+    redo: 'Refazer'
+  },
+  toast: {
+    close: 'Fechar aviso'
+  },
+  commands: {
+    quickAdd: 'Adicionar tarefa',
+    search: 'Buscar tarefas, projetos e etiquetas',
+    palette: 'Paleta de comandos',
+    preferences: 'Preferências',
+    help: 'Atalhos de teclado',
+    goInbox: 'Ir para Caixa de entrada',
+    goToday: 'Ir para Hoje',
+    goUpcoming: 'Ir para Em breve',
+    goProductivity: 'Ir para Produtividade',
+    goArchive: 'Ir para Arquivados',
+    undo: 'Desfazer',
+    redo: 'Refazer',
+    nextTask: 'Próxima tarefa',
+    previousTask: 'Tarefa anterior',
+    firstTask: 'Primeira tarefa da lista',
+    lastTask: 'Última tarefa da lista',
+    openTask: 'Abrir tarefa',
+    editTask: 'Editar o título',
+    completeTask: 'Concluir a tarefa',
+    priority1: 'Prioridade 1',
+    priority2: 'Prioridade 2',
+    priority3: 'Prioridade 3',
+    priority4: 'Prioridade 4',
+    scheduleTask: 'Escolher a data',
+    moveTask: 'Mover para…',
+    deleteTask: 'Excluir a tarefa',
+    selectTask: 'Selecionar',
+    indentTask: 'Recuar',
+    outdentTask: 'Promover',
+    taskMenu: 'Menu da tarefa',
+    groups: {
+      global: 'Global',
+      navigation: 'Navegação',
+      history: 'Histórico',
+      list: 'Lista de tarefas',
+      task: 'Tarefa focada',
+      editing: 'Edição'
+    },
+    editing: {
+      submit: 'Adicionar tarefa ou comentário',
+      cancel: 'Cancelar a edição ou fechar',
+      tab: 'Navegar entre controles'
+    },
+    helpFooter: 'Os atalhos são ignorados enquanto você digita em um campo.',
+    helpClose: 'Fechar ajuda',
+    taskSection: 'Tarefa: {content}',
+    goProject: 'Ir para o projeto {name}',
+    goLabel: 'Ir para a etiqueta @{name}',
+    goFilter: 'Ir para o filtro {name}',
+    space: 'Espaço',
+    or: 'ou'
+  },
+  palette: {
+    placeholder: 'Digite um comando…',
+    input: 'Comando',
+    empty: 'Nenhum comando encontrado.',
+    actions: 'Ações',
+    navigation: 'Navegação',
+    navigate: 'navegar',
+    run: 'executar',
+    themeLight: 'Usar tema claro',
+    themeDark: 'Usar tema escuro'
+  },
+  dnd: {
+    item: 'item',
+    instructions:
+      'Para pegar um item, pressione Espaço ou Enter. Use as setas para mover e Espaço ou Enter de novo para soltar. Esc cancela.',
+    start: 'Pegou {item}.',
+    over: '{item} está sobre {target}.',
+    outside: '{item} não está sobre um lugar para soltar.',
+    end: '{item} solto sobre {target}.',
+    dropped: '{item} solto.',
+    cancel: 'Arrasto cancelado. {item} voltou ao lugar.'
+  },
+  taskMenu: {
+    label: 'Ações da tarefa',
+    more: 'Mais ações da tarefa',
+    schedule: 'Agendar',
+    schedulePick: 'Escolher data…',
+    priority: 'Prioridade',
+    priorityItem: 'Prioridade {priority}',
+    move: 'Mover para…',
+    indent: 'Recuar',
+    outdent: 'Promover',
+    duplicate: 'Duplicar',
+    copyLink: 'Copiar link',
+    linkCopied: 'Link da tarefa copiado',
+    addAbove: 'Adicionar tarefa acima',
+    addBelow: 'Adicionar tarefa abaixo',
+    archive: 'Arquivar tarefa',
+    delete: 'Excluir tarefa',
+    deleteTitle: 'Excluir tarefa?',
+    deleteDescription: '“{content}” será removida junto com suas subtarefas.',
+    deleteConfirm: 'Excluir',
+    duplicated: 'Tarefa duplicada'
+  },
+  recurrence: {
+    describe: {
+      daily: { one: 'Todo dia', other: 'A cada {count} dias' },
+      weekly: { one: 'Toda semana', other: 'A cada {count} semanas' },
+      workdays: 'Dias úteis',
+      monthly: { one: 'Todo mês', other: 'A cada {count} meses' },
+      monthDay: 'dia {day}',
+      lastDay: 'último dia',
+      nthWeekday: { f: 'na {ordinal} {weekday}', m: 'no {ordinal} {weekday}' },
+      yearly: { one: 'Todo ano', other: 'A cada {count} anos' },
+      times: { one: '{count} vez', other: '{count} vezes' },
+      until: 'até {date}'
+    },
+    ordinal: {
+      f1: 'primeira',
+      f2: 'segunda',
+      f3: 'terceira',
+      f4: 'quarta',
+      fLast: 'última',
+      m1: 'primeiro',
+      m2: 'segundo',
+      m3: 'terceiro',
+      m4: 'quarto',
+      mLast: 'último'
+    }
+  },
+  recurrenceEditor: {
+    title: 'Repetir',
+    field: 'Repetir',
+    trigger: 'Repetir: {value}',
+    none: 'Não repete',
+    invalid: 'Recorrência inválida',
+    custom: 'Recorrência personalizada',
+    fromCompletionShort: 'a partir da conclusão',
+    replacesCustom: 'A regra atual ({rule}) não cabe no editor; ao aplicar, ela será substituída.',
+    frequency: 'Frequência',
+    frequencies: { daily: 'Diária', weekly: 'Semanal', monthly: 'Mensal', yearly: 'Anual' },
+    every: 'A cada',
+    units: {
+      daily: { one: 'dia', other: 'dias' },
+      weekly: { one: 'semana', other: 'semanas' },
+      monthly: { one: 'mês', other: 'meses' },
+      yearly: { one: 'ano', other: 'anos' }
+    },
+    weekdays: 'Dias da semana',
+    monthDay: 'Dia do mês',
+    sameDay: 'No mesmo dia do vencimento (dia {day})',
+    onDay: 'No dia',
+    dayOfMonth: 'Dia do mês',
+    lastDay: 'No último dia',
+    nthWeekday: 'Na',
+    which: 'Qual',
+    weekday: 'Dia da semana',
+    end: 'Termina',
+    never: 'Nunca',
+    after: 'Depois de',
+    times: 'vezes',
+    until: 'Em',
+    fromCompletion: 'Repetir a partir da conclusão',
+    next: 'Próximas: {dates}',
+    remove: 'Não repetir',
+    apply: 'Aplicar'
+  },
+  reschedule: {
+    button: 'Reagendar',
+    bulk: 'Data'
+  },
+  archiveMenu: {
+    label: 'Ações da tarefa arquivada',
+    restore: 'Restaurar',
+    delete: 'Excluir'
+  },
+  moveDialog: {
+    title: 'Mover tarefa',
+    search: 'Buscar projeto ou seção',
+    inbox: 'Caixa de entrada',
+    current: 'Lugar atual',
+    empty: 'Nenhum projeto ou seção com esse nome'
+  },
+  board: {
+    tasks: 'Tarefas',
+    unsectioned: 'Sem seção',
+    complete: 'Concluir tarefa',
+    priority: 'Prioridade {priority}',
+    subtasks: { one: '{count} subtarefa aberta', other: '{count} subtarefas abertas' },
+    add: 'Adicionar tarefa',
+    addPlaceholder: 'Adicionar tarefa…'
+  },
+  subtasks: {
+    collapse: 'Recolher subtarefas',
+    expand: 'Expandir subtarefas',
+    cannotIndent: 'Não há tarefa acima, no mesmo nível, para virar a tarefa-mãe'
+  },
+  toasts: {
+    completed: 'Tarefa concluída',
+    deleted: 'Tarefa excluída',
+    archived: { one: '{count} tarefa arquivada', other: '{count} tarefas arquivadas' },
+    updated: { one: '{count} tarefa atualizada', other: '{count} tarefas atualizadas' }
+  },
+  quickAdd: {
+    preview: {
+      recurring: 'recorrente',
+      priority: 'P{priority}',
+      priorityLabel: 'Prioridade {priority}',
+      newProject: '{name} (novo)'
+    }
+  },
+  dueDatePicker: {
+    trigger: 'Vencimento: {value}',
+    noDate: 'Sem data',
+    label: 'Escolher data',
+    inputLabel: 'Digite a data',
+    placeholder: 'amanhã 15h, toda segunda, dia 10…',
+    notUnderstood: 'Não entendi essa data',
+    clears: 'Remove a data',
+    repeats: 'repete',
+    quick: {
+      today: 'Hoje',
+      tomorrow: 'Amanhã',
+      weekend: 'Fim de semana',
+      nextWeek: 'Próxima semana',
+      none: 'Sem data'
+    },
+    previousMonth: 'Mês anterior',
+    nextMonth: 'Próximo mês',
+    time: 'Hora',
+    removeTime: 'Sem hora',
+    clear: 'Remover vencimento'
+  },
+  menus: {
+    project: {
+      label: 'Ações do projeto',
+      edit: 'Editar projeto',
+      favorite: 'Adicionar aos favoritos',
+      unfavorite: 'Remover dos favoritos',
+      addSection: 'Adicionar seção',
+      saveTemplate: 'Salvar como template',
+      archive: 'Arquivar projeto',
+      delete: 'Excluir projeto'
+    },
+    label: { label: 'Ações da etiqueta', edit: 'Editar etiqueta', delete: 'Excluir etiqueta' },
+    filter: { label: 'Ações do filtro', edit: 'Editar filtro', delete: 'Excluir filtro' },
+    section: { label: 'Ações da seção', rename: 'Renomear seção', delete: 'Excluir seção' }
+  },
+  completed: {
+    recurringBadge: 'recorrente',
+    recurringTitle: 'Concluída hoje; a próxima ocorrência continua na lista',
+    showMore: 'Mostrar mais',
+    shownOf: '{shown} de {total}'
+  },
+  productivity: {
+    title: 'Produtividade',
+    subtitle: 'Seu progresso local, sem enviar dados para a nuvem',
+    karma: 'Karma',
+    points: 'pontos',
+    completed: 'Concluídas',
+    inTotal: 'no total',
+    thisWeek: 'Esta semana',
+    last7Days: 'últimos 7 dias',
+    last7DaysLabel: 'Últimos 7 dias',
+    last7DaysHint: 'concluídas',
+    streak: 'Sequência',
+    streakDays: { one: 'dia seguido', other: 'dias seguidos' },
+    chartTitle: 'Últimos 7 dias',
+    completions: { one: '{count} conclusão', other: '{count} conclusões' },
+    history: 'Histórico',
+    last30Days: 'últimos 30 dias',
+    emptyTitle: 'Nenhuma tarefa concluída ainda.',
+    emptyHint: 'Conclua tarefas para acompanhar seu histórico e karma.',
+    inbox: 'Caixa de entrada',
+    priority: 'Prioridade {priority}'
+  },
+  filters: {
+    issues: {
+      empty: 'A consulta está vazia',
+      unclosedQuote: 'Aspas não fechadas na consulta',
+      unclosedParen: 'Parêntese não fechado',
+      unexpectedToken: 'Trecho inesperado “{token}” na posição {position}',
+      incomplete: 'Consulta incompleta',
+      unknownLabel: 'A etiqueta @{name} não existe',
+      unknownProject: 'O projeto #{name} não existe',
+      unknownPrefix: '“{prefix}” não é um filtro conhecido; a consulta procura esse texto',
+      invalidDue: '“due:{value}” não é uma data válida (use AAAA-MM-DD, today, tomorrow, overdue, week ou none)',
+      invalidCreated: '“created:{value}” não é uma data válida (use AAAA-MM-DD ou today)'
+    },
+    dialog: {
+      newTitle: 'Novo filtro',
+      editTitle: 'Editar filtro',
+      description:
+        'Combine condições com & (e), | (ou), ! (não) e parênteses. Nomes com espaço vão entre aspas: #"Meu projeto".',
+      name: 'Nome',
+      namePlaceholder: 'Ex.: Trabalho urgente',
+      query: 'Consulta',
+      queryPlaceholder: 'hoje & @trabalho & !concluídas',
+      examples: 'Exemplos:',
+      matches: {
+        one: '{count} tarefa em aberto corresponde',
+        other: '{count} tarefas em aberto correspondem'
+      },
+      color: 'Cor',
+      colorOption: 'Cor {color}',
+      save: 'Salvar filtro',
+      create: 'Criar filtro',
+      saving: 'Salvando…'
+    },
+    warningsLabel: 'Avisos da consulta',
+    createdOutside: 'Tarefa criada, mas fora deste filtro',
+    openTask: 'Abrir'
+  },
+  sidebar: {
+    localBadge: 'Local',
+    localBadgeTitle:
+      'Seus dados ficam só neste computador. A internet só é usada para buscar atualizações, quando você pede.'
+  },
+  onboarding: {
+    text: 'Suas tarefas ficam no seu computador: sem conta e sem nuvem.'
+  },
+  search: {
+    hint: 'Encontra tarefas pelo texto ou pela descrição, e também projetos, seções e etiquetas'
+  },
+  colors: {
+    label: 'Cor {color}',
+    names: {
+      charcoal: 'grafite',
+      grey: 'cinza',
+      red: 'vermelho',
+      orange: 'laranja',
+      yellow: 'amarelo',
+      olive: 'verde-oliva',
+      green: 'verde',
+      mint: 'menta',
+      teal: 'azul-petróleo',
+      sky: 'azul-celeste',
+      blue: 'azul',
+      purple: 'roxo',
+      grape: 'uva',
+      violet: 'violeta',
+      lavender: 'lavanda',
+      magenta: 'magenta',
+      salmon: 'salmão',
+      pink: 'rosa',
+      peach: 'pêssego',
+      taupe: 'taupe'
+    }
+  },
+  preferences: {
+    globalShortcut: 'Atalho global',
+    globalShortcutHint: 'abre o Adicionar tarefa',
+    globalShortcutUnavailable:
+      'Nenhum atalho global disponível: Ctrl+Espaço e Ctrl+Shift+Espaço estão em uso por outro programa',
+    logs: 'Registros do app',
+    openLogs: 'Abrir pasta',
+    logsHint:
+      'Os registros ajudam a entender um problema: envie a pasta junto quando relatar um. Eles podem conter nomes de tarefas.',
+    updatesNote:
+      'Atualizações são opcionais. O app só acessa o GitHub quando você verifica ou liga a verificação ao iniciar. No macOS, a instalação automática exige um app assinado: por enquanto, baixe a versão nova na página de lançamentos.'
+  },
+  reminders: {
+    label: 'Lembretes',
+    dateLabel: 'Data do lembrete',
+    add: 'Adicionar lembrete',
+    remove: 'Remover lembrete',
+    loading: 'Carregando…',
+    empty: 'Nenhum lembrete',
+    fired: 'já passou',
+    body: 'Lembrete · {project}',
+    bodyNoProject: 'Lembrete de tarefa',
+    lateBody: 'Lembrete atrasado · {project}',
+    lateBodyNoProject: 'Lembrete atrasado',
+    summaryTitle: { one: '{count} lembrete', other: '{count} lembretes' },
+    summaryMore: { one: 'e mais 1', other: 'e mais {count}' }
+  },
+  todoistImport: {
+    rowLabel: 'Importar do Todoist',
+    button: 'CSV ou JSON',
+    importing: 'Importando…',
+    dialogTitle: 'Importar do Todoist',
+    fileType: 'Exportação do Todoist',
+    summary: {
+      projects: { one: '{count} projeto', other: '{count} projetos' },
+      sections: { one: '{count} seção', other: '{count} seções' },
+      tasks: { one: '{count} tarefa', other: '{count} tarefas' },
+      labels: { one: '{count} etiqueta', other: '{count} etiquetas' }
+    },
+    skipped: {
+      completed: {
+        one: '{count} tarefa concluída não importada',
+        other: '{count} tarefas concluídas não importadas'
+      },
+      deleted: { one: '{count} item excluído ignorado', other: '{count} itens excluídos ignorados' },
+      archived: { one: '{count} item arquivado ignorado', other: '{count} itens arquivados ignorados' }
+    },
+    done: 'Todoist: {summary}',
+    reportTitle: 'Importação do Todoist',
+    reportWarnings: { one: '{count} aviso', other: '{count} avisos' },
+    close: 'Fechar',
+    warnings: {
+      noteWithoutTask: 'Linha {line}: nota sem tarefa antes dela, ignorada',
+      unknownType: 'Linha {line}: tipo “{type}” desconhecido, ignorado',
+      dateNotRecognized: '“{task}”: data “{text}” não reconhecida; a tarefa entrou sem data',
+      recurrenceNotRecognized: '“{task}”: repetição “{text}” não reconhecida; a tarefa entrou sem repetir',
+      emptyContent: 'Tarefa sem texto ignorada ({id})',
+      tooDeep: '“{task}”: subtarefa além de 5 níveis, colocada no 5º nível',
+      noTasks: 'Nenhuma tarefa encontrada no arquivo'
+    }
+  },
+  priorityReview: {
+    rowLabel: 'Prioridades P1 antigas',
+    open: 'Revisar…',
+    title: 'Revisar prioridades P1',
+    intro:
+      'Até a versão 0.3.0, uma tarefa criada sem prioridade era gravada como P1. Estas tarefas P1 são de antes da correção e ninguém trocou a prioridade delas para P1 depois. Desmarque as que você marcou como P1 de propósito; as marcadas passam para P4.',
+    noHistory:
+      'O histórico de desfazer está vazio (por exemplo, depois de importar um backup), então todas as tarefas P1 antigas aparecem aqui.',
+    backupHint: 'Recomendado: exporte um backup antes de mudar.',
+    exportBackup: 'Exportar backup',
+    loading: 'Carregando…',
+    empty: 'Nenhuma tarefa P1 antiga para revisar.',
+    selectAll: 'Selecionar todas',
+    selectNone: 'Limpar seleção',
+    selected: { one: '{count} de {total} selecionada', other: '{count} de {total} selecionadas' },
+    inbox: 'Caixa de entrada',
+    convert: { one: 'Mudar {count} tarefa para P4', other: 'Mudar {count} tarefas para P4' },
+    converted: { one: '{count} tarefa passou para P4', other: '{count} tarefas passaram para P4' }
+  },
+  history: {
+    undone: 'Desfeito: {action}',
+    redone: 'Refeito: {action}',
+    nothingToUndo: 'Nada para desfazer',
+    nothingToRedo: 'Nada para refazer',
+    droppedUndo: 'Esta alteração não pôde ser desfeita e foi removida do histórico.',
+    droppedRedo: 'Esta alteração não pôde ser refeita e foi removida do histórico.',
+    stale: 'Outra alteração veio depois; use Desfazer no topo para voltar passo a passo.',
+    actions: {
+      task: {
+        create: { one: 'Criar tarefa', other: 'Criar tarefas' },
+        update: { one: 'Editar tarefa', other: 'Editar tarefas' },
+        complete: { one: 'Concluir tarefa', other: 'Concluir tarefas' },
+        reopen: { one: 'Reabrir tarefa', other: 'Reabrir tarefas' },
+        advanceRecurrence: { one: 'Avançar recorrência', other: 'Avançar recorrências' },
+        delete: { one: 'Excluir tarefa', other: 'Excluir tarefas' },
+        duplicate: { one: 'Duplicar tarefa', other: 'Duplicar tarefas' },
+        move: { one: 'Mover tarefa', other: 'Mover tarefas' },
+        reorder: { one: 'Reordenar tarefa', other: 'Reordenar tarefas' },
+        archive: { one: 'Arquivar tarefa', other: 'Arquivar tarefas' },
+        restore: { one: 'Restaurar tarefa', other: 'Restaurar tarefas' },
+        priority: { one: 'Alterar prioridade', other: 'Alterar prioridades' },
+        schedule: { one: 'Reagendar tarefa', other: 'Reagendar tarefas' },
+        priorityReview: { one: 'Revisar prioridade P1', other: 'Revisar prioridades P1' },
+        labels: { one: 'Alterar etiquetas', other: 'Alterar etiquetas' }
+      },
+      project: {
+        create: { one: 'Criar projeto', other: 'Criar projetos' },
+        update: { one: 'Editar projeto', other: 'Editar projetos' },
+        reorder: { one: 'Reordenar projetos', other: 'Reordenar projetos' },
+        delete: { one: 'Excluir projeto', other: 'Excluir projetos' },
+        archive: { one: 'Arquivar projeto', other: 'Arquivar projetos' },
+        restore: { one: 'Restaurar projeto', other: 'Restaurar projetos' }
+      },
+      label: {
+        create: { one: 'Criar etiqueta', other: 'Criar etiquetas' },
+        update: { one: 'Editar etiqueta', other: 'Editar etiquetas' },
+        reorder: { one: 'Reordenar etiquetas', other: 'Reordenar etiquetas' },
+        delete: { one: 'Excluir etiqueta', other: 'Excluir etiquetas' }
+      },
+      template: {
+        apply: {
+          one: 'Criar projeto a partir de template',
+          other: 'Criar projetos a partir de template'
+        }
+      },
+      todoist: { import: { one: 'Importar do Todoist', other: 'Importar do Todoist' } },
+      legacy: { one: 'Alteração', other: 'Alterações' }
+    }
+  },
+  errors: {
+    generic: 'Não foi possível concluir a operação',
+    validation: { invalid: 'Dados inválidos.' },
+    task: {
+      notFound: 'Tarefa não encontrada',
+      cycle: 'Uma tarefa não pode ser subtarefa de uma das suas subtarefas',
+      tooDeep: 'As subtarefas vão até 5 níveis',
+      parentNotFound: 'A tarefa-mãe não foi encontrada',
+      parentInactive: 'A tarefa-mãe está arquivada'
+    },
+    project: { notFound: 'Projeto não encontrado' },
+    section: { notFound: 'Seção não encontrada' },
+    label: { notFound: 'Etiqueta não encontrada' },
+    filter: { notFound: 'Filtro não encontrado' },
+    template: { notFound: 'Template não encontrado' },
+    todoist: {
+      empty: 'O arquivo está vazio',
+      noContentColumn: 'O CSV não tem a coluna CONTENT',
+      invalidJson: 'O arquivo não é um JSON válido',
+      noTasks: 'O JSON não tem tarefas (items ou tasks)'
+    },
+    attachment: {
+      notFound: 'Anexo não encontrado',
+      expired: 'O anexo expirou; selecione o arquivo de novo',
+      missing: 'O arquivo do anexo não foi encontrado'
+    },
+    history: {
+      invalid: 'Esta alteração não pôde ser aplicada e foi removida do histórico.',
+      applyFailed: 'Esta alteração não pôde ser aplicada e foi removida do histórico.'
+    }
+  }
+} as const

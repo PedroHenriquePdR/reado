@@ -7,10 +7,12 @@ import type {
   CreateSectionInput,
   CreateTaskInput,
   CreateTemplateInput,
+  HistoryResult,
   HistoryStatus,
   ReorderLabelsInput,
   ReorderProjectsInput,
   ReorderSectionsInput,
+  MoveTasksInput,
   ReorderTasksInput,
   UpdateFilterInput,
   UpdateLabelInput,
@@ -24,25 +26,29 @@ import {
   type AppSettings,
   type AppSnapshot,
   type ArchiveSnapshot,
+  type CompletionRecord,
   type Filter,
   type Label,
+  type ProductivityData,
   type Project,
   type Section,
   type Task,
   type Template
 } from '@shared/types'
+import { describeHistoryAction } from '@shared/history-actions'
+import type { Translator } from '@shared/i18n'
+import { runFilter } from '../lib/filter'
+import { mergeTaskChanges } from '../lib/taskChanges'
+import { indentTarget, outdentTarget, pruneCollapsed } from '../lib/taskTree'
+import { enqueueToast, type ToastAction, type ToastMessage } from '../lib/toasts'
+import { translatorFor } from '../lib/i18n'
 
 export interface QuickAddDefaults {
   projectId?: string | null
   sectionId?: string | null
   dueDate?: string | null
   labelIds?: string[]
-}
-
-interface ToastMessage {
-  id: number
-  kind: 'error' | 'success'
-  message: string
+  priority?: 1 | 2 | 3 | 4
 }
 
 interface AppState {
@@ -55,6 +61,31 @@ interface AppState {
   filters: Filter[]
   templates: Template[]
   settings: AppSettings
+  /** OS locale and READO_LANGUAGE override (from the bootstrap snapshot). */
+  locale: AppSnapshot['locale']
+  /** Completions of recurring tasks today ("Concluídas" in Hoje). */
+  recurringCompletedToday: CompletionRecord[]
+  /** The task focused when the palette opened: its actions are offered (E15c). */
+  paletteTaskId: string | null
+  /** An action asked from outside the row (the palette); the row runs it. */
+  rowAction: RowActionRequest | null
+  requestRowAction: (taskId: string, action: RowActionRequest['action']) => void
+  /** Tasks whose subtasks are hidden (kept in localStorage, plan E14b). */
+  collapsedTaskIds: string[]
+  toggleCollapsed: (id: string) => void
+  /** Moves tasks with their subtasks; indent/outdent use it (plan E14). */
+  moveTasks: (input: MoveTasksInput) => Promise<boolean>
+  indentTask: (id: string) => Promise<boolean>
+  outdentTask: (id: string) => Promise<boolean>
+  /** Copy with subtasks right below the original (E11c). */
+  duplicateTask: (id: string) => Promise<Task | null>
+  /** reado://task/<id> to the clipboard (E11d). */
+  copyTaskLink: (id: string) => Promise<void>
+  /** Aggregates of the completions log (loaded by the Productivity view). */
+  productivity: ProductivityData | null
+  loadProductivity: () => Promise<void>
+  /** P1 review assistant: turns the chosen tasks into P4 (one undo step). */
+  resetPriorities: (ids: string[]) => Promise<boolean>
   history: HistoryStatus
   archiveSnapshot: ArchiveSnapshot
   activeView: ActiveView
@@ -66,11 +97,16 @@ interface AppState {
   preferencesOpen: boolean
   shortcutsHelpOpen: boolean
   completedOpen: boolean
-  toast: ToastMessage | null
+  /** On-screen messages, oldest first (lib/toasts). */
+  toasts: ToastMessage[]
   initialize: () => Promise<void>
   refresh: () => Promise<void>
   refreshHistoryStatus: () => Promise<void>
-  undo: () => Promise<boolean>
+  setHistoryStatus: (history: HistoryStatus) => void
+  /** With `expectedSeq` (a toast's button), undoes that step or nothing. */
+  undo: (expectedSeq?: number) => Promise<boolean>
+  /** Success toast with "Desfazer" tied to the step just recorded (E31h). */
+  notifyUndoable: (message: string) => Promise<void>
   redo: () => Promise<boolean>
   refreshArchive: () => Promise<void>
   archiveTasks: (ids: string[]) => Promise<boolean>
@@ -78,7 +114,9 @@ interface AppState {
   archiveProject: (id: string) => Promise<boolean>
   restoreArchivedProject: (id: string) => Promise<boolean>
   setActiveView: (view: ActiveView) => void
-  openTask: (id: string) => void
+  /** `editTitle`: the panel opens with the title focused (key E, E15b). */
+  openTask: (id: string, options?: { editTitle?: boolean }) => void
+  panelEditsTitle: boolean
   closeTask: () => void
   openQuickAdd: (defaults?: QuickAddDefaults) => void
   closeQuickAdd: () => void
@@ -116,19 +154,92 @@ interface AppState {
   createProjectFromTemplate: (input: CreateProjectFromTemplateInput) => Promise<Project | null>
   deleteTemplate: (id: string) => Promise<boolean>
   updateSettings: (patch: Partial<AppSettings>) => Promise<void>
-  notify: (message: string, kind?: 'error' | 'success') => void
-  dismissToast: () => void
+  notify: (message: string, kind?: 'error' | 'success', action?: ToastAction) => void
+  dismissToast: (id: number) => void
+}
+
+/** "Desfeito: Concluir tarefas" from the action code, in the current language. */
+function historyToast(
+  result: HistoryResult,
+  key: 'undone' | 'redone',
+  t: Translator
+): string {
+  if (!result.action || result.action === 'legacy') {
+    return result.description ?? t(key === 'undone' ? 'common.undo' : 'common.redo')
+  }
+  const action = describeHistoryAction(result.action, result.actionArgs, undefined, t)
+  return t(key === 'undone' ? 'history.undone' : 'history.redone', { action })
+}
+
+export interface RowActionRequest {
+  taskId: string
+  action: 'schedule' | 'move' | 'delete'
+  nonce: number
+}
+
+let rowActionNonce = 0
+
+const COLLAPSED_KEY = 'reado.collapsedTasks'
+
+function readCollapsed(): string[] {
+  try {
+    const value = JSON.parse(globalThis.localStorage?.getItem(COLLAPSED_KEY) ?? '[]') as unknown
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function writeCollapsed(ids: string[]): void {
+  try {
+    globalThis.localStorage?.setItem(COLLAPSED_KEY, JSON.stringify(ids))
+  } catch {
+    // Not critical: the tree just opens expanded next time.
+  }
+}
+
+/** Drops ids of tasks that no longer exist (and saves when that changed). */
+function keepCollapsed(ids: string[], tasks: Task[]): string[] {
+  const kept = pruneCollapsed(ids, tasks)
+  if (kept.length !== ids.length) writeCollapsed(kept)
+  return kept.length === ids.length ? ids : kept
+}
+
+/** The history part of a status or result (the store keeps only that). */
+function statusOf(status: HistoryStatus): HistoryStatus {
+  return { canUndo: status.canUndo, canRedo: status.canRedo, undoSeq: status.undoSeq }
+}
+
+/** Error returned by the main process, with its stable code when known. */
+class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string
+  ) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+/** Translator for the current language (store code runs outside React). */
+function currentT(): Translator {
+  const state = useAppStore.getState()
+  return translatorFor(state.settings.language, state.locale)
 }
 
 function messageOf(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Não foi possível concluir a operação'
+  const t = currentT()
+  if (error instanceof ApiError && error.code) {
+    return t.dynamic(`errors.${error.code}`, undefined, error.message)
+  }
+  return error instanceof Error && error.message ? error.message : t('errors.generic')
 }
 
-async function unwrap<T>(promise: Promise<{ ok: true; data: T } | { ok: false; error: string }>): Promise<T> {
+async function unwrap<T>(
+  promise: Promise<{ ok: true; data: T } | { ok: false; error: string; code?: string }>
+): Promise<T> {
   const result = await promise
-  if (!result.ok) throw new Error(result.error)
+  if (!result.ok) throw new ApiError(result.error, result.code)
   return result.data
 }
 
@@ -183,7 +294,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   filters: [],
   templates: [],
   settings: DEFAULT_SETTINGS,
-  history: { canUndo: false, canRedo: false },
+  locale: { system: 'pt-BR', override: null },
+  recurringCompletedToday: [],
+  paletteTaskId: null,
+  rowAction: null,
+  panelEditsTitle: false,
+  collapsedTaskIds: readCollapsed(),
+  productivity: null,
+  history: { canUndo: false, canRedo: false, undoSeq: null },
   archiveSnapshot: { tasks: [], projects: [] },
   activeView: { type: 'inbox' },
   selectedTaskId: null,
@@ -194,7 +312,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   preferencesOpen: false,
   shortcutsHelpOpen: false,
   completedOpen: false,
-  toast: null,
+  toasts: [],
 
   initialize: async () => {
     try {
@@ -209,11 +327,125 @@ export const useAppStore = create<AppState>((set, get) => ({
         labels: sortLabels(snapshot.labels),
         filters: snapshot.filters,
         templates: snapshot.templates,
-        settings: snapshot.settings
+        settings: snapshot.settings,
+        locale: snapshot.locale,
+        recurringCompletedToday: snapshot.recurringCompletedToday,
+        collapsedTaskIds: keepCollapsed(get().collapsedTaskIds, snapshot.tasks)
       })
       void get().refreshHistoryStatus()
     } catch (error) {
       set({ loaded: true, error: messageOf(error) })
+    }
+  },
+
+  resetPriorities: async (ids) => {
+    try {
+      const result = await unwrap(window.rea.tasks.resetPriorities({ ids }))
+      await get().refresh()
+      void get().refreshHistoryStatus()
+      void get().notifyUndoable(currentT()('priorityReview.converted', { count: result.count }))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  requestRowAction: (taskId, action) => {
+    rowActionNonce += 1
+    set({ rowAction: { taskId, action, nonce: rowActionNonce } })
+  },
+
+  toggleCollapsed: (id) => {
+    const current = get().collapsedTaskIds
+    const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+    writeCollapsed(next)
+    set({ collapsedTaskIds: next })
+  },
+
+  moveTasks: async (input) => {
+    try {
+      const changes = await unwrap(window.rea.tasks.move(input))
+      // Only what moved (E36e): reloading 10 000 tasks made every drag slow.
+      set((state) => ({ tasks: mergeTaskChanges(state.tasks, changes, sortTasks) }))
+      void get().refreshHistoryStatus()
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  indentTask: async (id) => {
+    const tasks = get().tasks
+    const task = tasks.find((item) => item.id === id)
+    if (!task) return false
+    const parentId = indentTarget(tasks, task)
+    if (!parentId) {
+      get().notify(currentT()('subtasks.cannotIndent'))
+      return false
+    }
+    return get().moveTasks({ ids: [id], parentId })
+  },
+
+  outdentTask: async (id) => {
+    const tasks = get().tasks
+    const task = tasks.find((item) => item.id === id)
+    const target = task ? outdentTarget(tasks, task) : null
+    if (!target) return false
+    return get().moveTasks({ ids: [id], parentId: target.parentId, childOrder: target.childOrder })
+  },
+
+  duplicateTask: async (id) => {
+    try {
+      const copy = await unwrap(window.rea.tasks.duplicate(id))
+      await get().refresh()
+      void get().notifyUndoable(currentT()('taskMenu.duplicated'))
+      return copy
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  copyTaskLink: async (id) => {
+    try {
+      await unwrap(window.rea.desktop.copyText(`reado://task/${id}`))
+      get().notify(currentT()('taskMenu.linkCopied'), 'success')
+    } catch (error) {
+      get().notify(messageOf(error))
+    }
+  },
+
+  loadProductivity: async () => {
+    try {
+      const productivity = await unwrap(window.rea.productivity.stats())
+      set({ productivity })
+    } catch (error) {
+      get().notify(messageOf(error))
+    }
+  },
+
+  notifyUndoable: async (message) => {
+    let seq: number | null = null
+    try {
+      const history = await unwrap(window.rea.history.status())
+      set({ history })
+      seq = history.undoSeq
+    } catch {
+      // Without the step, the toast simply has no button.
+    }
+    get().notify(
+      message,
+      'success',
+      seq === null ? undefined : { label: currentT()('common.undo'), run: () => void get().undo(seq) }
+    )
+  },
+
+  setHistoryStatus: (history) => {
+    const current = get().history
+    if (current.canUndo !== history.canUndo || current.canRedo !== history.canRedo) {
+      set({ history })
     }
   },
 
@@ -226,18 +458,27 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  undo: async () => {
+  undo: async (expectedSeq) => {
     try {
-      const result = await unwrap(window.rea.history.undo())
+      const result = await unwrap(
+        window.rea.history.undo(expectedSeq === undefined ? undefined : { expectedSeq })
+      )
       if (!result.performed) {
-        get().notify('Nada para desfazer')
-        set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
+        const t = currentT()
+        get().notify(
+          result.error === 'history.stale'
+            ? t('history.stale')
+            : result.error
+              ? t('history.droppedUndo')
+              : t('history.nothingToUndo')
+        )
+        set({ history: statusOf(result) })
         return false
       }
       await get().refresh()
       await get().refreshArchive()
-      set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
-      get().notify(result.description ?? 'Desfeito', 'success')
+      set({ history: statusOf(result) })
+      get().notify(historyToast(result, 'undone', currentT()), 'success')
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -259,8 +500,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const result = await unwrap(window.rea.archive.archiveTasks({ ids }))
       await get().refresh()
       await get().refreshArchive()
-      void get().refreshHistoryStatus()
-      get().notify(`${result.count} tarefa(s) arquivada(s)`, 'success')
+      void get().notifyUndoable(currentT()('toasts.archived', { count: result.count }))
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -328,14 +568,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const result = await unwrap(window.rea.history.redo())
       if (!result.performed) {
-        get().notify('Nada para refazer')
-        set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
+        const t = currentT()
+        get().notify(result.error ? t('history.droppedRedo') : t('history.nothingToRedo'))
+        set({ history: statusOf(result) })
         return false
       }
       await get().refresh()
       await get().refreshArchive()
-      set({ history: { canUndo: result.canUndo, canRedo: result.canRedo } })
-      get().notify(result.description ?? 'Refeito', 'success')
+      set({ history: statusOf(result) })
+      get().notify(historyToast(result, 'redone', currentT()), 'success')
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -356,7 +597,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         labels: sortLabels(snapshot.labels),
         filters: snapshot.filters,
         templates: snapshot.templates,
-        settings: snapshot.settings
+        settings: snapshot.settings,
+        locale: snapshot.locale,
+        recurringCompletedToday: snapshot.recurringCompletedToday,
+        collapsedTaskIds: keepCollapsed(get().collapsedTaskIds, snapshot.tasks)
       })
       void get().refreshHistoryStatus()
     } catch (error) {
@@ -375,8 +619,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       completedOpen: false
     }),
 
-  openTask: (id) =>
+  openTask: (id, options) =>
     set({
+      panelEditsTitle: Boolean(options?.editTitle),
       selectedTaskId: id,
       searchOpen: false,
       commandOpen: false,
@@ -410,6 +655,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   openCommandPalette: () =>
     set({
+      // Before the palette takes the focus: which task row had it.
+      paletteTaskId:
+        (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-task-id]')?.dataset
+          .taskId ?? null,
       commandOpen: true,
       searchOpen: false,
       quickAddOpen: false,
@@ -445,6 +694,31 @@ export const useAppStore = create<AppState>((set, get) => ({
       const task = await unwrap(window.rea.tasks.create(input))
       set((state) => ({ tasks: sortTasks([...state.tasks, task]) }))
       void get().refreshHistoryStatus()
+      // "@nova" in quick add creates the label in the main process (E32.1).
+      if (task.labelIds.some((id) => !get().labels.some((label) => label.id === id))) {
+        void get().refresh()
+      }
+      // Created in a filter view but outside the filter: say where it went (E32.5).
+      const view = get().activeView
+      if (view.type === 'filter') {
+        const filter = get().filters.find((item) => item.id === view.id)
+        const state = get()
+        if (
+          filter &&
+          runFilter(filter.query, {
+            tasks: [task],
+            projects: state.projects,
+            labels: state.labels,
+            startOfWeek: state.settings.startOfWeek
+          }).tasks.length === 0
+        ) {
+          const t = currentT()
+          state.notify(t('filters.createdOutside'), 'success', {
+            label: t('filters.openTask'),
+            run: () => get().openTask(task.id)
+          })
+        }
+      }
       return task
     } catch (error) {
       get().notify(messageOf(error))
@@ -458,6 +732,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       set((state) => ({
         tasks: sortTasks(state.tasks.map((item) => (item.id === task.id ? task : item)))
       }))
+      if (task.labelIds.some((id) => !get().labels.some((label) => label.id === id))) {
+        void get().refresh()
+      }
       void get().refreshHistoryStatus()
       return task
     } catch (error) {
@@ -472,7 +749,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       set((state) => ({
         tasks: sortTasks(state.tasks.map((item) => (item.id === task.id ? task : item)))
       }))
-      void get().refreshHistoryStatus()
+      // A recurring completion advanced the task and its subtasks and logged
+      // a completion shown under "Concluídas": reload everything.
+      if (task.isRecurring && completed) void get().refresh()
+      if (completed) void get().notifyUndoable(currentT()('toasts.completed'))
+      else void get().refreshHistoryStatus()
       return task
     } catch (error) {
       get().notify(messageOf(error))
@@ -483,13 +764,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   bulkTasks: async (input) => {
     try {
       const result = await unwrap(window.rea.tasks.bulk(input))
-      await get().refresh()
+      set((state) => ({ tasks: mergeTaskChanges(state.tasks, result, sortTasks) }))
+      // Recurring completions advance and log what "Concluídas" shows: those
+      // still need the full reload, as in toggleTask.
+      if (input.action === 'complete' && input.completed && result.tasks.some((task) => task.isRecurring)) {
+        await get().refresh()
+      }
       if (input.action === 'archive') await get().refreshArchive()
-      void get().refreshHistoryStatus()
-      get().notify(
-        `${result.count} tarefa(s) atualizada(s)`,
-        'success'
-      )
+      void get().notifyUndoable(currentT()('toasts.updated', { count: result.count }))
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -507,7 +789,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           selectedTaskId: state.selectedTaskId === id ? null : state.selectedTaskId
         }
       })
-      void get().refreshHistoryStatus()
+      void get().notifyUndoable(currentT()('toasts.deleted'))
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -517,8 +799,8 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   reorderTasks: async (input) => {
     try {
-      const tasks = await unwrap(window.rea.tasks.reorder(input))
-      set({ tasks: sortTasks(tasks) })
+      const changes = await unwrap(window.rea.tasks.reorder(input))
+      set((state) => ({ tasks: mergeTaskChanges(state.tasks, changes, sortTasks) }))
       void get().refreshHistoryStatus()
       return true
     } catch (error) {
@@ -776,6 +1058,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         filters: snapshot.filters,
         templates: snapshot.templates,
         settings: snapshot.settings,
+        locale: snapshot.locale,
+        recurringCompletedToday: snapshot.recurringCompletedToday,
         activeView: { type: 'project', id: project.id }
       })
       return project
@@ -805,10 +1089,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  notify: (message, kind = 'error') => {
+  notify: (message, kind = 'error', action) => {
     toastId += 1
-    set({ toast: { id: toastId, kind, message } })
+    const toast: ToastMessage = { id: toastId, kind, message, ...(action ? { action } : {}) }
+    set((state) => ({ toasts: enqueueToast(state.toasts, toast) }))
   },
 
-  dismissToast: () => set({ toast: null })
+  dismissToast: (id) => set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) }))
 }))

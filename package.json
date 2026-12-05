@@ -2,7 +2,7 @@
   "name": "rea-todoist",
   "productName": "ReaDo",
   "desktopName": "ReaDo",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Clone local-first do Todoist construído com Electron, React e SQLite",
   "main": "./out/main/index.js",
   "author": "Pedro",
@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "test:perf": "playwright test --config=playwright.perf.config.ts",
     "audit:offline": "node scripts/audit-offline.mjs",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "screenshots": "node scripts/capture-screenshots.mjs",
     "postinstall": "electron-builder install-app-deps",
     "package": "npm run build && electron-builder --publish never",
@@ -44,6 +45,8 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@babel/parser": "7.29.17",
     "@playwright/test": "^1.65.2",
     "@types/better-sqlite3": "^9.6.0",
     "@types/mime-types": "^3.0.1",

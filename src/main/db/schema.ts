@@ -46,6 +46,7 @@ export const tasks = sqliteTable(
     dueString: text('due_string'),
     isRecurring: integer('is_recurring', { mode: 'boolean' }).notNull().default(false),
     recurrence: text('recurrence'),
+    recurrenceMode: text('recurrence_mode').notNull().default('due'),
     childOrder: real('child_order').notNull().default(0),
     isCompleted: integer('is_completed', { mode: 'boolean' }).notNull().default(false),
     completedAt: text('completed_at'),
@@ -156,5 +157,10 @@ export const changeLog = sqliteTable('change_log', {
   operation: text('operation').notNull(),
   payload: text('payload').notNull(),
   createdAt: text('created_at').notNull(),
-  undoneAt: text('undone_at')
+  undoneAt: text('undone_at'),
+  // v8: indexed undo journal (written with raw SQL by helpers.logChange).
+  undoable: integer('undoable', { mode: 'boolean' }).notNull().default(false),
+  action: text('action').notNull().default('legacy'),
+  actionArgs: text('action_args'),
+  seq: integer('seq')
 })

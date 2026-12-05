@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
   DndContext,
@@ -18,6 +18,7 @@ import {
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
 import {
+  AlertTriangle,
   Archive,
   CalendarDays,
   CalendarRange,
@@ -43,25 +44,43 @@ import {
   Redo2,
   Undo2
 } from 'lucide-react'
-import type { ActiveView } from '@shared/types'
+import { MAX_TASK_LEVELS } from '@shared/tree'
+import { matchCommand, nextRowIndex } from '../lib/commands'
+import { useLayer } from '../lib/layers'
+import type { ActiveView, CompletionRecord } from '@shared/types'
 import { colorHex } from '../lib/colors'
-import { useNow } from '../lib/hooks'
+import { formatFilterIssue } from '../lib/filter'
+import { useClock } from '../lib/clock'
+import { dndAccessibility } from '../lib/dndAccessibility'
+import { useT } from '../lib/useT'
 import {
+  COMPLETED_PAGE,
   buildViewData,
   flattenTree,
   type TaskNode,
   type ViewGroup
 } from '../lib/selectors'
 import { childOrderForDrop } from '../lib/reorder'
+import {
+  flattenVisible,
+  groupRowLimits,
+  nodeHeight,
+  orderBetween,
+  projectDrop,
+  visibleRowCount,
+  withoutDescendants
+} from '../lib/taskTree'
 import { quickAddDefaults } from '../lib/viewDefaults'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 import { BoardView } from './BoardView'
 import { BulkActionBar } from './BulkActionBar'
 import { CalendarView } from './CalendarView'
 import { ConfirmDialog } from './ConfirmDialog'
+import { DueDatePicker } from './DueDatePicker'
 import { EditLabelDialog } from './EditLabelDialog'
 import { EditProjectDialog } from './EditProjectDialog'
 import { FilterDialog } from './FilterDialog'
+import { Menu } from './Menu'
 import { PromptDialog } from './PromptDialog'
 import { SortableTask } from './SortableTask'
 import { TaskComposer } from './TaskComposer'
@@ -69,6 +88,11 @@ import { TaskRow } from './TaskRow'
 import styles from './MainView.module.css'
 
 const TASK_PAGE_SIZE = 200
+/** Rows a view mounts in its first render, then per slice (E36). */
+const FIRST_ROWS = 60
+const ROW_SLICE = 80
+/** Indentation of one level, in px (TaskRow.module.css). */
+const INDENT_WIDTH = 26
 
 interface TaskDragData {
   type: 'task'
@@ -91,6 +115,10 @@ export function MainView(): React.JSX.Element {
   const sections = useAppStore((state) => state.sections)
   const labels = useAppStore((state) => state.labels)
   const filters = useAppStore((state) => state.filters)
+  const recurringCompletedToday = useAppStore((state) => state.recurringCompletedToday)
+  const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
+  const t = useT()
+  const dndA11y = useMemo(() => dndAccessibility(t), [t])
   const activeView = useAppStore((state) => state.activeView)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const openQuickAdd = useAppStore((state) => state.openQuickAdd)
@@ -101,13 +129,17 @@ export function MainView(): React.JSX.Element {
   const deleteLabel = useAppStore((state) => state.deleteLabel)
   const createSection = useAppStore((state) => state.createSection)
   const reorderTasks = useAppStore((state) => state.reorderTasks)
+  const moveTasks = useAppStore((state) => state.moveTasks)
+  const updateTask = useAppStore((state) => state.updateTask)
+  const collapsedTaskIds = useAppStore((state) => state.collapsedTaskIds)
+  const collapsedSet = useMemo(() => new Set(collapsedTaskIds), [collapsedTaskIds])
   const createTemplateFromProject = useAppStore((state) => state.createTemplateFromProject)
   const archiveProject = useAppStore((state) => state.archiveProject)
   const history = useAppStore((state) => state.history)
   const undo = useAppStore((state) => state.undo)
   const redo = useAppStore((state) => state.redo)
   const notify = useAppStore((state) => state.notify)
-  const now = useNow()
+  const now = useClock()
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -122,31 +154,78 @@ export function MainView(): React.JSX.Element {
   const [upcomingMode, setUpcomingMode] = useState<'list' | 'calendar'>('list')
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const menuRef = useRef<HTMLDivElement | null>(null)
+  const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null)
+  const [completedLimit, setCompletedLimit] = useState(COMPLETED_PAGE)
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null)
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
-  useEffect(() => {
-    if (!menuOpen) return
-    const onPointerDown = (event: PointerEvent): void => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false)
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [menuOpen])
-
   const view = useMemo(
-    () => buildViewData({ tasks, projects, sections, labels, filters }, activeView, now),
-    [tasks, projects, sections, labels, filters, activeView, now]
+    () =>
+      buildViewData(
+        {
+          tasks,
+          projects,
+          sections,
+          labels,
+          filters,
+          recurringCompletedToday,
+          startOfWeek,
+          completedLimit
+        },
+        activeView,
+        now
+      ),
+    [
+      tasks,
+      projects,
+      sections,
+      labels,
+      filters,
+      recurringCompletedToday,
+      startOfWeek,
+      completedLimit,
+      activeView,
+      now
+    ]
+  )
+
+  // A view mounts its first rows at once and the rest in slices (plan E36):
+  // "Em breve" with thousands of tasks took seconds in one render.
+  const viewKey = useMemo(() => JSON.stringify(activeView), [activeView])
+  // What each group shows before its "Mostrar mais": the slices stop there.
+  const groupRowCounts = useMemo(
+    () => view.groups.map((group) => Math.min(TASK_PAGE_SIZE, visibleRowCount(group.tasks, collapsedSet))),
+    [view.groups, collapsedSet]
+  )
+  const totalRows = groupRowCounts.reduce((sum, count) => sum + count, 0)
+  const [mounted, setMounted] = useState({ key: viewKey, rows: FIRST_ROWS })
+  const mountedRows = mounted.key === viewKey ? mounted.rows : FIRST_ROWS
+  useEffect(() => {
+    if (mountedRows >= totalRows) return
+    const timer = setTimeout(() => {
+      startTransition(() => setMounted({ key: viewKey, rows: mountedRows + ROW_SLICE }))
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [viewKey, mountedRows, totalRows])
+  // Once the slices are done, each group is limited only by its own page.
+  const groupLimits = useMemo(
+    () =>
+      mountedRows >= totalRows
+        ? groupRowCounts.map(() => Number.POSITIVE_INFINITY)
+        : groupRowLimits(groupRowCounts, mountedRows),
+    [groupRowCounts, mountedRows, totalRows]
   )
 
   const activeTask = activeTaskId
     ? tasks.find((task) => task.id === activeTaskId)
     : undefined
+
+  // Projects and the Inbox are trees; other views only reorder top-level tasks.
+  const canNest = activeView.type === 'project' || activeView.type === 'inbox'
 
   const handleDragStart = (event: DragStartEvent): void => {
     setActiveTaskId(String(event.active.id))
@@ -154,8 +233,8 @@ export function MainView(): React.JSX.Element {
 
   const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
     setActiveTaskId(null)
-    const { active, over } = event
-    if (!over || active.id === over.id) return
+    const { active, over, delta } = event
+    if (!over) return
 
     const activeData = active.data.current as TaskDragData | undefined
     const overData = over.data.current as TaskDragData | GroupDropData | undefined
@@ -165,8 +244,56 @@ export function MainView(): React.JSX.Element {
     const targetGroup = view.groups.find((group) => group.id === overData.groupId)
     if (!sourceGroup || !targetGroup) return
 
+    // Dropping on another day (Hoje, Em breve) reschedules it, keeping the
+    // time (E12b).
+    if (sourceGroup.id !== targetGroup.id && targetGroup.dueDate) {
+      await updateTask({ id: String(active.id), dueDate: targetGroup.dueDate })
+      return
+    }
+
     // Cross-group moves only make sense inside a project (between sections).
     if (sourceGroup.id !== targetGroup.id && activeView.type !== 'project') return
+
+    // Projects and the Inbox are trees: the horizontal offset sets the level
+    // (dnd-kit tree pattern, plan E14a).
+    if (canNest && overData.type === 'task') {
+      const activeId = String(active.id)
+      const activeRow = flattenVisible(sourceGroup.tasks, collapsedSet).find(
+        (row) => row.node.id === activeId
+      )
+      if (!activeRow) return
+      let rows = withoutDescendants(flattenVisible(targetGroup.tasks, collapsedSet), activeId)
+      if (!rows.some((row) => row.node.id === activeId)) rows = [...rows, activeRow]
+      const projection = projectDrop(
+        rows,
+        activeId,
+        overData.taskId,
+        delta.x,
+        INDENT_WIDTH,
+        MAX_TASK_LEVELS - nodeHeight(activeRow.node)
+      )
+      if (!projection) return
+      const byId = new Map(tasks.map((task) => [task.id, task]))
+      const current = byId.get(activeId)
+      if (!current) return
+      const sameSpot =
+        activeId === overData.taskId &&
+        projection.parentId === current.parentId &&
+        sourceGroup.id === targetGroup.id
+      if (sameSpot) return
+      const previous = projection.previousSiblingId ? byId.get(projection.previousSiblingId) : null
+      const next = projection.nextSiblingId ? byId.get(projection.nextSiblingId) : null
+      await moveTasks({
+        ids: [activeId],
+        parentId: projection.parentId,
+        childOrder: orderBetween(previous?.childOrder ?? null, next?.childOrder ?? null),
+        ...(projection.parentId === null && activeView.type === 'project'
+          ? { projectId: targetGroup.projectId ?? null, sectionId: targetGroup.sectionId ?? null }
+          : {})
+      })
+      return
+    }
+    if (active.id === over.id) return
 
     const location =
       activeView.type === 'project'
@@ -230,7 +357,7 @@ export function MainView(): React.JSX.Element {
     await reorderTasks({ items })
   }
 
-  const defaults = quickAddDefaults(activeView)
+  const defaults = quickAddDefaults(activeView, { filters, labels, projects })
   const hasTasks = view.groups.some((group) => group.tasks.length > 0)
   const isEmpty = !hasTasks && view.completed.length === 0
   const isFirstRun =
@@ -242,31 +369,66 @@ export function MainView(): React.JSX.Element {
   const isBoard = isProjectView && view.project?.viewStyle === 'board'
   const isCalendar = activeView.type === 'upcoming' && upcomingMode === 'calendar'
   const canSelect = !isBoard && !isCalendar
-  const allSelectableIds = view.groups.flatMap((group) =>
-    flattenTree(group.tasks).map((task) => task.id)
+  const allSelectableIds = useMemo(
+    () => view.groups.flatMap((group) => flattenVisible(group.tasks, collapsedSet).map((row) => row.node.id)),
+    [view.groups, collapsedSet]
   )
+  // One Tab stop for the whole list: the last focused row, else the first.
+  const tabbableId =
+    focusedTaskId && (allSelectableIds.includes(focusedTaskId) || flattenTree(view.completed).some((task) => task.id === focusedTaskId))
+      ? focusedTaskId
+      : (allSelectableIds[0] ?? null)
+  const selectByKey = useCallback((id: string): void => {
+    setSelectionMode(true)
+    setSelectedIds((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+    )
+  }, [])
+  /** ↑/↓, J/K, Home/End move between the rows in display order (E15a). */
+  const onListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.defaultPrevented) return
+    const target = event.target
+    if (!(target instanceof HTMLElement) || !target.hasAttribute('data-row-focus')) return
+    const command = matchCommand(event, 'list')
+    if (!command) return
+    const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-row-focus]')]
+    const next = rows[nextRowIndex(command as 'nextTask', rows.indexOf(target), rows.length)]
+    if (!next) return
+    event.preventDefault()
+    next.focus()
+    next.scrollIntoView({ block: 'nearest' })
+  }
 
   useEffect(() => {
     setSelectionMode(false)
     setSelectedIds([])
   }, [activeView])
 
+  // Drop selected tasks that are gone: one Set, and the same array when
+  // nothing changed (a new one re-rendered every row on each change, E36a).
   useEffect(() => {
-    setSelectedIds((current) =>
-      current.filter((id) => tasks.some((task) => task.id === id))
-    )
+    setSelectedIds((current) => {
+      if (current.length === 0) return current
+      const ids = new Set(tasks.map((task) => task.id))
+      const kept = current.filter((id) => ids.has(id))
+      return kept.length === current.length ? current : kept
+    })
   }, [tasks])
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
 
-  const toggleSelected = (id: string): void => {
+  const toggleSelected = useCallback((id: string): void => {
     setSelectedIds((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
     )
-  }
+  }, [])
 
   const exitSelection = (): void => {
     setSelectedIds([])
     setSelectionMode(false)
   }
+  // Esc leaves selection mode (E32.12); a "panel" layer does not block keys.
+  useLayer(selectionMode, 'panel', exitSelection)
+  useEffect(() => setCompletedLimit(COMPLETED_PAGE), [activeView])
 
   const titleColor = titleColorFor(
     activeView,
@@ -351,91 +513,67 @@ export function MainView(): React.JSX.Element {
           {view.project ? (
             <div className={styles.menuWrap}>
               <button
+                ref={menuButtonRef}
                 className={styles.menuButton}
                 onClick={() => setMenuOpen((open) => !open)}
-                aria-label="Ações do projeto"
+                aria-label={t('menus.project.label')}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
               >
                 <MoreHorizontal size={18} />
               </button>
-              {menuOpen ? (
-                <div className={styles.menu} ref={menuRef} role="menu">
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setEditProjectOpen(true)
-                    }}
-                  >
-                    <Pencil size={14} />
-                    Editar projeto
-                  </button>
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
+              <Menu
+                open={menuOpen}
+                onClose={closeMenu}
+                anchorRef={menuButtonRef}
+                label={t('menus.project.label')}
+                items={[
+                  {
+                    id: 'edit',
+                    label: t('menus.project.edit'),
+                    icon: <Pencil size={14} />,
+                    onSelect: () => setEditProjectOpen(true)
+                  },
+                  {
+                    id: 'favorite',
+                    label: view.project.isFavorite
+                      ? t('menus.project.unfavorite')
+                      : t('menus.project.favorite'),
+                    icon: <Star size={14} fill={view.project.isFavorite ? 'currentColor' : 'none'} />,
+                    onSelect: () =>
                       void updateProject({
                         id: view.project!.id,
                         isFavorite: !view.project!.isFavorite
                       })
-                    }}
-                  >
-                    <Star
-                      size={14}
-                      fill={view.project.isFavorite ? 'currentColor' : 'none'}
-                    />
-                    {view.project.isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-                  </button>
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setAddSectionOpen(true)
-                    }}
-                  >
-                    <ListPlus size={14} />
-                    Adicionar seção
-                  </button>
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setSaveTemplateOpen(true)
-                    }}
-                  >
-                    <LayoutTemplate size={14} />
-                    Salvar como template
-                  </button>
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      void archiveProject(view.project!.id)
-                    }}
-                  >
-                    <Archive size={14} />
-                    Arquivar projeto
-                  </button>
-                  <div className={styles.menuDivider} />
-                  <button
-                    className={clsx(styles.menuItem, styles.menuDanger)}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setConfirmDelete(true)
-                    }}
-                  >
-                    <Trash2 size={14} />
-                    Excluir projeto
-                  </button>
-                </div>
-              ) : null}
+                  },
+                  {
+                    id: 'section',
+                    label: t('menus.project.addSection'),
+                    icon: <ListPlus size={14} />,
+                    onSelect: () => setAddSectionOpen(true)
+                  },
+                  {
+                    id: 'template',
+                    label: t('menus.project.saveTemplate'),
+                    icon: <LayoutTemplate size={14} />,
+                    onSelect: () => setSaveTemplateOpen(true)
+                  },
+                  {
+                    id: 'archive',
+                    label: t('menus.project.archive'),
+                    icon: <Archive size={14} />,
+                    onSelect: () => void archiveProject(view.project!.id)
+                  },
+                  { id: 'separator', separator: true },
+                  {
+                    id: 'delete',
+                    label: t('menus.project.delete'),
+                    icon: <Trash2 size={14} />,
+                    danger: true,
+                    onSelect: () => setConfirmDelete(true)
+                  }
+                ]}
+              />
             </div>
           ) : null}
           {activeView.type === 'upcoming' ? (
@@ -465,81 +603,73 @@ export function MainView(): React.JSX.Element {
           {view.label ? (
             <div className={styles.menuWrap}>
               <button
+                ref={menuButtonRef}
                 className={styles.menuButton}
                 onClick={() => setMenuOpen((open) => !open)}
-                aria-label="Ações da etiqueta"
+                aria-label={t('menus.label.label')}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
               >
                 <MoreHorizontal size={18} />
               </button>
-              {menuOpen ? (
-                <div className={styles.menu} ref={menuRef} role="menu">
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setEditLabelOpen(true)
-                    }}
-                  >
-                    <Pencil size={14} />
-                    Editar etiqueta
-                  </button>
-                  <div className={styles.menuDivider} />
-                  <button
-                    className={clsx(styles.menuItem, styles.menuDanger)}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setConfirmDeleteLabel(true)
-                    }}
-                  >
-                    <Trash2 size={14} />
-                    Excluir etiqueta
-                  </button>
-                </div>
-              ) : null}
+              <Menu
+                open={menuOpen}
+                onClose={closeMenu}
+                anchorRef={menuButtonRef}
+                label={t('menus.label.label')}
+                items={[
+                  {
+                    id: 'edit',
+                    label: t('menus.label.edit'),
+                    icon: <Pencil size={14} />,
+                    onSelect: () => setEditLabelOpen(true)
+                  },
+                  { id: 'separator', separator: true },
+                  {
+                    id: 'delete',
+                    label: t('menus.label.delete'),
+                    icon: <Trash2 size={14} />,
+                    danger: true,
+                    onSelect: () => setConfirmDeleteLabel(true)
+                  }
+                ]}
+              />
             </div>
           ) : null}
           {view.filter ? (
             <div className={styles.menuWrap}>
               <button
+                ref={menuButtonRef}
                 className={styles.menuButton}
                 onClick={() => setMenuOpen((open) => !open)}
-                aria-label="Ações do filtro"
+                aria-label={t('menus.filter.label')}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
               >
                 <MoreHorizontal size={18} />
               </button>
-              {menuOpen ? (
-                <div className={styles.menu} ref={menuRef} role="menu">
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setEditFilterOpen(true)
-                    }}
-                  >
-                    <Pencil size={14} />
-                    Editar filtro
-                  </button>
-                  <div className={styles.menuDivider} />
-                  <button
-                    className={clsx(styles.menuItem, styles.menuDanger)}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setConfirmDeleteFilter(true)
-                    }}
-                  >
-                    <Trash2 size={14} />
-                    Excluir filtro
-                  </button>
-                </div>
-              ) : null}
+              <Menu
+                open={menuOpen}
+                onClose={closeMenu}
+                anchorRef={menuButtonRef}
+                label={t('menus.filter.label')}
+                items={[
+                  {
+                    id: 'edit',
+                    label: t('menus.filter.edit'),
+                    icon: <Pencil size={14} />,
+                    onSelect: () => setEditFilterOpen(true)
+                  },
+                  { id: 'separator', separator: true },
+                  {
+                    id: 'delete',
+                    label: t('menus.filter.delete'),
+                    icon: <Trash2 size={14} />,
+                    danger: true,
+                    onSelect: () => setConfirmDeleteFilter(true)
+                  }
+                ]}
+              />
             </div>
           ) : null}
           <button
@@ -552,6 +682,17 @@ export function MainView(): React.JSX.Element {
           </button>
         </div>
       </header>
+      {view.filterWarnings && view.filterWarnings.length > 0 ? (
+        <div className={styles.filterWarnings} role="status" aria-label={t('filters.warningsLabel')}>
+          <AlertTriangle size={14} aria-hidden="true" />
+          <ul>
+            {view.filterWarnings.map((issue) => {
+              const text = formatFilterIssue(issue, t)
+              return <li key={text}>{text}</li>
+            })}
+          </ul>
+        </div>
+      ) : null}
 
       {isBoard && view.project ? (
         <div className={styles.scroll}>
@@ -565,12 +706,13 @@ export function MainView(): React.JSX.Element {
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
+        accessibility={dndA11y}
         onDragStart={handleDragStart}
         onDragEnd={(event) => void handleDragEnd(event)}
         onDragCancel={() => setActiveTaskId(null)}
       >
         <div className={styles.scroll}>
-          <div className={styles.content}>
+          <div className={styles.content} onKeyDown={onListKeyDown}>
             {isEmpty ? (
               activeView.type === 'inbox' && isFirstRun ? (
                 <Onboarding
@@ -586,10 +728,13 @@ export function MainView(): React.JSX.Element {
               )
             ) : null}
 
-            {view.groups.map((group) => (
+            {view.groups.map((group, groupIndex) => (
               <TaskGroup
                 key={group.id}
                 group={group}
+                rowLimit={groupLimits[groupIndex] ?? 0}
+                canNest={canNest}
+                draggingId={activeTaskId}
                 now={now}
                 timeFormat={timeFormat}
                 showProject={!isProjectView}
@@ -597,18 +742,30 @@ export function MainView(): React.JSX.Element {
                   ...defaults,
                   ...(isProjectView
                     ? { sectionId: group.sectionId ?? null }
-                    : {})
+                    : {}),
+                  ...(group.dueDate ? { dueDate: group.dueDate } : {})
                 }}
-                showAdd={isProjectView}
+                showAdd={isProjectView || (activeView.type === 'upcoming' && Boolean(group.dueDate))}
                 selectionMode={selectionMode}
-                selectedIds={selectedIds}
+                selectedIds={selectedSet}
                 onToggleSelect={toggleSelected}
+                tabbableId={tabbableId}
+                onFocusRow={setFocusedTaskId}
+                onSelectKey={selectByKey}
               />
             ))}
 
-            {view.completed.length > 0 ? (
+            {view.completed.length > 0 || (view.completedRecurring?.length ?? 0) > 0 ? (
               <CompletedSection
+                tabbableId={tabbableId}
+                onFocusRow={setFocusedTaskId}
+                total={view.completedTotal}
+                onShowMore={() => setCompletedLimit((limit) => limit + COMPLETED_PAGE)}
+                selectionMode={selectionMode}
+                selectedIds={selectedSet}
+                onToggleSelect={toggleSelected}
                 tasks={view.completed}
+                recurring={view.completedRecurring ?? []}
                 now={now}
                 timeFormat={timeFormat}
                 showProject={!isProjectView}
@@ -738,19 +895,34 @@ export function MainView(): React.JSX.Element {
 }
 
 interface TaskGroupProps {
+  /** Rows of this group mounted so far (the view mounts in slices, E36). */
+  rowLimit: number
   group: ViewGroup
+  /** Projects and the Inbox: subtasks can be dragged and nested. */
+  canNest: boolean
+  /** Task being dragged: its subtasks travel with it (hidden meanwhile). */
+  draggingId: string | null
+  tabbableId: string | null
+  onFocusRow: (id: string) => void
+  onSelectKey: (id: string) => void
   now: Date
   timeFormat: '12' | '24'
   showProject: boolean
   defaults: QuickAddDefaults
   showAdd: boolean
   selectionMode: boolean
-  selectedIds: string[]
+  selectedIds: ReadonlySet<string>
   onToggleSelect: (id: string) => void
 }
 
 function TaskGroup({
+  rowLimit,
   group,
+  canNest,
+  draggingId,
+  tabbableId,
+  onFocusRow,
+  onSelectKey,
   now,
   timeFormat,
   showProject,
@@ -764,6 +936,14 @@ function TaskGroup({
   const updateSection = useAppStore((state) => state.updateSection)
   const deleteSection = useAppStore((state) => state.deleteSection)
   const reorderSections = useAppStore((state) => state.reorderSections)
+  const collapsedTaskIds = useAppStore((state) => state.collapsedTaskIds)
+  const toggleCollapsed = useAppStore((state) => state.toggleCollapsed)
+  const collapsedSet = useMemo(() => new Set(collapsedTaskIds), [collapsedTaskIds])
+  const allRows = useMemo(
+    () => flattenVisible(group.tasks, collapsedSet),
+    [group.tasks, collapsedSet]
+  )
+  const rows = draggingId ? withoutDescendants(allRows, draggingId) : allRows
   const [collapsed, setCollapsed] = useState(false)
   const [adding, setAdding] = useState(false)
   const [sectionMenuOpen, setSectionMenuOpen] = useState(false)
@@ -771,9 +951,16 @@ function TaskGroup({
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [sectionDragOver, setSectionDragOver] = useState(false)
   const [visibleCount, setVisibleCount] = useState(TASK_PAGE_SIZE)
-  const previousTaskCount = useRef(group.tasks.length)
+  const previousTaskCount = useRef(rows.length)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
-  const sectionMenuRef = useRef<HTMLDivElement | null>(null)
+  const sectionMenuRef = useRef<HTMLButtonElement | null>(null)
+  const closeSectionMenu = useCallback(() => setSectionMenuOpen(false), [])
+  const t = useT()
+  const bulkTasks = useAppStore((state) => state.bulkTasks)
+  const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
+  const [rescheduleOpen, setRescheduleOpen] = useState(false)
+  const rescheduleRef = useRef<HTMLButtonElement | null>(null)
+  const closeReschedule = useCallback(() => setRescheduleOpen(false), [])
 
   const section = group.sectionId
     ? sections.find((item) => item.id === group.sectionId)
@@ -783,33 +970,24 @@ function TaskGroup({
     id: `group:${group.id}`,
     data: {
       type: 'group',
+      label: group.title || undefined,
       groupId: group.id,
       projectId: group.projectId,
       sectionId: group.sectionId
     }
   })
 
-  useEffect(() => {
-    if (!sectionMenuOpen) return
-    const onPointerDown = (event: PointerEvent): void => {
-      if (sectionMenuRef.current && !sectionMenuRef.current.contains(event.target as Node)) {
-        setSectionMenuOpen(false)
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [sectionMenuOpen])
-
-  const visibleTasks = group.tasks.slice(0, visibleCount)
-  const hasMore = visibleCount < group.tasks.length
+  const visibleRows = rows.slice(0, Math.min(visibleCount, rowLimit))
+  // "Mostrar mais" once this group's slice has caught up with its page.
+  const hasMore = visibleCount < rows.length && rowLimit >= visibleCount
 
   useEffect(() => {
-    const delta = group.tasks.length - previousTaskCount.current
+    const delta = rows.length - previousTaskCount.current
     if (delta > 0) {
-      setVisibleCount((current) => Math.min(group.tasks.length, current + delta))
+      setVisibleCount((current) => Math.min(rows.length, current + delta))
     }
-    previousTaskCount.current = group.tasks.length
-  }, [group.tasks.length])
+    previousTaskCount.current = rows.length
+  }, [rows.length])
 
   useEffect(() => {
     if (!hasMore) return
@@ -818,15 +996,13 @@ function TaskGroup({
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries[0]?.isIntersecting) return
-        setVisibleCount((current) =>
-          Math.min(group.tasks.length, current + TASK_PAGE_SIZE)
-        )
+        setVisibleCount((current) => Math.min(rows.length, current + TASK_PAGE_SIZE))
       },
       { rootMargin: '300px' }
     )
     observer.observe(target)
     return () => observer.disconnect()
-  }, [hasMore, group.tasks.length])
+  }, [hasMore, rows.length])
 
   if (!group.title && group.tasks.length === 0 && !showAdd) return null
 
@@ -858,6 +1034,7 @@ function TaskGroup({
   return (
     <section
       className={clsx(styles.group, sectionDragOver && section && styles.groupDropTarget)}
+      data-group={group.id}
       onDragOver={(event) => {
         if (!section) return
         if (!Array.from(event.dataTransfer.types).includes('application/x-reado-section')) return
@@ -888,48 +1065,80 @@ function TaskGroup({
               <GripVertical size={13} />
             </button>
           ) : null}
-          <button className={styles.groupHeader} onClick={() => setCollapsed((value) => !value)}>
+          <button
+            className={styles.groupHeader}
+            onClick={() => setCollapsed((value) => !value)}
+            aria-expanded={!collapsed}
+          >
             {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
             <span className={styles.groupTitle}>{group.title}</span>
             <span className={styles.groupCount}>{count}</span>
           </button>
-          {section ? (
-            <div className={styles.groupMenuWrap} ref={sectionMenuRef}>
+          {group.kind === 'overdue' ? (
+            <>
               <button
+                ref={rescheduleRef}
+                className={styles.rescheduleButton}
+                onClick={() => setRescheduleOpen((open) => !open)}
+                aria-haspopup="dialog"
+                aria-expanded={rescheduleOpen}
+              >
+                {t('reschedule.button')}
+              </button>
+              <DueDatePicker
+                open={rescheduleOpen}
+                onClose={closeReschedule}
+                anchorRef={rescheduleRef}
+                due={{ dueDate: null, dueDatetime: null, dueString: null }}
+                now={now}
+                startOfWeek={startOfWeek}
+                timeFormat={timeFormat}
+                onApply={(change) => {
+                  // Only the day: each task keeps its own time (E12a).
+                  if (change.dueDate === undefined) return
+                  void bulkTasks({
+                    action: 'schedule',
+                    ids: flattenTree(group.tasks).map((task) => task.id),
+                    dueDate: change.dueDate
+                  })
+                }}
+              />
+            </>
+          ) : null}
+          {section ? (
+            <div className={styles.groupMenuWrap}>
+              <button
+                ref={sectionMenuRef}
                 className={styles.groupMenuButton}
                 onClick={() => setSectionMenuOpen((open) => !open)}
-                aria-label="Ações da seção"
+                aria-label={t('menus.section.label')}
                 aria-expanded={sectionMenuOpen}
+                aria-haspopup="menu"
               >
                 <MoreHorizontal size={15} />
               </button>
-              {sectionMenuOpen ? (
-                <div className={styles.menu} role="menu">
-                  <button
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setSectionMenuOpen(false)
-                      setRenameOpen(true)
-                    }}
-                  >
-                    <Pencil size={14} />
-                    Renomear seção
-                  </button>
-                  <div className={styles.menuDivider} />
-                  <button
-                    className={clsx(styles.menuItem, styles.menuDanger)}
-                    role="menuitem"
-                    onClick={() => {
-                      setSectionMenuOpen(false)
-                      setDeleteOpen(true)
-                    }}
-                  >
-                    <Trash2 size={14} />
-                    Excluir seção
-                  </button>
-                </div>
-              ) : null}
+              <Menu
+                open={sectionMenuOpen}
+                onClose={closeSectionMenu}
+                anchorRef={sectionMenuRef}
+                label={t('menus.section.label')}
+                items={[
+                  {
+                    id: 'rename',
+                    label: t('menus.section.rename'),
+                    icon: <Pencil size={14} />,
+                    onSelect: () => setRenameOpen(true)
+                  },
+                  { id: 'separator', separator: true },
+                  {
+                    id: 'delete',
+                    label: t('menus.section.delete'),
+                    icon: <Trash2 size={14} />,
+                    danger: true,
+                    onSelect: () => setDeleteOpen(true)
+                  }
+                ]}
+              />
             </div>
           ) : null}
         </div>
@@ -937,13 +1146,21 @@ function TaskGroup({
       {!collapsed ? (
         <div className={styles.groupBody} ref={setDropRef}>
           <SortableContext
-            items={visibleTasks.map((task) => task.id)}
+            items={visibleRows.map((row) => row.node.id)}
             strategy={verticalListSortingStrategy}
           >
-            {visibleTasks.map((task) => (
+            {visibleRows.map((row) => (
               <SortableTask
-                key={task.id}
-                node={task}
+                key={row.node.id}
+                node={row.node}
+                depth={row.depth}
+                collapsed={row.collapsed}
+                hasChildren={row.hasChildren}
+                sortable={canNest || row.depth === 0}
+                tabbable={row.node.id === tabbableId}
+                onFocusRow={onFocusRow}
+                onSelectKey={onSelectKey}
+                onToggleCollapse={toggleCollapsed}
                 groupId={group.id}
                 projectId={group.projectId}
                 sectionId={group.sectionId}
@@ -961,15 +1178,13 @@ function TaskGroup({
               <button
                 className={styles.loadMore}
                 onClick={() =>
-                  setVisibleCount((current) =>
-                    Math.min(group.tasks.length, current + TASK_PAGE_SIZE)
-                  )
+                  setVisibleCount((current) => Math.min(rows.length, current + TASK_PAGE_SIZE))
                 }
               >
                 Mostrar mais tarefas
                 <span>
                   {visibleCount.toLocaleString('pt-BR')} de{' '}
-                  {group.tasks.length.toLocaleString('pt-BR')}
+                  {rows.length.toLocaleString('pt-BR')}
                 </span>
               </button>
             </div>
@@ -1022,21 +1237,42 @@ function TaskGroup({
 }
 
 interface CompletedSectionProps {
+  tabbableId: string | null
+  onFocusRow: (id: string) => void
+  /** All completed tasks of the view; the list shows the first ones. */
+  total?: number
+  onShowMore: () => void
+  selectionMode: boolean
+  selectedIds: ReadonlySet<string>
+  onToggleSelect: (id: string) => void
   tasks: TaskNode[]
+  /** Recurring tasks completed today (read-only: they already advanced). */
+  recurring: CompletionRecord[]
   now: Date
   timeFormat: '12' | '24'
   showProject: boolean
 }
 
 function CompletedSection({
+  tabbableId,
+  onFocusRow,
+  total,
+  onShowMore,
+  selectionMode,
+  selectedIds,
+  onToggleSelect,
   tasks,
+  recurring,
   now,
   timeFormat,
   showProject
 }: CompletedSectionProps): React.JSX.Element {
   const completedOpen = useAppStore((state) => state.completedOpen)
   const setCompletedOpen = useAppStore((state) => state.setCompletedOpen)
-  const count = flattenTree(tasks).length
+  const openTask = useAppStore((state) => state.openTask)
+  const t = useT()
+  const shown = flattenTree(tasks).length
+  const count = (total ?? shown) + recurring.length
 
   return (
     <section className={styles.completedSection}>
@@ -1059,7 +1295,31 @@ function CompletedSection({
               now={now}
               timeFormat={timeFormat}
               showProject={showProject}
+              tabbable={task.id === tabbableId}
+              onFocusRow={onFocusRow}
+              selectionMode={selectionMode}
+              selectedIds={selectedIds}
+              onToggleSelect={onToggleSelect}
             />
+          ))}
+          {total !== undefined && tasks.length < total ? (
+            <button type="button" className={styles.loadMore} onClick={onShowMore}>
+              {t('completed.showMore')}
+              <span>{t('completed.shownOf', { shown: tasks.length, total })}</span>
+            </button>
+          ) : null}
+          {recurring.map((record) => (
+            <button
+              key={record.id}
+              type="button"
+              className={styles.recurringDone}
+              title={t('completed.recurringTitle')}
+              onClick={() => openTask(record.taskId)}
+            >
+              <CheckCircle2 size={14} aria-hidden="true" />
+              <span className={styles.recurringDoneText}>{record.content}</span>
+              <span className={styles.recurringBadge}>{t('completed.recurringBadge')}</span>
+            </button>
           ))}
         </div>
       ) : null}
@@ -1095,6 +1355,7 @@ function Onboarding({
   onAdd: () => void
   onShortcuts: () => void
 }): React.JSX.Element {
+  const t = useT()
   return (
     <div className={styles.onboarding}>
       <span className={styles.onboardingIcon}>
@@ -1102,7 +1363,7 @@ function Onboarding({
       </span>
       <h2 className={styles.onboardingTitle}>Bem-vindo ao ReaDo</h2>
       <p className={styles.onboardingText}>
-        Um Todoist offline: tudo fica no seu computador, sem conta e sem nuvem.
+        {t('onboarding.text')}
       </p>
       <div className={styles.onboardingTips}>
         <span><kbd>Q</kbd> Adicionar tarefa</span>

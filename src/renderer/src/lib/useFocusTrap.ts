@@ -9,7 +9,8 @@ const FOCUSABLE_SELECTOR =
  */
 export function useFocusTrap(
   active: boolean,
-  containerRef: RefObject<HTMLElement | null>
+  containerRef: RefObject<HTMLElement | null>,
+  initialFocusRef?: RefObject<HTMLElement | null>
 ): void {
   useEffect(() => {
     if (!active) return
@@ -22,7 +23,7 @@ export function useFocusTrap(
         (element) => !element.hasAttribute('disabled') && element.offsetParent !== null
       )
 
-    const first = focusables()[0]
+    const first = initialFocusRef?.current ?? focusables()[0]
     first?.focus()
 
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -44,7 +45,11 @@ export function useFocusTrap(
     document.addEventListener('keydown', onKeyDown, true)
     return () => {
       document.removeEventListener('keydown', onKeyDown, true)
-      previous?.focus()
+      // After React re-renders: the dialog under this one may still be inert
+      // during this cleanup (lib/layers), and an inert element takes no focus.
+      window.setTimeout(() => {
+        if (previous?.isConnected) previous.focus()
+      }, 0)
     }
-  }, [active, containerRef])
+  }, [active, containerRef, initialFocusRef])
 }

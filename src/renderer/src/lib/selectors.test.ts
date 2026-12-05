@@ -1,75 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import type { Label, Project, Section, Task } from '@shared/types'
+import type { Task } from '@shared/types'
+import { localIso, TEST_NOW as NOW } from '@shared/testing/clock'
+import {
+  makeLabel,
+  makeProject,
+  makeSection,
+  makeTask as task
+} from '@shared/testing/factories'
 import {
   buildTaskTree,
   buildViewData,
+  computeCounts,
   countInbox,
+  countLabel,
+  countProject,
   countToday,
   countUpcoming,
-  flattenTree
+  flattenTree,
+  recurringCompletedOn
 } from './selectors'
 
-const NOW = new Date(2026, 11, 4, 10, 0, 0) // sexta, 4 dez 2026
+const projects = [makeProject({ id: 'p1', name: 'Pessoal', color: 'blue' })]
 
-function task(partial: Partial<Task> & Pick<Task, 'id' | 'content'>): Task {
-  return {
-    description: '',
-    projectId: null,
-    sectionId: null,
-    parentId: null,
-    priority: 1,
-    dueDate: null,
-    dueDatetime: null,
-    dueTimezone: null,
-    dueString: null,
-    isRecurring: false,
-    recurrence: null,
-    childOrder: 1,
-    isCompleted: false,
-    completedAt: null,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z',
-    labelIds: [],
-    ...partial
-  }
-}
+const sections = [makeSection({ id: 's1', projectId: 'p1', name: 'Semana' })]
 
-const projects: Project[] = [
-  {
-    id: 'p1',
-    name: 'Pessoal',
-    color: 'blue',
-    parentId: null,
-    childOrder: 1,
-    isFavorite: false,
-    viewStyle: 'list',
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z'
-  }
-]
-
-const sections: Section[] = [
-  {
-    id: 's1',
-    projectId: 'p1',
-    name: 'Semana',
-    sectionOrder: 1,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z'
-  }
-]
-
-const labels: Label[] = [
-  {
-    id: 'l1',
-    name: 'casa',
-    color: 'green',
-    isFavorite: false,
-    labelOrder: 1,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z'
-  }
-]
+const labels = [makeLabel({ id: 'l1', name: 'casa', color: 'green' })]
 
 const tasks: Task[] = [
   task({ id: 't1', content: 'Inbox aberta', childOrder: 1 }),
@@ -100,7 +55,7 @@ const tasks: Task[] = [
     content: 'Concluída hoje',
     dueDate: '2026-12-04',
     isCompleted: true,
-    completedAt: '2026-12-04T12:00:00.000Z',
+    completedAt: localIso(2026, 12, 4),
     childOrder: 5
   }),
   task({
@@ -151,11 +106,27 @@ describe('selectors', () => {
     expect(view.completed).toHaveLength(1)
   })
 
-  it('agrupa em breve por data', () => {
+  it('em breve mostra 14 dias seguidos, vazios inclusive, cada um com a sua data (E23b)', () => {
     const view = buildViewData(source, { type: 'upcoming' }, NOW)
-    expect(view.groups).toHaveLength(1)
+    expect(view.groups).toHaveLength(14)
+    expect(view.groups[0]).toMatchObject({ dueDate: '2026-12-05' })
     expect(view.groups[0].title).toContain('Amanhã')
     expect(view.groups[0].tasks[0].content).toBe('Amanhã')
+    expect(view.groups[1]).toMatchObject({ dueDate: '2026-12-06', tasks: [] })
+    expect(view.groups[13].dueDate).toBe('2026-12-18')
+
+    const later = buildViewData(
+      { ...source, tasks: [...source.tasks, task({ id: 'longe', content: 'Longe', dueDate: '2027-01-20' })] },
+      { type: 'upcoming' },
+      NOW
+    )
+    expect(later.groups.at(-1)).toMatchObject({ dueDate: '2027-01-20' })
+    expect(later.groups).toHaveLength(15)
+  })
+
+  it('hoje: o grupo de atrasadas é marcado e o de hoje tem a data', () => {
+    const view = buildViewData(source, { type: 'today' }, NOW)
+    expect(view.groups.map((group) => group.kind ?? group.dueDate)).toEqual(['overdue', '2026-12-04'])
   })
 
   it('agrupa projeto por seção e mantém tarefas sem seção', () => {
@@ -169,5 +140,130 @@ describe('selectors', () => {
     const view = buildViewData(source, { type: 'label', id: 'l1' }, NOW)
     expect(view.title).toBe('@casa')
     expect(view.groups[0].tasks[0].content).toBe('Com etiqueta')
+  })
+})
+
+describe('recorrentes concluídas hoje (E7e)', () => {
+  const record = (id: string, taskId: string, completedDay = '2026-12-04') => ({
+    id,
+    taskId,
+    projectId: null,
+    content: `Conclusão ${id}`,
+    priority: 4 as const,
+    isRecurring: true,
+    completedAt: localIso(2026, 12, 4, 9, 0),
+    completedDay
+  })
+
+  it('mostra só as do dia cuja tarefa avançou e continua na lista', () => {
+    const source = {
+      tasks: [
+        task({ id: 'ativa', content: 'Ativa', isRecurring: true, recurrence: 'FREQ=DAILY' }),
+        task({
+          id: 'terminou',
+          content: 'Terminou',
+          isRecurring: true,
+          isCompleted: true,
+          completedAt: localIso(2026, 12, 4, 9, 0)
+        })
+      ],
+      projects,
+      sections,
+      labels,
+      filters: [],
+      recurringCompletedToday: [
+        record('r1', 'ativa'),
+        record('r2', 'ativa'),
+        record('r3', 'terminou'),
+        record('r4', 'excluida'),
+        record('r5', 'ativa', '2026-12-03')
+      ]
+    }
+    expect(recurringCompletedOn(source, '2026-12-04').map((item) => item.id)).toEqual(['r1', 'r2'])
+  })
+
+  it('a visão Hoje leva essas conclusões para a seção Concluídas', () => {
+    const view = buildViewData(
+      {
+        tasks: [task({ id: 'ativa', content: 'Ativa', isRecurring: true, dueDate: '2026-12-05' })],
+        projects,
+        sections,
+        labels,
+        filters: [],
+        recurringCompletedToday: [record('r1', 'ativa')]
+      },
+      { type: 'today' },
+      NOW
+    )
+    expect(view.completedRecurring?.map((item) => item.id)).toEqual(['r1'])
+  })
+})
+
+describe('concluídas em páginas (E32.8)', () => {
+  it('mostra as mais recentes até o limite e informa o total', () => {
+    const many = Array.from({ length: 60 }, (_, index) =>
+      task({
+        id: `feita-${index}`,
+        content: `Feita ${index}`,
+        isCompleted: true,
+        completedAt: localIso(2026, 12, 4, 0, index % 60)
+      })
+    )
+    const base = { tasks: many, projects, sections, labels, filters: [] }
+    const first = buildViewData(base, { type: 'inbox' }, NOW)
+    expect(first.completed).toHaveLength(50)
+    expect(first.completedTotal).toBe(60)
+    expect(buildViewData({ ...base, completedLimit: 100 }, { type: 'inbox' }, NOW).completed).toHaveLength(60)
+  })
+})
+
+describe('contagens da barra lateral numa passada (E36b)', () => {
+  const many = Array.from({ length: 10_000 }, (_, index) =>
+    task({
+      id: `c-${index}`,
+      content: `Tarefa ${index}`,
+      projectId: index % 3 === 0 ? null : `p-${index % 20}`,
+      labelIds: index % 4 === 0 ? [`l-${index % 30}`] : [],
+      dueDate: index % 5 === 0 ? '2026-12-04' : index % 5 === 1 ? '2026-12-09' : null,
+      isCompleted: index % 11 === 0
+    })
+  )
+
+  it('dá o mesmo que as contagens separadas', () => {
+    const counts = computeCounts(many, NOW)
+    expect(counts.inbox).toBe(countInbox(many))
+    expect(counts.today).toBe(countToday(many, NOW))
+    expect(counts.upcoming).toBe(countUpcoming(many, NOW))
+    for (let project = 0; project < 20; project += 1) {
+      expect(counts.byProject.get(`p-${project}`) ?? 0).toBe(countProject(many, `p-${project}`))
+    }
+    for (let label = 0; label < 30; label += 1) {
+      expect(counts.byLabel.get(`l-${label}`) ?? 0).toBe(countLabel(many, `l-${label}`))
+    }
+  })
+
+  it('10 mil tarefas em menos de 50 ms (orçamento do plano, o melhor de 5)', () => {
+    computeCounts(many, NOW)
+    const runs = Array.from({ length: 5 }, () => {
+      const start = performance.now()
+      computeCounts(many, NOW)
+      return performance.now() - start
+    })
+    expect(Math.min(...runs)).toBeLessThan(50)
+  })
+})
+
+describe('nós estáveis da árvore (E36c)', () => {
+  it('tarefa e filhas iguais devolvem o mesmo nó; mudar uma filha troca só o caminho até ela', () => {
+    const parent = task({ id: 'pai', content: 'Pai' })
+    const child = task({ id: 'filha', content: 'Filha', parentId: 'pai' })
+    const other = task({ id: 'outra', content: 'Outra' })
+    const first = buildTaskTree([parent, child, other])
+    const again = buildTaskTree([parent, child, other])
+    expect(again[0]).toBe(first[0])
+    expect(again[1]).toBe(first[1])
+    const changed = buildTaskTree([parent, { ...child, content: 'Filha editada' }, other])
+    expect(changed[0]).not.toBe(first[0])
+    expect(changed[1]).toBe(first[1])
   })
 })

@@ -1,9 +1,11 @@
-import { and, asc, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, isNull } from 'drizzle-orm'
 import type { CreateLabelInput, ReorderLabelsInput, UpdateLabelInput } from '@shared/api'
 import type { Label } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nextOrder, nowIso, pickLabelColor } from './helpers'
 import { labels } from './schema'
+import { AppError } from '@shared/errors'
+import { normalizeText } from '@shared/text'
 
 export interface LabelSnapshot extends Label {
   deletedAt: string | null
@@ -135,12 +137,18 @@ export function deleteLabelBundles(ids: string[]): void {
   run()
 }
 
+/**
+ * The same name up to case and accents (plan E33): "@cafe" finds "Café", and
+ * "CAFÉ" is no new label. SQLite's lower() only folds ASCII letters.
+ */
 export function findLabelByName(name: string): Label | null {
+  const wanted = normalizeText(name)
   const row = getDatabase()
     .select()
     .from(labels)
-    .where(and(isNull(labels.deletedAt), sql`lower(${labels.name}) = lower(${name})`))
-    .get()
+    .where(isNull(labels.deletedAt))
+    .all()
+    .find((label) => normalizeText(label.name) === wanted)
   return row ? toLabel(row) : null
 }
 
@@ -215,7 +223,7 @@ export function createLabel(input: CreateLabelInput): Label {
 
 export function updateLabel(input: UpdateLabelInput): Label {
   const current = getLabel(input.id)
-  if (!current) throw new Error('Etiqueta não encontrada')
+  if (!current) throw new AppError('label.notFound', 'Etiqueta não encontrada')
   const beforeSnapshot = getLabelSnapshot(input.id)
   const before = beforeSnapshot
     ? { label: beforeSnapshot, taskIds: [] }
@@ -237,7 +245,7 @@ export function updateLabel(input: UpdateLabelInput): Label {
   getDatabase().update(labels).set(patch).where(eq(labels.id, input.id)).run()
 
   const updated = getLabel(input.id)
-  if (!updated) throw new Error('Etiqueta não encontrada')
+  if (!updated) throw new AppError('label.notFound', 'Etiqueta não encontrada')
   const afterSnapshot = getLabelSnapshot(input.id)
   logChange(getSqlite(), 'label', input.id, 'update', {
     undoable: true,

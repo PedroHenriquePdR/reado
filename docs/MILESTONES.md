@@ -1,6 +1,6 @@
 # Milestones do ReaDo
 
-Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento (v0.3.1).
+Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1 e v0.4.0 publicadas em 05/12/2026.
 
 ## Status geral
 
@@ -11,11 +11,12 @@ Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6
 | M3 | Produtividade: filtros, board/calendário, karma/histórico, templates | ✅ Concluído |
 | M4 | Paridade desktop: tray, quick add global, notificações, lembretes e deep links | ✅ Concluído |
 | M5 | Dados locais: backup/importação JSON com anexos e backup automático | ✅ Concluído |
-| M6 | Releases v0.1.0/v0.2.0/v0.3.0: tags, changelog, checksums e publicação dos artefatos | ✅ Concluído |
-| M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado) |
+| M6 | Releases v0.1.0 a v0.4.0: tags, changelog, checksums e publicação dos artefatos | ✅ Concluído |
+| M7 | Validação manual de UI/instalação em Windows, macOS e Linux | 🚧 Em andamento (Linux validado; Windows só no teste rápido) |
 | M8 | Assinatura de código e distribuição sem avisos do sistema | ⏳ Pendente |
 | M9 | Paridade e qualidade: undo, multi-seleção, arquivo, importação Todoist, acessibilidade e E2E | ✅ Concluído |
 | M10 | Segurança e manutenção: credenciais, rede, auditoria e dependências | 🚧 Em andamento (revogação do PAT pendente) |
+| v0.4.0 | Bugs e lacunas do dia a dia: histórico, recorrência, filtros, menus, teclado, subtarefas, i18n | ✅ Publicada em 05/12/2026 |
 
 ---
 
@@ -54,6 +55,7 @@ Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6
   - `today`, `tomorrow`, `overdue`, `no date`, `due:week`, `due:YYYY-MM-DD`
   - `p1`–`p4`, `@etiqueta`, `#projeto`, `completed`, `recurring`, `subtask`
   - busca textual em conteúdo/descrição
+  - v0.4.0: palavras em português, `próximos 7 dias` (hoje até hoje+6), `esta semana` pela semana do calendário, `overdue` considerando a hora, nomes com espaço entre aspas e avisos para termos desconhecidos
 - [x] Filtros salvos com nome, cor, edição, exclusão e preview ao vivo
 - [x] Visão board por seções, com criação de tarefas e drag & drop entre colunas
 - [x] Visão calendário mensal em “Em breve”
@@ -133,8 +135,6 @@ Objetivo: transformar o run verde da CI em uma versão baixável e rastreável.
 - [x] Tag `v0.3.0` e CI de release `47457682814`
 - [x] Notas de release e checksums finais
 - [x] Atualizar links de download do README
-
-**Release v0.3.0:** https://github.com/PedroHenriquePdR/reado/releases/tag/v0.3.0
 
 **Release v0.3.0:** https://github.com/PedroHenriquePdR/reado/releases/tag/v0.3.0
 
@@ -221,7 +221,7 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
   - prioridade Todoist (4=urgente) convertida para o padrão ReaDo (1=urgente);
   - cores de projeto/etiqueta mapeadas;
   - notas anexadas à descrição;
-  - tarefas concluídas ignoradas com aviso;
+  - tarefas concluídas ignoradas com aviso (v0.4.0: concluídas, excluídas e arquivadas contadas num relatório; importação atômica e com um único Desfazer);
   - parser testável em `todoist-import.test.ts`;
   - UI em Preferências → Dados → Importar do Todoist;
   - CLI `--import-todoist=...`;
@@ -269,6 +269,22 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
 
 **Progresso atual:** M9 concluído. Undo/redo de tarefas, reordenação, projetos e etiquetas, ações em lote, arquivamento, importação Todoist, ajuda de atalhos, acessibilidade, onboarding, E2E Playwright e performance com 10 mil tarefas implementados. Migrações v5→v6 e v6→v7 testadas em bancos existentes. E2E e benchmark de 10 mil tarefas rodam no app Linux empacotado dentro do CI (run `47456790965`: 59 unitários, 16 E2E e 1 perf verdes); Windows/macOS seguem cobertos por smoke test.
 
+## v0.4.0 — Bugs e lacunas do dia a dia ✅
+
+Publicada em 05/12/2026 (PR #3). Cada etapa do plano tem um commit e uma entrada no CHANGELOG.
+
+- [x] Base de testes: SQLite real em memória, 5 fusos, axe nos temas claro e escuro (E37)
+- [x] CSP no build (E4c); backup v2 e merge seguro (E1)
+- [x] Histórico v2: uma ação = um passo, poda, entradas inválidas não travam (E9); transações e validação (E30)
+- [x] i18n: catálogo pt-BR/en e ratchet no CI (E27c1)
+- [x] Recorrência sem erro de fuso, modo “a partir da conclusão”, COUNT/UNTIL (E8); conclusões registradas (E7)
+- [x] Assistente de P1 e undo de “Criar projeto” (E29.4); filtros reescritos (E6)
+- [x] Infra de UI: camadas, Dialog, Menu, Popover, toasts, DueDatePicker (E31)
+- [x] Subtarefas (E14), menu da tarefa (E11), reagendar e Em breve contínuo (E12, E23b), editor de recorrência (E13), teclado (E15)
+- [x] Consistência entre store e visões (E32), parser do Adicionar tarefa (E33), quadro (E34a), importação do Todoist (E35a), lembretes (E21), textos (E10)
+- [x] Desempenho com 10 mil tarefas (E36), logger e roteiro de validação manual (E2)
+- [x] Release: screenshots, notas, tag e publicação. M7 no Windows só com o teste rápido (ver `docs/manual-test-matrix.md`).
+
 ## M10 — Segurança e manutenção 🚧
 
 Objetivo: reduzir risco operacional e manter o projeto saudável.
@@ -284,6 +300,8 @@ Objetivo: reduzir risco operacional e manter o projeto saudável.
 **Critério de conclusão:** credenciais rotacionadas, rede restrita ao updater opt-in, auditoria registrada e dependências monitoradas.
 
 ## Verificação multiplataforma
+
+Run mais recente: **47470676688** (05/12/2026), branch `hotfix/v0.3.1`, empacotamento e smoke test nos 3 sistemas ✅.
 
 Run de CI **47430321247** (04/12/2026), tag `v0.1.0` / commit `a56edf3`:
 
@@ -305,14 +323,16 @@ Os scripts de empacotamento usam `--publish never`; os artefatos são enviados p
 
 - **Local-first**: SQLite é a fonte da verdade; o renderer nunca acessa o banco diretamente.
 - **Datas**: `due_date` para datas sem hora, `due_datetime` em UTC para datas com hora; exibição no fuso local.
-- **Recorrência**: RRULE armazenado em `tasks.recurrence`; concluir uma tarefa recorrente avança a data.
+- **Recorrência**: RRULE armazenado em `tasks.recurrence`, calculado em “UTC flutuante” (o dia não muda com o fuso); concluir avança para a primeira ocorrência depois de max(vencimento, hoje), ou a partir da conclusão (`recurrence_mode`). Subtarefas reabrem e os lembretes acompanham a data.
 - **Anexos**: copiados para `userData/attachments`; o banco guarda apenas metadados e o caminho interno.
-- **Filtros**: avaliados no renderer sobre o snapshot local; a mesma sintaxe deve funcionar offline.
+- **Filtros**: avaliados no renderer sobre o snapshot local, com palavras em português e inglês; a consulta é compilada uma vez (cache) e os avisos são códigos traduzidos pelo catálogo.
 - **Templates**: copiam estrutura aberta (seções, tarefas, subtarefas, prioridades e etiquetas), mas não datas absolutas nem recorrências.
 - **Karma**: pontos por prioridade (P1=4, P2=3, P3=2, P4=1), sequência baseada em dias com conclusões.
-- **Desktop**: o processo principal é dono de tray, quick add, lembretes, notificações e deep links; o renderer reage a eventos (`app:navigate`, `app:tasks-changed`, `app:open-preferences`).
+- **Desktop**: o processo principal é dono de tray, quick add, lembretes, notificações e deep links; o renderer reage a eventos (`app:navigate`, `app:tasks-changed`, `app:reminders-changed`, `app:open-preferences`, `history:status-changed`).
 - **Offline por padrão**: nenhuma chamada de rede em segundo plano; verificação de atualização é opt-in via GitHub. Backup é local. O banco nasce vazio em cada instalação.
-- **Backup**: JSON versionado com metadados + arquivos de anexos em base64; importação transacional com `foreign_key_check` e restauração de arquivos. Backup automático local a cada 6h, mantendo 30 arquivos.
+- **Backup**: JSON versionado (formato 2, com `schemaVersion`) com metadados + arquivos de anexos em base64; colunas conferidas pelo `PRAGMA table_info`; importação transacional com `foreign_key_check`, cópia de segurança antes de importar e `VACUUM INTO` antes de migrar. Backup automático local a cada 6h, mantendo 30 arquivos.
+- **Histórico**: `change_log` com `seq`, `action` e `undoable`; `mutation()` faz de cada ação uma transação e um passo de desfazer; o journal é podado em 500 passos ou 64 MB.
+- **Textos**: catálogo em `src/shared/i18n` (pt-BR é a fonte, en o espelho); o `check-i18n` impede que o número de textos fixos aumente.
 
 ## Nota legal
 

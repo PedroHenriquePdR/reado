@@ -1,7 +1,11 @@
-import { useEffect } from 'react'
-import { Archive, RotateCcw } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Archive, RotateCcw, Trash2 } from 'lucide-react'
 import { colorHex } from '../lib/colors'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
+import { ConfirmDialog } from './ConfirmDialog'
+import { Menu } from './Menu'
+import { isMenuKey } from './TaskMenuArea'
 import styles from './ArchiveView.module.css'
 
 export function ArchiveView(): React.JSX.Element {
@@ -9,6 +13,10 @@ export function ArchiveView(): React.JSX.Element {
   const projects = useAppStore((state) => state.projects)
   const refreshArchive = useAppStore((state) => state.refreshArchive)
   const restoreArchivedTasks = useAppStore((state) => state.restoreArchivedTasks)
+  const deleteTask = useAppStore((state) => state.deleteTask)
+  const deleteArchivedTask = async (id: string): Promise<void> => {
+    if (await deleteTask(id)) await refreshArchive()
+  }
   const restoreArchivedProject = useAppStore((state) => state.restoreArchivedProject)
 
   useEffect(() => {
@@ -75,7 +83,12 @@ export function ArchiveView(): React.JSX.Element {
                   ? projectById.get(task.projectId)
                   : undefined
                 return (
-                  <div key={task.id} className={styles.taskRow}>
+                  <ArchivedTaskRow
+                    key={task.id}
+                    content={task.content}
+                    onRestore={() => void restoreArchivedTasks([task.id])}
+                    onDelete={() => void deleteArchivedTask(task.id)}
+                  >
                     <span className={styles.taskContent}>{task.content}</span>
                     <span className={styles.taskProject}>
                       {project ? project.name : 'Caixa de entrada'}
@@ -88,7 +101,7 @@ export function ArchiveView(): React.JSX.Element {
                       <RotateCcw size={13} />
                       Restaurar
                     </button>
-                  </div>
+                  </ArchivedTaskRow>
                 )
               })}
             </section>
@@ -107,4 +120,80 @@ function formatDate(value: string): string {
     month: 'short',
     year: 'numeric'
   }).format(date)
+}
+
+/**
+ * An archived task with its own menu (plan E11g): right click or Shift+F10
+ * offers "Restaurar" and "Excluir".
+ */
+function ArchivedTaskRow({
+  content,
+  onRestore,
+  onDelete,
+  children
+}: {
+  content: string
+  onRestore: () => void
+  onDelete: () => void
+  children: ReactNode
+}): React.JSX.Element {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const [point, setPoint] = useState<{ x: number; y: number } | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const anchorRef = useRef<HTMLDivElement | null>(null)
+  const close = useCallback(() => setOpen(false), [])
+  return (
+    <div
+      ref={anchorRef}
+      className={styles.taskRow}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        setPoint({ x: event.clientX, y: event.clientY })
+        setOpen(true)
+      }}
+      onKeyDown={(event) => {
+        if (!isMenuKey(event)) return
+        event.preventDefault()
+        setPoint(null)
+        setOpen(true)
+      }}
+    >
+      {children}
+      <Menu
+        open={open}
+        onClose={close}
+        anchorRef={anchorRef}
+        point={point}
+        label={t('archiveMenu.label')}
+        items={[
+          {
+            id: 'restore',
+            label: t('archiveMenu.restore'),
+            icon: <RotateCcw size={14} />,
+            onSelect: onRestore
+          },
+          {
+            id: 'delete',
+            label: t('archiveMenu.delete'),
+            icon: <Trash2 size={14} />,
+            danger: true,
+            onSelect: () => setConfirmDelete(true)
+          }
+        ]}
+      />
+      <ConfirmDialog
+        open={confirmDelete}
+        title={t('taskMenu.deleteTitle')}
+        description={t('taskMenu.deleteDescription', { content })}
+        confirmLabel={t('taskMenu.deleteConfirm')}
+        danger
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => {
+          setConfirmDelete(false)
+          onDelete()
+        }}
+      />
+    </div>
+  )
 }

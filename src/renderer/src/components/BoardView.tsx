@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import clsx from 'clsx'
 import { Check, Flag, ListTree, Plus, Tag } from 'lucide-react'
-import type { Project, Task } from '@shared/types'
+import type { Label, Project, Task } from '@shared/types'
 import { PRIORITY_COLORS } from '../lib/colors'
 import { dueTone, formatDue } from '../lib/format'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { TaskComposer } from './TaskComposer'
+import { TaskMenuArea } from './TaskMenuArea'
 import styles from './BoardView.module.css'
 
 interface BoardViewProps {
@@ -22,10 +24,11 @@ interface BoardColumn {
 }
 
 export function BoardView({ project, now, timeFormat }: BoardViewProps): React.JSX.Element {
+  const t = useT()
   const tasks = useAppStore((state) => state.tasks)
   const sections = useAppStore((state) => state.sections)
   const labels = useAppStore((state) => state.labels)
-  const reorderTasks = useAppStore((state) => state.reorderTasks)
+  const moveTasks = useAppStore((state) => state.moveTasks)
   const openTask = useAppStore((state) => state.openTask)
   const toggleTask = useAppStore((state) => state.toggleTask)
   const [dragOver, setDragOver] = useState<string | null>(null)
@@ -45,7 +48,7 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
     )
 
     if (projectSections.length === 0) {
-      return [{ id: 'all', title: 'Tarefas', sectionId: null, tasks: projectTasks }]
+      return [{ id: 'all', title: t('board.tasks'), sectionId: null, tasks: projectTasks }]
     }
 
     const result: BoardColumn[] = []
@@ -53,7 +56,7 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
     if (unsectioned.length > 0) {
       result.push({
         id: 'unsectioned',
-        title: 'Sem seção',
+        title: t('board.unsectioned'),
         sectionId: null,
         tasks: unsectioned
       })
@@ -67,10 +70,23 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
       })
     }
     return result
-  }, [tasks, project.id, projectSections])
+  }, [tasks, project.id, projectSections, t])
+
+  // Open subtasks per parent and labels by id, once per change (E34a): the
+  // cards used to scan every task and every label each.
+  const subtaskCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const task of tasks) {
+      if (task.parentId && !task.isCompleted) {
+        counts.set(task.parentId, (counts.get(task.parentId) ?? 0) + 1)
+      }
+    }
+    return counts
+  }, [tasks])
+  const labelsById = useMemo(() => new Map(labels.map((label) => [label.id, label])), [labels])
 
   const handleDrop = async (
-    event: React.DragEvent<HTMLDivElement>,
+    event: React.DragEvent<HTMLElement>,
     column: BoardColumn
   ): Promise<void> => {
     event.preventDefault()
@@ -81,28 +97,22 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
     if (!task) return
     if (task.projectId === project.id && task.sectionId === column.sectionId) return
 
-    await reorderTasks({
-      items: [
-        {
-          id: taskId,
-          projectId: project.id,
-          sectionId: column.sectionId,
-          childOrder: column.tasks.length + 1
-        }
-      ]
-    })
+    // The end of the column, subtasks included, in one undo step (E34a). The
+    // old "number of cards + 1" order put the card first when orders had gaps.
+    await moveTasks({ ids: [taskId], projectId: project.id, sectionId: column.sectionId, parentId: null })
   }
 
-  const labelsFor = (task: Task) =>
+  const labelsFor = (task: Task): Label[] =>
     task.labelIds
-      .map((id) => labels.find((label) => label.id === id))
-      .filter((label): label is NonNullable<typeof label> => Boolean(label))
+      .map((id) => labelsById.get(id))
+      .filter((label): label is Label => Boolean(label))
 
   return (
     <div className={styles.board}>
       {columns.map((column) => (
-        <div
+        <section
           key={column.id}
+          aria-label={column.title}
           className={clsx(styles.column, dragOver === column.id && styles.columnDragOver)}
           onDragOver={(event) => {
             if (!Array.from(event.dataTransfer.types).includes('application/x-reado-task')) return
@@ -127,10 +137,11 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
             {column.tasks.map((task) => {
               const due = formatDue(task, now, timeFormat)
               const tone = dueTone(task, now)
-              const subtaskCount = tasks.filter((item) => item.parentId === task.id).length
+              const subtaskCount = subtaskCounts.get(task.id) ?? 0
+              const cardLabels = labelsFor(task)
               return (
+                <TaskMenuArea key={task.id} task={task}>
                 <article
-                  key={task.id}
                   className={styles.card}
                   draggable
                   onDragStart={(event) => {
@@ -142,7 +153,7 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
                     <button
                       className={styles.checkbox}
                       onClick={() => void toggleTask(task.id, !task.isCompleted)}
-                      aria-label="Concluir tarefa"
+                      aria-label={t('board.complete')}
                     >
                       <Check size={11} strokeWidth={3} />
                     </button>
@@ -153,7 +164,9 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
                       <span
                         className={styles.priority}
                         style={{ color: PRIORITY_COLORS[task.priority] }}
-                        title={`Prioridade ${task.priority}`}
+                        role="img"
+                        aria-label={t('board.priority', { priority: task.priority })}
+                        title={t('board.priority', { priority: task.priority })}
                       >
                         <Flag size={12} fill="currentColor" />
                       </span>
@@ -161,22 +174,24 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
                   </div>
                   <div className={styles.cardMeta}>
                     {due ? <span className={clsx(styles.due, styles[tone])}>{due}</span> : null}
-                    {labelsFor(task).length > 0 ? (
+                    {cardLabels.length > 0 ? (
                       <span className={styles.labels}>
                         <Tag size={11} />
-                        {labelsFor(task)
-                          .map((label) => label.name)
-                          .join(', ')}
+                        {cardLabels.map((label) => label.name).join(', ')}
                       </span>
                     ) : null}
                     {subtaskCount > 0 ? (
-                      <span className={styles.subtasks}>
+                      <span
+                        className={styles.subtasks}
+                        title={t('board.subtasks', { count: subtaskCount })}
+                      >
                         <ListTree size={11} />
                         {subtaskCount}
                       </span>
                     ) : null}
                   </div>
                 </article>
+                </TaskMenuArea>
               )
             })}
           </div>
@@ -185,17 +200,17 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
             <TaskComposer
               autoFocus
               defaults={{ projectId: project.id, sectionId: column.sectionId }}
-              placeholder="Adicionar tarefa…"
+              placeholder={t('board.addPlaceholder')}
               keepOpen={false}
               onCancel={() => setAddingIn(null)}
             />
           ) : (
             <button className={styles.addCard} onClick={() => setAddingIn(column.id)}>
               <Plus size={14} />
-              Adicionar tarefa
+              {t('board.add')}
             </button>
           )}
-        </div>
+        </section>
       ))}
     </div>
   )

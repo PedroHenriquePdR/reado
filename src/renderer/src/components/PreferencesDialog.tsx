@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { Fragment, useEffect, useState } from 'react'
+import { describeTodoistSummary, type TodoistImportSummary } from '@shared/todoist-import'
 import type { AppSettings, UpdateStatus } from '@shared/types'
 import { changedSettings, defaultSettingsKeepingBackup } from '../lib/settings'
-import { useFocusTrap } from '../lib/useFocusTrap'
+import { acceleratorKeys } from '../lib/accelerator'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
+import { Dialog } from './Dialog'
+import { PriorityReviewDialog } from './PriorityReviewDialog'
+import { TodoistReportDialog } from './TodoistReportDialog'
 import styles from './PreferencesDialog.module.css'
 
 export function PreferencesDialog(): React.JSX.Element | null {
@@ -19,12 +23,26 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const [busy, setBusy] = useState(false)
   const [backupBusy, setBackupBusy] = useState(false)
   const [importingTodoist, setImportingTodoist] = useState(false)
+  const [todoistReport, setTodoistReport] = useState<TodoistImportSummary | null>(null)
   const [confirmImport, setConfirmImport] = useState(false)
   const [confirmMerge, setConfirmMerge] = useState(false)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  /** undefined while loading; null when no global shortcut could be registered. */
+  const [quickAddShortcut, setQuickAddShortcut] = useState<string | null | undefined>(undefined)
+  const t = useT()
+
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    void window.rea.desktop.quickAddShortcut().then((result) => {
+      if (active) setQuickAddShortcut(result.ok ? result.data.accelerator : null)
+    })
+    return () => {
+      active = false
+    }
+  }, [open])
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null)
   const [updateBusy, setUpdateBusy] = useState(false)
-  const dialogRef = useRef<HTMLDivElement | null>(null)
-  useFocusTrap(open && !confirmImport && !confirmMerge, dialogRef)
 
   useEffect(() => {
     if (open) setDraft(settings)
@@ -43,17 +61,6 @@ export function PreferencesDialog(): React.JSX.Element | null {
     }
   }, [open])
 
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        closePreferences()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [open, closePreferences])
 
   if (!open) return null
 
@@ -161,16 +168,17 @@ export function PreferencesDialog(): React.JSX.Element | null {
     const result = await window.rea.todoistImport()
     setImportingTodoist(false)
     if (!result.ok) {
-      notify(result.error)
+      notify(result.code ? t.dynamic(`errors.${result.code}`, undefined, result.error) : result.error)
       return
     }
     if (!result.data) return
     await refresh()
     await refreshArchive()
-    notify(
-      `Todoist: ${result.data.projects} projeto(s), ${result.data.tasks} tarefa(s), ${result.data.labels} etiqueta(s)`,
-      'success'
-    )
+    const summary = result.data
+    notify(t('todoistImport.done', { summary: describeTodoistSummary(summary, t) }), 'success')
+    // What was left out, and why, deserves more than a toast (E35a).
+    const { completed, deleted, archived } = summary.skipped
+    if (summary.warnings.length > 0 || completed + deleted + archived > 0) setTodoistReport(summary)
   }
 
   const chooseBackupFolder = async (): Promise<void> => {
@@ -184,235 +192,269 @@ export function PreferencesDialog(): React.JSX.Element | null {
     }
   }
 
-  return createPortal(
+  return (
     <>
-    <div className={styles.overlay} onMouseDown={closePreferences}>
-      <div
-        ref={dialogRef}
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Preferências"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <div className={styles.header}>
-          <h2 className={styles.title}>Preferências</h2>
-          <button className={styles.close} onClick={closePreferences} aria-label="Fechar">
-            ×
-          </button>
-        </div>
+    <Dialog
+      open={open}
+      onClose={closePreferences}
+      label="Preferências"
+      overlayClassName={styles.overlay}
+      className={styles.dialog}
+    >
+      <div className={styles.header}>
+        <h2 className={styles.title}>Preferências</h2>
+        <button className={styles.close} onClick={closePreferences} aria-label="Fechar">
+          ×
+        </button>
+      </div>
 
-        <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>Aparência</h3>
-          <label className={styles.row}>
-            <span className={styles.rowLabel}>Tema</span>
-            <select
-              className={styles.select}
-              value={draft.theme}
-              onChange={(event) =>
-                patch({ theme: event.target.value as AppSettings['theme'] })
-              }
-            >
-              <option value="system">Seguir o sistema</option>
-              <option value="light">Claro</option>
-              <option value="dark">Escuro</option>
-            </select>
-          </label>
-          <label className={styles.row}>
-            <span className={styles.rowLabel}>Formato de hora</span>
-            <select
-              className={styles.select}
-              value={draft.timeFormat}
-              onChange={(event) =>
-                patch({ timeFormat: event.target.value as AppSettings['timeFormat'] })
-              }
-            >
-              <option value="24">24 horas</option>
-              <option value="12">12 horas</option>
-            </select>
-          </label>
-          <label className={styles.row}>
-            <span className={styles.rowLabel}>Início da semana</span>
-            <select
-              className={styles.select}
-              value={draft.startOfWeek}
-              onChange={(event) =>
-                patch({ startOfWeek: event.target.value as AppSettings['startOfWeek'] })
-              }
-            >
-              <option value="monday">Segunda-feira</option>
-              <option value="sunday">Domingo</option>
-            </select>
-          </label>
-        </div>
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Aparência</h3>
+        <label className={styles.row}>
+          <span className={styles.rowLabel}>Tema</span>
+          <select
+            className={styles.select}
+            value={draft.theme}
+            onChange={(event) =>
+              patch({ theme: event.target.value as AppSettings['theme'] })
+            }
+          >
+            <option value="system">Seguir o sistema</option>
+            <option value="light">Claro</option>
+            <option value="dark">Escuro</option>
+          </select>
+        </label>
+        <label className={styles.row}>
+          <span className={styles.rowLabel}>Formato de hora</span>
+          <select
+            className={styles.select}
+            value={draft.timeFormat}
+            onChange={(event) =>
+              patch({ timeFormat: event.target.value as AppSettings['timeFormat'] })
+            }
+          >
+            <option value="24">24 horas</option>
+            <option value="12">12 horas</option>
+          </select>
+        </label>
+        <label className={styles.row}>
+          <span className={styles.rowLabel}>Início da semana</span>
+          <select
+            className={styles.select}
+            value={draft.startOfWeek}
+            onChange={(event) =>
+              patch({ startOfWeek: event.target.value as AppSettings['startOfWeek'] })
+            }
+          >
+            <option value="monday">Segunda-feira</option>
+            <option value="sunday">Domingo</option>
+          </select>
+        </label>
+      </div>
 
-        <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>Desktop</h3>
-          <ToggleRow
-            label="Ficar na bandeja ao fechar"
-            hint="O app continua rodando e pode ser aberto pelo ícone da bandeja."
-            checked={draft.stayInTray}
-            onChange={(checked) => patch({ stayInTray: checked })}
-          />
-          <ToggleRow
-            label="Iniciar com o sistema"
-            hint="Abre o ReaDo junto com o sistema operacional."
-            checked={draft.openAtLogin}
-            onChange={(checked) => patch({ openAtLogin: checked })}
-          />
-          <ToggleRow
-            label="Notificações de lembretes"
-            hint="Mostra notificações nativas quando um lembrete vence."
-            checked={draft.notifications}
-            onChange={(checked) => patch({ notifications: checked })}
-          />
-          <div className={styles.row}>
-            <span className={styles.rowLabel}>Atalho global</span>
-            <kbd className={styles.kbd}>Ctrl</kbd>
-            <span className={styles.plus}>+</span>
-            <kbd className={styles.kbd}>Espaço</kbd>
-            <span className={styles.hint}>abre o quick add</span>
-          </div>
-        </div>
-
-        <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>Atualizações</h3>
-          <div className={styles.row}>
-            <span className={styles.rowLabel}>Versão atual</span>
-            <span className={styles.folderPath}>
-              v{updateStatus?.currentVersion ?? '—'}
-            </span>
-            <div className={styles.dataActions}>
-              <button
-                className={styles.dataButton}
-                onClick={() => void checkUpdates()}
-                disabled={updateBusy || updateStatus?.state === 'checking'}
-              >
-                {updateStatus?.state === 'checking' ? 'Verificando…' : 'Verificar agora'}
-              </button>
-              <button className={styles.dataButton} onClick={() => void openRelease()}>
-                Abrir releases
-              </button>
-              {updateStatus?.state === 'available' ? (
-                <button
-                  className={styles.dataButton}
-                  onClick={() => void downloadUpdate()}
-                  disabled={updateBusy}
-                >
-                  Baixar atualização
-                </button>
-              ) : null}
-              {updateStatus?.state === 'downloaded' ? (
-                <button
-                  className={styles.dataButton}
-                  onClick={() => void installUpdate()}
-                >
-                  Instalar e reiniciar
-                </button>
-              ) : null}
-            </div>
-          </div>
-          {updateStatus?.message ? (
-            <p className={styles.dataHint}>{updateStatus.message}</p>
-          ) : null}
-          <ToggleRow
-            label="Verificar ao iniciar"
-            hint="Consulta o GitHub alguns segundos após abrir o app. Desligado por padrão."
-            checked={draft.checkUpdatesOnStartup}
-            onChange={(checked) => patch({ checkUpdatesOnStartup: checked })}
-          />
-          <ToggleRow
-            label="Baixar automaticamente"
-            hint="Quando uma atualização for encontrada, baixa em segundo plano."
-            checked={draft.autoDownloadUpdates}
-            onChange={(checked) => patch({ autoDownloadUpdates: checked })}
-          />
-          <p className={styles.dataHint}>
-            Atualizações são opcionais. O app só acessa o GitHub quando você verifica
-            ou habilita a verificação ao iniciar. No macOS, a instalação exige
-            assinatura/notarização (M8).
-          </p>
-        </div>
-
-        <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>Dados</h3>
-          <div className={styles.row}>
-            <span className={styles.rowLabel}>Backup manual</span>
-            <div className={styles.dataActions}>
-              <button
-                className={styles.dataButton}
-                onClick={() => void exportData()}
-                disabled={backupBusy}
-              >
-                Exportar
-              </button>
-              <button
-                className={styles.dataButton}
-                onClick={() => setConfirmImport(true)}
-                disabled={backupBusy}
-              >
-                Importar
-              </button>
-              <button
-                className={styles.dataButton}
-                onClick={() => setConfirmMerge(true)}
-                disabled={backupBusy}
-              >
-                Mesclar
-              </button>
-            </div>
-          </div>
-          <div className={styles.row}>
-            <span className={styles.rowLabel}>Importar do Todoist</span>
-            <button
-              className={styles.dataButton}
-              onClick={() => void importTodoist()}
-              disabled={importingTodoist || backupBusy}
-            >
-              {importingTodoist ? 'Importando…' : 'CSV ou JSON'}
-            </button>
-          </div>
-          <ToggleRow
-            label="Backup automático"
-            hint="Cria um backup ao iniciar e a cada 6 horas, mantendo os 30 mais recentes."
-            checked={draft.autoBackup}
-            onChange={(checked) => patch({ autoBackup: checked })}
-          />
-          <div className={styles.row}>
-            <span className={styles.rowLabel}>Pasta do backup</span>
-            <span className={styles.folderPath} title={draft.backupFolder}>
-              {draft.backupFolder || 'Nenhuma pasta escolhida'}
-            </span>
-            <button
-              className={styles.dataButton}
-              onClick={() => void chooseBackupFolder()}
-              disabled={backupBusy}
-            >
-              Escolher
-            </button>
-          </div>
-          <p className={styles.dataHint}>
-            Exporta tarefas, projetos, seções, etiquetas, filtros, templates, lembretes,
-            comentários, anexos e preferências em JSON. O backup automático é totalmente
-            local. “Mesclar” adiciona itens que ainda não existem e mantém os dados atuais;
-            etiquetas com o mesmo nome são reaproveitadas.
-          </p>
-        </div>
-
-        <div className={styles.actions}>
-          <button className={styles.reset} onClick={reset}>
-            Restaurar padrões
-          </button>
-          <span className={styles.spacer} />
-          <button className={styles.cancel} onClick={closePreferences}>
-            Cancelar
-          </button>
-          <button className={styles.confirm} onClick={() => void save()} disabled={busy}>
-            {busy ? 'Salvando…' : 'Salvar'}
-          </button>
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Desktop</h3>
+        <ToggleRow
+          label="Ficar na bandeja ao fechar"
+          hint="O app continua rodando e pode ser aberto pelo ícone da bandeja."
+          checked={draft.stayInTray}
+          onChange={(checked) => patch({ stayInTray: checked })}
+        />
+        <ToggleRow
+          label="Iniciar com o sistema"
+          hint="Abre o ReaDo junto com o sistema operacional."
+          checked={draft.openAtLogin}
+          onChange={(checked) => patch({ openAtLogin: checked })}
+        />
+        <ToggleRow
+          label="Notificações de lembretes"
+          hint="Mostra notificações nativas quando um lembrete vence."
+          checked={draft.notifications}
+          onChange={(checked) => patch({ notifications: checked })}
+        />
+        <div className={styles.row}>
+          <span className={styles.rowLabel}>{t('preferences.globalShortcut')}</span>
+          {/* The shortcut in effect: Ctrl+Space may be taken by another app (E10). */}
+          {(quickAddShortcut ? acceleratorKeys(quickAddShortcut, t('commands.space')) : []).map(
+            (key, index) => (
+              <Fragment key={key}>
+                {index > 0 ? <span className={styles.plus}>+</span> : null}
+                <kbd className={styles.kbd}>{key}</kbd>
+              </Fragment>
+            )
+          )}
+          <span className={styles.hint}>
+            {quickAddShortcut === null
+              ? t('preferences.globalShortcutUnavailable')
+              : t('preferences.globalShortcutHint')}
+          </span>
         </div>
       </div>
-    </div>
+
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Atualizações</h3>
+        <div className={styles.row}>
+          <span className={styles.rowLabel}>Versão atual</span>
+          <span className={styles.folderPath}>
+            v{updateStatus?.currentVersion ?? '—'}
+          </span>
+          <div className={styles.dataActions}>
+            <button
+              className={styles.dataButton}
+              onClick={() => void checkUpdates()}
+              disabled={updateBusy || updateStatus?.state === 'checking'}
+            >
+              {updateStatus?.state === 'checking' ? 'Verificando…' : 'Verificar agora'}
+            </button>
+            <button className={styles.dataButton} onClick={() => void openRelease()}>
+              Abrir releases
+            </button>
+            {updateStatus?.state === 'available' ? (
+              <button
+                className={styles.dataButton}
+                onClick={() => void downloadUpdate()}
+                disabled={updateBusy}
+              >
+                Baixar atualização
+              </button>
+            ) : null}
+            {updateStatus?.state === 'downloaded' ? (
+              <button
+                className={styles.dataButton}
+                onClick={() => void installUpdate()}
+              >
+                Instalar e reiniciar
+              </button>
+            ) : null}
+          </div>
+        </div>
+        {updateStatus?.message ? (
+          <p className={styles.dataHint}>{updateStatus.message}</p>
+        ) : null}
+        <ToggleRow
+          label="Verificar ao iniciar"
+          hint="Consulta o GitHub alguns segundos após abrir o app. Desligado por padrão."
+          checked={draft.checkUpdatesOnStartup}
+          onChange={(checked) => patch({ checkUpdatesOnStartup: checked })}
+        />
+        <ToggleRow
+          label="Baixar automaticamente"
+          hint="Quando uma atualização for encontrada, baixa em segundo plano."
+          checked={draft.autoDownloadUpdates}
+          onChange={(checked) => patch({ autoDownloadUpdates: checked })}
+        />
+        <p className={styles.dataHint}>{t('preferences.updatesNote')}</p>
+      </div>
+
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Dados</h3>
+        <div className={styles.row}>
+          <span className={styles.rowLabel}>Backup manual</span>
+          <div className={styles.dataActions}>
+            <button
+              className={styles.dataButton}
+              onClick={() => void exportData()}
+              disabled={backupBusy}
+            >
+              Exportar
+            </button>
+            <button
+              className={styles.dataButton}
+              onClick={() => setConfirmImport(true)}
+              disabled={backupBusy}
+            >
+              Importar
+            </button>
+            <button
+              className={styles.dataButton}
+              onClick={() => setConfirmMerge(true)}
+              disabled={backupBusy}
+            >
+              Mesclar
+            </button>
+          </div>
+        </div>
+        <div className={styles.row}>
+          <span className={styles.rowLabel}>{t('todoistImport.rowLabel')}</span>
+          <button
+            className={styles.dataButton}
+            onClick={() => void importTodoist()}
+            disabled={importingTodoist || backupBusy}
+          >
+            {importingTodoist ? t('todoistImport.importing') : t('todoistImport.button')}
+          </button>
+        </div>
+        <div className={styles.row}>
+          <span className={styles.rowLabel}>{t('priorityReview.rowLabel')}</span>
+          <button
+            className={styles.dataButton}
+            onClick={() => setReviewOpen(true)}
+            disabled={backupBusy}
+          >
+            {t('priorityReview.open')}
+          </button>
+        </div>
+        <div className={styles.row}>
+          <span className={styles.rowLabel}>{t('preferences.logs')}</span>
+          <button
+            className={styles.dataButton}
+            onClick={() =>
+              void window.rea.desktop.openLogs().then((result) => {
+                if (!result.ok) notify(result.error)
+              })
+            }
+          >
+            {t('preferences.openLogs')}
+          </button>
+        </div>
+        <p className={styles.dataHint}>{t('preferences.logsHint')}</p>
+        <ToggleRow
+          label="Backup automático"
+          hint="Cria um backup ao iniciar e a cada 6 horas, mantendo os 30 mais recentes."
+          checked={draft.autoBackup}
+          onChange={(checked) => patch({ autoBackup: checked })}
+        />
+        <div className={styles.row}>
+          <span className={styles.rowLabel}>Pasta do backup</span>
+          <span className={styles.folderPath} title={draft.backupFolder}>
+            {draft.backupFolder || 'Nenhuma pasta escolhida'}
+          </span>
+          <button
+            className={styles.dataButton}
+            onClick={() => void chooseBackupFolder()}
+            disabled={backupBusy}
+          >
+            Escolher
+          </button>
+        </div>
+        <p className={styles.dataHint}>
+          Exporta tarefas, projetos, seções, etiquetas, filtros, templates, lembretes,
+          comentários, anexos e preferências em JSON. O backup automático é totalmente
+          local. “Mesclar” adiciona itens que ainda não existem e mantém os dados atuais;
+          etiquetas com o mesmo nome são reaproveitadas.
+        </p>
+      </div>
+
+      <div className={styles.actions}>
+        <button className={styles.reset} onClick={reset}>
+          Restaurar padrões
+        </button>
+        <span className={styles.spacer} />
+        <button className={styles.cancel} onClick={closePreferences}>
+          Cancelar
+        </button>
+        <button className={styles.confirm} onClick={() => void save()} disabled={busy}>
+          {busy ? 'Salvando…' : 'Salvar'}
+        </button>
+      </div>
+    </Dialog>
+    <TodoistReportDialog summary={todoistReport} onClose={() => setTodoistReport(null)} />
+    <PriorityReviewDialog
+      open={reviewOpen}
+      onClose={() => setReviewOpen(false)}
+      onExportBackup={() => void exportData()}
+      backupBusy={backupBusy}
+    />
     <ConfirmDialog
       open={confirmImport}
       title="Importar backup?"
@@ -430,8 +472,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
       onCancel={() => setConfirmMerge(false)}
       onConfirm={() => void mergeData()}
     />
-    </>,
-    document.body
+    </>
   )
 }
 

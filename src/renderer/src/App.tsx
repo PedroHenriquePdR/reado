@@ -12,11 +12,16 @@ import { SearchDialog } from './components/SearchDialog'
 import { Sidebar } from './components/Sidebar'
 import { TaskDetailPanel } from './components/TaskDetailPanel'
 import { Toast } from './components/Toast'
-import { useNow } from './lib/hooks'
+import { useClock } from './lib/clock'
+import { installLayerKeys } from './lib/layers'
 import { countToday } from './lib/selectors'
 import { useKeyboardShortcuts } from './lib/useKeyboardShortcuts'
+import { useT } from './lib/useT'
 import { useAppStore } from './store/appStore'
 import styles from './App.module.css'
+
+// Before any dialog registers its own key listener (see lib/layers).
+installLayerKeys()
 
 export default function App(): React.JSX.Element {
   const loaded = useAppStore((state) => state.loaded)
@@ -35,18 +40,25 @@ export default function App(): React.JSX.Element {
   const setActiveView = useAppStore((state) => state.setActiveView)
   const openPreferences = useAppStore((state) => state.openPreferences)
   const refresh = useAppStore((state) => state.refresh)
+  const setHistoryStatus = useAppStore((state) => state.setHistoryStatus)
   const started = useRef(false)
   const isQuickAddWindow = useMemo(
     () => new URLSearchParams(window.location.search).get('window') === 'quick-add',
     []
   )
-  const now = useNow(60_000)
+  const now = useClock()
   const badgeCount = useMemo(
     () => (isQuickAddWindow ? 0 : countToday(tasks, now)),
     [isQuickAddWindow, tasks, now]
   )
 
+  const t = useT()
+
   useKeyboardShortcuts()
+
+  useEffect(() => {
+    document.documentElement.lang = t.language
+  }, [t.language])
 
   useEffect(() => {
     if (started.current) return
@@ -64,12 +76,14 @@ export default function App(): React.JSX.Element {
     const offTasksChanged = window.rea.onTasksChanged(() => {
       void refresh()
     })
+    const offHistory = window.rea.onHistoryChanged((status) => setHistoryStatus(status))
     return () => {
       offNavigate()
       offPreferences()
       offTasksChanged()
+      offHistory()
     }
-  }, [isQuickAddWindow, openTask, setActiveView, openPreferences, refresh])
+  }, [isQuickAddWindow, openTask, setActiveView, openPreferences, refresh, setHistoryStatus])
 
   useEffect(() => {
     if (isQuickAddWindow) return

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { Check, Minus } from 'lucide-react'
 import type { Task } from '@shared/types'
 import { colorHex } from '../lib/colors'
 import { buildBulkLabelInput, getBulkLabelState } from '../lib/bulk'
 import { useAppStore } from '../store/appStore'
+import { Dialog } from './Dialog'
 import styles from './BulkDialogs.module.css'
 
 interface BulkMoveDialogProps {
@@ -22,24 +22,14 @@ export function BulkMoveDialog({
   const sections = useAppStore((state) => state.sections)
   const [projectId, setProjectId] = useState('')
   const [sectionId, setSectionId] = useState('')
+  const projectFieldId = useId()
+  const sectionFieldId = useId()
 
   useEffect(() => {
     if (!open) return
     setProjectId('')
     setSectionId('')
   }, [open])
-
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        onCancel()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [open, onCancel])
 
   const projectSections = useMemo(
     () => sections.filter((section) => section.projectId === projectId),
@@ -48,69 +38,72 @@ export function BulkMoveDialog({
 
   if (!open) return null
 
-  return createPortal(
-    <div className={styles.overlay} onMouseDown={onCancel}>
-      <div
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Mover tarefas"
-        onMouseDown={(event) => event.stopPropagation()}
+  return (
+    <Dialog
+      open={open}
+      onClose={onCancel}
+      label="Mover tarefas"
+      overlayClassName={styles.overlay}
+      className={styles.dialog}
+    >
+      <h2 className={styles.title}>Mover tarefas</h2>
+      <p className={styles.description}>Escolha o projeto e, opcionalmente, a seção de destino.</p>
+
+      <label className={styles.label} htmlFor={projectFieldId}>
+        Projeto
+      </label>
+      <select
+        id={projectFieldId}
+        className={styles.select}
+        value={projectId}
+        onChange={(event) => {
+          setProjectId(event.target.value)
+          setSectionId('')
+        }}
       >
-        <h2 className={styles.title}>Mover tarefas</h2>
-        <p className={styles.description}>Escolha o projeto e, opcionalmente, a seção de destino.</p>
+        <option value="">Caixa de entrada</option>
+        {projects.map((project) => (
+          <option key={project.id} value={project.id}>
+            {project.name}
+          </option>
+        ))}
+      </select>
 
-        <label className={styles.label}>Projeto</label>
-        <select
-          className={styles.select}
-          value={projectId}
-          onChange={(event) => {
-            setProjectId(event.target.value)
-            setSectionId('')
-          }}
-        >
-          <option value="">Caixa de entrada</option>
-          {projects.map((project) => (
-            <option key={project.id} value={project.id}>
-              {project.name}
-            </option>
-          ))}
-        </select>
-
-        {projectId && projectSections.length > 0 ? (
-          <>
-            <label className={styles.label}>Seção</label>
-            <select
-              className={styles.select}
-              value={sectionId}
-              onChange={(event) => setSectionId(event.target.value)}
-            >
-              <option value="">Sem seção</option>
-              {projectSections.map((section) => (
-                <option key={section.id} value={section.id}>
-                  {section.name}
-                </option>
-              ))}
-            </select>
-          </>
-        ) : null}
-
-        <div className={styles.actions}>
-          <button className={styles.cancel} onClick={onCancel}>
-            Cancelar
-          </button>
-          <button
-            className={styles.confirm}
-            onClick={() =>
-              void onApply(projectId || null, sectionId || null)
-            }
+      {projectId && projectSections.length > 0 ? (
+        <>
+          <label className={styles.label} htmlFor={sectionFieldId}>
+            Seção
+          </label>
+          <select
+            id={sectionFieldId}
+            className={styles.select}
+            value={sectionId}
+            onChange={(event) => setSectionId(event.target.value)}
           >
-            Mover
-          </button>
-        </div>
+            <option value="">Sem seção</option>
+            {projectSections.map((section) => (
+              <option key={section.id} value={section.id}>
+                {section.name}
+              </option>
+            ))}
+          </select>
+        </>
+      ) : null}
+
+      <div className={styles.actions}>
+        <button className={styles.cancel} onClick={onCancel}>
+          Cancelar
+        </button>
+        <button
+          className={styles.confirm}
+          onClick={() =>
+            void onApply(projectId || null, sectionId || null)
+          }
+        >
+          Mover
+        </button>
       </div>
-    </div>,
-    document.body
+    </Dialog>
   )
 }
 
@@ -134,18 +127,6 @@ export function BulkLabelsDialog({
     if (open) setChanges({})
   }, [open])
 
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        onCancel()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [open, onCancel])
-
   if (!open) return null
 
   const toggle = (labelId: string): void => {
@@ -160,65 +141,62 @@ export function BulkLabelsDialog({
     void onApply(input.addLabelIds, input.removeLabelIds)
   }
 
-  return createPortal(
-    <div className={styles.overlay} onMouseDown={onCancel}>
-      <div
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Etiquetas em lote"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <h2 className={styles.title}>Etiquetas</h2>
-        <p className={styles.description}>
-          Marque para adicionar ou desmarque para remover nas tarefas selecionadas.
-        </p>
+  return (
+    <Dialog
+      open={open}
+      onClose={onCancel}
+      label="Etiquetas em lote"
+      overlayClassName={styles.overlay}
+      className={styles.dialog}
+    >
+      <h2 className={styles.title}>Etiquetas</h2>
+      <p className={styles.description}>
+        Marque para adicionar ou desmarque para remover nas tarefas selecionadas.
+      </p>
 
-        <div className={styles.labelList}>
-          {labels.length === 0 ? (
-            <p className={styles.empty}>Nenhuma etiqueta criada ainda.</p>
-          ) : (
-            labels.map((label) => {
-              const state = getBulkLabelState(tasks, label.id)
-              const current =
-                changes[label.id] ??
-                (state === 'all' ? true : state === 'none' ? false : 'mixed')
-              const checked = current === true
-              const mixed = current === 'mixed'
-              return (
-                <button
-                  key={label.id}
-                  className={styles.labelRow}
-                  onClick={() => toggle(label.id)}
+      <div className={styles.labelList}>
+        {labels.length === 0 ? (
+          <p className={styles.empty}>Nenhuma etiqueta criada ainda.</p>
+        ) : (
+          labels.map((label) => {
+            const state = getBulkLabelState(tasks, label.id)
+            const current =
+              changes[label.id] ??
+              (state === 'all' ? true : state === 'none' ? false : 'mixed')
+            const checked = current === true
+            const mixed = current === 'mixed'
+            return (
+              <button
+                key={label.id}
+                className={styles.labelRow}
+                onClick={() => toggle(label.id)}
+              >
+                <span
+                  className={styles.labelCheckbox}
+                  data-checked={checked}
+                  data-mixed={mixed}
                 >
-                  <span
-                    className={styles.labelCheckbox}
-                    data-checked={checked}
-                    data-mixed={mixed}
-                  >
-                    {checked ? <Check size={12} /> : mixed ? <Minus size={12} /> : null}
-                  </span>
-                  <span
-                    className={styles.labelDot}
-                    style={{ background: colorHex(label.color) }}
-                  />
-                  <span className={styles.labelName}>{label.name}</span>
-                </button>
-              )
-            })
-          )}
-        </div>
-
-        <div className={styles.actions}>
-          <button className={styles.cancel} onClick={onCancel}>
-            Cancelar
-          </button>
-          <button className={styles.confirm} onClick={submit}>
-            Aplicar
-          </button>
-        </div>
+                  {checked ? <Check size={12} /> : mixed ? <Minus size={12} /> : null}
+                </span>
+                <span
+                  className={styles.labelDot}
+                  style={{ background: colorHex(label.color) }}
+                />
+                <span className={styles.labelName}>{label.name}</span>
+              </button>
+            )
+          })
+        )}
       </div>
-    </div>,
-    document.body
+
+      <div className={styles.actions}>
+        <button className={styles.cancel} onClick={onCancel}>
+          Cancelar
+        </button>
+        <button className={styles.confirm} onClick={submit}>
+          Aplicar
+        </button>
+      </div>
+    </Dialog>
   )
 }

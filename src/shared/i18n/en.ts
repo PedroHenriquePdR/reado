@@ -1,0 +1,480 @@
+import type { Catalog } from './index'
+
+/**
+ * English catalog. Partial until v0.6.0 (plan E27c2): missing keys fall
+ * back to pt-BR, and the language selector stays hidden until it is complete.
+ */
+export const en: Catalog = {
+  common: {
+    cancel: 'Cancel',
+    confirm: 'Confirm',
+    save: 'Save',
+    close: 'Close',
+    delete: 'Delete',
+    undo: 'Undo',
+    redo: 'Redo'
+  },
+  toast: {
+    close: 'Dismiss'
+  },
+  commands: {
+    quickAdd: 'Add task',
+    search: 'Search tasks, projects and labels',
+    palette: 'Command palette',
+    preferences: 'Preferences',
+    help: 'Keyboard shortcuts',
+    goInbox: 'Go to Inbox',
+    goToday: 'Go to Today',
+    goUpcoming: 'Go to Upcoming',
+    goProductivity: 'Go to Productivity',
+    goArchive: 'Go to Archive',
+    undo: 'Undo',
+    redo: 'Redo',
+    nextTask: 'Next task',
+    previousTask: 'Previous task',
+    firstTask: 'First task of the list',
+    lastTask: 'Last task of the list',
+    openTask: 'Open task',
+    editTask: 'Edit the title',
+    completeTask: 'Complete the task',
+    priority1: 'Priority 1',
+    priority2: 'Priority 2',
+    priority3: 'Priority 3',
+    priority4: 'Priority 4',
+    scheduleTask: 'Pick the date',
+    moveTask: 'Move to…',
+    deleteTask: 'Delete the task',
+    selectTask: 'Select',
+    indentTask: 'Indent',
+    outdentTask: 'Outdent',
+    taskMenu: 'Task menu',
+    groups: {
+      global: 'Global',
+      navigation: 'Navigation',
+      history: 'History',
+      list: 'Task list',
+      task: 'Focused task',
+      editing: 'Editing'
+    },
+    editing: {
+      submit: 'Add task or comment',
+      cancel: 'Cancel editing or close',
+      tab: 'Move between controls'
+    },
+    helpFooter: 'Shortcuts are ignored while you type in a field.',
+    helpClose: 'Close help',
+    taskSection: 'Task: {content}',
+    goProject: 'Go to project {name}',
+    goLabel: 'Go to label @{name}',
+    goFilter: 'Go to filter {name}',
+    space: 'Space',
+    or: 'or'
+  },
+  palette: {
+    placeholder: 'Type a command…',
+    input: 'Command',
+    empty: 'No command found.',
+    actions: 'Actions',
+    navigation: 'Navigation',
+    navigate: 'move',
+    run: 'run',
+    themeLight: 'Use light theme',
+    themeDark: 'Use dark theme'
+  },
+  dnd: {
+    item: 'item',
+    instructions:
+      'To pick up an item, press Space or Enter. Use the arrow keys to move it and Space or Enter again to drop it. Esc cancels.',
+    start: 'Picked up {item}.',
+    over: '{item} is over {target}.',
+    outside: '{item} is not over a place to drop.',
+    end: '{item} dropped on {target}.',
+    dropped: '{item} dropped.',
+    cancel: 'Dragging cancelled. {item} went back.'
+  },
+  taskMenu: {
+    label: 'Task actions',
+    more: 'More task actions',
+    schedule: 'Schedule',
+    schedulePick: 'Pick a date…',
+    priority: 'Priority',
+    priorityItem: 'Priority {priority}',
+    move: 'Move to…',
+    indent: 'Indent',
+    outdent: 'Outdent',
+    duplicate: 'Duplicate',
+    copyLink: 'Copy link',
+    linkCopied: 'Task link copied',
+    addAbove: 'Add task above',
+    addBelow: 'Add task below',
+    archive: 'Archive task',
+    delete: 'Delete task',
+    deleteTitle: 'Delete task?',
+    deleteDescription: '“{content}” will be deleted with its subtasks.',
+    deleteConfirm: 'Delete',
+    duplicated: 'Task duplicated'
+  },
+  recurrence: {
+    describe: {
+      daily: { one: 'Every day', other: 'Every {count} days' },
+      weekly: { one: 'Every week', other: 'Every {count} weeks' },
+      workdays: 'Every weekday',
+      monthly: { one: 'Every month', other: 'Every {count} months' },
+      monthDay: 'on day {day}',
+      lastDay: 'on the last day',
+      nthWeekday: { f: 'on the {ordinal} {weekday}', m: 'on the {ordinal} {weekday}' },
+      yearly: { one: 'Every year', other: 'Every {count} years' },
+      times: { one: '{count} time', other: '{count} times' },
+      until: 'until {date}'
+    },
+    ordinal: {
+      f1: 'first',
+      f2: 'second',
+      f3: 'third',
+      f4: 'fourth',
+      fLast: 'last',
+      m1: 'first',
+      m2: 'second',
+      m3: 'third',
+      m4: 'fourth',
+      mLast: 'last'
+    }
+  },
+  recurrenceEditor: {
+    title: 'Repeat',
+    field: 'Repeat',
+    trigger: 'Repeat: {value}',
+    none: 'Does not repeat',
+    invalid: 'Invalid recurrence',
+    custom: 'Custom recurrence',
+    fromCompletionShort: 'after completion',
+    replacesCustom: 'The current rule ({rule}) does not fit the editor; applying replaces it.',
+    frequency: 'Frequency',
+    frequencies: { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' },
+    every: 'Every',
+    units: {
+      daily: { one: 'day', other: 'days' },
+      weekly: { one: 'week', other: 'weeks' },
+      monthly: { one: 'month', other: 'months' },
+      yearly: { one: 'year', other: 'years' }
+    },
+    weekdays: 'Days of the week',
+    monthDay: 'Day of the month',
+    sameDay: 'Same day as the due date (day {day})',
+    onDay: 'On day',
+    dayOfMonth: 'Day of the month',
+    lastDay: 'On the last day',
+    nthWeekday: 'On the',
+    which: 'Which',
+    weekday: 'Weekday',
+    end: 'Ends',
+    never: 'Never',
+    after: 'After',
+    times: 'times',
+    until: 'On',
+    fromCompletion: 'Repeat after completion',
+    next: 'Next: {dates}',
+    remove: 'Do not repeat',
+    apply: 'Apply'
+  },
+  reschedule: {
+    button: 'Reschedule',
+    bulk: 'Date'
+  },
+  archiveMenu: {
+    label: 'Archived task actions',
+    restore: 'Restore',
+    delete: 'Delete'
+  },
+  moveDialog: {
+    title: 'Move task',
+    search: 'Search project or section',
+    inbox: 'Inbox',
+    current: 'Current place',
+    empty: 'No project or section with that name'
+  },
+  board: {
+    tasks: 'Tasks',
+    unsectioned: 'No section',
+    complete: 'Complete task',
+    priority: 'Priority {priority}',
+    subtasks: { one: '{count} open subtask', other: '{count} open subtasks' },
+    add: 'Add task',
+    addPlaceholder: 'Add task…'
+  },
+  subtasks: {
+    collapse: 'Collapse subtasks',
+    expand: 'Expand subtasks',
+    cannotIndent: 'There is no task above, at the same level, to become the parent'
+  },
+  toasts: {
+    completed: 'Task completed',
+    deleted: 'Task deleted',
+    archived: { one: '{count} task archived', other: '{count} tasks archived' },
+    updated: { one: '{count} task updated', other: '{count} tasks updated' }
+  },
+  quickAdd: {
+    preview: {
+      recurring: 'recurring',
+      priority: 'P{priority}',
+      priorityLabel: 'Priority {priority}',
+      newProject: '{name} (new)'
+    }
+  },
+  dueDatePicker: {
+    trigger: 'Due date: {value}',
+    noDate: 'No date',
+    label: 'Pick a date',
+    inputLabel: 'Type a date',
+    placeholder: 'tomorrow 3pm, every monday, the 10th…',
+    notUnderstood: 'That date was not understood',
+    clears: 'Removes the date',
+    repeats: 'repeats',
+    quick: {
+      today: 'Today',
+      tomorrow: 'Tomorrow',
+      weekend: 'This weekend',
+      nextWeek: 'Next week',
+      none: 'No date'
+    },
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    time: 'Time',
+    removeTime: 'No time',
+    clear: 'Remove due date'
+  },
+  menus: {
+    project: {
+      label: 'Project actions',
+      edit: 'Edit project',
+      favorite: 'Add to favorites',
+      unfavorite: 'Remove from favorites',
+      addSection: 'Add section',
+      saveTemplate: 'Save as template',
+      archive: 'Archive project',
+      delete: 'Delete project'
+    },
+    label: { label: 'Label actions', edit: 'Edit label', delete: 'Delete label' },
+    filter: { label: 'Filter actions', edit: 'Edit filter', delete: 'Delete filter' },
+    section: { label: 'Section actions', rename: 'Rename section', delete: 'Delete section' }
+  },
+  completed: {
+    recurringBadge: 'recurring',
+    recurringTitle: 'Completed today; the next occurrence is still in the list',
+    showMore: 'Show more',
+    shownOf: '{shown} of {total}'
+  },
+  productivity: {
+    title: 'Productivity',
+    subtitle: 'Your progress stays on this computer, nothing goes to the cloud',
+    karma: 'Karma',
+    points: 'points',
+    completed: 'Completed',
+    inTotal: 'in total',
+    thisWeek: 'This week',
+    last7Days: 'last 7 days',
+    last7DaysLabel: 'Last 7 days',
+    last7DaysHint: 'completed',
+    streak: 'Streak',
+    streakDays: { one: 'day in a row', other: 'days in a row' },
+    chartTitle: 'Last 7 days',
+    completions: { one: '{count} completion', other: '{count} completions' },
+    history: 'History',
+    last30Days: 'last 30 days',
+    emptyTitle: 'No completed tasks yet.',
+    emptyHint: 'Complete tasks to follow your history and karma.',
+    inbox: 'Inbox',
+    priority: 'Priority {priority}'
+  },
+  filters: {
+    issues: {
+      empty: 'The query is empty',
+      unclosedQuote: 'Unclosed quotes in the query',
+      unclosedParen: 'Unclosed parenthesis',
+      unexpectedToken: 'Unexpected “{token}” at position {position}',
+      incomplete: 'Incomplete query',
+      unknownLabel: 'There is no label @{name}',
+      unknownProject: 'There is no project #{name}',
+      unknownPrefix: '“{prefix}” is not a known filter; the query searches for that text',
+      invalidDue: '“due:{value}” is not a valid date (use YYYY-MM-DD, today, tomorrow, overdue, week or none)',
+      invalidCreated: '“created:{value}” is not a valid date (use YYYY-MM-DD or today)'
+    },
+    dialog: {
+      newTitle: 'New filter',
+      editTitle: 'Edit filter',
+      description:
+        'Combine conditions with & (and), | (or), ! (not) and parentheses. Names with spaces go in quotes: #"My project".',
+      name: 'Name',
+      namePlaceholder: 'E.g. Urgent work',
+      query: 'Query',
+      queryPlaceholder: 'today & @work & !completed',
+      examples: 'Examples:',
+      matches: {
+        one: '{count} open task matches',
+        other: '{count} open tasks match'
+      },
+      color: 'Color',
+      colorOption: 'Color {color}',
+      save: 'Save filter',
+      create: 'Create filter',
+      saving: 'Saving…'
+    },
+    warningsLabel: 'Query warnings',
+    createdOutside: 'Task created, but outside this filter',
+    openTask: 'Open'
+  },
+  sidebar: {
+    localBadge: 'Local',
+    localBadgeTitle:
+      'Your data stays on this computer only. The internet is used only to look for updates, when you ask.'
+  },
+  onboarding: {
+    text: 'Your tasks stay on your computer: no account and no cloud.'
+  },
+  search: {
+    hint: 'Finds tasks by text or description, and also projects, sections and labels'
+  },
+  colors: {
+    label: 'Color {color}',
+    names: {
+      charcoal: 'charcoal',
+      grey: 'grey',
+      red: 'red',
+      orange: 'orange',
+      yellow: 'yellow',
+      olive: 'olive',
+      green: 'green',
+      mint: 'mint',
+      teal: 'teal',
+      sky: 'sky blue',
+      blue: 'blue',
+      purple: 'purple',
+      grape: 'grape',
+      violet: 'violet',
+      lavender: 'lavender',
+      magenta: 'magenta',
+      salmon: 'salmon',
+      pink: 'pink',
+      peach: 'peach',
+      taupe: 'taupe'
+    }
+  },
+  preferences: {
+    globalShortcut: 'Global shortcut',
+    globalShortcutHint: 'opens Add task',
+    globalShortcutUnavailable:
+      'No global shortcut available: Ctrl+Space and Ctrl+Shift+Space are taken by another program',
+    logs: 'App logs',
+    openLogs: 'Open folder',
+    logsHint: 'Logs help to understand a problem: send the folder along when you report one. They may contain task names.',
+    updatesNote:
+      'Updates are optional. The app only reaches GitHub when you check or turn on the check at startup. On macOS, automatic install needs a signed app: for now, download the new version from the releases page.'
+  },
+  reminders: {
+    label: 'Reminders',
+    dateLabel: 'Reminder date',
+    add: 'Add reminder',
+    remove: 'Remove reminder',
+    loading: 'Loading…',
+    empty: 'No reminders',
+    fired: 'past',
+    body: 'Reminder · {project}',
+    bodyNoProject: 'Task reminder',
+    lateBody: 'Late reminder · {project}',
+    lateBodyNoProject: 'Late reminder',
+    summaryTitle: { one: '{count} reminder', other: '{count} reminders' },
+    summaryMore: { one: 'and 1 more', other: 'and {count} more' }
+  },
+  todoistImport: {
+    rowLabel: 'Import from Todoist',
+    button: 'CSV or JSON',
+    importing: 'Importing…',
+    dialogTitle: 'Import from Todoist',
+    fileType: 'Todoist export',
+    summary: {
+      projects: { one: '{count} project', other: '{count} projects' },
+      sections: { one: '{count} section', other: '{count} sections' },
+      tasks: { one: '{count} task', other: '{count} tasks' },
+      labels: { one: '{count} label', other: '{count} labels' }
+    },
+    skipped: {
+      completed: { one: '{count} completed task not imported', other: '{count} completed tasks not imported' },
+      deleted: { one: '{count} deleted item skipped', other: '{count} deleted items skipped' },
+      archived: { one: '{count} archived item skipped', other: '{count} archived items skipped' }
+    },
+    done: 'Todoist: {summary}',
+    reportTitle: 'Todoist import',
+    reportWarnings: { one: '{count} warning', other: '{count} warnings' },
+    close: 'Close',
+    warnings: {
+      noteWithoutTask: 'Line {line}: note without a task before it, skipped',
+      unknownType: 'Line {line}: unknown type “{type}”, skipped',
+      dateNotRecognized: '“{task}”: date “{text}” not recognized; the task came in without a date',
+      recurrenceNotRecognized: '“{task}”: repeat “{text}” not recognized; the task came in without repeating',
+      emptyContent: 'Task without text skipped ({id})',
+      tooDeep: '“{task}”: subtask deeper than 5 levels, placed at level 5',
+      noTasks: 'No tasks found in the file'
+    }
+  },
+  priorityReview: {
+    rowLabel: 'Old P1 priorities',
+    open: 'Review…',
+    title: 'Review P1 priorities',
+    intro:
+      'Up to version 0.3.0, a task created without a priority was saved as P1. These P1 tasks are from before the fix, and their priority was never changed to P1 afterwards. Uncheck the ones you made P1 on purpose; the checked ones become P4.',
+    noHistory:
+      'The undo history is empty (for example, after importing a backup), so every old P1 task shows up here.',
+    backupHint: 'Recommended: export a backup before changing them.',
+    exportBackup: 'Export backup',
+    loading: 'Loading…',
+    empty: 'No old P1 tasks to review.',
+    selectAll: 'Select all',
+    selectNone: 'Clear selection',
+    selected: { one: '{count} of {total} selected', other: '{count} of {total} selected' },
+    inbox: 'Inbox',
+    convert: { one: 'Change {count} task to P4', other: 'Change {count} tasks to P4' },
+    converted: { one: '{count} task changed to P4', other: '{count} tasks changed to P4' }
+  },
+  history: {
+    undone: 'Undone: {action}',
+    redone: 'Redone: {action}',
+    nothingToUndo: 'Nothing to undo',
+    nothingToRedo: 'Nothing to redo',
+    droppedUndo: 'This change could not be undone and was removed from the history.',
+    droppedRedo: 'This change could not be redone and was removed from the history.',
+    stale: 'Another change came after it; use Undo at the top to go back step by step.',
+    actions: {
+      task: {
+        create: { one: 'Create task', other: 'Create tasks' },
+        update: { one: 'Edit task', other: 'Edit tasks' },
+        complete: { one: 'Complete task', other: 'Complete tasks' },
+        reopen: { one: 'Reopen task', other: 'Reopen tasks' },
+        delete: { one: 'Delete task', other: 'Delete tasks' },
+        duplicate: { one: 'Duplicate task', other: 'Duplicate tasks' },
+        move: { one: 'Move task', other: 'Move tasks' },
+        archive: { one: 'Archive task', other: 'Archive tasks' },
+        restore: { one: 'Restore task', other: 'Restore tasks' },
+        schedule: { one: 'Reschedule task', other: 'Reschedule tasks' },
+        priorityReview: { one: 'Review P1 priority', other: 'Review P1 priorities' }
+      },
+      todoist: { import: { one: 'Import from Todoist', other: 'Import from Todoist' } }
+    }
+  },
+  errors: {
+    generic: 'The operation could not be completed',
+    validation: { invalid: 'Invalid data.' },
+    task: {
+      notFound: 'Task not found',
+      cycle: 'A task cannot be a subtask of one of its subtasks',
+      tooDeep: 'Subtasks go down to 5 levels',
+      parentNotFound: 'The parent task was not found',
+      parentInactive: 'The parent task is archived'
+    },
+    todoist: {
+      empty: 'The file is empty',
+      noContentColumn: 'The CSV has no CONTENT column',
+      invalidJson: 'The file is not valid JSON',
+      noTasks: 'The JSON has no tasks (items or tasks)'
+    }
+  }
+}

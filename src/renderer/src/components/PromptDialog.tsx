@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useId, useState } from 'react'
 import { useAutoFocus } from '../lib/hooks'
+import { Dialog } from './Dialog'
 import styles from './PromptDialog.module.css'
 
 interface PromptDialogProps {
@@ -28,23 +28,12 @@ export function PromptDialog({
 }: PromptDialogProps): React.JSX.Element | null {
   const [value, setValue] = useState(initialValue)
   const [busy, setBusy] = useState(false)
+  const inputId = useId()
   const inputRef = useAutoFocus<HTMLInputElement>(open)
 
   useEffect(() => {
     if (open) setValue(initialValue)
   }, [open, initialValue])
-
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        onCancel()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [open, onCancel])
 
   if (!open) return null
 
@@ -57,40 +46,42 @@ export function PromptDialog({
     if (success) onCancel()
   }
 
-  return createPortal(
-    <div className={styles.overlay} onMouseDown={onCancel}>
-      <form
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onMouseDown={(event) => event.stopPropagation()}
-        onSubmit={(event) => {
-          event.preventDefault()
-          void submit()
-        }}
-      >
-        <h2 className={styles.title}>{title}</h2>
-        {description ? <p className={styles.description}>{description}</p> : null}
-        {label ? <label className={styles.label}>{label}</label> : null}
-        <input
-          ref={inputRef}
-          className={styles.input}
-          value={value}
-          placeholder={placeholder}
-          onChange={(event) => setValue(event.target.value)}
-          disabled={busy}
-        />
-        <div className={styles.actions}>
-          <button type="button" className={styles.cancel} onClick={onCancel}>
-            Cancelar
-          </button>
-          <button type="submit" className={styles.confirm} disabled={busy || !value.trim()}>
-            {busy ? 'Salvando…' : confirmLabel}
-          </button>
-        </div>
-      </form>
-    </div>,
-    document.body
+  return (
+    <Dialog
+      open={open}
+      onClose={onCancel}
+      label={title}
+      overlayClassName={styles.overlay}
+      className={styles.dialog}
+      onSubmit={(event) => {
+        event.preventDefault()
+      void submit()
+      }}
+    >
+      <h2 className={styles.title}>{title}</h2>
+      {description ? <p className={styles.description}>{description}</p> : null}
+      {label ? (
+        <label className={styles.label} htmlFor={inputId}>
+          {label}
+        </label>
+      ) : null}
+      <input
+        ref={inputRef}
+        id={inputId}
+        className={styles.input}
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => setValue(event.target.value)}
+        disabled={busy}
+      />
+      <div className={styles.actions}>
+        <button type="button" className={styles.cancel} onClick={onCancel}>
+          Cancelar
+        </button>
+        <button type="submit" className={styles.confirm} disabled={busy || !value.trim()}>
+          {busy ? 'Salvando…' : confirmLabel}
+        </button>
+      </div>
+    </Dialog>
   )
 }

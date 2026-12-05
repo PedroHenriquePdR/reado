@@ -1,0 +1,171 @@
+.picker {
+  width: 286px;
+}
+
+.text {
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.text:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.preview {
+  min-height: 18px;
+  margin: 5px 2px 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.quick {
+  display: flex;
+  flex-direction: column;
+  margin: 6px 0;
+  padding: 4px 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.quickButton {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  border-radius: 5px;
+  color: var(--text-soft);
+  font-size: 12.5px;
+}
+
+.quickButton:hover,
+.quickButton:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.quickHint {
+  color: var(--text-faint);
+  font-size: 11.5px;
+}
+
+.monthHeader {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 4px 2px;
+}
+
+.monthTitle {
+  flex: 1;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.monthButton {
+  display: flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: var(--text-muted);
+}
+
+.monthButton:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.grid {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.weekday {
+  color: var(--text-faint);
+  font-size: 10.5px;
+  text-align: center;
+  text-transform: lowercase;
+}
+
+.day {
+  height: 30px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.day:hover {
+  background: var(--bg-hover);
+}
+
+.day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.outside {
+  color: var(--text-faint);
+}
+
+.today {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.day[aria-pressed='true'] {
+  background: var(--accent-solid);
+  color: #fff;
+}
+
+.timeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.timeLabel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.time {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.removeTime {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.removeTime:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}

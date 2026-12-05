@@ -2,6 +2,8 @@
   position: fixed;
   z-index: 90;
   inset: 0;
+  display: flex;
+  justify-content: flex-end;
   background: rgba(0, 0, 0, 0.16);
   animation: fadeIn 120ms ease-out;
 }
@@ -11,10 +13,7 @@ html[data-theme='dark'] .backdrop {
 }
 
 .panel {
-  position: fixed;
-  z-index: 91;
-  top: 0;
-  right: 0;
+  position: relative;
   display: flex;
   width: 440px;
   max-width: 94vw;
@@ -202,6 +201,26 @@ html[data-theme='dark'] .backdrop {
   width: 138px;
 }
 
+.dueButton {
+  height: 30px;
+  min-width: 138px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12px;
+  text-align: left;
+}
+
+.dueButton[data-empty='true'] {
+  color: var(--text-muted);
+}
+
+.dueButton:hover {
+  border-color: var(--text-faint);
+}
+
 .timeInput {
   width: 92px;
 }
@@ -230,16 +249,9 @@ html[data-theme='dark'] .backdrop {
   color: var(--red);
 }
 
-.recurringBadge {
-  display: inline-flex;
-  height: 21px;
-  align-items: center;
-  padding: 0 6px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--text-muted);
-  font-size: 10.5px;
-  white-space: nowrap;
+.dueButton[data-invalid] {
+  border-color: color-mix(in srgb, var(--orange) 45%, var(--border));
+  color: var(--orange);
 }
 
 .priorityDot,

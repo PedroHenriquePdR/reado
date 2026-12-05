@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import {
+  commentCreateSchema,
+  labelUpdateSchema,
+  projectCreateSchema,
+  reminderCreateSchema,
+  taskCreateSchema,
+  taskUpdateSchema
+} from './validation'
+
+describe('validação do IPC (E30b)', () => {
+  it('aceita data/hora ISO de toISOString e recusa texto livre', () => {
+    const iso = new Date(2026, 11, 4, 14, 30).toISOString()
+    expect(taskCreateSchema.safeParse({ content: 'x', dueDatetime: iso }).success).toBe(true)
+    expect(taskCreateSchema.safeParse({ content: 'x', dueDatetime: 'amanhã 14h' }).success).toBe(false)
+    expect(reminderCreateSchema.safeParse({ taskId: 't', remindAt: iso }).success).toBe(true)
+    expect(reminderCreateSchema.safeParse({ taskId: 't', remindAt: '2026-12-04' }).success).toBe(false)
+  })
+
+  it('aceita as regras que o parser gera e recusa recorrências que o app não sabe avançar', () => {
+    for (const rule of [
+      'FREQ=DAILY',
+      'FREQ=WEEKLY;BYDAY=MO',
+      'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
+      'FREQ=WEEKLY;INTERVAL=2',
+      'FREQ=MONTHLY;BYMONTHDAY=15',
+      'FREQ=YEARLY'
+    ]) {
+      expect(taskUpdateSchema.safeParse({ id: 't', recurrence: rule }).success, rule).toBe(true)
+    }
+    for (const rule of ['FREQ=HOURLY', 'lixo', 'FREQ=DAILY;BYHOUR=9', 'FREQ=DAILY;INTERVAL=0']) {
+      expect(taskUpdateSchema.safeParse({ id: 't', recurrence: rule }).success, rule).toBe(false)
+    }
+    expect(taskUpdateSchema.safeParse({ id: 't', recurrence: null }).success).toBe(true)
+  })
+
+  it('cores só da paleta (inclui a pink antiga das etiquetas automáticas)', () => {
+    expect(projectCreateSchema.safeParse({ name: 'P', color: 'salmon' }).success).toBe(true)
+    expect(labelUpdateSchema.safeParse({ id: 'l', color: 'pink' }).success).toBe(true)
+    expect(projectCreateSchema.safeParse({ name: 'P', color: 'neon' }).success).toBe(false)
+  })
+
+  it('limita tamanhos', () => {
+    expect(taskCreateSchema.safeParse({ content: 'a'.repeat(2_000) }).success).toBe(true)
+    expect(taskCreateSchema.safeParse({ content: 'a'.repeat(2_001) }).success).toBe(false)
+    expect(projectCreateSchema.safeParse({ name: 'n'.repeat(201) }).success).toBe(false)
+    expect(taskUpdateSchema.safeParse({ id: 't', childOrder: Number.NaN }).success).toBe(false)
+  })
+
+  it('anexos só por token, nunca por caminho (E30d)', () => {
+    const file = { name: 'a.txt', size: 1, mimeType: 'text/plain' }
+    expect(
+      commentCreateSchema.safeParse({ taskId: 't', content: 'c', attachments: [{ ...file, token: 'abc' }] })
+        .success
+    ).toBe(true)
+    expect(
+      commentCreateSchema.safeParse({
+        taskId: 't',
+        content: 'c',
+        attachments: [{ ...file, path: '/etc/passwd' }]
+      }).success
+    ).toBe(false)
+  })
+})

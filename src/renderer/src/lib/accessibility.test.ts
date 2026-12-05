@@ -1,24 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { contrastRatio, meetsWcagAA } from './accessibility'
-import { SHORTCUT_GROUPS } from './shortcuts'
+import { createTranslator } from '@shared/i18n'
+import { COMMANDS } from './commands'
 
-describe('atalhos de teclado', () => {
-  it('possui grupos e descrições não vazias', () => {
-    expect(SHORTCUT_GROUPS.length).toBeGreaterThanOrEqual(4)
-    for (const group of SHORTCUT_GROUPS) {
-      expect(group.title.length).toBeGreaterThan(0)
-      for (const item of group.items) {
-        expect(item.description.length).toBeGreaterThan(0)
-        expect(item.keys.length).toBeGreaterThan(0)
-      }
+describe('atalhos de teclado (registro de comandos)', () => {
+  const pt = createTranslator('pt-BR')
+
+  it('todo comando tem texto em português e tecla, ou está na paleta', () => {
+    expect(COMMANDS.length).toBeGreaterThanOrEqual(20)
+    for (const command of COMMANDS) {
+      expect(pt(command.label).length, command.id).toBeGreaterThan(0)
+      expect(command.bindings.length > 0 || 'palette' in command, command.id).toBe(true)
     }
   })
 
-  it('não repete a mesma combinação dentro de um grupo', () => {
-    for (const group of SHORTCUT_GROUPS) {
-      const combos = group.items.map((item) => item.keys.join('+').toLowerCase())
-      expect(new Set(combos).size).toBe(combos.length)
-    }
+  it('cobre as cinco seções da ajuda', () => {
+    expect(new Set(COMMANDS.map((command) => command.group))).toEqual(
+      new Set(['global', 'navigation', 'history', 'list', 'task'])
+    )
   })
 })
 

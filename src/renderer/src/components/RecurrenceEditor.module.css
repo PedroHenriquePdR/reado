@@ -1,0 +1,146 @@
+.editor {
+  display: flex;
+  width: 330px;
+  flex-direction: column;
+  gap: 9px;
+  color: var(--text-soft);
+  font-size: 12.5px;
+}
+
+.warning {
+  margin: 0;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: var(--orange);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.row > label:first-child {
+  min-width: 78px;
+  color: var(--text-muted);
+}
+
+.editor select,
+.editor input[type='number'],
+.editor input[type='date'] {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.number {
+  width: 58px;
+}
+
+.weekdays {
+  display: flex;
+  gap: 4px;
+}
+
+.weekday {
+  height: 28px;
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-soft);
+  font-size: 11.5px;
+  text-transform: lowercase;
+}
+
+.weekday[aria-pressed='true'] {
+  border-color: var(--accent-solid);
+  background: var(--accent-solid);
+  color: #fff;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--text-muted);
+}
+
+.group label,
+.mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 9px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+}
+
+.summary strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.remove,
+.cancel,
+.confirm {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.remove {
+  color: var(--red);
+}
+
+.remove:hover,
+.cancel:hover {
+  background: var(--bg-hover);
+}
+
+.cancel {
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+}
+
+.confirm {
+  background: var(--accent-solid);
+  color: #fff;
+}
+
+.confirm:hover {
+  background: var(--accent-solid-hover);
+}

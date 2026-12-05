@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
   Bell,
@@ -13,28 +13,32 @@ import {
   MessageSquare,
   Paperclip,
   Plus,
+  Repeat2,
   Send,
   Tag,
   Trash2,
+  User,
   X
 } from 'lucide-react'
 import type { PickedFile } from '@shared/api'
+import { rruleProblem } from '@shared/recurrence'
+import { describeSpec, rruleToSpec } from '@shared/recurrence-spec'
 import { formatDateKey, pad2, parseDateKey } from '@shared/date'
 import type { Attachment, Comment, Reminder, Task } from '@shared/types'
+import { useClock } from '../lib/clock'
 import { colorHex, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
-import { useAutoFocus } from '../lib/hooks'
+import { formatDue } from '../lib/format'
+import { buildTaskTree } from '../lib/selectors'
+import { descendantsOf } from '../lib/taskTree'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
+import { Dialog } from './Dialog'
+import { DueDatePicker } from './DueDatePicker'
+import { RecurrenceEditor } from './RecurrenceEditor'
 import { TaskComposer } from './TaskComposer'
 import { TaskRow } from './TaskRow'
 import styles from './TaskDetailPanel.module.css'
-
-function timeInputValue(task: Task): string {
-  if (!task.dueDatetime) return ''
-  const date = new Date(task.dueDatetime)
-  if (Number.isNaN(date.getTime())) return ''
-  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`
-}
 
 export function TaskDetailPanel(): React.JSX.Element | null {
   const selectedTaskId = useAppStore((state) => state.selectedTaskId)
@@ -46,7 +50,17 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const toggleTask = useAppStore((state) => state.toggleTask)
   const deleteTask = useAppStore((state) => state.deleteTask)
   const closeTask = useAppStore((state) => state.closeTask)
+  const editsTitle = useAppStore((state) => state.panelEditsTitle)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
+  const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
+  const now = useClock()
+  const t = useT()
+  const [dueOpen, setDueOpen] = useState(false)
+  const dueButtonRef = useRef<HTMLButtonElement | null>(null)
+  const closeDue = useCallback(() => setDueOpen(false), [])
+  const [repeatOpen, setRepeatOpen] = useState(false)
+  const repeatButtonRef = useRef<HTMLButtonElement | null>(null)
+  const closeRepeat = useCallback(() => setRepeatOpen(false), [])
   const notify = useAppStore((state) => state.notify)
 
   const task = tasks.find((item) => item.id === selectedTaskId)
@@ -64,12 +78,22 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [reminders, setReminders] = useState<Reminder[]>([])
   const [reminderAt, setReminderAt] = useState('')
   const [remindersLoading, setRemindersLoading] = useState(false)
-  const labelInputRef = useAutoFocus<HTMLInputElement>(false)
+  const [remindersVersion, setRemindersVersion] = useState(0)
+  const remindersLoadedFor = useRef<string | null>(null)
+  const labelInputRef = useRef<HTMLInputElement | null>(null)
+  const titleRef = useRef<HTMLTextAreaElement | null>(null)
+  const descriptionRef = useRef<HTMLTextAreaElement | null>(null)
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null)
+  // Last values sent: closing right after a blur does not save twice.
+  const savedRef = useRef({ content: task?.content ?? '', description: task?.description ?? '' })
+  // Esc in a field discards it: the blur that follows must not save.
+  const discardRef = useRef(false)
 
   useEffect(() => {
     if (!task) return
     setContent(task.content)
     setDescription(task.description)
+    savedRef.current = { content: task.content, description: task.description }
   }, [task?.id, task?.updatedAt])
 
   useEffect(() => {
@@ -93,13 +117,29 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     }
   }, [task?.id, notify])
 
+  // The composer starts from the task's due time, once per task: a reload
+  // below must not wipe what the user is typing.
+  useEffect(() => {
+    if (task) setReminderAt(defaultReminderValue(task))
+  }, [task?.id])
+
+  // Reminders went off or moved in the main process (E21).
+  useEffect(() => {
+    if (!task) return
+    const id = task.id
+    return window.rea.onRemindersChanged((taskIds) => {
+      if (taskIds.includes(id)) setRemindersVersion((version) => version + 1)
+    })
+  }, [task?.id])
+
+  // Loaded per task, and again when the date moves them or one goes off.
   useEffect(() => {
     if (!task) return
     let cancelled = false
-    setRemindersLoading(true)
-    setReminderAt(defaultReminderValue(task))
+    if (remindersLoadedFor.current !== task.id) setRemindersLoading(true)
     void window.rea.reminders.list(task.id).then((result) => {
       if (cancelled) return
+      remindersLoadedFor.current = task.id
       setRemindersLoading(false)
       if (result.ok) setReminders(result.data)
       else notify(result.error)
@@ -107,15 +147,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     return () => {
       cancelled = true
     }
-  }, [task?.id, notify])
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !confirmDelete) closeTask()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [closeTask, confirmDelete])
+  }, [task?.id, task?.dueDate, task?.dueDatetime, remindersVersion, notify])
 
   if (!task) return null
 
@@ -128,9 +160,25 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const nodeLabels = task.labelIds
     .map((id) => labels.find((label) => label.id === id))
     .filter((label): label is NonNullable<typeof label> => Boolean(label))
-  const children = tasks.filter((item) => item.parentId === task.id)
+  // The whole subtree, not only the first level (E14c).
+  const children = buildTaskTree(descendantsOf(tasks, task.id))
   const dueDateValue = task.dueDate ?? ''
-  const dueTimeValue = timeInputValue(task)
+  const dueText = formatDue(task, now, timeFormat) ?? t('dueDatePicker.noDate')
+  // An invalid stored rule is shown, not hidden (E8f).
+  const repeatInvalid = Boolean(task.recurrence && rruleProblem(task.recurrence))
+  const repeatSpec = task.recurrence && !repeatInvalid ? rruleToSpec(task.recurrence) : null
+  const repeatText = !task.recurrence
+    ? t('recurrenceEditor.none')
+    : repeatInvalid
+      ? t('recurrenceEditor.invalid')
+      : repeatSpec
+        ? [
+            describeSpec(repeatSpec, t),
+            task.recurrenceMode === 'completion' ? t('recurrenceEditor.fromCompletionShort') : null
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : t('recurrenceEditor.custom')
 
   const saveContent = async (): Promise<void> => {
     const next = content.trim()
@@ -138,15 +186,45 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       setContent(task.content)
       return
     }
-    if (next !== task.content) {
+    if (next !== savedRef.current.content) {
+      savedRef.current.content = next
       await updateTask({ id: task.id, content: next })
     }
   }
 
   const saveDescription = async (): Promise<void> => {
-    if (description !== task.description) {
+    if (description !== savedRef.current.description) {
+      savedRef.current.description = description
       await updateTask({ id: task.id, description })
     }
+  }
+
+  /** Closing by Esc, the X or a click outside keeps what was typed (E31b). */
+  const closePanel = (): void => {
+    void saveContent()
+    void saveDescription()
+    closeTask()
+  }
+
+  /** Esc in the title or description discards that edit and keeps the panel (E31a). */
+  const onEscape = (): void => {
+    const active = document.activeElement
+    if (active === titleRef.current || active === descriptionRef.current) {
+      discardRef.current = true
+      setContent(savedRef.current.content)
+      setDescription(savedRef.current.description)
+      ;(active as HTMLElement).blur()
+      return
+    }
+    closePanel()
+  }
+
+  const onFieldBlur = (save: () => Promise<void>): void => {
+    if (discardRef.current) {
+      discardRef.current = false
+      return
+    }
+    void save()
   }
 
   const applySchedule = async (dateKey: string, time: string): Promise<void> => {
@@ -201,9 +279,10 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       return
     }
     setPendingFiles((current) => {
-      const byPath = new Map(current.map((file) => [file.path, file]))
-      for (const file of result.data) byPath.set(file.path, file)
-      return [...byPath.values()].slice(0, 5)
+      // Picking the same file twice gives a new token: dedupe by name + size.
+      const byFile = new Map(current.map((file) => [`${file.name}|${file.size}`, file]))
+      for (const file of result.data) byFile.set(`${file.name}|${file.size}`, file)
+      return [...byFile.values()].slice(0, 5)
     })
   }
 
@@ -269,8 +348,15 @@ export function TaskDetailPanel(): React.JSX.Element | null {
 
   return (
     <>
-      <div className={styles.backdrop} onMouseDown={closeTask} />
-      <aside className={styles.panel} aria-label="Detalhes da tarefa">
+      <Dialog
+        open
+        onClose={closePanel}
+        onEscape={onEscape}
+        label="Detalhes da tarefa"
+        overlayClassName={styles.backdrop}
+        className={styles.panel}
+        initialFocusRef={editsTitle ? titleRef : closeButtonRef}
+      >
         <header className={styles.header}>
           <button
             className={clsx(styles.headerCheckbox, task.isCompleted && styles.checked)}
@@ -280,24 +366,26 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             <Check size={12} strokeWidth={3} />
           </button>
           <span className={styles.headerLabel}>Tarefa</span>
-          <button className={styles.closeButton} onClick={closeTask} aria-label="Fechar detalhes">
+          <button
+            ref={closeButtonRef}
+            className={styles.closeButton}
+            onClick={closePanel}
+            aria-label="Fechar detalhes"
+          >
             <X size={18} />
           </button>
         </header>
 
         <div className={styles.body}>
           <textarea
+            ref={titleRef}
             className={styles.content}
             value={content}
             onChange={(event) => setContent(event.target.value)}
-            onBlur={() => void saveContent()}
+            onBlur={() => onFieldBlur(saveContent)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault()
-                event.currentTarget.blur()
-              }
-              if (event.key === 'Escape') {
-                setContent(task.content)
                 event.currentTarget.blur()
               }
             }}
@@ -306,10 +394,11 @@ export function TaskDetailPanel(): React.JSX.Element | null {
           />
 
           <textarea
+            ref={descriptionRef}
             className={styles.description}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            onBlur={() => void saveDescription()}
+            onBlur={() => onFieldBlur(saveDescription)}
             placeholder="Adicionar descrição"
             rows={3}
             aria-label="Descrição da tarefa"
@@ -322,39 +411,70 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               </span>
               <span className={styles.fieldLabel}>Vencimento</span>
               <div className={styles.dateGroup}>
-                <input
-                  type="date"
-                  className={styles.dateInput}
-                  value={dueDateValue}
-                  onChange={(event) => void applySchedule(event.target.value, dueTimeValue)}
-                  aria-label="Data de vencimento"
-                />
-                <input
-                  type="time"
-                  className={styles.timeInput}
-                  value={dueTimeValue}
-                  onChange={(event) =>
-                    void applySchedule(dueDateValue, event.target.value)
-                  }
-                  disabled={!dueDateValue}
-                  aria-label="Hora de vencimento"
-                />
+                <button
+                  ref={dueButtonRef}
+                  type="button"
+                  className={styles.dueButton}
+                  data-empty={!dueDateValue}
+                  onClick={() => setDueOpen((open) => !open)}
+                  aria-haspopup="dialog"
+                  aria-expanded={dueOpen}
+                  aria-label={t('dueDatePicker.trigger', { value: dueText })}
+                >
+                  {dueText}
+                </button>
                 {dueDateValue ? (
                   <button
                     className={styles.clearButton}
                     onClick={() => void applySchedule('', '')}
-                    aria-label="Remover vencimento"
-                    title="Remover vencimento"
+                    aria-label={t('dueDatePicker.clear')}
+                    title={t('dueDatePicker.clear')}
                   >
                     <X size={13} />
                   </button>
                 ) : null}
-                {task.isRecurring ? (
-                  <span className={styles.recurringBadge} title={task.recurrence ?? undefined}>
-                    Recorrente
-                  </span>
-                ) : null}
               </div>
+              <DueDatePicker
+                open={dueOpen}
+                onClose={closeDue}
+                anchorRef={dueButtonRef}
+                due={{ dueDate: task.dueDate, dueDatetime: task.dueDatetime, dueString: task.dueString }}
+                now={now}
+                startOfWeek={startOfWeek}
+                timeFormat={timeFormat}
+                onApply={(change) => void updateTask({ id: task.id, ...change })}
+              />
+            </div>
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Repeat2 size={16} />
+              </span>
+              <span className={styles.fieldLabel}>{t('recurrenceEditor.field')}</span>
+              <button
+                ref={repeatButtonRef}
+                type="button"
+                className={styles.dueButton}
+                data-empty={!task.recurrence}
+                data-invalid={repeatInvalid || undefined}
+                onClick={() => setRepeatOpen((open) => !open)}
+                aria-haspopup="dialog"
+                aria-expanded={repeatOpen}
+                aria-label={t('recurrenceEditor.trigger', { value: repeatText })}
+                title={task.recurrence ?? undefined}
+              >
+                {repeatText}
+              </button>
+              <RecurrenceEditor
+                open={repeatOpen}
+                onClose={closeRepeat}
+                anchorRef={repeatButtonRef}
+                rule={task.recurrence}
+                mode={task.recurrenceMode}
+                dueDate={task.dueDate}
+                now={now}
+                onApply={(change) => void updateTask({ id: task.id, ...change })}
+              />
             </div>
 
             <div className={styles.field}>
@@ -450,7 +570,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               <span className={styles.fieldIcon}>
                 <Bell size={16} />
               </span>
-              <span className={styles.fieldLabel}>Lembretes</span>
+              <span className={styles.fieldLabel}>{t('reminders.label')}</span>
               <div className={styles.reminderColumn}>
                 <div className={styles.reminderComposer}>
                   <input
@@ -458,32 +578,34 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     className={styles.reminderInput}
                     value={reminderAt}
                     onChange={(event) => setReminderAt(event.target.value)}
-                    aria-label="Data do lembrete"
+                    aria-label={t('reminders.dateLabel')}
                   />
                   <button
                     className={styles.reminderAdd}
                     onClick={() => void addReminder()}
                     disabled={!reminderAt}
-                    aria-label="Adicionar lembrete"
-                    title="Adicionar lembrete"
+                    aria-label={t('reminders.add')}
+                    title={t('reminders.add')}
                   >
                     <Plus size={13} />
                   </button>
                 </div>
                 {remindersLoading ? (
-                  <span className={styles.reminderEmpty}>Carregando…</span>
+                  <span className={styles.reminderEmpty}>{t('reminders.loading')}</span>
                 ) : reminders.length === 0 ? (
-                  <span className={styles.reminderEmpty}>Nenhum lembrete</span>
+                  <span className={styles.reminderEmpty}>{t('reminders.empty')}</span>
                 ) : (
                   reminders.map((reminder) => (
                     <span key={reminder.id} className={styles.reminderItem}>
                       <Bell size={12} />
                       <span>{formatReminder(reminder.remindAt, timeFormat)}</span>
-                      {reminder.firedAt ? <span className={styles.firedBadge}>notificado</span> : null}
+                      {reminder.firedAt ? (
+                        <span className={styles.firedBadge}>{t('reminders.fired')}</span>
+                      ) : null}
                       <button
                         className={styles.reminderRemove}
                         onClick={() => void removeReminder(reminder.id)}
-                        aria-label="Remover lembrete"
+                        aria-label={t('reminders.remove')}
                       >
                         <X size={11} />
                       </button>
@@ -547,8 +669,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             {children.map((child) => (
               <TaskRow
                 key={child.id}
-                node={{ ...child, children: [] }}
-                now={new Date()}
+                node={child}
+                now={now}
                 timeFormat={timeFormat}
                 showProject={false}
               />
@@ -585,11 +707,13 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               <div className={styles.commentList}>
                 {comments.map((comment) => (
                   <article key={comment.id} className={styles.comment}>
-                    <span className={styles.commentAvatar}>P</span>
+                    <span className={styles.commentAvatar} aria-hidden="true">
+                      <User size={13} />
+                    </span>
                     <div className={styles.commentBody}>
                       <div className={styles.commentMeta}>
                         <span className={styles.commentAuthor}>Você</span>
-                        <span className={styles.commentTime}>{formatCommentTime(comment.postedAt)}</span>
+                        <span className={styles.commentTime}>{formatCommentTime(comment.postedAt, timeFormat)}</span>
                         <button
                           className={styles.commentDelete}
                           onClick={() => void removeComment(comment.id)}
@@ -629,14 +753,14 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             {pendingFiles.length > 0 ? (
               <div className={styles.pendingFiles}>
                 {pendingFiles.map((file) => (
-                  <span key={file.path} className={styles.pendingFile}>
+                  <span key={file.token} className={styles.pendingFile}>
                     <FileText size={12} />
                     <span className={styles.attachmentName}>{file.name}</span>
                     <span className={styles.attachmentSize}>{formatFileSize(file.size)}</span>
                     <button
                       className={styles.removeFile}
                       onClick={() =>
-                        setPendingFiles((current) => current.filter((item) => item.path !== file.path))
+                        setPendingFiles((current) => current.filter((item) => item.token !== file.token))
                       }
                       aria-label={`Remover ${file.name}`}
                     >
@@ -691,7 +815,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
           </button>
           <span className={styles.created}>Criada em {formatCreatedAt(task.createdAt)}</span>
         </footer>
-      </aside>
+      </Dialog>
 
       <ConfirmDialog
         open={confirmDelete}
@@ -719,14 +843,15 @@ function formatCreatedAt(value: string): string {
   }).format(date)
 }
 
-function formatCommentTime(value: string): string {
+function formatCommentTime(value: string, timeFormat: '12' | '24'): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
   return new Intl.DateTimeFormat('pt-BR', {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
+    hour12: timeFormat === '12'
   }).format(date)
 }
 

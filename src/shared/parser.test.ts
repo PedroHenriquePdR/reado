@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseQuickAdd } from './parser'
+import { parseDue, parseQuickAdd } from './parser'
 
 const NOW = new Date(2026, 11, 4, 10, 0, 0) // sexta-feira, 4 de dezembro de 2026
 
@@ -96,5 +96,157 @@ describe('parseQuickAdd', () => {
     expect(parsed.content).toBe('Revisar contrato')
     expect(parsed.recurrence).toBe('FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR')
     expect(parsed.dueDate).toBe('2026-12-04')
+  })
+
+  it('"todo mês dia 31" usa o último dia válido e começa no dia 31 deste mês', () => {
+    const parsed = parseQuickAdd('Pagar aluguel todo mês dia 31', { now: NOW })
+    expect(parsed.content).toBe('Pagar aluguel')
+    expect(parsed.recurrence).toBe('FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1')
+    expect(parsed.dueDate).toBe('2026-12-31')
+    const fifteen = parseQuickAdd('Fatura todo mês dia 15', { now: NOW })
+    expect(fifteen.recurrence).toBe('FREQ=MONTHLY;BYMONTHDAY=15')
+    expect(fifteen.dueDate).toBe('2026-12-15')
+  })
+})
+
+describe('parseDue (E13b)', () => {
+  it('entende dia, hora e recorrência e devolve o resto do texto', () => {
+    expect(parseDue('amanhã 15h', { now: NOW })).toMatchObject({
+      dueDate: '2026-12-05',
+      dueDatetime: new Date(2026, 11, 5, 15, 0).toISOString(),
+      recurrence: null,
+      rest: '',
+      clear: false
+    })
+    expect(parseDue('toda segunda', { now: NOW })).toMatchObject({
+      dueDate: '2026-12-07',
+      recurrence: 'FREQ=WEEKLY;BYDAY=MO',
+      rest: ''
+    })
+    expect(parseDue('Ligar amanhã', { now: NOW })).toMatchObject({ dueDate: '2026-12-05', rest: 'Ligar' })
+  })
+
+  it('hora sozinha cai na data-base, não em hoje', () => {
+    expect(parseDue('às 15h', { now: NOW, baseDate: '2026-12-10' }).dueDatetime).toBe(
+      new Date(2026, 11, 10, 15, 0).toISOString()
+    )
+    expect(parseDue('às 15h', { now: NOW }).dueDate).toBe('2026-12-04')
+  })
+
+  it('"sem data" pede para limpar; texto sem data não acha nada', () => {
+    expect(parseDue('Sem data', { now: NOW })).toMatchObject({ clear: true, dueDate: null })
+    expect(parseDue('no date', { now: NOW }).clear).toBe(true)
+    expect(parseDue('qualquer coisa', { now: NOW })).toMatchObject({ dueDate: null, clear: false })
+  })
+
+  it('no quick add, "sem data" sozinho continua sendo o título', () => {
+    expect(parseQuickAdd('sem data', { now: NOW })).toMatchObject({
+      content: 'sem data',
+      dueDate: null
+    })
+  })
+})
+
+describe('precisão do parser (E33)', () => {
+  const projects = [{ id: 'p1', name: 'Meu Projeto' }]
+  const parse = (text: string, extra: { baseDate?: string } = {}) =>
+    parseQuickAdd(text, { now: NOW, projects, ...extra })
+
+  it.each([
+    ['Reunião toda terça', 'Reunião', 'FREQ=WEEKLY;BYDAY=TU'],
+    ['Academia todas as segundas', 'Academia', 'FREQ=WEEKLY;BYDAY=MO'],
+    ['Feira todos os sábados', 'Feira', 'FREQ=WEEKLY;BYDAY=SA'],
+    ['Regar toda quarta-feira', 'Regar', 'FREQ=WEEKLY;BYDAY=WE']
+  ])('recorrência: "%s"', (text, content, rule) => {
+    expect(parse(text)).toMatchObject({ content, recurrence: rule })
+  })
+
+  it.each([
+    ['Ligar depois de amanhã', 'Ligar', '2026-12-06'],
+    ['Festa próximo sábado', 'Festa', '2026-12-05'],
+    ['Feira no sábado', 'Feira', '2026-12-05'],
+    ['Cinema neste domingo', 'Cinema', '2026-12-06']
+  ])('data: "%s"', (text, content, dueDate) => {
+    expect(parse(text)).toMatchObject({ content, dueDate })
+  })
+
+  it('hora certa do chrono: "amanhã ao meio-dia"', () => {
+    expect(parse('Almoço amanhã ao meio-dia')).toMatchObject({
+      content: 'Almoço',
+      dueDate: '2026-12-05',
+      dueDatetime: new Date(2026, 11, 5, 12, 0).toISOString()
+    })
+  })
+
+  it('hora sozinha cai na data padrão do composer', () => {
+    expect(parse('Revisar às 15h', { baseDate: '2026-12-10' }).dueDatetime).toBe(
+      new Date(2026, 11, 10, 15, 0).toISOString()
+    )
+  })
+
+  it.each([
+    'Viagem de 2 semanas',
+    'Lavar as 2 toalhas',
+    '2h de leitura',
+    'Tomar café da manhã',
+    'Jantar à noite',
+    'Ter paciência',
+    'Comer 1/2 pizza'
+  ])('não vira data, hora nem recorrência: "%s"', (text) => {
+    expect(parse(text)).toMatchObject({
+      content: text,
+      dueDate: null,
+      dueDatetime: null,
+      recurrence: null
+    })
+  })
+
+  it.each([
+    ['Academia toda segunda e quarta', 'Academia', 'FREQ=WEEKLY;BYDAY=MO,WE', '2026-12-07'],
+    ['Yoga todas as terças e quintas', 'Yoga', 'FREQ=WEEKLY;BYDAY=TU,TH', '2026-12-08'],
+    ['Run every monday and thursday', 'Run', 'FREQ=WEEKLY;BYDAY=MO,TH', '2026-12-07'],
+    ['Regar de 3 em 3 dias', 'Regar', 'FREQ=DAILY;INTERVAL=3', '2026-12-04'],
+    ['Backup a cada mês', 'Backup', 'FREQ=MONTHLY', '2026-12-04']
+  ])('recorrência com lista ou intervalo: "%s"', (text, content, rule, dueDate) => {
+    expect(parse(text)).toMatchObject({ content, recurrence: rule, dueDate })
+  })
+
+  it.each([
+    ['Pagar boleto dia 15', 'Pagar boleto', '2026-12-15'],
+    ['Pagar dia 4', 'Pagar', '2026-12-04'],
+    ['Pagar dia 3', 'Pagar', '2027-01-03'],
+    ['Pagar até o dia 20', 'Pagar', '2026-12-20'],
+    ['Prova no dia 10 de março', 'Prova', '2027-03-10'],
+    ['Entregar relatório até sexta', 'Entregar relatório', '2026-12-04'],
+    ['Comprar pão pra amanhã', 'Comprar pão', '2026-12-05'],
+    ['Reunião seg', 'Reunião', '2026-12-07'],
+    ['Feriado 1/05', 'Feriado', '2027-05-01']
+  ])('dia do mês, "até"/"para" e abreviações: "%s"', (text, content, dueDate) => {
+    expect(parse(text)).toMatchObject({ content, dueDate })
+  })
+
+  it.each([
+    ['Reunião amanhã as 15', 'Reunião', new Date(2026, 11, 5, 15, 0)],
+    ['Reunião às 3 da tarde', 'Reunião', new Date(2026, 11, 4, 15, 0)],
+    ['Show at noon', 'Show', new Date(2026, 11, 4, 12, 0)],
+    ['Call tomorrow at 5pm', 'Call', new Date(2026, 11, 5, 17, 0)],
+    ['Entregar até às 18h', 'Entregar', new Date(2026, 11, 4, 18, 0)]
+  ])('hora: "%s"', (text, content, at) => {
+    expect(parse(text)).toMatchObject({ content, dueDatetime: at.toISOString() })
+  })
+
+  it.each([
+    ['Lavar as 2 toalhas amanhã', 'Lavar as 2 toalhas', '2026-12-05'],
+    ['Roteiro dia 2 da viagem', 'Roteiro dia 2 da viagem', null],
+    ['Buy sun cream', 'Buy sun cream', null],
+    ['Dom de cantar', 'Dom de cantar', null]
+  ])('sem hora inventada: "%s"', (text, content, dueDate) => {
+    expect(parse(text)).toMatchObject({ content, dueDate, dueDatetime: null })
+  })
+
+  it('#42 não é projeto; aspas aceitam nomes com espaço', () => {
+    expect(parse('Issue #42')).toMatchObject({ content: 'Issue #42', projectName: null })
+    expect(parse('Plano #"Meu Projeto"')).toMatchObject({ content: 'Plano', projectId: 'p1' })
+    expect(parse('Pão @"café da manhã"')).toMatchObject({ content: 'Pão', labelNames: ['café da manhã'] })
   })
 })

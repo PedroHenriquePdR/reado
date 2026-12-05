@@ -1,3 +1,4 @@
+import { normalizeText as normalize } from '@shared/text'
 import type { Label, Project, Section, Task } from '@shared/types'
 import { taskDueDateKey } from './format'
 
@@ -12,14 +13,6 @@ export interface SearchSource {
   projects: Project[]
   sections: Section[]
   labels: Label[]
-}
-
-function normalize(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
 }
 
 function taskScore(task: Task, query: string, projectName: string): number {
@@ -50,7 +43,8 @@ export function searchAll(query: string, source: SearchSource, limit = 12): Sear
         .filter(Boolean)
       const score = normalized
         ? Math.min(
-            taskScore(task, normalized, projectName),
+            // The Inbox has no name of its own to match (E32.9).
+            taskScore(task, normalized, task.projectId ? projectName : ''),
             ...labelNames.map((name) => (normalize(name).includes(normalized) ? 3 : Infinity))
           )
         : 0

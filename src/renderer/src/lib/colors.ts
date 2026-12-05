@@ -1,39 +1,8 @@
-const COLORS: Record<string, string> = {
-  charcoal: '#808080',
-  grey: '#b8b8b8',
-  red: '#db4035',
-  orange: '#ff9933',
-  yellow: '#fad000',
-  olive: '#afb83b',
-  green: '#299438',
-  mint: '#6accbc',
-  teal: '#158fad',
-  sky: '#14aaf5',
-  blue: '#4073ff',
-  purple: '#884dff',
-  grape: '#884dff',
-  violet: '#af38eb',
-  lavender: '#eb96eb',
-  magenta: '#e05194',
-  salmon: '#ff8d85',
-  peach: '#ffc993',
-  taupe: '#ccac93'
-}
+import { COLOR_HEX, PICKER_COLORS } from '@shared/palette'
 
-export const PROJECT_COLORS = [
-  'charcoal',
-  'red',
-  'orange',
-  'yellow',
-  'olive',
-  'green',
-  'teal',
-  'blue',
-  'grape',
-  'violet',
-  'magenta',
-  'salmon'
-]
+const COLORS: Record<string, string> = COLOR_HEX
+
+export const PROJECT_COLORS: string[] = PICKER_COLORS
 
 export function colorHex(name: string | null | undefined): string {
   if (!name) return COLORS.charcoal

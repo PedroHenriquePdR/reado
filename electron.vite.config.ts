@@ -1,6 +1,40 @@
 import { resolve } from 'node:path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
+
+/**
+ * Content Security Policy of the packaged renderer. Only scripts, styles,
+ * fonts and images shipped with the app may load; nothing remote, no eval,
+ * no plugins or frames. 'unsafe-inline' in style-src is needed for React
+ * `style={{…}}` attributes. Dev builds skip it (Vite HMR needs eval/ws).
+ */
+export const RENDERER_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-src 'none'"
+].join('; ')
+
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: 'reado-content-security-policy',
+    apply: 'build',
+    transformIndexHtml: () => [
+      {
+        tag: 'meta',
+        attrs: { 'http-equiv': 'Content-Security-Policy', content: RENDERER_CSP },
+        injectTo: 'head-prepend'
+      }
+    ]
+  }
+}
 
 export default defineConfig({
   main: {
@@ -41,6 +75,6 @@ export default defineConfig({
         '@shared': resolve('src/shared')
       }
     },
-    plugins: [react()]
+    plugins: [react(), contentSecurityPolicy()]
   }
 })

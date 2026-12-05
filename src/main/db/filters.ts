@@ -4,6 +4,7 @@ import type { Filter } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nextOrder, nowIso } from './helpers'
 import { filters } from './schema'
+import { AppError } from '@shared/errors'
 
 function toFilter(row: typeof filters.$inferSelect): Filter {
   return {
@@ -70,7 +71,7 @@ export function createFilter(input: CreateFilterInput): Filter {
 
 export function updateFilter(input: UpdateFilterInput): Filter {
   const current = getFilter(input.id)
-  if (!current) throw new Error('Filtro não encontrado')
+  if (!current) throw new AppError('filter.notFound', 'Filtro não encontrado')
 
   const patch: Partial<typeof filters.$inferInsert> = { updatedAt: nowIso() }
   if (input.name !== undefined) {
@@ -90,7 +91,7 @@ export function updateFilter(input: UpdateFilterInput): Filter {
   logChange(getSqlite(), 'filter', input.id, 'update', input)
 
   const updated = getFilter(input.id)
-  if (!updated) throw new Error('Filtro não encontrado')
+  if (!updated) throw new AppError('filter.notFound', 'Filtro não encontrado')
   return updated
 }
 

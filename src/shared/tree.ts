@@ -3,6 +3,9 @@
  * They never trust the stored data to be acyclic.
  */
 
+/** Levels of a task tree: a top-level task is level 1 (decision 8). */
+export const MAX_TASK_LEVELS = 5
+
 /**
  * True when making `parentId` the parent of `id` would create a cycle, i.e.
  * `parentId` is `id` itself or one of its descendants. An already cyclic

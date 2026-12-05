@@ -1,13 +1,12 @@
 import { addDays, formatDateKey } from '@shared/date'
-import type { Task } from '@shared/types'
-import { completedDateKey } from './format'
+import type { CompletionRecord, ProductivityData } from '@shared/types'
 
-const PRIORITY_POINTS: Record<number, number> = {
-  1: 4,
-  2: 3,
-  3: 2,
-  4: 1
-}
+/**
+ * Productivity from the completions log (plan E7): recurring tasks count
+ * once per occurrence and archived/deleted tasks keep their points. The
+ * main process aggregates (productivity:stats); this turns it into the
+ * numbers of the view for a given "now".
+ */
 
 export interface DailyCompletion {
   dateKey: string
@@ -26,84 +25,75 @@ export interface KarmaStats {
 
 export interface CompletionGroup {
   dateKey: string
-  tasks: Task[]
+  items: CompletionRecord[]
 }
 
-function sortCompleted(tasks: Task[]): Task[] {
-  return [...tasks].sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
+export const EMPTY_PRODUCTIVITY: ProductivityData = {
+  totalCompleted: 0,
+  points: 0,
+  days: [],
+  recent: []
 }
 
-export function buildKarmaStats(tasks: Task[], now = new Date()): KarmaStats {
-  const completed = tasks.filter((task) => task.isCompleted && task.completedAt)
+export function buildKarmaStats(
+  data: ProductivityData,
+  now = new Date(),
+  locale = 'pt-BR'
+): KarmaStats {
   const todayKey = formatDateKey(now)
-  const today = completed.filter((task) => completedDateKey(task) === todayKey)
-
-  const points = completed.reduce(
-    (total, task) => total + (PRIORITY_POINTS[task.priority] ?? 1),
-    0
-  )
-
-  const streakDays = new Set(completed.map((task) => completedDateKey(task)).filter(Boolean))
-  let streak = 0
-  let cursor = now
-  if (!streakDays.has(formatDateKey(cursor))) {
-    cursor = addDays(cursor, -1)
+  const weekStart = formatDateKey(addDays(now, -6))
+  const perDay = new Map<string, number>()
+  for (const record of data.recent) {
+    perDay.set(record.completedDay, (perDay.get(record.completedDay) ?? 0) + 1)
   }
-  while (streakDays.has(formatDateKey(cursor))) {
+
+  // Consecutive days with at least one completion, ending today (or
+  // yesterday when nothing was completed yet today).
+  const days = new Set(data.days)
+  let streak = 0
+  let cursor = days.has(todayKey) ? now : addDays(now, -1)
+  while (days.has(formatDateKey(cursor)) && streak < data.days.length) {
     streak += 1
     cursor = addDays(cursor, -1)
   }
 
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' })
   const daily = Array.from({ length: 7 }, (_, index) => {
     const date = addDays(now, index - 6)
     const dateKey = formatDateKey(date)
     return {
       dateKey,
-      label: new Intl.DateTimeFormat('pt-BR', { weekday: 'short' })
-        .format(date)
-        .replace('.', ''),
-      count: completed.filter((task) => completedDateKey(task) === dateKey).length
+      label: weekday.format(date).replace('.', ''),
+      count: perDay.get(dateKey) ?? 0
     }
   })
 
-  const weekStart = formatDateKey(addDays(now, -6))
   return {
-    totalCompleted: completed.length,
-    completedToday: today.length,
-    completedWeek: completed.filter((task) => {
-      const key = completedDateKey(task)
-      return key !== null && key >= weekStart && key <= todayKey
-    }).length,
-    points,
+    totalCompleted: data.totalCompleted,
+    completedToday: perDay.get(todayKey) ?? 0,
+    completedWeek: data.recent.filter(
+      (record) => record.completedDay >= weekStart && record.completedDay <= todayKey
+    ).length,
+    points: data.points,
     streak,
     daily
   }
 }
 
 export function groupCompletedByDay(
-  tasks: Task[],
+  records: CompletionRecord[],
   days = 30,
   now = new Date()
 ): CompletionGroup[] {
   const cutoff = formatDateKey(addDays(now, -(days - 1)))
-  const completed = sortCompleted(
-    tasks.filter((task) => {
-      if (!task.isCompleted) return false
-      const key = completedDateKey(task)
-      return key !== null && key >= cutoff
-    })
-  )
-
-  const groups = new Map<string, Task[]>()
-  for (const task of completed) {
-    const key = completedDateKey(task)
-    if (!key) continue
-    const list = groups.get(key) ?? []
-    list.push(task)
-    groups.set(key, list)
+  const groups = new Map<string, CompletionRecord[]>()
+  for (const record of [...records].sort((a, b) => (a.completedAt < b.completedAt ? 1 : -1))) {
+    if (record.completedDay < cutoff) continue
+    const list = groups.get(record.completedDay) ?? []
+    list.push(record)
+    groups.set(record.completedDay, list)
   }
-
   return [...groups.entries()]
-    .sort(([a], [b]) => b.localeCompare(a))
-    .map(([dateKey, groupTasks]) => ({ dateKey, tasks: groupTasks }))
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .map(([dateKey, items]) => ({ dateKey, items }))
 }

@@ -40,13 +40,12 @@ import {
 import type { ActiveView, Label, Project, Template } from '@shared/types'
 import { colorHex } from '../lib/colors'
 import { runFilter } from '../lib/filter'
-import { useNow, useResolvedTheme } from '../lib/hooks'
+import { useClock } from '../lib/clock'
+import { dndAccessibility } from '../lib/dndAccessibility'
+import { useT } from '../lib/useT'
+import { useResolvedTheme } from '../lib/hooks'
 import {
-  countInbox,
-  countLabel,
-  countProject,
-  countToday,
-  countUpcoming
+  computeCounts
 } from '../lib/selectors'
 import { quickAddDefaults } from '../lib/viewDefaults'
 import { useAppStore } from '../store/appStore'
@@ -99,7 +98,8 @@ function SortableProjectRow({
   onSelect
 }: SortableProjectRowProps): React.JSX.Element {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: project.id
+    id: project.id,
+    data: { label: project.name }
   })
 
   return (
@@ -147,7 +147,8 @@ function SortableLabelRow({
   onSelect
 }: SortableLabelRowProps): React.JSX.Element {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: label.id
+    id: label.id,
+    data: { label: `@${label.name}` }
   })
 
   return (
@@ -200,7 +201,24 @@ export function Sidebar(): React.JSX.Element {
   const reorderProjects = useAppStore((state) => state.reorderProjects)
   const reorderLabels = useAppStore((state) => state.reorderLabels)
   const updateSettings = useAppStore((state) => state.updateSettings)
-  const now = useNow()
+  const now = useClock()
+  const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
+  const t = useT()
+  const dndA11y = useMemo(() => dndAccessibility(t), [t])
+  // Open tasks per saved filter, recomputed only when the data, the minute
+  // or the filters change (each query is compiled once, plan E6g).
+  const filterCounts = useMemo(
+    () =>
+      new Map(
+        filters.map((filter) => [
+          filter.id,
+          runFilter(filter.query, { tasks, projects, labels, now, startOfWeek }).tasks.filter(
+            (task) => !task.isCompleted
+          ).length
+        ])
+      ),
+    [filters, tasks, projects, labels, now, startOfWeek]
+  )
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -213,14 +231,7 @@ export function Sidebar(): React.JSX.Element {
   const [addingFilter, setAddingFilter] = useState(false)
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null)
 
-  const counts = useMemo(
-    () => ({
-      inbox: countInbox(tasks),
-      today: countToday(tasks, now),
-      upcoming: countUpcoming(tasks, now)
-    }),
-    [tasks, now]
-  )
+  const counts = useMemo(() => computeCounts(tasks, now), [tasks, now])
 
   const resolvedTheme = useResolvedTheme(theme)
   const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark'
@@ -305,7 +316,7 @@ export function Sidebar(): React.JSX.Element {
 
       <button
         className={styles.addTaskButton}
-        onClick={() => openQuickAdd(quickAddDefaults(activeView))}
+        onClick={() => openQuickAdd(quickAddDefaults(activeView, { filters, labels, projects }))}
         title="Adicionar tarefa (Q)"
         aria-keyshortcuts="Q"
       >
@@ -367,8 +378,8 @@ export function Sidebar(): React.JSX.Element {
               >
                 <Star size={13} fill="currentColor" style={{ color: colorHex(project.color) }} />
                 <span className={styles.navLabel}>{project.name}</span>
-                {countProject(tasks, project.id) > 0 ? (
-                  <span className={styles.count}>{countProject(tasks, project.id)}</span>
+                {(counts.byProject.get(project.id) ?? 0) > 0 ? (
+                  <span className={styles.count}>{counts.byProject.get(project.id)}</span>
                 ) : null}
               </button>
             ))}
@@ -388,9 +399,7 @@ export function Sidebar(): React.JSX.Element {
         {labelsOpen ? (
           <div className={styles.sectionList}>
             {filters.map((filter) => {
-              const count = runFilter(filter.query, { tasks, projects, labels, now }).tasks.filter(
-                (task) => !task.isCompleted
-              ).length
+              const count = filterCounts.get(filter.id) ?? 0
               return (
                 <button
                   key={filter.id}
@@ -412,6 +421,7 @@ export function Sidebar(): React.JSX.Element {
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
+              accessibility={dndA11y}
               onDragEnd={(event) => void handleLabelDragEnd(event)}
             >
               <SortableContext
@@ -423,7 +433,7 @@ export function Sidebar(): React.JSX.Element {
                     key={label.id}
                     label={label}
                     active={isView(activeView, 'label', label.id)}
-                    count={countLabel(tasks, label.id)}
+                    count={counts.byLabel.get(label.id) ?? 0}
                     onSelect={() => setActiveView({ type: 'label', id: label.id })}
                   />
                 ))}
@@ -462,6 +472,7 @@ export function Sidebar(): React.JSX.Element {
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
+              accessibility={dndA11y}
               onDragEnd={(event) => void handleProjectDragEnd(event)}
             >
               <SortableContext
@@ -473,7 +484,7 @@ export function Sidebar(): React.JSX.Element {
                     key={project.id}
                     project={project}
                     active={isView(activeView, 'project', project.id)}
-                    count={countProject(tasks, project.id)}
+                    count={counts.byProject.get(project.id) ?? 0}
                     onSelect={() => setActiveView({ type: 'project', id: project.id })}
                   />
                 ))}
@@ -521,11 +532,8 @@ export function Sidebar(): React.JSX.Element {
       ) : null}
 
       <div className={styles.footer}>
-        <span
-          className={styles.localBadge}
-          title="100% offline — seus dados ficam somente neste computador"
-        >
-          Offline
+        <span className={styles.localBadge} title={t('sidebar.localBadgeTitle')}>
+          {t('sidebar.localBadge')}
         </span>
         <button
           className={styles.helpButton}

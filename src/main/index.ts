@@ -2,8 +2,8 @@ import { join } from 'node:path'
 import {
   app,
   BrowserWindow,
+  dialog,
   Menu,
-  Notification,
   Tray,
   globalShortcut,
   nativeImage,
@@ -16,13 +16,23 @@ import { EVENTS } from '@shared/ipc'
 import {
   closeDatabase,
   initDatabase,
-  isDatabaseInitialized
+  isDatabaseInitialized,
+  NewerSchemaError
 } from './db/database'
 import { mergeBackupFromFile, readBackupFromFile, writeBackupToFile } from './db/backup'
 import { startAutoBackup, stopAutoBackup } from './auto-backup'
 import { importTodoistFile } from './todoist-import'
+import { mainT } from './i18n'
+import {
+  describeTodoistSkipped,
+  describeTodoistSummary,
+  describeTodoistWarning
+} from '@shared/todoist-import'
+import { pruneHistory } from './db/helpers'
 import { getSetting, getSettings, setSetting } from './db/settings'
-import { listDueReminders, markReminderFired } from './db/reminders'
+import { installFileLogger } from './logger'
+import { startReminders } from './reminder-notifications'
+import type { ReminderScheduler } from './reminder-scheduler'
 import { registerIpcHandlers } from './ipc'
 import { initUpdates, scheduleStartupUpdateCheck, stopUpdateChecks } from './updates'
 import {
@@ -57,7 +67,7 @@ const QUICK_ADD_SHORTCUT = 'Control+Space'
 let mainWindow: BrowserWindow | null = null
 let quickAddWindow: BrowserWindow | null = null
 let tray: Tray | null = null
-let reminderTimer: NodeJS.Timeout | null = null
+let reminders: ReminderScheduler | null = null
 let isQuitting = false
 let pendingDeepLink: string | null =
   process.argv.find((argument) => argument.startsWith(`${PROTOCOL}://`)) ?? null
@@ -346,8 +356,12 @@ function setBadge(count: number): void {
   }
 }
 
+/** The quick add shortcut that is really registered (null: none was free). */
+let quickAddAccelerator: string | null = null
+
 function registerGlobalShortcuts(): void {
   globalShortcut.unregisterAll()
+  quickAddAccelerator = null
   const candidates = [QUICK_ADD_SHORTCUT, 'Control+Shift+Space']
 
   for (const accelerator of candidates) {
@@ -356,6 +370,7 @@ function registerGlobalShortcuts(): void {
         showQuickAdd()
       })
       if (registered) {
+        quickAddAccelerator = accelerator
         console.info(`[main] global quick add shortcut ready: ${accelerator}`)
         return
       }
@@ -365,48 +380,6 @@ function registerGlobalShortcuts(): void {
   }
 
   console.warn('[main] no global quick add shortcut available')
-}
-
-function fireReminder(reminder: {
-  id: string
-  taskId: string
-  taskContent: string
-  projectName: string | null
-}): void {
-  if (!Notification.isSupported()) return
-  try {
-    const notification = new Notification({
-      title: reminder.taskContent,
-      body: reminder.projectName
-        ? `Lembrete · ${reminder.projectName}`
-        : 'Lembrete de tarefa',
-      silent: false
-    })
-    notification.on('click', () => {
-      navigateMain({ type: 'task', id: reminder.taskId })
-    })
-    notification.show()
-    markReminderFired(reminder.id)
-  } catch (error) {
-    console.error('[main] failed to show reminder:', error)
-  }
-}
-
-function checkReminders(): void {
-  try {
-    if (!getSettings().notifications) return
-    const due = listDueReminders(new Date())
-    for (const reminder of due) {
-      fireReminder(reminder)
-    }
-  } catch (error) {
-    console.error('[main] reminder check failed:', error)
-  }
-}
-
-function startReminderScheduler(): void {
-  checkReminders()
-  reminderTimer = setInterval(checkReminders, 30_000)
 }
 
 function handleDeepLink(url: string): void {
@@ -454,6 +427,34 @@ function handleDeepLink(url: string): void {
   }
 }
 
+const CLI_ARGUMENTS = ['--export-backup=', '--import-backup=', '--merge-backup=', '--import-todoist=']
+
+/**
+ * The data folder holds a database written by a newer ReaDo (downgrade).
+ * Opening it could lose data, so the app explains and exits with code 3.
+ */
+function refuseNewerDatabase(error: NewerSchemaError): void {
+  isQuitting = true
+  const dataFolder = app.getPath('userData')
+  const isCli = process.argv.some((argument) =>
+    CLI_ARGUMENTS.some((prefix) => argument.startsWith(prefix))
+  )
+  console.error(`[db] ${error.message} Pasta de dados: ${dataFolder}`)
+  if (!isCli) {
+    const choice = dialog.showMessageBoxSync({
+      type: 'error',
+      title: 'ReaDo',
+      message: 'Este banco de dados foi criado por uma versão mais nova do ReaDo.',
+      detail: `${error.message}\n\nInstale a versão mais recente do ReaDo para abrir seus dados. Nada foi alterado.\n\nPasta de dados: ${dataFolder}`,
+      buttons: ['Abrir pasta de dados', 'Sair'],
+      defaultId: 1,
+      cancelId: 1
+    })
+    if (choice === 0) void shell.openPath(dataFolder)
+  }
+  app.exit(3)
+}
+
 function runCliBackup(): boolean {
   const exportArg = process.argv.find((argument) => argument.startsWith('--export-backup='))
   const importArg = process.argv.find((argument) => argument.startsWith('--import-backup='))
@@ -471,6 +472,7 @@ function runCliBackup(): boolean {
       const path = importArg.slice('--import-backup='.length)
       const result = readBackupFromFile(path)
       console.info(`[backup] imported from ${result.path}`)
+      for (const warning of result.warnings) console.warn(`[backup] ${warning}`)
     }
     if (mergeArg) {
       const path = mergeArg.slice('--merge-backup='.length)
@@ -478,6 +480,7 @@ function runCliBackup(): boolean {
       console.info(
         `[backup] merged ${result.path}: ${result.summary.tasks} tarefa(s), ${result.summary.projects} projeto(s), ${result.summary.labels} etiqueta(s), ${result.summary.skipped} item(ns) ignorado(s)`
       )
+      for (const warning of result.warnings) console.warn(`[backup] ${warning}`)
     }
   } catch (error) {
     console.error('[backup] command failed:', error)
@@ -500,11 +503,13 @@ function runCliTodoistImport(): boolean {
   try {
     const path = argument.slice('--import-todoist='.length)
     const summary = importTodoistFile(path)
-    console.info(
-      `[todoist-import] ${summary.projects} projeto(s), ${summary.sections} seção(ões), ${summary.tasks} tarefa(s), ${summary.labels} etiqueta(s)`
-    )
+    const t = mainT()
+    console.info(`[todoist-import] ${describeTodoistSummary(summary, t)}`)
+    for (const line of describeTodoistSkipped(summary.skipped, t)) {
+      console.info(`[todoist-import] ${line}`)
+    }
     for (const warning of summary.warnings) {
-      console.warn(`[todoist-import] ${warning}`)
+      console.warn(`[todoist-import] ${describeTodoistWarning(warning, t)}`)
     }
   } catch (error) {
     console.error('[todoist-import] command failed:', error)
@@ -593,11 +598,17 @@ process.on('SIGTERM', () => {
   app.quit()
 })
 
+function logsFolder(): string {
+  return join(app.getPath('userData'), 'logs')
+}
+
 const gotTheLock = app.requestSingleInstanceLock()
 
 if (!gotTheLock) {
   app.quit()
 } else {
+  // The console and uncaught errors also go to userData/logs/main.log (E2d).
+  installFileLogger(logsFolder())
   app.on('second-instance', (_event, argv) => {
     const deepLink = argv.find((argument) => argument.startsWith(`${PROTOCOL}://`))
     if (deepLink) handleDeepLink(deepLink)
@@ -609,11 +620,25 @@ if (!gotTheLock) {
       app.setAppUserModelId('com.rea.todoist')
     }
 
-    initDatabase(join(app.getPath('userData'), 'reado.db'))
+    try {
+      initDatabase(join(app.getPath('userData'), 'reado.db'))
+    } catch (error) {
+      if (error instanceof NewerSchemaError) {
+        refuseNewerDatabase(error)
+        return
+      }
+      throw error
+    }
     configureProtocol()
 
     if (runCliBackup()) return
     if (runCliTodoistImport()) return
+
+    try {
+      pruneHistory()
+    } catch (error) {
+      console.warn('[history] could not prune the undo journal:', error)
+    }
 
     enforceOfflineMode()
 
@@ -628,7 +653,11 @@ if (!gotTheLock) {
       backupImported: () => {
         navigateMain({ type: 'inbox' })
         broadcastTasksChanged()
-      }
+      },
+      // A reminder set for now (or the past) goes off at once, not up to 30 s later.
+      remindersEdited: () => setTimeout(() => reminders?.check(), 0),
+      quickAddShortcut: () => quickAddAccelerator,
+      openLogs: () => shell.openPath(logsFolder())
     })
     initUpdates((status) => sendToMain(EVENTS.updateStatus, status))
     installApplicationMenu()
@@ -636,7 +665,7 @@ if (!gotTheLock) {
     mainWindow = createMainWindow()
     createTray()
     registerGlobalShortcuts()
-    startReminderScheduler()
+    reminders = startReminders(navigateMain)
     startAutoBackup()
     scheduleStartupUpdateCheck()
 
@@ -668,10 +697,8 @@ if (!gotTheLock) {
     globalShortcut.unregisterAll()
     stopUpdateChecks()
     stopAutoBackup()
-    if (reminderTimer) {
-      clearInterval(reminderTimer)
-      reminderTimer = null
-    }
+    reminders?.stop()
+    reminders = null
   })
 
   app.on('quit', () => {

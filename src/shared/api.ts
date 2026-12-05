@@ -1,3 +1,4 @@
+import type { RecurrenceMode } from './recurrence'
 import type { TodoistImportSummary } from './todoist-import'
 import type {
   AppSettings,
@@ -9,6 +10,8 @@ import type {
   Label,
   NavigationTarget,
   Priority,
+  PriorityReview,
+  ProductivityData,
   Project,
   ProjectViewStyle,
   Reminder,
@@ -20,7 +23,8 @@ import type {
 
 export type ApiResult<T> =
   | { ok: true; data: T }
-  | { ok: false; error: string }
+  /** `code` is stable (e.g. 'task.notFound', 'validation.invalid'). */
+  | { ok: false; error: string; code?: string }
 
 export interface CreateTaskInput {
   content: string
@@ -33,8 +37,11 @@ export interface CreateTaskInput {
   dueDatetime?: string | null
   dueString?: string | null
   recurrence?: string | null
+  recurrenceMode?: RecurrenceMode
   labelNames?: string[]
   labelIds?: string[]
+  /** Position among its siblings ("Adicionar acima/abaixo"); default: last. */
+  childOrder?: number
 }
 
 export interface UpdateTaskInput {
@@ -49,6 +56,7 @@ export interface UpdateTaskInput {
   dueDatetime?: string | null
   dueString?: string | null
   recurrence?: string | null
+  recurrenceMode?: RecurrenceMode
   labelNames?: string[]
   labelIds?: string[]
   childOrder?: number
@@ -70,6 +78,32 @@ export interface ReorderTasksInput {
   items: ReorderTaskItem[]
 }
 
+/**
+ * Moves tasks with their subtasks (plan E14). With `parentId` the subtree
+ * goes under that task (and to its project/section); `null` makes them top
+ * level. Without it, a container move leaves the parent behind.
+ */
+/**
+ * Tasks an action touched, as they are now (plan E36e): moving, reordering
+ * and bulk actions answer with this, and the store merges it.
+ */
+export interface TaskChanges {
+  count: number
+  /** Touched tasks that are active, with their current values. */
+  tasks: Task[]
+  /** Touched tasks that left the active list (deleted or archived). */
+  removedIds: string[]
+}
+
+export interface MoveTasksInput {
+  ids: string[]
+  parentId?: string | null
+  projectId?: string | null
+  sectionId?: string | null
+  /** Position among the new siblings (one task only; default: last). */
+  childOrder?: number
+}
+
 export type BulkTaskAction =
   | { action: 'complete'; ids: string[]; completed: boolean }
   | { action: 'delete'; ids: string[] }
@@ -80,6 +114,8 @@ export type BulkTaskAction =
       sectionId: string | null
     }
   | { action: 'priority'; ids: string[]; priority: Priority }
+  /** New day for each task, keeping its time (plan E12); null removes the date. */
+  | { action: 'schedule'; ids: string[]; dueDate: string | null }
   | { action: 'labels'; ids: string[]; addLabelIds: string[]; removeLabelIds: string[] }
   | { action: 'archive'; ids: string[] }
 
@@ -93,9 +129,13 @@ export interface CreateCommentInput {
   attachments?: PickedFile[]
 }
 
+/**
+ * A file chosen in the main process dialog. The renderer never sees the
+ * path: `token` refers to it and is valid for one hour, once.
+ */
 export interface PickedFile {
+  token: string
   name: string
-  path: string
   size: number
   mimeType: string
 }
@@ -203,11 +243,22 @@ export interface CreateReminderInput {
 export interface HistoryStatus {
   canUndo: boolean
   canRedo: boolean
+  /** Step the next undo takes (a toast's "Desfazer" asks for exactly it). */
+  undoSeq: number | null
 }
 
 export interface HistoryResult extends HistoryStatus {
   performed: boolean
   description: string | null
+  /** Action code (see @shared/history-actions), null when nothing ran. */
+  action: string | null
+  /** Arguments of the action (e.g. { count }) to build the localized text. */
+  actionArgs?: { count?: number } | null
+  /**
+   * 'history.invalid' | 'history.applyFailed' when the step was dropped;
+   * 'history.stale' when another step came after the one asked for.
+   */
+  error?: string
 }
 
 export interface DesktopApi {
@@ -217,8 +268,14 @@ export interface DesktopApi {
     update: (input: UpdateTaskInput) => Promise<ApiResult<Task>>
     toggle: (input: ToggleTaskInput) => Promise<ApiResult<Task>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
-    reorder: (input: ReorderTasksInput) => Promise<ApiResult<Task[]>>
-    bulk: (input: BulkTaskAction) => Promise<ApiResult<{ count: number }>>
+    reorder: (input: ReorderTasksInput) => Promise<ApiResult<TaskChanges>>
+    move: (input: MoveTasksInput) => Promise<ApiResult<TaskChanges>>
+    /** Copy with subtasks and labels, right below the original (E11c). */
+    duplicate: (id: string) => Promise<ApiResult<Task>>
+    bulk: (input: BulkTaskAction) => Promise<ApiResult<TaskChanges>>
+    /** P1 review assistant: candidates, then P4 for the chosen ones. */
+    priorityReview: () => Promise<ApiResult<PriorityReview>>
+    resetPriorities: (input: { ids: string[] }) => Promise<ApiResult<{ count: number }>>
   }
   projects: {
     create: (input: CreateProjectInput) => Promise<ApiResult<Project>>
@@ -268,9 +325,15 @@ export interface DesktopApi {
   }
   desktop: {
     setBadge: (count: number) => Promise<ApiResult<{ count: number }>>
+    /** The renderer has no clipboard access (E11d). */
+    copyText: (text: string) => Promise<ApiResult<{ copied: boolean }>>
     showMainWindow: () => Promise<ApiResult<{ shown: boolean }>>
     hideQuickAdd: () => Promise<ApiResult<{ hidden: boolean }>>
     quickAddDone: () => Promise<ApiResult<{ done: boolean }>>
+    /** The global quick add shortcut really registered; null when none was free. */
+    quickAddShortcut: () => Promise<ApiResult<{ accelerator: string | null }>>
+    /** Opens the folder of the app's log files (E2d). */
+    openLogs: () => Promise<ApiResult<{ opened: boolean }>>
     exportBackup: () => Promise<ApiResult<{ path: string | null }>>
     importBackup: () => Promise<ApiResult<{ path: string | null; imported: boolean }>>
     mergeBackup: () => Promise<
@@ -283,9 +346,12 @@ export interface DesktopApi {
     chooseBackupFolder: () => Promise<ApiResult<{ path: string | null }>>
   }
   history: {
-    undo: () => Promise<ApiResult<HistoryResult>>
+    undo: (input?: { expectedSeq?: number }) => Promise<ApiResult<HistoryResult>>
     redo: () => Promise<ApiResult<HistoryResult>>
     status: () => Promise<ApiResult<HistoryStatus>>
+  }
+  productivity: {
+    stats: () => Promise<ApiResult<ProductivityData>>
   }
   archive: {
     list: () => Promise<ApiResult<ArchiveSnapshot>>
@@ -308,4 +374,7 @@ export interface DesktopApi {
   onNavigate: (callback: (target: NavigationTarget) => void) => () => void
   onOpenPreferences: (callback: () => void) => () => void
   onTasksChanged: (callback: () => void) => () => void
+  /** Reminders of these tasks went off or moved (E21). */
+  onRemindersChanged: (callback: (taskIds: string[]) => void) => () => void
+  onHistoryChanged: (callback: (status: HistoryStatus) => void) => () => void
 }

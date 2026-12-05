@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useId, useMemo, useState } from 'react'
 import type { Filter } from '@shared/types'
 import { colorHex, PROJECT_COLORS } from '../lib/colors'
-import { runFilter } from '../lib/filter'
+import { formatFilterIssue, runFilter } from '../lib/filter'
 import { useAutoFocus } from '../lib/hooks'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
+import { Dialog } from './Dialog'
 import styles from './FilterDialog.module.css'
 
 interface FilterDialogProps {
@@ -12,6 +13,18 @@ interface FilterDialogProps {
   filter?: Filter | null
   onCancel: () => void
 }
+
+/** Queries shown as examples (pt and en keywords always work). */
+const EXAMPLES = [
+  'hoje',
+  'atrasadas',
+  'p1',
+  '@trabalho',
+  '#Pessoal',
+  'sem data',
+  'próximos 7 dias',
+  'esta semana'
+]
 
 export function FilterDialog({
   open,
@@ -21,9 +34,14 @@ export function FilterDialog({
   const tasks = useAppStore((state) => state.tasks)
   const projects = useAppStore((state) => state.projects)
   const labels = useAppStore((state) => state.labels)
+  const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   const createFilter = useAppStore((state) => state.createFilter)
   const updateFilter = useAppStore((state) => state.updateFilter)
   const notify = useAppStore((state) => state.notify)
+  const t = useT()
+  const nameId = useId()
+  const queryId = useId()
+  const previewId = useId()
 
   const [name, setName] = useState(filter?.name ?? '')
   const [query, setQuery] = useState(filter?.query ?? '')
@@ -38,37 +56,21 @@ export function FilterDialog({
     setColor(filter?.color ?? 'charcoal')
   }, [open, filter])
 
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        onCancel()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [open, onCancel])
-
   const preview = useMemo(
-    () =>
-      runFilter(query, {
-        tasks,
-        projects,
-        labels,
-        now: new Date()
-      }),
-    [query, tasks, projects, labels]
+    () => runFilter(query, { tasks, projects, labels, now: new Date(), startOfWeek }),
+    [query, tasks, projects, labels, startOfWeek]
   )
 
   if (!open) return null
+
+  const errorText = preview.error ? formatFilterIssue(preview.error, t) : null
 
   const submit = async (): Promise<void> => {
     const trimmedName = name.trim()
     const trimmedQuery = query.trim()
     if (!trimmedName || !trimmedQuery || busy) return
-    if (!preview.valid) {
-      notify(preview.error ?? 'Consulta inválida')
+    if (errorText) {
+      notify(errorText)
       return
     }
 
@@ -80,85 +82,107 @@ export function FilterDialog({
     if (result) onCancel()
   }
 
-  return createPortal(
-    <div className={styles.overlay} onMouseDown={onCancel}>
-      <form
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label={filter ? 'Editar filtro' : 'Novo filtro'}
-        onMouseDown={(event) => event.stopPropagation()}
-        onSubmit={(event) => {
-          event.preventDefault()
-          void submit()
-        }}
+  const title = filter ? t('filters.dialog.editTitle') : t('filters.dialog.newTitle')
+  const openMatches = preview.tasks.filter((task) => !task.isCompleted).length
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onCancel}
+      label={title}
+      overlayClassName={styles.overlay}
+      className={styles.dialog}
+      onSubmit={(event) => {
+        event.preventDefault()
+      void submit()
+      }}
+    >
+      <h2 className={styles.title}>{title}</h2>
+      <p className={styles.description}>{t('filters.dialog.description')}</p>
+
+      <label className={styles.label} htmlFor={nameId}>
+        {t('filters.dialog.name')}
+      </label>
+      <input
+        id={nameId}
+        ref={nameRef}
+        className={styles.input}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        placeholder={t('filters.dialog.namePlaceholder')}
+        disabled={busy}
+      />
+
+      <label className={styles.label} htmlFor={queryId}>
+        {t('filters.dialog.query')}
+      </label>
+      <textarea
+        id={queryId}
+        className={styles.query}
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder={t('filters.dialog.queryPlaceholder')}
+        rows={2}
+        spellCheck={false}
+        disabled={busy}
+        aria-describedby={previewId}
+      />
+      <div className={styles.examples}>
+        <span>{t('filters.dialog.examples')}</span>
+        {EXAMPLES.map((example) => (
+          <code key={example}>{example}</code>
+        ))}
+      </div>
+
+      <div
+        id={previewId}
+        className={styles.preview}
+        data-error={!preview.valid}
+        aria-live="polite"
       >
-        <h2 className={styles.title}>{filter ? 'Editar filtro' : 'Novo filtro'}</h2>
-        <p className={styles.description}>
-          Combine condições com <code>&amp;</code>, <code>|</code>, <code>!</code> e parênteses.
-        </p>
+        {errorText ?? t('filters.dialog.matches', { count: openMatches })}
+        {preview.warnings.length > 0 ? (
+          <ul className={styles.warnings}>
+            {preview.warnings.map((issue) => {
+              const text = formatFilterIssue(issue, t)
+              return <li key={text}>{text}</li>
+            })}
+          </ul>
+        ) : null}
+      </div>
 
-        <label className={styles.label}>Nome</label>
-        <input
-          ref={nameRef}
-          className={styles.input}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="Ex.: Trabalho urgente"
-          disabled={busy}
-        />
-
-        <label className={styles.label}>Consulta</label>
-        <textarea
-          className={styles.query}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="today & @trabalho & !completed"
-          rows={2}
-          spellCheck={false}
-          disabled={busy}
-        />
-        <div className={styles.examples}>
-          <code>today</code> <code>overdue</code> <code>p1</code> <code>@trabalho</code>{' '}
-          <code>#Pessoal</code> <code>no date</code> <code>due:week</code>
-        </div>
-
-        <div className={styles.preview} data-error={!preview.valid}>
-          {preview.valid
-            ? `${preview.tasks.filter((task) => !task.isCompleted).length} tarefa(s) em aberto correspondem`
-            : preview.error}
-        </div>
-
-        <label className={styles.label}>Cor</label>
-        <div className={styles.colors}>
-          {PROJECT_COLORS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className={styles.colorButton}
-              data-selected={color === option}
-              style={{ background: colorHex(option) }}
-              onClick={() => setColor(option)}
-              aria-label={`Cor ${option}`}
-              aria-pressed={color === option}
-            />
-          ))}
-        </div>
-
-        <div className={styles.actions}>
-          <button type="button" className={styles.cancel} onClick={onCancel}>
-            Cancelar
-          </button>
+      <span className={styles.label}>{t('filters.dialog.color')}</span>
+      <div className={styles.colors}>
+        {PROJECT_COLORS.map((option) => (
           <button
-            type="submit"
-            className={styles.confirm}
-            disabled={busy || !name.trim() || !query.trim() || !preview.valid}
-          >
-            {busy ? 'Salvando…' : filter ? 'Salvar filtro' : 'Criar filtro'}
-          </button>
-        </div>
-      </form>
-    </div>,
-    document.body
+            key={option}
+            type="button"
+            className={styles.colorButton}
+            data-selected={color === option}
+            style={{ background: colorHex(option) }}
+            onClick={() => setColor(option)}
+            aria-label={t('filters.dialog.colorOption', { color: option })}
+            aria-pressed={color === option}
+          />
+        ))}
+      </div>
+
+      <div className={styles.actions}>
+        <button type="button" className={styles.cancel} onClick={onCancel}>
+          {t('common.cancel')}
+        </button>
+        <button
+          type="submit"
+          className={styles.confirm}
+          disabled={busy || !name.trim() || !query.trim() || !preview.valid}
+        >
+          {busy
+            ? t('filters.dialog.saving')
+            : filter
+              ? t('filters.dialog.save')
+              : t('filters.dialog.create')}
+        </button>
+      </div>
+    </Dialog>
   )
 }

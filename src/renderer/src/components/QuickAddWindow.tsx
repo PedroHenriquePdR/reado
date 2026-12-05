@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
-import clsx from 'clsx'
-import { Calendar, Flag, Hash, Plus, Repeat2, Tag, X } from 'lucide-react'
-import { formatDateKey } from '@shared/date'
+import { Plus, X } from 'lucide-react'
 import { parseQuickAdd } from '@shared/parser'
-import { PRIORITY_COLORS } from '../lib/colors'
-import { formatClock, formatDateLabel } from '../lib/format'
+import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
 import { useTaskCreation } from '../lib/useTaskCreation'
 import { useAppStore } from '../store/appStore'
+import { QuickAddPreview } from './QuickAddPreview'
 import styles from './QuickAddWindow.module.css'
 
 export function QuickAddWindow(): React.JSX.Element {
   const projects = useAppStore((state) => state.projects)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
+  const now = useClock()
   const createTaskFromParsed = useTaskCreation()
   const inputRef = useAutoFocus<HTMLInputElement>()
   const [value, setValue] = useState('')
@@ -27,12 +26,6 @@ export function QuickAddWindow(): React.JSX.Element {
   const project = parsed.projectId
     ? projects.find((item) => item.id === parsed.projectId)
     : undefined
-
-  const previewDue = parsed.dueDate
-    ? `${formatDateLabel(parsed.dueDate, formatDateKey(new Date()))}${
-        parsed.dueDatetime ? ` ${formatClock(new Date(parsed.dueDatetime), timeFormat)}` : ''
-      }`
-    : null
 
   const close = (): void => {
     void window.rea.desktop.hideQuickAdd()
@@ -85,42 +78,13 @@ export function QuickAddWindow(): React.JSX.Element {
         </div>
 
         {value.trim() ? (
-          <div className={styles.preview}>
-            {previewDue ? (
-              <span className={styles.chip}>
-                <Calendar size={12} />
-                {previewDue}
-              </span>
-            ) : null}
-            {parsed.recurrence ? (
-              <span className={styles.chip}>
-                <Repeat2 size={12} />
-                recorrente
-              </span>
-            ) : null}
-            {parsed.priority ? (
-              <span className={styles.chip} style={{ color: PRIORITY_COLORS[parsed.priority] }}>
-                <Flag size={12} fill="currentColor" />
-                P{parsed.priority}
-              </span>
-            ) : null}
-            {parsed.labelNames.map((label) => (
-              <span key={label} className={styles.chip}>
-                <Tag size={12} />@{label}
-              </span>
-            ))}
-            {project ? (
-              <span className={styles.chip}>
-                <Hash size={12} />
-                {project.name}
-              </span>
-            ) : parsed.projectName ? (
-              <span className={clsx(styles.chip, styles.chipNew)}>
-                <Hash size={12} />
-                {parsed.projectName} (novo)
-              </span>
-            ) : null}
-          </div>
+          <QuickAddPreview
+            parsed={parsed}
+            project={project}
+            now={now}
+            timeFormat={timeFormat}
+            className={styles.preview}
+          />
         ) : (
           <div className={styles.examples}>
             <span>

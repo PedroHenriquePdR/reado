@@ -1,0 +1,76 @@
+import clsx from 'clsx'
+import { Calendar, Flag, Hash, Repeat2, Tag } from 'lucide-react'
+import type { ParsedQuickAdd } from '@shared/parser'
+import type { Project } from '@shared/types'
+import { PRIORITY_COLORS } from '../lib/colors'
+import { formatDue } from '../lib/format'
+import { useT } from '../lib/useT'
+import styles from './QuickAddPreview.module.css'
+
+interface QuickAddPreviewProps {
+  parsed: ParsedQuickAdd
+  /** Where the task goes: the project typed, or the default of the view. */
+  project: Pick<Project, 'name'> | undefined
+  now: Date
+  timeFormat: '12' | '24'
+  /** Spacing of the place it is shown in. */
+  className?: string
+}
+
+/**
+ * What quick add understood (date, recurrence, priority, labels, project),
+ * shared by the quick add dialog, the quick add window and the inline
+ * composer (plan E20 — it was three copies).
+ */
+export function QuickAddPreview({
+  parsed,
+  project,
+  now,
+  timeFormat,
+  className
+}: QuickAddPreviewProps): React.JSX.Element {
+  const t = useT()
+  const due = formatDue({ ...parsed, isCompleted: false }, now, timeFormat)
+  return (
+    <div className={clsx(styles.preview, className)} aria-live="polite">
+      {due ? (
+        <span className={styles.chip}>
+          <Calendar size={12} aria-hidden="true" />
+          {due}
+        </span>
+      ) : null}
+      {parsed.recurrence ? (
+        <span className={styles.chip}>
+          <Repeat2 size={12} aria-hidden="true" />
+          {t('quickAdd.preview.recurring')}
+        </span>
+      ) : null}
+      {parsed.priority ? (
+        <span
+          className={styles.chip}
+          style={{ color: PRIORITY_COLORS[parsed.priority] }}
+          aria-label={t('quickAdd.preview.priorityLabel', { priority: parsed.priority })}
+        >
+          <Flag size={12} fill="currentColor" aria-hidden="true" />
+          {t('quickAdd.preview.priority', { priority: parsed.priority })}
+        </span>
+      ) : null}
+      {parsed.labelNames.map((label) => (
+        <span key={label} className={styles.chip}>
+          <Tag size={12} aria-hidden="true" />@{label}
+        </span>
+      ))}
+      {project ? (
+        <span className={styles.chip}>
+          <Hash size={12} aria-hidden="true" />
+          {project.name}
+        </span>
+      ) : parsed.projectName ? (
+        <span className={clsx(styles.chip, styles.chipNew)}>
+          <Hash size={12} aria-hidden="true" />
+          {t('quickAdd.preview.newProject', { name: parsed.projectName })}
+        </span>
+      ) : null}
+    </div>
+  )
+}

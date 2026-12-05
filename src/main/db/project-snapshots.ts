@@ -3,7 +3,12 @@ import type { Project, Section } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { nowIso } from './helpers'
 import { projects, sections } from './schema'
-import { getTaskSnapshot, restoreTaskSnapshots, type TaskSnapshot } from './tasks'
+import {
+  getTaskSnapshot,
+  restoreTaskSnapshots,
+  sanitizeTaskContainers,
+  type TaskSnapshot
+} from './tasks'
 
 export interface ProjectSnapshot extends Project {
   deletedAt: string | null
@@ -83,6 +88,7 @@ export function restoreProjectBundles(bundles: ProjectBundle[]): void {
   const connection = getSqlite()
 
   const run = connection.transaction(() => {
+    connection.pragma('defer_foreign_keys = ON')
     for (const bundle of bundles) {
       const project = bundle.project
       connection
@@ -149,30 +155,44 @@ export function restoreProjectBundles(bundles: ProjectBundle[]): void {
   run()
 }
 
-export function softDeleteProjectSnapshots(ids: string[]): void {
-  if (ids.length === 0) return
+/**
+ * Undoing "Criar projeto" (or redoing "Excluir projeto") removes what the
+ * entry recorded: the project and the sections and tasks of its bundle
+ * (plan E29.4). A task that reached the project another way is not deleted
+ * with it: it goes to the Inbox. Sections that are not in the bundle stay
+ * with the (deleted) project, so redo brings them back with it.
+ */
+export function softDeleteProjectBundles(bundles: ProjectBundle[]): void {
+  if (bundles.length === 0) return
   const connection = getSqlite()
   const timestamp = nowIso()
+  const deleteTask = connection.prepare(
+    'UPDATE tasks SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL'
+  )
+  const deleteSection = connection.prepare(
+    'UPDATE sections SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL'
+  )
+  const deleteProject = connection.prepare(
+    'UPDATE projects SET deleted_at = ?, updated_at = ? WHERE id = ?'
+  )
+  const leftovers = connection.prepare(
+    `SELECT id FROM tasks
+     WHERE deleted_at IS NULL
+       AND (project_id = ? OR section_id IN (SELECT id FROM sections WHERE project_id = ?))`
+  )
 
   const run = connection.transaction(() => {
-    for (const id of ids) {
-      connection
-        .prepare(
-          `UPDATE tasks
-           SET deleted_at = ?, updated_at = ?
-           WHERE project_id = ?
-              OR section_id IN (SELECT id FROM sections WHERE project_id = ?)`
-        )
-        .run(timestamp, timestamp, id, id)
-      connection
-        .prepare(
-          'UPDATE sections SET deleted_at = ?, updated_at = ? WHERE project_id = ?'
-        )
-        .run(timestamp, timestamp, id)
-      connection
-        .prepare('UPDATE projects SET deleted_at = ?, updated_at = ? WHERE id = ?')
-        .run(timestamp, timestamp, id)
+    for (const bundle of bundles) {
+      for (const task of bundle.tasks) deleteTask.run(timestamp, timestamp, task.id)
+      for (const section of bundle.sections) deleteSection.run(timestamp, timestamp, section.id)
+      deleteProject.run(timestamp, timestamp, bundle.project.id)
     }
+    const orphans = bundles.flatMap((bundle) =>
+      (leftovers.all(bundle.project.id, bundle.project.id) as Array<{ id: string }>).map(
+        (row) => row.id
+      )
+    )
+    sanitizeTaskContainers(orphans)
   })
 
   run()

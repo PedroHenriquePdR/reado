@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.3.1">
+  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.4.0">
     <img src="https://img.shields.io/github/v/release/PedroHenriquePdR/reado?label=release&color=dc4c3e" alt="Release" />
   </a>
   <a href="https://github.com/PedroHenriquePdR/reado/actions/workflows/build.yml">
@@ -24,15 +24,15 @@
   <img src="docs/screenshots/01-inbox.png" width="900" alt="Caixa de entrada do ReaDo" />
 </p>
 
-## Download — v0.3.1
+## Download — v0.4.0
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.3.1-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.1/ReaDo-0.3.1-x64.exe) |
-| macOS arm64 | [`ReaDo-0.3.1-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.1/ReaDo-0.3.1-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.3.1-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.1/ReaDo-0.3.1-x86_64.AppImage) |
+| Windows x64 | [`ReaDo-0.4.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.4.0/ReaDo-0.4.0-x64.exe) |
+| macOS arm64 | [`ReaDo-0.4.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.4.0/ReaDo-0.4.0-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.4.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.4.0/ReaDo-0.4.0-x86_64.AppImage) |
 
-[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.3.1) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.3.1/SHA256SUMS-v0.3.1.txt) · [Changelog](CHANGELOG.md)
+[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.4.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.4.0/SHA256SUMS-v0.4.0.txt) · [Changelog](CHANGELOG.md)
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
@@ -67,30 +67,35 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 
 ### Tarefas
 
-- Caixa de entrada, Hoje, Em breve e visão por projeto/etiqueta.
-- Subtarefas, descrição, prioridades, vencimento, recorrência e lembretes.
+- Caixa de entrada, Hoje, Em breve (14 dias seguidos) e visão por projeto/etiqueta.
+- Subtarefas até 5 níveis, com recuar/promover (`Ctrl+]`/`Ctrl+[`), arrastar para mudar o nível e recolher.
+- Descrição, prioridades, vencimento com seletor de data, recorrência com editor e prévia, e lembretes.
+- Menu da tarefa (clique direito ou `Shift+F10`): agendar, mover, duplicar, copiar link, adicionar acima/abaixo.
+- “Adicionar tarefa” em linguagem natural: `Pagar boleto dia 15 p1 @casa`, `Academia toda segunda e quarta às 7h`.
 - Comentários com anexos locais.
-- Conclusão, reabertura e avanço automático de tarefas recorrentes.
+- Conclusão, reabertura e avanço automático de tarefas recorrentes; desfazer e refazer de tudo isso.
 
 ### Organização
 
 - Projetos, seções, favoritos e cores.
 - Drag & drop de tarefas, projetos, seções e etiquetas.
 - Visão em lista, quadro por seções e calendário mensal.
-- Filtros com sintaxe Todoist (`today & @trabalho`, `p1`, `overdue`, `due:week`).
-- Busca global e paleta de comandos.
+- Filtros com palavras em português ou inglês (`hoje & @trabalho`, `p1`, `atrasadas`, `próximos 7 dias`, `esta semana`) e avisos para consultas com erro.
+- Reagendar atrasadas de uma vez, arrastar entre dias e ações em lote (concluir, data, prioridade, etiquetas, mover).
+- Busca global e paleta de comandos com navegação completa e ações da tarefa em foco.
 
 ### Produtividade
 
-- Karma, sequência, conclusões da semana e gráfico de 7 dias.
+- Karma, sequência, conclusões dos últimos 7 dias (cada conclusão de uma recorrente conta) e gráfico de 7 dias.
 - Histórico de conclusões dos últimos 30 dias.
 - Templates de projeto reutilizáveis.
 
 ### Desktop
 
 - Tray, “ficar na bandeja”, badge e deep links `reado://`.
-- Quick add global com `Ctrl+Space` em janela própria.
-- Atalhos de teclado e ajuda integrada (`?`).
+- Quick add global com `Ctrl+Space` em janela própria (ou `Ctrl+Shift+Space`, se o primeiro estiver ocupado; as Preferências mostram o que está valendo).
+- Teclado em tudo: ↑/↓ entre tarefas, Enter abre, `Ctrl+Enter` conclui, `1`–`4` prioridade, `D` data, `M` mover, e ajuda integrada (`?`).
+- Registros do app (log) para relatar problemas.
 - Tema claro, escuro ou automático.
 
 ### Dados
@@ -98,7 +103,7 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 - SQLite local com migrações versionadas.
 - Backup JSON com anexos em base64.
 - Importação, restauração e **mesclagem incremental** de backups.
-- Importação do Todoist em CSV e JSON.
+- Importação do Todoist em CSV e JSON, atômica, com relatório do que ficou de fora.
 - Backup automático local a cada 6 horas, mantendo os 30 mais recentes.
 
 ### Atualizações
@@ -184,13 +189,14 @@ npm run test:e2e
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.4.0](docs/release-notes-v0.4.0.md)
 - [Notas da v0.3.1](docs/release-notes-v0.3.1.md)
 - [Notas da v0.3.0](docs/release-notes-v0.3.0.md)
 
 ## Status
 
 - M1–M6 e M9 concluídos.
-- **M7:** validação manual pendente em Windows/macOS.
+- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco); roteiro completo e macOS pendentes.
 - **M8:** assinatura e notarização pendentes de certificados.
 - **M10:** revogação do token do GitHub exposto pendente (ação do mantenedor); correções de rede e do updater entregues na v0.3.1.
 

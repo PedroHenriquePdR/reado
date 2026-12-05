@@ -32,10 +32,16 @@ jobs:
 
       - run: npm run audit:offline
 
+      # New UI text must go to the i18n catalog (plan E27c1).
+      - run: npm run check:i18n
+
       - run: npm audit --omit=dev --audit-level=high
 
       # package:linux runs the full typecheck (node, web and e2e) before building.
       - run: npm run package:linux
+
+      # Second pass now that out/main and out/preload exist (built bundles).
+      - run: npm run audit:offline
 
       - name: E2E tests packaged app
         shell: bash
@@ -53,3 +59,20 @@ jobs:
             playwright-report
             test-results
           if-no-files-found: ignore
+
+  # Unit and database tests on Windows too (plan E37d): paths and native
+  # modules differ there, and the Linux job would not notice.
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test

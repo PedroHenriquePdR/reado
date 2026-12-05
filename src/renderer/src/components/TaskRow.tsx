@@ -1,21 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import clsx from 'clsx'
 import {
-  Archive,
   Check,
+  ChevronDown,
+  ChevronRight,
   Flag,
   GripVertical,
   Hash,
   ListTree,
   MoreHorizontal,
-  Repeat2,
-  Trash2
+  Repeat2
 } from 'lucide-react'
 import { colorHex, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
 import { dueTone, formatDue } from '../lib/format'
 import type { TaskNode } from '../lib/selectors'
+import { matchCommand } from '../lib/commands'
+import { orderNextTo } from '../lib/taskTree'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
-import { ConfirmDialog } from './ConfirmDialog'
+import { TaskComposer } from './TaskComposer'
+import { TaskMenu } from './TaskMenu'
 import type { DragHandleProps } from './SortableTask'
 import styles from './TaskRow.module.css'
 
@@ -27,8 +31,18 @@ interface TaskRowProps {
   showProject?: boolean
   dragHandleProps?: DragHandleProps
   selectionMode?: boolean
-  selectedIds?: string[]
+  /** Selected tasks (a Set: one lookup per row, E36a). */
+  selectedIds?: ReadonlySet<string>
   onToggleSelect?: (id: string) => void
+  /** One row of a flat list (plan E14): indented by depth, children not drawn here. */
+  flat?: boolean
+  collapsed?: boolean
+  onToggleCollapse?: () => void
+  /** Roving tabindex (E15a): only one row of a list is a Tab stop. */
+  tabbable?: boolean
+  onFocusRow?: (id: string) => void
+  /** Space on the row: selection (E15b). */
+  onSelectKey?: (id: string) => void
 }
 
 export function TaskRow({
@@ -39,33 +53,133 @@ export function TaskRow({
   showProject = true,
   dragHandleProps,
   selectionMode = false,
-  selectedIds = [],
-  onToggleSelect
+  selectedIds,
+  onToggleSelect,
+  flat = false,
+  collapsed = false,
+  onToggleCollapse,
+  tabbable = true,
+  onFocusRow,
+  onSelectKey
 }: TaskRowProps): React.JSX.Element {
+  const t = useT()
   const projects = useAppStore((state) => state.projects)
   const labels = useAppStore((state) => state.labels)
   const toggleTask = useAppStore((state) => state.toggleTask)
-  const updateTask = useAppStore((state) => state.updateTask)
-  const deleteTask = useAppStore((state) => state.deleteTask)
-  const archiveTasks = useAppStore((state) => state.archiveTasks)
   const openTask = useAppStore((state) => state.openTask)
+  const updateTask = useAppStore((state) => state.updateTask)
+  const indentTask = useAppStore((state) => state.indentTask)
+  const outdentTask = useAppStore((state) => state.outdentTask)
+  const rowAction = useAppStore((state) =>
+    state.rowAction?.taskId === node.id ? state.rowAction : null
+  )
+  const tabIndex = tabbable ? 0 : -1
 
   const [menuOpen, setMenuOpen] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  const menuRef = useRef<HTMLDivElement | null>(null)
-
+  // Mounted only while the menu (or a dialog it opened) is in use.
+  const [menuActive, setMenuActive] = useState(false)
+  const menuIdle = useCallback(() => setMenuActive(false), [])
+  // Which dialog the menu opens straight on (D, M, Delete); the key remounts it.
+  const [menuStart, setMenuStart] = useState<{ action?: 'schedule' | 'move' | 'delete'; key: number }>({ key: 0 })
+  // Context menu at the pointer; null opens it under the "more" button.
+  const [menuPoint, setMenuPoint] = useState<{ x: number; y: number } | null>(null)
+  const [addingAt, setAddingAt] = useState<{ position: 'above' | 'below'; order: number } | null>(
+    null
+  )
+  const moreRef = useRef<HTMLButtonElement | null>(null)
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
+  const openMenu = (point: { x: number; y: number } | null): void => {
+    setMenuPoint(point)
+    setMenuStart((current) => ({ key: current.key + 1 }))
+    setMenuActive(true)
+    setMenuOpen(true)
+  }
+  const openAction = (action: 'schedule' | 'move' | 'delete'): void => {
+    setMenuPoint(null)
+    setMenuStart((current) => ({ action, key: current.key + 1 }))
+    setMenuOpen(false)
+    setMenuActive(true)
+  }
   useEffect(() => {
-    if (!menuOpen) return
-    const onPointerDown = (event: PointerEvent): void => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false)
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [menuOpen])
+    if (rowAction) openAction(rowAction.action)
+    // Each palette request has its own nonce.
+  }, [rowAction?.nonce])
 
-  const selected = selectedIds.includes(node.id)
+  /** Keys of the focused row (decision 16, plan E15b). */
+  const onRowKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.defaultPrevented) return
+    const command = matchCommand(event, 'task')
+    if (!command) return
+    if (command === 'taskMenu') {
+      event.preventDefault()
+      openMenu(null)
+      return
+    }
+    // The other keys belong to the row's main button (not the checkbox,
+    // the drag handle during a keyboard drag, or a text field).
+    if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute('data-row-focus')) return
+    const refocus = (): void => {
+      window.requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>(`[data-task-id="${CSS.escape(node.id)}"] [data-row-focus]`)
+          ?.focus()
+      )
+    }
+    switch (command) {
+      case 'openTask':
+        return
+      case 'editTask':
+        openTask(node.id, { editTitle: true })
+        break
+      case 'completeTask':
+        void toggleTask(node.id, !node.isCompleted)
+        break
+      case 'priority1':
+      case 'priority2':
+      case 'priority3':
+      case 'priority4':
+        void updateTask({ id: node.id, priority: Number(command.slice(-1)) as 1 | 2 | 3 | 4 })
+        break
+      case 'scheduleTask':
+        openAction('schedule')
+        break
+      case 'moveTask':
+        openAction('move')
+        break
+      case 'deleteTask':
+        openAction('delete')
+        break
+      case 'selectTask':
+        onSelectKey?.(node.id)
+        break
+      case 'indentTask':
+        void indentTask(node.id).then(refocus)
+        break
+      case 'outdentTask':
+        void outdentTask(node.id).then(refocus)
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+  }
+  const addAt = (position: 'above' | 'below'): void => {
+    const tasks = useAppStore.getState().tasks
+    setAddingAt({ position, order: orderNextTo(tasks, node, position) })
+  }
+  const composer = addingAt ? (
+    <TaskComposer
+      autoFocus
+      keepOpen={false}
+      defaults={{ projectId: node.projectId, sectionId: node.sectionId }}
+      parentId={node.parentId}
+      childOrder={addingAt.order}
+      onCancel={() => setAddingAt(null)}
+      onCreated={() => setAddingAt(null)}
+    />
+  ) : null
+
+  const selected = selectedIds?.has(node.id) ?? false
   const project = node.projectId
     ? projects.find((item) => item.id === node.projectId)
     : undefined
@@ -78,7 +192,13 @@ export function TaskRow({
   const hasMeta = Boolean(due) || nodeLabels.length > 0 || (showProject && project) || node.children.length > 0
 
   return (
-    <div className={styles.wrapper} data-depth={depth}>
+    <div
+      className={styles.wrapper}
+      data-depth={depth}
+      data-flat={flat || undefined}
+      style={flat ? ({ '--depth': depth } as CSSProperties) : undefined}
+    >
+      {addingAt?.position === 'above' ? composer : null}
       <div
         className={clsx(
           styles.row,
@@ -86,6 +206,13 @@ export function TaskRow({
           selected && styles.rowSelected
         )}
         data-task-id={node.id}
+        onContextMenu={(event) => {
+          // Right click opens the task menu at the pointer (E11f).
+          event.preventDefault()
+          openMenu({ x: event.clientX, y: event.clientY })
+        }}
+        onKeyDown={onRowKeyDown}
+        onFocusCapture={() => onFocusRow?.(node.id)}
       >
         {selectionMode ? (
           <button
@@ -101,6 +228,7 @@ export function TaskRow({
             className={styles.dragHandle}
             {...dragHandleProps.attributes}
             {...dragHandleProps.listeners}
+            tabIndex={tabIndex}
             aria-label="Mover tarefa"
             title="Mover tarefa"
           >
@@ -109,7 +237,24 @@ export function TaskRow({
         ) : (
           <span className={styles.dragHandleSpacer} />
         )}
+        {flat ? (
+          node.children.length > 0 && onToggleCollapse ? (
+            <button
+              className={styles.collapseToggle}
+              tabIndex={tabIndex}
+              onClick={onToggleCollapse}
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? t('subtasks.expand') : t('subtasks.collapse')}
+              title={collapsed ? t('subtasks.expand') : t('subtasks.collapse')}
+            >
+              {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+            </button>
+          ) : (
+            <span className={styles.collapseSpacer} />
+          )
+        ) : null}
         <button
+          tabIndex={tabIndex}
           className={clsx(styles.checkbox, node.isCompleted && styles.checked)}
           onClick={() => void toggleTask(node.id, !node.isCompleted)}
           aria-label={node.isCompleted ? 'Reabrir tarefa' : 'Concluir tarefa'}
@@ -120,6 +265,8 @@ export function TaskRow({
 
         <button
           className={styles.content}
+          data-row-focus=""
+          tabIndex={tabIndex}
           onClick={() => {
             if (selectionMode) onToggleSelect?.(node.id)
             else openTask(node.id)
@@ -171,66 +318,34 @@ export function TaskRow({
 
         <div className={styles.moreWrap}>
           <button
+            ref={moreRef}
+            tabIndex={tabIndex}
             className={clsx(styles.more, menuOpen && styles.moreOpen)}
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-label="Mais ações da tarefa"
+            onClick={() => (menuOpen ? closeMenu() : openMenu(null))}
+            aria-label={t('taskMenu.more')}
             aria-expanded={menuOpen}
             aria-haspopup="menu"
           >
             <MoreHorizontal size={16} />
           </button>
-          {menuOpen ? (
-            <div className={styles.menu} ref={menuRef} role="menu">
-              <div className={styles.menuLabel}>Prioridade</div>
-              {([1, 2, 3, 4] as const).map((priority) => (
-                <button
-                  key={priority}
-                  className={styles.menuItem}
-                  role="menuitem"
-                  onClick={() => {
-                    void updateTask({ id: node.id, priority })
-                    setMenuOpen(false)
-                  }}
-                >
-                  <Flag
-                    size={14}
-                    fill={priority < 4 ? 'currentColor' : 'none'}
-                    style={{ color: PRIORITY_COLORS[priority] }}
-                  />
-                  <span>{PRIORITY_LABELS[priority]}</span>
-                  {node.priority === priority ? <Check size={13} className={styles.menuCheck} /> : null}
-                </button>
-              ))}
-              <div className={styles.menuDivider} />
-              <button
-                className={styles.menuItem}
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  void archiveTasks([node.id])
-                }}
-              >
-                <Archive size={14} />
-                <span>Arquivar tarefa</span>
-              </button>
-              <div className={styles.menuDivider} />
-              <button
-                className={clsx(styles.menuItem, styles.menuDanger)}
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  setConfirmDelete(true)
-                }}
-              >
-                <Trash2 size={14} />
-                <span>Excluir tarefa</span>
-              </button>
-            </div>
+          {menuActive ? (
+            <TaskMenu
+              key={menuStart.key}
+              startWith={menuStart.action}
+              task={node}
+              open={menuOpen}
+              onClose={closeMenu}
+              anchorRef={moreRef}
+              point={menuPoint}
+              onAddAt={flat ? addAt : undefined}
+              onIdle={menuIdle}
+            />
           ) : null}
         </div>
       </div>
+      {addingAt?.position === 'below' ? composer : null}
 
-      {node.children.length > 0 ? (
+      {!flat && node.children.length > 0 ? (
         <div className={styles.children}>
           {node.children.map((child) => (
             <TaskRow
@@ -248,18 +363,6 @@ export function TaskRow({
         </div>
       ) : null}
 
-      <ConfirmDialog
-        open={confirmDelete}
-        title="Excluir tarefa?"
-        description={`“${node.content}” será removida junto com suas subtarefas.`}
-        confirmLabel="Excluir"
-        danger
-        onCancel={() => setConfirmDelete(false)}
-        onConfirm={async () => {
-          setConfirmDelete(false)
-          await deleteTask(node.id)
-        }}
-      />
     </div>
   )
 }

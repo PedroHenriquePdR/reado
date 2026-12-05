@@ -1,4 +1,5 @@
 import { formatDateKey, parseDateKey } from '@shared/date'
+import { isOverdue, taskDueDateKey } from '@shared/due'
 import type { Task } from '@shared/types'
 
 export type DueTone = 'overdue' | 'today' | 'future' | 'muted'
@@ -24,14 +25,7 @@ function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
-export function taskDueDateKey(task: Pick<Task, 'dueDate' | 'dueDatetime'>): string | null {
-  if (task.dueDate) return task.dueDate
-  if (task.dueDatetime) {
-    const date = new Date(task.dueDatetime)
-    if (!Number.isNaN(date.getTime())) return formatDateKey(date)
-  }
-  return null
-}
+export { taskDueDateKey }
 
 export function completedDateKey(task: Pick<Task, 'completedAt'>): string | null {
   if (!task.completedAt) return null
@@ -40,12 +34,19 @@ export function completedDateKey(task: Pick<Task, 'completedAt'>): string | null
   return formatDateKey(date)
 }
 
+const clock = {
+  '12': new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: true }),
+  '24': new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false })
+}
+const dateWithYear = new Intl.DateTimeFormat('pt-BR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric'
+})
+
+/** Built once: an Intl formatter per row was a cost with 10 000 tasks (E36). */
 export function formatClock(date: Date, timeFormat: '12' | '24'): string {
-  return new Intl.DateTimeFormat('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: timeFormat === '12'
-  }).format(date)
+  return clock[timeFormat].format(date)
 }
 
 export function formatDateLabel(
@@ -67,13 +68,7 @@ export function formatDateLabel(
 
   const needsYear = options.withYear || date.getFullYear() !== today.getFullYear()
   if (needsYear) {
-    return new Intl.DateTimeFormat('pt-BR', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    })
-      .format(date)
-      .replace('.', '')
+    return dateWithYear.format(date).replace('.', '')
   }
 
   return weekdayShort.format(date).replace('.', '')
@@ -105,9 +100,9 @@ export function dueTone(
   if (task.isCompleted) return 'muted'
   const dueKey = taskDueDateKey(task)
   if (!dueKey) return 'muted'
-  const todayKey = formatDateKey(now)
-  if (dueKey < todayKey) return 'overdue'
-  if (dueKey === todayKey) return 'today'
+  // A time that has passed is overdue even today (plan E6d).
+  if (isOverdue(task, now)) return 'overdue'
+  if (dueKey === formatDateKey(now)) return 'today'
   return 'future'
 }
 

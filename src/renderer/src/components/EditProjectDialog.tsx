@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useId, useState } from 'react'
 import type { Project } from '@shared/types'
 import { colorHex, PROJECT_COLORS } from '../lib/colors'
 import { useAutoFocus } from '../lib/hooks'
+import { useT } from '../lib/useT'
+import { Dialog } from './Dialog'
 import styles from './EditProjectDialog.module.css'
 
 interface EditProjectDialogProps {
@@ -18,9 +19,12 @@ export function EditProjectDialog({
   onSubmit,
   onCancel
 }: EditProjectDialogProps): React.JSX.Element | null {
+  const t = useT()
   const [name, setName] = useState(project?.name ?? '')
   const [color, setColor] = useState(project?.color ?? 'charcoal')
   const [busy, setBusy] = useState(false)
+  const nameId = useId()
+  const colorId = useId()
   const inputRef = useAutoFocus<HTMLInputElement>(open)
 
   useEffect(() => {
@@ -28,18 +32,6 @@ export function EditProjectDialog({
     setName(project.name)
     setColor(project.color)
   }, [open, project])
-
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        onCancel()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [open, onCancel])
 
   if (!open || !project) return null
 
@@ -52,56 +44,55 @@ export function EditProjectDialog({
     if (success) onCancel()
   }
 
-  return createPortal(
-    <div className={styles.overlay} onMouseDown={onCancel}>
-      <form
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Editar projeto"
-        onMouseDown={(event) => event.stopPropagation()}
-        onSubmit={(event) => {
-          event.preventDefault()
-          void submit()
-        }}
-      >
-        <h2 className={styles.title}>Editar projeto</h2>
-        <label className={styles.label} htmlFor="edit-project-name">
-          Nome
-        </label>
-        <input
-          ref={inputRef}
-          id="edit-project-name"
-          className={styles.input}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          disabled={busy}
-        />
-        <label className={styles.label}>Cor</label>
-        <div className={styles.colors}>
-          {PROJECT_COLORS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className={styles.colorButton}
-              data-selected={color === option}
-              style={{ background: colorHex(option) }}
-              onClick={() => setColor(option)}
-              aria-label={`Cor ${option}`}
-              aria-pressed={color === option}
-            />
-          ))}
-        </div>
-        <div className={styles.actions}>
-          <button type="button" className={styles.cancel} onClick={onCancel}>
-            Cancelar
-          </button>
-          <button type="submit" className={styles.confirm} disabled={busy || !name.trim()}>
-            {busy ? 'Salvando…' : 'Salvar'}
-          </button>
-        </div>
-      </form>
-    </div>,
-    document.body
+  return (
+    <Dialog
+      open={open}
+      onClose={onCancel}
+      label="Editar projeto"
+      overlayClassName={styles.overlay}
+      className={styles.dialog}
+      onSubmit={(event) => {
+        event.preventDefault()
+      void submit()
+      }}
+    >
+      <h2 className={styles.title}>Editar projeto</h2>
+      <label className={styles.label} htmlFor={nameId}>
+        Nome
+      </label>
+      <input
+        ref={inputRef}
+        id={nameId}
+        className={styles.input}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        disabled={busy}
+      />
+      <span id={colorId} className={styles.label}>
+        Cor
+      </span>
+      <div className={styles.colors} role="group" aria-labelledby={colorId}>
+        {PROJECT_COLORS.map((option) => (
+          <button
+            key={option}
+            type="button"
+            className={styles.colorButton}
+            data-selected={color === option}
+            style={{ background: colorHex(option) }}
+            onClick={() => setColor(option)}
+            aria-label={t('colors.label', { color: t.dynamic(`colors.names.${option}`, undefined, option) })}
+            aria-pressed={color === option}
+          />
+        ))}
+      </div>
+      <div className={styles.actions}>
+        <button type="button" className={styles.cancel} onClick={onCancel}>
+          Cancelar
+        </button>
+        <button type="submit" className={styles.confirm} disabled={busy || !name.trim()}>
+          {busy ? 'Salvando…' : 'Salvar'}
+        </button>
+      </div>
+    </Dialog>
   )
 }

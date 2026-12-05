@@ -1,5 +1,12 @@
+import { mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import Database from 'better-sqlite3'
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
+import { actionFromLegacyLabel, UNDOABLE_ENTITY_TYPES } from '@shared/history-actions'
+import {
+  backfillCompletionsFromJournal,
+  backfillCompletionsFromTasks
+} from './completions-backfill'
 import * as schema from './schema'
 
 export type AppDatabase = BetterSQLite3Database<typeof schema>
@@ -8,6 +15,12 @@ let sqlite: Database.Database | null = null
 let db: AppDatabase | null = null
 let initialized = false
 
+/**
+ * Schema migrations, append-only: migration N (1-based) brings the database
+ * to `user_version = N`. Never edit or reorder a published migration, and
+ * keep them additive (ADD COLUMN with NULL/DEFAULT, CREATE TABLE/INDEX) so a
+ * previous app version can still open a newer database file.
+ */
 const migrations: Array<(connection: Database.Database) => void> = [
   (connection) => {
     connection.exec(`
@@ -176,15 +189,180 @@ const migrations: Array<(connection: Database.Database) => void> = [
       CREATE INDEX IF NOT EXISTS tasks_archived_idx ON tasks(archived_at);
       CREATE INDEX IF NOT EXISTS projects_archived_idx ON projects(archived_at);
     `)
+  },
+  (connection) => {
+    // v8 (0.4.0): change_log becomes an indexed undo journal (plan E9).
+    // `seq` orders entries, `undoable`/`action` replace LIKE searches and
+    // Portuguese labels inside the JSON payload.
+    connection.exec(`
+      ALTER TABLE change_log ADD COLUMN undoable INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE change_log ADD COLUMN action TEXT NOT NULL DEFAULT 'legacy';
+      ALTER TABLE change_log ADD COLUMN action_args TEXT;
+      ALTER TABLE change_log ADD COLUMN seq INTEGER;
+    `)
+    const rows = connection
+      .prepare(
+        'SELECT rowid AS rid, entity_type AS entityType, payload FROM change_log ORDER BY created_at, rowid'
+      )
+      .all() as Array<{ rid: number; entityType: string; payload: string }>
+    const update = connection.prepare(
+      'UPDATE change_log SET seq = ?, undoable = ?, action = ? WHERE rowid = ?'
+    )
+    rows.forEach((row, index) => {
+      let undoable = false
+      let action: string = 'legacy'
+      try {
+        const parsed = JSON.parse(row.payload) as { undoable?: unknown; label?: unknown }
+        undoable = parsed.undoable === true && UNDOABLE_ENTITY_TYPES.has(row.entityType)
+        action = actionFromLegacyLabel(parsed.label)
+      } catch {
+        // Unreadable payload: keep it as a non-undoable legacy entry.
+      }
+      update.run(index + 1, undoable ? 1 : 0, action, row.rid)
+    })
+    connection.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS change_log_seq_idx ON change_log(seq);
+      CREATE INDEX IF NOT EXISTS change_log_undo_idx ON change_log(undoable, undone_at, seq);
+      CREATE INDEX IF NOT EXISTS change_log_redo_idx ON change_log(seq)
+        WHERE undone_at IS NOT NULL AND undone_at <> 'discarded';
+    `)
+  },
+  (connection) => {
+    // v9 (0.4.0): recurrence "a partir da conclusão" (plan E8c).
+    connection.exec(`
+      ALTER TABLE tasks ADD COLUMN recurrence_mode TEXT NOT NULL DEFAULT 'due';
+    `)
+  },
+  (connection) => {
+    // v10 (0.4.0): completions log for productivity (plan E7). No foreign
+    // keys on purpose: archiving or deleting a task keeps its history.
+    connection.exec(`
+      CREATE TABLE IF NOT EXISTS task_completions (
+        id TEXT PRIMARY KEY NOT NULL,
+        task_id TEXT NOT NULL,
+        project_id TEXT,
+        content TEXT NOT NULL,
+        priority INTEGER NOT NULL DEFAULT 4,
+        due_date TEXT,
+        is_recurring INTEGER NOT NULL DEFAULT 0,
+        completed_at TEXT NOT NULL,
+        completed_day TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS task_completions_day_idx ON task_completions(completed_day);
+      CREATE INDEX IF NOT EXISTS task_completions_task_idx ON task_completions(task_id, completed_at);
+    `)
+    // Only here: later advances record their own rows (see the module).
+    backfillCompletionsFromJournal(connection)
+  },
+  () => {
+    // v11 (0.4.0): no schema change. Its backfill marks when this data got
+    // the "new tasks are P4" fix, for the P1 review assistant (plan E29.3).
   }
 ]
 
-function migrate(connection: Database.Database): void {
+/** Schema version this app writes (and the newest it can open). */
+export const LATEST_SCHEMA_VERSION = migrations.length
+
+/**
+ * Data backfills for migrations whose new column/table derives from data
+ * that already exists (e.g. a completions log built from completed tasks).
+ * Keyed by migration version. They run right after the migration and again
+ * after importing a backup written with an older schema, so they must be
+ * idempotent.
+ */
+const backfills: Partial<Record<number, (connection: Database.Database) => void>> = {
+  10: backfillCompletionsFromTasks,
+  11: markPriorityReviewCutoff
+}
+
+/**
+ * Setting with the instant this data reached v11. Before it, a task created
+ * without a priority was stored as P1 (fixed in 0.3.1); after it, a P1 task
+ * was always chosen by the user, so the P1 review only lists older tasks.
+ * Kept when it exists: importing a newer backup brings its own, and merging
+ * an older one must not move the local mark.
+ */
+export const PRIORITY_REVIEW_CUTOFF_KEY = 'priorityReviewCutoff'
+
+function markPriorityReviewCutoff(connection: Database.Database): void {
+  connection
+    .prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)')
+    .run(PRIORITY_REVIEW_CUTOFF_KEY, JSON.stringify(new Date().toISOString()))
+}
+
+/** Re-runs the backfills of every migration newer than `fromVersion`. */
+export function runBackfillsSince(connection: Database.Database, fromVersion: number): void {
+  for (let version = fromVersion + 1; version <= LATEST_SCHEMA_VERSION; version += 1) {
+    backfills[version]?.(connection)
+  }
+}
+
+/** The database file was written by a newer app (schema we do not know). */
+export class NewerSchemaError extends Error {
+  readonly code = 'db.newerSchema'
+
+  constructor(
+    readonly found: number,
+    readonly supported: number
+  ) {
+    super(
+      `Este banco de dados foi criado por uma versão mais nova do ReaDo (esquema ${found}; esta versão entende até ${supported}).`
+    )
+    this.name = 'NewerSchemaError'
+  }
+}
+
+const PRE_MIGRATION_COPIES = 3
+
+/**
+ * Copies the database before an upgrade migrates it, into
+ * `<data>/pre-migration/`, keeping the newest copies. Best effort: a failed
+ * copy is logged and the migration still runs.
+ */
+function snapshotBeforeMigration(
+  connection: Database.Database,
+  filePath: string,
+  fromVersion: number
+): void {
+  try {
+    const folder = join(dirname(filePath), 'pre-migration')
+    mkdirSync(folder, { recursive: true })
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    connection.prepare('VACUUM INTO ?').run(join(folder, `reado-v${fromVersion}-${stamp}.db`))
+    const copies = readdirSync(folder)
+      .filter((name) => /^reado-v\d+-.+\.db$/.test(name))
+      .map((name) => ({ name, mtime: statSync(join(folder, name)).mtimeMs }))
+      .sort((a, b) => b.mtime - a.mtime)
+    for (const copy of copies.slice(PRE_MIGRATION_COPIES)) {
+      unlinkSync(join(folder, copy.name))
+    }
+  } catch (error) {
+    console.warn('[db] could not copy the database before migrating:', error)
+  }
+}
+
+/**
+ * Brings `connection` to `target` (default: latest). Exported for tests that
+ * need a database at an older schema.
+ */
+export function applyMigrations(
+  connection: Database.Database,
+  filePath: string,
+  target = LATEST_SCHEMA_VERSION
+): void {
   const current = connection.pragma('user_version', { simple: true }) as number
-  for (let index = current; index < migrations.length; index += 1) {
+  if (current > LATEST_SCHEMA_VERSION) {
+    throw new NewerSchemaError(current, LATEST_SCHEMA_VERSION)
+  }
+  if (current > 0 && current < target && filePath !== ':memory:') {
+    snapshotBeforeMigration(connection, filePath, current)
+  }
+  for (let index = current; index < target; index += 1) {
+    const version = index + 1
     const run = connection.transaction(() => {
       migrations[index](connection)
-      connection.pragma(`user_version = ${index + 1}`)
+      backfills[version]?.(connection)
+      connection.pragma(`user_version = ${version}`)
     })
     run()
   }
@@ -193,11 +371,17 @@ function migrate(connection: Database.Database): void {
 export function initDatabase(filePath: string): AppDatabase {
   if (db) return db
 
-  sqlite = new Database(filePath)
-  sqlite.pragma('journal_mode = WAL')
-  sqlite.pragma('foreign_keys = ON')
-  sqlite.pragma('synchronous = NORMAL')
-  migrate(sqlite)
+  const connection = new Database(filePath)
+  try {
+    connection.pragma('journal_mode = WAL')
+    connection.pragma('foreign_keys = ON')
+    connection.pragma('synchronous = NORMAL')
+    applyMigrations(connection, filePath)
+  } catch (error) {
+    connection.close()
+    throw error
+  }
+  sqlite = connection
 
   db = drizzle(sqlite, { schema })
   initialized = true

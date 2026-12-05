@@ -1,7 +1,18 @@
-import { formatDateKey } from '@shared/date'
-import type { ActiveView, Filter, Label, Project, Section, Task } from '@shared/types'
-import { runFilter } from './filter'
+import { addDays, formatDateKey } from '@shared/date'
+import type {
+  ActiveView,
+  CompletionRecord,
+  Filter,
+  Label,
+  Project,
+  Section,
+  Task
+} from '@shared/types'
+import { createTranslator } from '@shared/i18n'
+import { formatFilterIssue, runFilter, type FilterIssue } from './filter'
 import { completedDateKey, formatGroupTitle, taskDueDateKey } from './format'
+
+const ptBR = createTranslator('pt-BR')
 
 export interface TaskNode extends Task {
   children: TaskNode[]
@@ -13,19 +24,32 @@ export interface ViewGroup {
   tasks: TaskNode[]
   sectionId?: string | null
   projectId?: string | null
+  /** Day groups (Hoje, Em breve): dropping a task here reschedules it (E12b). */
+  dueDate?: string
+  /** The overdue group offers "Reagendar" (E12a). */
+  kind?: 'overdue'
 }
+
+/** Days the Upcoming view always shows, empty or not (plan E23b). */
+export const UPCOMING_DAYS = 14
 
 export interface ViewData {
   title: string
   groups: ViewGroup[]
   completed: TaskNode[]
+  /** All completed tasks of the view (the list shows `completedLimit`). */
+  completedTotal?: number
   totalOpen: number
   project?: Project
   label?: Label
   filter?: Filter
-  filterError?: string | null
+  filterError?: FilterIssue | null
+  /** The query runs, but part of it cannot match (unknown label, prefix…). */
+  filterWarnings?: FilterIssue[]
   emptyTitle: string
   emptyDescription: string
+  /** Hoje only: recurring tasks completed today (they advanced, so they are not in `completed`). */
+  completedRecurring?: CompletionRecord[]
 }
 
 export interface ViewSource {
@@ -34,12 +58,28 @@ export interface ViewSource {
   sections: Section[]
   labels: Label[]
   filters: Filter[]
+  recurringCompletedToday?: CompletionRecord[]
+  /** Calendar week of "esta semana" in filters (default monday). */
+  startOfWeek?: 'monday' | 'sunday'
+  /** How many completed tasks to show ("Mostrar mais" adds 50, E32.8). */
+  completedLimit?: number
 }
 
-function compareTasks(a: Task, b: Task): number {
+export function compareTasks(a: Task, b: Task): number {
   if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1
   if (a.childOrder !== b.childOrder) return a.childOrder - b.childOrder
   return a.createdAt.localeCompare(b.createdAt)
+}
+
+/**
+ * Nodes by task object: when a task (merged by identity, E36e) and its
+ * subtasks did not change, the tree gives back the same node, and memoized
+ * rows skip their render.
+ */
+const nodeCache = new WeakMap<Task, TaskNode>()
+
+function sameNodes(a: readonly TaskNode[], b: readonly TaskNode[]): boolean {
+  return a.length === b.length && a.every((node, index) => node === b[index])
 }
 
 export function buildTaskTree(tasks: Task[]): TaskNode[] {
@@ -63,10 +103,12 @@ export function buildTaskTree(tasks: Task[]): TaskNode[] {
   const toNode = (task: Task): TaskNode => {
     visited.add(task.id)
     const kids = (children.get(task.id) ?? []).sort(compareTasks)
-    return {
-      ...task,
-      children: kids.flatMap((child) => (visited.has(child.id) ? [] : [toNode(child)]))
-    }
+    const childNodes = kids.flatMap((child) => (visited.has(child.id) ? [] : [toNode(child)]))
+    const cached = nodeCache.get(task)
+    if (cached && sameNodes(cached.children, childNodes)) return cached
+    const node: TaskNode = { ...task, children: childNodes }
+    nodeCache.set(task, node)
+    return node
   }
 
   const tree = roots.sort(compareTasks).map(toNode)
@@ -87,7 +129,9 @@ function openTasks(tasks: Task[]): Task[] {
   return tasks.filter((task) => !task.isCompleted)
 }
 
-function completedTasks(tasks: Task[], limit = 50): Task[] {
+export const COMPLETED_PAGE = 50
+
+function completedTasks(tasks: Task[], limit = COMPLETED_PAGE): Task[] {
   return tasks
     .filter((task) => task.isCompleted)
     .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
@@ -100,6 +144,18 @@ function recentCompleted(tasks: Task[], todayKey: string): Task[] {
     if (completedDateKey(task) === todayKey) return true
     return taskDueDateKey(task) === todayKey
   })
+}
+
+/**
+ * Recurring tasks completed on `dayKey` whose task advanced and is still in
+ * the list. A series that ended shows the completed task itself, and a task
+ * deleted or archived since then is left out (plan E7e).
+ */
+export function recurringCompletedOn(source: ViewSource, dayKey: string): CompletionRecord[] {
+  const active = new Set(source.tasks.filter((task) => !task.isCompleted).map((task) => task.id))
+  return (source.recurringCompletedToday ?? []).filter(
+    (record) => record.completedDay === dayKey && active.has(record.taskId)
+  )
 }
 
 export function buildViewData(
@@ -115,7 +171,8 @@ export function buildViewData(
     return {
       title: 'Caixa de entrada',
       groups: open.length > 0 ? [{ id: 'inbox', title: '', tasks: buildTaskTree(open) }] : [],
-      completed: buildTaskTree(completedTasks(scoped)),
+      completed: buildTaskTree(completedTasks(scoped, source.completedLimit)),
+      completedTotal: scoped.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
       emptyTitle: 'Sua caixa de entrada está vazia',
       emptyDescription: 'Adicione uma tarefa para começar. Você pode organizá-la depois.'
@@ -132,16 +189,17 @@ export function buildViewData(
     const today = open.filter((task) => taskDueDateKey(task) === todayKey)
     const groups: ViewGroup[] = []
     if (overdue.length > 0) {
-      groups.push({ id: 'overdue', title: 'Atrasadas', tasks: buildTaskTree(overdue) })
+      groups.push({ id: 'overdue', title: 'Atrasadas', tasks: buildTaskTree(overdue), kind: 'overdue' })
     }
     if (today.length > 0) {
-      groups.push({ id: 'today', title: 'Hoje', tasks: buildTaskTree(today) })
+      groups.push({ id: 'today', title: 'Hoje', tasks: buildTaskTree(today), dueDate: todayKey })
     }
 
     return {
       title: 'Hoje',
       groups,
       completed: buildTaskTree(recentCompleted(source.tasks, todayKey)),
+      completedRecurring: recurringCompletedOn(source, todayKey),
       totalOpen: open.length,
       emptyTitle: 'Nada para hoje',
       emptyDescription: 'Aproveite o dia ou adicione uma tarefa com vencimento para hoje.'
@@ -163,12 +221,19 @@ export function buildViewData(
       list.push(task)
       byDate.set(key, list)
     }
-    const groups = [...byDate.entries()]
+    // The next 14 days always show, so a task can be dropped on an empty
+    // day (E12b); later dates only when they have tasks.
+    for (let offset = 1; offset <= UPCOMING_DAYS; offset += 1) {
+      const key = formatDateKey(addDays(now, offset))
+      if (!byDate.has(key)) byDate.set(key, [])
+    }
+    const groups: ViewGroup[] = [...byDate.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([key, tasks]) => ({
         id: key,
         title: formatGroupTitle(key, todayKey),
-        tasks: buildTaskTree(tasks)
+        tasks: buildTaskTree(tasks),
+        dueDate: key
       }))
 
     return {
@@ -224,7 +289,8 @@ export function buildViewData(
     return {
       title: project?.name ?? 'Projeto',
       groups,
-      completed: buildTaskTree(completedTasks(scoped)),
+      completed: buildTaskTree(completedTasks(scoped, source.completedLimit)),
+      completedTotal: scoped.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
       project,
       emptyTitle: project ? 'Este projeto está vazio' : 'Projeto não encontrado',
@@ -239,7 +305,8 @@ export function buildViewData(
     return {
       title: label ? `@${label.name}` : 'Etiqueta',
       groups: open.length > 0 ? [{ id: view.id, title: '', tasks: buildTaskTree(open) }] : [],
-      completed: buildTaskTree(completedTasks(scoped)),
+      completed: buildTaskTree(completedTasks(scoped, source.completedLimit)),
+      completedTotal: scoped.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
       label,
       emptyTitle: 'Nenhuma tarefa com esta etiqueta',
@@ -264,29 +331,67 @@ export function buildViewData(
       tasks: source.tasks,
       projects: source.projects,
       labels: source.labels,
-      now
+      now,
+      startOfWeek: source.startOfWeek
     })
     const open = openTasks(result.tasks)
     return {
       title: filter.name,
       groups: open.length > 0 ? [{ id: filter.id, title: '', tasks: buildTaskTree(open) }] : [],
-      completed: buildTaskTree(completedTasks(result.tasks)),
+      completed: buildTaskTree(completedTasks(result.tasks, source.completedLimit)),
+      completedTotal: result.tasks.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
       filter,
       filterError: result.error,
+      filterWarnings: result.warnings,
       emptyTitle: result.error ? 'Consulta inválida' : 'Nenhuma tarefa encontrada',
-      emptyDescription: result.error ?? 'Ajuste a consulta do filtro para ver outras tarefas.'
+      // pt-BR like the other texts of this module until E27c2 passes a translator.
+      emptyDescription: result.error
+        ? formatFilterIssue(result.error, ptBR)
+        : 'Ajuste a consulta do filtro para ver outras tarefas.'
     }
   }
 
+  // Views drawn elsewhere (productivity, archive) have no task list here.
   return {
-    title: 'Filtros',
+    title: '',
     groups: [],
     completed: [],
     totalOpen: 0,
-    emptyTitle: 'Filtros em breve',
-    emptyDescription: 'A criação de filtros personalizados será implementada em uma próxima etapa.'
+    emptyTitle: 'Nada para mostrar aqui',
+    emptyDescription: 'Escolha uma visão na barra lateral.'
   }
+}
+
+export interface SidebarCounts {
+  inbox: number
+  today: number
+  upcoming: number
+  byProject: Map<string, number>
+  byLabel: Map<string, number>
+}
+
+/**
+ * Every count of the sidebar in one pass over the tasks (plan E36b): one
+ * filter per project and per label made each change cost dozens of passes
+ * over 10 000 tasks.
+ */
+export function computeCounts(tasks: Task[], now = new Date()): SidebarCounts {
+  const todayKey = formatDateKey(now)
+  const counts: SidebarCounts = { inbox: 0, today: 0, upcoming: 0, byProject: new Map(), byLabel: new Map() }
+  for (const task of tasks) {
+    if (task.isCompleted) continue
+    if (task.projectId === null) counts.inbox += 1
+    else counts.byProject.set(task.projectId, (counts.byProject.get(task.projectId) ?? 0) + 1)
+    for (const labelId of new Set(task.labelIds)) {
+      counts.byLabel.set(labelId, (counts.byLabel.get(labelId) ?? 0) + 1)
+    }
+    const key = taskDueDateKey(task)
+    if (key === null) continue
+    if (key <= todayKey) counts.today += 1
+    else counts.upcoming += 1
+  }
+  return counts
 }
 
 export function countInbox(tasks: Task[]): number {

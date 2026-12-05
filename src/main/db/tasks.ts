@@ -1,20 +1,30 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
-import { RRule } from 'rrule'
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import type {
   BulkTaskAction,
   CreateTaskInput,
+  MoveTasksInput,
   ReorderTasksInput,
+  TaskChanges,
   ToggleTaskInput,
   UpdateTaskInput
 } from '@shared/api'
+import { normalizeDuePatch } from '@shared/due'
 import { formatDateKey, localTimeZone, parseDateKey } from '@shared/date'
-import { wouldCreateCycle } from '@shared/tree'
-import type { ArchivedTask, Task, TaskLabel } from '@shared/types'
+import { firstOccurrenceOnOrAfter, nextOccurrence } from '@shared/recurrence'
+import type { ArchivedTask, Task } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
-import { logChange, newId, nextOrder, nowIso } from './helpers'
+import { logChange, mutation, newId, nextOrder, nowIso } from './helpers'
+import {
+  recordCompletion,
+  removeLatestCompletion,
+  type CompletionRow
+} from './completions'
 import { ensureLabel, findLabelByName } from './labels'
+import { assertParent, descendantIds, endOrder, propagateContainer } from './task-tree'
+import { listReminderTimes, writeReminderTimes, type ReminderTime } from './reminders'
 import { sections } from './schema'
 import { taskLabels, tasks } from './schema'
+import { AppError, isAppError } from '@shared/errors'
 
 export interface TaskSnapshot extends Task {
   deletedAt: string | null
@@ -36,6 +46,7 @@ function toTask(row: typeof tasks.$inferSelect, labelIds: string[]): Task {
     dueString: row.dueString,
     isRecurring: row.isRecurring,
     recurrence: row.recurrence,
+    recurrenceMode: row.recurrenceMode === 'completion' ? 'completion' : 'due',
     childOrder: row.childOrder,
     isCompleted: row.isCompleted,
     completedAt: row.completedAt,
@@ -79,90 +90,89 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
   if (snapshots.length === 0) return
   const connection = getSqlite()
   const db = getDatabase()
+  // Undoing is a change too: the row is "updated now", not back in time (E32.14).
+  const restoredAt = nowIso()
   const existingLabels = new Set(
     (connection.prepare('SELECT id FROM labels').all() as Array<{ id: string }>).map(
       (row) => row.id
     )
   )
 
-  connection.pragma('foreign_keys = OFF')
-  try {
-    const run = connection.transaction(() => {
-      for (const snapshot of snapshots) {
-        connection
-          .prepare(
-            `INSERT INTO tasks (
-               id, content, description, project_id, section_id, parent_id, priority,
-               due_date, due_datetime, due_timezone, due_string, is_recurring,
-               recurrence, child_order, is_completed, completed_at, created_at,
-               updated_at, deleted_at, archived_at
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT(id) DO UPDATE SET
-               content = excluded.content,
-               description = excluded.description,
-               project_id = excluded.project_id,
-               section_id = excluded.section_id,
-               parent_id = excluded.parent_id,
-               priority = excluded.priority,
-               due_date = excluded.due_date,
-               due_datetime = excluded.due_datetime,
-               due_timezone = excluded.due_timezone,
-               due_string = excluded.due_string,
-               is_recurring = excluded.is_recurring,
-               recurrence = excluded.recurrence,
-               child_order = excluded.child_order,
-               is_completed = excluded.is_completed,
-               completed_at = excluded.completed_at,
-               created_at = excluded.created_at,
-               updated_at = excluded.updated_at,
-               deleted_at = excluded.deleted_at,
-               archived_at = excluded.archived_at`
-          )
-          .run(
-            snapshot.id,
-            snapshot.content,
-            snapshot.description,
-            snapshot.projectId,
-            snapshot.sectionId,
-            snapshot.parentId,
-            snapshot.priority,
-            snapshot.dueDate,
-            snapshot.dueDatetime,
-            snapshot.dueTimezone,
-            snapshot.dueString,
-            snapshot.isRecurring ? 1 : 0,
-            snapshot.recurrence,
-            snapshot.childOrder,
-            snapshot.isCompleted ? 1 : 0,
-            snapshot.completedAt,
-            snapshot.createdAt,
-            snapshot.updatedAt,
-            snapshot.deletedAt,
-            snapshot.archivedAt
-          )
+  const run = connection.transaction(() => {
+    // Snapshots may list a child before its parent: check foreign keys at
+    // the commit of the outermost transaction instead of row by row (the old
+    // foreign_keys=OFF had no effect inside a transaction, and the global
+    // foreign_key_check scanned the whole database on every undo).
+    connection.pragma('defer_foreign_keys = ON')
+    for (const snapshot of snapshots) {
+      connection
+        .prepare(
+          `INSERT INTO tasks (
+             id, content, description, project_id, section_id, parent_id, priority,
+             due_date, due_datetime, due_timezone, due_string, is_recurring,
+             recurrence, recurrence_mode, child_order, is_completed, completed_at, created_at,
+             updated_at, deleted_at, archived_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             content = excluded.content,
+             description = excluded.description,
+             project_id = excluded.project_id,
+             section_id = excluded.section_id,
+             parent_id = excluded.parent_id,
+             priority = excluded.priority,
+             due_date = excluded.due_date,
+             due_datetime = excluded.due_datetime,
+             due_timezone = excluded.due_timezone,
+             due_string = excluded.due_string,
+             is_recurring = excluded.is_recurring,
+             recurrence = excluded.recurrence,
+             recurrence_mode = excluded.recurrence_mode,
+             child_order = excluded.child_order,
+             is_completed = excluded.is_completed,
+             completed_at = excluded.completed_at,
+             created_at = excluded.created_at,
+             updated_at = excluded.updated_at,
+             deleted_at = excluded.deleted_at,
+             archived_at = excluded.archived_at`
+        )
+        .run(
+          snapshot.id,
+          snapshot.content,
+          snapshot.description,
+          snapshot.projectId,
+          snapshot.sectionId,
+          snapshot.parentId,
+          snapshot.priority,
+          snapshot.dueDate,
+          snapshot.dueDatetime,
+          snapshot.dueTimezone,
+          snapshot.dueString,
+          snapshot.isRecurring ? 1 : 0,
+          snapshot.recurrence,
+          snapshot.recurrenceMode ?? 'due',
+          snapshot.childOrder,
+          snapshot.isCompleted ? 1 : 0,
+          snapshot.completedAt,
+          snapshot.createdAt,
+          restoredAt,
+          snapshot.deletedAt,
+          snapshot.archivedAt
+        )
 
-        db.delete(taskLabels).where(eq(taskLabels.taskId, snapshot.id)).run()
-        const labelIds = snapshot.labelIds.filter((id) => existingLabels.has(id))
-        if (labelIds.length > 0) {
-          db.insert(taskLabels)
-            .values(labelIds.map((labelId) => ({ taskId: snapshot.id, labelId })))
-            .run()
-        }
+      db.delete(taskLabels).where(eq(taskLabels.taskId, snapshot.id)).run()
+      const labelIds = snapshot.labelIds.filter((id) => existingLabels.has(id))
+      if (labelIds.length > 0) {
+        db.insert(taskLabels)
+          .values(labelIds.map((labelId) => ({ taskId: snapshot.id, labelId })))
+          .run()
       }
+    }
 
-      // A snapshot may point to a section/project removed after it was taken;
-      // without this the restored task would be invisible.
-      sanitizeTaskContainers(snapshots.map((snapshot) => snapshot.id))
-
-      const violations = connection.pragma('foreign_key_check') as unknown[]
-      if (violations.length > 0) {
-        throw new Error('A restauração deixou referências inválidas')
-      }
-    })
-    run()
-  } finally {
-    connection.pragma('foreign_keys = ON')
-  }
+    // A snapshot may point to a section/project removed after it was taken;
+    // without this the restored task would be invisible.
+    sanitizeTaskContainers(snapshots.map((snapshot) => snapshot.id))
+  })
+  run()
 }
 
 /**
@@ -204,6 +214,35 @@ export function sanitizeTaskContainers(ids: string[]): string[] {
   return moved
 }
 
+/**
+ * Set-based version of sanitizeTaskContainers for every active task, used
+ * after importing or merging a backup. Returns how many tasks changed.
+ */
+export function sanitizeAllTaskContainers(): number {
+  const connection = getSqlite()
+  const timestamp = nowIso()
+  const toInbox = connection
+    .prepare(
+      `UPDATE tasks SET project_id = NULL, section_id = NULL, updated_at = ?
+       WHERE archived_at IS NULL AND deleted_at IS NULL AND project_id IS NOT NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM projects p
+           WHERE p.id = tasks.project_id AND p.deleted_at IS NULL AND p.archived_at IS NULL
+         )`
+    )
+    .run(timestamp).changes
+  const leaveSection = connection
+    .prepare(
+      `UPDATE tasks SET section_id = NULL, updated_at = ?
+       WHERE archived_at IS NULL AND deleted_at IS NULL AND section_id IS NOT NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM sections s WHERE s.id = tasks.section_id AND s.deleted_at IS NULL
+         )`
+    )
+    .run(timestamp).changes
+  return toInbox + leaveSection
+}
+
 export function softDeleteTaskSnapshots(ids: string[]): void {
   if (ids.length === 0) return
   const connection = getSqlite()
@@ -228,9 +267,6 @@ function labelMap(): Map<string, string[]> {
   return map
 }
 
-export function listTaskLabelLinks(): TaskLabel[] {
-  return getDatabase().select().from(taskLabels).all()
-}
 
 export function listTasks(): Task[] {
   const links = labelMap()
@@ -271,6 +307,50 @@ export function getTask(id: string): Task | null {
   )
 }
 
+/** Active (not deleted, not archived) tasks with these ids, labels included. */
+function activeTasksByIds(ids: string[]): Task[] {
+  const result: Task[] = []
+  // SQLite caps bound parameters: 500 ids per query.
+  for (let start = 0; start < ids.length; start += 500) {
+    const chunk = ids.slice(start, start + 500)
+    const rows = getDatabase()
+      .select()
+      .from(tasks)
+      .where(and(inArray(tasks.id, chunk), isNull(tasks.deletedAt), isNull(tasks.archivedAt)))
+      .all()
+    const labelsOf = new Map<string, string[]>()
+    for (const link of getDatabase().select().from(taskLabels).where(inArray(taskLabels.taskId, chunk)).all()) {
+      const list = labelsOf.get(link.taskId) ?? []
+      list.push(link.labelId)
+      labelsOf.set(link.taskId, list)
+    }
+    for (const row of rows) result.push(toTask(row, labelsOf.get(row.id) ?? []))
+  }
+  return result
+}
+
+/**
+ * The tasks an action touched, as they are now (plan E36e): the renderer
+ * merges them instead of reloading 10 000 tasks. Touched tasks that are no
+ * longer active (deleted, archived) are listed apart.
+ */
+export function taskChanges(ids: Iterable<string>, count: number): TaskChanges {
+  const unique = [...new Set(ids)]
+  const changed = activeTasksByIds(unique)
+  const active = new Set(changed.map((task) => task.id))
+  return { count, tasks: changed, removedIds: unique.filter((id) => !active.has(id)) }
+}
+
+/** The tasks and all their subtasks. */
+function withDescendants(ids: Iterable<string>): Set<string> {
+  const family = new Set<string>()
+  for (const id of ids) {
+    family.add(id)
+    for (const child of descendantIds(id)) family.add(child)
+  }
+  return family
+}
+
 function resolveLabelIds(input: { labelIds?: string[]; labelNames?: string[] }): string[] {
   const ids = new Set<string>(input.labelIds ?? [])
   for (const name of input.labelNames ?? []) {
@@ -306,21 +386,37 @@ export function createTask(input: CreateTaskInput): Task {
   const db = getDatabase()
   const id = newId()
   const timestamp = nowIso()
-  const order = nextOrder(connection, 'tasks', 'child_order')
-  const dueDatetime = input.dueDatetime ?? null
-  const dueDate = input.dueDate ?? deriveDueDate(dueDatetime)
+  const order = input.childOrder ?? nextOrder(connection, 'tasks', 'child_order')
   const recurrence = input.recurrence ?? null
+  // A recurrence without a date starts at its first occurrence from today.
+  const first =
+    recurrence && !input.dueDate && !input.dueDatetime
+      ? firstOccurrenceOnOrAfter({ rrule: recurrence, now: new Date() })
+      : null
+  const dueDatetime = input.dueDatetime ?? null
+  const dueDate = input.dueDate ?? first?.dueDate ?? deriveDueDate(dueDatetime)
 
   const labelIds = resolveLabelIds(input)
+  // A subtask lives in its parent's project and section (E14).
+  const parent = input.parentId ? assertParent(null, input.parentId) : null
+  // A section of another project is dropped (E32.2: "#Outro" with the
+  // section of the current project left the task in no list).
+  const sectionOwner = input.sectionId
+    ? (connection
+        .prepare('SELECT project_id FROM sections WHERE id = ? AND deleted_at IS NULL')
+        .get(input.sectionId) as { project_id: string } | undefined)
+    : undefined
+  const sectionId =
+    sectionOwner && sectionOwner.project_id === (input.projectId ?? null) ? input.sectionId : null
   const run = connection.transaction(() => {
     db.insert(tasks)
       .values({
         id,
         content,
         description: input.description ?? '',
-        projectId: input.projectId ?? null,
-        sectionId: input.sectionId ?? null,
-        parentId: input.parentId ?? null,
+        projectId: parent ? parent.project_id : (input.projectId ?? null),
+        sectionId: parent ? parent.section_id : (sectionId ?? null),
+        parentId: parent?.id ?? null,
         priority: input.priority ?? 4,
         dueDate,
         dueDatetime,
@@ -328,6 +424,7 @@ export function createTask(input: CreateTaskInput): Task {
         dueString: input.dueString ?? null,
         isRecurring: Boolean(recurrence),
         recurrence,
+        recurrenceMode: input.recurrenceMode ?? 'due',
         childOrder: order,
         isCompleted: false,
         completedAt: null,
@@ -354,7 +451,7 @@ export function createTask(input: CreateTaskInput): Task {
 
 export function updateTask(input: UpdateTaskInput): Task {
   const current = getTask(input.id)
-  if (!current) throw new Error('Tarefa não encontrada')
+  if (!current) throw new AppError('task.notFound', 'Tarefa não encontrada')
   const before = getTaskSnapshot(input.id)
 
   const connection = getSqlite()
@@ -380,19 +477,24 @@ export function updateTask(input: UpdateTaskInput): Task {
     }
   }
   if (input.parentId !== undefined) {
-    if (input.parentId === input.id) throw new Error('Uma tarefa não pode ser subtarefa de si mesma')
     if (input.parentId) {
-      const parentOf = connection.prepare('SELECT parent_id FROM tasks WHERE id = ?')
-      const cycle = wouldCreateCycle(input.id, input.parentId, (id) => {
-        const row = parentOf.get(id) as { parent_id: string | null } | undefined
-        return row?.parent_id ?? null
-      })
-      if (cycle) {
-        throw new Error('Uma tarefa não pode ser subtarefa de uma das suas subtarefas')
-      }
+      // Under a parent, the task goes to its project and section.
+      const parent = assertParent(input.id, input.parentId)
+      patch.projectId = parent.project_id
+      patch.sectionId = parent.section_id
     }
     patch.parentId = input.parentId
+  } else if (
+    current.parentId &&
+    ((patch.projectId !== undefined && patch.projectId !== current.projectId) ||
+      (patch.sectionId !== undefined && patch.sectionId !== current.sectionId))
+  ) {
+    // Moved out of its parent's project/section: it becomes top level.
+    patch.parentId = null
   }
+  const containerChanged =
+    (patch.projectId !== undefined && patch.projectId !== current.projectId) ||
+    (patch.sectionId !== undefined && patch.sectionId !== current.sectionId)
   if (input.priority !== undefined) patch.priority = input.priority
   if (input.childOrder !== undefined) patch.childOrder = input.childOrder
 
@@ -403,109 +505,166 @@ export function updateTask(input: UpdateTaskInput): Task {
     input.recurrence !== undefined
 
   if (touchesDue) {
-    const dueDatetime =
-      input.dueDatetime !== undefined ? input.dueDatetime : input.dueDate === null ? null : current.dueDatetime
-    const dueDate =
-      input.dueDate !== undefined ? input.dueDate : input.dueDatetime !== undefined ? deriveDueDate(dueDatetime) : current.dueDate
+    // Only a new day keeps the time; a new date drops the old typed text.
+    const due = normalizeDuePatch(
+      { dueDate: input.dueDate, dueDatetime: input.dueDatetime, dueString: input.dueString },
+      { dueDate: current.dueDate, dueDatetime: current.dueDatetime, dueString: current.dueString }
+    )
     const recurrence = input.recurrence !== undefined ? input.recurrence : input.dueDate === null ? null : current.recurrence
 
-    patch.dueDate = dueDate
-    patch.dueDatetime = dueDate ? dueDatetime : null
-    patch.dueTimezone = dueDate ? localTimeZone() : null
-    patch.dueString = dueDate ? (input.dueString !== undefined ? input.dueString : current.dueString) : null
+    patch.dueDate = due.dueDate
+    patch.dueDatetime = due.dueDatetime
+    patch.dueTimezone = due.dueDate ? localTimeZone() : null
+    patch.dueString = due.dueString
     patch.recurrence = recurrence
     patch.isRecurring = Boolean(recurrence)
+    if (recurrence && !due.dueDate) {
+      // A recurrence without a date starts at its first occurrence from today.
+      const first = firstOccurrenceOnOrAfter({ rrule: recurrence, now: new Date() })
+      if (first) {
+        patch.dueDate = first.dueDate
+        patch.dueTimezone = localTimeZone()
+      }
+    }
   }
+  if (input.recurrenceMode !== undefined) patch.recurrenceMode = input.recurrenceMode
 
   const shouldReplaceLabels = input.labelIds !== undefined || input.labelNames !== undefined
   const labelIds = shouldReplaceLabels ? resolveLabelIds(input) : []
 
+  // When the task changes project/section, its subtasks go along (E14);
+  // the undo step then holds the whole subtree.
+  const familyBefore = containerChanged ? collectTaskSnapshots(input.id) : null
   const run = connection.transaction(() => {
     db.update(tasks).set(patch).where(eq(tasks.id, input.id)).run()
     if (shouldReplaceLabels) replaceTaskLabels(input.id, labelIds)
-    const after = getTaskSnapshot(input.id)
+    if (containerChanged) {
+      const moved = getTask(input.id)
+      if (moved) propagateContainer(input.id, moved.projectId, moved.sectionId, patch.updatedAt ?? nowIso())
+    }
+    // A new date takes the reminders along (E21).
+    const reminderShift = touchesDue
+      ? shiftReminders(input.id, current, {
+          dueDate: patch.dueDate ?? null,
+          dueDatetime: patch.dueDatetime ?? null
+        })
+      : null
+    const after = familyBefore ? collectTaskSnapshots(input.id) : getTaskSnapshot(input.id)
     logChange(connection, 'task', input.id, 'update', {
       undoable: true,
       action: 'update',
       label: 'Editar tarefa',
-      before: before ? [before] : null,
-      after: after ? [after] : null
+      before: familyBefore ?? (before ? [before] : null),
+      after: Array.isArray(after) ? after : after ? [after] : null,
+      ...(reminderShift ? { reminders: reminderShift } : {})
     })
   })
   run()
 
   const updated = getTask(input.id)
-  if (!updated) throw new Error('Tarefa não encontrada')
+  if (!updated) throw new AppError('task.notFound', 'Tarefa não encontrada')
   return updated
 }
 
-function nextRecurringDue(task: Task): { dueDate: string; dueDatetime: string | null } | null {
-  if (!task.recurrence) return null
-  const baseDate = task.dueDatetime
-    ? new Date(task.dueDatetime)
-    : task.dueDate
-      ? parseDateKey(task.dueDate)
-      : new Date()
-  if (Number.isNaN(baseDate.getTime())) return null
-
-  try {
-    const options = RRule.parseString(task.recurrence)
-    options.dtstart = baseDate
-    const rule = new RRule(options)
-    const next = rule.after(baseDate, false)
-    if (!next) return null
-
-    if (task.dueDatetime) {
-      const withTime = new Date(next)
-      withTime.setHours(
-        baseDate.getHours(),
-        baseDate.getMinutes(),
-        baseDate.getSeconds(),
-        0
-      )
-      return {
-        dueDate: formatDateKey(withTime),
-        dueDatetime: withTime.toISOString()
-      }
-    }
-
-    return { dueDate: formatDateKey(next), dueDatetime: null }
-  } catch {
-    return null
+function dueInstant(due: { dueDate: string | null; dueDatetime: string | null }): number | null {
+  if (due.dueDatetime) {
+    const time = new Date(due.dueDatetime).getTime()
+    if (!Number.isNaN(time)) return time
   }
+  return due.dueDate ? parseDateKey(due.dueDate).getTime() : null
+}
+
+/**
+ * Moves the task's reminders by as much as the due date moved, so "30 min
+ * before" stays 30 min before (E8i, E21): when a recurrence advances and
+ * when the date is changed. A reminder still ahead is re-armed; one moved
+ * into the past counts as gone off. Returns the times before and after for
+ * the undo step (undo used to leave the reminders moved and re-armed).
+ */
+function shiftReminders(
+  taskId: string,
+  from: { dueDate: string | null; dueDatetime: string | null },
+  to: { dueDate: string | null; dueDatetime: string | null }
+): { before: ReminderTime[]; after: ReminderTime[] } | null {
+  const start = dueInstant(from)
+  const end = dueInstant(to)
+  if (start === null || end === null || start === end) return null
+  const before = listReminderTimes(taskId)
+  if (before.length === 0) return null
+  const now = Date.now()
+  const after = before.map((row): ReminderTime => {
+    const at = new Date(row.remindAt).getTime()
+    if (Number.isNaN(at)) return row
+    const moved = at + (end - start)
+    return {
+      id: row.id,
+      remindAt: new Date(moved).toISOString(),
+      firedAt: moved > now ? null : (row.firedAt ?? new Date(now).toISOString())
+    }
+  })
+  writeReminderTimes(after)
+  return { before, after }
 }
 
 export function toggleTask(input: ToggleTaskInput): Task {
   const current = getTask(input.id)
-  if (!current) throw new Error('Tarefa não encontrada')
+  if (!current) throw new AppError('task.notFound', 'Tarefa não encontrada')
   const before = getTaskSnapshot(input.id)
 
   const connection = getSqlite()
   const db = getDatabase()
   const timestamp = nowIso()
 
-  if (input.completed && current.isRecurring) {
-    const next = nextRecurringDue(current)
+  // Nothing to do (e.g. reopening an active recurring task): no empty undo
+  // step (E7f).
+  if (!input.completed && !current.isCompleted) return current
+  if (input.completed && current.isCompleted) return current
+
+  if (input.completed && current.isRecurring && current.recurrence) {
+    const next = nextOccurrence({
+      rrule: current.recurrence,
+      mode: current.recurrenceMode,
+      dueDate: current.dueDate,
+      dueDatetime: current.dueDatetime,
+      now: new Date()
+    })
     if (next) {
+      const family = collectTaskSnapshots(input.id)
       db.update(tasks)
         .set({
           dueDate: next.dueDate,
           dueDatetime: next.dueDatetime,
           dueTimezone: localTimeZone(),
+          recurrence: next.rrule,
           updatedAt: timestamp
         })
         .where(eq(tasks.id, input.id))
         .run()
-      const after = getTaskSnapshot(input.id)
+      // The next occurrence starts with its checklist open again (E8i).
+      const reopen = connection.prepare(
+        `UPDATE tasks SET is_completed = 0, completed_at = NULL, updated_at = ?
+         WHERE id = ? AND is_completed = 1 AND deleted_at IS NULL AND archived_at IS NULL`
+      )
+      for (const snapshot of family) {
+        if (snapshot.id !== input.id) reopen.run(timestamp, snapshot.id)
+      }
+      const reminderShift = shiftReminders(input.id, current, next)
+      // This occurrence counts for productivity like any completion (E7b).
+      const completion = recordCompletion(current, timestamp)
+      const after = family
+        .map((snapshot) => getTaskSnapshot(snapshot.id))
+        .filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
       logChange(connection, 'task', input.id, 'update', {
         undoable: true,
         action: 'update',
         label: 'Avançar recorrência',
-        before: before ? [before] : null,
-        after: after ? [after] : null
+        before: family,
+        after,
+        completions: { added: [completion], removed: [] },
+        ...(reminderShift ? { reminders: reminderShift } : {})
       })
       const advanced = getTask(input.id)
-      if (!advanced) throw new Error('Tarefa não encontrada')
+      if (!advanced) throw new AppError('task.notFound', 'Tarefa não encontrada')
       return advanced
     }
   }
@@ -519,21 +678,26 @@ export function toggleTask(input: ToggleTaskInput): Task {
     .where(eq(tasks.id, input.id))
     .run()
 
+  const added = input.completed ? [recordCompletion(current, timestamp)] : []
+  const removed = input.completed ? [] : [removeLatestCompletion(input.id)].filter(
+    (row): row is CompletionRow => row !== null
+  )
   const after = getTaskSnapshot(input.id)
   logChange(connection, 'task', input.id, 'update', {
     undoable: true,
     action: 'update',
     label: input.completed ? 'Concluir tarefa' : 'Reabrir tarefa',
     before: before ? [before] : null,
-    after: after ? [after] : null
+    after: after ? [after] : null,
+    completions: { added, removed }
   })
 
   const updated = getTask(input.id)
-  if (!updated) throw new Error('Tarefa não encontrada')
+  if (!updated) throw new AppError('task.notFound', 'Tarefa não encontrada')
   return updated
 }
 
-export function reorderTasks(input: ReorderTasksInput): Task[] {
+export function reorderTasks(input: ReorderTasksInput): TaskChanges {
   const connection = getSqlite()
   const db = getDatabase()
   const timestamp = nowIso()
@@ -630,8 +794,9 @@ export function reorderTasks(input: ReorderTasksInput): Task[] {
         current.sectionId !== snapshot.sectionId)
     )
   })
+  const beforeById = new Map(before.map((snapshot) => [snapshot.id, snapshot]))
   const changedAfter = after.filter((snapshot) => {
-    const previous = before.find((item) => item.id === snapshot.id)
+    const previous = beforeById.get(snapshot.id)
     return (
       previous &&
       (previous.childOrder !== snapshot.childOrder ||
@@ -655,10 +820,202 @@ export function reorderTasks(input: ReorderTasksInput): Task[] {
     })
   }
 
-  return listTasks()
+  return taskChanges(affectedIds, updates.length)
 }
 
-export function bulkTasks(input: BulkTaskAction): { count: number } {
+/**
+ * Copies a task with its subtasks and labels right below it, in one undo
+ * step (plan E11c). Comments, attachments and reminders stay with the
+ * original (decision 10).
+ */
+export function duplicateTask(id: string): Task {
+  return mutation('task.duplicate', () => {
+    const source = getTask(id)
+    if (!source) throw new AppError('task.notFound', 'Tarefa não encontrada')
+    const connection = getSqlite()
+    const db = getDatabase()
+    const timestamp = nowIso()
+    const family = collectTaskSnapshots(id).filter(
+      (snapshot) => snapshot.deletedAt === null && snapshot.archivedAt === null
+    )
+    const ids = new Map(family.map((snapshot) => [snapshot.id, newId()]))
+    const next = connection
+      .prepare(
+        `SELECT MIN(child_order) AS next FROM tasks
+         WHERE deleted_at IS NULL AND archived_at IS NULL AND child_order > ?
+           AND parent_id IS ? AND project_id IS ? AND section_id IS ?`
+      )
+      .get(source.childOrder, source.parentId, source.projectId, source.sectionId) as {
+      next: number | null
+    }
+    const rootOrder =
+      next.next === null ? source.childOrder + 1 : (source.childOrder + next.next) / 2
+
+    for (const snapshot of family) {
+      const copyId = ids.get(snapshot.id) as string
+      db.insert(tasks)
+        .values({
+          id: copyId,
+          content: snapshot.content,
+          description: snapshot.description,
+          projectId: snapshot.projectId,
+          sectionId: snapshot.sectionId,
+          parentId: snapshot.id === id ? snapshot.parentId : (ids.get(snapshot.parentId ?? '') ?? null),
+          priority: snapshot.priority,
+          dueDate: snapshot.dueDate,
+          dueDatetime: snapshot.dueDatetime,
+          dueTimezone: snapshot.dueTimezone,
+          dueString: snapshot.dueString,
+          isRecurring: snapshot.isRecurring,
+          recurrence: snapshot.recurrence,
+          recurrenceMode: snapshot.recurrenceMode,
+          childOrder: snapshot.id === id ? rootOrder : snapshot.childOrder,
+          isCompleted: snapshot.isCompleted,
+          completedAt: snapshot.completedAt,
+          createdAt: timestamp,
+          updatedAt: timestamp
+        })
+        .run()
+      replaceTaskLabels(copyId, snapshot.labelIds)
+    }
+    const copyId = ids.get(id) as string
+    logChange(connection, 'task', copyId, 'create', {
+      undoable: true,
+      action: 'create',
+      label: 'Duplicar tarefa',
+      before: null,
+      after: [...ids.values()]
+        .map((taskId) => getTaskSnapshot(taskId))
+        .filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
+    })
+    const copy = getTask(copyId)
+    if (!copy) throw new AppError('task.notFound', 'Tarefa não encontrada')
+    return copy
+  })
+}
+
+/** Moves tasks with their subtasks in one undo step (plan E14). */
+export function moveTasks(input: MoveTasksInput): TaskChanges {
+  // Subtasks go along: they change project/section too.
+  const touched = withDescendants(input.ids)
+  const result = mutation('task.move', () => applyMove(input), { count: input.ids.length })
+  return taskChanges(touched, result.count)
+}
+
+function hasAncestorIn(id: string, ids: ReadonlySet<string>): boolean {
+  const parentOf = getSqlite().prepare('SELECT parent_id FROM tasks WHERE id = ?')
+  const seen = new Set<string>()
+  let current = (parentOf.get(id) as { parent_id: string | null } | undefined)?.parent_id ?? null
+  while (current && !seen.has(current)) {
+    if (ids.has(current)) return true
+    seen.add(current)
+    current = (parentOf.get(current) as { parent_id: string | null } | undefined)?.parent_id ?? null
+  }
+  return false
+}
+
+function applyMove(input: MoveTasksInput): { count: number } {
+  const connection = getSqlite()
+  const timestamp = nowIso()
+  const selected = new Set(input.ids)
+  const roots = input.ids.filter((id) => !hasAncestorIn(id, selected))
+  const sectionProject = connection.prepare(
+    'SELECT project_id FROM sections WHERE id = ? AND deleted_at IS NULL'
+  )
+  let count = 0
+
+  for (const id of roots) {
+    const current = getTask(id)
+    if (!current) continue
+
+    let parentId: string | null
+    let projectId: string | null
+    let sectionId: string | null
+    if (input.parentId) {
+      const parent = assertParent(id, input.parentId)
+      parentId = parent.id
+      projectId = parent.project_id
+      sectionId = parent.section_id
+    } else {
+      projectId = input.projectId !== undefined ? input.projectId : current.projectId
+      if (input.sectionId) {
+        const section = sectionProject.get(input.sectionId) as { project_id: string } | undefined
+        if (!section) throw new AppError('section.notFound', 'Seção não encontrada')
+        if (input.projectId === undefined) projectId = section.project_id
+        sectionId = input.sectionId
+      } else if (input.sectionId === null) {
+        sectionId = null
+      } else {
+        sectionId = projectId === current.projectId ? current.sectionId : null
+      }
+      const sameContainer = projectId === current.projectId && sectionId === current.sectionId
+      parentId = input.parentId === null ? null : sameContainer ? current.parentId : null
+    }
+
+    const unchanged =
+      parentId === current.parentId &&
+      projectId === current.projectId &&
+      sectionId === current.sectionId &&
+      input.childOrder === undefined
+    if (unchanged) continue
+
+    const childOrder =
+      roots.length === 1 && input.childOrder !== undefined
+        ? input.childOrder
+        : endOrder(parentId, projectId, sectionId)
+    const before = collectTaskSnapshots(id)
+    connection
+      .prepare(
+        `UPDATE tasks SET parent_id = ?, project_id = ?, section_id = ?, child_order = ?, updated_at = ?
+         WHERE id = ?`
+      )
+      .run(parentId, projectId, sectionId, childOrder, timestamp, id)
+    propagateContainer(id, projectId, sectionId, timestamp)
+    logChange(connection, 'task', id, 'update', {
+      undoable: true,
+      action: 'update',
+      label: 'Mover tarefa',
+      before,
+      after: collectTaskSnapshots(id)
+    })
+    count += 1
+  }
+  return { count }
+}
+
+function bulkActionCode(input: BulkTaskAction): string {
+  switch (input.action) {
+    case 'complete':
+      return input.completed ? 'task.complete' : 'task.reopen'
+    case 'delete':
+      return 'task.delete'
+    case 'move':
+      return 'task.move'
+    case 'priority':
+      return 'task.priority'
+    case 'schedule':
+      return 'task.schedule'
+    case 'labels':
+      return 'task.labels'
+    case 'archive':
+      return 'task.archive'
+  }
+}
+
+/** Applies one action to many tasks as a single transaction and undo step. */
+export function bulkTasks(input: BulkTaskAction): TaskChanges {
+  // Subtasks are touched too (moved, deleted, archived, completed with the parent).
+  const touched = withDescendants(input.ids)
+  const result = mutation(bulkActionCode(input), () => applyBulk(input), { count: input.ids.length })
+  return taskChanges(touched, result.count)
+}
+
+function applyBulk(input: BulkTaskAction): { count: number } {
+  // Subtasks go with their tasks; a selected subtask whose parent is also
+  // selected moves with it (E14).
+  if (input.action === 'move') {
+    return applyMove({ ids: input.ids, projectId: input.projectId, sectionId: input.sectionId })
+  }
   let count = 0
 
   for (const id of input.ids) {
@@ -675,18 +1032,16 @@ export function bulkTasks(input: BulkTaskAction): { count: number } {
         continue
       }
 
-      if (input.action === 'move') {
-        updateTask({
-          id,
-          projectId: input.projectId,
-          sectionId: input.sectionId
-        })
+
+      if (input.action === 'priority') {
+        updateTask({ id, priority: input.priority })
         count += 1
         continue
       }
 
-      if (input.action === 'priority') {
-        updateTask({ id, priority: input.priority })
+      if (input.action === 'schedule') {
+        // normalizeDuePatch keeps each task's time on the new day.
+        updateTask({ id, dueDate: input.dueDate })
         count += 1
         continue
       }
@@ -705,13 +1060,7 @@ export function bulkTasks(input: BulkTaskAction): { count: number } {
     } catch (error) {
       // A parent selected together with its child can disappear during bulk
       // delete. Skip entries that no longer exist instead of failing the batch.
-      const message = error instanceof Error ? error.message : ''
-      if (
-        message.includes('não encontrada') ||
-        message.includes('não encontrado')
-      ) {
-        continue
-      }
+      if (isAppError(error, 'task.notFound')) continue
       throw error
     }
   }
@@ -721,7 +1070,7 @@ export function bulkTasks(input: BulkTaskAction): { count: number } {
 
 export function deleteTask(id: string): void {
   const current = getTask(id)
-  if (!current) throw new Error('Tarefa não encontrada')
+  if (!current) throw new AppError('task.notFound', 'Tarefa não encontrada')
   const before = collectTaskSnapshots(id)
 
   const connection = getSqlite()
@@ -748,41 +1097,5 @@ export function deleteTask(id: string): void {
   })
 }
 
-export function countOpenTasksByProject(): Map<string, number> {
-  const rows = getDatabase()
-    .select({ projectId: tasks.projectId, count: sql<number>`count(*)` })
-    .from(tasks)
-    .where(and(isNull(tasks.deletedAt), eq(tasks.isCompleted, false), sql`${tasks.projectId} IS NOT NULL`))
-    .groupBy(tasks.projectId)
-    .all()
 
-  const map = new Map<string, number>()
-  for (const row of rows) {
-    if (row.projectId) map.set(row.projectId, row.count)
-  }
-  return map
-}
 
-export function countOpenTasksByLabel(): Map<string, number> {
-  const rows = getSqlite()
-    .prepare(
-      `SELECT tl.label_id AS labelId, COUNT(*) AS count
-       FROM task_labels tl
-       JOIN tasks t ON t.id = tl.task_id
-       WHERE t.deleted_at IS NULL AND t.is_completed = 0
-       GROUP BY tl.label_id`
-    )
-    .all() as Array<{ labelId: string; count: number }>
-  return new Map(rows.map((row) => [row.labelId, row.count]))
-}
-
-export function listTasksByIds(ids: string[]): Task[] {
-  if (ids.length === 0) return []
-  const links = labelMap()
-  return getDatabase()
-    .select()
-    .from(tasks)
-    .where(and(isNull(tasks.deletedAt), inArray(tasks.id, ids)))
-    .all()
-    .map((row) => toTask(row, links.get(row.id) ?? []))
-}

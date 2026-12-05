@@ -8,6 +8,7 @@ import type { Section } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nextOrder, nowIso } from './helpers'
 import { sections } from './schema'
+import { AppError } from '@shared/errors'
 
 function toSection(row: typeof sections.$inferSelect): Section {
   return {
@@ -70,7 +71,7 @@ export function createSection(input: CreateSectionInput): Section {
 
 export function updateSection(input: UpdateSectionInput): Section {
   const current = getSection(input.id)
-  if (!current) throw new Error('Seção não encontrada')
+  if (!current) throw new AppError('section.notFound', 'Seção não encontrada')
 
   const patch: Partial<typeof sections.$inferInsert> = { updatedAt: nowIso() }
   if (input.name !== undefined) {
@@ -84,7 +85,7 @@ export function updateSection(input: UpdateSectionInput): Section {
   logChange(getSqlite(), 'section', input.id, 'update', input)
 
   const updated = getSection(input.id)
-  if (!updated) throw new Error('Seção não encontrada')
+  if (!updated) throw new AppError('section.notFound', 'Seção não encontrada')
   return updated
 }
 
