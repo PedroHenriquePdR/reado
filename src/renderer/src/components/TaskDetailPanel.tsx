@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
   Bell,
@@ -23,19 +23,15 @@ import { formatDateKey, pad2, parseDateKey } from '@shared/date'
 import type { Attachment, Comment, Reminder, Task } from '@shared/types'
 import { useClock } from '../lib/clock'
 import { colorHex, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
+import { formatDue } from '../lib/format'
 import { useAutoFocus } from '../lib/hooks'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
+import { DueDatePicker } from './DueDatePicker'
 import { TaskComposer } from './TaskComposer'
 import { TaskRow } from './TaskRow'
 import styles from './TaskDetailPanel.module.css'
-
-function timeInputValue(task: Task): string {
-  if (!task.dueDatetime) return ''
-  const date = new Date(task.dueDatetime)
-  if (Number.isNaN(date.getTime())) return ''
-  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`
-}
 
 export function TaskDetailPanel(): React.JSX.Element | null {
   const selectedTaskId = useAppStore((state) => state.selectedTaskId)
@@ -48,7 +44,12 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const deleteTask = useAppStore((state) => state.deleteTask)
   const closeTask = useAppStore((state) => state.closeTask)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
+  const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   const now = useClock()
+  const t = useT()
+  const [dueOpen, setDueOpen] = useState(false)
+  const dueButtonRef = useRef<HTMLButtonElement | null>(null)
+  const closeDue = useCallback(() => setDueOpen(false), [])
   const notify = useAppStore((state) => state.notify)
 
   const task = tasks.find((item) => item.id === selectedTaskId)
@@ -132,7 +133,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     .filter((label): label is NonNullable<typeof label> => Boolean(label))
   const children = tasks.filter((item) => item.parentId === task.id)
   const dueDateValue = task.dueDate ?? ''
-  const dueTimeValue = timeInputValue(task)
+  const dueText = formatDue(task, now, timeFormat) ?? t('dueDatePicker.noDate')
 
   const saveContent = async (): Promise<void> => {
     const next = content.trim()
@@ -325,29 +326,24 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               </span>
               <span className={styles.fieldLabel}>Vencimento</span>
               <div className={styles.dateGroup}>
-                <input
-                  type="date"
-                  className={styles.dateInput}
-                  value={dueDateValue}
-                  onChange={(event) => void applySchedule(event.target.value, dueTimeValue)}
-                  aria-label="Data de vencimento"
-                />
-                <input
-                  type="time"
-                  className={styles.timeInput}
-                  value={dueTimeValue}
-                  onChange={(event) =>
-                    void applySchedule(dueDateValue, event.target.value)
-                  }
-                  disabled={!dueDateValue}
-                  aria-label="Hora de vencimento"
-                />
+                <button
+                  ref={dueButtonRef}
+                  type="button"
+                  className={styles.dueButton}
+                  data-empty={!dueDateValue}
+                  onClick={() => setDueOpen((open) => !open)}
+                  aria-haspopup="dialog"
+                  aria-expanded={dueOpen}
+                  aria-label={t('dueDatePicker.trigger', { value: dueText })}
+                >
+                  {dueText}
+                </button>
                 {dueDateValue ? (
                   <button
                     className={styles.clearButton}
                     onClick={() => void applySchedule('', '')}
-                    aria-label="Remover vencimento"
-                    title="Remover vencimento"
+                    aria-label={t('dueDatePicker.clear')}
+                    title={t('dueDatePicker.clear')}
                   >
                     <X size={13} />
                   </button>
@@ -358,6 +354,16 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   </span>
                 ) : null}
               </div>
+              <DueDatePicker
+                open={dueOpen}
+                onClose={closeDue}
+                anchorRef={dueButtonRef}
+                due={{ dueDate: task.dueDate, dueDatetime: task.dueDatetime, dueString: task.dueString }}
+                now={now}
+                startOfWeek={startOfWeek}
+                timeFormat={timeFormat}
+                onApply={(change) => void updateTask({ id: task.id, ...change })}
+              />
             </div>
 
             <div className={styles.field}>

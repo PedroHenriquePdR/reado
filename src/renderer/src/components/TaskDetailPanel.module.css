@@ -202,6 +202,26 @@ html[data-theme='dark'] .backdrop {
   width: 138px;
 }
 
+.dueButton {
+  height: 30px;
+  min-width: 138px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12px;
+  text-align: left;
+}
+
+.dueButton[data-empty='true'] {
+  color: var(--text-muted);
+}
+
+.dueButton:hover {
+  border-color: var(--text-faint);
+}
+
 .timeInput {
   width: 92px;
 }

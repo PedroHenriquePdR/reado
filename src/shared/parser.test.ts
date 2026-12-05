@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseQuickAdd } from './parser'
+import { parseDue, parseQuickAdd } from './parser'
 
 const NOW = new Date(2026, 11, 4, 10, 0, 0) // sexta-feira, 4 de dezembro de 2026
 
@@ -106,5 +106,43 @@ describe('parseQuickAdd', () => {
     const fifteen = parseQuickAdd('Fatura todo mês dia 15', { now: NOW })
     expect(fifteen.recurrence).toBe('FREQ=MONTHLY;BYMONTHDAY=15')
     expect(fifteen.dueDate).toBe('2026-12-15')
+  })
+})
+
+describe('parseDue (E13b)', () => {
+  it('entende dia, hora e recorrência e devolve o resto do texto', () => {
+    expect(parseDue('amanhã 15h', { now: NOW })).toMatchObject({
+      dueDate: '2026-12-05',
+      dueDatetime: new Date(2026, 11, 5, 15, 0).toISOString(),
+      recurrence: null,
+      rest: '',
+      clear: false
+    })
+    expect(parseDue('toda segunda', { now: NOW })).toMatchObject({
+      dueDate: '2026-12-07',
+      recurrence: 'FREQ=WEEKLY;BYDAY=MO',
+      rest: ''
+    })
+    expect(parseDue('Ligar amanhã', { now: NOW })).toMatchObject({ dueDate: '2026-12-05', rest: 'Ligar' })
+  })
+
+  it('hora sozinha cai na data-base, não em hoje', () => {
+    expect(parseDue('às 15h', { now: NOW, baseDate: '2026-12-10' }).dueDatetime).toBe(
+      new Date(2026, 11, 10, 15, 0).toISOString()
+    )
+    expect(parseDue('às 15h', { now: NOW }).dueDate).toBe('2026-12-04')
+  })
+
+  it('"sem data" pede para limpar; texto sem data não acha nada', () => {
+    expect(parseDue('Sem data', { now: NOW })).toMatchObject({ clear: true, dueDate: null })
+    expect(parseDue('no date', { now: NOW }).clear).toBe(true)
+    expect(parseDue('qualquer coisa', { now: NOW })).toMatchObject({ dueDate: null, clear: false })
+  })
+
+  it('no quick add, "sem data" sozinho continua sendo o título', () => {
+    expect(parseQuickAdd('sem data', { now: NOW })).toMatchObject({
+      content: 'sem data',
+      dueDate: null
+    })
   })
 })

@@ -17,6 +17,28 @@ export const en: Catalog = {
   toast: {
     close: 'Dismiss'
   },
+  dueDatePicker: {
+    trigger: 'Due date: {value}',
+    noDate: 'No date',
+    label: 'Pick a date',
+    inputLabel: 'Type a date',
+    placeholder: 'tomorrow 3pm, every monday, the 10th…',
+    notUnderstood: 'That date was not understood',
+    clears: 'Removes the date',
+    repeats: 'repeats',
+    quick: {
+      today: 'Today',
+      tomorrow: 'Tomorrow',
+      weekend: 'This weekend',
+      nextWeek: 'Next week',
+      none: 'No date'
+    },
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    time: 'Time',
+    removeTime: 'No time',
+    clear: 'Remove due date'
+  },
   menus: {
     project: {
       label: 'Project actions',

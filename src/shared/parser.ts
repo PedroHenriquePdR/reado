@@ -7,7 +7,24 @@ import type { Priority, Project } from './types'
 export interface QuickAddContext {
   now?: Date
   projects?: Pick<Project, 'id' | 'name'>[]
+  /** Day a time alone ("às 15h") falls on; default today (plan E33). */
+  baseDate?: string | null
 }
+
+/** Due date found in a text (plan E13b), and what is left of the text. */
+export interface ParsedDue {
+  dueDate: string | null
+  dueDatetime: string | null
+  /** The pieces of text that made the date ("amanhã, 15h"). */
+  dueString: string | null
+  recurrence: string | null
+  /** The text without those pieces. */
+  rest: string
+  /** The whole text asks for no date ("sem data", "no date"). */
+  clear: boolean
+}
+
+const NO_DATE = new Set(['sem data', 'no date', 'sem prazo', 'nenhuma'])
 
 export interface ParsedQuickAdd {
   content: string
@@ -439,13 +456,20 @@ function extractWeekday(
  * Parses Todoist-style quick add syntax:
  * "Comprar leite amanhã às 18h @mercado p2 #Pessoal"
  */
-export function parseQuickAdd(input: string, context: QuickAddContext = {}): ParsedQuickAdd {
-  const now = context.now ?? new Date()
-  const projects = context.projects ?? []
-  let working = input.replace(/\s{2,}/g, ' ').trim()
-
-  const { content: withoutTokens, projectName, labelNames, priority } = splitTokens(working)
-  working = withoutTokens
+/**
+ * Date, time and recurrence written in `text` ("amanhã 15h", "toda segunda",
+ * "dia 10"), in Portuguese or English. Shared by quick add and the date
+ * picker (plan E13b).
+ */
+export function parseDue(
+  text: string,
+  options: { now?: Date; baseDate?: string | null } = {}
+): ParsedDue {
+  const now = options.now ?? new Date()
+  let working = text.replace(/\s{2,}/g, ' ').trim()
+  if (NO_DATE.has(normalize(working))) {
+    return { dueDate: null, dueDatetime: null, dueString: null, recurrence: null, rest: '', clear: true }
+  }
 
   const recurrence = detectRecurrence(working, now)
   let recurrenceText: string | null = null
@@ -501,7 +525,7 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
   }
 
   if (!dueDate && time) {
-    dueDate = formatDateKey(now)
+    dueDate = options.baseDate ?? formatDateKey(now)
   }
 
   let dueDatetime: string | null = extractedRelativeDateTime.match
@@ -513,7 +537,6 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
     dueDatetime = date.toISOString()
   }
 
-  const project = findProject(projectName, projects)
   const dueString =
     [
       recurrenceText,
@@ -528,11 +551,34 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
       .join(', ') || null
 
   return {
-    content: cleanupContent(working),
     dueDate,
     dueDatetime,
     dueString,
     recurrence: recurrence?.rrule ?? null,
+    rest: working.replace(/\s+/g, ' ').trim(),
+    clear: false
+  }
+}
+
+export function parseQuickAdd(input: string, context: QuickAddContext = {}): ParsedQuickAdd {
+  const now = context.now ?? new Date()
+  const projects = context.projects ?? []
+  let working = input.replace(/\s{2,}/g, ' ').trim()
+
+  const { content: withoutTokens, projectName, labelNames, priority } = splitTokens(working)
+  working = withoutTokens
+
+  const due = parseDue(working, { now, baseDate: context.baseDate })
+  // "sem data" alone clears a date in the picker; in quick add it is a title.
+  if (!due.clear) working = due.rest
+  const project = findProject(projectName, projects)
+
+  return {
+    content: cleanupContent(working),
+    dueDate: due.dueDate,
+    dueDatetime: due.dueDatetime,
+    dueString: due.dueString,
+    recurrence: due.recurrence,
     priority,
     projectId: project.id,
     projectName: project.name,

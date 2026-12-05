@@ -501,6 +501,47 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('seletor de data: texto, atalho, "sem data" e Esc que fecha só o seletor', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Consulta E2E')
+      await page.getByText('Consulta E2E', { exact: true }).click()
+      const panel = page.locator('aside[aria-label="Detalhes da tarefa"]')
+      const trigger = panel.getByRole('button', { name: /^Vencimento:/ })
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
+      await expect(trigger).toHaveText('Sem data')
+
+      await trigger.click()
+      await picker.getByLabel('Digite a data').fill('amanhã 15h')
+      await expect(picker.getByText('Amanhã 15:00')).toBeVisible()
+      await page.keyboard.press('Enter')
+      await expect(picker).toBeHidden()
+      await expect(trigger).toHaveText('Amanhã 15:00')
+
+      // A quick option moves the day and keeps the time.
+      await trigger.click()
+      await picker.getByRole('button', { name: /^Hoje/ }).click()
+      await expect(trigger).toHaveText('Hoje 15:00')
+
+      // Esc closes the picker only; the panel stays and the focus returns.
+      await trigger.click()
+      await expect(picker).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(picker).toBeHidden()
+      await expect(panel).toBeVisible()
+      await expect(trigger).toBeFocused()
+
+      await trigger.click()
+      await picker.getByLabel('Digite a data').fill('sem data')
+      await expect(picker.getByText('Remove a data')).toBeVisible()
+      await page.keyboard.press('Enter')
+      await expect(trigger).toHaveText('Sem data')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('importa uma exportação CSV do Todoist pelo app empacotado', async () => {
     const profile = createProfile()
     runTodoistImport(profile, 'todoist-import-sample.csv')

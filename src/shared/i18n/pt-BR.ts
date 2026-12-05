@@ -18,6 +18,28 @@ export const ptBR = {
   toast: {
     close: 'Fechar aviso'
   },
+  dueDatePicker: {
+    trigger: 'Vencimento: {value}',
+    noDate: 'Sem data',
+    label: 'Escolher data',
+    inputLabel: 'Digite a data',
+    placeholder: 'amanhã 15h, toda segunda, dia 10…',
+    notUnderstood: 'Não entendi essa data',
+    clears: 'Remove a data',
+    repeats: 'repete',
+    quick: {
+      today: 'Hoje',
+      tomorrow: 'Amanhã',
+      weekend: 'Fim de semana',
+      nextWeek: 'Próxima semana',
+      none: 'Sem data'
+    },
+    previousMonth: 'Mês anterior',
+    nextMonth: 'Próximo mês',
+    time: 'Hora',
+    removeTime: 'Sem hora',
+    clear: 'Remover vencimento'
+  },
   menus: {
     project: {
       label: 'Ações do projeto',

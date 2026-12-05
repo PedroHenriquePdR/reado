@@ -1,5 +1,5 @@
 {
-  "total": 316,
+  "total": 312,
   "files": {
     "src/renderer/src/App.tsx": 4,
     "src/renderer/src/components/ArchiveView.tsx": 8,
@@ -20,7 +20,7 @@
     "src/renderer/src/components/SearchDialog.tsx": 9,
     "src/renderer/src/components/Sidebar.tsx": 34,
     "src/renderer/src/components/TaskComposer.tsx": 6,
-    "src/renderer/src/components/TaskDetailPanel.tsx": 51,
+    "src/renderer/src/components/TaskDetailPanel.tsx": 47,
     "src/renderer/src/components/TaskRow.tsx": 7,
     "src/renderer/src/components/TemplateDialog.tsx": 9
   }
