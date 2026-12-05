@@ -37,6 +37,41 @@ export const en: Catalog = {
     inbox: 'Inbox',
     priority: 'Priority {priority}'
   },
+  filters: {
+    issues: {
+      empty: 'The query is empty',
+      unclosedQuote: 'Unclosed quotes in the query',
+      unclosedParen: 'Unclosed parenthesis',
+      unexpectedToken: 'Unexpected “{token}” at position {position}',
+      incomplete: 'Incomplete query',
+      unknownLabel: 'There is no label @{name}',
+      unknownProject: 'There is no project #{name}',
+      unknownPrefix: '“{prefix}” is not a known filter; the query searches for that text',
+      invalidDue: '“due:{value}” is not a valid date (use YYYY-MM-DD, today, tomorrow, overdue, week or none)',
+      invalidCreated: '“created:{value}” is not a valid date (use YYYY-MM-DD or today)'
+    },
+    dialog: {
+      newTitle: 'New filter',
+      editTitle: 'Edit filter',
+      description:
+        'Combine conditions with & (and), | (or), ! (not) and parentheses. Names with spaces go in quotes: #"My project".',
+      name: 'Name',
+      namePlaceholder: 'E.g. Urgent work',
+      query: 'Query',
+      queryPlaceholder: 'today & @work & !completed',
+      examples: 'Examples:',
+      matches: {
+        one: '{count} open task matches',
+        other: '{count} open tasks match'
+      },
+      color: 'Color',
+      colorOption: 'Color {color}',
+      save: 'Save filter',
+      create: 'Create filter',
+      saving: 'Saving…'
+    },
+    warningsLabel: 'Query warnings'
+  },
   priorityReview: {
     rowLabel: 'Old P1 priorities',
     open: 'Review…',

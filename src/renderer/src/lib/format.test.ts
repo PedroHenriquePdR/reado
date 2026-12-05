@@ -77,4 +77,14 @@ describe('hora e vencimento', () => {
     expect(dueTone({ ...base, dueDate: null }, TEST_NOW)).toBe('muted')
     expect(dueTone({ ...base, dueDate: '2026-12-03', isCompleted: true }, TEST_NOW)).toBe('muted')
   })
+
+  it('hora que já passou hoje fica com o tom de atrasada (E6d)', () => {
+    const at = (hour: number) => ({
+      dueDate: TODAY,
+      dueDatetime: localIso(2026, 12, 4, hour, 0),
+      isCompleted: false
+    })
+    expect(dueTone(at(9), TEST_NOW)).toBe('overdue')
+    expect(dueTone(at(11), TEST_NOW)).toBe('today')
+  })
 })

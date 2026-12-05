@@ -8,8 +8,11 @@ import type {
   Section,
   Task
 } from '@shared/types'
-import { runFilter } from './filter'
+import { createTranslator } from '@shared/i18n'
+import { formatFilterIssue, runFilter, type FilterIssue } from './filter'
 import { completedDateKey, formatGroupTitle, taskDueDateKey } from './format'
+
+const ptBR = createTranslator('pt-BR')
 
 export interface TaskNode extends Task {
   children: TaskNode[]
@@ -31,7 +34,9 @@ export interface ViewData {
   project?: Project
   label?: Label
   filter?: Filter
-  filterError?: string | null
+  filterError?: FilterIssue | null
+  /** The query runs, but part of it cannot match (unknown label, prefix…). */
+  filterWarnings?: FilterIssue[]
   emptyTitle: string
   emptyDescription: string
   /** Hoje only: recurring tasks completed today (they advanced, so they are not in `completed`). */
@@ -45,6 +50,8 @@ export interface ViewSource {
   labels: Label[]
   filters: Filter[]
   recurringCompletedToday?: CompletionRecord[]
+  /** Calendar week of "esta semana" in filters (default monday). */
+  startOfWeek?: 'monday' | 'sunday'
 }
 
 function compareTasks(a: Task, b: Task): number {
@@ -288,7 +295,8 @@ export function buildViewData(
       tasks: source.tasks,
       projects: source.projects,
       labels: source.labels,
-      now
+      now,
+      startOfWeek: source.startOfWeek
     })
     const open = openTasks(result.tasks)
     return {
@@ -298,8 +306,12 @@ export function buildViewData(
       totalOpen: open.length,
       filter,
       filterError: result.error,
+      filterWarnings: result.warnings,
       emptyTitle: result.error ? 'Consulta inválida' : 'Nenhuma tarefa encontrada',
-      emptyDescription: result.error ?? 'Ajuste a consulta do filtro para ver outras tarefas.'
+      // pt-BR like the other texts of this module until E27c2 passes a translator.
+      emptyDescription: result.error
+        ? formatFilterIssue(result.error, ptBR)
+        : 'Ajuste a consulta do filtro para ver outras tarefas.'
     }
   }
 

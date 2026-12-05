@@ -1,3 +1,4 @@
+import { normalizeText as normalize } from '@shared/text'
 import type { Label, Project, Section, Task } from '@shared/types'
 import { taskDueDateKey } from './format'
 
@@ -12,14 +13,6 @@ export interface SearchSource {
   projects: Project[]
   sections: Section[]
   labels: Label[]
-}
-
-function normalize(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
 }
 
 function taskScore(task: Task, query: string, projectName: string): number {

@@ -103,6 +103,13 @@ html[data-theme='dark'] .overlay {
   font-size: 11.5px;
 }
 
+.warnings {
+  margin: 5px 0 0;
+  padding: 0;
+  color: var(--orange);
+  list-style: none;
+}
+
 .preview[data-error='true'] {
   border-color: color-mix(in srgb, var(--red) 35%, var(--border));
   color: var(--red);

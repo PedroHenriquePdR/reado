@@ -473,6 +473,34 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('filtro em português mostra avisos no diálogo e no cabeçalho', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Revisar orçamento E2E')
+
+      await page.getByRole('button', { name: 'Adicionar filtro' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+      await dialog.getByLabel('Nome').fill('Sem data ou inexistente')
+      await dialog.getByLabel('Consulta').fill('sem data | @inexistente')
+      await expect(dialog.getByText('1 tarefa em aberto corresponde')).toBeVisible()
+      await expect(dialog.getByText('A etiqueta @inexistente não existe')).toBeVisible()
+      await dialog.getByRole('button', { name: 'Criar filtro' }).click()
+      await expect(dialog).toBeHidden()
+
+      await page.getByRole('button', { name: /^Sem data ou inexistente/ }).click()
+      await expect(page.getByRole('heading', { name: 'Sem data ou inexistente' })).toBeVisible()
+      await expect(page.getByText('Revisar orçamento E2E', { exact: true })).toBeVisible()
+      await expect(
+        page.getByRole('status', { name: 'Avisos da consulta' }).getByText(
+          'A etiqueta @inexistente não existe'
+        )
+      ).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('importa uma exportação CSV do Todoist pelo app empacotado', async () => {
     const profile = createProfile()
     runTodoistImport(profile, 'todoist-import-sample.csv')

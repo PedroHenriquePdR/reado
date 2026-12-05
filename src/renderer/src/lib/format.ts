@@ -1,4 +1,5 @@
 import { formatDateKey, parseDateKey } from '@shared/date'
+import { isOverdue, taskDueDateKey } from '@shared/due'
 import type { Task } from '@shared/types'
 
 export type DueTone = 'overdue' | 'today' | 'future' | 'muted'
@@ -24,14 +25,7 @@ function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
-export function taskDueDateKey(task: Pick<Task, 'dueDate' | 'dueDatetime'>): string | null {
-  if (task.dueDate) return task.dueDate
-  if (task.dueDatetime) {
-    const date = new Date(task.dueDatetime)
-    if (!Number.isNaN(date.getTime())) return formatDateKey(date)
-  }
-  return null
-}
+export { taskDueDateKey }
 
 export function completedDateKey(task: Pick<Task, 'completedAt'>): string | null {
   if (!task.completedAt) return null
@@ -105,9 +99,9 @@ export function dueTone(
   if (task.isCompleted) return 'muted'
   const dueKey = taskDueDateKey(task)
   if (!dueKey) return 'muted'
-  const todayKey = formatDateKey(now)
-  if (dueKey < todayKey) return 'overdue'
-  if (dueKey === todayKey) return 'today'
+  // A time that has passed is overdue even today (plan E6d).
+  if (isOverdue(task, now)) return 'overdue'
+  if (dueKey === formatDateKey(now)) return 'today'
   return 'future'
 }
 

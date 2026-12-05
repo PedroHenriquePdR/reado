@@ -18,6 +18,7 @@ import {
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
 import {
+  AlertTriangle,
   Archive,
   CalendarDays,
   CalendarRange,
@@ -45,6 +46,7 @@ import {
 } from 'lucide-react'
 import type { ActiveView, CompletionRecord } from '@shared/types'
 import { colorHex } from '../lib/colors'
+import { formatFilterIssue } from '../lib/filter'
 import { useNow } from '../lib/hooks'
 import { useT } from '../lib/useT'
 import {
@@ -93,6 +95,8 @@ export function MainView(): React.JSX.Element {
   const labels = useAppStore((state) => state.labels)
   const filters = useAppStore((state) => state.filters)
   const recurringCompletedToday = useAppStore((state) => state.recurringCompletedToday)
+  const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
+  const t = useT()
   const activeView = useAppStore((state) => state.activeView)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const openQuickAdd = useAppStore((state) => state.openQuickAdd)
@@ -144,11 +148,21 @@ export function MainView(): React.JSX.Element {
   const view = useMemo(
     () =>
       buildViewData(
-        { tasks, projects, sections, labels, filters, recurringCompletedToday },
+        { tasks, projects, sections, labels, filters, recurringCompletedToday, startOfWeek },
         activeView,
         now
       ),
-    [tasks, projects, sections, labels, filters, recurringCompletedToday, activeView, now]
+    [
+      tasks,
+      projects,
+      sections,
+      labels,
+      filters,
+      recurringCompletedToday,
+      startOfWeek,
+      activeView,
+      now
+    ]
   )
 
   const activeTask = activeTaskId
@@ -559,6 +573,17 @@ export function MainView(): React.JSX.Element {
           </button>
         </div>
       </header>
+      {view.filterWarnings && view.filterWarnings.length > 0 ? (
+        <div className={styles.filterWarnings} role="status" aria-label={t('filters.warningsLabel')}>
+          <AlertTriangle size={14} aria-hidden="true" />
+          <ul>
+            {view.filterWarnings.map((issue) => {
+              const text = formatFilterIssue(issue, t)
+              return <li key={text}>{text}</li>
+            })}
+          </ul>
+        </div>
+      ) : null}
 
       {isBoard && view.project ? (
         <div className={styles.scroll}>

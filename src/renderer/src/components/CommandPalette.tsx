@@ -14,6 +14,7 @@ import {
   Sun,
   Undo2
 } from 'lucide-react'
+import { normalizeText as normalize } from '@shared/text'
 import { useAutoFocus, useResolvedTheme } from '../lib/hooks'
 import { quickAddDefaults } from '../lib/viewDefaults'
 import { useAppStore } from '../store/appStore'
@@ -27,14 +28,6 @@ interface PaletteCommand {
   keywords: string[]
   icon: React.ReactNode
   run: () => void
-}
-
-function normalize(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
 }
 
 export function CommandPalette(): React.JSX.Element | null {

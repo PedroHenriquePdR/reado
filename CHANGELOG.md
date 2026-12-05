@@ -40,6 +40,17 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Filtros (E6)
+
+- “próximos 7 dias”/“next 7 days” (de hoje até hoje+6), “esta semana”/“this week” (semana do calendário, conforme o início da semana nas Preferências) e “próxima semana”/“next week”/“semana que vem” funcionam. Antes eram aceitas e não traziam nada.
+- As palavras-chave em português valem sempre, junto com as em inglês: hoje, amanhã, ontem, atrasadas/vencidas, sem data, concluídas, recorrentes e subtarefas.
+- `due:week` cobre 7 dias (eram 8).
+- “atrasadas”/`overdue` consideram a hora: uma tarefa para hoje às 9h fica atrasada às 10h, e a data dela aparece em vermelho. O agrupamento por dia do Hoje não muda.
+- Texto entre aspas é sempre busca de texto. Nomes com espaço vão entre aspas: `#"Meu Projeto"`, `@"café da manhã"`, `search:"proposta comercial"`.
+- O diálogo e o topo da visão do filtro avisam quando a consulta cita etiqueta ou projeto que não existe, usa um prefixo desconhecido ou uma data inválida.
+- Cada consulta é compilada uma vez, e as contagens da barra lateral só são recalculadas quando os dados mudam.
+- Os textos do diálogo de filtro foram para o catálogo de idiomas.
+
 ### Produtividade (E7)
 
 - As estatísticas vêm de um registro de conclusões. Cada conclusão de uma tarefa recorrente conta; antes, nenhuma contava, porque a tarefa avançava sem ficar concluída.

@@ -1,6 +1,7 @@
 import * as chrono from 'chrono-node'
 import { addDays, formatDateKey, parseDateKey, startOfDay } from './date'
 import { firstOccurrenceOnOrAfter, monthlyDayRule } from './recurrence'
+import { normalizeText as normalize } from './text'
 import type { Priority, Project } from './types'
 
 export interface QuickAddContext {
@@ -65,14 +66,6 @@ const JS_DAY_BY_CODE: Record<string, number> = {
   TH: 4,
   FR: 5,
   SA: 6
-}
-
-function normalize(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
 }
 
 function nextWeekday(now: Date, code: string, forceNext = false): Date {

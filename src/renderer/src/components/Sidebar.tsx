@@ -201,6 +201,21 @@ export function Sidebar(): React.JSX.Element {
   const reorderLabels = useAppStore((state) => state.reorderLabels)
   const updateSettings = useAppStore((state) => state.updateSettings)
   const now = useNow()
+  const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
+  // Open tasks per saved filter, recomputed only when the data, the minute
+  // or the filters change (each query is compiled once, plan E6g).
+  const filterCounts = useMemo(
+    () =>
+      new Map(
+        filters.map((filter) => [
+          filter.id,
+          runFilter(filter.query, { tasks, projects, labels, now, startOfWeek }).tasks.filter(
+            (task) => !task.isCompleted
+          ).length
+        ])
+      ),
+    [filters, tasks, projects, labels, now, startOfWeek]
+  )
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -388,9 +403,7 @@ export function Sidebar(): React.JSX.Element {
         {labelsOpen ? (
           <div className={styles.sectionList}>
             {filters.map((filter) => {
-              const count = runFilter(filter.query, { tasks, projects, labels, now }).tasks.filter(
-                (task) => !task.isCompleted
-              ).length
+              const count = filterCounts.get(filter.id) ?? 0
               return (
                 <button
                   key={filter.id}

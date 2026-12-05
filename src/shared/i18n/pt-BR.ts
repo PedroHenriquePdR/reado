@@ -38,6 +38,41 @@ export const ptBR = {
     inbox: 'Caixa de entrada',
     priority: 'Prioridade {priority}'
   },
+  filters: {
+    issues: {
+      empty: 'A consulta está vazia',
+      unclosedQuote: 'Aspas não fechadas na consulta',
+      unclosedParen: 'Parêntese não fechado',
+      unexpectedToken: 'Trecho inesperado “{token}” na posição {position}',
+      incomplete: 'Consulta incompleta',
+      unknownLabel: 'A etiqueta @{name} não existe',
+      unknownProject: 'O projeto #{name} não existe',
+      unknownPrefix: '“{prefix}” não é um filtro conhecido; a consulta procura esse texto',
+      invalidDue: '“due:{value}” não é uma data válida (use AAAA-MM-DD, today, tomorrow, overdue, week ou none)',
+      invalidCreated: '“created:{value}” não é uma data válida (use AAAA-MM-DD ou today)'
+    },
+    dialog: {
+      newTitle: 'Novo filtro',
+      editTitle: 'Editar filtro',
+      description:
+        'Combine condições com & (e), | (ou), ! (não) e parênteses. Nomes com espaço vão entre aspas: #"Meu projeto".',
+      name: 'Nome',
+      namePlaceholder: 'Ex.: Trabalho urgente',
+      query: 'Consulta',
+      queryPlaceholder: 'hoje & @trabalho & !concluídas',
+      examples: 'Exemplos:',
+      matches: {
+        one: '{count} tarefa em aberto corresponde',
+        other: '{count} tarefas em aberto correspondem'
+      },
+      color: 'Cor',
+      colorOption: 'Cor {color}',
+      save: 'Salvar filtro',
+      create: 'Criar filtro',
+      saving: 'Salvando…'
+    },
+    warningsLabel: 'Avisos da consulta'
+  },
   priorityReview: {
     rowLabel: 'Prioridades P1 antigas',
     open: 'Revisar…',
