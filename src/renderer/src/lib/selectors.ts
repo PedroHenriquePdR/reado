@@ -71,6 +71,17 @@ export function compareTasks(a: Task, b: Task): number {
   return a.createdAt.localeCompare(b.createdAt)
 }
 
+/**
+ * Nodes by task object: when a task (merged by identity, E36e) and its
+ * subtasks did not change, the tree gives back the same node, and memoized
+ * rows skip their render.
+ */
+const nodeCache = new WeakMap<Task, TaskNode>()
+
+function sameNodes(a: readonly TaskNode[], b: readonly TaskNode[]): boolean {
+  return a.length === b.length && a.every((node, index) => node === b[index])
+}
+
 export function buildTaskTree(tasks: Task[]): TaskNode[] {
   const ids = new Set(tasks.map((task) => task.id))
   const children = new Map<string, Task[]>()
@@ -92,10 +103,12 @@ export function buildTaskTree(tasks: Task[]): TaskNode[] {
   const toNode = (task: Task): TaskNode => {
     visited.add(task.id)
     const kids = (children.get(task.id) ?? []).sort(compareTasks)
-    return {
-      ...task,
-      children: kids.flatMap((child) => (visited.has(child.id) ? [] : [toNode(child)]))
-    }
+    const childNodes = kids.flatMap((child) => (visited.has(child.id) ? [] : [toNode(child)]))
+    const cached = nodeCache.get(task)
+    if (cached && sameNodes(cached.children, childNodes)) return cached
+    const node: TaskNode = { ...task, children: childNodes }
+    nodeCache.set(task, node)
+    return node
   }
 
   const tree = roots.sort(compareTasks).map(toNode)
@@ -348,6 +361,37 @@ export function buildViewData(
     emptyTitle: 'Nada para mostrar aqui',
     emptyDescription: 'Escolha uma visão na barra lateral.'
   }
+}
+
+export interface SidebarCounts {
+  inbox: number
+  today: number
+  upcoming: number
+  byProject: Map<string, number>
+  byLabel: Map<string, number>
+}
+
+/**
+ * Every count of the sidebar in one pass over the tasks (plan E36b): one
+ * filter per project and per label made each change cost dozens of passes
+ * over 10 000 tasks.
+ */
+export function computeCounts(tasks: Task[], now = new Date()): SidebarCounts {
+  const todayKey = formatDateKey(now)
+  const counts: SidebarCounts = { inbox: 0, today: 0, upcoming: 0, byProject: new Map(), byLabel: new Map() }
+  for (const task of tasks) {
+    if (task.isCompleted) continue
+    if (task.projectId === null) counts.inbox += 1
+    else counts.byProject.set(task.projectId, (counts.byProject.get(task.projectId) ?? 0) + 1)
+    for (const labelId of new Set(task.labelIds)) {
+      counts.byLabel.set(labelId, (counts.byLabel.get(labelId) ?? 0) + 1)
+    }
+    const key = taskDueDateKey(task)
+    if (key === null) continue
+    if (key <= todayKey) counts.today += 1
+    else counts.upcoming += 1
+  }
+  return counts
 }
 
 export function countInbox(tasks: Task[]): number {

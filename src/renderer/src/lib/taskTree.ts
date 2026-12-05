@@ -31,6 +31,32 @@ export function flattenVisible(nodes: TaskNode[], collapsed: ReadonlySet<string>
   return rows
 }
 
+/** How many rows `flattenVisible` gives, without building them. */
+export function visibleRowCount(nodes: TaskNode[], collapsed: ReadonlySet<string>): number {
+  let count = 0
+  const visit = (list: TaskNode[]): void => {
+    for (const node of list) {
+      count += 1
+      if (node.children.length > 0 && !collapsed.has(node.id)) visit(node.children)
+    }
+  }
+  visit(nodes)
+  return count
+}
+
+/**
+ * How many rows of each group to mount when only `budget` rows fit, in
+ * order: the first groups fill first (plan E36).
+ */
+export function groupRowLimits(counts: readonly number[], budget: number): number[] {
+  let left = budget
+  return counts.map((count) => {
+    const limit = Math.max(0, Math.min(count, left))
+    left -= count
+    return limit
+  })
+}
+
 /** The rows without what is under `id` (it travels with `id` while dragged). */
 export function withoutDescendants(rows: FlatRow[], id: string): FlatRow[] {
   const index = rows.findIndex((row) => row.node.id === id)

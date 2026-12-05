@@ -46,7 +46,8 @@ export function BulkActionBar({
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
 
-  const selectedTasks = tasks.filter((task) => selectedIds.includes(task.id))
+  const selected = new Set(selectedIds)
+  const selectedTasks = tasks.filter((task) => selected.has(task.id))
   if (selectedIds.length === 0) return null
 
   const allCompleted = selectedTasks.every((task) => task.isCompleted)

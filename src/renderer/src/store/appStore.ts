@@ -38,6 +38,7 @@ import {
 import { describeHistoryAction } from '@shared/history-actions'
 import type { Translator } from '@shared/i18n'
 import { runFilter } from '../lib/filter'
+import { mergeTaskChanges } from '../lib/taskChanges'
 import { indentTarget, outdentTarget, pruneCollapsed } from '../lib/taskTree'
 import { enqueueToast, type ToastAction, type ToastMessage } from '../lib/toasts'
 import { translatorFor } from '../lib/i18n'
@@ -364,8 +365,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   moveTasks: async (input) => {
     try {
-      await unwrap(window.rea.tasks.move(input))
-      await get().refresh()
+      const changes = await unwrap(window.rea.tasks.move(input))
+      // Only what moved (E36e): reloading 10 000 tasks made every drag slow.
+      set((state) => ({ tasks: mergeTaskChanges(state.tasks, changes, sortTasks) }))
       void get().refreshHistoryStatus()
       return true
     } catch (error) {
@@ -762,7 +764,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   bulkTasks: async (input) => {
     try {
       const result = await unwrap(window.rea.tasks.bulk(input))
-      await get().refresh()
+      set((state) => ({ tasks: mergeTaskChanges(state.tasks, result, sortTasks) }))
+      // Recurring completions advance and log what "Concluídas" shows: those
+      // still need the full reload, as in toggleTask.
+      if (input.action === 'complete' && input.completed && result.tasks.some((task) => task.isRecurring)) {
+        await get().refresh()
+      }
       if (input.action === 'archive') await get().refreshArchive()
       void get().notifyUndoable(currentT()('toasts.updated', { count: result.count }))
       return true
@@ -792,8 +799,8 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   reorderTasks: async (input) => {
     try {
-      const tasks = await unwrap(window.rea.tasks.reorder(input))
-      set({ tasks: sortTasks(tasks) })
+      const changes = await unwrap(window.rea.tasks.reorder(input))
+      set((state) => ({ tasks: mergeTaskChanges(state.tasks, changes, sortTasks) }))
       void get().refreshHistoryStatus()
       return true
     } catch (error) {

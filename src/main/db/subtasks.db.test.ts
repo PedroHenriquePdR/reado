@@ -69,7 +69,7 @@ describe('subtarefas: recuar e promover (moveTasks)', () => {
     const sub = createTask({ content: 'Neta', parentId: task.id })
     const steps = journalSize()
 
-    expect(moveTasks({ ids: [task.id], parentId: above.id })).toEqual({ count: 1 })
+    expect(moveTasks({ ids: [task.id], parentId: above.id })).toMatchObject({ count: 1 })
     expect(journalSize()).toBe(steps + 1)
     expect(getTask(task.id)).toMatchObject({ parentId: above.id, projectId: project.id })
     expect(getTask(sub.id)?.parentId).toBe(task.id)
@@ -128,7 +128,7 @@ describe('mover em lote leva as subtarefas (E14, E11b)', () => {
     const child = createTask({ content: 'Filha', parentId: parent.id })
     const loose = createTask({ content: 'Solta' })
 
-    expect(bulkTasks({ action: 'move', ids: [parent.id, child.id, loose.id], projectId: target.id, sectionId: null })).toEqual({
+    expect(bulkTasks({ action: 'move', ids: [parent.id, child.id, loose.id], projectId: target.id, sectionId: null })).toMatchObject({
       count: 2
     })
     expect(getTask(child.id)).toMatchObject({ parentId: parent.id, projectId: target.id })

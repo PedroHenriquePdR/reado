@@ -102,7 +102,7 @@ describe('assistente de P1 (E29.3)', () => {
     at(AFTER_FIX)
     const steps = journalSize()
 
-    expect(resetPriorities([first.id, second.id])).toEqual({ count: 2 })
+    expect(resetPriorities([first.id, second.id])).toMatchObject({ count: 2 })
     expect(journalSize()).toBe(steps + 1)
     expect([first, second, kept].map((task) => getTask(task.id)?.priority)).toEqual([4, 4, 1])
 

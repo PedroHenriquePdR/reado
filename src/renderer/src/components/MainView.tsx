@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
   DndContext,
@@ -63,9 +63,11 @@ import {
 import { childOrderForDrop } from '../lib/reorder'
 import {
   flattenVisible,
+  groupRowLimits,
   nodeHeight,
   orderBetween,
   projectDrop,
+  visibleRowCount,
   withoutDescendants
 } from '../lib/taskTree'
 import { quickAddDefaults } from '../lib/viewDefaults'
@@ -86,6 +88,9 @@ import { TaskRow } from './TaskRow'
 import styles from './MainView.module.css'
 
 const TASK_PAGE_SIZE = 200
+/** Rows a view mounts in its first render, then per slice (E36). */
+const FIRST_ROWS = 60
+const ROW_SLICE = 80
 /** Indentation of one level, in px (TaskRow.module.css). */
 const INDENT_WIDTH = 26
 
@@ -186,6 +191,33 @@ export function MainView(): React.JSX.Element {
       activeView,
       now
     ]
+  )
+
+  // A view mounts its first rows at once and the rest in slices (plan E36):
+  // "Em breve" with thousands of tasks took seconds in one render.
+  const viewKey = useMemo(() => JSON.stringify(activeView), [activeView])
+  // What each group shows before its "Mostrar mais": the slices stop there.
+  const groupRowCounts = useMemo(
+    () => view.groups.map((group) => Math.min(TASK_PAGE_SIZE, visibleRowCount(group.tasks, collapsedSet))),
+    [view.groups, collapsedSet]
+  )
+  const totalRows = groupRowCounts.reduce((sum, count) => sum + count, 0)
+  const [mounted, setMounted] = useState({ key: viewKey, rows: FIRST_ROWS })
+  const mountedRows = mounted.key === viewKey ? mounted.rows : FIRST_ROWS
+  useEffect(() => {
+    if (mountedRows >= totalRows) return
+    const timer = setTimeout(() => {
+      startTransition(() => setMounted({ key: viewKey, rows: mountedRows + ROW_SLICE }))
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [viewKey, mountedRows, totalRows])
+  // Once the slices are done, each group is limited only by its own page.
+  const groupLimits = useMemo(
+    () =>
+      mountedRows >= totalRows
+        ? groupRowCounts.map(() => Number.POSITIVE_INFINITY)
+        : groupRowLimits(groupRowCounts, mountedRows),
+    [groupRowCounts, mountedRows, totalRows]
   )
 
   const activeTask = activeTaskId
@@ -337,18 +369,21 @@ export function MainView(): React.JSX.Element {
   const isBoard = isProjectView && view.project?.viewStyle === 'board'
   const isCalendar = activeView.type === 'upcoming' && upcomingMode === 'calendar'
   const canSelect = !isBoard && !isCalendar
-  const allSelectableIds = view.groups.flatMap((group) =>
-    flattenVisible(group.tasks, collapsedSet).map((row) => row.node.id)
+  const allSelectableIds = useMemo(
+    () => view.groups.flatMap((group) => flattenVisible(group.tasks, collapsedSet).map((row) => row.node.id)),
+    [view.groups, collapsedSet]
   )
   // One Tab stop for the whole list: the last focused row, else the first.
   const tabbableId =
     focusedTaskId && (allSelectableIds.includes(focusedTaskId) || flattenTree(view.completed).some((task) => task.id === focusedTaskId))
       ? focusedTaskId
       : (allSelectableIds[0] ?? null)
-  const selectByKey = (id: string): void => {
+  const selectByKey = useCallback((id: string): void => {
     setSelectionMode(true)
-    toggleSelected(id)
-  }
+    setSelectedIds((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+    )
+  }, [])
   /** ↑/↓, J/K, Home/End move between the rows in display order (E15a). */
   const onListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.defaultPrevented) return
@@ -369,17 +404,23 @@ export function MainView(): React.JSX.Element {
     setSelectedIds([])
   }, [activeView])
 
+  // Drop selected tasks that are gone: one Set, and the same array when
+  // nothing changed (a new one re-rendered every row on each change, E36a).
   useEffect(() => {
-    setSelectedIds((current) =>
-      current.filter((id) => tasks.some((task) => task.id === id))
-    )
+    setSelectedIds((current) => {
+      if (current.length === 0) return current
+      const ids = new Set(tasks.map((task) => task.id))
+      const kept = current.filter((id) => ids.has(id))
+      return kept.length === current.length ? current : kept
+    })
   }, [tasks])
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
 
-  const toggleSelected = (id: string): void => {
+  const toggleSelected = useCallback((id: string): void => {
     setSelectedIds((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
     )
-  }
+  }, [])
 
   const exitSelection = (): void => {
     setSelectedIds([])
@@ -687,10 +728,11 @@ export function MainView(): React.JSX.Element {
               )
             ) : null}
 
-            {view.groups.map((group) => (
+            {view.groups.map((group, groupIndex) => (
               <TaskGroup
                 key={group.id}
                 group={group}
+                rowLimit={groupLimits[groupIndex] ?? 0}
                 canNest={canNest}
                 draggingId={activeTaskId}
                 now={now}
@@ -705,7 +747,7 @@ export function MainView(): React.JSX.Element {
                 }}
                 showAdd={isProjectView || (activeView.type === 'upcoming' && Boolean(group.dueDate))}
                 selectionMode={selectionMode}
-                selectedIds={selectedIds}
+                selectedIds={selectedSet}
                 onToggleSelect={toggleSelected}
                 tabbableId={tabbableId}
                 onFocusRow={setFocusedTaskId}
@@ -720,7 +762,7 @@ export function MainView(): React.JSX.Element {
                 total={view.completedTotal}
                 onShowMore={() => setCompletedLimit((limit) => limit + COMPLETED_PAGE)}
                 selectionMode={selectionMode}
-                selectedIds={selectedIds}
+                selectedIds={selectedSet}
                 onToggleSelect={toggleSelected}
                 tasks={view.completed}
                 recurring={view.completedRecurring ?? []}
@@ -853,6 +895,8 @@ export function MainView(): React.JSX.Element {
 }
 
 interface TaskGroupProps {
+  /** Rows of this group mounted so far (the view mounts in slices, E36). */
+  rowLimit: number
   group: ViewGroup
   /** Projects and the Inbox: subtasks can be dragged and nested. */
   canNest: boolean
@@ -867,11 +911,12 @@ interface TaskGroupProps {
   defaults: QuickAddDefaults
   showAdd: boolean
   selectionMode: boolean
-  selectedIds: string[]
+  selectedIds: ReadonlySet<string>
   onToggleSelect: (id: string) => void
 }
 
 function TaskGroup({
+  rowLimit,
   group,
   canNest,
   draggingId,
@@ -932,8 +977,9 @@ function TaskGroup({
     }
   })
 
-  const visibleRows = rows.slice(0, visibleCount)
-  const hasMore = visibleCount < rows.length
+  const visibleRows = rows.slice(0, Math.min(visibleCount, rowLimit))
+  // "Mostrar mais" once this group's slice has caught up with its page.
+  const hasMore = visibleCount < rows.length && rowLimit >= visibleCount
 
   useEffect(() => {
     const delta = rows.length - previousTaskCount.current
@@ -1106,12 +1152,15 @@ function TaskGroup({
             {visibleRows.map((row) => (
               <SortableTask
                 key={row.node.id}
-                row={row}
+                node={row.node}
+                depth={row.depth}
+                collapsed={row.collapsed}
+                hasChildren={row.hasChildren}
                 sortable={canNest || row.depth === 0}
                 tabbable={row.node.id === tabbableId}
                 onFocusRow={onFocusRow}
                 onSelectKey={onSelectKey}
-                onToggleCollapse={row.hasChildren ? () => toggleCollapsed(row.node.id) : undefined}
+                onToggleCollapse={toggleCollapsed}
                 groupId={group.id}
                 projectId={group.projectId}
                 sectionId={group.sectionId}
@@ -1194,7 +1243,7 @@ interface CompletedSectionProps {
   total?: number
   onShowMore: () => void
   selectionMode: boolean
-  selectedIds: string[]
+  selectedIds: ReadonlySet<string>
   onToggleSelect: (id: string) => void
   tasks: TaskNode[]
   /** Recurring tasks completed today (read-only: they already advanced). */

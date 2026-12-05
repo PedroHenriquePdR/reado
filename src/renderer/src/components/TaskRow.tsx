@@ -31,7 +31,8 @@ interface TaskRowProps {
   showProject?: boolean
   dragHandleProps?: DragHandleProps
   selectionMode?: boolean
-  selectedIds?: string[]
+  /** Selected tasks (a Set: one lookup per row, E36a). */
+  selectedIds?: ReadonlySet<string>
   onToggleSelect?: (id: string) => void
   /** One row of a flat list (plan E14): indented by depth, children not drawn here. */
   flat?: boolean
@@ -52,7 +53,7 @@ export function TaskRow({
   showProject = true,
   dragHandleProps,
   selectionMode = false,
-  selectedIds = [],
+  selectedIds,
   onToggleSelect,
   flat = false,
   collapsed = false,
@@ -178,7 +179,7 @@ export function TaskRow({
     />
   ) : null
 
-  const selected = selectedIds.includes(node.id)
+  const selected = selectedIds?.has(node.id) ?? false
   const project = node.projectId
     ? projects.find((item) => item.id === node.projectId)
     : undefined

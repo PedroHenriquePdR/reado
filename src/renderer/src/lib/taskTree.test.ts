@@ -4,6 +4,7 @@ import { buildTaskTree } from './selectors'
 import {
   descendantsOf,
   flattenVisible,
+  groupRowLimits,
   nodeHeight,
   indentTarget,
   orderBetween,
@@ -124,5 +125,13 @@ describe('adicionar acima/abaixo (E11e)', () => {
     expect(orderNextTo(tasks, byId('A2'), 'below')).toBe(3)
     expect(orderNextTo(tasks, byId('A'), 'above')).toBe(0)
     expect(orderNextTo(tasks, byId('A'), 'below')).toBe(1.5)
+  })
+})
+
+describe('linhas montadas aos poucos (E36)', () => {
+  it('limites por grupo enchem os primeiros grupos primeiro', () => {
+    expect(groupRowLimits([3, 5, 2], 6)).toEqual([3, 3, 0])
+    expect(groupRowLimits([3, 5, 2], 100)).toEqual([3, 5, 2])
+    expect(groupRowLimits([], 10)).toEqual([])
   })
 })

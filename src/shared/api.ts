@@ -83,6 +83,18 @@ export interface ReorderTasksInput {
  * goes under that task (and to its project/section); `null` makes them top
  * level. Without it, a container move leaves the parent behind.
  */
+/**
+ * Tasks an action touched, as they are now (plan E36e): moving, reordering
+ * and bulk actions answer with this, and the store merges it.
+ */
+export interface TaskChanges {
+  count: number
+  /** Touched tasks that are active, with their current values. */
+  tasks: Task[]
+  /** Touched tasks that left the active list (deleted or archived). */
+  removedIds: string[]
+}
+
 export interface MoveTasksInput {
   ids: string[]
   parentId?: string | null
@@ -256,11 +268,11 @@ export interface DesktopApi {
     update: (input: UpdateTaskInput) => Promise<ApiResult<Task>>
     toggle: (input: ToggleTaskInput) => Promise<ApiResult<Task>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
-    reorder: (input: ReorderTasksInput) => Promise<ApiResult<Task[]>>
-    move: (input: MoveTasksInput) => Promise<ApiResult<{ count: number }>>
+    reorder: (input: ReorderTasksInput) => Promise<ApiResult<TaskChanges>>
+    move: (input: MoveTasksInput) => Promise<ApiResult<TaskChanges>>
     /** Copy with subtasks and labels, right below the original (E11c). */
     duplicate: (id: string) => Promise<ApiResult<Task>>
-    bulk: (input: BulkTaskAction) => Promise<ApiResult<{ count: number }>>
+    bulk: (input: BulkTaskAction) => Promise<ApiResult<TaskChanges>>
     /** P1 review assistant: candidates, then P4 for the chosen ones. */
     priorityReview: () => Promise<ApiResult<PriorityReview>>
     resetPriorities: (input: { ids: string[] }) => Promise<ApiResult<{ count: number }>>

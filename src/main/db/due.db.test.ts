@@ -68,7 +68,7 @@ describe('reagendar em lote (E12)', () => {
     const plain = createTask({ content: 'Sem hora', dueDate: '2026-11-28' })
     const steps = (getSqlite().prepare('SELECT COUNT(*) AS n FROM change_log').get() as { n: number }).n
 
-    expect(bulkTasks({ action: 'schedule', ids: [timed.id, plain.id], dueDate: '2026-12-04' })).toEqual({
+    expect(bulkTasks({ action: 'schedule', ids: [timed.id, plain.id], dueDate: '2026-12-04' })).toMatchObject({
       count: 2
     })
     expect(getTask(timed.id)).toMatchObject({

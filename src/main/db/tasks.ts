@@ -1,9 +1,10 @@
-import { and, asc, desc, eq, isNotNull, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import type {
   BulkTaskAction,
   CreateTaskInput,
   MoveTasksInput,
   ReorderTasksInput,
+  TaskChanges,
   ToggleTaskInput,
   UpdateTaskInput
 } from '@shared/api'
@@ -19,7 +20,7 @@ import {
   type CompletionRow
 } from './completions'
 import { ensureLabel, findLabelByName } from './labels'
-import { assertParent, endOrder, propagateContainer } from './task-tree'
+import { assertParent, descendantIds, endOrder, propagateContainer } from './task-tree'
 import { listReminderTimes, writeReminderTimes, type ReminderTime } from './reminders'
 import { sections } from './schema'
 import { taskLabels, tasks } from './schema'
@@ -304,6 +305,50 @@ export function getTask(id: string): Task | null {
     row,
     links.map((link) => link.labelId)
   )
+}
+
+/** Active (not deleted, not archived) tasks with these ids, labels included. */
+function activeTasksByIds(ids: string[]): Task[] {
+  const result: Task[] = []
+  // SQLite caps bound parameters: 500 ids per query.
+  for (let start = 0; start < ids.length; start += 500) {
+    const chunk = ids.slice(start, start + 500)
+    const rows = getDatabase()
+      .select()
+      .from(tasks)
+      .where(and(inArray(tasks.id, chunk), isNull(tasks.deletedAt), isNull(tasks.archivedAt)))
+      .all()
+    const labelsOf = new Map<string, string[]>()
+    for (const link of getDatabase().select().from(taskLabels).where(inArray(taskLabels.taskId, chunk)).all()) {
+      const list = labelsOf.get(link.taskId) ?? []
+      list.push(link.labelId)
+      labelsOf.set(link.taskId, list)
+    }
+    for (const row of rows) result.push(toTask(row, labelsOf.get(row.id) ?? []))
+  }
+  return result
+}
+
+/**
+ * The tasks an action touched, as they are now (plan E36e): the renderer
+ * merges them instead of reloading 10 000 tasks. Touched tasks that are no
+ * longer active (deleted, archived) are listed apart.
+ */
+export function taskChanges(ids: Iterable<string>, count: number): TaskChanges {
+  const unique = [...new Set(ids)]
+  const changed = activeTasksByIds(unique)
+  const active = new Set(changed.map((task) => task.id))
+  return { count, tasks: changed, removedIds: unique.filter((id) => !active.has(id)) }
+}
+
+/** The tasks and all their subtasks. */
+function withDescendants(ids: Iterable<string>): Set<string> {
+  const family = new Set<string>()
+  for (const id of ids) {
+    family.add(id)
+    for (const child of descendantIds(id)) family.add(child)
+  }
+  return family
 }
 
 function resolveLabelIds(input: { labelIds?: string[]; labelNames?: string[] }): string[] {
@@ -652,7 +697,7 @@ export function toggleTask(input: ToggleTaskInput): Task {
   return updated
 }
 
-export function reorderTasks(input: ReorderTasksInput): Task[] {
+export function reorderTasks(input: ReorderTasksInput): TaskChanges {
   const connection = getSqlite()
   const db = getDatabase()
   const timestamp = nowIso()
@@ -749,8 +794,9 @@ export function reorderTasks(input: ReorderTasksInput): Task[] {
         current.sectionId !== snapshot.sectionId)
     )
   })
+  const beforeById = new Map(before.map((snapshot) => [snapshot.id, snapshot]))
   const changedAfter = after.filter((snapshot) => {
-    const previous = before.find((item) => item.id === snapshot.id)
+    const previous = beforeById.get(snapshot.id)
     return (
       previous &&
       (previous.childOrder !== snapshot.childOrder ||
@@ -774,7 +820,7 @@ export function reorderTasks(input: ReorderTasksInput): Task[] {
     })
   }
 
-  return listTasks()
+  return taskChanges(affectedIds, updates.length)
 }
 
 /**
@@ -849,8 +895,11 @@ export function duplicateTask(id: string): Task {
 }
 
 /** Moves tasks with their subtasks in one undo step (plan E14). */
-export function moveTasks(input: MoveTasksInput): { count: number } {
-  return mutation('task.move', () => applyMove(input), { count: input.ids.length })
+export function moveTasks(input: MoveTasksInput): TaskChanges {
+  // Subtasks go along: they change project/section too.
+  const touched = withDescendants(input.ids)
+  const result = mutation('task.move', () => applyMove(input), { count: input.ids.length })
+  return taskChanges(touched, result.count)
 }
 
 function hasAncestorIn(id: string, ids: ReadonlySet<string>): boolean {
@@ -954,8 +1003,11 @@ function bulkActionCode(input: BulkTaskAction): string {
 }
 
 /** Applies one action to many tasks as a single transaction and undo step. */
-export function bulkTasks(input: BulkTaskAction): { count: number } {
-  return mutation(bulkActionCode(input), () => applyBulk(input), { count: input.ids.length })
+export function bulkTasks(input: BulkTaskAction): TaskChanges {
+  // Subtasks are touched too (moved, deleted, archived, completed with the parent).
+  const touched = withDescendants(input.ids)
+  const result = mutation(bulkActionCode(input), () => applyBulk(input), { count: input.ids.length })
+  return taskChanges(touched, result.count)
 }
 
 function applyBulk(input: BulkTaskAction): { count: number } {

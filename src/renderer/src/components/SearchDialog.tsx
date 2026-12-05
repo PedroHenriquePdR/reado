@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import clsx from 'clsx'
 import {
   CheckCircle2,
@@ -32,11 +32,13 @@ export function SearchDialog(): React.JSX.Element | null {
   const inputRef = useAutoFocus<HTMLInputElement>(searchOpen)
 
   const [query, setQuery] = useState('')
+  // The input answers every key; results over 10 000 tasks follow at a lower priority (E36g).
+  const deferredQuery = useDeferredValue(query)
   const [activeIndex, setActiveIndex] = useState(0)
 
   const results = useMemo(
-    () => searchAll(query, { tasks, projects, sections, labels }),
-    [query, tasks, projects, sections, labels]
+    () => searchAll(deferredQuery, { tasks, projects, sections, labels }),
+    [deferredQuery, tasks, projects, sections, labels]
   )
 
   useEffect(() => {

@@ -45,11 +45,7 @@ import { dndAccessibility } from '../lib/dndAccessibility'
 import { useT } from '../lib/useT'
 import { useResolvedTheme } from '../lib/hooks'
 import {
-  countInbox,
-  countLabel,
-  countProject,
-  countToday,
-  countUpcoming
+  computeCounts
 } from '../lib/selectors'
 import { quickAddDefaults } from '../lib/viewDefaults'
 import { useAppStore } from '../store/appStore'
@@ -235,14 +231,7 @@ export function Sidebar(): React.JSX.Element {
   const [addingFilter, setAddingFilter] = useState(false)
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null)
 
-  const counts = useMemo(
-    () => ({
-      inbox: countInbox(tasks),
-      today: countToday(tasks, now),
-      upcoming: countUpcoming(tasks, now)
-    }),
-    [tasks, now]
-  )
+  const counts = useMemo(() => computeCounts(tasks, now), [tasks, now])
 
   const resolvedTheme = useResolvedTheme(theme)
   const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark'
@@ -389,8 +378,8 @@ export function Sidebar(): React.JSX.Element {
               >
                 <Star size={13} fill="currentColor" style={{ color: colorHex(project.color) }} />
                 <span className={styles.navLabel}>{project.name}</span>
-                {countProject(tasks, project.id) > 0 ? (
-                  <span className={styles.count}>{countProject(tasks, project.id)}</span>
+                {(counts.byProject.get(project.id) ?? 0) > 0 ? (
+                  <span className={styles.count}>{counts.byProject.get(project.id)}</span>
                 ) : null}
               </button>
             ))}
@@ -444,7 +433,7 @@ export function Sidebar(): React.JSX.Element {
                     key={label.id}
                     label={label}
                     active={isView(activeView, 'label', label.id)}
-                    count={countLabel(tasks, label.id)}
+                    count={counts.byLabel.get(label.id) ?? 0}
                     onSelect={() => setActiveView({ type: 'label', id: label.id })}
                   />
                 ))}
@@ -495,7 +484,7 @@ export function Sidebar(): React.JSX.Element {
                     key={project.id}
                     project={project}
                     active={isView(activeView, 'project', project.id)}
-                    count={countProject(tasks, project.id)}
+                    count={counts.byProject.get(project.id) ?? 0}
                     onSelect={() => setActiveView({ type: 'project', id: project.id })}
                   />
                 ))}

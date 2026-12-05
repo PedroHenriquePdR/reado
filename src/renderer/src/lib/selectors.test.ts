@@ -10,7 +10,10 @@ import {
 import {
   buildTaskTree,
   buildViewData,
+  computeCounts,
   countInbox,
+  countLabel,
+  countProject,
   countToday,
   countUpcoming,
   flattenTree,
@@ -211,5 +214,53 @@ describe('concluídas em páginas (E32.8)', () => {
     expect(first.completed).toHaveLength(50)
     expect(first.completedTotal).toBe(60)
     expect(buildViewData({ ...base, completedLimit: 100 }, { type: 'inbox' }, NOW).completed).toHaveLength(60)
+  })
+})
+
+describe('contagens da barra lateral numa passada (E36b)', () => {
+  const many = Array.from({ length: 10_000 }, (_, index) =>
+    task({
+      id: `c-${index}`,
+      content: `Tarefa ${index}`,
+      projectId: index % 3 === 0 ? null : `p-${index % 20}`,
+      labelIds: index % 4 === 0 ? [`l-${index % 30}`] : [],
+      dueDate: index % 5 === 0 ? '2026-12-04' : index % 5 === 1 ? '2026-12-09' : null,
+      isCompleted: index % 11 === 0
+    })
+  )
+
+  it('dá o mesmo que as contagens separadas', () => {
+    const counts = computeCounts(many, NOW)
+    expect(counts.inbox).toBe(countInbox(many))
+    expect(counts.today).toBe(countToday(many, NOW))
+    expect(counts.upcoming).toBe(countUpcoming(many, NOW))
+    for (let project = 0; project < 20; project += 1) {
+      expect(counts.byProject.get(`p-${project}`) ?? 0).toBe(countProject(many, `p-${project}`))
+    }
+    for (let label = 0; label < 30; label += 1) {
+      expect(counts.byLabel.get(`l-${label}`) ?? 0).toBe(countLabel(many, `l-${label}`))
+    }
+  })
+
+  it('10 mil tarefas em menos de 50 ms (orçamento do plano)', () => {
+    computeCounts(many, NOW)
+    const start = performance.now()
+    computeCounts(many, NOW)
+    expect(performance.now() - start).toBeLessThan(50)
+  })
+})
+
+describe('nós estáveis da árvore (E36c)', () => {
+  it('tarefa e filhas iguais devolvem o mesmo nó; mudar uma filha troca só o caminho até ela', () => {
+    const parent = task({ id: 'pai', content: 'Pai' })
+    const child = task({ id: 'filha', content: 'Filha', parentId: 'pai' })
+    const other = task({ id: 'outra', content: 'Outra' })
+    const first = buildTaskTree([parent, child, other])
+    const again = buildTaskTree([parent, child, other])
+    expect(again[0]).toBe(first[0])
+    expect(again[1]).toBe(first[1])
+    const changed = buildTaskTree([parent, { ...child, content: 'Filha editada' }, other])
+    expect(changed[0]).not.toBe(first[0])
+    expect(changed[1]).toBe(first[1])
   })
 })
