@@ -40,6 +40,17 @@ Todas as mudanças relevantes do ReaDo.
 - Ao avançar, as subtarefas concluídas reabrem e os lembretes acompanham a nova data.
 - Recorrência criada sem data começa na primeira ocorrência a partir de hoje.
 
+### Importação do Todoist (E35a)
+
+- A importação é feita de uma vez: se algo falhar no meio, nada fica pela metade, e um único Desfazer tira tudo.
+- No JSON, a data com hora (“2026-12-10T15:00:00”) vira dia e hora. Antes o texto inteiro ia para o campo de data.
+- O DATE do CSV passa pelo mesmo leitor do “Adicionar tarefa”: “Dec 10” é o próximo 10 de dezembro (antes virava 2001), e repetições como “every monday” entram como repetição.
+- No JSON, a repetição (“every day”) é importada quando o leitor a reconhece. As outras entram sem repetir, com aviso.
+- Tarefas concluídas, itens excluídos e projetos e seções arquivados (com o que havia dentro) ficam de fora e são contados.
+- Um relatório mostra o que ficou de fora e os avisos (datas ou repetições não reconhecidas). A linha de comando mostra o mesmo.
+- Aceita também a lista de tarefas da API REST do Todoist.
+- Arquivos grandes e malformados: as buscas lineares viraram mapas. Uma cadeia de subtarefas cíclica ou muito longa não trava mais a importação, e subtarefas além de 5 níveis vão para o 5º nível, com aviso.
+
 ### Quadro (E34a)
 
 - Um cartão solto em outra coluna vai para o fim dela. Antes ele podia parar no topo.

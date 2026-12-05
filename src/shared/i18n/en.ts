@@ -321,6 +321,37 @@ export const en: Catalog = {
     createdOutside: 'Task created, but outside this filter',
     openTask: 'Open'
   },
+  todoistImport: {
+    rowLabel: 'Import from Todoist',
+    button: 'CSV or JSON',
+    importing: 'Importing…',
+    dialogTitle: 'Import from Todoist',
+    fileType: 'Todoist export',
+    summary: {
+      projects: { one: '{count} project', other: '{count} projects' },
+      sections: { one: '{count} section', other: '{count} sections' },
+      tasks: { one: '{count} task', other: '{count} tasks' },
+      labels: { one: '{count} label', other: '{count} labels' }
+    },
+    skipped: {
+      completed: { one: '{count} completed task not imported', other: '{count} completed tasks not imported' },
+      deleted: { one: '{count} deleted item skipped', other: '{count} deleted items skipped' },
+      archived: { one: '{count} archived item skipped', other: '{count} archived items skipped' }
+    },
+    done: 'Todoist: {summary}',
+    reportTitle: 'Todoist import',
+    reportWarnings: { one: '{count} warning', other: '{count} warnings' },
+    close: 'Close',
+    warnings: {
+      noteWithoutTask: 'Line {line}: note without a task before it, skipped',
+      unknownType: 'Line {line}: unknown type “{type}”, skipped',
+      dateNotRecognized: '“{task}”: date “{text}” not recognized; the task came in without a date',
+      recurrenceNotRecognized: '“{task}”: repeat “{text}” not recognized; the task came in without repeating',
+      emptyContent: 'Task without text skipped ({id})',
+      tooDeep: '“{task}”: subtask deeper than 5 levels, placed at level 5',
+      noTasks: 'No tasks found in the file'
+    }
+  },
   priorityReview: {
     rowLabel: 'Old P1 priorities',
     open: 'Review…',
@@ -361,7 +392,8 @@ export const en: Catalog = {
         restore: { one: 'Restore task', other: 'Restore tasks' },
         schedule: { one: 'Reschedule task', other: 'Reschedule tasks' },
         priorityReview: { one: 'Review P1 priority', other: 'Review P1 priorities' }
-      }
+      },
+      todoist: { import: { one: 'Import from Todoist', other: 'Import from Todoist' } }
     }
   },
   errors: {
@@ -373,6 +405,12 @@ export const en: Catalog = {
       tooDeep: 'Subtasks go down to 5 levels',
       parentNotFound: 'The parent task was not found',
       parentInactive: 'The parent task is archived'
+    },
+    todoist: {
+      empty: 'The file is empty',
+      noContentColumn: 'The CSV has no CONTENT column',
+      invalidJson: 'The file is not valid JSON',
+      noTasks: 'The JSON has no tasks (items or tasks)'
     }
   }
 }

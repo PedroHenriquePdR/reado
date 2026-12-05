@@ -44,6 +44,7 @@ test.describe('acessibilidade (axe)', () => {
         // With priority, label and date, so the row shows every kind of chip.
         await page.keyboard.press('q')
         const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+        await expect(quickAdd).toBeVisible()
         await quickAdd
           .getByRole('textbox', { name: 'Adicionar tarefa' })
           .fill('Tarefa para o axe p2 @casa amanhã')
@@ -78,6 +79,7 @@ test.describe('acessibilidade (axe)', () => {
         // The board (E34a): columns as regions, the flag with a label.
         await createProject(page, 'Quadro')
         await page.keyboard.press('q')
+        await expect(quickAdd).toBeVisible()
         await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Cartão do axe p1 @casa amanhã #Quadro')
         await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
         await expect(quickAdd).toBeHidden()

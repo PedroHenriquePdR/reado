@@ -1,0 +1,33 @@
+{
+  "projects": [
+    { "id": "2203306141", "name": "Inbox", "color": "grey", "child_order": 0, "inbox_project": true, "is_archived": false, "is_deleted": false },
+    { "id": "2203306142", "name": "Casa Todoist", "color": "green", "child_order": 1, "is_archived": false, "is_deleted": false },
+    { "id": "2203306143", "name": "Projeto antigo", "color": "red", "child_order": 2, "is_archived": true, "is_deleted": false },
+    { "id": "2203306144", "name": "Projeto apagado", "color": "blue", "child_order": 3, "is_archived": false, "is_deleted": true }
+  ],
+  "sections": [
+    { "id": "7025", "project_id": "2203306142", "name": "Cozinha", "section_order": 1, "is_archived": false, "is_deleted": false },
+    { "id": "7026", "project_id": "2203306142", "name": "Seção arquivada", "section_order": 2, "is_archived": true, "is_deleted": false },
+    { "id": "7027", "project_id": "2203306143", "name": "Do projeto antigo", "section_order": 1, "is_archived": false, "is_deleted": false }
+  ],
+  "labels": [
+    { "id": "2156154810", "name": "casa", "color": "green", "item_order": 1, "is_favorite": false },
+    { "id": "2156154811", "name": "Café", "color": "orange", "item_order": 2, "is_favorite": false }
+  ],
+  "items": [
+    { "id": "6X7rM8997g3RQmvh", "content": "Secar a louça", "description": "", "project_id": "2203306142", "section_id": "7025", "parent_id": "6X7rM8997g3RQmvg", "priority": 1, "child_order": 2, "labels": [], "checked": false, "is_deleted": false, "due": null },
+    { "id": "6X7rM8997g3RQmvg", "content": "Limpar a cozinha", "description": "Fogão e pia", "project_id": "2203306142", "section_id": "7025", "parent_id": null, "priority": 4, "child_order": 1, "labels": ["casa"], "checked": false, "is_deleted": false, "due": { "date": "2026-12-10T15:00:00", "timezone": null, "string": "10 dez 15h", "lang": "pt", "is_recurring": false } },
+    { "id": "6X7rM8997g3RQmvi", "content": "Regar as plantas", "description": "", "project_id": "2203306142", "section_id": null, "parent_id": null, "priority": 2, "child_order": 3, "labels": [], "checked": false, "is_deleted": false, "due": { "date": "2026-12-05", "timezone": null, "string": "every day", "lang": "en", "is_recurring": true } },
+    { "id": "6X7rM8997g3RQmvj", "content": "Reunião com o time", "description": "", "project_id": "2203306141", "section_id": null, "parent_id": null, "priority": 3, "child_order": 1, "labels": [], "checked": false, "is_deleted": false, "due": { "date": "2026-12-08T12:00:00Z", "timezone": "America/Sao_Paulo", "string": "8 dez 9h", "lang": "pt", "is_recurring": false } },
+    { "id": "6X7rM8997g3RQmvk", "content": "Clube do livro", "description": "", "project_id": "2203306141", "section_id": null, "parent_id": null, "priority": 1, "child_order": 2, "labels": [], "checked": false, "is_deleted": false, "due": { "date": "2026-12-18", "timezone": null, "string": "every 3rd friday", "lang": "en", "is_recurring": true } },
+    { "id": "6X7rM8997g3RQmvl", "content": "Comprar café", "description": "", "project_id": "2203306141", "section_id": null, "parent_id": null, "priority": 1, "child_order": 3, "labels": ["cafe"], "checked": false, "is_deleted": false, "due": null },
+    { "id": "6X7rM8997g3RQmvm", "content": "Tarefa já feita", "project_id": "2203306142", "checked": true, "is_deleted": false },
+    { "id": "6X7rM8997g3RQmvn", "content": "Tarefa apagada", "project_id": "2203306142", "checked": false, "is_deleted": true },
+    { "id": "6X7rM8997g3RQmvo", "content": "Na seção arquivada", "project_id": "2203306142", "section_id": "7026", "checked": false, "is_deleted": false },
+    { "id": "6X7rM8997g3RQmvp", "content": "No projeto antigo", "project_id": "2203306143", "section_id": "7027", "checked": false, "is_deleted": false }
+  ],
+  "notes": [
+    { "id": "2992679862", "item_id": "6X7rM8997g3RQmvg", "content": "Usar o desengordurante", "is_deleted": false },
+    { "id": "2992679863", "item_id": "6X7rM8997g3RQmvg", "content": "Nota apagada", "is_deleted": true }
+  ]
+}

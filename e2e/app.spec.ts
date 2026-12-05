@@ -9,6 +9,7 @@ import {
   createProject,
   createProfile,
   dragTo,
+  fixturePath,
   launchApp,
   runBackupExport,
   runBackupImport,
@@ -940,6 +941,45 @@ test.describe('ReaDo empacotado', () => {
       await expect(page.getByText('Tarefa importada', { exact: true })).toBeVisible()
       await expect(page.getByText('Subtarefa importada', { exact: true })).toBeVisible()
       await expect(page.getByText('Importado', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('importa o JSON do Todoist pelas Preferências, mostra o que ficou de fora e desfaz num passo (E35a)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await app.evaluate(({ dialog }, target) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
+      }, fixturePath('todoist-sync-sample.json'))
+      await page.getByRole('button', { name: 'Preferências' }).click()
+      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      await preferences.getByRole('button', { name: 'CSV ou JSON' }).click()
+
+      const report = page.getByRole('dialog', { name: 'Importação do Todoist' })
+      await expect(report).toBeVisible()
+      await expect(report.getByText('2 projetos, 1 seção, 6 tarefas, 2 etiquetas')).toBeVisible()
+      await expect(report.getByText('1 tarefa concluída não importada')).toBeVisible()
+      await expect(report.getByText('2 itens excluídos ignorados')).toBeVisible()
+      await expect(report.getByText('5 itens arquivados ignorados')).toBeVisible()
+      await expect(
+        report.getByText('“Clube do livro”: repetição “every 3rd friday” não reconhecida; a tarefa entrou sem repetir')
+      ).toBeVisible()
+      await report.getByRole('button', { name: 'Fechar' }).click()
+      await expect(report).toBeHidden()
+      await preferences.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(preferences).toBeHidden()
+
+      const sidebar = page.getByRole('complementary')
+      await sidebar.getByRole('button', { name: /^Casa Todoist/ }).click()
+      await expect(page.getByText('Limpar a cozinha', { exact: true })).toBeVisible()
+      await expect(page.getByText('Regar as plantas', { exact: true })).toBeVisible()
+      await expect(sidebar.getByRole('button', { name: /Projeto antigo/ })).toHaveCount(0)
+
+      await page.keyboard.press('Control+z')
+      await expect(sidebar.getByRole('button', { name: /^Casa Todoist/ })).toHaveCount(0)
+      await expect(page.getByText('Desfeito: Importar do Todoist')).toBeVisible()
     } finally {
       await closeApp(handle)
     }

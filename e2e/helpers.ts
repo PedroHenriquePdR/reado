@@ -152,6 +152,9 @@ export async function createProject(page: Page, name: string): Promise<void> {
   await input.fill(name)
   await input.press('Enter')
   await expect(page.getByText(name, { exact: true })).toBeVisible()
+  // The form closes only after the store has the project: until then a key
+  // press would still type into it.
+  await expect(input).toBeHidden()
 }
 
 export async function createLabel(page: Page, name: string): Promise<void> {
@@ -161,6 +164,7 @@ export async function createLabel(page: Page, name: string): Promise<void> {
   await input.fill(name)
   await input.press('Enter')
   await expect(page.getByText(name, { exact: true })).toBeVisible()
+  await expect(input).toBeHidden()
 }
 
 export async function dragTo(

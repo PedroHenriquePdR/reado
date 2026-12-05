@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { describeTodoistSummary, type TodoistImportSummary } from '@shared/todoist-import'
 import type { AppSettings, UpdateStatus } from '@shared/types'
 import { changedSettings, defaultSettingsKeepingBackup } from '../lib/settings'
 import { useT } from '../lib/useT'
@@ -6,6 +7,7 @@ import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
 import { PriorityReviewDialog } from './PriorityReviewDialog'
+import { TodoistReportDialog } from './TodoistReportDialog'
 import styles from './PreferencesDialog.module.css'
 
 export function PreferencesDialog(): React.JSX.Element | null {
@@ -20,6 +22,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const [busy, setBusy] = useState(false)
   const [backupBusy, setBackupBusy] = useState(false)
   const [importingTodoist, setImportingTodoist] = useState(false)
+  const [todoistReport, setTodoistReport] = useState<TodoistImportSummary | null>(null)
   const [confirmImport, setConfirmImport] = useState(false)
   const [confirmMerge, setConfirmMerge] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -151,16 +154,17 @@ export function PreferencesDialog(): React.JSX.Element | null {
     const result = await window.rea.todoistImport()
     setImportingTodoist(false)
     if (!result.ok) {
-      notify(result.error)
+      notify(result.code ? t.dynamic(`errors.${result.code}`, undefined, result.error) : result.error)
       return
     }
     if (!result.data) return
     await refresh()
     await refreshArchive()
-    notify(
-      `Todoist: ${result.data.projects} projeto(s), ${result.data.tasks} tarefa(s), ${result.data.labels} etiqueta(s)`,
-      'success'
-    )
+    const summary = result.data
+    notify(t('todoistImport.done', { summary: describeTodoistSummary(summary, t) }), 'success')
+    // What was left out, and why, deserves more than a toast (E35a).
+    const { completed, deleted, archived } = summary.skipped
+    if (summary.warnings.length > 0 || completed + deleted + archived > 0) setTodoistReport(summary)
   }
 
   const chooseBackupFolder = async (): Promise<void> => {
@@ -351,13 +355,13 @@ export function PreferencesDialog(): React.JSX.Element | null {
           </div>
         </div>
         <div className={styles.row}>
-          <span className={styles.rowLabel}>Importar do Todoist</span>
+          <span className={styles.rowLabel}>{t('todoistImport.rowLabel')}</span>
           <button
             className={styles.dataButton}
             onClick={() => void importTodoist()}
             disabled={importingTodoist || backupBusy}
           >
-            {importingTodoist ? 'Importando…' : 'CSV ou JSON'}
+            {importingTodoist ? t('todoistImport.importing') : t('todoistImport.button')}
           </button>
         </div>
         <div className={styles.row}>
@@ -410,6 +414,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
         </button>
       </div>
     </Dialog>
+    <TodoistReportDialog summary={todoistReport} onClose={() => setTodoistReport(null)} />
     <PriorityReviewDialog
       open={reviewOpen}
       onClose={() => setReviewOpen(false)}

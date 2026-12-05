@@ -32,6 +32,7 @@ export const HISTORY_ACTION_CODES = [
   'label.reorder',
   'label.delete',
   'template.apply',
+  'todoist.import',
   'legacy'
 ] as const
 

@@ -322,6 +322,40 @@ export const ptBR = {
     createdOutside: 'Tarefa criada, mas fora deste filtro',
     openTask: 'Abrir'
   },
+  todoistImport: {
+    rowLabel: 'Importar do Todoist',
+    button: 'CSV ou JSON',
+    importing: 'Importando…',
+    dialogTitle: 'Importar do Todoist',
+    fileType: 'Exportação do Todoist',
+    summary: {
+      projects: { one: '{count} projeto', other: '{count} projetos' },
+      sections: { one: '{count} seção', other: '{count} seções' },
+      tasks: { one: '{count} tarefa', other: '{count} tarefas' },
+      labels: { one: '{count} etiqueta', other: '{count} etiquetas' }
+    },
+    skipped: {
+      completed: {
+        one: '{count} tarefa concluída não importada',
+        other: '{count} tarefas concluídas não importadas'
+      },
+      deleted: { one: '{count} item excluído ignorado', other: '{count} itens excluídos ignorados' },
+      archived: { one: '{count} item arquivado ignorado', other: '{count} itens arquivados ignorados' }
+    },
+    done: 'Todoist: {summary}',
+    reportTitle: 'Importação do Todoist',
+    reportWarnings: { one: '{count} aviso', other: '{count} avisos' },
+    close: 'Fechar',
+    warnings: {
+      noteWithoutTask: 'Linha {line}: nota sem tarefa antes dela, ignorada',
+      unknownType: 'Linha {line}: tipo “{type}” desconhecido, ignorado',
+      dateNotRecognized: '“{task}”: data “{text}” não reconhecida; a tarefa entrou sem data',
+      recurrenceNotRecognized: '“{task}”: repetição “{text}” não reconhecida; a tarefa entrou sem repetir',
+      emptyContent: 'Tarefa sem texto ignorada ({id})',
+      tooDeep: '“{task}”: subtarefa além de 5 níveis, colocada no 5º nível',
+      noTasks: 'Nenhuma tarefa encontrada no arquivo'
+    }
+  },
   priorityReview: {
     rowLabel: 'Prioridades P1 antigas',
     open: 'Revisar…',
@@ -387,6 +421,7 @@ export const ptBR = {
           other: 'Criar projetos a partir de template'
         }
       },
+      todoist: { import: { one: 'Importar do Todoist', other: 'Importar do Todoist' } },
       legacy: { one: 'Alteração', other: 'Alterações' }
     }
   },
@@ -405,6 +440,12 @@ export const ptBR = {
     label: { notFound: 'Etiqueta não encontrada' },
     filter: { notFound: 'Filtro não encontrado' },
     template: { notFound: 'Template não encontrado' },
+    todoist: {
+      empty: 'O arquivo está vazio',
+      noContentColumn: 'O CSV não tem a coluna CONTENT',
+      invalidJson: 'O arquivo não é um JSON válido',
+      noTasks: 'O JSON não tem tarefas (items ou tasks)'
+    },
     attachment: {
       notFound: 'Anexo não encontrado',
       expired: 'O anexo expirou; selecione o arquivo de novo',

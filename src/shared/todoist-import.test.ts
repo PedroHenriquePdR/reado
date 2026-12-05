@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { mapTodoistPriority, parseTodoistCsv, parseTodoistJson } from './todoist-import'
+import { formatDateKey } from './date'
+import { isAppError } from './errors'
+import {
+  mapTodoistPriority,
+  parseTodoistCsv,
+  parseTodoistDueValue,
+  parseTodoistJson
+} from './todoist-import'
 
 describe('importação Todoist CSV', () => {
   const csv = `TYPE,CONTENT,DESCRIPTION,PRIORITY,INDENT,DATE
@@ -84,7 +91,7 @@ describe('importação Todoist JSON', () => {
     expect(data.tasks[0].dueDate).toBe('2026-12-15')
     expect(data.tasks[0].description).toContain('Nota do JSON')
     expect(data.tasks[1].parentKey).toBe(data.tasks[0].key)
-    expect(data.warnings.some((warning) => warning.includes('concluída'))).toBe(true)
+    expect(data.skipped).toEqual({ completed: 1, deleted: 0, archived: 0 })
   })
 
   it('cria projeto padrão quando só há tarefas', () => {
@@ -93,5 +100,74 @@ describe('importação Todoist JSON', () => {
     )
     expect(data.projects).toHaveLength(1)
     expect(data.tasks[0].projectKey).toBe(data.projects[0].key)
+  })
+})
+
+const NOW = new Date(2026, 11, 4, 10, 0)
+
+describe('vencimento do Todoist (E35a)', () => {
+  it('separa dia e hora: só data, hora flutuante e instante fixo', () => {
+    expect(parseTodoistDueValue('2026-12-10')).toEqual({ dueDate: '2026-12-10', dueDatetime: null })
+    expect(parseTodoistDueValue('2026-12-10T15:00:00')).toEqual({
+      dueDate: '2026-12-10',
+      dueDatetime: new Date(2026, 11, 10, 15, 0).toISOString()
+    })
+    const instant = new Date('2026-12-08T12:00:00Z')
+    expect(parseTodoistDueValue('2026-12-08T12:00:00Z')).toEqual({
+      dueDate: formatDateKey(instant),
+      dueDatetime: instant.toISOString()
+    })
+  })
+
+  it('recusa datas impossíveis e texto livre', () => {
+    expect(parseTodoistDueValue('2026-02-31')).toBeNull()
+    expect(parseTodoistDueValue('2026-12-10T25:00:00')).toBeNull()
+    expect(parseTodoistDueValue('Dec 10')).toBeNull()
+    expect(parseTodoistDueValue(42)).toBeNull()
+  })
+})
+
+describe('CSV: DATE pelo parser do Adicionar tarefa (E35a)', () => {
+  const csv = (date: string): string => `TYPE,CONTENT,PRIORITY,INDENT,DATE\ntask,"Tarefa",1,1,"${date}"\n`
+  const first = (date: string) => parseTodoistCsv(csv(date), 'P', NOW)
+
+  it('"Dec 10" é o próximo 10 de dezembro, não 2001', () => {
+    expect(first('Dec 10').tasks[0]).toMatchObject({ dueDate: '2026-12-10', dueDatetime: null })
+  })
+
+  it('texto com hora e recorrência', () => {
+    expect(first('amanhã 15h').tasks[0]).toMatchObject({
+      dueDate: '2026-12-05',
+      dueDatetime: new Date(2026, 11, 5, 15, 0).toISOString()
+    })
+    expect(first('every monday').tasks[0]).toMatchObject({
+      recurrence: 'FREQ=WEEKLY;BYDAY=MO',
+      dueString: 'every monday',
+      dueDate: '2026-12-07'
+    })
+  })
+
+  it('repetição ou data que o parser não lê viram aviso', () => {
+    const repeat = first('every 3rd friday')
+    expect(repeat.tasks[0].recurrence).toBeNull()
+    expect(repeat.warnings).toEqual([
+      { code: 'recurrenceNotRecognized', task: 'Tarefa', text: 'every 3rd friday' }
+    ])
+    const date = first('quando der')
+    expect(date.tasks[0]).toMatchObject({ dueDate: null, recurrence: null })
+    expect(date.warnings).toEqual([{ code: 'dateNotRecognized', task: 'Tarefa', text: 'quando der' }])
+  })
+
+  it('arquivo vazio e sem CONTENT têm código de erro', () => {
+    const codeOf = (text: string): string | null => {
+      try {
+        parseTodoistCsv(text)
+        return null
+      } catch (error) {
+        return isAppError(error) ? error.code : 'other'
+      }
+    }
+    expect(codeOf('')).toBe('todoist.empty')
+    expect(codeOf('TYPE,NAME\ntask,x\n')).toBe('todoist.noContentColumn')
   })
 })

@@ -23,6 +23,12 @@ import {
 import { mergeBackupFromFile, readBackupFromFile, writeBackupToFile } from './db/backup'
 import { startAutoBackup, stopAutoBackup } from './auto-backup'
 import { importTodoistFile } from './todoist-import'
+import { mainT } from './i18n'
+import {
+  describeTodoistSkipped,
+  describeTodoistSummary,
+  describeTodoistWarning
+} from '@shared/todoist-import'
 import { pruneHistory } from './db/helpers'
 import { getSetting, getSettings, setSetting } from './db/settings'
 import { listDueReminders, markReminderFired } from './db/reminders'
@@ -533,11 +539,13 @@ function runCliTodoistImport(): boolean {
   try {
     const path = argument.slice('--import-todoist='.length)
     const summary = importTodoistFile(path)
-    console.info(
-      `[todoist-import] ${summary.projects} projeto(s), ${summary.sections} seção(ões), ${summary.tasks} tarefa(s), ${summary.labels} etiqueta(s)`
-    )
+    const t = mainT()
+    console.info(`[todoist-import] ${describeTodoistSummary(summary, t)}`)
+    for (const line of describeTodoistSkipped(summary.skipped, t)) {
+      console.info(`[todoist-import] ${line}`)
+    }
     for (const warning of summary.warnings) {
-      console.warn(`[todoist-import] ${warning}`)
+      console.warn(`[todoist-import] ${describeTodoistWarning(warning, t)}`)
     }
   } catch (error) {
     console.error('[todoist-import] command failed:', error)

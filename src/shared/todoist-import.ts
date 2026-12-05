@@ -1,4 +1,7 @@
-import { formatDateKey } from './date'
+import { formatDateKey, parseDateKey } from './date'
+import { AppError } from './errors'
+import type { Translator } from './i18n'
+import { parseDue } from './parser'
 import type { Priority } from './types'
 
 export interface TodoistImportProject {
@@ -25,17 +28,44 @@ export interface TodoistImportTask {
   priority: Priority
   dueDate: string | null
   dueDatetime: string | null
+  /** RRULE of a recurring due ("every day"), when the quick add parser reads it. */
+  recurrence: string | null
+  /** Todoist's text of a recurring due, kept with the RRULE. */
+  dueString: string | null
   labels: string[]
   order: number
-  completed: boolean
 }
+
+/** What an import leaves out on purpose (plan E35a), counted per record. */
+export interface TodoistSkipped {
+  /** Completed tasks (their history comes with E35b). */
+  completed: number
+  /** Deleted projects, sections and tasks. */
+  deleted: number
+  /** Archived projects and sections, and the tasks inside them. */
+  archived: number
+}
+
+/**
+ * A problem found while reading an export. Codes, not text: the text comes
+ * from the catalog (`todoistImport.warnings.<code>`).
+ */
+export type TodoistWarning =
+  | { code: 'noteWithoutTask'; line: number }
+  | { code: 'unknownType'; line: number; type: string }
+  | { code: 'dateNotRecognized'; task: string; text: string }
+  | { code: 'recurrenceNotRecognized'; task: string; text: string }
+  | { code: 'emptyContent'; id: string }
+  | { code: 'tooDeep'; task: string }
+  | { code: 'noTasks' }
 
 export interface TodoistImportData {
   source: 'csv' | 'json'
   projects: TodoistImportProject[]
   sections: TodoistImportSection[]
   tasks: TodoistImportTask[]
-  warnings: string[]
+  skipped: TodoistSkipped
+  warnings: TodoistWarning[]
 }
 
 export interface TodoistImportSummary {
@@ -43,7 +73,8 @@ export interface TodoistImportSummary {
   sections: number
   tasks: number
   labels: number
-  warnings: string[]
+  skipped: TodoistSkipped
+  warnings: TodoistWarning[]
 }
 
 const COLOR_MAP: Record<string, string> = {
@@ -85,20 +116,96 @@ export function mapTodoistPriority(value: unknown): Priority {
   return 4
 }
 
-function parseDateValue(value: string): {
+interface ExactDue {
+  dueDate: string
+  dueDatetime: string | null
+}
+
+interface DueFields {
   dueDate: string | null
   dueDatetime: string | null
-} {
+  recurrence: string | null
+  dueString: string | null
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+const ISO_FLOATING = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i
+
+/**
+ * A due as Todoist stores it (plan E35a): "2026-12-10" (all day),
+ * "2026-12-10T15:00:00" (floating: 15h wherever the user is) or
+ * "2026-12-10T15:00:00Z" (a fixed instant). The day and the time are kept
+ * apart, as in ReaDo; anything else is null.
+ */
+export function parseTodoistDueValue(value: unknown): ExactDue | null {
+  if (typeof value !== 'string') return null
   const text = value.trim()
-  if (!text) return { dueDate: null, dueDatetime: null }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
-    return { dueDate: text, dueDatetime: null }
+  if (ISO_DAY.test(text)) {
+    return formatDateKey(parseDateKey(text)) === text ? { dueDate: text, dueDatetime: null } : null
   }
-  const date = new Date(text)
-  if (!Number.isNaN(date.getTime())) {
-    return { dueDate: formatDateKey(date), dueDatetime: date.toISOString() }
+  const floating = ISO_FLOATING.exec(text)
+  if (floating) {
+    const [year, month, day, hours, minutes, seconds] = floating.slice(1, 7).map((part) => Number(part ?? 0))
+    const local = new Date(year, month - 1, day, hours, minutes, seconds)
+    const valid = local.getMonth() === month - 1 && local.getDate() === day && hours < 24 && minutes < 60
+    return valid ? { dueDate: formatDateKey(local), dueDatetime: local.toISOString() } : null
   }
-  return { dueDate: null, dueDatetime: null }
+  if (ISO_INSTANT.test(text)) {
+    const instant = new Date(text)
+    if (Number.isNaN(instant.getTime())) return null
+    return { dueDate: formatDateKey(instant), dueDatetime: instant.toISOString() }
+  }
+  return null
+}
+
+/** Words that make a due text recurring in Portuguese or English. */
+const RECURRING_WORDS =
+  /(?<![\p{L}\p{N}_])(?:every|todo|toda|todos|todas|cada|diariamente|semanalmente|mensalmente|anualmente|daily|weekly|monthly|yearly|annually)(?![\p{L}\p{N}_])/iu
+
+/**
+ * A due written as text (the CSV's DATE; a recurring due's string) through
+ * the quick add parser (plan E35a): "Dec 10", "every monday", "toda segunda
+ * 9h". `new Date(text)` read "Dec 10" as 2001. When Todoist already gave
+ * the occurrence (`exact`), its date wins and the text only adds the RRULE.
+ */
+function readDueText(
+  text: string,
+  exact: ExactDue | null,
+  task: string,
+  now: Date,
+  warnings: TodoistWarning[],
+  recurring = RECURRING_WORDS.test(text)
+): DueFields {
+  const value = text.trim()
+  const base: DueFields = {
+    dueDate: exact?.dueDate ?? null,
+    dueDatetime: exact?.dueDatetime ?? null,
+    recurrence: null,
+    dueString: null
+  }
+  if (!value) {
+    if (recurring) warnings.push({ code: 'recurrenceNotRecognized', task, text: value })
+    return base
+  }
+  if (!exact) {
+    const iso = parseTodoistDueValue(value)
+    if (iso) return { ...base, ...iso }
+  }
+
+  const parsed = parseDue(value, { now })
+  if (parsed.clear) return base
+  if (recurring && !parsed.recurrence) {
+    warnings.push({ code: 'recurrenceNotRecognized', task, text: value })
+  } else if (!exact && !parsed.dueDate) {
+    warnings.push({ code: 'dateNotRecognized', task, text: value })
+  }
+  return {
+    dueDate: exact ? exact.dueDate : parsed.dueDate,
+    dueDatetime: exact ? exact.dueDatetime : parsed.dueDatetime,
+    recurrence: parsed.recurrence,
+    dueString: parsed.recurrence ? value : null
+  }
 }
 
 function parseCsv(text: string): string[][] {
@@ -144,9 +251,15 @@ function parseCsv(text: string): string[][] {
   return rows.filter((entry) => entry.some((cell) => cell.trim() !== ''))
 }
 
-export function parseTodoistCsv(text: string, projectName?: string): TodoistImportData {
-  const rows = parseCsv(text.replace(/^\uFEFF/, ''))
-  if (rows.length === 0) throw new Error('CSV vazio')
+const NOTHING_SKIPPED: TodoistSkipped = { completed: 0, deleted: 0, archived: 0 }
+
+export function parseTodoistCsv(
+  text: string,
+  projectName?: string,
+  now: Date = new Date()
+): TodoistImportData {
+  const rows = parseCsv(text.replace(/^﻿/, ''))
+  if (rows.length === 0) throw new AppError('todoist.empty', 'O arquivo está vazio')
 
   const header = rows[0].map((cell) => cell.trim().toUpperCase())
   const index = (name: string): number => header.indexOf(name)
@@ -157,9 +270,9 @@ export function parseTodoistCsv(text: string, projectName?: string): TodoistImpo
   const indentIndex = index('INDENT')
   const dateIndex = index('DATE')
 
-  if (contentIndex < 0) throw new Error('CSV sem coluna CONTENT')
+  if (contentIndex < 0) throw new AppError('todoist.noContentColumn', 'O CSV não tem a coluna CONTENT')
 
-  const warnings: string[] = []
+  const warnings: TodoistWarning[] = []
   const projectKey = 'csv-project'
   const project: TodoistImportProject = {
     key: projectKey,
@@ -170,6 +283,7 @@ export function parseTodoistCsv(text: string, projectName?: string): TodoistImpo
 
   const sections: TodoistImportSection[] = []
   const tasks: TodoistImportTask[] = []
+  const taskByKey = new Map<string, TodoistImportTask>()
   const taskDescriptions = new Map<string, string>()
   const stack: string[] = []
   let currentSectionKey: string | null = null
@@ -197,7 +311,7 @@ export function parseTodoistCsv(text: string, projectName?: string): TodoistImpo
 
     if (type === 'note') {
       if (!lastTaskKey) {
-        warnings.push(`Nota ignorada sem tarefa anterior: ${content}`)
+        warnings.push({ code: 'noteWithoutTask', line: rowIndex + 1 })
         continue
       }
       const previous = taskDescriptions.get(lastTaskKey) ?? ''
@@ -206,7 +320,7 @@ export function parseTodoistCsv(text: string, projectName?: string): TodoistImpo
     }
 
     if (type !== 'task') {
-      warnings.push(`Linha ${rowIndex + 1}: tipo desconhecido “${type}”`)
+      warnings.push({ code: 'unknownType', line: rowIndex + 1, type })
       continue
     }
 
@@ -214,25 +328,23 @@ export function parseTodoistCsv(text: string, projectName?: string): TodoistImpo
     const indent = Number.isFinite(indentRaw) ? Math.max(1, indentRaw) : 1
     const key = `csv-task-${tasks.length + 1}`
     const parentKey = indent > 1 ? (stack[indent - 2] ?? null) : null
-    const parent = parentKey ? tasks.find((task) => task.key === parentKey) : undefined
-    const sectionKey = parent ? parent.sectionKey : currentSectionKey
-    const due = parseDateValue(dateIndex >= 0 ? (row[dateIndex] ?? '') : '')
-    const description = descriptionIndex >= 0 ? (row[descriptionIndex] ?? '') : ''
+    const parent = parentKey ? taskByKey.get(parentKey) : undefined
+    const due = readDueText(dateIndex >= 0 ? (row[dateIndex] ?? '') : '', null, content, now, warnings)
 
-    tasks.push({
+    const task: TodoistImportTask = {
       key,
       content,
-      description,
+      description: descriptionIndex >= 0 ? (row[descriptionIndex] ?? '') : '',
       projectKey,
-      sectionKey,
+      sectionKey: parent ? parent.sectionKey : currentSectionKey,
       parentKey,
       priority: mapTodoistPriority(priorityIndex >= 0 ? row[priorityIndex] : 1),
-      dueDate: due.dueDate,
-      dueDatetime: due.dueDatetime,
+      ...due,
       labels: [],
-      order: tasks.length + 1,
-      completed: false
-    })
+      order: tasks.length + 1
+    }
+    tasks.push(task)
+    taskByKey.set(key, task)
 
     stack[indent - 1] = key
     stack.length = indent
@@ -246,201 +358,239 @@ export function parseTodoistCsv(text: string, projectName?: string): TodoistImpo
     }
   }
 
-  if (tasks.length === 0) warnings.push('Nenhuma tarefa encontrada no CSV')
+  if (tasks.length === 0) warnings.push({ code: 'noTasks' })
 
   return {
     source: 'csv',
     projects: [project],
     sections,
     tasks,
+    skipped: { ...NOTHING_SKIPPED },
     warnings
   }
 }
 
-export function parseTodoistJson(text: string): TodoistImportData {
-  const data = JSON.parse(text) as Record<string, unknown>
-  const warnings: string[] = []
+type Raw = Record<string, unknown>
 
-  const rawProjects = Array.isArray(data.projects) ? data.projects : []
-  const rawSections = Array.isArray(data.sections) ? data.sections : []
-  const rawItems = Array.isArray(data.items)
-    ? data.items
-    : Array.isArray(data.tasks)
-      ? data.tasks
-      : []
-  const rawLabels = Array.isArray(data.labels) ? data.labels : []
-  const rawNotes = Array.isArray(data.notes) ? data.notes : []
+function records(value: unknown): Raw[] {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is Raw => Boolean(entry) && typeof entry === 'object' && !Array.isArray(entry))
+    : []
+}
 
-  if (rawItems.length === 0) throw new Error('JSON sem tarefas (items/tasks)')
+const isTrue = (value: unknown): boolean => value === true || value === 1
+
+/**
+ * A Todoist JSON export: the Sync API's objects (`projects`, `sections`,
+ * `items`, `labels`, `notes`) or the REST API's task list (an array, or
+ * `tasks`). Deleted and archived records are left out and counted, and so
+ * are completed tasks (plan E35a).
+ */
+export function parseTodoistJson(text: string, now: Date = new Date()): TodoistImportData {
+  let data: Raw
+  try {
+    const parsed: unknown = JSON.parse(text.replace(/^﻿/, ''))
+    data = Array.isArray(parsed) ? { tasks: parsed } : parsed && typeof parsed === 'object' ? (parsed as Raw) : {}
+  } catch {
+    throw new AppError('todoist.invalidJson', 'O arquivo não é um JSON válido')
+  }
+
+  const warnings: TodoistWarning[] = []
+  const skipped: TodoistSkipped = { ...NOTHING_SKIPPED }
+  const rawItems = records(data.items).length > 0 ? records(data.items) : records(data.tasks)
+  if (rawItems.length === 0) throw new AppError('todoist.noTasks', 'O JSON não tem tarefas (items ou tasks)')
+
+  // Containers left out, and why: their tasks are left out for the same reason.
+  const leftOut = new Map<string, 'deleted' | 'archived'>()
+  const leaveOut = (key: string, raw: Raw): boolean => {
+    const reason = isTrue(raw.is_deleted) ? 'deleted' : isTrue(raw.is_archived) ? 'archived' : null
+    if (!reason) return false
+    skipped[reason] += 1
+    leftOut.set(key, reason)
+    return true
+  }
 
   const projects: TodoistImportProject[] = []
   const projectByExternal = new Map<string, string>()
-  let defaultProjectKey: string | null = null
-
-  for (const [index, raw] of rawProjects.entries()) {
-    const item = raw as Record<string, unknown>
+  for (const [index, item] of records(data.projects).entries()) {
     const external = String(item.id ?? `project-${index}`)
+    if (leaveOut(`project:${external}`, item)) continue
     const key = `json-project-${external}`
     projects.push({
       key,
       name: String(item.name ?? `Projeto ${index + 1}`).trim() || `Projeto ${index + 1}`,
       color: mapTodoistColor(item.color),
-      order: Number(item.child_order ?? index + 1) || index + 1
+      order: Number(item.child_order ?? item.order ?? index + 1) || index + 1
     })
     projectByExternal.set(external, key)
   }
 
-  if (projects.length === 0) {
-    defaultProjectKey = 'json-project-default'
-    projects.push({
-      key: defaultProjectKey,
-      name: 'Importado do Todoist',
-      color: 'charcoal',
-      order: 1
-    })
-  }
-
+  // Tasks whose project is unknown go to the first project, or to one made
+  // for them (only when some task needs it).
+  let fallbackKey: string | null = null
   const resolveProject = (external: unknown): string => {
-    const key = projectByExternal.get(String(external))
-    if (key) return key
-    if (defaultProjectKey) return defaultProjectKey
-    const fallback = projects[0].key
-    defaultProjectKey = fallback
-    projectByExternal.set(String(external), fallback)
-    return fallback
+    const known = projectByExternal.get(String(external))
+    if (known) return known
+    if (!fallbackKey) {
+      fallbackKey = projects[0]?.key ?? 'json-project-default'
+      if (!projects[0]) {
+        projects.push({ key: fallbackKey, name: 'Importado do Todoist', color: 'charcoal', order: 1 })
+      }
+    }
+    return fallbackKey
   }
 
   const labelById = new Map<string, string>()
-  for (const raw of rawLabels) {
-    const label = raw as Record<string, unknown>
+  for (const label of records(data.labels)) {
     const id = String(label.id ?? label.name ?? '')
-    if (!id) continue
-    labelById.set(id, String(label.name ?? id))
+    if (id) labelById.set(id, String(label.name ?? id))
   }
 
   const sections: TodoistImportSection[] = []
   const sectionByExternal = new Map<string, string>()
-  for (const [index, raw] of rawSections.entries()) {
-    const section = raw as Record<string, unknown>
+  for (const [index, section] of records(data.sections).entries()) {
     const external = String(section.id ?? `section-${index}`)
+    const projectGone = leftOut.get(`project:${String(section.project_id)}`)
+    if (projectGone) {
+      skipped[projectGone] += 1
+      leftOut.set(`section:${external}`, projectGone)
+      continue
+    }
+    if (leaveOut(`section:${external}`, section)) continue
     const key = `json-section-${external}`
     sections.push({
       key,
       projectKey: resolveProject(section.project_id),
       name: String(section.name ?? `Seção ${index + 1}`).trim() || `Seção ${index + 1}`,
-      order: Number(section.section_order ?? index + 1) || index + 1
+      order: Number(section.section_order ?? section.order ?? index + 1) || index + 1
     })
     sectionByExternal.set(external, key)
   }
 
   const notesByItem = new Map<string, string[]>()
-  for (const raw of rawNotes) {
-    const note = raw as Record<string, unknown>
-    const itemId = String(note.item_id ?? '')
-    if (!itemId) continue
+  for (const note of records(data.notes)) {
+    if (isTrue(note.is_deleted)) continue
+    const itemId = String(note.item_id ?? note.task_id ?? '')
     const content = String(note.content ?? '').trim()
-    if (!content) continue
+    if (!itemId || !content) continue
     const list = notesByItem.get(itemId) ?? []
     list.push(content)
     notesByItem.set(itemId, list)
   }
 
   const tasks: TodoistImportTask[] = []
-  const taskByExternal = new Map<string, string>()
+  const keyByExternal = new Map<string, string>()
+  const parentByKey = new Map<string, string>()
 
-  for (const [index, raw] of rawItems.entries()) {
-    const item = raw as Record<string, unknown>
+  for (const [index, item] of rawItems.entries()) {
     const external = String(item.id ?? `task-${index}`)
-    const key = `json-task-${external}`
-    const completed =
-      item.checked === true ||
-      item.checked === 1 ||
-      item.completed === true ||
-      item.completed === 1
-    if (completed) {
-      warnings.push(`Tarefa concluída ignorada: ${String(item.content ?? '')}`)
+    if (isTrue(item.is_deleted)) {
+      skipped.deleted += 1
+      continue
+    }
+    const container =
+      leftOut.get(`project:${String(item.project_id)}`) ??
+      (item.section_id ? leftOut.get(`section:${String(item.section_id)}`) : undefined)
+    if (container) {
+      skipped[container] += 1
+      continue
+    }
+    if (isTrue(item.checked) || isTrue(item.completed) || isTrue(item.is_completed)) {
+      skipped.completed += 1
       continue
     }
 
-    const due = (item.due ?? {}) as Record<string, unknown>
-    let dueDate = typeof due.date === 'string' ? due.date : null
-    let dueDatetime: string | null = null
-    if (typeof due.datetime === 'string') {
-      const parsed = new Date(due.datetime)
-      if (!Number.isNaN(parsed.getTime())) {
-        dueDatetime = parsed.toISOString()
-        dueDate = dueDate ?? formatDateKey(parsed)
-      }
-    }
-    if (!dueDate && typeof item.due_date === 'string') dueDate = item.due_date
-    if (!dueDatetime && typeof item.due_datetime === 'string') {
-      const parsed = new Date(item.due_datetime)
-      if (!Number.isNaN(parsed.getTime())) {
-        dueDatetime = parsed.toISOString()
-        dueDate = dueDate ?? formatDateKey(parsed)
-      }
-    }
-    if (due.is_recurring === true) {
-      warnings.push(`Recorrência não importada para: ${String(item.content ?? '')}`)
+    const content = String(item.content ?? '').trim()
+    if (!content) {
+      warnings.push({ code: 'emptyContent', id: external })
+      continue
     }
 
-    const externalLabels = Array.isArray(item.labels) ? item.labels : []
-    const labels = externalLabels
+    const due = item.due && typeof item.due === 'object' ? (item.due as Raw) : {}
+    const exact =
+      parseTodoistDueValue(due.datetime) ??
+      parseTodoistDueValue(due.date) ??
+      parseTodoistDueValue(item.due_datetime) ??
+      parseTodoistDueValue(item.due_date)
+    const dueFields: DueFields = isTrue(due.is_recurring)
+      ? readDueText(typeof due.string === 'string' ? due.string : '', exact, content, now, warnings, true)
+      : { dueDate: exact?.dueDate ?? null, dueDatetime: exact?.dueDatetime ?? null, recurrence: null, dueString: null }
+
+    const labels = (Array.isArray(item.labels) ? item.labels : [])
       .map((label) => labelById.get(String(label)) ?? String(label))
       .filter((label) => label.length > 0)
+    const notes = notesByItem.get(external) ?? []
+    const description = [String(item.description ?? ''), ...notes].filter(Boolean).join('\n\n')
 
-    const task: TodoistImportTask = {
+    const key = `json-task-${external}`
+    tasks.push({
       key,
-      content: String(item.content ?? '').trim(),
-      description: String(item.description ?? ''),
+      content,
+      description,
       projectKey: resolveProject(item.project_id),
-      sectionKey: item.section_id
-        ? (sectionByExternal.get(String(item.section_id)) ?? null)
-        : null,
-      parentKey: item.parent_id
-        ? (taskByExternal.get(String(item.parent_id)) ?? null)
-        : null,
+      sectionKey: item.section_id ? (sectionByExternal.get(String(item.section_id)) ?? null) : null,
+      parentKey: null,
       priority: mapTodoistPriority(item.priority),
-      dueDate,
-      dueDatetime,
+      ...dueFields,
       labels,
-      order: Number(item.child_order ?? index + 1) || index + 1,
-      completed: false
+      order: Number(item.child_order ?? item.order ?? index + 1) || index + 1
+    })
+    keyByExternal.set(external, key)
+    if (item.parent_id !== undefined && item.parent_id !== null && item.parent_id !== '') {
+      parentByKey.set(key, String(item.parent_id))
     }
-
-    const notes = notesByItem.get(external)
-    if (notes && notes.length > 0) {
-      const extra = notes.join('\n\n')
-      task.description = task.description ? `${task.description}\n\n${extra}` : extra
-    }
-
-    if (!task.content) {
-      warnings.push(`Tarefa sem conteúdo ignorada (${external})`)
-      continue
-    }
-
-    tasks.push(task)
-    taskByExternal.set(external, key)
   }
 
-  // A second pass resolves parent IDs that appear after their child.
+  // Parents resolve after every task is known: a child may come first.
   for (const task of tasks) {
-    const external = task.key.replace('json-task-', '')
-    const raw = rawItems.find((item) => String((item as Record<string, unknown>).id) === external)
-    if (!raw) continue
-    const parentId = (raw as Record<string, unknown>).parent_id
-    if (parentId) {
-      task.parentKey = taskByExternal.get(String(parentId)) ?? null
-    }
+    const parent = parentByKey.get(task.key)
+    task.parentKey = parent ? (keyByExternal.get(parent) ?? null) : null
   }
 
-  if (tasks.length === 0) warnings.push('Nenhuma tarefa importável encontrada no JSON')
+  if (tasks.length === 0) warnings.push({ code: 'noTasks' })
 
-  return {
-    source: 'json',
-    projects,
-    sections,
-    tasks,
-    warnings
+  return { source: 'json', projects, sections, tasks, skipped, warnings }
+}
+
+/** "3 projetos, 2 seções, 40 tarefas, 5 etiquetas" (zero sections/labels left out). */
+export function describeTodoistSummary(summary: TodoistImportSummary, t: Translator): string {
+  return [
+    t('todoistImport.summary.projects', { count: summary.projects }),
+    summary.sections > 0 ? t('todoistImport.summary.sections', { count: summary.sections }) : null,
+    t('todoistImport.summary.tasks', { count: summary.tasks }),
+    summary.labels > 0 ? t('todoistImport.summary.labels', { count: summary.labels }) : null
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
+/** One line per kind of record left out ("12 tarefas concluídas não importadas"). */
+export function describeTodoistSkipped(skipped: TodoistSkipped, t: Translator): string[] {
+  return [
+    skipped.completed > 0 ? t('todoistImport.skipped.completed', { count: skipped.completed }) : null,
+    skipped.deleted > 0 ? t('todoistImport.skipped.deleted', { count: skipped.deleted }) : null,
+    skipped.archived > 0 ? t('todoistImport.skipped.archived', { count: skipped.archived }) : null
+  ].filter((line): line is string => Boolean(line))
+}
+
+export function describeTodoistWarning(warning: TodoistWarning, t: Translator): string {
+  switch (warning.code) {
+    case 'noteWithoutTask':
+      return t('todoistImport.warnings.noteWithoutTask', { line: warning.line })
+    case 'unknownType':
+      return t('todoistImport.warnings.unknownType', { line: warning.line, type: warning.type })
+    case 'dateNotRecognized':
+      return t('todoistImport.warnings.dateNotRecognized', { task: warning.task, text: warning.text })
+    case 'recurrenceNotRecognized':
+      return t('todoistImport.warnings.recurrenceNotRecognized', {
+        task: warning.task,
+        text: warning.text
+      })
+    case 'emptyContent':
+      return t('todoistImport.warnings.emptyContent', { id: warning.id })
+    case 'tooDeep':
+      return t('todoistImport.warnings.tooDeep', { task: warning.task })
+    case 'noTasks':
+      return t('todoistImport.warnings.noTasks')
   }
 }
