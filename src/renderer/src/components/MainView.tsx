@@ -47,7 +47,7 @@ import {
 import type { ActiveView, CompletionRecord } from '@shared/types'
 import { colorHex } from '../lib/colors'
 import { formatFilterIssue } from '../lib/filter'
-import { useNow } from '../lib/hooks'
+import { useClock } from '../lib/clock'
 import { useT } from '../lib/useT'
 import {
   buildViewData,
@@ -113,7 +113,7 @@ export function MainView(): React.JSX.Element {
   const undo = useAppStore((state) => state.undo)
   const redo = useAppStore((state) => state.redo)
   const notify = useAppStore((state) => state.notify)
-  const now = useNow()
+  const now = useClock()
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)

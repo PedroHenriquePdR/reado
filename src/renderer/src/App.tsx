@@ -12,12 +12,16 @@ import { SearchDialog } from './components/SearchDialog'
 import { Sidebar } from './components/Sidebar'
 import { TaskDetailPanel } from './components/TaskDetailPanel'
 import { Toast } from './components/Toast'
-import { useNow } from './lib/hooks'
+import { useClock } from './lib/clock'
+import { installLayerKeys } from './lib/layers'
 import { countToday } from './lib/selectors'
 import { useKeyboardShortcuts } from './lib/useKeyboardShortcuts'
 import { useT } from './lib/useT'
 import { useAppStore } from './store/appStore'
 import styles from './App.module.css'
+
+// Before any dialog registers its own key listener (see lib/layers).
+installLayerKeys()
 
 export default function App(): React.JSX.Element {
   const loaded = useAppStore((state) => state.loaded)
@@ -42,7 +46,7 @@ export default function App(): React.JSX.Element {
     () => new URLSearchParams(window.location.search).get('window') === 'quick-add',
     []
   )
-  const now = useNow(60_000)
+  const now = useClock()
   const badgeCount = useMemo(
     () => (isQuickAddWindow ? 0 : countToday(tasks, now)),
     [isQuickAddWindow, tasks, now]

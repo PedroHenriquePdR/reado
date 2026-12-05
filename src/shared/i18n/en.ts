@@ -7,11 +7,15 @@ import type { Catalog } from './index'
 export const en: Catalog = {
   common: {
     cancel: 'Cancel',
+    confirm: 'Confirm',
     save: 'Save',
     close: 'Close',
     delete: 'Delete',
     undo: 'Undo',
     redo: 'Redo'
+  },
+  toast: {
+    close: 'Dismiss'
   },
   completed: {
     recurringBadge: 'recurring',

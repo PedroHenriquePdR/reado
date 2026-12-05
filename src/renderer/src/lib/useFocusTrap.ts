@@ -44,7 +44,11 @@ export function useFocusTrap(
     document.addEventListener('keydown', onKeyDown, true)
     return () => {
       document.removeEventListener('keydown', onKeyDown, true)
-      previous?.focus()
+      // After React re-renders: the dialog under this one may still be inert
+      // during this cleanup (lib/layers), and an inert element takes no focus.
+      window.setTimeout(() => {
+        if (previous?.isConnected) previous.focus()
+      }, 0)
     }
   }, [active, containerRef])
 }

@@ -4,7 +4,7 @@ import { BarChart3, CheckCircle2, Flame, Star, TrendingUp } from 'lucide-react'
 import { formatDateKey } from '@shared/date'
 import { colorHex, PRIORITY_COLORS } from '../lib/colors'
 import { formatClock, formatGroupTitle } from '../lib/format'
-import { useNow } from '../lib/hooks'
+import { useClock } from '../lib/clock'
 import { useT } from '../lib/useT'
 import { buildKarmaStats, EMPTY_PRODUCTIVITY, groupCompletedByDay } from '../lib/productivity'
 import { useAppStore } from '../store/appStore'
@@ -17,7 +17,7 @@ export function ProductivityView(): React.JSX.Element {
   const openTask = useAppStore((state) => state.openTask)
   const productivity = useAppStore((state) => state.productivity) ?? EMPTY_PRODUCTIVITY
   const loadProductivity = useAppStore((state) => state.loadProductivity)
-  const now = useNow()
+  const now = useClock()
   const t = useT()
   const number = (value: number): string => value.toLocaleString(t.language)
 

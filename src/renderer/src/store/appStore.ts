@@ -36,6 +36,7 @@ import {
 } from '@shared/types'
 import { describeHistoryAction } from '@shared/history-actions'
 import type { Translator } from '@shared/i18n'
+import { enqueueToast, type ToastAction, type ToastMessage } from '../lib/toasts'
 import { translatorFor } from '../lib/i18n'
 
 export interface QuickAddDefaults {
@@ -43,12 +44,6 @@ export interface QuickAddDefaults {
   sectionId?: string | null
   dueDate?: string | null
   labelIds?: string[]
-}
-
-interface ToastMessage {
-  id: number
-  kind: 'error' | 'success'
-  message: string
 }
 
 interface AppState {
@@ -81,7 +76,8 @@ interface AppState {
   preferencesOpen: boolean
   shortcutsHelpOpen: boolean
   completedOpen: boolean
-  toast: ToastMessage | null
+  /** On-screen messages, oldest first (lib/toasts). */
+  toasts: ToastMessage[]
   initialize: () => Promise<void>
   refresh: () => Promise<void>
   refreshHistoryStatus: () => Promise<void>
@@ -132,8 +128,8 @@ interface AppState {
   createProjectFromTemplate: (input: CreateProjectFromTemplateInput) => Promise<Project | null>
   deleteTemplate: (id: string) => Promise<boolean>
   updateSettings: (patch: Partial<AppSettings>) => Promise<void>
-  notify: (message: string, kind?: 'error' | 'success') => void
-  dismissToast: () => void
+  notify: (message: string, kind?: 'error' | 'success', action?: ToastAction) => void
+  dismissToast: (id: number) => void
 }
 
 /** "Desfeito: Concluir tarefas" from the action code, in the current language. */
@@ -247,7 +243,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   preferencesOpen: false,
   shortcutsHelpOpen: false,
   completedOpen: false,
-  toast: null,
+  toasts: [],
 
   initialize: async () => {
     try {
@@ -898,10 +894,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  notify: (message, kind = 'error') => {
+  notify: (message, kind = 'error', action) => {
     toastId += 1
-    set({ toast: { id: toastId, kind, message } })
+    const toast: ToastMessage = { id: toastId, kind, message, ...(action ? { action } : {}) }
+    set((state) => ({ toasts: enqueueToast(state.toasts, toast) }))
   },
 
-  dismissToast: () => set({ toast: null })
+  dismissToast: (id) => set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) }))
 }))

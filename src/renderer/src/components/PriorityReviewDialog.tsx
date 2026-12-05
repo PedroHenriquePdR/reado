@@ -1,10 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { Flag } from 'lucide-react'
 import type { PriorityReview } from '@shared/types'
-import { useFocusTrap } from '../lib/useFocusTrap'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
+import { Dialog } from './Dialog'
 import styles from './PriorityReviewDialog.module.css'
 
 interface PriorityReviewDialogProps {
@@ -33,10 +32,8 @@ export function PriorityReviewDialog({
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [busy, setBusy] = useState(false)
-  const dialogRef = useRef<HTMLDivElement | null>(null)
   const titleId = useId()
   const introId = useId()
-  useFocusTrap(open, dialogRef)
 
   useEffect(() => {
     if (!open) return
@@ -56,18 +53,6 @@ export function PriorityReviewDialog({
       active = false
     }
   }, [open])
-
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        onClose()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [open, onClose])
 
   const projectNames = useMemo(
     () => new Map(projects.map((project) => [project.id, project.name])),
@@ -93,17 +78,15 @@ export function PriorityReviewDialog({
     if (done) onClose()
   }
 
-  return createPortal(
-    <div className={styles.overlay} onMouseDown={onClose}>
-      <div
-        ref={dialogRef}
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={introId}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      labelledBy={titleId}
+      describedBy={introId}
+      overlayClassName={styles.overlay}
+      className={styles.dialog}
+    >
         <div className={styles.header}>
           <span className={styles.icon} aria-hidden="true">
             <Flag size={16} />
@@ -190,8 +173,6 @@ export function PriorityReviewDialog({
             {t('priorityReview.convert', { count: selected.size })}
           </button>
         </div>
-      </div>
-    </div>,
-    document.body
+    </Dialog>
   )
 }

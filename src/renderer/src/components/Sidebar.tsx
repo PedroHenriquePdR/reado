@@ -40,7 +40,8 @@ import {
 import type { ActiveView, Label, Project, Template } from '@shared/types'
 import { colorHex } from '../lib/colors'
 import { runFilter } from '../lib/filter'
-import { useNow, useResolvedTheme } from '../lib/hooks'
+import { useClock } from '../lib/clock'
+import { useResolvedTheme } from '../lib/hooks'
 import {
   countInbox,
   countLabel,
@@ -200,7 +201,7 @@ export function Sidebar(): React.JSX.Element {
   const reorderProjects = useAppStore((state) => state.reorderProjects)
   const reorderLabels = useAppStore((state) => state.reorderLabels)
   const updateSettings = useAppStore((state) => state.updateSettings)
-  const now = useNow()
+  const now = useClock()
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   // Open tasks per saved filter, recomputed only when the data, the minute
   // or the filters change (each query is compiled once, plan E6g).

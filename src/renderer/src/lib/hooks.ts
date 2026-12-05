@@ -2,15 +2,6 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { AppSettings } from '@shared/types'
 
 /** Re-renders on an interval so relative dates (Hoje/Amanhã) stay correct. */
-export function useNow(intervalMs = 60_000): Date {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), intervalMs)
-    return () => window.clearInterval(timer)
-  }, [intervalMs])
-  return now
-}
-
 /** Resolves the configured theme against the operating system preference. */
 export function useResolvedTheme(theme: AppSettings['theme']): 'light' | 'dark' {
   const [systemDark, setSystemDark] = useState(() =>

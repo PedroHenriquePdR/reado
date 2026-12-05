@@ -21,6 +21,7 @@ import {
 import type { PickedFile } from '@shared/api'
 import { formatDateKey, pad2, parseDateKey } from '@shared/date'
 import type { Attachment, Comment, Reminder, Task } from '@shared/types'
+import { useClock } from '../lib/clock'
 import { colorHex, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
 import { useAutoFocus } from '../lib/hooks'
 import { useAppStore } from '../store/appStore'
@@ -47,6 +48,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const deleteTask = useAppStore((state) => state.deleteTask)
   const closeTask = useAppStore((state) => state.closeTask)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
+  const now = useClock()
   const notify = useAppStore((state) => state.notify)
 
   const task = tasks.find((item) => item.id === selectedTaskId)
@@ -549,7 +551,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               <TaskRow
                 key={child.id}
                 node={{ ...child, children: [] }}
-                now={new Date()}
+                now={now}
                 timeFormat={timeFormat}
                 showProject={false}
               />

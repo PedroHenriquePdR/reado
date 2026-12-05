@@ -8,11 +8,15 @@
 export const ptBR = {
   common: {
     cancel: 'Cancelar',
+    confirm: 'Confirmar',
     save: 'Salvar',
     close: 'Fechar',
     delete: 'Excluir',
     undo: 'Desfazer',
     redo: 'Refazer'
+  },
+  toast: {
+    close: 'Fechar aviso'
   },
   completed: {
     recurringBadge: 'recorrente',

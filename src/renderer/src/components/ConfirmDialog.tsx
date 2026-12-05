@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
+import { useId } from 'react'
 import { AlertTriangle } from 'lucide-react'
-import { useFocusTrap } from '../lib/useFocusTrap'
+import { useT } from '../lib/useT'
+import { Dialog } from './Dialog'
 import styles from './ConfirmDialog.module.css'
 
 interface ConfirmDialogProps {
@@ -19,63 +19,52 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = 'Confirmar',
-  cancelLabel = 'Cancelar',
+  confirmLabel,
+  cancelLabel,
   danger = false,
   onConfirm,
   onCancel
 }: ConfirmDialogProps): React.JSX.Element | null {
-  const dialogRef = useRef<HTMLDivElement | null>(null)
-  useFocusTrap(open, dialogRef)
+  const t = useT()
+  const titleId = useId()
+  const descriptionId = useId()
 
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        onCancel()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [open, onCancel])
-
-  if (!open) return null
-
-  return createPortal(
-    <div className={styles.overlay} onMouseDown={onCancel}>
-      <div
-        ref={dialogRef}
-        className={styles.dialog}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="confirm-title"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <div className={styles.header}>
-          {danger ? (
-            <span className={styles.dangerIcon}>
-              <AlertTriangle size={17} />
-            </span>
-          ) : null}
-          <h2 id="confirm-title" className={styles.title}>
-            {title}
-          </h2>
-        </div>
-        {description ? <p className={styles.description}>{description}</p> : null}
-        <div className={styles.actions}>
-          <button className={styles.cancel} onClick={onCancel} autoFocus>
-            {cancelLabel}
-          </button>
-          <button
-            className={danger ? styles.confirmDanger : styles.confirm}
-            onClick={() => void onConfirm()}
-          >
-            {confirmLabel}
-          </button>
-        </div>
+  return (
+    <Dialog
+      open={open}
+      onClose={onCancel}
+      role="alertdialog"
+      labelledBy={titleId}
+      describedBy={description ? descriptionId : undefined}
+      overlayClassName={styles.overlay}
+      className={styles.dialog}
+    >
+      <div className={styles.header}>
+        {danger ? (
+          <span className={styles.dangerIcon} aria-hidden="true">
+            <AlertTriangle size={17} />
+          </span>
+        ) : null}
+        <h2 id={titleId} className={styles.title}>
+          {title}
+        </h2>
       </div>
-    </div>,
-    document.body
+      {description ? (
+        <p id={descriptionId} className={styles.description}>
+          {description}
+        </p>
+      ) : null}
+      <div className={styles.actions}>
+        <button className={styles.cancel} onClick={onCancel} autoFocus>
+          {cancelLabel ?? t('common.cancel')}
+        </button>
+        <button
+          className={danger ? styles.confirmDanger : styles.confirm}
+          onClick={() => void onConfirm()}
+        >
+          {confirmLabel ?? t('common.confirm')}
+        </button>
+      </div>
+    </Dialog>
   )
 }

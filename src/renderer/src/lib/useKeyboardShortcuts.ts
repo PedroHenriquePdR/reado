@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useAppStore } from '../store/appStore'
+import { layers } from './layers'
 import { quickAddDefaults } from './viewDefaults'
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -37,6 +38,8 @@ export function useKeyboardShortcuts(): void {
         }
       }
 
+      // A dialog or menu owns the keyboard (Esc goes through lib/layers).
+      if (layers.blocksShortcuts()) return
       if (isTypingTarget(event.target)) return
 
       if (event.key === '?') {
