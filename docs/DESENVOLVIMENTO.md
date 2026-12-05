@@ -1,0 +1,136 @@
+# Desenvolvimento do ReaDo
+
+Como preparar uma máquina, as convenções do projeto, as armadilhas já
+conhecidas e o roteiro de publicação. O plano das próximas versões está em
+[PLANO.md](PLANO.md); o acompanhamento por marco, em [MILESTONES.md](MILESTONES.md).
+
+## Preparar uma máquina nova
+
+Tudo o que o projeto precisa está no GitHub: código, testes, fixtures, scripts,
+ícones, CI e documentação. Nada do repositório depende de arquivo local.
+
+1. **Ferramentas:** Git, Node.js 24 (a versão do CI) com npm 11+ e o
+   [GitHub CLI](https://cli.github.com/) (`gh`), que só é necessário para PRs e releases.
+2. **Clonar:**
+   ```bash
+   git clone git@github.com:PedroHenriquePdR/reado.git   # SSH (chave cadastrada no GitHub)
+   # ou: git clone https://github.com/PedroHenriquePdR/reado.git
+   cd reado
+   npm ci        # instala exatamente o package-lock; o postinstall recompila o better-sqlite3 para o Electron
+   ```
+3. **Login no GitHub** (para PRs e releases): `gh auth login --web`. Não use token
+   colado em arquivo ou em chat.
+4. **Linux ou WSL, para o E2E e o app empacotado:**
+   ```bash
+   sudo apt install libasound2t64 libgbm1 libnss3   # sem elas o Electron não abre
+   # sem tela (servidor/CI): sudo apt install xvfb e rode com xvfb-run -a
+   ```
+5. **Conferir:** `npm run typecheck && npm test` deve passar inteiro (≈ 2.085 testes
+   em 5 fusos horários).
+
+No Windows nativo, `npm ci`, `npm test` e `npm run package:win` funcionam (o CI
+roda os testes de unidade e de banco no Windows). O E2E roda só no Linux, sobre
+o app empacotado em `release/linux-unpacked`.
+
+**Seus dados do ReaDo** (tarefas, projetos) não estão no Git: ficam na pasta de
+dados do app em cada computador. Para levar, use **Preferências → Dados →
+Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
+
+## Comandos
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | app em modo de desenvolvimento |
+| `npm run typecheck` | TypeScript do main, do renderer e do E2E |
+| `npm test` | Vitest: unidade e banco (SQLite real em memória), em 5 fusos |
+| `npm run check:i18n` | catraca de textos fixos fora do catálogo |
+| `npm run audit:offline` | confere que só o updater acessa a rede |
+| `npm run package:linux` | AppImage, `.deb` e `release/linux-unpacked` |
+| `npm run test:e2e` | Playwright no app empacotado (inclui axe nos dois temas) |
+| `npm run test:perf` | orçamentos com 10 mil tarefas |
+| `npm run screenshots` | regera `docs/screenshots` a partir do app empacotado |
+
+**Bateria antes de cada commit de etapa:** `typecheck`, `test`, `check:i18n`,
+`audit:offline`, `package:linux` e `test:e2e`, tudo verde.
+
+## Convenções
+
+- **Uma etapa do plano = um commit** na branch da release (`release/vX.Y.Z`),
+  com uma entrada no `CHANGELOG.md` na seção “Não publicado”. Mensagem no
+  estilo `feat: opções de visão … (E17)`.
+- **Mesclar, criar tag e publicar só com o OK do mantenedor.**
+- **Migrações** (`src/main/db/database.ts`) só aditivas e só no fim da lista;
+  `LATEST_SCHEMA_VERSION = migrations.length`. Toda coluna, tabela ou setting
+  nova segue o checklist de propagação do [PLANO.md](PLANO.md#regras-de-execução)
+  (schema, mapper, upsert do desfazer, normalizers de payload antigo, tipos e
+  zod, fixtures, factories e teste de migração). Próxima versão livre: 13.
+- **Lógica nova em funções puras** (`src/shared/`, `src/renderer/src/lib/`): o
+  Vitest roda sem DOM. A interface é provada pelo E2E.
+- **Textos de interface** nascem no catálogo `src/shared/i18n/pt-BR.ts` (o `en`
+  é parcial e cai no pt-BR). Ao migrar textos de um arquivo, rode
+  `node scripts/check-i18n.mjs --update` para baixar a catraca.
+- **Desfazer:** toda escrita passa por `logChange`/`mutation()`; ação nova entra
+  em `src/shared/history-actions.ts` e nos normalizers de
+  `src/main/history-payload.ts` (que aceitam payloads antigos).
+- **Cores:** fonte única em `src/shared/palette.ts`. Componentes usam
+  `colorVar()`, `PRIORITY_COLORS` e os tokens `--color-*`, `--priority-*`,
+  `--date-*` de `global.css`; nunca hex fixo.
+- **Testes de banco com hora:** use `localIso()` de `src/shared/testing/clock`
+  (UTC quebra nos fusos de Tóquio e Kiritimati). Fábricas em
+  `src/shared/testing/factories.ts`.
+
+## Armadilhas conhecidas
+
+- **`node_modules` precisa ser uma pasta de verdade** para empacotar: com
+  symlink, o app empacotado abre sem janela.
+- **dnd-kit ignora cliques por 50 ms depois de um arraste:** no E2E, espere
+  150 ms antes de clicar.
+- **No WSLg** o deslocamento horizontal de um arraste não bate com os pixels do
+  Playwright: teste o nível pelo limite (pai recolhido), não por px exatos.
+- **`gh pr edit` falha** (Projects classic desativado no GitHub): troque base ou
+  corpo com `gh api -X PATCH repos/PedroHenriquePdR/reado/pulls/N -f base=main -F body=@arquivo.md`.
+- **`gh pr merge --match-head-commit`** exige o SHA completo.
+- **O primeiro `.deb`** baixa o `fpm` (precisa de rede).
+- No **macOS**, o build do CI às vezes falha por binding opcional não baixado;
+  rodar o job de novo resolve.
+
+## Publicar uma versão
+
+1. **Na branch da release:**
+   - `npm version X.Y.Z --no-git-tag-version`;
+   - no `CHANGELOG.md`, troque “Não publicado” por `## [X.Y.Z] — AAAA-MM-DD`;
+   - escreva `docs/release-notes-vX.Y.Z.md`, terminando com a seção
+     `## Checksums SHA-256` e a linha “Preenchidos com os artefatos do CI da tag `vX.Y.Z`.”;
+   - atualize os downloads do `README.md`, o `docs/MILESTONES.md` e a
+     `docs/manual-test-matrix.md`;
+   - se a interface mudou, rode `npm run screenshots`.
+2. **Bateria completa verde**, PR com o CI verde e, com o OK, mesclar na `main`.
+3. **Tag** no commit da `main`:
+   ```bash
+   git tag -a vX.Y.Z -m "ReaDo vX.Y.Z" && git push origin vX.Y.Z
+   ```
+   O workflow **Build** roda nos 3 sistemas.
+4. **Publicar:** `scripts/publish-release.sh X.Y.Z` (acha o Build da tag, confere
+   o sucesso, baixa os artefatos, gera o `SHA256SUMS`, preenche as notas e cria
+   a release). Use `--dry-run` para conferir antes.
+5. **Conferir** o que ficou no GitHub e registrar os checksums:
+   ```bash
+   gh release download vX.Y.Z -D /tmp/reado-vX.Y.Z && (cd /tmp/reado-vX.Y.Z && sha256sum -c SHA256SUMS-vX.Y.Z.txt)
+   git add docs/SHA256SUMS-vX.Y.Z.txt && git commit -m "docs: publish vX.Y.Z checksums"
+   ```
+6. **M7:** instalar no Windows por cima da versão anterior e registrar o
+   resultado em `docs/manual-test-matrix.md`.
+
+## Onde está o quê
+
+| Pasta | Conteúdo |
+|---|---|
+| `src/main/` | processo principal: banco (`db/`), IPC (`ipc/`), desfazer (`history*.ts`), lembretes, updater, rede, logger |
+| `src/preload/` | ponte tipada entre renderer e main |
+| `src/renderer/src/` | React: `components/`, `lib/` (lógica pura da UI), `store/` (Zustand), `styles/` |
+| `src/shared/` | lógica pura comum: datas, parser, recorrência, filtros, paleta, árvore de projetos, i18n, tipos da API |
+| `e2e/` | Playwright no app empacotado, fixtures de desempenho e de mescla |
+| `scripts/` | auditoria offline, catraca de i18n, capturas, publicação |
+| `fixtures/` | amostras de importação do Todoist |
+| `build/` | ícones do app |
+| `docs/` | plano, marcos, notas de release, checksums, auditoria, desempenho, testes manuais |

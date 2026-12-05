@@ -122,6 +122,7 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 2. **Windows:** execute o `.exe`.
 3. **macOS:** abra o `.dmg` e arraste o ReaDo para Applications.
 4. **Linux:** dê permissão de execução ao AppImage e abra.
+5. **Ubuntu/Debian:** `sudo apt install ./ReaDo-<versão>-amd64.deb`.
 
 O banco é criado vazio em cada instalação. Para levar dados de outra instalação, use **Preferências → Dados → Importar** ou **Mesclar**.
 
@@ -161,10 +162,10 @@ Desde a v0.3.1, uma atualização baixada só é instalada quando você clica em
 
 ## Desenvolvimento
 
-Pré-requisitos: Node.js 24+, npm 11+ e ferramentas de build do `better-sqlite3`.
+Pré-requisitos: Node.js 24+, npm 11+ e ferramentas de build do `better-sqlite3`. O passo a passo para uma máquina nova, as convenções e o roteiro de publicação estão em [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md); o plano das próximas versões, em [docs/PLANO.md](docs/PLANO.md).
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -172,7 +173,7 @@ npm run dev
 
 ```bash
 npm run typecheck
-npm test              # 59 testes unitários
+npm test              # unidade e banco, em 5 fusos horários
 npm run test:e2e      # E2E no app empacotado
 npm run test:perf     # benchmark de 10 mil tarefas
 npm run audit:offline
@@ -187,6 +188,8 @@ npm run test:e2e
 
 ## Documentação
 
+- [Plano de desenvolvimento](docs/PLANO.md)
+- [Desenvolvimento: ambiente, convenções e publicação](docs/DESENVOLVIMENTO.md)
 - [Milestones e roadmap](docs/MILESTONES.md)
 - [Performance com 10 mil tarefas](docs/performance.md)
 - [Auditoria de segurança e modo offline](docs/security-audit.md)

@@ -2,6 +2,8 @@
 
 Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1, v0.4.0 e v0.5.0 publicadas em 05/12/2026.
 
+O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e publicação, em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
+
 ## Status geral
 
 | Milestone | Escopo | Status |
