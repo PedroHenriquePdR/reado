@@ -280,6 +280,12 @@ export function PreferencesDialog(): React.JSX.Element | null {
           checked={draft.smartDateRecognition}
           onChange={(checked) => patch({ smartDateRecognition: checked })}
         />
+        <ToggleRow
+          label={t('preferences.resetRecurringSubtasks')}
+          hint={t('preferences.resetRecurringSubtasksHint')}
+          checked={draft.resetRecurringSubtasks}
+          onChange={(checked) => patch({ resetRecurringSubtasks: checked })}
+        />
         {/* "N min before" for every task with a time (plan E21b, decision 13). */}
         <label className={styles.row}>
           <span className={styles.rowLabel}>{t('preferences.autoReminder')}</span>

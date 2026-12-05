@@ -1131,4 +1131,20 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o **E20i (teclas do editor: Shift+Enter, Ctrl+Enter acima e abaixo) passou para o E41** (teclado do original), porque depende da linha em que o composer está e do mapa de teclas.
   - **Testes:** 5 unit dos gatilhos (2 mutantes, todos mortos), 4 do parser para a seção (vermelhos antes) e 1 E2E (Esc só na lista, `#` com Enter, `/` com Tab em "Criar", seção nova no projeto).
 - [x] **E20 concluído** (a, b, c, d, e, f, g, h; i → E41).
-- [ ] Próximo: E40 (ações da tarefa do original: adiar, concluir para sempre, não concluível, colar várias linhas).
+- [x] E40 parte 1 (a, b, c, d, g), commit `feat: adiar, concluir para sempre e tarefa não concluível (E40)`.
+  - **Parte pura (`@shared/postpone`):** `postponeDate` (recorrente → `nextOccurrence` em modo due; até hoje ou sem data → amanhã; futura → +1 dia), `isUncompletable` e `taskDisplayContent`.
+  - **Main:**
+    - lote `postpone` (`task.postpone`, 1 passo, `updateTask` por tarefa mantém a hora e os lembretes);
+    - `toggleTask({ forever })` (`task.completeForever`, sem avanço);
+    - `AppError task.uncompletable` no `toggleTask`; o lote `complete` pula a tarefa e o botão da notificação a ignora;
+    - `duplicateTask` sem as subtarefas concluídas (nem o que está abaixo delas);
+    - setting `resetRecurringSubtasks` (portável, padrão true) no reabrir do E8i.
+  - **Filtro:** palavra `uncompletable`/`incompletable`/`não completável`/`incompletável`.
+  - **Interface:**
+    - itens "Adiar" e "Concluir para sempre" no menu;
+    - "Adiar" na barra de lote e no bloco de Atrasadas (toast "N tarefas adiadas");
+    - linha e cartão sem caixa de concluir para `* `, com o título sem o prefixo;
+    - interruptor nas Preferências.
+  - **Decisão de execução:** como subtarefa, a não concluível não é concluída junto com a mãe, porque no ReaDo concluir a mãe não conclui as filhas.
+  - **Testes:** 8 unit (vermelhos contra um stub com o comportamento antigo), 5 db (vermelhos antes), filtro em 4 formas e 1 E2E.
+- [ ] Próximo: E40 parte 2 (e: copiar como texto e `Shift+Ctrl+C`; f: colar várias linhas).

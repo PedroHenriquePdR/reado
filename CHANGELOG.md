@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Ações da tarefa do original, parte 1 (E40)
+
+- **Adiar:** no menu da tarefa, nas ações em lote e no bloco de Atrasadas. Uma recorrente vai para a próxima ocorrência; as outras vão para amanhã (ou um dia depois, se já são futuras), mantendo a hora. Um só "Desfazer" volta todas.
+- **Concluir para sempre:** no menu de uma recorrente. Conclui sem avançar e conta uma vez na produtividade. "Desfazer" devolve a recorrente.
+- **Tarefa não concluível:** um título que começa com "* " aparece sem a caixa de concluir e sem o asterisco. Ela não é concluída pela linha, pelo teclado, pelo lote nem pela notificação. O filtro `não completável` (ou `uncompletable`) as encontra.
+- **Duplicar:** leva só as subtarefas abertas, como no Todoist.
+- **Nas Preferências:** "Reabrir subtarefas ao concluir uma recorrente" vem ligada, como sempre foi no ReaDo.
+
 ### Adicionar tarefa: sugestões de projeto, seção e etiqueta (E20, parte 3)
 
 - **Sugestões ao digitar:** `#`, `/`, `@` ou `%` no começo de uma palavra abre uma lista de projetos, seções ou etiquetas, filtrada pelo que você digita (sem diferença de acentos).

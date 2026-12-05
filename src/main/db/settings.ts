@@ -47,6 +47,7 @@ export function getSettings(): AppSettings {
   const viewOptions = parseValue<unknown>(map.get('viewOptions') ?? '{}', {})
   const autoReminderMinutes = parseValue<unknown>(map.get('autoReminderMinutes') ?? 'null', null)
   const smartDateRecognition = parseValue(map.get('smartDateRecognition') ?? 'true', DEFAULTS.smartDateRecognition)
+  const resetRecurringSubtasks = parseValue(map.get('resetRecurringSubtasks') ?? 'true', DEFAULTS.resetRecurringSubtasks)
 
   return {
     language: language === 'system' || language === 'en' ? language : 'pt-BR',
@@ -68,7 +69,8 @@ export function getSettings(): AppSettings {
       autoReminderMinutes <= 10_080
         ? autoReminderMinutes
         : null,
-    smartDateRecognition: smartDateRecognition !== false
+    smartDateRecognition: smartDateRecognition !== false,
+    resetRecurringSubtasks: resetRecurringSubtasks !== false
   }
 }
 

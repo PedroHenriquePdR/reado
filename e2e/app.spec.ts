@@ -2227,4 +2227,39 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('ações do original: adiar atrasada, tarefa não concluível e concluir para sempre (E40)', async () => {
+    const profile = createProfile()
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+      .task('e40-late', 'Atrasada E2E', { due_date: '2026-01-05' })
+      .task('e40-idea', '* Ideias E2E')
+      .task('e40-rec', 'Recorrente E2E', { due_date: today, is_recurring: 1, recurrence: 'FREQ=DAILY' })
+    const backupPath = path.join(profile, 'e40-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      // Uncompletable: no checkbox, shown without "* ".
+      const idea = page.locator('[data-task-id="e40-idea"]')
+      await expect(idea.getByText('Ideias E2E', { exact: true })).toBeVisible()
+      await expect(idea.getByRole('button', { name: 'Concluir tarefa' })).toHaveCount(0)
+
+      // Complete forever: the recurring task leaves the list instead of advancing.
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Hoje/ }).click()
+      const menu = await openTaskMenu(page, 'Recorrente E2E')
+      await menu.getByRole('menuitem', { name: 'Concluir para sempre' }).click()
+      await expect(page.getByText('Recorrente E2E', { exact: true })).toBeHidden()
+
+      // Postpone the overdue block: the task goes to tomorrow.
+      await expect(page.getByText('Atrasada E2E', { exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Adiar', exact: true }).click()
+      await expectToast(page, '1 tarefa adiada')
+      await expect(page.getByText('Atrasada E2E', { exact: true })).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

@@ -23,6 +23,7 @@ import { ensureLabel, findLabelByName } from './labels'
 import { assertParent, descendantIds, endOrder, propagateContainer } from './task-tree'
 import { listReminderTimes, syncAutoReminder, writeReminderTimes, type ReminderTime } from './reminders'
 import { getSettings } from './settings'
+import { isUncompletable, postponeDate } from '@shared/postpone'
 import { planReminderShift } from '../reminder-shift'
 import { sections } from './schema'
 import { taskLabels, tasks } from './schema'
@@ -606,8 +607,13 @@ export function toggleTask(input: ToggleTaskInput): Task {
   // step (E7f).
   if (!input.completed && !current.isCompleted) return current
   if (input.completed && current.isCompleted) return current
+  // "* Título" cannot be completed, from anywhere (plan E40c).
+  if (input.completed && isUncompletable(current.content)) {
+    throw new AppError('task.uncompletable', 'Esta tarefa não pode ser concluída')
+  }
 
-  if (input.completed && current.isRecurring && current.recurrence) {
+  // "Concluir para sempre" (E40b) skips the advance: the task is completed.
+  if (input.completed && !input.forever && current.isRecurring && current.recurrence) {
     const next = nextOccurrence({
       rrule: current.recurrence,
       mode: current.recurrenceMode,
@@ -628,13 +634,16 @@ export function toggleTask(input: ToggleTaskInput): Task {
         })
         .where(eq(tasks.id, input.id))
         .run()
-      // The next occurrence starts with its checklist open again (E8i).
-      const reopen = connection.prepare(
-        `UPDATE tasks SET is_completed = 0, completed_at = NULL, updated_at = ?
-         WHERE id = ? AND is_completed = 1 AND deleted_at IS NULL AND archived_at IS NULL`
-      )
-      for (const snapshot of family) {
-        if (snapshot.id !== input.id) reopen.run(timestamp, snapshot.id)
+      // The next occurrence starts with its checklist open again (E8i),
+      // unless the preference says otherwise (E40g, decision 21).
+      if (getSettings().resetRecurringSubtasks) {
+        const reopen = connection.prepare(
+          `UPDATE tasks SET is_completed = 0, completed_at = NULL, updated_at = ?
+           WHERE id = ? AND is_completed = 1 AND deleted_at IS NULL AND archived_at IS NULL`
+        )
+        for (const snapshot of family) {
+          if (snapshot.id !== input.id) reopen.run(timestamp, snapshot.id)
+        }
       }
       const reminderShift = shiftReminders(input.id, current, next)
       // This occurrence counts for productivity like any completion (E7b).
@@ -674,7 +683,7 @@ export function toggleTask(input: ToggleTaskInput): Task {
   logChange(connection, 'task', input.id, 'update', {
     undoable: true,
     action: 'update',
-    label: input.completed ? 'Concluir tarefa' : 'Reabrir tarefa',
+    label: input.completed ? (input.forever && current.isRecurring ? 'Concluir para sempre' : 'Concluir tarefa') : 'Reabrir tarefa',
     before: before ? [before] : null,
     after: after ? [after] : null,
     completions: { added, removed }
@@ -830,9 +839,17 @@ export function duplicateTask(id: string): Task {
     const connection = getSqlite()
     const db = getDatabase()
     const timestamp = nowIso()
-    const family = collectTaskSnapshots(id).filter(
-      (snapshot) => snapshot.deletedAt === null && snapshot.archivedAt === null
-    )
+    // Only the active subtasks come along, as in the original (E40d); a
+    // completed one is left out with everything under it.
+    const skipped = new Set<string>()
+    const family = collectTaskSnapshots(id).filter((snapshot) => {
+      const leave =
+        snapshot.deletedAt !== null ||
+        snapshot.archivedAt !== null ||
+        (snapshot.id !== id && (snapshot.isCompleted || skipped.has(snapshot.parentId ?? '')))
+      if (leave) skipped.add(snapshot.id)
+      return !leave
+    })
     const ids = new Map(family.map((snapshot) => [snapshot.id, newId()]))
     const next = connection
       .prepare(
@@ -994,6 +1011,8 @@ function bulkActionCode(input: BulkTaskAction): string {
       return 'task.labels'
     case 'archive':
       return 'task.archive'
+    case 'postpone':
+      return 'task.postpone'
   }
 }
 
@@ -1041,6 +1060,14 @@ function applyBulk(input: BulkTaskAction): { count: number } {
         continue
       }
 
+      if (input.action === 'postpone') {
+        const task = getTask(id)
+        if (!task) continue
+        updateTask({ id, dueDate: postponeDate(task, new Date()) })
+        count += 1
+        continue
+      }
+
       if (input.action !== 'labels') continue
 
       const task = getTask(id)
@@ -1056,6 +1083,8 @@ function applyBulk(input: BulkTaskAction): { count: number } {
       // A parent selected together with its child can disappear during bulk
       // delete. Skip entries that no longer exist instead of failing the batch.
       if (isAppError(error, 'task.notFound')) continue
+      // An uncompletable task in a "complete" batch stays as it is (E40c).
+      if (isAppError(error, 'task.uncompletable')) continue
       throw error
     }
   }

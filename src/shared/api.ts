@@ -65,6 +65,8 @@ export interface UpdateTaskInput {
 export interface ToggleTaskInput {
   id: string
   completed: boolean
+  /** "Concluir para sempre" (plan E40b): a recurring task is completed instead of advancing. */
+  forever?: boolean
 }
 
 export interface ReorderTaskItem {
@@ -121,6 +123,8 @@ export type BulkTaskAction =
   | { action: 'schedule'; ids: string[]; dueDate: string | null }
   | { action: 'labels'; ids: string[]; addLabelIds: string[]; removeLabelIds: string[] }
   | { action: 'archive'; ids: string[] }
+  /** "Adiar" (plan E40a): each task to its own next day, keeping its time. */
+  | { action: 'postpone'; ids: string[] }
 
 export interface ArchiveTasksInput {
   ids: string[]

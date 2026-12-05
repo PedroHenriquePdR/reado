@@ -162,6 +162,8 @@ export interface AppSettings {
   autoReminderMinutes: number | null
   /** Quick add reads dates in the text ("amanhã", "toda segunda"); plan E20h, on by default. */
   smartDateRecognition: boolean
+  /** Completing a recurring task reopens its subtasks (plan E40g, decision 21: on by default). */
+  resetRecurringSubtasks: boolean
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -178,7 +180,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoDownloadUpdates: false,
   viewOptions: {},
   autoReminderMinutes: null,
-  smartDateRecognition: true
+  smartDateRecognition: true,
+  resetRecurringSubtasks: true
 }
 
 export interface Template {

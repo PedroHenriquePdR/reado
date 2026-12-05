@@ -1242,6 +1242,15 @@ function TaskGroup({
               >
                 {t('reschedule.button')}
               </button>
+              {/* "Adiar" (plan E40a): each overdue task to tomorrow, or its next occurrence. */}
+              <button
+                className={styles.rescheduleButton}
+                onClick={() =>
+                  void bulkTasks({ action: 'postpone', ids: flattenTree(group.tasks).map((task) => task.id) })
+                }
+              >
+                {t('reschedule.postpone')}
+              </button>
               <DueDatePicker
                 open={rescheduleOpen}
                 onClose={closeReschedule}

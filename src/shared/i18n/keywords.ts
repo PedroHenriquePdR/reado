@@ -56,7 +56,9 @@ export const FILTER_KEYWORDS = {
   lastYear: ['last year', 'ano passado', 'ano anterior'],
   completed: ['completed', 'concluida', 'concluidas', 'concluido', 'concluidos'],
   recurring: ['recurring', 'recorrente', 'recorrentes'],
-  subtask: ['subtask', 'subtasks', 'subtarefa', 'subtarefas']
+  subtask: ['subtask', 'subtasks', 'subtarefa', 'subtarefas'],
+  /** "* Título" (plan E40c). */
+  uncompletable: ['uncompletable', 'incompletable', 'nao completavel', 'incompletavel']
 } as const satisfies Record<string, readonly string[]>
 
 export type FilterKeyword = keyof typeof FILTER_KEYWORDS

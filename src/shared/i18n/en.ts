@@ -93,6 +93,8 @@ export const en: Catalog = {
     cancel: 'Dragging cancelled. {item} went back.'
   },
   taskMenu: {
+    postpone: 'Postpone',
+    completeForever: 'Complete forever',
     label: 'Task actions',
     more: 'More task actions',
     schedule: 'Schedule',
@@ -178,6 +180,7 @@ export const en: Catalog = {
     apply: 'Apply'
   },
   reschedule: {
+    postpone: 'Postpone',
     button: 'Reschedule',
     bulk: 'Date'
   },
@@ -208,6 +211,7 @@ export const en: Catalog = {
     cannotIndent: 'There is no task above, at the same level, to become the parent'
   },
   toasts: {
+    postponed: { one: '{count} task postponed', other: '{count} tasks postponed' },
     completed: 'Task completed',
     deleted: 'Task deleted',
     archived: { one: '{count} task archived', other: '{count} tasks archived' },
@@ -482,6 +486,8 @@ export const en: Catalog = {
     testReminderUnsupported: 'This system does not show notifications',
     smartDates: 'Recognize dates while typing',
     smartDatesHint: 'Reads “tomorrow”, “friday 3pm” and “every monday” in Add task. Off, the date stays in the title.',
+    resetRecurringSubtasks: 'Reopen subtasks when completing a recurring task',
+    resetRecurringSubtasksHint: 'The next occurrence starts with its subtasks open again.',
     autoReminder: 'Automatic reminder',
     autoReminderOff: 'Off',
     globalShortcut: 'Global shortcut',
@@ -601,6 +607,8 @@ export const en: Catalog = {
         archive: { one: 'Archive task', other: 'Archive tasks' },
         restore: { one: 'Restore task', other: 'Restore tasks' },
         schedule: { one: 'Reschedule task', other: 'Reschedule tasks' },
+        postpone: { one: 'Postpone task', other: 'Postpone tasks' },
+        completeForever: { one: 'Complete forever', other: 'Complete forever' },
         priorityReview: { one: 'Review P1 priority', other: 'Review P1 priorities' }
       },
       todoist: { import: { one: 'Import from Todoist', other: 'Import from Todoist' } }
@@ -611,6 +619,7 @@ export const en: Catalog = {
     validation: { invalid: 'Invalid data.' },
     reminder: { needsTime: 'A reminder before the task needs a task with a time' },
     task: {
+      uncompletable: 'This task cannot be completed (it starts with “* ”)',
       notFound: 'Task not found',
       cycle: 'A task cannot be a subtask of one of its subtasks',
       tooDeep: 'Subtasks go down to 5 levels',

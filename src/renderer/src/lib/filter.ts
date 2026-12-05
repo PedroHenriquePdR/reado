@@ -8,6 +8,7 @@ import {
   type FilterKeyword
 } from '@shared/i18n/keywords'
 import { parseDue } from '@shared/parser'
+import { isUncompletable } from '@shared/postpone'
 import { projectDescendantIds } from '@shared/project-tree'
 import { normalizeText } from '@shared/text'
 import type { Label, Project, Section, Task } from '@shared/types'
@@ -615,7 +616,8 @@ const KEYWORD_MATCHERS: Record<FilterKeyword, Matcher> = {
   lastYear: dueIn('lastYear'),
   completed: (task) => task.isCompleted,
   recurring: (task) => task.isRecurring,
-  subtask: (task) => task.parentId !== null
+  subtask: (task) => task.parentId !== null,
+  uncompletable: (task) => isUncompletable(task.content)
 }
 
 const INBOX_NAMES = new Set(['inbox', 'caixa de entrada', 'caixa-de-entrada', 'caixa_de_entrada'])

@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import {
+  CalendarClock,
   Archive,
   CalendarDays,
   CheckCircle2,
@@ -83,6 +84,14 @@ export function BulkActionBar({
         >
           <CheckCircle2 size={15} />
           {allCompleted ? 'Reabrir' : 'Concluir'}
+        </button>
+        <button
+          className={styles.action}
+          onClick={() => void execute({ action: 'postpone', ids: selectedIds })}
+          disabled={busy}
+        >
+          <CalendarClock size={15} />
+          {t('reschedule.postpone')}
         </button>
         <label className={styles.priorityControl}>
           <Flag size={15} />

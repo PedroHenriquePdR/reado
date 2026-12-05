@@ -1,4 +1,5 @@
 import { snoozeReminder } from './db/reminders'
+import { isUncompletable } from '@shared/postpone'
 import { getTask, toggleTask } from './db/tasks'
 import { snoozeUntil, type ActionTarget, type ReminderAction } from './reminder-actions'
 
@@ -11,7 +12,8 @@ export function performReminderAction(target: ActionTarget, action: ReminderActi
   const task = getTask(target.taskId)
   if (!task) return null
   if (action === 'complete') {
-    if (!task.isCompleted) toggleTask({ id: task.id, completed: true })
+    // "* Título" cannot be completed (E40c): the button does nothing.
+    if (!task.isCompleted && !isUncompletable(task.content)) toggleTask({ id: task.id, completed: true })
   } else {
     snoozeReminder(task.id, snoozeUntil(action, now))
   }

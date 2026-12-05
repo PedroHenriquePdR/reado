@@ -274,3 +274,10 @@ describe('aviso único de upgrade (decisão 6)', () => {
     expect(takeFilterSyntaxNotice(filters, freshStorage)).toEqual([])
   })
 })
+
+describe('E40c: tarefas não concluíveis no filtro', () => {
+  it.each(['uncompletable', 'incompletable', 'não completável', 'incompletável'])('%s', (query) => {
+    const tasksWithIdea = [...tasks, task({ id: 'idea', content: '* Ideias' })]
+    expect(runFilter(query, { ...context, tasks: tasksWithIdea }).tasks.map((item) => item.id)).toEqual(['idea'])
+  })
+})

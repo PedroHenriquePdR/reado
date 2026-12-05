@@ -63,7 +63,8 @@ export const taskUpdateSchema = z
 export const taskToggleSchema = z
   .object({
     id,
-    completed: z.boolean()
+    completed: z.boolean(),
+    forever: z.boolean().optional()
   })
   .strict()
 
@@ -121,6 +122,7 @@ export const bulkTaskSchema = z.discriminatedUnion('action', [
       dueDate: dateKey.nullable()
     })
     .strict(),
+  z.object({ action: z.literal('postpone'), ids: idList }).strict(),
   z
     .object({
       action: z.literal('complete'),
@@ -373,7 +375,8 @@ export const settingsUpdateSchema = z
           .refine((value) => Object.keys(value).length <= 1_000, { message: 'Opções demais' })
           .optional(),
         autoReminderMinutes: z.number().int().min(0).max(10_080).nullable().optional(),
-        smartDateRecognition: z.boolean().optional()
+        smartDateRecognition: z.boolean().optional(),
+        resetRecurringSubtasks: z.boolean().optional()
       })
       .strict()
   })

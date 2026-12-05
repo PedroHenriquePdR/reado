@@ -133,7 +133,7 @@ interface AppState {
   setCompletedOpen: (open: boolean) => void
   createTask: (input: CreateTaskInput) => Promise<Task | null>
   updateTask: (input: UpdateTaskInput) => Promise<Task | null>
-  toggleTask: (id: string, completed: boolean) => Promise<Task | null>
+  toggleTask: (id: string, completed: boolean, forever?: boolean) => Promise<Task | null>
   deleteTask: (id: string) => Promise<boolean>
   reorderTasks: (input: ReorderTasksInput) => Promise<boolean>
   bulkTasks: (input: BulkTaskAction) => Promise<boolean>
@@ -755,9 +755,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  toggleTask: async (id, completed) => {
+  toggleTask: async (id, completed, forever) => {
     try {
-      const task = await unwrap(window.rea.tasks.toggle({ id, completed }))
+      const task = await unwrap(window.rea.tasks.toggle({ id, completed, ...(forever ? { forever } : {}) }))
       set((state) => ({
         tasks: sortTasks(state.tasks.map((item) => (item.id === task.id ? task : item)))
       }))
@@ -783,7 +783,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         await get().refresh()
       }
       if (input.action === 'archive') await get().refreshArchive()
-      void get().notifyUndoable(currentT()('toasts.updated', { count: result.count }))
+      const t = currentT()
+      void get().notifyUndoable(
+        input.action === 'postpone' ? t('toasts.postponed', { count: result.count }) : t('toasts.updated', { count: result.count })
+      )
       return true
     } catch (error) {
       get().notify(messageOf(error))

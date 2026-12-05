@@ -94,6 +94,8 @@ export const ptBR = {
     cancel: 'Arrasto cancelado. {item} voltou ao lugar.'
   },
   taskMenu: {
+    postpone: 'Adiar',
+    completeForever: 'Concluir para sempre',
     label: 'Ações da tarefa',
     more: 'Mais ações da tarefa',
     schedule: 'Agendar',
@@ -179,6 +181,7 @@ export const ptBR = {
     apply: 'Aplicar'
   },
   reschedule: {
+    postpone: 'Adiar',
     button: 'Reagendar',
     bulk: 'Data'
   },
@@ -209,6 +212,7 @@ export const ptBR = {
     cannotIndent: 'Não há tarefa acima, no mesmo nível, para virar a tarefa-mãe'
   },
   toasts: {
+    postponed: { one: '{count} tarefa adiada', other: '{count} tarefas adiadas' },
     completed: 'Tarefa concluída',
     deleted: 'Tarefa excluída',
     archived: { one: '{count} tarefa arquivada', other: '{count} tarefas arquivadas' },
@@ -483,6 +487,8 @@ export const ptBR = {
     testReminderUnsupported: 'Este sistema não mostra notificações',
     smartDates: 'Reconhecer datas ao digitar',
     smartDatesHint: 'Lê “amanhã”, “sexta 15h” e “toda segunda” no Adicionar tarefa. Desligado, a data fica no título.',
+    resetRecurringSubtasks: 'Reabrir subtarefas ao concluir uma recorrente',
+    resetRecurringSubtasksHint: 'A próxima ocorrência começa com as subtarefas abertas de novo.',
     autoReminder: 'Lembrete automático',
     autoReminderOff: 'Desligado',
     globalShortcut: 'Atalho global',
@@ -609,6 +615,8 @@ export const ptBR = {
         restore: { one: 'Restaurar tarefa', other: 'Restaurar tarefas' },
         priority: { one: 'Alterar prioridade', other: 'Alterar prioridades' },
         schedule: { one: 'Reagendar tarefa', other: 'Reagendar tarefas' },
+        postpone: { one: 'Adiar tarefa', other: 'Adiar tarefas' },
+        completeForever: { one: 'Concluir para sempre', other: 'Concluir para sempre' },
         priorityReview: { one: 'Revisar prioridade P1', other: 'Revisar prioridades P1' },
         labels: { one: 'Alterar etiquetas', other: 'Alterar etiquetas' }
       },
@@ -641,6 +649,7 @@ export const ptBR = {
     generic: 'Não foi possível concluir a operação',
     validation: { invalid: 'Dados inválidos.' },
     task: {
+      uncompletable: 'Esta tarefa não pode ser concluída (começa com “* ”)',
       notFound: 'Tarefa não encontrada',
       cycle: 'Uma tarefa não pode ser subtarefa de uma das suas subtarefas',
       tooDeep: 'As subtarefas vão até 5 níveis',

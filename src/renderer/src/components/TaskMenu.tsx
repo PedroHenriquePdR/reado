@@ -3,7 +3,9 @@ import {
   Archive,
   ArrowDownToLine,
   ArrowUpToLine,
+  CalendarClock,
   CalendarDays,
+  CheckCheck,
   Copy,
   CornerDownRight,
   CornerUpLeft,
@@ -24,6 +26,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { DueDatePicker } from './DueDatePicker'
 import { Menu, type MenuEntry } from './Menu'
 import { MoveTaskDialog } from './MoveTaskDialog'
+import { isUncompletable } from '@shared/postpone'
 
 const QUICK_KEYS = {
   today: 'dueDatePicker.quick.today',
@@ -81,6 +84,8 @@ export function TaskMenu({
   const copyTaskLink = useAppStore((state) => state.copyTaskLink)
   const archiveTasks = useAppStore((state) => state.archiveTasks)
   const deleteTask = useAppStore((state) => state.deleteTask)
+  const bulkTasks = useAppStore((state) => state.bulkTasks)
+  const toggleTask = useAppStore((state) => state.toggleTask)
   const [pickerOpen, setPickerOpen] = useState(startWith === 'schedule')
   const [moveOpen, setMoveOpen] = useState(startWith === 'move')
   const [confirmDelete, setConfirmDelete] = useState(startWith === 'delete')
@@ -120,6 +125,24 @@ export function TaskMenu({
   const items: MenuEntry[] = [
     { id: 'schedule', label: t('taskMenu.schedule'), icon: <CalendarDays size={14} />, items: schedule },
     { id: 'priority', label: t('taskMenu.priority'), icon: <Flag size={14} />, items: priorities },
+    // "Adiar" (plan E40a): recurring to the next occurrence, others to the next day.
+    {
+      id: 'postpone',
+      label: t('taskMenu.postpone'),
+      icon: <CalendarClock size={14} />,
+      onSelect: () => void bulkTasks({ action: 'postpone', ids: [task.id] })
+    },
+    ...(task.isRecurring && !task.isCompleted
+      ? [
+          {
+            id: 'completeForever',
+            label: t('taskMenu.completeForever'),
+            icon: <CheckCheck size={14} />,
+            disabled: isUncompletable(task.content),
+            onSelect: () => void toggleTask(task.id, true, true)
+          }
+        ]
+      : []),
     {
       id: 'move',
       label: t('taskMenu.move'),
