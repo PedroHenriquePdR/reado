@@ -30,7 +30,7 @@ Esta é a primeira versão com o updater embutido. Quem estiver na v0.2.0 precis
 
 No macOS, a instalação automática exige assinatura/notarização (M8).
 
-> **Requisito do auto-update:** o repositório precisa ser público para o updater acessar os releases sem token. Enquanto `reado` for privado, use o download manual do instalador; o botão “Abrir releases” também exigirá login no GitHub.
+> O repositório é público e o updater acessa os releases sem token. A checagem real na v0.3.0 retornou “Você já está na versão mais recente”.
 
 ## Checksums SHA-256
 

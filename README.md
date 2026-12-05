@@ -309,7 +309,7 @@ O app continua offline por padrão. A única rede permitida é para os endpoints
 
 > A v0.3.0 é a primeira versão com updater. Quem está na v0.2.0 precisa instalá-la manualmente uma vez; a partir da v0.3.0, os releases seguintes podem ser atualizados pelo app. No macOS, a instalação automática exige assinatura/notarização (M8).
 >
-> **Requisito atual:** o repositório `reado` está privado. O GitHub Releases não é acessível sem autenticação, então o auto-update ainda não funciona para os usuários. É necessário tornar o repositório público ou usar um host público de releases.
+> O repositório `reado` é público, então o updater acessa o GitHub Releases sem token. A checagem real na v0.3.0 retornou “Você já está na versão mais recente”.
 
 Ao publicar uma release compatível com auto-update, inclua também os metadados `latest.yml`, `latest-mac.yml` ou `latest-linux.yml`, o `.zip` do macOS e os arquivos `.blockmap`. Eles são gerados pelo `electron-builder` e já fazem parte dos artefatos do CI.
 
