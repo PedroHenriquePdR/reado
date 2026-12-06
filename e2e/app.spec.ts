@@ -393,7 +393,7 @@ test.describe('ReaDo empacotado', () => {
       ).toBeVisible()
       const sidebar = handle.page.getByRole('complementary')
       await expect(
-        sidebar.getByRole('button', { name: /Projeto Mesclado/ })
+        sidebar.getByRole('button', { name: /^Projeto Mesclado/ })
       ).toHaveCount(1)
       await expect(
         sidebar.getByRole('button', { name: /etiqueta-existente/ })
@@ -413,7 +413,7 @@ test.describe('ReaDo empacotado', () => {
         handle.page.getByText('Tarefa mesclada', { exact: true })
       ).toBeVisible()
 
-      await sidebar.getByRole('button', { name: /Projeto Mesclado/ }).click()
+      await sidebar.getByRole('button', { name: /^Projeto Mesclado/ }).click()
       await expect(
         handle.page.getByText('Tarefa mesclada', { exact: true })
       ).toBeVisible()
@@ -422,7 +422,7 @@ test.describe('ReaDo empacotado', () => {
       runBackupMerge(profile, backupPath)
       handle = await launchApp(profile)
       await expect(
-        handle.page.getByRole('complementary').getByRole('button', { name: /Projeto Mesclado/ })
+        handle.page.getByRole('complementary').getByRole('button', { name: /^Projeto Mesclado/ })
       ).toHaveCount(1)
       await expect(
         handle.page.getByText('Tarefa atual', { exact: true })
@@ -964,7 +964,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp(profile)
     try {
       const { page } = handle
-      await page.getByRole('button', { name: /todoist-import-sample/ }).click()
+      await page.getByRole('button', { name: /^todoist-import-sample/ }).click()
       await expect(
         page.getByRole('heading', { name: 'todoist-import-sample' })
       ).toBeVisible()
@@ -1006,7 +1006,7 @@ test.describe('ReaDo empacotado', () => {
       await sidebar.getByRole('button', { name: /^Casa Todoist/ }).click()
       await expect(page.getByText('Limpar a cozinha', { exact: true })).toBeVisible()
       await expect(page.getByText('Regar as plantas', { exact: true })).toBeVisible()
-      await expect(sidebar.getByRole('button', { name: /Projeto antigo/ })).toHaveCount(0)
+      await expect(sidebar.getByRole('button', { name: /^Projeto antigo/ })).toHaveCount(0)
 
       await page.keyboard.press('Control+z')
       await expect(sidebar.getByRole('button', { name: /^Casa Todoist/ })).toHaveCount(0)
@@ -3729,6 +3729,30 @@ test.describe('ReaDo empacotado', () => {
       await expect(imported).toContainText('Pai CSV')
       await expect(page.locator('[data-depth]:has(> [data-task-id]:has-text("Filho CSV"))')).toHaveAttribute('data-depth', '1')
       await expect(rows.filter({ hasText: 'Pai CSV' })).toContainText('45m')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('o "…" do projeto na barra lateral abre o menu do projeto ao lado (passe da v0.8.0)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Lateral E2E')
+      await page.getByRole('button', { name: /^Inbox|Caixa de entrada/ }).first().click()
+      const row = page.getByRole('complementary').getByRole('button', { name: /^Lateral E2E/ })
+      await row.hover()
+      await page.getByRole('button', { name: 'Mais ações de Lateral E2E' }).click()
+      const menu = page.getByRole('menu', { name: 'Ações do projeto' })
+      await expect(menu).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Lateral E2E' })).toBeVisible()
+      // Next to the row, not under the header's button.
+      const menuBox = await menu.boundingBox()
+      const rowBox = await row.boundingBox()
+      expect(Math.abs((menuBox?.y ?? 0) - ((rowBox?.y ?? 0) + (rowBox?.height ?? 0)))).toBeLessThan(40)
+      await page.getByRole('menuitem', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Duplicar' }).click()
+      await expectToast(page, 'Projeto duplicado')
     } finally {
       await closeApp(handle)
     }

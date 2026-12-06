@@ -135,6 +135,23 @@ test.describe('acessibilidade (axe)', () => {
         found['atividade'] = await seriousViolations(page)
         await page.keyboard.press('Escape')
 
+        // v0.8.0: Productivity as the original's (E26), the CSV export
+        // dialog (E49) and the project menu opened from the sidebar.
+        await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Produtividade' }).click()
+        await page.getByRole('tab', { name: 'Karma' }).click()
+        found['produtividade (karma)'] = await seriousViolations(page)
+
+        const quadro = page.getByRole('complementary').getByRole('button', { name: /^Quadro/ })
+        await quadro.hover()
+        await page.getByRole('button', { name: 'Mais ações de Quadro' }).click()
+        await expect(page.getByRole('menu', { name: 'Ações do projeto' })).toBeVisible()
+        found['menu do projeto (barra lateral)'] = await seriousViolations(page)
+        await page.getByRole('menuitem', { name: 'Importar e exportar' }).click()
+        await page.getByRole('menuitem', { name: 'Exportar para CSV' }).click()
+        await expect(page.getByRole('alertdialog', { name: 'Exportar como CSV' })).toBeVisible()
+        found['exportar CSV'] = await seriousViolations(page)
+        await page.keyboard.press('Escape')
+
         expect(found).toEqual({
           lista: [],
           painel: [],
@@ -148,7 +165,10 @@ test.describe('acessibilidade (axe)', () => {
           'abrir projeto': [],
           'calendário semanal': [],
           concluídas: [],
-          atividade: []
+          atividade: [],
+          'produtividade (karma)': [],
+          'menu do projeto (barra lateral)': [],
+          'exportar CSV': []
         })
       } finally {
         await closeApp(handle)

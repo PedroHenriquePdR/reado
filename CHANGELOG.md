@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Passe de desempenho e de acessibilidade (v0.8.0)
+
+- **Menu do projeto na barra lateral:** cada projeto ganhou o "…" ao passar o mouse, como no Todoist. Ele abre o menu do projeto ao lado da linha, e o número de tarefas dá lugar a ele enquanto o mouse está ali.
+- **Acessibilidade:** a verificação automática (temas claro e escuro) cobre também a Produtividade nova (com a aba Karma), o menu do projeto aberto pela barra lateral e o diálogo de exportar CSV.
+- **Correção:** o item "Excluir" dos menus, em vermelho, não tinha contraste suficiente no tema claro. Agora usa o vermelho próprio para texto.
+- **Desempenho:** com 10 mil tarefas, as visões abrem em 19–31 ms, concluir leva 64 ms e a busca 11 ms. O quadro de 2 mil cartões abre em 22 ms. Nenhuma tarefa longa.
+
 ### CSV do projeto e modelos (E49)
 
 - **"Importar e exportar" no menu do projeto**, como no Todoist:

@@ -1677,4 +1677,14 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 1 db do modelo;
     - 1 E2E: seção, subtarefa, prazo e duração exportados e importados em outro projeto, com a contagem;
     - os testes antigos do CSV mudaram de propósito: a nota é comentário e a prioridade é a da ajuda.
-- [ ] Próximo: passe de E36 e de acessibilidade da v0.8.0 (com o menu "…" de projeto na barra lateral, anotado no E25c).
+- [x] Passe de E36 e de acessibilidade da v0.8.0, commit `fix: passe de desempenho e de acessibilidade (v0.8.0)`.
+  - **A lacuna do E25c fechada:** o "…" de projeto na barra lateral (`projectMore`, aparece ao passar o mouse e esconde a contagem).
+    - Ele abre o projeto e pede o menu (`requestList('projectActions')`) com o ponto do botão (`projectMenuPoint` no store).
+    - O `MainView` abre o mesmo `Menu`, com `point`, ao lado da linha. Os diálogos ficam todos num lugar só, e o `w` continua ancorado no cabeçalho.
+  - **axe:** novas telas nos dois temas (Produtividade na aba Karma, o menu do projeto pela barra lateral, "Exportar como CSV"). Achou `color-contrast` (sério) no item de perigo dos menus no tema claro: `--red` no fundo branco fica abaixo de 4,5:1. Agora usa `--accent-text`, o vermelho para texto.
+  - **Seletores antigos de projeto nos E2E** (`/Projeto Mesclado/`, `/todoist-import-sample/`, `/Projeto antigo/`) achavam também o "…" ("Mais ações de …"), e dois testes `@windows` falharam. Os seletores foram ancorados no começo do nome.
+  - **Desempenho** (perf-fixture de 10 mil tarefas, nesta bateria):
+    - visões: Hoje 31 ms, Em breve 19 ms, projeto 25 ms e filtro 19 ms;
+    - concluir 64 ms, busca 11 ms, reordenar 575 ms, desfazer 201 ms, lote 307 ms;
+    - nenhuma tarefa longa; quadro de 2 mil cartões em 22 ms.
+- [ ] Próximo: M7 da v0.8.0 (manual, no Windows) e a release v0.8.0 (só com o OK do mantenedor).

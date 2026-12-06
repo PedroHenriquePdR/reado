@@ -204,7 +204,12 @@ export function MainView(): React.JSX.Element {
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null)
   const [completedLimit, setCompletedLimit] = useState(COMPLETED_PAGE)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
-  const closeMenu = useCallback(() => setMenuOpen(false), [])
+  const projectMenuPoint = useAppStore((state) => state.projectMenuPoint)
+  const setProjectMenuPoint = useAppStore((state) => state.setProjectMenuPoint)
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false)
+    setProjectMenuPoint(null)
+  }, [setProjectMenuPoint])
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -835,6 +840,8 @@ export function MainView(): React.JSX.Element {
                 open={menuOpen}
                 onClose={closeMenu}
                 anchorRef={menuButtonRef}
+                // From the sidebar's "…", the menu opens there, as the original's.
+                point={projectMenuPoint}
                 label={t('menus.project.label')}
                 items={[
                   {

@@ -658,6 +658,7 @@ export const ptBR = {
     openTask: 'Abrir'
   },
   sidebar: {
+    projectActions: 'Mais ações de {name}',
     open: 'Abrir a barra lateral',
     close: 'Fechar a barra lateral',
     toggleTitle: 'Abrir ou fechar a barra lateral (M)',

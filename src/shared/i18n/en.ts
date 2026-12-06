@@ -657,6 +657,7 @@ export const en: Catalog = {
     openTask: 'Open'
   },
   sidebar: {
+    projectActions: 'More actions for {name}',
     open: 'Open the sidebar',
     close: 'Close the sidebar',
     toggleTitle: 'Open or close the sidebar (M)',

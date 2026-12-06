@@ -135,6 +135,9 @@ interface AppState {
   toggleSidebar: () => void
   /** A request to the current list (keys a, Shift+A, Ctrl+Alt+0; plan E41d). */
   listRequest: { action: ListRequest; nonce: number } | null
+  /** Where the project menu opens when asked from the sidebar's "…" (plan E25c gap). */
+  projectMenuPoint: { x: number; y: number } | null
+  setProjectMenuPoint: (point: { x: number; y: number } | null) => void
   requestList: (action: ListRequest) => void
   /** The "open a project/label/section…" picker (g p, g l, g /; plan E41c). */
   goPicker: 'project' | 'label' | 'section' | null
@@ -406,6 +409,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   listRequest: null,
   requestList: (action) => set({ listRequest: { action, nonce: ++listRequestCounter } }),
+  projectMenuPoint: null,
+  setProjectMenuPoint: (point) => set({ projectMenuPoint: point }),
   goPicker: null,
   setGoPicker: (picker) => set({ goPicker: picker }),
   setCollapsedMany: (ids, collapsed) => {

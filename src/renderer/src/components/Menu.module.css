@@ -69,12 +69,14 @@
   background: var(--border-subtle);
 }
 
+/* Red made for text (4.5:1 on the menu): --red alone fell short in the
+   light theme (axe, v0.8.0 pass). */
 .danger {
-  color: var(--red);
+  color: var(--accent-text);
 }
 
 .danger:hover,
 .danger:focus-visible {
   background: var(--accent-soft);
-  color: var(--red);
+  color: var(--accent-text);
 }

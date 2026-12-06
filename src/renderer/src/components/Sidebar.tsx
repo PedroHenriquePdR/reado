@@ -31,13 +31,14 @@ import {
   Keyboard,
   LayoutTemplate,
   Moon,
+  MoreHorizontal,
+  PanelLeft,
   Plus,
   Search,
   Settings,
   Star,
   Sun,
   Tag,
-  PanelLeft,
   TrendingUp
 } from 'lucide-react'
 import {
@@ -199,6 +200,22 @@ function SortableProjectRow({
         <Hash size={14} style={{ color: colorVar(project.color) }} />
         <span className={styles.navLabel}>{project.name}</span>
         {count > 0 ? <span className={styles.count}>{count}</span> : null}
+      </button>
+      <button
+        type="button"
+        className={styles.projectMore}
+        aria-label={t('sidebar.projectActions', { name: project.name })}
+        aria-haspopup="menu"
+        onClick={(event) => {
+          // As the original: the project's menu, next to its row (plan E25c gap).
+          const rect = event.currentTarget.getBoundingClientRect()
+          const state = useAppStore.getState()
+          state.setActiveView({ type: 'project', id: project.id })
+          state.setProjectMenuPoint({ x: rect.left, y: rect.bottom })
+          state.requestList('projectActions')
+        }}
+      >
+        <MoreHorizontal size={14} />
       </button>
       <button
         className={styles.projectDragHandle}
