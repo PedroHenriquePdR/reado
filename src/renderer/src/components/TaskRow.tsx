@@ -44,7 +44,7 @@ interface TaskRowProps {
   tabbable?: boolean
   onFocusRow?: (id: string) => void
   /** Space on the row: selection (E15b). */
-  onSelectKey?: (id: string) => void
+  onSelectKey?: (id: string, mode?: 'toggle' | 'range') => void
 }
 
 export function TaskRow({
@@ -308,8 +308,11 @@ export function TaskRow({
           className={styles.content}
           data-row-focus=""
           tabIndex={tabIndex}
-          onClick={() => {
-            if (selectionMode) onToggleSelect?.(node.id)
+          onClick={(event) => {
+            // Ctrl+click and Shift+click select several, as in the original (E41b).
+            if (onSelectKey && (event.ctrlKey || event.metaKey)) onSelectKey(node.id, 'toggle')
+            else if (onSelectKey && event.shiftKey) onSelectKey(node.id, 'range')
+            else if (selectionMode) onToggleSelect?.(node.id)
             else openTask(node.id)
           }}
         >

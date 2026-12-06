@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Seleção do Todoist (E41, parte 2)
+
+- **`Shift+↓` e `Shift+↑`:** selecionam também a tarefa de baixo ou a de cima, e o foco vai junto.
+- **`Ctrl+A`:** seleciona todas as tarefas da lista.
+- **`Ctrl+clique` e `Shift+clique`:** o `Ctrl+clique` marca ou desmarca uma tarefa, e o `Shift+clique` seleciona o intervalo a partir da última marcada.
+- **`,`:** leva o foco à barra de ações em lote.
+
 ### Teclado do Todoist (E41, parte 1)
 
 - **Teclas da tarefa em foco, como no Todoist:**

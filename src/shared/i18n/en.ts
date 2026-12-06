@@ -82,6 +82,10 @@ export const en: Catalog = {
     saveNext: 'Save and create another',
     saveBelow: 'Save and create another below',
     saveAbove: 'Save and create another above',
+    extendDown: 'Also select the task below',
+    extendUp: 'Also select the task above',
+    selectAll: 'Select all tasks',
+    focusBulkBar: 'Go to the selection bar',
     then: 'then',
     groups: {
       desktop: 'Desktop',

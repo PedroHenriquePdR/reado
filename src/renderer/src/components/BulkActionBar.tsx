@@ -63,7 +63,7 @@ export function BulkActionBar({
 
   return (
     <>
-      <div className={styles.bar} role="toolbar" aria-label="Ações em lote">
+      <div className={styles.bar} role="toolbar" aria-label="Ações em lote" data-bulk-bar="">
         <span className={styles.count}>{selectedIds.length} selecionada(s)</span>
         {selectedIds.length < allIds.length ? (
           <button className={styles.textButton} onClick={onSelectAll}>

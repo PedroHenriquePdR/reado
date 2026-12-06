@@ -86,6 +86,7 @@ import {
   withoutDescendants
 } from '../lib/taskTree'
 import { quickAddDefaults } from '../lib/viewDefaults'
+import { extendSelection, selectRange } from '../lib/selection'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 import { BoardView } from './BoardView'
 import { BulkActionBar } from './BulkActionBar'
@@ -465,12 +466,24 @@ export function MainView(): React.JSX.Element {
     focusedTaskId && (allSelectableIds.includes(focusedTaskId) || flattenTree(view.completed).some((task) => task.id === focusedTaskId))
       ? focusedTaskId
       : (allSelectableIds[0] ?? null)
-  const selectByKey = useCallback((id: string): void => {
-    setSelectionMode(true)
-    setSelectedIds((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
-    )
-  }, [])
+  // The last task toggled: where a Shift+click range starts (plan E41b).
+  const selectionAnchorRef = useRef<string | null>(null)
+  const selectByKey = useCallback(
+    (id: string, mode: 'toggle' | 'range' = 'toggle'): void => {
+      setSelectionMode(true)
+      if (mode === 'range') {
+        // Read the anchor now: the updater runs later, after it moves to `id`.
+        const anchor = selectionAnchorRef.current
+        setSelectedIds((current) => selectRange(allSelectableIds, current, anchor, id))
+      } else {
+        setSelectedIds((current) =>
+          current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+        )
+      }
+      selectionAnchorRef.current = id
+    },
+    [allSelectableIds]
+  )
   /** ↑/↓, J/K, Home/End move between the rows in display order (E15a). */
   // Keys a, Shift+A and Ctrl+Alt+0 (plan E41d): the first group that adds
   // tasks takes a/Shift+A; a view without one opens quick add.
@@ -519,6 +532,32 @@ export function MainView(): React.JSX.Element {
     if (!(target instanceof HTMLElement) || !target.hasAttribute('data-row-focus')) return
     const command = matchCommand(event, 'list')
     if (!command || command === 'pending') return
+    const focusedId = target.closest<HTMLElement>('[data-task-id]')?.dataset.taskId
+    if (command === 'extendDown' || command === 'extendUp') {
+      if (!focusedId) return
+      event.preventDefault()
+      setSelectionMode(true)
+      const result = extendSelection(allSelectableIds, selectedIds, focusedId, command === 'extendDown' ? 1 : -1)
+      setSelectedIds(result.selected)
+      selectionAnchorRef.current = result.focus
+      const row = event.currentTarget.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(result.focus)}"] [data-row-focus]`)
+      row?.focus()
+      row?.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    if (command === 'selectAll') {
+      event.preventDefault()
+      setSelectionMode(true)
+      setSelectedIds(allSelectableIds)
+      return
+    }
+    if (command === 'focusBulkBar') {
+      const bar = document.querySelector<HTMLElement>('[role="toolbar"][data-bulk-bar] button')
+      if (!bar) return
+      event.preventDefault()
+      bar.focus()
+      return
+    }
     const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-row-focus]')]
     const next = rows[nextRowIndex(command as 'nextTask', rows.indexOf(target), rows.length)]
     if (!next) return
@@ -1121,7 +1160,7 @@ interface TaskGroupProps {
   draggingId: string | null
   tabbableId: string | null
   onFocusRow: (id: string) => void
-  onSelectKey: (id: string) => void
+  onSelectKey: (id: string, mode?: 'toggle' | 'range') => void
   now: Date
   timeFormat: '12' | '24'
   showProject: boolean

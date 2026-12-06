@@ -83,6 +83,10 @@ export const ptBR = {
     saveNext: 'Salvar e criar outra',
     saveBelow: 'Salvar e criar outra abaixo',
     saveAbove: 'Salvar e criar outra acima',
+    extendDown: 'Selecionar também a tarefa de baixo',
+    extendUp: 'Selecionar também a tarefa de cima',
+    selectAll: 'Selecionar todas as tarefas',
+    focusBulkBar: 'Ir para a barra de seleção',
     then: 'depois',
     groups: {
       desktop: 'Desktop',

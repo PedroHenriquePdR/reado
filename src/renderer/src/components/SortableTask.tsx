@@ -19,7 +19,7 @@ interface SortableTaskProps {
   sortable?: boolean
   tabbable?: boolean
   onFocusRow?: (id: string) => void
-  onSelectKey?: (id: string) => void
+  onSelectKey?: (id: string, mode?: 'toggle' | 'range') => void
   onToggleCollapse?: (id: string) => void
   groupId: string
   projectId?: string | null

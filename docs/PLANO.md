@@ -1254,4 +1254,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - `g c` (Concluídas), com o E44f;
     - b (seleção), e (projeto e calendário) e f (arrasto pelo teclado) nas próximas partes.
   - **Testes:** 4 unit novos do registro (teclas, sequências com tempo-limite, ajuda, grupos). Os 3 mutantes morreram: sem tempo-limite, a linha pegando a 2ª tecla e `t` navegando. O E2E E15 foi atualizado e há 2 E2E novos: `y`, `e`/`z`, `u` sozinho, `g u`, `g p`, `Shift+G`, `Shift+T`, `m` e a ajuda; e `a`, `Shift+A`, Enter e `Ctrl+Enter`.
-- [ ] Próximo: E41 parte 2 (b: seleção com `Shift+↑/↓`, `Ctrl+A`, `Ctrl`/`Shift`+clique e `,`).
+- [x] E41 parte 2 (b), commit `feat: seleção do Todoist (E41)`.
+  - **`lib/selection.ts`:** `selectRange` e `extendSelection`, funções puras.
+  - **Teclas e cliques:** os comandos de lista `extendDown`, `extendUp`, `selectAll` e `focusBulkBar` ficam no `onListKeyDown`. As setas de navegação passaram a exigir `shift: false`, porque "símbolos ignoram o Shift" fazia o `Shift+↓` também mover. O `onSelectKey(id, mode)` trata o `Ctrl+clique` e o `Shift+clique`.
+  - **Bug achado pelo E2E e corrigido:** a âncora do intervalo era lida dentro do *updater* do `setSelectedIds`, que roda depois de a âncora mudar.
+  - **Testes:** 2 unit de seleção; casamento das teclas novas no teste do registro; 1 E2E (`x`, `Shift+↓`, `,`, `Ctrl+A`, `Ctrl+clique`, `Shift+clique`).
+- [ ] Próximo: E41 parte 3 (e: teclas de projeto `s`, `Shift+V`, `d`/`p`/`n`, `w` e do calendário `t`, `Shift+←/→`).

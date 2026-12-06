@@ -48,8 +48,11 @@ export const COMMANDS = [
   // General
   { id: 'openTask', scope: 'task', bindings: [{ key: 'enter' }], label: 'commands.openTask', group: 'general', palette: true },
   { id: 'selectTask', scope: 'task', bindings: [{ key: 'x' }, { key: ' ' }], label: 'commands.selectTask', group: 'general' },
-  { id: 'previousTask', scope: 'list', bindings: [{ key: 'arrowup' }, { key: 'k' }], label: 'commands.previousTask', group: 'general' },
-  { id: 'nextTask', scope: 'list', bindings: [{ key: 'arrowdown' }, { key: 'j' }], label: 'commands.nextTask', group: 'general' },
+  { id: 'extendDown', scope: 'list', bindings: [{ key: 'arrowdown', shift: true }], label: 'commands.extendDown', group: 'general' },
+  { id: 'extendUp', scope: 'list', bindings: [{ key: 'arrowup', shift: true }], label: 'commands.extendUp', group: 'general' },
+  { id: 'selectAll', scope: 'list', bindings: [{ key: 'a', ctrl: true }], label: 'commands.selectAll', group: 'general' },
+  { id: 'previousTask', scope: 'list', bindings: [{ key: 'arrowup', shift: false }, { key: 'k' }], label: 'commands.previousTask', group: 'general' },
+  { id: 'nextTask', scope: 'list', bindings: [{ key: 'arrowdown', shift: false }, { key: 'j' }], label: 'commands.nextTask', group: 'general' },
   { id: 'firstTask', scope: 'list', bindings: [{ key: 'home' }], label: 'commands.firstTask', group: 'general' },
   { id: 'lastTask', scope: 'list', bindings: [{ key: 'end' }], label: 'commands.lastTask', group: 'general' },
   { id: 'dismiss', scope: 'help', bindings: [{ key: 'escape' }], label: 'commands.dismiss', group: 'general' },
@@ -101,6 +104,7 @@ export const COMMANDS = [
   { id: 'taskMenu', scope: 'task', bindings: [{ key: '.' }, { key: 'f10', shift: true }, { key: 'contextmenu' }], label: 'commands.taskMenu', group: 'editTask' },
   { id: 'editBelow', scope: 'task', bindings: [{ key: 'arrowdown', ctrl: true }], label: 'commands.editBelow', group: 'editTask' },
   { id: 'editAbove', scope: 'task', bindings: [{ key: 'arrowup', ctrl: true }], label: 'commands.editAbove', group: 'editTask' },
+  { id: 'focusBulkBar', scope: 'list', bindings: [{ key: ',' }], label: 'commands.focusBulkBar', group: 'editTask' },
   // Add task
   { id: 'addTaskBottom', scope: 'global', bindings: [{ key: 'a' }], label: 'commands.addTaskBottom', group: 'addTask', palette: true },
   { id: 'addTaskTop', scope: 'global', bindings: [{ key: 'a', shift: true }], label: 'commands.addTaskTop', group: 'addTask', palette: true },

@@ -2721,4 +2721,37 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('seleção do original: x, Shift+↓, Ctrl+A, vírgula, Ctrl+clique e Shift+clique (E41b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      for (const content of ['Sel A E2E', 'Sel B E2E', 'Sel C E2E', 'Sel D E2E']) await addTask(page, content)
+      const button = (content: string) =>
+        page.locator('[data-task-id]').filter({ hasText: content }).first().locator('[data-row-focus]')
+      const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+
+      await button('Sel A E2E').focus()
+      await page.keyboard.press('x')
+      await expect(bar).toContainText(/1 selecionada/)
+      await page.keyboard.press('Shift+ArrowDown')
+      await expect(bar).toContainText(/2 selecionada/)
+      await expect(button('Sel B E2E')).toBeFocused()
+      await page.keyboard.press(',')
+      await expect(bar.getByRole('button').first()).toBeFocused()
+
+      await button('Sel B E2E').focus()
+      await page.keyboard.press('Control+a')
+      await expect(bar).toContainText(/4 selecionada/)
+      await page.getByRole('button', { name: 'Sair da seleção' }).click()
+
+      // Ctrl+click toggles; Shift+click selects the range from there.
+      await button('Sel A E2E').click({ modifiers: ['Control'] })
+      await expect(bar).toContainText(/1 selecionada/)
+      await button('Sel C E2E').click({ modifiers: ['Shift'] })
+      await expect(bar).toContainText(/3 selecionada/)
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })
