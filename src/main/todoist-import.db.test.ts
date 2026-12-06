@@ -1,3 +1,8 @@
+import Database from 'better-sqlite3'
+import { applyMigrations } from './db/database'
+import { listSections } from './db/sections'
+import { deleteTask } from './db/tasks'
+import { listFilters } from './db/filters'
 import { listComments } from './db/comments'
 import { listCompletions } from './db/completions'
 import { listReminders } from './db/reminders'
@@ -221,5 +226,79 @@ describe('importação completa no banco: concluídas, comentários e lembretes 
     undo()
     expect(listCompletions({})).toHaveLength(0)
     expect(listTasks().some((task) => task.content === 'Ativa')).toBe(false)
+  })
+})
+
+describe('importação completa no banco: filtros (E35b)', () => {
+  it('os filtros entram na ordem, com o favorito', () => {
+    applyTodoistImport(
+      parseTodoistJson(
+        JSON.stringify({
+          items: [{ id: 't', content: 'T' }],
+          filters: [
+            { id: 'f1', name: 'Hoje p1', query: 'today & p1', color: 'red', item_order: 1, is_favorite: true },
+            { id: 'f2', name: 'Semana', query: '7 days', item_order: 2 }
+          ]
+        })
+      )
+    )
+    expect(listFilters().map((filter) => [filter.name, filter.query, filter.isFavorite])).toEqual([
+      ['Hoje p1', 'today & p1', true],
+      ['Semana', '7 days', false]
+    ])
+  })
+})
+
+/** Plan E35b: importing the same export again does not duplicate (external_refs, v19). */
+describe('reimportar sem duplicar (E35b)', () => {
+  const file = JSON.stringify({
+    projects: [{ id: 'a', name: 'Casa' }],
+    sections: [{ id: 's', project_id: 'a', name: 'Cozinha' }],
+    filters: [{ id: 'f', name: 'Hoje', query: 'today' }],
+    items: [
+      { id: 't1', content: 'Lavar', project_id: 'a', section_id: 's' },
+      { id: 't2', content: 'Secar', project_id: 'a', parent_id: 't1' },
+      { id: 't3', content: 'Feita', project_id: 'a', checked: true, completed_at: '2026-11-30T12:00:00Z' }
+    ],
+    notes: [{ id: 'n', item_id: 't1', content: 'Nota' }]
+  })
+
+  it('a segunda vez não cria nada de novo e conta o que já estava', () => {
+    applyTodoistImport(parseTodoistJson(file))
+    const second = applyTodoistImport(parseTodoistJson(file))
+    expect(listProjects().filter((project) => project.name === 'Casa')).toHaveLength(1)
+    expect(listSections().filter((section) => section.name === 'Cozinha')).toHaveLength(1)
+    expect(listTasks().filter((task) => task.content === 'Lavar')).toHaveLength(1)
+    expect(listFilters().filter((filter) => filter.name === 'Hoje')).toHaveLength(1)
+    expect(listCompletions({})).toHaveLength(1)
+    const lavar = listTasks().find((task) => task.content === 'Lavar')!
+    expect(listComments(lavar.id)).toHaveLength(1)
+    expect(second).toMatchObject({ projects: 0, sections: 0, tasks: 0, alreadyImported: 6 })
+  })
+
+  it('o que foi apagado aqui volta; depois do Desfazer, reimportar cria tudo de novo', () => {
+    applyTodoistImport(parseTodoistJson(file))
+    const secar = listTasks().find((task) => task.content === 'Secar')!
+    deleteTask(secar.id)
+    const again = applyTodoistImport(parseTodoistJson(file))
+    expect(again.tasks).toBe(1)
+    // The subtask comes back under its existing parent.
+    const lavar = listTasks().find((task) => task.content === 'Lavar')!
+    expect(listTasks().find((task) => task.content === 'Secar')?.parentId).toBe(lavar.id)
+
+    // Undo the reimport, the deletion and the first import.
+    undo()
+    undo()
+    undo()
+    expect(listTasks().some((task) => task.content === 'Lavar')).toBe(false)
+    expect(applyTodoistImport(parseTodoistJson(file)).tasks).toBe(2)
+  })
+
+  it('a migração v19 cria a tabela vazia', () => {
+    const legacy = new Database(':memory:')
+    applyMigrations(legacy, ':memory:', 18)
+    applyMigrations(legacy, ':memory:')
+    expect(legacy.prepare('SELECT COUNT(*) AS count FROM external_refs').get()).toEqual({ count: 0 })
+    legacy.close()
   })
 })

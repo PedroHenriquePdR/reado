@@ -64,8 +64,23 @@ export interface TodoistImportTask {
   reminders?: Array<{ relativeMinutes: number } | { remindAt: string }>
 }
 
+/** A saved filter (plan E35b): the query is the original's syntax (E22). */
+export interface TodoistImportFilter {
+  /** Stable across exports, for reimporting without duplicates. */
+  key?: string
+  name: string
+  query: string
+  color: string
+  order: number
+  isFavorite: boolean
+}
+
+/** Filter words about teams and sharing, out of scope here (plan E35b). */
+const TEAM_TOKENS = /\b(assigned\s+(?:to|by)|assigned|shared|workspace|added\s+by)\b/i
+
 /** A completed Todoist task, kept in the completions history (plan E35b). */
 export interface TodoistImportCompletion {
+  key?: string
   content: string
   projectKey: string
   completedAt: string
@@ -101,6 +116,7 @@ export type TodoistWarning =
   | { code: 'projectNotes'; count: number }
   | { code: 'locationReminders'; count: number }
   | { code: 'reminderNeedsTime'; count: number }
+  | { code: 'filterUnsupported'; filter: string; token: string }
 
 export interface TodoistImportData {
   source: 'csv' | 'json'
@@ -110,6 +126,8 @@ export interface TodoistImportData {
   labels?: TodoistImportLabel[]
   /** Completed tasks, for the completions history (JSON only). */
   completions?: TodoistImportCompletion[]
+  /** Saved filters (JSON only). */
+  filters?: TodoistImportFilter[]
   tasks: TodoistImportTask[]
   skipped: TodoistSkipped
   warnings: TodoistWarning[]
@@ -122,6 +140,8 @@ export interface TodoistImportSummary {
   labels: number
   /** Completed tasks kept in the completions history (plan E35b). */
   completions?: number
+  /** Records an earlier import of the same export already brought (plan E35b). */
+  alreadyImported?: number
   skipped: TodoistSkipped
   warnings: TodoistWarning[]
 }
@@ -627,6 +647,7 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
       const content = String(item.content ?? '').trim()
       if (content && at && !Number.isNaN(at.getTime())) {
         completions.push({
+          key: `json-done-${external}`,
           content,
           projectKey: resolveProject(item.project_id),
           completedAt: at.toISOString(),
@@ -693,9 +714,29 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
   if (tasks.length === 0) warnings.push({ code: 'noTasks' })
   if (inboxSections > 0) warnings.push({ code: 'inboxSections', count: inboxSections })
   if (projectNotes > 0) warnings.push({ code: 'projectNotes', count: projectNotes })
+
+  // Filters as they are: ReaDo reads the original's syntax (plan E22).
+  const filters: TodoistImportFilter[] = []
+  for (const [index, filter] of records(data.filters).entries()) {
+    if (isTrue(filter.is_deleted)) continue
+    const name = String(filter.name ?? '').trim()
+    const query = String(filter.query ?? '').trim()
+    if (!name || !query) continue
+    const team = TEAM_TOKENS.exec(query)
+    if (team) warnings.push({ code: 'filterUnsupported', filter: name, token: team[1].replace(/\s+/g, ' ').toLowerCase() })
+    filters.push({
+      key: `json-filter-${String(filter.id ?? name)}`,
+      name,
+      query,
+      color: mapTodoistColor(filter.color),
+      order: Number(filter.item_order ?? filter.order ?? index + 1) || index + 1,
+      isFavorite: isTrue(filter.is_favorite)
+    })
+  }
+  filters.sort((a, b) => a.order - b.order)
   if (locationReminders > 0) warnings.push({ code: 'locationReminders', count: locationReminders })
 
-  return { source: 'json', projects, sections, labels, tasks, completions, skipped, warnings }
+  return { source: 'json', projects, sections, labels, filters, tasks, completions, skipped, warnings }
 }
 
 /** "3 projetos, 2 seções, 40 tarefas, 5 etiquetas" (zero sections/labels left out). */
@@ -705,7 +746,8 @@ export function describeTodoistSummary(summary: TodoistImportSummary, t: Transla
     summary.sections > 0 ? t('todoistImport.summary.sections', { count: summary.sections }) : null,
     t('todoistImport.summary.tasks', { count: summary.tasks }),
     summary.labels > 0 ? t('todoistImport.summary.labels', { count: summary.labels }) : null,
-    summary.completions ? t('todoistImport.summary.completions', { count: summary.completions }) : null
+    summary.completions ? t('todoistImport.summary.completions', { count: summary.completions }) : null,
+    summary.alreadyImported ? t('todoistImport.summary.alreadyImported', { count: summary.alreadyImported }) : null
   ]
     .filter(Boolean)
     .join(', ')
@@ -753,5 +795,7 @@ export function describeTodoistWarning(warning: TodoistWarning, t: Translator): 
       return t('todoistImport.warnings.locationReminders', { count: warning.count })
     case 'reminderNeedsTime':
       return t('todoistImport.warnings.reminderNeedsTime', { count: warning.count })
+    case 'filterUnsupported':
+      return t('todoistImport.warnings.filterUnsupported', { filter: warning.filter, token: warning.token })
   }
 }

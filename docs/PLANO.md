@@ -1634,4 +1634,16 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - reimportar sem duplicar (`external_refs`, v19);
     - CSV (`DATE_LANG`, a prioridade invertida, que depende do export real).
   - **Testes:** 3 unit do parser e 1 db (comentário, lembrete, o relativo sem hora com aviso, a conclusão com data e prioridade, e um Desfazer que tira tudo), vermelhos antes.
-- [ ] Próximo: E35b, parte 3 (filtros e reimportar sem duplicar).
+- [x] E35b, parte 3, commit `feat: importação do Todoist com filtros e sem duplicar (E35)`.
+  - **Filtros:** `filters` do JSON com nome, consulta, cor, ordem e favorito. `TEAM_TOKENS` (assigned, shared, workspace, added by) gera o aviso `filterUnsupported`, e o filtro entra mesmo assim.
+  - **`external_refs` (v19)**, com chave (origem, entidade, id externo):
+    - `importRefs` devolve o id local enquanto o registro existe aqui (sem `deleted_at`; a conclusão, pela linha);
+    - só o JSON usa, porque o CSV não tem ids estáveis;
+    - na reimportação, projeto, seção, tarefa, filtro e conclusão já existentes são reaproveitados: os filhos se ligam a eles, e comentários e lembretes só entram nas tarefas criadas agora;
+    - o resumo ganhou `alreadyImported`, e as contagens passaram a ser do que foi criado;
+    - a seção arquivada só é arquivada quando criada agora;
+    - depois do Desfazer, as linhas apontam para ids apagados e a reimportação recria tudo, sem precisar desfazer as referências.
+  - **Decisão do autor (contestável):** `external_refs` vai no backup (`exported: true`). Uma restauração completa mantém os ids, e sem a tabela a reimportação depois dela duplicaria tudo. A mescla gera ids novos e pula a tabela.
+  - **Testes:** 1 unit (filtros) e 4 db (filtros; reimportar sem duplicar com a contagem; apagado aqui volta debaixo da mãe; Desfazer e reimportar; migração v19), vermelhos antes.
+  - **Pendente do E35b, só com o export real:** o CSV (`DATE_LANG` e a prioridade invertida, segundo a doc), `day_order` e o fuso fixo.
+- [ ] Próximo: E49 (CSV por projeto e modelos).

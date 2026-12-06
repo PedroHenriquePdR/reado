@@ -884,7 +884,8 @@ export const ptBR = {
       sections: { one: '{count} seção', other: '{count} seções' },
       tasks: { one: '{count} tarefa', other: '{count} tarefas' },
       labels: { one: '{count} etiqueta', other: '{count} etiquetas' },
-      completions: { one: '{count} tarefa concluída no histórico', other: '{count} tarefas concluídas no histórico' }
+      completions: { one: '{count} tarefa concluída no histórico', other: '{count} tarefas concluídas no histórico' },
+      alreadyImported: { one: '{count} item já importado antes', other: '{count} itens já importados antes' }
     },
     skipped: {
       completed: {
@@ -924,6 +925,7 @@ export const ptBR = {
         one: '{count} lembrete antes da tarefa não importado: a tarefa não tem hora',
         other: '{count} lembretes antes da tarefa não importados: as tarefas não têm hora'
       },
+      filterUnsupported: 'Filtro “{filter}”: “{token}” é de equipes, fora do ReaDo; o filtro entrou, mas essa parte não encontra nada',
       projectIcon: '“{project}”: o ícone do projeto não foi importado'
     }
   },

@@ -271,7 +271,7 @@ describe('importação completa: concluídas, comentários e lembretes (E35b)', 
   it('a concluída entra no histórico de conclusões, com a data e a prioridade', () => {
     expect(data.tasks.map((item) => item.content)).toEqual(['Ativa'])
     expect(data.completions).toEqual([
-      { content: 'Feita', projectKey: data.projects[0].key, completedAt: '2026-11-30T12:00:00.000Z', priority: 1 }
+      { key: 'json-done-t2', content: 'Feita', projectKey: data.projects[0].key, completedAt: '2026-11-30T12:00:00.000Z', priority: 1 }
     ])
     expect(data.skipped.completed).toBe(0)
   })
@@ -279,5 +279,26 @@ describe('importação completa: concluídas, comentários e lembretes (E35b)', 
   it('lembretes relativo e absoluto; o de local é pulado com aviso', () => {
     expect(data.tasks[0].reminders).toEqual([{ relativeMinutes: 30 }, { remindAt: '2026-12-09T09:00:00.000Z' }])
     expect(data.warnings).toContainEqual({ code: 'locationReminders', count: 1 })
+  })
+})
+
+/** Plan E35b, part 3: filters, with warnings for tokens out of scope. */
+describe('importação completa: filtros (E35b)', () => {
+  it('nome, consulta, cor, ordem e favorito; aviso para o que é de equipe', () => {
+    const data = parseTodoistJson(
+      JSON.stringify({
+        items: [{ id: 't', content: 'T' }],
+        filters: [
+          { id: 'f2', name: 'Equipe', query: 'assigned to: me & today', color: 'blue', item_order: 2 },
+          { id: 'f1', name: 'Hoje p1', query: 'today & p1', color: 'red', item_order: 1, is_favorite: true },
+          { id: 'f3', name: 'Apagado', query: 'p2', is_deleted: true }
+        ]
+      })
+    )
+    expect(data.filters).toEqual([
+      { key: 'json-filter-f1', name: 'Hoje p1', query: 'today & p1', color: 'red', order: 1, isFavorite: true },
+      { key: 'json-filter-f2', name: 'Equipe', query: 'assigned to: me & today', color: 'blue', order: 2, isFavorite: false }
+    ])
+    expect(data.warnings).toContainEqual({ code: 'filterUnsupported', filter: 'Equipe', token: 'assigned to' })
   })
 })

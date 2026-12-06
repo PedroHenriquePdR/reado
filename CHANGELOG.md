@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Importação do Todoist: filtros e reimportar sem duplicar (E35, parte b3)
+
+- **Filtros salvos:** entram com o nome, a consulta (o ReaDo lê a sintaxe do Todoist), a cor, a ordem e o favorito. O que é de equipe ("assigned to", "shared"…) gera um aviso, porque essa parte não encontra nada no ReaDo.
+- **Reimportar o mesmo export:** não duplica nada. O que já veio de uma importação anterior e ainda existe é reaproveitado (as subtarefas novas entram debaixo da tarefa que já estava), e o resumo diz quantos itens já tinham sido importados. O que foi apagado aqui volta.
+- **Banco no esquema 19:** a tabela `external_refs`, que vai no backup.
+
 ### Importação do Todoist: concluídas, comentários e lembretes (E35, parte b2)
 
 - **Comentários:** as notas das tarefas viram comentários, em vez de irem para a descrição. Comentários de projeto não entram (o ReaDo não tem), com aviso.

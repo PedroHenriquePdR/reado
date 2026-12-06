@@ -323,6 +323,20 @@ const migrations: Array<(connection: Database.Database) => void> = [
       CREATE INDEX IF NOT EXISTS idx_activity_project ON activity_log(project_id, id);
       CREATE INDEX IF NOT EXISTS idx_activity_task ON activity_log(task_id, id);
     `)
+  },
+  (connection) => {
+    // v19 (0.8.0): what an import came from (plan E35b), so importing the
+    // same Todoist export again reuses what is still here.
+    connection.exec(`
+      CREATE TABLE IF NOT EXISTS external_refs (
+        source TEXT NOT NULL,
+        entity TEXT NOT NULL,
+        external_id TEXT NOT NULL,
+        local_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (source, entity, external_id)
+      );
+    `)
   }
 ]
 

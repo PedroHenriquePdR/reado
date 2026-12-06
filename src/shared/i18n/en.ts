@@ -918,6 +918,7 @@ export const en: Catalog = {
         one: '{count} reminder before the task not imported: the task has no time',
         other: '{count} reminders before the task not imported: the tasks have no time'
       },
+      filterUnsupported: 'Filter “{filter}”: “{token}” is about teams, outside ReaDo; the filter came in, but that part finds nothing',
       projectIcon: '“{project}”: the project icon was not imported'
     }
   },
