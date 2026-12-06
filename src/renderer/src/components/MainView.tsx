@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
   DndContext,
@@ -472,12 +472,53 @@ export function MainView(): React.JSX.Element {
     )
   }, [])
   /** ↑/↓, J/K, Home/End move between the rows in display order (E15a). */
+  // Keys a, Shift+A and Ctrl+Alt+0 (plan E41d): the first group that adds
+  // tasks takes a/Shift+A; a view without one opens quick add.
+  const listRequest = useAppStore((state) => state.listRequest)
+  const addTargetIndex = view.groups.findIndex(
+    (group) => isProjectView || (activeView.type === 'upcoming' && Boolean(group.dueDate))
+  )
+  const addRequest =
+    listRequest && (listRequest.action === 'addBottom' || listRequest.action === 'addTop')
+      ? { position: listRequest.action === 'addTop' ? ('top' as const) : ('bottom' as const), nonce: listRequest.nonce }
+      : null
+  useEffect(() => {
+    if (!listRequest) return
+    if (listRequest.action === 'toggleAll') {
+      const parents: string[] = []
+      const walk = (nodes: TaskNode[]): void => {
+        for (const node of nodes) {
+          if (node.children.length > 0) parents.push(node.id)
+          walk(node.children)
+        }
+      }
+      for (const group of view.groups) walk(group.tasks)
+      const collapsed = new Set(useAppStore.getState().collapsedTaskIds)
+      // As in the original: collapse all, or expand all when all are collapsed.
+      useAppStore.getState().setCollapsedMany(parents, !parents.every((id) => collapsed.has(id)))
+    } else if ((listRequest.action === 'addBottom' || listRequest.action === 'addTop') && addTargetIndex < 0 && isProjectView) {
+      openQuickAdd(defaults)
+    }
+    // Only a new request runs this.
+  }, [listRequest?.nonce])
+
+  // Shift+G (plan E41c): the task opened in its project gets the focus.
+  const revealTaskId = useAppStore((state) => state.revealTaskId)
+  useLayoutEffect(() => {
+    if (!revealTaskId) return
+    const row = document.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(revealTaskId)}"] [data-row-focus]`)
+    if (!row) return
+    row.focus()
+    row.scrollIntoView({ block: 'nearest' })
+    useAppStore.getState().clearReveal()
+  })
+
   const onListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.defaultPrevented) return
     const target = event.target
     if (!(target instanceof HTMLElement) || !target.hasAttribute('data-row-focus')) return
     const command = matchCommand(event, 'list')
-    if (!command) return
+    if (!command || command === 'pending') return
     const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-row-focus]')]
     const next = rows[nextRowIndex(command as 'nextTask', rows.indexOf(target), rows.length)]
     if (!next) return
@@ -892,6 +933,7 @@ export function MainView(): React.JSX.Element {
                   ...(group.dueDate ? { dueDate: group.dueDate } : {})
                 }}
                 showAdd={isProjectView || (activeView.type === 'upcoming' && Boolean(group.dueDate))}
+                addRequest={groupIndex === addTargetIndex ? addRequest : null}
                 selectionMode={selectionMode}
                 selectedIds={selectedSet}
                 onToggleSelect={toggleSelected}
@@ -918,7 +960,9 @@ export function MainView(): React.JSX.Element {
               />
             ) : null}
 
-            {!isProjectView ? <AddTaskFooter defaults={defaults} /> : null}
+            {!isProjectView ? (
+              <AddTaskFooter defaults={defaults} addRequest={addTargetIndex < 0 ? addRequest : null} />
+            ) : null}
           </div>
         </div>
         <DragOverlay dropAnimation={null}>
@@ -1083,6 +1127,8 @@ interface TaskGroupProps {
   showProject: boolean
   defaults: QuickAddDefaults
   showAdd: boolean
+  /** Keys a / Shift+A (plan E41d): open the composer at the end or the top. */
+  addRequest?: { position: 'top' | 'bottom'; nonce: number } | null
   selectionMode: boolean
   selectedIds: ReadonlySet<string>
   onToggleSelect: (id: string) => void
@@ -1102,6 +1148,7 @@ function TaskGroup({
   showProject,
   defaults,
   showAdd,
+  addRequest,
   selectionMode,
   selectedIds,
   onToggleSelect
@@ -1119,7 +1166,12 @@ function TaskGroup({
   )
   const rows = draggingId ? withoutDescendants(allRows, draggingId) : allRows
   const [collapsed, setCollapsed] = useState(false)
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState<false | 'top' | 'bottom'>(false)
+  useEffect(() => {
+    if (!addRequest) return
+    setCollapsed(false)
+    setAdding(addRequest.position)
+  }, [addRequest?.nonce])
   const [sectionMenuOpen, setSectionMenuOpen] = useState(false)
   const [renameOpen, setRenameOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -1328,6 +1380,16 @@ function TaskGroup({
       ) : null}
       {!collapsed ? (
         <div className={styles.groupBody} ref={setDropRef}>
+          {adding === 'top' ? (
+            // Shift+A (plan E41d): the new task goes before the first one.
+            <TaskComposer
+              autoFocus
+              defaults={defaults}
+              keepOpen
+              childOrder={Math.min(0, ...group.tasks.map((task) => task.childOrder)) - 1}
+              onCancel={() => setAdding(false)}
+            />
+          ) : null}
           <SortableContext
             items={visibleRows.map((row) => row.node.id)}
             strategy={verticalListSortingStrategy}
@@ -1373,7 +1435,7 @@ function TaskGroup({
             </div>
           ) : null}
           {showAdd ? (
-            adding ? (
+            adding === 'bottom' ? (
               <TaskComposer
                 autoFocus
                 defaults={defaults}
@@ -1381,7 +1443,7 @@ function TaskGroup({
                 onCancel={() => setAdding(false)}
               />
             ) : (
-              <button className={styles.addRow} onClick={() => setAdding(true)}>
+              <button className={styles.addRow} onClick={() => setAdding('bottom')}>
                 <Plus size={14} />
                 <span>Adicionar tarefa</span>
               </button>
@@ -1510,8 +1572,17 @@ function CompletedSection({
   )
 }
 
-function AddTaskFooter({ defaults }: { defaults: QuickAddDefaults }): React.JSX.Element {
+function AddTaskFooter({
+  defaults,
+  addRequest
+}: {
+  defaults: QuickAddDefaults
+  addRequest?: { position: 'top' | 'bottom'; nonce: number } | null
+}): React.JSX.Element {
   const [adding, setAdding] = useState(false)
+  useEffect(() => {
+    if (addRequest) setAdding(true)
+  }, [addRequest?.nonce])
   return (
     <div className={styles.footerAdd}>
       {adding ? (

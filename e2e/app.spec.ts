@@ -1125,7 +1125,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(button('Teclado C')).toHaveAttribute('tabindex', '0')
       await expect(button('Teclado A')).toHaveAttribute('tabindex', '-1')
 
-      // 1–4 set the priority; Ctrl+Enter completes.
+      // 1–4 set the priority; Ctrl+Enter (alias of e) completes.
       await button('Teclado B').focus()
       await page.keyboard.press('1')
       await expect(row('Teclado B').getByRole('img', { name: 'Prioridade 1' })).toBeVisible()
@@ -1133,32 +1133,32 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Control+Enter')
       await expect(page.getByText('Teclado C', { exact: true })).toBeHidden()
 
-      // E opens the panel editing the title.
+      // Ctrl+E opens the panel editing the title (decision 18).
       await button('Teclado A').focus()
-      await page.keyboard.press('e')
+      await page.keyboard.press('Control+e')
       const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
       await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toBeFocused()
       await page.keyboard.press('Escape')
       await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()
 
-      // D, M and Delete open their dialogs on the row.
+      // t, v and Shift+Delete (and Delete) open their dialogs on the row.
       await button('Teclado A').focus()
-      await page.keyboard.press('d')
+      await page.keyboard.press('t')
       await expect(page.getByRole('dialog', { name: 'Escolher data' })).toBeVisible()
       await page.keyboard.press('Escape')
       await button('Teclado A').focus()
-      await page.keyboard.press('m')
+      await page.keyboard.press('v')
       await expect(page.getByRole('dialog', { name: 'Mover tarefa' })).toBeVisible()
       await page.keyboard.press('Escape')
       await button('Teclado A').focus()
-      await page.keyboard.press('Delete')
+      await page.keyboard.press('Shift+Delete')
       await expect(page.getByRole('alertdialog', { name: 'Excluir tarefa?' })).toBeVisible()
       await page.keyboard.press('Escape')
 
-      // Space selects.
+      // x selects (Space is an alias).
       await button('Teclado A').focus()
-      await page.keyboard.press(' ')
+      await page.keyboard.press('x')
       await expect(page.getByRole('toolbar', { name: 'Ações em lote' })).toContainText('1 selecionada')
       await page.getByRole('button', { name: 'Sair da seleção' }).click()
 
@@ -1289,8 +1289,9 @@ test.describe('ReaDo empacotado', () => {
       await expect(confirm).toBeHidden()
       await expect(preferences).toBeVisible()
 
-      // "i" (go to Inbox) must not close the dialog and lose the draft (E31c).
+      // "g i" (go to Inbox) must not close the dialog and lose the draft (E31c).
       await preferences.getByRole('button', { name: 'Cancelar' }).focus()
+      await page.keyboard.press('g')
       await page.keyboard.press('i')
       await page.keyboard.press('Control+z')
       await expect(preferences).toBeVisible()
@@ -2604,6 +2605,118 @@ test.describe('ReaDo empacotado', () => {
 
       const panel = await openPanel(page, 'Ler proposta E2E')
       await expect(panel.getByRole('button', { name: /proposta-e2e\.txt/ })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('teclas do original: e conclui, z desfaz, g u, m, y, Shift+G e a ajuda (E41)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Teclas E2E')
+      await page.getByRole('button', { name: /Projeto Teclas E2E/ }).first().click()
+      await addTask(page, 'Tecla E E2E')
+      const row = page.locator('[data-task-id]').filter({ hasText: 'Tecla E E2E' })
+      const focusRow = () => row.locator('[data-row-focus]').focus()
+
+      // y: only the priorities, under the task.
+      await focusRow()
+      await page.keyboard.press('y')
+      const priorities = page.getByRole('menu', { name: 'Prioridade' })
+      await priorities.getByRole('menuitem', { name: /Prioridade 2/ }).click()
+      await expect(row.getByRole('img', { name: 'Prioridade 2' })).toBeVisible()
+
+      // e completes, z undoes.
+      await focusRow()
+      await page.keyboard.press('e')
+      await expect(row).toBeHidden()
+      await page.locator('body').focus()
+      await page.keyboard.press('z')
+      await expect(row).toBeVisible()
+
+      // g u opens Upcoming; a lone u does not navigate any more.
+      await page.keyboard.press('u')
+      await expect(page.getByRole('heading', { level: 1, name: 'Projeto Teclas E2E' })).toBeVisible()
+      await page.keyboard.press('g')
+      await page.keyboard.press('u')
+      await expect(page.getByRole('heading', { level: 1, name: 'Em breve' })).toBeVisible()
+
+      // g p: the project picker.
+      await page.keyboard.press('g')
+      await page.keyboard.press('p')
+      const picker = page.getByRole('dialog', { name: 'Abrir um projeto…' })
+      await picker.getByRole('textbox').fill('teclas')
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('heading', { level: 1, name: 'Projeto Teclas E2E' })).toBeVisible()
+
+      // Shift+G: from Today, the task opens in its project, focused.
+      await focusRow()
+      await page.keyboard.press('t')
+      await page.getByRole('dialog', { name: 'Escolher data' }).getByRole('button', { name: /^Hoje/ }).click()
+      await page.keyboard.press('g')
+      await page.keyboard.press('t')
+      await expect(page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+      await focusRow()
+      await page.keyboard.press('Shift+G')
+      await expect(page.getByRole('heading', { level: 1, name: 'Projeto Teclas E2E' })).toBeVisible()
+      await expect(row.locator('[data-row-focus]')).toBeFocused()
+
+      // Shift+T removes the date.
+      await page.keyboard.press('Shift+T')
+      await page.keyboard.press('g')
+      await page.keyboard.press('t')
+      await expect(page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+      await expect(row).toBeHidden()
+
+      // m hides and shows the sidebar.
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      await page.keyboard.press('m')
+      await expect(nav).toBeHidden()
+      await page.keyboard.press('m')
+      await expect(nav).toBeVisible()
+
+      // The help lists the original's groups, with "then" in sequences.
+      await page.keyboard.press('?')
+      const help = page.getByRole('dialog', { name: 'Atalhos de teclado' })
+      await expect(help.getByRole('heading', { name: 'Navegar' })).toBeVisible()
+      await expect(help.getByText('Ir para Em breve').locator('..')).toContainText('Gdepois')
+      await page.keyboard.press('Escape')
+      await expect(help).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('a, Shift+A e as teclas do editor: Enter, Ctrl+Enter acima (E41d, E20i)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Editor E2E')
+      await page.getByRole('button', { name: /Projeto Editor E2E/ }).first().click()
+      await page.locator('body').focus()
+      const composer = page.getByRole('textbox', { name: 'Nova tarefa' })
+
+      // a: a new task at the end of the list.
+      await page.keyboard.press('a')
+      await expect(composer).toBeFocused()
+      await composer.fill('Alfa E2E')
+      await composer.press('Enter')
+      await composer.fill('Beta E2E')
+      // Ctrl+Enter: saved, and the next one goes above it.
+      await composer.press('Control+Enter')
+      await composer.fill('Gama E2E')
+      await composer.press('Enter')
+      await expect(page.locator('[data-task-id]')).toHaveCount(3)
+      await composer.press('Escape')
+
+      // Shift+A: a new task at the top.
+      await page.locator('body').focus()
+      await page.keyboard.press('Shift+A')
+      await expect(composer).toBeFocused()
+      await composer.fill('Topo E2E')
+      await composer.press('Enter')
+      await expect(page.locator('[data-task-id]')).toHaveText([/Topo E2E/, /Alfa E2E/, /Gama E2E/, /Beta E2E/])
     } finally {
       await closeApp(handle)
     }

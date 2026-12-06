@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { CheckCircle2, RefreshCw } from 'lucide-react'
+import { CheckCircle2, PanelLeft, RefreshCw } from 'lucide-react'
 import { ArchiveView } from './components/ArchiveView'
 import { CommandPalette } from './components/CommandPalette'
 import { KeyboardShortcutsDialog } from './components/KeyboardShortcutsDialog'
@@ -10,6 +10,7 @@ import { QuickAddDialog } from './components/QuickAddDialog'
 import { QuickAddWindow } from './components/QuickAddWindow'
 import { SearchDialog } from './components/SearchDialog'
 import { Sidebar } from './components/Sidebar'
+import { GoToDialog } from './components/GoToDialog'
 import { TaskDetailPanel } from './components/TaskDetailPanel'
 import { Toast } from './components/Toast'
 import { useClock } from './lib/clock'
@@ -30,6 +31,8 @@ export default function App(): React.JSX.Element {
   const theme = useAppStore((state) => state.settings.theme)
   const activeView = useAppStore((state) => state.activeView)
   const quickAddOpen = useAppStore((state) => state.quickAddOpen)
+  const sidebarOpen = useAppStore((state) => state.sidebarOpen)
+  const toggleSidebar = useAppStore((state) => state.toggleSidebar)
   const searchOpen = useAppStore((state) => state.searchOpen)
   const commandOpen = useAppStore((state) => state.commandOpen)
   const preferencesOpen = useAppStore((state) => state.preferencesOpen)
@@ -142,7 +145,19 @@ export default function App(): React.JSX.Element {
   return (
     <div className={styles.shell}>
       <Sidebar />
-      <main className={styles.main}>
+      <main className={styles.main} data-region="view">
+        {!sidebarOpen ? (
+          <button
+            type="button"
+            className={styles.openSidebar}
+            onClick={toggleSidebar}
+            aria-label={t('sidebar.open')}
+            title={t('sidebar.toggleTitle')}
+            aria-keyshortcuts="M"
+          >
+            <PanelLeft size={18} />
+          </button>
+        ) : null}
         {activeView.type === 'productivity' ? (
           <ProductivityView />
         ) : activeView.type === 'archive' ? (
@@ -157,6 +172,7 @@ export default function App(): React.JSX.Element {
       {commandOpen ? <CommandPalette /> : null}
       {preferencesOpen ? <PreferencesDialog /> : null}
       {shortcutsHelpOpen ? <KeyboardShortcutsDialog /> : null}
+      <GoToDialog />
       <Toast />
     </div>
   )

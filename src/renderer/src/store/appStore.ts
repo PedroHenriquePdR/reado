@@ -119,9 +119,27 @@ interface AppState {
   archiveProject: (id: string) => Promise<boolean>
   restoreArchivedProject: (id: string) => Promise<boolean>
   setActiveView: (view: ActiveView) => void
-  /** `editTitle`: the panel opens with the title focused (key E, E15b). */
-  openTask: (id: string, options?: { editTitle?: boolean }) => void
-  panelEditsTitle: boolean
+  /**
+   * `focus`: the panel opens with that field focused (keys Ctrl+E, l, c and
+   * Shift+!, plan E41a).
+   */
+  openTask: (id: string, options?: { focus?: PanelFocus }) => void
+  panelFocus: PanelFocus | null
+  /** A task to focus once its view shows it (Shift+G, plan E41c). */
+  revealTaskId: string | null
+  revealTask: (task: Task) => void
+  clearReveal: () => void
+  /** The sidebar is shown (key m, plan E41d). */
+  sidebarOpen: boolean
+  toggleSidebar: () => void
+  /** A request to the current list (keys a, Shift+A, Ctrl+Alt+0; plan E41d). */
+  listRequest: { action: ListRequest; nonce: number } | null
+  requestList: (action: ListRequest) => void
+  /** The "open a project/label/section…" picker (g p, g l, g /; plan E41c). */
+  goPicker: 'project' | 'label' | 'section' | null
+  setGoPicker: (picker: 'project' | 'label' | 'section' | null) => void
+  /** Collapse or expand all of `ids` at once. */
+  setCollapsedMany: (ids: string[], collapsed: boolean) => void
   closeTask: () => void
   openQuickAdd: (defaults?: QuickAddDefaults) => void
   closeQuickAdd: () => void
@@ -191,6 +209,18 @@ export interface RowActionRequest {
 let rowActionNonce = 0
 
 const COLLAPSED_KEY = 'reado.collapsedTasks'
+const SIDEBAR_KEY = 'reado.sidebarOpen'
+
+export type PanelFocus = 'title' | 'labels' | 'comment' | 'reminders'
+export type ListRequest = 'addBottom' | 'addTop' | 'toggleAll' | 'addProject'
+
+function readSidebarOpen(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(SIDEBAR_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
 
 function readCollapsed(): string[] {
   try {
@@ -309,7 +339,37 @@ export const useAppStore = create<AppState>((set, get) => ({
   recurringCompletedToday: [],
   paletteTaskId: null,
   rowAction: null,
-  panelEditsTitle: false,
+  panelFocus: null,
+  revealTaskId: null,
+  revealTask: (task) => {
+    get().setActiveView(task.projectId ? { type: 'project', id: task.projectId } : { type: 'inbox' })
+    set({ revealTaskId: task.id })
+  },
+  clearReveal: () => set({ revealTaskId: null }),
+  sidebarOpen: readSidebarOpen(),
+  toggleSidebar: () => {
+    const open = !get().sidebarOpen
+    try {
+      globalThis.localStorage?.setItem(SIDEBAR_KEY, String(open))
+    } catch {
+      // Not critical: the sidebar opens again next time.
+    }
+    set({ sidebarOpen: open })
+  },
+  listRequest: null,
+  requestList: (action) => set((state) => ({ listRequest: { action, nonce: (state.listRequest?.nonce ?? 0) + 1 } })),
+  goPicker: null,
+  setGoPicker: (picker) => set({ goPicker: picker }),
+  setCollapsedMany: (ids, collapsed) => {
+    const current = new Set(get().collapsedTaskIds)
+    for (const id of ids) {
+      if (collapsed) current.add(id)
+      else current.delete(id)
+    }
+    const next = [...current]
+    writeCollapsed(next)
+    set({ collapsedTaskIds: next })
+  },
   collapsedTaskIds: readCollapsed(),
   productivity: null,
   history: { canUndo: false, canRedo: false, undoSeq: null },
@@ -640,7 +700,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   openTask: (id, options) =>
     set({
-      panelEditsTitle: Boolean(options?.editTitle),
+      panelFocus: options?.focus ?? null,
       selectedTaskId: id,
       searchOpen: false,
       commandOpen: false,

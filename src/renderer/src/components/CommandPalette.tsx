@@ -88,7 +88,7 @@ export function CommandPalette(): React.JSX.Element | null {
   const commands = useMemo<PaletteCommand[]>(() => {
     const state = useAppStore.getState()
     const hintOf = (bindings: readonly KeyBinding[]): string | undefined =>
-      bindings[0] ? bindingKeys(bindings[0], t('commands.space')).join('+') : undefined
+      bindings[0] ? bindingKeys(bindings[0], t('commands.space')).join(bindings[0].after ? ' ' : '+') : undefined
     const task = paletteTaskId ? tasks.find((item) => item.id === paletteTaskId) : undefined
     const list: PaletteCommand[] = []
 
@@ -122,6 +122,24 @@ export function CommandPalette(): React.JSX.Element | null {
           case 'outdentTask':
             void state.outdentTask(task.id)
             break
+          case 'commentTask':
+            state.openTask(task.id, { focus: 'comment' })
+            break
+          case 'changeLabels':
+            state.openTask(task.id, { focus: 'labels' })
+            break
+          case 'reminders':
+            state.openTask(task.id, { focus: 'reminders' })
+            break
+          case 'removeDate':
+            void state.updateTask({ id: task.id, dueDate: null })
+            break
+          case 'openInProject':
+            state.revealTask(task)
+            break
+          case 'copyTaskLink':
+            void state.copyTaskLink(task.id)
+            break
         }
       }
       for (const command of COMMANDS) {
@@ -142,7 +160,7 @@ export function CommandPalette(): React.JSX.Element | null {
       list.push({
         id: command.id,
         label: t(command.label),
-        section: command.group === 'navigation' ? 'navigation' : 'actions',
+        section: command.group === 'navigate' ? 'navigation' : 'actions',
         hint: hintOf(command.bindings),
         icon: ICONS[command.id] ?? <Command size={16} />,
         run: () => void runGlobalCommand(command.id)

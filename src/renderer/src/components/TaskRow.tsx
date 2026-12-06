@@ -82,7 +82,7 @@ export function TaskRow({
   const [menuActive, setMenuActive] = useState(false)
   const menuIdle = useCallback(() => setMenuActive(false), [])
   // Which dialog the menu opens straight on (D, M, Delete); the key remounts it.
-  const [menuStart, setMenuStart] = useState<{ action?: 'schedule' | 'move' | 'delete'; key: number }>({ key: 0 })
+  const [menuStart, setMenuStart] = useState<{ action?: 'schedule' | 'move' | 'delete' | 'priority'; key: number }>({ key: 0 })
   // Context menu at the pointer; null opens it under the "more" button.
   const [menuPoint, setMenuPoint] = useState<{ x: number; y: number } | null>(null)
   const [addingAt, setAddingAt] = useState<{ position: 'above' | 'below'; order: number } | null>(
@@ -96,7 +96,7 @@ export function TaskRow({
     setMenuActive(true)
     setMenuOpen(true)
   }
-  const openAction = (action: 'schedule' | 'move' | 'delete'): void => {
+  const openAction = (action: 'schedule' | 'move' | 'delete' | 'priority'): void => {
     setMenuPoint(null)
     setMenuStart((current) => ({ action, key: current.key + 1 }))
     setMenuOpen(false)
@@ -111,7 +111,7 @@ export function TaskRow({
   const onRowKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.defaultPrevented) return
     const command = matchCommand(event, 'task')
-    if (!command) return
+    if (!command || command === 'pending') return
     if (command === 'taskMenu') {
       event.preventDefault()
       openMenu(null)
@@ -131,8 +131,39 @@ export function TaskRow({
       case 'openTask':
         return
       case 'editTask':
-        openTask(node.id, { editTitle: true })
+        openTask(node.id, { focus: 'title' })
         break
+      case 'commentTask':
+        openTask(node.id, { focus: 'comment' })
+        break
+      case 'changeLabels':
+        openTask(node.id, { focus: 'labels' })
+        break
+      case 'reminders':
+        openTask(node.id, { focus: 'reminders' })
+        break
+      case 'changePriority':
+        openAction('priority')
+        break
+      case 'removeDate':
+        if (node.dueDate) void updateTask({ id: node.id, dueDate: null })
+        break
+      case 'openInProject':
+        useAppStore.getState().revealTask(node)
+        break
+      case 'toggleSubtasks':
+        if (node.children.length > 0) onToggleCollapse?.()
+        break
+      case 'editAbove':
+      case 'editBelow': {
+        // The task above or below, edited in the panel (Ctrl+↑/↓, plan E41a).
+        const rows = [...document.querySelectorAll<HTMLElement>('[data-task-id] [data-row-focus]')]
+        const index = rows.indexOf(event.target)
+        const next = rows[command === 'editAbove' ? index - 1 : index + 1]
+        const id = next?.closest<HTMLElement>('[data-task-id]')?.dataset.taskId
+        if (id) openTask(id, { focus: 'title' })
+        break
+      }
       case 'completeTask':
         if (!isUncompletable(node.content)) void toggleTask(node.id, !node.isCompleted)
         break

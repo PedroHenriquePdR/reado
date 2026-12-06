@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   DndContext,
   KeyboardSensor,
@@ -37,6 +37,7 @@ import {
   Star,
   Sun,
   Tag,
+  PanelLeft,
   TrendingUp
 } from 'lucide-react'
 import {
@@ -357,6 +358,15 @@ export function Sidebar(): React.JSX.Element {
   const [projectsOpen, setProjectsOpen] = useState(true)
   const [labelsOpen, setLabelsOpen] = useState(true)
   const [addingProject, setAddingProject] = useState(false)
+  const sidebarOpen = useAppStore((state) => state.sidebarOpen)
+  const toggleSidebar = useAppStore((state) => state.toggleSidebar)
+  // Alt+P (plan E41d): the projects open with the name field.
+  const listRequest = useAppStore((state) => state.listRequest)
+  useEffect(() => {
+    if (listRequest?.action !== 'addProject') return
+    setProjectsOpen(true)
+    setAddingProject(true)
+  }, [listRequest])
   const [addingLabel, setAddingLabel] = useState(false)
   const [addingFilter, setAddingFilter] = useState(false)
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null)
@@ -520,7 +530,7 @@ export function Sidebar(): React.JSX.Element {
   }
 
   return (
-    <aside className={styles.sidebar}>
+    <aside className={styles.sidebar} data-region="sidebar" hidden={!sidebarOpen}>
       <div className={styles.brand}>
         <div className={styles.logo} aria-hidden="true">
           <span>✓</span>
@@ -560,6 +570,15 @@ export function Sidebar(): React.JSX.Element {
           onClick={openPreferences}
         >
           <Settings size={15} />
+        </button>
+        <button
+          className={styles.iconButton}
+          title={t('sidebar.toggleTitle')}
+          aria-label={t('sidebar.close')}
+          aria-keyshortcuts="M"
+          onClick={toggleSidebar}
+        >
+          <PanelLeft size={15} />
         </button>
       </div>
 

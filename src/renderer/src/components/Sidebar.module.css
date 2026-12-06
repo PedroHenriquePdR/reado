@@ -1,3 +1,8 @@
+/* Hidden with the key m (plan E41d). */
+.sidebar[hidden] {
+  display: none;
+}
+
 .sidebar {
   display: flex;
   width: var(--sidebar-width);

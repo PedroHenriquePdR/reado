@@ -55,7 +55,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const toggleTask = useAppStore((state) => state.toggleTask)
   const deleteTask = useAppStore((state) => state.deleteTask)
   const closeTask = useAppStore((state) => state.closeTask)
-  const editsTitle = useAppStore((state) => state.panelEditsTitle)
+  const panelFocus = useAppStore((state) => state.panelFocus)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   const now = useClock()
@@ -91,6 +91,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [remindersVersion, setRemindersVersion] = useState(0)
   const remindersLoadedFor = useRef<string | null>(null)
   const labelInputRef = useRef<HTMLInputElement | null>(null)
+  const commentInputRef = useRef<HTMLTextAreaElement | null>(null)
+  // The first reminder control: the "Data e hora" tab (key Shift+!, E41a).
+  const reminderFocusRef = useRef<HTMLButtonElement | null>(null)
   const titleRef = useRef<HTMLTextAreaElement | null>(null)
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -434,7 +437,17 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         label="Detalhes da tarefa"
         overlayClassName={styles.backdrop}
         className={styles.panel}
-        initialFocusRef={editsTitle ? titleRef : closeButtonRef}
+        initialFocusRef={
+          panelFocus === 'title'
+            ? titleRef
+            : panelFocus === 'labels'
+              ? labelInputRef
+              : panelFocus === 'comment'
+                ? commentInputRef
+                : panelFocus === 'reminders'
+                  ? reminderFocusRef
+                  : closeButtonRef
+        }
       >
         <header className={styles.header}>
           <button
@@ -683,6 +696,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   {(['at', 'before'] as const).map((mode) => (
                     <button
                       key={mode}
+                      ref={mode === 'at' ? reminderFocusRef : undefined}
                       type="button"
                       className={styles.reminderMode}
                       aria-pressed={reminderMode === mode}
@@ -975,6 +989,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 <Paperclip size={15} />
               </button>
               <textarea
+                ref={commentInputRef}
                 className={styles.commentInput}
                 value={commentText}
                 onChange={(event) => setCommentText(event.target.value)}

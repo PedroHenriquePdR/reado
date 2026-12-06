@@ -22,7 +22,9 @@ export function useKeyboardShortcuts(): void {
       if (layers.blocksShortcuts()) return
       if (isTypingTarget(event.target)) return
       const command = matchCommand(event, 'global')
-      if (command && runGlobalCommand(command)) event.preventDefault()
+      // The first key of a sequence ("g", "o") waits for the second (E41c).
+      if (command === 'pending') event.preventDefault()
+      else if (command && runGlobalCommand(command)) event.preventDefault()
     }
 
     window.addEventListener('keydown', onKeyDown)

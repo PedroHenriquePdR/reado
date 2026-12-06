@@ -55,7 +55,7 @@ interface TaskMenuProps {
    */
   onIdle?: () => void
   /** Opens straight on one of its dialogs (keys D, M, Delete; the palette). */
-  startWith?: 'schedule' | 'move' | 'delete'
+  startWith?: 'schedule' | 'move' | 'delete' | 'priority'
 }
 
 /**
@@ -92,7 +92,9 @@ export function TaskMenu({
   const [pickerOpen, setPickerOpen] = useState(startWith === 'schedule')
   const [moveOpen, setMoveOpen] = useState(startWith === 'move')
   const [confirmDelete, setConfirmDelete] = useState(startWith === 'delete')
-  const idle = !open && !pickerOpen && !moveOpen && !confirmDelete
+  // Key y (plan E41a): only the priorities, under the task.
+  const [priorityOpen, setPriorityOpen] = useState(startWith === 'priority')
+  const idle = !open && !pickerOpen && !moveOpen && !confirmDelete && !priorityOpen
   useEffect(() => {
     if (idle) onIdle?.()
   }, [idle, onIdle])
@@ -238,6 +240,14 @@ export function TaskMenu({
         placement="bottom-end"
         label={t('taskMenu.label')}
         items={items}
+      />
+      <Menu
+        open={priorityOpen}
+        onClose={() => setPriorityOpen(false)}
+        anchorRef={anchorRef}
+        placement="bottom-end"
+        label={t('taskMenu.priority')}
+        items={priorities}
       />
       <DueDatePicker
         open={pickerOpen}

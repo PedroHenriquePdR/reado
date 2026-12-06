@@ -1233,4 +1233,25 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - O E2E de abrir arquivo é vermelho no app anterior.
 - [x] **E19 concluída** (a–f; o f é o E24c).
 - [x] Release v0.6.0 (05/12/2026), publicada a pedido do mantenedor com E37, E22, E21, E20, E40, E23 e E19 (com o E24c). O E41 e o passe de E36/a11y passaram para a v0.7.0. M7 da v0.6.0 pendente.
-- [ ] Próximo: E41 (teclado do original, inclusive E20i e `T`), na v0.7.0.
+- [x] E41 parte 1 (a, c, d, g e E20i), commit `feat: teclado do Todoist (E41)`.
+  - **Mapa do original:** conferido no app 9.37.0 instalado (só leitura). Os identificadores e as teclas vieram do bundle; o layout da ajuda, de screenshots de uma cópia do perfil aberta pelo CDP em `$SCRATCH`, apagadas depois.
+  - **`lib/commands.ts`:**
+    - `KeyBinding.after` para as sequências;
+    - `KeySequence`, com tempo-limite de 1,5 s: a 1ª tecla é do escopo global e, enquanto a 2ª é esperada, a linha da tarefa não pega teclas, então `g t` nunca define a data;
+    - grupos da ajuda como no original (`HELP_GROUPS`);
+    - entradas `scope: 'help'`, só de exibição (sintaxe do quick add e teclas do editor).
+  - **Ações novas:**
+    - `openTask(id, { focus })`, que substituiu o `editTitle`, com os focos título, etiquetas, comentário e lembretes;
+    - `TaskMenu startWith: 'priority'`, só com as prioridades;
+    - `revealTask` (`Shift+G`, foco por `useLayoutEffect`);
+    - `sidebarOpen` (guardado no `localStorage`);
+    - `listRequest` (`a`, `Shift+A`, `Ctrl+Alt+0`, `Alt+P`);
+    - `GoToDialog` (`g p`, `g l`, `g /`);
+    - `focusSidebarOrView` (`F6`, pelas regiões `data-region`).
+  - **Composer:** `Shift+Enter` e `Ctrl+Enter` posicionam a próxima tarefa pelo `orderNextTo`.
+  - **Fica para depois:**
+    - `d`/`Shift+D` (prazo), com o E42;
+    - `g c` (Concluídas), com o E44f;
+    - b (seleção), e (projeto e calendário) e f (arrasto pelo teclado) nas próximas partes.
+  - **Testes:** 4 unit novos do registro (teclas, sequências com tempo-limite, ajuda, grupos). Os 3 mutantes morreram: sem tempo-limite, a linha pegando a 2ª tecla e `t` navegando. O E2E E15 foi atualizado e há 2 E2E novos: `y`, `e`/`z`, `u` sozinho, `g u`, `g p`, `Shift+G`, `Shift+T`, `m` e a ajuda; e `a`, `Shift+A`, Enter e `Ctrl+Enter`.
+- [ ] Próximo: E41 parte 2 (b: seleção com `Shift+↑/↓`, `Ctrl+A`, `Ctrl`/`Shift`+clique e `,`).

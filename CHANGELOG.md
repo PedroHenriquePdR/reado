@@ -4,6 +4,33 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Teclado do Todoist (E41, parte 1)
+
+- **Teclas da tarefa em foco, como no Todoist:**
+  - `e` conclui e `Ctrl+E` edita;
+  - `t` escolhe a data e `Shift+T` remove;
+  - `y` escolhe a prioridade, `l` muda as etiquetas, `c` comenta e `Shift+!` abre os lembretes;
+  - `v` move e `Shift+G` abre a tarefa no projeto dela;
+  - `Shift+E` expande ou recolhe as subtarefas, `.` abre o menu e `Shift+Delete` exclui;
+  - `Ctrl+↑` e `Ctrl+↓` editam a tarefa de cima e a de baixo;
+  - `x` seleciona.
+- **Teclas antigas que continuam valendo:** `Enter`, `Ctrl+Enter`, `Delete`, `Espaço`, `Shift+F10` e a tecla Menu.
+- **Mudança:** `D` não escolhe mais a data (agora é `t`), `M` não move mais (agora é `v`) e `E` não edita mais (agora conclui).
+- **Navegação por sequência:**
+  - `g i`, `g t`, `g u` e `g h` (ou só `h`) abrem as visões;
+  - `g p`, `g l` e `g /` abrem um seletor de projeto, etiqueta ou seção;
+  - `o p` abre a Produtividade e `o s` as Preferências.
+  - `I`, `T` e `U` sozinhos não navegam mais.
+- **Teclas globais:**
+  - `m` mostra ou oculta a barra lateral, que também ganhou um botão para isso;
+  - `F6` leva o foco entre a barra lateral e a visão;
+  - `a` e `Shift+A` criam uma tarefa no fim ou no topo da lista;
+  - `f` e `/` buscam e `z` desfaz;
+  - `Alt+P` adiciona um projeto;
+  - `Ctrl+Alt+0` recolhe ou expande tudo.
+- **No editor de tarefa da lista:** `Shift+Enter` salva e cria outra abaixo, e `Ctrl+Enter` salva e cria outra acima.
+- **Ajuda de atalhos (`?`):** agora abre num painel à direita, como no Todoist. Os grupos são Desktop, Geral, Adicionar tarefa, Navegar, Editar tarefa, Adicionar na lista, Subtarefas e Projetos. As sequências aparecem como "G depois I".
+
 ## [0.6.0] — 2026-12-05
 
 ### Arrastar e colar anexos (E19, parte 4)
