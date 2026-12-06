@@ -927,6 +927,7 @@ export const en: Catalog = {
     invalidReminderDate: 'Invalid reminder date'
   },
   mainView: {
+    taskCount: { one: '{count} task', other: '{count} tasks' },
     undo: 'Undo',
     undoTitle: 'Undo (Ctrl+Z)',
     redo: 'Redo',

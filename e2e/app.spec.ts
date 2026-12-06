@@ -741,10 +741,11 @@ test.describe('ReaDo empacotado', () => {
         .locator('[data-task-id]')
         .filter({ hasText: 'Mover E2E' })
         .getByRole('button', { name: 'Mover tarefa' })
-      // Day 4, not 5: with "Hoje" on top (E23f) day 5 sits in the auto-scroll
-      // band at the bottom of the window and the list scrolls during the drag.
-      await dragTo(page, grip, group(dayKey(4)))
-      await expect(group(dayKey(4))).toContainText('Mover E2E')
+      // Day 3, not further: with "Hoje" on top (E23f) and the view title at the
+      // top of the list (E51 adjustment), later days sit in the auto-scroll band
+      // at the bottom of the window and the list scrolls during the drag.
+      await dragTo(page, grip, group(dayKey(3)))
+      await expect(group(dayKey(3))).toContainText('Mover E2E')
 
       // Bulk "Data" (E12d).
       await page.getByRole('button', { name: 'Selecionar tarefas' }).click()

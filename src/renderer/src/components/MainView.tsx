@@ -755,6 +755,25 @@ export function MainView(): React.JSX.Element {
     view.project !== undefined &&
     projectLevel(projects, view.project.id) < MAX_PROJECT_LEVELS
 
+  // As the original: the big title at the top of the list, with the count
+  // of open tasks below it (the top bar keeps ‹ › and the actions).
+  const titleBlock = (
+    <div className={styles.viewTitle}>
+      <h1 className={styles.title}>
+        <span className={styles.titleIcon} style={{ color: titleColor }}>
+          {titleIcon(activeView)}
+        </span>
+        {view.title}
+      </h1>
+      {view.totalOpen > 0 ? (
+        <span className={styles.titleCount}>
+          <CheckCircle2 size={14} aria-hidden />
+          {t('mainView.taskCount', { count: view.totalOpen })}
+        </span>
+      ) : null}
+    </div>
+  )
+
   return (
     <div className={styles.view}>
       {projectPath.length > 0 ? (
@@ -776,11 +795,6 @@ export function MainView(): React.JSX.Element {
       <header className={styles.header}>
         <div className={styles.titleWrap}>
           <ViewHistoryArrows />
-          <span className={styles.titleIcon} style={{ color: titleColor }}>
-            {titleIcon(activeView)}
-          </span>
-          <h1 className={styles.title}>{view.title}</h1>
-          {view.totalOpen > 0 ? <span className={styles.titleCount}>{view.totalOpen}</span> : null}
         </div>
         <div className={styles.headerActions}>
           <div className={styles.historyButtons}>
@@ -1060,15 +1074,18 @@ export function MainView(): React.JSX.Element {
 
       {isBoard && view.project ? (
         <div className={styles.scroll}>
+          {titleBlock}
           <BoardView project={view.project} now={now} timeFormat={timeFormat} />
         </div>
       ) : isBoard ? (
         // Outside a project the columns are the view's groups (plan E45b).
         <div className={styles.scroll}>
+          {titleBlock}
           <GroupBoardView groups={view.groups} now={now} timeFormat={timeFormat} />
         </div>
       ) : isCalendar ? (
         <div className={styles.scroll}>
+          {titleBlock}
           <CalendarView tasks={calendarTasks} now={now} timeFormat={timeFormat} />
         </div>
       ) : (
@@ -1086,6 +1103,7 @@ export function MainView(): React.JSX.Element {
       >
         <div className={styles.scroll}>
           <div className={styles.content} onKeyDown={onListKeyDown}>
+            {titleBlock}
             {isEmpty ? (
               activeView.type === 'inbox' && isFirstRun ? (
                 <Onboarding

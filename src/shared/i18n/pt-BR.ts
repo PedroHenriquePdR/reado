@@ -929,6 +929,7 @@ export const ptBR = {
     invalidReminderDate: 'Data do lembrete inválida'
   },
   mainView: {
+    taskCount: { one: '{count} tarefa', other: '{count} tarefas' },
     undo: 'Desfazer',
     undoTitle: 'Desfazer (Ctrl+Z)',
     redo: 'Refazer',

@@ -1947,4 +1947,16 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **`ViewHistoryArrows`** no começo do cabeçalho das cinco visões (Main, Produtividade, Arquivados, Concluídas e Atividade), desabilitado quando a pilha está vazia; usa os textos `menu.view.back`/`forward`.
   - **Diferenças anteriores à v0.9.0, não mexidas aqui:** o contador "N tarefas" abaixo do título, a posição do título e o Adicionar tarefa compacto do `q`. Ficam para o planejamento da próxima release.
   - **E2E:** o teste do E51 usa as setas (avançar e voltar).
+- [x] Título das visões como no original, commit `fix: título das visões como no Todoist`.
+  - **Original** (a foto de Hoje do item anterior): barra do topo só com ‹ › e ações; título grande no começo da lista, com "◯ N tarefas" embaixo.
+  - **`MainView`:** o `titleBlock` (h1 de 26 px com o ícone e `mainView.taskCount`) entra no começo da lista, do quadro e do calendário; o cabeçalho perdeu a borda e ficou com 56 px.
+  - **Dois E2E quebraram, e a causa foi provada com `git stash`** (sem a mudança, os dois passaram):
+    - o arrasto do E23b para o dia +4 caiu na faixa de rolagem automática, porque a lista desceu uns 80 px. Agora vai para o dia +3, como o comentário do teste já previa;
+    - o axe pegou "Amanhã" (`#ad6200`) sobre a linha em hover (`#f2efed`), com contraste de 4,05:1, porque o ponteiro passou a ficar sobre uma linha.
+  - **Achado de contraste:** no hover, as cores de data do tema claro ficam abaixo de 4,5:1 (atrasada 3,97, hoje 4,18, amanhã 4,06; próxima semana 6,62). São as cores do original, e a regra da sessão é ficar idêntico. Por isso ficaram, registradas aqui como divergência do AA que vem do original; mudar é decisão do mantenedor. O axe agora examina o estado de repouso (o ponteiro fora da lista), como sempre examinou até aqui.
+  - **Não reproduzido:** o Adicionar tarefa compacto que o `q` abriu no original ("Nome da tarefa" numa linha só). Não se sabe se ele se expande ao digitar, e testar exigiria digitar no Todoist real, que sincroniza com a conta. Fica para estudo.
+  - **Falha intermitente do E46 na bateria** (passou 5 de 5 sozinho): o resultado da busca ficava ativo por `onMouseEnter`. Com o diálogo aberto sob um ponteiro parado (o último clique foi na lista, que desceu), um `mouseenter` sintético pode trocar o item que o Enter escolhe.
+    - Agora só um movimento real (`onMouseMove`) troca o item ativo. Isso vale também para quem abre a busca com o mouse parado sobre a lista.
+    - É a causa provável, sem reprodução que a prove.
+  - Screenshots refeitas.
 - [ ] Próximo: M7 da v0.9.0 no Windows; depois, o planejamento da próxima release.

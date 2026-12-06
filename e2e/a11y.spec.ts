@@ -8,6 +8,9 @@ import { addTask, closeApp, createProject, launchApp, setLayout } from './helper
  */
 
 async function seriousViolations(page: Page): Promise<string[]> {
+  // The resting state: the pointer off the list. Hovered rows put the date
+  // colors (the original's) on a darker background, below 4.5:1 (see PLANO).
+  await page.mouse.move(0, 0)
   // Legacy mode: Electron cannot open the blank page axe uses otherwise.
   const results = await new AxeBuilder({ page })
     .setLegacyMode(true)

@@ -300,7 +300,11 @@ export function SearchDialog(): React.JSX.Element | null {
                 {startsSection ? <div className={styles.groupLabel}>{entry.section}</div> : null}
                 <button
                   className={clsx(styles.result, active && styles.resultActive)}
-                  onMouseEnter={() => setActiveIndex(index)}
+                  // Only a real move: a pointer resting where the dialog opens
+                  // must not change the selection that Enter takes.
+                  onMouseMove={() => {
+                    if (index !== activeIndex) setActiveIndex(index)
+                  }}
                   onClick={() => choose(entry)}
                 >
                   <span className={styles.resultIcon}>{entry.icon}</span>

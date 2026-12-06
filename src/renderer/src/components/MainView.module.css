@@ -9,12 +9,11 @@
 .header {
   display: flex;
   flex: none;
-  height: 62px;
+  height: 56px;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 0 22px;
-  border-bottom: 1px solid var(--border-subtle);
 }
 
 .filterWarnings {
@@ -702,4 +701,32 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* The original's title block at the top of the list (big title, count below). */
+.viewTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 18px;
+}
+
+.viewTitle .title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 26px;
+}
+
+.viewTitle .titleCount {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.scroll > .viewTitle {
+  padding: 0 30px;
 }

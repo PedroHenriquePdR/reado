@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Título das visões como no Todoist
+
+- A barra do topo ficou só com as setas e as ações, sem a linha de baixo. O título grande, com o ícone, foi para o começo da lista, com "N tarefas" logo abaixo, como no Todoist (antes, o número ficava ao lado do título). Vale também para o quadro e o calendário.
+- **Busca:** abrir a busca com o mouse parado sobre a área dos resultados não troca mais o item que o Enter escolhe.
+
 ### Setas de voltar e avançar no topo das visões (E51d, ajuste)
 
 - As setas ‹ › do Todoist no topo de cada visão (Caixa de entrada, Hoje, Em breve, projetos, Produtividade, Arquivados, Concluídas e Atividade), como `Alt+←` e `Alt+→`; ficam apagadas quando não há para onde ir.
