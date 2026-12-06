@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { COLOR_NAMES, canonicalColor } from '@shared/palette'
 import { rruleProblem } from '@shared/recurrence'
+import { GROUP_BYS, SORTS } from '@shared/view-options'
 
 const id = z.string().min(1).max(100)
 const nameText = z.string().trim().min(1).max(200)
@@ -391,9 +392,10 @@ export const settingsUpdateSchema = z
             z.string().max(120),
             z
               .object({
-                sortBy: z.enum(['manual', 'dueDate', 'priority', 'name', 'createdAt']),
+                // The same lists as the view options (a new value is never refused here).
+                sortBy: z.enum(SORTS),
                 sortDirection: z.enum(['asc', 'desc']),
-                groupBy: z.enum(['default', 'none', 'dueDate', 'priority', 'project', 'label'])
+                groupBy: z.enum(GROUP_BYS)
               })
               .strict()
           )

@@ -1297,4 +1297,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - `{X}` no tokenizador.
     - `no due date` continua igual a `no date` (como decidido no plano).
   - **Testes:** 3 unit do parser, 2 de filtro e 1 E2E (`{amanhã}` na prévia e na linha; filtro `prazo antes de: daqui a 3 dias`).
-- [ ] Próximo: E42 parte 3 (e: ordenar e agrupar por prazo; g: templates com o prazo relativo).
+- [x] E42 parte 3 (e, g), commit `feat: ordenar e agrupar por prazo (E42)`. **E42 concluída.**
+  - **Opções de visão:** `SortBy` e `GroupBy` ganharam `deadline`; o comparador põe as tarefas sem prazo no fim e o `regroup` cria os grupos `deadline:overdue`, `deadline:<dia>` e `deadline:none`.
+  - **Bug achado pelo E2E:** o zod de `settings.viewOptions` tinha os enums escritos à mão e recusava `deadline`. Agora ele usa `SORTS` e `GROUP_BYS` de `@shared/view-options`, e um teste de unidade confere que todo par oferecido passa (vermelho com os enums antigos).
+  - **g (templates):** pela regra do plano, os templates não copiam as datas de vencimento, então também não copiam o prazo; não houve código novo.
+  - **Testes:** 1 unit de ordenação e agrupamentos oferecidos, 1 do `regroup`, 1 da validação e 1 E2E (ordenar e agrupar por prazo na Caixa de entrada).
+- [ ] Próximo: E24 (desfazer de seções, filtros, lembretes e templates).

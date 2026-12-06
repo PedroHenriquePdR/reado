@@ -8,9 +8,9 @@ import type { ActiveView, Task } from './types'
  * project, Atrasadas/Hoje in Hoje, days in Em breve).
  */
 
-export type SortBy = 'manual' | 'dueDate' | 'priority' | 'name' | 'createdAt'
+export type SortBy = 'manual' | 'dueDate' | 'deadline' | 'priority' | 'name' | 'createdAt'
 export type SortDirection = 'asc' | 'desc'
-export type GroupBy = 'default' | 'none' | 'dueDate' | 'priority' | 'project' | 'label'
+export type GroupBy = 'default' | 'none' | 'dueDate' | 'deadline' | 'priority' | 'project' | 'label'
 
 export interface ViewOptions {
   sortBy: SortBy
@@ -28,16 +28,19 @@ export const DEFAULT_VIEW_OPTIONS: ViewOptions = {
   groupBy: 'default'
 }
 
-export const SORTS: readonly SortBy[] = ['manual', 'dueDate', 'priority', 'name', 'createdAt']
+export const SORTS = ['manual', 'dueDate', 'deadline', 'priority', 'name', 'createdAt'] as const satisfies readonly SortBy[]
+
+/** Every grouping some view offers (the settings validation reads it). */
+export const GROUP_BYS = ['default', 'none', 'dueDate', 'deadline', 'priority', 'project', 'label'] as const satisfies readonly GroupBy[]
 
 /** Groupings each view offers ('default' is the view's own one). */
 const GROUPINGS: Record<ListViewType, readonly GroupBy[]> = {
-  inbox: ['default', 'dueDate', 'priority', 'label'],
-  today: ['default', 'none', 'priority', 'project', 'label'],
+  inbox: ['default', 'dueDate', 'deadline', 'priority', 'label'],
+  today: ['default', 'none', 'deadline', 'priority', 'project', 'label'],
   upcoming: ['default'],
-  project: ['default', 'none', 'dueDate', 'priority', 'label'],
-  label: ['default', 'dueDate', 'priority', 'project'],
-  filter: ['default', 'dueDate', 'priority', 'project', 'label']
+  project: ['default', 'none', 'dueDate', 'deadline', 'priority', 'label'],
+  label: ['default', 'dueDate', 'deadline', 'priority', 'project'],
+  filter: ['default', 'dueDate', 'deadline', 'priority', 'project', 'label']
 }
 
 export function groupingsFor(type: ListViewType): readonly GroupBy[] {
@@ -142,6 +145,17 @@ export function taskComparator(
       case 'dueDate': {
         const left = dueSortKey(a)
         const right = dueSortKey(b)
+        if (left === null || right === null) {
+          if (left !== right) return left === null ? 1 : -1
+        } else {
+          result = left.localeCompare(right)
+        }
+        break
+      }
+      // Plan E42e: by deadline, the ones without one last.
+      case 'deadline': {
+        const left = a.deadline ?? null
+        const right = b.deadline ?? null
         if (left === null || right === null) {
           if (left !== right) return left === null ? 1 : -1
         } else {

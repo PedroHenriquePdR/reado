@@ -212,6 +212,12 @@ function regroup(
       if (key === null) add('nodate', 'Sem data', '3', node)
       else if (key < todayKey) add('overdue', 'Atrasadas', '0', node)
       else add(`date:${key}`, formatGroupTitle(key, todayKey), `1${key}`, node)
+    } else if (groupBy === 'deadline') {
+      // Plan E42e: past deadlines first, then each day, the ones without last.
+      const key = node.deadline ?? null
+      if (key === null) add('deadline:none', 'Sem prazo', '3', node)
+      else if (key < todayKey) add('deadline:overdue', 'Prazo vencido', '0', node)
+      else add(`deadline:${key}`, formatGroupTitle(key, todayKey), `1${key}`, node)
     } else if (groupBy === 'priority') {
       add(`priority:${node.priority}`, PRIORITY_TITLES[node.priority], String(node.priority), node)
     } else if (groupBy === 'project') {

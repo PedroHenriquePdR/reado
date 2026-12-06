@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Ordenar e agrupar por prazo (E42, parte 3)
+
+- **Opções de visão:** ganharam "Ordenar por: Prazo", com as tarefas sem prazo no fim, e "Agrupar por: Prazo", com os grupos prazo vencido, um por dia e sem prazo. O agrupamento vale na Caixa de entrada, no Hoje, nos projetos, nas etiquetas e nos filtros.
+- **Templates:** não guardam o prazo, assim como não guardam as datas.
+- **Correção:** a validação das preferências recusava uma ordenação nova e a escolha se perdia. Agora ela usa as mesmas listas das opções de visão.
+
 ### Prazo no Adicionar tarefa e nos filtros (E42, parte 2)
 
 - **No Adicionar tarefa:** `{sexta}`, `{20 dez}` ou `{next friday}` define o prazo, e a prévia mostra o prazo com o alvo. `{sem prazo}` e `{no deadline}` somem do título. Chaves em volta de outra coisa ficam no título, e uma repetição não vale como prazo.

@@ -102,3 +102,21 @@ describe('ordenação de tarefas (E17a)', () => {
     expect(ids(day.sort(compareDayOrder))).toEqual(['c', 'b', 'd', 'a'])
   })
 })
+
+describe('ordenar e agrupar por prazo (E42e)', () => {
+  it('ordena pelo prazo, sem prazo no fim; as visões oferecem o agrupamento', () => {
+    const tasks = [
+      makeTask({ id: 'none', content: 'Sem prazo' }),
+      makeTask({ id: 'late', content: 'Tarde', deadline: '2026-12-20' }),
+      makeTask({ id: 'soon', content: 'Cedo', deadline: '2026-12-08' })
+    ]
+    const sorted = [...tasks].sort(taskComparator({ sortBy: 'deadline', sortDirection: 'asc' }))
+    expect(sorted.map((task) => task.id)).toEqual(['soon', 'late', 'none'])
+    expect(normalizeViewOptions({ sortBy: 'deadline', sortDirection: 'asc', groupBy: 'deadline' }, 'project')).toEqual({
+      sortBy: 'deadline',
+      sortDirection: 'asc',
+      groupBy: 'deadline'
+    })
+    expect(groupingsFor('today')).toContain('deadline')
+  })
+})

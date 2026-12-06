@@ -529,6 +529,7 @@ export const ptBR = {
     groups: {
       none: 'Nenhum',
       dueDate: 'Data',
+      deadline: 'Prazo',
       priority: 'Prioridade',
       project: 'Projeto',
       label: 'Etiqueta'
@@ -536,6 +537,7 @@ export const ptBR = {
     sorts: {
       manual: 'Manual',
       dueDate: 'Data',
+      deadline: 'Prazo',
       priority: 'Prioridade',
       name: 'Nome',
       createdAt: 'Data de criação'

@@ -528,6 +528,7 @@ export const en: Catalog = {
     groups: {
       none: 'None',
       dueDate: 'Date',
+      deadline: 'Deadline',
       priority: 'Priority',
       project: 'Project',
       label: 'Label'
@@ -535,6 +536,7 @@ export const en: Catalog = {
     sorts: {
       manual: 'Manual',
       dueDate: 'Date',
+      deadline: 'Deadline',
       priority: 'Priority',
       name: 'Name',
       createdAt: 'Date added'

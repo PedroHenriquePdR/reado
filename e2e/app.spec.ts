@@ -2956,4 +2956,31 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('opções de visão: ordenar e agrupar por prazo (E42e)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      for (const text of ['Tarde E2E {20 dez}', 'Sem prazo E2E nenhum', 'Cedo E2E {amanhã}']) {
+        await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill(text)
+        await page.keyboard.press('Enter')
+        await expect(quickAdd).toBeHidden()
+        await page.keyboard.press('q')
+      }
+      await page.keyboard.press('Escape')
+      const rows = page.locator('[data-task-id]')
+
+      await page.getByRole('button', { name: 'Opções de visão' }).click()
+      const box = page.getByRole('dialog', { name: 'Opções de visão' })
+      await box.getByLabel('Ordenar por').selectOption('deadline')
+      await expect(rows).toHaveText([/Cedo E2E/, /Tarde E2E/, /Sem prazo E2E/])
+      await box.getByLabel('Agrupar por').selectOption('deadline')
+      await expect(page.locator('[data-group="deadline:none"]')).toContainText('Sem prazo E2E')
+      await page.keyboard.press('Escape')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

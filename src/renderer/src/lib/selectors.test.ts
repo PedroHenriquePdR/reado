@@ -325,6 +325,21 @@ describe('opções de visão nas listas (E17)', () => {
     expect(view.groups[0]).toMatchObject({ projectId: 'casa', sectionId: null })
   })
 
+  it('agrupar por prazo: vencidos, cada dia, sem prazo (E42e)', () => {
+    const tasks = [
+      task({ id: 'sem', content: 'Sem prazo', projectId: 'casa' }),
+      task({ id: 'dia', content: 'No dia', projectId: 'casa', deadline: '2026-12-20' }),
+      task({ id: 'velho', content: 'Vencido', projectId: 'casa', deadline: '2026-11-01' })
+    ]
+    const view = buildViewData(
+      { ...baseSource, tasks, viewOptions: { sortBy: 'manual', sortDirection: 'asc', groupBy: 'deadline' } },
+      { type: 'project', id: 'casa' },
+      now
+    )
+    expect(view.groups.map((group) => group.id)).toEqual(['deadline:overdue', 'deadline:2026-12-20', 'deadline:none'])
+    expect(view.groups[2].title).toBe('Sem prazo')
+  })
+
   it('Hoje sem agrupamento junta atrasadas e de hoje; ordenar por nome', () => {
     const tasks = [
       task({ id: 'ontem', content: 'Zinco', dueDate: '2026-12-04' }),
