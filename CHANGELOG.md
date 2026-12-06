@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Metas, sequências e níveis de karma: as regras (E26, parte 1)
+
+- **Metas:** diária e semanal, com os padrões do Todoist (5 por dia e 25 por semana). Meta 0 desliga.
+- **Sequências:** a diária conta os dias seguidos em que a meta foi batida; a semanal, as semanas. Cada uma guarda a atual e a mais longa, com as datas.
+- **Dias de folga e modo férias:** dia de folga (sábado e domingo, por padrão) e dia de férias não contam e não quebram a sequência. Ligar e desligar as férias guarda o período, para o cálculo do passado.
+- **Níveis de karma do original:** Iniciante, Novato, Intermediário, Profissional, Especialista, Mestre, Grão-mestre e Iluminado, com os pontos para o próximo nível.
+- **Preferências novas:** karma ligado e comemorações ligadas, como no original. A tela e as preferências chegam na próxima parte.
+
 ### Visão Atividade (E25, parte 6)
 
 - **Atividade:** abre por "Visualizar atividade" no menu do projeto, como no Todoist, ou por "Ir para Atividade" nos comandos. Mostra os eventos por dia, do mais novo para o mais velho: "Você concluiu", "Você adicionou", "Você moveu"… com a tarefa num selo (riscada quando concluída), o projeto e a hora.

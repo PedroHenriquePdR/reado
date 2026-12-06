@@ -1,3 +1,4 @@
+import type { VacationPeriod, Weekday } from './goals'
 import type { ViewOptionsMap } from './view-options'
 import type { Language, LanguageSetting } from './i18n'
 import type { RecurrenceMode } from './recurrence'
@@ -203,6 +204,18 @@ export interface AppSettings {
   smartDateRecognition: boolean
   /** Completing a recurring task reopens its subtasks (plan E40g, decision 21: on by default). */
   resetRecurringSubtasks: boolean
+  /** Goals (plan E26): tasks a day and a week; 0 turns the goal off. */
+  dailyGoal: number
+  weeklyGoal: number
+  /** Days off, 1 = Monday … 7 = Sunday: they neither count nor break a streak. */
+  daysOff: Weekday[]
+  /** Vacation mode, as the original's switch; each on/off keeps a period. */
+  vacationMode: boolean
+  vacationPeriods: VacationPeriod[]
+  /** Karma shown and counted (the original's "Karma" switch). */
+  karmaEnabled: boolean
+  /** A celebration when a goal is met. */
+  celebrations: boolean
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -220,7 +233,15 @@ export const DEFAULT_SETTINGS: AppSettings = {
   viewOptions: {},
   autoReminderMinutes: null,
   smartDateRecognition: true,
-  resetRecurringSubtasks: true
+  resetRecurringSubtasks: true,
+  // The original's defaults (doc): 5 a day, 25 a week, Saturday and Sunday off.
+  dailyGoal: 5,
+  weeklyGoal: 25,
+  daysOff: [6, 7],
+  vacationMode: false,
+  vacationPeriods: [],
+  karmaEnabled: true,
+  celebrations: true
 }
 
 export interface Template {
@@ -283,6 +304,10 @@ export interface ProductivityData {
   days: string[]
   /** Completions of the last 30 days, newest first. */
   recent: CompletionRecord[]
+  /** Completions and karma points of each day with any (plan E26), oldest first. */
+  dayCounts: Array<{ day: string; count: number; points: number }>
+  /** The first day with a completion ("N tarefas concluídas desde…"). */
+  firstDay: string | null
 }
 
 export interface AppSnapshot {

@@ -1495,4 +1495,26 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 3 unit (dias, grupos do filtro, Markdown) e 1 db (`kinds`);
     - 1 E2E: visão do projeto, filtro por ação, exportar com o diálogo substituído e o histórico no painel;
     - axe na visão com o filtro aberto, nos dois temas.
-- [ ] Próximo: E26 (produtividade: metas, sequências, folga e férias, níveis de karma).
+- [x] E26, parte 1 (regras e dados), commit `feat: metas, sequências e níveis de karma (E26)`.
+  - **Original conferido** (só leitura, cópia do perfil):
+    - "Produtividade" no menu do usuário ("0/5 tarefas", tecla `O` depois `P`) abre um diálogo com "N tarefas concluídas desde…", "Ver todas as tarefas concluídas" e as abas Diário, Semanal e Karma;
+    - Diário: anel, "Objetivo diário: x/5", "Editar objetivo", a sequência atual e a mais longa com as datas, e as concluídas dos últimos 7 dias;
+    - Semanal: o mesmo por semana, com as últimas 4 semanas;
+    - Karma: "Você é um Mestre! (18493)", "1507 pontos necessários para o próximo nível", tendência de 7 dias e "Objetivos e configurações de Karma";
+    - Configurações → Produtividade: Karma, tarefas diárias e semanais, comemorações, dias de folga e modo férias.
+    - Os pontos confirmam os cortes da decisão 24: Mestre aos 10 mil e Grão-mestre aos 20 mil.
+  - **`@shared/goals.ts`, puro:**
+    - `dailyStreak` e `weeklyStreak` (folga e férias não contam nem quebram; o dia e a semana em curso só somam; laço limitado a cerca de 10 anos);
+    - `lastWeeks` (respeita o `startOfWeek`);
+    - `karmaLevel` com `KARMA_LEVELS`;
+    - `toggleVacation`.
+  - **Preferências portáteis**, pelo checklist de setting (tipos, padrões, `getSettings` com saneamento, zod):
+    - `dailyGoal` 5, `weeklyGoal` 25 e `daysOff` [6, 7] (sábado e domingo; o padrão do original pela doc, e o mesmo da conta conferida);
+    - `vacationMode` e `vacationPeriods`, gravados só pelo main: o `updateSettings` abre ou fecha o período, e o zod não aceita os períodos vindos do renderer;
+    - `karmaEnabled` e `celebrations`.
+  - **`ProductivityData`:** ganhou `dayCounts` (contagem e pontos por dia, todo o histórico) e `firstDay`.
+  - **Testes:**
+    - 7 unit × 5 fusos: folga, férias, virada de ano, 4 semanas com os dois inícios de semana, os cortes dos níveis e os períodos de férias;
+    - 4 db: padrões, períodos ao ligar e desligar, saneamento, contagem por dia;
+    - 3 mutantes num worktree isolado: dois morreram; o das férias na semana sobreviveu, ganhou um teste e morreu.
+- [ ] Próximo: E26, parte 2 (a tela de Produtividade do original e as preferências).

@@ -113,7 +113,15 @@ export function productivityStats(now = new Date()): ProductivityData {
       )
       .all(cutoff) as CompletionRow[]
   ).map(toCompletionRecord)
-  return { totalCompleted: totals.total, points: totals.points, days, recent }
+  // Each day's completions and karma (plan E26: streaks, weeks, the karma trend).
+  const dayCounts = connection
+    .prepare(
+      `SELECT completed_day AS day, COUNT(*) AS count,
+              SUM(CASE priority WHEN 1 THEN 4 WHEN 2 THEN 3 WHEN 3 THEN 2 ELSE 1 END) AS points
+         FROM task_completions GROUP BY completed_day ORDER BY completed_day`
+    )
+    .all() as Array<{ day: string; count: number; points: number }>
+  return { totalCompleted: totals.total, points: totals.points, days, recent, dayCounts, firstDay: dayCounts[0]?.day ?? null }
 }
 
 /**

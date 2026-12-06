@@ -1,3 +1,4 @@
+import type { Weekday } from '@shared/goals'
 import type { ActivityKind } from '@shared/types'
 import { z } from 'zod'
 import { COLOR_NAMES, canonicalColor } from '@shared/palette'
@@ -430,7 +431,17 @@ export const settingsUpdateSchema = z
           .optional(),
         autoReminderMinutes: z.number().int().min(0).max(10_080).nullable().optional(),
         smartDateRecognition: z.boolean().optional(),
-        resetRecurringSubtasks: z.boolean().optional()
+        resetRecurringSubtasks: z.boolean().optional(),
+        dailyGoal: z.number().int().min(0).max(10_000).optional(),
+        weeklyGoal: z.number().int().min(0).max(10_000).optional(),
+        daysOff: z
+          .array(z.number().int().min(1).max(7))
+          .max(7)
+          .transform((days) => days as Weekday[])
+          .optional(),
+        vacationMode: z.boolean().optional(),
+        karmaEnabled: z.boolean().optional(),
+        celebrations: z.boolean().optional()
       })
       .strict()
   })

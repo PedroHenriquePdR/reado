@@ -32,7 +32,9 @@ export const EMPTY_PRODUCTIVITY: ProductivityData = {
   totalCompleted: 0,
   points: 0,
   days: [],
-  recent: []
+  recent: [],
+  dayCounts: [],
+  firstDay: null
 }
 
 export function buildKarmaStats(

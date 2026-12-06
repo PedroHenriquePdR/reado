@@ -31,7 +31,9 @@ describe('produtividade', () => {
     totalCompleted: 40,
     points: 90,
     days: ['2026-12-04', '2026-12-03', '2026-12-02', '2026-11-20'],
-    recent
+    recent,
+    dayCounts: [],
+    firstDay: '2026-11-20'
   }
 
   it('usa os totais do registro de conclusões e calcula dia, semana e sequência', () => {
