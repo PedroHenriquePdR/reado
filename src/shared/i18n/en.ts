@@ -349,6 +349,23 @@ export const en: Catalog = {
     projectFilter: 'Project',
     dateFilter: 'Date'
   },
+  quickFind: {
+    title: 'Search',
+    input: 'Search tasks, projects and labels',
+    placeholder: 'Search or type a command…',
+    recent: 'Recent',
+    projects: 'Projects',
+    sections: 'Sections',
+    labels: 'Labels',
+    filters: 'Filters',
+    tasks: 'Tasks',
+    completed: 'Completed',
+    commands: 'Commands',
+    actions: 'Actions',
+    searchCompleted: 'Search completed tasks',
+    saveAsFilter: 'Save as filter',
+    empty: 'No results for “{query}”.'
+  },
   deadline: {
     field: 'Deadline',
     none: 'No deadline',

@@ -3204,4 +3204,47 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('Quick Find: comando pelo Ctrl+K, sintaxe de filtro e busca nas concluídas (E46)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'ObraQF')
+      await page.getByRole('complementary').getByRole('button', { name: /^ObraQF/ }).click()
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      for (const text of ['Urgente E2E p1', 'Calma E2E p4', 'Velha E2E']) {
+        await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill(text)
+        await page.keyboard.press('Enter')
+        await expect(quickAdd).toBeHidden()
+        await page.keyboard.press('q')
+      }
+      await page.keyboard.press('Escape')
+      await page.locator('[data-task-id]').filter({ hasText: 'Velha E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+
+      // A command from the same menu.
+      await page.keyboard.press('Control+k')
+      const find = page.getByRole('dialog', { name: 'Buscar' })
+      const input = find.getByRole('textbox', { name: 'Buscar tarefas, projetos e etiquetas' })
+      await input.fill('ir para em breve')
+      await expect(find.getByText('Comandos')).toBeVisible()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('heading', { level: 1, name: 'Em breve' })).toBeVisible()
+
+      // The filter syntax.
+      await page.keyboard.press('Control+k')
+      await input.fill('#ObraQF & p1')
+      await expect(find.getByRole('button', { name: /Urgente E2E/ })).toBeVisible()
+      await expect(find.getByRole('button', { name: /Calma E2E/ })).toHaveCount(0)
+      await expect(find.getByRole('button', { name: 'Salvar como filtro' })).toBeVisible()
+
+      // Completed tasks: only through "Buscar nas concluídas".
+      await input.fill('velha')
+      await expect(find.getByRole('button', { name: /Velha E2E/ })).toHaveCount(0)
+      await find.getByRole('button', { name: 'Buscar nas concluídas' }).click()
+      await expect(find.getByRole('button', { name: /Velha E2E/ })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

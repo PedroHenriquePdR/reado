@@ -4,6 +4,16 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Quick Find: busca e comandos num menu só (E46)
+
+- **`Ctrl+K`:** abre o Quick Find do Todoist: "Buscar ou digitar um comando…".
+  - Vazio, mostra as buscas recentes e os comandos (os da tarefa em foco primeiro).
+  - Com texto, mostra os resultados por tipo (Projetos, Seções, Etiquetas, Filtros, Tarefas, Comandos), com o trecho que casa em negrito.
+- **`Ctrl+Shift+P`:** abre o mesmo menu só com os comandos. A paleta separada deixou de existir.
+- **Sintaxe de filtros na busca:** `#Projeto & p1`, `@etiqueta`, `hoje | amanhã`. A busca usa o mesmo motor dos filtros salvos, e "Salvar como filtro" guarda a consulta.
+- **Buscar nas concluídas:** procura pelo nome e pela descrição só nas tarefas concluídas.
+- **Recentes:** as 5 últimas buscas ficam guardadas.
+
 ### Duração no Adicionar tarefa, na semana e na importação (E43, parte 2)
 
 - **No Adicionar tarefa:**

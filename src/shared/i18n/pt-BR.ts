@@ -350,6 +350,23 @@ export const ptBR = {
     projectFilter: 'Projeto',
     dateFilter: 'Data'
   },
+  quickFind: {
+    title: 'Buscar',
+    input: 'Buscar tarefas, projetos e etiquetas',
+    placeholder: 'Buscar ou digitar um comando…',
+    recent: 'Recentes',
+    projects: 'Projetos',
+    sections: 'Seções',
+    labels: 'Etiquetas',
+    filters: 'Filtros',
+    tasks: 'Tarefas',
+    completed: 'Concluídas',
+    commands: 'Comandos',
+    actions: 'Ações',
+    searchCompleted: 'Buscar nas concluídas',
+    saveAsFilter: 'Salvar como filtro',
+    empty: 'Nenhum resultado para “{query}”.'
+  },
   deadline: {
     field: 'Prazo',
     none: 'Sem prazo',

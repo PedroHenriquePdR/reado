@@ -144,6 +144,8 @@ interface AppState {
   openQuickAdd: (defaults?: QuickAddDefaults) => void
   closeQuickAdd: () => void
   openSearch: () => void
+  /** The Quick Find shows everything, or only the commands (Ctrl+Shift+P). */
+  searchMode: 'all' | 'commands'
   closeSearch: () => void
   openCommandPalette: () => void
   closeCommandPalette: () => void
@@ -210,6 +212,11 @@ let rowActionNonce = 0
 
 const COLLAPSED_KEY = 'reado.collapsedTasks'
 const SIDEBAR_KEY = 'reado.sidebarOpen'
+
+/** The task row that has the focus, if any. */
+function focusedTaskId(): string | null {
+  return (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-task-id]')?.dataset.taskId ?? null
+}
 // Grows for the whole session: a request is never mistaken for an older one.
 let listRequestCounter = 0
 
@@ -354,6 +361,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   locale: { system: 'pt-BR', override: null },
   recurringCompletedToday: [],
   paletteTaskId: null,
+  searchMode: 'all',
   rowAction: null,
   panelFocus: null,
   revealTaskId: null,
@@ -740,8 +748,13 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   closeQuickAdd: () => set({ quickAddOpen: false, quickAddDefaults: {} }),
 
+  // One Quick Find (plan E46, decision 25): Ctrl+K searches with the commands
+  // mixed in; Ctrl+Shift+P opens it on the commands. Both remember which
+  // task row had the focus, for that task's commands.
   openSearch: () =>
     set({
+      paletteTaskId: focusedTaskId(),
+      searchMode: 'all',
       searchOpen: true,
       quickAddOpen: false,
       commandOpen: false,
@@ -752,17 +765,15 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   openCommandPalette: () =>
     set({
-      // Before the palette takes the focus: which task row had it.
-      paletteTaskId:
-        (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-task-id]')?.dataset
-          .taskId ?? null,
-      commandOpen: true,
-      searchOpen: false,
+      paletteTaskId: focusedTaskId(),
+      searchMode: 'commands',
+      searchOpen: true,
+      commandOpen: false,
       quickAddOpen: false,
       preferencesOpen: false,
       shortcutsHelpOpen: false
     }),
-  closeCommandPalette: () => set({ commandOpen: false }),
+  closeCommandPalette: () => set({ searchOpen: false }),
 
   openPreferences: () =>
     set({

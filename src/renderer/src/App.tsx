@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { CheckCircle2, PanelLeft, RefreshCw } from 'lucide-react'
 import { ArchiveView } from './components/ArchiveView'
-import { CommandPalette } from './components/CommandPalette'
 import { KeyboardShortcutsDialog } from './components/KeyboardShortcutsDialog'
 import { MainView } from './components/MainView'
 import { PreferencesDialog } from './components/PreferencesDialog'
@@ -35,7 +34,6 @@ export default function App(): React.JSX.Element {
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
   const toggleSidebar = useAppStore((state) => state.toggleSidebar)
   const searchOpen = useAppStore((state) => state.searchOpen)
-  const commandOpen = useAppStore((state) => state.commandOpen)
   const preferencesOpen = useAppStore((state) => state.preferencesOpen)
   const shortcutsHelpOpen = useAppStore((state) => state.shortcutsHelpOpen)
   const selectedTaskId = useAppStore((state) => state.selectedTaskId)
@@ -172,7 +170,6 @@ export default function App(): React.JSX.Element {
       {selectedTaskId ? <TaskDetailPanel /> : null}
       {quickAddOpen ? <QuickAddDialog /> : null}
       {searchOpen ? <SearchDialog /> : null}
-      {commandOpen ? <CommandPalette /> : null}
       {preferencesOpen ? <PreferencesDialog /> : null}
       {shortcutsHelpOpen ? <KeyboardShortcutsDialog /> : null}
       <GoToDialog />

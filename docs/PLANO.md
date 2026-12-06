@@ -1362,4 +1362,14 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Fica pendente:** "soltar uma tarefa sem hora num horário cria 30 min" pede uma grade de horas, que a semana do ReaDo não tem (ela lista os blocos em ordem).
   - **Importação:** `readDuration` lê o `duration` do JSON e as colunas do CSV; a exportação fica com o E49.
   - **Testes:** 3 unit do parser, 1 de altura e redimensionamento, 1 da importação e 1 E2E (`for 45min` na prévia, `9:30-10:00` na linha, bloco na semana, arrastar a borda até 1h).
-- [ ] Próximo: E46 (busca e Quick Find num menu só).
+- [x] E46, commit `feat: Quick Find, busca e comandos num menu só (E46)`. **E46 concluída.**
+  - **Conferido no app instalado:** o `Ctrl+K` do original, vazio e com texto. Ele mostra seções por tipo, sem as abas que o plano citava a partir da documentação; sigo o app.
+  - **Uma janela só:**
+    - a `SearchDialog` virou o Quick Find; a `CommandPalette` ficou só com o hook `usePaletteCommands`;
+    - `searchMode: 'all' | 'commands'` na store; o `Ctrl+Shift+P` abre a mesma janela no modo comandos, com o rótulo "Paleta de comandos", e o E2E do E15 continua valendo;
+    - `openSearch` e `openCommandPalette` guardam a tarefa em foco.
+  - **`lib/search.ts`:** resultados de filtros salvos, `looksLikeFilterQuery` (a consulta vai para o `runFilter` do E22) e `recentSearches`/`rememberSearch` (5, no `localStorage`).
+  - **Ações:** "Salvar como filtro" (cria o filtro com a consulta e abre) e "Buscar nas concluídas" (nome e descrição).
+  - **i18n:** a catraca baixou para 213.
+  - **Testes:** 3 unit (filtros, sintaxe, recentes), 1 de desempenho (10 mil tarefas e 2 mil trechos de comentário, abaixo de 50 ms, o melhor de 5) e 1 E2E (comando pelo `Ctrl+K`, `#ObraQF & p1`, buscar nas concluídas). Nomes de projeto com espaço pedem aspas ou `\` na sintaxe de filtros (regra do E22).
+- [ ] Próximo: E34b (quadro pelo teclado, colunas recolhíveis, perf com 2 mil cartões).
