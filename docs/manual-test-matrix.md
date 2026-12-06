@@ -88,7 +88,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
-| 6.1 | Tarefas para hoje com o app aberto | Windows: ainda sem contador na barra de tarefas (chega na v0.6.0, E28a); só registrar o comportamento | | |
+| 6.1 | Tarefas para hoje com o app aberto | Windows: selo vermelho no ícone da barra de tarefas com o número (1–9, depois 9+); ao passar o mouse, "N tarefas para hoje". Sem tarefas para hoje, sem selo (E28a) | | |
 
 ### 7. Links `reado://`
 
@@ -97,6 +97,8 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | 7.1 | App fechado (Sair pela bandeja): Win+R → `reado://today` | O app abre em Hoje | | |
 | 7.2 | App aberto: Copiar link no menu de uma tarefa → Win+R → colar | A janela vem à frente com a tarefa aberta | | |
 | 7.3 | `reado://quick-add` | Janela rápida | | |
+| 7.4 | `reado://quick-add?content=Pagar%20conta&date=amanh%C3%A3&priority=1` | A janela principal abre o Adicionar tarefa com "Pagar conta amanhã" e P1 (E28b) | | |
+| 7.5 | Copiar link de uma seção → Win+R → colar | Abre o projeto na seção (E28b) | | |
 
 ### 8. Iniciar com o sistema
 

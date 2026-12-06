@@ -100,5 +100,9 @@ export const EVENTS = {
   historyChanged: 'history:status-changed',
   updateStatus: 'updates:status-changed',
   /** Files opened with the ReaDo, staged (plan E19b). */
-  openFiles: 'app:open-files'
+  openFiles: 'app:open-files',
+  /** reado://search, reado://quick-add?… and a link that leads nowhere (plan E28b). */
+  openSearch: 'app:open-search',
+  openQuickAdd: 'app:open-quick-add',
+  deepLinkInvalid: 'app:deep-link-invalid'
 } as const

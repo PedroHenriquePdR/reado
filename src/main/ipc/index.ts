@@ -134,7 +134,7 @@ import {
 } from './validation'
 
 export interface DesktopActions {
-  setBadge: (count: number) => void
+  setBadge: (count: number, overlay: string | null) => void
   showMainWindow: () => void
   hideQuickAdd: () => void
   quickAddDone: () => void
@@ -377,7 +377,10 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.desktopSetBadge, (payload) => {
     const count = Number((payload as { count?: unknown } | null)?.count ?? 0)
     const safe = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
-    desktop.setBadge(safe)
+    // The Windows overlay drawn by the renderer (E28a): a small PNG or nothing.
+    const image = (payload as { image?: unknown } | null)?.image
+    const overlay = typeof image === 'string' && image.length < 20_000 && image.startsWith('data:image/png;base64,') ? image : null
+    desktop.setBadge(safe, overlay)
     return { count: safe }
   })
   register(IPC.desktopCopyText, (payload) => {

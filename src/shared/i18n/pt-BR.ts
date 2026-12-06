@@ -829,6 +829,14 @@ export const ptBR = {
       taupe: 'taupe'
     }
   },
+  badge: {
+    tooltip: { one: 'ReaDo — 1 tarefa para hoje', other: 'ReaDo — {count} tarefas para hoje' },
+    overlay: { one: '1 tarefa para hoje', other: '{count} tarefas para hoje' }
+  },
+  deepLink: {
+    notFound: 'Esse item não existe mais no ReaDo.',
+    invalid: 'Link do ReaDo não reconhecido.'
+  },
   preferences: {
     shortcuts: {
       showApp: 'Mostrar / ocultar o ReaDo',

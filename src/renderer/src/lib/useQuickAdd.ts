@@ -33,8 +33,9 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}): QuickAddState {
   const nextWeekDay = useAppStore((state) => state.settings.nextWeekDay)
   const weekendStartDay = useAppStore((state) => state.settings.weekendStartDay)
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
-  const [value, setRawValue] = useState('')
-  const [description, setDescription] = useState<string | null>(null)
+  // A reado://quick-add link may come filled in (plan E28b).
+  const [value, setRawValue] = useState(defaults.content ?? '')
+  const [description, setDescription] = useState<string | null>(defaults.description ?? null)
   const [datesOff, setDatesOff] = useState(false)
 
   const parseText = useCallback(

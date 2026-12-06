@@ -1,3 +1,5 @@
+import { drawBadge } from './lib/badgeImage'
+import { resolveDeepLinkTarget } from './lib/deepLinkTarget'
 import { useEffect, useMemo, useRef } from 'react'
 import { CheckCircle2, PanelLeft, RefreshCw } from 'lucide-react'
 import { ArchiveView } from './components/ArchiveView'
@@ -24,6 +26,20 @@ import styles from './App.module.css'
 
 // Before any dialog registers its own key listener (see lib/layers).
 installLayerKeys()
+
+/** Scrolls to a section of the project once it is on screen (plan E28b). */
+function scrollToSection(id: string): void {
+  let tries = 0
+  const look = (): void => {
+    const element = document.querySelector<HTMLElement>(`[data-section-id="${CSS.escape(id)}"]`)
+    if (element) {
+      element.scrollIntoView({ block: 'start' })
+      return
+    }
+    if (++tries < 20) requestAnimationFrame(look)
+  }
+  requestAnimationFrame(look)
+}
 
 export default function App(): React.JSX.Element {
   const loaded = useAppStore((state) => state.loaded)
@@ -72,9 +88,23 @@ export default function App(): React.JSX.Element {
   useEffect(() => {
     if (isQuickAddWindow) return
     const offNavigate = window.rea.onNavigate((target) => {
-      if (target.type === 'task') openTask(target.id)
-      else setActiveView(target)
+      // A link to something deleted says so instead of failing quietly (E28b).
+      const state = useAppStore.getState()
+      const place = resolveDeepLinkTarget(target, {
+        ...state,
+        archivedSections: state.archiveSnapshot.sections
+      })
+      if (!place) {
+        state.notify(t('deepLink.notFound'))
+        return
+      }
+      if (place.view) setActiveView(place.view)
+      if (place.taskId) openTask(place.taskId)
+      if (place.sectionId) scrollToSection(place.sectionId)
     })
+    const offSearch = window.rea.onOpenSearch((query) => useAppStore.getState().openSearch(query))
+    const offQuickAdd = window.rea.onOpenQuickAdd((prefill) => useAppStore.getState().openQuickAdd(prefill))
+    const offInvalid = window.rea.onDeepLinkInvalid(() => useAppStore.getState().notify(t('deepLink.invalid')))
     const offPreferences = window.rea.onOpenPreferences(() => openPreferences())
     // A file opened with the ReaDo: quick add with it attached (plan E19b).
     const offFiles = window.rea.onOpenFiles((files) => useAppStore.getState().openQuickAdd({ attachments: files }))
@@ -84,16 +114,19 @@ export default function App(): React.JSX.Element {
     const offHistory = window.rea.onHistoryChanged((status) => setHistoryStatus(status))
     return () => {
       offNavigate()
+      offSearch()
+      offQuickAdd()
+      offInvalid()
       offPreferences()
       offFiles()
       offTasksChanged()
       offHistory()
     }
-  }, [isQuickAddWindow, openTask, setActiveView, openPreferences, refresh, setHistoryStatus])
+  }, [isQuickAddWindow, openTask, setActiveView, openPreferences, refresh, setHistoryStatus, t])
 
   useEffect(() => {
     if (isQuickAddWindow) return
-    void window.rea.desktop.setBadge(badgeCount)
+    void window.rea.desktop.setBadge(badgeCount, drawBadge(badgeCount))
   }, [badgeCount, isQuickAddWindow])
 
   useEffect(() => {

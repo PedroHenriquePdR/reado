@@ -3887,4 +3887,54 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('links reado:// por uma segunda execução: seção, busca, quick add preenchido e destino que sumiu (E28b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, profile } = handle
+      const ids = await page.evaluate(async () => {
+        type Result<T> = { ok: boolean; data: T }
+        const rea = (window as unknown as {
+          rea: {
+            projects: { create: (input: unknown) => Promise<Result<{ id: string }>> }
+            sections: { create: (input: unknown) => Promise<Result<{ id: string }>> }
+          }
+        }).rea
+        const project = (await rea.projects.create({ name: 'Projeto Link E2E' })).data
+        const section = (await rea.sections.create({ projectId: project.id, name: 'Seção Link E2E' })).data
+        return { project: project.id, section: section.id }
+      })
+      await page.reload()
+      await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toBeVisible()
+
+      // As the system does: a second run hands its link to the open window.
+      const open = (url: string): void => {
+        runCliStatus(profile, [url])
+      }
+
+      open(`reado://section/${ids.section}`)
+      await expect(page.getByRole('heading', { level: 1, name: 'Projeto Link E2E' })).toBeVisible()
+      await expect(page.locator(`[data-section-id="${ids.section}"]`)).toBeVisible()
+
+      open('reado://search?query=Link%20E2E')
+      const search = page.getByRole('dialog', { name: 'Buscar' })
+      await expect(search.getByRole('textbox', { name: 'Buscar tarefas, projetos e etiquetas' })).toHaveValue('Link E2E')
+      await page.keyboard.press('Escape')
+      await expect(search).toBeHidden()
+
+      open('reado://quick-add?content=Pagar%20conta&date=amanh%C3%A3&priority=1&description=Banco')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await expect(quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })).toHaveValue('Pagar conta amanhã')
+      await expect(quickAdd.getByRole('textbox', { name: 'Descrição' })).toHaveValue('Banco')
+      await page.keyboard.press('Escape')
+      await expect(quickAdd).toBeHidden()
+
+      open('reado://project/nao-existe')
+      await expectToast(page, 'Esse item não existe mais no ReaDo.', 'alert')
+      open('reado://nada')
+      await expectToast(page, 'Link do ReaDo não reconhecido.', 'alert')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

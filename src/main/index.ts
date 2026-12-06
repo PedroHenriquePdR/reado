@@ -11,8 +11,8 @@ import {
   session,
   shell
 } from 'electron'
-import type { NavigationTarget } from '@shared/types'
 import { EVENTS } from '@shared/ipc'
+import { parseDeepLink, type DeepLinkTarget } from '@shared/deeplink'
 import {
   closeDatabase,
   initDatabase,
@@ -223,7 +223,7 @@ function sendToMain(channel: string, payload?: unknown): void {
   }
 }
 
-function navigateMain(target: NavigationTarget): void {
+function navigateMain(target: DeepLinkTarget): void {
   showMainWindow()
   sendToMain(EVENTS.navigate, target)
 }
@@ -366,10 +366,19 @@ function createTray(): void {
   }
 }
 
-function setBadge(count: number): void {
+function setBadge(count: number, overlay: string | null): void {
   app.setBadgeCount(count)
+  const t = mainT()
   if (tray) {
-    tray.setToolTip(count > 0 ? `ReaDo — ${count} tarefa(s)` : 'ReaDo')
+    tray.setToolTip(count > 0 ? t('badge.tooltip', { count }) : 'ReaDo')
+  }
+  // Windows has no badge count: an overlay on the taskbar icon, with the
+  // original's tip ("N tarefas para hoje") (plan E28a).
+  if (process.platform === 'win32' && mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.setOverlayIcon(
+      overlay && count > 0 ? nativeImage.createFromDataURL(overlay) : null,
+      count > 0 ? t('badge.overlay', { count }) : ''
+    )
   }
 }
 
@@ -416,55 +425,43 @@ function setGlobalShortcut(kind: 'quickAdd' | 'showApp', accelerator: string | n
 
 function handleDeepLink(url: string): void {
   if (!url.startsWith(`${PROTOCOL}://`)) return
-  try {
-    const parsed = new URL(url)
-    const host = parsed.hostname
-    const rest = parsed.pathname.replace(/^\/+/, '')
-
-    if (host === 'quick-add') {
-      showQuickAdd()
+  // A button of a reminder notification on Windows (plan E21c): its own token.
+  if (url.startsWith(`${PROTOCOL}://reminder-action`)) {
+    const parsed = parseReminderActionUrl(url)
+    const target = parsed ? reminderActionTokens.consume(parsed.token) : null
+    if (parsed && target) applyReminderAction(target, parsed.action)
+    else console.warn('[main] reminder action ignored (unknown or used token)')
+    return
+  }
+  // Every other destination, as the original's todoist:// ones (plan E28b).
+  const link = parseDeepLink(url)
+  if (!link) {
+    console.warn('[main] unknown deep link:', url.slice(0, 200))
+    showMainWindow()
+    sendToMain(EVENTS.deepLinkInvalid)
+    return
+  }
+  switch (link.kind) {
+    case 'navigate':
+      navigateMain(link.target)
       return
-    }
-
-    // A button of a reminder notification on Windows (plan E21c).
-    if (host === 'reminder-action') {
-      const parsed = parseReminderActionUrl(url)
-      const target = parsed ? reminderActionTokens.consume(parsed.token) : null
-      if (parsed && target) applyReminderAction(target, parsed.action)
-      else console.warn('[main] reminder action ignored (unknown or used token)')
+    case 'search':
+      showMainWindow()
+      sendToMain(EVENTS.openSearch, link.query)
       return
-    }
-
-    if (host === 'task' && rest) {
-      navigateMain({ type: 'task', id: rest })
-      return
-    }
-    if (host === 'project' && rest) {
-      navigateMain({ type: 'project', id: rest })
-      return
-    }
-    if (host === 'label' && rest) {
-      navigateMain({ type: 'label', id: rest })
-      return
-    }
-    if (host === 'today') {
-      navigateMain({ type: 'today' })
-      return
-    }
-    if (host === 'upcoming') {
-      navigateMain({ type: 'upcoming' })
-      return
-    }
-    if (host === 'inbox') {
-      navigateMain({ type: 'inbox' })
-      return
-    }
-    if (host === 'preferences') {
+    case 'preferences':
       showMainWindow()
       sendToMain(EVENTS.openPreferences)
-    }
-  } catch (error) {
-    console.error('[main] invalid deep link:', url, error)
+      return
+    case 'quickAdd':
+      // Filled in: the main window's quick add, as files opened with the
+      // ReaDo (E19b); empty: the quick add window, as the global shortcut.
+      if (link.prefill) {
+        showMainWindow()
+        sendToMain(EVENTS.openQuickAdd, link.prefill)
+      } else {
+        showQuickAdd()
+      }
   }
 }
 

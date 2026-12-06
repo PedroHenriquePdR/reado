@@ -565,7 +565,7 @@ export function Sidebar(): React.JSX.Element {
           title={t('sidebar.searchTitle')}
           aria-label={t('sidebar.search')}
           aria-keyshortcuts="Control+K"
-          onClick={openSearch}
+          onClick={() => openSearch()}
         >
           <Search size={15} />
         </button>

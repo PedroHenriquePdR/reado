@@ -1500,6 +1500,7 @@ function TaskGroup({
     <section
       className={clsx(styles.group, sectionDragOver && section && styles.groupDropTarget)}
       data-group={group.id}
+      data-section-id={section?.id}
       onDragOver={(event) => {
         if (!section) return
         if (!Array.from(event.dataTransfer.types).includes('application/x-reado-section')) return

@@ -827,6 +827,14 @@ export const en: Catalog = {
       taupe: 'taupe'
     }
   },
+  badge: {
+    tooltip: { one: 'ReaDo — 1 task for today', other: 'ReaDo — {count} tasks for today' },
+    overlay: { one: '1 task for today', other: '{count} tasks for today' }
+  },
+  deepLink: {
+    notFound: 'This item no longer exists in ReaDo.',
+    invalid: 'ReaDo link not recognized.'
+  },
   preferences: {
     shortcuts: {
       showApp: 'Show / hide ReaDo',

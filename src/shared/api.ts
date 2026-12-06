@@ -1,3 +1,4 @@
+import type { DeepLinkTarget, QuickAddPrefill } from './deeplink'
 import type { RecurrenceMode } from './recurrence'
 import type { TodoistImportSummary } from './todoist-import'
 import type {
@@ -14,7 +15,6 @@ import type {
   DurationUnit,
   Filter,
   Label,
-  NavigationTarget,
   Priority,
   PriorityReview,
   ProductivityData,
@@ -409,7 +409,8 @@ export interface DesktopApi {
     test: () => Promise<ApiResult<{ shown: boolean }>>
   }
   desktop: {
-    setBadge: (count: number) => Promise<ApiResult<{ count: number }>>
+    /** The count, and the Windows overlay image drawn by the renderer (E28a). */
+    setBadge: (count: number, image?: string | null) => Promise<ApiResult<{ count: number }>>
     /** The renderer has no clipboard access (E11d). */
     copyText: (text: string) => Promise<ApiResult<{ copied: boolean }>>
     showMainWindow: () => Promise<ApiResult<{ shown: boolean }>>
@@ -479,7 +480,13 @@ export interface DesktopApi {
     openRelease: () => Promise<ApiResult<{ opened: boolean }>>
     onStatus: (callback: (status: UpdateStatus) => void) => () => void
   }
-  onNavigate: (callback: (target: NavigationTarget) => void) => () => void
+  onNavigate: (callback: (target: DeepLinkTarget) => void) => () => void
+  /** reado://search?query= (plan E28b). */
+  onOpenSearch: (callback: (query: string) => void) => () => void
+  /** reado://quick-add with content, description, date or priority (plan E28b). */
+  onOpenQuickAdd: (callback: (prefill: QuickAddPrefill) => void) => () => void
+  /** A reado:// link the app does not know (plan E28b). */
+  onDeepLinkInvalid: (callback: () => void) => () => void
   onOpenPreferences: (callback: () => void) => () => void
   /** Files opened with the ReaDo (plan E19b): quick add opens with them attached. */
   onOpenFiles: (callback: (files: PickedFile[]) => void) => () => void

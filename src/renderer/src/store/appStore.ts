@@ -57,6 +57,9 @@ export interface QuickAddDefaults {
   priority?: 1 | 2 | 3 | 4
   /** Files opened with the ReaDo (plan E19b): attached to the new task. */
   attachments?: PickedFile[]
+  /** Text and description of a reado://quick-add link (plan E28b). */
+  content?: string
+  description?: string
 }
 
 interface AppState {
@@ -150,7 +153,9 @@ interface AppState {
   closeTask: () => void
   openQuickAdd: (defaults?: QuickAddDefaults) => void
   closeQuickAdd: () => void
-  openSearch: () => void
+  /** Opens the Quick Find, with a text already typed (reado://search, plan E28b). */
+  openSearch: (query?: string) => void
+  searchInitialQuery: string
   /** The Quick Find shows everything, or only the commands (Ctrl+Shift+P). */
   searchMode: 'all' | 'commands'
   closeSearch: () => void
@@ -439,6 +444,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   commandOpen: false,
   preferencesOpen: false,
   preferencesSection: 'general',
+  searchInitialQuery: '',
   shortcutsHelpOpen: false,
   completedOpen: false,
   toasts: [],
@@ -787,8 +793,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   // One Quick Find (plan E46, decision 25): Ctrl+K searches with the commands
   // mixed in; Ctrl+Shift+P opens it on the commands. Both remember which
   // task row had the focus, for that task's commands.
-  openSearch: () =>
+  openSearch: (query = '') =>
     set({
+      searchInitialQuery: typeof query === 'string' ? query : '',
       paletteTaskId: focusedTaskId(),
       searchMode: 'all',
       searchOpen: true,

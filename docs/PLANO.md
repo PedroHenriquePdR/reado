@@ -1794,4 +1794,26 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o E2E do E10 passou a ler o campo novo.
     - Nesta sessão os atalhos globais funcionam (Ctrl+Espaço ativo e Ctrl+Alt+F9 aceito), então o E2E percorreu a gravação de verdade, não só o caminho do erro.
   - **Manual:** linha 4.2b na matriz (mostrar e ocultar de verdade com o atalho), ainda não feita.
-- [ ] Próximo: E28 (contador no Windows, deep links e `reado://section/<id>`).
+- [x] E28, commit `feat: contador no Windows e deep links completos (E28)`.
+  - **Original:** o `docs/ESTUDO-TODOIST.md` já registrava os destinos do `todoist://` e que o `openquickadd` aceita `content`, `description`, `date` e `priority`. Não precisou de nova sonda.
+  - **`@shared/deeplink.ts`** (puro): `parseDeepLink` lê:
+    - as visões e os itens por id (id só com letras, dígitos, `-` e `_`);
+    - `search?query=`, `preferences` e `quick-add`/`add`;
+    - a data do quick add vai para o texto, para o parser lê-la como digitada;
+    - o texto e a descrição são cortados pelos `LIMITS`.
+    - O resto é `null`. O `reminder-action` continua com o token próprio, antes do parser.
+  - **`lib/deepLinkTarget.ts`** (puro):
+    - uma seção ativa abre o projeto (e o App rola até o `data-section-id`);
+    - uma seção arquivada vai para Arquivados;
+    - item que sumiu dá `null`, e o App mostra um aviso.
+  - **Quick add preenchido:** o main mostra a janela principal e manda `openQuickAdd`, o mesmo caminho dos arquivos do E19b. Sem parâmetros, abre a janela rápida, como antes.
+    - `useQuickAdd` inicia o texto e a descrição pelos padrões.
+    - `openSearch(query)` abre a busca com o texto.
+  - **E28a:** `badgeLabel` (puro, 1–9 e 9+); o renderer desenha o selo (canvas → PNG), e o main aplica `setOverlayIcon` só no Windows, com a dica "N tarefas para hoje" do catálogo. A dica da bandeja também passou ao catálogo.
+    - Validação: imagem só `data:image/png;base64,`, com menos de 20.000 caracteres.
+    - **Sem prova visual:** o selo só aparece no Windows (M7, linha 6.1 da matriz).
+  - **Testes:**
+    - unit: `deeplink` (25 = 5 × 5 fusos), `deepLinkTarget` e `badge`, vermelhos antes;
+    - 1 E2E por segunda execução de verdade (`runCliStatus`): seção, busca, quick add preenchido com descrição, item que sumiu e link desconhecido.
+  - Os `onClick={openSearch}` viraram funções, para o evento do clique não virar texto da busca.
+- [ ] Próximo: E51 (menus da aplicação, zoom, impressão, janela no topo, autostart no Linux e bandeja).

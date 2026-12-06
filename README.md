@@ -95,7 +95,7 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 
 ### Desktop
 
-- Tray, “ficar na bandeja”, badge e deep links `reado://`.
+- Tray, “ficar na bandeja”, badge (no Windows, o selo no ícone da barra de tarefas) e deep links `reado://`: visões (`today`, `inbox`, `upcoming`, `productivity`, `completed`, `archive`, `activity`), itens (`task/<id>`, `project/<id>`, `section/<id>`, `label/<id>`, `filter/<id>`), `search?query=`, `preferences` e `quick-add` (aceita `content`, `description`, `date` e `priority`, como o `openquickadd` do Todoist).
 - Quick add global com `Ctrl+Space` em janela própria (ou `Ctrl+Shift+Space`, se o primeiro estiver ocupado). Em Preferências → Desktop dá para gravar outro atalho e um atalho para mostrar ou ocultar o ReaDo, como no Todoist.
 - Teclado em tudo: ↑/↓ entre tarefas, Enter abre, `Ctrl+Enter` conclui, `1`–`4` prioridade, `D` data, `M` mover, e ajuda integrada (`?`).
 - Registros do app (log) para relatar problemas.

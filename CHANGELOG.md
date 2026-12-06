@@ -4,6 +4,15 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Contador no Windows e deep links completos (E28)
+
+- **Windows:** o ícone na barra de tarefas mostra um selo com o número de tarefas para hoje (1 a 9, depois 9+) e a dica "N tarefas para hoje", como o Todoist. Antes, o Windows não mostrava contador.
+- **Deep links:**
+  - `reado://section/<id>` (o "Copiar link" da seção) abre o projeto na seção;
+  - novos: `filter/<id>`, `search?query=`, `productivity`, `completed`, `archive` e `activity`;
+  - `reado://quick-add` aceita `content`, `description`, `date` e `priority`, como o `openquickadd` do Todoist, e abre o Adicionar tarefa já preenchido.
+- **Avisos:** um link para algo que não existe mais, ou que o ReaDo não reconhece, mostra um aviso, em vez de não fazer nada.
+
 ### Atalhos globais e backup automático configuráveis (E27a/b)
 
 - **Atalhos globais:** em Preferências → Desktop, grave o atalho de "Mostrar / ocultar o ReaDo" (como no Todoist; sem padrão) e o de "Adicionar tarefa de qualquer lugar" (padrão Ctrl+Espaço). Clique no campo e pressione as teclas; Esc cancela e o X limpa. Um atalho em uso por outro aplicativo, ou repetido entre os dois, é recusado com o motivo, e o anterior continua valendo.
