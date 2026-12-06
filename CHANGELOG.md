@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.8.0] — 2026-12-06
+
 ### Conferido com um export real do Todoist
 
 - **Correção — "todo dia 15":** como o Todoist escreve no CSV, agora é todo mês no dia 15, e não todo dia. Vale também "todo dia 6º".
