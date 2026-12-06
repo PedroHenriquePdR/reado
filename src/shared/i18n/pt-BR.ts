@@ -257,7 +257,7 @@ export const ptBR = {
   },
   moveDialog: {
     sectionTitle: 'Mover seção',
-    searchProject: 'Buscar projeto',
+    searchProject: 'Digite o nome de um projeto',
     emptyProject: 'Nenhum projeto com esse nome',
     title: 'Mover tarefa',
     search: 'Buscar projeto ou seção',
@@ -502,9 +502,10 @@ export const ptBR = {
     moveConfirm: 'Mover',
     restored: 'Seção desarquivada',
     archiveTitle: 'Arquivar seção?',
+    // One sentence, as the original's dialog; ReaDo archives the tasks along (decision 22).
     archiveBody: {
-      one: 'A seção “{name}” e a {count} tarefa dela vão para Arquivados. Desarquivar a seção traz a tarefa de volta.',
-      other: 'A seção “{name}” e as {count} tarefas dela vão para Arquivados. Desarquivar a seção traz as tarefas de volta.'
+      one: 'A seção “{name}” será arquivada com a sua {count} tarefa.',
+      other: 'A seção “{name}” será arquivada com as suas {count} tarefas.'
     },
     archiveConfirm: 'Arquivar',
     unarchive: 'Desarquivar',

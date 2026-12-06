@@ -1700,4 +1700,24 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - O motor trata essa forma à parte (`workdayStep`/`addWorkdays`): a série fica ancorada na data e pula N dias úteis até passar de hoje; com `every!`, conta de hoje.
   - Todo o calendário passa pelo `nextOccurrence`, então não há outro lugar que use o rrule direto.
   - **Testes:** 2 do motor e 1 do parser, × 5 fusos, vermelhos antes.
-- [ ] Próximo: M7 da v0.8.0 (manual, no Windows) e a release v0.8.0 (só com o OK do mantenedor). Ainda depende do export real: a célula vazia de PRIORITY no CSV.
+- [x] Sonda autorizada pelo Pedro (06/12/2026): os diálogos de arquivar e de mover seção abertos no Todoist instalado, sem confirmar.
+  - **"Arquivar seção?":** uma frase ("A seção … será arquivada e suas tarefas serão concluídas") com Cancelar e Arquivar. O ReaDo passou a usar uma frase só. O sentido segue a decisão 22: as tarefas vão arquivadas junto e voltam ao desarquivar.
+  - **"Mover para…":** caixa ancorada no item, com o campo "Digite o nome de um projeto" (texto adotado), "Entrada" primeiro, o cabeçalho "Meus projetos" e ✓ no projeto atual (o ReaDo já marcava).
+  - **Diferença mantida:** a Caixa de entrada não recebe seção no ReaDo, porque `sections.project_id` é obrigatório.
+- [x] **Export real do Todoist conferido** (backup do Pedro em CSV, 9 projetos, lido só numa pasta temporária fora do repositório; nenhum dado dele foi gravado).
+  - **PRIORITY:** 237 de 247 tarefas têm "4", que só pode ser o padrão. Isso confirma **1 = p1**. Nenhuma célula vazia: o export sempre preenche, e o vazio (p4 no ReaDo) só aparece em arquivo feito à mão. Pendência fechada.
+  - **Dois defeitos do parser achados com as datas reais:**
+    - "todo dia 15" e "todo dia 6º" viravam DIÁRIA. São mensais (`BYMONTHDAY`); o padrão mensal aceita "todo dia N";
+    - "Dez 31" e "Abr 2" não eram reconhecidos. Agora o `extractExtraDate` lê o mês abreviado com dia e ano opcional.
+    - Depois da correção: 10 de 10 datas e as recorrências mensais. Os testes usam exemplos inventados.
+  - **Formato real reproduzido no `projectToCsv`:**
+    - `IS_COLLAPSED` depois de `DESCRIPTION`;
+    - a linha `meta` em todo arquivo;
+    - uma linha em branco depois do `meta` e no fim de cada bloco de tarefas;
+    - `TIMEZONE` em cada tarefa e `IS_COLLAPSED=False` na seção;
+    - BOM e CRLF, sem quebra depois da última linha.
+  - **Diferenças que ficam:**
+    - `AUTHOR` vazio (o ReaDo não tem usuários);
+    - a data do comentário no `note`;
+    - a data absoluta em ISO, enquanto o original escreve "Dez 31". As duas voltam pela importação.
+- [x] Release v0.8.0 publicada a pedido do mantenedor (06/12/2026). M7 da v0.8.0 pendente.

@@ -3405,7 +3405,7 @@ test.describe('ReaDo empacotado', () => {
       await group.getByRole('button', { name: 'Ações da seção' }).click()
       await page.getByRole('menuitem', { name: 'Arquivar', exact: true }).click()
       const confirm = page.getByRole('alertdialog', { name: 'Arquivar seção?' })
-      await expect(confirm).toContainText('a 1 tarefa dela vão para Arquivados')
+      await expect(confirm).toContainText('A seção “Fundação E2E” será arquivada com a sua 1 tarefa.')
       await confirm.getByRole('button', { name: 'Arquivar', exact: true }).click()
       await expect(page.locator('[data-group]').filter({ hasText: 'Fundação E2E' })).toHaveCount(0)
       await expect(page.getByText('Sapatas E2E')).toHaveCount(0)
@@ -3456,7 +3456,7 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('menuitem', { name: 'Mover para…' }).click()
       const picker = page.getByRole('dialog', { name: 'Mover seção' })
       await expect(picker.getByRole('option', { name: /Caixa de entrada/ })).toHaveCount(0)
-      await picker.getByRole('combobox', { name: 'Buscar projeto' }).fill('Destino')
+      await picker.getByRole('combobox', { name: 'Digite o nome de um projeto' }).fill('Destino')
       await page.keyboard.press('Enter')
       const confirm = page.getByRole('alertdialog', { name: 'Mover seção?' })
       await expect(confirm).toContainText('a 1 tarefa dela vão para “Destino Seção E2E”')
@@ -3714,7 +3714,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(exportDialog.getByLabel('Usar datas relativas')).toBeChecked()
       await exportDialog.getByRole('button', { name: 'Exportar' }).click()
       await expectToast(page, 'Projeto exportado')
-      await expect.poll(() => (existsSync(file) ? readFileSync(file, 'utf8') : '')).toContain('task,Pai CSV,,4,1,')
+      await expect.poll(() => (existsSync(file) ? readFileSync(file, 'utf8') : '')).toContain('task,Pai CSV,,,4,1,')
 
       // Import into the other project, after the count.
       await sidebar.getByRole('button', { name: /^DestinoCSV/ }).click()

@@ -256,7 +256,7 @@ export const en: Catalog = {
   },
   moveDialog: {
     sectionTitle: 'Move section',
-    searchProject: 'Search project',
+    searchProject: 'Type a project name',
     emptyProject: 'No project with that name',
     title: 'Move task',
     search: 'Search project or section',
@@ -502,8 +502,8 @@ export const en: Catalog = {
     restored: 'Section unarchived',
     archiveTitle: 'Archive section?',
     archiveBody: {
-      one: 'The section “{name}” and its {count} task go to Archived. Unarchiving the section brings the task back.',
-      other: 'The section “{name}” and its {count} tasks go to Archived. Unarchiving the section brings the tasks back.'
+      one: 'The section “{name}” will be archived with its {count} task.',
+      other: 'The section “{name}” will be archived with its {count} tasks.'
     },
     archiveConfirm: 'Archive',
     unarchive: 'Unarchive',

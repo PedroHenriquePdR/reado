@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Conferido com um export real do Todoist
+
+- **Correção — "todo dia 15":** como o Todoist escreve no CSV, agora é todo mês no dia 15, e não todo dia. Vale também "todo dia 6º".
+- **Datas do CSV do Todoist:** "Dez 31", "Abr 2" e "Fev 9 2027" passaram a ser reconhecidas.
+- **CSV exportado pelo ReaDo:** agora é igual ao do original: coluna `IS_COLLAPSED`, linha `meta` sempre, linhas em branco entre os blocos, fuso em cada tarefa, BOM e sem quebra de linha no fim.
+- **Diálogos de seção:** "Arquivar seção?" tem uma frase só, como no original, e a busca do "Mover para…" diz "Digite o nome de um projeto".
+
 ### De N em N dias úteis
 
 - **"a cada 3 dias úteis" / "every 3 workdays":** como no Todoist, repete de 3 em 3 dias úteis, sem contar sábado e domingo.

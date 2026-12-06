@@ -64,3 +64,21 @@ describe('every N workday (E48b)', () => {
     expect(rec('Report every 3 workday')).toMatchObject({ rule: 'FREQ=DAILY;INTERVAL=3;BYDAY=MO,TU,WE,TH,FR' })
   })
 })
+
+/** Found with a real Todoist export: its own date texts must read back. */
+describe('datas do export real do Todoist', () => {
+  it('"todo dia 15" e "todo dia 6º" são todo mês nesse dia, não todo dia', () => {
+    expect(rec('Pagar todo dia 15')).toMatchObject({ content: 'Pagar', rule: 'FREQ=MONTHLY;BYMONTHDAY=15', date: '2026-12-15' })
+    expect(rec('Pagar todo dia 06')).toMatchObject({ rule: 'FREQ=MONTHLY;BYMONTHDAY=6', date: '2027-01-06' })
+    expect(rec('Pagar todo dia 6º')).toMatchObject({ rule: 'FREQ=MONTHLY;BYMONTHDAY=6' })
+    // Without a number it is still every day.
+    expect(rec('Regar todo dia')).toMatchObject({ rule: 'FREQ=DAILY' })
+  })
+
+  it('mês abreviado e dia, como o original escreve: "Dez 31", "Abr 2", "Fev 9 2027"', () => {
+    expect(rec('Fechar Dez 31')).toMatchObject({ content: 'Fechar', date: '2026-12-31' })
+    expect(rec('Fechar Abr 2')).toMatchObject({ content: 'Fechar', date: '2027-04-02' })
+    expect(rec('Fechar Fev 9 2027')).toMatchObject({ content: 'Fechar', date: '2027-02-09' })
+    expect(rec('Fechar Mar 2')).toMatchObject({ date: '2027-03-02' })
+  })
+})

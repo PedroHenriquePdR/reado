@@ -246,6 +246,16 @@ function extractExtraDate(text: string, now: Date): { rest: string; match: { dat
     }
   }
 
+  // "Dez 31", "Abr 2", "Fev 9 2027": how the original's CSV writes a date.
+  const short = words('(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\\.?\\s+(\\d{1,2})(?:\\s+(\\d{4}))?').exec(text)
+  if (short) {
+    const month = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'].indexOf(short[1].toLowerCase())
+    const day = Number(short[2])
+    const fits = (year: number): Date => new Date(year, month, day)
+    const date = short[3] ? fits(Number(short[3])) : nextMonth(now, fits)
+    if (month >= 0 && day >= 1 && day <= 31 && date.getMonth() === month) return hit(short, date)
+  }
+
   // "+1 dia", "-2 dias": the original's relative dates of a CSV (plan E49).
   const offset = /(?<![\p{L}\p{N}_])([+-])(\d{1,4})\s*(dias?|days?)(?![\p{L}\p{N}_])/iu.exec(text)
   if (offset) {
@@ -432,7 +442,9 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
       }
     },
     {
-      regex: words('(?:todo|todos|todas)\\s+(?:os\\s+)?(?:mês|mes)\\s+(?:no\\s+)?dia\\s+(\\d{1,2})'),
+      // "todo mês dia 15" and, as the original exports it, "todo dia 15" /
+      // "todo dia 6º" (every month on that day, not every day).
+      regex: words('(?:(?:todo|todos|todas)\\s+(?:os\\s+)?(?:mês|mes)\\s+(?:no\\s+)?dia|todo\\s+dia)\\s+(\\d{1,2})[ºª°]?'),
       build: (match) => {
         // Days 29–31 fall back to the month's last day (E8e); the first due
         // date comes from the same rule ("dia 31" in December is the 31st).

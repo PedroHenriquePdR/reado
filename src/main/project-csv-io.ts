@@ -29,7 +29,8 @@ export async function exportProjectCsv(projectId: string, relativeDates: boolean
     tasks,
     comments,
     relativeDates,
-    now: new Date()
+    now: new Date(),
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
   })
   const result = await dialog.showSaveDialog({
     title: mainT()('projectCsv.exportTitle'),

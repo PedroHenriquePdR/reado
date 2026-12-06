@@ -17,21 +17,33 @@ const comments = new Map([['t1', ['Ver o traço']]])
 
 /** Plan E49: the original's CSV, written by ReaDo and read back. */
 describe('CSV do projeto (E49)', () => {
-  it('as colunas do original, a linha meta do quadro, seções, recuo e notas', () => {
-    const csv = projectToCsv({ project, sections, tasks, comments, relativeDates: false, now })
-    const lines = csv.trim().split('\r\n')
-    expect(lines[0]).toBe(CSV_HEADER.join(','))
-    expect(lines[1]).toBe('meta,view_style=board,,,,,,,,,,,,')
-    expect(lines[2]).toBe('task,Sapatas,Concreto,1,1,,,2026-12-08,pt,,,,2026-12-20,pt')
-    expect(lines[3]).toBe('note,Ver o traço,,,,,,,,,,,,')
-    expect(lines[4]).toBe('task,Armadura,,4,2,,,2026-12-08 15:00,pt,,45,minute,,')
-    expect(lines[5]).toBe('section,Fundação,,,,,,,,,,,,')
-    expect(lines[6]).toBe('task,Regar,,4,1,,,todo dia,pt,,,,,')
+  it('o formato de um export real do original: BOM, meta sempre, linhas em branco, fuso (E49)', () => {
+    const csv = projectToCsv({ project, sections, tasks, comments, relativeDates: false, now, timeZone: 'America/Sao_Paulo' })
+    expect(csv.startsWith('\ufeff')).toBe(true)
+    expect(csv.endsWith('\r\n')).toBe(false)
+    const lines = csv.slice(1).split('\r\n')
+    const blank = ',,,,,,,,,,,,,,'
+    expect(lines).toEqual([
+      CSV_HEADER.join(','),
+      'meta,view_style=board,,,,,,,,,,,,,',
+      blank,
+      'task,Sapatas,Concreto,,1,1,,,2026-12-08,pt,America/Sao_Paulo,,,2026-12-20,pt',
+      'note,Ver o traço,,,,,,,,,,,,,',
+      'task,Armadura,,,4,2,,,2026-12-08 15:00,pt,America/Sao_Paulo,45,minute,,',
+      blank,
+      'section,Fundação,,False,,,,,,,,,,,',
+      'task,Regar,,,4,1,,,todo dia,pt,America/Sao_Paulo,,,,',
+      blank
+    ])
+    expect(CSV_HEADER.slice(0, 5)).toEqual(['TYPE', 'CONTENT', 'DESCRIPTION', 'IS_COLLAPSED', 'PRIORITY'])
+    // A list project still has its meta row, as every real export.
+    expect(projectToCsv({ project: { name: 'X', viewStyle: 'list' }, sections: [], tasks: [], comments: new Map(), relativeDates: false, now }).slice(1).split('\r\n')[1]).toBe('meta,view_style=list,,,,,,,,,,,,,')
   })
 
   it('datas relativas, como no original: amanhã vira "+1 dia"', () => {
     const csv = projectToCsv({ project, sections, tasks, comments, relativeDates: true, now })
-    expect(csv).toContain('task,Sapatas,Concreto,1,1,,,+1 dia,pt,,,,+13 dias,pt')
+    expect(csv).toContain('task,Sapatas,Concreto,,1,1,,,+1 dia,pt,')
+    expect(csv).toContain(',+13 dias,pt')
     expect(parseQuickAdd('X +1 dia', { now }).dueDate).toBe('2026-12-08')
     expect(parseQuickAdd('X +13 dias', { now }).dueDate).toBe('2026-12-20')
   })

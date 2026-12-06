@@ -11,6 +11,7 @@ export const CSV_HEADER = [
   'TYPE',
   'CONTENT',
   'DESCRIPTION',
+  'IS_COLLAPSED',
   'PRIORITY',
   'INDENT',
   'AUTHOR',
@@ -55,6 +56,8 @@ export function projectToCsv(input: {
   comments: Map<string, string[]>
   relativeDates: boolean
   now: Date
+  /** The TIMEZONE column, filled on every task as a real export does. */
+  timeZone?: string
 }): string {
   const { now, relativeDates } = input
   const day = (key: string): string => (relativeDates ? relativeDay(key, now) : key)
@@ -67,8 +70,10 @@ export function projectToCsv(input: {
   }
   for (const list of children.values()) list.sort((a, b) => a.childOrder - b.childOrder)
 
-  const lines = [CSV_HEADER.join(',')]
-  if (input.project.viewStyle === 'board') lines.push(row({ TYPE: 'meta', CONTENT: 'view_style=board' }))
+  // As a real export of the original: the meta row always, then blank rows
+  // after it and after each block of tasks.
+  const blank = row({})
+  const lines = [CSV_HEADER.join(','), row({ TYPE: 'meta', CONTENT: `view_style=${input.project.viewStyle}` }), blank]
   const writeTask = (task: Task, indent: number): void => {
     const date = task.isRecurring && task.dueString
       ? task.dueString
@@ -84,6 +89,7 @@ export function projectToCsv(input: {
         INDENT: String(indent),
         DATE: date,
         DATE_LANG: date ? 'pt' : '',
+        TIMEZONE: input.timeZone ?? '',
         DURATION: task.durationAmount ? String(task.durationAmount) : '',
         DURATION_UNIT: task.durationAmount ? (task.durationUnit ?? 'minute') : '',
         DEADLINE: task.deadline ? day(task.deadline) : '',
@@ -94,12 +100,18 @@ export function projectToCsv(input: {
     for (const child of children.get(task.id) ?? []) writeTask(child, indent + 1)
   }
   const roots = children.get(null) ?? []
-  for (const task of roots.filter((item) => !item.sectionId)) writeTask(task, 1)
-  for (const section of [...input.sections].sort((a, b) => a.sectionOrder - b.sectionOrder)) {
-    lines.push(row({ TYPE: 'section', CONTENT: section.name }))
-    for (const task of roots.filter((item) => item.sectionId === section.id)) writeTask(task, 1)
+  const block = (list: Task[]): void => {
+    if (list.length === 0) return
+    for (const task of list) writeTask(task, 1)
+    lines.push(blank)
   }
-  return `${lines.join('\r\n')}\r\n`
+  block(roots.filter((item) => !item.sectionId))
+  for (const section of [...input.sections].sort((a, b) => a.sectionOrder - b.sectionOrder)) {
+    lines.push(row({ TYPE: 'section', CONTENT: section.name, IS_COLLAPSED: 'False' }))
+    block(roots.filter((item) => item.sectionId === section.id))
+  }
+  // UTF-8 with BOM and CRLF, no line break after the last row (as the original).
+  return `\ufeff${lines.join('\r\n')}`
 }
 
 /** A file name for the export: the project's name, made safe. */
