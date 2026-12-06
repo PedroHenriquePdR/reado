@@ -340,6 +340,13 @@ export const en: Catalog = {
     clear: 'Remove deadline',
     badge: 'Deadline: {value}'
   },
+  sections: {
+    deleted: 'Section deleted',
+    deleteBody: {
+      one: 'The “{name}” section and its {count} task will be deleted. You can undo it right after.',
+      other: 'The “{name}” section and its {count} tasks will be deleted. You can undo it right after.'
+    }
+  },
   dueDatePicker: {
     deadlineLabel: 'Pick the deadline',
     noDeadline: 'No deadline',
@@ -711,6 +718,26 @@ export const en: Catalog = {
     droppedRedo: 'This change could not be redone and was removed from the history.',
     stale: 'Another change came after it; use Undo at the top to go back step by step.',
     actions: {
+      section: {
+        create: { one: 'Create section', other: 'Create sections' },
+        update: { one: 'Rename section', other: 'Rename sections' },
+        reorder: { one: 'Reorder sections', other: 'Reorder sections' },
+        delete: { one: 'Delete section', other: 'Delete sections' }
+      },
+      filter: {
+        create: { one: 'Create filter', other: 'Create filters' },
+        update: { one: 'Edit filter', other: 'Edit filters' },
+        reorder: { one: 'Reorder filters', other: 'Reorder filters' },
+        delete: { one: 'Delete filter', other: 'Delete filters' }
+      },
+      reminder: {
+        create: { one: 'Add reminder', other: 'Add reminders' },
+        delete: { one: 'Delete reminder', other: 'Delete reminders' }
+      },
+      template: {
+        create: { one: 'Save template', other: 'Save templates' },
+        delete: { one: 'Delete template', other: 'Delete templates' }
+      },
       comment: {
         update: { one: 'Edit comment', other: 'Edit comments' },
         delete: { one: 'Delete comment', other: 'Delete comments' }

@@ -1302,4 +1302,18 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Bug achado pelo E2E:** o zod de `settings.viewOptions` tinha os enums escritos à mão e recusava `deadline`. Agora ele usa `SORTS` e `GROUP_BYS` de `@shared/view-options`, e um teste de unidade confere que todo par oferecido passa (vermelho com os enums antigos).
   - **g (templates):** pela regra do plano, os templates não copiam as datas de vencimento, então também não copiam o prazo; não houve código novo.
   - **Testes:** 1 unit de ordenação e agrupamentos oferecidos, 1 do `regroup`, 1 da validação e 1 E2E (ordenar e agrupar por prazo na Caixa de entrada).
-- [ ] Próximo: E24 (desfazer de seções, filtros, lembretes e templates).
+- [x] E24 parte 1 (a), commit `feat: desfazer de seções (E24)`.
+  - **Base genérica (`db/rows.ts`):**
+    - `readRows`, `writeRows` (upsert pelas colunas do `PRAGMA table_info`; ignora colunas de outra versão) e `logRows`;
+    - payload `RowHistoryPayload` (`entity` `section`/`filter`/`reminder`/`template`, `before`/`after` com as linhas cruas);
+    - `planRows`: desfazer regrava `before` e remove o que só `after` tinha.
+    - Os códigos novos vão no próprio `label`: o `actionFromLegacyLabel` passou a aceitar códigos válidos.
+  - **Seções:** criar, renomear e reordenar (um passo para a ordem toda) registram as linhas. Excluir virou `mutation('section.delete')`: apaga as tarefas-raiz da seção com o `deleteTask` (que leva as subtarefas) e depois a seção, como no original (conferido no bundle: "a seção e as N tarefas dela serão excluídas"). Desfazer a criação de uma seção tira dela as tarefas que entraram por fora do histórico (mesma regra do projeto no E29.4).
+  - **Interface:** a confirmação conta as tarefas ativas da seção; depois de excluir, a store recarrega e mostra o toast "Seção excluída" com Desfazer.
+  - **Bug pego pelo E2E:** o seletor da contagem usava `section` antes da declaração (TDZ), o que derrubava toda visão de projeto. O TypeScript não acusa isso dentro de closures.
+  - **Testes:**
+    - 3 db novos (criar e renomear, reordenar, excluir com tarefas e subtarefas, com desfazer e refazer);
+    - 3 testes antigos ajustados ao comportamento novo: o passo informativo virou criar comentário, o desfazer da criação do projeto ficou em dois passos e a seção do E29.7 agora morre por fora do histórico;
+    - 1 E2E (excluir seção com tarefa, contagem na confirmação, toast Desfazer). O E2E antigo da seção excluída (E29.7) foi reescrito para o comportamento novo.
+  - **Falha intermitente:** o E2E de subtarefas falhou uma vez na suíte inteira e passou 3 vezes sozinho. Hipótese, não provada: a lista renderiza de novo depois do último `addTask` e o foco cai num elemento que sai da página. O teste agora espera o foco real antes do `Ctrl+]`.
+- [ ] Próximo: E24 parte 2 (b: filtros; extras: lembretes e templates).

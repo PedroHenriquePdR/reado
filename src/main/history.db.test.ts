@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { applyMigrations, getSqlite } from './db/database'
 import { HISTORY_KEEP_UNDO, pruneHistory } from './db/helpers'
 import { createProject, listProjects } from './db/projects'
+import { createComment } from './db/comments'
 import { createSection, listSections } from './db/sections'
 import { createProjectFromTemplate, createTemplateFromProject } from './db/templates'
 import { bulkTasks, createTask, getTask, listTasks, updateTask } from './db/tasks'
@@ -98,15 +99,16 @@ describe('uma ação, um passo de desfazer (E9b/E24d)', () => {
 })
 
 describe('pilha de refazer', () => {
-  it('ação não desfazível (seção) não descarta o refazer; ação desfazível descarta', () => {
+  it('ação não desfazível (comentário criado) não descarta o refazer; ação desfazível descarta', () => {
     const task = createTask({ content: 'Original' })
     updateTask({ id: task.id, content: 'Editada' })
     undo()
     expect(getHistoryStatus().canRedo).toBe(true)
 
-    const project = createProject({ name: 'P' })
+    createProject({ name: 'P' })
     undo() // desfaz a criação do projeto; o refazer agora tem 2 passos
-    createSection({ projectId: project.id, name: 'Seção' })
+    // Sections are undoable since E24a: a new comment is still informative.
+    createComment({ taskId: task.id, content: 'Nota' })
     expect(getHistoryStatus().canRedo).toBe(true)
 
     createTask({ content: 'Nova' })
@@ -123,6 +125,10 @@ describe('desfazer "Criar projeto" (E29.4)', () => {
     // (dropped or informative entry): before E29.4 it was deleted too.
     getSqlite().prepare('UPDATE change_log SET undoable = 0 WHERE entity_id = ?').run(later.id)
 
+    // Since E24a the section is a step of its own: undo it, then the project.
+    undo()
+    expect(listSections().map((item) => item.id)).not.toContain(section.id)
+    expect(listTasks().find((task) => task.id === later.id)).toMatchObject({ projectId: project.id, sectionId: null })
     undo()
     expect(listProjects().map((item) => item.id)).not.toContain(project.id)
     expect(listTasks().find((task) => task.id === later.id)).toMatchObject({
@@ -132,7 +138,7 @@ describe('desfazer "Criar projeto" (E29.4)', () => {
 
     redo()
     expect(listProjects().map((item) => item.id)).toContain(project.id)
-    // The section stayed with the project and comes back with it.
+    redo()
     expect(listSections().map((item) => item.id)).toContain(section.id)
   })
 })

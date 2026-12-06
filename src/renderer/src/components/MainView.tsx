@@ -1318,6 +1318,10 @@ function TaskGroup({
   const [sectionMenuOpen, setSectionMenuOpen] = useState(false)
   const [renameOpen, setRenameOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  // The tasks that leave with the section (plan E24a), as the original says.
+  const sectionTaskCount = useAppStore((state) =>
+    group.sectionId ? state.tasks.filter((task) => task.sectionId === group.sectionId && !task.isCompleted).length : 0
+  )
   const [sectionDragOver, setSectionDragOver] = useState(false)
   const [visibleCount, setVisibleCount] = useState(TASK_PAGE_SIZE)
   const previousTaskCount = useRef(rows.length)
@@ -1609,7 +1613,10 @@ function TaskGroup({
           <ConfirmDialog
             open={deleteOpen}
             title="Excluir seção?"
-            description={`A seção “${section.name}” será removida. As tarefas dela serão movidas para “Sem seção”.`}
+            description={t('sections.deleteBody', {
+              name: section.name,
+              count: sectionTaskCount
+            })}
             confirmLabel="Excluir seção"
             danger
             onCancel={() => setDeleteOpen(false)}

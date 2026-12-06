@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Desfazer de seções (E24, parte 1)
+
+- **Desfazer em seções:** criar, renomear, reordenar e excluir seções agora entram no Desfazer (`z`, `Ctrl+Z` e o toast).
+- **Mudança, como no Todoist:** excluir uma seção também exclui as tarefas dela. A confirmação diz quantas tarefas vão junto, e um único Desfazer devolve a seção e as tarefas. O Todoist não desfaz essa exclusão.
+- **Seção criada e depois desfeita:** se uma tarefa entrou nela por fora do histórico, ela fica no projeto, sem seção.
+
 ### Ordenar e agrupar por prazo (E42, parte 3)
 
 - **Opções de visão:** ganharam "Ordenar por: Prazo", com as tarefas sem prazo no fim, e "Agrupar por: Prazo", com os grupos prazo vencido, um por dia e sem prazo. O agrupamento vale na Caixa de entrada, no Hoje, nos projetos, nas etiquetas e nos filtros.

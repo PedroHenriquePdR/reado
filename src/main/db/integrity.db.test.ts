@@ -10,7 +10,7 @@ import {
 import { getSqlite } from './database'
 import { createLabel, getLabel, reorderLabels, updateLabel } from './labels'
 import { createProject } from './projects'
-import { createSection, deleteSection } from './sections'
+import { createSection } from './sections'
 import {
   collectTaskSnapshots,
   createTask,
@@ -146,7 +146,9 @@ describe('contêiner morto no undo (E29.7)', () => {
     const task = createTask({ content: 'Original', projectId: project.id, sectionId: doomed.id })
 
     updateTask({ id: task.id, content: 'Editada' })
-    deleteSection(doomed.id)
+    // The section dies outside the history (deleting it is undoable since
+    // E24a and takes its tasks along).
+    getSqlite().prepare("UPDATE sections SET deleted_at = 'x' WHERE id = ?").run(doomed.id)
     expect(undo().performed).toBe(true)
 
     const restored = getTask(task.id)

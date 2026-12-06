@@ -1348,8 +1348,12 @@ test.describe('ReaDo empacotado', () => {
       await addTask(page, 'Filha E2E')
       await addTask(page, 'Neta E2E')
 
-      // Ctrl+] puts "Filha" under "Pai"; Ctrl+Z undoes; Ctrl+] again.
-      await rowOf('Filha E2E').locator('[data-row-focus]').focus()
+      // Ctrl+] puts "Filha" under "Pai"; Ctrl+Z undoes; Ctrl+] again. The list
+      // re-renders after the last add: wait until the row really has the focus.
+      await expect(async () => {
+        await rowOf('Filha E2E').locator('[data-row-focus]').focus()
+        await expect(rowOf('Filha E2E').locator('[data-row-focus]')).toBeFocused({ timeout: 200 })
+      }).toPass()
       await page.keyboard.press('Control+BracketRight')
       await expect(depthOf('Filha E2E')).toHaveAttribute('data-depth', '1')
       await page.keyboard.press('Control+z')
@@ -1766,7 +1770,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('desfazer edição de tarefa cuja seção foi excluída mantém a tarefa visível', async () => {
+  test('desfazer a exclusão da seção e depois a edição mantém a tarefa visível na seção (E29.7, E24a)', async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
@@ -1785,15 +1789,18 @@ test.describe('ReaDo empacotado', () => {
         ).data
         await rea.tasks.update({ id: task.id, content: 'Tarefa na seção E2E editada' })
         await rea.sections.delete(doomed.id)
-        // Undo the edit: the snapshot still points to the deleted section.
+        // Since E24a the deletion takes the task and is undone first; then
+        // the edit. The section is back, so the task stays in it.
+        await rea.history.undo()
         await rea.history.undo()
         const restored = ((await rea.bootstrap()).data.tasks as Array<{
           id: string
           sectionId: string | null
+          content: string
         }>).find((item) => item.id === task.id)
-        return restored?.sectionId ?? null
+        return restored?.content === 'Tarefa na seção E2E' && restored.sectionId === doomed.id ? 'ok' : JSON.stringify(restored)
       })
-      expect(sectionId).toBeNull()
+      expect(sectionId).toBe('ok')
 
       await page.reload()
       await page.getByRole('button', { name: /Projeto Seções E2E/ }).first().click()
@@ -2979,6 +2986,42 @@ test.describe('ReaDo empacotado', () => {
       await box.getByLabel('Agrupar por').selectOption('deadline')
       await expect(page.locator('[data-group="deadline:none"]')).toContainText('Sem prazo E2E')
       await page.keyboard.press('Escape')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('excluir seção leva as tarefas e Desfazer devolve tudo (E24a)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Seção E2E')
+      await page.getByRole('complementary').getByRole('button', { name: /^Projeto Seção E2E/ }).click()
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Adicionar seção' }).click()
+      const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+      await sectionDialog.getByLabel('Nome da seção').fill('Malas E2E')
+      await sectionDialog.getByRole('button', { name: 'Adicionar seção' }).click()
+      await expect(sectionDialog).toBeHidden()
+
+      const group = page.locator('[data-group]').filter({ hasText: 'Malas E2E' })
+      await group.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Roupas E2E')
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+      await expect(group).toContainText('Roupas E2E')
+
+      await group.getByRole('button', { name: 'Ações da seção' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir seção' }).click()
+      const confirm = page.getByRole('alertdialog', { name: 'Excluir seção?' })
+      await expect(confirm).toContainText('a 1 tarefa dela serão excluídas')
+      await confirm.getByRole('button', { name: 'Excluir seção' }).click()
+      await expect(page.getByText('Malas E2E')).toHaveCount(0)
+      await expect(page.getByText('Roupas E2E')).toHaveCount(0)
+
+      await expectToast(page, 'Seção excluída')
+      await page.getByRole('status').getByRole('button', { name: 'Desfazer' }).click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Malas E2E' })).toContainText('Roupas E2E')
     } finally {
       await closeApp(handle)
     }

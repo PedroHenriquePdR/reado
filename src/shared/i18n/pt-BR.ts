@@ -341,6 +341,13 @@ export const ptBR = {
     clear: 'Remover prazo',
     badge: 'Prazo: {value}'
   },
+  sections: {
+    deleted: 'Seção excluída',
+    deleteBody: {
+      one: 'A seção “{name}” e a {count} tarefa dela serão excluídas. Dá para desfazer logo depois.',
+      other: 'A seção “{name}” e as {count} tarefas dela serão excluídas. Dá para desfazer logo depois.'
+    }
+  },
   dueDatePicker: {
     deadlineLabel: 'Escolher o prazo',
     noDeadline: 'Sem prazo',
@@ -716,6 +723,22 @@ export const ptBR = {
     droppedRedo: 'Esta alteração não pôde ser refeita e foi removida do histórico.',
     stale: 'Outra alteração veio depois; use Desfazer no topo para voltar passo a passo.',
     actions: {
+      section: {
+        create: { one: 'Criar seção', other: 'Criar seções' },
+        update: { one: 'Renomear seção', other: 'Renomear seções' },
+        reorder: { one: 'Reordenar seções', other: 'Reordenar seções' },
+        delete: { one: 'Excluir seção', other: 'Excluir seções' }
+      },
+      filter: {
+        create: { one: 'Criar filtro', other: 'Criar filtros' },
+        update: { one: 'Editar filtro', other: 'Editar filtros' },
+        reorder: { one: 'Reordenar filtros', other: 'Reordenar filtros' },
+        delete: { one: 'Excluir filtro', other: 'Excluir filtros' }
+      },
+      reminder: {
+        create: { one: 'Adicionar lembrete', other: 'Adicionar lembretes' },
+        delete: { one: 'Excluir lembrete', other: 'Excluir lembretes' }
+      },
       comment: {
         update: { one: 'Editar comentário', other: 'Editar comentários' },
         delete: { one: 'Excluir comentário', other: 'Excluir comentários' }
@@ -755,6 +778,8 @@ export const ptBR = {
         delete: { one: 'Excluir etiqueta', other: 'Excluir etiquetas' }
       },
       template: {
+        create: { one: 'Salvar template', other: 'Salvar templates' },
+        delete: { one: 'Excluir template', other: 'Excluir templates' },
         apply: {
           one: 'Criar projeto a partir de template',
           other: 'Criar projetos a partir de template'

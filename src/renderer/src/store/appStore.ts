@@ -1055,12 +1055,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   deleteSection: async (id) => {
     try {
       await unwrap(window.rea.sections.delete(id))
-      set((state) => ({
-        sections: state.sections.filter((section) => section.id !== id),
-        tasks: state.tasks.map((task) =>
-          task.sectionId === id ? { ...task, sectionId: null } : task
-        )
-      }))
+      // The tasks leave with the section (plan E24a); one Undo brings both back.
+      await get().refresh()
+      void get().notifyUndoable(currentT()('sections.deleted'))
       return true
     } catch (error) {
       get().notify(messageOf(error))

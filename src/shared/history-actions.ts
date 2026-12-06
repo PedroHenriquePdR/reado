@@ -22,6 +22,18 @@ export const HISTORY_ACTION_CODES = [
   'task.postpone',
   'comment.update',
   'comment.delete',
+  'section.create',
+  'section.update',
+  'section.reorder',
+  'section.delete',
+  'filter.create',
+  'filter.update',
+  'filter.reorder',
+  'filter.delete',
+  'reminder.create',
+  'reminder.delete',
+  'template.create',
+  'template.delete',
   'task.completeForever',
   'task.priorityReview',
   'task.labels',
@@ -51,6 +63,11 @@ export const UNDOABLE_ENTITY_TYPES: ReadonlySet<string> = new Set([
   'project',
   'label',
   'comment',
+  // Rows written back whole (plan E24).
+  'section',
+  'filter',
+  'reminder',
+  'template',
   'batch'
 ])
 
@@ -106,5 +123,8 @@ const LEGACY_LABELS: Record<string, HistoryActionCode> = {
 
 /** Code for a label written by v0.1–v0.3 (or by call sites still passing labels). */
 export function actionFromLegacyLabel(label: unknown): HistoryActionCode {
-  return typeof label === 'string' ? (LEGACY_LABELS[label] ?? 'legacy') : 'legacy'
+  if (typeof label !== 'string') return 'legacy'
+  // Newer steps carry the code itself (plan E24).
+  if (isHistoryActionCode(label)) return label
+  return LEGACY_LABELS[label] ?? 'legacy'
 }

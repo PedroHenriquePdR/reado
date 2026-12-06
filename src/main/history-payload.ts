@@ -3,6 +3,7 @@ import type { ProjectBundle } from './db/project-snapshots'
 import type { LabelBundle } from './db/labels'
 import type { ReminderTime } from './db/reminders'
 import type { CommentRow } from './db/comments'
+import type { Row, RowEntity } from './db/rows'
 import {
   advanceCompletionId,
   completionRow,
@@ -51,7 +52,29 @@ export interface CommentHistoryPayload {
   after: CommentRow
 }
 
-export type HistoryPayload = TaskHistoryPayload | ProjectHistoryPayload | LabelHistoryPayload | CommentHistoryPayload
+/** Rows of sections, filters, reminders or templates, before and after (plan E24). */
+export interface RowHistoryPayload {
+  undoable: true
+  entity: RowEntity
+  action: 'create' | 'update' | 'delete' | 'reorder'
+  label: string
+  before: Row[]
+  after: Row[]
+}
+
+export type HistoryPayload =
+  | TaskHistoryPayload
+  | ProjectHistoryPayload
+  | LabelHistoryPayload
+  | CommentHistoryPayload
+  | RowHistoryPayload
+
+const ROW_ENTITIES: ReadonlySet<string> = new Set(['section', 'filter', 'reminder', 'template'])
+
+/** Whether a payload is a task's (the only kind with completions and reminder times). */
+function isTaskPayload(payload: HistoryPayload): payload is TaskHistoryPayload {
+  return payload.entity === undefined || payload.entity === 'task'
+}
 
 /**
  * One undo step made of several changes (written by mutation(), e.g. a bulk
@@ -173,7 +196,7 @@ function normalizeReminders(value: unknown): TaskHistoryPayload['reminders'] | u
 
 /** Reminder times to write back when undoing or redoing a task payload (E21). */
 export function planReminders(payload: HistoryPayload, direction: HistoryDirection): ReminderTime[] {
-  if (payload.entity === 'project' || payload.entity === 'label' || payload.entity === 'comment' || !payload.reminders) return []
+  if (!isTaskPayload(payload) || !payload.reminders) return []
   return direction === 'undo' ? payload.reminders.before : payload.reminders.after
 }
 
@@ -261,9 +284,7 @@ export function planCompletions(
   direction: HistoryDirection,
   entry?: HistoryEntryRef
 ): { insert: CompletionRow[]; remove: string[] } {
-  if (payload.entity === 'project' || payload.entity === 'label' || payload.entity === 'comment') {
-    return { insert: [], remove: [] }
-  }
+  if (!isTaskPayload(payload)) return { insert: [], remove: [] }
   const { added, removed } = payload.completions ?? legacyCompletions(payload, entry)
   return direction === 'undo'
     ? { insert: removed, remove: added.map((row) => row.id) }
@@ -369,6 +390,40 @@ function normalizeComment(parsed: Record<string, unknown>): CommentHistoryPayloa
   return { undoable: true, entity: 'comment', action: parsed.action, label: parsed.label, before: parsed.before, after: parsed.after }
 }
 
+function isRowArray(value: unknown): value is Row[] {
+  return Array.isArray(value) && value.every((row) => isRecord(row) && typeof row.id === 'string')
+}
+
+function normalizeRows(parsed: Record<string, unknown>): RowHistoryPayload | null {
+  const actions = ['create', 'update', 'delete', 'reorder'] as const
+  if (parsed.undoable !== true || !actions.includes(parsed.action as (typeof actions)[number])) return null
+  if (typeof parsed.label !== 'string' || !isRowArray(parsed.before) || !isRowArray(parsed.after)) return null
+  return {
+    undoable: true,
+    entity: parsed.entity as RowEntity,
+    action: parsed.action as RowHistoryPayload['action'],
+    label: parsed.label,
+    before: parsed.before,
+    after: parsed.after
+  }
+}
+
+/**
+ * Rows an undo or redo writes back, and the ids it removes: undo restores
+ * `before` and removes what only `after` had (a creation); redo the opposite.
+ */
+export function planRows(
+  payload: HistoryPayload,
+  direction: HistoryDirection
+): { entity: RowEntity; write: Row[]; remove: string[] } | null {
+  if (!ROW_ENTITIES.has(payload.entity ?? '')) return null
+  const rows = payload as RowHistoryPayload
+  const write = direction === 'undo' ? rows.before : rows.after
+  const other = direction === 'undo' ? rows.after : rows.before
+  const kept = new Set(write.map((row) => row.id))
+  return { entity: rows.entity, write, remove: other.map((row) => row.id).filter((id) => !kept.has(id)) }
+}
+
 /** The comment row an undo or redo writes back. */
 export function planComment(payload: HistoryPayload, direction: HistoryDirection): CommentRow | null {
   if (payload.entity !== 'comment') return null
@@ -377,6 +432,7 @@ export function planComment(payload: HistoryPayload, direction: HistoryDirection
 
 function normalizeSingle(parsed: Record<string, unknown>): HistoryPayload | null {
   if (parsed.entity === 'comment') return normalizeComment(parsed)
+  if (typeof parsed.entity === 'string' && ROW_ENTITIES.has(parsed.entity)) return normalizeRows(parsed)
   if (parsed.entity === 'project') return normalizeProject(parsed)
   if (parsed.entity === 'label') return normalizeLabel(parsed)
   if (parsed.entity === undefined || parsed.entity === 'task') return normalizeTask(parsed)
@@ -424,7 +480,7 @@ export function planHistory(
   payload: HistoryPayload,
   direction: HistoryDirection
 ): HistoryPlan {
-  if (payload.entity === 'comment') {
+  if (payload.entity === 'comment' || ROW_ENTITIES.has(payload.entity ?? '')) {
     return { entity: 'task', action: 'none', taskSnapshots: [], projectBundles: [], labelBundles: [], restoreLabelLinks: false }
   }
   if (payload.entity === 'project') {
@@ -493,6 +549,9 @@ export function planHistory(
     }
   }
 
+  if (!isTaskPayload(payload)) {
+    return { entity: 'task', action: 'none', taskSnapshots: [], projectBundles: [], labelBundles: [], restoreLabelLinks: false }
+  }
   const snapshots = direction === 'undo' ? payload.before : payload.after
   if (snapshots && snapshots.length > 0) {
     return {
