@@ -966,6 +966,10 @@ export const en: Catalog = {
     backupHint: 'Back up locally in Preferences → Backups.'
   },
   preferencesDialog: {
+    on: 'On',
+    off: 'Off',
+    appearance: 'Appearance',
+    system: 'System',
     title: 'Preferences',
     exported: 'Backup exported',
     imported: 'Backup imported. The app was updated.',
@@ -1146,6 +1150,8 @@ export const en: Catalog = {
     }
   },
   preferences: {
+    testReminderTitle: 'Send a test reminder',
+    testReminderHint: 'To check that the system shows ReaDo’s notifications: a test reminder shows up now.',
     startMinimized: 'Start minimized',
     startMinimizedHint: 'When it starts with the system, ReaDo stays in the tray.',
     shortcuts: {
@@ -1208,7 +1214,10 @@ export const en: Catalog = {
     },
     sidebar: {
       viewHint: 'Show in the sidebar.',
-      counts: 'Show task counts',
+      show: 'Show in the sidebar',
+      counts: 'Show task count',
+      example: 'Example:',
+      samples: { work: 'Work', home: 'Home', study: 'Studies' },
       countsHint: 'The number of tasks next to each view.'
     },
     productivity: {
@@ -1225,7 +1234,7 @@ export const en: Catalog = {
       vacation: 'Vacation mode',
       vacationHint: 'While it is on, your streak and karma stay as they are, even without meeting the goals.'
     },
-    testReminder: 'Send a test reminder',
+    testReminder: 'Test notification',
     testReminderUnsupported: 'This system does not show notifications',
     smartDates: 'Recognize dates while typing',
     smartDatesHint: 'Reads “tomorrow”, “friday 3pm” and “every monday” in Add task. Off, the date stays in the title.',

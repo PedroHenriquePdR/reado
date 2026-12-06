@@ -2141,7 +2141,7 @@ test.describe('ReaDo empacotado', () => {
         }
       })
       const preferences = await openPreferences(page, 'Lembretes')
-      await preferences.getByRole('button', { name: 'Enviar lembrete de teste' }).click()
+      await preferences.getByRole('button', { name: 'Testar notificação' }).click()
       await expect
         .poll(() => app.evaluate(() => (globalThis as { __shownNotifications?: string[] }).__shownNotifications ?? []))
         .toEqual(['Lembrete de teste do ReaDo | Se você está vendo isto, os lembretes vão aparecer aqui.'])
@@ -3796,7 +3796,7 @@ test.describe('ReaDo empacotado', () => {
       await sections.getByRole('button', { name: 'Barra lateral', exact: true }).click()
       const nav = page.getByRole('navigation', { name: 'Navegação principal' })
       await expect(nav.getByRole('button', { name: /^Arquivados/ })).toBeVisible()
-      await preferences.getByRole('button', { name: 'Arquivados', exact: true }).click()
+      await preferences.getByRole('checkbox', { name: 'Arquivados' }).uncheck()
       await expect(nav.getByRole('button', { name: /^Arquivados/ })).toHaveCount(0)
     } finally {
       await closeApp(handle)

@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Preferências mais próximas do Todoist (E50, ajuste)
+
+- **Interruptores como no original:** o título em cima, o interruptor à esquerda com "Ativado"/"Desativado" e a explicação embaixo.
+- **Barra lateral:** caixas de seleção com o ícone de cada visão, e "Mostrar contador de tarefas" com um exemplo.
+- **Tema:** "Aparência" com Claro, Escuro e Sistema lado a lado.
+- **Produtividade:** os objetivos diário e semanal com o rótulo em cima do campo; "Dias de folga" como título.
+- **Lembretes:** "Enviar lembrete de teste" com a explicação e o botão "Testar notificação".
+
 ### Passe de desempenho e de acessibilidade (v0.9.0)
 
 - **Concluir uma tarefa ficou mais leve:** o som de conclusão passou a tocar depois que a lista responde. Antes, a primeira conclusão criava o áudio no mesmo passo e travava a interface por uns 60 ms.

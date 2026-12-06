@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
   AlarmClock,
+  Archive,
+  CalendarDays,
+  CalendarRange,
+  Inbox,
   Bell,
   PlusCircle,
   Search,
@@ -90,6 +94,15 @@ function formatBackupTime(time: number): string {
   const date = new Date(time)
   const pad = (value: number): string => String(value).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/** The icons of the sidebar's fixed views, as in the sidebar. */
+const SIDEBAR_ICONS: Record<(typeof SIDEBAR_VIEWS)[number], React.ReactNode> = {
+  inbox: <Inbox size={16} aria-hidden />,
+  today: <CalendarDays size={16} aria-hidden />,
+  upcoming: <CalendarRange size={16} aria-hidden />,
+  productivity: <TrendingUp size={16} aria-hidden />,
+  archive: <Archive size={16} aria-hidden />
 }
 
 export function PreferencesDialog(): React.JSX.Element | null {
@@ -550,47 +563,67 @@ export function PreferencesDialog(): React.JSX.Element | null {
               ) : null}
               {section === 'theme' ? (
                 <>
-                  <label className={styles.row}>
-                    <span className={styles.rowLabel}>{t('preferencesDialog.theme')}</span>
-                    <select
-                      className={styles.select}
-                      value={draft.theme}
-                      onChange={(event) =>
-                        patch({
-                          theme: event.target.value as AppSettings['theme']
-                        })
-                      }
-                    >
-                      <option value="system">{t('preferences.general.languageSystem')}</option>
-                      <option value="light">{t('preferencesDialog.light')}</option>
-                      <option value="dark">{t('preferencesDialog.dark')}</option>
-                    </select>
-                  </label>
+                  {/* As the original: "Aparência" with Claro, Escuro and Sistema. */}
+                  <span className={styles.settingTitle} id="preferences-appearance">
+                    {t('preferencesDialog.appearance')}
+                  </span>
+                  <div className={styles.segmented} role="group" aria-labelledby="preferences-appearance">
+                    {(['light', 'dark', 'system'] as const).map((theme) => (
+                      <button
+                        key={theme}
+                        type="button"
+                        className={styles.segment}
+                        aria-pressed={draft.theme === theme}
+                        onClick={() => patch({ theme })}
+                      >
+                        {theme === 'light'
+                          ? t('preferencesDialog.light')
+                          : theme === 'dark'
+                            ? t('preferencesDialog.dark')
+                            : t('preferencesDialog.system')}
+                      </button>
+                    ))}
+                  </div>
                 </>
               ) : null}
               {section === 'sidebar' ? (
                 <>
+                  {/* As the original: check boxes with the views' icons. */}
+                  <span className={styles.settingTitle}>{t('preferences.sidebar.show')}</span>
                   {SIDEBAR_VIEWS.map((view) => (
-                    <ToggleRow
-                      key={view}
-                      label={t(`sidebar.${view}` as never)}
-                      hint={t('preferences.sidebar.viewHint')}
-                      checked={!draft.sidebarHidden.includes(view)}
-                      onChange={(checked) =>
-                        patch({
-                          sidebarHidden: checked
-                            ? draft.sidebarHidden.filter((item) => item !== view)
-                            : [...draft.sidebarHidden, view]
-                        })
-                      }
-                    />
+                    <label key={view} className={styles.checkRow}>
+                      <input
+                        type="checkbox"
+                        checked={!draft.sidebarHidden.includes(view)}
+                        onChange={(event) =>
+                          patch({
+                            sidebarHidden: event.target.checked
+                              ? draft.sidebarHidden.filter((item) => item !== view)
+                              : [...draft.sidebarHidden, view]
+                          })
+                        }
+                      />
+                      {SIDEBAR_ICONS[view]}
+                      {t(`sidebar.${view}` as never)}
+                    </label>
                   ))}
+                  <div className={styles.divider} />
                   <ToggleRow
                     label={t('preferences.sidebar.counts')}
-                    hint={t('preferences.sidebar.countsHint')}
+                    hint=""
                     checked={draft.sidebarCounts}
                     onChange={(checked) => patch({ sidebarCounts: checked })}
                   />
+                  <span className={styles.rowHint}>{t('preferences.sidebar.example')}</span>
+                  <ul className={styles.countExample} aria-hidden>
+                    {(['work', 'home', 'study'] as const).map((sample, index) => (
+                      <li key={sample}>
+                        <span className={styles.countExampleHash}>#</span>
+                        {t(`preferences.sidebar.samples.${sample}` as never)}
+                        {draft.sidebarCounts ? <span className={styles.countExampleNumber}>{[3, 5, 1][index]}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
                 </>
               ) : null}
               {section === 'productivity' ? (
@@ -688,6 +721,9 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     </select>
                   </label>
                   {/* As in the original: check that the system shows the notifications (E21d). */}
+                  <div className={styles.divider} />
+                  <span className={styles.settingTitle}>{t('preferences.testReminderTitle')}</span>
+                  <span className={styles.rowHint}>{t('preferences.testReminderHint')}</span>
                   <div className={styles.row}>
                     <button
                       type="button"
@@ -941,22 +977,28 @@ function ToggleRow({
   checked: boolean
   onChange: (checked: boolean) => void
 }): React.JSX.Element {
+  const t = useT()
+  // As the original: the title, then the switch on the left with
+  // "Ativado"/"Desativado", then the hint.
   return (
-    <label className={styles.toggleRow}>
-      <span className={styles.toggleText}>
-        <span className={styles.rowLabel}>{label}</span>
-        <span className={styles.rowHint}>{hint}</span>
+    <div className={styles.toggleRow}>
+      <span className={styles.settingTitle}>{label}</span>
+      <span className={styles.toggleLine}>
+        <button
+          type="button"
+          className={styles.toggle}
+          data-checked={checked}
+          onClick={() => onChange(!checked)}
+          aria-pressed={checked}
+          aria-label={label}
+        >
+          <span className={styles.toggleThumb} />
+        </button>
+        <span className={styles.toggleState} aria-hidden>
+          {checked ? t('preferencesDialog.on') : t('preferencesDialog.off')}
+        </span>
       </span>
-      <button
-        type="button"
-        className={styles.toggle}
-        data-checked={checked}
-        onClick={() => onChange(!checked)}
-        aria-pressed={checked}
-        aria-label={label}
-      >
-        <span className={styles.toggleThumb} />
-      </button>
-    </label>
+      {hint ? <span className={styles.rowHint}>{hint}</span> : null}
+    </div>
   )
 }

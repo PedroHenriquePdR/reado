@@ -1929,4 +1929,15 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - **Repetição do job, mesmo commit:** os mesmos testes levaram de 431 a 478 ms, o tempo da v0.8.0, e o job passou (inclusive o subconjunto `@windows` do E2E). Foi variação do runner, não do código.
     - **Resultado do `build.yml` disparado à mão:** Linux, macOS e Windows verdes sem assinatura. O preparo do E3 não mudou o build.
     - Achado à parte: o teste de completude do catálogo era quadrático (1,5 s no Windows); agora usa um conjunto (6 ms).
+- [x] Comparação das demais seções das Preferências com o original, commit `fix: preferências mais próximas do Todoist (E50)`.
+  - **Original** (cópia do perfil, só abrir as seções e fotografar; as fotos tinham dados da conta e foram apagadas): Barra lateral, Tema, Produtividade, Lembretes e Notificações.
+  - **Diferenças achadas e ajustadas:**
+    - o interruptor do original fica à esquerda, com "Ativado"/"Desativado", sob o título e com a dica embaixo; o `ToggleRow` mudou para esse formato, que vale em todas as seções;
+    - a Barra lateral do original tem caixas de seleção com o ícone de cada visão e um exemplo do contador;
+    - o Tema tem "Aparência" com um seletor segmentado;
+    - os objetivos vêm com o rótulo em cima de um campo estreito;
+    - o lembrete de teste tem título e explicação (o botão passou a "Testar notificação", como o "Testar desktop" do original).
+  - **Fora do escopo local, sem equivalente:** temas nomeados (backlog), "outros aplicativos", lembretes por celular e e-mail, e as notificações de colaboração do projeto.
+  - Fotos do ReaDo depois do ajuste conferidas: Barra lateral, Tema, Produtividade e Lembretes.
+  - **E2E:** o teste do E50 marca a caixa "Arquivados", e o do lembrete de teste usa o novo nome do botão.
 - [ ] Próximo: M7 no Windows e a release (só com OK).

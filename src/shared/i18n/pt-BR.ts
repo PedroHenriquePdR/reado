@@ -968,6 +968,10 @@ export const ptBR = {
     backupHint: 'Faça backup local em Preferências → Backups.'
   },
   preferencesDialog: {
+    on: 'Ativado',
+    off: 'Desativado',
+    appearance: 'Aparência',
+    system: 'Sistema',
     title: 'Preferências',
     exported: 'Backup exportado com sucesso',
     imported: 'Backup importado. O app foi atualizado.',
@@ -1148,6 +1152,8 @@ export const ptBR = {
     }
   },
   preferences: {
+    testReminderTitle: 'Enviar lembrete de teste',
+    testReminderHint: 'Para conferir se o sistema mostra as notificações do ReaDo: um lembrete de teste aparece agora.',
     startMinimized: 'Iniciar minimizado',
     startMinimizedHint: 'Ao iniciar com o sistema, o ReaDo fica só na bandeja.',
     shortcuts: {
@@ -1210,7 +1216,10 @@ export const ptBR = {
     },
     sidebar: {
       viewHint: 'Mostrar na barra lateral.',
-      counts: 'Mostrar a contagem de tarefas',
+      show: 'Mostrar na barra lateral',
+      counts: 'Mostrar contador de tarefas',
+      example: 'Exemplo:',
+      samples: { work: 'Trabalho', home: 'Casa', study: 'Estudos' },
       countsHint: 'O número de tarefas ao lado de cada visão.'
     },
     productivity: {
@@ -1227,7 +1236,7 @@ export const ptBR = {
       vacation: 'Modo férias',
       vacationHint: 'Enquanto estiver ligado, a sequência e o karma ficam como estão, mesmo sem bater os objetivos.'
     },
-    testReminder: 'Enviar lembrete de teste',
+    testReminder: 'Testar notificação',
     testReminderUnsupported: 'Este sistema não mostra notificações',
     smartDates: 'Reconhecer datas ao digitar',
     smartDatesHint: 'Lê “amanhã”, “sexta 15h” e “toda segunda” no Adicionar tarefa. Desligado, a data fica no título.',

@@ -534,3 +534,138 @@ html[data-theme='dark'] .overlay {
   align-items: center;
   gap: 4px;
 }
+
+/* As the original's settings (plan E50): title, switch on the left with its
+   state, hint below; check boxes for the sidebar; a segmented appearance. */
+.toggleRow {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 0 2px;
+}
+
+.settingTitle {
+  display: block;
+  margin-top: 10px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.toggleRow .settingTitle {
+  margin-top: 0;
+}
+
+.toggleLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toggleState {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.toggleRow .rowHint {
+  font-size: 12px;
+}
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.checkRow input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent-solid);
+}
+
+.divider {
+  margin: 14px 0 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+}
+
+.segment {
+  padding: 5px 12px;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.segment[aria-pressed='true'] {
+  background: var(--bg-elevated);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.countExample {
+  width: min(220px, 100%);
+  margin: 6px 0 0;
+  padding: 6px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  list-style: none;
+}
+
+.countExample li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.countExampleHash {
+  color: var(--text-muted);
+}
+
+.countExampleNumber {
+  margin-left: auto;
+  color: var(--text-muted);
+}
+
+/* Goals as the original: bold label over a narrow number field. */
+.paneBody .row:has(> input) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 0 2px;
+}
+
+.paneBody .row:has(> input) .rowLabel {
+  flex: none;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.paneBody .row:has(> input) > input {
+  width: min(220px, 100%);
+  height: 32px;
+  font-size: 14px;
+}
+
+.paneBody .daysOff legend {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
