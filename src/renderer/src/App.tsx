@@ -166,7 +166,7 @@ export default function App(): React.JSX.Element {
           <CheckCircle2 size={28} strokeWidth={2.4} />
         </div>
         <div className={styles.splashTitle}>ReaDo</div>
-        <div className={styles.splashText}>Carregando suas tarefas…</div>
+        <div className={styles.splashText}>{t('app.loading')}</div>
       </div>
     )
   }
@@ -175,11 +175,11 @@ export default function App(): React.JSX.Element {
     return (
       <div className={styles.splash}>
         <div className={styles.errorIcon}>!</div>
-        <div className={styles.splashTitle}>Não foi possível abrir o aplicativo</div>
+        <div className={styles.splashTitle}>{t('app.openFailed')}</div>
         <div className={styles.splashText}>{error}</div>
         <button className={styles.retryButton} onClick={() => window.location.reload()}>
           <RefreshCw size={14} />
-          Tentar novamente
+          {t('app.retry')}
         </button>
       </div>
     )

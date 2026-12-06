@@ -20,7 +20,21 @@ interface FilterDialogProps {
 /** Longest query, as in the original app (decision 23). */
 const MAX_QUERY_LENGTH = LIMITS.filterQuery
 
-/** Queries shown as examples (pt and en keywords always work). */
+/** Queries shown as examples, in the interface language (both always work). */
+const EXAMPLES_EN = [
+  'today',
+  'overdue',
+  'p1',
+  '@work',
+  '#Personal',
+  'no date',
+  'next 7 days',
+  'this week',
+  'today, tomorrow',
+  '##Work',
+  'due before: monday',
+  'deadline before: friday'
+]
 const EXAMPLES = [
   'hoje',
   'atrasadas',
@@ -143,7 +157,7 @@ export function FilterDialog({
       />
       <div className={styles.examples}>
         <span>{t('filters.dialog.examples')}</span>
-        {EXAMPLES.map((example) => (
+        {(t.language === 'en' ? EXAMPLES_EN : EXAMPLES).map((example) => (
           <code key={example}>{example}</code>
         ))}
       </div>

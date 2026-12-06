@@ -13,7 +13,7 @@ import {
   Target,
   Clock
 } from 'lucide-react'
-import { colorVar, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
+import { colorVar, PRIORITY_COLORS } from '../lib/colors'
 import { dueTone, formatClock, formatDue } from '../lib/format'
 import type { TaskNode } from '../lib/selectors'
 import { matchCommand } from '../lib/commands'
@@ -279,7 +279,7 @@ export function TaskRow({
           <button
             className={clsx(styles.selectBox, selected && styles.selectBoxChecked)}
             onClick={() => onToggleSelect?.(node.id)}
-            aria-label={selected ? 'Desmarcar tarefa' : 'Selecionar tarefa'}
+            aria-label={selected ? t('taskRow.deselect') : t('taskRow.select')}
             aria-pressed={selected}
           >
             {selected ? <Check size={11} strokeWidth={3} /> : null}
@@ -291,8 +291,8 @@ export function TaskRow({
             {...dragHandleProps.listeners}
             data-drag-handle=""
             tabIndex={tabIndex}
-            aria-label="Mover tarefa"
-            title="Mover tarefa"
+            aria-label={t('taskRow.move')}
+            title={t('taskRow.move')}
           >
             <GripVertical size={13} />
           </button>
@@ -323,8 +323,8 @@ export function TaskRow({
             tabIndex={tabIndex}
             className={clsx(styles.checkbox, node.isCompleted && styles.checked)}
             onClick={() => void toggleTask(node.id, !node.isCompleted)}
-            aria-label={node.isCompleted ? 'Reabrir tarefa' : 'Concluir tarefa'}
-            title={node.isRecurring ? 'Concluir avança a recorrência' : undefined}
+            aria-label={node.isCompleted ? t('taskPanel.reopen') : t('taskPanel.complete')}
+            title={node.isRecurring ? t('taskRow.recurringHint') : undefined}
           >
             <Check className={styles.checkIcon} size={12} strokeWidth={3} />
           </button>
@@ -393,9 +393,9 @@ export function TaskRow({
           <span
             className={styles.priorityFlag}
             style={{ color: PRIORITY_COLORS[node.priority] }}
-            title={PRIORITY_LABELS[node.priority]}
+            title={t('taskMenu.priorityItem', { priority: node.priority })}
             role="img"
-            aria-label={PRIORITY_LABELS[node.priority]}
+            aria-label={t('taskMenu.priorityItem', { priority: node.priority })}
           >
             <Flag size={13} fill="currentColor" />
           </span>

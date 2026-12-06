@@ -4,6 +4,7 @@ import { Check, Minus } from 'lucide-react'
 import type { Task } from '@shared/types'
 import { colorVar } from '../lib/colors'
 import { buildBulkLabelInput, getBulkLabelState } from '../lib/bulk'
+import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { Dialog } from './Dialog'
 import styles from './BulkDialogs.module.css'
@@ -19,6 +20,7 @@ export function BulkMoveDialog({
   onCancel,
   onApply
 }: BulkMoveDialogProps): React.JSX.Element | null {
+  const t = useT()
   const projects = useAppStore((state) => state.projects)
   const sections = useAppStore((state) => state.sections)
   const [projectId, setProjectId] = useState('')
@@ -43,15 +45,15 @@ export function BulkMoveDialog({
     <Dialog
       open={open}
       onClose={onCancel}
-      label="Mover tarefas"
+      label={t('bulk.moveTitle')}
       overlayClassName={styles.overlay}
       className={styles.dialog}
     >
-      <h2 className={styles.title}>Mover tarefas</h2>
-      <p className={styles.description}>Escolha o projeto e, opcionalmente, a seção de destino.</p>
+      <h2 className={styles.title}>{t('bulk.moveTitle')}</h2>
+      <p className={styles.description}>{t('bulk.moveDescription')}</p>
 
       <label className={styles.label} htmlFor={projectFieldId}>
-        Projeto
+        {t('taskPanel.project')}
       </label>
       <select
         id={projectFieldId}
@@ -62,7 +64,7 @@ export function BulkMoveDialog({
           setSectionId('')
         }}
       >
-        <option value="">Caixa de entrada</option>
+        <option value="">{t('sidebar.inbox')}</option>
         {buildProjectRows(projects).map((row) => (
           <option key={row.node.id} value={row.node.id}>
             {indentedName(row.node.name, row.depth)}
@@ -73,7 +75,7 @@ export function BulkMoveDialog({
       {projectId && projectSections.length > 0 ? (
         <>
           <label className={styles.label} htmlFor={sectionFieldId}>
-            Seção
+            {t('taskPanel.section')}
           </label>
           <select
             id={sectionFieldId}
@@ -81,7 +83,7 @@ export function BulkMoveDialog({
             value={sectionId}
             onChange={(event) => setSectionId(event.target.value)}
           >
-            <option value="">Sem seção</option>
+            <option value="">{t('taskPanel.noSection')}</option>
             {projectSections.map((section) => (
               <option key={section.id} value={section.id}>
                 {section.name}
@@ -93,7 +95,7 @@ export function BulkMoveDialog({
 
       <div className={styles.actions}>
         <button className={styles.cancel} onClick={onCancel}>
-          Cancelar
+          {t('common.cancel')}
         </button>
         <button
           className={styles.confirm}
@@ -101,7 +103,7 @@ export function BulkMoveDialog({
             void onApply(projectId || null, sectionId || null)
           }
         >
-          Mover
+          {t('bulk.move')}
         </button>
       </div>
     </Dialog>
@@ -121,6 +123,7 @@ export function BulkLabelsDialog({
   onCancel,
   onApply
 }: BulkLabelsDialogProps): React.JSX.Element | null {
+  const t = useT()
   const labels = useAppStore((state) => state.labels)
   const [changes, setChanges] = useState<Record<string, boolean | undefined>>({})
 
@@ -146,18 +149,16 @@ export function BulkLabelsDialog({
     <Dialog
       open={open}
       onClose={onCancel}
-      label="Etiquetas em lote"
+      label={t('bulk.labelsLabel')}
       overlayClassName={styles.overlay}
       className={styles.dialog}
     >
-      <h2 className={styles.title}>Etiquetas</h2>
-      <p className={styles.description}>
-        Marque para adicionar ou desmarque para remover nas tarefas selecionadas.
-      </p>
+      <h2 className={styles.title}>{t('taskPanel.labels')}</h2>
+      <p className={styles.description}>{t('bulk.labelsDescription')}</p>
 
       <div className={styles.labelList}>
         {labels.length === 0 ? (
-          <p className={styles.empty}>Nenhuma etiqueta criada ainda.</p>
+          <p className={styles.empty}>{t('bulk.noLabels')}</p>
         ) : (
           labels.map((label) => {
             const state = getBulkLabelState(tasks, label.id)
@@ -192,10 +193,10 @@ export function BulkLabelsDialog({
 
       <div className={styles.actions}>
         <button className={styles.cancel} onClick={onCancel}>
-          Cancelar
+          {t('common.cancel')}
         </button>
         <button className={styles.confirm} onClick={submit}>
-          Aplicar
+          {t('bulk.apply')}
         </button>
       </div>
     </Dialog>

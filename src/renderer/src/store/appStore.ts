@@ -680,8 +680,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       void get().refreshHistoryStatus()
       get().notify(
         result.movedToInbox > 0
-          ? `${result.count} tarefa(s) restaurada(s); ${result.movedToInbox} foram para a Caixa de entrada porque o projeto está arquivado ou foi excluído`
-          : `${result.count} tarefa(s) restaurada(s)`,
+          ? currentT()('archiveView.restoredMoved', { count: result.count, moved: result.movedToInbox })
+          : currentT()('archiveView.restored', { count: result.count }),
         'success'
       )
       return true
@@ -706,7 +706,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             : state.activeView
       }))
       get().notify(
-        `Projeto arquivado (${result.count} tarefa(s))`,
+        currentT()('archiveView.projectArchived', { count: result.count }),
         'success'
       )
       return true
@@ -722,7 +722,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       await get().refresh()
       await get().refreshArchive()
       void get().refreshHistoryStatus()
-      get().notify('Projeto restaurado', 'success')
+      get().notify(currentT()('archiveView.projectRestored'), 'success')
       return true
     } catch (error) {
       get().notify(messageOf(error))

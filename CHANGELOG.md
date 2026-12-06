@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Interface em inglês (E27c2, parte 2)
+
+- **Tudo em inglês:** painel da tarefa, listas, títulos das visões, estados vazios, Preferências, ações em massa, Adicionar tarefa (com exemplos em inglês), templates, Arquivados, etiquetas e mensagens.
+- **Plurais certos** onde antes havia "(s)": "2 selecionadas", "Excluir 3 tarefas?", "1 tarefa restaurada".
+- **Exemplos no idioma:** os exemplos de consulta do diálogo de filtro seguem o idioma da interface; as palavras-chave dos dois idiomas continuam valendo.
+- A dica do primeiro uso agora aponta para Preferências → Backups (antes, "Dados", que não existe mais).
+
 ### Seletor de idioma e datas no idioma da interface (E27c2, parte 1)
 
 - **Idioma** em Preferências → Geral, o primeiro campo, como no Todoist: Seguir o sistema, Português (Brasil) ou English. A troca vale na hora, inclusive para o menu da aplicação e a bandeja.

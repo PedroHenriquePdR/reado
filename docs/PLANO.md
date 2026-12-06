@@ -1874,4 +1874,19 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:**
     - unit: completude do `en` (falhava com 28 chaves), reserva com catálogo parcial e datas em inglês, vermelhos antes;
     - 1 E2E: perfil novo nasce com `system`; perfil em pt-BR sem o `READO_LANGUAGE` troca para English (navegação, menu da aplicação, "Today · Dec 6" em Em breve) e volta.
-- [ ] Próximo: E27c2, parte 2 (os textos fixos do renderer para o catálogo, componente por componente, baixando o ratchet), depois a parte 3 (main: diálogos, notificações e textos de reserva) e o smoke E2E em inglês.
+- [x] E27c2, parte 2 (renderer), commit `feat: interface em inglês (E27c2)`.
+  - **Varredura:** `ui-scan` (na pasta temporária) leu todo texto de JSX, os atributos não técnicos e os literais com cara de frase, com o mesmo parser do `check-i18n`. Pegou textos que o ratchet não conta, como mensagens de `notify` e títulos do `selectors.ts`.
+  - **Migrados para o catálogo**, em namespaces por componente (`taskPanel`, `mainView`, `preferencesDialog`, `views`, `bulk`, `quickAddText`, `templateDialog`, `taskRow`, `archiveView`, `composer`, `labelDialog`, `app`):
+    - painel da tarefa, `MainView`, Preferências e títulos e estados vazios das visões;
+    - ações em massa, Adicionar tarefa (diálogo e janela rápida), templates, linha da tarefa e Arquivados;
+    - filtro, rótulo, `PromptDialog`/`InlineNameForm` (padrão "Salvar" pelo catálogo), tela de carregamento e mensagens do store.
+  - **Ajustes:**
+    - o `PRIORITY_LABELS` fixo foi trocado por `taskMenu.priorityItem` e removido;
+    - os "(s)" viraram plurais de verdade (o teste de desempenho passou a esperar "500 selecionadas");
+    - o `restoredMoved` ficou neutro quanto ao segundo número, para não sair "1 foram";
+    - os exemplos de filtro em inglês usam só palavras-chave que o `keywords.ts` aceita.
+  - **Ratchet do `check-i18n`:** de 203 para 18. Os 18 restantes são técnicos (nome do app, "Quick add", teclas).
+  - **Removível (não apaguei):** `src/renderer/src/lib/shortcuts.ts` não é importado por ninguém desde que a ajuda passou a vir do registro de comandos (E15c).
+  - **Teste:** smoke E2E em inglês percorre Caixa de entrada, Hoje, Em breve, Produtividade, Arquivados, painel da tarefa, Adicionar tarefa e as 9 seções das Preferências, e falha se aparecer palavra típica do português.
+    - Contraprova: com a interface em pt-BR, o mesmo teste falhou listando "Adicionar tarefa | Caixa de entrada | Hoje…".
+- [ ] Próximo: E27c2, parte 3 (main: diálogos do sistema, mensagens de atualização e textos de reserva).

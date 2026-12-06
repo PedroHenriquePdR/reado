@@ -4125,4 +4125,58 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('smoke em inglês: as telas principais sem português (E27c2)', async () => {
+    const handle = await launchApp(undefined, { language: 'en' })
+    // Words that only Portuguese text has; task names below are English.
+    const portuguese =
+      /\b(Adicionar|Tarefas?|Hoje|Amanhã|Excluir|Concluir|Projetos?|Caixa de entrada|Etiquetas?|Prioridade|Sem data|Em breve|Seção|Seções|Filtros?|Arquivad[oa]s?|Produtividade|Preferências|Desfazer|Buscar|Nenhum[a]?|Salvar|Cancelar|Fechar|Configura)\b/
+    const visibleText = () => handle.page.locator('body').innerText()
+    const leftovers: string[] = []
+    const check = async (where: string) => {
+      const text = await visibleText()
+      const found = text.split('\n').filter((line) => portuguese.test(line))
+      if (found.length > 0) leftovers.push(`${where}: ${found.slice(0, 5).join(' | ')}`)
+    }
+    try {
+      const { page } = handle
+      await page.evaluate(async () => {
+        const rea = (window as unknown as {
+          rea: {
+            projects: { create: (input: unknown) => Promise<{ data: { id: string } }> }
+            tasks: { create: (input: unknown) => Promise<unknown> }
+          }
+        }).rea
+        const project = (await rea.projects.create({ name: 'Work' })).data
+        await rea.tasks.create({ content: 'Write the report', projectId: project.id, priority: 1, dueDate: new Date().toISOString().slice(0, 10) })
+        await rea.tasks.create({ content: 'Call the bank', projectId: null })
+      })
+      await page.reload()
+      const nav = page.getByRole('navigation', { name: 'Main navigation' })
+      await expect(nav).toBeVisible()
+      for (const view of ['Inbox', 'Today', 'Upcoming', 'Productivity', 'Archived']) {
+        await nav.getByRole('button', { name: new RegExp(`^${view}`) }).click()
+        await page.waitForTimeout(300)
+        await check(view)
+      }
+      await nav.getByRole('button', { name: /^Inbox/ }).click()
+      await page.getByText('Call the bank', { exact: true }).click()
+      await expect(page.getByRole('dialog', { name: 'Task details' })).toBeVisible()
+      await check('task panel')
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('q')
+      await expect(page.getByRole('dialog', { name: 'Add task' })).toBeVisible()
+      await check('quick add')
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Preferences', exact: true }).click()
+      const preferences = page.getByRole('dialog', { name: 'Preferences' })
+      for (const section of ['General', 'Desktop', 'Theme', 'Sidebar', 'Productivity', 'Reminders', 'Notifications', 'Backups', 'Updates']) {
+        await preferences.getByRole('navigation').getByRole('button', { name: section, exact: true }).click()
+        await check(`preferences ${section}`)
+      }
+      expect(leftovers).toEqual([])
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

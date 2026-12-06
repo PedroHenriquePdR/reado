@@ -11,6 +11,7 @@ import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
 import { usePasteLines } from './QuickAddPaste'
 import { useTriggerPicker } from './QuickAddPicker'
+import { useT } from '../lib/useT'
 import { QuickAddPreview } from './QuickAddPreview'
 import styles from './TaskComposer.module.css'
 
@@ -29,13 +30,14 @@ interface TaskComposerProps {
 export function TaskComposer({
   defaults = {},
   parentId = null,
-  placeholder = 'Adicionar tarefa… ex.: Pagar conta amanhã @finanças p2 #Pessoal',
+  placeholder,
   autoFocus = false,
   keepOpen = true,
   childOrder,
   onCancel,
   onCreated
 }: TaskComposerProps): React.JSX.Element {
+  const t = useT()
   const quickAdd = useQuickAdd(defaults)
   const { value, parsed, project } = quickAdd
   const [busy, setBusy] = useState(false)
@@ -115,19 +117,19 @@ export function TaskComposer({
             }
             titleKeyHandler(quickAdd)(event)
           }}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t('composer.placeholder')}
           disabled={busy}
-          aria-label="Nova tarefa"
+          aria-label={t('composer.newTask')}
         />
         <LimitCounter length={value.length} limit={LIMITS.taskContent} />
         <button
           type="submit"
           className={styles.submit}
           disabled={busy || !parsed.content.trim()}
-          title="Adicionar tarefa"
-          aria-label="Adicionar tarefa"
+          title={t('mainView.addTask')}
+          aria-label={t('mainView.addTask')}
         >
-          {busy ? '…' : 'Adicionar'}
+          {busy ? '…' : t('quickAddText.add')}
         </button>
       </div>
 

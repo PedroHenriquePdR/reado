@@ -171,12 +171,6 @@ export function recurringCompletedOn(source: ViewSource, dayKey: string): Comple
   )
 }
 
-const PRIORITY_TITLES: Record<number, string> = {
-  1: 'Prioridade 1',
-  2: 'Prioridade 2',
-  3: 'Prioridade 3',
-  4: 'Prioridade 4'
-}
 
 /**
  * Groups of a view regrouped by `groupBy` (plan E17a). Only top-level tasks
@@ -210,33 +204,33 @@ function regroup(
   for (const node of roots) {
     if (groupBy === 'dueDate') {
       const key = taskDueDateKey(node)
-      if (key === null) add('nodate', 'Sem data', '3', node)
-      else if (key < todayKey) add('overdue', 'Atrasadas', '0', node)
+      if (key === null) add('nodate', uiT()('views.noDate'), '3', node)
+      else if (key < todayKey) add('overdue', uiT()('views.overdue'), '0', node)
       else add(`date:${key}`, formatGroupTitle(key, todayKey), `1${key}`, node)
     } else if (groupBy === 'deadline') {
       // Plan E42e: past deadlines first, then each day, the ones without last.
       const key = node.deadline ?? null
-      if (key === null) add('deadline:none', 'Sem prazo', '3', node)
-      else if (key < todayKey) add('deadline:overdue', 'Prazo vencido', '0', node)
+      if (key === null) add('deadline:none', uiT()('views.noDeadline'), '3', node)
+      else if (key < todayKey) add('deadline:overdue', uiT()('views.deadlineOverdue'), '0', node)
       else add(`deadline:${key}`, formatGroupTitle(key, todayKey), `1${key}`, node)
     } else if (groupBy === 'createdAt') {
       // Plan E44d: by the day the task was added, the newest first.
       const key = formatDateKey(new Date(node.createdAt))
       add(`created:${key}`, formatGroupTitle(key, todayKey), `1${String(99_999_999 - Number(key.replace(/-/g, '')))}`, node)
     } else if (groupBy === 'priority') {
-      add(`priority:${node.priority}`, PRIORITY_TITLES[node.priority], String(node.priority), node)
+      add(`priority:${node.priority}`, uiT()('taskMenu.priorityItem', { priority: node.priority }), String(node.priority), node)
     } else if (groupBy === 'project') {
       const project = node.projectId
         ? source.projects.find((item) => item.id === node.projectId)
         : undefined
-      if (!project) add('project:inbox', 'Caixa de entrada', '0', node)
+      if (!project) add('project:inbox', uiT()('sidebar.inbox'), '0', node)
       else add(`project:${project.id}`, project.name, `1${pad(projectRank.get(project.id) ?? 0)}`, node)
     } else {
       const first = node.labelIds
         .filter((id) => labelRank.has(id))
         .sort((a, b) => (labelRank.get(a) ?? 0) - (labelRank.get(b) ?? 0))[0]
       const label = first ? source.labels.find((item) => item.id === first) : undefined
-      if (!label) add('label:none', 'Sem etiqueta', '2', node)
+      if (!label) add('label:none', uiT()('views.noLabel'), '2', node)
       else add(`label:${label.id}`, label.name, `1${pad(labelRank.get(label.id) ?? 0)}`, node)
     }
   }
@@ -316,7 +310,7 @@ function buildBaseViewData(
     const scoped = source.tasks.filter((task) => task.projectId === null)
     const open = openTasks(scoped)
     return {
-      title: 'Caixa de entrada',
+      title: uiT()('sidebar.inbox'),
       groups: grouped
         ? regroup(open, grouped, compare, source, todayKey, {})
         : open.length > 0
@@ -325,8 +319,8 @@ function buildBaseViewData(
       completed: buildTaskTree(completedTasks(scoped, source.completedLimit)),
       completedTotal: scoped.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
-      emptyTitle: 'Sua caixa de entrada está vazia',
-      emptyDescription: 'Adicione uma tarefa para começar. Você pode organizá-la depois.'
+      emptyTitle: uiT()('views.inboxEmpty'),
+      emptyDescription: uiT()('views.inboxEmptyDescription')
     }
   }
 
@@ -342,23 +336,23 @@ function buildBaseViewData(
     if (!grouped && overdue.length > 0) {
       groups.push({
         id: 'overdue',
-        title: 'Atrasadas',
+        title: uiT()('views.overdue'),
         tasks: buildTaskTree(overdue, compare),
         kind: 'overdue'
       })
     }
     if (!grouped && today.length > 0) {
-      groups.push({ id: 'today', title: 'Hoje', tasks: buildTaskTree(today, compare), dueDate: todayKey })
+      groups.push({ id: 'today', title: uiT()('sidebar.today'), tasks: buildTaskTree(today, compare), dueDate: todayKey })
     }
 
     return {
-      title: 'Hoje',
+      title: uiT()('sidebar.today'),
       groups,
       completed: buildTaskTree(recentCompleted(source.tasks, todayKey)),
       completedRecurring: recurringCompletedOn(source, todayKey),
       totalOpen: open.length,
-      emptyTitle: 'Nada para hoje',
-      emptyDescription: 'Aproveite o dia ou adicione uma tarefa com vencimento para hoje.'
+      emptyTitle: uiT()('views.todayEmpty'),
+      emptyDescription: uiT()('views.todayEmptyDescription')
     }
   }
 
@@ -395,7 +389,7 @@ function buildBaseViewData(
     const dueToday = current.filter((task) => taskDueDateKey(task) === todayKey)
     const groups: ViewGroup[] = []
     if (overdue.length > 0) {
-      groups.push({ id: 'overdue', title: 'Atrasadas', tasks: buildTaskTree(overdue, compare), kind: 'overdue' })
+      groups.push({ id: 'overdue', title: uiT()('views.overdue'), tasks: buildTaskTree(overdue, compare), kind: 'overdue' })
     }
     groups.push({ id: 'today', title: formatGroupTitle(todayKey, todayKey), tasks: buildTaskTree(dueToday, compare), dueDate: todayKey })
     groups.push(
@@ -410,12 +404,12 @@ function buildBaseViewData(
     )
 
     return {
-      title: 'Em breve',
+      title: uiT()('sidebar.upcoming'),
       groups,
       completed: [],
       totalOpen: upcoming.length + current.length,
-      emptyTitle: 'Nada agendado',
-      emptyDescription: 'Tarefas com data de vencimento aparecem aqui.'
+      emptyTitle: uiT()('views.upcomingEmpty'),
+      emptyDescription: uiT()('views.upcomingEmptyDescription')
     }
   }
 
@@ -445,7 +439,7 @@ function buildBaseViewData(
       if (unsectioned.length > 0) {
         groups.push({
           id: 'unsectioned',
-          title: 'Sem seção',
+          title: uiT()('taskPanel.noSection'),
           tasks: buildTaskTree(unsectioned, compare),
           projectId: view.id,
           sectionId: null
@@ -464,14 +458,14 @@ function buildBaseViewData(
     }
 
     return {
-      title: project?.name ?? 'Projeto',
+      title: project?.name ?? uiT()('taskPanel.project'),
       groups,
       completed: buildTaskTree(completedTasks(scoped, source.completedLimit)),
       completedTotal: scoped.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
       project,
-      emptyTitle: project ? 'Este projeto está vazio' : 'Projeto não encontrado',
-      emptyDescription: 'Adicione a primeira tarefa deste projeto.'
+      emptyTitle: project ? uiT()('views.projectEmpty') : uiT()('views.projectNotFound'),
+      emptyDescription: uiT()('views.projectEmptyDescription')
     }
   }
 
@@ -480,7 +474,7 @@ function buildBaseViewData(
     const scoped = source.tasks.filter((task) => task.labelIds.includes(view.id))
     const open = openTasks(scoped)
     return {
-      title: label ? `@${label.name}` : 'Etiqueta',
+      title: label ? `@${label.name}` : uiT()('views.label'),
       groups: grouped
         ? regroup(open, grouped, compare, source, todayKey, {})
         : open.length > 0
@@ -490,8 +484,8 @@ function buildBaseViewData(
       completedTotal: scoped.filter((task) => task.isCompleted).length,
       totalOpen: open.length,
       label,
-      emptyTitle: 'Nenhuma tarefa com esta etiqueta',
-      emptyDescription: 'Use @etiqueta ao criar tarefas para encontrá-las aqui.'
+      emptyTitle: uiT()('views.labelEmpty'),
+      emptyDescription: uiT()('views.labelEmptyDescription')
     }
   }
 
@@ -499,12 +493,12 @@ function buildBaseViewData(
     const filter = source.filters.find((item) => item.id === view.id)
     if (!filter) {
       return {
-        title: 'Filtro',
+        title: uiT()('views.filter'),
         groups: [],
         completed: [],
         totalOpen: 0,
-        emptyTitle: 'Filtro não encontrado',
-        emptyDescription: 'O filtro pode ter sido excluído.'
+        emptyTitle: uiT()('views.filterNotFound'),
+        emptyDescription: uiT()('views.filterNotFoundDescription')
       }
     }
 
@@ -533,11 +527,8 @@ function buildBaseViewData(
       filter,
       filterError: result.error,
       filterWarnings: result.warnings,
-      emptyTitle: result.error ? 'Consulta inválida' : 'Nenhuma tarefa encontrada',
-      // pt-BR like the other texts of this module until E27c2 passes a translator.
-      emptyDescription: result.error
-        ? formatFilterIssue(result.error, uiT())
-        : 'Ajuste a consulta do filtro para ver outras tarefas.'
+      emptyTitle: result.error ? uiT()('views.invalidQuery') : uiT()('views.filterEmpty'),
+      emptyDescription: result.error ? formatFilterIssue(result.error, uiT()) : uiT()('views.filterEmptyDescription')
     }
   }
 
@@ -547,8 +538,8 @@ function buildBaseViewData(
     groups: [],
     completed: [],
     totalOpen: 0,
-    emptyTitle: 'Nada para mostrar aqui',
-    emptyDescription: 'Escolha uma visão na barra lateral.'
+    emptyTitle: uiT()('views.nothing'),
+    emptyDescription: uiT()('views.nothingDescription')
   }
 }
 

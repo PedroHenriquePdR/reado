@@ -38,11 +38,9 @@ export function ArchiveView(): React.JSX.Element {
           <span className={styles.titleIcon}>
             <Archive size={20} />
           </span>
-          <h1 className={styles.title}>Arquivados</h1>
+          <h1 className={styles.title}>{t('sidebar.archive')}</h1>
         </div>
-        <span className={styles.subtitle}>
-          Itens fora das visualizações ativas. Restaure quando precisar.
-        </span>
+        <span className={styles.subtitle}>{t('archiveView.subtitle')}</span>
       </header>
 
       <div className={styles.scroll}>
@@ -50,14 +48,14 @@ export function ArchiveView(): React.JSX.Element {
           {archiveSnapshot.projects.length === 0 && archiveSnapshot.tasks.length === 0 && archiveSnapshot.sections.length === 0 ? (
             <div className={styles.empty}>
               <Archive size={34} strokeWidth={1.6} />
-              <h2>Nada arquivado</h2>
-              <p>Projetos e tarefas arquivados aparecem aqui.</p>
+              <h2>{t('archiveView.empty')}</h2>
+              <p>{t('archiveView.emptyDescription')}</p>
             </div>
           ) : null}
 
           {archiveSnapshot.projects.length > 0 ? (
             <section className={styles.section}>
-              <h2 className={styles.sectionTitle}>Projetos</h2>
+              <h2 className={styles.sectionTitle}>{t('archiveView.projects')}</h2>
               {archiveSnapshot.projects.map((project) => (
                 <div key={project.id} className={styles.projectRow}>
                   <span
@@ -71,7 +69,7 @@ export function ArchiveView(): React.JSX.Element {
                     onClick={() => void restoreArchivedProject(project.id)}
                   >
                     <RotateCcw size={13} />
-                    Restaurar
+                    {t('archiveView.restore')}
                   </button>
                 </div>
               ))}
@@ -111,7 +109,7 @@ export function ArchiveView(): React.JSX.Element {
 
           {archiveSnapshot.tasks.length > 0 ? (
             <section className={styles.section}>
-              <h2 className={styles.sectionTitle}>Tarefas</h2>
+              <h2 className={styles.sectionTitle}>{t('archiveView.tasks')}</h2>
               {archiveSnapshot.tasks.map((task) => {
                 const project = task.projectId
                   ? projectById.get(task.projectId)
@@ -125,7 +123,7 @@ export function ArchiveView(): React.JSX.Element {
                   >
                     <span className={styles.taskContent}>{task.content}</span>
                     <span className={styles.taskProject}>
-                      {project ? project.name : 'Caixa de entrada'}
+                      {project ? project.name : t('sidebar.inbox')}
                     </span>
                     <span className={styles.date}>{formatDate(task.archivedAt)}</span>
                     <button
@@ -133,7 +131,7 @@ export function ArchiveView(): React.JSX.Element {
                       onClick={() => void restoreArchivedTasks([task.id])}
                     >
                       <RotateCcw size={13} />
-                      Restaurar
+                      {t('archiveView.restore')}
                     </button>
                   </ArchivedTaskRow>
                 )

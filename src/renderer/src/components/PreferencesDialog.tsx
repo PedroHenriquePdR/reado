@@ -206,7 +206,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
       notify(result.error)
       return
     }
-    if (result.data.path) notify('Backup exportado com sucesso', 'success')
+    if (result.data.path) notify(t('preferencesDialog.exported'), 'success')
   }
 
   const importData = async (): Promise<void> => {
@@ -219,7 +219,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
       return
     }
     if (result.data.imported) {
-      notify('Backup importado. O app foi atualizado.', 'success')
+      notify(t('preferencesDialog.imported'), 'success')
       closePreferences()
     }
   }
@@ -271,8 +271,13 @@ export function PreferencesDialog(): React.JSX.Element | null {
       const summary = result.data.summary
       notify(
         summary
-          ? `Backup mesclado: ${summary.tasks} tarefa(s), ${summary.projects} projeto(s), ${summary.labels} etiqueta(s); ${summary.skipped} item(ns) ignorado(s)`
-          : 'Backup mesclado',
+          ? t('preferencesDialog.mergedSummary', {
+              tasks: summary.tasks,
+              projects: summary.projects,
+              labels: summary.labels,
+              skipped: summary.skipped
+            })
+          : t('preferencesDialog.merged'),
         'success'
       )
       closePreferences()
@@ -313,13 +318,13 @@ export function PreferencesDialog(): React.JSX.Element | null {
       <Dialog
         open={open}
         onClose={closePreferences}
-        label="Preferências"
+        label={t('preferencesDialog.title')}
         overlayClassName={styles.overlay}
         className={styles.dialog}
       >
         <div className={styles.layout}>
           <nav className={styles.nav} aria-label={t('preferences.sections')}>
-            <h2 className={styles.title}>Preferências</h2>
+            <h2 className={styles.title}>{t('preferencesDialog.title')}</h2>
             <div className={styles.searchBox}>
               <Search size={15} aria-hidden />
               <input
@@ -346,7 +351,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
           <div className={styles.pane}>
             <div className={styles.header}>
               <h3 className={styles.paneTitle}>{t(`preferences.sectionNames.${section}` as never)}</h3>
-              <button className={styles.close} onClick={closePreferences} aria-label="Fechar">
+              <button className={styles.close} onClick={closePreferences} aria-label={t('common.close')}>
                 ×
               </button>
             </div>
@@ -395,7 +400,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
                   </label>
                   <h4 className={styles.groupTitle}>{t('preferences.general.dateTime')}</h4>
                   <label className={styles.row}>
-                    <span className={styles.rowLabel}>Formato de hora</span>
+                    <span className={styles.rowLabel}>{t('preferencesDialog.timeFormat')}</span>
                     <select
                       className={styles.select}
                       value={draft.timeFormat}
@@ -405,8 +410,8 @@ export function PreferencesDialog(): React.JSX.Element | null {
                         })
                       }
                     >
-                      <option value="24">24 horas</option>
-                      <option value="12">12 horas</option>
+                      <option value="24">{t('preferencesDialog.hours24')}</option>
+                      <option value="12">{t('preferencesDialog.hours12')}</option>
                     </select>
                   </label>
                   <label className={styles.row}>
@@ -425,7 +430,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     </select>
                   </label>
                   <label className={styles.row}>
-                    <span className={styles.rowLabel}>Início da semana</span>
+                    <span className={styles.rowLabel}>{t('preferencesDialog.startOfWeek')}</span>
                     <select
                       className={styles.select}
                       value={draft.startOfWeek}
@@ -435,8 +440,8 @@ export function PreferencesDialog(): React.JSX.Element | null {
                         })
                       }
                     >
-                      <option value="monday">Segunda-feira</option>
-                      <option value="sunday">Domingo</option>
+                      <option value="monday">{t('preferences.general.weekdays.1')}</option>
+                      <option value="sunday">{t('preferences.general.weekdays.7')}</option>
                     </select>
                   </label>
                   <label className={styles.row}>
@@ -501,14 +506,14 @@ export function PreferencesDialog(): React.JSX.Element | null {
               {section === 'desktop' ? (
                 <>
                   <ToggleRow
-                    label="Ficar na bandeja ao fechar"
-                    hint="O app continua rodando e pode ser aberto pelo ícone da bandeja."
+                    label={t('preferencesDialog.stayInTray')}
+                    hint={t('preferencesDialog.stayInTrayHint')}
                     checked={draft.stayInTray}
                     onChange={(checked) => patch({ stayInTray: checked })}
                   />
                   <ToggleRow
-                    label="Iniciar com o sistema"
-                    hint="Abre o ReaDo junto com o sistema operacional."
+                    label={t('preferencesDialog.openAtLogin')}
+                    hint={t('preferencesDialog.openAtLoginHint')}
                     checked={draft.openAtLogin}
                     onChange={(checked) => patch({ openAtLogin: checked })}
                   />
@@ -546,7 +551,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
               {section === 'theme' ? (
                 <>
                   <label className={styles.row}>
-                    <span className={styles.rowLabel}>Tema</span>
+                    <span className={styles.rowLabel}>{t('preferencesDialog.theme')}</span>
                     <select
                       className={styles.select}
                       value={draft.theme}
@@ -556,9 +561,9 @@ export function PreferencesDialog(): React.JSX.Element | null {
                         })
                       }
                     >
-                      <option value="system">Seguir o sistema</option>
-                      <option value="light">Claro</option>
-                      <option value="dark">Escuro</option>
+                      <option value="system">{t('preferences.general.languageSystem')}</option>
+                      <option value="light">{t('preferencesDialog.light')}</option>
+                      <option value="dark">{t('preferencesDialog.dark')}</option>
                     </select>
                   </label>
                 </>
@@ -702,8 +707,8 @@ export function PreferencesDialog(): React.JSX.Element | null {
               {section === 'notifications' ? (
                 <>
                   <ToggleRow
-                    label="Notificações de lembretes"
-                    hint="Mostra notificações nativas quando um lembrete vence."
+                    label={t('preferencesDialog.notifications')}
+                    hint={t('preferencesDialog.notificationsHint')}
                     checked={draft.notifications}
                     onChange={(checked) => patch({ notifications: checked })}
                   />
@@ -714,22 +719,22 @@ export function PreferencesDialog(): React.JSX.Element | null {
                   {/* As the original's Backups section: the automatic copies first (plan E27b). */}
                   <p className={styles.backupIntro}>{t('preferences.backups.intro')}</p>
                   <ToggleRow
-                    label="Backup automático"
+                    label={t('preferencesDialog.autoBackup')}
                     hint={t('preferences.backups.keepHint')}
                     checked={draft.autoBackup}
                     onChange={(checked) => patch({ autoBackup: checked })}
                   />
                   <div className={styles.row}>
-                    <span className={styles.rowLabel}>Pasta do backup</span>
+                    <span className={styles.rowLabel}>{t('preferencesDialog.backupFolder')}</span>
                     <span className={styles.folderPath} title={draft.backupFolder}>
-                      {draft.backupFolder || 'Nenhuma pasta escolhida'}
+                      {draft.backupFolder || t('preferencesDialog.noFolder')}
                     </span>
                     <button
                       className={styles.dataButton}
                       onClick={() => void chooseBackupFolder()}
                       disabled={backupBusy}
                     >
-                      Escolher
+                      {t('preferencesDialog.choose')}
                     </button>
                   </div>
                   <label className={styles.row}>
@@ -795,20 +800,20 @@ export function PreferencesDialog(): React.JSX.Element | null {
                   </ul>
                   <h4 className={styles.groupTitle}>{t('preferences.backups.manual')}</h4>
                   <div className={styles.row}>
-                    <span className={styles.rowLabel}>Backup manual</span>
+                    <span className={styles.rowLabel}>{t('preferences.backups.manual')}</span>
                     <div className={styles.dataActions}>
                       <button className={styles.dataButton} onClick={() => void exportData()} disabled={backupBusy}>
-                        Exportar
+                        {t('preferencesDialog.export')}
                       </button>
                       <button
                         className={styles.dataButton}
                         onClick={() => setConfirmImport(true)}
                         disabled={backupBusy}
                       >
-                        Importar
+                        {t('preferencesDialog.import')}
                       </button>
                       <button className={styles.dataButton} onClick={() => setConfirmMerge(true)} disabled={backupBusy}>
-                        Mesclar
+                        {t('preferencesDialog.merge')}
                       </button>
                     </div>
                   </div>
@@ -842,17 +847,13 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     </button>
                   </div>
                   <p className={styles.dataHint}>{t('preferences.logsHint')}</p>
-                  <p className={styles.dataHint}>
-                    Exporta tarefas, projetos, seções, etiquetas, filtros, templates, lembretes, comentários, anexos e
-                    preferências em JSON. O backup automático é totalmente local. “Mesclar” adiciona itens que ainda não
-                    existem e mantém os dados atuais; etiquetas com o mesmo nome são reaproveitadas.
-                  </p>
+                  <p className={styles.dataHint}>{t('preferencesDialog.backupHint')}</p>
                 </>
               ) : null}
               {section === 'updates' ? (
                 <>
                   <div className={styles.row}>
-                    <span className={styles.rowLabel}>Versão atual</span>
+                    <span className={styles.rowLabel}>{t('preferencesDialog.currentVersion')}</span>
                     <span className={styles.folderPath}>v{updateStatus?.currentVersion ?? '—'}</span>
                     <div className={styles.dataActions}>
                       <button
@@ -860,10 +861,10 @@ export function PreferencesDialog(): React.JSX.Element | null {
                         onClick={() => void checkUpdates()}
                         disabled={updateBusy || updateStatus?.state === 'checking'}
                       >
-                        {updateStatus?.state === 'checking' ? 'Verificando…' : 'Verificar agora'}
+                        {updateStatus?.state === 'checking' ? t('preferencesDialog.checking') : t('preferencesDialog.checkNow')}
                       </button>
                       <button className={styles.dataButton} onClick={() => void openRelease()}>
-                        Abrir releases
+                        {t('preferencesDialog.openReleases')}
                       </button>
                       {updateStatus?.state === 'available' ? (
                         <button
@@ -871,26 +872,26 @@ export function PreferencesDialog(): React.JSX.Element | null {
                           onClick={() => void downloadUpdate()}
                           disabled={updateBusy}
                         >
-                          Baixar atualização
+                          {t('preferencesDialog.download')}
                         </button>
                       ) : null}
                       {updateStatus?.state === 'downloaded' ? (
                         <button className={styles.dataButton} onClick={() => void installUpdate()}>
-                          Instalar e reiniciar
+                          {t('preferencesDialog.install')}
                         </button>
                       ) : null}
                     </div>
                   </div>
                   {updateStatus?.message ? <p className={styles.dataHint}>{updateStatus.message}</p> : null}
                   <ToggleRow
-                    label="Verificar ao iniciar"
-                    hint="Consulta o GitHub alguns segundos após abrir o app. Desligado por padrão."
+                    label={t('preferencesDialog.checkOnStart')}
+                    hint={t('preferencesDialog.checkOnStartHint')}
                     checked={draft.checkUpdatesOnStartup}
                     onChange={(checked) => patch({ checkUpdatesOnStartup: checked })}
                   />
                   <ToggleRow
-                    label="Baixar automaticamente"
-                    hint="Quando uma atualização for encontrada, baixa em segundo plano."
+                    label={t('preferencesDialog.autoDownload')}
+                    hint={t('preferencesDialog.autoDownloadHint')}
                     checked={draft.autoDownloadUpdates}
                     onChange={(checked) => patch({ autoDownloadUpdates: checked })}
                   />
@@ -910,18 +911,18 @@ export function PreferencesDialog(): React.JSX.Element | null {
       />
       <ConfirmDialog
         open={confirmImport}
-        title="Importar backup?"
-        description="Todos os dados atuais serão substituídos pelo conteúdo do arquivo escolhido. Exporte um backup antes se precisar manter os dados atuais."
-        confirmLabel="Escolher arquivo e importar"
+        title={t('preferencesDialog.importTitle')}
+        description={t('preferencesDialog.importDescription')}
+        confirmLabel={t('preferencesDialog.importConfirm')}
         danger
         onCancel={() => setConfirmImport(false)}
         onConfirm={() => void importData()}
       />
       <ConfirmDialog
         open={confirmMerge}
-        title="Mesclar backup?"
-        description="O app adiciona os itens que ainda não existem e mantém todos os dados atuais. Itens com o mesmo ID são ignorados; etiquetas com o mesmo nome são reaproveitadas. As preferências atuais não são alteradas."
-        confirmLabel="Escolher arquivo e mesclar"
+        title={t('preferencesDialog.mergeTitle')}
+        description={t('preferencesDialog.mergeDescription')}
+        confirmLabel={t('preferencesDialog.mergeConfirm')}
         onCancel={() => setConfirmMerge(false)}
         onConfirm={() => void mergeData()}
       />

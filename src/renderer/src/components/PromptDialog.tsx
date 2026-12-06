@@ -3,6 +3,7 @@ import { LimitCounter } from './LimitCounter'
 import { useEffect, useId, useState } from 'react'
 import { useAutoFocus } from '../lib/hooks'
 import { Dialog } from './Dialog'
+import { useT } from '../lib/useT'
 import styles from './PromptDialog.module.css'
 
 interface PromptDialogProps {
@@ -24,10 +25,11 @@ export function PromptDialog({
   label,
   initialValue = '',
   placeholder,
-  confirmLabel = 'Salvar',
+  confirmLabel,
   onSubmit,
   onCancel
 }: PromptDialogProps): React.JSX.Element | null {
+  const t = useT()
   const [value, setValue] = useState(initialValue)
   const [busy, setBusy] = useState(false)
   const inputId = useId()
@@ -79,10 +81,10 @@ export function PromptDialog({
       <LimitCounter length={value.length} limit={LIMITS.name} />
       <div className={styles.actions}>
         <button type="button" className={styles.cancel} onClick={onCancel}>
-          Cancelar
+          {t('common.cancel')}
         </button>
         <button type="submit" className={styles.confirm} disabled={busy || !value.trim()}>
-          {busy ? 'Salvando…' : confirmLabel}
+          {busy ? t('labelDialog.saving') : (confirmLabel ?? t('common.save'))}
         </button>
       </div>
     </Dialog>

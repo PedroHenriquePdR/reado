@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { useAutoFocus } from '../lib/hooks'
+import { useT } from '../lib/useT'
 import styles from './InlineNameForm.module.css'
 
 interface InlineNameFormProps {
@@ -14,10 +15,11 @@ interface InlineNameFormProps {
 export function InlineNameForm({
   placeholder,
   initialValue = '',
-  submitLabel = 'Salvar',
+  submitLabel,
   onSubmit,
   onCancel
 }: InlineNameFormProps): React.JSX.Element {
+  const t = useT()
   const [value, setValue] = useState(initialValue)
   const [busy, setBusy] = useState(false)
   const inputRef = useAutoFocus<HTMLInputElement>()
@@ -57,13 +59,13 @@ export function InlineNameForm({
         aria-label={placeholder}
         disabled={busy}
       />
-      <button type="submit" className={styles.iconButton} aria-label={submitLabel} disabled={busy}>
+      <button type="submit" className={styles.iconButton} aria-label={submitLabel ?? t('common.save')} disabled={busy}>
         <Check size={14} />
       </button>
       <button
         type="button"
         className={styles.iconButton}
-        aria-label="Cancelar"
+        aria-label={t('common.cancel')}
         onClick={onCancel}
         disabled={busy}
       >

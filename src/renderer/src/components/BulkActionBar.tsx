@@ -11,7 +11,6 @@ import {
   X
 } from 'lucide-react'
 import type { BulkTaskAction } from '@shared/api'
-import { PRIORITY_LABELS } from '../lib/colors'
 import { useClock } from '../lib/clock'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
@@ -63,11 +62,11 @@ export function BulkActionBar({
 
   return (
     <>
-      <div className={styles.bar} role="toolbar" aria-label="Ações em lote" data-bulk-bar="">
-        <span className={styles.count}>{selectedIds.length} selecionada(s)</span>
+      <div className={styles.bar} role="toolbar" aria-label={t('bulk.actions')} data-bulk-bar="">
+        <span className={styles.count}>{t('bulk.selected', { count: selectedIds.length })}</span>
         {selectedIds.length < allIds.length ? (
           <button className={styles.textButton} onClick={onSelectAll}>
-            Selecionar tudo
+            {t('bulk.selectAll')}
           </button>
         ) : null}
         <span className={styles.divider} />
@@ -83,7 +82,7 @@ export function BulkActionBar({
           disabled={busy}
         >
           <CheckCircle2 size={15} />
-          {allCompleted ? 'Reabrir' : 'Concluir'}
+          {allCompleted ? t('bulk.reopen') : t('bulk.complete')}
         </button>
         <button
           className={styles.action}
@@ -107,19 +106,19 @@ export function BulkActionBar({
               })
             }}
             disabled={busy}
-            aria-label="Prioridade"
+            aria-label={t('taskPanel.priority')}
           >
-            <option value="">Prioridade</option>
+            <option value="">{t('taskPanel.priority')}</option>
             {([1, 2, 3, 4] as const).map((priority) => (
               <option key={priority} value={priority}>
-                {PRIORITY_LABELS[priority]}
+                {t('taskMenu.priorityItem', { priority })}
               </option>
             ))}
           </select>
         </label>
         <button className={styles.action} onClick={() => setLabelsOpen(true)} disabled={busy}>
           <Tag size={15} />
-          Etiquetas
+          {t('taskPanel.labels')}
         </button>
         <button
           ref={dateRef}
@@ -134,7 +133,7 @@ export function BulkActionBar({
         </button>
         <button className={styles.action} onClick={() => setMoveOpen(true)} disabled={busy}>
           <FolderInput size={15} />
-          Mover
+          {t('bulk.move')}
         </button>
         <button
           className={styles.action}
@@ -142,7 +141,7 @@ export function BulkActionBar({
           disabled={busy}
         >
           <Archive size={15} />
-          Arquivar
+          {t('bulk.archive')}
         </button>
         <button
           className={`${styles.action} ${styles.danger}`}
@@ -150,9 +149,9 @@ export function BulkActionBar({
           disabled={busy}
         >
           <Trash2 size={15} />
-          Excluir
+          {t('bulk.delete')}
         </button>
-        <button className={styles.close} onClick={onExit} aria-label="Sair da seleção">
+        <button className={styles.close} onClick={onExit} aria-label={t('bulk.exit')}>
           <X size={15} />
         </button>
       </div>
@@ -200,9 +199,9 @@ export function BulkActionBar({
       />
       <ConfirmDialog
         open={confirmDelete}
-        title={`Excluir ${selectedIds.length} tarefa(s)?`}
-        description="As tarefas selecionadas e suas subtarefas serão removidas. Cada exclusão pode ser desfeita pelo histórico."
-        confirmLabel="Excluir"
+        title={t('bulk.deleteTitle', { count: selectedIds.length })}
+        description={t('bulk.deleteDescription')}
+        confirmLabel={t('bulk.delete')}
         danger
         onCancel={() => setConfirmDelete(false)}
         onConfirm={async () => {

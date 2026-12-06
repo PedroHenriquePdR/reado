@@ -32,7 +32,7 @@ import { formatDateKey, pad2, parseDateKey } from '@shared/date'
 import { RELATIVE_REMINDER_MINUTES } from '@shared/reminders'
 import type { Attachment, Comment, Reminder, Task } from '@shared/types'
 import { useClock } from '../lib/clock'
-import { colorVar, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
+import { colorVar, PRIORITY_COLORS } from '../lib/colors'
 import { formatDue } from '../lib/format'
 import { buildTaskTree } from '../lib/selectors'
 import { descendantsOf } from '../lib/taskTree'
@@ -396,7 +396,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       if (!reminderAt) return
       const date = new Date(reminderAt)
       if (Number.isNaN(date.getTime())) {
-        notify('Data do lembrete inválida')
+        notify(t('taskPanel.invalidReminderDate'))
         return
       }
       input = { taskId: task.id, remindAt: date.toISOString() }
@@ -448,7 +448,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         open
         onClose={closePanel}
         onEscape={onEscape}
-        label="Detalhes da tarefa"
+        label={t('taskPanel.title')}
         overlayClassName={styles.backdrop}
         className={styles.panel}
         initialFocusRef={
@@ -467,16 +467,16 @@ export function TaskDetailPanel(): React.JSX.Element | null {
           <button
             className={clsx(styles.headerCheckbox, task.isCompleted && styles.checked)}
             onClick={() => void toggleTask(task.id, !task.isCompleted)}
-            aria-label={task.isCompleted ? 'Reabrir tarefa' : 'Concluir tarefa'}
+            aria-label={task.isCompleted ? t('taskPanel.reopen') : t('taskPanel.complete')}
           >
             <Check size={12} strokeWidth={3} />
           </button>
-          <span className={styles.headerLabel}>Tarefa</span>
+          <span className={styles.headerLabel}>{t('taskPanel.task')}</span>
           <button
             ref={closeButtonRef}
             className={styles.closeButton}
             onClick={closePanel}
-            aria-label="Fechar detalhes"
+            aria-label={t('taskPanel.close')}
           >
             <X size={18} />
           </button>
@@ -514,7 +514,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               }
             }}
             rows={1}
-            aria-label="Conteúdo da tarefa"
+            aria-label={t('taskPanel.content')}
           />
           <LimitCounter length={content.length} limit={LIMITS.taskContent} />
 
@@ -552,9 +552,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 setEditingDescription(false)
                 onFieldBlur(saveDescription)
               }}
-              placeholder="Adicionar descrição"
+              placeholder={t('taskPanel.addDescription')}
               rows={3}
-              aria-label="Descrição da tarefa"
+              aria-label={t('taskPanel.description')}
             />
             <LimitCounter length={description.length} limit={LIMITS.taskDescription} />
             </>
@@ -565,7 +565,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               <span className={styles.fieldIcon}>
                 <Calendar size={16} />
               </span>
-              <span className={styles.fieldLabel}>Vencimento</span>
+              <span className={styles.fieldLabel}>{t('taskPanel.due')}</span>
               <div className={styles.dateGroup}>
                 <button
                   ref={dueButtonRef}
@@ -683,11 +683,11 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               <span className={styles.fieldIcon}>
                 <Flag size={16} />
               </span>
-              <span className={styles.fieldLabel}>Prioridade</span>
+              <span className={styles.fieldLabel}>{t('taskPanel.priority')}</span>
               <select
                 className={styles.select}
                 value={task.priority}
-                aria-label="Prioridade"
+                aria-label={t('taskPanel.priority')}
                 onChange={(event) =>
                   void updateTask({
                     id: task.id,
@@ -697,7 +697,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               >
                 {([1, 2, 3, 4] as const).map((priority) => (
                   <option key={priority} value={priority}>
-                    {PRIORITY_LABELS[priority]}
+                    {t('taskMenu.priorityItem', { priority })}
                   </option>
                 ))}
               </select>
@@ -713,11 +713,11 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               <span className={styles.fieldIcon}>
                 <Hash size={16} />
               </span>
-              <span className={styles.fieldLabel}>Projeto</span>
+              <span className={styles.fieldLabel}>{t('taskPanel.project')}</span>
               <select
                 className={styles.select}
                 value={task.projectId ?? ''}
-                aria-label="Projeto"
+                aria-label={t('taskPanel.project')}
                 onChange={(event) =>
                   void updateTask({
                     id: task.id,
@@ -726,7 +726,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   })
                 }
               >
-                <option value="">Caixa de entrada</option>
+                <option value="">{t('sidebar.inbox')}</option>
                 {buildProjectRows(projects).map((row) => (
                   <option key={row.node.id} value={row.node.id}>
                     {indentedName(row.node.name, row.depth)}
@@ -746,11 +746,11 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 <span className={styles.fieldIcon}>
                   <Clock size={16} />
                 </span>
-                <span className={styles.fieldLabel}>Seção</span>
+                <span className={styles.fieldLabel}>{t('taskPanel.section')}</span>
                 <select
                   className={styles.select}
                   value={task.sectionId ?? ''}
-                  aria-label="Seção"
+                  aria-label={t('taskPanel.section')}
                   onChange={(event) =>
                     void updateTask({
                       id: task.id,
@@ -758,7 +758,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     })
                   }
                 >
-                  <option value="">Sem seção</option>
+                  <option value="">{t('taskPanel.noSection')}</option>
                   {projectSections.map((section) => (
                     <option key={section.id} value={section.id}>
                       {section.name}
@@ -862,7 +862,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               <span className={styles.fieldIcon}>
                 <Tag size={16} />
               </span>
-              <span className={styles.fieldLabel}>Etiquetas</span>
+              <span className={styles.fieldLabel}>{t('taskPanel.labels')}</span>
               <div className={styles.labels}>
                 {nodeLabels.map((label) => (
                   <span key={label.id} className={styles.labelChip}>
@@ -879,7 +879,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                           labelIds: task.labelIds.filter((id) => id !== label.id)
                         })
                       }
-                      aria-label={`Remover etiqueta ${label.name}`}
+                      aria-label={t('taskPanel.removeLabel', { name: label.name })}
                     >
                       <X size={11} />
                     </button>
@@ -897,8 +897,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     }
                     if (event.key === 'Escape') setLabelInput('')
                   }}
-                  placeholder="+ etiqueta"
-                  aria-label="Adicionar etiqueta"
+                  placeholder={t('taskPanel.labelPlaceholder')}
+                  aria-label={t('taskPanel.addLabel')}
                 />
               </div>
             </div>
@@ -906,7 +906,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
 
           <section className={styles.subtasks}>
             <div className={styles.sectionTitle}>
-              <span>Subtarefas</span>
+              <span>{t('taskPanel.subtasks')}</span>
               <span className={styles.sectionCount}>{children.length}</span>
             </div>
             {children.map((child) => (
@@ -923,14 +923,14 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 autoFocus
                 defaults={{ projectId: task.projectId, sectionId: task.sectionId }}
                 parentId={task.id}
-                placeholder="Adicionar subtarefa…"
+                placeholder={t('taskPanel.addSubtaskPlaceholder')}
                 keepOpen={false}
                 onCancel={() => setAddingSubtask(false)}
               />
             ) : (
               <button className={styles.addSubtask} onClick={() => setAddingSubtask(true)}>
                 <Plus size={14} />
-                Adicionar subtarefa
+                {t('taskPanel.addSubtask')}
               </button>
             )}
           </section>
@@ -938,14 +938,14 @@ export function TaskDetailPanel(): React.JSX.Element | null {
           <section className={styles.comments}>
             <div className={styles.sectionTitle}>
               <MessageSquare size={14} />
-              <span>Comentários</span>
+              <span>{t('taskPanel.comments')}</span>
               <span className={styles.sectionCount}>{comments.length}</span>
             </div>
 
             {commentsLoading ? (
-              <p className={styles.comingSoon}>Carregando comentários…</p>
+              <p className={styles.comingSoon}>{t('taskPanel.loadingComments')}</p>
             ) : comments.length === 0 ? (
-              <p className={styles.comingSoon}>Nenhum comentário ainda.</p>
+              <p className={styles.comingSoon}>{t('taskPanel.noComments')}</p>
             ) : (
               <div className={styles.commentList}>
                 {comments.map((comment) => (
@@ -955,7 +955,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     </span>
                     <div className={styles.commentBody}>
                       <div className={styles.commentMeta}>
-                        <span className={styles.commentAuthor}>Você</span>
+                        <span className={styles.commentAuthor}>{t('taskPanel.you')}</span>
                         <span className={styles.commentTime}>{formatCommentTime(comment.postedAt, timeFormat)}</span>
                         {comment.edited ? <span className={styles.commentTime}>{t('comments.edited')}</span> : null}
                         <button
@@ -974,8 +974,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                           onClick={() =>
                             comment.attachments.length > 0 ? setConfirmComment(comment) : void removeComment(comment.id)
                           }
-                          aria-label="Excluir comentário"
-                          title="Excluir comentário"
+                          aria-label={t('taskPanel.deleteComment')}
+                          title={t('taskPanel.deleteComment')}
                         >
                           <Trash2 size={12} />
                         </button>
@@ -1007,7 +1007,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                               key={attachment.id}
                               className={styles.attachment}
                               onClick={() => void openAttachment(attachment)}
-                              title="Abrir anexo"
+                              title={t('taskPanel.openAttachment')}
                             >
                               <AttachmentIcon mimeType={attachment.mimeType} />
                               <span className={styles.attachmentName}>{attachment.fileName}</span>
@@ -1036,7 +1036,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                       onClick={() =>
                         setPendingFiles((current) => current.filter((item) => item.token !== file.token))
                       }
-                      aria-label={`Remover ${file.name}`}
+                      aria-label={t('taskPanel.removeFile', { name: file.name })}
                     >
                       <X size={11} />
                     </button>
@@ -1065,8 +1065,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 className={styles.attachButton}
                 onClick={() => void pickFiles()}
                 disabled={pickingFiles}
-                aria-label="Anexar arquivo"
-                title="Anexar arquivo"
+                aria-label={t('taskPanel.attachFile')}
+                title={t('taskPanel.attachFile')}
               >
                 <Paperclip size={15} />
               </button>
@@ -1081,16 +1081,16 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     void submitComment()
                   }
                 }}
-                placeholder="Adicionar comentário… (Enter para enviar)"
+                placeholder={t('taskPanel.commentPlaceholder')}
                 rows={2}
-                aria-label="Adicionar comentário"
+                aria-label={t('taskPanel.addComment')}
               />
               <button
                 className={styles.commentSend}
                 onClick={() => void submitComment()}
                 disabled={(!commentText.trim() && pendingFiles.length === 0) || sendingComment}
-                aria-label="Enviar comentário"
-                title="Enviar comentário"
+                aria-label={t('taskPanel.sendComment')}
+                title={t('taskPanel.sendComment')}
               >
                 <Send size={14} />
               </button>
@@ -1102,9 +1102,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         <footer className={styles.footer}>
           <button className={styles.deleteButton} onClick={() => setConfirmDelete(true)}>
             <Trash2 size={14} />
-            Excluir tarefa
+            {t('taskPanel.deleteTask')}
           </button>
-          <span className={styles.created}>Criada em {formatCreatedAt(task.createdAt)}</span>
+          <span className={styles.created}>{t('taskPanel.createdAt', { date: formatCreatedAt(task.createdAt) })}</span>
         </footer>
       </Dialog>
 
@@ -1122,9 +1122,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       />
       <ConfirmDialog
         open={confirmDelete}
-        title="Excluir tarefa?"
-        description={`“${task.content}” será removida junto com suas subtarefas.`}
-        confirmLabel="Excluir"
+        title={t('taskPanel.deleteTitle')}
+        description={t('taskPanel.deleteDescription', { name: task.content })}
+        confirmLabel={t('taskPanel.deleteConfirm')}
         danger
         onCancel={() => setConfirmDelete(false)}
         onConfirm={async () => {
