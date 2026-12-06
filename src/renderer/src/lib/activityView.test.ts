@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActivityEvent } from '@shared/types'
-import { ACTIVITY_FILTER_GROUPS, activityMarkdown, groupActivityByDay } from './activityView'
+import { ACTIVITY_FILTER_GROUPS, ACTIVITY_PRESETS, activityMarkdown, groupActivityByDay, presetOf } from './activityView'
 
 const event = (id: number, eventDate: string, patch: Partial<ActivityEvent> = {}): ActivityEvent => ({
   id,
@@ -49,5 +49,18 @@ describe('visão Atividade (E25e)', () => {
     expect(markdown).toBe(
       ['# Atividade', '', '## Dia 2026-12-06', '', '- 09:05 · Você concluiu “Tarefa 2” · Obra', '', '## Dia 2026-12-05', '', '- 08:00 · Você concluiu “Tarefa 1” · Caixa de entrada', ''].join('\n')
     )
+  })
+})
+
+describe('relatórios prontos da Atividade', () => {
+  it('os quatro do original, na ordem, com o filtro de cada um', () => {
+    expect(ACTIVITY_PRESETS.map((preset) => [preset.id, preset.kinds, preset.range])).toEqual([
+      ['all', [], 'any'],
+      ['myCompleted', ['task:completed'], 'any'],
+      ['recentlyAdded', ['task:added'], 'last7'],
+      ['recentlyCompleted', ['task:completed'], 'last7']
+    ])
+    expect(presetOf(['task:completed'], 'any')).toBe('myCompleted')
+    expect(presetOf(['task:moved'], 'any')).toBeNull()
   })
 })

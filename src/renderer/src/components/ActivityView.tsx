@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity,
   Archive,
+  Check,
   ArchiveRestore,
   CheckCircle2,
   ChevronDown,
@@ -17,14 +18,15 @@ import {
 } from 'lucide-react'
 import { addDays, formatDateKey, parseDateKey } from '@shared/date'
 import type { ActivityEvent, ActivityEventType, ActivityKind } from '@shared/types'
-import { ACTIVITY_FILTER_GROUPS, activityMarkdown, groupActivityByDay } from '../lib/activityView'
+import { ACTIVITY_FILTER_GROUPS, ACTIVITY_PRESETS, activityMarkdown, groupActivityByDay, presetOf, type ActivityRange } from '../lib/activityView'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
+import { Menu } from './Menu'
 import { Popover } from './Popover'
 import completed from './CompletedView.module.css'
 import styles from './ActivityView.module.css'
 
-type DateRange = 'any' | 'today' | 'last7' | 'last30'
+type DateRange = ActivityRange
 
 const PAGE = 50
 
@@ -85,6 +87,8 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
   const [actionsOpen, setActionsOpen] = useState(false)
   const [actionQuery, setActionQuery] = useState('')
   const actionsRef = useRef<HTMLButtonElement | null>(null)
+  const reportRef = useRef<HTMLButtonElement | null>(null)
+  const [reportOpen, setReportOpen] = useState(false)
 
   useEffect(() => setProject(initialProject ?? 'all'), [initialProject])
 
@@ -158,8 +162,36 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
         <div className={styles.titleRow}>
           <h1 className={completed.title}>
             <Activity size={22} aria-hidden />
-            {t('activity.title')}
+            {/* The original's title is a menu of ready-made reports. */}
+            <button
+              ref={reportRef}
+              type="button"
+              className={styles.reportTrigger}
+              aria-haspopup="menu"
+              aria-expanded={reportOpen}
+              onClick={() => setReportOpen((value) => !value)}
+            >
+              {presetOf(kinds, range)
+                ? t('activity.titleWith', { report: t(`activity.presets.${presetOf(kinds, range)}` as never) })
+                : t('activity.title')}
+              <ChevronDown size={18} aria-hidden />
+            </button>
           </h1>
+          <Menu
+            open={reportOpen}
+            onClose={() => setReportOpen(false)}
+            anchorRef={reportRef}
+            label={t('activity.reports')}
+            items={ACTIVITY_PRESETS.map((preset) => ({
+              id: preset.id,
+              label: t(`activity.presets.${preset.id}` as never),
+              icon: presetOf(kinds, range) === preset.id ? <Check size={14} /> : <span style={{ width: 14 }} />,
+              onSelect: () => {
+                setKinds(preset.kinds)
+                setRange(preset.range)
+              }
+            }))}
+          />
           <button type="button" className={styles.export} onClick={() => void exportMarkdown()}>
             <Download size={15} aria-hidden />
             {t('activity.export')}

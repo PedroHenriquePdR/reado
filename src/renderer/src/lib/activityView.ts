@@ -58,3 +58,22 @@ export function activityMarkdown(
   }
   return lines.join('\n')
 }
+
+export type ActivityRange = 'any' | 'today' | 'last7' | 'last30'
+
+/**
+ * The original's ready-made reports (the title's menu: "Relatórios: …").
+ * With one person, "recentemente" is the last 7 days (a ReaDo rule).
+ */
+export const ACTIVITY_PRESETS: ReadonlyArray<{ id: 'all' | 'myCompleted' | 'recentlyAdded' | 'recentlyCompleted'; kinds: ActivityKind[]; range: ActivityRange }> = [
+  { id: 'all', kinds: [], range: 'any' },
+  { id: 'myCompleted', kinds: ['task:completed'], range: 'any' },
+  { id: 'recentlyAdded', kinds: ['task:added'], range: 'last7' },
+  { id: 'recentlyCompleted', kinds: ['task:completed'], range: 'last7' }
+]
+
+/** The preset the filters match, or null when they are the person's own. */
+export function presetOf(kinds: ActivityKind[], range: ActivityRange): (typeof ACTIVITY_PRESETS)[number]['id'] | null {
+  const key = [...kinds].sort().join(',')
+  return ACTIVITY_PRESETS.find((preset) => [...preset.kinds].sort().join(',') === key && preset.range === range)?.id ?? null
+}

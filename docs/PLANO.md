@@ -937,7 +937,6 @@ Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
 - **Visão "Filtros e Etiquetas"** (`g v`) — no ReaDo, filtros e etiquetas ficam só na barra lateral.
 - **Fuso fixo efetivo** — contraria a decisão 17; só se aparecer necessidade real.
 - **"every N workday" como intervalo** ("every 3 workday" = de 3 em 3 dias úteis a partir de hoje, pela ajuda; E48b) — o RRULE não expressa isso, então pede uma regra própria no motor e no calendário. O "3rd workday" sem recorrência também não está documentado.
-- **Relatórios prontos da Atividade** (o título "Relatórios: …" do original troca entre todas as atividades, minhas concluídas, adicionadas e concluídas recentemente; E25e).
 
 ## Verificação
 
@@ -1687,4 +1686,13 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - visões: Hoje 31 ms, Em breve 19 ms, projeto 25 ms e filtro 19 ms;
     - concluir 64 ms, busca 11 ms, reordenar 575 ms, desfazer 201 ms, lote 307 ms;
     - nenhuma tarefa longa; quadro de 2 mil cartões em 22 ms.
-- [ ] Próximo: M7 da v0.8.0 (manual, no Windows) e a release v0.8.0 (só com o OK do mantenedor).
+- [x] Complementos da v0.8.0, commit `feat: relatórios da Atividade e ordem do dia na importação`.
+  - **Relatórios prontos da Atividade** (saíram do Backlog): o título virou o menu do original, com Todas as atividades, Minhas tarefas concluídas, Tarefas adicionadas recentemente e Tarefas concluídas recentemente (`ACTIVITY_PRESETS` e `presetOf`).
+    - Cada um ajusta os filtros de ação e de data; com filtros próprios, o título volta a "Atividade".
+    - Com uma pessoa só, "recentemente" são os últimos 7 dias (regra do ReaDo).
+  - **E35b, os dois campos que faltavam sem o export real:**
+    - `day_order` vira a ordem no Hoje (`-1` é nenhuma);
+    - `due.timezone` fica no `dueTimezone` como informação (decisão 17); a hora já vira local;
+    - o `CreateTaskInput` ganhou os dois campos opcionais. O zod do IPC não os aceita, então só a importação usa.
+  - **Testes:** 1 unit dos relatórios e 1 db da importação, vermelhos antes.
+- [ ] Próximo: M7 da v0.8.0 (manual, no Windows) e a release v0.8.0 (só com o OK do mantenedor). Ainda depende do export real: a célula vazia de PRIORITY no CSV.

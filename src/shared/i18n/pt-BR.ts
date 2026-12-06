@@ -392,6 +392,14 @@ export const ptBR = {
     sectionTasks: { one: '{count} tarefa', other: '{count} tarefas' }
   },
   activity: {
+    titleWith: 'Atividade: {report}',
+    reports: 'Relatórios',
+    presets: {
+      all: 'Todas as atividades',
+      myCompleted: 'Minhas tarefas concluídas',
+      recentlyAdded: 'Tarefas adicionadas recentemente',
+      recentlyCompleted: 'Tarefas concluídas recentemente'
+    },
     title: 'Atividade',
     export: 'Exportar',
     exported: 'Atividade exportada',

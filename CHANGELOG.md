@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Relatórios da Atividade e ordem do dia na importação
+
+- **Relatórios prontos:** o título da Atividade virou um menu, como no Todoist: Todas as atividades, Minhas tarefas concluídas, Tarefas adicionadas recentemente e Tarefas concluídas recentemente.
+- **Importação do Todoist:** traz a ordem das tarefas no Hoje e guarda o fuso original da data como informação.
+
 ### Passe de desempenho e de acessibilidade (v0.8.0)
 
 - **Menu do projeto na barra lateral:** cada projeto ganhou o "…" ao passar o mouse, como no Todoist. Ele abre o menu do projeto ao lado da linha, e o número de tarefas dá lugar a ele enquanto o mouse está ali.

@@ -197,7 +197,9 @@ export function applyTodoistImport(data: TodoistImportData, options: { targetPro
           dueDatetime: task.dueDatetime,
           dueString: task.dueString,
           recurrence: task.recurrence,
-          labelNames: task.labels
+          labelNames: task.labels,
+          dayOrder: task.dayOrder ?? null,
+          dueTimezone: task.dueTimezone ?? null
         })
         taskIdByKey.set(task.key, created.id)
         refs?.remember('task', task.key, created.id)

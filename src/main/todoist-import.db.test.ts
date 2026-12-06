@@ -302,3 +302,21 @@ describe('reimportar sem duplicar (E35b)', () => {
     legacy.close()
   })
 })
+
+describe('ordem do dia e fuso do original (E35b)', () => {
+  it('day_order vira a ordem no Hoje (-1 é nenhuma) e o fuso fica como informação', () => {
+    applyTodoistImport(
+      parseTodoistJson(
+        JSON.stringify({
+          items: [
+            { id: 'a', content: 'Primeira', day_order: 2, due: { date: '2026-12-10T15:00:00Z', timezone: 'Europe/Lisbon' } },
+            { id: 'b', content: 'Sem ordem', day_order: -1, due: { date: '2026-12-10' } }
+          ]
+        })
+      )
+    )
+    const byContent = new Map(listTasks().map((task) => [task.content, task]))
+    expect(byContent.get('Primeira')).toMatchObject({ dayOrder: 2, dueTimezone: 'Europe/Lisbon' })
+    expect(byContent.get('Sem ordem')?.dayOrder).toBeNull()
+  })
+})

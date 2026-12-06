@@ -33,6 +33,10 @@ export type ApiResult<T> =
   | { ok: false; error: string; code?: string }
 
 export interface CreateTaskInput {
+  /** Import only (plan E35b; the IPC schema does not take them): the order
+   * in Today and the original's time zone, kept as information (decision 17). */
+  dayOrder?: number | null
+  dueTimezone?: string | null
   content: string
   description?: string
   projectId?: string | null

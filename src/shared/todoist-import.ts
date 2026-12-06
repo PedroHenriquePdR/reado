@@ -60,6 +60,10 @@ export interface TodoistImportTask {
   order: number
   /** Notes, as comments (plan E35b, decision 11). */
   comments?: string[]
+  /** Order in Today (the original's day_order; -1 is none). */
+  dayOrder?: number | null
+  /** The original's fixed time zone, kept as information (decision 17). */
+  dueTimezone?: string | null
   /** Reminders: relative to the due time, or at an instant (ISO). */
   reminders?: Array<{ relativeMinutes: number } | { remindAt: string }>
 }
@@ -715,7 +719,9 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
       labels,
       order: Number(item.child_order ?? item.order ?? index + 1) || index + 1,
       comments: notes,
-      reminders: remindersByItem.get(external) ?? []
+      reminders: remindersByItem.get(external) ?? [],
+      dayOrder: Number.isInteger(item.day_order) && (item.day_order as number) >= 0 ? (item.day_order as number) : null,
+      dueTimezone: typeof due.timezone === 'string' && due.timezone ? due.timezone : null
     })
     keyByExternal.set(external, key)
     if (item.parent_id !== undefined && item.parent_id !== null && item.parent_id !== '') {

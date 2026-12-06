@@ -391,6 +391,14 @@ export const en: Catalog = {
     sectionTasks: { one: '{count} task', other: '{count} tasks' }
   },
   activity: {
+    titleWith: 'Activity: {report}',
+    reports: 'Reports',
+    presets: {
+      all: 'All activity',
+      myCompleted: 'My completed tasks',
+      recentlyAdded: 'Recently added tasks',
+      recentlyCompleted: 'Recently completed tasks'
+    },
     title: 'Activity',
     export: 'Export',
     exported: 'Activity exported',
