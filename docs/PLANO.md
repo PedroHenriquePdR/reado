@@ -1517,4 +1517,21 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 7 unit × 5 fusos: folga, férias, virada de ano, 4 semanas com os dois inícios de semana, os cortes dos níveis e os períodos de férias;
     - 4 db: padrões, períodos ao ligar e desligar, saneamento, contagem por dia;
     - 3 mutantes num worktree isolado: dois morreram; o das férias na semana sobreviveu, ganhou um teste e morreu.
-- [ ] Próximo: E26, parte 2 (a tela de Produtividade do original e as preferências).
+- [x] E26, parte 2 (interface), commit `feat: produtividade como no Todoist (E26)`. **E26 concluída.**
+  - **`ProductivityView` reescrita** com o conteúdo do diálogo do original:
+    - resumo e link para as Concluídas;
+    - abas com `role="tab"`; Karma só com o karma ligado;
+    - `GoalRing` (anel em SVG), o bloco de sequência com as datas e `Bars` (barras por projeto, vindas do `recent`, que cobre os 7 dias e as 4 semanas, com a linha do objetivo);
+    - `KarmaTrend` (polilinha do total no fim de cada dia) e os níveis num `details`.
+  - **Diferença registrada:** continua uma visão da barra lateral, e não um diálogo do menu do usuário (o ReaDo não tem menu do usuário).
+  - **`buildGoalStats`** junta os números das abas. **`goalReached`** decide a comemoração só no momento exato em que a conta chega ao objetivo, e entra no mesmo toast de "Tarefa concluída", para não perder o Desfazer.
+  - **Removidos**, porque ficaram sem uso: `buildKarmaStats` e `groupCompletedByDay`, com os testes.
+  - **Preferências:** seção "Produtividade" na ordem do original.
+  - **Defeito evitado com um teste vermelho:**
+    - o `changedSettings` comparava por referência, e "Restaurar padrões" mandaria `vacationPeriods`, que o zod recusa;
+    - agora os períodos nunca saem do renderer, as listas são comparadas pelo valor e o padrão mantém os períodos.
+  - **Testes:**
+    - 3 unit × 5 fusos (`buildGoalStats` e `goalReached`) e 1 unit do `changedSettings`;
+    - E2E: objetivo 1 nas Preferências, a comemoração no toast, "1/1", a sequência, as abas e o karma desligado tirando a aba;
+    - o E2E da recorrente e a suíte de desempenho passaram a esperar os textos novos.
+- [ ] Próximo: E47 (limites e profundidade; decisões 19 e 23).

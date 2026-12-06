@@ -1,3 +1,4 @@
+import { goalReached } from '../lib/productivity'
 import { create } from 'zustand'
 import { projectDescendantIds } from '@shared/project-tree'
 import type {
@@ -354,6 +355,21 @@ function collectTaskIds(tasks: Task[], rootId: string): Set<string> {
 }
 
 let toastId = 0
+
+/**
+ * "Tarefa concluída", and the goal it just met when the celebrations are on
+ * (plan E26d): the same toast, so its Undo stays.
+ */
+async function completionMessage(settings: AppSettings, keep: (productivity: ProductivityData) => void): Promise<string> {
+  const t = currentT()
+  if (!settings.celebrations || (settings.dailyGoal <= 0 && settings.weeklyGoal <= 0)) return t('toasts.completed')
+  const result = await window.rea.productivity.stats()
+  if (!result.ok) return t('toasts.completed')
+  keep(result.data)
+  const reached = goalReached(result.data, settings)
+  if (!reached) return t('toasts.completed')
+  return `${t('toasts.completed')} · ${t(reached === 'daily' ? 'productivity.celebrateDaily' : 'productivity.celebrateWeekly')}`
+}
 
 export const useAppStore = create<AppState>((set, get) => ({
   loaded: false,
@@ -911,7 +927,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       // A recurring completion advanced the task and its subtasks and logged
       // a completion shown under "Concluídas": reload everything.
       if (task.isRecurring && completed) void get().refresh()
-      if (completed) void get().notifyUndoable(currentT()('toasts.completed'))
+      if (completed) void get().notifyUndoable(await completionMessage(get().settings, (productivity) => set({ productivity })))
       else void get().refreshHistoryStatus()
       return task
     } catch (error) {

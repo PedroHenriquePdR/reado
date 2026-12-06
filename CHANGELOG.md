@@ -4,6 +4,18 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Produtividade como no Todoist (E26, parte 2)
+
+- **Nova tela de Produtividade:** traz o conteúdo do diálogo do Todoist. No topo, "N tarefas concluídas desde…" e o link para todas as concluídas. Depois, as abas Diário, Semanal e Karma.
+- **Diário e Semanal:**
+  - o anel com o progresso do objetivo e "Editar objetivo";
+  - a sequência atual e a mais longa, com as datas;
+  - as concluídas dos últimos 7 dias ou das últimas 4 semanas, em barras com a cor de cada projeto e a linha do objetivo.
+- **Karma:** o nível ("Você é Mestre! (18493)"), os pontos que faltam para o próximo, a lista dos níveis e a tendência dos 7 dias.
+- **Preferências → Produtividade:** karma, tarefas diárias e semanais, comemorações, dias de folga e modo férias. Com o karma desligado, a aba e os pontos somem.
+- **Comemoração:** ao bater o objetivo do dia ou da semana, o aviso de tarefa concluída diz "Objetivo diário alcançado!" e continua com o Desfazer.
+- **Mudança:** os cartões e o histórico de 30 dias saíram da tela, como no original. As concluídas ficam no link "Ver todas as tarefas concluídas".
+
 ### Metas, sequências e níveis de karma: as regras (E26, parte 1)
 
 - **Metas:** diária e semanal, com os padrões do Todoist (5 por dia e 25 por semana). Meta 0 desliga.

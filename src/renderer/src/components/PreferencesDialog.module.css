@@ -270,3 +270,31 @@ html[data-theme='dark'] .overlay {
   color: var(--text-faint);
   cursor: default;
 }
+
+/* Days off (plan E26), as the original's row of weekdays. */
+.daysOff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 6px 0;
+  padding: 0;
+  border: 0;
+}
+
+.daysOff legend {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.dayOff {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.daysOff .rowHint {
+  width: 100%;
+}

@@ -254,6 +254,71 @@ export function PreferencesDialog(): React.JSX.Element | null {
         </label>
       </div>
 
+      {/* As the original's Settings → Produtividade (plan E26). */}
+      <div className={styles.section} data-preferences-section="productivity">
+        <h3 className={styles.sectionTitle}>{t('preferences.productivity.title')}</h3>
+        <ToggleRow
+          label={t('preferences.productivity.karma')}
+          hint={t('preferences.productivity.karmaHint')}
+          checked={draft.karmaEnabled}
+          onChange={(checked) => patch({ karmaEnabled: checked })}
+        />
+        <label className={styles.row}>
+          <span className={styles.rowLabel}>{t('preferences.productivity.dailyGoal')}</span>
+          <input
+            className={styles.select}
+            type="number"
+            min={0}
+            max={10000}
+            value={draft.dailyGoal}
+            onChange={(event) => patch({ dailyGoal: Math.max(0, Math.min(10_000, Math.trunc(Number(event.target.value) || 0))) })}
+          />
+        </label>
+        <label className={styles.row}>
+          <span className={styles.rowLabel}>{t('preferences.productivity.weeklyGoal')}</span>
+          <input
+            className={styles.select}
+            type="number"
+            min={0}
+            max={10000}
+            value={draft.weeklyGoal}
+            onChange={(event) => patch({ weeklyGoal: Math.max(0, Math.min(10_000, Math.trunc(Number(event.target.value) || 0))) })}
+          />
+        </label>
+        <ToggleRow
+          label={t('preferences.productivity.celebrations')}
+          hint={t('preferences.productivity.celebrationsHint')}
+          checked={draft.celebrations}
+          onChange={(checked) => patch({ celebrations: checked })}
+        />
+        <fieldset className={styles.daysOff}>
+          <legend className={styles.rowLabel}>{t('preferences.productivity.daysOff')}</legend>
+          {([1, 2, 3, 4, 5, 6, 7] as const).map((day) => (
+            <label key={day} className={styles.dayOff}>
+              <input
+                type="checkbox"
+                checked={draft.daysOff.includes(day)}
+                onChange={(event) =>
+                  patch({
+                    daysOff: event.target.checked
+                      ? [...draft.daysOff, day].sort()
+                      : draft.daysOff.filter((item) => item !== day)
+                  })
+                }
+              />
+              {t(`preferences.productivity.weekdays.${day}` as never)}
+            </label>
+          ))}
+          <span className={styles.rowHint}>{t('preferences.productivity.daysOffHint')}</span>
+        </fieldset>
+        <ToggleRow
+          label={t('preferences.productivity.vacation')}
+          hint={t('preferences.productivity.vacationHint')}
+          checked={draft.vacationMode}
+          onChange={(checked) => patch({ vacationMode: checked })}
+        />
+      </div>
+
       <div className={styles.section}>
         <h3 className={styles.sectionTitle}>Desktop</h3>
         <ToggleRow

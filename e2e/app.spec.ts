@@ -491,11 +491,13 @@ test.describe('ReaDo empacotado', () => {
 
       await nav.getByRole('button', { name: 'Produtividade' }).click()
       await expect(page.getByRole('heading', { name: 'Produtividade' })).toBeVisible()
-      const history = page.getByText('Remédio E2E', { exact: true })
-      await expect(history).toBeVisible()
+      // The original's summary (E26): the recurring completion counts.
+      const summary = page.getByText(/^1 tarefa concluída desde/)
+      await expect(summary).toBeVisible()
 
       await page.keyboard.press('Control+z')
-      await expect(history).toBeHidden()
+      await expect(summary).toBeHidden()
+      await expect(page.getByText('Nenhuma tarefa concluída ainda.')).toBeVisible()
     } finally {
       await closeApp(handle)
     }
@@ -3578,6 +3580,43 @@ test.describe('ReaDo empacotado', () => {
       const panel = await openPanel(page, 'Escrever E2E')
       await panel.getByRole('button', { name: 'Atividade' }).click()
       await expect(panel.locator('[data-activity="task:added"]')).toContainText('Escrever E2E')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('produtividade do original: objetivo, comemoração, sequência e karma desligado (E26)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      // Goals in Preferences → Produtividade, as the original's settings.
+      await page.getByRole('button', { name: 'Preferências' }).click()
+      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      await preferences.getByLabel('Tarefas diárias').fill('1')
+      await preferences.getByRole('button', { name: 'Salvar' }).click()
+      await expect(preferences).toBeHidden()
+
+      await addTask(page, 'Meta E2E')
+      await page.locator('[data-task-id]').filter({ hasText: 'Meta E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+      await expectToast(page, 'Tarefa concluída · Objetivo diário alcançado!')
+
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      await nav.getByRole('button', { name: 'Produtividade' }).click()
+      await expect(page.getByText('Objetivo diário: 1/1 tarefas')).toBeVisible()
+      await expect(page.getByText('Você bateu o objetivo 1 dia seguido.')).toBeVisible()
+      await page.getByRole('tab', { name: 'Semanal' }).click()
+      await expect(page.getByText('Concluídas nas últimas 4 semanas')).toBeVisible()
+      await page.getByRole('tab', { name: 'Karma' }).click()
+      await expect(page.getByText(/^Você é Iniciante! \(1\)$/)).toBeVisible()
+
+      // Karma off: the tab and the points leave the screen.
+      await page.getByRole('button', { name: 'Objetivos e configurações de karma' }).click()
+      const karma = preferences.getByRole('button', { name: 'Karma', exact: true })
+      await expect(karma).toHaveAttribute('aria-pressed', 'true')
+      await karma.click()
+      await preferences.getByRole('button', { name: 'Salvar' }).click()
+      await expect(page.getByRole('tab', { name: 'Karma' })).toHaveCount(0)
+      await expect(page.getByRole('tab', { name: 'Diário' })).toHaveAttribute('aria-selected', 'true')
     } finally {
       await closeApp(handle)
     }
