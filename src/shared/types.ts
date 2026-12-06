@@ -273,5 +273,7 @@ export type ActiveView =
   | { type: 'filter'; id: string }
   | { type: 'productivity' }
   | { type: 'archive' }
+  /** Completed tasks by day (plan E44f, g c). */
+  | { type: 'completed' }
 
 export type NavigationTarget = ActiveView | { type: 'task'; id: string }

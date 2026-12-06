@@ -3103,4 +3103,34 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('g c abre as Concluídas por dia, com filtro por projeto, sem reabrir (E44f)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Feitas E2E')
+      await addTask(page, 'Feita na entrada E2E')
+      await page.getByRole('complementary').getByRole('button', { name: /^Projeto Feitas E2E/ }).click()
+      await addTask(page, 'Feita no projeto E2E')
+      await page.locator('[data-task-id]').filter({ hasText: 'Feita no projeto E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+      await page.getByRole('complementary').getByRole('button', { name: /^Caixa de entrada/ }).click()
+      await page.locator('[data-task-id]').filter({ hasText: 'Feita na entrada E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await page.keyboard.press('g')
+      await page.keyboard.press('c')
+      await expect(page.getByRole('heading', { level: 1, name: 'Concluídas' })).toBeVisible()
+      const rows = page.getByRole('listitem').filter({ hasText: 'Você concluiu' })
+      await expect(rows).toHaveCount(2)
+      await expect(rows.first()).toContainText('Feita na entrada E2E')
+      // Not reopened here: there is no checkbox.
+      await expect(rows.first().getByRole('button')).toHaveCount(0)
+
+      await page.getByRole('combobox', { name: 'Projeto', exact: true }).selectOption({ label: 'Projeto Feitas E2E' })
+      await expect(rows).toHaveCount(1)
+      await expect(rows.first()).toContainText('Feita no projeto E2E')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

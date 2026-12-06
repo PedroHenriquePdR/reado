@@ -11,6 +11,7 @@ import type {
   NavigationTarget,
   Priority,
   PriorityReview,
+  CompletionRecord,
   ProductivityData,
   Project,
   ProjectViewStyle,
@@ -398,6 +399,8 @@ export interface DesktopApi {
   }
   productivity: {
     stats: () => Promise<ApiResult<ProductivityData>>
+    /** The "Concluídas" view (plan E44f): `projectId` null is the Inbox; omitted, every project. */
+    completions: (input: { projectId?: string | null; since?: string }) => Promise<ApiResult<CompletionRecord[]>>
   }
   archive: {
     list: () => Promise<ApiResult<ArchiveSnapshot>>

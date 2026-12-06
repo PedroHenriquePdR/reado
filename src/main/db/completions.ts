@@ -115,3 +115,29 @@ export function productivityStats(now = new Date()): ProductivityData {
   ).map(toCompletionRecord)
   return { totalCompleted: totals.total, points: totals.points, days, recent }
 }
+
+/**
+ * Completions for the "Concluídas" view (plan E44f), newest first: one row
+ * per completion, so a recurring task shows once per occurrence. `projectId`
+ * null is the Inbox; undefined is every project. `since` is a day key.
+ */
+export function listCompletions(input: { projectId?: string | null; since?: string; limit?: number }): CompletionRecord[] {
+  const where: string[] = []
+  const params: unknown[] = []
+  if (input.projectId === null) where.push('project_id IS NULL')
+  else if (input.projectId !== undefined) {
+    where.push('project_id = ?')
+    params.push(input.projectId)
+  }
+  if (input.since) {
+    where.push('completed_day >= ?')
+    params.push(input.since)
+  }
+  const rows = getSqlite()
+    .prepare(
+      `SELECT ${COLUMNS} FROM task_completions ${where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''}
+       ORDER BY completed_at DESC, id DESC LIMIT ?`
+    )
+    .all(...params, Math.min(Math.max(input.limit ?? 500, 1), 2_000)) as CompletionRow[]
+  return rows.map(toCompletionRecord)
+}

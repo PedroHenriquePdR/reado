@@ -196,6 +196,11 @@ export const taskCreateWithAttachmentsSchema = z
   .object({ input: taskCreateSchema, attachments: z.array(pickedFileSchema).min(1).max(5) })
   .strict()
 
+/** The "Concluídas" view (plan E44f). */
+export const completionsListSchema = z
+  .object({ projectId: z.string().min(1).max(100).nullable().optional(), since: dateKey.optional() })
+  .strict()
+
 export const commentUpdateSchema = z.object({ id, content: z.string().trim().max(15_000) }).strict()
 
 export const commentCreateSchema = z

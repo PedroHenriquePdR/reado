@@ -80,6 +80,7 @@ export const COMMANDS = [
   { id: 'goInbox', scope: 'global', bindings: [{ after: 'g', key: 'i' }], label: 'commands.goInbox', group: 'navigate', palette: true },
   { id: 'goToday', scope: 'global', bindings: [{ after: 'g', key: 't' }], label: 'commands.goToday', group: 'navigate', palette: true },
   { id: 'goUpcoming', scope: 'global', bindings: [{ after: 'g', key: 'u' }], label: 'commands.goUpcoming', group: 'navigate', palette: true },
+  { id: 'goCompleted', scope: 'global', bindings: [{ after: 'g', key: 'c' }], label: 'commands.goCompleted', group: 'navigate', palette: true },
   { id: 'goProject', scope: 'global', bindings: [{ after: 'g', key: 'p' }], label: 'commands.goProjectPicker', group: 'navigate', palette: true },
   { id: 'goSection', scope: 'global', bindings: [{ after: 'g', key: '/' }], label: 'commands.goSectionPicker', group: 'navigate', palette: true },
   { id: 'goLabel', scope: 'global', bindings: [{ after: 'g', key: 'l' }], label: 'commands.goLabelPicker', group: 'navigate', palette: true },

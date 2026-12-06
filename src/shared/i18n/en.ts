@@ -103,6 +103,7 @@ export const en: Catalog = {
     setDeadline: 'Pick the deadline…',
     removeDeadline: 'Remove the deadline',
     quickAddDeadline: 'Set the deadline',
+    goCompleted: 'Go to Completed',
     then: 'then',
     groups: {
       desktop: 'Desktop',
@@ -333,6 +334,19 @@ export const en: Catalog = {
       newProject: '{name} (new)',
       reminderNeedsTime: 'reminder before needs a time'
     }
+  },
+  completedView: {
+    title: 'Completed',
+    allProjects: 'All projects',
+    inbox: 'Inbox',
+    anyDate: 'Any date',
+    today: 'Today',
+    last7: 'Last 7 days',
+    last30: 'Last 30 days',
+    youCompleted: 'You completed',
+    empty: 'No completed tasks here.',
+    projectFilter: 'Project',
+    dateFilter: 'Date'
   },
   deadline: {
     field: 'Deadline',

@@ -43,6 +43,9 @@ export function runGlobalCommand(id: CommandId): boolean {
     case 'goHome':
       state.setActiveView({ type: 'today' })
       return true
+    case 'goCompleted':
+      state.setActiveView({ type: 'completed' })
+      return true
     case 'goProject':
       state.setGoPicker('project')
       return true

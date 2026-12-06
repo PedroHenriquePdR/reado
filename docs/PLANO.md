@@ -1340,4 +1340,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:**
     - unit: 4 do modelo e 1 do seletor; 3 testes antigos de concluídas reescritos para o comportamento novo;
     - E2E: 1 novo (sem vencimento, concluídas, reabrir, redefinir e Desfazer) e 3 ajustados ao botão novo.
-- [ ] Próximo: E44 parte 2 (f: visão Concluídas, com `g c`).
+- [x] E44 parte 2 (f), commit `feat: visão Concluídas (E44)`. **E44 concluída.**
+  - **Conferido no app instalado:** o `g c` do original abre o relatório "Tarefas concluídas recentemente", com grupos por dia e linhas "Você concluiu" com tarefa riscada, projeto e data e hora. Os filtros de espaço de trabalho e de pessoas ficaram fora, porque são de colaboração.
+  - **Main:** `listCompletions({ projectId, since, limit })` na `task_completions` (uma linha por conclusão); IPC `completions:list`, com zod.
+  - **Renderer:** `ActiveView { type: 'completed' }`, `CompletedView` e o comando `goCompleted` (`g c`, paleta).
+  - **Testes:** 1 db (ordem, recorrente duas vezes, filtro por projeto, pela Caixa de entrada e por data) e 1 E2E (`g c`, contagem, sem botão de reabrir, filtro por projeto).
+- [ ] Próximo: E43 (duração; migração v16).

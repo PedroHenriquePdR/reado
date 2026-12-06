@@ -11,6 +11,7 @@ import { QuickAddWindow } from './components/QuickAddWindow'
 import { SearchDialog } from './components/SearchDialog'
 import { Sidebar } from './components/Sidebar'
 import { GoToDialog } from './components/GoToDialog'
+import { CompletedView } from './components/CompletedView'
 import { TaskDetailPanel } from './components/TaskDetailPanel'
 import { Toast } from './components/Toast'
 import { useClock } from './lib/clock'
@@ -162,6 +163,8 @@ export default function App(): React.JSX.Element {
           <ProductivityView />
         ) : activeView.type === 'archive' ? (
           <ArchiveView />
+        ) : activeView.type === 'completed' ? (
+          <CompletedView />
         ) : (
           <MainView />
         )}

@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Concluídas (E44, parte 2)
+
+- **Visão "Concluídas" (`g c` ou a paleta):** mostra as conclusões por dia, das mais recentes para as mais antigas, como o relatório de tarefas concluídas do Todoist. Cada linha diz "Você concluiu", com a tarefa riscada, o projeto e a data e hora.
+- **Filtros:** por projeto (inclusive a Caixa de entrada) e por data (qualquer data, hoje, últimos 7 dias, últimos 30 dias).
+- **Recorrentes:** uma recorrente aparece uma vez por conclusão.
+- **Sem reabrir:** a conclusão é histórico e não se reabre ali, igual ao original.
+
 ### "Mostrar": as opções de visão do Todoist (E44, parte 1)
 
 - **Botão "Mostrar":** o antigo "Opções de visão" virou o "Mostrar" do Todoist. Ele conta o que difere do padrão ("Mostrar: 2"), e um ponto laranja marca uma ordenação.

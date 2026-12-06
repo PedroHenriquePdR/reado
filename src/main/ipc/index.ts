@@ -6,7 +6,7 @@ import { isAppError } from '@shared/errors'
 import { EVENTS, IPC } from '@shared/ipc'
 import { atomic } from '../db/helpers'
 import { getSnapshot } from '../db/snapshot'
-import { productivityStats } from '../db/completions'
+import { listCompletions, productivityStats } from '../db/completions'
 import { listPriorityReview, resetPriorities } from '../db/priority-review'
 import { currentLocale } from '../i18n'
 import { exportBackup, importBackup, mergeBackup } from '../db/backup'
@@ -89,6 +89,7 @@ import {
   moveTasksSchema,
   commentCreateSchema,
   commentUpdateSchema,
+  completionsListSchema,
   stageImageSchema,
   stagePathsSchema,
   taskCreateWithAttachmentsSchema,
@@ -358,6 +359,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.historyRedo, () => redo())
   register(IPC.historyStatus, () => getHistoryStatus())
   register(IPC.productivityStats, () => productivityStats())
+  register(IPC.completionsList, (payload) => listCompletions(completionsListSchema.parse(payload ?? {})))
   register(IPC.searchComments, (payload) => searchComments(searchCommentsSchema.parse(payload).query))
 
   register(IPC.archiveList, () => listArchive())

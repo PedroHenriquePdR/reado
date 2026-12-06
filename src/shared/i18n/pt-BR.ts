@@ -104,6 +104,7 @@ export const ptBR = {
     setDeadline: 'Escolher o prazo…',
     removeDeadline: 'Remover o prazo',
     quickAddDeadline: 'Definir o prazo',
+    goCompleted: 'Ir para Concluídas',
     then: 'depois',
     groups: {
       desktop: 'Desktop',
@@ -334,6 +335,19 @@ export const ptBR = {
       newProject: '{name} (novo)',
       reminderNeedsTime: 'lembrete antes só com hora'
     }
+  },
+  completedView: {
+    title: 'Concluídas',
+    allProjects: 'Todos os projetos',
+    inbox: 'Caixa de entrada',
+    anyDate: 'Qualquer data',
+    today: 'Hoje',
+    last7: 'Últimos 7 dias',
+    last30: 'Últimos 30 dias',
+    youCompleted: 'Você concluiu',
+    empty: 'Nenhuma tarefa concluída por aqui.',
+    projectFilter: 'Projeto',
+    dateFilter: 'Data'
   },
   deadline: {
     field: 'Prazo',
