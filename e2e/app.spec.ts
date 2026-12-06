@@ -477,8 +477,12 @@ test.describe('ReaDo empacotado', () => {
       const row = page.locator('[data-task-id]').filter({ hasText: 'Remédio E2E' })
       await expect(row).toBeVisible()
       await row.getByRole('button', { name: 'Concluir tarefa' }).click()
-      // It advanced to tomorrow: out of today's list, into "Concluídas".
+      // It advanced to tomorrow: out of today's list, into "Concluídas",
+      // shown with "Tarefas concluídas" on (plan E44b, as in the original).
       await expect(row).toBeHidden()
+      await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+      await page.getByRole('switch', { name: 'Tarefas concluídas' }).check()
+      await page.keyboard.press('Escape')
       await page.getByRole('button', { name: /^Concluídas/ }).click()
       await expect(
         page.getByRole('button', { name: /Remédio E2E/ }).filter({ hasText: 'recorrente' })
@@ -1864,7 +1868,7 @@ test.describe('ReaDo empacotado', () => {
 
       // Ordenar por nome, decrescente: sem alça de arrastar (E17a).
       await expect(page.getByRole('button', { name: 'Mover tarefa' }).first()).toBeVisible()
-      const options = page.getByRole('button', { name: 'Opções de visão' })
+      const options = page.getByRole('button', { name: /^Mostrar(: \d+)?$/ })
       await options.click()
       const box = page.getByRole('dialog', { name: 'Opções de visão' })
       await box.getByLabel('Ordenar por').selectOption('name')
@@ -1881,7 +1885,7 @@ test.describe('ReaDo empacotado', () => {
       expect(await y(alfa)).toBeGreaterThan(await y(beta))
 
       await options.click()
-      await box.getByRole('button', { name: 'Restaurar padrão' }).click()
+      await box.getByRole('button', { name: 'Redefinir tudo' }).click()
       await expect.poll(async () => (await y(alfa)) < (await y(beta))).toBe(true)
       await expect(options).toHaveAttribute('data-active', 'false')
     } finally {
@@ -2979,7 +2983,7 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Escape')
       const rows = page.locator('[data-task-id]')
 
-      await page.getByRole('button', { name: 'Opções de visão' }).click()
+      await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
       const box = page.getByRole('dialog', { name: 'Opções de visão' })
       await box.getByLabel('Ordenar por').selectOption('deadline')
       await expect(rows).toHaveText([/Cedo E2E/, /Tarde E2E/, /Sem prazo E2E/])
@@ -3048,6 +3052,53 @@ test.describe('ReaDo empacotado', () => {
       await expectToast(page, 'Filtro excluído')
       await page.getByRole('status').getByRole('button', { name: 'Desfazer' }).click()
       await expect(sidebar.getByRole('button', { name: /^Filtro Volta E2E/ })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Mostrar: filtrar por sem vencimento, tarefas concluídas e reabrir, redefinir com Desfazer (E44)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Mostrar E2E')
+      await page.getByRole('complementary').getByRole('button', { name: /^Projeto Mostrar E2E/ }).click()
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      for (const text of ['Com data E2E amanhã', 'Solta E2E', 'Feita E2E']) {
+        await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill(text)
+        await page.keyboard.press('Enter')
+        await expect(quickAdd).toBeHidden()
+        await page.keyboard.press('q')
+      }
+      await page.keyboard.press('Escape')
+      const rows = page.locator('[data-task-id]')
+      await rows.filter({ hasText: 'Feita E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+      await expect(rows.filter({ hasText: 'Feita E2E' })).toHaveCount(0)
+
+      const display = page.getByRole('button', { name: /^Mostrar(: \d+)?$/ })
+      await display.click()
+      const box = page.getByRole('dialog', { name: 'Opções de visão' })
+      // Filter by "Sem vencimento".
+      await box.getByLabel('Data').selectOption('none')
+      await expect(rows).toHaveText([/Solta E2E/])
+      // Completed tasks shown in the list; reopening one brings it back.
+      await box.getByRole('switch', { name: 'Tarefas concluídas' }).check()
+      await expect(display).toHaveText('Mostrar: 2')
+      const done = rows.filter({ hasText: 'Feita E2E' })
+      await expect(done).toBeVisible()
+      await page.keyboard.press('Escape')
+      await done.getByRole('button', { name: /Reabrir tarefa|Concluir tarefa/ }).click()
+      await expect(rows.filter({ hasText: 'Feita E2E' })).toHaveCount(1)
+
+      // "Redefinir tudo", and the toast's Undo puts the options back.
+      await display.click()
+      await box.getByRole('button', { name: 'Redefinir tudo' }).click()
+      await expect(display).toHaveText('Mostrar')
+      await expect(rows).toHaveCount(3)
+      await page.keyboard.press('Escape')
+      await page.getByRole('status').filter({ hasText: 'Opções de visão redefinidas' }).getByRole('button', { name: 'Desfazer' }).click()
+      await expect(display).toHaveText('Mostrar: 2')
     } finally {
       await closeApp(handle)
     }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '@shared/types'
 import { localIso, TEST_NOW as NOW } from '@shared/testing/clock'
+import { DEFAULT_VIEW_OPTIONS } from '@shared/view-options'
 import {
   makeLabel,
   makeProject,
@@ -103,7 +104,10 @@ describe('selectors', () => {
   it('separa atrasadas de hoje', () => {
     const view = buildViewData(source, { type: 'today' }, NOW)
     expect(view.groups.map((group) => group.title)).toEqual(['Atrasadas', 'Hoje'])
-    expect(view.completed).toHaveLength(1)
+    // Completed tasks show only with "Tarefas concluídas" on (plan E44b), in their group.
+    expect(view.completed).toHaveLength(0)
+    const shown = buildViewData({ ...source, viewOptions: { ...DEFAULT_VIEW_OPTIONS, showCompleted: true } }, { type: 'today' }, NOW)
+    expect(shown.groups.find((group) => group.id === 'today')?.tasks.some((node) => node.isCompleted)).toBe(true)
   })
 
   it('em breve: Atrasadas e Hoje no topo (E23f), depois 14 dias seguidos, vazios inclusive (E23b)', () => {
@@ -201,7 +205,8 @@ describe('recorrentes concluídas hoje (E7e)', () => {
         sections,
         labels,
         filters: [],
-        recurringCompletedToday: [record('r1', 'ativa')]
+        recurringCompletedToday: [record('r1', 'ativa')],
+        viewOptions: { ...DEFAULT_VIEW_OPTIONS, showCompleted: true }
       },
       { type: 'today' },
       NOW
@@ -220,11 +225,12 @@ describe('concluídas em páginas (E32.8)', () => {
         completedAt: localIso(2026, 12, 4, 0, index % 60)
       })
     )
-    const base = { tasks: many, projects, sections, labels, filters: [] }
-    const first = buildViewData(base, { type: 'inbox' }, NOW)
-    expect(first.completed).toHaveLength(50)
-    expect(first.completedTotal).toBe(60)
-    expect(buildViewData({ ...base, completedLimit: 100 }, { type: 'inbox' }, NOW).completed).toHaveLength(60)
+    // Shown in the list with "Tarefas concluídas" (plan E44b), still paged.
+    const base = { tasks: many, projects, sections, labels, filters: [], viewOptions: { ...DEFAULT_VIEW_OPTIONS, showCompleted: true } }
+    const count = (limit?: number): number =>
+      buildViewData({ ...base, completedLimit: limit }, { type: 'inbox' }, NOW).groups.reduce((total, group) => total + group.tasks.length, 0)
+    expect(count()).toBe(50)
+    expect(count(100)).toBe(60)
   })
 })
 
@@ -313,7 +319,7 @@ describe('opções de visão nas listas (E17)', () => {
       task({ id: 'filha', content: 'Filha', projectId: 'casa', parentId: 'p1', priority: 4 })
     ]
     const view = buildViewData(
-      { ...baseSource, tasks, viewOptions: { sortBy: 'manual', sortDirection: 'asc', groupBy: 'priority' } },
+      { ...baseSource, tasks, viewOptions: { ...DEFAULT_VIEW_OPTIONS, sortBy: 'manual', sortDirection: 'asc', groupBy: 'priority' } },
       { type: 'project', id: 'casa' },
       now
     )
@@ -325,6 +331,25 @@ describe('opções de visão nas listas (E17)', () => {
     expect(view.groups[0]).toMatchObject({ projectId: 'casa', sectionId: null })
   })
 
+  it('filtrar por, concluídas sob a mãe e agrupar por criação (E44)', () => {
+    const tasks = [
+      task({ id: 'mae', content: 'Mãe', projectId: 'casa', priority: 1, createdAt: localIso(2026, 12, 4, 8, 0) }),
+      task({ id: 'filha', content: 'Filha', projectId: 'casa', parentId: 'mae', isCompleted: true, completedAt: localIso(2026, 12, 4, 9, 0) }),
+      task({ id: 'p4', content: 'Baixa', projectId: 'casa', priority: 4, createdAt: localIso(2026, 12, 1, 8, 0) })
+    ]
+    const build = (viewOptions: Partial<typeof DEFAULT_VIEW_OPTIONS>) =>
+      buildViewData({ ...baseSource, tasks, viewOptions: { ...DEFAULT_VIEW_OPTIONS, ...viewOptions } }, { type: 'project', id: 'casa' }, now)
+
+    // Filter by priority 1: only the mother stays.
+    expect(build({ filterBy: { priorities: [1] } }).groups.flatMap((group) => group.tasks.map((node) => node.id))).toEqual(['mae'])
+    // Completed shown: the daughter under her open mother.
+    const shown = build({ showCompleted: true })
+    const mother = shown.groups.flatMap((group) => group.tasks).find((node) => node.id === 'mae')
+    expect(mother?.children.map((node) => node.id)).toEqual(['filha'])
+    // Grouped by the day added, newest first.
+    expect(build({ groupBy: 'createdAt' }).groups.map((group) => group.id)).toEqual(['created:2026-12-04', 'created:2026-12-01'])
+  })
+
   it('agrupar por prazo: vencidos, cada dia, sem prazo (E42e)', () => {
     const tasks = [
       task({ id: 'sem', content: 'Sem prazo', projectId: 'casa' }),
@@ -332,7 +357,7 @@ describe('opções de visão nas listas (E17)', () => {
       task({ id: 'velho', content: 'Vencido', projectId: 'casa', deadline: '2026-11-01' })
     ]
     const view = buildViewData(
-      { ...baseSource, tasks, viewOptions: { sortBy: 'manual', sortDirection: 'asc', groupBy: 'deadline' } },
+      { ...baseSource, tasks, viewOptions: { ...DEFAULT_VIEW_OPTIONS, sortBy: 'manual', sortDirection: 'asc', groupBy: 'deadline' } },
       { type: 'project', id: 'casa' },
       now
     )
@@ -346,7 +371,7 @@ describe('opções de visão nas listas (E17)', () => {
       task({ id: 'hoje', content: 'Alface', dueDate: todayKey })
     ]
     const view = buildViewData(
-      { ...baseSource, tasks, viewOptions: { sortBy: 'name', sortDirection: 'asc', groupBy: 'none' } },
+      { ...baseSource, tasks, viewOptions: { ...DEFAULT_VIEW_OPTIONS, sortBy: 'name', sortDirection: 'asc', groupBy: 'none' } },
       { type: 'today' },
       now
     )
@@ -360,7 +385,7 @@ describe('opções de visão nas listas (E17)', () => {
       task({ id: 'nenhuma', content: 'Nenhuma' })
     ]
     const view = buildViewData(
-      { ...baseSource, tasks, viewOptions: { sortBy: 'manual', sortDirection: 'asc', groupBy: 'label' } },
+      { ...baseSource, tasks, viewOptions: { ...DEFAULT_VIEW_OPTIONS, sortBy: 'manual', sortDirection: 'asc', groupBy: 'label' } },
       { type: 'inbox' },
       now
     )
@@ -381,7 +406,7 @@ describe('opções de visão nas listas (E17)', () => {
         ...baseSource,
         tasks,
         filters: [{ id: 'f', name: 'Tudo', query: 'p4', color: 'blue', filterOrder: 1, isFavorite: false, createdAt: '', updatedAt: '' }],
-        viewOptions: { sortBy: 'manual', sortDirection: 'asc', groupBy: 'project' }
+        viewOptions: { ...DEFAULT_VIEW_OPTIONS, sortBy: 'manual', sortDirection: 'asc', groupBy: 'project' }
       },
       { type: 'filter', id: 'f' },
       now
@@ -401,7 +426,7 @@ describe('opções de visão nas listas (E17)', () => {
         tasks,
         filters: [{ id: 'f', name: 'Duas', query: 'hoje, p1', color: 'blue', filterOrder: 1, isFavorite: false, createdAt: '', updatedAt: '' }],
         // A grouping option does not apply: the parts are the lists.
-        viewOptions: { sortBy: 'name', sortDirection: 'asc', groupBy: 'priority' }
+        viewOptions: { ...DEFAULT_VIEW_OPTIONS, sortBy: 'name', sortDirection: 'asc', groupBy: 'priority' }
       },
       { type: 'filter', id: 'f' },
       now

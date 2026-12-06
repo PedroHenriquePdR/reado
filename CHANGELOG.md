@@ -4,6 +4,20 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### "Mostrar": as opções de visão do Todoist (E44, parte 1)
+
+- **Botão "Mostrar":** o antigo "Opções de visão" virou o "Mostrar" do Todoist. Ele conta o que difere do padrão ("Mostrar: 2"), e um ponto laranja marca uma ordenação.
+- **Tarefas concluídas:** ficam escondidas por padrão, como no original. Ligadas, aparecem no fim da própria seção ou sob a tarefa-mãe, e é ali que se reabre. A antiga seção "Concluídas" do fim da lista saiu; ela continua só para as recorrentes concluídas hoje no Hoje, que não têm outra linha onde aparecer.
+- **Classificar:** agrupar também por data de criação (a mais recente primeiro) e ordenar também por projeto (a Caixa de entrada primeiro, depois a ordem da barra lateral). "Direção" só aparece com uma ordenação.
+- **Filtro:**
+  - Data (fora do Hoje e do Em breve): Hoje, Esta semana, Próximos 7 dias, Este mês, Próximos 30 dias, Sem vencimento;
+  - Prazo: as mesmas opções, com Sem prazo;
+  - Criado: Hoje, Últimos 7 dias, Últimos 30 dias;
+  - Prioridade e Etiqueta: escolha várias.
+  - As datas incluem as atrasadas.
+  - Com um filtro ativo, arrastar fica desligado.
+- **Redefinir tudo:** volta ao padrão, e o toast traz o Desfazer.
+
 ### Desfazer de filtros, lembretes e templates (E24, parte 2)
 
 - **Filtros:** criar, editar, favoritar, reordenar e excluir agora entram no Desfazer. Antes, favoritar e reordenar ficavam só no registro.

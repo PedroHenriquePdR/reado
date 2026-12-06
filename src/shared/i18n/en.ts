@@ -517,6 +517,32 @@ export const en: Catalog = {
       'Your data stays on this computer only. The internet is used only to look for updates, when you ask.'
   },
   viewOptions: {
+    show: 'Display',
+    showCount: 'Display: {count}',
+    completed: 'Completed tasks',
+    sortSection: 'Sort',
+    filterSection: 'Filter',
+    all: 'All',
+    resetAll: 'Reset all',
+    resetDone: 'View options reset',
+    labelSearch: 'Type a label',
+    filters: {
+      due: 'Date',
+      deadline: 'Deadline',
+      created: 'Added',
+      priority: 'Priority',
+      label: 'Label'
+    },
+    presets: {
+      today: 'Today',
+      thisWeek: 'This week',
+      next7: 'Next 7 days',
+      thisMonth: 'This month',
+      next30: 'Next 30 days',
+      noDue: 'No due date',
+      noDeadline: 'No deadline',
+      created: { today: 'Today', last7: 'Last 7 days', last30: 'Last 30 days' }
+    },
     button: 'View options',
     title: 'View options',
     groupBy: 'Group by',
@@ -540,9 +566,11 @@ export const en: Catalog = {
       deadline: 'Deadline',
       priority: 'Priority',
       project: 'Project',
+      createdAt: 'Date added',
       label: 'Label'
     },
     sorts: {
+      project: 'Project',
       manual: 'Manual',
       dueDate: 'Date',
       deadline: 'Deadline',

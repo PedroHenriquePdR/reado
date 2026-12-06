@@ -518,6 +518,32 @@ export const ptBR = {
       'Seus dados ficam só neste computador. A internet só é usada para buscar atualizações, quando você pede.'
   },
   viewOptions: {
+    show: 'Mostrar',
+    showCount: 'Mostrar: {count}',
+    completed: 'Tarefas concluídas',
+    sortSection: 'Classificar',
+    filterSection: 'Filtro',
+    all: 'Todos',
+    resetAll: 'Redefinir tudo',
+    resetDone: 'Opções de visão redefinidas',
+    labelSearch: 'Digite uma etiqueta',
+    filters: {
+      due: 'Data',
+      deadline: 'Prazo',
+      created: 'Criado',
+      priority: 'Prioridade',
+      label: 'Etiqueta'
+    },
+    presets: {
+      today: 'Hoje',
+      thisWeek: 'Esta semana',
+      next7: 'Próximos 7 dias',
+      thisMonth: 'Este mês',
+      next30: 'Próximos 30 dias',
+      noDue: 'Sem vencimento',
+      noDeadline: 'Sem prazo',
+      created: { today: 'Hoje', last7: 'Últimos 7 dias', last30: 'Últimos 30 dias' }
+    },
     button: 'Opções de visão',
     title: 'Opções de visão',
     groupBy: 'Agrupar por',
@@ -541,9 +567,11 @@ export const ptBR = {
       deadline: 'Prazo',
       priority: 'Prioridade',
       project: 'Projeto',
+      createdAt: 'Data de criação',
       label: 'Etiqueta'
     },
     sorts: {
+      project: 'Projeto',
       manual: 'Manual',
       dueDate: 'Data',
       deadline: 'Prazo',

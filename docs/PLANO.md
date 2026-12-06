@@ -1322,4 +1322,22 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - toasts com Desfazer em "Filtro excluído", "Lembrete excluído" e "Template excluído";
     - o painel recarrega os lembretes quando o `undoSeq` muda (o agendador já consulta o banco periodicamente).
   - **Testes:** 3 db (filtro: criar, editar, favoritar, reordenar, excluir; lembrete: criar, excluir lógico; template: salvar, excluir; todos com desfazer e refazer) e 1 E2E (excluir filtro e desfazer pelo toast).
-- [ ] Próximo: E44 (opções de visão do original: filtrar por, mostrar concluídas, ordenar por projeto, visão Concluídas).
+- [x] E44 parte 1 (a–e), commit `feat: Mostrar, as opções de visão do Todoist (E44)`.
+  - **Conferido no app instalado:** screenshots do popover "Mostrar" no Hoje e num projeto, com os presets de cada critério.
+  - **Modelo (`@shared/view-options`):**
+    - `ViewOptions` ganhou `showCompleted` e `filterBy` (`due`, `deadline`, `created`, `priorities`, `labelIds`);
+    - `SortBy 'project'` e `GroupBy 'createdAt'`;
+    - `countViewOptions` (o "Mostrar: N") e `matchesViewFilter`.
+    - **Decisão:** predicados diretos em vez de consultas de texto no motor de filtros. As datas contam as atrasadas, como no estudo ("atrasadas ou hoje").
+    - A validação das preferências passa pelo `normalizeViewOptions`, então configurações da v0.6 (três campos) continuam valendo.
+  - **Seletores:** `buildViewData` virou um invólucro de `buildBaseViewData`. Ele filtra antes e, com "Tarefas concluídas", põe cada concluída sob a mãe aberta ou no fim do grupo (`placeCompleted`). Desligado, não mostra concluídas.
+  - **Interface:** `ViewOptionsButton` reescrito no layout do original:
+    - interruptor "Tarefas concluídas";
+    - seções "Classificar" e "Filtro" recolhíveis;
+    - listas de marcar para Prioridade e Etiqueta (com busca);
+    - "Redefinir tudo" com Desfazer local no toast.
+  - **Fica para o E45:** os blocos de layout (Lista, Painel, Calendário) dentro do popover.
+  - **Testes:**
+    - unit: 4 do modelo e 1 do seletor; 3 testes antigos de concluídas reescritos para o comportamento novo;
+    - E2E: 1 novo (sem vencimento, concluídas, reabrir, redefinir e Desfazer) e 3 ajustados ao botão novo.
+- [ ] Próximo: E44 parte 2 (f: visão Concluídas, com `g c`).

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { COLOR_NAMES, canonicalColor } from '@shared/palette'
 import { rruleProblem } from '@shared/recurrence'
-import { GROUP_BYS, SORTS } from '@shared/view-options'
+import { CREATED_PRESETS, DATE_PRESETS, GROUP_BYS, normalizeViewOptions, SORTS } from '@shared/view-options'
 
 const id = z.string().min(1).max(100)
 const nameText = z.string().trim().min(1).max(200)
@@ -395,9 +395,22 @@ export const settingsUpdateSchema = z
                 // The same lists as the view options (a new value is never refused here).
                 sortBy: z.enum(SORTS),
                 sortDirection: z.enum(['asc', 'desc']),
-                groupBy: z.enum(GROUP_BYS)
+                groupBy: z.enum(GROUP_BYS),
+                // Plan E44: optional, so settings written by v0.6 still pass.
+                showCompleted: z.boolean().optional(),
+                filterBy: z
+                  .object({
+                    due: z.enum(DATE_PRESETS).optional(),
+                    deadline: z.enum(DATE_PRESETS).optional(),
+                    created: z.enum(CREATED_PRESETS).optional(),
+                    priorities: z.array(z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])).max(4).optional(),
+                    labelIds: z.array(z.string().min(1).max(100)).max(100).optional()
+                  })
+                  .strict()
+                  .optional()
               })
               .strict()
+              .transform((value) => normalizeViewOptions(value))
           )
           .refine((value) => Object.keys(value).length <= 1_000, { message: 'Opções demais' })
           .optional(),

@@ -3,6 +3,8 @@ import { makeTask } from './testing/factories'
 import {
   DEFAULT_VIEW_OPTIONS,
   compareDayOrder,
+  countViewOptions,
+  matchesViewFilter,
   groupingsFor,
   isManualOrder,
   normalizeViewOptions,
@@ -39,7 +41,7 @@ describe('opções de visão (E17a)', () => {
         'outra coisa': { sortBy: 'name' },
         archive: { sortBy: 'name' }
       })
-    ).toEqual({ today: { sortBy: 'priority', sortDirection: 'asc', groupBy: 'default' } })
+    ).toEqual({ today: { sortBy: 'priority', sortDirection: 'asc', groupBy: 'default', showCompleted: false, filterBy: {} } })
     expect(normalizeViewOptionsMap('lixo')).toEqual({})
     expect(withViewOptions({ today: { ...DEFAULT_VIEW_OPTIONS, sortBy: 'name' } }, 'today', DEFAULT_VIEW_OPTIONS)).toEqual({})
   })
@@ -115,8 +117,69 @@ describe('ordenar e agrupar por prazo (E42e)', () => {
     expect(normalizeViewOptions({ sortBy: 'deadline', sortDirection: 'asc', groupBy: 'deadline' }, 'project')).toEqual({
       sortBy: 'deadline',
       sortDirection: 'asc',
-      groupBy: 'deadline'
+      groupBy: 'deadline',
+      showCompleted: false,
+      filterBy: {}
     })
     expect(groupingsFor('today')).toContain('deadline')
+  })
+})
+
+describe('opções de visão do original (E44)', () => {
+  it('normaliza filtrar por e mostrar concluídas; o que for inválido cai fora', () => {
+    expect(normalizeViewOptions({ sortBy: 'manual', groupBy: 'default' })).toMatchObject({ showCompleted: false, filterBy: {} })
+    const options = normalizeViewOptions({
+      sortBy: 'project',
+      sortDirection: 'asc',
+      groupBy: 'createdAt',
+      showCompleted: true,
+      filterBy: { due: 'next7', deadline: 'none', created: 'last30', priorities: [1, 9, 2], labelIds: ['a', 3] }
+    })
+    expect(options).toEqual({
+      sortBy: 'project',
+      sortDirection: 'asc',
+      groupBy: 'createdAt',
+      showCompleted: true,
+      filterBy: { due: 'next7', deadline: 'none', created: 'last30', priorities: [1, 2], labelIds: ['a'] }
+    })
+    expect(normalizeViewOptions({ filterBy: { due: 'amanhã' } }).filterBy).toEqual({})
+  })
+
+  it('conta o que difere do padrão (o "Mostrar: N" do original)', () => {
+    expect(countViewOptions(DEFAULT_VIEW_OPTIONS)).toBe(0)
+    expect(
+      countViewOptions({ ...DEFAULT_VIEW_OPTIONS, sortBy: 'priority', showCompleted: true, filterBy: { due: 'today', priorities: [1] } })
+    ).toBe(4)
+  })
+
+  it('cada preset do filtro vira um critério', () => {
+    const now = new Date(2026, 11, 4, 10, 0) // sexta
+    const env = { now, startOfWeek: 'monday' as const }
+    const due = (dueDate: string | null) => makeTask({ id: 'd', content: 'D', dueDate })
+    expect(matchesViewFilter(due('2026-12-01'), { due: 'today' }, env)).toBe(true) // atrasada
+    expect(matchesViewFilter(due('2026-12-05'), { due: 'today' }, env)).toBe(false)
+    expect(matchesViewFilter(due('2026-12-06'), { due: 'thisWeek' }, env)).toBe(true) // domingo
+    expect(matchesViewFilter(due('2026-12-07'), { due: 'thisWeek' }, env)).toBe(false)
+    expect(matchesViewFilter(due('2026-12-10'), { due: 'next7' }, env)).toBe(true)
+    expect(matchesViewFilter(due('2026-12-11'), { due: 'next7' }, env)).toBe(false)
+    expect(matchesViewFilter(due('2026-12-31'), { due: 'thisMonth' }, env)).toBe(true)
+    expect(matchesViewFilter(due(null), { due: 'none' }, env)).toBe(true)
+    expect(matchesViewFilter(makeTask({ id: 't', content: 'T', deadline: '2026-12-04' }), { deadline: 'today' }, env)).toBe(true)
+    expect(matchesViewFilter(makeTask({ id: 't', content: 'T', createdAt: new Date(2026, 10, 20).toISOString() }), { created: 'last7' }, env)).toBe(false)
+    expect(matchesViewFilter(makeTask({ id: 't', content: 'T', priority: 2 }), { priorities: [1, 2] }, env)).toBe(true)
+    expect(matchesViewFilter(makeTask({ id: 't', content: 'T', labelIds: ['x'] }), { labelIds: ['y'] }, env)).toBe(false)
+    // Every criterion at once.
+    expect(matchesViewFilter(makeTask({ id: 't', content: 'T', dueDate: '2026-12-04', priority: 3 }), { due: 'today', priorities: [1] }, env)).toBe(false)
+  })
+
+  it('ordenar por projeto segue a ordem dada, a Caixa de entrada primeiro', () => {
+    const tasks = [
+      makeTask({ id: 'b', content: 'B', projectId: 'p2' }),
+      makeTask({ id: 'inbox', content: 'I', projectId: null }),
+      makeTask({ id: 'a', content: 'A', projectId: 'p1' })
+    ]
+    const rank = new Map([['p1', 0], ['p2', 1]])
+    const sorted = [...tasks].sort(taskComparator({ sortBy: 'project', sortDirection: 'asc' }, undefined, rank))
+    expect(sorted.map((task) => task.id)).toEqual(['inbox', 'a', 'b'])
   })
 })
