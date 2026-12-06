@@ -14,6 +14,7 @@ export const IPC = {
   projectCreate: 'projects:create',
   projectUpdate: 'projects:update',
   projectDelete: 'projects:delete',
+  projectDuplicate: 'projects:duplicate',
   projectReorder: 'projects:reorder',
   sectionCreate: 'sections:create',
   sectionUpdate: 'sections:update',

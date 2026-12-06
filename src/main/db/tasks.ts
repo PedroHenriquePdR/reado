@@ -885,6 +885,51 @@ export function reorderTasks(input: ReorderTasksInput): TaskChanges {
 }
 
 /**
+ * Inserts copies of `family` under the ids of `ids`, with every field of the
+ * task (dates, recurrence, deadline, duration, labels) and the place `place`
+ * gives (plan E25c shares it with duplicating a task).
+ */
+export function insertTaskCopies(
+  family: TaskSnapshot[],
+  ids: Map<string, string>,
+  timestamp: string,
+  place: (snapshot: TaskSnapshot) => { projectId: string | null; sectionId: string | null; parentId: string | null; childOrder: number }
+): void {
+  const db = getDatabase()
+  for (const snapshot of family) {
+    const copyId = ids.get(snapshot.id) as string
+    const where = place(snapshot)
+    db.insert(tasks)
+      .values({
+        id: copyId,
+        content: snapshot.content,
+        description: snapshot.description,
+        projectId: where.projectId,
+        sectionId: where.sectionId,
+        parentId: where.parentId,
+        priority: snapshot.priority,
+        dueDate: snapshot.dueDate,
+        deadline: snapshot.deadline,
+        durationAmount: snapshot.durationAmount,
+        durationUnit: snapshot.durationUnit,
+        dueDatetime: snapshot.dueDatetime,
+        dueTimezone: snapshot.dueTimezone,
+        dueString: snapshot.dueString,
+        isRecurring: snapshot.isRecurring,
+        recurrence: snapshot.recurrence,
+        recurrenceMode: snapshot.recurrenceMode,
+        childOrder: where.childOrder,
+        isCompleted: snapshot.isCompleted,
+        completedAt: snapshot.completedAt,
+        createdAt: timestamp,
+        updatedAt: timestamp
+      })
+      .run()
+    replaceTaskLabels(copyId, snapshot.labelIds)
+  }
+}
+
+/**
  * Copies a task with its subtasks and labels right below it, in one undo
  * step (plan E11c). Comments, attachments and reminders stay with the
  * original (decision 10).
@@ -894,7 +939,6 @@ export function duplicateTask(id: string): Task {
     const source = getTask(id)
     if (!source) throw new AppError('task.notFound', 'Tarefa não encontrada')
     const connection = getSqlite()
-    const db = getDatabase()
     const timestamp = nowIso()
     // Only the active subtasks come along, as in the original (E40d); a
     // completed one is left out with everything under it.
@@ -920,36 +964,12 @@ export function duplicateTask(id: string): Task {
     const rootOrder =
       next.next === null ? source.childOrder + 1 : (source.childOrder + next.next) / 2
 
-    for (const snapshot of family) {
-      const copyId = ids.get(snapshot.id) as string
-      db.insert(tasks)
-        .values({
-          id: copyId,
-          content: snapshot.content,
-          description: snapshot.description,
-          projectId: snapshot.projectId,
-          sectionId: snapshot.sectionId,
-          parentId: snapshot.id === id ? snapshot.parentId : (ids.get(snapshot.parentId ?? '') ?? null),
-          priority: snapshot.priority,
-          dueDate: snapshot.dueDate,
-          deadline: snapshot.deadline,
-          durationAmount: snapshot.durationAmount,
-          durationUnit: snapshot.durationUnit,
-          dueDatetime: snapshot.dueDatetime,
-          dueTimezone: snapshot.dueTimezone,
-          dueString: snapshot.dueString,
-          isRecurring: snapshot.isRecurring,
-          recurrence: snapshot.recurrence,
-          recurrenceMode: snapshot.recurrenceMode,
-          childOrder: snapshot.id === id ? rootOrder : snapshot.childOrder,
-          isCompleted: snapshot.isCompleted,
-          completedAt: snapshot.completedAt,
-          createdAt: timestamp,
-          updatedAt: timestamp
-        })
-        .run()
-      replaceTaskLabels(copyId, snapshot.labelIds)
-    }
+    insertTaskCopies(family, ids, timestamp, (snapshot) => ({
+      projectId: snapshot.projectId,
+      sectionId: snapshot.sectionId,
+      parentId: snapshot.id === id ? snapshot.parentId : (ids.get(snapshot.parentId ?? '') ?? null),
+      childOrder: snapshot.id === id ? rootOrder : snapshot.childOrder
+    }))
     const copyId = ids.get(id) as string
     logChange(connection, 'task', copyId, 'create', {
       undoable: true,

@@ -2909,10 +2909,13 @@ test.describe('ReaDo empacotado', () => {
       const from = await grip.boundingBox()
       const to = await today.boundingBox()
       if (!from || !to) throw new Error('Sem posição para arrastar')
-      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      // hover() waits until the handle is stable and takes the pointer, so
+      // the press does not land on a list still being drawn.
+      await grip.hover()
       await page.mouse.down()
       await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 30, { steps: 8 })
-      await expect(page.locator('[aria-live]').filter({ hasText: /Lápis E2E/ }).first(), 'o arrasto começou').toBeAttached()
+      // The drag preview exists only while dnd-kit drags.
+      await expect(page.locator('[class*="dragPreview"]').filter({ hasText: 'Lápis E2E' }), 'o arrasto começou').toBeVisible()
       await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 25 })
       await expect(today, 'Hoje marcado como alvo').toHaveAttribute('data-drop-over', 'true')
       await page.mouse.up()
@@ -3459,6 +3462,35 @@ test.describe('ReaDo empacotado', () => {
       await expect(page.locator('[data-group]').filter({ hasText: 'Etapa E2E' })).toHaveCount(0)
       await sidebar.getByRole('button', { name: /^Origem Seção E2E/ }).click()
       await expect(page.locator('[data-group]').filter({ hasText: 'Etapa E2E' })).toContainText('Tijolos E2E')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('duplicar projeto: Cópia de, logo abaixo, com as tarefas ativas, e desfazer (E25c)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Casa E2E')
+      await createProject(page, 'Vizinho E2E')
+      const sidebar = page.getByRole('complementary')
+      await sidebar.getByRole('button', { name: /^Casa E2E/ }).click()
+      await addTask(page, 'Pintar E2E')
+
+      // As the original: "Ações do projeto" → "Duplicar".
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Duplicar' }).click()
+      await expectToast(page, 'Projeto duplicado')
+
+      const names = await sidebar.locator('[data-drop-target^="project:"]').allTextContents()
+      const index = names.findIndex((name) => name.startsWith('Casa E2E'))
+      expect(names[index + 1]).toMatch(/^Cópia de Casa E2E/)
+      await sidebar.getByRole('button', { name: /^Cópia de Casa E2E/ }).click()
+      await expect(page.locator('[data-task-id]').filter({ hasText: 'Pintar E2E' })).toHaveCount(1)
+
+      await page.getByRole('status').getByRole('button', { name: 'Desfazer' }).click()
+      await expect(sidebar.getByRole('button', { name: /^Cópia de Casa E2E/ })).toHaveCount(0)
     } finally {
       await closeApp(handle)
     }

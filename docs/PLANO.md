@@ -1435,4 +1435,20 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:**
     - 3 db: fim do destino com subtarefas; um Desfazer; recusa o mesmo projeto e um arquivado;
     - 1 E2E: mover pelo menu, conferir no destino e desfazer.
-- [ ] Próximo: E25c (duplicar projeto).
+- [x] E25c, commit `feat: duplicar projeto (E25)`.
+  - **Original conferido** (só leitura, cópia do perfil): no menu do projeto, "Ações do projeto" é um submenu com Mover e Duplicar. O "Mover" do original leva o projeto para outro workspace (fora do escopo) e não entrou.
+  - **`duplicateProject`** (`project-duplicate.ts`, módulo próprio para não criar importação circular), numa `mutation('project.duplicate')`:
+    - o projeto é inserido já entre o original e o irmão seguinte, então o histórico guarda o estado final;
+    - as seções ativas são criadas na ordem;
+    - as tarefas ativas são copiadas com as subtarefas ativas. Uma concluída fica de fora com o que está embaixo dela, como no E40d;
+    - a chave `viewOptions['project:<id>']` é copiada.
+  - **`insertTaskCopies`** saiu do `duplicateTask` e é usado pelos dois. A cópia de tarefa leva todos os campos (datas, recorrência, prazo, duração e etiquetas).
+  - **Lacuna registrada:** no original, cada projeto da barra lateral tem um "…" com o menu do projeto; no ReaDo, o menu só existe no cabeçalho da visão. Fica para o passe de layout da v0.8.0.
+  - **Testes:**
+    - 2 db: o que vai e o que fica (comentário, lembrete, concluída, seção arquivada, favorito, subprojeto) e a posição logo abaixo; um Desfazer remove tudo;
+    - 1 E2E: duplicar pelo submenu, conferir a posição e a tarefa na barra lateral, desfazer pelo toast.
+  - **Falha intermitente do E41f, de novo:** voltou na bateria do E25c, e o teste instrumentado mostrou a fase: o ponteiro chegou em Hoje, mas o alvo não foi marcado.
+    - A verificação "o arrasto começou" era fraca: aceitava qualquer região `aria-live` com o nome da tarefa. Passou a exigir a prévia do arrasto (`DragOverlay`), que só existe com o dnd-kit arrastando.
+    - Hipótese mais provável: o `mouse.down` caía na lista ainda sendo desenhada depois da troca de visão. O teste agora usa `grip.hover()`, que espera a alça ficar estável e receber o ponteiro.
+    - A bateria salva `test-results` logo depois do E2E, porque o `test:perf` limpava a pasta e o trace se perdia.
+- [ ] Próximo: E25d (duplicar seção e copiar o link da seção).

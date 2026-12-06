@@ -168,6 +168,7 @@ interface AppState {
   createProject: (input: CreateProjectInput) => Promise<Project | null>
   updateProject: (input: UpdateProjectInput) => Promise<Project | null>
   deleteProject: (id: string) => Promise<boolean>
+  duplicateProject: (id: string) => Promise<boolean>
   reorderProjects: (input: ReorderProjectsInput) => Promise<boolean>
   createSection: (input: CreateSectionInput) => Promise<Section | null>
   updateSection: (input: UpdateSectionInput) => Promise<Section | null>
@@ -992,6 +993,19 @@ export const useAppStore = create<AppState>((set, get) => ({
     } catch (error) {
       get().notify(messageOf(error))
       return null
+    }
+  },
+
+  duplicateProject: async (id) => {
+    try {
+      await unwrap(window.rea.projects.duplicate(id))
+      // Sections, tasks and the copied view options (plan E25c).
+      await get().refresh()
+      void get().notifyUndoable(currentT()('projects.duplicated'))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
     }
   },
 

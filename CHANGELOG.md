@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Duplicar projeto (E25, parte 3)
+
+- **"Ações do projeto" → "Duplicar":** no menu do projeto, como no Todoist. A cópia se chama "Cópia de <nome>" e fica logo abaixo do original.
+- **O que vai junto:** cor, layout, opções de visão, seções e as tarefas ativas, com datas, recorrência, prazo, duração, prioridade, etiquetas e subtarefas.
+- **O que fica:** comentários, lembretes, tarefas concluídas, seções arquivadas, a marca de favorito e os subprojetos.
+- **Desfazer:** um passo só remove a cópia inteira.
+
 ### Mover seção para outro projeto (E25, parte 2)
 
 - **"Mover para…" no menu da seção:** como no Todoist, fica logo depois de editar. Escolha o projeto na lista (com busca) e confirme. A seção vai para o fim do projeto de destino, com as tarefas e as subtarefas.

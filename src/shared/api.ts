@@ -323,6 +323,8 @@ export interface DesktopApi {
     update: (input: UpdateProjectInput) => Promise<ApiResult<Project>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
     reorder: (input: ReorderProjectsInput) => Promise<ApiResult<Project[]>>
+    /** "Cópia de <nome>", right below (plan E25c). */
+    duplicate: (id: string) => Promise<ApiResult<Project>>
   }
   sections: {
     create: (input: CreateSectionInput) => Promise<ApiResult<Section>>

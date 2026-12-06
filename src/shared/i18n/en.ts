@@ -384,6 +384,9 @@ export const en: Catalog = {
     sections: 'Sections',
     sectionTasks: { one: '{count} task', other: '{count} tasks' }
   },
+  projects: {
+    duplicated: 'Project duplicated'
+  },
   sections: {
     deleted: 'Section deleted',
     archived: 'Section archived',
@@ -444,6 +447,8 @@ export const en: Catalog = {
       addSection: 'Add section',
       saveTemplate: 'Save as template',
       addSubproject: 'Add subproject',
+      actions: 'Project actions',
+      duplicate: 'Duplicate',
       archive: 'Archive project',
       delete: 'Delete project'
     },

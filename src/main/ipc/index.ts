@@ -59,6 +59,7 @@ import {
   reorderSections,
   updateSection
 } from '../db/sections'
+import { duplicateProject } from '../db/project-duplicate'
 import { updateSettings } from '../db/settings'
 import {
   createProjectFromTemplate,
@@ -224,6 +225,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
 
   registerWrite(IPC.projectCreate, (payload) => createProject(projectCreateSchema.parse(payload)))
   registerWrite(IPC.projectUpdate, (payload) => updateProject(projectUpdateSchema.parse(payload)))
+  registerWrite(IPC.projectDuplicate, (payload) => duplicateProject(taskToggleSchema.pick({ id: true }).parse(payload).id))
   registerWrite(IPC.projectDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteProject(parsed.id)

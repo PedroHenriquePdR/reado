@@ -21,6 +21,8 @@ import {
 import {
   AlertTriangle,
   Archive,
+  Copy,
+  FolderCog,
   CircleArrowRight,
   CalendarDays,
   CalendarRange,
@@ -163,6 +165,7 @@ export function MainView(): React.JSX.Element {
   const collapsedSet = useMemo(() => new Set(collapsedTaskIds), [collapsedTaskIds])
   const createTemplateFromProject = useAppStore((state) => state.createTemplateFromProject)
   const archiveProject = useAppStore((state) => state.archiveProject)
+  const duplicateProject = useAppStore((state) => state.duplicateProject)
   const history = useAppStore((state) => state.history)
   const undo = useAppStore((state) => state.undo)
   const redo = useAppStore((state) => state.redo)
@@ -852,6 +855,20 @@ export function MainView(): React.JSX.Element {
                         }
                       ]
                     : []),
+                  {
+                    // As the original: "Ações do projeto" → "Duplicar" (plan E25c).
+                    id: 'projectActions',
+                    label: t('menus.project.actions'),
+                    icon: <FolderCog size={14} />,
+                    items: [
+                      {
+                        id: 'duplicate',
+                        label: t('menus.project.duplicate'),
+                        icon: <Copy size={14} />,
+                        onSelect: () => void duplicateProject(view.project!.id)
+                      }
+                    ]
+                  },
                   {
                     id: 'template',
                     label: t('menus.project.saveTemplate'),

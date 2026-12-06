@@ -45,6 +45,7 @@ export const HISTORY_ACTION_CODES = [
   'project.reorder',
   'project.move',
   'project.delete',
+  'project.duplicate',
   'project.archive',
   'project.restore',
   'label.create',

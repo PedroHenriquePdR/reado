@@ -385,6 +385,9 @@ export const ptBR = {
     sections: 'Seções',
     sectionTasks: { one: '{count} tarefa', other: '{count} tarefas' }
   },
+  projects: {
+    duplicated: 'Projeto duplicado'
+  },
   sections: {
     deleted: 'Seção excluída',
     archived: 'Seção arquivada',
@@ -445,6 +448,8 @@ export const ptBR = {
       addSection: 'Adicionar seção',
       addSubproject: 'Adicionar subprojeto',
       saveTemplate: 'Salvar como template',
+      actions: 'Ações do projeto',
+      duplicate: 'Duplicar',
       archive: 'Arquivar projeto',
       delete: 'Excluir projeto'
     },
@@ -868,7 +873,8 @@ export const ptBR = {
         move: { one: 'Mover projeto', other: 'Mover projetos' },
         delete: { one: 'Excluir projeto', other: 'Excluir projetos' },
         archive: { one: 'Arquivar projeto', other: 'Arquivar projetos' },
-        restore: { one: 'Restaurar projeto', other: 'Restaurar projetos' }
+        restore: { one: 'Restaurar projeto', other: 'Restaurar projetos' },
+        duplicate: { one: 'Duplicar projeto', other: 'Duplicar projetos' }
       },
       label: {
         create: { one: 'Criar etiqueta', other: 'Criar etiquetas' },
