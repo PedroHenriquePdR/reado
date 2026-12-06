@@ -13,9 +13,11 @@ import { exportBackup, importBackup, mergeBackup } from '../db/backup'
 import { runAutoBackup } from '../auto-backup'
 import {
   archiveProject,
+  archiveSection,
   archiveTasks,
   listArchive,
   restoreArchivedProject,
+  restoreArchivedSection,
   restoreArchivedTasks
 } from '../db/archive'
 import { getHistoryStatus, redo, undo } from '../history'
@@ -375,6 +377,10 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     return restoreArchivedProject(parsed.id)
   })
+  registerWrite(IPC.archiveSection, (payload) => archiveSection(taskToggleSchema.pick({ id: true }).parse(payload).id))
+  registerWrite(IPC.archiveRestoreSection, (payload) =>
+    restoreArchivedSection(taskToggleSchema.pick({ id: true }).parse(payload).id)
+  )
 
   register(IPC.todoistImport, () => pickAndImportTodoist())
   register(IPC.desktopQuickAddShortcut, () => ({ accelerator: desktop.quickAddShortcut() }))

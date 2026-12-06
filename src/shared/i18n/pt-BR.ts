@@ -378,8 +378,22 @@ export const ptBR = {
     clear: 'Remover prazo',
     badge: 'Prazo: {value}'
   },
+  archive: {
+    sections: 'Seções',
+    sectionTasks: { one: '{count} tarefa', other: '{count} tarefas' }
+  },
   sections: {
     deleted: 'Seção excluída',
+    archived: 'Seção arquivada',
+    restored: 'Seção desarquivada',
+    archiveTitle: 'Arquivar seção?',
+    archiveBody: {
+      one: 'A seção “{name}” e a {count} tarefa dela vão para Arquivados. Desarquivar a seção traz a tarefa de volta.',
+      other: 'A seção “{name}” e as {count} tarefas dela vão para Arquivados. Desarquivar a seção traz as tarefas de volta.'
+    },
+    archiveConfirm: 'Arquivar',
+    unarchive: 'Desarquivar',
+    archivedCount: { one: '+{count} seção arquivada', other: '+{count} seções arquivadas' },
     deleteBody: {
       one: 'A seção “{name}” e a {count} tarefa dela serão excluídas. Dá para desfazer logo depois.',
       other: 'A seção “{name}” e as {count} tarefas dela serão excluídas. Dá para desfazer logo depois.'
@@ -438,7 +452,7 @@ export const ptBR = {
       unfavorite: 'Remover dos favoritos',
       delete: 'Excluir filtro'
     },
-    section: { label: 'Ações da seção', rename: 'Renomear seção', delete: 'Excluir seção' }
+    section: { label: 'Ações da seção', rename: 'Renomear seção', archive: 'Arquivar', delete: 'Excluir seção' }
   },
   completed: {
     recurringBadge: 'recorrente',
@@ -799,7 +813,9 @@ export const ptBR = {
         create: { one: 'Criar seção', other: 'Criar seções' },
         update: { one: 'Renomear seção', other: 'Renomear seções' },
         reorder: { one: 'Reordenar seções', other: 'Reordenar seções' },
-        delete: { one: 'Excluir seção', other: 'Excluir seções' }
+        delete: { one: 'Excluir seção', other: 'Excluir seções' },
+        archive: { one: 'Arquivar seção', other: 'Arquivar seções' },
+        restore: { one: 'Desarquivar seção', other: 'Desarquivar seções' }
       },
       filter: {
         create: { one: 'Criar filtro', other: 'Criar filtros' },

@@ -67,6 +67,8 @@ export const IPC = {
   archiveRestoreTasks: 'archive:restore-tasks',
   archiveProject: 'archive:project',
   archiveRestoreProject: 'archive:restore-project',
+  archiveSection: 'archive:section',
+  archiveRestoreSection: 'archive:restore-section',
   todoistImport: 'imports:todoist',
   updatesStatus: 'updates:status',
   updatesCheck: 'updates:check',

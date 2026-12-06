@@ -23,7 +23,8 @@ export const sections = sqliteTable(
     sectionOrder: real('section_order').notNull().default(0),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
-    deletedAt: text('deleted_at')
+    deletedAt: text('deleted_at'),
+    archivedAt: text('archived_at')
   },
   (table) => [index('sections_project_idx').on(table.projectId)]
 )

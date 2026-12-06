@@ -1407,4 +1407,24 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - quadro de 2 mil cartões: 24 ms.
 - [x] Release v0.7.0 (06/12/2026), publicada a pedido do mantenedor com E41, E42, E24, E44, E43, E46, E34b, E45 e o passe de E36/a11y. Banco no esquema 16. M7 da v0.7.0 pendente.
   - **Falha intermitente do E41f, causa ainda não achada:** o soltar com o mouse em Hoje falhou de novo na bateria da release, já com a correção do E45. A hipótese de carga caiu: com todas as CPUs ocupadas, o teste passou 8 vezes seguidas; sozinho, passou 12 vezes; a suíte inteira passou 5 de 7 vezes. O teste agora faz o arrasto passo a passo e confere, antes de soltar, que o arrasto começou e que Hoje está marcado como alvo. Se a falha voltar, a mensagem diz em que fase foi. A correção do E45 (alvo pela posição final do ponteiro) ficou, porque é correta por si.
-- [ ] Próximo: v0.8.0, pela ordem de "Releases e ordem".
+- [x] Início da v0.8.0 (branch `release/v0.8.0`, a partir da `main` com a v0.7.0).
+- [x] E25a, commit `feat: arquivar seção (E25)`.
+  - **Original conferido** no Todoist instalado, só leitura, numa cópia do perfil:
+    - o menu da seção tem Editar, Mover para…, Duplicar e Copiar link para a seção; depois de um divisor, Arquivar e Excluir;
+    - isso confirma o E25d, que o estudo marcava como "não confirmado";
+    - os diálogos de arquivar e de mover não foram abertos: o classificador de permissões bloqueou a sonda, porque o Todoist sincroniza com a conta real e um clique a mais mudaria dados. O texto da confirmação é do ReaDo.
+  - **Banco:** migração v17 (`sections.archived_at`). `listSections` e `getSection` ignoram as arquivadas.
+  - **`archiveSection` e `restoreArchivedSection`** (em `archive.ts`):
+    - uma `mutation` (`section.archive` / `section.restore`) com as tarefas e a linha da seção: um passo de Desfazer;
+    - as tarefas não excluídas e não arquivadas vão com o mesmo `archived_at` (decisão 22), inclusive as concluídas, como no arquivamento de projeto;
+    - desarquivar traz só as do mesmo horário.
+  - **Defeito achado pelo teste vermelho:** o item de tarefa do lote sem `label` era recusado pelo `normalizeTask`, e o Desfazer devolvia `history.invalid`.
+  - **Correção:** o `sanitizeTaskContainers` (e a versão em conjunto) trata a seção arquivada como ausente. Assim, uma tarefa restaurada sozinha sai da seção em vez de ficar invisível.
+  - **Interface:**
+    - "Arquivar" no menu da seção, com confirmação;
+    - bloco "Seções" em Arquivados (`ArchiveSnapshot.sections`, com a contagem de tarefas);
+    - `ArchivedSections` no fim do projeto com "Tarefas concluídas" ligado.
+  - **Testes:**
+    - 5 db: arquivar com as tarefas no mesmo horário; desarquivar só as que foram junto (relógio falso entre as ações); um Desfazer; tarefa restaurada sozinha sai da seção; migração v17;
+    - 1 E2E: arquivar pelo menu, Arquivados, "+1 seção arquivada" e Desarquivar.
+- [ ] Próximo: E25b (mover seção para outro projeto).

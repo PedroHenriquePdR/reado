@@ -299,6 +299,11 @@ const migrations: Array<(connection: Database.Database) => void> = [
       ALTER TABLE tasks ADD COLUMN duration_amount INTEGER;
       ALTER TABLE tasks ADD COLUMN duration_unit TEXT;
     `)
+  },
+  (connection) => {
+    // v17 (0.8.0): archived sections (plan E25a). Their active tasks are
+    // archived with the same timestamp, so restoring brings back just those.
+    connection.exec('ALTER TABLE sections ADD COLUMN archived_at TEXT;')
   }
 ]
 

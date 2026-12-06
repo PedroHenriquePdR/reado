@@ -4,6 +4,15 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Arquivar seção (E25, parte 1)
+
+- **Arquivar seção:** o menu da seção ganhou "Arquivar", antes de "Excluir", como no Todoist. A confirmação diz quantas tarefas vão junto.
+- **Tarefas junto:** as tarefas da seção são arquivadas com ela. Desarquivar a seção traz de volta só as que foram junto; uma tarefa arquivada antes, sozinha, continua arquivada.
+- **Onde aparece:** em Arquivados, no bloco "Seções", com o projeto e o número de tarefas. No fim do projeto, com "Mostrar → Tarefas concluídas" ligado, "+1 seção arquivada" mostra a seção acinzentada com "Desarquivar".
+- **Desfazer:** arquivar e desarquivar entram no Desfazer, num passo só.
+- **Correção:** restaurar sozinha uma tarefa de uma seção arquivada agora a traz para o projeto, fora da seção; antes ela voltava para a seção escondida e não aparecia.
+- **Banco no esquema 17:** a coluna `sections.archived_at`. Antes de migrar, o app guarda uma cópia do banco, como sempre.
+
 ## [0.7.0] — 2026-12-06
 
 ### Passe de desempenho e de acessibilidade (v0.7.0)

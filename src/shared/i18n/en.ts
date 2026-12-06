@@ -377,8 +377,22 @@ export const en: Catalog = {
     clear: 'Remove deadline',
     badge: 'Deadline: {value}'
   },
+  archive: {
+    sections: 'Sections',
+    sectionTasks: { one: '{count} task', other: '{count} tasks' }
+  },
   sections: {
     deleted: 'Section deleted',
+    archived: 'Section archived',
+    restored: 'Section unarchived',
+    archiveTitle: 'Archive section?',
+    archiveBody: {
+      one: 'The section “{name}” and its {count} task go to Archived. Unarchiving the section brings the task back.',
+      other: 'The section “{name}” and its {count} tasks go to Archived. Unarchiving the section brings the tasks back.'
+    },
+    archiveConfirm: 'Archive',
+    unarchive: 'Unarchive',
+    archivedCount: { one: '+{count} archived section', other: '+{count} archived sections' },
     deleteBody: {
       one: 'The “{name}” section and its {count} task will be deleted. You can undo it right after.',
       other: 'The “{name}” section and its {count} tasks will be deleted. You can undo it right after.'
@@ -437,7 +451,7 @@ export const en: Catalog = {
       unfavorite: 'Remove from favorites',
       delete: 'Delete filter'
     },
-    section: { label: 'Section actions', rename: 'Rename section', delete: 'Delete section' }
+    section: { label: 'Section actions', rename: 'Rename section', archive: 'Archive', delete: 'Delete section' }
   },
   completed: {
     recurringBadge: 'recurring',
@@ -794,7 +808,9 @@ export const en: Catalog = {
         create: { one: 'Create section', other: 'Create sections' },
         update: { one: 'Rename section', other: 'Rename sections' },
         reorder: { one: 'Reorder sections', other: 'Reorder sections' },
-        delete: { one: 'Delete section', other: 'Delete sections' }
+        delete: { one: 'Delete section', other: 'Delete sections' },
+        archive: { one: 'Archive section', other: 'Archive sections' },
+        restore: { one: 'Unarchive section', other: 'Unarchive sections' }
       },
       filter: {
         create: { one: 'Create filter', other: 'Create filters' },

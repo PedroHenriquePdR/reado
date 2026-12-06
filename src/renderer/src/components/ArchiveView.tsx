@@ -18,6 +18,8 @@ export function ArchiveView(): React.JSX.Element {
     if (await deleteTask(id)) await refreshArchive()
   }
   const restoreArchivedProject = useAppStore((state) => state.restoreArchivedProject)
+  const restoreArchivedSection = useAppStore((state) => state.restoreArchivedSection)
+  const t = useT()
 
   useEffect(() => {
     void refreshArchive()
@@ -44,7 +46,7 @@ export function ArchiveView(): React.JSX.Element {
 
       <div className={styles.scroll}>
         <div className={styles.content}>
-          {archiveSnapshot.projects.length === 0 && archiveSnapshot.tasks.length === 0 ? (
+          {archiveSnapshot.projects.length === 0 && archiveSnapshot.tasks.length === 0 && archiveSnapshot.sections.length === 0 ? (
             <div className={styles.empty}>
               <Archive size={34} strokeWidth={1.6} />
               <h2>Nada arquivado</h2>
@@ -72,6 +74,37 @@ export function ArchiveView(): React.JSX.Element {
                   </button>
                 </div>
               ))}
+            </section>
+          ) : null}
+
+          {archiveSnapshot.sections.length > 0 ? (
+            // Sections archived with their tasks (plan E25a).
+            <section className={styles.section} aria-label={t('archive.sections')}>
+              <h2 className={styles.sectionTitle}>{t('archive.sections')}</h2>
+              {archiveSnapshot.sections.map((section) => {
+                const project = projectById.get(section.projectId)
+                return (
+                  <div key={section.id} className={styles.projectRow} data-archived-section={section.id}>
+                    <span className={styles.projectDot} style={{ background: colorVar(project?.color ?? 'charcoal') }} />
+                    <span className={styles.projectName}>
+                      {section.name}
+                      <span className={styles.date}>
+                        {' · '}
+                        {project?.name ?? ''} · {t('archive.sectionTasks', { count: section.taskCount })}
+                      </span>
+                    </span>
+                    <span className={styles.date}>{formatDate(section.archivedAt)}</span>
+                    <button
+                      className={styles.restoreButton}
+                      aria-label={`${t('sections.unarchive')} ${section.name}`}
+                      onClick={() => void restoreArchivedSection(section.id)}
+                    >
+                      <RotateCcw size={13} />
+                      {t('sections.unarchive')}
+                    </button>
+                  </div>
+                )
+              })}
             </section>
           ) : null}
 

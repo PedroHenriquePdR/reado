@@ -27,7 +27,8 @@ export function listSections(): Section[] {
   return getDatabase()
     .select()
     .from(sections)
-    .where(isNull(sections.deletedAt))
+    // Archived sections live in Arquivados (plan E25a).
+    .where(and(isNull(sections.deletedAt), isNull(sections.archivedAt)))
     .orderBy(asc(sections.sectionOrder), asc(sections.createdAt))
     .all()
     .map(toSection)
@@ -37,7 +38,7 @@ export function getSection(id: string): Section | null {
   const row = getDatabase()
     .select()
     .from(sections)
-    .where(and(eq(sections.id, id), isNull(sections.deletedAt)))
+    .where(and(eq(sections.id, id), isNull(sections.deletedAt), isNull(sections.archivedAt)))
     .get()
   return row ? toSection(row) : null
 }

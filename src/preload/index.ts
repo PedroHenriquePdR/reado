@@ -109,7 +109,9 @@ const api: DesktopApi = {
     archiveTasks: (input) => invoke(IPC.archiveTasks, input),
     restoreTasks: (input) => invoke(IPC.archiveRestoreTasks, input),
     archiveProject: (id) => invoke(IPC.archiveProject, { id }),
-    restoreProject: (id) => invoke(IPC.archiveRestoreProject, { id })
+    restoreProject: (id) => invoke(IPC.archiveRestoreProject, { id }),
+    archiveSection: (id) => invoke(IPC.archiveSection, { id }),
+    restoreSection: (id) => invoke(IPC.archiveRestoreSection, { id })
   },
   todoistImport: () => invoke(IPC.todoistImport),
   updates: {

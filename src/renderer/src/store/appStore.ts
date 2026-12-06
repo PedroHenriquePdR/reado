@@ -172,6 +172,8 @@ interface AppState {
   createSection: (input: CreateSectionInput) => Promise<Section | null>
   updateSection: (input: UpdateSectionInput) => Promise<Section | null>
   deleteSection: (id: string) => Promise<boolean>
+  archiveSection: (id: string) => Promise<boolean>
+  restoreArchivedSection: (id: string) => Promise<boolean>
   reorderSections: (input: ReorderSectionsInput) => Promise<boolean>
   createLabel: (name: string) => Promise<Label | null>
   updateLabel: (input: UpdateLabelInput) => Promise<Label | null>
@@ -397,7 +399,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   collapsedTaskIds: readCollapsed(),
   productivity: null,
   history: { canUndo: false, canRedo: false, undoSeq: null },
-  archiveSnapshot: { tasks: [], projects: [] },
+  archiveSnapshot: { tasks: [], projects: [], sections: [] },
   activeView: { type: 'inbox' },
   selectedTaskId: null,
   quickAddOpen: false,
@@ -1069,6 +1071,33 @@ export const useAppStore = create<AppState>((set, get) => ({
       // The tasks leave with the section (plan E24a); one Undo brings both back.
       await get().refresh()
       void get().notifyUndoable(currentT()('sections.deleted'))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  archiveSection: async (id) => {
+    try {
+      await unwrap(window.rea.archive.archiveSection(id))
+      // The active tasks go with it (plan E25a); one Undo brings both back.
+      await get().refresh()
+      await get().refreshArchive()
+      void get().notifyUndoable(currentT()('sections.archived'))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  restoreArchivedSection: async (id) => {
+    try {
+      await unwrap(window.rea.archive.restoreSection(id))
+      await get().refresh()
+      await get().refreshArchive()
+      void get().notifyUndoable(currentT()('sections.restored'))
       return true
     } catch (error) {
       get().notify(messageOf(error))

@@ -3368,4 +3368,53 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('arquivar seção com as tarefas, ver em Arquivados e no fim do projeto, desarquivar (E25a)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Obra E2E')
+      await page.getByRole('complementary').getByRole('button', { name: /^Obra E2E/ }).click()
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Adicionar seção' }).click()
+      const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+      await sectionDialog.getByLabel('Nome da seção').fill('Fundação E2E')
+      await sectionDialog.getByRole('button', { name: 'Adicionar seção' }).click()
+      await expect(sectionDialog).toBeHidden()
+      const group = page.locator('[data-group]').filter({ hasText: 'Fundação E2E' })
+      await group.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Sapatas E2E')
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+      await expect(group).toContainText('Sapatas E2E')
+
+      // Archive, as the original: Arquivar in the section menu, confirmed.
+      await group.getByRole('button', { name: 'Ações da seção' }).click()
+      await page.getByRole('menuitem', { name: 'Arquivar', exact: true }).click()
+      const confirm = page.getByRole('alertdialog', { name: 'Arquivar seção?' })
+      await expect(confirm).toContainText('a 1 tarefa dela vão para Arquivados')
+      await confirm.getByRole('button', { name: 'Arquivar', exact: true }).click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Fundação E2E' })).toHaveCount(0)
+      await expect(page.getByText('Sapatas E2E')).toHaveCount(0)
+      await expectToast(page, 'Seção arquivada')
+
+      // In Arquivados, with its project and task count.
+      await page.getByRole('button', { name: /Arquivados/ }).click()
+      const archived = page.getByRole('region', { name: 'Seções' })
+      await expect(archived).toContainText('Fundação E2E')
+      await expect(archived).toContainText('Obra E2E · 1 tarefa')
+
+      // At the end of the project, with "Tarefas concluídas" on: unarchive there.
+      await page.getByRole('complementary').getByRole('button', { name: /^Obra E2E/ }).click()
+      await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+      await page.getByRole('dialog', { name: 'Opções de visão' }).getByLabel('Tarefas concluídas').check()
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: '+1 seção arquivada' }).click()
+      await page.getByRole('button', { name: 'Desarquivar Fundação E2E' }).click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Fundação E2E' })).toContainText('Sapatas E2E')
+      await expect(page.getByRole('button', { name: '+1 seção arquivada' })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

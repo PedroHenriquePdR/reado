@@ -71,9 +71,20 @@ export interface ArchivedProject extends Project {
   archivedAt: string
 }
 
+/** A section archived with its active tasks (plan E25a). */
+export interface ArchivedSection {
+  id: string
+  projectId: string
+  name: string
+  archivedAt: string
+  /** Tasks archived together with it (they come back with it). */
+  taskCount: number
+}
+
 export interface ArchiveSnapshot {
   tasks: ArchivedTask[]
   projects: ArchivedProject[]
+  sections: ArchivedSection[]
 }
 
 export interface Label {

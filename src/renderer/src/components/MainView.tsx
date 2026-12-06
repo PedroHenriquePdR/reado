@@ -1075,6 +1075,10 @@ export function MainView(): React.JSX.Element {
               />
             ) : null}
 
+            {isProjectView && viewOptions.showCompleted && activeView.type === 'project' ? (
+              <ArchivedSections projectId={activeView.id} />
+            ) : null}
+
             {!isProjectView ? (
               <AddTaskFooter defaults={defaults} addRequest={addTargetIndex < 0 ? addRequest : null} />
             ) : null}
@@ -1293,6 +1297,8 @@ function TaskGroup({
   const [sectionMenuOpen, setSectionMenuOpen] = useState(false)
   const [renameOpen, setRenameOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [archiveOpen, setArchiveOpen] = useState(false)
+  const archiveSection = useAppStore((state) => state.archiveSection)
   // The tasks that leave with the section (plan E24a), as the original says.
   const sectionTaskCount = useAppStore((state) =>
     group.sectionId ? state.tasks.filter((task) => task.sectionId === group.sectionId && !task.isCompleted).length : 0
@@ -1488,6 +1494,13 @@ function TaskGroup({
                   },
                   { id: 'separator', separator: true },
                   {
+                    // As the original: Arquivar, then Excluir (plan E25a).
+                    id: 'archive',
+                    label: t('menus.section.archive'),
+                    icon: <Archive size={14} />,
+                    onSelect: () => setArchiveOpen(true)
+                  },
+                  {
                     id: 'delete',
                     label: t('menus.section.delete'),
                     icon: <Trash2 size={14} />,
@@ -1600,9 +1613,64 @@ function TaskGroup({
               await deleteSection(section.id)
             }}
           />
+          <ConfirmDialog
+            open={archiveOpen}
+            title={t('sections.archiveTitle')}
+            description={t('sections.archiveBody', { name: section.name, count: sectionTaskCount })}
+            confirmLabel={t('sections.archiveConfirm')}
+            onCancel={() => setArchiveOpen(false)}
+            onConfirm={async () => {
+              setArchiveOpen(false)
+              await archiveSection(section.id)
+            }}
+          />
         </>
       ) : null}
     </section>
+  )
+}
+
+/**
+ * The project's archived sections at its end, with "Mostrar concluídas" on
+ * (plan E25a): "+N seções arquivadas" opens them, greyed, to unarchive.
+ */
+function ArchivedSections({ projectId }: { projectId: string }): React.JSX.Element | null {
+  const t = useT()
+  const refreshArchive = useAppStore((state) => state.refreshArchive)
+  const all = useAppStore((state) => state.archiveSnapshot.sections)
+  const restoreArchivedSection = useAppStore((state) => state.restoreArchivedSection)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    void refreshArchive()
+  }, [refreshArchive, projectId])
+  const archived = all.filter((section) => section.projectId === projectId)
+  if (archived.length === 0) return null
+  return (
+    <div className={styles.archivedSections} data-archived-sections="">
+      <button
+        type="button"
+        className={styles.archivedSectionsToggle}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {t('sections.archivedCount', { count: archived.length })}
+      </button>
+      {open
+        ? archived.map((section) => (
+            <div key={section.id} className={styles.archivedSection}>
+              <span className={styles.archivedSectionName}>{section.name}</span>
+              <button
+                type="button"
+                className={styles.archivedSectionRestore}
+                aria-label={`${t('sections.unarchive')} ${section.name}`}
+                onClick={() => void restoreArchivedSection(section.id)}
+              >
+                {t('sections.unarchive')}
+              </button>
+            </div>
+          ))
+        : null}
+    </div>
   )
 }
 

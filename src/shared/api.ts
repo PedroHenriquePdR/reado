@@ -417,6 +417,8 @@ export interface DesktopApi {
     ) => Promise<ApiResult<{ count: number; movedToInbox: number }>>
     archiveProject: (id: string) => Promise<ApiResult<{ count: number }>>
     restoreProject: (id: string) => Promise<ApiResult<{ count: number }>>
+    archiveSection: (id: string) => Promise<ApiResult<{ count: number }>>
+    restoreSection: (id: string) => Promise<ApiResult<{ count: number }>>
   }
   todoistImport: () => Promise<ApiResult<TodoistImportSummary | null>>
   updates: {

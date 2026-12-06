@@ -240,7 +240,7 @@ export function sanitizeTaskContainers(ids: string[]): string[] {
      WHERE id = ? AND archived_at IS NULL AND deleted_at IS NULL
        AND section_id IS NOT NULL
        AND NOT EXISTS (
-         SELECT 1 FROM sections s WHERE s.id = tasks.section_id AND s.deleted_at IS NULL
+         SELECT 1 FROM sections s WHERE s.id = tasks.section_id AND s.deleted_at IS NULL AND s.archived_at IS NULL
        )`
   )
   const moved: string[] = []
@@ -276,7 +276,7 @@ export function sanitizeAllTaskContainers(): number {
       `UPDATE tasks SET section_id = NULL, updated_at = ?
        WHERE archived_at IS NULL AND deleted_at IS NULL AND section_id IS NOT NULL
          AND NOT EXISTS (
-           SELECT 1 FROM sections s WHERE s.id = tasks.section_id AND s.deleted_at IS NULL
+           SELECT 1 FROM sections s WHERE s.id = tasks.section_id AND s.deleted_at IS NULL AND s.archived_at IS NULL
          )`
     )
     .run(timestamp).changes
