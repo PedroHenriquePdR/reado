@@ -3133,4 +3133,37 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('duração: escolhida no seletor de data, vira intervalo com hora e selo sem hora (E43)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Reunião E2E hoje às 15h')
+      await page.keyboard.press('Enter')
+      await expect(quickAdd).toBeHidden()
+      const row = page.locator('[data-task-id]').filter({ hasText: 'Reunião E2E' })
+
+      await openPanel(page, 'Reunião E2E')
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      await panel.getByRole('button', { name: /^Vencimento:|^Data:/ }).first().click()
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
+      await picker.getByLabel('Duração').selectOption('90')
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
+      await expect(row).toContainText('15:00–16:30')
+
+      // Without a time, only the badge.
+      await addTask(page, 'Ler E2E')
+      await openPanel(page, 'Ler E2E')
+      await panel.getByRole('button', { name: /^Vencimento:|^Data:/ }).first().click()
+      await picker.getByLabel('Duração').selectOption('45')
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
+      await expect(page.locator('[data-task-id]').filter({ hasText: 'Ler E2E' }).getByLabel('Duração: 45m')).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

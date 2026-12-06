@@ -363,6 +363,9 @@ export const en: Catalog = {
     }
   },
   dueDatePicker: {
+    durationBadge: 'Duration: {value}',
+    duration: 'Duration',
+    noDuration: 'No duration',
     deadlineLabel: 'Pick the deadline',
     noDeadline: 'No deadline',
     trigger: 'Due date: {value}',
@@ -812,6 +815,7 @@ export const en: Catalog = {
     task: {
       uncompletable: 'This task cannot be completed (it starts with “* ”)',
       notFound: 'Task not found',
+      durationRange: 'A duration goes from 1 minute to 23 h 59',
       deadlineDay: 'A deadline is a day, with no time',
       cycle: 'A task cannot be a subtask of one of its subtasks',
       tooDeep: 'Subtasks go down to 5 levels',

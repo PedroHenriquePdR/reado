@@ -364,6 +364,9 @@ export const ptBR = {
     }
   },
   dueDatePicker: {
+    durationBadge: 'Duração: {value}',
+    duration: 'Duração',
+    noDuration: 'Sem duração',
     deadlineLabel: 'Escolher o prazo',
     noDeadline: 'Sem prazo',
     trigger: 'Vencimento: {value}',
@@ -840,6 +843,7 @@ export const ptBR = {
     task: {
       uncompletable: 'Esta tarefa não pode ser concluída (começa com “* ”)',
       notFound: 'Tarefa não encontrada',
+      durationRange: 'A duração vai de 1 minuto a 23 h 59',
       deadlineDay: 'O prazo é um dia, sem hora',
       cycle: 'Uma tarefa não pode ser subtarefa de uma das suas subtarefas',
       tooDeep: 'As subtarefas vão até 5 níveis',

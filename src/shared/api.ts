@@ -19,7 +19,8 @@ import type {
   Section,
   Task,
   Template,
-  UpdateStatus
+  UpdateStatus,
+  DurationUnit
 } from './types'
 
 export type ApiResult<T> =
@@ -37,6 +38,9 @@ export interface CreateTaskInput {
   dueDate?: string | null
   /** A day, AAAA-MM-DD; with a time it is refused (plan E42). */
   deadline?: string | null
+  /** Plan E43: minutes, 1–1,439 (null removes it). */
+  durationAmount?: number | null
+  durationUnit?: DurationUnit | null
   dueDatetime?: string | null
   dueString?: string | null
   recurrence?: string | null
@@ -58,6 +62,9 @@ export interface UpdateTaskInput {
   dueDate?: string | null
   /** A day, AAAA-MM-DD; with a time it is refused (plan E42). */
   deadline?: string | null
+  /** Plan E43: minutes, 1–1,439 (null removes it). */
+  durationAmount?: number | null
+  durationUnit?: DurationUnit | null
   dueDatetime?: string | null
   dueString?: string | null
   recurrence?: string | null

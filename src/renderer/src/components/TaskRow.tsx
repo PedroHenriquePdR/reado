@@ -10,14 +10,16 @@ import {
   ListTree,
   MoreHorizontal,
   Repeat2,
-  Target
+  Target,
+  Clock
 } from 'lucide-react'
 import { colorVar, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
-import { dueTone, formatDue } from '../lib/format'
+import { dueTone, formatClock, formatDue } from '../lib/format'
 import type { TaskNode } from '../lib/selectors'
 import { matchCommand } from '../lib/commands'
 import { orderNextTo } from '../lib/taskTree'
 import { deadlineText, deadlineTone } from '../lib/deadline'
+import { durationEnd, formatDuration } from '../lib/duration'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { TaskComposer } from './TaskComposer'
@@ -242,9 +244,13 @@ export function TaskRow({
     .map((id) => labels.find((label) => label.id === id))
     .filter((label): label is NonNullable<typeof label> => Boolean(label))
 
-  const due = formatDue(node, now, timeFormat)
+  // With a time and a duration the date reads as a range, "15:00–16:30" (plan E43b).
+  const end = durationEnd(node.dueDatetime, node.durationAmount, node.durationUnit)
+  const dueText = formatDue(node, now, timeFormat)
+  const due = dueText && end ? `${dueText}–${formatClock(end, timeFormat)}` : dueText
+  const durationBadge = !end && node.durationAmount ? formatDuration(node.durationAmount, node.durationUnit) : ''
   const tone = dueTone(node, now)
-  const hasMeta = Boolean(due) || Boolean(node.deadline) || nodeLabels.length > 0 || (showProject && project) || node.children.length > 0
+  const hasMeta = Boolean(due) || Boolean(node.deadline) || Boolean(durationBadge) || nodeLabels.length > 0 || (showProject && project) || node.children.length > 0
 
   return (
     <div
@@ -343,6 +349,13 @@ export function TaskRow({
                 <span className={clsx(styles.due, styles[tone])}>
                   {due}
                   {node.isRecurring ? <Repeat2 size={11} className={styles.repeatIcon} /> : null}
+                </span>
+              ) : null}
+              {durationBadge ? (
+                // A duration without a time: only the badge (plan E43b).
+                <span className={clsx(styles.due, styles.deadline)} aria-label={t('dueDatePicker.durationBadge', { value: durationBadge })}>
+                  <Clock size={11} aria-hidden />
+                  {durationBadge}
                 </span>
               ) : null}
               {node.deadline ? (

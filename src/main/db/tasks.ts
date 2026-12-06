@@ -47,6 +47,8 @@ function toTask(row: typeof tasks.$inferSelect, labelIds: string[]): Task {
     priority: (row.priority >= 1 && row.priority <= 4 ? row.priority : 4) as Task['priority'],
     dueDate: row.dueDate,
     deadline: row.deadline ?? null,
+    durationAmount: row.durationAmount ?? null,
+    durationUnit: row.durationUnit === 'minute' || row.durationUnit === 'day' ? row.durationUnit : null,
     dueDatetime: row.dueDatetime,
     dueTimezone: row.dueTimezone,
     dueString: row.dueString,
@@ -68,6 +70,20 @@ function checkedDeadline(value: string | null | undefined): string | null {
   if (value === undefined || value === null) return null
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new AppError('task.deadlineDay', 'O prazo é um dia, sem hora')
   return value
+}
+
+/** A duration in minutes, 1–1,439, as in the original (plan E43a); days only come from an import. */
+function checkedDuration(
+  amount: number | null | undefined,
+  unit: 'minute' | 'day' | null | undefined
+): { durationAmount: number | null; durationUnit: 'minute' | 'day' | null } {
+  if (amount === undefined || amount === null) return { durationAmount: null, durationUnit: null }
+  const resolved = unit ?? 'minute'
+  const max = resolved === 'day' ? 365 : 1_439
+  if (!Number.isInteger(amount) || amount < 1 || amount > max) {
+    throw new AppError('task.durationRange', 'A duração vai de 1 minuto a 23 h 59')
+  }
+  return { durationAmount: amount, durationUnit: resolved }
 }
 
 export function getTaskSnapshot(id: string): TaskSnapshot | null {
@@ -125,8 +141,8 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
              id, content, description, project_id, section_id, parent_id, priority,
              due_date, due_datetime, due_timezone, due_string, is_recurring,
              recurrence, recurrence_mode, child_order, day_order, is_completed, completed_at,
-             created_at, updated_at, deleted_at, archived_at, deadline
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             created_at, updated_at, deleted_at, archived_at, deadline, duration_amount, duration_unit
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET
              content = excluded.content,
              description = excluded.description,
@@ -149,7 +165,9 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
              updated_at = excluded.updated_at,
              deleted_at = excluded.deleted_at,
              archived_at = excluded.archived_at,
-             deadline = excluded.deadline`
+             deadline = excluded.deadline,
+             duration_amount = excluded.duration_amount,
+             duration_unit = excluded.duration_unit`
         )
         .run(
           snapshot.id,
@@ -175,8 +193,10 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
           restoredAt,
           snapshot.deletedAt,
           snapshot.archivedAt,
-          // Payloads written before v15 have no deadline.
-          snapshot.deadline ?? null
+          // Payloads written before v15 have no deadline, before v16 no duration.
+          snapshot.deadline ?? null,
+          snapshot.durationAmount ?? null,
+          snapshot.durationUnit ?? null
         )
 
       db.delete(taskLabels).where(eq(taskLabels.taskId, snapshot.id)).run()
@@ -440,6 +460,7 @@ export function createTask(input: CreateTaskInput): Task {
         priority: input.priority ?? 4,
         dueDate,
         deadline: checkedDeadline(input.deadline),
+        ...checkedDuration(input.durationAmount, input.durationUnit),
         dueDatetime,
         dueTimezone: dueDate ? localTimeZone() : null,
         dueString: input.dueString ?? null,
@@ -539,6 +560,7 @@ export function updateTask(input: UpdateTaskInput): Task {
     (patch.sectionId !== undefined && patch.sectionId !== current.sectionId)
   if (input.priority !== undefined) patch.priority = input.priority
   if (input.deadline !== undefined) patch.deadline = checkedDeadline(input.deadline)
+  if (input.durationAmount !== undefined) Object.assign(patch, checkedDuration(input.durationAmount, input.durationUnit))
   if (input.childOrder !== undefined) patch.childOrder = input.childOrder
 
   const touchesDue =
@@ -911,6 +933,8 @@ export function duplicateTask(id: string): Task {
           priority: snapshot.priority,
           dueDate: snapshot.dueDate,
           deadline: snapshot.deadline,
+          durationAmount: snapshot.durationAmount,
+          durationUnit: snapshot.durationUnit,
           dueDatetime: snapshot.dueDatetime,
           dueTimezone: snapshot.dueTimezone,
           dueString: snapshot.dueString,

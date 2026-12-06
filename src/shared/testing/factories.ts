@@ -19,6 +19,8 @@ export function makeTask(partial: Partial<Task> & Pick<Task, 'id' | 'content'>):
     priority: 4,
     dueDate: null,
     deadline: null,
+    durationAmount: null,
+    durationUnit: null,
     dueDatetime: null,
     dueTimezone: null,
     dueString: null,

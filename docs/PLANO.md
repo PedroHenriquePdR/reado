@@ -1345,4 +1345,15 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Main:** `listCompletions({ projectId, since, limit })` na `task_completions` (uma linha por conclusão); IPC `completions:list`, com zod.
   - **Renderer:** `ActiveView { type: 'completed' }`, `CompletedView` e o comando `goCompleted` (`g c`, paleta).
   - **Testes:** 1 db (ordem, recorrente duas vezes, filtro por projeto, pela Caixa de entrada e por data) e 1 E2E (`g c`, contagem, sem botão de reabrir, filtro por projeto).
-- [ ] Próximo: E43 (duração; migração v16).
+- [x] E43 parte 1 (a, b), commit `feat: duração da tarefa (E43)`.
+  - **Conferido no app instalado:** o botão "Hora" do seletor de data abre "Hora" e "Duração" ("Sem duração", 15m, 30m, 45m, 1h, 1h30m, 2h…), e a linha mostra o intervalo início–fim.
+  - **Banco:**
+    - migração v16, com `duration_amount` e `duration_unit`;
+    - `checkedDuration`: minutos de 1 a 1.439; dias só por importação, até 365;
+    - propagação igual à do prazo: mapper, upsert, create, update, duplicate, zod, tipos e API, BackupBuilder (esquema 16) e factories.
+  - **Interface:**
+    - `lib/duration.ts`, com `formatDuration` no formato do original, `DURATION_CHOICES` e `durationEnd`;
+    - campo "Duração" no `DueDatePicker` (prop `duration`), ao lado da hora;
+    - na linha, o intervalo "15:00–16:30" com hora, ou o selo com o relógio sem hora.
+  - **Testes:** 4 db (com e sem data e desfazer; limites; duplicar; migração v15 → v16), 3 unit de exibição e 1 E2E (intervalo com hora; selo sem hora).
+- [ ] Próximo: E43 parte 2 (c: duração no quick add; d: bloco no calendário semanal; e: importação).

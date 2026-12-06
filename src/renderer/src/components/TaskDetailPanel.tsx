@@ -572,6 +572,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 now={now}
                 startOfWeek={startOfWeek}
                 timeFormat={timeFormat}
+                duration={{ amount: task.durationAmount, unit: task.durationUnit }}
                 onApply={(change) => void updateTask({ id: task.id, ...change })}
               />
             </div>

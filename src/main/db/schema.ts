@@ -43,6 +43,9 @@ export const tasks = sqliteTable(
     dueDate: text('due_date'),
     /** A day, AAAA-MM-DD (plan E42). */
     deadline: text('deadline'),
+    /** Plan E43: minutes (1–1,439), or days from an import. */
+    durationAmount: integer('duration_amount'),
+    durationUnit: text('duration_unit'),
     dueDatetime: text('due_datetime'),
     dueTimezone: text('due_timezone'),
     dueString: text('due_string'),

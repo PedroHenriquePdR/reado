@@ -16,7 +16,7 @@
  * No Node or Electron imports: the Playwright suite imports it directly.
  */
 
-export const BUILDER_SCHEMA_VERSION = 15
+export const BUILDER_SCHEMA_VERSION = 16
 export const BUILDER_LEGACY_SCHEMA_VERSION = 7
 export const BUILDER_BASE_DATE = '2026-01-01T00:00:00.000Z'
 
@@ -128,7 +128,9 @@ const DEFAULTS: Record<BackupTable, (at: string) => BackupRow> = {
     archived_at: null,
     recurrence_mode: 'due',
     day_order: null,
-    deadline: null
+    deadline: null,
+    duration_amount: null,
+    duration_unit: null
   }),
   task_labels: () => ({ task_id: '', label_id: '' }),
   comments: (at) => ({
@@ -175,7 +177,7 @@ const DEFAULTS: Record<BackupTable, (at: string) => BackupRow> = {
 
 /** What schema 7 did not have yet (legacy backups leave it out). */
 const NEWER_THAN_LEGACY: Partial<Record<BackupTable, readonly string[] | 'table'>> = {
-  tasks: ['recurrence_mode', 'day_order', 'deadline'],
+  tasks: ['recurrence_mode', 'day_order', 'deadline', 'duration_amount', 'duration_unit'],
   reminders: ['relative_minutes', 'source', 'deleted_at'],
   comments: ['search_text'],
   task_completions: 'table'

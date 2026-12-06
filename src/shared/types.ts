@@ -28,6 +28,9 @@ export interface Section {
   updatedAt: string
 }
 
+/** Unit of a task's duration (plan E43). */
+export type DurationUnit = 'minute' | 'day'
+
 export interface Task {
   id: string
   content: string
@@ -39,6 +42,9 @@ export interface Task {
   dueDate: string | null
   /** Deadline: a day (AAAA-MM-DD), independent of the due date (plan E42). */
   deadline: string | null
+  /** Duration (plan E43): minutes from the app, days only from an import. */
+  durationAmount: number | null
+  durationUnit: DurationUnit | null
   dueDatetime: string | null
   dueTimezone: string | null
   dueString: string | null

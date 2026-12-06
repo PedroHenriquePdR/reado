@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Duração (E43, parte 1)
+
+- **Duração da tarefa:** como no Todoist, vai de 15 minutos a 23 h 59 e vale com ou sem data e hora. Remover a data não remove a duração.
+- **Onde escolher:** no seletor de data, ao lado da hora. A lista é a do original: Sem duração, 15m, 30m, 45m, 1h, 1h30m, 2h e assim por diante.
+- **Na lista:** uma tarefa com hora e duração mostra o intervalo ("Hoje 15:00–16:30"). Sem hora, aparece um selo com o relógio e a duração ("45m").
+- **Dados:** a duração entra no Desfazer, no backup e ao duplicar a tarefa.
+- **Banco no esquema 16:** as colunas `tasks.duration_amount` e `tasks.duration_unit`.
+
 ### Concluídas (E44, parte 2)
 
 - **Visão "Concluídas" (`g c` ou a paleta):** mostra as conclusões por dia, das mais recentes para as mais antigas, como o relatório de tarefas concluídas do Todoist. Cada linha diz "Você concluiu", com a tarefa riscada, o projeto e a data e hora.

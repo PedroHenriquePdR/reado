@@ -10,9 +10,16 @@ import { formatDue } from '../lib/format'
 import { useT } from '../lib/useT'
 import { Popover } from './Popover'
 import styles from './DueDatePicker.module.css'
+import type { DurationUnit } from '@shared/types'
+import { DURATION_CHOICES, formatDuration } from '../lib/duration'
 
 /** A due change from the picker; `recurrence` only when typed text replaces it. */
-export type DueChange = DuePatch & { recurrence?: string | null }
+export type DueChange = DuePatch & {
+  recurrence?: string | null
+  /** Plan E43b: minutes; null removes the duration. */
+  durationAmount?: number | null
+  durationUnit?: DurationUnit | null
+}
 
 interface DueDatePickerProps {
   open: boolean
@@ -28,6 +35,8 @@ interface DueDatePickerProps {
    * labels speak of the deadline.
    */
   dayOnly?: boolean
+  /** The task's duration, shown next to the time (plan E43b). */
+  duration?: { amount: number | null; unit: DurationUnit | null }
 }
 
 const QUICK_LABELS = {
@@ -60,7 +69,8 @@ export function DueDatePicker({
   startOfWeek,
   timeFormat,
   onApply,
-  dayOnly = false
+  dayOnly = false,
+  duration
 }: DueDatePickerProps): React.JSX.Element | null {
   const t = useT()
   const previewId = useId()
@@ -303,6 +313,29 @@ export function DueDatePicker({
           <button type="button" className={styles.removeTime} onClick={() => applyTime('')}>
             {t('dueDatePicker.removeTime')}
           </button>
+        ) : null}
+        {duration ? (
+          // The duration, with or without a date or time, as in the original (plan E43b).
+          <label className={styles.timeLabel}>
+            {t('dueDatePicker.duration')}
+            <select
+              className={styles.time}
+              value={duration.unit === 'minute' && duration.amount ? String(duration.amount) : ''}
+              onChange={(event) => {
+                const amount = Number(event.target.value)
+                onApply(amount ? { durationAmount: amount, durationUnit: 'minute' } : { durationAmount: null, durationUnit: null })
+              }}
+            >
+              <option value="">{t('dueDatePicker.noDuration')}</option>
+              {[...new Set([...(duration.unit === 'minute' && duration.amount ? [duration.amount] : []), ...DURATION_CHOICES])]
+                .sort((a, b) => a - b)
+                .map((minutes) => (
+                  <option key={minutes} value={minutes}>
+                    {formatDuration(minutes, 'minute')}
+                  </option>
+                ))}
+            </select>
+          </label>
         ) : null}
       </div>
     </Popover>

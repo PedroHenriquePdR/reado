@@ -29,6 +29,8 @@ const taskBefore = {
   childOrder: 1,
   dayOrder: null,
   deadline: null,
+  durationAmount: null,
+  durationUnit: null,
   isCompleted: false,
   completedAt: null,
   createdAt: '2026-12-01T10:00:00.000Z',

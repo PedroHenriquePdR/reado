@@ -291,6 +291,14 @@ const migrations: Array<(connection: Database.Database) => void> = [
       ALTER TABLE tasks ADD COLUMN deadline TEXT;
       CREATE INDEX IF NOT EXISTS idx_tasks_deadline ON tasks(deadline) WHERE deadline IS NOT NULL;
     `)
+  },
+  (connection) => {
+    // v16 (0.7.0): the task's duration (plan E43a): an amount and a unit,
+    // minutes from the app, days only from an import. Null: no duration.
+    connection.exec(`
+      ALTER TABLE tasks ADD COLUMN duration_amount INTEGER;
+      ALTER TABLE tasks ADD COLUMN duration_unit TEXT;
+    `)
   }
 ]
 
