@@ -3980,6 +3980,12 @@ test.describe('ReaDo empacotado', () => {
       // The menu does the same.
       await clickMenu(app, 'Voltar')
       await expect(page.getByRole('heading', { level: 1, name: 'Caixa de entrada' })).toBeVisible()
+      // And the original's ‹ › at the top of the view.
+      await page.getByRole('button', { name: 'Avançar', exact: true }).click()
+      await expect(page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+      await page.getByRole('button', { name: 'Voltar', exact: true }).click()
+      await expect(page.getByRole('heading', { level: 1, name: 'Caixa de entrada' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Avançar', exact: true })).toBeEnabled()
 
       // Zoom and keep on top.
       await clickMenu(app, 'Aumentar zoom')

@@ -1942,4 +1942,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **E2E:** o teste do E50 marca a caixa "Arquivados", e o do lembrete de teste usa o novo nome do botão.
 - [x] Release v0.9.0 (06/12/2026), publicada a pedido do mantenedor ("Pode publicar já") com E50, E27a/b, E28, E51, E27c2, E10, o preparo do E3 e o passe de E36/a11y. Sem migração (esquema 19). M7 da v0.9.0 pendente.
 - [x] v0.9.0 publicada; checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.9.0 checksums`, na branch `release/v0.10.0`.
+- [x] Comparação de Hoje, Em breve e Adicionar tarefa com o original depois da v0.9.0, commit `fix: setas de voltar e avançar no topo das visões (E51)`.
+  - **Original** (cópia do perfil, só navegar; as fotos tinham dados da conta e foram apagadas): a barra do topo tem as setas ‹ › de voltar e avançar. No E51d o ReaDo tinha só o teclado e o menu.
+  - **`ViewHistoryArrows`** no começo do cabeçalho das cinco visões (Main, Produtividade, Arquivados, Concluídas e Atividade), desabilitado quando a pilha está vazia; usa os textos `menu.view.back`/`forward`.
+  - **Diferenças anteriores à v0.9.0, não mexidas aqui:** o contador "N tarefas" abaixo do título, a posição do título e o Adicionar tarefa compacto do `q`. Ficam para o planejamento da próxima release.
+  - **E2E:** o teste do E51 usa as setas (avançar e voltar).
 - [ ] Próximo: M7 da v0.9.0 no Windows; depois, o planejamento da próxima release.

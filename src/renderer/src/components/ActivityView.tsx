@@ -1,3 +1,4 @@
+import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity,
@@ -160,6 +161,7 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
     <div className={completed.view}>
       <header className={completed.header}>
         <div className={styles.titleRow}>
+          <ViewHistoryArrows />
           <h1 className={completed.title}>
             <Activity size={22} aria-hidden />
             {/* The original's title is a menu of ready-made reports. */}

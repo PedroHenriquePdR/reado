@@ -1,3 +1,4 @@
+import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
@@ -774,6 +775,7 @@ export function MainView(): React.JSX.Element {
       ) : null}
       <header className={styles.header}>
         <div className={styles.titleWrap}>
+          <ViewHistoryArrows />
           <span className={styles.titleIcon} style={{ color: titleColor }}>
             {titleIcon(activeView)}
           </span>

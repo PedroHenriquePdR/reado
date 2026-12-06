@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Setas de voltar e avançar no topo das visões (E51d, ajuste)
+
+- As setas ‹ › do Todoist no topo de cada visão (Caixa de entrada, Hoje, Em breve, projetos, Produtividade, Arquivados, Concluídas e Atividade), como `Alt+←` e `Alt+→`; ficam apagadas quando não há para onde ir.
+
 ## [0.9.0] — 2026-12-06
 
 ### Preferências mais próximas do Todoist (E50, ajuste)

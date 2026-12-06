@@ -1,3 +1,4 @@
+import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Hash, Inbox } from 'lucide-react'
 import { addDays, formatDateKey, parseDateKey } from '@shared/date'
@@ -52,6 +53,7 @@ export function CompletedView(): React.JSX.Element {
   return (
     <div className={styles.view}>
       <header className={styles.header}>
+        <ViewHistoryArrows />
         <h1 className={styles.title}>
           <CheckCircle2 size={22} aria-hidden />
           {t('completedView.title')}
