@@ -1,6 +1,6 @@
 # Milestones do ReaDo
 
-Documento de acompanhamento do projeto. Atualizado em **06/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1, v0.4.0, v0.5.0 e v0.6.0 publicadas em 05/12/2026, e as v0.7.0 e v0.8.0 em 06/12/2026; estudo do Todoist original concluído ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)); v0.9.0 em andamento.
+Documento de acompanhamento do projeto. Atualizado em **06/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1, v0.4.0, v0.5.0 e v0.6.0 publicadas em 05/12/2026, e as v0.7.0, v0.8.0 e v0.9.0 em 06/12/2026; estudo do Todoist original concluído ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)).
 
 O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e publicação, em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
 
@@ -24,7 +24,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.6.0 | Captura e rotina do dia: filtros, quick add e lembretes do original, adiar, calendário semanal, comentários | ✅ Publicada em 05/12/2026 (o teclado do original, E41, passou para a v0.7.0) |
 | v0.7.0 | Planejamento e visões: prazo, duração, desfazer completo, opções de visão, layouts em todas as visões, busca única | ✅ Publicada em 06/12/2026 (M7 pendente) |
 | v0.8.0 | Organização, histórico e dados: seções arquiváveis, atividade, metas e karma, datas que faltam, importação completa e CSV | ✅ Publicada em 06/12/2026 (M7 pendente) |
-| v0.9.0 | Preferências, desktop e idioma: preferências do original, atalhos globais, menus e bandeja, inglês completo | 🚧 Em andamento |
+| v0.9.0 | Preferências, desktop e idioma: preferências do original, atalhos globais, menus e bandeja, inglês completo | ✅ Publicada em 06/12/2026 |
 
 ## M1 — Fundação ✅
 
@@ -351,9 +351,9 @@ Publicada em 06/12/2026 a pedido do mantenedor. Banco no esquema 19 (migrações
 
 **Critério de conclusão:** seções arquiváveis e móveis, atividade navegável, produtividade com metas e níveis, parser com as formas de data do original, importação validada com o export real e CSV de ida e volta.
 
-## v0.9.0 — Preferências, desktop e idioma 🚧
+## v0.9.0 — Preferências, desktop e idioma ✅
 
-Em andamento na branch `release/v0.9.0`. Sem migração.
+Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 - [x] Preferências do original: formato de data, próxima semana e fim de semana, página inicial, barra lateral configurável, som ao concluir e o diálogo de dois painéis, aplicando na hora (E50)
 - [x] Atalhos globais configuráveis (quick add e mostrar o app) e backup automático configurável, pulado quando nada mudou (E27a/b)
@@ -361,10 +361,10 @@ Em andamento na branch `release/v0.9.0`. Sem migração.
 - [x] Menus da aplicação no Linux e no Windows, zoom, impressão, voltar e avançar, janela no topo, iniciar com o sistema no Linux, bandeja como a do original (E51)
 - [x] Interface completa em inglês e seletor de idioma, inclusive bandeja, menus, diálogos e datas (E27c2)
 - [x] Textos, docs e screenshots (E10); as screenshots são refeitas depois de subir a versão
-- [ ] Preparo da assinatura (E3; conclusão segue no M8)
-- [ ] Passe de desempenho e de acessibilidade (E36)
-- [ ] M7 no Windows
-- [ ] Release: screenshots, notas, tag e publicação
+- [x] Preparo da assinatura (E3; conclusão segue no M8)
+- [x] Passe de desempenho e de acessibilidade (E36)
+- [ ] M7 no Windows (pendente; publicada sem ele, a pedido)
+- [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 

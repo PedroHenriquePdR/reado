@@ -1940,4 +1940,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Fora do escopo local, sem equivalente:** temas nomeados (backlog), "outros aplicativos", lembretes por celular e e-mail, e as notificações de colaboração do projeto.
   - Fotos do ReaDo depois do ajuste conferidas: Barra lateral, Tema, Produtividade e Lembretes.
   - **E2E:** o teste do E50 marca a caixa "Arquivados", e o do lembrete de teste usa o novo nome do botão.
-- [ ] Próximo: M7 no Windows e a release (só com OK).
+- [x] Release v0.9.0 (06/12/2026), publicada a pedido do mantenedor ("Pode publicar já") com E50, E27a/b, E28, E51, E27c2, E10, o preparo do E3 e o passe de E36/a11y. Sem migração (esquema 19). M7 da v0.9.0 pendente.
+- [ ] Próximo: M7 da v0.9.0 no Windows; depois, o planejamento da próxima release.

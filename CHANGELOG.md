@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.9.0] — 2026-12-06
+
 ### Preferências mais próximas do Todoist (E50, ajuste)
 
 - **Interruptores como no original:** o título em cima, o interruptor à esquerda com "Ativado"/"Desativado" e a explicação embaixo.
