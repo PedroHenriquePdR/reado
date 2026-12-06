@@ -3026,4 +3026,30 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('excluir filtro e desfazer pelo toast (E24b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const sidebar = page.getByRole('complementary')
+      await sidebar.getByRole('button', { name: 'Adicionar filtro' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+      await dialog.getByLabel('Nome').fill('Filtro Volta E2E')
+      await dialog.getByLabel('Consulta').fill('hoje')
+      await dialog.getByRole('button', { name: 'Criar filtro' }).click()
+      await expect(dialog).toBeHidden()
+      await sidebar.getByRole('button', { name: /^Filtro Volta E2E/ }).click()
+
+      await page.getByRole('button', { name: 'Ações do filtro' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir filtro' }).click()
+      await page.getByRole('alertdialog', { name: 'Excluir filtro?' }).getByRole('button', { name: 'Excluir' }).click()
+      await expect(sidebar.getByRole('button', { name: /^Filtro Volta E2E/ })).toHaveCount(0)
+
+      await expectToast(page, 'Filtro excluído')
+      await page.getByRole('status').getByRole('button', { name: 'Desfazer' }).click()
+      await expect(sidebar.getByRole('button', { name: /^Filtro Volta E2E/ })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

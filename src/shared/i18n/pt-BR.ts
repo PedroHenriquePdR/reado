@@ -305,6 +305,7 @@ export const ptBR = {
     cannotIndent: 'Não há tarefa acima, no mesmo nível, para virar a tarefa-mãe'
   },
   toasts: {
+    templateDeleted: 'Template excluído',
     created: { one: '{count} tarefa criada', other: '{count} tarefas criadas' },
     postponed: { one: '{count} tarefa adiada', other: '{count} tarefas adiadas' },
     completed: 'Tarefa concluída',
@@ -429,6 +430,7 @@ export const ptBR = {
     priority: 'Prioridade {priority}'
   },
   filters: {
+    deleted: 'Filtro excluído',
     issues: {
       empty: 'A consulta está vazia',
       unclosedQuote: 'Aspas não fechadas na consulta',
@@ -625,6 +627,7 @@ export const ptBR = {
       'Atualizações são opcionais. O app só acessa o GitHub quando você verifica ou liga a verificação ao iniciar. No macOS, a instalação automática exige um app assinado: por enquanto, baixe a versão nova na página de lançamentos.'
   },
   reminders: {
+    deleted: 'Lembrete excluído',
     label: 'Lembretes',
     dateLabel: 'Data do lembrete',
     add: 'Adicionar lembrete',

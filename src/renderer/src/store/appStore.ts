@@ -1184,6 +1184,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             ? { type: 'inbox' }
             : state.activeView
       }))
+      void get().notifyUndoable(currentT()('filters.deleted'))
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -1231,6 +1232,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       await unwrap(window.rea.templates.delete(id))
       set((state) => ({ templates: state.templates.filter((template) => template.id !== id) }))
+      void get().notifyUndoable(currentT()('toasts.templateDeleted'))
       return true
     } catch (error) {
       get().notify(messageOf(error))

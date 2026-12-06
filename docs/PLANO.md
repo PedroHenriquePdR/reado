@@ -1316,4 +1316,10 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 3 testes antigos ajustados ao comportamento novo: o passo informativo virou criar comentário, o desfazer da criação do projeto ficou em dois passos e a seção do E29.7 agora morre por fora do histórico;
     - 1 E2E (excluir seção com tarefa, contagem na confirmação, toast Desfazer). O E2E antigo da seção excluída (E29.7) foi reescrito para o comportamento novo.
   - **Falha intermitente:** o E2E de subtarefas falhou uma vez na suíte inteira e passou 3 vezes sozinho. Hipótese, não provada: a lista renderiza de novo depois do último `addTask` e o foco cai num elemento que sai da página. O teste agora espera o foco real antes do `Ctrl+]`.
-- [ ] Próximo: E24 parte 2 (b: filtros; extras: lembretes e templates).
+- [x] E24 parte 2 (b e extras), commit `feat: desfazer de filtros, lembretes e templates (E24)`. **E24 concluída.**
+  - **Mesma base de linhas da parte 1:** `logRows` em `createFilter`, `updateFilter` (editar e favoritar), `reorderFilters` (um passo), `deleteFilter`, `createReminder`, `deleteReminder` (agora lógico, com `deleted_at` da v13), `createTemplateFromProject` e `deleteTemplate`. O teste antigo "reordenar filtros não entra no desfazer (até o E24b)" foi invertido.
+  - **Interface:**
+    - toasts com Desfazer em "Filtro excluído", "Lembrete excluído" e "Template excluído";
+    - o painel recarrega os lembretes quando o `undoSeq` muda (o agendador já consulta o banco periodicamente).
+  - **Testes:** 3 db (filtro: criar, editar, favoritar, reordenar, excluir; lembrete: criar, excluir lógico; template: salvar, excluir; todos com desfazer e refazer) e 1 E2E (excluir filtro e desfazer pelo toast).
+- [ ] Próximo: E44 (opções de visão do original: filtrar por, mostrar concluídas, ordenar por projeto, visão Concluídas).

@@ -4,8 +4,9 @@ import { AppError } from '@shared/errors'
 import { relativeRemindAt } from '@shared/reminders'
 import type { Reminder } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
-import { logChange, newId, nowIso } from './helpers'
+import { newId, nowIso } from './helpers'
 import { reminders } from './schema'
+import { logRows, readRows } from './rows'
 
 export interface DueReminder {
   id: string
@@ -71,7 +72,8 @@ export function createReminder(input: CreateReminderInput): Reminder {
     })
     .run()
 
-  logChange(connection, 'reminder', id, 'create', { taskId: input.taskId })
+  // Undoable (plan E24): undo removes the new reminder.
+  logRows('reminder', id, 'create', 'reminder.create', [], readRows('reminder', [id], connection), connection)
   const row = getDatabase().select().from(reminders).where(eq(reminders.id, id)).get()
   if (!row) throw new Error('Falha ao criar o lembrete')
   return toReminder(row)
@@ -120,10 +122,13 @@ export function snoozeReminder(taskId: string, until: Date): void {
     .run(newId(), taskId, until.toISOString(), nowIso())
 }
 
+/** Logical deletion (deleted_at, v13), so one Undo brings it back (plan E24). */
 export function deleteReminder(id: string): void {
   const connection = getSqlite()
-  connection.prepare('DELETE FROM reminders WHERE id = ?').run(id)
-  logChange(connection, 'reminder', id, 'delete', { id })
+  const before = readRows('reminder', [id], connection)
+  const timestamp = nowIso()
+  connection.prepare('UPDATE reminders SET deleted_at = ? WHERE id = ?').run(timestamp, id)
+  logRows('reminder', id, 'delete', 'reminder.delete', before, readRows('reminder', [id], connection), connection)
 }
 
 export function listDueReminders(now = new Date()): DueReminder[] {

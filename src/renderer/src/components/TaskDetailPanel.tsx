@@ -158,6 +158,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     void window.rea.comments.list(task.id).then((result) => {
       if (result.ok) setComments(result.data)
     })
+    // Reminders too: deleting one is undoable (plan E24).
+    setRemindersVersion((version) => version + 1)
   }, [historySeq, task?.id])
 
   // The composer starts from the task's due time, once per task: a reload
@@ -408,8 +410,10 @@ export function TaskDetailPanel(): React.JSX.Element | null {
 
   const removeReminder = async (id: string): Promise<void> => {
     const result = await window.rea.reminders.delete(id)
-    if (result.ok) setReminders((current) => current.filter((item) => item.id !== id))
-    else notify(result.error)
+    if (result.ok) {
+      setReminders((current) => current.filter((item) => item.id !== id))
+      void notifyUndoable(t('reminders.deleted'))
+    } else notify(result.error)
   }
 
   const removeComment = async (id: string): Promise<void> => {

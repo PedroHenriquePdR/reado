@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Desfazer de filtros, lembretes e templates (E24, parte 2)
+
+- **Filtros:** criar, editar, favoritar, reordenar e excluir agora entram no Desfazer. Antes, favoritar e reordenar ficavam só no registro.
+- **Lembretes:** criar e excluir entram no Desfazer. A exclusão passou a ser lógica, então um Desfazer devolve o lembrete, e o painel da tarefa recarrega os lembretes quando o histórico muda.
+- **Templates:** salvar e excluir entram no Desfazer.
+- **Toast "Desfazer":** aparece ao excluir um filtro, um lembrete ou um template, como já aparecia nas outras exclusões.
+
 ### Desfazer de seções (E24, parte 1)
 
 - **Desfazer em seções:** criar, renomear, reordenar e excluir seções agora entram no Desfazer (`z`, `Ctrl+Z` e o toast).

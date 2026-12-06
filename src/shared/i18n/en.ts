@@ -304,6 +304,7 @@ export const en: Catalog = {
     cannotIndent: 'There is no task above, at the same level, to become the parent'
   },
   toasts: {
+    templateDeleted: 'Template deleted',
     created: { one: '{count} task created', other: '{count} tasks created' },
     postponed: { one: '{count} task postponed', other: '{count} tasks postponed' },
     completed: 'Task completed',
@@ -428,6 +429,7 @@ export const en: Catalog = {
     priority: 'Priority {priority}'
   },
   filters: {
+    deleted: 'Filter deleted',
     issues: {
       empty: 'The query is empty',
       unclosedQuote: 'Unclosed quotes in the query',
@@ -623,6 +625,7 @@ export const en: Catalog = {
       'Updates are optional. The app only reaches GitHub when you check or turn on the check at startup. On macOS, automatic install needs a signed app: for now, download the new version from the releases page.'
   },
   reminders: {
+    deleted: 'Reminder deleted',
     label: 'Reminders',
     dateLabel: 'Reminder date',
     add: 'Add reminder',
