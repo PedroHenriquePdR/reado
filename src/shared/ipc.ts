@@ -60,6 +60,7 @@ export const IPC = {
   historyRedo: 'history:redo',
   historyStatus: 'history:status',
   productivityStats: 'productivity:stats',
+  completionsList: 'completions:list',
   searchComments: 'search:comments',
   archiveList: 'archive:list',
   archiveTasks: 'archive:tasks',

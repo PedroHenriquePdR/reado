@@ -10,6 +10,7 @@ import {
   createProfile,
   createProject,
   dragTo,
+  setLayout,
   expectToast,
   fixturePath,
   launchApp,
@@ -477,8 +478,12 @@ test.describe('ReaDo empacotado', () => {
       const row = page.locator('[data-task-id]').filter({ hasText: 'Remédio E2E' })
       await expect(row).toBeVisible()
       await row.getByRole('button', { name: 'Concluir tarefa' }).click()
-      // It advanced to tomorrow: out of today's list, into "Concluídas".
+      // It advanced to tomorrow: out of today's list, into "Concluídas",
+      // shown with "Tarefas concluídas" on (plan E44b, as in the original).
       await expect(row).toBeHidden()
+      await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+      await page.getByRole('switch', { name: 'Tarefas concluídas' }).check()
+      await page.keyboard.press('Escape')
       await page.getByRole('button', { name: /^Concluídas/ }).click()
       await expect(
         page.getByRole('button', { name: /Remédio E2E/ }).filter({ hasText: 'recorrente' })
@@ -751,7 +756,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(group(dayKey(1))).toContainText('No dia vazio E2E')
 
       // Calendar: drag a chip to another day (E12c).
-      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      await setLayout(page, 'Calendário')
       const chip = page.locator(`[data-day="${dayKey(1)}"]`).getByRole('button', { name: /Mover E2E/ })
       await dragTo(page, chip, page.locator(`[data-day="${dayKey(2)}"]`))
       await expect(page.locator(`[data-day="${dayKey(2)}"]`)).toContainText('Mover E2E')
@@ -884,7 +889,7 @@ test.describe('ReaDo empacotado', () => {
         await dialog.getByRole('button', { name: 'Adicionar seção' }).click()
         await expect(dialog).toBeHidden()
       }
-      await page.getByRole('button', { name: 'Visualização em quadro' }).click()
+      await setLayout(page, 'Painel')
 
       const column = (name: string) => page.getByRole('region', { name, exact: true })
       const addCard = async (name: string, content: string): Promise<void> => {
@@ -911,9 +916,12 @@ test.describe('ReaDo empacotado', () => {
       await expect(column('Fazer').getByText('Filha E2E', { exact: true })).toBeHidden()
       await expect(column('Fazer').getByTitle('1 subtarefa aberta')).toBeVisible()
 
-      await column('Fazer')
-        .getByText('Arrastar E2E', { exact: true })
-        .dragTo(column('Feito').getByRole('button', { name: 'Adicionar tarefa', exact: true }))
+      // dnd-kit needs pointer moves on the way (plan E34b): the suite's helper.
+      await dragTo(
+        page,
+        column('Fazer').getByRole('article', { name: 'Arrastar E2E' }),
+        column('Feito').getByRole('button', { name: 'Adicionar tarefa', exact: true })
+      )
       // Exactly three cards, in this order: the dropped one is last.
       await expect(column('Feito').getByRole('article')).toHaveCount(3)
       await expect(column('Feito').getByRole('article')).toContainText([
@@ -1125,7 +1133,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(button('Teclado C')).toHaveAttribute('tabindex', '0')
       await expect(button('Teclado A')).toHaveAttribute('tabindex', '-1')
 
-      // 1–4 set the priority; Ctrl+Enter completes.
+      // 1–4 set the priority; Ctrl+Enter (alias of e) completes.
       await button('Teclado B').focus()
       await page.keyboard.press('1')
       await expect(row('Teclado B').getByRole('img', { name: 'Prioridade 1' })).toBeVisible()
@@ -1133,32 +1141,32 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Control+Enter')
       await expect(page.getByText('Teclado C', { exact: true })).toBeHidden()
 
-      // E opens the panel editing the title.
+      // Ctrl+E opens the panel editing the title (decision 18).
       await button('Teclado A').focus()
-      await page.keyboard.press('e')
+      await page.keyboard.press('Control+e')
       const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
       await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toBeFocused()
       await page.keyboard.press('Escape')
       await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()
 
-      // D, M and Delete open their dialogs on the row.
+      // t, v and Shift+Delete (and Delete) open their dialogs on the row.
       await button('Teclado A').focus()
-      await page.keyboard.press('d')
+      await page.keyboard.press('t')
       await expect(page.getByRole('dialog', { name: 'Escolher data' })).toBeVisible()
       await page.keyboard.press('Escape')
       await button('Teclado A').focus()
-      await page.keyboard.press('m')
+      await page.keyboard.press('v')
       await expect(page.getByRole('dialog', { name: 'Mover tarefa' })).toBeVisible()
       await page.keyboard.press('Escape')
       await button('Teclado A').focus()
-      await page.keyboard.press('Delete')
+      await page.keyboard.press('Shift+Delete')
       await expect(page.getByRole('alertdialog', { name: 'Excluir tarefa?' })).toBeVisible()
       await page.keyboard.press('Escape')
 
-      // Space selects.
+      // x selects (Space is an alias).
       await button('Teclado A').focus()
-      await page.keyboard.press(' ')
+      await page.keyboard.press('x')
       await expect(page.getByRole('toolbar', { name: 'Ações em lote' })).toContainText('1 selecionada')
       await page.getByRole('button', { name: 'Sair da seleção' }).click()
 
@@ -1289,8 +1297,9 @@ test.describe('ReaDo empacotado', () => {
       await expect(confirm).toBeHidden()
       await expect(preferences).toBeVisible()
 
-      // "i" (go to Inbox) must not close the dialog and lose the draft (E31c).
+      // "g i" (go to Inbox) must not close the dialog and lose the draft (E31c).
       await preferences.getByRole('button', { name: 'Cancelar' }).focus()
+      await page.keyboard.press('g')
       await page.keyboard.press('i')
       await page.keyboard.press('Control+z')
       await expect(preferences).toBeVisible()
@@ -1347,8 +1356,12 @@ test.describe('ReaDo empacotado', () => {
       await addTask(page, 'Filha E2E')
       await addTask(page, 'Neta E2E')
 
-      // Ctrl+] puts "Filha" under "Pai"; Ctrl+Z undoes; Ctrl+] again.
-      await rowOf('Filha E2E').locator('[data-row-focus]').focus()
+      // Ctrl+] puts "Filha" under "Pai"; Ctrl+Z undoes; Ctrl+] again. The list
+      // re-renders after the last add: wait until the row really has the focus.
+      await expect(async () => {
+        await rowOf('Filha E2E').locator('[data-row-focus]').focus()
+        await expect(rowOf('Filha E2E').locator('[data-row-focus]')).toBeFocused({ timeout: 200 })
+      }).toPass()
       await page.keyboard.press('Control+BracketRight')
       await expect(depthOf('Filha E2E')).toHaveAttribute('data-depth', '1')
       await page.keyboard.press('Control+z')
@@ -1765,7 +1778,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('desfazer edição de tarefa cuja seção foi excluída mantém a tarefa visível', async () => {
+  test('desfazer a exclusão da seção e depois a edição mantém a tarefa visível na seção (E29.7, E24a)', async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
@@ -1784,15 +1797,18 @@ test.describe('ReaDo empacotado', () => {
         ).data
         await rea.tasks.update({ id: task.id, content: 'Tarefa na seção E2E editada' })
         await rea.sections.delete(doomed.id)
-        // Undo the edit: the snapshot still points to the deleted section.
+        // Since E24a the deletion takes the task and is undone first; then
+        // the edit. The section is back, so the task stays in it.
+        await rea.history.undo()
         await rea.history.undo()
         const restored = ((await rea.bootstrap()).data.tasks as Array<{
           id: string
           sectionId: string | null
+          content: string
         }>).find((item) => item.id === task.id)
-        return restored?.sectionId ?? null
+        return restored?.content === 'Tarefa na seção E2E' && restored.sectionId === doomed.id ? 'ok' : JSON.stringify(restored)
       })
-      expect(sectionId).toBeNull()
+      expect(sectionId).toBe('ok')
 
       await page.reload()
       await page.getByRole('button', { name: /Projeto Seções E2E/ }).first().click()
@@ -1856,7 +1872,7 @@ test.describe('ReaDo empacotado', () => {
 
       // Ordenar por nome, decrescente: sem alça de arrastar (E17a).
       await expect(page.getByRole('button', { name: 'Mover tarefa' }).first()).toBeVisible()
-      const options = page.getByRole('button', { name: 'Opções de visão' })
+      const options = page.getByRole('button', { name: /^Mostrar(: \d+)?$/ })
       await options.click()
       const box = page.getByRole('dialog', { name: 'Opções de visão' })
       await box.getByLabel('Ordenar por').selectOption('name')
@@ -1873,7 +1889,7 @@ test.describe('ReaDo empacotado', () => {
       expect(await y(alfa)).toBeGreaterThan(await y(beta))
 
       await options.click()
-      await box.getByRole('button', { name: 'Restaurar padrão' }).click()
+      await box.getByRole('button', { name: 'Redefinir tudo' }).click()
       await expect.poll(async () => (await y(alfa)) < (await y(beta))).toBe(true)
       await expect(options).toHaveAttribute('data-active', 'false')
     } finally {
@@ -2361,7 +2377,7 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       const nav = page.getByRole('navigation', { name: 'Navegação principal' })
       await nav.getByRole('button', { name: /^Em breve/ }).click()
-      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      await setLayout(page, 'Calendário')
       const cell = page.locator(`[data-day="${today}"]`)
 
       // Month: 3 tasks and "+2 mais", which opens the whole day.
@@ -2395,7 +2411,7 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
-      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      await setLayout(page, 'Calendário')
       await expect(page.getByRole('button', { name: 'Semana', exact: true })).toHaveAttribute('aria-pressed', 'true')
     } finally {
       await closeApp(handle)
@@ -2417,7 +2433,7 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
-      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      await setLayout(page, 'Calendário')
       const grid = page.getByRole('grid')
       await expect(grid).toBeVisible()
 
@@ -2604,6 +2620,750 @@ test.describe('ReaDo empacotado', () => {
 
       const panel = await openPanel(page, 'Ler proposta E2E')
       await expect(panel.getByRole('button', { name: /proposta-e2e\.txt/ })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('teclas do original: e conclui, z desfaz, g u, m, y, Shift+G e a ajuda (E41)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Teclas E2E')
+      await page.getByRole('button', { name: /Projeto Teclas E2E/ }).first().click()
+      await addTask(page, 'Tecla E E2E')
+      const row = page.locator('[data-task-id]').filter({ hasText: 'Tecla E E2E' })
+      const focusRow = () => row.locator('[data-row-focus]').focus()
+
+      // y: only the priorities, under the task.
+      await focusRow()
+      await page.keyboard.press('y')
+      const priorities = page.getByRole('menu', { name: 'Prioridade' })
+      await priorities.getByRole('menuitem', { name: /Prioridade 2/ }).click()
+      await expect(row.getByRole('img', { name: 'Prioridade 2' })).toBeVisible()
+
+      // e completes, z undoes.
+      await focusRow()
+      await page.keyboard.press('e')
+      await expect(row).toBeHidden()
+      await page.locator('body').focus()
+      await page.keyboard.press('z')
+      await expect(row).toBeVisible()
+
+      // g u opens Upcoming; a lone u does not navigate any more.
+      await page.keyboard.press('u')
+      await expect(page.getByRole('heading', { level: 1, name: 'Projeto Teclas E2E' })).toBeVisible()
+      await page.keyboard.press('g')
+      await page.keyboard.press('u')
+      await expect(page.getByRole('heading', { level: 1, name: 'Em breve' })).toBeVisible()
+
+      // g p: the project picker.
+      await page.keyboard.press('g')
+      await page.keyboard.press('p')
+      const picker = page.getByRole('dialog', { name: 'Abrir um projeto…' })
+      await picker.getByRole('textbox').fill('teclas')
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('heading', { level: 1, name: 'Projeto Teclas E2E' })).toBeVisible()
+
+      // Shift+G: from Today, the task opens in its project, focused.
+      await focusRow()
+      await page.keyboard.press('t')
+      await page.getByRole('dialog', { name: 'Escolher data' }).getByRole('button', { name: /^Hoje/ }).click()
+      await page.keyboard.press('g')
+      await page.keyboard.press('t')
+      await expect(page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+      await focusRow()
+      await page.keyboard.press('Shift+G')
+      await expect(page.getByRole('heading', { level: 1, name: 'Projeto Teclas E2E' })).toBeVisible()
+      await expect(row.locator('[data-row-focus]')).toBeFocused()
+
+      // Shift+T removes the date.
+      await page.keyboard.press('Shift+T')
+      await page.keyboard.press('g')
+      await page.keyboard.press('t')
+      await expect(page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+      await expect(row).toBeHidden()
+
+      // m hides and shows the sidebar.
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      await page.keyboard.press('m')
+      await expect(nav).toBeHidden()
+      await page.keyboard.press('m')
+      await expect(nav).toBeVisible()
+
+      // The help lists the original's groups, with "then" in sequences.
+      await page.keyboard.press('?')
+      const help = page.getByRole('dialog', { name: 'Atalhos de teclado' })
+      await expect(help.getByRole('heading', { name: 'Navegar' })).toBeVisible()
+      await expect(help.getByText('Ir para Em breve').locator('..')).toContainText('Gdepois')
+      await page.keyboard.press('Escape')
+      await expect(help).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('a, Shift+A e as teclas do editor: Enter, Ctrl+Enter acima (E41d, E20i)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Editor E2E')
+      await page.getByRole('button', { name: /Projeto Editor E2E/ }).first().click()
+      await page.locator('body').focus()
+      const composer = page.getByRole('textbox', { name: 'Nova tarefa' })
+
+      // a: a new task at the end of the list.
+      await page.keyboard.press('a')
+      await expect(composer).toBeFocused()
+      await composer.fill('Alfa E2E')
+      await composer.press('Enter')
+      await composer.fill('Beta E2E')
+      // Ctrl+Enter: saved, and the next one goes above it.
+      await composer.press('Control+Enter')
+      await composer.fill('Gama E2E')
+      await composer.press('Enter')
+      await expect(page.locator('[data-task-id]')).toHaveCount(3)
+      await composer.press('Escape')
+
+      // Shift+A: a new task at the top.
+      await page.locator('body').focus()
+      await page.keyboard.press('Shift+A')
+      await expect(composer).toBeFocused()
+      await composer.fill('Topo E2E')
+      await composer.press('Enter')
+      await expect(page.locator('[data-task-id]')).toHaveText([/Topo E2E/, /Alfa E2E/, /Gama E2E/, /Beta E2E/])
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('seleção do original: x, Shift+↓, Ctrl+A, vírgula, Ctrl+clique e Shift+clique (E41b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      for (const content of ['Sel A E2E', 'Sel B E2E', 'Sel C E2E', 'Sel D E2E']) await addTask(page, content)
+      const button = (content: string) =>
+        page.locator('[data-task-id]').filter({ hasText: content }).first().locator('[data-row-focus]')
+      const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+
+      await button('Sel A E2E').focus()
+      await page.keyboard.press('x')
+      await expect(bar).toContainText(/1 selecionada/)
+      await page.keyboard.press('Shift+ArrowDown')
+      await expect(bar).toContainText(/2 selecionada/)
+      await expect(button('Sel B E2E')).toBeFocused()
+      await page.keyboard.press(',')
+      await expect(bar.getByRole('button').first()).toBeFocused()
+
+      await button('Sel B E2E').focus()
+      await page.keyboard.press('Control+a')
+      await expect(bar).toContainText(/4 selecionada/)
+      await page.getByRole('button', { name: 'Sair da seleção' }).click()
+
+      // Ctrl+click toggles; Shift+click selects the range from there.
+      await button('Sel A E2E').click({ modifiers: ['Control'] })
+      await expect(bar).toContainText(/1 selecionada/)
+      await button('Sel C E2E').click({ modifiers: ['Shift'] })
+      await expect(bar).toContainText(/3 selecionada/)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('teclas de projeto e do calendário sem tarefa em foco: p, s, w, Shift+V, t, Shift+→ (E41e)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Visão E2E')
+      await page.getByRole('button', { name: /Projeto Visão E2E/ }).first().click()
+      await addTask(page, 'Baixa E2E')
+      await addTask(page, 'Alta E2E')
+      const rows = page.locator('[data-task-id]')
+      // No task focused: the view's keys work (as in the original).
+      const blur = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await rows.filter({ hasText: 'Alta E2E' }).locator('[data-row-focus]').focus()
+      await page.keyboard.press('1')
+      await expect(rows).toHaveText([/Baixa E2E/, /Alta E2E/])
+
+      // p: sort by priority (with no task focused).
+      await blur()
+      await page.keyboard.press('p')
+      await expect(rows).toHaveText([/Alta E2E/, /Baixa E2E/])
+
+      // s: add a section; w: the project actions.
+      await page.keyboard.press('s')
+      const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+      await expect(sectionDialog).toBeVisible()
+      await page.keyboard.press('Escape')
+      await blur()
+      await page.keyboard.press('w')
+      await expect(page.getByRole('menu', { name: 'Ações do projeto' })).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      // Shift+V: board, and back.
+      await blur()
+      // Shift+V opens "Mostrar" on the layouts, as the original (plan E45d).
+      await page.keyboard.press('Shift+V')
+      const display = page.getByRole('dialog', { name: 'Opções de visão' })
+      await display.getByRole('button', { name: 'Painel', exact: true }).click()
+      await expect(display.getByRole('button', { name: 'Painel', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator('[data-board]')).toBeVisible()
+      await display.getByRole('button', { name: 'Lista', exact: true }).click()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('[data-board]')).toHaveCount(0)
+
+      // Upcoming: Shift+V shows the calendar; Shift+→ moves on, t comes back.
+      await page.keyboard.press('g')
+      await page.keyboard.press('u')
+      await blur()
+      await page.keyboard.press('Shift+V')
+      await page.getByRole('dialog', { name: 'Opções de visão' }).getByRole('button', { name: 'Calendário', exact: true }).click()
+      await page.keyboard.press('Escape')
+      const title = page.locator('[aria-live="polite"]').first()
+      await expect(page.getByRole('button', { name: 'Semana', exact: true })).toBeVisible()
+      const before = await title.textContent()
+      await blur()
+      await page.keyboard.press('Shift+ArrowRight')
+      await expect(title).not.toHaveText(before ?? '')
+      await blur()
+      await page.keyboard.press('t')
+      await expect(title).toHaveText(before ?? '')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('arrasto pelo teclado: Shift+Espaço pega, setas movem, Espaço solta, Esc devolve (E41f)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Arrasto E2E')
+      await page.getByRole('button', { name: /Projeto Arrasto E2E/ }).first().click()
+      for (const content of ['Arr A E2E', 'Arr B E2E', 'Arr C E2E']) await addTask(page, content)
+      const rows = page.locator('[data-task-id]')
+      const focusRow = (content: string) => rows.filter({ hasText: content }).locator('[data-row-focus]').focus()
+
+      // The announcements say where the task is; each key waits for the last one.
+      const live = page.locator('[aria-live]').filter({ hasText: /E2E/ })
+      await focusRow('Arr A E2E')
+      await page.keyboard.press('Shift+Space')
+      await expect(live).toContainText('Arr A E2E está sobre Arr A E2E')
+      // dnd-kit binds the arrow keys a moment after the pick-up, with nothing
+      // to wait on: a key lost before that moves nothing, so press until it moves.
+      await expect(async () => {
+        await page.keyboard.press('ArrowDown')
+        await expect(live).toContainText('está sobre Arr B E2E', { timeout: 150 })
+      }).toPass()
+      await page.keyboard.press('Space')
+      await expect(rows).toHaveText([/Arr B E2E/, /Arr A E2E/, /Arr C E2E/])
+
+      // Esc puts it back where it was.
+      await focusRow('Arr C E2E')
+      await page.keyboard.press('Shift+Space')
+      await expect(live).toContainText('Arr C E2E está sobre Arr C E2E')
+      await expect(async () => {
+        await page.keyboard.press('ArrowUp')
+        await expect(live).toContainText('Arr C E2E está sobre Arr A E2E', { timeout: 150 })
+      }).toPass()
+      await page.keyboard.press('Escape')
+      await expect(rows).toHaveText([/Arr B E2E/, /Arr A E2E/, /Arr C E2E/])
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('soltar tarefa na barra lateral: F6 no arrasto pelo teclado e o mouse em Hoje (E41f)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Destino E2E')
+      await createProject(page, 'Origem E2E')
+      await page.getByRole('button', { name: /Origem E2E/ }).first().click()
+      await addTask(page, 'Viajante E2E')
+      await addTask(page, 'Lápis E2E')
+      const rows = page.locator('[data-task-id]')
+      const sidebarLive = page.locator('[data-sidebar-drop-live]')
+
+      // Keyboard: pick up, F6 to the sidebar, arrows to the project, Space.
+      await rows.filter({ hasText: 'Viajante E2E' }).locator('[data-row-focus]').focus()
+      await page.keyboard.press('Shift+Space')
+      await expect(page.locator('[aria-live]').filter({ hasText: /está sobre/ })).toBeVisible()
+      await page.keyboard.press('F6')
+      await expect(sidebarLive).toContainText('Na barra lateral:')
+      for (let step = 0; step < 10; step += 1) {
+        if ((await sidebarLive.textContent())?.includes('Destino E2E')) break
+        await page.keyboard.press('ArrowDown')
+      }
+      await expect(sidebarLive).toContainText('Na barra lateral: Destino E2E')
+      await page.keyboard.press('Space')
+      await expect(rows.filter({ hasText: 'Viajante E2E' })).toHaveCount(0)
+      await page.getByRole('button', { name: /Destino E2E/ }).first().click()
+      await expect(rows.filter({ hasText: 'Viajante E2E' })).toHaveCount(1)
+
+      // Mouse: dragging onto Today gives today's date.
+      await page.getByRole('button', { name: /Origem E2E/ }).first().click()
+      const grip = rows.filter({ hasText: 'Lápis E2E' }).getByRole('button', { name: 'Mover tarefa' })
+      const today = page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Hoje/ })
+      // Step by step, so a failure says which phase failed (it failed twice
+      // in ~20 full runs, never alone; see PLANO, E45).
+      const from = await grip.boundingBox()
+      const to = await today.boundingBox()
+      if (!from || !to) throw new Error('Sem posição para arrastar')
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 30, { steps: 8 })
+      await expect(page.locator('[aria-live]').filter({ hasText: /Lápis E2E/ }).first(), 'o arrasto começou').toBeAttached()
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 25 })
+      await expect(today, 'Hoje marcado como alvo').toHaveAttribute('data-drop-over', 'true')
+      await page.mouse.up()
+      await expect(sidebarLive, 'o soltar foi anunciado').toContainText('Hoje')
+      await today.click()
+      await expect(rows.filter({ hasText: 'Lápis E2E' })).toHaveCount(1)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('prazo: d escolhe só o dia, o selo aparece, o painel mostra e Shift+D remove (E42)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Entrega E2E')
+      const row = page.locator('[data-task-id]').filter({ hasText: 'Entrega E2E' })
+      await row.locator('[data-row-focus]').focus()
+
+      // d: a date picker without time, "Amanhã" sets the deadline.
+      await page.keyboard.press('d')
+      const picker = page.getByRole('dialog', { name: 'Escolher o prazo' })
+      await expect(picker).toBeVisible()
+      await expect(picker.getByLabel('Hora')).toBeHidden()
+      await picker.getByRole('button', { name: /^Amanhã/ }).click()
+      await expect(row.getByLabel('Prazo: Amanhã')).toBeVisible()
+      // The due date is untouched: the task is not in Upcoming's tomorrow by date.
+      await expect(row.getByText('Amanhã', { exact: true })).toHaveCount(1)
+
+      // The panel shows it and can remove it.
+      await row.locator('[data-row-focus]').click()
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      await expect(panel.getByRole('button', { name: 'Prazo: Amanhã' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+
+      // Shift+D removes it; z brings it back.
+      await row.locator('[data-row-focus]').focus()
+      await page.keyboard.press('Shift+D')
+      await expect(row.getByLabel(/^Prazo:/)).toHaveCount(0)
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await page.keyboard.press('z')
+      await expect(row.getByLabel('Prazo: Amanhã')).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('prazo no quick add com {amanhã} e no filtro "prazo antes de" (E42c, E42d)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      // Quick add: {amanhã} is the deadline, shown in the preview.
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Contrato E2E {amanhã}')
+      await expect(quickAdd.getByLabel('Prazo: Amanhã')).toBeVisible()
+      await page.keyboard.press('Enter')
+      await expect(quickAdd).toBeHidden()
+      const row = page.locator('[data-task-id]').filter({ hasText: 'Contrato E2E' })
+      await expect(row.getByLabel('Prazo: Amanhã')).toBeVisible()
+      await addTask(page, 'Sem prazo E2E nenhum')
+
+      // A filter on the deadline.
+      const sidebar = page.getByRole('complementary')
+      await sidebar.getByRole('button', { name: 'Adicionar filtro' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+      await dialog.getByLabel('Nome').fill('Prazos próximos')
+      await dialog.getByLabel('Consulta').fill('prazo antes de: daqui a 3 dias')
+      await dialog.getByRole('button', { name: 'Criar filtro' }).click()
+      await expect(dialog).toBeHidden()
+      await sidebar.getByRole('button', { name: /Prazos próximos/ }).click()
+      await expect(page.locator('[data-task-id]')).toHaveText([/Contrato E2E/])
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('opções de visão: ordenar e agrupar por prazo (E42e)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      for (const text of ['Tarde E2E {20 dez}', 'Sem prazo E2E nenhum', 'Cedo E2E {amanhã}']) {
+        await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill(text)
+        await page.keyboard.press('Enter')
+        await expect(quickAdd).toBeHidden()
+        await page.keyboard.press('q')
+      }
+      await page.keyboard.press('Escape')
+      const rows = page.locator('[data-task-id]')
+
+      await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+      const box = page.getByRole('dialog', { name: 'Opções de visão' })
+      await box.getByLabel('Ordenar por').selectOption('deadline')
+      await expect(rows).toHaveText([/Cedo E2E/, /Tarde E2E/, /Sem prazo E2E/])
+      await box.getByLabel('Agrupar por').selectOption('deadline')
+      await expect(page.locator('[data-group="deadline:none"]')).toContainText('Sem prazo E2E')
+      await page.keyboard.press('Escape')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('excluir seção leva as tarefas e Desfazer devolve tudo (E24a)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Seção E2E')
+      await page.getByRole('complementary').getByRole('button', { name: /^Projeto Seção E2E/ }).click()
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Adicionar seção' }).click()
+      const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+      await sectionDialog.getByLabel('Nome da seção').fill('Malas E2E')
+      await sectionDialog.getByRole('button', { name: 'Adicionar seção' }).click()
+      await expect(sectionDialog).toBeHidden()
+
+      const group = page.locator('[data-group]').filter({ hasText: 'Malas E2E' })
+      await group.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Roupas E2E')
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+      await expect(group).toContainText('Roupas E2E')
+
+      await group.getByRole('button', { name: 'Ações da seção' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir seção' }).click()
+      const confirm = page.getByRole('alertdialog', { name: 'Excluir seção?' })
+      await expect(confirm).toContainText('a 1 tarefa dela serão excluídas')
+      await confirm.getByRole('button', { name: 'Excluir seção' }).click()
+      await expect(page.getByText('Malas E2E')).toHaveCount(0)
+      await expect(page.getByText('Roupas E2E')).toHaveCount(0)
+
+      await expectToast(page, 'Seção excluída')
+      await page.getByRole('status').getByRole('button', { name: 'Desfazer' }).click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Malas E2E' })).toContainText('Roupas E2E')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('excluir filtro e desfazer pelo toast (E24b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const sidebar = page.getByRole('complementary')
+      await sidebar.getByRole('button', { name: 'Adicionar filtro' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+      await dialog.getByLabel('Nome').fill('Filtro Volta E2E')
+      await dialog.getByLabel('Consulta').fill('hoje')
+      await dialog.getByRole('button', { name: 'Criar filtro' }).click()
+      await expect(dialog).toBeHidden()
+      await sidebar.getByRole('button', { name: /^Filtro Volta E2E/ }).click()
+
+      await page.getByRole('button', { name: 'Ações do filtro' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir filtro' }).click()
+      await page.getByRole('alertdialog', { name: 'Excluir filtro?' }).getByRole('button', { name: 'Excluir' }).click()
+      await expect(sidebar.getByRole('button', { name: /^Filtro Volta E2E/ })).toHaveCount(0)
+
+      await expectToast(page, 'Filtro excluído')
+      await page.getByRole('status').getByRole('button', { name: 'Desfazer' }).click()
+      await expect(sidebar.getByRole('button', { name: /^Filtro Volta E2E/ })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Mostrar: filtrar por sem vencimento, tarefas concluídas e reabrir, redefinir com Desfazer (E44)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Mostrar E2E')
+      await page.getByRole('complementary').getByRole('button', { name: /^Projeto Mostrar E2E/ }).click()
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      for (const text of ['Com data E2E amanhã', 'Solta E2E', 'Feita E2E']) {
+        await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill(text)
+        await page.keyboard.press('Enter')
+        await expect(quickAdd).toBeHidden()
+        await page.keyboard.press('q')
+      }
+      await page.keyboard.press('Escape')
+      const rows = page.locator('[data-task-id]')
+      await rows.filter({ hasText: 'Feita E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+      await expect(rows.filter({ hasText: 'Feita E2E' })).toHaveCount(0)
+
+      const display = page.getByRole('button', { name: /^Mostrar(: \d+)?$/ })
+      await display.click()
+      const box = page.getByRole('dialog', { name: 'Opções de visão' })
+      // Filter by "Sem vencimento".
+      await box.getByLabel('Data').selectOption('none')
+      await expect(rows).toHaveText([/Solta E2E/])
+      // Completed tasks shown in the list; reopening one brings it back.
+      await box.getByRole('switch', { name: 'Tarefas concluídas' }).check()
+      await expect(display).toHaveText('Mostrar: 2')
+      const done = rows.filter({ hasText: 'Feita E2E' })
+      await expect(done).toBeVisible()
+      await page.keyboard.press('Escape')
+      await done.getByRole('button', { name: /Reabrir tarefa|Concluir tarefa/ }).click()
+      await expect(rows.filter({ hasText: 'Feita E2E' })).toHaveCount(1)
+
+      // "Redefinir tudo", and the toast's Undo puts the options back.
+      await display.click()
+      await box.getByRole('button', { name: 'Redefinir tudo' }).click()
+      await expect(display).toHaveText('Mostrar')
+      await expect(rows).toHaveCount(3)
+      await page.keyboard.press('Escape')
+      await page.getByRole('status').filter({ hasText: 'Opções de visão redefinidas' }).getByRole('button', { name: 'Desfazer' }).click()
+      await expect(display).toHaveText('Mostrar: 2')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('g c abre as Concluídas por dia, com filtro por projeto, sem reabrir (E44f)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Feitas E2E')
+      await addTask(page, 'Feita na entrada E2E')
+      await page.getByRole('complementary').getByRole('button', { name: /^Projeto Feitas E2E/ }).click()
+      await addTask(page, 'Feita no projeto E2E')
+      await page.locator('[data-task-id]').filter({ hasText: 'Feita no projeto E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+      await page.getByRole('complementary').getByRole('button', { name: /^Caixa de entrada/ }).click()
+      await page.locator('[data-task-id]').filter({ hasText: 'Feita na entrada E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await page.keyboard.press('g')
+      await page.keyboard.press('c')
+      await expect(page.getByRole('heading', { level: 1, name: 'Concluídas' })).toBeVisible()
+      const rows = page.getByRole('listitem').filter({ hasText: 'Você concluiu' })
+      await expect(rows).toHaveCount(2)
+      await expect(rows.first()).toContainText('Feita na entrada E2E')
+      // Not reopened here: there is no checkbox.
+      await expect(rows.first().getByRole('button')).toHaveCount(0)
+
+      await page.getByRole('combobox', { name: 'Projeto', exact: true }).selectOption({ label: 'Projeto Feitas E2E' })
+      await expect(rows).toHaveCount(1)
+      await expect(rows.first()).toContainText('Feita no projeto E2E')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('duração: escolhida no seletor de data, vira intervalo com hora e selo sem hora (E43)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Reunião E2E hoje às 15h')
+      await page.keyboard.press('Enter')
+      await expect(quickAdd).toBeHidden()
+      const row = page.locator('[data-task-id]').filter({ hasText: 'Reunião E2E' })
+
+      await openPanel(page, 'Reunião E2E')
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      await panel.getByRole('button', { name: /^Vencimento:|^Data:/ }).first().click()
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
+      await picker.getByLabel('Duração').selectOption('90')
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
+      await expect(row).toContainText('15:00–16:30')
+
+      // Without a time, only the badge.
+      await addTask(page, 'Ler E2E')
+      await openPanel(page, 'Ler E2E')
+      await panel.getByRole('button', { name: /^Vencimento:|^Data:/ }).first().click()
+      await picker.getByLabel('Duração').selectOption('45')
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
+      await expect(page.locator('[data-task-id]').filter({ hasText: 'Ler E2E' }).getByLabel('Duração: 45m')).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('duração no quick add (for 45min, 9:30-10:00) e o bloco na semana, que muda arrastando a borda (E43c, E43d)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Bloco E2E hoje às 14h for 45min')
+      await expect(quickAdd.getByLabel('Duração: 45m')).toBeVisible()
+      await page.keyboard.press('Enter')
+      await expect(quickAdd).toBeHidden()
+      await page.keyboard.press('q')
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Faixa E2E hoje 9:30-10:00')
+      await page.keyboard.press('Enter')
+      await expect(quickAdd).toBeHidden()
+      await expect(page.locator('[data-task-id]').filter({ hasText: 'Faixa E2E' })).toContainText('09:30–10:00')
+
+      // Upcoming, calendar, week: a block with its range.
+      await page.keyboard.press('g')
+      await page.keyboard.press('u')
+      await setLayout(page, 'Calendário')
+      await page.getByRole('button', { name: 'Semana', exact: true }).click()
+      const block = page.getByRole('button', { name: /Bloco E2E/ })
+      await expect(block).toContainText('14:00–14:45')
+
+      // Dragging the bottom edge 15 px down: 1 h.
+      const edge = page.getByRole('separator', { name: 'Mudar a duração de Bloco E2E' })
+      const box = await edge.boundingBox()
+      if (!box) throw new Error('sem a borda do bloco')
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 15, { steps: 5 })
+      await page.mouse.up()
+      await expect(block).toContainText('14:00–15:00')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Quick Find: comando pelo Ctrl+K, sintaxe de filtro e busca nas concluídas (E46)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'ObraQF')
+      await page.getByRole('complementary').getByRole('button', { name: /^ObraQF/ }).click()
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      for (const text of ['Urgente E2E p1', 'Calma E2E p4', 'Velha E2E']) {
+        await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill(text)
+        await page.keyboard.press('Enter')
+        await expect(quickAdd).toBeHidden()
+        await page.keyboard.press('q')
+      }
+      await page.keyboard.press('Escape')
+      await page.locator('[data-task-id]').filter({ hasText: 'Velha E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+
+      // A command from the same menu.
+      await page.keyboard.press('Control+k')
+      const find = page.getByRole('dialog', { name: 'Buscar' })
+      const input = find.getByRole('textbox', { name: 'Buscar tarefas, projetos e etiquetas' })
+      await input.fill('ir para em breve')
+      await expect(find.getByText('Comandos')).toBeVisible()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('heading', { level: 1, name: 'Em breve' })).toBeVisible()
+
+      // The filter syntax.
+      await page.keyboard.press('Control+k')
+      await input.fill('#ObraQF & p1')
+      await expect(find.getByRole('button', { name: /Urgente E2E/ })).toBeVisible()
+      await expect(find.getByRole('button', { name: /Calma E2E/ })).toHaveCount(0)
+      await expect(find.getByRole('button', { name: 'Salvar como filtro' })).toBeVisible()
+
+      // Completed tasks: only through "Buscar nas concluídas".
+      await input.fill('velha')
+      await expect(find.getByRole('button', { name: /Velha E2E/ })).toHaveCount(0)
+      await find.getByRole('button', { name: 'Buscar nas concluídas' }).click()
+      await expect(find.getByRole('button', { name: /Velha E2E/ })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('quadro pelo teclado: foco entre colunas, Shift+Espaço move o cartão, coluna recolhida persiste (E34b)', async () => {
+    const profile = createProfile()
+    let handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await createProject(page, 'QuadroTec')
+      await page.getByRole('complementary').getByRole('button', { name: /^QuadroTec/ }).click()
+      for (const name of ['Fazer', 'Feito']) {
+        await page.getByRole('button', { name: 'Ações do projeto' }).click()
+        await page.getByRole('menuitem', { name: 'Adicionar seção' }).click()
+        const dialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+        await dialog.getByLabel('Nome da seção').fill(name)
+        await dialog.getByRole('button', { name: 'Adicionar seção' }).click()
+        await expect(dialog).toBeHidden()
+      }
+      await setLayout(page, 'Painel')
+      const column = (name: string) => page.getByRole('region', { name, exact: true })
+      // "Sem seção" always first.
+      await expect(page.locator('[data-board-column]').first()).toHaveAttribute('aria-label', 'Sem seção')
+      for (const [name, content] of [['Fazer', 'Cartão A'], ['Feito', 'Cartão B']]) {
+        await column(name).getByRole('button', { name: 'Adicionar tarefa', exact: true }).click()
+        const input = column(name).getByRole('textbox').first()
+        await input.fill(content)
+        await input.press('Enter')
+        await expect(column(name).getByRole('article', { name: content })).toBeVisible()
+      }
+
+      // → moves the focus to the neighbour column.
+      await column('Fazer').getByRole('article', { name: 'Cartão A' }).focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(column('Feito').getByRole('article', { name: 'Cartão B' })).toBeFocused()
+
+      // Shift+Space, →, Space: the card moves to the next column.
+      await page.keyboard.press('ArrowLeft')
+      await page.keyboard.press('Shift+Space')
+      await expect(async () => {
+        await page.keyboard.press('ArrowRight')
+        await expect(page.locator('[aria-live]').filter({ hasText: /sobre/ })).toContainText(/sobre (Feito|Cartão B)/, { timeout: 200 })
+      }).toPass()
+      await page.keyboard.press('Space')
+      await expect(column('Feito').getByRole('article', { name: 'Cartão A' })).toBeVisible()
+
+      // Collapsing a column stays after a restart.
+      await page.getByRole('button', { name: 'Recolher a coluna Feito' }).click()
+      await expect(column('Feito').getByRole('article')).toHaveCount(0)
+      // Keep the profile: the same data after the restart.
+      await closeApp(handle, true)
+      handle = await launchApp(profile)
+      await handle.page.getByRole('complementary').getByRole('button', { name: /^QuadroTec/ }).click()
+      await expect(handle.page.getByRole('button', { name: 'Expandir a coluna Feito' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('layouts em qualquer visão: Hoje em painel por prioridade e um filtro em calendário (E45)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      for (const text of ['Alta P E2E hoje p1', 'Baixa P E2E hoje p4']) {
+        await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill(text)
+        await page.keyboard.press('Enter')
+        await expect(quickAdd).toBeHidden()
+        await page.keyboard.press('q')
+      }
+      await page.keyboard.press('Escape')
+
+      // Today as a board grouped by priority: dropping changes the priority.
+      await page.keyboard.press('g')
+      await page.keyboard.press('t')
+      await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+      const display = page.getByRole('dialog', { name: 'Opções de visão' })
+      await display.getByLabel('Agrupar por').selectOption('priority')
+      await display.getByRole('button', { name: 'Painel', exact: true }).click()
+      await page.keyboard.press('Escape')
+      const column = (name: string) => page.getByRole('region', { name, exact: true })
+      await expect(column('Prioridade 4').getByRole('article', { name: 'Baixa P E2E' })).toBeVisible()
+      await dragTo(page, column('Prioridade 4').getByRole('article', { name: 'Baixa P E2E' }), column('Prioridade 1'))
+      await expect(column('Prioridade 1').getByRole('article', { name: 'Baixa P E2E' })).toBeVisible()
+
+      // A filter as a calendar.
+      const sidebar = page.getByRole('complementary')
+      await sidebar.getByRole('button', { name: 'Adicionar filtro' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+      await dialog.getByLabel('Nome').fill('Só p1 E2E')
+      await dialog.getByLabel('Consulta').fill('p1')
+      await dialog.getByRole('button', { name: 'Criar filtro' }).click()
+      await sidebar.getByRole('button', { name: /^Só p1 E2E/ }).click()
+      await setLayout(page, 'Calendário')
+      await expect(page.locator('[data-day]').getByRole('button', { name: /Alta P E2E/ })).toBeVisible()
+      await expect(page.locator('[data-day]').getByRole('button', { name: /Baixa P E2E/ })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

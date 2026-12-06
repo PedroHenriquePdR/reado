@@ -15,7 +15,9 @@ import {
   compareDayOrder,
   taskComparator,
   type GroupBy,
-  type ViewOptions
+  type ViewOptions,
+  hasViewFilter,
+  matchesViewFilter
 } from '@shared/view-options'
 import { formatFilterIssue, runFilter, type FilterIssue } from './filter'
 import { completedDateKey, formatGroupTitle, taskDueDateKey } from './format'
@@ -212,6 +214,16 @@ function regroup(
       if (key === null) add('nodate', 'Sem data', '3', node)
       else if (key < todayKey) add('overdue', 'Atrasadas', '0', node)
       else add(`date:${key}`, formatGroupTitle(key, todayKey), `1${key}`, node)
+    } else if (groupBy === 'deadline') {
+      // Plan E42e: past deadlines first, then each day, the ones without last.
+      const key = node.deadline ?? null
+      if (key === null) add('deadline:none', 'Sem prazo', '3', node)
+      else if (key < todayKey) add('deadline:overdue', 'Prazo vencido', '0', node)
+      else add(`deadline:${key}`, formatGroupTitle(key, todayKey), `1${key}`, node)
+    } else if (groupBy === 'createdAt') {
+      // Plan E44d: by the day the task was added, the newest first.
+      const key = formatDateKey(new Date(node.createdAt))
+      add(`created:${key}`, formatGroupTitle(key, todayKey), `1${String(99_999_999 - Number(key.replace(/-/g, '')))}`, node)
     } else if (groupBy === 'priority') {
       add(`priority:${node.priority}`, PRIORITY_TITLES[node.priority], String(node.priority), node)
     } else if (groupBy === 'project') {
@@ -234,14 +246,68 @@ function regroup(
     .map(([id, bucket]) => ({ id, title: bucket.title, tasks: bucket.tasks, ...container }))
 }
 
-export function buildViewData(
+/**
+ * Data of a view with the original's view options (plan E44): "Filtrar por"
+ * keeps only the matching tasks, and "Tarefas concluídas" shows the
+ * completed ones in their place (end of their group, or under their parent)
+ * instead of in a list of their own; off, they are not shown, as in the
+ * original. Recurring tasks completed today keep their own list in Hoje.
+ */
+export function buildViewData(source: ViewSource, view: ActiveView, now = new Date()): ViewData {
+  const options = source.viewOptions ?? DEFAULT_VIEW_OPTIONS
+  const filter = options.filterBy ?? {}
+  const filtered = hasViewFilter(filter)
+    ? {
+        ...source,
+        tasks: source.tasks.filter((task) =>
+          matchesViewFilter(task, filter, { now, startOfWeek: source.startOfWeek ?? 'monday' })
+        )
+      }
+    : source
+  const data = buildBaseViewData(filtered, view, now)
+  if (!options.showCompleted) {
+    return { ...data, completed: [], completedTotal: 0, completedRecurring: [] }
+  }
+  return { ...data, groups: placeCompleted(data.groups, data.completed, view), completed: [], completedTotal: 0 }
+}
+
+/** Puts completed tasks under their open parent, else at the end of their group. */
+function placeCompleted(groups: ViewGroup[], completed: TaskNode[], view: ActiveView): ViewGroup[] {
+  if (completed.length === 0) return groups
+  const result = groups.map((group) => ({ ...group, tasks: [...group.tasks] }))
+  const nodes = new Map<string, TaskNode>()
+  const walk = (list: TaskNode[]): void => {
+    for (const node of list) {
+      nodes.set(node.id, node)
+      walk(node.children)
+    }
+  }
+  for (const group of result) walk(group.tasks)
+  for (const node of completed) {
+    const parent = node.parentId ? nodes.get(node.parentId) : undefined
+    if (parent) {
+      parent.children = [...parent.children, node]
+      continue
+    }
+    const home =
+      (view.type === 'project' && result.find((group) => group.sectionId === node.sectionId && group.id !== 'overdue')) ||
+      result.find((group) => group.id === 'today') ||
+      result[result.length - 1]
+    if (home) home.tasks.push(node)
+    else result.push({ id: 'completed', title: '', tasks: [node] })
+  }
+  return result
+}
+
+function buildBaseViewData(
   source: ViewSource,
   view: ActiveView,
   now = new Date()
 ): ViewData {
   const todayKey = formatDateKey(now)
   const options = source.viewOptions ?? DEFAULT_VIEW_OPTIONS
-  const sorted = options.sortBy !== 'manual' ? taskComparator(options) : null
+  const projectRank = new Map(buildProjectRows(source.projects).map((row, index) => [row.node.id, index]))
+  const sorted = options.sortBy !== 'manual' ? taskComparator(options, undefined, projectRank) : null
   // Hoje and each day of Em breve keep their own manual order (E17b).
   const compare: TaskCompare =
     sorted ?? (view.type === 'today' || view.type === 'upcoming' ? compareDayOrder : compareTasks)

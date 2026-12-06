@@ -189,3 +189,53 @@
   background: var(--bg-hover);
   color: var(--accent-text);
 }
+
+/* Plan E34b: drag handle of a column, collapsed columns, a card being dragged. */
+.columnHandle {
+  display: flex;
+  color: var(--text-faint);
+  cursor: grab;
+}
+
+.columnToggle {
+  display: flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  border-radius: 4px;
+  color: var(--text-muted);
+}
+
+.columnToggle:hover {
+  background: var(--bg-hover);
+}
+
+.columnCollapsed {
+  width: 44px;
+  min-width: 44px;
+}
+
+.columnCollapsed .columnHeader {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.columnCollapsed .columnTitle {
+  writing-mode: vertical-rl;
+}
+
+.columnCollapsed .columnToggle {
+  margin-left: 0;
+}
+
+.cardDragging {
+  opacity: 0.5;
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

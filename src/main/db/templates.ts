@@ -2,13 +2,14 @@ import { asc, eq } from 'drizzle-orm'
 import type { CreateProjectFromTemplateInput, CreateTemplateInput } from '@shared/api'
 import type { Priority, Project, Task, Template } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
-import { logChange, mutation, newId, nowIso } from './helpers'
+import { mutation, newId, nowIso } from './helpers'
 import { listLabels } from './labels'
 import { createProject, getProject } from './projects'
 import { createSection, listSections } from './sections'
 import { createTask, listTasks } from './tasks'
 import { templates } from './schema'
 import { AppError } from '@shared/errors'
+import { logRows, readRows } from './rows'
 
 interface TemplateTaskData {
   content: string
@@ -135,7 +136,7 @@ export function createTemplateFromProject(input: CreateTemplateInput): Template 
       updatedAt: timestamp
     })
     .run()
-  logChange(connection, 'template', id, 'create', { name, projectId: project.id })
+  logRows('template', id, 'create', 'template.create', [], readRows('template', [id], connection), connection)
 
   const row = getDatabase().select().from(templates).where(eq(templates.id, id)).get()
   if (!row) throw new Error('Falha ao criar o template')
@@ -194,6 +195,8 @@ function applyTemplate(input: CreateProjectFromTemplateInput): Project {
 
 export function deleteTemplate(id: string): void {
   const connection = getSqlite()
+  const before = readRows('template', [id], connection)
   connection.prepare('DELETE FROM templates WHERE id = ?').run(id)
-  logChange(connection, 'template', id, 'delete', { id })
+  // Undo writes the whole row back (plan E24).
+  logRows('template', id, 'delete', 'template.delete', before, [], connection)
 }

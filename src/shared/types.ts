@@ -28,6 +28,9 @@ export interface Section {
   updatedAt: string
 }
 
+/** Unit of a task's duration (plan E43). */
+export type DurationUnit = 'minute' | 'day'
+
 export interface Task {
   id: string
   content: string
@@ -37,6 +40,11 @@ export interface Task {
   parentId: string | null
   priority: Priority
   dueDate: string | null
+  /** Deadline: a day (AAAA-MM-DD), independent of the due date (plan E42). */
+  deadline: string | null
+  /** Duration (plan E43): minutes from the app, days only from an import. */
+  durationAmount: number | null
+  durationUnit: DurationUnit | null
   dueDatetime: string | null
   dueTimezone: string | null
   dueString: string | null
@@ -271,5 +279,7 @@ export type ActiveView =
   | { type: 'filter'; id: string }
   | { type: 'productivity' }
   | { type: 'archive' }
+  /** Completed tasks by day (plan E44f, g c). */
+  | { type: 'completed' }
 
 export type NavigationTarget = ActiveView | { type: 'task'; id: string }

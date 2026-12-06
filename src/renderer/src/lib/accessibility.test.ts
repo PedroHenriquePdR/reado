@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { contrastRatio, meetsWcagAA } from './accessibility'
 import { createTranslator } from '@shared/i18n'
 import { COLOR_VALUES, OFFICIAL_COLORS } from '@shared/palette'
-import { COMMANDS } from './commands'
+import { COMMANDS, HELP_GROUPS } from './commands'
 
 describe('atalhos de teclado (registro de comandos)', () => {
   const pt = createTranslator('pt-BR')
@@ -15,10 +15,8 @@ describe('atalhos de teclado (registro de comandos)', () => {
     }
   })
 
-  it('cobre as cinco seções da ajuda', () => {
-    expect(new Set(COMMANDS.map((command) => command.group))).toEqual(
-      new Set(['global', 'navigation', 'history', 'list', 'task'])
-    )
+  it('cobre os grupos da ajuda do original (E41g)', () => {
+    expect(new Set(COMMANDS.map((command) => command.group))).toEqual(new Set(HELP_GROUPS))
   })
 })
 

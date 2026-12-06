@@ -302,3 +302,12 @@
   padding-left: 7px;
   border-left: 1px solid var(--border-subtle);
 }
+
+/* The deadline (plan E42f): muted until the day has passed. */
+.deadline {
+  color: var(--text-muted);
+}
+
+.deadline.overdue {
+  color: var(--date-overdue);
+}

@@ -1,0 +1,90 @@
+import { useMemo } from 'react'
+import clsx from 'clsx'
+import { closestCorners, DndContext, PointerSensor, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import type { Label, Task } from '@shared/types'
+import { dndAccessibility } from '../lib/dndAccessibility'
+import { groupDropChange } from '../lib/groupBoard'
+import type { ViewGroup } from '../lib/selectors'
+import { useT } from '../lib/useT'
+import { useAppStore } from '../store/appStore'
+import { BoardCard, ShiftSpaceKeyboardSensor } from './BoardView'
+import styles from './BoardView.module.css'
+
+/** Cards a column renders (plan E34b: the progressive rendering). */
+const CARD_LIMIT = 100
+
+/**
+ * A board outside a project (plan E45b): the columns are the view's groups
+ * (the days of Hoje or Em breve, or the active grouping: priority, project,
+ * label). Dropping a card on a column applies that column's value.
+ */
+export function GroupBoardView({ groups, now, timeFormat }: { groups: ViewGroup[]; now: Date; timeFormat: '12' | '24' }): React.JSX.Element {
+  const t = useT()
+  const tasks = useAppStore((state) => state.tasks)
+  const labels = useAppStore((state) => state.labels)
+  const updateTask = useAppStore((state) => state.updateTask)
+  const moveTasks = useAppStore((state) => state.moveTasks)
+  const dndA11y = useMemo(() => dndAccessibility(t), [t])
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(ShiftSpaceKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  )
+  const subtaskCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const task of tasks) if (task.parentId && !task.isCompleted) counts.set(task.parentId, (counts.get(task.parentId) ?? 0) + 1)
+    return counts
+  }, [tasks])
+  const labelsById = useMemo(() => new Map(labels.map((label) => [label.id, label])), [labels])
+  const labelsFor = (task: Task): Label[] => task.labelIds.map((id) => labelsById.get(id)).filter((label): label is Label => Boolean(label))
+
+  const onDragEnd = async (event: DragEndEvent): Promise<void> => {
+    if (!event.over) return
+    const overId = String(event.over.id)
+    const group = overId.startsWith('group:')
+      ? groups.find((item) => `group:${item.id}` === overId)
+      : groups.find((item) => item.tasks.some((node) => node.id === overId))
+    const task = tasks.find((item) => item.id === String(event.active.id))
+    if (!group || !task) return
+    if (group.tasks.some((node) => node.id === task.id)) return
+    const change = groupDropChange(task, group)
+    if (change?.kind === 'update') await updateTask(change.patch)
+    else if (change?.kind === 'move') await moveTasks(change.input)
+  }
+
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCorners} accessibility={dndA11y} onDragEnd={(event) => void onDragEnd(event)}>
+      <div className={styles.board} data-board="">
+        {groups.map((group) => (
+          <GroupColumn key={group.id} group={group}>
+            {group.tasks.slice(0, CARD_LIMIT).map((node) => (
+              <BoardCard
+                key={node.id}
+                task={node}
+                now={now}
+                timeFormat={timeFormat}
+                subtaskCount={subtaskCounts.get(node.id) ?? 0}
+                labels={labelsFor(node)}
+              />
+            ))}
+          </GroupColumn>
+        ))}
+      </div>
+    </DndContext>
+  )
+}
+
+function GroupColumn({ group, children }: { group: ViewGroup; children: React.ReactNode }): React.JSX.Element {
+  const { setNodeRef, isOver } = useDroppable({ id: `group:${group.id}`, data: { label: group.title } })
+  return (
+    <section ref={setNodeRef} aria-label={group.title || group.id} data-board-column="" className={clsx(styles.column, isOver && styles.columnDragOver)}>
+      <div className={styles.columnHeader}>
+        <span className={styles.columnTitle}>{group.title}</span>
+        <span className={styles.columnCount}>{group.tasks.length}</span>
+      </div>
+      <SortableContext items={group.tasks.map((node) => node.id)} strategy={verticalListSortingStrategy}>
+        <div className={styles.cards}>{children}</div>
+      </SortableContext>
+    </section>
+  )
+}

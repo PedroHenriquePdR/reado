@@ -2,9 +2,10 @@ import { and, asc, eq, isNull } from 'drizzle-orm'
 import type { CreateFilterInput, ReorderFiltersInput, UpdateFilterInput } from '@shared/api'
 import type { Filter } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
-import { logChange, newId, nextOrder, nowIso } from './helpers'
+import { newId, nextOrder, nowIso } from './helpers'
 import { filters } from './schema'
 import { AppError } from '@shared/errors'
+import { logRows, readRows } from './rows'
 
 function toFilter(row: typeof filters.$inferSelect): Filter {
   return {
@@ -63,7 +64,7 @@ export function createFilter(input: CreateFilterInput): Filter {
     })
     .run()
 
-  logChange(connection, 'filter', id, 'create', { name, query })
+  logRows('filter', id, 'create', 'filter.create', [], readRows('filter', [id], connection), connection)
   const created = getFilter(id)
   if (!created) throw new Error('Falha ao criar o filtro')
   return created
@@ -87,38 +88,39 @@ export function updateFilter(input: UpdateFilterInput): Filter {
   if (input.color !== undefined) patch.color = input.color
   if (input.isFavorite !== undefined) patch.isFavorite = input.isFavorite
 
+  const before = readRows('filter', [input.id])
   getDatabase().update(filters).set(patch).where(eq(filters.id, input.id)).run()
-  logChange(getSqlite(), 'filter', input.id, 'update', input)
+  // Editing, favoriting: one undo step each (plan E24b).
+  logRows('filter', input.id, 'update', 'filter.update', before, readRows('filter', [input.id]))
 
   const updated = getFilter(input.id)
   if (!updated) throw new AppError('filter.notFound', 'Filtro não encontrado')
   return updated
 }
 
-/**
- * New order of the filters (sidebar drag, plan E18b). Filters are not
- * undoable yet (E24b, v0.6.0): the journal entry is informational and does
- * not touch the redo stack.
- */
+/** New order of the filters (sidebar drag, plan E18b), one undo step (E24b). */
 export function reorderFilters(input: ReorderFiltersInput): Filter[] {
   const connection = getSqlite()
   const timestamp = nowIso()
   const update = connection.prepare(
     'UPDATE filters SET filter_order = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL'
   )
+  const ids = input.items.map((item) => item.id)
   const run = connection.transaction(() => {
+    const before = readRows('filter', ids, connection)
     for (const item of input.items) update.run(item.filterOrder, timestamp, item.id)
+    if (ids.length > 0) logRows('filter', ids[0], 'reorder', 'filter.reorder', before, readRows('filter', ids, connection), connection)
   })
   run()
-  logChange(connection, 'filter', input.items[0].id, 'update', { reorder: input.items })
   return listFilters()
 }
 
 export function deleteFilter(id: string): void {
   const connection = getSqlite()
   const timestamp = nowIso()
+  const before = readRows('filter', [id], connection)
   connection
     .prepare('UPDATE filters SET deleted_at = ?, updated_at = ? WHERE id = ?')
     .run(timestamp, timestamp, id)
-  logChange(connection, 'filter', id, 'delete', { id })
+  logRows('filter', id, 'delete', 'filter.delete', before, readRows('filter', [id], connection), connection)
 }

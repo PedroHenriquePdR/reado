@@ -119,13 +119,33 @@ interface AppState {
   archiveProject: (id: string) => Promise<boolean>
   restoreArchivedProject: (id: string) => Promise<boolean>
   setActiveView: (view: ActiveView) => void
-  /** `editTitle`: the panel opens with the title focused (key E, E15b). */
-  openTask: (id: string, options?: { editTitle?: boolean }) => void
-  panelEditsTitle: boolean
+  /**
+   * `focus`: the panel opens with that field focused (keys Ctrl+E, l, c and
+   * Shift+!, plan E41a).
+   */
+  openTask: (id: string, options?: { focus?: PanelFocus }) => void
+  panelFocus: PanelFocus | null
+  /** A task to focus once its view shows it (Shift+G, plan E41c). */
+  revealTaskId: string | null
+  revealTask: (task: Task) => void
+  clearReveal: () => void
+  /** The sidebar is shown (key m, plan E41d). */
+  sidebarOpen: boolean
+  toggleSidebar: () => void
+  /** A request to the current list (keys a, Shift+A, Ctrl+Alt+0; plan E41d). */
+  listRequest: { action: ListRequest; nonce: number } | null
+  requestList: (action: ListRequest) => void
+  /** The "open a project/label/section…" picker (g p, g l, g /; plan E41c). */
+  goPicker: 'project' | 'label' | 'section' | null
+  setGoPicker: (picker: 'project' | 'label' | 'section' | null) => void
+  /** Collapse or expand all of `ids` at once. */
+  setCollapsedMany: (ids: string[], collapsed: boolean) => void
   closeTask: () => void
   openQuickAdd: (defaults?: QuickAddDefaults) => void
   closeQuickAdd: () => void
   openSearch: () => void
+  /** The Quick Find shows everything, or only the commands (Ctrl+Shift+P). */
+  searchMode: 'all' | 'commands'
   closeSearch: () => void
   openCommandPalette: () => void
   closeCommandPalette: () => void
@@ -184,13 +204,46 @@ function historyToast(
 
 export interface RowActionRequest {
   taskId: string
-  action: 'schedule' | 'move' | 'delete'
+  action: 'schedule' | 'move' | 'delete' | 'deadline'
   nonce: number
 }
 
 let rowActionNonce = 0
 
 const COLLAPSED_KEY = 'reado.collapsedTasks'
+const SIDEBAR_KEY = 'reado.sidebarOpen'
+
+/** The task row that has the focus, if any. */
+function focusedTaskId(): string | null {
+  return (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-task-id]')?.dataset.taskId ?? null
+}
+// Grows for the whole session: a request is never mistaken for an older one.
+let listRequestCounter = 0
+
+export type PanelFocus = 'title' | 'labels' | 'comment' | 'reminders'
+export type ListRequest =
+  | 'addBottom'
+  | 'addTop'
+  | 'toggleAll'
+  | 'addProject'
+  // Keys of the view (plan E41e): project and calendar.
+  | 'addSection'
+  | 'toggleLayout'
+  | 'sortDate'
+  | 'sortPriority'
+  | 'sortName'
+  | 'projectActions'
+  | 'calendarToday'
+  | 'calendarNext'
+  | 'calendarPrev'
+
+function readSidebarOpen(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(SIDEBAR_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
 
 function readCollapsed(): string[] {
   try {
@@ -308,8 +361,39 @@ export const useAppStore = create<AppState>((set, get) => ({
   locale: { system: 'pt-BR', override: null },
   recurringCompletedToday: [],
   paletteTaskId: null,
+  searchMode: 'all',
   rowAction: null,
-  panelEditsTitle: false,
+  panelFocus: null,
+  revealTaskId: null,
+  revealTask: (task) => {
+    get().setActiveView(task.projectId ? { type: 'project', id: task.projectId } : { type: 'inbox' })
+    set({ revealTaskId: task.id })
+  },
+  clearReveal: () => set({ revealTaskId: null }),
+  sidebarOpen: readSidebarOpen(),
+  toggleSidebar: () => {
+    const open = !get().sidebarOpen
+    try {
+      globalThis.localStorage?.setItem(SIDEBAR_KEY, String(open))
+    } catch {
+      // Not critical: the sidebar opens again next time.
+    }
+    set({ sidebarOpen: open })
+  },
+  listRequest: null,
+  requestList: (action) => set({ listRequest: { action, nonce: ++listRequestCounter } }),
+  goPicker: null,
+  setGoPicker: (picker) => set({ goPicker: picker }),
+  setCollapsedMany: (ids, collapsed) => {
+    const current = new Set(get().collapsedTaskIds)
+    for (const id of ids) {
+      if (collapsed) current.add(id)
+      else current.delete(id)
+    }
+    const next = [...current]
+    writeCollapsed(next)
+    set({ collapsedTaskIds: next })
+  },
   collapsedTaskIds: readCollapsed(),
   productivity: null,
   history: { canUndo: false, canRedo: false, undoSeq: null },
@@ -630,6 +714,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   setActiveView: (view) =>
     set({
       activeView: view,
+      // A request belongs to the view it was made in (plan E41).
+      listRequest: null,
       selectedTaskId: null,
       searchOpen: false,
       commandOpen: false,
@@ -640,7 +726,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   openTask: (id, options) =>
     set({
-      panelEditsTitle: Boolean(options?.editTitle),
+      panelFocus: options?.focus ?? null,
       selectedTaskId: id,
       searchOpen: false,
       commandOpen: false,
@@ -662,8 +748,13 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   closeQuickAdd: () => set({ quickAddOpen: false, quickAddDefaults: {} }),
 
+  // One Quick Find (plan E46, decision 25): Ctrl+K searches with the commands
+  // mixed in; Ctrl+Shift+P opens it on the commands. Both remember which
+  // task row had the focus, for that task's commands.
   openSearch: () =>
     set({
+      paletteTaskId: focusedTaskId(),
+      searchMode: 'all',
       searchOpen: true,
       quickAddOpen: false,
       commandOpen: false,
@@ -674,17 +765,15 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   openCommandPalette: () =>
     set({
-      // Before the palette takes the focus: which task row had it.
-      paletteTaskId:
-        (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-task-id]')?.dataset
-          .taskId ?? null,
-      commandOpen: true,
-      searchOpen: false,
+      paletteTaskId: focusedTaskId(),
+      searchMode: 'commands',
+      searchOpen: true,
+      commandOpen: false,
       quickAddOpen: false,
       preferencesOpen: false,
       shortcutsHelpOpen: false
     }),
-  closeCommandPalette: () => set({ commandOpen: false }),
+  closeCommandPalette: () => set({ searchOpen: false }),
 
   openPreferences: () =>
     set({
@@ -977,12 +1066,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   deleteSection: async (id) => {
     try {
       await unwrap(window.rea.sections.delete(id))
-      set((state) => ({
-        sections: state.sections.filter((section) => section.id !== id),
-        tasks: state.tasks.map((task) =>
-          task.sectionId === id ? { ...task, sectionId: null } : task
-        )
-      }))
+      // The tasks leave with the section (plan E24a); one Undo brings both back.
+      await get().refresh()
+      void get().notifyUndoable(currentT()('sections.deleted'))
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -1109,6 +1195,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             ? { type: 'inbox' }
             : state.activeView
       }))
+      void get().notifyUndoable(currentT()('filters.deleted'))
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -1156,6 +1243,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       await unwrap(window.rea.templates.delete(id))
       set((state) => ({ templates: state.templates.filter((template) => template.id !== id) }))
+      void get().notifyUndoable(currentT()('toasts.templateDeleted'))
       return true
     } catch (error) {
       get().notify(messageOf(error))

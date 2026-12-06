@@ -67,7 +67,7 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
   `LATEST_SCHEMA_VERSION = migrations.length`. Toda coluna, tabela ou setting
   nova segue o checklist de propagação do [PLANO.md](PLANO.md#regras-de-execução)
   (schema, mapper, upsert do desfazer, normalizers de payload antigo, tipos e
-  zod, fixtures, factories e teste de migração). Próxima versão livre: 15.
+  zod, fixtures, factories e teste de migração). Próxima versão livre: 17.
 - **Lógica nova em funções puras** (`src/shared/`, `src/renderer/src/lib/`): o
   Vitest roda sem DOM. A interface é provada pelo E2E.
 - **Textos de interface** nascem no catálogo `src/shared/i18n/pt-BR.ts` (o `en`

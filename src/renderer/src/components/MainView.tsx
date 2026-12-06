@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
   DndContext,
@@ -10,6 +10,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragMoveEvent,
   type DragStartEvent
 } from '@dnd-kit/core'
 import {
@@ -31,9 +32,7 @@ import {
   Hash,
   Inbox,
   Keyboard,
-  LayoutGrid,
   LayoutTemplate,
-  List,
   ListChecks,
   ListPlus,
   MoreHorizontal,
@@ -52,7 +51,8 @@ import {
   viewOptionsKey,
   withViewOptions,
   type ListViewType,
-  type ViewOptions
+  type ViewOptions,
+  type ViewLayout
 } from '@shared/view-options'
 import {
   MAX_PROJECT_LEVELS,
@@ -86,8 +86,12 @@ import {
   withoutDescendants
 } from '../lib/taskTree'
 import { quickAddDefaults } from '../lib/viewDefaults'
+import { formatDateKey } from '@shared/date'
+import { extendSelection, selectRange } from '../lib/selection'
+import { markSidebarDropTarget, sidebarDropAction, sidebarDropTargetAt, sidebarDropTargets } from '../lib/sidebarDrop'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 import { BoardView } from './BoardView'
+import { GroupBoardView } from './GroupBoardView'
 import { BulkActionBar } from './BulkActionBar'
 import { CalendarView } from './CalendarView'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -174,7 +178,6 @@ export function MainView(): React.JSX.Element {
   const [editLabelOpen, setEditLabelOpen] = useState(false)
   const [confirmDeleteLabel, setConfirmDeleteLabel] = useState(false)
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
-  const [upcomingMode, setUpcomingMode] = useState<'list' | 'calendar'>('list')
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null)
@@ -284,12 +287,100 @@ export function MainView(): React.JSX.Element {
     isManualOrder(viewOptions) && activeView.type !== 'label' && activeView.type !== 'filter'
   const canNest = canDrag && (activeView.type === 'project' || activeView.type === 'inbox')
 
+  // Dropping on the sidebar (plan E41f): the item under the pointer, or the
+  // one chosen with F6 and the arrows in a keyboard drag.
+  const sidebarTargetRef = useRef<HTMLElement | null>(null)
+  const [sidebarAnnouncement, setSidebarAnnouncement] = useState('')
+  const setSidebarTarget = (target: HTMLElement | null): void => {
+    sidebarTargetRef.current = target
+    markSidebarDropTarget(target)
+  }
+  const dropOnSidebar = async (taskId: string, target: HTMLElement): Promise<void> => {
+    const action = sidebarDropAction(target.dataset.dropTarget ?? '', [taskId], formatDateKey(new Date()))
+    if (!action) return
+    if (action.kind === 'move') await moveTasks(action.input)
+    else await useAppStore.getState().bulkTasks({ action: 'schedule', ids: action.ids, dueDate: action.dueDate })
+    setSidebarAnnouncement(t('dnd.sidebarDropped', { target: target.textContent?.trim() ?? '' }))
+  }
+
+  // Keyboard drag (plan E41f): F6 takes the task to the sidebar and back;
+  // there the arrows choose the item, Space or Enter drops, Esc cancels.
+  const keyboardDragRef = useRef(false)
+  useEffect(() => {
+    if (!activeTaskId || !keyboardDragRef.current) return
+    let index = -1
+    const announce = (target: HTMLElement | null): void =>
+      setSidebarAnnouncement(
+        target ? t('dnd.sidebarOver', { target: target.textContent?.trim() ?? '' }) : t('dnd.sidebarBack')
+      )
+    const onKeyDown = (event: KeyboardEvent): void => {
+      const targets = sidebarDropTargets()
+      if (event.key === 'F6') {
+        event.preventDefault()
+        event.stopPropagation()
+        if (index < 0 && targets.length > 0) {
+          index = 0
+          setSidebarTarget(targets[0])
+          announce(targets[0])
+        } else {
+          index = -1
+          setSidebarTarget(null)
+          announce(null)
+        }
+        return
+      }
+      if (index < 0) return
+      if (event.key === 'Escape') {
+        index = -1
+        setSidebarTarget(null)
+        return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        index = Math.min(Math.max(index + (event.key === 'ArrowDown' ? 1 : -1), 0), targets.length - 1)
+        setSidebarTarget(targets[index])
+        announce(targets[index])
+      } else if (event.key === ' ' || event.key === 'Enter') {
+        const target = targets[index]
+        const taskId = activeTaskId
+        index = -1
+        setSidebarTarget(null)
+        // End dnd-kit's drag without its drop, then move the task.
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
+        if (target) void dropOnSidebar(taskId, target)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [activeTaskId])
+
   const handleDragStart = (event: DragStartEvent): void => {
     setActiveTaskId(String(event.active.id))
+    keyboardDragRef.current = event.activatorEvent instanceof KeyboardEvent
+    setSidebarTarget(null)
+  }
+
+  const handleDragMove = (event: DragMoveEvent): void => {
+    const start = event.activatorEvent
+    if (!(start instanceof PointerEvent || start instanceof MouseEvent)) return
+    setSidebarTarget(sidebarDropTargetAt(start.clientX + event.delta.x, start.clientY + event.delta.y))
   }
 
   const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
     setActiveTaskId(null)
+    // With the mouse, the final position decides: the last move may not have
+    // been handled yet when the button is released (seen under load).
+    const start = event.activatorEvent
+    const sidebarTarget =
+      start instanceof PointerEvent || start instanceof MouseEvent
+        ? sidebarDropTargetAt(start.clientX + event.delta.x, start.clientY + event.delta.y)
+        : sidebarTargetRef.current
+    setSidebarTarget(null)
+    if (sidebarTarget) {
+      await dropOnSidebar(String(event.active.id), sidebarTarget)
+      return
+    }
     const { active, over, delta } = event
     if (!over) return
 
@@ -453,8 +544,26 @@ export function MainView(): React.JSX.Element {
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
   }, [activeView, pasteFilesAsTasks])
-  const isBoard = isProjectView && view.project?.viewStyle === 'board'
-  const isCalendar = activeView.type === 'upcoming' && upcomingMode === 'calendar'
+  // Layout per view (plan E45a): the saved one, else a project's view_style, else the list.
+  const layout: ViewLayout = viewOptions.layout ?? (view.project?.viewStyle === 'board' ? 'board' : 'list')
+  const isBoard = layout === 'board'
+  const isCalendar = layout === 'calendar'
+  const changeLayout = (next: ViewLayout): void => {
+    // A project keeps list and board in its own view_style (backups, import).
+    if (view.project && next !== 'calendar') {
+      if (view.project.viewStyle !== next) void updateProject({ id: view.project.id, viewStyle: next })
+      changeViewOptions({ ...viewOptions, layout: undefined })
+    } else {
+      changeViewOptions({ ...viewOptions, layout: next })
+    }
+  }
+  // Tasks the calendar shows: the view's own (plan E45c).
+  const calendarTasks = useMemo(() => {
+    if (activeView.type === 'project') return tasks.filter((task) => task.projectId === activeView.id)
+    if (activeView.type === 'label') return tasks.filter((task) => task.labelIds.includes(activeView.id))
+    if (activeView.type === 'filter') return view.groups.flatMap((group) => flattenTree(group.tasks))
+    return tasks
+  }, [activeView, tasks, view.groups])
   const canSelect = !isBoard && !isCalendar
   const allSelectableIds = useMemo(
     () => view.groups.flatMap((group) => flattenVisible(group.tasks, collapsedSet).map((row) => row.node.id)),
@@ -465,19 +574,106 @@ export function MainView(): React.JSX.Element {
     focusedTaskId && (allSelectableIds.includes(focusedTaskId) || flattenTree(view.completed).some((task) => task.id === focusedTaskId))
       ? focusedTaskId
       : (allSelectableIds[0] ?? null)
-  const selectByKey = useCallback((id: string): void => {
-    setSelectionMode(true)
-    setSelectedIds((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
-    )
-  }, [])
+  // The last task toggled: where a Shift+click range starts (plan E41b).
+  const selectionAnchorRef = useRef<string | null>(null)
+  const selectByKey = useCallback(
+    (id: string, mode: 'toggle' | 'range' = 'toggle'): void => {
+      setSelectionMode(true)
+      if (mode === 'range') {
+        // Read the anchor now: the updater runs later, after it moves to `id`.
+        const anchor = selectionAnchorRef.current
+        setSelectedIds((current) => selectRange(allSelectableIds, current, anchor, id))
+      } else {
+        setSelectedIds((current) =>
+          current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+        )
+      }
+      selectionAnchorRef.current = id
+    },
+    [allSelectableIds]
+  )
   /** ↑/↓, J/K, Home/End move between the rows in display order (E15a). */
+  // Keys a, Shift+A and Ctrl+Alt+0 (plan E41d): the first group that adds
+  // tasks takes a/Shift+A; a view without one opens quick add.
+  const listRequest = useAppStore((state) => state.listRequest)
+  const addTargetIndex = view.groups.findIndex(
+    (group) => isProjectView || (activeView.type === 'upcoming' && Boolean(group.dueDate))
+  )
+  const addRequest =
+    listRequest && (listRequest.action === 'addBottom' || listRequest.action === 'addTop')
+      ? { position: listRequest.action === 'addTop' ? ('top' as const) : ('bottom' as const), nonce: listRequest.nonce }
+      : null
+  useEffect(() => {
+    if (!listRequest) return
+    if (listRequest.action === 'toggleAll') {
+      const parents: string[] = []
+      const walk = (nodes: TaskNode[]): void => {
+        for (const node of nodes) {
+          if (node.children.length > 0) parents.push(node.id)
+          walk(node.children)
+        }
+      }
+      for (const group of view.groups) walk(group.tasks)
+      const collapsed = new Set(useAppStore.getState().collapsedTaskIds)
+      // As in the original: collapse all, or expand all when all are collapsed.
+      useAppStore.getState().setCollapsedMany(parents, !parents.every((id) => collapsed.has(id)))
+    } else if ((listRequest.action === 'addBottom' || listRequest.action === 'addTop') && addTargetIndex < 0 && isProjectView) {
+      openQuickAdd(defaults)
+    } else if (view.project && isProjectView) {
+      // Project keys (plan E41e): s, Shift+V, d/p/n, w.
+      const sorts = { sortDate: 'dueDate', sortPriority: 'priority', sortName: 'name' } as const
+      if (listRequest.action === 'addSection') setAddSectionOpen(true)
+      else if (listRequest.action === 'projectActions') setMenuOpen(true)
+      else if (listRequest.action in sorts && !isBoard) {
+        changeViewOptions({ ...viewOptions, sortBy: sorts[listRequest.action as keyof typeof sorts] })
+      }
+    }
+    // Only a new request runs this.
+  }, [listRequest?.nonce])
+
+  // Shift+G (plan E41c): the task opened in its project gets the focus.
+  const revealTaskId = useAppStore((state) => state.revealTaskId)
+  useLayoutEffect(() => {
+    if (!revealTaskId) return
+    const row = document.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(revealTaskId)}"] [data-row-focus]`)
+    if (!row) return
+    row.focus()
+    row.scrollIntoView({ block: 'nearest' })
+    useAppStore.getState().clearReveal()
+  })
+
   const onListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.defaultPrevented) return
     const target = event.target
     if (!(target instanceof HTMLElement) || !target.hasAttribute('data-row-focus')) return
     const command = matchCommand(event, 'list')
-    if (!command) return
+    if (!command || command === 'pending') return
+    const focusedId = target.closest<HTMLElement>('[data-task-id]')?.dataset.taskId
+    if (command === 'extendDown' || command === 'extendUp') {
+      if (!focusedId) return
+      event.preventDefault()
+      setSelectionMode(true)
+      const result = extendSelection(allSelectableIds, selectedIds, focusedId, command === 'extendDown' ? 1 : -1)
+      setSelectedIds(result.selected)
+      selectionAnchorRef.current = result.focus
+      const row = event.currentTarget.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(result.focus)}"] [data-row-focus]`)
+      row?.focus()
+      row?.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    if (command === 'selectAll') {
+      event.preventDefault()
+      setSelectionMode(true)
+      setSelectedIds(allSelectableIds)
+      return
+    }
+    if (command === 'focusBulkBar') {
+      const bar = document.querySelector<HTMLElement>('[role="toolbar"][data-bulk-bar] button')
+      if (!bar) return
+      event.preventDefault()
+      bar.focus()
+      return
+    }
     const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-row-focus]')]
     const next = rows[nextRowIndex(command as 'nextTask', rows.indexOf(target), rows.length)]
     if (!next) return
@@ -592,40 +788,15 @@ export function MainView(): React.JSX.Element {
               </button>
             ) : null}
           </div>
-          {listType && !isBoard && !isCalendar ? (
+          {listType ? (
             <ViewOptionsButton
               viewType={listType}
               options={viewOptions}
               onChange={changeViewOptions}
+              layout={layout}
+              onLayout={changeLayout}
+              openRequest={listRequest?.action === 'toggleLayout' ? listRequest.nonce : undefined}
             />
-          ) : null}
-          {view.project ? (
-            <div className={styles.viewToggle} role="group" aria-label="Modo de visualização">
-              <button
-                className={styles.viewToggleButton}
-                data-active={view.project.viewStyle !== 'board'}
-                onClick={() =>
-                  void updateProject({ id: view.project!.id, viewStyle: 'list' })
-                }
-                title="Visualização em lista"
-                aria-label="Visualização em lista"
-                aria-pressed={view.project.viewStyle !== 'board'}
-              >
-                <List size={15} />
-              </button>
-              <button
-                className={styles.viewToggleButton}
-                data-active={view.project.viewStyle === 'board'}
-                onClick={() =>
-                  void updateProject({ id: view.project!.id, viewStyle: 'board' })
-                }
-                title="Visualização em quadro"
-                aria-label="Visualização em quadro"
-                aria-pressed={view.project.viewStyle === 'board'}
-              >
-                <LayoutGrid size={15} />
-              </button>
-            </div>
           ) : null}
           {view.project ? (
             <div className={styles.menuWrap}>
@@ -701,30 +872,6 @@ export function MainView(): React.JSX.Element {
                   }
                 ]}
               />
-            </div>
-          ) : null}
-          {activeView.type === 'upcoming' ? (
-            <div className={styles.viewToggle} role="group" aria-label="Modo de visualização">
-              <button
-                className={styles.viewToggleButton}
-                data-active={upcomingMode === 'list'}
-                onClick={() => setUpcomingMode('list')}
-                title="Visualização em lista"
-                aria-label="Visualização em lista"
-                aria-pressed={upcomingMode === 'list'}
-              >
-                <List size={15} />
-              </button>
-              <button
-                className={styles.viewToggleButton}
-                data-active={upcomingMode === 'calendar'}
-                onClick={() => setUpcomingMode('calendar')}
-                title="Visualização em calendário"
-                aria-label="Visualização em calendário"
-                aria-pressed={upcomingMode === 'calendar'}
-              >
-                <CalendarDays size={15} />
-              </button>
             </div>
           ) : null}
           {view.label ? (
@@ -843,9 +990,14 @@ export function MainView(): React.JSX.Element {
         <div className={styles.scroll}>
           <BoardView project={view.project} now={now} timeFormat={timeFormat} />
         </div>
+      ) : isBoard ? (
+        // Outside a project the columns are the view's groups (plan E45b).
+        <div className={styles.scroll}>
+          <GroupBoardView groups={view.groups} now={now} timeFormat={timeFormat} />
+        </div>
       ) : isCalendar ? (
         <div className={styles.scroll}>
-          <CalendarView tasks={tasks} now={now} timeFormat={timeFormat} />
+          <CalendarView tasks={calendarTasks} now={now} timeFormat={timeFormat} />
         </div>
       ) : (
       <DndContext
@@ -853,8 +1005,12 @@ export function MainView(): React.JSX.Element {
         collisionDetection={closestCenter}
         accessibility={dndA11y}
         onDragStart={handleDragStart}
+        onDragMove={handleDragMove}
         onDragEnd={(event) => void handleDragEnd(event)}
-        onDragCancel={() => setActiveTaskId(null)}
+        onDragCancel={() => {
+          setActiveTaskId(null)
+          setSidebarTarget(null)
+        }}
       >
         <div className={styles.scroll}>
           <div className={styles.content} onKeyDown={onListKeyDown}>
@@ -892,6 +1048,7 @@ export function MainView(): React.JSX.Element {
                   ...(group.dueDate ? { dueDate: group.dueDate } : {})
                 }}
                 showAdd={isProjectView || (activeView.type === 'upcoming' && Boolean(group.dueDate))}
+                addRequest={groupIndex === addTargetIndex ? addRequest : null}
                 selectionMode={selectionMode}
                 selectedIds={selectedSet}
                 onToggleSelect={toggleSelected}
@@ -918,8 +1075,13 @@ export function MainView(): React.JSX.Element {
               />
             ) : null}
 
-            {!isProjectView ? <AddTaskFooter defaults={defaults} /> : null}
+            {!isProjectView ? (
+              <AddTaskFooter defaults={defaults} addRequest={addTargetIndex < 0 ? addRequest : null} />
+            ) : null}
           </div>
+        </div>
+        <div className={styles.srOnly} aria-live="assertive" data-sidebar-drop-live="">
+          {sidebarAnnouncement}
         </div>
         <DragOverlay dropAnimation={null}>
           {activeTask ? (
@@ -1077,12 +1239,14 @@ interface TaskGroupProps {
   draggingId: string | null
   tabbableId: string | null
   onFocusRow: (id: string) => void
-  onSelectKey: (id: string) => void
+  onSelectKey: (id: string, mode?: 'toggle' | 'range') => void
   now: Date
   timeFormat: '12' | '24'
   showProject: boolean
   defaults: QuickAddDefaults
   showAdd: boolean
+  /** Keys a / Shift+A (plan E41d): open the composer at the end or the top. */
+  addRequest?: { position: 'top' | 'bottom'; nonce: number } | null
   selectionMode: boolean
   selectedIds: ReadonlySet<string>
   onToggleSelect: (id: string) => void
@@ -1102,6 +1266,7 @@ function TaskGroup({
   showProject,
   defaults,
   showAdd,
+  addRequest,
   selectionMode,
   selectedIds,
   onToggleSelect
@@ -1119,10 +1284,19 @@ function TaskGroup({
   )
   const rows = draggingId ? withoutDescendants(allRows, draggingId) : allRows
   const [collapsed, setCollapsed] = useState(false)
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState<false | 'top' | 'bottom'>(false)
+  useEffect(() => {
+    if (!addRequest) return
+    setCollapsed(false)
+    setAdding(addRequest.position)
+  }, [addRequest?.nonce])
   const [sectionMenuOpen, setSectionMenuOpen] = useState(false)
   const [renameOpen, setRenameOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  // The tasks that leave with the section (plan E24a), as the original says.
+  const sectionTaskCount = useAppStore((state) =>
+    group.sectionId ? state.tasks.filter((task) => task.sectionId === group.sectionId && !task.isCompleted).length : 0
+  )
   const [sectionDragOver, setSectionDragOver] = useState(false)
   const [visibleCount, setVisibleCount] = useState(TASK_PAGE_SIZE)
   const previousTaskCount = useRef(rows.length)
@@ -1328,6 +1502,16 @@ function TaskGroup({
       ) : null}
       {!collapsed ? (
         <div className={styles.groupBody} ref={setDropRef}>
+          {adding === 'top' ? (
+            // Shift+A (plan E41d): the new task goes before the first one.
+            <TaskComposer
+              autoFocus
+              defaults={defaults}
+              keepOpen
+              childOrder={Math.min(0, ...group.tasks.map((task) => task.childOrder)) - 1}
+              onCancel={() => setAdding(false)}
+            />
+          ) : null}
           <SortableContext
             items={visibleRows.map((row) => row.node.id)}
             strategy={verticalListSortingStrategy}
@@ -1373,7 +1557,7 @@ function TaskGroup({
             </div>
           ) : null}
           {showAdd ? (
-            adding ? (
+            adding === 'bottom' ? (
               <TaskComposer
                 autoFocus
                 defaults={defaults}
@@ -1381,7 +1565,7 @@ function TaskGroup({
                 onCancel={() => setAdding(false)}
               />
             ) : (
-              <button className={styles.addRow} onClick={() => setAdding(true)}>
+              <button className={styles.addRow} onClick={() => setAdding('bottom')}>
                 <Plus size={14} />
                 <span>Adicionar tarefa</span>
               </button>
@@ -1404,7 +1588,10 @@ function TaskGroup({
           <ConfirmDialog
             open={deleteOpen}
             title="Excluir seção?"
-            description={`A seção “${section.name}” será removida. As tarefas dela serão movidas para “Sem seção”.`}
+            description={t('sections.deleteBody', {
+              name: section.name,
+              count: sectionTaskCount
+            })}
             confirmLabel="Excluir seção"
             danger
             onCancel={() => setDeleteOpen(false)}
@@ -1510,8 +1697,17 @@ function CompletedSection({
   )
 }
 
-function AddTaskFooter({ defaults }: { defaults: QuickAddDefaults }): React.JSX.Element {
+function AddTaskFooter({
+  defaults,
+  addRequest
+}: {
+  defaults: QuickAddDefaults
+  addRequest?: { position: 'top' | 'bottom'; nonce: number } | null
+}): React.JSX.Element {
   const [adding, setAdding] = useState(false)
+  useEffect(() => {
+    if (addRequest) setAdding(true)
+  }, [addRequest?.nonce])
   return (
     <div className={styles.footerAdd}>
       {adding ? (

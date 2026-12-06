@@ -747,3 +747,8 @@ html[data-theme='dark'] .backdrop {
   flex: 1;
   cursor: text;
 }
+
+/* A deadline whose day has passed (plan E42b), as in the original. */
+.dueButton[data-tone='overdue'] {
+  color: var(--date-overdue);
+}

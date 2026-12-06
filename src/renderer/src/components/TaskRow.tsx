@@ -9,13 +9,17 @@ import {
   Hash,
   ListTree,
   MoreHorizontal,
-  Repeat2
+  Repeat2,
+  Target,
+  Clock
 } from 'lucide-react'
 import { colorVar, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
-import { dueTone, formatDue } from '../lib/format'
+import { dueTone, formatClock, formatDue } from '../lib/format'
 import type { TaskNode } from '../lib/selectors'
 import { matchCommand } from '../lib/commands'
 import { orderNextTo } from '../lib/taskTree'
+import { deadlineText, deadlineTone } from '../lib/deadline'
+import { durationEnd, formatDuration } from '../lib/duration'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { TaskComposer } from './TaskComposer'
@@ -44,7 +48,7 @@ interface TaskRowProps {
   tabbable?: boolean
   onFocusRow?: (id: string) => void
   /** Space on the row: selection (E15b). */
-  onSelectKey?: (id: string) => void
+  onSelectKey?: (id: string, mode?: 'toggle' | 'range') => void
 }
 
 export function TaskRow({
@@ -82,7 +86,7 @@ export function TaskRow({
   const [menuActive, setMenuActive] = useState(false)
   const menuIdle = useCallback(() => setMenuActive(false), [])
   // Which dialog the menu opens straight on (D, M, Delete); the key remounts it.
-  const [menuStart, setMenuStart] = useState<{ action?: 'schedule' | 'move' | 'delete'; key: number }>({ key: 0 })
+  const [menuStart, setMenuStart] = useState<{ action?: 'schedule' | 'move' | 'delete' | 'priority' | 'deadline'; key: number }>({ key: 0 })
   // Context menu at the pointer; null opens it under the "more" button.
   const [menuPoint, setMenuPoint] = useState<{ x: number; y: number } | null>(null)
   const [addingAt, setAddingAt] = useState<{ position: 'above' | 'below'; order: number } | null>(
@@ -96,7 +100,7 @@ export function TaskRow({
     setMenuActive(true)
     setMenuOpen(true)
   }
-  const openAction = (action: 'schedule' | 'move' | 'delete'): void => {
+  const openAction = (action: 'schedule' | 'move' | 'delete' | 'priority' | 'deadline'): void => {
     setMenuPoint(null)
     setMenuStart((current) => ({ action, key: current.key + 1 }))
     setMenuOpen(false)
@@ -111,7 +115,7 @@ export function TaskRow({
   const onRowKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.defaultPrevented) return
     const command = matchCommand(event, 'task')
-    if (!command) return
+    if (!command || command === 'pending') return
     if (command === 'taskMenu') {
       event.preventDefault()
       openMenu(null)
@@ -131,8 +135,56 @@ export function TaskRow({
       case 'openTask':
         return
       case 'editTask':
-        openTask(node.id, { editTitle: true })
+        openTask(node.id, { focus: 'title' })
         break
+      case 'commentTask':
+        openTask(node.id, { focus: 'comment' })
+        break
+      case 'changeLabels':
+        openTask(node.id, { focus: 'labels' })
+        break
+      case 'reminders':
+        openTask(node.id, { focus: 'reminders' })
+        break
+      case 'changePriority':
+        openAction('priority')
+        break
+      case 'setDeadline':
+        openAction('deadline')
+        break
+      case 'removeDeadline':
+        if (node.deadline) void updateTask({ id: node.id, deadline: null })
+        break
+      case 'removeDate':
+        if (node.dueDate) void updateTask({ id: node.id, dueDate: null })
+        break
+      case 'openInProject':
+        useAppStore.getState().revealTask(node)
+        break
+      case 'pickUp': {
+        // Shift+Space picks the task up (plan E41f): the drag handle starts
+        // a keyboard drag; arrows move it, Space drops it, Esc puts it back.
+        const handle = (event.target as HTMLElement)
+          .closest('[data-task-id]')
+          ?.querySelector<HTMLElement>('[data-drag-handle]')
+        if (!handle) return
+        handle.focus()
+        handle.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }))
+        break
+      }
+      case 'toggleSubtasks':
+        if (node.children.length > 0) onToggleCollapse?.()
+        break
+      case 'editAbove':
+      case 'editBelow': {
+        // The task above or below, edited in the panel (Ctrl+↑/↓, plan E41a).
+        const rows = [...document.querySelectorAll<HTMLElement>('[data-task-id] [data-row-focus]')]
+        const index = rows.indexOf(event.target)
+        const next = rows[command === 'editAbove' ? index - 1 : index + 1]
+        const id = next?.closest<HTMLElement>('[data-task-id]')?.dataset.taskId
+        if (id) openTask(id, { focus: 'title' })
+        break
+      }
       case 'completeTask':
         if (!isUncompletable(node.content)) void toggleTask(node.id, !node.isCompleted)
         break
@@ -192,9 +244,13 @@ export function TaskRow({
     .map((id) => labels.find((label) => label.id === id))
     .filter((label): label is NonNullable<typeof label> => Boolean(label))
 
-  const due = formatDue(node, now, timeFormat)
+  // With a time and a duration the date reads as a range, "15:00–16:30" (plan E43b).
+  const end = durationEnd(node.dueDatetime, node.durationAmount, node.durationUnit)
+  const dueText = formatDue(node, now, timeFormat)
+  const due = dueText && end ? `${dueText}–${formatClock(end, timeFormat)}` : dueText
+  const durationBadge = !end && node.durationAmount ? formatDuration(node.durationAmount, node.durationUnit) : ''
   const tone = dueTone(node, now)
-  const hasMeta = Boolean(due) || nodeLabels.length > 0 || (showProject && project) || node.children.length > 0
+  const hasMeta = Boolean(due) || Boolean(node.deadline) || Boolean(durationBadge) || nodeLabels.length > 0 || (showProject && project) || node.children.length > 0
 
   return (
     <div
@@ -233,6 +289,7 @@ export function TaskRow({
             className={styles.dragHandle}
             {...dragHandleProps.attributes}
             {...dragHandleProps.listeners}
+            data-drag-handle=""
             tabIndex={tabIndex}
             aria-label="Mover tarefa"
             title="Mover tarefa"
@@ -277,8 +334,11 @@ export function TaskRow({
           className={styles.content}
           data-row-focus=""
           tabIndex={tabIndex}
-          onClick={() => {
-            if (selectionMode) onToggleSelect?.(node.id)
+          onClick={(event) => {
+            // Ctrl+click and Shift+click select several, as in the original (E41b).
+            if (onSelectKey && (event.ctrlKey || event.metaKey)) onSelectKey(node.id, 'toggle')
+            else if (onSelectKey && event.shiftKey) onSelectKey(node.id, 'range')
+            else if (selectionMode) onToggleSelect?.(node.id)
             else openTask(node.id)
           }}
         >
@@ -289,6 +349,23 @@ export function TaskRow({
                 <span className={clsx(styles.due, styles[tone])}>
                   {due}
                   {node.isRecurring ? <Repeat2 size={11} className={styles.repeatIcon} /> : null}
+                </span>
+              ) : null}
+              {durationBadge ? (
+                // A duration without a time: only the badge (plan E43b).
+                <span className={clsx(styles.due, styles.deadline)} aria-label={t('dueDatePicker.durationBadge', { value: durationBadge })}>
+                  <Clock size={11} aria-hidden />
+                  {durationBadge}
+                </span>
+              ) : null}
+              {node.deadline ? (
+                // The deadline, as in the original: a target and the day (plan E42f).
+                <span
+                  className={clsx(styles.due, styles.deadline, deadlineTone(node.deadline, now) === 'overdue' && styles.overdue)}
+                  aria-label={t('deadline.badge', { value: deadlineText(node.deadline, now, timeFormat) })}
+                >
+                  <Target size={11} aria-hidden />
+                  {deadlineText(node.deadline, now, timeFormat)}
                 </span>
               ) : null}
               {nodeLabels.map((label) => (

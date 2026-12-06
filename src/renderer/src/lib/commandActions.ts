@@ -39,6 +39,41 @@ export function runGlobalCommand(id: CommandId): boolean {
     case 'goArchive':
       state.setActiveView({ type: 'archive' })
       return true
+    // The original's home view is Today unless changed (E50 brings the choice).
+    case 'goHome':
+      state.setActiveView({ type: 'today' })
+      return true
+    case 'goCompleted':
+      state.setActiveView({ type: 'completed' })
+      return true
+    case 'goProject':
+      state.setGoPicker('project')
+      return true
+    case 'goLabel':
+      state.setGoPicker('label')
+      return true
+    case 'goSection':
+      state.setGoPicker('section')
+      return true
+    case 'toggleSidebar':
+      state.toggleSidebar()
+      return true
+    case 'focusSidebar':
+      focusSidebarOrView()
+      return true
+    case 'toggleAll':
+      state.requestList('toggleAll')
+      return true
+    case 'addTaskBottom':
+      state.requestList('addBottom')
+      return true
+    case 'addTaskTop':
+      state.requestList('addTop')
+      return true
+    case 'addProject':
+      if (!state.sidebarOpen) state.toggleSidebar()
+      state.requestList('addProject')
+      return true
     case 'undo':
       void state.undo()
       return true
@@ -48,4 +83,23 @@ export function runGlobalCommand(id: CommandId): boolean {
     default:
       return false
   }
+}
+
+/**
+ * F6 and Shift+F6 (plan E41d): the focus goes from the view to the sidebar
+ * and back, as in the original.
+ */
+export function focusSidebarOrView(): void {
+  const sidebar = document.querySelector<HTMLElement>('[data-region="sidebar"]')
+  const view = document.querySelector<HTMLElement>('[data-region="view"]')
+  if (!sidebar || !view) {
+    view?.querySelector<HTMLElement>('[data-row-focus][tabindex="0"], button, [tabindex="0"]')?.focus()
+    return
+  }
+  const inSidebar = sidebar.contains(document.activeElement)
+  const target = inSidebar ? view : sidebar
+  const preferred = inSidebar
+    ? target.querySelector<HTMLElement>('[data-row-focus][tabindex="0"]')
+    : target.querySelector<HTMLElement>('[aria-current="page"]')
+  ;(preferred ?? target.querySelector<HTMLElement>('button, [href], [tabindex="0"]'))?.focus()
 }

@@ -4,6 +4,175 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.7.0] — 2026-12-06
+
+### Passe de desempenho e de acessibilidade (v0.7.0)
+
+- **Acessibilidade:** a verificação automática (axe, temas claro e escuro) passou a cobrir também as telas novas: a ajuda de atalhos, o Quick Find, o "Mostrar", o seletor de projeto, o calendário semanal e as Concluídas.
+- **Correção:** os campos Prioridade e Etiqueta do "Mostrar" agora incluem o valor visível no nome lido pelo leitor de tela ("Prioridade Todos"). Isso vale para quem usa reconhecimento de voz.
+- **Desempenho:** com 10 mil tarefas, os orçamentos seguem folgados: as visões abrem em 19–30 ms, concluir uma tarefa leva 58 ms e a busca 9 ms. Um quadro de 2 mil cartões abre em 24 ms.
+
+### Layouts em todas as visões (E45)
+
+- **Layout no "Mostrar":** Lista, Painel e Calendário passaram para o popover "Mostrar", como no Todoist, e valem por visão: Caixa de entrada, Hoje, Em breve, projetos, etiquetas e filtros. Os botões separados do cabeçalho saíram. Nos projetos, lista e painel continuam guardados no projeto.
+- **`Shift+V`:** abre o "Mostrar" na escolha de layout, como no original.
+- **Painel fora de projeto:** as colunas são os grupos da visão (os dias, ou o agrupamento escolhido: prioridade, projeto, etiqueta). Soltar um cartão numa coluna aplica a data, a prioridade, o projeto ou a etiqueta dela.
+- **Calendário:** agora também em projetos, etiquetas e filtros, só com as tarefas da visão.
+- **Correção:** soltar uma tarefa na barra lateral com o mouse agora usa a posição final do ponteiro.
+
+### Quadro pelo teclado (E34b)
+
+- **Teclado:** `↑`/`↓` andam pelos cartões da coluna e `←`/`→` levam o foco à coluna vizinha, como no Todoist. `Enter` abre o cartão, e `Shift+Espaço` pega o cartão para movê-lo, inclusive para outra coluna (`Espaço` solta e `Esc` devolve).
+- **Colunas:** podem ser reordenadas pela alça do cabeçalho, com o mouse ou com `Shift+Espaço`. Também podem ser recolhidas, e o estado fica guardado por projeto.
+- **"Sem seção":** é sempre a primeira coluna, como no original.
+- **Desempenho:** cada coluna mostra 50 cartões e depois "Mostrar mais". Um quadro com 2 mil cartões abre em poucas dezenas de milissegundos.
+
+### Quick Find: busca e comandos num menu só (E46)
+
+- **`Ctrl+K`:** abre o Quick Find do Todoist: "Buscar ou digitar um comando…".
+  - Vazio, mostra as buscas recentes e os comandos (os da tarefa em foco primeiro).
+  - Com texto, mostra os resultados por tipo (Projetos, Seções, Etiquetas, Filtros, Tarefas, Comandos), com o trecho que casa em negrito.
+- **`Ctrl+Shift+P`:** abre o mesmo menu só com os comandos. A paleta separada deixou de existir.
+- **Sintaxe de filtros na busca:** `#Projeto & p1`, `@etiqueta`, `hoje | amanhã`. A busca usa o mesmo motor dos filtros salvos, e "Salvar como filtro" guarda a consulta.
+- **Buscar nas concluídas:** procura pelo nome e pela descrição só nas tarefas concluídas.
+- **Recentes:** as 5 últimas buscas ficam guardadas.
+
+### Duração no Adicionar tarefa, na semana e na importação (E43, parte 2)
+
+- **No Adicionar tarefa:**
+  - `for 1h`, `for 1h 30m`, `por 30min`, `por 2 horas` e `[45m]` definem a duração;
+  - `sem duração` e `no duration` saem do título;
+  - um intervalo (`9:30-10:00`, `das 21:00 às 22:30`) define a hora de início e a duração;
+  - `!30m` continua sendo lembrete, e "por 3 meses" continua sendo o fim de uma repetição.
+- **Na semana do calendário:** uma tarefa com hora vira um bloco com o intervalo e a altura da duração. Arrastar a borda de baixo muda a duração, em passos de 15 minutos.
+- **Importação do Todoist:** traz a duração (JSON e as colunas `DURATION`/`DURATION_UNIT` do CSV).
+
+### Duração (E43, parte 1)
+
+- **Duração da tarefa:** como no Todoist, vai de 15 minutos a 23 h 59 e vale com ou sem data e hora. Remover a data não remove a duração.
+- **Onde escolher:** no seletor de data, ao lado da hora. A lista é a do original: Sem duração, 15m, 30m, 45m, 1h, 1h30m, 2h e assim por diante.
+- **Na lista:** uma tarefa com hora e duração mostra o intervalo ("Hoje 15:00–16:30"). Sem hora, aparece um selo com o relógio e a duração ("45m").
+- **Dados:** a duração entra no Desfazer, no backup e ao duplicar a tarefa.
+- **Banco no esquema 16:** as colunas `tasks.duration_amount` e `tasks.duration_unit`.
+
+### Concluídas (E44, parte 2)
+
+- **Visão "Concluídas" (`g c` ou a paleta):** mostra as conclusões por dia, das mais recentes para as mais antigas, como o relatório de tarefas concluídas do Todoist. Cada linha diz "Você concluiu", com a tarefa riscada, o projeto e a data e hora.
+- **Filtros:** por projeto (inclusive a Caixa de entrada) e por data (qualquer data, hoje, últimos 7 dias, últimos 30 dias).
+- **Recorrentes:** uma recorrente aparece uma vez por conclusão.
+- **Sem reabrir:** a conclusão é histórico e não se reabre ali, igual ao original.
+
+### "Mostrar": as opções de visão do Todoist (E44, parte 1)
+
+- **Botão "Mostrar":** o antigo "Opções de visão" virou o "Mostrar" do Todoist. Ele conta o que difere do padrão ("Mostrar: 2"), e um ponto laranja marca uma ordenação.
+- **Tarefas concluídas:** ficam escondidas por padrão, como no original. Ligadas, aparecem no fim da própria seção ou sob a tarefa-mãe, e é ali que se reabre. A antiga seção "Concluídas" do fim da lista saiu; ela continua só para as recorrentes concluídas hoje no Hoje, que não têm outra linha onde aparecer.
+- **Classificar:** agrupar também por data de criação (a mais recente primeiro) e ordenar também por projeto (a Caixa de entrada primeiro, depois a ordem da barra lateral). "Direção" só aparece com uma ordenação.
+- **Filtro:**
+  - Data (fora do Hoje e do Em breve): Hoje, Esta semana, Próximos 7 dias, Este mês, Próximos 30 dias, Sem vencimento;
+  - Prazo: as mesmas opções, com Sem prazo;
+  - Criado: Hoje, Últimos 7 dias, Últimos 30 dias;
+  - Prioridade e Etiqueta: escolha várias.
+  - As datas incluem as atrasadas.
+  - Com um filtro ativo, arrastar fica desligado.
+- **Redefinir tudo:** volta ao padrão, e o toast traz o Desfazer.
+
+### Desfazer de filtros, lembretes e templates (E24, parte 2)
+
+- **Filtros:** criar, editar, favoritar, reordenar e excluir agora entram no Desfazer. Antes, favoritar e reordenar ficavam só no registro.
+- **Lembretes:** criar e excluir entram no Desfazer. A exclusão passou a ser lógica, então um Desfazer devolve o lembrete, e o painel da tarefa recarrega os lembretes quando o histórico muda.
+- **Templates:** salvar e excluir entram no Desfazer.
+- **Toast "Desfazer":** aparece ao excluir um filtro, um lembrete ou um template, como já aparecia nas outras exclusões.
+
+### Desfazer de seções (E24, parte 1)
+
+- **Desfazer em seções:** criar, renomear, reordenar e excluir seções agora entram no Desfazer (`z`, `Ctrl+Z` e o toast).
+- **Mudança, como no Todoist:** excluir uma seção também exclui as tarefas dela. A confirmação diz quantas tarefas vão junto, e um único Desfazer devolve a seção e as tarefas. O Todoist não desfaz essa exclusão.
+- **Seção criada e depois desfeita:** se uma tarefa entrou nela por fora do histórico, ela fica no projeto, sem seção.
+
+### Ordenar e agrupar por prazo (E42, parte 3)
+
+- **Opções de visão:** ganharam "Ordenar por: Prazo", com as tarefas sem prazo no fim, e "Agrupar por: Prazo", com os grupos prazo vencido, um por dia e sem prazo. O agrupamento vale na Caixa de entrada, no Hoje, nos projetos, nas etiquetas e nos filtros.
+- **Templates:** não guardam o prazo, assim como não guardam as datas.
+- **Correção:** a validação das preferências recusava uma ordenação nova e a escolha se perdia. Agora ela usa as mesmas listas das opções de visão.
+
+### Prazo no Adicionar tarefa e nos filtros (E42, parte 2)
+
+- **No Adicionar tarefa:** `{sexta}`, `{20 dez}` ou `{next friday}` define o prazo, e a prévia mostra o prazo com o alvo. `{sem prazo}` e `{no deadline}` somem do título. Chaves em volta de outra coisa ficam no título, e uma repetição não vale como prazo.
+- **Nos filtros:**
+  - `deadline: X`, `prazo: X` ou `{X}`;
+  - `deadline before: X` e `prazo antes de: X`;
+  - `deadline after: X` e `prazo depois de: X`;
+  - `no deadline`, `sem prazo` e `sem deadline`.
+  - O prazo é comparado só pelo dia. O exemplo "prazo antes de: sexta" entrou no diálogo de filtro.
+- **Ajuda:** o grupo "Adicionar tarefa" ganhou o `{`.
+
+### Prazo (E42, parte 1)
+
+- **Prazo da tarefa:** é um dia, sem hora, independente do vencimento, como no Todoist. Uma tarefa pode ter vencimento e prazo ao mesmo tempo.
+- **No painel:** o campo "Prazo" fica logo depois da repetição. O seletor mostra só o dia (Hoje, Amanhã, fim de semana, próxima semana, Sem prazo ou o calendário), e o X remove o prazo.
+- **Na lista:** o prazo aparece como um selo com um alvo e o dia, em vermelho quando o dia já passou.
+- **Menu e teclado:** o menu da tarefa ganhou "Prazo", `d` escolhe o prazo e `Shift+D` remove. Tudo entra no Desfazer.
+- **Dados:** o prazo vai junto no backup e ao duplicar a tarefa. A importação do Todoist traz o prazo (JSON e a coluna `DEADLINE` do CSV).
+- **Banco no esquema 15:** a coluna `tasks.deadline`. Antes de migrar, o app guarda uma cópia do banco, como sempre.
+
+### Soltar tarefas na barra lateral (E41, parte 5)
+
+- **Com o mouse:** arraste uma tarefa até a Caixa de entrada ou até um projeto da barra lateral e ela vai para lá; solte em Hoje e ela ganha a data de hoje, como no Todoist. O item embaixo do ponteiro fica destacado.
+- **Pelo teclado:** durante o arrasto (`Shift+Espaço`), `F6` leva a tarefa para a barra lateral. As setas escolhem o item, `Espaço` ou `Enter` soltam e `F6` volta para a lista. O leitor de tela anuncia o item escolhido.
+
+### Mover tarefas pelo teclado (E41, parte 4)
+
+- **`Shift+Espaço`:** pega a tarefa em foco, como no Todoist. As setas levam a tarefa para outro lugar, `Espaço` solta e `Esc` devolve ao lugar onde estava. Os anúncios do leitor de tela dizem onde ela está.
+- **`Espaço` sozinho:** continua selecionando a tarefa.
+- **Ajuda:** ganhou o grupo "Mover pelo teclado".
+
+### Teclas de projeto e do calendário (E41, parte 3)
+
+As teclas abaixo valem quando nenhuma tarefa está em foco, como no Todoist. Com uma tarefa em foco, as teclas da tarefa têm prioridade (`t` é a data dela).
+
+- **No projeto:**
+  - `s` adiciona uma seção;
+  - `Shift+V` troca entre lista e quadro;
+  - `d`, `p` e `n` ordenam por data, prioridade e nome;
+  - `w` abre as ações do projeto.
+- **No Em breve:** `Shift+V` troca entre lista e calendário.
+- **No calendário:** `Shift+→` e `Shift+←` avançam e voltam uma semana ou um mês, e `t` volta para hoje, de qualquer ponto da visão.
+- **Ajuda:** ganhou o grupo "Calendário e Em breve".
+
+### Seleção do Todoist (E41, parte 2)
+
+- **`Shift+↓` e `Shift+↑`:** selecionam também a tarefa de baixo ou a de cima, e o foco vai junto.
+- **`Ctrl+A`:** seleciona todas as tarefas da lista.
+- **`Ctrl+clique` e `Shift+clique`:** o `Ctrl+clique` marca ou desmarca uma tarefa, e o `Shift+clique` seleciona o intervalo a partir da última marcada.
+- **`,`:** leva o foco à barra de ações em lote.
+
+### Teclado do Todoist (E41, parte 1)
+
+- **Teclas da tarefa em foco, como no Todoist:**
+  - `e` conclui e `Ctrl+E` edita;
+  - `t` escolhe a data e `Shift+T` remove;
+  - `y` escolhe a prioridade, `l` muda as etiquetas, `c` comenta e `Shift+!` abre os lembretes;
+  - `v` move e `Shift+G` abre a tarefa no projeto dela;
+  - `Shift+E` expande ou recolhe as subtarefas, `.` abre o menu e `Shift+Delete` exclui;
+  - `Ctrl+↑` e `Ctrl+↓` editam a tarefa de cima e a de baixo;
+  - `x` seleciona.
+- **Teclas antigas que continuam valendo:** `Enter`, `Ctrl+Enter`, `Delete`, `Espaço`, `Shift+F10` e a tecla Menu.
+- **Mudança:** `D` não escolhe mais a data (agora é `t`), `M` não move mais (agora é `v`) e `E` não edita mais (agora conclui).
+- **Navegação por sequência:**
+  - `g i`, `g t`, `g u` e `g h` (ou só `h`) abrem as visões;
+  - `g p`, `g l` e `g /` abrem um seletor de projeto, etiqueta ou seção;
+  - `o p` abre a Produtividade e `o s` as Preferências.
+  - `I`, `T` e `U` sozinhos não navegam mais.
+- **Teclas globais:**
+  - `m` mostra ou oculta a barra lateral, que também ganhou um botão para isso;
+  - `F6` leva o foco entre a barra lateral e a visão;
+  - `a` e `Shift+A` criam uma tarefa no fim ou no topo da lista;
+  - `f` e `/` buscam e `z` desfaz;
+  - `Alt+P` adiciona um projeto;
+  - `Ctrl+Alt+0` recolhe ou expande tudo.
+- **No editor de tarefa da lista:** `Shift+Enter` salva e cria outra abaixo, e `Ctrl+Enter` salva e cria outra acima.
+- **Ajuda de atalhos (`?`):** agora abre num painel à direita, como no Todoist. Os grupos são Desktop, Geral, Adicionar tarefa, Navegar, Editar tarefa, Adicionar na lista, Subtarefas e Projetos. As sequências aparecem como "G depois I".
+
 ## [0.6.0] — 2026-12-05
 
 ### Arrastar e colar anexos (E19, parte 4)

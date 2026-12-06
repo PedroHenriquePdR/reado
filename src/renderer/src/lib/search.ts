@@ -1,5 +1,5 @@
 import { normalizeText as normalize } from '@shared/text'
-import type { Label, Project, Section, Task } from '@shared/types'
+import type { Filter, Label, Project, Section, Task } from '@shared/types'
 import { taskDueDateKey } from './format'
 
 export type SearchResult =
@@ -8,12 +8,15 @@ export type SearchResult =
   | { type: 'project'; project: Project }
   | { type: 'label'; label: Label }
   | { type: 'section'; section: Section; project?: Project }
+  | { type: 'filter'; filter: Filter }
 
 export interface SearchSource {
   tasks: Task[]
   projects: Project[]
   sections: Section[]
   labels: Label[]
+  /** Saved filters, found by name (plan E46). */
+  filters?: Filter[]
   /** Tasks found by the text of a comment (from the main process), with the snippet. */
   commentMatches?: Map<string, string>
 }
@@ -102,5 +105,44 @@ export function searchAll(query: string, source: SearchSource, limit = 12): Sear
       project: projectsById.get(section.projectId)
     }))
 
-  return [...taskResults, ...projectResults, ...labelResults, ...sectionResults]
+  const filterResults = (source.filters ?? [])
+    .filter((filter) => normalize(filter.name).includes(normalized))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .slice(0, 5)
+    .map<SearchResult>((filter) => ({ type: 'filter', filter }))
+
+  return [...taskResults, ...projectResults, ...labelResults, ...sectionResults, ...filterResults]
+}
+
+/**
+ * A query in the filter syntax (plan E46c: #, ##, /, @, %, *, &, |, !): the
+ * search runs it through the filter engine instead of matching text.
+ */
+export function looksLikeFilterQuery(query: string): boolean {
+  const text = query.trim()
+  return /^[#@%/!*(]/.test(text) || /\s[&|]\s|[&|]/.test(text)
+}
+
+const RECENT_KEY = 'reado.recentSearches'
+type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>
+
+/** The last 5 searches, newest first (plan E46e). */
+export function recentSearches(storage: Storage | undefined = globalThis.localStorage): string[] {
+  try {
+    const value = JSON.parse(storage?.getItem(RECENT_KEY) || '[]') as unknown
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string').slice(0, 5) : []
+  } catch {
+    return []
+  }
+}
+
+export function rememberSearch(query: string, storage: Storage | undefined = globalThis.localStorage): void {
+  const text = query.trim()
+  if (!text) return
+  const next = [text, ...recentSearches(storage).filter((item) => item !== text)].slice(0, 5)
+  try {
+    storage?.setItem(RECENT_KEY, JSON.stringify(next))
+  } catch {
+    // Not critical: the list starts over next time.
+  }
 }

@@ -11,6 +11,7 @@ import type {
   NavigationTarget,
   Priority,
   PriorityReview,
+  CompletionRecord,
   ProductivityData,
   Project,
   ProjectViewStyle,
@@ -18,7 +19,8 @@ import type {
   Section,
   Task,
   Template,
-  UpdateStatus
+  UpdateStatus,
+  DurationUnit
 } from './types'
 
 export type ApiResult<T> =
@@ -34,6 +36,11 @@ export interface CreateTaskInput {
   parentId?: string | null
   priority?: Priority
   dueDate?: string | null
+  /** A day, AAAA-MM-DD; with a time it is refused (plan E42). */
+  deadline?: string | null
+  /** Plan E43: minutes, 1–1,439 (null removes it). */
+  durationAmount?: number | null
+  durationUnit?: DurationUnit | null
   dueDatetime?: string | null
   dueString?: string | null
   recurrence?: string | null
@@ -53,6 +60,11 @@ export interface UpdateTaskInput {
   parentId?: string | null
   priority?: Priority
   dueDate?: string | null
+  /** A day, AAAA-MM-DD; with a time it is refused (plan E42). */
+  deadline?: string | null
+  /** Plan E43: minutes, 1–1,439 (null removes it). */
+  durationAmount?: number | null
+  durationUnit?: DurationUnit | null
   dueDatetime?: string | null
   dueString?: string | null
   recurrence?: string | null
@@ -394,6 +406,8 @@ export interface DesktopApi {
   }
   productivity: {
     stats: () => Promise<ApiResult<ProductivityData>>
+    /** The "Concluídas" view (plan E44f): `projectId` null is the Inbox; omitted, every project. */
+    completions: (input: { projectId?: string | null; since?: string }) => Promise<ApiResult<CompletionRecord[]>>
   }
   archive: {
     list: () => Promise<ApiResult<ArchiveSnapshot>>

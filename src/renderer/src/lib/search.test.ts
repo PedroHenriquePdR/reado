@@ -5,7 +5,7 @@ import {
   makeSection,
   makeTask as task
 } from '@shared/testing/factories'
-import { searchAll } from './search'
+import { looksLikeFilterQuery, recentSearches, rememberSearch, searchAll } from './search'
 
 const projects = [makeProject({ id: 'p1', name: 'Trabalho', color: 'blue' })]
 
@@ -71,5 +71,53 @@ describe('busca em comentários (E19c)', () => {
     })
     expect(results.map((result) => (result.type === 'task' ? result.task.id : result.type))).toEqual(['by-title', 'by-comment'])
     expect(results[1]).toMatchObject({ type: 'task', commentSnippet: '…levar o café para a equipe…' })
+  })
+})
+
+describe('Quick Find do original (E46)', () => {
+  it('acha filtros salvos pelo nome', () => {
+    const results = searchAll('foco', {
+      tasks: [],
+      projects: [],
+      sections: [],
+      labels: [],
+      filters: [{ id: 'f1', name: 'Foco do dia', query: 'hoje', color: 'red', filterOrder: 1, isFavorite: false, createdAt: '', updatedAt: '' }]
+    })
+    expect(results).toEqual([{ type: 'filter', filter: expect.objectContaining({ id: 'f1' }) }])
+  })
+
+  it('reconhece a sintaxe de filtros', () => {
+    expect(looksLikeFilterQuery('#Trabalho & p1')).toBe(true)
+    expect(looksLikeFilterQuery('@casa')).toBe(true)
+    expect(looksLikeFilterQuery('hoje | amanhã')).toBe(true)
+    expect(looksLikeFilterQuery('!sem data')).toBe(true)
+    expect(looksLikeFilterQuery('relatório mensal')).toBe(false)
+  })
+
+  it('guarda as 5 buscas mais recentes, sem repetir', () => {
+    let saved = ''
+    const store = { getItem: () => saved, setItem: (_key: string, value: string) => (saved = value) }
+    for (const query of ['a', 'b', 'c', 'd', 'e', 'f', 'b']) rememberSearch(query, store)
+    expect(recentSearches(store)).toEqual(['b', 'f', 'e', 'd', 'c'])
+    rememberSearch('   ', store)
+    expect(recentSearches(store)).toHaveLength(5)
+  })
+})
+
+describe('busca em 10 mil tarefas (E46, perf)', () => {
+  it('uma busca com os comentários em menos de 50 ms (o melhor de 5)', () => {
+    const tasks = Array.from({ length: 10_000 }, (_, index) =>
+      task({ id: `t${index}`, content: `Tarefa de busca ${index} ${index % 7 === 0 ? 'relatório' : 'rotina'}`, description: index % 11 === 0 ? 'detalhe do relatório' : '' })
+    )
+    // 2,000 comment matches, as the main process would send them.
+    const commentMatches = new Map(Array.from({ length: 2_000 }, (_, index) => [`t${index * 5}`, '…relatório…']))
+    const source = { tasks, projects: [], sections: [], labels: [], filters: [], commentMatches }
+    let best = Infinity
+    for (let round = 0; round < 5; round += 1) {
+      const started = performance.now()
+      searchAll('relatório', source, 30)
+      best = Math.min(best, performance.now() - started)
+    }
+    expect(best).toBeLessThan(50)
   })
 })

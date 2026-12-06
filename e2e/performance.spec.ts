@@ -290,3 +290,49 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
     else rmSync(profile, { recursive: true, force: true })
   }
 })
+
+test('quadro com 2 mil cartões abre no orçamento de visão (E34b)', async () => {
+  const profile = createProfile()
+  const { BackupBuilder } = await import('../src/shared/testing/backup-builder')
+  const builder = new BackupBuilder().project('quadro', 'Quadro grande', { view_style: 'board' } as never)
+  const sectionIds = ['s1', 's2', 's3']
+  sectionIds.forEach((id, index) => builder.section(id, 'quadro', `Coluna ${index + 1}`))
+  for (let index = 0; index < 2_000; index += 1) {
+    builder.task(`c${index}`, `Cartão ${index}`, { project_id: 'quadro', section_id: index % 4 === 0 ? null : sectionIds[index % 3], child_order: index } as never)
+  }
+  const { writeFileSync } = await import('node:fs')
+  const file = path.join(profile, 'quadro.json')
+  writeFileSync(file, builder.toJSON(), 'utf8')
+  runBackupImport(profile, file)
+
+  let handle: AppHandle | null = null
+  try {
+    handle = await launchApp(profile)
+    const { page } = handle
+    // Measured inside the page, as the other view budgets (E36h).
+    const openMs = await page.evaluate(async () => {
+      const button = Array.from(document.querySelectorAll<HTMLElement>('aside button')).find((element) =>
+        (element.textContent ?? '').trim().startsWith('Quadro grande')
+      )
+      if (!button) throw new Error('Projeto não encontrado')
+      const start = performance.now()
+      button.click()
+      await new Promise<void>((resolve) => {
+        const check = (): void => {
+          if (document.querySelector('[data-board-card]')) resolve()
+          else requestAnimationFrame(check)
+        }
+        check()
+      })
+      return Math.round(performance.now() - start)
+    })
+    const rendered = await page.locator('[data-board-card]').count()
+    console.log(`[perf] quadro 2 mil cartões: ${openMs} ms, ${rendered} cartões na tela`)
+    // Progressive: a page per column, not the 2,000.
+    expect(rendered).toBeLessThanOrEqual(4 * 50)
+    expect(openMs).toBeLessThan(900)
+  } finally {
+    if (handle) await closeApp(handle)
+    rmSync(profile, { recursive: true, force: true })
+  }
+})

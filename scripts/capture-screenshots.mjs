@@ -12,6 +12,15 @@ const output = path.join(root, 'docs/screenshots')
 mkdirSync(output, { recursive: true })
 
 const now = new Date()
+/** The layout lives in the "Mostrar" popover since plan E45. */
+async function chooseLayout(page, name) {
+  await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+  await page.getByRole('dialog', { name: 'Opções de visão' }).getByRole('button', { name, exact: true }).click()
+  await page.keyboard.press('Escape')
+  // Escape gives the focus back to the button; no focus ring in the picture.
+  await page.evaluate(() => document.activeElement?.blur())
+}
+
 function dateKey(offset) {
   const date = new Date(now)
   date.setDate(date.getDate() + offset)
@@ -376,7 +385,7 @@ try {
   await shot('02-today.png')
 
   await sidebar.getByRole('button', { name: /^Lançamento do produto/ }).click()
-  await page.getByRole('button', { name: 'Visualização em quadro' }).click()
+  await chooseLayout(page, 'Painel')
   await page.waitForTimeout(350)
   await shot('03-board.png')
 
@@ -391,7 +400,7 @@ try {
   await shot('05-productivity.png')
 
   await nav.getByRole('button', { name: /^Em breve/ }).click()
-  await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+  await chooseLayout(page, 'Calendário')
   await page.waitForTimeout(300)
   await shot('06-calendar.png')
 

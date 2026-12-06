@@ -12,10 +12,12 @@ import { deleteLabelBundles, restoreLabelBundles } from './db/labels'
 import { deleteCompletionRows, insertCompletionRows } from './db/completions'
 import { writeReminderTimes } from './db/reminders'
 import { writeCommentRow } from './db/comments'
+import { writeRows } from './db/rows'
 import {
   parseStoredHistoryPayload,
   planComment,
   planCompletions,
+  planRows,
   planReminders,
   planHistory,
   type HistoryDirection,
@@ -96,6 +98,12 @@ function applyItem(
   const comment = planComment(payload, direction)
   if (comment) {
     writeCommentRow(comment)
+    return true
+  }
+  // Sections, filters, reminders and templates: rows written back (plan E24).
+  const rows = planRows(payload, direction)
+  if (rows) {
+    writeRows(rows.entity, rows.write, rows.remove)
     return true
   }
   const performed = applyPlan(planHistory(payload, direction))

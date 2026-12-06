@@ -129,6 +129,10 @@
   color: var(--accent-contrast);
 }
 
+.timeRow[hidden] {
+  display: none;
+}
+
 .timeRow {
   display: flex;
   align-items: center;

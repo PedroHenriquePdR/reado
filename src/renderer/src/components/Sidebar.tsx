@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   DndContext,
   KeyboardSensor,
@@ -37,6 +37,7 @@ import {
   Star,
   Sun,
   Tag,
+  PanelLeft,
   TrendingUp
 } from 'lucide-react'
 import {
@@ -75,13 +76,16 @@ interface NavItemProps {
   count?: number
   active: boolean
   onClick: () => void
+  /** Takes a dropped task (plan E41f): 'inbox' or 'today'. */
+  dropTarget?: string
 }
 
-function NavItem({ icon, label, count, active, onClick }: NavItemProps): React.JSX.Element {
+function NavItem({ icon, label, count, active, onClick, dropTarget }: NavItemProps): React.JSX.Element {
   return (
     <button
       className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
       onClick={onClick}
+      data-drop-target={dropTarget}
       aria-current={active ? 'page' : undefined}
     >
       <span className={styles.navIcon}>{icon}</span>
@@ -190,6 +194,7 @@ function SortableProjectRow({
         className={`${styles.projectItem} ${active ? styles.projectItemActive : ''}`}
         onClick={onSelect}
         aria-current={active ? 'page' : undefined}
+        data-drop-target={`project:${project.id}`}
       >
         <Hash size={14} style={{ color: colorVar(project.color) }} />
         <span className={styles.navLabel}>{project.name}</span>
@@ -357,6 +362,15 @@ export function Sidebar(): React.JSX.Element {
   const [projectsOpen, setProjectsOpen] = useState(true)
   const [labelsOpen, setLabelsOpen] = useState(true)
   const [addingProject, setAddingProject] = useState(false)
+  const sidebarOpen = useAppStore((state) => state.sidebarOpen)
+  const toggleSidebar = useAppStore((state) => state.toggleSidebar)
+  // Alt+P (plan E41d): the projects open with the name field.
+  const listRequest = useAppStore((state) => state.listRequest)
+  useEffect(() => {
+    if (listRequest?.action !== 'addProject') return
+    setProjectsOpen(true)
+    setAddingProject(true)
+  }, [listRequest])
   const [addingLabel, setAddingLabel] = useState(false)
   const [addingFilter, setAddingFilter] = useState(false)
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null)
@@ -520,7 +534,7 @@ export function Sidebar(): React.JSX.Element {
   }
 
   return (
-    <aside className={styles.sidebar}>
+    <aside className={styles.sidebar} data-region="sidebar" hidden={!sidebarOpen}>
       <div className={styles.brand}>
         <div className={styles.logo} aria-hidden="true">
           <span>✓</span>
@@ -561,6 +575,15 @@ export function Sidebar(): React.JSX.Element {
         >
           <Settings size={15} />
         </button>
+        <button
+          className={styles.iconButton}
+          title={t('sidebar.toggleTitle')}
+          aria-label={t('sidebar.close')}
+          aria-keyshortcuts="M"
+          onClick={toggleSidebar}
+        >
+          <PanelLeft size={15} />
+        </button>
       </div>
 
       <button
@@ -578,6 +601,7 @@ export function Sidebar(): React.JSX.Element {
         <NavItem
           icon={<Inbox size={16} />}
           label={t('sidebar.inbox')}
+          dropTarget="inbox"
           count={counts.inbox}
           active={isView(activeView, 'inbox')}
           onClick={() => setActiveView({ type: 'inbox' })}
@@ -585,6 +609,7 @@ export function Sidebar(): React.JSX.Element {
         <NavItem
           icon={<CalendarDays size={16} />}
           label={t('sidebar.today')}
+          dropTarget="today"
           count={counts.today}
           active={isView(activeView, 'today')}
           onClick={() => setActiveView({ type: 'today' })}

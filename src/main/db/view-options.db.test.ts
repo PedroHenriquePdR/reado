@@ -109,11 +109,12 @@ describe('lista ou quadro não entra no desfazer (E17d)', () => {
 describe('preferência viewOptions (E17a)', () => {
   it('guarda as opções por visão e descarta o que não é válido', () => {
     expect(getSettings().viewOptions).toEqual({})
+    // Written by v0.6 (three fields): the rest comes from the defaults (E44).
     updateSettings({
-      viewOptions: { today: { sortBy: 'priority', sortDirection: 'asc', groupBy: 'project' } }
+      viewOptions: { today: { sortBy: 'priority', sortDirection: 'asc', groupBy: 'project' } as never }
     })
     expect(getSettings().viewOptions).toEqual({
-      today: { sortBy: 'priority', sortDirection: 'asc', groupBy: 'project' }
+      today: { sortBy: 'priority', sortDirection: 'asc', groupBy: 'project', showCompleted: false, filterBy: {} }
     })
 
     getSqlite()

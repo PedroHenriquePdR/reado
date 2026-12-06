@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { runGlobalCommand } from './commandActions'
 import { matchCommand } from './commands'
 import { layers } from './layers'
+import { useAppStore, type ListRequest } from '../store/appStore'
 
 export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
@@ -22,7 +23,17 @@ export function useKeyboardShortcuts(): void {
       if (layers.blocksShortcuts()) return
       if (isTypingTarget(event.target)) return
       const command = matchCommand(event, 'global')
-      if (command && runGlobalCommand(command)) event.preventDefault()
+      // The first key of a sequence ("g", "o") waits for the second (E41c).
+      if (command === 'pending') event.preventDefault()
+      else if (command && runGlobalCommand(command)) event.preventDefault()
+      else if (!command && !(event.target instanceof Element && event.target.closest('[data-task-id]'))) {
+        // Keys of the view, only without a focused task (plan E41e).
+        const viewCommand = matchCommand(event, 'view')
+        if (viewCommand && viewCommand !== 'pending') {
+          event.preventDefault()
+          useAppStore.getState().requestList(viewCommand as ListRequest)
+        }
+      }
     }
 
     window.addEventListener('keydown', onKeyDown)

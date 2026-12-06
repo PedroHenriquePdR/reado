@@ -10,9 +10,16 @@ import { formatDue } from '../lib/format'
 import { useT } from '../lib/useT'
 import { Popover } from './Popover'
 import styles from './DueDatePicker.module.css'
+import type { DurationUnit } from '@shared/types'
+import { DURATION_CHOICES, formatDuration } from '../lib/duration'
 
 /** A due change from the picker; `recurrence` only when typed text replaces it. */
-export type DueChange = DuePatch & { recurrence?: string | null }
+export type DueChange = DuePatch & {
+  recurrence?: string | null
+  /** Plan E43b: minutes; null removes the duration. */
+  durationAmount?: number | null
+  durationUnit?: DurationUnit | null
+}
 
 interface DueDatePickerProps {
   open: boolean
@@ -23,6 +30,13 @@ interface DueDatePickerProps {
   startOfWeek: 'monday' | 'sunday'
   timeFormat: '12' | '24'
   onApply: (change: DueChange) => void
+  /**
+   * The deadline (plan E42b): a day only, no time and no repetition; the
+   * labels speak of the deadline.
+   */
+  dayOnly?: boolean
+  /** The task's duration, shown next to the time (plan E43b). */
+  duration?: { amount: number | null; unit: DurationUnit | null }
 }
 
 const QUICK_LABELS = {
@@ -54,7 +68,9 @@ export function DueDatePicker({
   now,
   startOfWeek,
   timeFormat,
-  onApply
+  onApply,
+  dayOnly = false,
+  duration
 }: DueDatePickerProps): React.JSX.Element | null {
   const t = useT()
   const previewId = useId()
@@ -92,6 +108,9 @@ export function DueDatePicker({
     if (!parsed) return
     if (parsed.clear) {
       apply({ dueDate: null })
+    } else if (dayOnly && parsed.dueDate) {
+      // A deadline keeps only the day of what was typed.
+      apply({ dueDate: parsed.dueDate })
     } else if (parsed.dueDate) {
       apply({
         dueDate: parsed.dueDate,
@@ -123,7 +142,7 @@ export function DueDatePicker({
   const applyDay = (dayKey: string | null): void => {
     if (!dayKey) {
       apply({ dueDate: null })
-    } else if (time !== timeValue(due.dueDatetime)) {
+    } else if (!dayOnly && time !== timeValue(due.dueDatetime)) {
       apply({ dueDate: dayKey, dueDatetime: time ? atTime(dayKey, time) : null })
     } else {
       apply({ dueDate: dayKey })
@@ -182,7 +201,7 @@ export function DueDatePicker({
       open={open}
       onClose={onClose}
       anchorRef={anchorRef}
-      label={t('dueDatePicker.label')}
+      label={t(dayOnly ? 'dueDatePicker.deadlineLabel' : 'dueDatePicker.label')}
       className={styles.picker}
     >
       <input
@@ -214,7 +233,7 @@ export function DueDatePicker({
               className={styles.quickButton}
               onClick={() => applyDay(day)}
             >
-              <span>{t(QUICK_LABELS[option])}</span>
+              <span>{t(dayOnly && option === 'none' ? 'dueDatePicker.noDeadline' : QUICK_LABELS[option])}</span>
               {day ? (
                 <span className={styles.quickHint}>
                   {weekdayHint.format(parseDateKey(day)).replace('.', '')}
@@ -273,7 +292,8 @@ export function DueDatePicker({
         })}
       </div>
 
-      <div className={styles.timeRow}>
+      {/* A deadline has no time (plan E42a). */}
+      <div className={styles.timeRow} hidden={dayOnly}>
         <label className={styles.timeLabel}>
           {t('dueDatePicker.time')}
           <input
@@ -293,6 +313,29 @@ export function DueDatePicker({
           <button type="button" className={styles.removeTime} onClick={() => applyTime('')}>
             {t('dueDatePicker.removeTime')}
           </button>
+        ) : null}
+        {duration ? (
+          // The duration, with or without a date or time, as in the original (plan E43b).
+          <label className={styles.timeLabel}>
+            {t('dueDatePicker.duration')}
+            <select
+              className={styles.time}
+              value={duration.unit === 'minute' && duration.amount ? String(duration.amount) : ''}
+              onChange={(event) => {
+                const amount = Number(event.target.value)
+                onApply(amount ? { durationAmount: amount, durationUnit: 'minute' } : { durationAmount: null, durationUnit: null })
+              }}
+            >
+              <option value="">{t('dueDatePicker.noDuration')}</option>
+              {[...new Set([...(duration.unit === 'minute' && duration.amount ? [duration.amount] : []), ...DURATION_CHOICES])]
+                .sort((a, b) => a - b)
+                .map((minutes) => (
+                  <option key={minutes} value={minutes}>
+                    {formatDuration(minutes, 'minute')}
+                  </option>
+                ))}
+            </select>
+          </label>
         ) : null}
       </div>
     </Popover>

@@ -60,6 +60,10 @@ export interface ParsedQuickAdd {
   labelNames: string[]
   reminders: QuickAddReminder[]
   issues: QuickAddIssue[]
+  /** "{sexta}" (plan E42c): the deadline, a day. */
+  deadline: string | null
+  /** "for 30min", "[45m]", "9:30-10:00" (plan E43c): minutes. */
+  durationAmount: number | null
 }
 
 interface RecurrenceMatch {
@@ -1013,13 +1017,82 @@ function extractReminders(text: string, now: Date): { rest: string; specs: Array
   return { rest, specs }
 }
 
+/**
+ * "{data}" sets the deadline, "{sem prazo}" / "{no deadline}" says there is
+ * none (plan E42c, as in the original). Only the day counts; a repetition is
+ * not a deadline, and braces around anything else stay in the title.
+ */
+function extractDeadline(text: string, now: Date): { rest: string; deadline: string | null } {
+  let deadline: string | null = null
+  const rest = text.replace(/(^|\s)\{([^{}]+)\}(?=\s|$)/gu, (whole, lead: string, inner: string) => {
+    const value = inner.trim()
+    if (/^(sem prazo|no deadline)$/iu.test(value)) return lead
+    const parsed = parseDue(value, { now })
+    if (!parsed.dueDate || parsed.recurrence || parsed.rest.trim()) return whole
+    deadline = parsed.dueDate
+    return lead
+  })
+  return { rest: rest.replace(/\s{2,}/g, ' ').trim(), deadline }
+}
+
+const HOUR_UNITS = '(?:h|hr|hrs|hora|horas|hour|hours)'
+const MINUTE_UNITS = '(?:m|min|mins|minuto|minutos|minute|minutes)'
+
+/**
+ * A duration in the text (plan E43c, as in the original): "for 1h 30m",
+ * "por 30min", "[45m]", "sem duração", or a range of times ("9:30-10:00",
+ * "das 21:00 às 22:30"), which also sets the start time. Only 1–1,439
+ * minutes count; "por 3 meses" (the end of a repetition) is not one.
+ */
+function extractDuration(text: string): { rest: string; durationAmount: number | null } {
+  let durationAmount: number | null = null
+  const valid = (minutes: number): boolean => minutes >= 1 && minutes <= 1_439
+  let rest = text.replace(/(^|\s)(no duration|sem dura[çc][ãa]o)(?=\s|$)/giu, '$1')
+  const take = (pattern: RegExp, read: (match: RegExpExecArray) => { minutes: number; replace: string } | null): void => {
+    if (durationAmount !== null) return
+    const match = pattern.exec(rest)
+    if (!match) return
+    const result = read(match)
+    if (!result || !valid(result.minutes)) return
+    durationAmount = result.minutes
+    rest = `${rest.slice(0, match.index)}${match[1] ?? ''}${result.replace}${rest.slice(match.index + match[0].length)}`
+  }
+  const clock = (hours: string, minutes: string | undefined): number => Number(hours) * 60 + Number(minutes ?? 0)
+  const at = (hours: string, minutes: string | undefined): string => `às ${hours}:${(minutes ?? '00').padStart(2, '0')}`
+  // Ranges set the start time too.
+  take(/(^|\s)(?:das|from)\s+(\d{1,2})(?:[:h](\d{2}))?h?\s+(?:às|as|to)\s+(\d{1,2})(?:[:h](\d{2}))?h?(?=\s|$)/iu, (match) => ({
+    minutes: clock(match[4], match[5]) - clock(match[2], match[3]),
+    replace: at(match[2], match[3])
+  }))
+  take(/(^|\s)(\d{1,2})[:h](\d{2})?\s*[-–]\s*(\d{1,2})[:h](\d{2})?(?=\s|$)/iu, (match) => ({
+    minutes: clock(match[4], match[5]) - clock(match[2], match[3]),
+    replace: at(match[2], match[3])
+  }))
+  take(new RegExp(`(^|\\s)(?:for|por)\\s+(\\d+)\\s*${HOUR_UNITS}(?:\\s*(\\d+)\\s*${MINUTE_UNITS})?(?=\\s|$)`, 'iu'), (match) => ({
+    minutes: Number(match[2]) * 60 + Number(match[3] ?? 0),
+    replace: ''
+  }))
+  take(new RegExp(`(^|\\s)(?:for|por)\\s+(\\d+)\\s*${MINUTE_UNITS}(?=\\s|$)`, 'iu'), (match) => ({ minutes: Number(match[2]), replace: '' }))
+  take(/(^|\s)\[(?:(\d+)h)?\s*(?:(\d+)m)?\]/iu, (match) =>
+    match[2] || match[3] ? { minutes: Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0), replace: '' } : null
+  )
+  return { rest: rest.replace(/\s{2,}/g, ' ').trim(), durationAmount }
+}
+
 export function parseQuickAdd(input: string, context: QuickAddContext = {}): ParsedQuickAdd {
   const now = context.now ?? new Date()
   const projects = context.projects ?? []
   let working = input.replace(/\s{2,}/g, ' ').trim()
 
+  const extractedDeadline = extractDeadline(working, now)
+  working = extractedDeadline.rest
+
   const extractedReminders = extractReminders(working, now)
   working = extractedReminders.rest
+
+  // After the reminders: "!30m" stays a reminder, as in the original.
+  const extractedDuration = extractDuration(working)
+  working = extractedDuration.rest
 
   const { content: withoutTokens, projectName, sectionName, sectionToken, labelNames, priority } = splitTokens(working)
   working = withoutTokens
@@ -1079,6 +1152,8 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
     sectionName: resolvedSectionName,
     labelNames,
     reminders,
-    issues
+    issues,
+    deadline: extractedDeadline.deadline,
+    durationAmount: extractedDuration.durationAmount
   }
 }

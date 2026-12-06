@@ -49,18 +49,73 @@ export const en: Catalog = {
     outdentTask: 'Outdent',
     copyTaskLink: 'Copy task link',
     taskMenu: 'Task menu',
+    dismiss: 'Close or cancel',
+    toggleSidebar: 'Show or hide the sidebar',
+    focusSidebar: 'Move the focus between the sidebar and the view',
+    toggleAll: 'Collapse or expand everything in the view',
+    quickAddProject: 'Pick the project',
+    quickAddSection: 'Pick the section',
+    quickAddLabel: 'Add a label',
+    quickAddPriority: 'Set the priority',
+    quickAddReminder: 'Add a reminder',
+    quickAddDescription: 'Go to the description',
+    goHome: 'Go to the home view',
+    goProjectPicker: 'Open a project…',
+    goSectionPicker: 'Open a section…',
+    goLabelPicker: 'Open a label…',
+    openInProject: 'Open the task in its project',
+    commentTask: 'Comment on the task',
+    removeDate: 'Remove the date',
+    changePriority: 'Pick the priority…',
+    changeLabels: 'Change the labels',
+    reminders: 'Reminders',
+    editBelow: 'Edit the task below',
+    editAbove: 'Edit the task above',
+    addTaskBottom: 'New task at the end of the list',
+    addTaskTop: 'New task at the top of the list',
+    toggleSubtasks: 'Expand or collapse the sub-tasks',
+    addProject: 'Add project',
+    keyDelete: 'Delete',
+    globalQuickAdd: 'Add a task from anywhere',
+    goEmpty: 'Nothing with that name.',
+    keyEsc: 'Esc',
+    saveNext: 'Save and create another',
+    saveBelow: 'Save and create another below',
+    saveAbove: 'Save and create another above',
+    extendDown: 'Also select the task below',
+    extendUp: 'Also select the task above',
+    selectAll: 'Select all tasks',
+    focusBulkBar: 'Go to the selection bar',
+    addSection: 'Add section',
+    toggleLayout: 'Change the layout',
+    sortDate: 'Sort by date',
+    sortPriority: 'Sort by priority',
+    sortName: 'Sort by name',
+    projectActions: 'Project actions',
+    calendarToday: 'Back to today',
+    calendarNext: 'Next week or month',
+    calendarPrev: 'Previous week or month',
+    pickUp: 'Pick the task up to move it',
+    dragMove: 'Move it to another place',
+    dragDrop: 'Drop it',
+    dragCancel: 'Put it back where it was',
+    dragToSidebar: 'Take it to the sidebar and back',
+    setDeadline: 'Pick the deadline…',
+    removeDeadline: 'Remove the deadline',
+    quickAddDeadline: 'Set the deadline',
+    goCompleted: 'Go to Completed',
+    then: 'then',
     groups: {
-      global: 'Global',
-      navigation: 'Navigation',
-      history: 'History',
-      list: 'Task list',
-      task: 'Focused task',
-      editing: 'Editing'
-    },
-    editing: {
-      submit: 'Add task or comment',
-      cancel: 'Cancel editing or close',
-      tab: 'Move between controls'
+      desktop: 'Desktop',
+      general: 'General',
+      quickAdd: 'Quick add',
+      navigate: 'Navigate',
+      editTask: 'Edit task',
+      addTask: 'Add a task in the list',
+      subtask: 'Sub-tasks',
+      projects: 'Projects',
+      moveByKeyboard: 'Move by keyboard',
+      calendar: 'Calendar and Upcoming'
     },
     helpFooter: 'Shortcuts are ignored while you type in a field.',
     helpClose: 'Close help',
@@ -91,6 +146,9 @@ export const en: Catalog = {
     outside: '{item} is not over a place to drop.',
     end: '{item} dropped on {target}.',
     dropped: '{item} dropped.',
+    sidebarOver: 'In the sidebar: {target}. Space drops it here; F6 goes back to the list.',
+    sidebarBack: 'Back in the list.',
+    sidebarDropped: 'Dropped on {target}.',
     cancel: 'Dragging cancelled. {item} went back.'
   },
   taskMenu: {
@@ -212,6 +270,7 @@ export const en: Catalog = {
     confirmDelete: 'Delete'
   },
   calendar: {
+    resizeDuration: 'Change the duration of {content}',
     mode: 'Calendar mode',
     month: 'Month',
     week: 'Week',
@@ -233,6 +292,10 @@ export const en: Catalog = {
     less: 'Show less'
   },
   board: {
+    moveColumn: 'Move the {name} column',
+    collapseColumn: 'Collapse the {name} column',
+    expandColumn: 'Expand the {name} column',
+    showMore: 'Show {count} more',
     tasks: 'Tasks',
     unsectioned: 'No section',
     complete: 'Complete task',
@@ -247,6 +310,7 @@ export const en: Catalog = {
     cannotIndent: 'There is no task above, at the same level, to become the parent'
   },
   toasts: {
+    templateDeleted: 'Template deleted',
     created: { one: '{count} task created', other: '{count} tasks created' },
     postponed: { one: '{count} task postponed', other: '{count} tasks postponed' },
     completed: 'Task completed',
@@ -276,7 +340,56 @@ export const en: Catalog = {
       reminderNeedsTime: 'reminder before needs a time'
     }
   },
+  completedView: {
+    title: 'Completed',
+    allProjects: 'All projects',
+    inbox: 'Inbox',
+    anyDate: 'Any date',
+    today: 'Today',
+    last7: 'Last 7 days',
+    last30: 'Last 30 days',
+    youCompleted: 'You completed',
+    empty: 'No completed tasks here.',
+    projectFilter: 'Project',
+    dateFilter: 'Date'
+  },
+  quickFind: {
+    title: 'Search',
+    input: 'Search tasks, projects and labels',
+    placeholder: 'Search or type a command…',
+    recent: 'Recent',
+    projects: 'Projects',
+    sections: 'Sections',
+    labels: 'Labels',
+    filters: 'Filters',
+    tasks: 'Tasks',
+    completed: 'Completed',
+    commands: 'Commands',
+    actions: 'Actions',
+    searchCompleted: 'Search completed tasks',
+    saveAsFilter: 'Save as filter',
+    empty: 'No results for “{query}”.'
+  },
+  deadline: {
+    field: 'Deadline',
+    none: 'No deadline',
+    trigger: 'Deadline: {value}',
+    clear: 'Remove deadline',
+    badge: 'Deadline: {value}'
+  },
+  sections: {
+    deleted: 'Section deleted',
+    deleteBody: {
+      one: 'The “{name}” section and its {count} task will be deleted. You can undo it right after.',
+      other: 'The “{name}” section and its {count} tasks will be deleted. You can undo it right after.'
+    }
+  },
   dueDatePicker: {
+    durationBadge: 'Duration: {value}',
+    duration: 'Duration',
+    noDuration: 'No duration',
+    deadlineLabel: 'Pick the deadline',
+    noDeadline: 'No deadline',
     trigger: 'Due date: {value}',
     noDate: 'No date',
     label: 'Pick a date',
@@ -355,6 +468,7 @@ export const en: Catalog = {
     priority: 'Priority {priority}'
   },
   filters: {
+    deleted: 'Filter deleted',
     issues: {
       empty: 'The query is empty',
       unclosedQuote: 'Unclosed quotes in the query',
@@ -399,6 +513,9 @@ export const en: Catalog = {
     openTask: 'Open'
   },
   sidebar: {
+    open: 'Open the sidebar',
+    close: 'Close the sidebar',
+    toggleTitle: 'Open or close the sidebar (M)',
     search: 'Search',
     searchTitle: 'Search (Ctrl+K)',
     palette: 'Command palette',
@@ -439,6 +556,34 @@ export const en: Catalog = {
       'Your data stays on this computer only. The internet is used only to look for updates, when you ask.'
   },
   viewOptions: {
+    layout: 'Layout',
+    layouts: { list: 'List', board: 'Board', calendar: 'Calendar' },
+    show: 'Display',
+    showCount: 'Display: {count}',
+    completed: 'Completed tasks',
+    sortSection: 'Sort',
+    filterSection: 'Filter',
+    all: 'All',
+    resetAll: 'Reset all',
+    resetDone: 'View options reset',
+    labelSearch: 'Type a label',
+    filters: {
+      due: 'Date',
+      deadline: 'Deadline',
+      created: 'Added',
+      priority: 'Priority',
+      label: 'Label'
+    },
+    presets: {
+      today: 'Today',
+      thisWeek: 'This week',
+      next7: 'Next 7 days',
+      thisMonth: 'This month',
+      next30: 'Next 30 days',
+      noDue: 'No due date',
+      noDeadline: 'No deadline',
+      created: { today: 'Today', last7: 'Last 7 days', last30: 'Last 30 days' }
+    },
     button: 'View options',
     title: 'View options',
     groupBy: 'Group by',
@@ -459,13 +604,17 @@ export const en: Catalog = {
     groups: {
       none: 'None',
       dueDate: 'Date',
+      deadline: 'Deadline',
       priority: 'Priority',
       project: 'Project',
+      createdAt: 'Date added',
       label: 'Label'
     },
     sorts: {
+      project: 'Project',
       manual: 'Manual',
       dueDate: 'Date',
+      deadline: 'Deadline',
       priority: 'Priority',
       name: 'Name',
       createdAt: 'Date added'
@@ -545,6 +694,7 @@ export const en: Catalog = {
       'Updates are optional. The app only reaches GitHub when you check or turn on the check at startup. On macOS, automatic install needs a signed app: for now, download the new version from the releases page.'
   },
   reminders: {
+    deleted: 'Reminder deleted',
     label: 'Reminders',
     dateLabel: 'Reminder date',
     add: 'Add reminder',
@@ -640,6 +790,26 @@ export const en: Catalog = {
     droppedRedo: 'This change could not be redone and was removed from the history.',
     stale: 'Another change came after it; use Undo at the top to go back step by step.',
     actions: {
+      section: {
+        create: { one: 'Create section', other: 'Create sections' },
+        update: { one: 'Rename section', other: 'Rename sections' },
+        reorder: { one: 'Reorder sections', other: 'Reorder sections' },
+        delete: { one: 'Delete section', other: 'Delete sections' }
+      },
+      filter: {
+        create: { one: 'Create filter', other: 'Create filters' },
+        update: { one: 'Edit filter', other: 'Edit filters' },
+        reorder: { one: 'Reorder filters', other: 'Reorder filters' },
+        delete: { one: 'Delete filter', other: 'Delete filters' }
+      },
+      reminder: {
+        create: { one: 'Add reminder', other: 'Add reminders' },
+        delete: { one: 'Delete reminder', other: 'Delete reminders' }
+      },
+      template: {
+        create: { one: 'Save template', other: 'Save templates' },
+        delete: { one: 'Delete template', other: 'Delete templates' }
+      },
       comment: {
         update: { one: 'Edit comment', other: 'Edit comments' },
         delete: { one: 'Delete comment', other: 'Delete comments' }
@@ -669,6 +839,8 @@ export const en: Catalog = {
     task: {
       uncompletable: 'This task cannot be completed (it starts with “* ”)',
       notFound: 'Task not found',
+      durationRange: 'A duration goes from 1 minute to 23 h 59',
+      deadlineDay: 'A deadline is a day, with no time',
       cycle: 'A task cannot be a subtask of one of its subtasks',
       tooDeep: 'Subtasks go down to 5 levels',
       parentNotFound: 'The parent task was not found',

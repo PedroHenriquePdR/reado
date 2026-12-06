@@ -15,6 +15,7 @@ import {
   Paperclip,
   Plus,
   Repeat2,
+  Target,
   Send,
   Tag,
   Pencil,
@@ -34,6 +35,7 @@ import { formatDue } from '../lib/format'
 import { buildTaskTree } from '../lib/selectors'
 import { descendantsOf } from '../lib/taskTree'
 import { useT } from '../lib/useT'
+import { deadlineText, deadlineTone } from '../lib/deadline'
 import { formatRelativeReminder, formatReminder } from '../lib/reminders'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -55,7 +57,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const toggleTask = useAppStore((state) => state.toggleTask)
   const deleteTask = useAppStore((state) => state.deleteTask)
   const closeTask = useAppStore((state) => state.closeTask)
-  const editsTitle = useAppStore((state) => state.panelEditsTitle)
+  const panelFocus = useAppStore((state) => state.panelFocus)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   const now = useClock()
@@ -63,6 +65,10 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [dueOpen, setDueOpen] = useState(false)
   const dueButtonRef = useRef<HTMLButtonElement | null>(null)
   const closeDue = useCallback(() => setDueOpen(false), [])
+  // The deadline (plan E42b): a day only, independent of the due date.
+  const [deadlineOpen, setDeadlineOpen] = useState(false)
+  const deadlineButtonRef = useRef<HTMLButtonElement | null>(null)
+  const closeDeadline = useCallback(() => setDeadlineOpen(false), [])
   const [repeatOpen, setRepeatOpen] = useState(false)
   const repeatButtonRef = useRef<HTMLButtonElement | null>(null)
   const closeRepeat = useCallback(() => setRepeatOpen(false), [])
@@ -91,6 +97,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [remindersVersion, setRemindersVersion] = useState(0)
   const remindersLoadedFor = useRef<string | null>(null)
   const labelInputRef = useRef<HTMLInputElement | null>(null)
+  const commentInputRef = useRef<HTMLTextAreaElement | null>(null)
+  // The first reminder control: the "Data e hora" tab (key Shift+!, E41a).
+  const reminderFocusRef = useRef<HTMLButtonElement | null>(null)
   const titleRef = useRef<HTMLTextAreaElement | null>(null)
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -149,6 +158,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     void window.rea.comments.list(task.id).then((result) => {
       if (result.ok) setComments(result.data)
     })
+    // Reminders too: deleting one is undoable (plan E24).
+    setRemindersVersion((version) => version + 1)
   }, [historySeq, task?.id])
 
   // The composer starts from the task's due time, once per task: a reload
@@ -399,8 +410,10 @@ export function TaskDetailPanel(): React.JSX.Element | null {
 
   const removeReminder = async (id: string): Promise<void> => {
     const result = await window.rea.reminders.delete(id)
-    if (result.ok) setReminders((current) => current.filter((item) => item.id !== id))
-    else notify(result.error)
+    if (result.ok) {
+      setReminders((current) => current.filter((item) => item.id !== id))
+      void notifyUndoable(t('reminders.deleted'))
+    } else notify(result.error)
   }
 
   const removeComment = async (id: string): Promise<void> => {
@@ -434,7 +447,17 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         label="Detalhes da tarefa"
         overlayClassName={styles.backdrop}
         className={styles.panel}
-        initialFocusRef={editsTitle ? titleRef : closeButtonRef}
+        initialFocusRef={
+          panelFocus === 'title'
+            ? titleRef
+            : panelFocus === 'labels'
+              ? labelInputRef
+              : panelFocus === 'comment'
+                ? commentInputRef
+                : panelFocus === 'reminders'
+                  ? reminderFocusRef
+                  : closeButtonRef
+        }
       >
         <header className={styles.header}>
           <button
@@ -549,6 +572,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 now={now}
                 startOfWeek={startOfWeek}
                 timeFormat={timeFormat}
+                duration={{ amount: task.durationAmount, unit: task.durationUnit }}
                 onApply={(change) => void updateTask({ id: task.id, ...change })}
               />
             </div>
@@ -581,6 +605,51 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 dueDate={task.dueDate}
                 now={now}
                 onApply={(change) => void updateTask({ id: task.id, ...change })}
+              />
+            </div>
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Target size={16} />
+              </span>
+              <span className={styles.fieldLabel}>{t('deadline.field')}</span>
+              <div className={styles.dateGroup}>
+                <button
+                  ref={deadlineButtonRef}
+                  type="button"
+                  className={styles.dueButton}
+                  data-empty={!task.deadline}
+                  data-tone={task.deadline ? deadlineTone(task.deadline, now) : undefined}
+                  onClick={() => setDeadlineOpen((open) => !open)}
+                  aria-haspopup="dialog"
+                  aria-expanded={deadlineOpen}
+                  aria-label={t('deadline.trigger', {
+                    value: task.deadline ? deadlineText(task.deadline, now, timeFormat) : t('deadline.none')
+                  })}
+                >
+                  {task.deadline ? deadlineText(task.deadline, now, timeFormat) : t('deadline.none')}
+                </button>
+                {task.deadline ? (
+                  <button
+                    className={styles.clearButton}
+                    onClick={() => void updateTask({ id: task.id, deadline: null })}
+                    aria-label={t('deadline.clear')}
+                    title={t('deadline.clear')}
+                  >
+                    <X size={13} />
+                  </button>
+                ) : null}
+              </div>
+              <DueDatePicker
+                open={deadlineOpen}
+                onClose={closeDeadline}
+                anchorRef={deadlineButtonRef}
+                due={{ dueDate: task.deadline, dueDatetime: null, dueString: null }}
+                now={now}
+                startOfWeek={startOfWeek}
+                timeFormat={timeFormat}
+                dayOnly
+                onApply={(change) => void updateTask({ id: task.id, deadline: change.dueDate ?? null })}
               />
             </div>
 
@@ -683,6 +752,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   {(['at', 'before'] as const).map((mode) => (
                     <button
                       key={mode}
+                      ref={mode === 'at' ? reminderFocusRef : undefined}
                       type="button"
                       className={styles.reminderMode}
                       aria-pressed={reminderMode === mode}
@@ -975,6 +1045,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 <Paperclip size={15} />
               </button>
               <textarea
+                ref={commentInputRef}
                 className={styles.commentInput}
                 value={commentText}
                 onChange={(event) => setCommentText(event.target.value)}

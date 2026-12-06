@@ -50,18 +50,73 @@ export const ptBR = {
     outdentTask: 'Promover',
     copyTaskLink: 'Copiar link da tarefa',
     taskMenu: 'Menu da tarefa',
+    dismiss: 'Fechar ou cancelar',
+    toggleSidebar: 'Mostrar ou ocultar a barra lateral',
+    focusSidebar: 'Alternar o foco entre a barra lateral e a visão',
+    toggleAll: 'Recolher ou expandir tudo na visão',
+    quickAddProject: 'Escolher o projeto',
+    quickAddSection: 'Escolher a seção',
+    quickAddLabel: 'Adicionar etiqueta',
+    quickAddPriority: 'Definir a prioridade',
+    quickAddReminder: 'Adicionar lembrete',
+    quickAddDescription: 'Ir para a descrição',
+    goHome: 'Ir para a visão inicial',
+    goProjectPicker: 'Abrir um projeto…',
+    goSectionPicker: 'Abrir uma seção…',
+    goLabelPicker: 'Abrir uma etiqueta…',
+    openInProject: 'Abrir a tarefa no projeto dela',
+    commentTask: 'Comentar a tarefa',
+    removeDate: 'Remover a data',
+    changePriority: 'Escolher a prioridade…',
+    changeLabels: 'Mudar as etiquetas',
+    reminders: 'Lembretes',
+    editBelow: 'Editar a tarefa de baixo',
+    editAbove: 'Editar a tarefa de cima',
+    addTaskBottom: 'Nova tarefa no fim da lista',
+    addTaskTop: 'Nova tarefa no topo da lista',
+    toggleSubtasks: 'Expandir ou recolher as subtarefas',
+    addProject: 'Adicionar projeto',
+    keyDelete: 'Excluir',
+    globalQuickAdd: 'Adicionar tarefa de qualquer lugar',
+    goEmpty: 'Nada com esse nome.',
+    keyEsc: 'Esc',
+    saveNext: 'Salvar e criar outra',
+    saveBelow: 'Salvar e criar outra abaixo',
+    saveAbove: 'Salvar e criar outra acima',
+    extendDown: 'Selecionar também a tarefa de baixo',
+    extendUp: 'Selecionar também a tarefa de cima',
+    selectAll: 'Selecionar todas as tarefas',
+    focusBulkBar: 'Ir para a barra de seleção',
+    addSection: 'Adicionar seção',
+    toggleLayout: 'Trocar o layout',
+    sortDate: 'Ordenar por data',
+    sortPriority: 'Ordenar por prioridade',
+    sortName: 'Ordenar por nome',
+    projectActions: 'Ações do projeto',
+    calendarToday: 'Voltar para hoje',
+    calendarNext: 'Próxima semana ou mês',
+    calendarPrev: 'Semana ou mês anterior',
+    pickUp: 'Pegar a tarefa para mover',
+    dragMove: 'Mover para outro lugar',
+    dragDrop: 'Soltar',
+    dragCancel: 'Devolver ao lugar onde estava',
+    dragToSidebar: 'Levar à barra lateral e voltar',
+    setDeadline: 'Escolher o prazo…',
+    removeDeadline: 'Remover o prazo',
+    quickAddDeadline: 'Definir o prazo',
+    goCompleted: 'Ir para Concluídas',
+    then: 'depois',
     groups: {
-      global: 'Global',
-      navigation: 'Navegação',
-      history: 'Histórico',
-      list: 'Lista de tarefas',
-      task: 'Tarefa focada',
-      editing: 'Edição'
-    },
-    editing: {
-      submit: 'Adicionar tarefa ou comentário',
-      cancel: 'Cancelar a edição ou fechar',
-      tab: 'Navegar entre controles'
+      desktop: 'Desktop',
+      general: 'Geral',
+      quickAdd: 'Adicionar tarefa (rápido)',
+      navigate: 'Navegar',
+      editTask: 'Editar tarefa',
+      addTask: 'Adicionar tarefa na lista',
+      subtask: 'Subtarefas',
+      projects: 'Projetos',
+      moveByKeyboard: 'Mover pelo teclado',
+      calendar: 'Calendário e Em breve'
     },
     helpFooter: 'Os atalhos são ignorados enquanto você digita em um campo.',
     helpClose: 'Fechar ajuda',
@@ -92,6 +147,9 @@ export const ptBR = {
     outside: '{item} não está sobre um lugar para soltar.',
     end: '{item} solto sobre {target}.',
     dropped: '{item} solto.',
+    sidebarOver: 'Na barra lateral: {target}. Espaço solta aqui; F6 volta para a lista.',
+    sidebarBack: 'De volta à lista.',
+    sidebarDropped: 'Solto em {target}.',
     cancel: 'Arrasto cancelado. {item} voltou ao lugar.'
   },
   taskMenu: {
@@ -213,6 +271,7 @@ export const ptBR = {
     confirmDelete: 'Excluir'
   },
   calendar: {
+    resizeDuration: 'Mudar a duração de {content}',
     mode: 'Modo do calendário',
     month: 'Mês',
     week: 'Semana',
@@ -234,6 +293,10 @@ export const ptBR = {
     less: 'Mostrar menos'
   },
   board: {
+    moveColumn: 'Mover a coluna {name}',
+    collapseColumn: 'Recolher a coluna {name}',
+    expandColumn: 'Expandir a coluna {name}',
+    showMore: 'Mostrar mais {count}',
     tasks: 'Tarefas',
     unsectioned: 'Sem seção',
     complete: 'Concluir tarefa',
@@ -248,6 +311,7 @@ export const ptBR = {
     cannotIndent: 'Não há tarefa acima, no mesmo nível, para virar a tarefa-mãe'
   },
   toasts: {
+    templateDeleted: 'Template excluído',
     created: { one: '{count} tarefa criada', other: '{count} tarefas criadas' },
     postponed: { one: '{count} tarefa adiada', other: '{count} tarefas adiadas' },
     completed: 'Tarefa concluída',
@@ -277,7 +341,56 @@ export const ptBR = {
       reminderNeedsTime: 'lembrete antes só com hora'
     }
   },
+  completedView: {
+    title: 'Concluídas',
+    allProjects: 'Todos os projetos',
+    inbox: 'Caixa de entrada',
+    anyDate: 'Qualquer data',
+    today: 'Hoje',
+    last7: 'Últimos 7 dias',
+    last30: 'Últimos 30 dias',
+    youCompleted: 'Você concluiu',
+    empty: 'Nenhuma tarefa concluída por aqui.',
+    projectFilter: 'Projeto',
+    dateFilter: 'Data'
+  },
+  quickFind: {
+    title: 'Buscar',
+    input: 'Buscar tarefas, projetos e etiquetas',
+    placeholder: 'Buscar ou digitar um comando…',
+    recent: 'Recentes',
+    projects: 'Projetos',
+    sections: 'Seções',
+    labels: 'Etiquetas',
+    filters: 'Filtros',
+    tasks: 'Tarefas',
+    completed: 'Concluídas',
+    commands: 'Comandos',
+    actions: 'Ações',
+    searchCompleted: 'Buscar nas concluídas',
+    saveAsFilter: 'Salvar como filtro',
+    empty: 'Nenhum resultado para “{query}”.'
+  },
+  deadline: {
+    field: 'Prazo',
+    none: 'Sem prazo',
+    trigger: 'Prazo: {value}',
+    clear: 'Remover prazo',
+    badge: 'Prazo: {value}'
+  },
+  sections: {
+    deleted: 'Seção excluída',
+    deleteBody: {
+      one: 'A seção “{name}” e a {count} tarefa dela serão excluídas. Dá para desfazer logo depois.',
+      other: 'A seção “{name}” e as {count} tarefas dela serão excluídas. Dá para desfazer logo depois.'
+    }
+  },
   dueDatePicker: {
+    durationBadge: 'Duração: {value}',
+    duration: 'Duração',
+    noDuration: 'Sem duração',
+    deadlineLabel: 'Escolher o prazo',
+    noDeadline: 'Sem prazo',
     trigger: 'Vencimento: {value}',
     noDate: 'Sem data',
     label: 'Escolher data',
@@ -356,6 +469,7 @@ export const ptBR = {
     priority: 'Prioridade {priority}'
   },
   filters: {
+    deleted: 'Filtro excluído',
     issues: {
       empty: 'A consulta está vazia',
       unclosedQuote: 'Aspas não fechadas na consulta',
@@ -400,6 +514,9 @@ export const ptBR = {
     openTask: 'Abrir'
   },
   sidebar: {
+    open: 'Abrir a barra lateral',
+    close: 'Fechar a barra lateral',
+    toggleTitle: 'Abrir ou fechar a barra lateral (M)',
     search: 'Buscar',
     searchTitle: 'Buscar (Ctrl+K)',
     palette: 'Paleta de comandos',
@@ -440,6 +557,34 @@ export const ptBR = {
       'Seus dados ficam só neste computador. A internet só é usada para buscar atualizações, quando você pede.'
   },
   viewOptions: {
+    layout: 'Layout',
+    layouts: { list: 'Lista', board: 'Painel', calendar: 'Calendário' },
+    show: 'Mostrar',
+    showCount: 'Mostrar: {count}',
+    completed: 'Tarefas concluídas',
+    sortSection: 'Classificar',
+    filterSection: 'Filtro',
+    all: 'Todos',
+    resetAll: 'Redefinir tudo',
+    resetDone: 'Opções de visão redefinidas',
+    labelSearch: 'Digite uma etiqueta',
+    filters: {
+      due: 'Data',
+      deadline: 'Prazo',
+      created: 'Criado',
+      priority: 'Prioridade',
+      label: 'Etiqueta'
+    },
+    presets: {
+      today: 'Hoje',
+      thisWeek: 'Esta semana',
+      next7: 'Próximos 7 dias',
+      thisMonth: 'Este mês',
+      next30: 'Próximos 30 dias',
+      noDue: 'Sem vencimento',
+      noDeadline: 'Sem prazo',
+      created: { today: 'Hoje', last7: 'Últimos 7 dias', last30: 'Últimos 30 dias' }
+    },
     button: 'Opções de visão',
     title: 'Opções de visão',
     groupBy: 'Agrupar por',
@@ -460,13 +605,17 @@ export const ptBR = {
     groups: {
       none: 'Nenhum',
       dueDate: 'Data',
+      deadline: 'Prazo',
       priority: 'Prioridade',
       project: 'Projeto',
+      createdAt: 'Data de criação',
       label: 'Etiqueta'
     },
     sorts: {
+      project: 'Projeto',
       manual: 'Manual',
       dueDate: 'Data',
+      deadline: 'Prazo',
       priority: 'Prioridade',
       name: 'Nome',
       createdAt: 'Data de criação'
@@ -547,6 +696,7 @@ export const ptBR = {
       'Atualizações são opcionais. O app só acessa o GitHub quando você verifica ou liga a verificação ao iniciar. No macOS, a instalação automática exige um app assinado: por enquanto, baixe a versão nova na página de lançamentos.'
   },
   reminders: {
+    deleted: 'Lembrete excluído',
     label: 'Lembretes',
     dateLabel: 'Data do lembrete',
     add: 'Adicionar lembrete',
@@ -645,6 +795,22 @@ export const ptBR = {
     droppedRedo: 'Esta alteração não pôde ser refeita e foi removida do histórico.',
     stale: 'Outra alteração veio depois; use Desfazer no topo para voltar passo a passo.',
     actions: {
+      section: {
+        create: { one: 'Criar seção', other: 'Criar seções' },
+        update: { one: 'Renomear seção', other: 'Renomear seções' },
+        reorder: { one: 'Reordenar seções', other: 'Reordenar seções' },
+        delete: { one: 'Excluir seção', other: 'Excluir seções' }
+      },
+      filter: {
+        create: { one: 'Criar filtro', other: 'Criar filtros' },
+        update: { one: 'Editar filtro', other: 'Editar filtros' },
+        reorder: { one: 'Reordenar filtros', other: 'Reordenar filtros' },
+        delete: { one: 'Excluir filtro', other: 'Excluir filtros' }
+      },
+      reminder: {
+        create: { one: 'Adicionar lembrete', other: 'Adicionar lembretes' },
+        delete: { one: 'Excluir lembrete', other: 'Excluir lembretes' }
+      },
       comment: {
         update: { one: 'Editar comentário', other: 'Editar comentários' },
         delete: { one: 'Excluir comentário', other: 'Excluir comentários' }
@@ -684,6 +850,8 @@ export const ptBR = {
         delete: { one: 'Excluir etiqueta', other: 'Excluir etiquetas' }
       },
       template: {
+        create: { one: 'Salvar template', other: 'Salvar templates' },
+        delete: { one: 'Excluir template', other: 'Excluir templates' },
         apply: {
           one: 'Criar projeto a partir de template',
           other: 'Criar projetos a partir de template'
@@ -699,6 +867,8 @@ export const ptBR = {
     task: {
       uncompletable: 'Esta tarefa não pode ser concluída (começa com “* ”)',
       notFound: 'Tarefa não encontrada',
+      durationRange: 'A duração vai de 1 minuto a 23 h 59',
+      deadlineDay: 'O prazo é um dia, sem hora',
       cycle: 'Uma tarefa não pode ser subtarefa de uma das suas subtarefas',
       tooDeep: 'As subtarefas vão até 5 níveis',
       parentNotFound: 'A tarefa-mãe não foi encontrada',

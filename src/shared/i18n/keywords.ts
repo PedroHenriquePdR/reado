@@ -34,6 +34,8 @@ export const FILTER_KEYWORDS = {
     'no due date',
     'sem data de vencimento'
   ],
+  /** Without a deadline (plan E42d). */
+  noDeadline: ['no deadline', 'sem prazo', 'sem deadline'],
   /** Has a date but no time. */
   noTime: ['no time', 'sem hora', 'sem horario'],
   noLabels: ['no labels', 'no label', 'sem etiqueta', 'sem etiquetas'],
@@ -88,6 +90,10 @@ export const FILTER_COLON_PREFIXES = {
     'com vencimento depois de',
     'para fazer depois de'
   ],
+  // The deadline (plan E42d), as in the original.
+  deadlineOn: ['deadline', 'prazo'],
+  deadlineBefore: ['deadline before', 'prazo antes de'],
+  deadlineAfter: ['deadline after', 'prazo depois de'],
   createdOn: ['created', 'added', 'criada em', 'criado em', 'adicionada em', 'adicionado em'],
   createdBefore: ['created before', 'added before', 'criada antes de', 'criado antes de'],
   createdAfter: ['created after', 'added after', 'criada depois de', 'criado depois de']

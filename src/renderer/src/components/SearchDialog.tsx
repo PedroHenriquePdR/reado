@@ -1,46 +1,85 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { Fragment, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import clsx from 'clsx'
-import {
-  CheckCircle2,
-  Circle,
-  CornerDownLeft,
-  Hash,
-  ListTree,
-  Search,
-  Tag
-} from 'lucide-react'
+import { CheckCircle2, Circle, CornerDownLeft, Filter as FilterIcon, Hash, History, ListTree, Save, Search, Tag } from 'lucide-react'
+import { normalizeText } from '@shared/text'
+import type { Task } from '@shared/types'
 import { colorVar } from '../lib/colors'
+import { runFilter } from '../lib/filter'
 import { formatDue } from '../lib/format'
 import { useAutoFocus } from '../lib/hooks'
-import { searchAll, type SearchResult } from '../lib/search'
+import { looksLikeFilterQuery, recentSearches, rememberSearch, searchAll, type SearchResult } from '../lib/search'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
+import { usePaletteCommands, type PaletteCommand } from './CommandPalette'
 import { Dialog } from './Dialog'
 import styles from './SearchDialog.module.css'
 
+interface Entry {
+  key: string
+  section: string
+  icon: React.ReactNode
+  title: React.ReactNode
+  subtitle?: string
+  hint?: string
+  /** The query goes to the recent searches when this runs (plan E46e). */
+  remember?: boolean
+  run: () => void
+}
+
+/** The matching part of `text` in bold, ignoring case and accents. */
+function highlight(text: string, query: string): React.ReactNode {
+  const needle = normalizeText(query.trim())
+  const hay = normalizeText(text)
+  const index = needle ? hay.indexOf(needle) : -1
+  if (index < 0 || hay.length !== text.length) return text
+  return (
+    <>
+      {text.slice(0, index)}
+      <strong>{text.slice(index, index + needle.length)}</strong>
+      {text.slice(index + needle.length)}
+    </>
+  )
+}
+
+/**
+ * Quick Find (plan E46, decision 25): one menu for searching and commands,
+ * as in the original. Empty, it shows the recent searches and the commands
+ * (the focused task's first); with text, results by kind (projects,
+ * sections, labels, filters, tasks, commands). A query in the filter syntax
+ * runs through the filter engine and can be saved as a filter; "Buscar nas
+ * concluídas" looks only in completed tasks. Ctrl+Shift+P opens it on the
+ * commands.
+ */
 export function SearchDialog(): React.JSX.Element | null {
   const t = useT()
   const searchOpen = useAppStore((state) => state.searchOpen)
+  const mode = useAppStore((state) => state.searchMode)
   const closeSearch = useAppStore((state) => state.closeSearch)
+  const paletteTaskId = useAppStore((state) => state.paletteTaskId)
   const tasks = useAppStore((state) => state.tasks)
   const projects = useAppStore((state) => state.projects)
   const sections = useAppStore((state) => state.sections)
   const labels = useAppStore((state) => state.labels)
+  const filters = useAppStore((state) => state.filters)
+  const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   const openTask = useAppStore((state) => state.openTask)
   const setActiveView = useAppStore((state) => state.setActiveView)
+  const createFilter = useAppStore((state) => state.createFilter)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
+  const commands = usePaletteCommands()
   const inputRef = useAutoFocus<HTMLInputElement>(searchOpen)
 
   const [query, setQuery] = useState('')
   // The input answers every key; results over 10 000 tasks follow at a lower priority (E36g).
   const deferredQuery = useDeferredValue(query)
   const [activeIndex, setActiveIndex] = useState(0)
+  const [inCompleted, setInCompleted] = useState(false)
 
   // Comments live in the main process: asked after a short pause (plan E19c).
   const [commentMatches, setCommentMatches] = useState<Map<string, string>>(new Map())
   useEffect(() => {
     const trimmed = deferredQuery.trim()
-    if (!trimmed) {
+    if (!trimmed || mode === 'commands') {
       setCommentMatches(new Map())
       return
     }
@@ -54,37 +93,170 @@ export function SearchDialog(): React.JSX.Element | null {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [deferredQuery])
-
-  const results = useMemo(
-    () => searchAll(deferredQuery, { tasks, projects, sections, labels, commentMatches }),
-    [deferredQuery, tasks, projects, sections, labels, commentMatches]
-  )
+  }, [deferredQuery, mode])
 
   useEffect(() => {
     setActiveIndex(0)
-  }, [query])
+  }, [query, inCompleted])
+  useEffect(() => {
+    if (searchOpen) return
+    setQuery('')
+    setInCompleted(false)
+  }, [searchOpen])
+
+  const entries = useMemo<Entry[]>(() => {
+    const text = deferredQuery.trim()
+    const task = paletteTaskId ? tasks.find((item) => item.id === paletteTaskId) : undefined
+    const commandSection = (command: PaletteCommand): string =>
+      command.section === 'task'
+        ? t('commands.taskSection', { content: task?.content ?? '' })
+        : t(command.section === 'actions' ? 'palette.actions' : 'palette.navigation')
+    const commandEntry = (command: PaletteCommand, section = commandSection(command)): Entry => ({
+      key: `command:${command.id}`,
+      section,
+      icon: command.icon,
+      title: highlight(command.label, text),
+      hint: command.hint,
+      run: command.run
+    })
+    const matchingCommands = text ? commands.filter((command) => normalizeText(command.label).includes(normalizeText(text))) : commands
+
+    if (mode === 'commands') return matchingCommands.map((command) => commandEntry(command))
+    if (!text) {
+      const recent = recentSearches().map<Entry>((item) => ({
+        key: `recent:${item}`,
+        section: t('quickFind.recent'),
+        icon: <History size={16} />,
+        title: item,
+        run: () => setQuery(item)
+      }))
+      return [...recent, ...commands.map((command) => commandEntry(command))]
+    }
+
+    const taskEntry = (item: Task, subtitle: string): Entry => ({
+      key: `task:${item.id}`,
+      section: inCompleted ? t('quickFind.completed') : t('quickFind.tasks'),
+      icon: item.isCompleted ? <CheckCircle2 size={16} /> : <Circle size={16} />,
+      title: highlight(item.content, text),
+      subtitle,
+      remember: true,
+      run: () => openTask(item.id)
+    })
+    const projectName = (item: Task): string =>
+      item.projectId ? (projects.find((project) => project.id === item.projectId)?.name ?? '') : t('completedView.inbox')
+
+    if (inCompleted) {
+      // Only by name and description, in completed tasks (plan E46d).
+      const needle = normalizeText(text)
+      return tasks
+        .filter((item) => item.isCompleted && (normalizeText(item.content).includes(needle) || normalizeText(item.description).includes(needle)))
+        .slice(0, 50)
+        .map((item) => taskEntry(item, projectName(item)))
+    }
+
+    const list: Entry[] = []
+    if (looksLikeFilterQuery(text)) {
+      // The filter syntax, through the filter engine (plan E46c).
+      const result = runFilter(text, { tasks: tasks.filter((item) => !item.isCompleted), projects, labels, sections, startOfWeek })
+      if (result.valid) {
+        for (const item of result.tasks.slice(0, 50)) list.push(taskEntry(item, projectName(item)))
+        list.push({
+          key: 'action:saveFilter',
+          section: t('quickFind.actions'),
+          icon: <Save size={16} />,
+          title: t('quickFind.saveAsFilter'),
+          subtitle: text,
+          run: () =>
+            void createFilter({ name: text, query: text }).then((filter) => {
+              if (filter) setActiveView({ type: 'filter', id: filter.id })
+            })
+        })
+      }
+    } else {
+      const results = searchAll(text, { tasks: tasks.filter((item) => !item.isCompleted), projects, sections, labels, filters, commentMatches }, 30)
+      const order: Array<SearchResult['type']> = ['project', 'section', 'label', 'filter', 'task']
+      for (const type of order) {
+        for (const result of results.filter((item) => item.type === type)) list.push(resultEntry(result))
+      }
+    }
+    for (const command of matchingCommands.slice(0, 8)) list.push(commandEntry(command, t('quickFind.commands')))
+    list.push({
+      key: 'action:completed',
+      section: t('quickFind.actions'),
+      icon: <Search size={16} />,
+      title: t('quickFind.searchCompleted'),
+      run: () => setInCompleted(true)
+    })
+    return list
+
+    function resultEntry(result: SearchResult): Entry {
+      switch (result.type) {
+        case 'task': {
+          const parts = [result.subtitle]
+          if (result.commentSnippet) parts.push(`💬 ${result.commentSnippet}`)
+          const due = formatDue(result.task, new Date(), timeFormat)
+          if (due) parts.push(due)
+          return { ...taskEntry(result.task, parts.join(' · ')) }
+        }
+        case 'project':
+          return {
+            key: `project:${result.project.id}`,
+            section: t('quickFind.projects'),
+            icon: <Hash size={16} style={{ color: colorVar(result.project.color) }} />,
+            title: highlight(result.project.name, text),
+            remember: true,
+            run: () => setActiveView({ type: 'project', id: result.project.id })
+          }
+        case 'section':
+          return {
+            key: `section:${result.section.id}`,
+            section: t('quickFind.sections'),
+            icon: <ListTree size={16} />,
+            title: highlight(result.section.name, text),
+            subtitle: result.project?.name,
+            remember: true,
+            run: () => setActiveView({ type: 'project', id: result.section.projectId })
+          }
+        case 'label':
+          return {
+            key: `label:${result.label.id}`,
+            section: t('quickFind.labels'),
+            icon: <Tag size={16} style={{ color: colorVar(result.label.color) }} />,
+            title: highlight(`@${result.label.name}`, text),
+            remember: true,
+            run: () => setActiveView({ type: 'label', id: result.label.id })
+          }
+        case 'filter':
+          return {
+            key: `filter:${result.filter.id}`,
+            section: t('quickFind.filters'),
+            icon: <FilterIcon size={16} style={{ color: colorVar(result.filter.color) }} />,
+            title: highlight(result.filter.name, text),
+            remember: true,
+            run: () => setActiveView({ type: 'filter', id: result.filter.id })
+          }
+      }
+    }
+  }, [deferredQuery, mode, inCompleted, commands, paletteTaskId, tasks, projects, sections, labels, filters, commentMatches, startOfWeek, timeFormat, t, openTask, setActiveView, createFilter])
 
   if (!searchOpen) return null
 
-  const select = (result: SearchResult): void => {
-    if (result.type === 'task') {
-      openTask(result.task.id)
-    } else if (result.type === 'project') {
-      setActiveView({ type: 'project', id: result.project.id })
-    } else if (result.type === 'label') {
-      setActiveView({ type: 'label', id: result.label.id })
-    } else {
-      setActiveView({ type: 'project', id: result.section.projectId })
+  const choose = (entry: Entry | undefined): void => {
+    if (!entry) return
+    if (entry.key.startsWith('recent:') || entry.key === 'action:completed') {
+      entry.run()
+      return
     }
+    if (entry.remember) rememberSearch(query)
     closeSearch()
+    entry.run()
   }
 
   return (
     <Dialog
       open
       onClose={closeSearch}
-      label="Buscar"
+      label={mode === 'commands' ? t('commands.palette') : t('quickFind.title')}
       overlayClassName={styles.overlay}
       className={styles.dialog}
     >
@@ -98,119 +270,64 @@ export function SearchDialog(): React.JSX.Element | null {
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown') {
               event.preventDefault()
-              setActiveIndex((index) =>
-                results.length === 0 ? 0 : Math.min(index + 1, results.length - 1)
-              )
+              setActiveIndex((index) => (entries.length === 0 ? 0 : Math.min(index + 1, entries.length - 1)))
             } else if (event.key === 'ArrowUp') {
               event.preventDefault()
               setActiveIndex((index) => Math.max(index - 1, 0))
             } else if (event.key === 'Enter') {
               event.preventDefault()
-              const result = results[activeIndex]
-              if (result) select(result)
+              choose(entries[activeIndex])
             }
           }}
-          placeholder="Buscar tarefas, projetos e etiquetas…"
-          aria-label="Buscar tarefas, projetos e etiquetas"
+          placeholder={mode === 'commands' ? t('palette.placeholder') : t('quickFind.placeholder')}
+          aria-label={mode === 'commands' ? t('palette.input') : t('quickFind.input')}
         />
-        <kbd className={styles.esc}>Esc</kbd>
+        <kbd className={styles.esc}>{mode === 'commands' ? 'Ctrl Shift P' : 'Ctrl K'}</kbd>
       </div>
 
       <div className={styles.results}>
-        {results.length === 0 ? (
+        {entries.length === 0 ? (
           <div className={styles.empty}>
-            {query.trim()
-              ? `Nenhum resultado para “${query.trim()}”.`
-              : 'Digite para buscar em suas tarefas, projetos e etiquetas.'}
+            {query.trim() ? t('quickFind.empty', { query: query.trim() }) : t('palette.empty')}
           </div>
         ) : (
-          <>
-            {!query.trim() ? <div className={styles.groupLabel}>Recentes</div> : null}
-            {results.map((result, index) => {
-              const active = index === activeIndex
-              return (
+          entries.map((entry, index) => {
+            const active = index === activeIndex
+            const startsSection = index === 0 || entries[index - 1].section !== entry.section
+            return (
+              <Fragment key={entry.key}>
+                {startsSection ? <div className={styles.groupLabel}>{entry.section}</div> : null}
                 <button
-                  key={resultKey(result)}
                   className={clsx(styles.result, active && styles.resultActive)}
                   onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => select(result)}
+                  onClick={() => choose(entry)}
                 >
-                  <span className={styles.resultIcon}>{resultIcon(result)}</span>
+                  <span className={styles.resultIcon}>{entry.icon}</span>
                   <span className={styles.resultText}>
-                    <span
-                      className={clsx(
-                        styles.resultTitle,
-                        result.type === 'task' &&
-                          result.task.isCompleted &&
-                          styles.completedTitle
-                      )}
-                    >
-                      {resultTitle(result)}
-                    </span>
-                    <span className={styles.resultSubtitle}>{resultSubtitle(result, timeFormat)}</span>
+                    <span className={styles.resultTitle}>{entry.title}</span>
+                    {entry.subtitle ? <span className={styles.resultSubtitle}>{entry.subtitle}</span> : null}
                   </span>
-                  {active ? (
+                  {entry.hint ? <kbd className={styles.enterHint}>{entry.hint}</kbd> : active ? (
                     <span className={styles.enterHint}>
                       <CornerDownLeft size={13} />
                     </span>
                   ) : null}
                 </button>
-              )
-            })}
-          </>
+              </Fragment>
+            )
+          })
         )}
       </div>
 
       <footer className={styles.footer}>
         <span>
-          <kbd>↑</kbd> <kbd>↓</kbd> navegar
+          <kbd>↑</kbd> <kbd>↓</kbd> {t('palette.navigate')}
         </span>
         <span>
-          <kbd>Enter</kbd> abrir
+          <kbd>Enter</kbd> {t('palette.run')}
         </span>
         <span className={styles.footerHint}>{t('search.hint')}</span>
       </footer>
     </Dialog>
   )
-}
-
-function resultKey(result: SearchResult): string {
-  if (result.type === 'task') return `task:${result.task.id}`
-  if (result.type === 'project') return `project:${result.project.id}`
-  if (result.type === 'label') return `label:${result.label.id}`
-  return `section:${result.section.id}`
-}
-
-function resultIcon(result: SearchResult): React.ReactNode {
-  if (result.type === 'task') {
-    return result.task.isCompleted ? <CheckCircle2 size={16} /> : <Circle size={16} />
-  }
-  if (result.type === 'project') {
-    return <Hash size={16} style={{ color: colorVar(result.project.color) }} />
-  }
-  if (result.type === 'label') {
-    return <Tag size={16} style={{ color: colorVar(result.label.color) }} />
-  }
-  return <ListTree size={16} />
-}
-
-function resultTitle(result: SearchResult): string {
-  if (result.type === 'task') return result.task.content
-  if (result.type === 'project') return result.project.name
-  if (result.type === 'label') return `@${result.label.name}`
-  return result.section.name
-}
-
-function resultSubtitle(result: SearchResult, timeFormat: '12' | '24'): string {
-  if (result.type === 'task') {
-    const parts = [result.subtitle]
-    if (result.commentSnippet) parts.push(`💬 ${result.commentSnippet}`)
-    const due = formatDue(result.task, new Date(), timeFormat)
-    if (due) parts.push(due)
-    if (result.task.isCompleted) parts.push('concluída')
-    return parts.join(' · ')
-  }
-  if (result.type === 'project') return 'Projeto'
-  if (result.type === 'label') return 'Etiqueta'
-  return result.project ? `Seção em ${result.project.name}` : 'Seção'
 }

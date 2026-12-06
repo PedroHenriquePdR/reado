@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { COLOR_NAMES, canonicalColor } from '@shared/palette'
 import { rruleProblem } from '@shared/recurrence'
+import { CREATED_PRESETS, DATE_PRESETS, GROUP_BYS, LAYOUTS, normalizeViewOptions, SORTS } from '@shared/view-options'
 
 const id = z.string().min(1).max(100)
 const nameText = z.string().trim().min(1).max(200)
@@ -28,6 +29,9 @@ export const taskCreateSchema = z
     parentId: nullableId,
     priority: priority.optional(),
     dueDate: dateKey.nullable().optional(),
+    deadline: dateKey.nullable().optional(),
+    durationAmount: z.number().int().min(1).max(1_439).nullable().optional(),
+    durationUnit: z.enum(['minute', 'day']).nullable().optional(),
     dueDatetime: isoDatetime.nullable().optional(),
     dueString: z.string().max(500).nullable().optional(),
     recurrence: recurrenceRule.nullable().optional(),
@@ -50,6 +54,9 @@ export const taskUpdateSchema = z
     parentId: nullableId,
     priority: priority.optional(),
     dueDate: dateKey.nullable().optional(),
+    deadline: dateKey.nullable().optional(),
+    durationAmount: z.number().int().min(1).max(1_439).nullable().optional(),
+    durationUnit: z.enum(['minute', 'day']).nullable().optional(),
     dueDatetime: isoDatetime.nullable().optional(),
     dueString: z.string().max(500).nullable().optional(),
     recurrence: recurrenceRule.nullable().optional(),
@@ -191,6 +198,11 @@ export const stageImageSchema = z
 
 export const taskCreateWithAttachmentsSchema = z
   .object({ input: taskCreateSchema, attachments: z.array(pickedFileSchema).min(1).max(5) })
+  .strict()
+
+/** The "Concluídas" view (plan E44f). */
+export const completionsListSchema = z
+  .object({ projectId: z.string().min(1).max(100).nullable().optional(), since: dateKey.optional() })
   .strict()
 
 export const commentUpdateSchema = z.object({ id, content: z.string().trim().max(15_000) }).strict()
@@ -389,11 +401,26 @@ export const settingsUpdateSchema = z
             z.string().max(120),
             z
               .object({
-                sortBy: z.enum(['manual', 'dueDate', 'priority', 'name', 'createdAt']),
+                // The same lists as the view options (a new value is never refused here).
+                sortBy: z.enum(SORTS),
                 sortDirection: z.enum(['asc', 'desc']),
-                groupBy: z.enum(['default', 'none', 'dueDate', 'priority', 'project', 'label'])
+                groupBy: z.enum(GROUP_BYS),
+                // Plan E44: optional, so settings written by v0.6 still pass.
+                showCompleted: z.boolean().optional(),
+                filterBy: z
+                  .object({
+                    due: z.enum(DATE_PRESETS).optional(),
+                    deadline: z.enum(DATE_PRESETS).optional(),
+                    created: z.enum(CREATED_PRESETS).optional(),
+                    priorities: z.array(z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])).max(4).optional(),
+                    labelIds: z.array(z.string().min(1).max(100)).max(100).optional()
+                  })
+                  .strict()
+                  .optional(),
+                layout: z.enum(LAYOUTS).optional()
               })
               .strict()
+              .transform((value) => normalizeViewOptions(value))
           )
           .refine((value) => Object.keys(value).length <= 1_000, { message: 'Opções demais' })
           .optional(),

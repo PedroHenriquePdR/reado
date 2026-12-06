@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { groupingsFor, SORTS } from '@shared/view-options'
 import {
   commentCreateSchema,
   commentUpdateSchema,
@@ -7,6 +8,7 @@ import {
   labelUpdateSchema,
   projectCreateSchema,
   reminderCreateSchema,
+  settingsUpdateSchema,
   taskCreateSchema,
   taskUpdateSchema
 } from './validation'
@@ -87,5 +89,17 @@ describe('comentário até 15.000 caracteres, como no original (E19e)', () => {
     expect(commentCreateSchema.safeParse({ taskId: 't1', content: text(15_001) }).success).toBe(false)
     expect(commentUpdateSchema.safeParse({ id: 'c1', content: text(15_000) }).success).toBe(true)
     expect(commentUpdateSchema.safeParse({ id: 'c1', content: text(15_001) }).success).toBe(false)
+  })
+})
+
+describe('opções de visão nas configurações (E42e)', () => {
+  it('aceita toda ordenação e agrupamento que alguma visão oferece', () => {
+    const views = ['inbox', 'today', 'upcoming', 'project', 'label', 'filter'] as const
+    for (const sortBy of SORTS) {
+      for (const groupBy of views.flatMap((view) => groupingsFor(view))) {
+        const parsed = settingsUpdateSchema.safeParse({ patch: { viewOptions: { inbox: { sortBy, sortDirection: 'asc', groupBy } } } })
+        expect(parsed.success, `${sortBy}/${groupBy}`).toBe(true)
+      }
+    }
   })
 })

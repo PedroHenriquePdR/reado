@@ -24,7 +24,7 @@ describe('filtros e etiquetas: favoritos e ordem (E18)', () => {
     expect(listFilters().map((filter) => filter.name)).toEqual(['C', 'A', 'B'])
   })
 
-  it('reordenar filtros não entra no desfazer nem apaga o refazer (até o E24b)', () => {
+  it('reordenar filtros é um passo do desfazer e, como todo passo, apaga o refazer (E24b)', () => {
     const a = createFilter({ name: 'A', query: 'hoje' })
     const b = createFilter({ name: 'B', query: 'p1' })
     const project = createProject({ name: 'Obra' })
@@ -33,7 +33,9 @@ describe('filtros e etiquetas: favoritos e ordem (E18)', () => {
     expect(getHistoryStatus().canRedo).toBe(true)
 
     reorderFilters({ items: [{ id: b.id, filterOrder: 0 }, { id: a.id, filterOrder: 1 }] })
-    expect(getHistoryStatus().canRedo).toBe(true)
+    expect(getHistoryStatus().canRedo).toBe(false)
+    undo()
+    expect(listFilters().map((filter) => filter.id)).toEqual([a.id, b.id])
   })
 
   it('favoritar filtro e etiqueta; o da etiqueta se desfaz', () => {

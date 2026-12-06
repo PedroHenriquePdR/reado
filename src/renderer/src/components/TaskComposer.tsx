@@ -4,6 +4,7 @@ import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
 import { useQuickAdd } from '../lib/useQuickAdd'
 import { useTaskCreation, useTasksCreation } from '../lib/useTaskCreation'
+import { orderNextTo } from '../lib/taskTree'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
 import { usePasteLines } from './QuickAddPaste'
@@ -51,18 +52,25 @@ export function TaskComposer({
     })
   })
 
-  const submit = async (): Promise<void> => {
+  // Where the next task goes (plan E20i, as in the original): Enter and
+  // Shift+Enter right below the one just saved, Ctrl+Enter right above it.
+  // An append composer (no position) keeps appending on Enter.
+  const [nextOrder, setNextOrder] = useState<number | undefined>(childOrder)
+  const submit = async (place: 'next' | 'below' | 'above' = 'next'): Promise<void> => {
     if (busy || !parsed.content.trim()) return
     setBusy(true)
     const task = await createTaskFromParsed(parsed, defaults, {
       parentId,
-      childOrder,
+      childOrder: nextOrder,
       description: quickAdd.description ?? undefined
     })
     setBusy(false)
     if (!task) return
     quickAdd.reset()
     onCreated?.(task)
+    const tasks = useAppStore.getState().tasks
+    if (place === 'above') setNextOrder(orderNextTo(tasks, task, 'above'))
+    else if (place === 'below' || nextOrder !== undefined) setNextOrder(orderNextTo(tasks, task, 'below'))
     if (!keepOpen) onCancel?.()
     else inputRef.current?.focus()
   }
@@ -96,6 +104,11 @@ export function TaskComposer({
               event.preventDefault()
               if (value || quickAdd.description !== null) quickAdd.reset()
               else onCancel?.()
+              return
+            }
+            if (event.key === 'Enter' && (event.shiftKey || event.ctrlKey || event.metaKey)) {
+              event.preventDefault()
+              void submit(event.shiftKey ? 'below' : 'above')
               return
             }
             titleKeyHandler(quickAdd)(event)

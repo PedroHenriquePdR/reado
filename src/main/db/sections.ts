@@ -6,7 +6,9 @@ import type {
 } from '@shared/api'
 import type { Section } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
-import { logChange, newId, nextOrder, nowIso } from './helpers'
+import { mutation, newId, nextOrder, nowIso } from './helpers'
+import { logRows, readRows } from './rows'
+import { deleteTask } from './tasks'
 import { sections } from './schema'
 import { AppError } from '@shared/errors'
 
@@ -63,7 +65,8 @@ export function createSection(input: CreateSectionInput): Section {
     })
     .run()
 
-  logChange(connection, 'section', id, 'create', { name, projectId: input.projectId })
+  // Undoable (plan E24a): undo removes the new row.
+  logRows('section', id, 'create', 'section.create', [], readRows('section', [id], connection), connection)
   const created = getSection(id)
   if (!created) throw new Error('Falha ao criar a seção')
   return created
@@ -81,8 +84,9 @@ export function updateSection(input: UpdateSectionInput): Section {
   }
   if (input.sectionOrder !== undefined) patch.sectionOrder = input.sectionOrder
 
+  const before = readRows('section', [input.id])
   getDatabase().update(sections).set(patch).where(eq(sections.id, input.id)).run()
-  logChange(getSqlite(), 'section', input.id, 'update', input)
+  logRows('section', input.id, 'update', 'section.update', before, readRows('section', [input.id]))
 
   const updated = getSection(input.id)
   if (!updated) throw new AppError('section.notFound', 'Seção não encontrada')
@@ -94,30 +98,44 @@ export function reorderSections(input: ReorderSectionsInput): Section[] {
   const db = getDatabase()
   const timestamp = nowIso()
 
+  const ids = input.items.map((item) => item.id)
   const run = connection.transaction(() => {
+    const before = readRows('section', ids, connection)
     for (const item of input.items) {
       db.update(sections)
         .set({ sectionOrder: item.sectionOrder, updatedAt: timestamp })
         .where(eq(sections.id, item.id))
         .run()
-      logChange(connection, 'section', item.id, 'update', {
-        sectionOrder: item.sectionOrder
-      })
     }
+    // One undo step for the whole new order (plan E24a).
+    if (ids.length > 0) logRows('section', ids[0], 'reorder', 'section.reorder', before, readRows('section', ids, connection), connection)
   })
   run()
 
   return listSections()
 }
 
+/**
+ * Deletes the section with its tasks, as in the original (plan E24a); one
+ * undo step brings both back (the original does not undo this).
+ */
 export function deleteSection(id: string): void {
-  const connection = getSqlite()
-  const timestamp = nowIso()
-  connection
-    .prepare('UPDATE tasks SET section_id = NULL, updated_at = ? WHERE section_id = ?')
-    .run(timestamp, id)
-  connection
-    .prepare('UPDATE sections SET deleted_at = ?, updated_at = ? WHERE id = ?')
-    .run(timestamp, timestamp, id)
-  logChange(connection, 'section', id, 'delete', { id })
+  mutation('section.delete', () => {
+    const connection = getSqlite()
+    const roots = connection
+      .prepare(
+        `SELECT id FROM tasks t
+         WHERE t.section_id = ? AND t.deleted_at IS NULL AND t.archived_at IS NULL
+           AND (t.parent_id IS NULL OR NOT EXISTS (
+             SELECT 1 FROM tasks p WHERE p.id = t.parent_id AND p.section_id = t.section_id
+           ))`
+      )
+      .all(id) as Array<{ id: string }>
+    for (const root of roots) deleteTask(root.id)
+
+    const before = readRows('section', [id], connection)
+    const timestamp = nowIso()
+    connection.prepare('UPDATE sections SET deleted_at = ?, updated_at = ? WHERE id = ?').run(timestamp, timestamp, id)
+    logRows('section', id, 'delete', 'section.delete', before, readRows('section', [id], connection), connection)
+  })
 }

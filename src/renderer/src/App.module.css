@@ -83,3 +83,27 @@
 .retryButton:hover {
   background: var(--accent-solid-hover);
 }
+
+/* Shows the sidebar again when it is hidden (key m, plan E41d). */
+.main {
+  position: relative;
+}
+
+.openSidebar {
+  position: absolute;
+  z-index: 5;
+  top: 14px;
+  left: 12px;
+  display: flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.openSidebar:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}

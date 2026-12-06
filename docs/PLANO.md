@@ -1233,4 +1233,178 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - O E2E de abrir arquivo é vermelho no app anterior.
 - [x] **E19 concluída** (a–f; o f é o E24c).
 - [x] Release v0.6.0 (05/12/2026), publicada a pedido do mantenedor com E37, E22, E21, E20, E40, E23 e E19 (com o E24c). O E41 e o passe de E36/a11y passaram para a v0.7.0. M7 da v0.6.0 pendente.
-- [ ] Próximo: E41 (teclado do original, inclusive E20i e `T`), na v0.7.0.
+- [x] E41 parte 1 (a, c, d, g e E20i), commit `feat: teclado do Todoist (E41)`.
+  - **Mapa do original:** conferido no app 9.37.0 instalado (só leitura). Os identificadores e as teclas vieram do bundle; o layout da ajuda, de screenshots de uma cópia do perfil aberta pelo CDP em `$SCRATCH`, apagadas depois.
+  - **`lib/commands.ts`:**
+    - `KeyBinding.after` para as sequências;
+    - `KeySequence`, com tempo-limite de 1,5 s: a 1ª tecla é do escopo global e, enquanto a 2ª é esperada, a linha da tarefa não pega teclas, então `g t` nunca define a data;
+    - grupos da ajuda como no original (`HELP_GROUPS`);
+    - entradas `scope: 'help'`, só de exibição (sintaxe do quick add e teclas do editor).
+  - **Ações novas:**
+    - `openTask(id, { focus })`, que substituiu o `editTitle`, com os focos título, etiquetas, comentário e lembretes;
+    - `TaskMenu startWith: 'priority'`, só com as prioridades;
+    - `revealTask` (`Shift+G`, foco por `useLayoutEffect`);
+    - `sidebarOpen` (guardado no `localStorage`);
+    - `listRequest` (`a`, `Shift+A`, `Ctrl+Alt+0`, `Alt+P`);
+    - `GoToDialog` (`g p`, `g l`, `g /`);
+    - `focusSidebarOrView` (`F6`, pelas regiões `data-region`).
+  - **Composer:** `Shift+Enter` e `Ctrl+Enter` posicionam a próxima tarefa pelo `orderNextTo`.
+  - **Fica para depois:**
+    - `d`/`Shift+D` (prazo), com o E42;
+    - `g c` (Concluídas), com o E44f;
+    - b (seleção), e (projeto e calendário) e f (arrasto pelo teclado) nas próximas partes.
+  - **Testes:** 4 unit novos do registro (teclas, sequências com tempo-limite, ajuda, grupos). Os 3 mutantes morreram: sem tempo-limite, a linha pegando a 2ª tecla e `t` navegando. O E2E E15 foi atualizado e há 2 E2E novos: `y`, `e`/`z`, `u` sozinho, `g u`, `g p`, `Shift+G`, `Shift+T`, `m` e a ajuda; e `a`, `Shift+A`, Enter e `Ctrl+Enter`.
+- [x] E41 parte 2 (b), commit `feat: seleção do Todoist (E41)`.
+  - **`lib/selection.ts`:** `selectRange` e `extendSelection`, funções puras.
+  - **Teclas e cliques:** os comandos de lista `extendDown`, `extendUp`, `selectAll` e `focusBulkBar` ficam no `onListKeyDown`. As setas de navegação passaram a exigir `shift: false`, porque "símbolos ignoram o Shift" fazia o `Shift+↓` também mover. O `onSelectKey(id, mode)` trata o `Ctrl+clique` e o `Shift+clique`.
+  - **Bug achado pelo E2E e corrigido:** a âncora do intervalo era lida dentro do *updater* do `setSelectedIds`, que roda depois de a âncora mudar.
+  - **Testes:** 2 unit de seleção; casamento das teclas novas no teste do registro; 1 E2E (`x`, `Shift+↓`, `,`, `Ctrl+A`, `Ctrl+clique`, `Shift+clique`).
+- [x] E41 parte 3 (e), commit `feat: teclas de projeto e do calendário (E41)`.
+  - **Escopo `view` no registro:** só vale sem tarefa em foco; o listener global ignora eventos de dentro de `[data-task-id]`. O `OVERLAP` não cruza `view` com `task`, então `t` e `d` podem ter os dois sentidos.
+  - **Despacho:** os pedidos vão pelo `listRequest`. O `MainView` atende os de projeto e o `Shift+V` do Em breve; o `CalendarView` atende `t` e `Shift+←/→`.
+  - **Bug de remontagem evitado:**
+    - o `nonce` vem de um contador da sessão;
+    - o `setActiveView` limpa o pedido;
+    - o calendário ignora o pedido que já existia quando ele montou.
+  - **Diferença que fica para o E44/E45:** no original, `Shift+V` abre o popover "layout e visão"; aqui ele alterna o layout, até o E44 juntar layout e opções num menu só.
+  - **Testes:** 1 unit (escopo `view`, e `t` da tarefa vencendo) e 1 E2E (`p` ordena, `s`, `w`, `Shift+V` no projeto e no Em breve, `Shift+→` e `t` no calendário).
+- [x] E41 parte 4 (f, núcleo), commit `feat: mover tarefas pelo teclado (E41)`.
+  - **Como funciona:** o `Shift+Espaço` na linha foca a alça (`data-drag-handle`) e dispara nela um `keydown` com `code: 'Space'`, a tecla de início do `KeyboardSensor` do dnd-kit. Daí em diante, setas, `Espaço` e `Esc` são do dnd-kit, com os anúncios do catálogo. O `Espaço` de selecionar passou a exigir `shift: false`.
+  - **No E2E:** o dnd-kit liga as setas um instante depois de pegar a tarefa, sem sinal observável. O teste aperta a seta até o anúncio mudar; uma tecla perdida não move nada. Ficou estável em 4 repetições.
+  - **Fica para a parte 5:** soltar uma tarefa num projeto da barra lateral (com `F6` no teclado, e também com o mouse). Hoje a barra lateral tem um `DndContext` próprio, e isso pede um contexto comum no `App`.
+  - **Testes:** casamento de `Shift+Espaço` e `Espaço` no unit; 1 E2E (pegar, mover, soltar; pegar, mover, `Esc`).
+- [x] E41 parte 5 (f restante), commit `feat: soltar tarefas na barra lateral (E41)`. **E41 concluída**, com o E20i; só o `d`/`Shift+D` (prazo) fica para o E42 e o `g c` para o E44f.
+  - **Sem `DndContext` comum:** a barra lateral marca os alvos com `data-drop-target` (`inbox`, `today`, `project:<id>`).
+    - Mouse: o `onDragMove` do `MainView` acha o alvo pelo ponteiro (`elementsFromPoint`).
+    - Teclado: um listener em captura, só durante um arrasto iniciado pelo teclado, trata `F6`, as setas, `Espaço`/`Enter` e `Esc`. Ao soltar, ele encerra o arrasto do dnd-kit com um `Escape` sintético e move a tarefa.
+  - **`lib/sidebarDrop.ts`:** `sidebarDropAction` (Entrada e projeto chamam `moveTasks` no nível de cima e sem seção; Hoje usa o `bulkTasks` `schedule`, que mantém a hora) e os helpers de DOM. O anúncio vai para uma região "live" própria.
+  - **Testes:** 1 unit e 1 E2E (teclado até um projeto; mouse em Hoje). O mutante sem `onDragMove` foi morto no E2E (renderer trocado numa cópia do `app.asar`).
+- [x] E42 parte 1 (a, b, f), commit `feat: prazo da tarefa (E42)`.
+  - **Banco:** migração v15, com `tasks.deadline TEXT` e índice parcial. O prazo foi propagado pelo mapper `toTask`, pelo upsert de `restoreTaskSnapshots` (desfazer, arquivo), por create, update e duplicate e pelo `checkedDeadline`, que recusa hora tanto no banco quanto no zod (`dateKey`). Também chegou aos tipos e à API, à importação do Todoist (`deadline.date` no JSON e coluna `DEADLINE` no CSV), ao BackupBuilder (esquema 15, `NEWER_THAN_LEGACY`) e às factories.
+  - **Interface:**
+    - `DueDatePicker` ganhou o modo `dayOnly`, sem hora e sem repetição, com "Sem prazo";
+    - campo "Prazo" no painel;
+    - item "Prazo" no `TaskMenu` (`startWith: 'deadline'`);
+    - teclas `d` e `Shift+D`;
+    - selo na linha com o ícone de alvo (`lib/deadline.ts`, com `deadlineText` e `deadlineTone`), vermelho quando vence, como no original (conferido num screenshot do app instalado).
+  - **Testes:** 4 db (independente do vencimento, com desfazer; hora recusada; duplicar; migração v14 → v15), 2 unit de exibição, 1 do parser do Todoist e 1 E2E (`d`, seletor sem hora, selo, painel, `Shift+D`, `z`).
+- [x] E42 parte 2 (c, d), commit `feat: prazo no Adicionar tarefa e nos filtros (E42)`.
+  - **Quick add:** `extractDeadline` no parser roda antes dos outros tokens. O `{texto}` passa pelo `parseDue` e só o dia vale; recorrência ou sobra de texto deixam as chaves no título. O resultado vai em `ParsedQuickAdd.deadline`, que entra na prévia e no `useInputBuilder`.
+  - **Filtros:**
+    - `deadlineOn`, `deadlineBefore` e `deadlineAfter` no `FILTER_COLON_PREFIXES`;
+    - `noDeadline` no `FILTER_KEYWORDS`;
+    - `DateField 'deadline'`, comparado por dia;
+    - `{X}` no tokenizador.
+    - `no due date` continua igual a `no date` (como decidido no plano).
+  - **Testes:** 3 unit do parser, 2 de filtro e 1 E2E (`{amanhã}` na prévia e na linha; filtro `prazo antes de: daqui a 3 dias`).
+- [x] E42 parte 3 (e, g), commit `feat: ordenar e agrupar por prazo (E42)`. **E42 concluída.**
+  - **Opções de visão:** `SortBy` e `GroupBy` ganharam `deadline`; o comparador põe as tarefas sem prazo no fim e o `regroup` cria os grupos `deadline:overdue`, `deadline:<dia>` e `deadline:none`.
+  - **Bug achado pelo E2E:** o zod de `settings.viewOptions` tinha os enums escritos à mão e recusava `deadline`. Agora ele usa `SORTS` e `GROUP_BYS` de `@shared/view-options`, e um teste de unidade confere que todo par oferecido passa (vermelho com os enums antigos).
+  - **g (templates):** pela regra do plano, os templates não copiam as datas de vencimento, então também não copiam o prazo; não houve código novo.
+  - **Testes:** 1 unit de ordenação e agrupamentos oferecidos, 1 do `regroup`, 1 da validação e 1 E2E (ordenar e agrupar por prazo na Caixa de entrada).
+- [x] E24 parte 1 (a), commit `feat: desfazer de seções (E24)`.
+  - **Base genérica (`db/rows.ts`):**
+    - `readRows`, `writeRows` (upsert pelas colunas do `PRAGMA table_info`; ignora colunas de outra versão) e `logRows`;
+    - payload `RowHistoryPayload` (`entity` `section`/`filter`/`reminder`/`template`, `before`/`after` com as linhas cruas);
+    - `planRows`: desfazer regrava `before` e remove o que só `after` tinha.
+    - Os códigos novos vão no próprio `label`: o `actionFromLegacyLabel` passou a aceitar códigos válidos.
+  - **Seções:** criar, renomear e reordenar (um passo para a ordem toda) registram as linhas. Excluir virou `mutation('section.delete')`: apaga as tarefas-raiz da seção com o `deleteTask` (que leva as subtarefas) e depois a seção, como no original (conferido no bundle: "a seção e as N tarefas dela serão excluídas"). Desfazer a criação de uma seção tira dela as tarefas que entraram por fora do histórico (mesma regra do projeto no E29.4).
+  - **Interface:** a confirmação conta as tarefas ativas da seção; depois de excluir, a store recarrega e mostra o toast "Seção excluída" com Desfazer.
+  - **Bug pego pelo E2E:** o seletor da contagem usava `section` antes da declaração (TDZ), o que derrubava toda visão de projeto. O TypeScript não acusa isso dentro de closures.
+  - **Testes:**
+    - 3 db novos (criar e renomear, reordenar, excluir com tarefas e subtarefas, com desfazer e refazer);
+    - 3 testes antigos ajustados ao comportamento novo: o passo informativo virou criar comentário, o desfazer da criação do projeto ficou em dois passos e a seção do E29.7 agora morre por fora do histórico;
+    - 1 E2E (excluir seção com tarefa, contagem na confirmação, toast Desfazer). O E2E antigo da seção excluída (E29.7) foi reescrito para o comportamento novo.
+  - **Falha intermitente:** o E2E de subtarefas falhou uma vez na suíte inteira e passou 3 vezes sozinho. Hipótese, não provada: a lista renderiza de novo depois do último `addTask` e o foco cai num elemento que sai da página. O teste agora espera o foco real antes do `Ctrl+]`.
+- [x] E24 parte 2 (b e extras), commit `feat: desfazer de filtros, lembretes e templates (E24)`. **E24 concluída.**
+  - **Mesma base de linhas da parte 1:** `logRows` em `createFilter`, `updateFilter` (editar e favoritar), `reorderFilters` (um passo), `deleteFilter`, `createReminder`, `deleteReminder` (agora lógico, com `deleted_at` da v13), `createTemplateFromProject` e `deleteTemplate`. O teste antigo "reordenar filtros não entra no desfazer (até o E24b)" foi invertido.
+  - **Interface:**
+    - toasts com Desfazer em "Filtro excluído", "Lembrete excluído" e "Template excluído";
+    - o painel recarrega os lembretes quando o `undoSeq` muda (o agendador já consulta o banco periodicamente).
+  - **Testes:** 3 db (filtro: criar, editar, favoritar, reordenar, excluir; lembrete: criar, excluir lógico; template: salvar, excluir; todos com desfazer e refazer) e 1 E2E (excluir filtro e desfazer pelo toast).
+- [x] E44 parte 1 (a–e), commit `feat: Mostrar, as opções de visão do Todoist (E44)`.
+  - **Conferido no app instalado:** screenshots do popover "Mostrar" no Hoje e num projeto, com os presets de cada critério.
+  - **Modelo (`@shared/view-options`):**
+    - `ViewOptions` ganhou `showCompleted` e `filterBy` (`due`, `deadline`, `created`, `priorities`, `labelIds`);
+    - `SortBy 'project'` e `GroupBy 'createdAt'`;
+    - `countViewOptions` (o "Mostrar: N") e `matchesViewFilter`.
+    - **Decisão:** predicados diretos em vez de consultas de texto no motor de filtros. As datas contam as atrasadas, como no estudo ("atrasadas ou hoje").
+    - A validação das preferências passa pelo `normalizeViewOptions`, então configurações da v0.6 (três campos) continuam valendo.
+  - **Seletores:** `buildViewData` virou um invólucro de `buildBaseViewData`. Ele filtra antes e, com "Tarefas concluídas", põe cada concluída sob a mãe aberta ou no fim do grupo (`placeCompleted`). Desligado, não mostra concluídas.
+  - **Interface:** `ViewOptionsButton` reescrito no layout do original:
+    - interruptor "Tarefas concluídas";
+    - seções "Classificar" e "Filtro" recolhíveis;
+    - listas de marcar para Prioridade e Etiqueta (com busca);
+    - "Redefinir tudo" com Desfazer local no toast.
+  - **Fica para o E45:** os blocos de layout (Lista, Painel, Calendário) dentro do popover.
+  - **Testes:**
+    - unit: 4 do modelo e 1 do seletor; 3 testes antigos de concluídas reescritos para o comportamento novo;
+    - E2E: 1 novo (sem vencimento, concluídas, reabrir, redefinir e Desfazer) e 3 ajustados ao botão novo.
+- [x] E44 parte 2 (f), commit `feat: visão Concluídas (E44)`. **E44 concluída.**
+  - **Conferido no app instalado:** o `g c` do original abre o relatório "Tarefas concluídas recentemente", com grupos por dia e linhas "Você concluiu" com tarefa riscada, projeto e data e hora. Os filtros de espaço de trabalho e de pessoas ficaram fora, porque são de colaboração.
+  - **Main:** `listCompletions({ projectId, since, limit })` na `task_completions` (uma linha por conclusão); IPC `completions:list`, com zod.
+  - **Renderer:** `ActiveView { type: 'completed' }`, `CompletedView` e o comando `goCompleted` (`g c`, paleta).
+  - **Testes:** 1 db (ordem, recorrente duas vezes, filtro por projeto, pela Caixa de entrada e por data) e 1 E2E (`g c`, contagem, sem botão de reabrir, filtro por projeto).
+- [x] E43 parte 1 (a, b), commit `feat: duração da tarefa (E43)`.
+  - **Conferido no app instalado:** o botão "Hora" do seletor de data abre "Hora" e "Duração" ("Sem duração", 15m, 30m, 45m, 1h, 1h30m, 2h…), e a linha mostra o intervalo início–fim.
+  - **Banco:**
+    - migração v16, com `duration_amount` e `duration_unit`;
+    - `checkedDuration`: minutos de 1 a 1.439; dias só por importação, até 365;
+    - propagação igual à do prazo: mapper, upsert, create, update, duplicate, zod, tipos e API, BackupBuilder (esquema 16) e factories.
+  - **Interface:**
+    - `lib/duration.ts`, com `formatDuration` no formato do original, `DURATION_CHOICES` e `durationEnd`;
+    - campo "Duração" no `DueDatePicker` (prop `duration`), ao lado da hora;
+    - na linha, o intervalo "15:00–16:30" com hora, ou o selo com o relógio sem hora.
+  - **Testes:** 4 db (com e sem data e desfazer; limites; duplicar; migração v15 → v16), 3 unit de exibição e 1 E2E (intervalo com hora; selo sem hora).
+- [x] E43 parte 2 (c, d, e), commit `feat: duração no Adicionar tarefa, na semana e na importação (E43)`. **E43 concluída.**
+  - **Quick add:** `extractDuration` no parser, depois dos lembretes e antes das datas. Só unidades de tempo valem, então "por 3 meses" fica para a recorrência. Um intervalo vira "às HH:MM" para o `parseDue` marcar o início. O resultado vai em `ParsedQuickAdd.durationAmount`, que entra na prévia (selo do relógio) e na criação.
+  - **Semana do calendário:** o `CalendarChip` virou um bloco com o intervalo e a altura `weekBlockHeight` (1 px por minuto, de 22 a 240). A alça da borda (`role="separator"`) usa `resizedDuration`, em passos de 15 min.
+  - **Fica pendente:** "soltar uma tarefa sem hora num horário cria 30 min" pede uma grade de horas, que a semana do ReaDo não tem (ela lista os blocos em ordem).
+  - **Importação:** `readDuration` lê o `duration` do JSON e as colunas do CSV; a exportação fica com o E49.
+  - **Testes:** 3 unit do parser, 1 de altura e redimensionamento, 1 da importação e 1 E2E (`for 45min` na prévia, `9:30-10:00` na linha, bloco na semana, arrastar a borda até 1h).
+- [x] E46, commit `feat: Quick Find, busca e comandos num menu só (E46)`. **E46 concluída.**
+  - **Conferido no app instalado:** o `Ctrl+K` do original, vazio e com texto. Ele mostra seções por tipo, sem as abas que o plano citava a partir da documentação; sigo o app.
+  - **Uma janela só:**
+    - a `SearchDialog` virou o Quick Find; a `CommandPalette` ficou só com o hook `usePaletteCommands`;
+    - `searchMode: 'all' | 'commands'` na store; o `Ctrl+Shift+P` abre a mesma janela no modo comandos, com o rótulo "Paleta de comandos", e o E2E do E15 continua valendo;
+    - `openSearch` e `openCommandPalette` guardam a tarefa em foco.
+  - **`lib/search.ts`:** resultados de filtros salvos, `looksLikeFilterQuery` (a consulta vai para o `runFilter` do E22) e `recentSearches`/`rememberSearch` (5, no `localStorage`).
+  - **Ações:** "Salvar como filtro" (cria o filtro com a consulta e abre) e "Buscar nas concluídas" (nome e descrição).
+  - **i18n:** a catraca baixou para 213.
+  - **Testes:** 3 unit (filtros, sintaxe, recentes), 1 de desempenho (10 mil tarefas e 2 mil trechos de comentário, abaixo de 50 ms, o melhor de 5) e 1 E2E (comando pelo `Ctrl+K`, `#ObraQF & p1`, buscar nas concluídas). Nomes de projeto com espaço pedem aspas ou `\` na sintaxe de filtros (regra do E22).
+- [x] E34b, commit `feat: quadro pelo teclado (E34b)`.
+  - **`BoardView` reescrito com dnd-kit**, no lugar do arrasto nativo do HTML5:
+    - cartões ordenáveis por coluna e entre colunas;
+    - colunas ordenáveis pela alça (`reorderSections`);
+    - `ShiftSpaceKeyboardSensor`, um `KeyboardSensor` que só começa com `Shift+Espaço`;
+    - anúncios com `data.label`.
+  - **Detecção de colisão:** o que está sob o ponteiro ganha, e um cartão vem antes da coluna, então um cartão solto na parte livre vai para o fim (regra do E34a). No teclado vale o `closestCorners`. O E34a usava o `locator.dragTo` do Playwright, de um movimento só; passou a usar o helper `dragTo`, com passos, porque o dnd-kit precisa dos movimentos intermediários.
+  - **Teclado e colunas:**
+    - `moveCardFocus`: `↑`/`↓` na coluna e `←`/`→` na vizinha;
+    - colunas recolhíveis (`reado.collapsedColumns`, por projeto);
+    - "Sem seção" sempre primeiro;
+    - 50 cartões por coluna (`CARD_PAGE`).
+  - **Testes:**
+    - 1 E2E: foco entre colunas, `Shift+Espaço` e `→` movem o cartão, a coluna recolhida persiste depois de reiniciar (`closeApp(handle, true)` guarda o perfil);
+    - perf: 2 mil cartões em 4 colunas abrem em 26 ms medidos na página, com 200 cartões na tela (orçamento de 900 ms, o mesmo das visões no E36h).
+- [x] E45, commit `feat: layouts em todas as visões (E45)`. **E45 concluída.**
+  - **Modelo:** `ViewOptions.layout` (`list`, `board` ou `calendar`, fora do "Mostrar: N") e `LAYOUTS` no zod. Nos projetos, lista e painel continuam no `view_style` (o `changeLayout` grava ali e limpa o `layout`); calendário fica no `layout`.
+  - **Interface:**
+    - blocos de layout no `ViewOptionsButton`, como no original (a Tabela fica no Backlog);
+    - os botões de lista, quadro e calendário do cabeçalho saíram (a catraca de i18n baixou para 203);
+    - `Shift+V` abre o popover (`openRequest`), como o "Change layout & view" do original. Isso fecha a diferença anotada no E41e.
+  - **Quadro fora de projeto:** `GroupBoardView`, com as colunas vindas de `view.groups`. `lib/groupBoard.ts` traz o `groupDropChange` (dia, prioridade, projeto, etiqueta). É regra do ReaDo, porque o original não foi observado nesse ponto.
+  - **Calendário:** o `calendarTasks` limita às tarefas do projeto, da etiqueta ou do resultado do filtro.
+  - **E2E:** o helper `setLayout` (abre o "Mostrar" e escolhe o bloco) substituiu os cliques nos botões antigos em 10 lugares.
+  - **Falha intermitente corrigida no E41f:** soltar na barra lateral com o mouse falhou uma vez na suíte inteira e passou 3 vezes sozinho. Hipótese, não provada: sob carga, o último `onDragMove` não é processado antes do `mouseup`. O `onDragEnd` agora recalcula o alvo pela posição final.
+  - **Testes:** 1 unit do layout, 1 do `groupDropChange` e 1 E2E (Hoje em painel por prioridade, arrastar para "Prioridade 1"; filtro em calendário).
+- [x] Passe de E36 e de acessibilidade da v0.7.0, commit `fix: passe de desempenho e de acessibilidade (v0.7.0)`.
+  - **axe:** o `a11y.spec.ts` cobre também ajuda, Quick Find, "Mostrar", "Abrir um projeto…", calendário semanal e Concluídas, nos dois temas. Ele achou `label-content-name-mismatch` (sério) nos seletores de Prioridade e Etiqueta do "Mostrar". Corrigido com `aria-labelledby` (rótulo da linha mais o valor visível).
+  - **Desempenho, perf-fixture de 10 mil tarefas, medido nesta bateria:**
+    - visões: Hoje 25 ms, Em breve 19 ms, projeto 30 ms e filtro 19 ms (orçamento de 900);
+    - concluir: 58 ms (orçamento de 450); busca: 9 ms; reordenar: 586 ms (orçamento de 3.000); desfazer: 206 ms; lote: 315 ms; Produtividade: 56 ms;
+    - nenhuma tarefa longa;
+    - quadro de 2 mil cartões: 24 ms.
+- [x] Release v0.7.0 (06/12/2026), publicada a pedido do mantenedor com E41, E42, E24, E44, E43, E46, E34b, E45 e o passe de E36/a11y. Banco no esquema 16. M7 da v0.7.0 pendente.
+  - **Falha intermitente do E41f, causa ainda não achada:** o soltar com o mouse em Hoje falhou de novo na bateria da release, já com a correção do E45. A hipótese de carga caiu: com todas as CPUs ocupadas, o teste passou 8 vezes seguidas; sozinho, passou 12 vezes; a suíte inteira passou 5 de 7 vezes. O teste agora faz o arrasto passo a passo e confere, antes de soltar, que o arrasto começou e que Hoje está marcado como alvo. Se a falha voltar, a mensagem diz em que fase foi. A correção do E45 (alvo pela posição final do ponteiro) ficou, porque é correta por si.
+- [ ] Próximo: v0.8.0, pela ordem de "Releases e ordem".

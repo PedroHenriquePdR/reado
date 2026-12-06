@@ -13,6 +13,7 @@ import {
   Flag,
   FolderInput,
   Link,
+  Target,
   Trash2
 } from 'lucide-react'
 import { parseDateKey } from '@shared/date'
@@ -55,7 +56,7 @@ interface TaskMenuProps {
    */
   onIdle?: () => void
   /** Opens straight on one of its dialogs (keys D, M, Delete; the palette). */
-  startWith?: 'schedule' | 'move' | 'delete'
+  startWith?: 'schedule' | 'move' | 'delete' | 'priority' | 'deadline'
 }
 
 /**
@@ -92,7 +93,11 @@ export function TaskMenu({
   const [pickerOpen, setPickerOpen] = useState(startWith === 'schedule')
   const [moveOpen, setMoveOpen] = useState(startWith === 'move')
   const [confirmDelete, setConfirmDelete] = useState(startWith === 'delete')
-  const idle = !open && !pickerOpen && !moveOpen && !confirmDelete
+  // Key y (plan E41a): only the priorities, under the task.
+  const [priorityOpen, setPriorityOpen] = useState(startWith === 'priority')
+  // Key d and the menu item (plan E42b): the deadline, a day only.
+  const [deadlineOpen, setDeadlineOpen] = useState(startWith === 'deadline')
+  const idle = !open && !pickerOpen && !moveOpen && !confirmDelete && !priorityOpen && !deadlineOpen
   useEffect(() => {
     if (idle) onIdle?.()
   }, [idle, onIdle])
@@ -127,6 +132,7 @@ export function TaskMenu({
 
   const items: MenuEntry[] = [
     { id: 'schedule', label: t('taskMenu.schedule'), icon: <CalendarDays size={14} />, items: schedule },
+    { id: 'deadline', label: t('deadline.field'), icon: <Target size={14} />, onSelect: () => setDeadlineOpen(true) },
     { id: 'priority', label: t('taskMenu.priority'), icon: <Flag size={14} />, items: priorities },
     // "Adiar" (plan E40a): recurring to the next occurrence, others to the next day.
     {
@@ -238,6 +244,25 @@ export function TaskMenu({
         placement="bottom-end"
         label={t('taskMenu.label')}
         items={items}
+      />
+      <DueDatePicker
+        open={deadlineOpen}
+        onClose={() => setDeadlineOpen(false)}
+        anchorRef={anchorRef}
+        due={{ dueDate: task.deadline, dueDatetime: null, dueString: null }}
+        now={now}
+        startOfWeek={startOfWeek}
+        timeFormat={timeFormat}
+        dayOnly
+        onApply={(change) => void updateTask({ id: task.id, deadline: change.dueDate ?? null })}
+      />
+      <Menu
+        open={priorityOpen}
+        onClose={() => setPriorityOpen(false)}
+        anchorRef={anchorRef}
+        placement="bottom-end"
+        label={t('taskMenu.priority')}
+        items={priorities}
       />
       <DueDatePicker
         open={pickerOpen}

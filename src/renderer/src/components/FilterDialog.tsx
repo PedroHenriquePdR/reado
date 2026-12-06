@@ -30,7 +30,9 @@ const EXAMPLES = [
   'esta semana',
   'hoje, amanhã',
   '##Trabalho',
-  'vencimento antes de: segunda'
+  'vencimento antes de: segunda',
+  // The deadline (plan E42d).
+  'prazo antes de: sexta'
 ]
 
 export function FilterDialog({
