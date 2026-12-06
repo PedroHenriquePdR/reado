@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Passe de desempenho e de acessibilidade (v0.7.0)
+
+- **Acessibilidade:** a verificação automática (axe, temas claro e escuro) passou a cobrir também as telas novas: a ajuda de atalhos, o Quick Find, o "Mostrar", o seletor de projeto, o calendário semanal e as Concluídas.
+- **Correção:** os campos Prioridade e Etiqueta do "Mostrar" agora incluem o valor visível no nome lido pelo leitor de tela ("Prioridade Todos"). Isso vale para quem usa reconhecimento de voz.
+- **Desempenho:** com 10 mil tarefas, os orçamentos seguem folgados: as visões abrem em 19–30 ms, concluir uma tarefa leva 58 ms e a busca 9 ms. Um quadro de 2 mil cartões abre em 24 ms.
+
 ### Layouts em todas as visões (E45)
 
 - **Layout no "Mostrar":** Lista, Painel e Calendário passaram para o popover "Mostrar", como no Todoist, e valem por visão: Caixa de entrada, Hoje, Em breve, projetos, etiquetas e filtros. Os botões separados do cabeçalho saíram. Nos projetos, lista e painel continuam guardados no projeto.

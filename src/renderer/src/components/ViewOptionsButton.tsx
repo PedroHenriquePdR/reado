@@ -65,7 +65,11 @@ export function ViewOptionsButton({ viewType, options, onChange, layout, onLayou
     direction: useId(),
     due: useId(),
     deadline: useId(),
-    created: useId()
+    created: useId(),
+    priorityLabel: useId(),
+    priorityValue: useId(),
+    labelLabel: useId(),
+    labelValue: useId()
   }
   const groupings = groupingsFor(viewType)
   const count = countViewOptions(options)
@@ -275,15 +279,16 @@ export function ViewOptionsButton({ viewType, options, onChange, layout, onLayou
                 </select>
               </div>
               <div className={styles.row}>
-                <span>{t('viewOptions.filters.priority')}</span>
+                <span id={ids.priorityLabel}>{t('viewOptions.filters.priority')}</span>
                 <button
                   type="button"
                   className={styles.picker}
                   aria-expanded={picking === 'priorities'}
-                  aria-label={t('viewOptions.filters.priority')}
+                  // The visible text is part of the name (WCAG 2.5.3): "Prioridade Todos".
+                  aria-labelledby={`${ids.priorityLabel} ${ids.priorityValue}`}
                   onClick={() => setPicking((value) => (value === 'priorities' ? null : 'priorities'))}
                 >
-                  {summary(filter.priorities?.map((priority) => `P${priority}`))}
+                  <span id={ids.priorityValue}>{summary(filter.priorities?.map((priority) => `P${priority}`))}</span>
                   <ChevronDown size={14} aria-hidden />
                 </button>
               </div>
@@ -304,15 +309,17 @@ export function ViewOptionsButton({ viewType, options, onChange, layout, onLayou
               ) : null}
               {viewType !== 'label' ? (
                 <div className={styles.row}>
-                  <span>{t('viewOptions.filters.label')}</span>
+                  <span id={ids.labelLabel}>{t('viewOptions.filters.label')}</span>
                   <button
                     type="button"
                     className={styles.picker}
                     aria-expanded={picking === 'labels'}
-                    aria-label={t('viewOptions.filters.label')}
+                    aria-labelledby={`${ids.labelLabel} ${ids.labelValue}`}
                     onClick={() => setPicking((value) => (value === 'labels' ? null : 'labels'))}
                   >
-                    {summary(filter.labelIds?.map((id) => labels.find((label) => label.id === id)?.name ?? id))}
+                    <span id={ids.labelValue}>
+                      {summary(filter.labelIds?.map((id) => labels.find((label) => label.id === id)?.name ?? id))}
+                    </span>
                     <ChevronDown size={14} aria-hidden />
                   </button>
                 </div>

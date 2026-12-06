@@ -89,13 +89,55 @@ test.describe('acessibilidade (axe)', () => {
         await expect(page.getByRole('img', { name: 'Prioridade 1' })).toBeVisible()
         found['quadro'] = await seriousViolations(page)
 
+        // Screens of v0.7.0 (the release's accessibility pass).
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+        await page.keyboard.press('?')
+        await expect(page.getByRole('dialog', { name: 'Atalhos de teclado' })).toBeVisible()
+        found['ajuda'] = await seriousViolations(page)
+        await page.keyboard.press('Escape')
+
+        await page.keyboard.press('Control+k')
+        const find = page.getByRole('dialog', { name: 'Buscar' })
+        await find.getByRole('textbox').fill('axe')
+        await expect(find.getByText('Tarefas', { exact: true })).toBeVisible()
+        found['quick find'] = await seriousViolations(page)
+        await page.keyboard.press('Escape')
+
+        await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+        await expect(page.getByRole('dialog', { name: 'Opções de visão' })).toBeVisible()
+        found['mostrar'] = await seriousViolations(page)
+        await page.keyboard.press('Escape')
+
+        await page.keyboard.press('g')
+        await page.keyboard.press('p')
+        await expect(page.getByRole('dialog', { name: 'Abrir um projeto…' })).toBeVisible()
+        found['abrir projeto'] = await seriousViolations(page)
+        await page.keyboard.press('Escape')
+
+        await page.keyboard.press('g')
+        await page.keyboard.press('u')
+        await setLayout(page, 'Calendário')
+        await page.getByRole('button', { name: 'Semana', exact: true }).click()
+        found['calendário semanal'] = await seriousViolations(page)
+
+        await page.keyboard.press('g')
+        await page.keyboard.press('c')
+        await expect(page.getByRole('heading', { level: 1, name: 'Concluídas' })).toBeVisible()
+        found['concluídas'] = await seriousViolations(page)
+
         expect(found).toEqual({
           lista: [],
           painel: [],
           preferências: [],
           adicionar: [],
           produtividade: [],
-          quadro: []
+          quadro: [],
+          ajuda: [],
+          'quick find': [],
+          mostrar: [],
+          'abrir projeto': [],
+          'calendário semanal': [],
+          concluídas: []
         })
       } finally {
         await closeApp(handle)

@@ -1398,4 +1398,11 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **E2E:** o helper `setLayout` (abre o "Mostrar" e escolhe o bloco) substituiu os cliques nos botões antigos em 10 lugares.
   - **Falha intermitente corrigida no E41f:** soltar na barra lateral com o mouse falhou uma vez na suíte inteira e passou 3 vezes sozinho. Hipótese, não provada: sob carga, o último `onDragMove` não é processado antes do `mouseup`. O `onDragEnd` agora recalcula o alvo pela posição final.
   - **Testes:** 1 unit do layout, 1 do `groupDropChange` e 1 E2E (Hoje em painel por prioridade, arrastar para "Prioridade 1"; filtro em calendário).
-- [ ] Próximo: passe de E36 e de acessibilidade (v0.7.0).
+- [x] Passe de E36 e de acessibilidade da v0.7.0, commit `fix: passe de desempenho e de acessibilidade (v0.7.0)`.
+  - **axe:** o `a11y.spec.ts` cobre também ajuda, Quick Find, "Mostrar", "Abrir um projeto…", calendário semanal e Concluídas, nos dois temas. Ele achou `label-content-name-mismatch` (sério) nos seletores de Prioridade e Etiqueta do "Mostrar". Corrigido com `aria-labelledby` (rótulo da linha mais o valor visível).
+  - **Desempenho, perf-fixture de 10 mil tarefas, medido nesta bateria:**
+    - visões: Hoje 25 ms, Em breve 19 ms, projeto 30 ms e filtro 19 ms (orçamento de 900);
+    - concluir: 58 ms (orçamento de 450); busca: 9 ms; reordenar: 586 ms (orçamento de 3.000); desfazer: 206 ms; lote: 315 ms; Produtividade: 56 ms;
+    - nenhuma tarefa longa;
+    - quadro de 2 mil cartões: 24 ms.
+- [ ] Próximo: M7 da v0.7.0 (manual, no Windows) e a release v0.7.0 (só com o OK do mantenedor).
