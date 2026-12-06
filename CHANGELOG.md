@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Preparo da assinatura de código (E3)
+
+- O build está pronto para assinar no macOS (com notarização) e no Windows assim que houver certificados: basta cadastrar os secrets no GitHub. Sem eles, os instaladores continuam saindo sem assinatura, como antes.
+- O CI confere a assinatura quando ela existe, e o guia [docs/ASSINATURA.md](docs/ASSINATURA.md) explica os secrets, a renovação e a expiração.
+
 ### Documentação e screenshots (E10)
 
 - Screenshots refeitas com o diálogo de Preferências novo (o script abre a Caixa de entrada, porque o app agora começa em Hoje).

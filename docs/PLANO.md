@@ -1904,4 +1904,15 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - MILESTONES marca as etapas da v0.9.0 como feitas;
     - o DESENVOLVIMENTO ganhou as regras de i18n (`useT`/`uiT`/`intlLocale`/`mainT`/`bootT`, plural, o teste de completude), os helpers novos de E2E e três armadilhas.
   - **Itens antigos do E10:** os do código já tinham saído nas versões anteriores; o "Esta semana" e os exemplos do filtro agora seguem o idioma.
-- [ ] Próximo: preparo do E3 (assinatura), depois o passe E36/a11y, o M7 e a release (só com OK).
+- [x] Preparo do E3 (a, b, c, e), commit `build: preparo da assinatura de código (E3)`.
+  - **Lido no electron-builder 26.18 instalado:** a identidade e a notarização já dependem só do ambiente (`notarizeIfProvided`); sem identidade, nada é assinado.
+  - **a.** `build/entitlements.mac.plist` versionado (só JIT e memória executável do V8); `hardenedRuntime` e `entitlements` explícitos no `electron-builder.yml`. Só valem num build assinado.
+  - **b.** Windows pelo ambiente (`WIN_CSC_LINK`/`WIN_CSC_KEY_PASSWORD`). O `publisherName` fica fora do yml e só entra na linha de comando do build assinado, para o updater não recusar updates sem assinatura.
+  - **c.** `build.yml`:
+    - `CSC_IDENTITY_AUTO_DISCOVERY=false` saiu do job inteiro e foi para o passo "Package (unsigned)";
+    - `SIGN_MAC`/`SIGN_WIN` só ligam em tag e com o secret presente (pelo `matrix.os`, porque o `runner` não existe no `env` do job);
+    - verificação condicional (`codesign`, `spctl`, `stapler`; `signtool verify /pa`).
+  - **d.** O `autoInstallOnAppQuit` continua desligado; reativar faz parte da conclusão do M8, como está no guia.
+  - **e.** `docs/ASSINATURA.md`: secrets, base64, conclusão do M8, renovação e expiração, e o cuidado com a troca do titular no Windows.
+  - **Prova de que o build sem assinatura não mudou:** `build.yml` disparado à mão na branch (resultado abaixo).
+- [ ] Próximo: passe E36/a11y, depois o M7 e a release (só com OK).
