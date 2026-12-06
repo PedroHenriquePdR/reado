@@ -1387,4 +1387,15 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:**
     - 1 E2E: foco entre colunas, `Shift+Espaço` e `→` movem o cartão, a coluna recolhida persiste depois de reiniciar (`closeApp(handle, true)` guarda o perfil);
     - perf: 2 mil cartões em 4 colunas abrem em 26 ms medidos na página, com 200 cartões na tela (orçamento de 900 ms, o mesmo das visões no E36h).
-- [ ] Próximo: E45 (layouts em todas as visões).
+- [x] E45, commit `feat: layouts em todas as visões (E45)`. **E45 concluída.**
+  - **Modelo:** `ViewOptions.layout` (`list`, `board` ou `calendar`, fora do "Mostrar: N") e `LAYOUTS` no zod. Nos projetos, lista e painel continuam no `view_style` (o `changeLayout` grava ali e limpa o `layout`); calendário fica no `layout`.
+  - **Interface:**
+    - blocos de layout no `ViewOptionsButton`, como no original (a Tabela fica no Backlog);
+    - os botões de lista, quadro e calendário do cabeçalho saíram (a catraca de i18n baixou para 203);
+    - `Shift+V` abre o popover (`openRequest`), como o "Change layout & view" do original. Isso fecha a diferença anotada no E41e.
+  - **Quadro fora de projeto:** `GroupBoardView`, com as colunas vindas de `view.groups`. `lib/groupBoard.ts` traz o `groupDropChange` (dia, prioridade, projeto, etiqueta). É regra do ReaDo, porque o original não foi observado nesse ponto.
+  - **Calendário:** o `calendarTasks` limita às tarefas do projeto, da etiqueta ou do resultado do filtro.
+  - **E2E:** o helper `setLayout` (abre o "Mostrar" e escolhe o bloco) substituiu os cliques nos botões antigos em 10 lugares.
+  - **Falha intermitente corrigida no E41f:** soltar na barra lateral com o mouse falhou uma vez na suíte inteira e passou 3 vezes sozinho. Hipótese, não provada: sob carga, o último `onDragMove` não é processado antes do `mouseup`. O `onDragEnd` agora recalcula o alvo pela posição final.
+  - **Testes:** 1 unit do layout, 1 do `groupDropChange` e 1 E2E (Hoje em painel por prioridade, arrastar para "Prioridade 1"; filtro em calendário).
+- [ ] Próximo: passe de E36 e de acessibilidade (v0.7.0).

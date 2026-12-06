@@ -74,7 +74,7 @@ const boardCollision: CollisionDetection = (args) => {
 }
 
 /** Shift+Space picks a card or a column up, as in the original (plan E34b, E41f). */
-class ShiftSpaceKeyboardSensor extends KeyboardSensor {
+export class ShiftSpaceKeyboardSensor extends KeyboardSensor {
   static activators = [
     {
       eventName: 'onKeyDown' as const,
@@ -361,7 +361,7 @@ function BoardColumnView({
   )
 }
 
-function BoardCard({
+export function BoardCard({
   task,
   now,
   timeFormat,

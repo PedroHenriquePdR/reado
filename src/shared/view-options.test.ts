@@ -4,6 +4,7 @@ import {
   DEFAULT_VIEW_OPTIONS,
   compareDayOrder,
   countViewOptions,
+  isDefaultViewOptions,
   matchesViewFilter,
   groupingsFor,
   isManualOrder,
@@ -181,5 +182,14 @@ describe('opções de visão do original (E44)', () => {
     const rank = new Map([['p1', 0], ['p2', 1]])
     const sorted = [...tasks].sort(taskComparator({ sortBy: 'project', sortDirection: 'asc' }, undefined, rank))
     expect(sorted.map((task) => task.id)).toEqual(['inbox', 'a', 'b'])
+  })
+})
+
+describe('layout por visão (E45a)', () => {
+  it('guarda lista, quadro ou calendário; não conta no "Mostrar: N"', () => {
+    expect(normalizeViewOptions({ layout: 'calendar' }).layout).toBe('calendar')
+    expect(normalizeViewOptions({ layout: 'tabela' }).layout).toBeUndefined()
+    expect(countViewOptions({ ...DEFAULT_VIEW_OPTIONS, layout: 'board' })).toBe(0)
+    expect(isDefaultViewOptions({ ...DEFAULT_VIEW_OPTIONS, layout: 'board' })).toBe(false)
   })
 })

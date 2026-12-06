@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { addTask, closeApp, createProject, launchApp } from './helpers'
+import { addTask, closeApp, createProject, launchApp, setLayout } from './helpers'
 
 /**
  * Automated accessibility check (plan E37f): no serious or critical axe
@@ -84,7 +84,7 @@ test.describe('acessibilidade (axe)', () => {
         await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
         await expect(quickAdd).toBeHidden()
         await page.getByRole('complementary').getByRole('button', { name: /^Quadro/ }).click()
-        await page.getByRole('button', { name: 'Visualização em quadro' }).click()
+        await setLayout(page, 'Painel')
         await expect(page.getByRole('region', { name: 'Tarefas' })).toBeVisible()
         await expect(page.getByRole('img', { name: 'Prioridade 1' })).toBeVisible()
         found['quadro'] = await seriousViolations(page)

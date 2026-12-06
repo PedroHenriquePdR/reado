@@ -556,6 +556,8 @@ export const en: Catalog = {
       'Your data stays on this computer only. The internet is used only to look for updates, when you ask.'
   },
   viewOptions: {
+    layout: 'Layout',
+    layouts: { list: 'List', board: 'Board', calendar: 'Calendar' },
     show: 'Display',
     showCount: 'Display: {count}',
     completed: 'Completed tasks',

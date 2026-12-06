@@ -32,9 +32,7 @@ import {
   Hash,
   Inbox,
   Keyboard,
-  LayoutGrid,
   LayoutTemplate,
-  List,
   ListChecks,
   ListPlus,
   MoreHorizontal,
@@ -53,7 +51,8 @@ import {
   viewOptionsKey,
   withViewOptions,
   type ListViewType,
-  type ViewOptions
+  type ViewOptions,
+  type ViewLayout
 } from '@shared/view-options'
 import {
   MAX_PROJECT_LEVELS,
@@ -92,6 +91,7 @@ import { extendSelection, selectRange } from '../lib/selection'
 import { markSidebarDropTarget, sidebarDropAction, sidebarDropTargetAt, sidebarDropTargets } from '../lib/sidebarDrop'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 import { BoardView } from './BoardView'
+import { GroupBoardView } from './GroupBoardView'
 import { BulkActionBar } from './BulkActionBar'
 import { CalendarView } from './CalendarView'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -178,7 +178,6 @@ export function MainView(): React.JSX.Element {
   const [editLabelOpen, setEditLabelOpen] = useState(false)
   const [confirmDeleteLabel, setConfirmDeleteLabel] = useState(false)
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
-  const [upcomingMode, setUpcomingMode] = useState<'list' | 'calendar'>('list')
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null)
@@ -370,9 +369,15 @@ export function MainView(): React.JSX.Element {
 
   const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
     setActiveTaskId(null)
-    const sidebarTarget = sidebarTargetRef.current
+    // With the mouse, the final position decides: the last move may not have
+    // been handled yet when the button is released (seen under load).
+    const start = event.activatorEvent
+    const sidebarTarget =
+      start instanceof PointerEvent || start instanceof MouseEvent
+        ? sidebarDropTargetAt(start.clientX + event.delta.x, start.clientY + event.delta.y)
+        : sidebarTargetRef.current
+    setSidebarTarget(null)
     if (sidebarTarget) {
-      setSidebarTarget(null)
       await dropOnSidebar(String(event.active.id), sidebarTarget)
       return
     }
@@ -539,8 +544,26 @@ export function MainView(): React.JSX.Element {
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
   }, [activeView, pasteFilesAsTasks])
-  const isBoard = isProjectView && view.project?.viewStyle === 'board'
-  const isCalendar = activeView.type === 'upcoming' && upcomingMode === 'calendar'
+  // Layout per view (plan E45a): the saved one, else a project's view_style, else the list.
+  const layout: ViewLayout = viewOptions.layout ?? (view.project?.viewStyle === 'board' ? 'board' : 'list')
+  const isBoard = layout === 'board'
+  const isCalendar = layout === 'calendar'
+  const changeLayout = (next: ViewLayout): void => {
+    // A project keeps list and board in its own view_style (backups, import).
+    if (view.project && next !== 'calendar') {
+      if (view.project.viewStyle !== next) void updateProject({ id: view.project.id, viewStyle: next })
+      changeViewOptions({ ...viewOptions, layout: undefined })
+    } else {
+      changeViewOptions({ ...viewOptions, layout: next })
+    }
+  }
+  // Tasks the calendar shows: the view's own (plan E45c).
+  const calendarTasks = useMemo(() => {
+    if (activeView.type === 'project') return tasks.filter((task) => task.projectId === activeView.id)
+    if (activeView.type === 'label') return tasks.filter((task) => task.labelIds.includes(activeView.id))
+    if (activeView.type === 'filter') return view.groups.flatMap((group) => flattenTree(group.tasks))
+    return tasks
+  }, [activeView, tasks, view.groups])
   const canSelect = !isBoard && !isCalendar
   const allSelectableIds = useMemo(
     () => view.groups.flatMap((group) => flattenVisible(group.tasks, collapsedSet).map((row) => row.node.id)),
@@ -601,13 +624,9 @@ export function MainView(): React.JSX.Element {
       const sorts = { sortDate: 'dueDate', sortPriority: 'priority', sortName: 'name' } as const
       if (listRequest.action === 'addSection') setAddSectionOpen(true)
       else if (listRequest.action === 'projectActions') setMenuOpen(true)
-      else if (listRequest.action === 'toggleLayout') {
-        void updateProject({ id: view.project.id, viewStyle: view.project.viewStyle === 'board' ? 'list' : 'board' })
-      } else if (listRequest.action in sorts && !isBoard) {
+      else if (listRequest.action in sorts && !isBoard) {
         changeViewOptions({ ...viewOptions, sortBy: sorts[listRequest.action as keyof typeof sorts] })
       }
-    } else if (activeView.type === 'upcoming' && listRequest.action === 'toggleLayout') {
-      setUpcomingMode(upcomingMode === 'calendar' ? 'list' : 'calendar')
     }
     // Only a new request runs this.
   }, [listRequest?.nonce])
@@ -769,40 +788,15 @@ export function MainView(): React.JSX.Element {
               </button>
             ) : null}
           </div>
-          {listType && !isBoard && !isCalendar ? (
+          {listType ? (
             <ViewOptionsButton
               viewType={listType}
               options={viewOptions}
               onChange={changeViewOptions}
+              layout={layout}
+              onLayout={changeLayout}
+              openRequest={listRequest?.action === 'toggleLayout' ? listRequest.nonce : undefined}
             />
-          ) : null}
-          {view.project ? (
-            <div className={styles.viewToggle} role="group" aria-label="Modo de visualização">
-              <button
-                className={styles.viewToggleButton}
-                data-active={view.project.viewStyle !== 'board'}
-                onClick={() =>
-                  void updateProject({ id: view.project!.id, viewStyle: 'list' })
-                }
-                title="Visualização em lista"
-                aria-label="Visualização em lista"
-                aria-pressed={view.project.viewStyle !== 'board'}
-              >
-                <List size={15} />
-              </button>
-              <button
-                className={styles.viewToggleButton}
-                data-active={view.project.viewStyle === 'board'}
-                onClick={() =>
-                  void updateProject({ id: view.project!.id, viewStyle: 'board' })
-                }
-                title="Visualização em quadro"
-                aria-label="Visualização em quadro"
-                aria-pressed={view.project.viewStyle === 'board'}
-              >
-                <LayoutGrid size={15} />
-              </button>
-            </div>
           ) : null}
           {view.project ? (
             <div className={styles.menuWrap}>
@@ -878,30 +872,6 @@ export function MainView(): React.JSX.Element {
                   }
                 ]}
               />
-            </div>
-          ) : null}
-          {activeView.type === 'upcoming' ? (
-            <div className={styles.viewToggle} role="group" aria-label="Modo de visualização">
-              <button
-                className={styles.viewToggleButton}
-                data-active={upcomingMode === 'list'}
-                onClick={() => setUpcomingMode('list')}
-                title="Visualização em lista"
-                aria-label="Visualização em lista"
-                aria-pressed={upcomingMode === 'list'}
-              >
-                <List size={15} />
-              </button>
-              <button
-                className={styles.viewToggleButton}
-                data-active={upcomingMode === 'calendar'}
-                onClick={() => setUpcomingMode('calendar')}
-                title="Visualização em calendário"
-                aria-label="Visualização em calendário"
-                aria-pressed={upcomingMode === 'calendar'}
-              >
-                <CalendarDays size={15} />
-              </button>
             </div>
           ) : null}
           {view.label ? (
@@ -1020,9 +990,14 @@ export function MainView(): React.JSX.Element {
         <div className={styles.scroll}>
           <BoardView project={view.project} now={now} timeFormat={timeFormat} />
         </div>
+      ) : isBoard ? (
+        // Outside a project the columns are the view's groups (plan E45b).
+        <div className={styles.scroll}>
+          <GroupBoardView groups={view.groups} now={now} timeFormat={timeFormat} />
+        </div>
       ) : isCalendar ? (
         <div className={styles.scroll}>
-          <CalendarView tasks={tasks} now={now} timeFormat={timeFormat} />
+          <CalendarView tasks={calendarTasks} now={now} timeFormat={timeFormat} />
         </div>
       ) : (
       <DndContext

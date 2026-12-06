@@ -10,6 +10,7 @@ import {
   createProfile,
   createProject,
   dragTo,
+  setLayout,
   expectToast,
   fixturePath,
   launchApp,
@@ -755,7 +756,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(group(dayKey(1))).toContainText('No dia vazio E2E')
 
       // Calendar: drag a chip to another day (E12c).
-      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      await setLayout(page, 'Calendário')
       const chip = page.locator(`[data-day="${dayKey(1)}"]`).getByRole('button', { name: /Mover E2E/ })
       await dragTo(page, chip, page.locator(`[data-day="${dayKey(2)}"]`))
       await expect(page.locator(`[data-day="${dayKey(2)}"]`)).toContainText('Mover E2E')
@@ -888,7 +889,7 @@ test.describe('ReaDo empacotado', () => {
         await dialog.getByRole('button', { name: 'Adicionar seção' }).click()
         await expect(dialog).toBeHidden()
       }
-      await page.getByRole('button', { name: 'Visualização em quadro' }).click()
+      await setLayout(page, 'Painel')
 
       const column = (name: string) => page.getByRole('region', { name, exact: true })
       const addCard = async (name: string, content: string): Promise<void> => {
@@ -2376,7 +2377,7 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       const nav = page.getByRole('navigation', { name: 'Navegação principal' })
       await nav.getByRole('button', { name: /^Em breve/ }).click()
-      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      await setLayout(page, 'Calendário')
       const cell = page.locator(`[data-day="${today}"]`)
 
       // Month: 3 tasks and "+2 mais", which opens the whole day.
@@ -2410,7 +2411,7 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
-      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      await setLayout(page, 'Calendário')
       await expect(page.getByRole('button', { name: 'Semana', exact: true })).toHaveAttribute('aria-pressed', 'true')
     } finally {
       await closeApp(handle)
@@ -2432,7 +2433,7 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
-      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      await setLayout(page, 'Calendário')
       const grid = page.getByRole('grid')
       await expect(grid).toBeVisible()
 
@@ -2801,18 +2802,25 @@ test.describe('ReaDo empacotado', () => {
 
       // Shift+V: board, and back.
       await blur()
+      // Shift+V opens "Mostrar" on the layouts, as the original (plan E45d).
       await page.keyboard.press('Shift+V')
-      await expect(page.getByRole('button', { name: 'Visualização em quadro' })).toHaveAttribute('aria-pressed', 'true')
-      await page.keyboard.press('Shift+V')
-      await expect(page.getByRole('button', { name: 'Visualização em lista' })).toHaveAttribute('aria-pressed', 'true')
+      const display = page.getByRole('dialog', { name: 'Opções de visão' })
+      await display.getByRole('button', { name: 'Painel', exact: true }).click()
+      await expect(display.getByRole('button', { name: 'Painel', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator('[data-board]')).toBeVisible()
+      await display.getByRole('button', { name: 'Lista', exact: true }).click()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('[data-board]')).toHaveCount(0)
 
       // Upcoming: Shift+V shows the calendar; Shift+→ moves on, t comes back.
       await page.keyboard.press('g')
       await page.keyboard.press('u')
       await blur()
       await page.keyboard.press('Shift+V')
+      await page.getByRole('dialog', { name: 'Opções de visão' }).getByRole('button', { name: 'Calendário', exact: true }).click()
+      await page.keyboard.press('Escape')
       const title = page.locator('[aria-live="polite"]').first()
-      await expect(page.getByRole('button', { name: 'Visualização em calendário' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('button', { name: 'Semana', exact: true })).toBeVisible()
       const before = await title.textContent()
       await blur()
       await page.keyboard.press('Shift+ArrowRight')
@@ -3189,7 +3197,7 @@ test.describe('ReaDo empacotado', () => {
       // Upcoming, calendar, week: a block with its range.
       await page.keyboard.press('g')
       await page.keyboard.press('u')
-      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      await setLayout(page, 'Calendário')
       await page.getByRole('button', { name: 'Semana', exact: true }).click()
       const block = page.getByRole('button', { name: /Bloco E2E/ })
       await expect(block).toContainText('14:00–14:45')
@@ -3266,7 +3274,7 @@ test.describe('ReaDo empacotado', () => {
         await dialog.getByRole('button', { name: 'Adicionar seção' }).click()
         await expect(dialog).toBeHidden()
       }
-      await page.getByRole('button', { name: 'Visualização em quadro' }).click()
+      await setLayout(page, 'Painel')
       const column = (name: string) => page.getByRole('region', { name, exact: true })
       // "Sem seção" always first.
       await expect(page.locator('[data-board-column]').first()).toHaveAttribute('aria-label', 'Sem seção')
@@ -3301,6 +3309,49 @@ test.describe('ReaDo empacotado', () => {
       handle = await launchApp(profile)
       await handle.page.getByRole('complementary').getByRole('button', { name: /^QuadroTec/ }).click()
       await expect(handle.page.getByRole('button', { name: 'Expandir a coluna Feito' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('layouts em qualquer visão: Hoje em painel por prioridade e um filtro em calendário (E45)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      for (const text of ['Alta P E2E hoje p1', 'Baixa P E2E hoje p4']) {
+        await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill(text)
+        await page.keyboard.press('Enter')
+        await expect(quickAdd).toBeHidden()
+        await page.keyboard.press('q')
+      }
+      await page.keyboard.press('Escape')
+
+      // Today as a board grouped by priority: dropping changes the priority.
+      await page.keyboard.press('g')
+      await page.keyboard.press('t')
+      await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+      const display = page.getByRole('dialog', { name: 'Opções de visão' })
+      await display.getByLabel('Agrupar por').selectOption('priority')
+      await display.getByRole('button', { name: 'Painel', exact: true }).click()
+      await page.keyboard.press('Escape')
+      const column = (name: string) => page.getByRole('region', { name, exact: true })
+      await expect(column('Prioridade 4').getByRole('article', { name: 'Baixa P E2E' })).toBeVisible()
+      await dragTo(page, column('Prioridade 4').getByRole('article', { name: 'Baixa P E2E' }), column('Prioridade 1'))
+      await expect(column('Prioridade 1').getByRole('article', { name: 'Baixa P E2E' })).toBeVisible()
+
+      // A filter as a calendar.
+      const sidebar = page.getByRole('complementary')
+      await sidebar.getByRole('button', { name: 'Adicionar filtro' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+      await dialog.getByLabel('Nome').fill('Só p1 E2E')
+      await dialog.getByLabel('Consulta').fill('p1')
+      await dialog.getByRole('button', { name: 'Criar filtro' }).click()
+      await sidebar.getByRole('button', { name: /^Só p1 E2E/ }).click()
+      await setLayout(page, 'Calendário')
+      await expect(page.locator('[data-day]').getByRole('button', { name: /Alta P E2E/ })).toBeVisible()
+      await expect(page.locator('[data-day]').getByRole('button', { name: /Baixa P E2E/ })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

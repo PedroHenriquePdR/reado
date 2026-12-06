@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { COLOR_NAMES, canonicalColor } from '@shared/palette'
 import { rruleProblem } from '@shared/recurrence'
-import { CREATED_PRESETS, DATE_PRESETS, GROUP_BYS, normalizeViewOptions, SORTS } from '@shared/view-options'
+import { CREATED_PRESETS, DATE_PRESETS, GROUP_BYS, LAYOUTS, normalizeViewOptions, SORTS } from '@shared/view-options'
 
 const id = z.string().min(1).max(100)
 const nameText = z.string().trim().min(1).max(200)
@@ -416,7 +416,8 @@ export const settingsUpdateSchema = z
                     labelIds: z.array(z.string().min(1).max(100)).max(100).optional()
                   })
                   .strict()
-                  .optional()
+                  .optional(),
+                layout: z.enum(LAYOUTS).optional()
               })
               .strict()
               .transform((value) => normalizeViewOptions(value))

@@ -1,5 +1,5 @@
-import { useId, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, Flag, SlidersHorizontal, Tag } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { CalendarDays, ChevronDown, ChevronUp, Columns3, Flag, List, SlidersHorizontal, Tag } from 'lucide-react'
 import { normalizeText } from '@shared/text'
 import type { Priority } from '@shared/types'
 import {
@@ -15,6 +15,7 @@ import {
   type ListViewType,
   type SortBy,
   type ViewFilterBy,
+  type ViewLayout,
   type ViewOptions
 } from '@shared/view-options'
 import { PRIORITY_COLORS } from '../lib/colors'
@@ -27,6 +28,11 @@ interface ViewOptionsButtonProps {
   viewType: ListViewType
   options: ViewOptions
   onChange: (options: ViewOptions) => void
+  /** Layout of the view and how to change it (plan E45a). */
+  layout?: ViewLayout
+  onLayout?: (layout: ViewLayout) => void
+  /** Shift+V opens the popover (plan E45d), as the original's "Change layout & view". */
+  openRequest?: number
 }
 
 /**
@@ -35,11 +41,18 @@ interface ViewOptionsButtonProps {
  * added, priority, label), with "Redefinir tudo". The button counts what
  * differs from the default ("Mostrar: 2"); an orange dot marks a sort.
  */
-export function ViewOptionsButton({ viewType, options, onChange }: ViewOptionsButtonProps): React.JSX.Element {
+export function ViewOptionsButton({ viewType, options, onChange, layout, onLayout, openRequest }: ViewOptionsButtonProps): React.JSX.Element {
   const t = useT()
   const labels = useAppStore((state) => state.labels)
   const notify = useAppStore((state) => state.notify)
   const [open, setOpen] = useState(false)
+  // A request made before the button mounted is not for it.
+  const seenRequest = useRef(openRequest)
+  useEffect(() => {
+    if (openRequest === undefined || openRequest === seenRequest.current) return
+    seenRequest.current = openRequest
+    setOpen(true)
+  }, [openRequest])
   const [sortOpen, setSortOpen] = useState(true)
   const [filterOpen, setFilterOpen] = useState(true)
   const [picking, setPicking] = useState<'priorities' | 'labels' | null>(null)
@@ -110,6 +123,31 @@ export function ViewOptionsButton({ viewType, options, onChange }: ViewOptionsBu
         placement="bottom-end"
         className={styles.popover}
       >
+        {layout && onLayout ? (
+          <section className={styles.layoutSection} aria-label={t('viewOptions.layout')}>
+            <span className={styles.layoutTitle}>{t('viewOptions.layout')}</span>
+            <div className={styles.layouts} role="group" aria-label={t('viewOptions.layout')}>
+              {(
+                [
+                  ['list', <List key="list" size={18} aria-hidden />],
+                  ['board', <Columns3 key="board" size={18} aria-hidden />],
+                  ['calendar', <CalendarDays key="calendar" size={18} aria-hidden />]
+                ] as const
+              ).map(([value, icon]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={styles.layoutTile}
+                  aria-pressed={layout === value}
+                  onClick={() => onLayout(value)}
+                >
+                  {icon}
+                  <span>{t(`viewOptions.layouts.${value}`)}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : null}
         <div className={styles.switchRow}>
           <label htmlFor={ids.completed}>{t('viewOptions.completed')}</label>
           <input

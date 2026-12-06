@@ -557,6 +557,8 @@ export const ptBR = {
       'Seus dados ficam só neste computador. A internet só é usada para buscar atualizações, quando você pede.'
   },
   viewOptions: {
+    layout: 'Layout',
+    layouts: { list: 'Lista', board: 'Painel', calendar: 'Calendário' },
     show: 'Mostrar',
     showCount: 'Mostrar: {count}',
     completed: 'Tarefas concluídas',

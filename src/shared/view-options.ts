@@ -36,7 +36,15 @@ export interface ViewOptions {
   /** "Tarefas concluídas" (plan E44b): off by default, as in the original. */
   showCompleted: boolean
   filterBy: ViewFilterBy
+  /**
+   * Layout of the view (plan E45a); absent, the view's default (a project's
+   * view_style, else the list). Not counted in "Mostrar: N".
+   */
+  layout?: ViewLayout
 }
+
+export type ViewLayout = 'list' | 'board' | 'calendar'
+export const LAYOUTS = ['list', 'board', 'calendar'] as const satisfies readonly ViewLayout[]
 
 export type ViewOptionsMap = Record<string, ViewOptions>
 
@@ -176,7 +184,15 @@ export function normalizeViewOptions(raw: unknown, type?: ListViewType): ViewOpt
   const groupBy = allowed.includes(value.groupBy as GroupBy)
     ? (value.groupBy as GroupBy)
     : DEFAULT_VIEW_OPTIONS.groupBy
-  return { sortBy, sortDirection, groupBy, showCompleted: value.showCompleted === true, filterBy: normalizeFilterBy(value.filterBy) }
+  const layout = LAYOUTS.includes(value.layout as ViewLayout) ? (value.layout as ViewLayout) : undefined
+  return {
+    sortBy,
+    sortDirection,
+    groupBy,
+    showCompleted: value.showCompleted === true,
+    filterBy: normalizeFilterBy(value.filterBy),
+    ...(layout ? { layout } : {})
+  }
 }
 
 export function normalizeViewOptionsMap(raw: unknown): ViewOptionsMap {
@@ -191,7 +207,7 @@ export function normalizeViewOptionsMap(raw: unknown): ViewOptionsMap {
 }
 
 export function isDefaultViewOptions(options: ViewOptions): boolean {
-  return options.sortDirection === DEFAULT_VIEW_OPTIONS.sortDirection && countViewOptions(options) === 0
+  return options.sortDirection === DEFAULT_VIEW_OPTIONS.sortDirection && countViewOptions(options) === 0 && !options.layout
 }
 
 /**

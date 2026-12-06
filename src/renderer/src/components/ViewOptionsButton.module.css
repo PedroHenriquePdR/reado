@@ -174,3 +174,44 @@
 .reset:hover {
   background: var(--bg-hover);
 }
+
+/* Layout tiles (plan E45a), as in the original's Display popover. */
+.layoutSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.layoutTitle {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.layouts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+}
+
+.layoutTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.layoutTile[aria-pressed='true'] {
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.12));
+  color: var(--text);
+}

@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Layouts em todas as visões (E45)
+
+- **Layout no "Mostrar":** Lista, Painel e Calendário passaram para o popover "Mostrar", como no Todoist, e valem por visão: Caixa de entrada, Hoje, Em breve, projetos, etiquetas e filtros. Os botões separados do cabeçalho saíram. Nos projetos, lista e painel continuam guardados no projeto.
+- **`Shift+V`:** abre o "Mostrar" na escolha de layout, como no original.
+- **Painel fora de projeto:** as colunas são os grupos da visão (os dias, ou o agrupamento escolhido: prioridade, projeto, etiqueta). Soltar um cartão numa coluna aplica a data, a prioridade, o projeto ou a etiqueta dela.
+- **Calendário:** agora também em projetos, etiquetas e filtros, só com as tarefas da visão.
+- **Correção:** soltar uma tarefa na barra lateral com o mouse agora usa a posição final do ponteiro.
+
 ### Quadro pelo teclado (E34b)
 
 - **Teclado:** `↑`/`↓` andam pelos cartões da coluna e `←`/`→` levam o foco à coluna vizinha, como no Todoist. `Enter` abre o cartão, e `Shift+Espaço` pega o cartão para movê-lo, inclusive para outra coluna (`Espaço` solta e `Esc` devolve).
