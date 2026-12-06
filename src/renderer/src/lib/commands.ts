@@ -8,10 +8,12 @@ import type { MessageKey } from '@shared/i18n'
 
 /**
  * Where a key works: anywhere, in a task list, or on the focused task row.
- * `help` entries are only shown in the help (keys of the quick add and of
- * text editors), never matched here.
+ * `view` keys belong to the view (project, calendar) and only work when no
+ * task has the focus: there the task's keys win (t is its date), as in the
+ * original. `help` entries are only shown in the help (keys of the quick
+ * add and of text editors), never matched here.
  */
-export type CommandScope = 'global' | 'list' | 'task' | 'help'
+export type CommandScope = 'global' | 'list' | 'task' | 'view' | 'help'
 
 export interface KeyBinding {
   /** KeyboardEvent.key, lower case (' ' for Space). */
@@ -26,7 +28,7 @@ export interface KeyBinding {
 }
 
 /** Groups of the help, in the original's order (E41g). */
-export const HELP_GROUPS = ['general', 'quickAdd', 'navigate', 'editTask', 'addTask', 'subtask', 'projects'] as const
+export const HELP_GROUPS = ['general', 'quickAdd', 'navigate', 'editTask', 'addTask', 'subtask', 'projects', 'calendar'] as const
 export type HelpGroup = (typeof HELP_GROUPS)[number]
 
 export interface CommandSpec {
@@ -117,7 +119,17 @@ export const COMMANDS = [
   { id: 'indentTask', scope: 'task', bindings: [{ key: ']', ctrl: true }], label: 'commands.indentTask', group: 'subtask', palette: true },
   { id: 'outdentTask', scope: 'task', bindings: [{ key: '[', ctrl: true }], label: 'commands.outdentTask', group: 'subtask', palette: true },
   // Projects
-  { id: 'addProject', scope: 'global', bindings: [{ key: 'p', alt: true }], label: 'commands.addProject', group: 'projects', palette: true }
+  { id: 'addProject', scope: 'global', bindings: [{ key: 'p', alt: true }], label: 'commands.addProject', group: 'projects', palette: true },
+  { id: 'addSection', scope: 'view', bindings: [{ key: 's' }], label: 'commands.addSection', group: 'projects' },
+  { id: 'toggleLayout', scope: 'view', bindings: [{ key: 'v', shift: true }], label: 'commands.toggleLayout', group: 'projects' },
+  { id: 'sortDate', scope: 'view', bindings: [{ key: 'd' }], label: 'commands.sortDate', group: 'projects' },
+  { id: 'sortPriority', scope: 'view', bindings: [{ key: 'p' }], label: 'commands.sortPriority', group: 'projects' },
+  { id: 'sortName', scope: 'view', bindings: [{ key: 'n' }], label: 'commands.sortName', group: 'projects' },
+  { id: 'projectActions', scope: 'view', bindings: [{ key: 'w' }], label: 'commands.projectActions', group: 'projects' },
+  // Calendar and Upcoming
+  { id: 'calendarToday', scope: 'view', bindings: [{ key: 't' }], label: 'commands.calendarToday', group: 'calendar' },
+  { id: 'calendarNext', scope: 'view', bindings: [{ key: 'arrowright', shift: true }], label: 'commands.calendarNext', group: 'calendar' },
+  { id: 'calendarPrev', scope: 'view', bindings: [{ key: 'arrowleft', shift: true }], label: 'commands.calendarPrev', group: 'calendar' }
 ] as const satisfies readonly CommandSpec[]
 
 export type CommandId = (typeof COMMANDS)[number]['id']
@@ -231,9 +243,10 @@ export function bindingKeys(binding: KeyBinding, spaceName = 'Espaço'): string[
 
 /** Scopes that are active at the same time (a task row lives in a list). */
 const OVERLAP: Record<CommandScope, CommandScope[]> = {
-  global: ['global', 'list', 'task'],
-  list: ['global', 'list', 'task'],
+  global: ['global', 'list', 'task', 'view'],
+  list: ['global', 'list', 'task', 'view'],
   task: ['global', 'list', 'task'],
+  view: ['global', 'list', 'view'],
   help: []
 }
 

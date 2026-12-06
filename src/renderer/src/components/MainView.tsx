@@ -511,6 +511,18 @@ export function MainView(): React.JSX.Element {
       useAppStore.getState().setCollapsedMany(parents, !parents.every((id) => collapsed.has(id)))
     } else if ((listRequest.action === 'addBottom' || listRequest.action === 'addTop') && addTargetIndex < 0 && isProjectView) {
       openQuickAdd(defaults)
+    } else if (view.project && isProjectView) {
+      // Project keys (plan E41e): s, Shift+V, d/p/n, w.
+      const sorts = { sortDate: 'dueDate', sortPriority: 'priority', sortName: 'name' } as const
+      if (listRequest.action === 'addSection') setAddSectionOpen(true)
+      else if (listRequest.action === 'projectActions') setMenuOpen(true)
+      else if (listRequest.action === 'toggleLayout') {
+        void updateProject({ id: view.project.id, viewStyle: view.project.viewStyle === 'board' ? 'list' : 'board' })
+      } else if (listRequest.action in sorts && !isBoard) {
+        changeViewOptions({ ...viewOptions, sortBy: sorts[listRequest.action as keyof typeof sorts] })
+      }
+    } else if (activeView.type === 'upcoming' && listRequest.action === 'toggleLayout') {
+      setUpcomingMode(upcomingMode === 'calendar' ? 'list' : 'calendar')
     }
     // Only a new request runs this.
   }, [listRequest?.nonce])

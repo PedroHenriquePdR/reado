@@ -1259,4 +1259,13 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Teclas e cliques:** os comandos de lista `extendDown`, `extendUp`, `selectAll` e `focusBulkBar` ficam no `onListKeyDown`. As setas de navegação passaram a exigir `shift: false`, porque "símbolos ignoram o Shift" fazia o `Shift+↓` também mover. O `onSelectKey(id, mode)` trata o `Ctrl+clique` e o `Shift+clique`.
   - **Bug achado pelo E2E e corrigido:** a âncora do intervalo era lida dentro do *updater* do `setSelectedIds`, que roda depois de a âncora mudar.
   - **Testes:** 2 unit de seleção; casamento das teclas novas no teste do registro; 1 E2E (`x`, `Shift+↓`, `,`, `Ctrl+A`, `Ctrl+clique`, `Shift+clique`).
-- [ ] Próximo: E41 parte 3 (e: teclas de projeto `s`, `Shift+V`, `d`/`p`/`n`, `w` e do calendário `t`, `Shift+←/→`).
+- [x] E41 parte 3 (e), commit `feat: teclas de projeto e do calendário (E41)`.
+  - **Escopo `view` no registro:** só vale sem tarefa em foco; o listener global ignora eventos de dentro de `[data-task-id]`. O `OVERLAP` não cruza `view` com `task`, então `t` e `d` podem ter os dois sentidos.
+  - **Despacho:** os pedidos vão pelo `listRequest`. O `MainView` atende os de projeto e o `Shift+V` do Em breve; o `CalendarView` atende `t` e `Shift+←/→`.
+  - **Bug de remontagem evitado:**
+    - o `nonce` vem de um contador da sessão;
+    - o `setActiveView` limpa o pedido;
+    - o calendário ignora o pedido que já existia quando ele montou.
+  - **Diferença que fica para o E44/E45:** no original, `Shift+V` abre o popover "layout e visão"; aqui ele alterna o layout, até o E44 juntar layout e opções num menu só.
+  - **Testes:** 1 unit (escopo `view`, e `t` da tarefa vencendo) e 1 E2E (`p` ordena, `s`, `w`, `Shift+V` no projeto e no Em breve, `Shift+→` e `t` no calendário).
+- [ ] Próximo: E41 parte 4 (f: arrasto pelo teclado com `Shift+Espaço`, setas, `F6`, `Espaço` e `Esc`).

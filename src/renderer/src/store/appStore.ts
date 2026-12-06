@@ -210,9 +210,25 @@ let rowActionNonce = 0
 
 const COLLAPSED_KEY = 'reado.collapsedTasks'
 const SIDEBAR_KEY = 'reado.sidebarOpen'
+// Grows for the whole session: a request is never mistaken for an older one.
+let listRequestCounter = 0
 
 export type PanelFocus = 'title' | 'labels' | 'comment' | 'reminders'
-export type ListRequest = 'addBottom' | 'addTop' | 'toggleAll' | 'addProject'
+export type ListRequest =
+  | 'addBottom'
+  | 'addTop'
+  | 'toggleAll'
+  | 'addProject'
+  // Keys of the view (plan E41e): project and calendar.
+  | 'addSection'
+  | 'toggleLayout'
+  | 'sortDate'
+  | 'sortPriority'
+  | 'sortName'
+  | 'projectActions'
+  | 'calendarToday'
+  | 'calendarNext'
+  | 'calendarPrev'
 
 function readSidebarOpen(): boolean {
   try {
@@ -357,7 +373,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ sidebarOpen: open })
   },
   listRequest: null,
-  requestList: (action) => set((state) => ({ listRequest: { action, nonce: (state.listRequest?.nonce ?? 0) + 1 } })),
+  requestList: (action) => set({ listRequest: { action, nonce: ++listRequestCounter } }),
   goPicker: null,
   setGoPicker: (picker) => set({ goPicker: picker }),
   setCollapsedMany: (ids, collapsed) => {
@@ -690,6 +706,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   setActiveView: (view) =>
     set({
       activeView: view,
+      // A request belongs to the view it was made in (plan E41).
+      listRequest: null,
       selectedTaskId: null,
       searchOpen: false,
       commandOpen: false,

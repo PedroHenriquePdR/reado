@@ -2754,4 +2754,60 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('teclas de projeto e do calendário sem tarefa em foco: p, s, w, Shift+V, t, Shift+→ (E41e)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Visão E2E')
+      await page.getByRole('button', { name: /Projeto Visão E2E/ }).first().click()
+      await addTask(page, 'Baixa E2E')
+      await addTask(page, 'Alta E2E')
+      const rows = page.locator('[data-task-id]')
+      // No task focused: the view's keys work (as in the original).
+      const blur = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await rows.filter({ hasText: 'Alta E2E' }).locator('[data-row-focus]').focus()
+      await page.keyboard.press('1')
+      await expect(rows).toHaveText([/Baixa E2E/, /Alta E2E/])
+
+      // p: sort by priority (with no task focused).
+      await blur()
+      await page.keyboard.press('p')
+      await expect(rows).toHaveText([/Alta E2E/, /Baixa E2E/])
+
+      // s: add a section; w: the project actions.
+      await page.keyboard.press('s')
+      const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+      await expect(sectionDialog).toBeVisible()
+      await page.keyboard.press('Escape')
+      await blur()
+      await page.keyboard.press('w')
+      await expect(page.getByRole('menu', { name: 'Ações do projeto' })).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      // Shift+V: board, and back.
+      await blur()
+      await page.keyboard.press('Shift+V')
+      await expect(page.getByRole('button', { name: 'Visualização em quadro' })).toHaveAttribute('aria-pressed', 'true')
+      await page.keyboard.press('Shift+V')
+      await expect(page.getByRole('button', { name: 'Visualização em lista' })).toHaveAttribute('aria-pressed', 'true')
+
+      // Upcoming: Shift+V shows the calendar; Shift+→ moves on, t comes back.
+      await page.keyboard.press('g')
+      await page.keyboard.press('u')
+      await blur()
+      await page.keyboard.press('Shift+V')
+      const title = page.locator('[aria-live="polite"]').first()
+      await expect(page.getByRole('button', { name: 'Visualização em calendário' })).toHaveAttribute('aria-pressed', 'true')
+      const before = await title.textContent()
+      await blur()
+      await page.keyboard.press('Shift+ArrowRight')
+      await expect(title).not.toHaveText(before ?? '')
+      await blur()
+      await page.keyboard.press('t')
+      await expect(title).toHaveText(before ?? '')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

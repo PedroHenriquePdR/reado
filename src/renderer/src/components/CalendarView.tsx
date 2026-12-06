@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   DndContext,
   PointerSensor,
@@ -142,6 +142,21 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
     setAnchor(next)
     setFocusDay(next)
   }
+
+  // t, Shift+→ and Shift+← anywhere in the view (plan E41e), as in the original.
+  const listRequest = useAppStore((state) => state.listRequest)
+  // A request made before the calendar mounted is not for it.
+  const seenRequest = useRef(listRequest?.nonce)
+  useEffect(() => {
+    if (listRequest?.nonce === seenRequest.current) return
+    seenRequest.current = listRequest?.nonce
+    if (listRequest?.action === 'calendarToday') {
+      setAnchor(todayKey)
+      setFocusDay(todayKey)
+    } else if (listRequest?.action === 'calendarNext') move(1)
+    else if (listRequest?.action === 'calendarPrev') move(-1)
+    // Only a new request moves the calendar.
+  }, [listRequest?.nonce])
 
   // The cell in the Tab order: the remembered one, else today, else the first.
   const tabDay = days.includes(focusDay) ? focusDay : days.includes(todayKey) ? todayKey : first

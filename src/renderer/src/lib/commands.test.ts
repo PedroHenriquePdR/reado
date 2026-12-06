@@ -72,6 +72,20 @@ describe('registro de comandos (E15c)', () => {
     expect(matchCommand(press('t'), 'global')).toBeNull()
   })
 
+  it('teclas de projeto e do calendário valem sem tarefa em foco (E41e)', () => {
+    expect(matchCommand(press('s'), 'view')).toBe('addSection')
+    expect(matchCommand(press('V', { shift: true }), 'view')).toBe('toggleLayout')
+    expect(matchCommand(press('d'), 'view')).toBe('sortDate')
+    expect(matchCommand(press('p'), 'view')).toBe('sortPriority')
+    expect(matchCommand(press('n'), 'view')).toBe('sortName')
+    expect(matchCommand(press('w'), 'view')).toBe('projectActions')
+    expect(matchCommand(press('t'), 'view')).toBe('calendarToday')
+    expect(matchCommand(press('ArrowRight', { shift: true }), 'view')).toBe('calendarNext')
+    expect(matchCommand(press('ArrowLeft', { shift: true }), 'view')).toBe('calendarPrev')
+    // On a focused task, t is the date of the task.
+    expect(matchCommand(press('t'), 'task')).toBe('scheduleTask')
+  })
+
   it('sequências g e o, com tempo-limite (E41c)', () => {
     const keys = new KeySequence(() => now)
     let now = 0

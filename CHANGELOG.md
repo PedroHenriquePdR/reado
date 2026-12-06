@@ -4,6 +4,19 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Teclas de projeto e do calendário (E41, parte 3)
+
+As teclas abaixo valem quando nenhuma tarefa está em foco, como no Todoist. Com uma tarefa em foco, as teclas da tarefa têm prioridade (`t` é a data dela).
+
+- **No projeto:**
+  - `s` adiciona uma seção;
+  - `Shift+V` troca entre lista e quadro;
+  - `d`, `p` e `n` ordenam por data, prioridade e nome;
+  - `w` abre as ações do projeto.
+- **No Em breve:** `Shift+V` troca entre lista e calendário.
+- **No calendário:** `Shift+→` e `Shift+←` avançam e voltam uma semana ou um mês, e `t` volta para hoje, de qualquer ponto da visão.
+- **Ajuda:** ganhou o grupo "Calendário e Em breve".
+
 ### Seleção do Todoist (E41, parte 2)
 
 - **`Shift+↓` e `Shift+↑`:** selecionam também a tarefa de baixo ou a de cima, e o foco vai junto.

@@ -87,6 +87,15 @@ export const ptBR = {
     extendUp: 'Selecionar também a tarefa de cima',
     selectAll: 'Selecionar todas as tarefas',
     focusBulkBar: 'Ir para a barra de seleção',
+    addSection: 'Adicionar seção',
+    toggleLayout: 'Trocar o layout',
+    sortDate: 'Ordenar por data',
+    sortPriority: 'Ordenar por prioridade',
+    sortName: 'Ordenar por nome',
+    projectActions: 'Ações do projeto',
+    calendarToday: 'Voltar para hoje',
+    calendarNext: 'Próxima semana ou mês',
+    calendarPrev: 'Semana ou mês anterior',
     then: 'depois',
     groups: {
       desktop: 'Desktop',
@@ -96,7 +105,8 @@ export const ptBR = {
       editTask: 'Editar tarefa',
       addTask: 'Adicionar tarefa na lista',
       subtask: 'Subtarefas',
-      projects: 'Projetos'
+      projects: 'Projetos',
+      calendar: 'Calendário e Em breve'
     },
     helpFooter: 'Os atalhos são ignorados enquanto você digita em um campo.',
     helpClose: 'Fechar ajuda',

@@ -86,6 +86,15 @@ export const en: Catalog = {
     extendUp: 'Also select the task above',
     selectAll: 'Select all tasks',
     focusBulkBar: 'Go to the selection bar',
+    addSection: 'Add section',
+    toggleLayout: 'Change the layout',
+    sortDate: 'Sort by date',
+    sortPriority: 'Sort by priority',
+    sortName: 'Sort by name',
+    projectActions: 'Project actions',
+    calendarToday: 'Back to today',
+    calendarNext: 'Next week or month',
+    calendarPrev: 'Previous week or month',
     then: 'then',
     groups: {
       desktop: 'Desktop',
@@ -95,7 +104,8 @@ export const en: Catalog = {
       editTask: 'Edit task',
       addTask: 'Add a task in the list',
       subtask: 'Sub-tasks',
-      projects: 'Projects'
+      projects: 'Projects',
+      calendar: 'Calendar and Upcoming'
     },
     helpFooter: 'Shortcuts are ignored while you type in a field.',
     helpClose: 'Close help',
