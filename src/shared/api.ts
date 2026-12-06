@@ -3,6 +3,7 @@ import type { TodoistImportSummary } from './todoist-import'
 import type {
   ActivityEvent,
   ActivityEventType,
+  ActivityKind,
   ActivityObjectType,
   AppSettings,
   AppSnapshot,
@@ -90,6 +91,8 @@ export interface ActivityQuery {
   taskId?: string
   eventTypes?: ActivityEventType[]
   objectTypes?: ActivityObjectType[]
+  /** Object and event together ("task:completed"), as the original's filter. */
+  kinds?: ActivityKind[]
   /** Day range, AAAA-MM-DD, inclusive. */
   from?: string
   to?: string
@@ -429,6 +432,8 @@ export interface DesktopApi {
   /** Activity (plan E25e), newest first; `before` asks for the next page. */
   activity: {
     list: (query: ActivityQuery) => Promise<ApiResult<{ items: ActivityEvent[]; nextBefore: number | null }>>
+    /** "Exportar": the Markdown the view built, saved where the person chooses. */
+    export: (markdown: string) => Promise<ApiResult<{ path: string | null }>>
   }
   productivity: {
     stats: () => Promise<ApiResult<ProductivityData>>

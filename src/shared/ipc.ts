@@ -64,6 +64,7 @@ export const IPC = {
   historyStatus: 'history:status',
   productivityStats: 'productivity:stats',
   activityList: 'activity:list',
+  activityExport: 'activity:export',
   completionsList: 'completions:list',
   searchComments: 'search:comments',
   archiveList: 'archive:list',

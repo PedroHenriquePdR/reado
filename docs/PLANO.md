@@ -1475,4 +1475,24 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:**
     - 5 unit da derivação e 5 db: ações reais com o desfazer; reordenar sem evento; filtros e páginas; retenção com 100.010 linhas; migração v18;
     - 3 mutantes num worktree isolado: o hook do desfazer e a retenção morreram; o `ORDER_ONLY` sobreviveu e virou o defeito acima.
-- [ ] Próximo: E25e, parte 2 (visão Atividade, histórico no painel, exportar em Markdown).
+- [x] E25e, parte 2 (interface), commit `feat: visão Atividade (E25)`. **E25 concluída.**
+  - **Original conferido** no Todoist instalado, só leitura:
+    - "Visualizar atividade" no menu do projeto;
+    - "Relatórios", com o título que troca de relatório, os chips de projeto, de ação ("Filtrar por ação", grupos, ícone por tipo, "Limpar tudo") e de data, e o "Exportar";
+    - cada linha tem ícone, frase, selo da tarefa, projeto e data e hora.
+  - **Diferenças registradas:**
+    - sem avatar, porque o ReaDo tem um usuário só e o ícone do evento fica sozinho;
+    - a atividade é uma visão (`ActiveView` `activity`, com `projectId` opcional), e não o diálogo com abas "Comentários | Atividade" do projeto, porque o ReaDo não tem comentários de projeto;
+    - os relatórios prontos do título ficam para o Backlog.
+  - **Consulta:** `kinds` (`objeto:evento`), como o filtro do original. Com listas separadas de objeto e de evento, escolher "Tarefas concluídas" mais "Comentários adicionados" traria também "Tarefas adicionadas".
+  - **`lib/activityView.ts`:** grupos do filtro, agrupamento por dia local e Markdown.
+  - **Componentes:**
+    - `ActivityView` reaproveita o CSS da visão Concluídas;
+    - `EventIcon` e `EventSentence` (frase com `{item}`, selo riscado só na tarefa concluída) são usados também pelo `TaskActivity` no painel;
+    - o export usa o IPC `activity:export`, com o diálogo de salvar do sistema.
+  - **Entradas:** "Visualizar atividade" no menu do projeto e o comando `goActivity`, sem tecla, como no original.
+  - **Testes:**
+    - 3 unit (dias, grupos do filtro, Markdown) e 1 db (`kinds`);
+    - 1 E2E: visão do projeto, filtro por ação, exportar com o diálogo substituído e o histórico no painel;
+    - axe na visão com o filtro aberto, nos dois temas.
+- [ ] Próximo: E26 (produtividade: metas, sequências, folga e férias, níveis de karma).

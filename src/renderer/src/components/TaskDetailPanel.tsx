@@ -38,6 +38,7 @@ import { useT } from '../lib/useT'
 import { deadlineText, deadlineTone } from '../lib/deadline'
 import { formatRelativeReminder, formatReminder } from '../lib/reminders'
 import { useAppStore } from '../store/appStore'
+import { TaskActivity } from './TaskActivity'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
 import { DueDatePicker } from './DueDatePicker'
@@ -1070,6 +1071,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               </button>
             </div>
           </section>
+          <TaskActivity taskId={task.id} />
         </div>
 
         <footer className={styles.footer}>

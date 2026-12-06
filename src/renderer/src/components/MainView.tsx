@@ -19,6 +19,7 @@ import {
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
 import {
+  Activity,
   AlertTriangle,
   Archive,
   Link2,
@@ -869,6 +870,13 @@ export function MainView(): React.JSX.Element {
                         onSelect: () => void duplicateProject(view.project!.id)
                       }
                     ]
+                  },
+                  {
+                    // As the original's "Visualizar atividade" (plan E25e).
+                    id: 'activity',
+                    label: t('menus.project.activity'),
+                    icon: <Activity size={14} />,
+                    onSelect: () => setActiveView({ type: 'activity', projectId: view.project!.id })
                   },
                   {
                     id: 'template',

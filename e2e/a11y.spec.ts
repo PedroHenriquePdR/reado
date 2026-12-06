@@ -125,6 +125,16 @@ test.describe('acessibilidade (axe)', () => {
         await expect(page.getByRole('heading', { level: 1, name: 'Concluídas' })).toBeVisible()
         found['concluídas'] = await seriousViolations(page)
 
+        // v0.8.0: the Activity view (E25e), with its action filter open.
+        await page.getByRole('complementary').getByRole('button', { name: /^Quadro/ }).click()
+        await page.getByRole('button', { name: 'Ações do projeto' }).click()
+        await page.getByRole('menuitem', { name: 'Visualizar atividade' }).click()
+        await expect(page.getByRole('heading', { level: 1, name: 'Atividade' })).toBeVisible()
+        await page.getByRole('button', { name: 'Todas as ações' }).click()
+        await expect(page.getByRole('dialog', { name: 'Filtrar por ação' })).toBeVisible()
+        found['atividade'] = await seriousViolations(page)
+        await page.keyboard.press('Escape')
+
         expect(found).toEqual({
           lista: [],
           painel: [],
@@ -137,7 +147,8 @@ test.describe('acessibilidade (axe)', () => {
           mostrar: [],
           'abrir projeto': [],
           'calendário semanal': [],
-          concluídas: []
+          concluídas: [],
+          atividade: []
         })
       } finally {
         await closeApp(handle)

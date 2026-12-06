@@ -3537,4 +3537,49 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('atividade: visão do projeto, filtro por ação, exportar e o histórico no painel (E25e)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await createProject(page, 'Diário E2E')
+      await page.getByRole('complementary').getByRole('button', { name: /^Diário E2E/ }).click()
+      await addTask(page, 'Ler E2E')
+      await addTask(page, 'Escrever E2E')
+      await page.locator('[data-task-id]').filter({ hasText: 'Ler E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+
+      // As the original: "Visualizar atividade" in the project menu.
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Visualizar atividade' }).click()
+      await expect(page.getByRole('heading', { level: 1, name: 'Atividade' })).toBeVisible()
+      const rows = page.locator('[data-activity]')
+      await expect(rows.filter({ hasText: 'Você concluiu' }).filter({ hasText: 'Ler E2E' })).toHaveCount(1)
+      await expect(rows.filter({ hasText: 'Você adicionou' }).filter({ hasText: 'Escrever E2E' })).toHaveCount(1)
+      await expect(rows.filter({ hasText: 'Você adicionou o projeto' })).toHaveCount(1)
+
+      // Filter by action: only completed tasks.
+      await page.getByRole('button', { name: 'Todas as ações' }).click()
+      await page.getByRole('dialog', { name: 'Filtrar por ação' }).getByLabel('Tarefas concluídas').check()
+      await page.keyboard.press('Escape')
+      await expect(rows).toHaveCount(1)
+      await expect(rows.first()).toHaveAttribute('data-activity', 'task:completed')
+
+      // Exportar: Markdown where the (stubbed) dialog says.
+      const target = path.join(handle.profile, 'atividade-e2e.md')
+      await app.evaluate(({ dialog }, file) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath: file })
+      }, target)
+      await page.getByRole('button', { name: 'Exportar' }).click()
+      await expectToast(page, 'Atividade exportada')
+      await expect.poll(() => (existsSync(target) ? readFileSync(target, 'utf8') : '')).toContain('Você concluiu “Ler E2E”')
+
+      // The task's own history, in its panel.
+      await page.getByRole('complementary').getByRole('button', { name: /^Diário E2E/ }).click()
+      const panel = await openPanel(page, 'Escrever E2E')
+      await panel.getByRole('button', { name: 'Atividade' }).click()
+      await expect(panel.locator('[data-activity="task:added"]')).toContainText('Escrever E2E')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

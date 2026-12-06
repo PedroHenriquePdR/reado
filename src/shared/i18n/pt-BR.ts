@@ -105,6 +105,7 @@ export const ptBR = {
     removeDeadline: 'Remover o prazo',
     quickAddDeadline: 'Definir o prazo',
     goCompleted: 'Ir para Concluídas',
+    goActivity: 'Ir para Atividade',
     then: 'depois',
     groups: {
       desktop: 'Desktop',
@@ -385,6 +386,78 @@ export const ptBR = {
     sections: 'Seções',
     sectionTasks: { one: '{count} tarefa', other: '{count} tarefas' }
   },
+  activity: {
+    title: 'Atividade',
+    export: 'Exportar',
+    exported: 'Atividade exportada',
+    empty: 'Nenhuma atividade por aqui.',
+    loadMore: 'Carregar mais',
+    allActions: 'Todas as ações',
+    someActions: { one: '{count} ação', other: '{count} ações' },
+    actionFilter: 'Filtrar por ação',
+    clearActions: 'Limpar o filtro de ação',
+    clearAll: 'Limpar tudo',
+    taskHistory: 'Atividade',
+    groups: { task: 'Tarefas', comment: 'Comentários', project: 'Projetos', section: 'Seções' },
+    kinds: {
+      task: {
+        added: 'Tarefas adicionadas',
+        updated: 'Tarefas atualizadas',
+        completed: 'Tarefas concluídas',
+        uncompleted: 'Tarefas com a conclusão desfeita',
+        deleted: 'Tarefas excluídas',
+        moved: 'Tarefas movidas',
+        archived: 'Tarefas arquivadas',
+        unarchived: 'Tarefas desarquivadas'
+      },
+      comment: { added: 'Comentários adicionados', deleted: 'Comentários excluídos' },
+      project: {
+        added: 'Projetos adicionados',
+        updated: 'Projetos atualizados',
+        archived: 'Projetos arquivados',
+        unarchived: 'Projetos desarquivados',
+        deleted: 'Projetos excluídos',
+        moved: 'Projetos movidos'
+      },
+      section: {
+        added: 'Seções adicionadas',
+        updated: 'Seções atualizadas',
+        archived: 'Seções arquivadas',
+        unarchived: 'Seções desarquivadas',
+        deleted: 'Seções excluídas',
+        moved: 'Seções movidas'
+      }
+    },
+    phrases: {
+      task: {
+        added: 'Você adicionou {item}',
+        updated: 'Você atualizou {item}',
+        completed: 'Você concluiu {item}',
+        uncompleted: 'Você marcou {item} como não concluída',
+        deleted: 'Você excluiu {item}',
+        moved: 'Você moveu {item}',
+        archived: 'Você arquivou {item}',
+        unarchived: 'Você desarquivou {item}'
+      },
+      comment: { added: 'Você comentou em {item}', deleted: 'Você excluiu um comentário em {item}' },
+      project: {
+        added: 'Você adicionou o projeto {item}',
+        updated: 'Você atualizou o projeto {item}',
+        archived: 'Você arquivou o projeto {item}',
+        unarchived: 'Você desarquivou o projeto {item}',
+        deleted: 'Você excluiu o projeto {item}',
+        moved: 'Você moveu o projeto {item}'
+      },
+      section: {
+        added: 'Você adicionou a seção {item}',
+        updated: 'Você atualizou a seção {item}',
+        archived: 'Você arquivou a seção {item}',
+        unarchived: 'Você desarquivou a seção {item}',
+        deleted: 'Você excluiu a seção {item}',
+        moved: 'Você moveu a seção {item}'
+      }
+    }
+  },
   projects: {
     duplicated: 'Projeto duplicado'
   },
@@ -452,6 +525,7 @@ export const ptBR = {
       saveTemplate: 'Salvar como template',
       actions: 'Ações do projeto',
       duplicate: 'Duplicar',
+      activity: 'Visualizar atividade',
       archive: 'Arquivar projeto',
       delete: 'Excluir projeto'
     },

@@ -1,3 +1,4 @@
+import type { ActivityKind } from '@shared/types'
 import { z } from 'zod'
 import { COLOR_NAMES, canonicalColor } from '@shared/palette'
 import { rruleProblem } from '@shared/recurrence'
@@ -443,9 +444,17 @@ export const activityQuerySchema = z
     taskId: z.string().min(1).optional(),
     eventTypes: z.array(z.enum(['added', 'updated', 'completed', 'uncompleted', 'deleted', 'archived', 'unarchived', 'moved'])).optional(),
     objectTypes: z.array(z.enum(['task', 'project', 'section', 'comment'])).optional(),
+    // The regex guarantees the "object:event" shape the type spells out.
+    kinds: z
+      .array(z.string().regex(/^(task|project|section|comment):(added|updated|completed|uncompleted|deleted|archived|unarchived|moved)$/))
+      .transform((values) => values as ActivityKind[])
+      .optional(),
     from: z.string().regex(DAY).optional(),
     to: z.string().regex(DAY).optional(),
     before: z.number().int().positive().optional(),
     limit: z.number().int().min(1).max(500).optional()
   })
   .strict()
+
+/** Plan E25e: the activity as Markdown (up to 20 MB). */
+export const activityExportSchema = z.object({ markdown: z.string().max(20_000_000) }).strict()

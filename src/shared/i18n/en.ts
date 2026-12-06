@@ -104,6 +104,7 @@ export const en: Catalog = {
     removeDeadline: 'Remove the deadline',
     quickAddDeadline: 'Set the deadline',
     goCompleted: 'Go to Completed',
+    goActivity: 'Go to Activity',
     then: 'then',
     groups: {
       desktop: 'Desktop',
@@ -384,6 +385,78 @@ export const en: Catalog = {
     sections: 'Sections',
     sectionTasks: { one: '{count} task', other: '{count} tasks' }
   },
+  activity: {
+    title: 'Activity',
+    export: 'Export',
+    exported: 'Activity exported',
+    empty: 'No activity here.',
+    loadMore: 'Load more',
+    allActions: 'All actions',
+    someActions: { one: '{count} action', other: '{count} actions' },
+    actionFilter: 'Filter by action',
+    clearActions: 'Clear the action filter',
+    clearAll: 'Clear all',
+    taskHistory: 'Activity',
+    groups: { task: 'Tasks', comment: 'Comments', project: 'Projects', section: 'Sections' },
+    kinds: {
+      task: {
+        added: 'Added tasks',
+        updated: 'Updated tasks',
+        completed: 'Completed tasks',
+        uncompleted: 'Uncompleted tasks',
+        deleted: 'Deleted tasks',
+        moved: 'Moved tasks',
+        archived: 'Archived tasks',
+        unarchived: 'Unarchived tasks'
+      },
+      comment: { added: 'Added comments', deleted: 'Deleted comments' },
+      project: {
+        added: 'Added projects',
+        updated: 'Updated projects',
+        archived: 'Archived projects',
+        unarchived: 'Unarchived projects',
+        deleted: 'Deleted projects',
+        moved: 'Moved projects'
+      },
+      section: {
+        added: 'Added sections',
+        updated: 'Updated sections',
+        archived: 'Archived sections',
+        unarchived: 'Unarchived sections',
+        deleted: 'Deleted sections',
+        moved: 'Moved sections'
+      }
+    },
+    phrases: {
+      task: {
+        added: 'You added {item}',
+        updated: 'You updated {item}',
+        completed: 'You completed {item}',
+        uncompleted: 'You marked {item} as not completed',
+        deleted: 'You deleted {item}',
+        moved: 'You moved {item}',
+        archived: 'You archived {item}',
+        unarchived: 'You unarchived {item}'
+      },
+      comment: { added: 'You commented on {item}', deleted: 'You deleted a comment on {item}' },
+      project: {
+        added: 'You added the project {item}',
+        updated: 'You updated the project {item}',
+        archived: 'You archived the project {item}',
+        unarchived: 'You unarchived the project {item}',
+        deleted: 'You deleted the project {item}',
+        moved: 'You moved the project {item}'
+      },
+      section: {
+        added: 'You added the section {item}',
+        updated: 'You updated the section {item}',
+        archived: 'You archived the section {item}',
+        unarchived: 'You unarchived the section {item}',
+        deleted: 'You deleted the section {item}',
+        moved: 'You moved the section {item}'
+      }
+    }
+  },
   projects: {
     duplicated: 'Project duplicated'
   },
@@ -451,6 +524,7 @@ export const en: Catalog = {
       addSubproject: 'Add subproject',
       actions: 'Project actions',
       duplicate: 'Duplicate',
+      activity: 'View activity',
       archive: 'Archive project',
       delete: 'Delete project'
     },

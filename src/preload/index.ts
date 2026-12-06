@@ -104,7 +104,8 @@ const api: DesktopApi = {
     comments: (query) => invoke(IPC.searchComments, { query })
   },
   activity: {
-    list: (query) => invoke(IPC.activityList, query)
+    list: (query) => invoke(IPC.activityList, query),
+    export: (markdown) => invoke(IPC.activityExport, { markdown })
   },
   productivity: {
     stats: () => invoke(IPC.productivityStats),

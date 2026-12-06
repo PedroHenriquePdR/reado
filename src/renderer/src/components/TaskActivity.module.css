@@ -1,0 +1,40 @@
+/* The task's history in its panel (plan E25e). */
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.toggle:hover {
+  color: var(--text);
+}
+
+.list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 13px;
+}
+
+.time {
+  flex: none;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.empty {
+  color: var(--text-muted);
+  font-size: 13px;
+}

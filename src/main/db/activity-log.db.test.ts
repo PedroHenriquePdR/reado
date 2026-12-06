@@ -56,6 +56,9 @@ describe('atividade (E25e)', () => {
     expect(kinds(listActivity({ projectId: 'inbox' }).items)).toEqual(['task:completed', 'task:added'])
     expect(listActivity({ eventTypes: ['completed'] }).items.map((item) => item.title)).toEqual(['Na entrada'])
     expect(listActivity({ taskId: inbox.id }).items).toHaveLength(2)
+    // Object and event together, as the original's filter ("Tarefas concluídas").
+    createComment({ taskId: inbox.id, content: 'Oi' })
+    expect(kinds(listActivity({ kinds: ['task:completed', 'comment:added'] }).items)).toEqual(['comment:added', 'task:completed'])
 
     const first = listActivity({ projectId, limit: 4 })
     expect(first.items).toHaveLength(4)

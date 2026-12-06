@@ -75,6 +75,9 @@ export interface ArchivedProject extends Project {
 export type ActivityObjectType = 'task' | 'project' | 'section' | 'comment'
 export type ActivityEventType = 'added' | 'updated' | 'completed' | 'uncompleted' | 'deleted' | 'archived' | 'unarchived' | 'moved'
 
+/** An object and an event together, as the original's action filter. */
+export type ActivityKind = `${ActivityObjectType}:${ActivityEventType}`
+
 export interface ActivityEvent {
   id: number
   eventDate: string
@@ -307,5 +310,7 @@ export type ActiveView =
   | { type: 'archive' }
   /** Completed tasks by day (plan E44f, g c). */
   | { type: 'completed' }
+  /** Activity (plan E25e), all projects or one. */
+  | { type: 'activity'; projectId?: string }
 
 export type NavigationTarget = ActiveView | { type: 'task'; id: string }

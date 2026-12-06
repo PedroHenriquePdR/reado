@@ -62,6 +62,10 @@ export function listActivity(query: ActivityQuery = {}): { items: ActivityEvent[
     where.push(`object_type IN (${query.objectTypes.map(() => '?').join(', ')})`)
     params.push(...query.objectTypes)
   }
+  if (query.kinds?.length) {
+    where.push(`(object_type || ':' || event_type) IN (${query.kinds.map(() => '?').join(', ')})`)
+    params.push(...query.kinds)
+  }
   if (query.from) {
     where.push('event_date >= ?')
     params.push(new Date(`${query.from}T00:00:00`).toISOString())

@@ -4,6 +4,17 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Visão Atividade (E25, parte 6)
+
+- **Atividade:** abre por "Visualizar atividade" no menu do projeto, como no Todoist, ou por "Ir para Atividade" nos comandos. Mostra os eventos por dia, do mais novo para o mais velho: "Você concluiu", "Você adicionou", "Você moveu"… com a tarefa num selo (riscada quando concluída), o projeto e a hora.
+- **Filtros como os do original:**
+  - por projeto (inclusive a Caixa de entrada);
+  - por ação, numa lista com busca, agrupada em Tarefas, Comentários, Projetos e Seções, com o ícone de cada tipo e "Limpar tudo";
+  - por data (qualquer data, hoje, últimos 7 ou 30 dias).
+- **Páginas:** "Carregar mais" traz os eventos mais antigos.
+- **Exportar:** salva a visão filtrada em Markdown, um título por dia.
+- **No painel da tarefa:** a seção "Atividade", fechada por padrão, mostra o histórico da tarefa e dos comentários dela.
+
 ### Registro de atividade (E25, parte 5)
 
 - **O ReaDo passa a registrar a atividade**, como o Todoist: tarefa adicionada, atualizada, concluída, reaberta, movida, arquivada, desarquivada e excluída; o mesmo para projetos e seções; comentário adicionado e excluído.
