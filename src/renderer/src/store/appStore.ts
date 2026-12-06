@@ -175,6 +175,9 @@ interface AppState {
   deleteSection: (id: string) => Promise<boolean>
   archiveSection: (id: string) => Promise<boolean>
   moveSection: (id: string, projectId: string) => Promise<boolean>
+  duplicateSection: (id: string) => Promise<boolean>
+  /** reado://section/<id> to the clipboard (plan E25d). */
+  copySectionLink: (id: string) => Promise<void>
   restoreArchivedSection: (id: string) => Promise<boolean>
   reorderSections: (input: ReorderSectionsInput) => Promise<boolean>
   createLabel: (name: string) => Promise<Label | null>
@@ -1090,6 +1093,27 @@ export const useAppStore = create<AppState>((set, get) => ({
     } catch (error) {
       get().notify(messageOf(error))
       return false
+    }
+  },
+
+  duplicateSection: async (id) => {
+    try {
+      await unwrap(window.rea.sections.duplicate(id))
+      await get().refresh()
+      void get().notifyUndoable(currentT()('sections.duplicated'))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  copySectionLink: async (id) => {
+    try {
+      await unwrap(window.rea.desktop.copyText(`reado://section/${id}`))
+      get().notify(currentT()('sections.linkCopied'), 'success')
+    } catch (error) {
+      get().notify(messageOf(error))
     }
   },
 

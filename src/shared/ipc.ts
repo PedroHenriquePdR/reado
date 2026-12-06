@@ -21,6 +21,7 @@ export const IPC = {
   sectionDelete: 'sections:delete',
   sectionReorder: 'sections:reorder',
   sectionMove: 'sections:move',
+  sectionDuplicate: 'sections:duplicate',
   labelCreate: 'labels:create',
   labelUpdate: 'labels:update',
   labelDelete: 'labels:delete',

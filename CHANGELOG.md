@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Duplicar seção e copiar o link da seção (E25, parte 4)
+
+- **O menu da seção ficou igual ao do Todoist:** Renomear, Mover para…, Duplicar, Copiar link para a seção, depois Arquivar e Excluir.
+- **Duplicar:** cria "Cópia de <nome>" logo abaixo da seção, com as tarefas ativas e as subtarefas. As concluídas ficam de fora. Um Desfazer remove a cópia.
+- **Copiar link para a seção:** põe `reado://section/<id>` na área de transferência. Abrir esse link no sistema chega com o E28b.
+
 ### Duplicar projeto (E25, parte 3)
 
 - **"Ações do projeto" → "Duplicar":** no menu do projeto, como no Todoist. A cópia se chama "Cópia de <nome>" e fica logo abaixo do original.

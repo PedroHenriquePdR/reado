@@ -885,6 +885,24 @@ export function reorderTasks(input: ReorderTasksInput): TaskChanges {
 }
 
 /**
+ * The active tasks under `roots` with their active subtasks, parents first;
+ * a completed one is left out with everything under it, as duplicating a
+ * task does (E40d). Shared by duplicating a project and a section (E25c/d).
+ */
+export function activeTaskFamilies(roots: string[]): TaskSnapshot[] {
+  const family: TaskSnapshot[] = []
+  for (const root of roots) {
+    const skipped = new Set<string>()
+    for (const item of collectTaskSnapshots(root)) {
+      const leave = item.deletedAt !== null || item.archivedAt !== null || item.isCompleted || skipped.has(item.parentId ?? '')
+      if (leave) skipped.add(item.id)
+      else family.push(item)
+    }
+  }
+  return family
+}
+
+/**
  * Inserts copies of `family` under the ids of `ids`, with every field of the
  * task (dates, recurrence, deadline, duration, labels) and the place `place`
  * gives (plan E25c shares it with duplicating a task).

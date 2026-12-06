@@ -3495,4 +3495,46 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('duplicar seção logo abaixo, com as tarefas, e copiar o link da seção (E25d)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await createProject(page, 'Reforma E2E')
+      await page.getByRole('complementary').getByRole('button', { name: /^Reforma E2E/ }).click()
+      for (const name of ['Cozinha E2E', 'Sala E2E']) {
+        await page.getByRole('button', { name: 'Ações do projeto' }).click()
+        await page.getByRole('menuitem', { name: 'Adicionar seção' }).click()
+        const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+        await sectionDialog.getByLabel('Nome da seção').fill(name)
+        await sectionDialog.getByRole('button', { name: 'Adicionar seção' }).click()
+        await expect(sectionDialog).toBeHidden()
+      }
+      const group = page.locator('[data-group]').filter({ hasText: 'Cozinha E2E' }).first()
+      await group.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Azulejo E2E')
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+
+      // As the original's section menu: Duplicar, then the copy right below.
+      await group.getByRole('button', { name: 'Ações da seção' }).click()
+      await page.getByRole('menuitem', { name: 'Duplicar' }).click()
+      await expectToast(page, 'Seção duplicada')
+      const copy = page.locator('[data-group]').filter({ hasText: 'Cópia de Cozinha E2E' })
+      await expect(copy).toContainText('Azulejo E2E')
+      const titles = await page.locator('[data-group]').evaluateAll((groups) =>
+        groups.map((group) => group.querySelector('[class*="groupTitle"]')?.textContent?.trim() ?? '')
+      )
+      const at = titles.findIndex((title) => title.startsWith('Cozinha E2E'))
+      expect(titles[at + 1]).toMatch(/^Cópia de Cozinha E2E/)
+      expect(titles[at + 2]).toMatch(/^Sala E2E/)
+
+      // Copiar link para a seção.
+      await group.getByRole('button', { name: 'Ações da seção' }).click()
+      await page.getByRole('menuitem', { name: 'Copiar link para a seção' }).click()
+      await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toMatch(/^reado:\/\/section\/[\w-]+$/)
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

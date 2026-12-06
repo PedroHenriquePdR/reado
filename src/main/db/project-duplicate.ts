@@ -6,7 +6,7 @@ import { getProjectSnapshot } from './project-snapshots'
 import { getProject } from './projects'
 import { createSection, listSections } from './sections'
 import { getSettings, updateSettings } from './settings'
-import { collectTaskSnapshots, getTaskSnapshot, insertTaskCopies, type TaskSnapshot } from './tasks'
+import { activeTaskFamilies, getTaskSnapshot, insertTaskCopies, type TaskSnapshot } from './tasks'
 
 /**
  * Duplicates a project as the original does (plan E25c): "Cópia de <nome>"
@@ -53,8 +53,7 @@ export function duplicateProject(id: string): Project {
       sectionIds.set(section.id, createSection({ projectId: copyId, name: section.name }).id)
     }
 
-    // Active tasks with their active subtasks; a completed one is left out
-    // with everything under it, as duplicating a task does (E40d).
+    // Active tasks with their active subtasks (activeTaskFamilies).
     const roots = (
       connection
         .prepare(
@@ -64,16 +63,7 @@ export function duplicateProject(id: string): Project {
         )
         .all(id) as Array<{ id: string }>
     ).map((row) => row.id)
-    const family: TaskSnapshot[] = []
-    for (const root of roots) {
-      const skipped = new Set<string>()
-      for (const item of collectTaskSnapshots(root)) {
-        const leave =
-          item.deletedAt !== null || item.archivedAt !== null || item.isCompleted || skipped.has(item.parentId ?? '')
-        if (leave) skipped.add(item.id)
-        else family.push(item)
-      }
-    }
+    const family = activeTaskFamilies(roots)
     const ids = new Map(family.map((item) => [item.id, newId()]))
     insertTaskCopies(family, ids, timestamp, (item) => ({
       projectId: copyId,

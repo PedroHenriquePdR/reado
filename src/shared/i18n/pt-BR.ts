@@ -392,6 +392,8 @@ export const ptBR = {
     deleted: 'Seção excluída',
     archived: 'Seção arquivada',
     moved: 'Seção movida',
+    duplicated: 'Seção duplicada',
+    linkCopied: 'Link da seção copiado',
     moveTitle: 'Mover seção?',
     moveBody: {
       one: 'A seção “{name}” e a {count} tarefa dela vão para “{project}”.',
@@ -467,7 +469,7 @@ export const ptBR = {
       unfavorite: 'Remover dos favoritos',
       delete: 'Excluir filtro'
     },
-    section: { label: 'Ações da seção', rename: 'Renomear seção', move: 'Mover para…', archive: 'Arquivar', delete: 'Excluir seção' }
+    section: { label: 'Ações da seção', rename: 'Renomear seção', move: 'Mover para…', duplicate: 'Duplicar', copyLink: 'Copiar link para a seção', archive: 'Arquivar', delete: 'Excluir seção' }
   },
   completed: {
     recurringBadge: 'recorrente',
@@ -831,7 +833,8 @@ export const ptBR = {
         delete: { one: 'Excluir seção', other: 'Excluir seções' },
         archive: { one: 'Arquivar seção', other: 'Arquivar seções' },
         restore: { one: 'Desarquivar seção', other: 'Desarquivar seções' },
-        move: { one: 'Mover seção', other: 'Mover seções' }
+        move: { one: 'Mover seção', other: 'Mover seções' },
+        duplicate: { one: 'Duplicar seção', other: 'Duplicar seções' }
       },
       filter: {
         create: { one: 'Criar filtro', other: 'Criar filtros' },

@@ -29,6 +29,7 @@ export const HISTORY_ACTION_CODES = [
   'section.archive',
   'section.restore',
   'section.move',
+  'section.duplicate',
   'filter.create',
   'filter.update',
   'filter.reorder',

@@ -21,6 +21,7 @@ import {
 import {
   AlertTriangle,
   Archive,
+  Link2,
   Copy,
   FolderCog,
   CircleArrowRight,
@@ -1320,6 +1321,8 @@ function TaskGroup({
   const [movePickerOpen, setMovePickerOpen] = useState(false)
   const [moveTarget, setMoveTarget] = useState<{ projectId: string; name: string } | null>(null)
   const moveSection = useAppStore((state) => state.moveSection)
+  const duplicateSection = useAppStore((state) => state.duplicateSection)
+  const copySectionLink = useAppStore((state) => state.copySectionLink)
   const archiveSection = useAppStore((state) => state.archiveSection)
   // The tasks that leave with the section (plan E24a), as the original says.
   const sectionTaskCount = useAppStore((state) =>
@@ -1520,6 +1523,18 @@ function TaskGroup({
                     label: t('menus.section.move'),
                     icon: <CircleArrowRight size={14} />,
                     onSelect: () => setMovePickerOpen(true)
+                  },
+                  {
+                    id: 'duplicate',
+                    label: t('menus.section.duplicate'),
+                    icon: <Copy size={14} />,
+                    onSelect: () => void duplicateSection(section.id)
+                  },
+                  {
+                    id: 'link',
+                    label: t('menus.section.copyLink'),
+                    icon: <Link2 size={14} />,
+                    onSelect: () => void copySectionLink(section.id)
                   },
                   { id: 'separator', separator: true },
                   {

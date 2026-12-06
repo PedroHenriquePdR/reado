@@ -333,6 +333,8 @@ export interface DesktopApi {
     reorder: (input: ReorderSectionsInput) => Promise<ApiResult<Section[]>>
     /** To the end of another project, with its tasks (plan E25b). */
     move: (id: string, projectId: string) => Promise<ApiResult<Section>>
+    /** "Cópia de <nome>", right below (plan E25d). */
+    duplicate: (id: string) => Promise<ApiResult<Section>>
   }
   labels: {
     create: (input: CreateLabelInput) => Promise<ApiResult<Label>>

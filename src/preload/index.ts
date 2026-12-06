@@ -35,7 +35,8 @@ const api: DesktopApi = {
     update: (input) => invoke(IPC.sectionUpdate, input),
     delete: (id) => invoke(IPC.sectionDelete, { id }),
     reorder: (input) => invoke(IPC.sectionReorder, input),
-    move: (id, projectId) => invoke(IPC.sectionMove, { id, projectId })
+    move: (id, projectId) => invoke(IPC.sectionMove, { id, projectId }),
+    duplicate: (id) => invoke(IPC.sectionDuplicate, { id })
   },
   labels: {
     create: (input) => invoke(IPC.labelCreate, input),

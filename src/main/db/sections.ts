@@ -8,7 +8,7 @@ import type { Section } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, mutation, newId, nextOrder, nowIso } from './helpers'
 import { logRows, readRows } from './rows'
-import { deleteTask, getTaskSnapshot, withDescendants, type TaskSnapshot } from './tasks'
+import { activeTaskFamilies, deleteTask, getTaskSnapshot, insertTaskCopies, withDescendants, type TaskSnapshot } from './tasks'
 import { sections } from './schema'
 import { AppError } from '@shared/errors'
 
@@ -181,5 +181,61 @@ export function moveSection(id: string, projectId: string): Section {
     const moved = getSection(id)
     if (!moved) throw new AppError('section.notFound', 'Seção não encontrada')
     return moved
+  })
+}
+
+/**
+ * Duplicates the section as the original does (plan E25d): "Cópia de
+ * <nome>" right below it, with its active tasks and subtasks; one undo step.
+ */
+export function duplicateSection(id: string): Section {
+  return mutation('section.duplicate', () => {
+    const source = getSection(id)
+    if (!source) throw new AppError('section.notFound', 'Seção não encontrada')
+    const connection = getSqlite()
+    const timestamp = nowIso()
+    const next = connection
+      .prepare(
+        `SELECT MIN(section_order) AS next FROM sections
+          WHERE deleted_at IS NULL AND archived_at IS NULL AND project_id = ? AND section_order > ?`
+      )
+      .get(source.projectId, source.sectionOrder) as { next: number | null }
+    const order = next.next === null ? source.sectionOrder + 1 : (source.sectionOrder + next.next) / 2
+    const copyId = newId()
+    getDatabase()
+      .insert(sections)
+      .values({ id: copyId, projectId: source.projectId, name: `Cópia de ${source.name}`, sectionOrder: order, createdAt: timestamp, updatedAt: timestamp })
+      .run()
+    logRows('section', copyId, 'create', 'section.duplicate', [], readRows('section', [copyId], connection), connection)
+
+    const roots = (
+      connection
+        .prepare(
+          `SELECT t.id FROM tasks t
+            WHERE t.section_id = ? AND t.deleted_at IS NULL AND t.archived_at IS NULL AND t.is_completed = 0
+              AND (t.parent_id IS NULL OR NOT EXISTS (SELECT 1 FROM tasks p WHERE p.id = t.parent_id AND p.section_id = t.section_id))`
+        )
+        .all(id) as Array<{ id: string }>
+    ).map((row) => row.id)
+    const family = activeTaskFamilies(roots)
+    const ids = new Map(family.map((item) => [item.id, newId()]))
+    insertTaskCopies(family, ids, timestamp, (item) => ({
+      projectId: source.projectId,
+      sectionId: copyId,
+      parentId: item.parentId ? (ids.get(item.parentId) ?? null) : null,
+      childOrder: item.childOrder
+    }))
+    if (ids.size > 0) {
+      logChange(connection, 'task', [...ids.values()][0], 'create', {
+        undoable: true,
+        action: 'create',
+        label: 'Duplicar seção',
+        before: null,
+        after: [...ids.values()].map((taskId) => getTaskSnapshot(taskId)).filter((item): item is TaskSnapshot => item !== null)
+      })
+    }
+    const copy = getSection(copyId)
+    if (!copy) throw new AppError('section.notFound', 'Seção não encontrada')
+    return copy
   })
 }

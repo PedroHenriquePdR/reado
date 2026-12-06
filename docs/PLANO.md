@@ -1451,4 +1451,12 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - A verificação "o arrasto começou" era fraca: aceitava qualquer região `aria-live` com o nome da tarefa. Passou a exigir a prévia do arrasto (`DragOverlay`), que só existe com o dnd-kit arrastando.
     - Hipótese mais provável: o `mouse.down` caía na lista ainda sendo desenhada depois da troca de visão. O teste agora usa `grip.hover()`, que espera a alça ficar estável e receber o ponteiro.
     - A bateria salva `test-results` logo depois do E2E, porque o `test:perf` limpava a pasta e o trace se perdia.
-- [ ] Próximo: E25d (duplicar seção e copiar o link da seção).
+- [x] E25d, commit `feat: duplicar seção e copiar o link (E25)`.
+  - O menu da seção conferido no original (E25a) confirma os dois itens, que o estudo marcava como "não confirmado".
+  - **`duplicateSection`**, numa `mutation('section.duplicate')`: a cópia entra entre a seção e a seguinte (`section_order` no meio), e as tarefas ativas vêm com as subtarefas.
+    - A regra das ativas, que só a duplicação de projeto tinha, virou `activeTaskFamilies` em `tasks.ts`, usado pelos dois.
+  - **`copySectionLink`:** `reado://section/<id>`, no mesmo caminho do link de tarefa (E11d). A resolução do link fica com o E28b.
+  - **Testes:**
+    - 2 db: cópia logo abaixo, com a prioridade, a subtarefa e sem a concluída; um Desfazer;
+    - 1 E2E: duplicar pelo menu, conferir a ordem das seções, copiar o link e ler a área de transferência.
+- [ ] Próximo: E25e (Atividade).

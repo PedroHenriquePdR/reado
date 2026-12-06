@@ -391,6 +391,8 @@ export const en: Catalog = {
     deleted: 'Section deleted',
     archived: 'Section archived',
     moved: 'Section moved',
+    duplicated: 'Section duplicated',
+    linkCopied: 'Section link copied',
     moveTitle: 'Move section?',
     moveBody: {
       one: 'The section “{name}” and its {count} task go to “{project}”.',
@@ -466,7 +468,7 @@ export const en: Catalog = {
       unfavorite: 'Remove from favorites',
       delete: 'Delete filter'
     },
-    section: { label: 'Section actions', rename: 'Rename section', move: 'Move to…', archive: 'Archive', delete: 'Delete section' }
+    section: { label: 'Section actions', rename: 'Rename section', move: 'Move to…', duplicate: 'Duplicate', copyLink: 'Copy link to section', archive: 'Archive', delete: 'Delete section' }
   },
   completed: {
     recurringBadge: 'recurring',
@@ -826,7 +828,8 @@ export const en: Catalog = {
         delete: { one: 'Delete section', other: 'Delete sections' },
         archive: { one: 'Archive section', other: 'Archive sections' },
         restore: { one: 'Unarchive section', other: 'Unarchive sections' },
-        move: { one: 'Move section', other: 'Move sections' }
+        move: { one: 'Move section', other: 'Move sections' },
+        duplicate: { one: 'Duplicate section', other: 'Duplicate sections' }
       },
       filter: {
         create: { one: 'Create filter', other: 'Create filters' },

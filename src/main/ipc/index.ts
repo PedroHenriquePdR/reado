@@ -55,6 +55,7 @@ import {
 import {
   createSection,
   deleteSection,
+  duplicateSection,
   moveSection,
   reorderSections,
   updateSection
@@ -237,6 +238,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
 
   registerWrite(IPC.sectionCreate, (payload) => createSection(sectionCreateSchema.parse(payload)))
   registerWrite(IPC.sectionUpdate, (payload) => updateSection(sectionUpdateSchema.parse(payload)))
+  registerWrite(IPC.sectionDuplicate, (payload) => duplicateSection(taskToggleSchema.pick({ id: true }).parse(payload).id))
   registerWrite(IPC.sectionMove, (payload) => {
     const parsed = sectionMoveSchema.parse(payload)
     return moveSection(parsed.id, parsed.projectId)
