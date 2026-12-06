@@ -251,6 +251,9 @@ export const en: Catalog = {
     delete: 'Delete'
   },
   moveDialog: {
+    sectionTitle: 'Move section',
+    searchProject: 'Search project',
+    emptyProject: 'No project with that name',
     title: 'Move task',
     search: 'Search project or section',
     inbox: 'Inbox',
@@ -384,6 +387,13 @@ export const en: Catalog = {
   sections: {
     deleted: 'Section deleted',
     archived: 'Section archived',
+    moved: 'Section moved',
+    moveTitle: 'Move section?',
+    moveBody: {
+      one: 'The section “{name}” and its {count} task go to “{project}”.',
+      other: 'The section “{name}” and its {count} tasks go to “{project}”.'
+    },
+    moveConfirm: 'Move',
     restored: 'Section unarchived',
     archiveTitle: 'Archive section?',
     archiveBody: {
@@ -451,7 +461,7 @@ export const en: Catalog = {
       unfavorite: 'Remove from favorites',
       delete: 'Delete filter'
     },
-    section: { label: 'Section actions', rename: 'Rename section', archive: 'Archive', delete: 'Delete section' }
+    section: { label: 'Section actions', rename: 'Rename section', move: 'Move to…', archive: 'Archive', delete: 'Delete section' }
   },
   completed: {
     recurringBadge: 'recurring',
@@ -810,7 +820,8 @@ export const en: Catalog = {
         reorder: { one: 'Reorder sections', other: 'Reorder sections' },
         delete: { one: 'Delete section', other: 'Delete sections' },
         archive: { one: 'Archive section', other: 'Archive sections' },
-        restore: { one: 'Unarchive section', other: 'Unarchive sections' }
+        restore: { one: 'Unarchive section', other: 'Unarchive sections' },
+        move: { one: 'Move section', other: 'Move sections' }
       },
       filter: {
         create: { one: 'Create filter', other: 'Create filters' },
@@ -868,6 +879,7 @@ export const en: Catalog = {
       cycle: 'A project cannot go inside one of its subprojects',
       tooDeep: 'Subprojects go down to 3 levels'
     },
+    section: { notFound: 'Section not found', sameProject: 'The section is already in this project' },
     todoist: {
       empty: 'The file is empty',
       noContentColumn: 'The CSV has no CONTENT column',

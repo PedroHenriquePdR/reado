@@ -6,9 +6,9 @@ import type {
 } from '@shared/api'
 import type { Section } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
-import { mutation, newId, nextOrder, nowIso } from './helpers'
+import { logChange, mutation, newId, nextOrder, nowIso } from './helpers'
 import { logRows, readRows } from './rows'
-import { deleteTask } from './tasks'
+import { deleteTask, getTaskSnapshot, withDescendants, type TaskSnapshot } from './tasks'
 import { sections } from './schema'
 import { AppError } from '@shared/errors'
 
@@ -138,5 +138,48 @@ export function deleteSection(id: string): void {
     const timestamp = nowIso()
     connection.prepare('UPDATE sections SET deleted_at = ?, updated_at = ? WHERE id = ?').run(timestamp, timestamp, id)
     logRows('section', id, 'delete', 'section.delete', before, readRows('section', [id], connection), connection)
+  })
+}
+
+/**
+ * Moves the section to the end of another project with its tasks and their
+ * subtasks (plan E25b), as one undo step.
+ */
+export function moveSection(id: string, projectId: string): Section {
+  return mutation('section.move', () => {
+    const connection = getSqlite()
+    const section = readRows('section', [id], connection)[0]
+    if (!section || section.deleted_at || section.archived_at) throw new AppError('section.notFound', 'Seção não encontrada')
+    if (section.project_id === projectId) throw new AppError('section.sameProject', 'A seção já está neste projeto')
+    const target = connection
+      .prepare('SELECT id FROM projects WHERE id = ? AND deleted_at IS NULL AND archived_at IS NULL')
+      .get(projectId)
+    if (!target) throw new AppError('project.notFound', 'Projeto não encontrado')
+
+    const roots = (
+      connection.prepare('SELECT id FROM tasks WHERE section_id = ? AND deleted_at IS NULL').all(id) as Array<{ id: string }>
+    ).map((row) => row.id)
+    const ids = [...withDescendants(roots)]
+    const before = ids.map((taskId) => getTaskSnapshot(taskId)).filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
+    const timestamp = nowIso()
+    const order = nextOrder(connection, 'sections', 'section_order', 'AND project_id = ?', [projectId])
+    connection
+      .prepare('UPDATE sections SET project_id = ?, section_order = ?, updated_at = ? WHERE id = ?')
+      .run(projectId, order, timestamp, id)
+    const moveTask = connection.prepare('UPDATE tasks SET project_id = ?, section_id = ?, updated_at = ? WHERE id = ?')
+    for (const taskId of ids) moveTask.run(projectId, id, timestamp, taskId)
+    if (before.length > 0) {
+      logChange(connection, 'task', before[0].id, 'update', {
+        undoable: true,
+        action: 'update',
+        label: 'Mover seção',
+        before,
+        after: ids.map((taskId) => getTaskSnapshot(taskId)).filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
+      })
+    }
+    logRows('section', id, 'update', 'section.move', [section], readRows('section', [id], connection), connection)
+    const moved = getSection(id)
+    if (!moved) throw new AppError('section.notFound', 'Seção não encontrada')
+    return moved
   })
 }

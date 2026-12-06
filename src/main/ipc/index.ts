@@ -55,6 +55,7 @@ import {
 import {
   createSection,
   deleteSection,
+  moveSection,
   reorderSections,
   updateSection
 } from '../db/sections'
@@ -85,33 +86,34 @@ import {
 import {
   archiveTasksSchema,
   bulkTaskSchema,
-  resetPrioritiesSchema,
-  copyTextSchema,
-  historyUndoSchema,
-  moveTasksSchema,
   commentCreateSchema,
   commentUpdateSchema,
   completionsListSchema,
-  stageImageSchema,
-  stagePathsSchema,
-  taskCreateWithAttachmentsSchema,
-  searchCommentsSchema,
+  copyTextSchema,
   filterCreateSchema,
   filterReorderSchema,
   filterUpdateSchema,
+  historyUndoSchema,
   labelCreateSchema,
   labelReorderSchema,
   labelUpdateSchema,
+  moveTasksSchema,
   projectCreateSchema,
   projectReorderSchema,
   projectUpdateSchema,
+  reminderCreateSchema,
+  resetPrioritiesSchema,
+  searchCommentsSchema,
   sectionCreateSchema,
+  sectionMoveSchema,
   sectionReorderSchema,
   sectionUpdateSchema,
-  reminderCreateSchema,
   settingsUpdateSchema,
+  stageImageSchema,
+  stagePathsSchema,
   taskCreateManySchema,
   taskCreateSchema,
+  taskCreateWithAttachmentsSchema,
   taskReorderSchema,
   taskToggleSchema,
   taskUpdateSchema,
@@ -233,6 +235,10 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
 
   registerWrite(IPC.sectionCreate, (payload) => createSection(sectionCreateSchema.parse(payload)))
   registerWrite(IPC.sectionUpdate, (payload) => updateSection(sectionUpdateSchema.parse(payload)))
+  registerWrite(IPC.sectionMove, (payload) => {
+    const parsed = sectionMoveSchema.parse(payload)
+    return moveSection(parsed.id, parsed.projectId)
+  })
   registerWrite(IPC.sectionDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteSection(parsed.id)

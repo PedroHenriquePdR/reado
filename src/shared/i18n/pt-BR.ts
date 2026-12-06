@@ -252,6 +252,9 @@ export const ptBR = {
     delete: 'Excluir'
   },
   moveDialog: {
+    sectionTitle: 'Mover seção',
+    searchProject: 'Buscar projeto',
+    emptyProject: 'Nenhum projeto com esse nome',
     title: 'Mover tarefa',
     search: 'Buscar projeto ou seção',
     inbox: 'Caixa de entrada',
@@ -385,6 +388,13 @@ export const ptBR = {
   sections: {
     deleted: 'Seção excluída',
     archived: 'Seção arquivada',
+    moved: 'Seção movida',
+    moveTitle: 'Mover seção?',
+    moveBody: {
+      one: 'A seção “{name}” e a {count} tarefa dela vão para “{project}”.',
+      other: 'A seção “{name}” e as {count} tarefas dela vão para “{project}”.'
+    },
+    moveConfirm: 'Mover',
     restored: 'Seção desarquivada',
     archiveTitle: 'Arquivar seção?',
     archiveBody: {
@@ -452,7 +462,7 @@ export const ptBR = {
       unfavorite: 'Remover dos favoritos',
       delete: 'Excluir filtro'
     },
-    section: { label: 'Ações da seção', rename: 'Renomear seção', archive: 'Arquivar', delete: 'Excluir seção' }
+    section: { label: 'Ações da seção', rename: 'Renomear seção', move: 'Mover para…', archive: 'Arquivar', delete: 'Excluir seção' }
   },
   completed: {
     recurringBadge: 'recorrente',
@@ -815,7 +825,8 @@ export const ptBR = {
         reorder: { one: 'Reordenar seções', other: 'Reordenar seções' },
         delete: { one: 'Excluir seção', other: 'Excluir seções' },
         archive: { one: 'Arquivar seção', other: 'Arquivar seções' },
-        restore: { one: 'Desarquivar seção', other: 'Desarquivar seções' }
+        restore: { one: 'Desarquivar seção', other: 'Desarquivar seções' },
+        move: { one: 'Mover seção', other: 'Mover seções' }
       },
       filter: {
         create: { one: 'Criar filtro', other: 'Criar filtros' },
@@ -896,7 +907,7 @@ export const ptBR = {
       cycle: 'Um projeto não pode ficar dentro de um dos seus subprojetos',
       tooDeep: 'Os subprojetos vão até 3 níveis'
     },
-    section: { notFound: 'Seção não encontrada' },
+    section: { notFound: 'Seção não encontrada', sameProject: 'A seção já está neste projeto' },
     label: { notFound: 'Etiqueta não encontrada' },
     filter: { notFound: 'Filtro não encontrado' },
     template: { notFound: 'Template não encontrado' },

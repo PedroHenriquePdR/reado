@@ -21,6 +21,7 @@ import {
 import {
   AlertTriangle,
   Archive,
+  CircleArrowRight,
   CalendarDays,
   CalendarRange,
   CheckCircle2,
@@ -95,6 +96,7 @@ import { GroupBoardView } from './GroupBoardView'
 import { BulkActionBar } from './BulkActionBar'
 import { CalendarView } from './CalendarView'
 import { ConfirmDialog } from './ConfirmDialog'
+import { MoveTaskDialog } from './MoveTaskDialog'
 import { DueDatePicker } from './DueDatePicker'
 import { EditLabelDialog } from './EditLabelDialog'
 import { EditProjectDialog } from './EditProjectDialog'
@@ -1298,6 +1300,9 @@ function TaskGroup({
   const [renameOpen, setRenameOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [archiveOpen, setArchiveOpen] = useState(false)
+  const [movePickerOpen, setMovePickerOpen] = useState(false)
+  const [moveTarget, setMoveTarget] = useState<{ projectId: string; name: string } | null>(null)
+  const moveSection = useAppStore((state) => state.moveSection)
   const archiveSection = useAppStore((state) => state.archiveSection)
   // The tasks that leave with the section (plan E24a), as the original says.
   const sectionTaskCount = useAppStore((state) =>
@@ -1492,6 +1497,13 @@ function TaskGroup({
                     icon: <Pencil size={14} />,
                     onSelect: () => setRenameOpen(true)
                   },
+                  {
+                    // As the original, after Editar (plan E25b).
+                    id: 'move',
+                    label: t('menus.section.move'),
+                    icon: <CircleArrowRight size={14} />,
+                    onSelect: () => setMovePickerOpen(true)
+                  },
                   { id: 'separator', separator: true },
                   {
                     // As the original: Arquivar, then Excluir (plan E25a).
@@ -1611,6 +1623,33 @@ function TaskGroup({
             onConfirm={async () => {
               setDeleteOpen(false)
               await deleteSection(section.id)
+            }}
+          />
+          <MoveTaskDialog
+            open={movePickerOpen}
+            onClose={() => setMovePickerOpen(false)}
+            current={{ projectId: section.projectId, sectionId: null }}
+            projectsOnly
+            onChoose={(target) => {
+              if (target.projectId && target.projectId !== section.projectId) {
+                setMoveTarget({ projectId: target.projectId, name: target.label })
+              }
+            }}
+          />
+          <ConfirmDialog
+            open={moveTarget !== null}
+            title={t('sections.moveTitle')}
+            description={t('sections.moveBody', {
+              name: section.name,
+              project: moveTarget?.name ?? '',
+              count: sectionTaskCount
+            })}
+            confirmLabel={t('sections.moveConfirm')}
+            onCancel={() => setMoveTarget(null)}
+            onConfirm={async () => {
+              const target = moveTarget
+              setMoveTarget(null)
+              if (target) await moveSection(section.id, target.projectId)
             }}
           />
           <ConfirmDialog

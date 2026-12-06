@@ -173,6 +173,7 @@ interface AppState {
   updateSection: (input: UpdateSectionInput) => Promise<Section | null>
   deleteSection: (id: string) => Promise<boolean>
   archiveSection: (id: string) => Promise<boolean>
+  moveSection: (id: string, projectId: string) => Promise<boolean>
   restoreArchivedSection: (id: string) => Promise<boolean>
   reorderSections: (input: ReorderSectionsInput) => Promise<boolean>
   createLabel: (name: string) => Promise<Label | null>
@@ -1071,6 +1072,18 @@ export const useAppStore = create<AppState>((set, get) => ({
       // The tasks leave with the section (plan E24a); one Undo brings both back.
       await get().refresh()
       void get().notifyUndoable(currentT()('sections.deleted'))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  moveSection: async (id, projectId) => {
+    try {
+      await unwrap(window.rea.sections.move(id, projectId))
+      await get().refresh()
+      void get().notifyUndoable(currentT()('sections.moved'))
       return true
     } catch (error) {
       get().notify(messageOf(error))

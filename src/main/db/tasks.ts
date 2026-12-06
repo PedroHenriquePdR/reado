@@ -382,7 +382,7 @@ export function taskChanges(ids: Iterable<string>, count: number): TaskChanges {
 }
 
 /** The tasks and all their subtasks. */
-function withDescendants(ids: Iterable<string>): Set<string> {
+export function withDescendants(ids: Iterable<string>): Set<string> {
   const family = new Set<string>()
   for (const id of ids) {
     family.add(id)

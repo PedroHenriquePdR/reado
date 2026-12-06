@@ -1427,4 +1427,12 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:**
     - 5 db: arquivar com as tarefas no mesmo horário; desarquivar só as que foram junto (relógio falso entre as ações); um Desfazer; tarefa restaurada sozinha sai da seção; migração v17;
     - 1 E2E: arquivar pelo menu, Arquivados, "+1 seção arquivada" e Desarquivar.
-- [ ] Próximo: E25b (mover seção para outro projeto).
+- [x] E25b, commit `feat: mover seção para outro projeto (E25)`.
+  - **`moveSection(id, projectId)`** (em `sections.ts`):
+    - uma `mutation('section.move')`: a seção vai para o fim do destino (`nextOrder`), e as tarefas dela, com as subtarefas (`withDescendants`, agora exportado), mudam de projeto mantendo a seção;
+    - recusa o mesmo projeto (`section.sameProject`) e um projeto arquivado ou excluído.
+  - **Interface:** "Mover para…" no menu da seção, depois de renomear, na ordem do original. Abre o `MoveTaskDialog` com `projectsOnly` (sem Caixa de entrada nem seções, com títulos próprios) e depois a confirmação "Mover seção?", que diz o destino e quantas tarefas vão junto.
+  - **Testes:**
+    - 3 db: fim do destino com subtarefas; um Desfazer; recusa o mesmo projeto e um arquivado;
+    - 1 E2E: mover pelo menu, conferir no destino e desfazer.
+- [ ] Próximo: E25c (duplicar projeto).

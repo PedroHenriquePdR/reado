@@ -278,6 +278,9 @@ export const sectionCreateSchema = z
   })
   .strict()
 
+/** Plan E25b: a section to another project. */
+export const sectionMoveSchema = z.object({ id: z.string().min(1), projectId: z.string().min(1) }).strict()
+
 export const sectionUpdateSchema = z
   .object({
     id,

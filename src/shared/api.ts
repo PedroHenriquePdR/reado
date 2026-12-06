@@ -329,6 +329,8 @@ export interface DesktopApi {
     update: (input: UpdateSectionInput) => Promise<ApiResult<Section>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
     reorder: (input: ReorderSectionsInput) => Promise<ApiResult<Section[]>>
+    /** To the end of another project, with its tasks (plan E25b). */
+    move: (id: string, projectId: string) => Promise<ApiResult<Section>>
   }
   labels: {
     create: (input: CreateLabelInput) => Promise<ApiResult<Label>>

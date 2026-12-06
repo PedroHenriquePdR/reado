@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Mover seção para outro projeto (E25, parte 2)
+
+- **"Mover para…" no menu da seção:** como no Todoist, fica logo depois de editar. Escolha o projeto na lista (com busca) e confirme. A seção vai para o fim do projeto de destino, com as tarefas e as subtarefas.
+- **Desfazer:** um passo só devolve a seção e as tarefas ao projeto de origem.
+- **Limites:** a Caixa de entrada não aparece como destino, porque no ReaDo ela não tem seções. Um projeto arquivado também não aceita a seção.
+
 ### Arquivar seção (E25, parte 1)
 
 - **Arquivar seção:** o menu da seção ganhou "Arquivar", antes de "Excluir", como no Todoist. A confirmação diz quantas tarefas vão junto.

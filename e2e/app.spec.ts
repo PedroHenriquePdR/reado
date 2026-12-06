@@ -3417,4 +3417,50 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('mover seção para outro projeto com as tarefas, e desfazer (E25b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Destino Seção E2E')
+      await createProject(page, 'Origem Seção E2E')
+      const sidebar = page.getByRole('complementary')
+      await sidebar.getByRole('button', { name: /^Origem Seção E2E/ }).click()
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Adicionar seção' }).click()
+      const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+      await sectionDialog.getByLabel('Nome da seção').fill('Etapa E2E')
+      await sectionDialog.getByRole('button', { name: 'Adicionar seção' }).click()
+      const group = page.locator('[data-group]').filter({ hasText: 'Etapa E2E' })
+      await group.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Tijolos E2E')
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+      await expect(group).toContainText('Tijolos E2E')
+
+      // As the original: "Mover para…", a project, then a confirmation.
+      await group.getByRole('button', { name: 'Ações da seção' }).click()
+      await page.getByRole('menuitem', { name: 'Mover para…' }).click()
+      const picker = page.getByRole('dialog', { name: 'Mover seção' })
+      await expect(picker.getByRole('option', { name: /Caixa de entrada/ })).toHaveCount(0)
+      await picker.getByRole('combobox', { name: 'Buscar projeto' }).fill('Destino')
+      await page.keyboard.press('Enter')
+      const confirm = page.getByRole('alertdialog', { name: 'Mover seção?' })
+      await expect(confirm).toContainText('a 1 tarefa dela vão para “Destino Seção E2E”')
+      await confirm.getByRole('button', { name: 'Mover', exact: true }).click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Etapa E2E' })).toHaveCount(0)
+      await expectToast(page, 'Seção movida')
+
+      await sidebar.getByRole('button', { name: /^Destino Seção E2E/ }).click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Etapa E2E' })).toContainText('Tijolos E2E')
+
+      // One undo brings both back to the origin.
+      await page.getByRole('button', { name: 'Desfazer' }).first().click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Etapa E2E' })).toHaveCount(0)
+      await sidebar.getByRole('button', { name: /^Origem Seção E2E/ }).click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Etapa E2E' })).toContainText('Tijolos E2E')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })
