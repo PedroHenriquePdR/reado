@@ -1551,4 +1551,17 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:**
     - 3 unit do módulo e 2 da validação (100/101 etiquetas e copiar o texto inteiro), vermelhos no código anterior;
     - 1 E2E: colar 2.000 + texto no Adicionar tarefa, conferindo o nome, a descrição, o aviso e o contador "2000/2000".
-- [ ] Próximo: E48 (datas e recorrências que faltam).
+- [x] E48a, commit `feat: datas que faltavam no Adicionar tarefa (E48)`.
+  - **Sentidos conferidos nas páginas públicas de ajuda do Todoist** (datas e recorrências), sem login:
+    - "end of month" é o último dia do mês; "mid January", o dia 15;
+    - "3rd friday jan" é a terceira sexta do próximo janeiro;
+    - "morning" 9h, "afternoon" 12h, "evening" 19h; "tom night" é amanhã às 22h;
+    - uma hora que já passou vai para amanhã;
+    - "later this week" depende do dia, sem regra publicada.
+  - **Correção do plano:** "someday" não é "sem data". A ajuda diz **dois meses depois**, e é o que vale.
+  - **Fora, por não estarem documentados:** o "3rd workday" não recorrente e o sentido exato de "later this week". O ReaDo usa dois dias depois, sem passar de domingo, e isso está registrado como regra do ReaDo.
+  - **`extractExtraDate`** (antes das outras extrações): fim do mês, meados, último dia, n-ésimo dia da semana do mês (com `nextMonth`: o mês deste ano, ou do próximo quando já passou), "algum dia" e "ainda esta semana".
+  - **`extractDayPart`:** depois da hora e só sem hora explícita ("3 da tarde" continua 15h), e **só com uma data no texto**. Isso mantém o teste de precisão do E33 ("Jantar à noite" não vira hora) e o "Movie night". Como o chrono lê "tomorrow" depois, a verificação da data pergunta a ele antes.
+  - **Hora sozinha que já passou:** vai para amanhã, como na ajuda; sem efeito com `baseDate` ou com "hoje".
+  - **Testes:** 5 unit × 5 fusos, todos vermelhos antes. As formas foram sondadas antes no parser: "end of month" e "last day of may" já funcionavam pelo chrono; "3rd monday in may" caía em dezembro.
+- [ ] Próximo: E48b (recorrências que faltam).

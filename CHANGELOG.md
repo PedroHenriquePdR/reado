@@ -4,6 +4,19 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Datas que faltavam no Adicionar tarefa (E48, parte 1)
+
+- **Novas formas de data**, em português e em inglês, como no Todoist:
+  - "fim do mês" / "end of month";
+  - "meados de janeiro" / "mid January" (dia 15);
+  - "último dia de maio" / "last day of may";
+  - "3ª segunda de maio" / "3rd monday in may", e "última sexta de dezembro";
+  - "algum dia" / "someday": dois meses depois, como no original;
+  - "ainda esta semana" / "later this week": dois dias depois, sem passar de domingo.
+- **Partes do dia:** "amanhã de manhã" (9h), "hoje à tarde" (12h), "hoje à noite" (19h) e "tomorrow night" (22h). Só valem junto de uma data, então "Jantar à noite" continua sendo só o nome.
+- **Hora que já passou:** uma hora sozinha que já passou hoje vai para amanhã ("às 8h", às 10h da manhã). Com "hoje", fica hoje.
+- **Correções:** "3rd monday in may" e "3ª segunda de maio" caíam em dias errados.
+
 ### Limites de texto (E47)
 
 - **Etiquetas por tarefa:** até 100, como no Todoist (antes, 50).
