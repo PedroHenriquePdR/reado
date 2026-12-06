@@ -1236,7 +1236,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(page.getByRole('complementary').getByText('Local', { exact: true })).toBeVisible()
       const preferences = await openPreferences(page, 'Desktop')
       // The quick add field (E27a) shows the shortcut in effect.
-      const field = preferences.getByRole('button', { name: 'Adicionar tarefa de qualquer lugar', exact: true })
+      const field = preferences.getByRole('button', { name: /^Adicionar tarefa de qualquer lugar/ })
       if (active === null) {
         await expect(preferences.getByRole('alert')).toHaveText('Esse atalho já está em uso por outro aplicativo.')
       } else {
@@ -3810,7 +3810,7 @@ test.describe('ReaDo empacotado', () => {
       const isRegistered = (accelerator: string) =>
         app.evaluate(({ globalShortcut }, key) => globalShortcut.isRegistered(key), accelerator)
       const preferences = await openPreferences(page, 'Desktop')
-      const field = preferences.getByRole('button', { name: 'Mostrar / ocultar o ReaDo', exact: true })
+      const field = preferences.getByRole('button', { name: /^Mostrar \/ ocultar o ReaDo/ })
       await expect(field).toHaveText('Gravar atalho')
 
       await field.click()

@@ -58,7 +58,9 @@ describe('catálogo em inglês (E27c2)', () => {
       else if (node && typeof node === 'object') for (const [key, value] of Object.entries(node)) collect(value, `${prefix}${key}.`)
     }
     collect(en)
-    const missing = leaves(ptBR).filter((key) => !leaves(en).includes(key))
+    // A set, computed once: a list scanned per key took 1.5 s on the Windows runner.
+    const englishKeys = new Set(leaves(en))
+    const missing = leaves(ptBR).filter((key) => !englishKeys.has(key))
     expect(missing).toEqual([])
     const params = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort()
     const portuguese = new Map<string, string>()

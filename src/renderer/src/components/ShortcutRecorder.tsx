@@ -44,7 +44,8 @@ export function ShortcutRecorder({ label, value, error, hint, onChange }: Shortc
         <button
           type="button"
           className={styles.recorderField}
-          aria-labelledby={`${id}-label`}
+          // The visible content is part of the name (WCAG 2.5.3, found by axe).
+          aria-labelledby={`${id}-label ${id}-value`}
           aria-describedby={`${id}-help`}
           aria-pressed={recording}
           onClick={() => setRecording(true)}
@@ -66,6 +67,7 @@ export function ShortcutRecorder({ label, value, error, hint, onChange }: Shortc
             onChange(accelerator)
           }}
         >
+          <span id={`${id}-value`} className={styles.recorderValue}>
           {recording ? (
             <span className={styles.recorderPlaceholder}>{t('preferences.shortcuts.recording')}</span>
           ) : keys.length > 0 ? (
@@ -78,6 +80,7 @@ export function ShortcutRecorder({ label, value, error, hint, onChange }: Shortc
           ) : (
             <span className={styles.recorderPlaceholder}>{t('preferences.shortcuts.record')}</span>
           )}
+          </span>
         </button>
         {value ? (
           <button

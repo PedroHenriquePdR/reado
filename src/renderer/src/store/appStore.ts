@@ -972,7 +972,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       // A recurring completion advanced the task and its subtasks and logged
       // a completion shown under "Concluídas": reload everything.
       if (task.isRecurring && completed) void get().refresh()
-      if (completed && get().settings.completedSound) playCompleteSound()
+      // In a task of its own: creating the AudioContext the first time takes
+      // ~30 ms, which made completing a long task (seen in the E36 pass).
+      if (completed && get().settings.completedSound) setTimeout(playCompleteSound, 0)
       if (completed) void get().notifyUndoable(await completionMessage(get().settings, (productivity) => set({ productivity })))
       else void get().refreshHistoryStatus()
       return task

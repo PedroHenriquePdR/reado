@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Passe de desempenho e de acessibilidade (v0.9.0)
+
+- **Concluir uma tarefa ficou mais leve:** o som de conclusão passou a tocar depois que a lista responde. Antes, a primeira conclusão criava o áudio no mesmo passo e travava a interface por uns 60 ms.
+- **Acessibilidade:** o campo de gravar atalho agora tem um nome que inclui o que ele mostra ("Gravar atalho" ou as teclas), como pede a WCAG 2.5.3, e funciona com controle por voz.
+
 ### Preparo da assinatura de código (E3)
 
 - O build está pronto para assinar no macOS (com notarização) e no Windows assim que houver certificados: basta cadastrar os secrets no GitHub. Sem eles, os instaladores continuam saindo sem assinatura, como antes.
