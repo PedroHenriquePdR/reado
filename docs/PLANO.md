@@ -1914,7 +1914,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - verificação condicional (`codesign`, `spctl`, `stapler`; `signtool verify /pa`).
   - **d.** O `autoInstallOnAppQuit` continua desligado; reativar faz parte da conclusão do M8, como está no guia.
   - **e.** `docs/ASSINATURA.md`: secrets, base64, conclusão do M8, renovação e expiração, e o cuidado com a troca do titular no Windows.
-  - **Prova de que o build sem assinatura não mudou:** `build.yml` disparado à mão na branch (resultado abaixo).
+  - **Prova de que o build sem assinatura não mudou:** `build.yml` disparado à mão na branch; os três sistemas ficaram verdes (o Windows na repetição; ver o passe E36/a11y).
 - [x] Passe de E36 e de acessibilidade da v0.9.0, commit `fix: passe de desempenho e de acessibilidade (v0.9.0)`.
   - **axe:** as 9 seções das Preferências e o gravador de atalho no meio da gravação, nos dois temas.
     - Achou `label-content-name-mismatch` (sério, WCAG 2.5.3): o nome acessível do gravador era só o rótulo, sem o texto visível ("Gravar atalho" ou as teclas).
@@ -1926,6 +1926,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - Agora o som toca numa tarefa à parte (`setTimeout`). Antes, 3 de 3 rodadas tiveram tarefa longa (59, 74 e 61 ms); depois, 0 de 3.
   - **CI no Windows** (do `build.yml` disparado à mão para o E3): dois testes de banco que migram um arquivo antigo passaram de ~500 ms (tag v0.8.0) para 5 a 7 s e estouraram o limite de 5 s.
     - O caminho deles (migração e `VACUUM INTO`) não mudou na v0.9.0, e os outros testes do mesmo arquivo ficaram iguais. Daí a hipótese de variação de E/S do runner, ainda não provada.
-    - A repetição do job (resultado abaixo) decide.
+    - **Repetição do job, mesmo commit:** os mesmos testes levaram de 431 a 478 ms, o tempo da v0.8.0, e o job passou (inclusive o subconjunto `@windows` do E2E). Foi variação do runner, não do código.
+    - **Resultado do `build.yml` disparado à mão:** Linux, macOS e Windows verdes sem assinatura. O preparo do E3 não mudou o build.
     - Achado à parte: o teste de completude do catálogo era quadrático (1,5 s no Windows); agora usa um conjunto (6 ms).
 - [ ] Próximo: M7 no Windows e a release (só com OK).
