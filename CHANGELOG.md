@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Quadro pelo teclado (E34b)
+
+- **Teclado:** `↑`/`↓` andam pelos cartões da coluna e `←`/`→` levam o foco à coluna vizinha, como no Todoist. `Enter` abre o cartão, e `Shift+Espaço` pega o cartão para movê-lo, inclusive para outra coluna (`Espaço` solta e `Esc` devolve).
+- **Colunas:** podem ser reordenadas pela alça do cabeçalho, com o mouse ou com `Shift+Espaço`. Também podem ser recolhidas, e o estado fica guardado por projeto.
+- **"Sem seção":** é sempre a primeira coluna, como no original.
+- **Desempenho:** cada coluna mostra 50 cartões e depois "Mostrar mais". Um quadro com 2 mil cartões abre em poucas dezenas de milissegundos.
+
 ### Quick Find: busca e comandos num menu só (E46)
 
 - **`Ctrl+K`:** abre o Quick Find do Todoist: "Buscar ou digitar um comando…".

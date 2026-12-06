@@ -292,6 +292,10 @@ export const en: Catalog = {
     less: 'Show less'
   },
   board: {
+    moveColumn: 'Move the {name} column',
+    collapseColumn: 'Collapse the {name} column',
+    expandColumn: 'Expand the {name} column',
+    showMore: 'Show {count} more',
     tasks: 'Tasks',
     unsectioned: 'No section',
     complete: 'Complete task',

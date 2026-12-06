@@ -293,6 +293,10 @@ export const ptBR = {
     less: 'Mostrar menos'
   },
   board: {
+    moveColumn: 'Mover a coluna {name}',
+    collapseColumn: 'Recolher a coluna {name}',
+    expandColumn: 'Expandir a coluna {name}',
+    showMore: 'Mostrar mais {count}',
     tasks: 'Tarefas',
     unsectioned: 'Sem seção',
     complete: 'Concluir tarefa',

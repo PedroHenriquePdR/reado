@@ -1372,4 +1372,19 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Ações:** "Salvar como filtro" (cria o filtro com a consulta e abre) e "Buscar nas concluídas" (nome e descrição).
   - **i18n:** a catraca baixou para 213.
   - **Testes:** 3 unit (filtros, sintaxe, recentes), 1 de desempenho (10 mil tarefas e 2 mil trechos de comentário, abaixo de 50 ms, o melhor de 5) e 1 E2E (comando pelo `Ctrl+K`, `#ObraQF & p1`, buscar nas concluídas). Nomes de projeto com espaço pedem aspas ou `\` na sintaxe de filtros (regra do E22).
-- [ ] Próximo: E34b (quadro pelo teclado, colunas recolhíveis, perf com 2 mil cartões).
+- [x] E34b, commit `feat: quadro pelo teclado (E34b)`.
+  - **`BoardView` reescrito com dnd-kit**, no lugar do arrasto nativo do HTML5:
+    - cartões ordenáveis por coluna e entre colunas;
+    - colunas ordenáveis pela alça (`reorderSections`);
+    - `ShiftSpaceKeyboardSensor`, um `KeyboardSensor` que só começa com `Shift+Espaço`;
+    - anúncios com `data.label`.
+  - **Detecção de colisão:** o que está sob o ponteiro ganha, e um cartão vem antes da coluna, então um cartão solto na parte livre vai para o fim (regra do E34a). No teclado vale o `closestCorners`. O E34a usava o `locator.dragTo` do Playwright, de um movimento só; passou a usar o helper `dragTo`, com passos, porque o dnd-kit precisa dos movimentos intermediários.
+  - **Teclado e colunas:**
+    - `moveCardFocus`: `↑`/`↓` na coluna e `←`/`→` na vizinha;
+    - colunas recolhíveis (`reado.collapsedColumns`, por projeto);
+    - "Sem seção" sempre primeiro;
+    - 50 cartões por coluna (`CARD_PAGE`).
+  - **Testes:**
+    - 1 E2E: foco entre colunas, `Shift+Espaço` e `→` movem o cartão, a coluna recolhida persiste depois de reiniciar (`closeApp(handle, true)` guarda o perfil);
+    - perf: 2 mil cartões em 4 colunas abrem em 26 ms medidos na página, com 200 cartões na tela (orçamento de 900 ms, o mesmo das visões no E36h).
+- [ ] Próximo: E45 (layouts em todas as visões).

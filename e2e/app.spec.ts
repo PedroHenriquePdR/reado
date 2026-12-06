@@ -915,9 +915,12 @@ test.describe('ReaDo empacotado', () => {
       await expect(column('Fazer').getByText('Filha E2E', { exact: true })).toBeHidden()
       await expect(column('Fazer').getByTitle('1 subtarefa aberta')).toBeVisible()
 
-      await column('Fazer')
-        .getByText('Arrastar E2E', { exact: true })
-        .dragTo(column('Feito').getByRole('button', { name: 'Adicionar tarefa', exact: true }))
+      // dnd-kit needs pointer moves on the way (plan E34b): the suite's helper.
+      await dragTo(
+        page,
+        column('Fazer').getByRole('article', { name: 'Arrastar E2E' }),
+        column('Feito').getByRole('button', { name: 'Adicionar tarefa', exact: true })
+      )
       // Exactly three cards, in this order: the dropped one is last.
       await expect(column('Feito').getByRole('article')).toHaveCount(3)
       await expect(column('Feito').getByRole('article')).toContainText([
@@ -3243,6 +3246,61 @@ test.describe('ReaDo empacotado', () => {
       await expect(find.getByRole('button', { name: /Velha E2E/ })).toHaveCount(0)
       await find.getByRole('button', { name: 'Buscar nas concluídas' }).click()
       await expect(find.getByRole('button', { name: /Velha E2E/ })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('quadro pelo teclado: foco entre colunas, Shift+Espaço move o cartão, coluna recolhida persiste (E34b)', async () => {
+    const profile = createProfile()
+    let handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await createProject(page, 'QuadroTec')
+      await page.getByRole('complementary').getByRole('button', { name: /^QuadroTec/ }).click()
+      for (const name of ['Fazer', 'Feito']) {
+        await page.getByRole('button', { name: 'Ações do projeto' }).click()
+        await page.getByRole('menuitem', { name: 'Adicionar seção' }).click()
+        const dialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+        await dialog.getByLabel('Nome da seção').fill(name)
+        await dialog.getByRole('button', { name: 'Adicionar seção' }).click()
+        await expect(dialog).toBeHidden()
+      }
+      await page.getByRole('button', { name: 'Visualização em quadro' }).click()
+      const column = (name: string) => page.getByRole('region', { name, exact: true })
+      // "Sem seção" always first.
+      await expect(page.locator('[data-board-column]').first()).toHaveAttribute('aria-label', 'Sem seção')
+      for (const [name, content] of [['Fazer', 'Cartão A'], ['Feito', 'Cartão B']]) {
+        await column(name).getByRole('button', { name: 'Adicionar tarefa', exact: true }).click()
+        const input = column(name).getByRole('textbox').first()
+        await input.fill(content)
+        await input.press('Enter')
+        await expect(column(name).getByRole('article', { name: content })).toBeVisible()
+      }
+
+      // → moves the focus to the neighbour column.
+      await column('Fazer').getByRole('article', { name: 'Cartão A' }).focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(column('Feito').getByRole('article', { name: 'Cartão B' })).toBeFocused()
+
+      // Shift+Space, →, Space: the card moves to the next column.
+      await page.keyboard.press('ArrowLeft')
+      await page.keyboard.press('Shift+Space')
+      await expect(async () => {
+        await page.keyboard.press('ArrowRight')
+        await expect(page.locator('[aria-live]').filter({ hasText: /sobre/ })).toContainText(/sobre (Feito|Cartão B)/, { timeout: 200 })
+      }).toPass()
+      await page.keyboard.press('Space')
+      await expect(column('Feito').getByRole('article', { name: 'Cartão A' })).toBeVisible()
+
+      // Collapsing a column stays after a restart.
+      await page.getByRole('button', { name: 'Recolher a coluna Feito' }).click()
+      await expect(column('Feito').getByRole('article')).toHaveCount(0)
+      // Keep the profile: the same data after the restart.
+      await closeApp(handle, true)
+      handle = await launchApp(profile)
+      await handle.page.getByRole('complementary').getByRole('button', { name: /^QuadroTec/ }).click()
+      await expect(handle.page.getByRole('button', { name: 'Expandir a coluna Feito' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }
