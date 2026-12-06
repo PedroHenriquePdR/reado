@@ -1,3 +1,5 @@
+import { LimitCounter } from './LimitCounter'
+import { LIMITS } from '@shared/limits'
 import { useEffect, useId, useMemo, useState } from 'react'
 import type { Filter } from '@shared/types'
 import { canonicalColor } from '@shared/palette'
@@ -16,7 +18,7 @@ interface FilterDialogProps {
 }
 
 /** Longest query, as in the original app (decision 23). */
-const MAX_QUERY_LENGTH = 1_024
+const MAX_QUERY_LENGTH = LIMITS.filterQuery
 
 /** Queries shown as examples (pt and en keywords always work). */
 const EXAMPLES = [
@@ -122,6 +124,7 @@ export function FilterDialog({
         placeholder={t('filters.dialog.namePlaceholder')}
         disabled={busy}
       />
+      <LimitCounter length={name.length} limit={LIMITS.name} />
 
       <label className={styles.label} htmlFor={queryId}>
         {t('filters.dialog.query')}

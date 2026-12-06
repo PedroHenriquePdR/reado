@@ -722,7 +722,7 @@ Fica sem release o [Backlog](#backlog-sem-release) do Grupo 5 (tabela, comentár
 **E35 — Importação do Todoist**
 - **a. (v0.4.0, feito)** Robustez: uma `mutation` só; `due.date` com hora separado em data e hora; fim do `new Date(text)`; recorrência do CSV via `parseDue`, ou aviso; pular `is_deleted`/`is_archived`, com contagem; Map no lugar do O(n²); ramo morto removido.
 - **b. (v0.8.0) Novos mapeamentos:**
-  - `parent_id` de projetos (até a profundidade da decisão 19) e `inbox_project`;
+  - `parent_id` de projetos (até a profundidade da decisão 19; um projeto mais fundo sobe para o último nível permitido, com aviso, vindo do E47a) e `inbox_project`;
   - favoritos, `view_style` (`calendar` e `table` viram lista, com aviso), `collapsed`;
   - `due.string`, `every!` (`from_completion`) e `due.date` em fuso fixo (vira hora local, com `dueTimezone` informativo, decisão 17);
   - `day_order` (`-1` vira nulo);
@@ -1534,4 +1534,21 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 3 unit × 5 fusos (`buildGoalStats` e `goalReached`) e 1 unit do `changedSettings`;
     - E2E: objetivo 1 nas Preferências, a comemoração no toast, "1/1", a sequência, as abas e o karma desligado tirando a aba;
     - o E2E da recorrente e a suíte de desempenho passaram a esperar os textos novos.
-- [ ] Próximo: E47 (limites e profundidade; decisões 19 e 23).
+- [x] E47, commit `feat: limites de texto (E47)`. **E47 concluída.**
+  - **a. Profundidade:**
+    - `MAX_PROJECT_LEVELS` = 3 (decisão 19) já valia para criar, mover e arrastar, com testes (`project-tree.test.ts`, `projects.db.test.ts`);
+    - a importação do Todoist (JSON) traz os projetos sem hierarquia, então não há profundidade para limitar ainda;
+    - o pai dos projetos, com o teto e o aviso, entra com a importação completa do E35b (anotado lá).
+  - **b. `@shared/limits.ts`, um lugar só** (decisão 23), usado pelo zod, pelo `FilterDialog`, pelo comentário do painel e pela UI nova:
+    - `LIMITS`: nome 2.000, descrição 20.000, nomes 200, consulta 1.024, comentário 15.000, etiquetas por tarefa 100 (era 50, inclusive nas ações em lote) e `copyText` 25.000;
+    - `limitCounter` (a partir de 90%) e `splitPastedTitle` (o colado substitui a seleção, e o que passa do limite sai).
+  - **Defeito achado:** o `copyTextSchema` tinha 2.000, e "Copiar como texto" de uma tarefa com descrição longa era recusado. O teste é vermelho no código anterior.
+  - **Interface:**
+    - `LimitCounter` (região `aria-live` educada) no título e na descrição do Adicionar tarefa, do editor da lista e do painel, e nos nomes (`PromptDialog`, projeto, etiqueta, filtro);
+    - o transbordo do colado no `usePasteLines` (Adicionar tarefa e editor da lista) e no título do painel, que já salva a descrição.
+  - **c.** Os limites que no original vêm do plano comercial continuam sem limite.
+  - **Importação acima do limite:** os limites do Todoist (nome 500, etiquetas 100) ficam todos abaixo ou iguais aos do ReaDo, então nenhum export do original passa do limite. O aviso do T fica sem caso.
+  - **Testes:**
+    - 3 unit do módulo e 2 da validação (100/101 etiquetas e copiar o texto inteiro), vermelhos no código anterior;
+    - 1 E2E: colar 2.000 + texto no Adicionar tarefa, conferindo o nome, a descrição, o aviso e o contador "2000/2000".
+- [ ] Próximo: E48 (datas e recorrências que faltam).

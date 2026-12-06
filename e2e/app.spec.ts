@@ -3621,4 +3621,25 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('colar texto longo no título: o restante vai para a descrição, com o contador (E47b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const long = `${'A'.repeat(2_000)} resto E2E`
+      await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), long)
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.focus()
+      await page.keyboard.press('Control+V')
+
+      await expect(title).toHaveValue('A'.repeat(2_000))
+      await expect(quickAdd.getByRole('textbox', { name: 'Descrição' })).toHaveValue(' resto E2E')
+      await expectToast(page, 'O texto passou do limite do nome; o restante foi para a descrição.')
+      await expect(quickAdd.locator('[data-limit-counter]').first()).toHaveText('2000/2000')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

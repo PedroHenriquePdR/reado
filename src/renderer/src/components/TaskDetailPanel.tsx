@@ -1,3 +1,5 @@
+import { LIMITS, splitPastedTitle } from '@shared/limits'
+import { LimitCounter } from './LimitCounter'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildProjectRows, indentedName } from '@shared/project-tree'
 import clsx from 'clsx'
@@ -485,6 +487,24 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             className={styles.content}
             value={content}
             onChange={(event) => setContent(event.target.value)}
+            onPaste={(event) => {
+              // Past the name's limit, the rest goes to the description (E47b).
+              const split = splitPastedTitle({
+                value: content,
+                start: event.currentTarget.selectionStart,
+                end: event.currentTarget.selectionEnd,
+                pasted: event.clipboardData.getData('text'),
+                limit: LIMITS.taskContent
+              })
+              if (!split.overflow) return
+              event.preventDefault()
+              setContent(split.title)
+              const next = `${description}${split.overflow}`
+              setDescription(next)
+              savedRef.current.description = next
+              void updateTask({ id: task.id, description: next })
+              notify(t('quickAdd.paste.overflow'), 'success')
+            }}
             onBlur={() => onFieldBlur(saveContent)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey) {
@@ -495,6 +515,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             rows={1}
             aria-label="Conteúdo da tarefa"
           />
+          <LimitCounter length={content.length} limit={LIMITS.taskContent} />
 
           {/* The description shows its Markdown; a click (not on a link) edits it (plan E19d). */}
           {!editingDescription && description.trim() ? (
@@ -519,6 +540,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               </button>
             </div>
           ) : (
+            <>
             <textarea
               ref={descriptionRef}
               className={styles.description}
@@ -533,6 +555,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               rows={3}
               aria-label="Descrição da tarefa"
             />
+            <LimitCounter length={description.length} limit={LIMITS.taskDescription} />
+            </>
           )}
 
           <div className={styles.fields}>
@@ -960,7 +984,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                           ref={commentEditRef}
                           className={styles.commentInput}
                           value={commentDraft}
-                          maxLength={15_000}
+                          maxLength={LIMITS.comment}
                           autoFocus
                           aria-label={t('comments.editLabel')}
                           onChange={(event) => setCommentDraft(event.target.value)}

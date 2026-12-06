@@ -1,3 +1,5 @@
+import { LIMITS } from '@shared/limits'
+import { LimitCounter } from './LimitCounter'
 import { useState } from 'react'
 import type { Task } from '@shared/types'
 import { useClock } from '../lib/clock'
@@ -117,6 +119,7 @@ export function TaskComposer({
           disabled={busy}
           aria-label="Nova tarefa"
         />
+        <LimitCounter length={value.length} limit={LIMITS.taskContent} />
         <button
           type="submit"
           className={styles.submit}

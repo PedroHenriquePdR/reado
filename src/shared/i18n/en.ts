@@ -327,6 +327,7 @@ export const en: Catalog = {
     description: 'Description',
     descriptionPlaceholder: 'Description',
     paste: {
+      overflow: 'The text went past the name limit; the rest went to the description.',
       title: { one: 'Add {count} task?', other: 'Add {count} tasks?' },
       description: 'The pasted text has several lines. Date, priority, labels and project already typed apply to all of them.',
       oneTask: 'One task',

@@ -328,6 +328,7 @@ export const ptBR = {
     description: 'Descrição',
     descriptionPlaceholder: 'Descrição',
     paste: {
+      overflow: 'O texto passou do limite do nome; o restante foi para a descrição.',
       title: { one: 'Adicionar {count} tarefa?', other: 'Adicionar {count} tarefas?' },
       description: 'O texto colado tem várias linhas. Data, prioridade, etiquetas e projeto já escritos valem para todas.',
       oneTask: 'Uma tarefa só',

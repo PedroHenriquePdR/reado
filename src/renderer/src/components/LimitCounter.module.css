@@ -1,0 +1,12 @@
+/* The counter near a text limit (plan E47b). */
+.counter {
+  align-self: flex-end;
+  color: var(--text-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.counter[data-over] {
+  color: var(--danger, #d1453b);
+  font-weight: 700;
+}

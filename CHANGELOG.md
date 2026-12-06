@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Limites de texto (E47)
+
+- **Etiquetas por tarefa:** até 100, como no Todoist (antes, 50).
+- **Contador perto do limite:** no nome e na descrição da tarefa (Adicionar tarefa, editor da lista e painel) e nos nomes de projeto, seção, etiqueta e filtro. Aparece a partir de 90% do limite ("1800/2000") e fica vermelho se passar.
+- **Texto colado longo:** o que passa do limite do nome da tarefa vai para a descrição, com um aviso, como no original.
+- **Correção:** "Copiar como texto" recusava tarefas com o nome e a descrição longos (o limite era 2.000). Agora cabe tudo.
+- **Limites mantidos:** onde o ReaDo já aceitava mais que o Todoist (nome 2.000, descrição 20.000, nomes 200), continua igual, para nada salvo ficar inválido.
+
 ### Produtividade como no Todoist (E26, parte 2)
 
 - **Nova tela de Produtividade:** traz o conteúdo do diálogo do Todoist. No topo, "N tarefas concluídas desde…" e o link para todas as concluídas. Depois, as abas Diário, Semanal e Karma.

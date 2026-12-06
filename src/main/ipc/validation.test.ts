@@ -9,6 +9,7 @@ import {
   projectCreateSchema,
   reminderCreateSchema,
   settingsUpdateSchema,
+  copyTextSchema,
   taskCreateSchema,
   taskUpdateSchema
 } from './validation'
@@ -101,5 +102,17 @@ describe('opções de visão nas configurações (E42e)', () => {
         expect(parsed.success, `${sortBy}/${groupBy}`).toBe(true)
       }
     }
+  })
+})
+
+describe('limites da decisão 23 (E47b)', () => {
+  it('até 100 etiquetas por tarefa, como no original', () => {
+    const ids = (count: number) => Array.from({ length: count }, (_, index) => `l${index}`)
+    expect(taskCreateSchema.safeParse({ content: 'x', labelIds: ids(100) }).success).toBe(true)
+    expect(taskCreateSchema.safeParse({ content: 'x', labelIds: ids(101) }).success).toBe(false)
+  })
+
+  it('copiar como texto aceita o nome e a descrição inteiros', () => {
+    expect(copyTextSchema.safeParse({ text: 'x'.repeat(2_000 + 1 + 20_000) }).success).toBe(true)
   })
 })

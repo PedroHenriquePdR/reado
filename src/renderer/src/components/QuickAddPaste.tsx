@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { LIMITS, splitPastedTitle } from '@shared/limits'
 import { mergePastedLine, splitPastedLines } from '../lib/taskText'
 import type { QuickAddState } from '../lib/useQuickAdd'
 import { useT } from '../lib/useT'
+import { useAppStore } from '../store/appStore'
 import type { ParsedQuickAdd } from '@shared/parser'
 import { ConfirmDialog } from './ConfirmDialog'
 
@@ -16,12 +18,31 @@ export function usePasteLines(
   createMany: (parsedList: ParsedQuickAdd[]) => void
 ): { onPaste: (event: React.ClipboardEvent<HTMLInputElement>) => void; dialog: React.JSX.Element } {
   const t = useT()
+  const notify = useAppStore((store) => store.notify)
   const [lines, setLines] = useState<string[] | null>(null)
 
   return {
     onPaste: (event) => {
-      const found = splitPastedLines(event.clipboardData.getData('text'))
-      if (found.length < 2) return
+      const text = event.clipboardData.getData('text')
+      const found = splitPastedLines(text)
+      if (found.length < 2) {
+        // Past the title's limit, the rest goes to the description, as in
+        // the original (plan E47b).
+        const input = event.currentTarget
+        const split = splitPastedTitle({
+          value: state.value,
+          start: input.selectionStart ?? state.value.length,
+          end: input.selectionEnd ?? state.value.length,
+          pasted: text,
+          limit: LIMITS.taskContent
+        })
+        if (!split.overflow) return
+        event.preventDefault()
+        state.setValue(split.title)
+        state.setDescription(`${state.description ?? ''}${split.overflow}`)
+        notify(t('quickAdd.paste.overflow'), 'success')
+        return
+      }
       event.preventDefault()
       setLines(found)
     },
