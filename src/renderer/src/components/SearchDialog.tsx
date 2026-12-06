@@ -36,9 +36,29 @@ export function SearchDialog(): React.JSX.Element | null {
   const deferredQuery = useDeferredValue(query)
   const [activeIndex, setActiveIndex] = useState(0)
 
+  // Comments live in the main process: asked after a short pause (plan E19c).
+  const [commentMatches, setCommentMatches] = useState<Map<string, string>>(new Map())
+  useEffect(() => {
+    const trimmed = deferredQuery.trim()
+    if (!trimmed) {
+      setCommentMatches(new Map())
+      return
+    }
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      void window.rea.search.comments(trimmed).then((result) => {
+        if (!cancelled && result.ok) setCommentMatches(new Map(result.data.map((match) => [match.taskId, match.snippet])))
+      })
+    }, 150)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [deferredQuery])
+
   const results = useMemo(
-    () => searchAll(deferredQuery, { tasks, projects, sections, labels }),
-    [deferredQuery, tasks, projects, sections, labels]
+    () => searchAll(deferredQuery, { tasks, projects, sections, labels, commentMatches }),
+    [deferredQuery, tasks, projects, sections, labels, commentMatches]
   )
 
   useEffect(() => {
@@ -184,6 +204,7 @@ function resultTitle(result: SearchResult): string {
 function resultSubtitle(result: SearchResult, timeFormat: '12' | '24'): string {
   if (result.type === 'task') {
     const parts = [result.subtitle]
+    if (result.commentSnippet) parts.push(`💬 ${result.commentSnippet}`)
     const due = formatDue(result.task, new Date(), timeFormat)
     if (due) parts.push(due)
     if (result.task.isCompleted) parts.push('concluída')

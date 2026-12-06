@@ -2,21 +2,26 @@ import { expect, test, type Locator } from '@playwright/test'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
+import { BackupBuilder } from '../src/shared/testing/backup-builder'
 import {
   addTask,
   closeApp,
   createLabel,
-  createProject,
   createProfile,
+  createProject,
   dragTo,
+  expectToast,
   fixturePath,
   launchApp,
+  openPanel,
+  openTaskMenu,
   runBackupExport,
   runBackupImport,
   runBackupImportExpectFailure,
   runBackupMerge,
   runCliStatus,
-  runTodoistImport
+  runTodoistImport,
+  schedule
 } from './helpers'
 import {
   writeInvalidRecurrenceBackup,
@@ -30,7 +35,7 @@ async function y(locator: Locator): Promise<number> {
 }
 
 test.describe('ReaDo empacotado', () => {
-  test('primeiro uso mostra onboarding e atalhos', async () => {
+  test('primeiro uso mostra onboarding e atalhos', { tag: '@windows' }, async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
@@ -149,8 +154,12 @@ test.describe('ReaDo empacotado', () => {
       })
       expect(updaterOutcome).toBe('blocked')
 
+      // Only elements that load something (plan E19d): an <a> in a
+      // description or comment is opened outside the app, never loaded.
       const externalResources = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('[src], [href]'))
+        Array.from(
+          document.querySelectorAll('img[src], script[src], iframe[src], video[src], audio[src], source[src], link[href]')
+        )
           .flatMap((element) => [
             element.getAttribute('src'),
             element.getAttribute('href')
@@ -251,8 +260,7 @@ test.describe('ReaDo empacotado', () => {
       }, filePath)
 
       await addTask(page, 'Tarefa com anexo E2E')
-      await page.getByText('Tarefa com anexo E2E', { exact: true }).click()
-      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const panel = await openPanel(page, 'Tarefa com anexo E2E')
       await panel.getByRole('button', { name: 'Anexar arquivo' }).click()
       await expect(panel.getByText('nota-e2e.txt', { exact: true })).toBeVisible()
       await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Veja o anexo')
@@ -352,7 +360,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('mescla backup sem substituir dados e reutiliza etiquetas', async () => {
+  test('mescla backup sem substituir dados e reutiliza etiquetas', { tag: '@windows' }, async () => {
     const profile = createProfile()
     let handle = await launchApp(profile)
     try {
@@ -360,8 +368,7 @@ test.describe('ReaDo empacotado', () => {
       await addTask(page, 'Tarefa atual')
       await createLabel(page, 'etiqueta-existente')
 
-      await page.getByText('Tarefa atual', { exact: true }).click()
-      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const panel = await openPanel(page, 'Tarefa atual')
       const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-existente')
       await labelInput.press('Enter')
@@ -424,7 +431,18 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('cria, conclui e desfaz uma tarefa', async () => {
+  test('abre em inglês com READO_LANGUAGE=en (E37g)', { tag: '@windows' }, async () => {
+    const handle = await launchApp(undefined, { language: 'en' })
+    try {
+      const { page } = handle
+      // launchApp already waited for lang="en" and "Main navigation › Inbox".
+      await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('cria, conclui e desfaz uma tarefa', { tag: '@windows' }, async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
@@ -511,8 +529,7 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       await addTask(page, 'Consulta E2E')
-      await page.getByText('Consulta E2E', { exact: true }).click()
-      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const panel = await openPanel(page, 'Consulta E2E')
       const trigger = panel.getByRole('button', { name: /^Vencimento:/ })
       const picker = page.getByRole('dialog', { name: 'Escolher data' })
       await expect(trigger).toHaveText('Sem data')
@@ -547,7 +564,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('painel: Esc no título descarta, clique fora salva e o foco volta à linha', async () => {
+  test('painel: Esc no título descarta, clique fora salva e o foco volta à linha', { tag: '@windows' }, async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
@@ -585,7 +602,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('toast "Desfazer" desfaz a própria ação e recusa se outra veio depois', async () => {
+  test('toast "Desfazer" desfaz a própria ação e recusa se outra veio depois', { tag: '@windows' }, async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
@@ -603,7 +620,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(stale).toBeVisible()
       await addTask(page, 'Outra alteração E2E')
       await stale.click()
-      await expect(page.getByRole('alert').filter({ hasText: 'Outra alteração veio depois' })).toBeVisible()
+      await expectToast(page, 'Outra alteração veio depois', 'alert')
       await expect(row).toBeHidden()
       await expect(page.getByText('Outra alteração E2E', { exact: true })).toBeVisible()
     } finally {
@@ -611,7 +628,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('menu da tarefa: clique direito, agendar, copiar link, duplicar, adicionar abaixo e mover', async () => {
+  test('menu da tarefa: clique direito, agendar, copiar link, duplicar, adicionar abaixo e mover', { tag: '@windows' }, async () => {
     const handle = await launchApp()
     try {
       const { page, app } = handle
@@ -624,16 +641,13 @@ test.describe('ReaDo empacotado', () => {
       const rows = page.locator('[data-task-id]').filter({ hasText: 'Menu E2E' })
       const row = rows.first()
       const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
-      const openByRightClick = () => row.locator('[data-row-focus]').click({ button: 'right' })
 
       // Right click → Agendar ▸ Amanhã (E11a, E11f).
-      await openByRightClick()
-      await menu.getByRole('menuitem', { name: 'Agendar' }).click()
-      await page.getByRole('menu', { name: 'Agendar' }).getByRole('menuitem', { name: /^Amanhã/ }).click()
+      await schedule(page, 'Menu E2E', /^Amanhã/)
       await expect(row).toContainText('Amanhã')
 
       // Copiar link (E11d).
-      await openByRightClick()
+      await openTaskMenu(page, 'Menu E2E')
       await menu.getByRole('menuitem', { name: 'Copiar link' }).click()
       const id = await row.getAttribute('data-task-id')
       await expect
@@ -641,7 +655,7 @@ test.describe('ReaDo empacotado', () => {
         .toBe(`reado://task/${id}`)
 
       // Duplicar: the copy goes right below (E11c).
-      await openByRightClick()
+      await openTaskMenu(page, 'Menu E2E')
       await menu.getByRole('menuitem', { name: 'Duplicar' }).click()
       await expect(rows).toHaveCount(2)
 
@@ -661,7 +675,7 @@ test.describe('ReaDo empacotado', () => {
       expect(added!.y).toBeLessThan(copy!.y)
 
       // Mover para… with the search box (E11b).
-      await openByRightClick()
+      await openTaskMenu(page, 'Menu E2E')
       await menu.getByRole('menuitem', { name: 'Mover para…' }).click()
       const dialog = page.getByRole('dialog', { name: 'Mover tarefa' })
       await dialog.getByRole('combobox').fill('destino')
@@ -678,10 +692,13 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      // Days in the app's time zone (helpers set TZ=America/Sao_Paulo), not the
+      // runner's: on CI (UTC), 21:00–24:00 in São Paulo is already tomorrow.
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
       const dayKey = (offset: number): string => {
-        const date = new Date()
-        date.setDate(date.getDate() + offset)
-        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+        const date = new Date(`${today}T12:00:00Z`)
+        date.setUTCDate(date.getUTCDate() + offset)
+        return date.toISOString().slice(0, 10)
       }
       const group = (id: string) => page.locator(`[data-group="${id}"]`)
       const quickAdd = async (text: string): Promise<void> => {
@@ -702,9 +719,10 @@ test.describe('ReaDo empacotado', () => {
       await expect(group('overdue')).toHaveCount(0)
       await expect(group('today')).toContainText('Atrasada E2E')
 
-      // Em breve: 14 days in a row; add on an empty day (E23b).
+      // Em breve: "Hoje" on top (E23f; no overdue left after the reschedule
+      // above) + 14 days in a row = 15 groups; add on an empty day (E23b).
       await nav.getByRole('button', { name: /^Em breve/ }).click()
-      await expect(page.locator('[data-group]')).toHaveCount(14)
+      await expect(page.locator('[data-group]')).toHaveCount(15)
       const empty = group(dayKey(3))
       await empty.getByRole('button', { name: /Adicionar tarefa/ }).click()
       await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('No dia vazio E2E')
@@ -717,8 +735,10 @@ test.describe('ReaDo empacotado', () => {
         .locator('[data-task-id]')
         .filter({ hasText: 'Mover E2E' })
         .getByRole('button', { name: 'Mover tarefa' })
-      await dragTo(page, grip, group(dayKey(5)))
-      await expect(group(dayKey(5))).toContainText('Mover E2E')
+      // Day 4, not 5: with "Hoje" on top (E23f) day 5 sits in the auto-scroll
+      // band at the bottom of the window and the list scrolls during the drag.
+      await dragTo(page, grip, group(dayKey(4)))
+      await expect(group(dayKey(4))).toContainText('Mover E2E')
 
       // Bulk "Data" (E12d).
       await page.getByRole('button', { name: 'Selecionar tarefas' }).click()
@@ -928,7 +948,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('importa uma exportação CSV do Todoist pelo app empacotado', async () => {
+  test('importa uma exportação CSV do Todoist pelo app empacotado', { tag: '@windows' }, async () => {
     const profile = createProfile()
     runTodoistImport(profile, 'todoist-import-sample.csv')
     const handle = await launchApp(profile)
@@ -1008,8 +1028,7 @@ test.describe('ReaDo empacotado', () => {
         }, minutes)
 
       await addTask(page, 'Tomar remédio E2E')
-      await page.getByText('Tomar remédio E2E', { exact: true }).click()
-      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const panel = await openPanel(page, 'Tomar remédio E2E')
       await panel.getByLabel('Data do lembrete').fill(await minutesAgo(1))
       await panel.getByRole('button', { name: 'Adicionar lembrete' }).click()
       // Goes off at once (not at the next 30 s tick) and the open panel hears it.
@@ -1032,7 +1051,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('arquiva e restaura uma tarefa', async () => {
+  test('arquiva e restaura uma tarefa', { tag: '@windows' }, async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
@@ -1544,8 +1563,7 @@ test.describe('ReaDo empacotado', () => {
       await addTask(page, 'Tarefa com etiqueta E2E')
       await createLabel(page, 'etiqueta-excluir')
 
-      await page.getByText('Tarefa com etiqueta E2E', { exact: true }).click()
-      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const panel = await openPanel(page, 'Tarefa com etiqueta E2E')
       const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-excluir')
       await labelInput.press('Enter')
@@ -1590,8 +1608,7 @@ test.describe('ReaDo empacotado', () => {
       await createLabel(page, 'etiqueta-vinculo')
       await createLabel(page, 'etiqueta-outra')
 
-      await page.getByText('Tarefa vinculada E2E', { exact: true }).click()
-      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      const panel = await openPanel(page, 'Tarefa vinculada E2E')
       const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-vinculo')
       await labelInput.press('Enter')
@@ -1990,6 +2007,603 @@ test.describe('ReaDo empacotado', () => {
       await expect(rowOf('Casa E2E')).toHaveAttribute('data-depth', '0')
       await expect(rowOf('Cozinha E2E')).toHaveAttribute('data-depth', '1')
       await expect(rowOf('Trabalho E2E')).toHaveAttribute('data-depth', '1')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('sintaxe de filtros (E22): aviso único no upgrade e uma lista por parte da vírgula', async () => {
+    const profile = createProfile()
+    // "Today" in the app's time zone (helpers set TZ=America/Sao_Paulo).
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+      .task('e22-today', 'Lista hoje E2E', { due_date: today })
+      .task('e22-p1', 'Lista p1 E2E', { priority: 1 })
+      .filter('e22-filter', 'Duas listas E2E', 'hoje, p1')
+    const backupPath = path.join(profile, 'e22-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    let handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      // First launch after the change: one notice naming the affected filter.
+      await expectToast(page, /A sintaxe de filtros mudou.*Duas listas E2E/)
+
+      await page.getByRole('complementary').getByRole('button', { name: /^Duas listas E2E/ }).first().click()
+      const todayHeader = page.getByRole('button', { name: /^hoje/, expanded: true })
+      const p1Header = page.getByRole('button', { name: /^p1/, expanded: true })
+      await expect(todayHeader).toBeVisible()
+      await expect(p1Header).toBeVisible()
+      const todayTask = page.getByText('Lista hoje E2E', { exact: true })
+      const p1Task = page.getByText('Lista p1 E2E', { exact: true })
+      await expect(todayTask).toBeVisible()
+      await expect(p1Task).toBeVisible()
+      expect(await y(todayHeader)).toBeLessThan(await y(todayTask))
+      expect(await y(todayTask)).toBeLessThan(await y(p1Header))
+      expect(await y(p1Header)).toBeLessThan(await y(p1Task))
+    } finally {
+      await closeApp(handle, true)
+    }
+
+    handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('complementary').getByRole('button', { name: /^Duas listas E2E/ }).first().click()
+      await expect(page.getByText('Lista p1 E2E', { exact: true })).toBeVisible()
+      // The notice does not come back.
+      await expect(page.getByRole('status').filter({ hasText: 'A sintaxe de filtros mudou' })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('lembrete antes da tarefa: aba no painel, 30 min antes e aviso sem hora (E21a)', async () => {
+    const profile = createProfile()
+    const backup = new BackupBuilder()
+      .task('e21-timed', 'Reunião com hora E2E', { due_date: '2027-01-10', due_datetime: '2027-01-10T18:00:00.000Z' })
+      .task('e21-allday', 'Dia inteiro E2E', { due_date: '2027-01-11' })
+    const backupPath = path.join(profile, 'e21-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      let panel = await openPanel(page, 'Reunião com hora E2E')
+      await panel.getByRole('button', { name: 'Antes da tarefa' }).click()
+      await expect(panel.getByRole('button', { name: 'Antes da tarefa' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(panel.getByRole('combobox', { name: 'Antecedência' })).toHaveValue('30')
+      await panel.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      // The list item (the select has an option with the same text); its title is the real time.
+      await expect(panel.locator('span[title]', { hasText: '30 min antes' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+
+      panel = await openPanel(page, 'Dia inteiro E2E')
+      await panel.getByRole('button', { name: 'Antes da tarefa' }).click()
+      await expect(panel.getByText('Dê uma hora à tarefa para lembrar antes dela')).toBeVisible()
+      await expect(panel.getByRole('combobox', { name: 'Antecedência' })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('lembrete automático: ligado nas Preferências, a tarefa com hora já nasce com "30 min antes" (E21b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.getByRole('button', { name: 'Preferências' }).click()
+      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const select = preferences.getByRole('combobox', { name: 'Lembrete automático' })
+      await expect(select).toHaveValue('off')
+      await select.selectOption('30')
+      await preferences.getByRole('button', { name: 'Salvar' }).click()
+      await expect(preferences).toBeHidden()
+
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Automático E2E amanhã às 10h')
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(quickAdd).toBeHidden()
+
+      const panel = await openPanel(page, 'Automático E2E')
+      await expect(panel.locator('span[title]', { hasText: '30 min antes' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Preferências: "Enviar lembrete de teste" mostra uma notificação (E21d)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await app.evaluate(({ Notification }) => {
+        const shown: string[] = []
+        ;(globalThis as { __shownNotifications?: string[] }).__shownNotifications = shown
+        Notification.isSupported = () => true
+        Notification.prototype.show = function (this: { title: string; body: string }) {
+          shown.push(`${this.title} | ${this.body}`)
+        }
+      })
+      await page.getByRole('button', { name: 'Preferências' }).click()
+      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      await preferences.getByRole('button', { name: 'Enviar lembrete de teste' }).click()
+      await expect
+        .poll(() => app.evaluate(() => (globalThis as { __shownNotifications?: string[] }).__shownNotifications ?? []))
+        .toEqual(['Lembrete de teste do ReaDo | Se você está vendo isto, os lembretes vão aparecer aqui.'])
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('quick add do original: %etiqueta e lembrete !30ma; sem hora, a prévia avisa (E20)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const input = quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })
+
+      // Without a time, "!30ma" is refused and the preview says why.
+      await input.fill('Sem hora E2E amanhã !30ma')
+      await expect(quickAdd.getByText('lembrete antes só com hora')).toBeVisible()
+
+      await input.fill('Reunião E2E amanhã às 15h %etiqueta-e2e !30ma')
+      await expect(quickAdd.getByText('30 min antes', { exact: true })).toBeVisible()
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(quickAdd).toBeHidden()
+
+      const panel = await openPanel(page, 'Reunião E2E')
+      await expect(panel.locator('span[title]', { hasText: '30 min antes' })).toBeVisible()
+      await expect(panel.getByText('etiqueta-e2e')).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('quick add: seta para baixo abre a descrição; clicar na data a mantém no título (E20b, E20h)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      let quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.fill('Com descrição E2E')
+      await title.press('ArrowDown')
+      const description = quickAdd.getByRole('textbox', { name: 'Descrição' })
+      await expect(description).toBeFocused()
+      await description.fill('Detalhes da tarefa E2E')
+      await description.press('Enter')
+      await expect(quickAdd).toBeHidden()
+      const panel = await openPanel(page, 'Com descrição E2E')
+      await expect(panel.getByText('Detalhes da tarefa E2E')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+
+      await page.keyboard.press('q')
+      quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Reunião de sexta E2E')
+      await quickAdd.getByRole('button', { name: /^Manter .* no título$/ }).click()
+      await expect(quickAdd.getByRole('button', { name: /^Manter .* no título$/ })).toHaveCount(0)
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(quickAdd).toBeHidden()
+      // The whole text is the title, and the task has no date (it stays in the Inbox list without a date chip).
+      await expect(page.getByText('Reunião de sexta E2E', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('quick add: seletor de #projeto e /seção com "Criar"; Esc fecha só a lista (E20a)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Trabalho E2E')
+      await page
+        .getByRole('navigation', { name: 'Navegação principal' })
+        .getByRole('button', { name: /^Caixa de entrada/ })
+        .click()
+
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })
+      const list = quickAdd.getByRole('listbox', { name: 'Sugestões' })
+
+      // Esc closes the list, not the dialog.
+      await title.pressSequentially('Pauta E2E @ur')
+      await expect(list.getByRole('option', { name: 'Criar “ur”' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(list).toBeHidden()
+      await expect(quickAdd).toBeVisible()
+
+      await title.fill('')
+      await title.pressSequentially('Pauta E2E #Tra')
+      await expect(list.getByRole('option', { name: 'Trabalho E2E' })).toHaveAttribute('aria-selected', 'true')
+      await title.press('Enter')
+      await expect(title).toHaveValue('Pauta E2E #"Trabalho E2E" ')
+      await title.pressSequentially('/Reuniões')
+      await expect(list.getByRole('option', { name: 'Criar “Reuniões”' })).toBeVisible()
+      await title.press('Tab')
+      await expect(title).toHaveValue('Pauta E2E #"Trabalho E2E" /Reuniões ')
+      await expect(quickAdd.getByText('/Reuniões (nova)')).toBeVisible()
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(quickAdd).toBeHidden()
+
+      await page.getByRole('complementary').getByRole('button', { name: /^Trabalho E2E/ }).first().click()
+      await expect(page.getByRole('button', { name: /^Reuniões/ }).first()).toBeVisible()
+      await expect(page.getByText('Pauta E2E', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('ações do original: adiar atrasada, tarefa não concluível e concluir para sempre (E40)', async () => {
+    const profile = createProfile()
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+      .task('e40-late', 'Atrasada E2E', { due_date: '2026-01-05' })
+      .task('e40-idea', '* Ideias E2E')
+      .task('e40-rec', 'Recorrente E2E', { due_date: today, is_recurring: 1, recurrence: 'FREQ=DAILY' })
+    const backupPath = path.join(profile, 'e40-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      // Uncompletable: no checkbox, shown without "* ".
+      const idea = page.locator('[data-task-id="e40-idea"]')
+      await expect(idea.getByText('Ideias E2E', { exact: true })).toBeVisible()
+      await expect(idea.getByRole('button', { name: 'Concluir tarefa' })).toHaveCount(0)
+
+      // Complete forever: the recurring task leaves the list instead of advancing.
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Hoje/ }).click()
+      const menu = await openTaskMenu(page, 'Recorrente E2E')
+      await menu.getByRole('menuitem', { name: 'Concluir para sempre' }).click()
+      await expect(page.getByText('Recorrente E2E', { exact: true })).toBeHidden()
+
+      // Postpone the overdue block: the task goes to tomorrow.
+      await expect(page.getByText('Atrasada E2E', { exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Adiar', exact: true }).click()
+      await expectToast(page, '1 tarefa adiada')
+      await expect(page.getByText('Atrasada E2E', { exact: true })).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('colar várias linhas cria uma tarefa por linha num passo; copiar como texto e Shift+Ctrl+C (E40e, E40f)', async () => {
+    const profile = createProfile()
+    const backup = new BackupBuilder().task('e40-text', 'Pagar conta E2E', { description: 'Boleto no e-mail' })
+    const backupPath = path.join(profile, 'e40f-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page, app } = handle
+      const clipboard = (): Promise<string> => app.evaluate(({ clipboard }) => clipboard.readText())
+
+      // Copy as text: title and description.
+      const menu = await openTaskMenu(page, 'Pagar conta E2E')
+      await menu.getByRole('menuitem', { name: 'Copiar como texto' }).click()
+      await expect.poll(clipboard).toBe('Pagar conta E2E\n\nBoleto no e-mail')
+
+      // Shift+Ctrl+C on the focused row copies its link.
+      await page.locator('[data-task-id="e40-text"] [data-row-focus]').focus()
+      await page.keyboard.press('Control+Shift+C')
+      await expect.poll(clipboard).toBe('reado://task/e40-text')
+
+      // Paste three lines: one task per line, with the label already typed, in one undo step.
+      await app.evaluate(({ clipboard }) => clipboard.writeText('Pão E2E\nLeite E2E\n- Café E2E'))
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.fill('@mercado-e2e ')
+      await title.press('Control+V')
+      const confirm = page.getByRole('alertdialog', { name: 'Adicionar 3 tarefas?' })
+      await confirm.getByRole('button', { name: 'Uma por linha' }).click()
+      await expect(quickAdd).toBeHidden()
+      for (const name of ['Pão E2E', 'Leite E2E', 'Café E2E']) {
+        await expect(page.getByText(name, { exact: true })).toBeVisible()
+      }
+      await expectToast(page, '3 tarefas criadas')
+      await page.keyboard.press('Control+z')
+      for (const name of ['Pão E2E', 'Leite E2E', 'Café E2E']) {
+        await expect(page.getByText(name, { exact: true })).toBeHidden()
+      }
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Em breve: Atrasadas e Hoje no topo, títulos "Amanhã · 5 dez" (E23f, E23g)', async () => {
+    const profile = createProfile()
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+      .task('e23-late', 'Atrasada no Em breve E2E', { due_date: '2026-01-05' })
+      .task('e23-today', 'Hoje no Em breve E2E', { due_date: today })
+    const backupPath = path.join(profile, 'e23-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
+      const overdue = page.getByRole('button', { name: /^Atrasadas/, expanded: true })
+      const todayHeader = page.getByRole('button', { name: /^Hoje · /, expanded: true })
+      const tomorrow = page.getByRole('button', { name: /^Amanhã · \d{1,2} [a-zç]{3}/, expanded: true })
+      await expect(overdue).toBeVisible()
+      await expect(todayHeader).toBeVisible()
+      await expect(tomorrow).toBeVisible()
+      expect(await y(overdue)).toBeLessThan(await y(page.getByText('Atrasada no Em breve E2E', { exact: true })))
+      expect(await y(page.getByText('Atrasada no Em breve E2E', { exact: true }))).toBeLessThan(await y(todayHeader))
+      expect(await y(todayHeader)).toBeLessThan(await y(page.getByText('Hoje no Em breve E2E', { exact: true })))
+      expect(await y(page.getByText('Hoje no Em breve E2E', { exact: true }))).toBeLessThan(await y(tomorrow))
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('calendário: semana que fica salva, Shift+→, "+N mais" e "+" num dia (E23a, E23c, E23e)', async () => {
+    const profile = createProfile()
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+    for (let index = 1; index <= 5; index += 1) backup.task(`e23-cal-${index}`, `Calendário ${index} E2E`, { due_date: today })
+    const backupPath = path.join(profile, 'e23-cal-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    let handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      await nav.getByRole('button', { name: /^Em breve/ }).click()
+      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      const cell = page.locator(`[data-day="${today}"]`)
+
+      // Month: 3 tasks and "+2 mais", which opens the whole day.
+      await expect(cell.getByRole('button', { name: /^Calendário \d E2E$/ })).toHaveCount(3)
+      await cell.getByRole('button', { name: '+2 mais' }).click()
+      await expect(cell.getByRole('button', { name: /^Calendário \d E2E$/ })).toHaveCount(5)
+
+      // "+" on the day opens "Adicionar tarefa" with that date.
+      await cell.hover()
+      await cell.getByRole('button', { name: /^Adicionar tarefa em / }).click()
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Novo no dia E2E')
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(cell.getByText('Novo no dia E2E')).toBeVisible()
+
+      // Week: all of the day, and Shift+→ goes to the next week.
+      await page.getByRole('button', { name: 'Semana', exact: true }).click()
+      await expect(cell.getByRole('button', { name: /E2E$/ })).toHaveCount(6)
+      const title = page.locator('[aria-live="polite"]').filter({ hasText: /–/ })
+      const before = await title.textContent()
+      await cell.getByRole('button', { name: 'Calendário 1 E2E' }).focus()
+      await page.keyboard.press('Shift+ArrowRight')
+      await expect(title).not.toHaveText(before ?? '')
+      await expect(cell).toHaveCount(0)
+    } finally {
+      await closeApp(handle, true)
+    }
+
+    // The week mode is kept.
+    handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
+      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      await expect(page.getByRole('button', { name: 'Semana', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('calendário acessível: grade com setas e Enter, barra "Sem data" e ocorrências futuras (E23d, E23a, E23h)', async () => {
+    const profile = createProfile()
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+      .task('e23-dated', 'Com data E2E', { due_date: today })
+      .task('e23-undated', 'Sem data E2E')
+      .task('e23-daily', 'Diária E2E', { due_date: today, is_recurring: 1, recurrence: 'FREQ=DAILY' })
+    const backupPath = path.join(profile, 'e23d-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
+      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      const grid = page.getByRole('grid')
+      await expect(grid).toBeVisible()
+
+      // Grid: today is the cell in the Tab order; ArrowRight moves to tomorrow; Enter adds on that day.
+      const todayCell = grid.locator(`[data-day="${today}"]`)
+      await expect(todayCell).toHaveAttribute('aria-current', 'date')
+      await expect(todayCell).toHaveAttribute('tabindex', '0')
+      await todayCell.focus()
+      await page.keyboard.press('ArrowRight')
+      const focusedDay = await page.evaluate(() => document.activeElement?.getAttribute('data-day'))
+      expect(focusedDay).not.toBe(today)
+      expect(focusedDay).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('dialog', { name: 'Adicionar tarefa' })).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      // "Sem data": lists the undated task; dropping a dated one removes its date.
+      const noDate = page.getByRole('region', { name: 'Sem data' })
+      await expect(noDate.getByRole('button', { name: 'Sem data E2E' })).toBeVisible()
+      await dragTo(page, todayCell.getByRole('button', { name: 'Com data E2E' }), noDate)
+      await expectToast(page, '“Com data E2E” ficou sem data')
+      await expect(noDate.getByRole('button', { name: 'Com data E2E' })).toBeVisible()
+
+      // Future occurrences of the daily task, without actions.
+      const future = page.getByTitle('Próxima ocorrência de “Diária E2E”')
+      await expect(future).toHaveCount(0)
+      await page.getByRole('checkbox', { name: 'Ocorrências futuras' }).check()
+      await expect(future.first()).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('comentários: editar com Ctrl+Enter, Esc descarta, excluir e desfazer pelo toast (E19a, E19f)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Tarefa com comentário E2E')
+      const panel = await openPanel(page, 'Tarefa com comentário E2E')
+      const composer = panel.getByRole('textbox', { name: 'Adicionar comentário' })
+      await composer.fill('Primeira versão E2E')
+      await composer.press('Enter')
+      await expect(panel.getByText('Primeira versão E2E')).toBeVisible()
+
+      // Edit: Ctrl+Enter saves and marks it edited.
+      await panel.getByRole('button', { name: 'Editar comentário' }).click()
+      const editor = panel.getByRole('textbox', { name: 'Texto do comentário' })
+      await editor.fill('Segunda versão E2E')
+      await editor.press('Control+Enter')
+      await expect(panel.getByText('Segunda versão E2E')).toBeVisible()
+      await expect(panel.getByText('(editado)')).toBeVisible()
+
+      // Esc discards only the edit; the panel stays open.
+      await panel.getByRole('button', { name: 'Editar comentário' }).click()
+      await panel.getByRole('textbox', { name: 'Texto do comentário' }).fill('Descartada E2E')
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeVisible()
+      await expect(panel.getByText('Segunda versão E2E')).toBeVisible()
+      await expect(panel.getByText('Descartada E2E')).toHaveCount(0)
+
+      // Delete (no attachment: no confirmation) and undo from the toast.
+      await panel.getByRole('button', { name: 'Excluir comentário' }).click()
+      await expect(panel.getByText('Segunda versão E2E')).toBeHidden()
+      await page.getByRole('button', { name: 'Desfazer: Comentário excluído' }).click()
+      await expect(panel.getByText('Segunda versão E2E')).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('busca global acha a tarefa pelo texto de um comentário, com o trecho (E19c)', async () => {
+    const profile = createProfile()
+    const backup = new BackupBuilder()
+      .task('e19-task', 'Reunião de equipe E2E')
+      .comment('e19-comment', 'e19-task', 'Lembrar de combinar o cardápio do almoço')
+    const backupPath = path.join(profile, 'e19c-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    // An older backup (schema 13): the import fills the search text (v14 backfill).
+    const old = JSON.parse(backup.toJSON()) as { schemaVersion: number; tables: { comments: Array<Record<string, unknown>> } }
+    old.schemaVersion = 13
+    for (const row of old.tables.comments) delete row.search_text
+    writeFileSync(backupPath, JSON.stringify(old), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.keyboard.press('Control+k')
+      const search = page.getByRole('dialog', { name: 'Buscar' })
+      await search.getByRole('textbox', { name: 'Buscar tarefas, projetos e etiquetas' }).fill('cardapio')
+      await expect(search.getByText('Reunião de equipe E2E')).toBeVisible()
+      await expect(search.getByText(/combinar o cardápio/)).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Markdown: título com negrito, comentário com link e lista, descrição renderizada (E19d)', async () => {
+    const profile = createProfile()
+    const backup = new BackupBuilder()
+      .task('e19d', 'Revisar **contrato** E2E', { description: '# Passos\n- ler\n- assinar' })
+      .comment('e19d-c', 'e19d', 'Veja [o modelo](https://exemplo.com/modelo) e `<b>código</b>`')
+    const backupPath = path.join(profile, 'e19d-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      const row = page.locator('[data-task-id="e19d"]')
+      await expect(row.locator('strong', { hasText: 'contrato' })).toBeVisible()
+      // The row is a button: no <a> inside it.
+      await expect(row.locator('a')).toHaveCount(0)
+
+      const panel = await openPanel(page, 'Revisar contrato E2E')
+      await expect(panel.getByRole('heading', { name: 'Passos' })).toBeVisible()
+      await expect(panel.getByRole('listitem').filter({ hasText: 'assinar' })).toBeVisible()
+      const link = panel.getByRole('link', { name: 'o modelo' })
+      await expect(link).toHaveAttribute('href', 'https://exemplo.com/modelo')
+      // Code stays text: no <b> element is created from a comment.
+      await expect(panel.locator('code', { hasText: '<b>código</b>' })).toBeVisible()
+      await expect(panel.locator('b')).toHaveCount(0)
+
+      // A click on the description (not on a link) edits it.
+      await panel.getByRole('button', { name: 'Editar descrição' }).click()
+      await expect(panel.getByRole('textbox', { name: 'Descrição da tarefa' })).toBeFocused()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('colar imagem: no comentário vira anexo; na lista vira tarefa com o anexo (E19b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      // A real image in the system clipboard (1×1 PNG). Electron 45's clipboard
+      // is async and takes ClipboardItem entries (writeImage is gone).
+      const putImage = (): Promise<void> =>
+        app.evaluate(async ({ clipboard, ClipboardItem }) => {
+          const png = Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+            'base64'
+          )
+          await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })])
+        })
+
+      // In a comment.
+      await addTask(page, 'Com imagem E2E')
+      const panel = await openPanel(page, 'Com imagem E2E')
+      await putImage()
+      const composer = panel.getByRole('textbox', { name: 'Adicionar comentário' })
+      await composer.focus()
+      await page.keyboard.press('Control+V')
+      await expect(panel.getByText(/^imagem-colada-.*\.png$/)).toBeVisible()
+      await panel.getByRole('button', { name: 'Enviar comentário' }).click()
+      await expect(panel.getByRole('button', { name: /imagem-colada-.*\.png/ })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+
+      // On the Inbox list (focus on a row, not in a field): a new task with the file.
+      await putImage()
+      await page.locator('[data-task-id] [data-row-focus]').first().focus()
+      await page.keyboard.press('Control+V')
+      await expectToast(page, '1 tarefa criada')
+      const pasted = page.locator('[data-task-id]').filter({ hasText: /imagem-colada-.*\.png/ })
+      await expect(pasted).toHaveCount(1)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('arquivo aberto com o ReaDo abre o quick add com o anexo (E19b)', async () => {
+    const profile = createProfile()
+    const file = path.join(profile, 'proposta-e2e.txt')
+    writeFileSync(file, 'conteúdo', 'utf8')
+    const handle = await launchApp(profile, { extraArgs: [file] })
+    try {
+      const { page } = handle
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await expect(dialog.getByRole('list', { name: 'Anexos da nova tarefa' })).toContainText('proposta-e2e.txt')
+      await dialog.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Ler proposta E2E')
+      await page.keyboard.press('Enter')
+      await expect(dialog).toBeHidden()
+
+      const panel = await openPanel(page, 'Ler proposta E2E')
+      await expect(panel.getByRole('button', { name: /proposta-e2e\.txt/ })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

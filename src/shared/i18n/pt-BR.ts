@@ -48,6 +48,7 @@ export const ptBR = {
     selectTask: 'Selecionar',
     indentTask: 'Recuar',
     outdentTask: 'Promover',
+    copyTaskLink: 'Copiar link da tarefa',
     taskMenu: 'Menu da tarefa',
     groups: {
       global: 'Global',
@@ -94,6 +95,8 @@ export const ptBR = {
     cancel: 'Arrasto cancelado. {item} voltou ao lugar.'
   },
   taskMenu: {
+    postpone: 'Adiar',
+    completeForever: 'Concluir para sempre',
     label: 'Ações da tarefa',
     more: 'Mais ações da tarefa',
     schedule: 'Agendar',
@@ -105,6 +108,8 @@ export const ptBR = {
     outdent: 'Promover',
     duplicate: 'Duplicar',
     copyLink: 'Copiar link',
+    copyText: 'Copiar como texto',
+    textCopied: 'Texto da tarefa copiado',
     linkCopied: 'Link da tarefa copiado',
     addAbove: 'Adicionar tarefa acima',
     addBelow: 'Adicionar tarefa abaixo',
@@ -179,6 +184,7 @@ export const ptBR = {
     apply: 'Aplicar'
   },
   reschedule: {
+    postpone: 'Adiar',
     button: 'Reagendar',
     bulk: 'Data'
   },
@@ -193,6 +199,39 @@ export const ptBR = {
     inbox: 'Caixa de entrada',
     current: 'Lugar atual',
     empty: 'Nenhum projeto ou seção com esse nome'
+  },
+  panel: {
+    editDescription: 'Editar descrição'
+  },
+  comments: {
+    edit: 'Editar comentário',
+    editLabel: 'Texto do comentário',
+    edited: '(editado)',
+    deleted: 'Comentário excluído',
+    confirmTitle: 'Excluir comentário com anexo?',
+    confirmDescription: { one: 'O anexo some junto (dá para desfazer por 30 dias).', other: 'Os {count} anexos somem junto (dá para desfazer por 30 dias).' },
+    confirmDelete: 'Excluir'
+  },
+  calendar: {
+    mode: 'Modo do calendário',
+    month: 'Mês',
+    week: 'Semana',
+    previousMonth: 'Mês anterior',
+    nextMonth: 'Próximo mês',
+    previousWeek: 'Semana anterior',
+    nextWeek: 'Próxima semana',
+    today: 'Hoje',
+    add: 'Adicionar tarefa neste dia',
+    addOn: 'Adicionar tarefa em {date}',
+    allDay: 'Dia inteiro',
+    more: { one: '+{count} mais', other: '+{count} mais' },
+    future: 'Ocorrências futuras',
+    futureOf: 'Próxima ocorrência de “{content}”',
+    noDate: 'Sem data',
+    noDateHint: 'Solte uma tarefa aqui para tirar a data.',
+    dateRemoved: '“{content}” ficou sem data',
+    taskCount: { one: '{count} tarefa', other: '{count} tarefas' },
+    less: 'Mostrar menos'
   },
   board: {
     tasks: 'Tarefas',
@@ -209,17 +248,33 @@ export const ptBR = {
     cannotIndent: 'Não há tarefa acima, no mesmo nível, para virar a tarefa-mãe'
   },
   toasts: {
+    created: { one: '{count} tarefa criada', other: '{count} tarefas criadas' },
+    postponed: { one: '{count} tarefa adiada', other: '{count} tarefas adiadas' },
     completed: 'Tarefa concluída',
     deleted: 'Tarefa excluída',
     archived: { one: '{count} tarefa arquivada', other: '{count} tarefas arquivadas' },
     updated: { one: '{count} tarefa atualizada', other: '{count} tarefas atualizadas' }
   },
   quickAdd: {
+    attachments: 'Anexos da nova tarefa',
+    description: 'Descrição',
+    descriptionPlaceholder: 'Descrição',
+    paste: {
+      title: { one: 'Adicionar {count} tarefa?', other: 'Adicionar {count} tarefas?' },
+      description: 'O texto colado tem várias linhas. Data, prioridade, etiquetas e projeto já escritos valem para todas.',
+      oneTask: 'Uma tarefa só',
+      perLine: 'Uma por linha'
+    },
+    picker: { label: 'Sugestões', create: 'Criar “{name}”' },
     preview: {
+      section: '/{name}',
+      newSection: '/{name} (nova)',
+      keepDate: 'Manter “{value}” no título',
       recurring: 'recorrente',
       priority: 'P{priority}',
       priorityLabel: 'Prioridade {priority}',
-      newProject: '{name} (novo)'
+      newProject: '{name} (novo)',
+      reminderNeedsTime: 'lembrete antes só com hora'
     }
   },
   dueDatePicker: {
@@ -309,15 +364,18 @@ export const ptBR = {
       incomplete: 'Consulta incompleta',
       unknownLabel: 'A etiqueta @{name} não existe',
       unknownProject: 'O projeto #{name} não existe',
+      unknownSection: 'Nenhuma seção se chama /{name}',
       unknownPrefix: '“{prefix}” não é um filtro conhecido; a consulta procura esse texto',
-      invalidDue: '“due:{value}” não é uma data válida (use AAAA-MM-DD, today, tomorrow, overdue, week ou none)',
-      invalidCreated: '“created:{value}” não é uma data válida (use AAAA-MM-DD ou today)'
+      invalidDue: '“{value}” não é uma data válida (ex.: hoje, segunda, 3 maio, AAAA-MM-DD, none)',
+      invalidCreated: '“{value}” não é uma data de criação válida (ex.: hoje, -30 dias, AAAA-MM-DD)',
+      invalidDate: '“{value}” não é uma data válida (ex.: hoje, segunda, 3 maio, hoje às 14h)',
+      invalidPriority: '“{value}” não é uma prioridade (use 1 a 4)'
     },
     dialog: {
       newTitle: 'Novo filtro',
       editTitle: 'Editar filtro',
       description:
-        'Combine condições com & (e), | (ou), ! (não) e parênteses. Nomes com espaço vão entre aspas: #"Meu projeto".',
+        'Combine condições com & (e), | (ou), ! (não) e parênteses; a vírgula separa em listas. Nomes com espaço vão entre aspas (#"Meu projeto") e \\ escapa um caractere. ##Projeto inclui os subprojetos, /Seção procura a seção e * é curinga (#Trab*).',
       name: 'Nome',
       namePlaceholder: 'Ex.: Trabalho urgente',
       query: 'Consulta',
@@ -335,6 +393,10 @@ export const ptBR = {
     },
     warningsLabel: 'Avisos da consulta',
     createdOutside: 'Tarefa criada, mas fora deste filtro',
+    syntaxNotice: {
+      one: 'A sintaxe de filtros mudou (vírgula, /, *, ## e \\). Confira o filtro {names}.',
+      other: 'A sintaxe de filtros mudou (vírgula, /, *, ## e \\). Confira os filtros {names}.'
+    },
     openTask: 'Abrir'
   },
   sidebar: {
@@ -465,6 +527,14 @@ export const ptBR = {
     }
   },
   preferences: {
+    testReminder: 'Enviar lembrete de teste',
+    testReminderUnsupported: 'Este sistema não mostra notificações',
+    smartDates: 'Reconhecer datas ao digitar',
+    smartDatesHint: 'Lê “amanhã”, “sexta 15h” e “toda segunda” no Adicionar tarefa. Desligado, a data fica no título.',
+    resetRecurringSubtasks: 'Reabrir subtarefas ao concluir uma recorrente',
+    resetRecurringSubtasksHint: 'A próxima ocorrência começa com as subtarefas abertas de novo.',
+    autoReminder: 'Lembrete automático',
+    autoReminderOff: 'Desligado',
     globalShortcut: 'Atalho global',
     globalShortcutHint: 'abre o Adicionar tarefa',
     globalShortcutUnavailable:
@@ -484,6 +554,28 @@ export const ptBR = {
     loading: 'Carregando…',
     empty: 'Nenhum lembrete',
     fired: 'já passou',
+    actions: {
+      complete: 'Concluir',
+      snooze30: 'Adiar 30 min',
+      snooze3h: 'Adiar 3 h',
+      tomorrow9: 'Amanhã às 9h',
+      tomorrow9Am: 'Amanhã às 9 AM'
+    },
+    testTitle: 'Lembrete de teste do ReaDo',
+    testBody: 'Se você está vendo isto, os lembretes vão aparecer aqui.',
+    modeGroup: 'Tipo de lembrete',
+    modeAt: 'Data e hora',
+    modeBefore: 'Antes da tarefa',
+    before: 'Antecedência',
+    needsTime: 'Dê uma hora à tarefa para lembrar antes dela',
+    suspended: 'suspenso: a tarefa está sem hora',
+    relative: {
+      atTime: 'Na hora da tarefa',
+      minutes: { one: '{count} min antes', other: '{count} min antes' },
+      hours: { one: '{count} hora antes', other: '{count} horas antes' },
+      days: { one: '{count} dia antes', other: '{count} dias antes' },
+      weeks: { one: '{count} semana antes', other: '{count} semanas antes' }
+    },
     body: 'Lembrete · {project}',
     bodyNoProject: 'Lembrete de tarefa',
     lateBody: 'Lembrete atrasado · {project}',
@@ -553,6 +645,10 @@ export const ptBR = {
     droppedRedo: 'Esta alteração não pôde ser refeita e foi removida do histórico.',
     stale: 'Outra alteração veio depois; use Desfazer no topo para voltar passo a passo.',
     actions: {
+      comment: {
+        update: { one: 'Editar comentário', other: 'Editar comentários' },
+        delete: { one: 'Excluir comentário', other: 'Excluir comentários' }
+      },
       task: {
         create: { one: 'Criar tarefa', other: 'Criar tarefas' },
         update: { one: 'Editar tarefa', other: 'Editar tarefas' },
@@ -567,6 +663,8 @@ export const ptBR = {
         restore: { one: 'Restaurar tarefa', other: 'Restaurar tarefas' },
         priority: { one: 'Alterar prioridade', other: 'Alterar prioridades' },
         schedule: { one: 'Reagendar tarefa', other: 'Reagendar tarefas' },
+        postpone: { one: 'Adiar tarefa', other: 'Adiar tarefas' },
+        completeForever: { one: 'Concluir para sempre', other: 'Concluir para sempre' },
         priorityReview: { one: 'Revisar prioridade P1', other: 'Revisar prioridades P1' },
         labels: { one: 'Alterar etiquetas', other: 'Alterar etiquetas' }
       },
@@ -599,6 +697,7 @@ export const ptBR = {
     generic: 'Não foi possível concluir a operação',
     validation: { invalid: 'Dados inválidos.' },
     task: {
+      uncompletable: 'Esta tarefa não pode ser concluída (começa com “* ”)',
       notFound: 'Tarefa não encontrada',
       cycle: 'Uma tarefa não pode ser subtarefa de uma das suas subtarefas',
       tooDeep: 'As subtarefas vão até 5 níveis',
@@ -621,6 +720,7 @@ export const ptBR = {
       invalidJson: 'O arquivo não é um JSON válido',
       noTasks: 'O JSON não tem tarefas (items ou tasks)'
     },
+    reminder: { needsTime: 'Lembrete antes da tarefa só em tarefa com hora' },
     attachment: {
       notFound: 'Anexo não encontrado',
       expired: 'O anexo expirou; selecione o arquivo de novo',

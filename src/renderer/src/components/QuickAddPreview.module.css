@@ -22,3 +22,59 @@
   border-color: color-mix(in srgb, var(--green) 38%, var(--border));
   color: var(--green);
 }
+
+/* A marker that was not used (plan E20c: "!30ma" without a time). */
+.chipWarning {
+  color: var(--red);
+}
+
+/* The date chip gives the date back to the title (plan E20h). */
+.chipButton {
+  cursor: pointer;
+  font: inherit;
+}
+
+.chipButton:hover {
+  text-decoration: line-through;
+}
+
+/* Description field of "Adicionar tarefa" (plan E20b). */
+.description {
+  width: 100%;
+  margin-top: 6px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+}
+
+/* Picker of #, /, @ and % (plan E20a). */
+.picker {
+  margin: 4px 0 0;
+  padding: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-input);
+}
+
+.pickerOption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pickerOption[aria-selected='true'] {
+  background: var(--bg-hover);
+}

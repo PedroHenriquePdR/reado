@@ -55,3 +55,21 @@ describe('busca sem o nome sintético da Caixa de entrada (E32.9)', () => {
     expect(results.filter((result) => result.type === 'task' && result.subtitle === 'Caixa de entrada')).toEqual([])
   })
 })
+
+describe('busca em comentários (E19c)', () => {
+  it('acha a tarefa pelo comentário, com o trecho, depois das que batem no título', () => {
+    const tasks = [
+      task({ id: 'by-title', content: 'Planejar café da manhã' }),
+      task({ id: 'by-comment', content: 'Reunião de sexta' })
+    ]
+    const results = searchAll('cafe', {
+      tasks,
+      projects: [],
+      sections: [],
+      labels: [],
+      commentMatches: new Map([['by-comment', '…levar o café para a equipe…']])
+    })
+    expect(results.map((result) => (result.type === 'task' ? result.task.id : result.type))).toEqual(['by-title', 'by-comment'])
+    expect(results[1]).toMatchObject({ type: 'task', commentSnippet: '…levar o café para a equipe…' })
+  })
+})

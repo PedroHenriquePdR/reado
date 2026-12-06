@@ -1,6 +1,7 @@
 export const IPC = {
   bootstrap: 'app:bootstrap',
   taskCreate: 'tasks:create',
+  taskCreateMany: 'tasks:createMany',
   taskUpdate: 'tasks:update',
   taskToggle: 'tasks:toggle',
   taskDelete: 'tasks:delete',
@@ -30,6 +31,10 @@ export const IPC = {
   commentsList: 'comments:list',
   commentsCreate: 'comments:create',
   commentsDelete: 'comments:delete',
+  commentsUpdate: 'comments:update',
+  attachmentsStagePaths: 'attachments:stagePaths',
+  attachmentsStageImage: 'attachments:stageImage',
+  taskCreateWithAttachments: 'tasks:createWithAttachments',
   attachmentsPickFiles: 'attachments:pick-files',
   attachmentsOpen: 'attachments:open',
   templatesList: 'templates:list',
@@ -39,6 +44,7 @@ export const IPC = {
   remindersList: 'reminders:list',
   remindersCreate: 'reminders:create',
   remindersDelete: 'reminders:delete',
+  remindersTest: 'reminders:test',
   desktopSetBadge: 'desktop:set-badge',
   desktopCopyText: 'desktop:copy-text',
   desktopShowMainWindow: 'desktop:show-main',
@@ -54,6 +60,7 @@ export const IPC = {
   historyRedo: 'history:redo',
   historyStatus: 'history:status',
   productivityStats: 'productivity:stats',
+  searchComments: 'search:comments',
   archiveList: 'archive:list',
   archiveTasks: 'archive:tasks',
   archiveRestoreTasks: 'archive:restore-tasks',
@@ -73,5 +80,7 @@ export const EVENTS = {
   tasksChanged: 'app:tasks-changed',
   remindersChanged: 'app:reminders-changed',
   historyChanged: 'history:status-changed',
-  updateStatus: 'updates:status-changed'
+  updateStatus: 'updates:status-changed',
+  /** Files opened with the ReaDo, staged (plan E19b). */
+  openFiles: 'app:open-files'
 } as const

@@ -713,3 +713,37 @@ html[data-theme='dark'] .backdrop {
   color: var(--text-faint);
   font-size: 10.5px;
 }
+
+/* "Data e hora" / "Antes da tarefa" (plan E21a). */
+.reminderModes {
+  display: flex;
+  gap: 4px;
+}
+
+.reminderMode {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 2px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.reminderMode[aria-pressed='true'] {
+  background: var(--bg-hover);
+  border-color: var(--accent-solid);
+  color: var(--accent-text);
+}
+
+/* Description shown with its Markdown (plan E19d). */
+.descriptionView {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.descriptionView .description {
+  flex: 1;
+  cursor: text;
+}

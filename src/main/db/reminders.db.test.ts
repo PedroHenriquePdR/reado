@@ -5,6 +5,7 @@ import { useTestDatabase } from '../testing/database'
 import { archiveProject, archiveTasks } from './archive'
 import { createProject } from './projects'
 import { createReminder, listDueReminders, listReminders, markRemindersFired } from './reminders'
+import { getSettings, updateSettings } from './settings'
 import { bulkTasks, createTask, toggleTask, updateTask } from './tasks'
 
 useTestDatabase()
@@ -95,5 +96,90 @@ describe('mudar a data leva os lembretes junto (E21)', () => {
       remindAt: at(0, 8, 45),
       firedAt: '2026-01-01T08:45:00.000Z'
     })
+  })
+})
+
+describe('lembrete antes da tarefa (E21a)', () => {
+  it('nasce de "N min antes" da hora da tarefa; sem hora, é recusado', () => {
+    const timed = createTask({ content: 'Reunião', dueDate: day(1), dueDatetime: at(1, 15, 0) })
+    expect(createReminder({ taskId: timed.id, relativeMinutes: 45 })).toMatchObject({
+      remindAt: at(1, 14, 15),
+      relativeMinutes: 45,
+      source: 'manual',
+      firedAt: null
+    })
+    const allDay = createTask({ content: 'Sem hora', dueDate: day(1) })
+    expect(() => createReminder({ taskId: allDay.id, relativeMinutes: 30 })).toThrow(
+      expect.objectContaining({ code: 'reminder.needsTime' })
+    )
+  })
+
+  it('acompanha a hora nova; sem hora fica suspenso e não dispara; com a hora de volta, vale de novo', () => {
+    const task = createTask({ content: 'Consulta', dueDate: day(0), dueDatetime: at(0, 23, 0) })
+    const reminder = createReminder({ taskId: task.id, relativeMinutes: 30 })
+
+    updateTask({ id: task.id, dueDate: day(2), dueDatetime: at(2, 8, 0) })
+    expect(listReminders(task.id)[0]).toMatchObject({ remindAt: at(2, 7, 30), relativeMinutes: 30 })
+
+    // Without a time: suspended, even when its stored time has passed.
+    updateTask({ id: task.id, dueDate: day(-1), dueDatetime: null })
+    expect(listReminders(task.id)[0]).toMatchObject({ remindAt: at(2, 7, 30), firedAt: null })
+    expect(listDueReminders(new Date(at(3, 0, 0))).map((due) => due.id)).not.toContain(reminder.id)
+
+    updateTask({ id: task.id, dueDate: day(4), dueDatetime: at(4, 18, 0) })
+    expect(listReminders(task.id)[0]).toMatchObject({ remindAt: at(4, 17, 30), firedAt: null })
+    expect(listDueReminders(new Date(at(4, 17, 31))).map((due) => due.id)).toContain(reminder.id)
+
+    // One undo step per change, as before.
+    undo()
+    expect(listReminders(task.id)[0]).toMatchObject({ remindAt: at(2, 7, 30) })
+  })
+
+  it('avançar a recorrência recalcula a partir da próxima ocorrência', () => {
+    const task = createTask({
+      content: 'Remédio',
+      dueDate: day(0),
+      dueDatetime: at(0, 20, 0),
+      recurrence: 'FREQ=DAILY'
+    })
+    createReminder({ taskId: task.id, relativeMinutes: 10 })
+    toggleTask({ id: task.id, completed: true })
+    expect(listReminders(task.id)[0]).toMatchObject({ remindAt: at(1, 19, 50), firedAt: null })
+  })
+})
+
+describe('lembrete automático (E21b)', () => {
+  it('desligado por padrão: tarefa com hora nasce sem lembrete', () => {
+    expect(getSettings().autoReminderMinutes).toBeNull()
+    const task = createTask({ content: 'Sem automático', dueDate: day(1), dueDatetime: at(1, 10, 0) })
+    expect(listReminders(task.id)).toEqual([])
+  })
+
+  it('ligado: cria um lembrete antes da tarefa ao ganhar hora e o tira ao perder a hora, sem duplicar', () => {
+    updateSettings({ autoReminderMinutes: 30 })
+    const timed = createTask({ content: 'Com hora', dueDate: day(1), dueDatetime: at(1, 10, 0) })
+    expect(listReminders(timed.id)).toMatchObject([{ relativeMinutes: 30, source: 'auto', remindAt: at(1, 9, 30) }])
+    const allDay = createTask({ content: 'Dia inteiro', dueDate: day(1) })
+    expect(listReminders(allDay.id)).toEqual([])
+
+    updateTask({ id: allDay.id, dueDate: day(2), dueDatetime: at(2, 15, 0) })
+    expect(listReminders(allDay.id)).toMatchObject([{ relativeMinutes: 30, source: 'auto', remindAt: at(2, 14, 30) }])
+    updateTask({ id: allDay.id, dueDate: day(3), dueDatetime: at(3, 16, 0) })
+    expect(listReminders(allDay.id)).toMatchObject([{ source: 'auto', remindAt: at(3, 15, 30) }])
+
+    // A reminder set by hand stays; only the automatic one goes with the time.
+    createReminder({ taskId: timed.id, remindAt: at(1, 8, 0) })
+    updateTask({ id: timed.id, dueDate: day(1), dueDatetime: null })
+    // (the manual one moves with the date, as in E21; here only who stays matters)
+    expect(listReminders(timed.id).map((reminder) => reminder.source)).toEqual(['manual'])
+  })
+
+  it('desligar não apaga os que já existem; tarefas novas nascem sem', () => {
+    updateSettings({ autoReminderMinutes: 10 })
+    const before = createTask({ content: 'Antes de desligar', dueDate: day(1), dueDatetime: at(1, 11, 0) })
+    updateSettings({ autoReminderMinutes: null })
+    const after = createTask({ content: 'Depois de desligar', dueDate: day(1), dueDatetime: at(1, 11, 0) })
+    expect(listReminders(before.id)).toHaveLength(1)
+    expect(listReminders(after.id)).toEqual([])
   })
 })

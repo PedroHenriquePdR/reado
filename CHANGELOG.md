@@ -4,6 +4,165 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.6.0] — 2026-12-05
+
+### Arrastar e colar anexos (E19, parte 4)
+
+- **No comentário:** arraste arquivos para o campo, ou cole com `Ctrl+V`, e eles entram como anexos. Uma imagem copiada de outro programa vira `imagem-colada-AAAA-MM-DD-HHMM.png`.
+- **Na Caixa de entrada ou num projeto:** colar um arquivo cria uma tarefa com o nome dele e o arquivo anexado num comentário. O Desfazer desfaz tudo de uma vez.
+- **Abrir um arquivo com o ReaDo:** o quick add abre com o arquivo anexado à nova tarefa. Isso vale para "Abrir com…", `reado arquivo.pdf` e, no macOS, para um arquivo solto no ícone do Dock.
+- **Segurança:** a interface continua sem ver caminhos. O arquivo vira um token de uso único, e só arquivos reais, de até 50 MB e no máximo 5 por vez, são aceitos.
+
+### Markdown e links (E19, parte 3)
+
+- **No título da tarefa:** negrito, itálico, tachado e código, como no Todoist.
+- **Na descrição e nos comentários:** também títulos, citações, listas, blocos de código e links (`[texto](endereço)`, ou o endereço solto).
+- **Abrir um link:** o link abre no navegador do sistema. Só `http`, `https` e `mailto` viram link; qualquer outra coisa continua texto, e nenhum HTML é interpretado.
+- **Editar a descrição:** a descrição aparece formatada no painel. Clicar nela, ou em "Editar descrição", volta ao campo de edição.
+
+### Busca em comentários (E19, parte 2)
+
+- **Busca global:** a busca (`Ctrl+K`) passa a achar a tarefa pelo texto dos comentários, sem diferença de acentos, e mostra o trecho encontrado. As tarefas que batem no título, no projeto, nas etiquetas ou na descrição continuam aparecendo antes.
+- **Filtros salvos:** `search:` continua procurando só no título e na descrição, como no Todoist.
+- **Banco no esquema 14:** os comentários ganharam um texto de busca, preenchido também ao importar backups antigos.
+
+### Comentários: editar e excluir com Desfazer (E19, parte 1, e E24c)
+
+- **Editar:** o lápis abre a edição do comentário no próprio painel. `Ctrl+Enter` salva, como no Todoist, e `Esc` descarta só a edição. O comentário editado passa a mostrar "(editado)", e "Desfazer" volta o texto anterior.
+- **Excluir:** passou a ter "Desfazer" no aviso. O arquivo de um anexo fica guardado por 30 dias, para o Desfazer trazê-lo de volta, e é apagado na primeira abertura do app depois disso. Só comentário com anexo pede confirmação antes de excluir.
+- **Tamanho:** um comentário aceita até 15.000 caracteres (antes, 10.000), como no original.
+
+### Calendário acessível, "Sem data" e ocorrências futuras (E23, parte 2b)
+
+- **Pelo teclado:** o calendário virou uma grade que se usa pelo teclado. Um só Tab entra nos dias; as setas andam por dia e por semana, PageUp e PageDown por mês, e Enter num dia abre o Adicionar tarefa com aquela data. O leitor de tela anuncia o dia e quantas tarefas ele tem, e o dia de hoje vem marcado.
+- **Barra "Sem data":** fica ao lado do calendário e mostra as tarefas sem data, que podem ser arrastadas para um dia. Soltar uma tarefa nela tira a data, com um aviso.
+- **"Ocorrências futuras":** uma opção que mostra as próximas datas das tarefas recorrentes, como marcas sem ação. A escolha fica salva.
+
+### Calendário: semana, "+N mais" e adicionar num dia (E23, parte 2a)
+
+- **Semana ou mês:** o calendário do Em breve ganhou o modo Semana, ao lado do Mês, e a escolha fica salva. Na semana, cada dia mostra primeiro as tarefas de dia inteiro e depois as com hora, em ordem.
+- **Navegação:** `Shift+→` e `Shift+←` passam para o mês ou a semana seguinte e anterior, como no Todoist; o botão "Hoje" volta para hoje.
+- **"+N mais":** abre o dia inteiro na própria célula, em vez de abrir a quarta tarefa.
+- **"+" em cada dia:** abre o Adicionar tarefa já com aquela data.
+- **Textos do calendário:** passaram para o catálogo de idiomas.
+
+### Em breve: Atrasadas e Hoje no topo, títulos com a data (E23, parte 1)
+
+- **No topo do Em breve:** as Atrasadas (com "Reagendar" e "Adiar") e o Hoje aparecem antes dos próximos dias, como no Todoist. O Hoje aparece mesmo vazio, para dar para adicionar uma tarefa para hoje.
+- **Títulos dos dias:** passam a ser "Hoje · 4 dez", "Amanhã · 5 dez" e "Segunda-feira · 7 dez", e mostram o ano quando ele é outro ("Sexta-feira · 15 jan 2027"). Antes, o ano não aparecia. Vale também para o agrupar por data e para o histórico da Produtividade.
+
+### Ações da tarefa do original, parte 2 (E40)
+
+- **Copiar como texto:** no menu da tarefa, copia o título e, abaixo, a descrição, como no Todoist.
+- **`Shift+Ctrl+C`:** copia o link da tarefa em foco.
+- **Colar várias linhas:** no campo de título do Adicionar tarefa, colar várias linhas pergunta "Adicionar N tarefas?".
+  - **Uma por linha:** cria uma tarefa para cada linha, e um único "Desfazer" volta todas.
+  - **Uma tarefa só:** junta as linhas no título.
+  - **O que já estava escrito no campo** (data, prioridade, etiquetas, projeto) vale para todas as linhas.
+  - **Marcadores de lista:** "- " e "• " no começo das linhas saem.
+
+### Ações da tarefa do original, parte 1 (E40)
+
+- **Adiar:** no menu da tarefa, nas ações em lote e no bloco de Atrasadas. Uma recorrente vai para a próxima ocorrência; as outras vão para amanhã (ou um dia depois, se já são futuras), mantendo a hora. Um só "Desfazer" volta todas.
+- **Concluir para sempre:** no menu de uma recorrente. Conclui sem avançar e conta uma vez na produtividade. "Desfazer" devolve a recorrente.
+- **Tarefa não concluível:** um título que começa com "* " aparece sem a caixa de concluir e sem o asterisco. Ela não é concluída pela linha, pelo teclado, pelo lote nem pela notificação. O filtro `não completável` (ou `uncompletable`) as encontra.
+- **Duplicar:** leva só as subtarefas abertas, como no Todoist.
+- **Nas Preferências:** "Reabrir subtarefas ao concluir uma recorrente" vem ligada, como sempre foi no ReaDo.
+
+### Adicionar tarefa: sugestões de projeto, seção e etiqueta (E20, parte 3)
+
+- **Sugestões ao digitar:** `#`, `/`, `@` ou `%` no começo de uma palavra abre uma lista de projetos, seções ou etiquetas, filtrada pelo que você digita (sem diferença de acentos).
+- **Teclas:** as setas escolhem, e Enter ou Tab confirma. Esc fecha só a lista, e o "Adicionar tarefa" continua aberto.
+- **Criar:** quando nada tem aquele nome, a lista oferece "Criar …".
+- **Nomes com espaço:** entram entre aspas sozinhos (`#"Viagem de férias"`).
+- **`/Seção`:** procura a seção no projeto digitado antes ou, sem ele, no projeto da lista onde você está. Uma seção nova é criada junto com a tarefa, e a prévia mostra "(nova)". Na Caixa de entrada, que não tem seções, o texto fica no título.
+- **Vale nos três lugares:** no diálogo, na janela rápida e no "Adicionar tarefa" das listas.
+
+### Adicionar tarefa: descrição e reconhecimento de datas (E20, parte 2)
+
+- **Descrição:** a seta para baixo no fim do título abre o campo de descrição, como no Todoist. Enter salva a tarefa, Shift+Enter quebra a linha e a seta para cima, no começo da descrição, volta ao título. Vale no diálogo, na janela rápida e no "Adicionar tarefa" das listas.
+- **Data só nesta tarefa:** clicar na data na prévia mantém aquele trecho no título. Exemplo: "Reunião de sexta" fica com esse nome e sem data.
+- **Nas Preferências:** "Reconhecer datas ao digitar" vem ligado. Desligado, a data fica no título e só o seletor define a data; etiquetas, prioridade e lembretes continuam.
+
+### Adicionar tarefa com a escrita do original, parte 1 (E20)
+
+- **Lembrete com `!`:**
+  - antes da tarefa: `!30ma`, `!1ha`, `!1da`, `!1sa` (ou `!30mb`, `!1hb`, `!1db`, `!1wb` em inglês), só em tarefa com hora; sem hora, a prévia avisa;
+  - daqui a um tempo: `!15m`, `!2h`, `!em 30 min`;
+  - num horário: `!15:00`, `!3pm`, `!às 15h`;
+  - atalhos: `!depois`, `!amanhã` (9h) e `!próxima semana` (segunda, 9h).
+  - A prévia mostra cada lembrete.
+- **Prioridade:** `!!1` a `!!4` também valem, como no original. `p1`–`p4` e `!1`–`!4` continuam funcionando.
+- **Etiquetas:** `%mercado` vale como `@mercado`. "50%" continua no título.
+- **Repetir a partir da conclusão:** `a cada! 3 dias`, `every! week`, `depois de 3 dias` e `after 2 weeks`.
+- **Começo e fim da repetição:**
+  - `até 31 dez`/`until dec 31`/`terminando em …` marcam o fim;
+  - `a partir de 4 jan`/`starting jan 6` marcam o começo;
+  - `por 5 vezes` limita o número de vezes, e `por 3 meses` limita o tempo.
+  - Sem repetição, "até" continua sendo a data da tarefa ("Pagar até o dia 20").
+
+### Lembrete de teste (E21d)
+
+- **Onde fica:** "Enviar lembrete de teste" nas Preferências, como no Todoist.
+- **O que faz:** mostra na hora uma notificação de exemplo, para conferir se o sistema exibe os lembretes do ReaDo. Funciona mesmo com as notificações de lembretes desligadas.
+- **Sem suporte:** se o sistema não tem notificações, uma mensagem avisa.
+
+### Concluir e adiar pela notificação (E21c)
+
+- **Botões:** no Windows e no macOS, a notificação de um lembrete ganhou **Concluir**, **Adiar 30 min**, **Adiar 3 h** e **Amanhã às 9h**, como no Todoist. "Amanhã às 9h" segue o formato de hora escolhido.
+- **Concluir:** conclui a tarefa, com "Desfazer" como sempre.
+- **Adiar:** cria um lembrete avulso para mais tarde e deixa o lembrete original como estava.
+- **Linux:** continua só com o clique, que abre a tarefa, igual ao original.
+- **Segurança:** no Windows, cada botão abre um link `reado://` com um código de uso único, válido por 24 horas enquanto o app está aberto. O link não leva o id da tarefa.
+- **Validação manual pendente:** os botões precisam ser conferidos à mão no Windows e no macOS (roteiro M7, itens 5.5 a 5.9).
+
+### Lembrete automático (E21b)
+
+- **Onde fica:** "Lembrete automático" nas Preferências, com as mesmas antecedências do lembrete antes da tarefa. Vem desligado.
+- **Ligado:** toda tarefa que ganha hora recebe um lembrete antes dela, e a tarefa que perde a hora perde esse lembrete. Os lembretes criados à mão não mudam.
+- **Desligar:** não apaga os automáticos que já existem. A mudança vale para as tarefas gravadas daí em diante.
+- **Backup:** a escolha vai junto no backup.
+
+### Lembrete antes da tarefa (E21a)
+
+- **Abas no painel:** o campo Lembretes ganhou "Data e hora" e "Antes da tarefa".
+- **Antecedências:** as mesmas do Todoist (na hora, 10, 30 e 45 min, 1, 2 e 3 horas, 1, 2 e 3 dias, 1 semana).
+- **Só em tarefa com hora:** o lembrete antes da tarefa existe só quando a tarefa tem hora, como no original.
+- **Acompanha a tarefa:** quando a hora muda, ou quando a recorrência avança, ele é recalculado.
+- **Sem hora:** se a tarefa perde a hora, o lembrete fica suspenso, sem disparar, e volta quando a hora volta.
+- **Banco no esquema 13:** os lembretes ganharam a antecedência, a origem (manual ou automática, para o E21b) e a exclusão lógica (para o desfazer do E24).
+
+### Sintaxe de filtros do original (E22)
+
+- **Datas:**
+  - `vencimento antes de: segunda`, `date after: 3 may`, `com vencimento em: amanhã`, `criada antes de: -365 dias`, `added: hoje` e as demais formas do Todoist, com qualquer data que o Adicionar tarefa entende;
+  - uma data escrita sozinha também vale (`segunda`, `20 dez`);
+  - com hora no valor (`hoje às 14h`), a comparação usa a hora.
+- **Projetos, seções e etiquetas:**
+  - `##Projeto` e `p: Projeto` incluem os subprojetos (`#Projeto` e `projeto:` não);
+  - `/Seção` procura a seção em qualquer projeto, `/*` pega as tarefas com seção e `!/*` as sem seção;
+  - `%etiqueta`, `label:` e `etiqueta:` valem como `@etiqueta`;
+  - `*` é curinga nos nomes (`#Trab*`, `@urg*`).
+- **Palavras novas:**
+  - `sem etiqueta`, `sem hora` (com data, sem hora), `sem prioridade` (= p4) e `sem data de vencimento`;
+  - `od`, `over due`, `ver todas`, `priority: 1`/`prioridade 1`, `q:`/`pesquisar:`/`buscar:`;
+  - os períodos `este mês`, `mês que vem`, `mês passado`, `semana passada`, `este trimestre`, `ano que vem` e as formas em inglês;
+  - `próximos N dias`, `dentro de N dias`, `em N dias` e `N dias` (N negativo conta para trás).
+- **Vírgula:** separa a consulta em listas. A visão do filtro mostra uma lista por parte, com o texto da parte como título, e cada tarefa aparece só na primeira lista em que casa.
+- **Escape:** a barra invertida (`\`) escapa `& | ! ( ) ,` dentro de um nome (`#Casa\&Jardim`).
+- **Consulta maior:** a consulta aceita até 1.024 caracteres, como no original.
+- **Aviso único:** na primeira abertura depois da atualização, um aviso lista os filtros salvos que usam vírgula, `/`, `*`, `##` ou `\` e agora são lidos de outro jeito.
+
+### Base de testes e CI (E37)
+
+- **CI nas branches de release:** o CI passa a rodar também nos pushes para `release/**`, e não só em pull requests, porque uma release pode chegar à `main` sem PR. O typecheck virou um passo próprio.
+- **E2E no Windows:** o build das tags de release roda no Windows um subconjunto do E2E, com os 9 testes marcados `@windows`. Ele também pode ser disparado à mão no workflow Build, com a opção `e2e_windows`.
+- **Builder de backup:** o `BackupBuilder` (`src/shared/testing/backup-builder.ts`) monta backups de teste no formato 2 ou no formato antigo. As fixtures de mescla, de backups antigos e de desempenho passaram a usá-lo e geram os mesmos dados de antes. A de desempenho também passou a declarar o esquema certo (12).
+- **Testes novos:**
+  - o builder escreve exatamente as colunas do esquema atual e do esquema 7;
+  - um banco v7, com linhas em todas as tabelas, migra até a última versão sem perder nada e fica com as mesmas tabelas, colunas e índices de um banco novo.
+- **Helpers de E2E:** `openPanel`, `openTaskMenu`, `schedule`, `expectToast` e a opção de idioma no `launchApp`, com um teste do app em inglês.
+
 ### Pacote .deb para Ubuntu e Debian
 
 - Além do AppImage, o Linux ganhou um pacote `.deb` (amd64): instala com `sudo apt install ./ReaDo-<versão>-amd64.deb`, traz as dependências, o atalho no menu, o ícone em 8 tamanhos, o perfil do AppArmor para o Ubuntu 24.04 e o link `reado://`. O pacote da v0.5.0 foi anexado à release depois da publicação, gerado pelo CI a partir do mesmo código da tag.

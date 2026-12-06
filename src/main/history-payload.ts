@@ -2,6 +2,7 @@ import type { TaskSnapshot } from './db/tasks'
 import type { ProjectBundle } from './db/project-snapshots'
 import type { LabelBundle } from './db/labels'
 import type { ReminderTime } from './db/reminders'
+import type { CommentRow } from './db/comments'
 import {
   advanceCompletionId,
   completionRow,
@@ -40,7 +41,17 @@ export interface LabelHistoryPayload {
   after: LabelBundle[] | null
 }
 
-export type HistoryPayload = TaskHistoryPayload | ProjectHistoryPayload | LabelHistoryPayload
+/** Edit or deletion of a comment (plan E19a, E19f/E24c): the row before and after. */
+export interface CommentHistoryPayload {
+  undoable: true
+  entity: 'comment'
+  action: 'update' | 'delete'
+  label: string
+  before: CommentRow
+  after: CommentRow
+}
+
+export type HistoryPayload = TaskHistoryPayload | ProjectHistoryPayload | LabelHistoryPayload | CommentHistoryPayload
 
 /**
  * One undo step made of several changes (written by mutation(), e.g. a bulk
@@ -162,7 +173,7 @@ function normalizeReminders(value: unknown): TaskHistoryPayload['reminders'] | u
 
 /** Reminder times to write back when undoing or redoing a task payload (E21). */
 export function planReminders(payload: HistoryPayload, direction: HistoryDirection): ReminderTime[] {
-  if (payload.entity === 'project' || payload.entity === 'label' || !payload.reminders) return []
+  if (payload.entity === 'project' || payload.entity === 'label' || payload.entity === 'comment' || !payload.reminders) return []
   return direction === 'undo' ? payload.reminders.before : payload.reminders.after
 }
 
@@ -250,7 +261,7 @@ export function planCompletions(
   direction: HistoryDirection,
   entry?: HistoryEntryRef
 ): { insert: CompletionRow[]; remove: string[] } {
-  if (payload.entity === 'project' || payload.entity === 'label') {
+  if (payload.entity === 'project' || payload.entity === 'label' || payload.entity === 'comment') {
     return { insert: [], remove: [] }
   }
   const { added, removed } = payload.completions ?? legacyCompletions(payload, entry)
@@ -342,7 +353,30 @@ export function parseProjectHistoryPayload(raw: string): ProjectHistoryPayload |
   }
 }
 
+function isCommentRow(value: unknown): value is CommentRow {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.content === 'string' &&
+    typeof value.updated_at === 'string' &&
+    (value.deleted_at === null || typeof value.deleted_at === 'string')
+  )
+}
+
+function normalizeComment(parsed: Record<string, unknown>): CommentHistoryPayload | null {
+  if (parsed.undoable !== true || (parsed.action !== 'update' && parsed.action !== 'delete')) return null
+  if (typeof parsed.label !== 'string' || !isCommentRow(parsed.before) || !isCommentRow(parsed.after)) return null
+  return { undoable: true, entity: 'comment', action: parsed.action, label: parsed.label, before: parsed.before, after: parsed.after }
+}
+
+/** The comment row an undo or redo writes back. */
+export function planComment(payload: HistoryPayload, direction: HistoryDirection): CommentRow | null {
+  if (payload.entity !== 'comment') return null
+  return direction === 'undo' ? payload.before : payload.after
+}
+
 function normalizeSingle(parsed: Record<string, unknown>): HistoryPayload | null {
+  if (parsed.entity === 'comment') return normalizeComment(parsed)
   if (parsed.entity === 'project') return normalizeProject(parsed)
   if (parsed.entity === 'label') return normalizeLabel(parsed)
   if (parsed.entity === undefined || parsed.entity === 'task') return normalizeTask(parsed)
@@ -380,12 +414,7 @@ export function parseHistoryPayload(raw: string): HistoryPayload | null {
   try {
     const parsed = JSON.parse(raw) as unknown
     if (!isRecord(parsed)) return null
-    if (parsed.entity === 'project') return normalizeProject(parsed)
-    if (parsed.entity === 'label') return normalizeLabel(parsed)
-    if (parsed.entity === undefined || parsed.entity === 'task') {
-      return normalizeTask(parsed)
-    }
-    return null
+    return normalizeSingle(parsed)
   } catch {
     return null
   }
@@ -395,6 +424,9 @@ export function planHistory(
   payload: HistoryPayload,
   direction: HistoryDirection
 ): HistoryPlan {
+  if (payload.entity === 'comment') {
+    return { entity: 'task', action: 'none', taskSnapshots: [], projectBundles: [], labelBundles: [], restoreLabelLinks: false }
+  }
   if (payload.entity === 'project') {
     const selected = direction === 'undo' ? payload.before : payload.after
     if (selected && selected.length > 0) {

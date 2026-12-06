@@ -1,4 +1,6 @@
 import { app, clipboard, dialog, ipcMain } from 'electron'
+import { join } from 'node:path'
+import { stageBytes, stagePaths } from '../attachment-staging'
 import { ZodError } from 'zod'
 import { isAppError } from '@shared/errors'
 import { EVENTS, IPC } from '@shared/ipc'
@@ -25,11 +27,7 @@ import {
   installUpdate,
   openLatestRelease
 } from '../updates'
-import {
-  createComment,
-  deleteComment,
-  listComments
-} from '../db/comments'
+import { createComment, deleteComment, listComments, searchComments, updateComment } from '../db/comments'
 import {
   openAttachment,
   pickAttachmentFiles
@@ -73,6 +71,8 @@ import {
 import {
   bulkTasks,
   createTask,
+  createTasks,
+  createTaskWithAttachments,
   deleteTask,
   duplicateTask,
   moveTasks,
@@ -88,6 +88,11 @@ import {
   historyUndoSchema,
   moveTasksSchema,
   commentCreateSchema,
+  commentUpdateSchema,
+  stageImageSchema,
+  stagePathsSchema,
+  taskCreateWithAttachmentsSchema,
+  searchCommentsSchema,
   filterCreateSchema,
   filterReorderSchema,
   filterUpdateSchema,
@@ -102,6 +107,7 @@ import {
   sectionUpdateSchema,
   reminderCreateSchema,
   settingsUpdateSchema,
+  taskCreateManySchema,
   taskCreateSchema,
   taskReorderSchema,
   taskToggleSchema,
@@ -118,6 +124,8 @@ export interface DesktopActions {
   backupImported: () => void
   /** A reminder was created: check now instead of at the next tick (E21). */
   remindersEdited: () => void
+  /** "Enviar lembrete de teste" in Preferences (E21d); false = no notifications here. */
+  testReminder: () => boolean
   /** The global quick add shortcut in effect, for the Preferences (E10). */
   quickAddShortcut: () => string | null
   /** Opens userData/logs in the file manager; '' or the error text (E2d). */
@@ -184,6 +192,9 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.bootstrap, () => getSnapshot(currentLocale()))
 
   registerWrite(IPC.taskCreate, (payload) => createTask(taskCreateSchema.parse(payload)))
+  registerWrite(IPC.taskCreateMany, (payload) =>
+    createTasks(taskCreateManySchema.parse(payload).inputs)
+  )
   registerWrite(IPC.taskUpdate, (payload) => updateTask(taskUpdateSchema.parse(payload)))
   registerWrite(IPC.taskToggle, (payload) => toggleTask(taskToggleSchema.parse(payload)))
   registerWrite(IPC.taskDelete, (payload) => {
@@ -273,8 +284,18 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     deleteComment(parsed.id)
     return { id: parsed.id }
   })
+  registerWrite(IPC.commentsUpdate, (payload) => updateComment(commentUpdateSchema.parse(payload)))
 
   register(IPC.attachmentsPickFiles, () => pickAttachmentFiles())
+  register(IPC.attachmentsStagePaths, (payload) => stagePaths(stagePathsSchema.parse(payload).paths))
+  register(IPC.attachmentsStageImage, (payload) => {
+    const parsed = stageImageSchema.parse(payload)
+    return stageBytes(parsed.bytes, parsed.mimeType, join(app.getPath('temp'), 'reado-paste'))
+  })
+  registerWrite(IPC.taskCreateWithAttachments, (payload) => {
+    const parsed = taskCreateWithAttachmentsSchema.parse(payload)
+    return createTaskWithAttachments(parsed.input, parsed.attachments)
+  })
   register(IPC.attachmentsOpen, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     return openAttachment(parsed.id)
@@ -301,6 +322,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     desktop.remindersEdited()
     return reminder
   })
+  register(IPC.remindersTest, () => ({ shown: desktop.testReminder() }))
   registerWrite(IPC.remindersDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteReminder(parsed.id)
@@ -336,6 +358,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.historyRedo, () => redo())
   register(IPC.historyStatus, () => getHistoryStatus())
   register(IPC.productivityStats, () => productivityStats())
+  register(IPC.searchComments, (payload) => searchComments(searchCommentsSchema.parse(payload).query))
 
   register(IPC.archiveList, () => listArchive())
   registerWrite(IPC.archiveTasks, (payload) => archiveTasks(archiveTasksSchema.parse(payload).ids))

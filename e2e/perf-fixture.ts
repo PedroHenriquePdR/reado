@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs'
+import { BackupBuilder } from '../src/shared/testing/backup-builder'
 
 interface PerformanceOptions {
   /** All tasks (10 000 in the suite). */
@@ -70,58 +71,28 @@ export function writePerformanceBackup(
 ): void {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const projectId = (index: number): string => `perf-project-${pad(index + 1, 2)}`
+  const backup = new BackupBuilder(BASE_DATE)
 
-  const projectRows = Array.from({ length: projects }, (_, index) => ({
-    id: projectId(index),
-    name: `Projeto de performance ${pad(index + 1, 2)}`,
-    color: 'charcoal',
-    parent_id: null,
-    child_order: index + 1,
-    is_favorite: index < 3 ? 1 : 0,
-    view_style: 'list',
-    created_at: BASE_DATE,
-    updated_at: BASE_DATE,
-    deleted_at: null,
-    archived_at: null
-  }))
+  for (let index = 0; index < projects; index += 1) {
+    backup.project(projectId(index), `Projeto de performance ${pad(index + 1, 2)}`, {
+      child_order: index + 1,
+      is_favorite: index < 3 ? 1 : 0
+    })
+  }
+  for (let project = 1; project < projects; project += 1) {
+    for (let index = 0; index < SECTIONS_PER_PROJECT; index += 1) {
+      backup.section(`perf-section-${pad(project + 1, 2)}-${index + 1}`, projectId(project), `Seção ${index + 1}`, {
+        section_order: index + 1
+      })
+    }
+  }
+  for (let index = 0; index < LABELS; index += 1) {
+    backup.label(`perf-label-${pad(index + 1, 2)}`, `etiqueta-${pad(index + 1, 2)}`, { label_order: index + 1 })
+  }
+  FILTER_QUERIES.forEach((query, index) => {
+    backup.filter(`perf-filter-${pad(index + 1, 2)}`, `Filtro ${pad(index + 1, 2)}`, query, { filter_order: index + 1 })
+  })
 
-  const sectionRows = projectRows.slice(1).flatMap((project, projectIndex) =>
-    Array.from({ length: SECTIONS_PER_PROJECT }, (_, index) => ({
-      id: `perf-section-${pad(projectIndex + 2, 2)}-${index + 1}`,
-      project_id: project.id,
-      name: `Seção ${index + 1}`,
-      section_order: index + 1,
-      created_at: BASE_DATE,
-      updated_at: BASE_DATE,
-      deleted_at: null
-    }))
-  )
-
-  const labelRows = Array.from({ length: LABELS }, (_, index) => ({
-    id: `perf-label-${pad(index + 1, 2)}`,
-    name: `etiqueta-${pad(index + 1, 2)}`,
-    color: 'charcoal',
-    is_favorite: 0,
-    label_order: index + 1,
-    created_at: BASE_DATE,
-    updated_at: BASE_DATE,
-    deleted_at: null
-  }))
-
-  const filterRows = FILTER_QUERIES.map((query, index) => ({
-    id: `perf-filter-${pad(index + 1, 2)}`,
-    name: `Filtro ${pad(index + 1, 2)}`,
-    query,
-    color: 'charcoal',
-    filter_order: index + 1,
-    is_favorite: 0,
-    created_at: BASE_DATE,
-    updated_at: BASE_DATE,
-    deleted_at: null
-  }))
-
-  const taskRows: Array<Record<string, unknown>> = []
-  const taskLabelRows: Array<{ task_id: string; label_id: string }> = []
   const projectTaskIds: string[] = []
   interface ParentTask {
     id: string
@@ -133,54 +104,22 @@ export function writePerformanceBackup(
   for (let index = 0; index < count; index += 1) {
     const number = pad(index, 5)
     const id = `perf-task-${number}`
+    const content = `Tarefa de performance ${number} ${index % 10 === 0 ? 'relatório' : 'rotina'}`
     const base = {
-      id,
-      content: `Tarefa de performance ${number} ${index % 10 === 0 ? 'relatório' : 'rotina'}`,
       description: index % 100 === 0 ? `Descrição de carga ${number}` : '',
       priority: (index % 4) + 1,
-      due_timezone: null,
-      due_string: null,
-      recurrence_mode: 'due',
       // Some tasks already placed in their day (v12, plan E17b), so the
       // Hoje/Em breve sort runs on mixed data.
-      day_order: index % 3 === 0 ? (index % 50) + 1 : null,
-      created_at: BASE_DATE,
-      updated_at: BASE_DATE,
-      deleted_at: null,
-      archived_at: null
+      day_order: index % 3 === 0 ? (index % 50) + 1 : null
     }
 
     if (index < inbox) {
-      taskRows.push({
-        ...base,
-        project_id: null,
-        section_id: null,
-        parent_id: null,
-        due_date: null,
-        due_datetime: null,
-        is_recurring: 0,
-        recurrence: null,
-        child_order: index + 1,
-        is_completed: 0,
-        completed_at: null
-      })
+      backup.task(id, content, { ...base, child_order: index + 1 })
       continue
     }
 
     if (index < inbox + bulkProject) {
-      taskRows.push({
-        ...base,
-        project_id: projectId(0),
-        section_id: null,
-        parent_id: null,
-        due_date: null,
-        due_datetime: null,
-        is_recurring: 0,
-        recurrence: null,
-        child_order: index - inbox + 1,
-        is_completed: 0,
-        completed_at: null
-      })
+      backup.task(id, content, { ...base, project_id: projectId(0), child_order: index - inbox + 1 })
       continue
     }
 
@@ -200,17 +139,16 @@ export function writePerformanceBackup(
     const withTime = local % 3 === 0
     const recurring = local % 18 === 0
     const completed = !recurring && local % 25 === 7
-    const dueDatetime = withTime
-      ? new Date(due.getFullYear(), due.getMonth(), due.getDate(), 9 + (local % 10), 0).toISOString()
-      : null
 
-    taskRows.push({
+    backup.task(id, content, {
       ...base,
       project_id: projectId(project),
       section_id: section,
       parent_id: childOf ? childOf.id : null,
       due_date: dayKey(due),
-      due_datetime: dueDatetime,
+      due_datetime: withTime
+        ? new Date(due.getFullYear(), due.getMonth(), due.getDate(), 9 + (local % 10), 0).toISOString()
+        : null,
       is_recurring: recurring ? 1 : 0,
       recurrence: recurring ? (local % 36 === 0 ? 'FREQ=DAILY' : 'FREQ=WEEKLY;BYDAY=MO') : null,
       child_order: local + 1,
@@ -219,69 +157,44 @@ export function writePerformanceBackup(
     })
     if (isParent) parent = { id, project, section }
     projectTaskIds.push(id)
-    if (local % 3 === 0) taskLabelRows.push({ task_id: id, label_id: `perf-label-${pad((local % LABELS) + 1, 2)}` })
-    if (local % 7 === 0) {
-      taskLabelRows.push({ task_id: id, label_id: `perf-label-${pad(((local + 11) % LABELS) + 1, 2)}` })
-    }
+    if (local % 3 === 0) backup.taskLabel(id, `perf-label-${pad((local % LABELS) + 1, 2)}`)
+    if (local % 7 === 0) backup.taskLabel(id, `perf-label-${pad(((local + 11) % LABELS) + 1, 2)}`)
   }
 
-  const commentRows = Array.from({ length: Math.min(COMMENTS, projectTaskIds.length) }, (_, index) => ({
-    id: `perf-comment-${pad(index, 5)}`,
-    task_id: projectTaskIds[(index * 2) % projectTaskIds.length],
-    content: `Comentário de carga ${index}`,
-    posted_at: BASE_DATE,
-    updated_at: BASE_DATE,
-    deleted_at: null
-  }))
+  for (let index = 0; index < Math.min(COMMENTS, projectTaskIds.length); index += 1) {
+    backup.comment(
+      `perf-comment-${pad(index, 5)}`,
+      projectTaskIds[(index * 2) % projectTaskIds.length],
+      `Comentário de carga ${index}`
+    )
+  }
 
-  const completionRows = Array.from({ length: COMPLETIONS }, (_, index) => {
+  for (let index = 0; index < COMPLETIONS; index += 1) {
     const day = addDays(today, -(index % 120))
     const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 8 + (index % 12), 0)
-    return {
-      id: `perf-completion-${pad(index, 5)}`,
-      task_id: projectTaskIds[index % projectTaskIds.length] ?? `perf-task-${pad(index, 5)}`,
-      project_id: projectId(1 + (index % (projects - 1))),
-      content: `Conclusão de carga ${index}`,
-      priority: (index % 4) + 1,
-      due_date: dayKey(day),
-      is_recurring: index % 9 === 0 ? 1 : 0,
-      completed_at: at.toISOString(),
-      completed_day: dayKey(day)
-    }
-  })
-
-  const reminderRows = Array.from({ length: Math.min(REMINDERS, projectTaskIds.length) }, (_, index) => {
-    const day = addDays(today, 1 + (index % 60))
-    return {
-      id: `perf-reminder-${pad(index, 4)}`,
-      task_id: projectTaskIds[(index * 7) % projectTaskIds.length],
-      remind_at: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 8, 30).toISOString(),
-      created_at: BASE_DATE,
-      fired_at: null
-    }
-  })
-
-  const backup = {
-    formatVersion: 2,
-    schemaVersion: 11,
-    appVersion: '0.4.0',
-    exportedAt: BASE_DATE,
-    tables: {
-      projects: projectRows,
-      sections: sectionRows,
-      labels: labelRows,
-      filters: filterRows,
-      templates: [],
-      tasks: taskRows,
-      task_labels: taskLabelRows,
-      comments: commentRows,
-      attachments: [],
-      reminders: reminderRows,
-      task_completions: completionRows,
-      settings: []
-    },
-    files: {}
+    backup.completion(
+      `perf-completion-${pad(index, 5)}`,
+      projectTaskIds[index % projectTaskIds.length] ?? `perf-task-${pad(index, 5)}`,
+      `Conclusão de carga ${index}`,
+      at.toISOString(),
+      dayKey(day),
+      {
+        project_id: projectId(1 + (index % (projects - 1))),
+        priority: (index % 4) + 1,
+        due_date: dayKey(day),
+        is_recurring: index % 9 === 0 ? 1 : 0
+      }
+    )
   }
 
-  writeFileSync(filePath, JSON.stringify(backup), 'utf8')
+  for (let index = 0; index < Math.min(REMINDERS, projectTaskIds.length); index += 1) {
+    const day = addDays(today, 1 + (index % 60))
+    backup.reminder(
+      `perf-reminder-${pad(index, 4)}`,
+      projectTaskIds[(index * 7) % projectTaskIds.length],
+      new Date(day.getFullYear(), day.getMonth(), day.getDate(), 8, 30).toISOString()
+    )
+  }
+
+  writeFileSync(filePath, backup.toJSON(), 'utf8')
 }

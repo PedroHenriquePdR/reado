@@ -436,6 +436,23 @@ export function MainView(): React.JSX.Element {
     labels.length === 0 &&
     filters.length === 0
   const isProjectView = activeView.type === 'project'
+  // A file pasted on the Inbox or a project list becomes a task with the file
+  // attached, as in the original (plan E19b). Not while typing in a field.
+  const pasteFilesAsTasks = useAppStore((state) => state.pasteFilesAsTasks)
+  useEffect(() => {
+    if (activeView.type !== 'inbox' && activeView.type !== 'project') return
+    const projectId = activeView.type === 'project' ? activeView.id : null
+    const onPaste = (event: ClipboardEvent): void => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, [contenteditable="true"], [role="dialog"]')) return
+      const files = [...(event.clipboardData?.files ?? [])]
+      if (files.length === 0) return
+      event.preventDefault()
+      void pasteFilesAsTasks(files, projectId)
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [activeView, pasteFilesAsTasks])
   const isBoard = isProjectView && view.project?.viewStyle === 'board'
   const isCalendar = activeView.type === 'upcoming' && upcomingMode === 'calendar'
   const canSelect = !isBoard && !isCalendar
@@ -1241,6 +1258,15 @@ function TaskGroup({
                 aria-expanded={rescheduleOpen}
               >
                 {t('reschedule.button')}
+              </button>
+              {/* "Adiar" (plan E40a): each overdue task to tomorrow, or its next occurrence. */}
+              <button
+                className={styles.rescheduleButton}
+                onClick={() =>
+                  void bulkTasks({ action: 'postpone', ids: flattenTree(group.tasks).map((task) => task.id) })
+                }
+              >
+                {t('reschedule.postpone')}
               </button>
               <DueDatePicker
                 open={rescheduleOpen}

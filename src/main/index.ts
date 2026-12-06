@@ -31,10 +31,14 @@ import {
 import { pruneHistory } from './db/helpers'
 import { getSetting, getSettings, setSetting } from './db/settings'
 import { installFileLogger } from './logger'
-import { startReminders } from './reminder-notifications'
+import { purgeDeletedCommentAttachments } from './db/attachments'
+import { parseReminderActionUrl } from './reminder-actions'
+import { applyReminderAction, reminderActionTokens, showTestReminder, startReminders } from './reminder-notifications'
 import type { ReminderScheduler } from './reminder-scheduler'
 import { registerIpcHandlers } from './ipc'
 import { initUpdates, scheduleStartupUpdateCheck, stopUpdateChecks } from './updates'
+import { filesFromArgv } from './open-files'
+import { stagePaths } from './attachment-staging'
 import {
   applyNetworkPolicy,
   UPDATER_PARTITION,
@@ -71,6 +75,18 @@ let reminders: ReminderScheduler | null = null
 let isQuitting = false
 let pendingDeepLink: string | null =
   process.argv.find((argument) => argument.startsWith(`${PROTOCOL}://`)) ?? null
+// Files the system asked to open with the ReaDo (plan E19b). In development
+// argv also carries the app path, after the executable.
+const ARGV_SKIP = process.defaultApp ? 2 : 1
+let pendingFiles: string[] = filesFromArgv(process.argv, process.cwd(), ARGV_SKIP)
+
+/** Opens quick add in the main window with the files attached (plan E19b). */
+function openFilesInQuickAdd(paths: string[]): void {
+  const staged = stagePaths(paths)
+  if (staged.length === 0) return
+  showMainWindow()
+  sendToMain(EVENTS.openFiles, staged)
+}
 
 function readWindowState(): WindowState {
   const raw = getSetting('windowState')
@@ -109,7 +125,8 @@ function loadRenderer(window: BrowserWindow, query?: Record<string, string>): vo
 
 function secureWindow(window: BrowserWindow): void {
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://') || url.startsWith('http://')) {
+    // Links in descriptions and comments (plan E19d): http, https and mailto.
+    if (url.startsWith('https://') || url.startsWith('http://') || url.startsWith('mailto:')) {
       void shell.openExternal(url)
     }
     return { action: 'deny' }
@@ -394,6 +411,15 @@ function handleDeepLink(url: string): void {
       return
     }
 
+    // A button of a reminder notification on Windows (plan E21c).
+    if (host === 'reminder-action') {
+      const parsed = parseReminderActionUrl(url)
+      const target = parsed ? reminderActionTokens.consume(parsed.token) : null
+      if (parsed && target) applyReminderAction(target, parsed.action)
+      else console.warn('[main] reminder action ignored (unknown or used token)')
+      return
+    }
+
     if (host === 'task' && rest) {
       navigateMain({ type: 'task', id: rest })
       return
@@ -587,6 +613,13 @@ function configureProtocol(): void {
   }
 }
 
+// macOS: a file dropped on the Dock icon or opened with the ReaDo (plan E19b).
+app.on('open-file', (event, path) => {
+  event.preventDefault()
+  if (app.isReady() && mainWindow) openFilesInQuickAdd([path])
+  else pendingFiles.push(path)
+})
+
 app.on('open-url', (event, url) => {
   event.preventDefault()
   if (app.isReady()) handleDeepLink(url)
@@ -609,9 +642,11 @@ if (!gotTheLock) {
 } else {
   // The console and uncaught errors also go to userData/logs/main.log (E2d).
   installFileLogger(logsFolder())
-  app.on('second-instance', (_event, argv) => {
+  app.on('second-instance', (_event, argv, workingDirectory) => {
     const deepLink = argv.find((argument) => argument.startsWith(`${PROTOCOL}://`))
+    const files = deepLink ? [] : filesFromArgv(argv, workingDirectory, ARGV_SKIP)
     if (deepLink) handleDeepLink(deepLink)
+    else if (files.length > 0) openFilesInQuickAdd(files)
     else showMainWindow()
   })
 
@@ -622,6 +657,8 @@ if (!gotTheLock) {
 
     try {
       initDatabase(join(app.getPath('userData'), 'reado.db'))
+      // Files of comments deleted more than 30 days ago (plan E19f).
+      purgeDeletedCommentAttachments()
     } catch (error) {
       if (error instanceof NewerSchemaError) {
         refuseNewerDatabase(error)
@@ -656,6 +693,7 @@ if (!gotTheLock) {
       },
       // A reminder set for now (or the past) goes off at once, not up to 30 s later.
       remindersEdited: () => setTimeout(() => reminders?.check(), 0),
+      testReminder: () => showTestReminder(),
       quickAddShortcut: () => quickAddAccelerator,
       openLogs: () => shell.openPath(logsFolder())
     })
@@ -673,6 +711,10 @@ if (!gotTheLock) {
       const url = pendingDeepLink
       pendingDeepLink = null
       setTimeout(() => handleDeepLink(url), 600)
+    } else if (pendingFiles.length > 0) {
+      const files = pendingFiles
+      pendingFiles = []
+      openFilesInQuickAdd(files)
     }
 
     app.on('activate', () => {

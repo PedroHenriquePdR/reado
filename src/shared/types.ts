@@ -109,6 +109,10 @@ export interface Reminder {
   remindAt: string
   createdAt: string
   firedAt: string | null
+  /** "N min before the task" (plan E21a); null = at a fixed time. */
+  relativeMinutes: number | null
+  /** 'auto' = automatic reminder setting (E21b); 'snooze' = "Adiar" in a notification (E21c). */
+  source: 'manual' | 'auto' | 'snooze'
 }
 
 export interface Comment {
@@ -117,6 +121,8 @@ export interface Comment {
   content: string
   postedAt: string
   updatedAt: string
+  /** Edited after posting (plan E19a): updatedAt differs from postedAt. */
+  edited: boolean
   attachments: Attachment[]
 }
 
@@ -151,6 +157,15 @@ export interface AppSettings {
   autoDownloadUpdates: boolean
   /** Sort and group options per view (plan E17a); absent = defaults. */
   viewOptions: ViewOptionsMap
+  /**
+   * Automatic reminder "N min before" for tasks with a time (plan E21b);
+   * null = off (decision 13: off by default, 30 min when turned on).
+   */
+  autoReminderMinutes: number | null
+  /** Quick add reads dates in the text ("amanhã", "toda segunda"); plan E20h, on by default. */
+  smartDateRecognition: boolean
+  /** Completing a recurring task reopens its subtasks (plan E40g, decision 21: on by default). */
+  resetRecurringSubtasks: boolean
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -165,7 +180,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   backupFolder: '',
   checkUpdatesOnStartup: false,
   autoDownloadUpdates: false,
-  viewOptions: {}
+  viewOptions: {},
+  autoReminderMinutes: null,
+  smartDateRecognition: true,
+  resetRecurringSubtasks: true
 }
 
 export interface Template {

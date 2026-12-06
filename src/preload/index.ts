@@ -1,5 +1,5 @@
-import { contextBridge, ipcRenderer } from 'electron'
-import type { DesktopApi, HistoryStatus } from '@shared/api'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import type { DesktopApi, HistoryStatus, PickedFile } from '@shared/api'
 import { EVENTS, IPC } from '@shared/ipc'
 import type { NavigationTarget, UpdateStatus } from '@shared/types'
 
@@ -11,6 +11,8 @@ const api: DesktopApi = {
   bootstrap: () => invoke(IPC.bootstrap),
   tasks: {
     create: (input) => invoke(IPC.taskCreate, input),
+    createMany: (inputs) => invoke(IPC.taskCreateMany, { inputs }),
+    createWithAttachments: (input, attachments) => invoke(IPC.taskCreateWithAttachments, { input, attachments }),
     update: (input) => invoke(IPC.taskUpdate, input),
     toggle: (input) => invoke(IPC.taskToggle, input),
     delete: (id) => invoke(IPC.taskDelete, { id }),
@@ -51,10 +53,18 @@ const api: DesktopApi = {
   comments: {
     list: (taskId) => invoke(IPC.commentsList, { id: taskId }),
     create: (input) => invoke(IPC.commentsCreate, input),
-    delete: (id) => invoke(IPC.commentsDelete, { id })
+    delete: (id) => invoke(IPC.commentsDelete, { id }),
+    update: (input) => invoke(IPC.commentsUpdate, input)
   },
   attachments: {
     pickFiles: () => invoke(IPC.attachmentsPickFiles),
+    // Paths come from real File objects only: a File made by the page has none (E30d, E19b).
+    stageFiles: (files) =>
+      invoke(IPC.attachmentsStagePaths, {
+        paths: files.map((file) => webUtils.getPathForFile(file)).filter((path) => path.length > 0)
+      }),
+    stageImage: async (image) =>
+      invoke(IPC.attachmentsStageImage, { bytes: new Uint8Array(await image.arrayBuffer()), mimeType: image.type }),
     open: (id) => invoke(IPC.attachmentsOpen, { id })
   },
   templates: {
@@ -66,7 +76,8 @@ const api: DesktopApi = {
   reminders: {
     list: (taskId) => invoke(IPC.remindersList, { id: taskId }),
     create: (input) => invoke(IPC.remindersCreate, input),
-    delete: (id) => invoke(IPC.remindersDelete, { id })
+    delete: (id) => invoke(IPC.remindersDelete, { id }),
+    test: () => invoke(IPC.remindersTest)
   },
   desktop: {
     setBadge: (count) => invoke(IPC.desktopSetBadge, { count }),
@@ -85,6 +96,9 @@ const api: DesktopApi = {
     undo: (input) => invoke(IPC.historyUndo, input),
     redo: () => invoke(IPC.historyRedo),
     status: () => invoke(IPC.historyStatus)
+  },
+  search: {
+    comments: (query) => invoke(IPC.searchComments, { query })
   },
   productivity: {
     stats: () => invoke(IPC.productivityStats)
@@ -115,6 +129,11 @@ const api: DesktopApi = {
       callback(view)
     ipcRenderer.on(EVENTS.navigate, listener)
     return () => ipcRenderer.removeListener(EVENTS.navigate, listener)
+  },
+  onOpenFiles: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, files: PickedFile[]): void => callback(files)
+    ipcRenderer.on(EVENTS.openFiles, listener)
+    return () => ipcRenderer.removeListener(EVENTS.openFiles, listener)
   },
   onOpenPreferences: (callback) => {
     const listener = () => callback()

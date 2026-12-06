@@ -219,7 +219,8 @@ describe('filtros: avisos (E6f)', () => {
     expect(runFilter('due:depois', context).warnings).toEqual([
       { code: 'invalidDue', params: { value: 'depois' } }
     ])
-    expect(runFilter('created:ontem', context).warnings[0].code).toBe('invalidCreated')
+    // Since E22a created: takes natural language ("ontem" is valid); nonsense still warns.
+    expect(runFilter('created:talvez', context).warnings[0].code).toBe('invalidCreated')
     expect(runFilter('due:amanhã | due:none', context).warnings).toEqual([])
   })
 })

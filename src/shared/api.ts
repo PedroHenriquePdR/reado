@@ -65,6 +65,8 @@ export interface UpdateTaskInput {
 export interface ToggleTaskInput {
   id: string
   completed: boolean
+  /** "Concluir para sempre" (plan E40b): a recurring task is completed instead of advancing. */
+  forever?: boolean
 }
 
 export interface ReorderTaskItem {
@@ -121,9 +123,16 @@ export type BulkTaskAction =
   | { action: 'schedule'; ids: string[]; dueDate: string | null }
   | { action: 'labels'; ids: string[]; addLabelIds: string[]; removeLabelIds: string[] }
   | { action: 'archive'; ids: string[] }
+  /** "Adiar" (plan E40a): each task to its own next day, keeping its time. */
+  | { action: 'postpone'; ids: string[] }
 
 export interface ArchiveTasksInput {
   ids: string[]
+}
+
+export interface UpdateCommentInput {
+  id: string
+  content: string
 }
 
 export interface CreateCommentInput {
@@ -251,10 +260,10 @@ export interface CreateProjectFromTemplateInput {
   name: string
 }
 
-export interface CreateReminderInput {
-  taskId: string
-  remindAt: string
-}
+/** A fixed time (`remindAt`) or "N min before the task" (`relativeMinutes`, plan E21a). */
+export type CreateReminderInput =
+  | { taskId: string; remindAt: string }
+  | { taskId: string; relativeMinutes: number }
 
 export interface HistoryStatus {
   canUndo: boolean
@@ -281,6 +290,10 @@ export interface DesktopApi {
   bootstrap: () => Promise<ApiResult<AppSnapshot>>
   tasks: {
     create: (input: CreateTaskInput) => Promise<ApiResult<Task>>
+    /** Several tasks in one undo step (plan E40f). */
+    createMany: (inputs: CreateTaskInput[]) => Promise<ApiResult<Task[]>>
+    /** A task with files attached in a comment, in one undo step (plan E19b). */
+    createWithAttachments: (input: CreateTaskInput, attachments: PickedFile[]) => Promise<ApiResult<Task>>
     update: (input: UpdateTaskInput) => Promise<ApiResult<Task>>
     toggle: (input: ToggleTaskInput) => Promise<ApiResult<Task>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
@@ -324,9 +337,15 @@ export interface DesktopApi {
     list: (taskId: string) => Promise<ApiResult<Comment[]>>
     create: (input: CreateCommentInput) => Promise<ApiResult<Comment>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    /** Edits the text (plan E19a); one undo step. */
+    update: (input: UpdateCommentInput) => Promise<ApiResult<Comment>>
   }
   attachments: {
     pickFiles: () => Promise<ApiResult<PickedFile[]>>
+    /** Files dropped or pasted (plan E19b): the preload takes their paths from the real File objects. */
+    stageFiles: (files: File[]) => Promise<ApiResult<PickedFile[]>>
+    /** A pasted image (plan E19b): its bytes, up to 50 MB. */
+    stageImage: (image: Blob) => Promise<ApiResult<PickedFile | null>>
     open: (id: string) => Promise<ApiResult<{ opened: boolean }>>
   }
   templates: {
@@ -339,6 +358,8 @@ export interface DesktopApi {
     list: (taskId: string) => Promise<ApiResult<Reminder[]>>
     create: (input: CreateReminderInput) => Promise<ApiResult<Reminder>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    /** Shows a sample reminder notification now (plan E21d); false = the system has none. */
+    test: () => Promise<ApiResult<{ shown: boolean }>>
   }
   desktop: {
     setBadge: (count: number) => Promise<ApiResult<{ count: number }>>
@@ -367,6 +388,10 @@ export interface DesktopApi {
     redo: () => Promise<ApiResult<HistoryResult>>
     status: () => Promise<ApiResult<HistoryStatus>>
   }
+  search: {
+    /** Tasks found by the text of their comments, with a snippet (plan E19c). */
+    comments: (query: string) => Promise<ApiResult<Array<{ taskId: string; snippet: string }>>>
+  }
   productivity: {
     stats: () => Promise<ApiResult<ProductivityData>>
   }
@@ -390,6 +415,8 @@ export interface DesktopApi {
   }
   onNavigate: (callback: (target: NavigationTarget) => void) => () => void
   onOpenPreferences: (callback: () => void) => () => void
+  /** Files opened with the ReaDo (plan E19b): quick add opens with them attached. */
+  onOpenFiles: (callback: (files: PickedFile[]) => void) => () => void
   onTasksChanged: (callback: () => void) => () => void
   /** Reminders of these tasks went off or moved (E21). */
   onRemindersChanged: (callback: (taskIds: string[]) => void) => () => void

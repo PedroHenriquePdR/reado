@@ -47,6 +47,7 @@ export const en: Catalog = {
     selectTask: 'Select',
     indentTask: 'Indent',
     outdentTask: 'Outdent',
+    copyTaskLink: 'Copy task link',
     taskMenu: 'Task menu',
     groups: {
       global: 'Global',
@@ -93,6 +94,8 @@ export const en: Catalog = {
     cancel: 'Dragging cancelled. {item} went back.'
   },
   taskMenu: {
+    postpone: 'Postpone',
+    completeForever: 'Complete forever',
     label: 'Task actions',
     more: 'More task actions',
     schedule: 'Schedule',
@@ -104,6 +107,8 @@ export const en: Catalog = {
     outdent: 'Outdent',
     duplicate: 'Duplicate',
     copyLink: 'Copy link',
+    copyText: 'Copy as text',
+    textCopied: 'Task text copied',
     linkCopied: 'Task link copied',
     addAbove: 'Add task above',
     addBelow: 'Add task below',
@@ -178,6 +183,7 @@ export const en: Catalog = {
     apply: 'Apply'
   },
   reschedule: {
+    postpone: 'Postpone',
     button: 'Reschedule',
     bulk: 'Date'
   },
@@ -192,6 +198,39 @@ export const en: Catalog = {
     inbox: 'Inbox',
     current: 'Current place',
     empty: 'No project or section with that name'
+  },
+  panel: {
+    editDescription: 'Edit description'
+  },
+  comments: {
+    edit: 'Edit comment',
+    editLabel: 'Comment text',
+    edited: '(edited)',
+    deleted: 'Comment deleted',
+    confirmTitle: 'Delete comment with attachment?',
+    confirmDescription: { one: 'The attachment goes too (you can undo it for 30 days).', other: 'The {count} attachments go too (you can undo it for 30 days).' },
+    confirmDelete: 'Delete'
+  },
+  calendar: {
+    mode: 'Calendar mode',
+    month: 'Month',
+    week: 'Week',
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    previousWeek: 'Previous week',
+    nextWeek: 'Next week',
+    today: 'Today',
+    add: 'Add a task on this day',
+    addOn: 'Add a task on {date}',
+    allDay: 'All day',
+    more: { one: '+{count} more', other: '+{count} more' },
+    future: 'Future occurrences',
+    futureOf: 'Next occurrence of “{content}”',
+    noDate: 'No date',
+    noDateHint: 'Drop a task here to remove its date.',
+    dateRemoved: '“{content}” has no date now',
+    taskCount: { one: '{count} task', other: '{count} tasks' },
+    less: 'Show less'
   },
   board: {
     tasks: 'Tasks',
@@ -208,17 +247,33 @@ export const en: Catalog = {
     cannotIndent: 'There is no task above, at the same level, to become the parent'
   },
   toasts: {
+    created: { one: '{count} task created', other: '{count} tasks created' },
+    postponed: { one: '{count} task postponed', other: '{count} tasks postponed' },
     completed: 'Task completed',
     deleted: 'Task deleted',
     archived: { one: '{count} task archived', other: '{count} tasks archived' },
     updated: { one: '{count} task updated', other: '{count} tasks updated' }
   },
   quickAdd: {
+    attachments: 'Attachments of the new task',
+    description: 'Description',
+    descriptionPlaceholder: 'Description',
+    paste: {
+      title: { one: 'Add {count} task?', other: 'Add {count} tasks?' },
+      description: 'The pasted text has several lines. Date, priority, labels and project already typed apply to all of them.',
+      oneTask: 'One task',
+      perLine: 'One per line'
+    },
+    picker: { label: 'Suggestions', create: 'Create “{name}”' },
     preview: {
+      section: '/{name}',
+      newSection: '/{name} (new)',
+      keepDate: 'Keep “{value}” in the title',
       recurring: 'recurring',
       priority: 'P{priority}',
       priorityLabel: 'Priority {priority}',
-      newProject: '{name} (new)'
+      newProject: '{name} (new)',
+      reminderNeedsTime: 'reminder before needs a time'
     }
   },
   dueDatePicker: {
@@ -308,15 +363,18 @@ export const en: Catalog = {
       incomplete: 'Incomplete query',
       unknownLabel: 'There is no label @{name}',
       unknownProject: 'There is no project #{name}',
+      unknownSection: 'No section is called /{name}',
       unknownPrefix: '“{prefix}” is not a known filter; the query searches for that text',
-      invalidDue: '“due:{value}” is not a valid date (use YYYY-MM-DD, today, tomorrow, overdue, week or none)',
-      invalidCreated: '“created:{value}” is not a valid date (use YYYY-MM-DD or today)'
+      invalidDue: '“{value}” is not a valid date (e.g. today, monday, may 3, YYYY-MM-DD, none)',
+      invalidCreated: '“{value}” is not a valid creation date (e.g. today, -30 days, YYYY-MM-DD)',
+      invalidDate: '“{value}” is not a valid date (e.g. today, monday, may 3, today at 2pm)',
+      invalidPriority: '“{value}” is not a priority (use 1 to 4)'
     },
     dialog: {
       newTitle: 'New filter',
       editTitle: 'Edit filter',
       description:
-        'Combine conditions with & (and), | (or), ! (not) and parentheses. Names with spaces go in quotes: #"My project".',
+        'Combine conditions with & (and), | (or), ! (not) and parentheses; a comma splits into lists. Names with spaces go in quotes (#"My project") and \\ escapes a character. ##Project includes subprojects, /Section finds the section and * is a wildcard (#Wor*).',
       name: 'Name',
       namePlaceholder: 'E.g. Urgent work',
       query: 'Query',
@@ -334,6 +392,10 @@ export const en: Catalog = {
     },
     warningsLabel: 'Query warnings',
     createdOutside: 'Task created, but outside this filter',
+    syntaxNotice: {
+      one: 'The filter syntax changed (comma, /, *, ## and \\). Check the filter {names}.',
+      other: 'The filter syntax changed (comma, /, *, ## and \\). Check the filters {names}.'
+    },
     openTask: 'Open'
   },
   sidebar: {
@@ -464,6 +526,14 @@ export const en: Catalog = {
     }
   },
   preferences: {
+    testReminder: 'Send a test reminder',
+    testReminderUnsupported: 'This system does not show notifications',
+    smartDates: 'Recognize dates while typing',
+    smartDatesHint: 'Reads “tomorrow”, “friday 3pm” and “every monday” in Add task. Off, the date stays in the title.',
+    resetRecurringSubtasks: 'Reopen subtasks when completing a recurring task',
+    resetRecurringSubtasksHint: 'The next occurrence starts with its subtasks open again.',
+    autoReminder: 'Automatic reminder',
+    autoReminderOff: 'Off',
     globalShortcut: 'Global shortcut',
     globalShortcutHint: 'opens Add task',
     globalShortcutUnavailable:
@@ -482,6 +552,28 @@ export const en: Catalog = {
     loading: 'Loading…',
     empty: 'No reminders',
     fired: 'past',
+    actions: {
+      complete: 'Complete',
+      snooze30: 'Snooze 30 min',
+      snooze3h: 'Snooze 3 h',
+      tomorrow9: 'Tomorrow at 9:00',
+      tomorrow9Am: 'Tomorrow at 9 AM'
+    },
+    testTitle: 'ReaDo test reminder',
+    testBody: 'If you can see this, reminders will show up here.',
+    modeGroup: 'Reminder type',
+    modeAt: 'Date and time',
+    modeBefore: 'Before the task',
+    before: 'How long before',
+    needsTime: 'Give the task a time to be reminded before it',
+    suspended: 'suspended: the task has no time',
+    relative: {
+      atTime: 'At the time of the task',
+      minutes: { one: '{count} min before', other: '{count} min before' },
+      hours: { one: '{count} hour before', other: '{count} hours before' },
+      days: { one: '{count} day before', other: '{count} days before' },
+      weeks: { one: '{count} week before', other: '{count} weeks before' }
+    },
     body: 'Reminder · {project}',
     bodyNoProject: 'Task reminder',
     lateBody: 'Late reminder · {project}',
@@ -548,6 +640,10 @@ export const en: Catalog = {
     droppedRedo: 'This change could not be redone and was removed from the history.',
     stale: 'Another change came after it; use Undo at the top to go back step by step.',
     actions: {
+      comment: {
+        update: { one: 'Edit comment', other: 'Edit comments' },
+        delete: { one: 'Delete comment', other: 'Delete comments' }
+      },
       task: {
         create: { one: 'Create task', other: 'Create tasks' },
         update: { one: 'Edit task', other: 'Edit tasks' },
@@ -559,6 +655,8 @@ export const en: Catalog = {
         archive: { one: 'Archive task', other: 'Archive tasks' },
         restore: { one: 'Restore task', other: 'Restore tasks' },
         schedule: { one: 'Reschedule task', other: 'Reschedule tasks' },
+        postpone: { one: 'Postpone task', other: 'Postpone tasks' },
+        completeForever: { one: 'Complete forever', other: 'Complete forever' },
         priorityReview: { one: 'Review P1 priority', other: 'Review P1 priorities' }
       },
       todoist: { import: { one: 'Import from Todoist', other: 'Import from Todoist' } }
@@ -567,7 +665,9 @@ export const en: Catalog = {
   errors: {
     generic: 'The operation could not be completed',
     validation: { invalid: 'Invalid data.' },
+    reminder: { needsTime: 'A reminder before the task needs a task with a time' },
     task: {
+      uncompletable: 'This task cannot be completed (it starts with “* ”)',
       notFound: 'Task not found',
       cycle: 'A task cannot be a subtask of one of its subtasks',
       tooDeep: 'Subtasks go down to 5 levels',

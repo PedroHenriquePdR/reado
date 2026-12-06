@@ -9,6 +9,8 @@ import { useAppStore } from '../store/appStore'
 import { TaskComposer } from './TaskComposer'
 import { TaskMenuArea } from './TaskMenuArea'
 import styles from './BoardView.module.css'
+import { isUncompletable, taskDisplayContent } from '@shared/postpone'
+import { RichText } from './RichText'
 
 interface BoardViewProps {
   project: Project
@@ -150,15 +152,17 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
                   }}
                 >
                   <div className={styles.cardTop}>
-                    <button
-                      className={styles.checkbox}
-                      onClick={() => void toggleTask(task.id, !task.isCompleted)}
-                      aria-label={t('board.complete')}
-                    >
-                      <Check size={11} strokeWidth={3} />
-                    </button>
+                    {isUncompletable(task.content) ? null : (
+                      <button
+                        className={styles.checkbox}
+                        onClick={() => void toggleTask(task.id, !task.isCompleted)}
+                        aria-label={t('board.complete')}
+                      >
+                        <Check size={11} strokeWidth={3} />
+                      </button>
+                    )}
                     <button className={styles.cardContent} onClick={() => openTask(task.id)}>
-                      {task.content}
+                      <RichText text={taskDisplayContent(task.content)} mode="inline" />
                     </button>
                     {task.priority < 4 ? (
                       <span

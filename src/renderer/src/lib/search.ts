@@ -3,7 +3,8 @@ import type { Label, Project, Section, Task } from '@shared/types'
 import { taskDueDateKey } from './format'
 
 export type SearchResult =
-  | { type: 'task'; task: Task; subtitle: string }
+  /** `commentSnippet`: found in a comment (plan E19c), with the text around it. */
+  | { type: 'task'; task: Task; subtitle: string; commentSnippet?: string }
   | { type: 'project'; project: Project }
   | { type: 'label'; label: Label }
   | { type: 'section'; section: Section; project?: Project }
@@ -13,6 +14,8 @@ export interface SearchSource {
   projects: Project[]
   sections: Section[]
   labels: Label[]
+  /** Tasks found by the text of a comment (from the main process), with the snippet. */
+  commentMatches?: Map<string, string>
 }
 
 function taskScore(task: Task, query: string, projectName: string): number {
@@ -41,14 +44,17 @@ export function searchAll(query: string, source: SearchSource, limit = 12): Sear
       const labelNames = task.labelIds
         .map((id) => labelsById.get(id)?.name ?? '')
         .filter(Boolean)
+      const commentSnippet = normalized ? source.commentMatches?.get(task.id) : undefined
       const score = normalized
         ? Math.min(
             // The Inbox has no name of its own to match (E32.9).
             taskScore(task, normalized, task.projectId ? projectName : ''),
-            ...labelNames.map((name) => (normalize(name).includes(normalized) ? 3 : Infinity))
+            ...labelNames.map((name) => (normalize(name).includes(normalized) ? 3 : Infinity)),
+            // After the title, project, labels and description (plan E19c).
+            commentSnippet !== undefined ? 5 : Infinity
           )
         : 0
-      return { task, projectName, score }
+      return { task, projectName, score, commentSnippet }
     })
     .filter((entry) => !normalized || Number.isFinite(entry.score))
     .sort((a, b) => {
@@ -63,10 +69,11 @@ export function searchAll(query: string, source: SearchSource, limit = 12): Sear
       return aDue.localeCompare(bDue) || a.task.content.localeCompare(b.task.content)
     })
     .slice(0, limit)
-    .map<SearchResult>(({ task, projectName }) => ({
+    .map<SearchResult>(({ task, projectName, score, commentSnippet }) => ({
       type: 'task',
       task,
-      subtitle: projectName
+      subtitle: projectName,
+      ...(score === 5 && commentSnippet !== undefined ? { commentSnippet } : {})
     }))
 
   if (!normalized) {

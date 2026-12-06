@@ -22,6 +22,8 @@ import { TaskComposer } from './TaskComposer'
 import { TaskMenu } from './TaskMenu'
 import type { DragHandleProps } from './SortableTask'
 import styles from './TaskRow.module.css'
+import { isUncompletable, taskDisplayContent } from '@shared/postpone'
+import { RichText } from './RichText'
 
 interface TaskRowProps {
   node: TaskNode
@@ -132,7 +134,7 @@ export function TaskRow({
         openTask(node.id, { editTitle: true })
         break
       case 'completeTask':
-        void toggleTask(node.id, !node.isCompleted)
+        if (!isUncompletable(node.content)) void toggleTask(node.id, !node.isCompleted)
         break
       case 'priority1':
       case 'priority2':
@@ -157,6 +159,9 @@ export function TaskRow({
         break
       case 'outdentTask':
         void outdentTask(node.id).then(refocus)
+        break
+      case 'copyTaskLink':
+        void useAppStore.getState().copyTaskLink(node.id)
         break
       default:
         return
@@ -253,15 +258,20 @@ export function TaskRow({
             <span className={styles.collapseSpacer} />
           )
         ) : null}
-        <button
-          tabIndex={tabIndex}
-          className={clsx(styles.checkbox, node.isCompleted && styles.checked)}
-          onClick={() => void toggleTask(node.id, !node.isCompleted)}
-          aria-label={node.isCompleted ? 'Reabrir tarefa' : 'Concluir tarefa'}
-          title={node.isRecurring ? 'Concluir avança a recorrência' : undefined}
-        >
-          <Check className={styles.checkIcon} size={12} strokeWidth={3} />
-        </button>
+        {/* "* Título" has no checkbox (plan E40c). */}
+        {isUncompletable(node.content) ? (
+          <span className={styles.collapseSpacer} />
+        ) : (
+          <button
+            tabIndex={tabIndex}
+            className={clsx(styles.checkbox, node.isCompleted && styles.checked)}
+            onClick={() => void toggleTask(node.id, !node.isCompleted)}
+            aria-label={node.isCompleted ? 'Reabrir tarefa' : 'Concluir tarefa'}
+            title={node.isRecurring ? 'Concluir avança a recorrência' : undefined}
+          >
+            <Check className={styles.checkIcon} size={12} strokeWidth={3} />
+          </button>
+        )}
 
         <button
           className={styles.content}
@@ -272,7 +282,7 @@ export function TaskRow({
             else openTask(node.id)
           }}
         >
-          <span className={styles.contentText}>{node.content}</span>
+          <RichText text={taskDisplayContent(node.content)} mode="inline" className={styles.contentText} />
           {hasMeta ? (
             <span className={styles.meta}>
               {due ? (

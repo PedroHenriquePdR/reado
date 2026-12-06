@@ -1,11 +1,10 @@
 {
-  "total": 229,
+  "total": 225,
   "files": {
     "src/renderer/src/App.tsx": 4,
     "src/renderer/src/components/ArchiveView.tsx": 8,
     "src/renderer/src/components/BulkActionBar.tsx": 10,
     "src/renderer/src/components/BulkDialogs.tsx": 15,
-    "src/renderer/src/components/CalendarView.tsx": 4,
     "src/renderer/src/components/CommandPalette.tsx": 5,
     "src/renderer/src/components/EditLabelDialog.tsx": 5,
     "src/renderer/src/components/InlineNameForm.tsx": 1,

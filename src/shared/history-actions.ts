@@ -19,6 +19,10 @@ export const HISTORY_ACTION_CODES = [
   'task.restore',
   'task.priority',
   'task.schedule',
+  'task.postpone',
+  'comment.update',
+  'comment.delete',
+  'task.completeForever',
   'task.priorityReview',
   'task.labels',
   'project.create',
@@ -46,6 +50,7 @@ export const UNDOABLE_ENTITY_TYPES: ReadonlySet<string> = new Set([
   'task',
   'project',
   'label',
+  'comment',
   'batch'
 ])
 
@@ -72,6 +77,9 @@ const LEGACY_LABELS: Record<string, HistoryActionCode> = {
   'Criar tarefa': 'task.create',
   'Editar tarefa': 'task.update',
   'Concluir tarefa': 'task.complete',
+  'Concluir para sempre': 'task.completeForever',
+  'Editar comentário': 'comment.update',
+  'Excluir comentário': 'comment.delete',
   'Reabrir tarefa': 'task.reopen',
   'Avançar recorrência': 'task.advanceRecurrence',
   'Excluir tarefa': 'task.delete',

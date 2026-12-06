@@ -106,14 +106,19 @@ describe('selectors', () => {
     expect(view.completed).toHaveLength(1)
   })
 
-  it('em breve mostra 14 dias seguidos, vazios inclusive, cada um com a sua data (E23b)', () => {
+  it('em breve: Atrasadas e Hoje no topo (E23f), depois 14 dias seguidos, vazios inclusive (E23b)', () => {
     const view = buildViewData(source, { type: 'upcoming' }, NOW)
-    expect(view.groups).toHaveLength(14)
-    expect(view.groups[0]).toMatchObject({ dueDate: '2026-12-05' })
-    expect(view.groups[0].title).toContain('Amanhã')
-    expect(view.groups[0].tasks[0].content).toBe('Amanhã')
-    expect(view.groups[1]).toMatchObject({ dueDate: '2026-12-06', tasks: [] })
-    expect(view.groups[13].dueDate).toBe('2026-12-18')
+    // 2 groups on top + the 14 days.
+    expect(view.groups).toHaveLength(16)
+    expect(view.groups[0]).toMatchObject({ id: 'overdue', kind: 'overdue', title: 'Atrasadas' })
+    expect(view.groups[1]).toMatchObject({ id: 'today', dueDate: '2026-12-04', title: 'Hoje · 4 dez' })
+    expect(view.groups[2]).toMatchObject({ dueDate: '2026-12-05', title: 'Amanhã · 5 dez' })
+    expect(view.groups[2].tasks[0].content).toBe('Amanhã')
+    expect(view.groups[3]).toMatchObject({ dueDate: '2026-12-06', tasks: [] })
+    expect(view.groups[15].dueDate).toBe('2026-12-18')
+    expect(view.totalOpen).toBe(
+      view.groups.reduce((total, group) => total + group.tasks.length, 0)
+    )
 
     const later = buildViewData(
       { ...source, tasks: [...source.tasks, task({ id: 'longe', content: 'Longe', dueDate: '2027-01-20' })] },
@@ -121,7 +126,13 @@ describe('selectors', () => {
       NOW
     )
     expect(later.groups.at(-1)).toMatchObject({ dueDate: '2027-01-20' })
-    expect(later.groups).toHaveLength(15)
+    expect(later.groups).toHaveLength(17)
+  })
+
+  it('em breve sem atrasadas: Hoje aparece mesmo vazio, para dar para adicionar (E23f)', () => {
+    const view = buildViewData({ ...source, tasks: [task({ id: 'f', content: 'Futura', dueDate: '2026-12-10' })] }, { type: 'upcoming' }, NOW)
+    expect(view.groups[0]).toMatchObject({ id: 'today', dueDate: '2026-12-04', tasks: [] })
+    expect(view.groups.some((group) => group.kind === 'overdue')).toBe(false)
   })
 
   it('hoje: o grupo de atrasadas é marcado e o de hoje tem a data', () => {
@@ -361,5 +372,29 @@ describe('opções de visão nas listas (E17)', () => {
       now
     )
     expect(view.groups.map((group) => group.id)).toEqual(['project:inbox', 'project:casa', 'project:trabalho'])
+  })
+
+  it('vírgula: uma lista por parte, com o texto da parte, e cada tarefa só na primeira (E22j)', () => {
+    const tasks = [
+      task({ id: 'p1-hoje', content: 'P1 de hoje', priority: 1, dueDate: '2026-12-05' }),
+      task({ id: 'hoje', content: 'Só hoje', dueDate: '2026-12-05' }),
+      task({ id: 'p1', content: 'Só P1', priority: 1 })
+    ]
+    const view = buildViewData(
+      {
+        ...baseSource,
+        tasks,
+        filters: [{ id: 'f', name: 'Duas', query: 'hoje, p1', color: 'blue', filterOrder: 1, isFavorite: false, createdAt: '', updatedAt: '' }],
+        // A grouping option does not apply: the parts are the lists.
+        viewOptions: { sortBy: 'name', sortDirection: 'asc', groupBy: 'priority' }
+      },
+      { type: 'filter', id: 'f' },
+      now
+    )
+    expect(view.groups.map((group) => [group.id, group.title, group.tasks.map((node) => node.id)])).toEqual([
+      ['f:part:0', 'hoje', ['p1-hoje', 'hoje']],
+      ['f:part:1', 'p1', ['p1']]
+    ])
+    expect(view.totalOpen).toBe(3)
   })
 })

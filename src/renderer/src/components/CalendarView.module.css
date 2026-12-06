@@ -180,3 +180,155 @@
   z-index: 5;
   opacity: 0.85;
 }
+
+/* Month / week (plan E23a). */
+.modes {
+  display: flex;
+  margin-right: 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.modeButton {
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.modeButton[aria-pressed='true'] {
+  background: var(--bg-hover);
+  color: var(--accent-text);
+}
+
+.gridWeek {
+  grid-auto-rows: minmax(360px, 1fr);
+}
+
+.dayWeek .dayTasks {
+  gap: 3px;
+}
+
+.dayHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* "+" on a day (plan E23e): shown on hover or focus. */
+.dayAdd {
+  display: flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  opacity: 0;
+}
+
+.day:hover .dayAdd,
+.dayAdd:focus-visible {
+  opacity: 1;
+}
+
+.dayAdd:hover {
+  background: var(--bg-hover);
+  color: var(--accent-text);
+}
+
+/* Tasks without a time on top of the week column. */
+.allDay {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 4px;
+  margin-bottom: 2px;
+  border-bottom: 1px dashed var(--border);
+}
+
+/* Grid by rows (plan E23d: grid / row / gridcell) and the "Sem data" bar. */
+.body {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  min-height: 0;
+}
+
+.gridBox {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+}
+
+.row {
+  display: grid;
+  flex: 1;
+  min-height: 94px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.rowWeek {
+  min-height: 360px;
+}
+
+.day:focus-visible {
+  outline: 2px solid var(--accent-solid);
+  outline-offset: -2px;
+}
+
+.noDate {
+  display: flex;
+  width: 190px;
+  flex: none;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  overflow-y: auto;
+}
+
+.noDateTitle {
+  margin: 0 0 4px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.noDateHint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+/* Next occurrences of recurring tasks (plan E23h): no actions. */
+.futureChip {
+  display: block;
+  overflow: hidden;
+  margin-top: 2px;
+  padding: 1px 4px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.futureToggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}

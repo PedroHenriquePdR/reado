@@ -105,7 +105,8 @@ export const comments = sqliteTable(
     content: text('content').notNull(),
     postedAt: text('posted_at').notNull(),
     updatedAt: text('updated_at').notNull(),
-    deletedAt: text('deleted_at')
+    deletedAt: text('deleted_at'),
+    searchText: text('search_text').notNull().default('')
   },
   (table) => [index('comments_task_idx').on(table.taskId)]
 )
@@ -141,7 +142,10 @@ export const reminders = sqliteTable(
     taskId: text('task_id').notNull(),
     remindAt: text('remind_at').notNull(),
     createdAt: text('created_at').notNull(),
-    firedAt: text('fired_at')
+    firedAt: text('fired_at'),
+    relativeMinutes: integer('relative_minutes'),
+    source: text('source').notNull().default('manual'),
+    deletedAt: text('deleted_at')
   },
   (table) => [index('reminders_task_idx').on(table.taskId)]
 )

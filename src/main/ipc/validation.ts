@@ -60,10 +60,14 @@ export const taskUpdateSchema = z
   })
   .strict()
 
+/** Lines pasted into "Adicionar tarefa" (plan E40f): up to 200 tasks in one step. */
+export const taskCreateManySchema = z.object({ inputs: z.array(taskCreateSchema).min(1).max(200) }).strict()
+
 export const taskToggleSchema = z
   .object({
     id,
-    completed: z.boolean()
+    completed: z.boolean(),
+    forever: z.boolean().optional()
   })
   .strict()
 
@@ -121,6 +125,7 @@ export const bulkTaskSchema = z.discriminatedUnion('action', [
       dueDate: dateKey.nullable()
     })
     .strict(),
+  z.object({ action: z.literal('postpone'), ids: idList }).strict(),
   z
     .object({
       action: z.literal('complete'),
@@ -171,10 +176,30 @@ export const archiveTasksSchema = z
   })
   .strict()
 
+export const searchCommentsSchema = z.object({ query: z.string().max(200) }).strict()
+
+/** Files dropped or pasted (plan E19b): paths from the preload, at most 20 looked at. */
+export const stagePathsSchema = z.object({ paths: z.array(z.string().min(1).max(4_096)).max(20) }).strict()
+
+/** A pasted image (plan E19b). */
+export const stageImageSchema = z
+  .object({
+    bytes: z.instanceof(Uint8Array),
+    mimeType: z.string().regex(/^image\/[a-z0-9.+-]+$/i)
+  })
+  .strict()
+
+export const taskCreateWithAttachmentsSchema = z
+  .object({ input: taskCreateSchema, attachments: z.array(pickedFileSchema).min(1).max(5) })
+  .strict()
+
+export const commentUpdateSchema = z.object({ id, content: z.string().trim().max(15_000) }).strict()
+
 export const commentCreateSchema = z
   .object({
     taskId: id,
-    content: z.string().trim().max(10_000),
+    // 15 000 characters, as in the original (plan E19e, decision 23).
+    content: z.string().trim().max(15_000),
     attachments: z.array(pickedFileSchema).max(5).optional()
   })
   .strict()
@@ -283,7 +308,7 @@ export const labelReorderSchema = z
 export const filterCreateSchema = z
   .object({
     name: nameText,
-    query: z.string().trim().min(1).max(1_000),
+    query: z.string().trim().min(1).max(1_024),
     color: color.optional()
   })
   .strict()
@@ -308,18 +333,26 @@ export const filterUpdateSchema = z
   .object({
     id,
     name: nameText.optional(),
-    query: z.string().trim().min(1).max(1_000).optional(),
+    query: z.string().trim().min(1).max(1_024).optional(),
     color: color.optional(),
     isFavorite: z.boolean().optional()
   })
   .strict()
 
-export const reminderCreateSchema = z
-  .object({
-    taskId: id,
-    remindAt: isoDatetime
-  })
-  .strict()
+export const reminderCreateSchema = z.union([
+  z
+    .object({
+      taskId: id,
+      remindAt: isoDatetime
+    })
+    .strict(),
+  z
+    .object({
+      taskId: id,
+      relativeMinutes: z.number().int().min(0).max(10_080)
+    })
+    .strict()
+])
 
 export const templateCreateFromProjectSchema = z
   .object({
@@ -363,7 +396,10 @@ export const settingsUpdateSchema = z
               .strict()
           )
           .refine((value) => Object.keys(value).length <= 1_000, { message: 'Opções demais' })
-          .optional()
+          .optional(),
+        autoReminderMinutes: z.number().int().min(0).max(10_080).nullable().optional(),
+        smartDateRecognition: z.boolean().optional(),
+        resetRecurringSubtasks: z.boolean().optional()
       })
       .strict()
   })

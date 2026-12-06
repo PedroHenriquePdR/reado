@@ -1,9 +1,10 @@
 import clsx from 'clsx'
-import { Calendar, Flag, Hash, Repeat2, Tag } from 'lucide-react'
+import { AlertCircle, Bell, Calendar, Flag, Hash, Repeat2, Tag } from 'lucide-react'
 import type { ParsedQuickAdd } from '@shared/parser'
 import type { Project } from '@shared/types'
 import { PRIORITY_COLORS } from '../lib/colors'
 import { formatDue } from '../lib/format'
+import { formatRelativeReminder, formatReminder } from '../lib/reminders'
 import { useT } from '../lib/useT'
 import styles from './QuickAddPreview.module.css'
 
@@ -15,6 +16,8 @@ interface QuickAddPreviewProps {
   timeFormat: '12' | '24'
   /** Spacing of the place it is shown in. */
   className?: string
+  /** Gives the date back to the title (plan E20h); the date chip becomes a button. */
+  onKeepDateInTitle?: () => void
 }
 
 /**
@@ -27,17 +30,31 @@ export function QuickAddPreview({
   project,
   now,
   timeFormat,
-  className
+  className,
+  onKeepDateInTitle
 }: QuickAddPreviewProps): React.JSX.Element {
   const t = useT()
   const due = formatDue({ ...parsed, isCompleted: false }, now, timeFormat)
   return (
     <div className={clsx(styles.preview, className)} aria-live="polite">
       {due ? (
-        <span className={styles.chip}>
-          <Calendar size={12} aria-hidden="true" />
-          {due}
-        </span>
+        onKeepDateInTitle ? (
+          <button
+            type="button"
+            className={clsx(styles.chip, styles.chipButton)}
+            onClick={onKeepDateInTitle}
+            aria-label={t('quickAdd.preview.keepDate', { value: due })}
+            title={t('quickAdd.preview.keepDate', { value: due })}
+          >
+            <Calendar size={12} aria-hidden="true" />
+            {due}
+          </button>
+        ) : (
+          <span className={styles.chip}>
+            <Calendar size={12} aria-hidden="true" />
+            {due}
+          </span>
+        )
       ) : null}
       {parsed.recurrence ? (
         <span className={styles.chip}>
@@ -55,6 +72,20 @@ export function QuickAddPreview({
           {t('quickAdd.preview.priority', { priority: parsed.priority })}
         </span>
       ) : null}
+      {parsed.reminders.map((reminder, index) => (
+        <span key={index} className={styles.chip}>
+          <Bell size={12} aria-hidden="true" />
+          {'relativeMinutes' in reminder
+            ? formatRelativeReminder(reminder.relativeMinutes, t)
+            : formatReminder(reminder.remindAt, timeFormat)}
+        </span>
+      ))}
+      {parsed.issues.includes('reminderNeedsTime') ? (
+        <span className={clsx(styles.chip, styles.chipWarning)}>
+          <AlertCircle size={12} aria-hidden="true" />
+          {t('quickAdd.preview.reminderNeedsTime')}
+        </span>
+      ) : null}
       {parsed.labelNames.map((label) => (
         <span key={label} className={styles.chip}>
           <Tag size={12} aria-hidden="true" />@{label}
@@ -69,6 +100,13 @@ export function QuickAddPreview({
         <span className={clsx(styles.chip, styles.chipNew)}>
           <Hash size={12} aria-hidden="true" />
           {t('quickAdd.preview.newProject', { name: parsed.projectName })}
+        </span>
+      ) : null}
+      {parsed.sectionName ? (
+        <span className={clsx(styles.chip, !parsed.sectionId && styles.chipNew)}>
+          {parsed.sectionId
+            ? t('quickAdd.preview.section', { name: parsed.sectionName })
+            : t('quickAdd.preview.newSection', { name: parsed.sectionName })}
         </span>
       ) : null}
     </div>

@@ -10,6 +10,7 @@ import type {
   CreateTemplateInput,
   HistoryResult,
   HistoryStatus,
+  PickedFile,
   ReorderFiltersInput,
   ReorderLabelsInput,
   ReorderProjectsInput,
@@ -39,7 +40,7 @@ import {
 } from '@shared/types'
 import { describeHistoryAction } from '@shared/history-actions'
 import type { Translator } from '@shared/i18n'
-import { runFilter } from '../lib/filter'
+import { runFilter, takeFilterSyntaxNotice } from '../lib/filter'
 import { mergeTaskChanges } from '../lib/taskChanges'
 import { indentTarget, outdentTarget, pruneCollapsed } from '../lib/taskTree'
 import { enqueueToast, type ToastAction, type ToastMessage } from '../lib/toasts'
@@ -51,6 +52,8 @@ export interface QuickAddDefaults {
   dueDate?: string | null
   labelIds?: string[]
   priority?: 1 | 2 | 3 | 4
+  /** Files opened with the ReaDo (plan E19b): attached to the new task. */
+  attachments?: PickedFile[]
 }
 
 interface AppState {
@@ -131,9 +134,14 @@ interface AppState {
   openShortcutsHelp: () => void
   closeShortcutsHelp: () => void
   setCompletedOpen: (open: boolean) => void
-  createTask: (input: CreateTaskInput) => Promise<Task | null>
+  /** With `attachments`, the files go in a comment, in the same undo step (plan E19b). */
+  createTask: (input: CreateTaskInput, attachments?: PickedFile[]) => Promise<Task | null>
   updateTask: (input: UpdateTaskInput) => Promise<Task | null>
-  toggleTask: (id: string, completed: boolean) => Promise<Task | null>
+  toggleTask: (id: string, completed: boolean, forever?: boolean) => Promise<Task | null>
+  /** Several tasks in one undo step (plan E40f). */
+  createTasks: (inputs: CreateTaskInput[]) => Promise<Task[] | null>
+  /** Files pasted on a list (plan E19b): one task per file, with the file attached. */
+  pasteFilesAsTasks: (files: File[], projectId: string | null) => Promise<number>
   deleteTask: (id: string) => Promise<boolean>
   reorderTasks: (input: ReorderTasksInput) => Promise<boolean>
   bulkTasks: (input: BulkTaskAction) => Promise<boolean>
@@ -336,6 +344,12 @@ export const useAppStore = create<AppState>((set, get) => ({
         collapsedTaskIds: keepCollapsed(get().collapsedTaskIds, snapshot.tasks)
       })
       void get().refreshHistoryStatus()
+      // Once per installation: saved filters whose query reads differently
+      // since the syntax of the original app (plan E22, decision 6).
+      const changed = takeFilterSyntaxNotice(snapshot.filters, globalThis.localStorage)
+      if (changed.length > 0) {
+        get().notify(currentT()('filters.syntaxNotice', { count: changed.length, names: changed.join(', ') }), 'success')
+      }
     } catch (error) {
       set({ loaded: true, error: messageOf(error) })
     }
@@ -694,9 +708,13 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setCompletedOpen: (open) => set({ completedOpen: open }),
 
-  createTask: async (input) => {
+  createTask: async (input, attachments) => {
     try {
-      const task = await unwrap(window.rea.tasks.create(input))
+      const task = await unwrap(
+        attachments && attachments.length > 0
+          ? window.rea.tasks.createWithAttachments(input, attachments)
+          : window.rea.tasks.create(input)
+      )
       set((state) => ({ tasks: sortTasks([...state.tasks, task]) }))
       void get().refreshHistoryStatus()
       // "@nova" in quick add creates the label in the main process (E32.1).
@@ -714,6 +732,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             tasks: [task],
             projects: state.projects,
             labels: state.labels,
+            sections: state.sections,
             startOfWeek: state.settings.startOfWeek
           }).tasks.length === 0
         ) {
@@ -748,9 +767,48 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  toggleTask: async (id, completed) => {
+  createTasks: async (inputs) => {
     try {
-      const task = await unwrap(window.rea.tasks.toggle({ id, completed }))
+      const created = await unwrap(window.rea.tasks.createMany(inputs))
+      set((state) => ({ tasks: sortTasks([...state.tasks, ...created]) }))
+      // New labels typed in the lines live in the main process: reload them.
+      void get().refresh()
+      void get().notifyUndoable(currentT()('toasts.created', { count: created.length }))
+      return created
+    } catch (error) {
+      get().notify(messageOf(error))
+      return null
+    }
+  },
+
+  pasteFilesAsTasks: async (files, projectId) => {
+    let created = 0
+    try {
+      const onDisk = await unwrap(window.rea.attachments.stageFiles(files))
+      const staged = [...onDisk]
+      if (staged.length === 0) {
+        for (const file of files.filter((item) => item.type.startsWith('image/')).slice(0, 5)) {
+          const image = await unwrap(window.rea.attachments.stageImage(file))
+          if (image) staged.push(image)
+        }
+      }
+      for (const file of staged) {
+        const task = await unwrap(
+          window.rea.tasks.createWithAttachments({ content: file.name, projectId, sectionId: null }, [file])
+        )
+        set((state) => ({ tasks: sortTasks([...state.tasks, task]) }))
+        created += 1
+      }
+      if (created > 0) void get().notifyUndoable(currentT()('toasts.created', { count: created }))
+    } catch (error) {
+      get().notify(messageOf(error))
+    }
+    return created
+  },
+
+  toggleTask: async (id, completed, forever) => {
+    try {
+      const task = await unwrap(window.rea.tasks.toggle({ id, completed, ...(forever ? { forever } : {}) }))
       set((state) => ({
         tasks: sortTasks(state.tasks.map((item) => (item.id === task.id ? task : item)))
       }))
@@ -776,7 +834,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         await get().refresh()
       }
       if (input.action === 'archive') await get().refreshArchive()
-      void get().notifyUndoable(currentT()('toasts.updated', { count: result.count }))
+      const t = currentT()
+      void get().notifyUndoable(
+        input.action === 'postpone' ? t('toasts.postponed', { count: result.count }) : t('toasts.updated', { count: result.count })
+      )
       return true
     } catch (error) {
       get().notify(messageOf(error))

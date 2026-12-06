@@ -10,6 +10,8 @@ import { Dialog } from './Dialog'
 import { PriorityReviewDialog } from './PriorityReviewDialog'
 import { TodoistReportDialog } from './TodoistReportDialog'
 import styles from './PreferencesDialog.module.css'
+import { RELATIVE_REMINDER_MINUTES } from '@shared/reminders'
+import { formatRelativeReminder } from '../lib/reminders'
 
 export function PreferencesDialog(): React.JSX.Element | null {
   const open = useAppStore((state) => state.preferencesOpen)
@@ -272,6 +274,51 @@ export function PreferencesDialog(): React.JSX.Element | null {
           checked={draft.notifications}
           onChange={(checked) => patch({ notifications: checked })}
         />
+        <ToggleRow
+          label={t('preferences.smartDates')}
+          hint={t('preferences.smartDatesHint')}
+          checked={draft.smartDateRecognition}
+          onChange={(checked) => patch({ smartDateRecognition: checked })}
+        />
+        <ToggleRow
+          label={t('preferences.resetRecurringSubtasks')}
+          hint={t('preferences.resetRecurringSubtasksHint')}
+          checked={draft.resetRecurringSubtasks}
+          onChange={(checked) => patch({ resetRecurringSubtasks: checked })}
+        />
+        {/* "N min before" for every task with a time (plan E21b, decision 13). */}
+        <label className={styles.row}>
+          <span className={styles.rowLabel}>{t('preferences.autoReminder')}</span>
+          <select
+            className={styles.select}
+            value={draft.autoReminderMinutes ?? 'off'}
+            onChange={(event) =>
+              patch({ autoReminderMinutes: event.target.value === 'off' ? null : Number(event.target.value) })
+            }
+          >
+            <option value="off">{t('preferences.autoReminderOff')}</option>
+            {RELATIVE_REMINDER_MINUTES.map((minutes) => (
+              <option key={minutes} value={minutes}>
+                {formatRelativeReminder(minutes, t)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {/* As in the original: check that the system shows the notifications (E21d). */}
+        <div className={styles.row}>
+          <button
+            type="button"
+            className={styles.dataButton}
+            onClick={() =>
+              void window.rea.reminders.test().then((result) => {
+                if (!result.ok) notify(result.error)
+                else if (!result.data.shown) notify(t('preferences.testReminderUnsupported'))
+              })
+            }
+          >
+            {t('preferences.testReminder')}
+          </button>
+        </div>
         <div className={styles.row}>
           <span className={styles.rowLabel}>{t('preferences.globalShortcut')}</span>
           {/* The shortcut in effect: Ctrl+Space may be taken by another app (E10). */}

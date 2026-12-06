@@ -15,6 +15,9 @@ interface FilterDialogProps {
   onCancel: () => void
 }
 
+/** Longest query, as in the original app (decision 23). */
+const MAX_QUERY_LENGTH = 1_024
+
 /** Queries shown as examples (pt and en keywords always work). */
 const EXAMPLES = [
   'hoje',
@@ -24,7 +27,10 @@ const EXAMPLES = [
   '#Pessoal',
   'sem data',
   'próximos 7 dias',
-  'esta semana'
+  'esta semana',
+  'hoje, amanhã',
+  '##Trabalho',
+  'vencimento antes de: segunda'
 ]
 
 export function FilterDialog({
@@ -35,6 +41,7 @@ export function FilterDialog({
   const tasks = useAppStore((state) => state.tasks)
   const projects = useAppStore((state) => state.projects)
   const labels = useAppStore((state) => state.labels)
+  const sections = useAppStore((state) => state.sections)
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   const createFilter = useAppStore((state) => state.createFilter)
   const updateFilter = useAppStore((state) => state.updateFilter)
@@ -58,8 +65,8 @@ export function FilterDialog({
   }, [open, filter])
 
   const preview = useMemo(
-    () => runFilter(query, { tasks, projects, labels, now: new Date(), startOfWeek }),
-    [query, tasks, projects, labels, startOfWeek]
+    () => runFilter(query, { tasks, projects, labels, sections, now: new Date(), startOfWeek }),
+    [query, tasks, projects, labels, sections, startOfWeek]
   )
 
   if (!open) return null
@@ -124,6 +131,7 @@ export function FilterDialog({
         onChange={(event) => setQuery(event.target.value)}
         placeholder={t('filters.dialog.queryPlaceholder')}
         rows={2}
+        maxLength={MAX_QUERY_LENGTH}
         spellCheck={false}
         disabled={busy}
         aria-describedby={previewId}
