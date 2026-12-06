@@ -1061,6 +1061,9 @@ export const en: Catalog = {
     apply: 'Apply'
   },
   quickAddText: {
+    discardTitle: 'Discard the task?',
+    discardDescription: 'What you typed will be lost.',
+    discard: 'Discard',
     placeholder: 'Add a task… e.g. Review proposal tomorrow at 3pm @work p1 #Projects',
     windowPlaceholder: 'Add a task… tomorrow at 10am @work p1 #Project',
     example1: 'tomorrow',

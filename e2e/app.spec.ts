@@ -3928,7 +3928,11 @@ test.describe('ReaDo empacotado', () => {
       const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
       await expect(quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })).toHaveValue('Pagar conta amanhã')
       await expect(quickAdd.getByRole('textbox', { name: 'Descrição' })).toHaveValue('Banco')
+      // With text, closing asks first, as the original.
       await page.keyboard.press('Escape')
+      const discard = page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })
+      await expect(discard).toBeVisible()
+      await discard.getByRole('button', { name: 'Descartar' }).click()
       await expect(quickAdd).toBeHidden()
 
       open('reado://project/nao-existe')

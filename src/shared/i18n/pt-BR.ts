@@ -1063,6 +1063,9 @@ export const ptBR = {
     apply: 'Aplicar'
   },
   quickAddText: {
+    discardTitle: 'Descartar a tarefa?',
+    discardDescription: 'O que foi digitado será perdido.',
+    discard: 'Descartar',
     placeholder: 'Adicionar tarefa… ex.: Revisar proposta amanhã às 15h @trabalho p1 #Projetos',
     windowPlaceholder: 'Adicionar tarefa… amanhã às 10h @trabalho p1 #Projeto',
     example1: 'amanhã',

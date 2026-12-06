@@ -1959,4 +1959,22 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - Agora só um movimento real (`onMouseMove`) troca o item ativo. Isso vale também para quem abre a busca com o mouse parado sobre a lista.
     - É a causa provável, sem reprodução que a prove.
   - Screenshots refeitas.
+- [x] Adicionar tarefa compacto, como no original, commit `fix: adicionar tarefa compacto, como no Todoist`.
+  - **Estudo** (autorizado: abrir sem confirmar): no original, `q` → digitar "Ler livro amanhã p2" sem Enter → Esc. Nada foi criado; as fotos tinham dados da conta e foram apagadas.
+    - O original é um cartão de ~580 px no topo da coluna, sem escurecer o fundo: "+", "Nome da tarefa", × e um botão vermelho redondo.
+    - Ao digitar, os trechos reconhecidos ficam destacados, e uma linha de chips aparece: projeto, data com ×, prioridade com ×. O botão vira ↑.
+    - Esc com texto pede "Descartar alterações não salvas?" (Cancelar/Descartar).
+  - **`QuickAddDialog`:**
+    - cartão de 580 px a 112 px do topo, com overlay transparente;
+    - sem exemplos e sem rodapé;
+    - controles (× e ↑, com o nome acessível "Adicionar tarefa") na linha do campo quando vazio, ou na linha dos chips quando há texto;
+    - `ConfirmDialog` próprio ("Descartar a tarefa?") ao fechar com texto ou descrição.
+    - O ratchet de i18n caiu de 18 para 15.
+  - **Ainda diferente:** o original mostra sempre o chip do projeto ("Entrada"); o ReaDo, só quando o projeto é digitado. A janela rápida global (`QuickAddWindow`) mantém o formato anterior.
+  - **E41f (intermitente desde a v0.7.0):** com o diálogo novo, falhou de 0 a 2 vezes em 3, na fase "o arrasto pelo teclado terminou".
+    - Uma pilha de camadas exposta só para o teste mostrou que nenhuma camada sobrava.
+    - Hipótese: o Esc sintético que encerra o arrasto ia aninhado dentro do evento do Space, e às vezes o dnd-kit não o processava. Agora ele vai depois (`setTimeout`), junto com o soltar.
+    - Resultado: 10 de 10. É evidência, não prova.
+  - **E2E:** o E28b confirma o descarte. Screenshots refeitas.
+  - **Bateria:** na primeira suíte, o E41e falhou uma vez com dois menus "Ações do projeto" abertos ao mesmo tempo depois da tecla `w`. Sozinho passou 5 de 5, e a suíte repetida passou 106 de 106. A causa não foi investigada; fica registrada como intermitente.
 - [ ] Próximo: M7 da v0.9.0 no Windows; depois, o planejamento da próxima release.

@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Adicionar tarefa compacto, como no Todoist
+
+- **Cartão no topo da lista**, sem escurecer o fundo, com o "+" e o campo. O botão vermelho redondo (↑) adiciona, o × fecha e os chips reconhecidos aparecem embaixo enquanto se digita. Os exemplos e o rodapé saíram.
+- **Fechar com texto pede confirmação** ("Descartar a tarefa?"), como no original.
+- **Correção:** soltar uma tarefa na barra lateral pelo teclado às vezes deixava o arrasto aberto.
+
 ### Título das visões como no Todoist
 
 - A barra do topo ficou só com as setas e as ações, sem a linha de baixo. O título grande, com o ícone, foi para o começo da lista, com "N tarefas" logo abaixo, como no Todoist (antes, o número ficava ao lado do título). Vale também para o quadro e o calendário.

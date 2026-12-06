@@ -374,9 +374,13 @@ export function MainView(): React.JSX.Element {
         const taskId = activeTaskId
         index = -1
         setSidebarTarget(null)
-        // End dnd-kit's drag without its drop, then move the task.
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
-        if (target) void dropOnSidebar(taskId, target)
+        // End dnd-kit's drag without its drop, then move the task. The Escape
+        // goes out after this Space event: dispatched inside it, dnd-kit
+        // sometimes missed it and the drag stayed open (the E41f failures).
+        setTimeout(() => {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
+          if (target) void dropOnSidebar(taskId, target)
+        }, 0)
       }
     }
     window.addEventListener('keydown', onKeyDown, true)
