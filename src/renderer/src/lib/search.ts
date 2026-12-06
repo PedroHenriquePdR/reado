@@ -1,3 +1,4 @@
+import { uiT } from './locale'
 import { normalizeText as normalize } from '@shared/text'
 import type { Filter, Label, Project, Section, Task } from '@shared/types'
 import { taskDueDateKey } from './format'
@@ -43,7 +44,7 @@ export function searchAll(query: string, source: SearchSource, limit = 12): Sear
     .map((task) => {
       const projectName = task.projectId
         ? (projectsById.get(task.projectId)?.name ?? '')
-        : 'Caixa de entrada'
+        : uiT()('sidebar.inbox')
       const labelNames = task.labelIds
         .map((id) => labelsById.get(id)?.name ?? '')
         .filter(Boolean)

@@ -1,3 +1,4 @@
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   app,
@@ -11,8 +12,8 @@ import {
   session,
   shell
 } from 'electron'
-import type { NavigationTarget } from '@shared/types'
 import { EVENTS } from '@shared/ipc'
+import { parseDeepLink, type DeepLinkTarget } from '@shared/deeplink'
 import {
   closeDatabase,
   initDatabase,
@@ -22,14 +23,24 @@ import {
 import { mergeBackupFromFile, readBackupFromFile, writeBackupToFile } from './db/backup'
 import { startAutoBackup, stopAutoBackup } from './auto-backup'
 import { importTodoistFile } from './todoist-import'
-import { mainT } from './i18n'
+import { bootT, mainT } from './i18n'
 import {
   describeTodoistSkipped,
   describeTodoistSummary,
   describeTodoistWarning
 } from '@shared/todoist-import'
 import { pruneHistory } from './db/helpers'
-import { getSetting, getSettings, setSetting } from './db/settings'
+import { getSetting, getSettings, setSetting, updateSettings } from './db/settings'
+import { registerShortcuts, type ShortcutStatus } from './shortcuts'
+import { buildAppMenuTemplate, nextZoomLevel, type ZoomDirection } from './app-menu'
+import { buildTrayTemplate, priorityDotBitmap } from './tray-menu'
+import { AUTOSTART_FILE_NAME, autostartDesktopEntry } from './autostart'
+import { listTasks } from './db/tasks'
+import { listProjects } from './db/projects'
+import { listLabels } from './db/labels'
+import { listFilters } from './db/filters'
+import { formatDateKey } from '@shared/date'
+import { taskDueDateKey } from '@shared/due'
 import { installFileLogger } from './logger'
 import { purgeDeletedCommentAttachments } from './db/attachments'
 import { parseReminderActionUrl } from './reminder-actions'
@@ -66,9 +77,10 @@ const DEFAULT_WINDOW_STATE: WindowState = {
 }
 
 const PROTOCOL = 'reado'
-const QUICK_ADD_SHORTCUT = 'Control+Space'
 
 let mainWindow: BrowserWindow | null = null
+/** Started by the login item or autostart file with "--hidden" (plan E51f). */
+let startHidden = process.argv.includes('--hidden')
 let quickAddWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let reminders: ReminderScheduler | null = null
@@ -154,7 +166,8 @@ function createMainWindow(): BrowserWindow {
     minHeight: 600,
     show: false,
     backgroundColor: '#fafafa',
-    autoHideMenuBar: true,
+    // The menu bar shows on Linux and Windows, as the original's (plan E51a).
+    autoHideMenuBar: false,
     title: 'ReaDo',
     webPreferences: {
       preload: preloadPath(),
@@ -165,7 +178,31 @@ function createMainWindow(): BrowserWindow {
   })
 
   if (state.maximized) window.maximize()
-  window.once('ready-to-show', () => window.show())
+  window.once('ready-to-show', () => {
+    // Started with the system minimized (--hidden, plan E51f): only the tray,
+    // and only when there is a tray to open it from.
+    if (startHidden && tray) {
+      startHidden = false
+      return
+    }
+    startHidden = false
+    window.show()
+  })
+  // Zoom and keep on top, as they were left (plan E51b/e).
+  const settings = getSettings()
+  window.setAlwaysOnTop(settings.alwaysOnTop)
+  window.webContents.on('did-finish-load', () => window.webContents.setZoomLevel(getSettings().zoomLevel))
+  // Ctrl+Shift+= and the keypad + also zoom in, as Ctrl+= (plan E51b).
+  window.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || !(input.control || input.meta) || input.alt) return
+    if (input.key === '+' || input.code === 'NumpadAdd') {
+      event.preventDefault()
+      zoomMainWindow('in')
+    } else if (input.code === 'NumpadSubtract') {
+      event.preventDefault()
+      zoomMainWindow('out')
+    }
+  })
   secureWindow(window)
 
   const saveState = (): void => {
@@ -223,12 +260,13 @@ function sendToMain(channel: string, payload?: unknown): void {
   }
 }
 
-function navigateMain(target: NavigationTarget): void {
+function navigateMain(target: DeepLinkTarget): void {
   showMainWindow()
   sendToMain(EVENTS.navigate, target)
 }
 
 function broadcastTasksChanged(): void {
+  refreshTray()
   sendToMain(EVENTS.tasksChanged)
 }
 
@@ -314,38 +352,128 @@ function iconPath(): string {
     : join(app.getAppPath(), 'build/icon.png')
 }
 
+const PRIORITY_COLORS: Record<1 | 2 | 3 | 4, [number, number, number]> = {
+  1: [209, 69, 59],
+  2: [235, 137, 9],
+  3: [36, 111, 224],
+  4: [150, 150, 150]
+}
+const priorityIcons = new Map<number, Electron.NativeImage>()
+
+/** ReaDo's own priority dots for the tray (plan E51g). */
+function priorityIcon(priority: 1 | 2 | 3 | 4): Electron.NativeImage {
+  let icon = priorityIcons.get(priority)
+  if (!icon) {
+    icon = nativeImage.createFromBitmap(priorityDotBitmap(16, PRIORITY_COLORS[priority]), { width: 16, height: 16 })
+    priorityIcons.set(priority, icon)
+  }
+  return icon
+}
+
+/** The tray menu from the data (plan E51g), as the original's. */
 function buildTrayMenu(): Menu {
-  return Menu.buildFromTemplate([
-    {
-      label: 'Abrir ReaDo',
-      click: () => showMainWindow()
-    },
-    {
-      label: 'Adicionar tarefa',
-      click: () => showQuickAdd()
-    },
-    { type: 'separator' },
-    { label: 'Caixa de entrada', click: () => navigateMain({ type: 'inbox' }) },
-    { label: 'Hoje', click: () => navigateMain({ type: 'today' }) },
-    { label: 'Em breve', click: () => navigateMain({ type: 'upcoming' }) },
-    { label: 'Produtividade', click: () => navigateMain({ type: 'productivity' }) },
-    { type: 'separator' },
-    {
-      label: 'Preferências',
-      click: () => {
-        showMainWindow()
-        sendToMain(EVENTS.openPreferences)
+  const settings = getSettings()
+  const todayKey = formatDateKey(new Date())
+  const open = listTasks()
+    .filter((task) => !task.isCompleted)
+    .map((task) => ({ task, key: taskDueDateKey(task) }))
+    .filter((entry): entry is { task: (typeof entry)['task']; key: string } => entry.key !== null && entry.key <= todayKey)
+    .sort((a, b) => a.task.priority - b.task.priority || a.key.localeCompare(b.key))
+  const toTray = ({ task }: { task: { id: string; content: string; priority: number } }) => ({
+    id: task.id,
+    content: task.content,
+    priority: (task.priority >= 1 && task.priority <= 4 ? task.priority : 4) as 1 | 2 | 3 | 4
+  })
+  const favorites = [
+    ...listProjects().filter((item) => item.isFavorite).map((item) => ({ kind: 'project' as const, id: item.id, name: item.name })),
+    ...listLabels().filter((item) => item.isFavorite).map((item) => ({ kind: 'label' as const, id: item.id, name: `@${item.name}` })),
+    ...listFilters().filter((item) => item.isFavorite).map((item) => ({ kind: 'filter' as const, id: item.id, name: item.name }))
+  ]
+  return Menu.buildFromTemplate(
+    buildTrayTemplate({
+      t: mainT(),
+      version: app.getVersion(),
+      overdue: open.filter((entry) => entry.key < todayKey).map(toTray),
+      today: open.filter((entry) => entry.key === todayKey).map(toTray),
+      sidebarHidden: settings.sidebarHidden,
+      favorites,
+      stayInTray: settings.stayInTray,
+      showAppAccelerator: shortcutStatus.showApp,
+      quickAddAccelerator: shortcutStatus.quickAdd,
+      icon: priorityIcon,
+      actions: {
+        open: () => showMainWindow(),
+        quickAdd: () => showQuickAdd(),
+        openTask: (id) => navigateMain({ type: 'task', id }),
+        navigate: (view) => navigateMain({ type: view }),
+        openFavorite: (kind, id) => navigateMain({ type: kind, id }),
+        preferences: () => {
+          showMainWindow()
+          sendToMain(EVENTS.openPreferences)
+        },
+        toggleStayInTray: () => {
+          updateSettings({ stayInTray: !getSettings().stayInTray })
+          refreshTray()
+        },
+        quit: () => {
+          isQuitting = true
+          app.quit()
+        }
       }
-    },
-    { type: 'separator' },
-    {
-      label: 'Sair',
-      click: () => {
-        isQuitting = true
-        app.quit()
-      }
+    })
+  )
+}
+
+let trayTimer: NodeJS.Timeout | null = null
+let trayDay = ''
+
+/** Builds the tray menu again a moment after changes (many writes, one build). */
+function refreshTray(): void {
+  if (!tray) return
+  if (trayTimer) clearTimeout(trayTimer)
+  trayTimer = setTimeout(() => {
+    trayTimer = null
+    if (!tray || !isDatabaseInitialized()) return
+    try {
+      trayDay = formatDateKey(new Date())
+      tray.setContextMenu(buildTrayMenu())
+    } catch (error) {
+      console.warn('[main] could not build the tray menu:', error)
     }
-  ])
+  }, 300)
+}
+
+/**
+ * Start with the system (plan E51f). macOS and Windows: the login item, with
+ * "--hidden" when minimized. Linux: a .desktop file in the autostart folder
+ * (XDG_CONFIG_HOME respected), written or removed only here, when the
+ * setting changes or, if on, at start (so a moved AppImage still starts).
+ */
+function applyLoginItem({ atStart = false }: { atStart?: boolean } = {}): void {
+  const settings = getSettings()
+  if (process.platform !== 'linux') {
+    if (atStart && !settings.openAtLogin) return
+    // As the original: macOS takes only the switch; Windows passes --hidden.
+    app.setLoginItemSettings(
+      process.platform === 'darwin'
+        ? { openAtLogin: settings.openAtLogin }
+        : { openAtLogin: settings.openAtLogin, args: settings.startMinimized ? ['--hidden'] : [] }
+    )
+    return
+  }
+  const folder = join(process.env.XDG_CONFIG_HOME || join(app.getPath('home'), '.config'), 'autostart')
+  const file = join(folder, AUTOSTART_FILE_NAME)
+  try {
+    if (settings.openAtLogin) {
+      mkdirSync(folder, { recursive: true })
+      const exec = process.env.APPIMAGE || process.execPath
+      writeFileSync(file, autostartDesktopEntry({ exec, hidden: settings.startMinimized }), 'utf8')
+    } else if (!atStart) {
+      rmSync(file, { force: true })
+    }
+  } catch (error) {
+    console.warn('[main] could not update the autostart file:', error)
+  }
 }
 
 function createTray(): void {
@@ -357,7 +485,12 @@ function createTray(): void {
     }
     tray = new Tray(image.resize({ width: 18, height: 18 }))
     tray.setToolTip('ReaDo')
+    trayDay = formatDateKey(new Date())
     tray.setContextMenu(buildTrayMenu())
+    // At midnight "today" changes: build the menu again (plan E51g).
+    setInterval(() => {
+      if (formatDateKey(new Date()) !== trayDay) refreshTray()
+    }, 60_000).unref()
     tray.on('click', () => showMainWindow())
     tray.on('double-click', () => showMainWindow())
     console.info('[main] tray ready')
@@ -366,90 +499,102 @@ function createTray(): void {
   }
 }
 
-function setBadge(count: number): void {
+function setBadge(count: number, overlay: string | null): void {
   app.setBadgeCount(count)
+  const t = mainT()
   if (tray) {
-    tray.setToolTip(count > 0 ? `ReaDo — ${count} tarefa(s)` : 'ReaDo')
+    tray.setToolTip(count > 0 ? t('badge.tooltip', { count }) : 'ReaDo')
+  }
+  // Windows has no badge count: an overlay on the taskbar icon, with the
+  // original's tip ("N tarefas para hoje") (plan E28a).
+  if (process.platform === 'win32' && mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.setOverlayIcon(
+      overlay && count > 0 ? nativeImage.createFromDataURL(overlay) : null,
+      count > 0 ? t('badge.overlay', { count }) : ''
+    )
   }
 }
 
-/** The quick add shortcut that is really registered (null: none was free). */
-let quickAddAccelerator: string | null = null
+/** The global shortcuts really registered (plan E27a). */
+let shortcutStatus: ShortcutStatus = { quickAdd: null, showApp: null, errors: {} }
 
-function registerGlobalShortcuts(): void {
-  globalShortcut.unregisterAll()
-  quickAddAccelerator = null
-  const candidates = [QUICK_ADD_SHORTCUT, 'Control+Shift+Space']
-
-  for (const accelerator of candidates) {
-    try {
-      const registered = globalShortcut.register(accelerator, () => {
-        showQuickAdd()
-      })
-      if (registered) {
-        quickAddAccelerator = accelerator
-        console.info(`[main] global quick add shortcut ready: ${accelerator}`)
-        return
-      }
-    } catch (error) {
-      console.warn(`[main] global shortcut ${accelerator} failed:`, error)
-    }
+/** "Mostrar / Ocultar" as the original: hide when in front, else show. */
+function toggleMainWindow(): void {
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && mainWindow.isFocused()) {
+    mainWindow.hide()
+    return
   }
+  showMainWindow()
+}
 
-  console.warn('[main] no global quick add shortcut available')
+function registerGlobalShortcuts(): ShortcutStatus {
+  globalShortcut.unregisterAll()
+  const settings = getSettings()
+  shortcutStatus = registerShortcuts(
+    { quickAdd: settings.quickAddShortcut, showApp: settings.showAppShortcut },
+    (accelerator, handler) => globalShortcut.register(accelerator, handler),
+    { quickAdd: () => showQuickAdd(), showApp: () => toggleMainWindow() }
+  )
+  console.info('[main] global shortcuts:', JSON.stringify(shortcutStatus))
+  return shortcutStatus
+}
+
+/**
+ * Changes a global shortcut (plan E27a): saved only when it registers; a
+ * taken, invalid or repeated one keeps the previous and says why.
+ */
+function setGlobalShortcut(kind: 'quickAdd' | 'showApp', accelerator: string | null): ShortcutStatus {
+  const key = kind === 'quickAdd' ? 'quickAddShortcut' : 'showAppShortcut'
+  const previous = getSettings()[key]
+  updateSettings({ [key]: accelerator })
+  const status = registerGlobalShortcuts()
+  if (accelerator && (status[kind] === null || status.errors[kind])) {
+    updateSettings({ [key]: previous })
+    const restored = registerGlobalShortcuts()
+    return { ...restored, errors: { ...restored.errors, [kind]: status.errors[kind] ?? 'taken' } }
+  }
+  return status
 }
 
 function handleDeepLink(url: string): void {
   if (!url.startsWith(`${PROTOCOL}://`)) return
-  try {
-    const parsed = new URL(url)
-    const host = parsed.hostname
-    const rest = parsed.pathname.replace(/^\/+/, '')
-
-    if (host === 'quick-add') {
-      showQuickAdd()
+  // A button of a reminder notification on Windows (plan E21c): its own token.
+  if (url.startsWith(`${PROTOCOL}://reminder-action`)) {
+    const parsed = parseReminderActionUrl(url)
+    const target = parsed ? reminderActionTokens.consume(parsed.token) : null
+    if (parsed && target) applyReminderAction(target, parsed.action)
+    else console.warn('[main] reminder action ignored (unknown or used token)')
+    return
+  }
+  // Every other destination, as the original's todoist:// ones (plan E28b).
+  const link = parseDeepLink(url)
+  if (!link) {
+    console.warn('[main] unknown deep link:', url.slice(0, 200))
+    showMainWindow()
+    sendToMain(EVENTS.deepLinkInvalid)
+    return
+  }
+  switch (link.kind) {
+    case 'navigate':
+      navigateMain(link.target)
       return
-    }
-
-    // A button of a reminder notification on Windows (plan E21c).
-    if (host === 'reminder-action') {
-      const parsed = parseReminderActionUrl(url)
-      const target = parsed ? reminderActionTokens.consume(parsed.token) : null
-      if (parsed && target) applyReminderAction(target, parsed.action)
-      else console.warn('[main] reminder action ignored (unknown or used token)')
+    case 'search':
+      showMainWindow()
+      sendToMain(EVENTS.openSearch, link.query)
       return
-    }
-
-    if (host === 'task' && rest) {
-      navigateMain({ type: 'task', id: rest })
-      return
-    }
-    if (host === 'project' && rest) {
-      navigateMain({ type: 'project', id: rest })
-      return
-    }
-    if (host === 'label' && rest) {
-      navigateMain({ type: 'label', id: rest })
-      return
-    }
-    if (host === 'today') {
-      navigateMain({ type: 'today' })
-      return
-    }
-    if (host === 'upcoming') {
-      navigateMain({ type: 'upcoming' })
-      return
-    }
-    if (host === 'inbox') {
-      navigateMain({ type: 'inbox' })
-      return
-    }
-    if (host === 'preferences') {
+    case 'preferences':
       showMainWindow()
       sendToMain(EVENTS.openPreferences)
-    }
-  } catch (error) {
-    console.error('[main] invalid deep link:', url, error)
+      return
+    case 'quickAdd':
+      // Filled in: the main window's quick add, as files opened with the
+      // ReaDo (E19b); empty: the quick add window, as the global shortcut.
+      if (link.prefill) {
+        showMainWindow()
+        sendToMain(EVENTS.openQuickAdd, link.prefill)
+      } else {
+        showQuickAdd()
+      }
   }
 }
 
@@ -470,9 +615,9 @@ function refuseNewerDatabase(error: NewerSchemaError): void {
     const choice = dialog.showMessageBoxSync({
       type: 'error',
       title: 'ReaDo',
-      message: 'Este banco de dados foi criado por uma versão mais nova do ReaDo.',
-      detail: `${error.message}\n\nInstale a versão mais recente do ReaDo para abrir seus dados. Nada foi alterado.\n\nPasta de dados: ${dataFolder}`,
-      buttons: ['Abrir pasta de dados', 'Sair'],
+      message: bootT()('system.newerDatabase.message'),
+      detail: `${error.message}\n\n${bootT()('system.newerDatabase.detail', { folder: dataFolder })}`,
+      buttons: [bootT()('system.newerDatabase.openFolder'), bootT()('system.newerDatabase.quit')],
       defaultId: 1,
       cancelId: 1
     })
@@ -558,51 +703,67 @@ function enforceOfflineMode(): void {
   })
 }
 
+/**
+ * The application menu on every system, as the original (plan E51a); built
+ * again when its state (keep on top) or the language changes.
+ */
 function installApplicationMenu(): void {
-  if (process.platform === 'darwin') {
-    const template: Electron.MenuItemConstructorOptions[] = [
-      {
-        label: app.name,
-        submenu: [
-          { role: 'about' },
-          { type: 'separator' },
-          { role: 'hide' },
-          { role: 'hideOthers' },
-          { role: 'unhide' },
-          { type: 'separator' },
-          {
-            label: 'Preferências…',
-            accelerator: 'Command+,',
-            click: () => {
-              showMainWindow()
-              sendToMain(EVENTS.openPreferences)
-            }
-          },
-          { type: 'separator' },
-          { role: 'quit' }
-        ]
+  const template = buildAppMenuTemplate({
+    platform: process.platform,
+    t: mainT(),
+    alwaysOnTop: getSettings().alwaysOnTop,
+    appName: app.name,
+    actions: {
+      back: () => sendToMain(EVENTS.viewHistory, 'back'),
+      forward: () => sendToMain(EVENTS.viewHistory, 'forward'),
+      zoom: (direction) => zoomMainWindow(direction),
+      toggleOnTop: () => setAlwaysOnTop(!getSettings().alwaysOnTop),
+      preferences: () => {
+        showMainWindow()
+        sendToMain(EVENTS.openPreferences)
       },
-      {
-        label: 'Editar',
-        submenu: [
-          { role: 'undo' },
-          { role: 'redo' },
-          { type: 'separator' },
-          { role: 'cut' },
-          { role: 'copy' },
-          { role: 'paste' },
-          { role: 'selectAll' }
-        ]
+      shortcuts: () => {
+        showMainWindow()
+        sendToMain(EVENTS.openShortcutsHelp)
       },
-      {
-        label: 'Janela',
-        submenu: [{ role: 'minimize' }, { role: 'zoom' }, { role: 'front' }]
-      }
-    ]
-    Menu.setApplicationMenu(Menu.buildFromTemplate(template))
-  } else {
-    Menu.setApplicationMenu(null)
+      logs: () => void shell.openPath(logsFolder()),
+      print: () => printMainWindow()
+    }
+  })
+  // Back and forward are keys of the renderer (testable, never twice):
+  // the menu shows them without registering them (plan E51d).
+  for (const menu of template) {
+    if (!Array.isArray(menu.submenu)) continue
+    for (const item of menu.submenu) {
+      if (item.click === undefined || !item.accelerator) continue
+      if (/^(Alt\+(Left|Right)|Cmd\+[[\]])$/.test(String(item.accelerator))) item.registerAccelerator = false
+    }
   }
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+/** Zoom of the main window, saved for the next start (plan E51b). */
+function zoomMainWindow(direction: ZoomDirection): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  const level = nextZoomLevel(mainWindow.webContents.getZoomLevel(), direction)
+  mainWindow.webContents.setZoomLevel(level)
+  updateSettings({ zoomLevel: level })
+}
+
+/** Keep the window on top (Ctrl+F11), saved (plan E51e). */
+function setAlwaysOnTop(on: boolean): void {
+  updateSettings({ alwaysOnTop: on })
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setAlwaysOnTop(on)
+  installApplicationMenu()
+}
+
+/** Prints the current view (plan E51c), with the print style sheet. */
+function printMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  showMainWindow()
+  mainWindow.webContents.print({ printBackground: false }, (success, reason) => {
+    if (!success && reason !== 'cancelled') console.warn('[main] print failed:', reason)
+  })
 }
 
 function configureProtocol(): void {
@@ -656,7 +817,12 @@ if (!gotTheLock) {
     }
 
     try {
-      initDatabase(join(app.getPath('userData'), 'reado.db'))
+      const databasePath = join(app.getPath('userData'), 'reado.db')
+      const newInstall = !existsSync(databasePath)
+      initDatabase(databasePath)
+      // Decision 7 (plan E27c2): a new installation follows the system's
+      // language; an existing one keeps pt-BR, its language until now.
+      if (newInstall) setSetting('language', 'system')
       // Files of comments deleted more than 30 days ago (plan E19f).
       purgeDeletedCommentAttachments()
     } catch (error) {
@@ -679,8 +845,7 @@ if (!gotTheLock) {
 
     enforceOfflineMode()
 
-    const settings = getSettings()
-    app.setLoginItemSettings({ openAtLogin: settings.openAtLogin })
+    applyLoginItem({ atStart: true })
 
     registerIpcHandlers({
       setBadge,
@@ -694,7 +859,21 @@ if (!gotTheLock) {
       // A reminder set for now (or the past) goes off at once, not up to 30 s later.
       remindersEdited: () => setTimeout(() => reminders?.check(), 0),
       testReminder: () => showTestReminder(),
-      quickAddShortcut: () => quickAddAccelerator,
+      quickAddShortcut: () => shortcutStatus.quickAdd,
+      shortcuts: () => shortcutStatus,
+      setShortcut: (kind, accelerator) => setGlobalShortcut(kind, accelerator),
+      showBackupFile: (path) => shell.showItemInFolder(path),
+      applyLoginItem: () => applyLoginItem(),
+      // Menus and tray in the new language (plan E27c2).
+      languageChanged: () => {
+        installApplicationMenu()
+        refreshTray()
+      },
+      dataChanged: () => refreshTray(),
+      pauseShortcuts: (paused) => {
+        if (paused) globalShortcut.unregisterAll()
+        else registerGlobalShortcuts()
+      },
       openLogs: () => shell.openPath(logsFolder())
     })
     initUpdates((status) => sendToMain(EVENTS.updateStatus, status))

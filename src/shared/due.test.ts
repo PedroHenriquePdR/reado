@@ -68,7 +68,8 @@ describe('agendamento rápido', () => {
     expect(quickScheduleDate('tomorrow', TEST_NOW)).toBe('2026-12-05')
     expect(quickScheduleDate('weekend', TEST_NOW)).toBe('2026-12-05')
     expect(quickScheduleDate('nextWeek', TEST_NOW)).toBe('2026-12-07')
-    expect(quickScheduleDate('nextWeek', TEST_NOW, 'sunday')).toBe('2026-12-06')
+    // The chosen day (Monday by default) of the next week, as the original (E50b).
+    expect(quickScheduleDate('nextWeek', TEST_NOW, 'sunday')).toBe('2026-12-07')
     expect(quickScheduleDate('none', TEST_NOW)).toBeNull()
   })
 
@@ -76,6 +77,6 @@ describe('agendamento rápido', () => {
     const saturday = new Date(2026, 11, 5, 10, 0)
     expect(quickScheduleDate('weekend', saturday)).toBe('2026-12-12')
     expect(quickScheduleDate('nextWeek', saturday)).toBe('2026-12-07')
-    expect(quickScheduleDate('nextWeek', saturday, 'sunday')).toBe('2026-12-06')
+    expect(quickScheduleDate('nextWeek', saturday, 'sunday')).toBe('2026-12-07')
   })
 })

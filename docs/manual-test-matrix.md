@@ -9,7 +9,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 1. Baixe o instalador da release (ou o artefato do CI da tag) e confira o SHA-256 em `docs/SHA256SUMS-vX.Y.Z.txt`.
 2. Gere a massa de dados do dia: `npm run screenshots -- --demo-backup=demo-backup.json`. As datas são relativas a hoje, então gere no dia do teste.
 3. Siga as etapas na ordem. Marque cada uma com ✅, ⚠️ ou ❌ e anote a evidência: um print, um trecho do log ou um número.
-4. Para qualquer problema, anexe a pasta de registros: Preferências → Dados → Registros do app → Abrir pasta. Os registros podem conter nomes de tarefas.
+4. Para qualquer problema, anexe a pasta de registros: Preferências → Backups → Registros do app → Abrir pasta. Os registros podem conter nomes de tarefas.
 5. Abra uma issue por problema, com o modelo do fim deste documento, e atualize a tabela “Validado em”.
 
 ## Validado em
@@ -21,8 +21,9 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.4.0-rc (`8145c9a`) | Windows 11 x64 | 05/12/2026 | ⚠️ só teste rápido: instalou por cima da versão anterior, migrou o banco (cópia em `pre-migration`), bandeja e atalho global carregaram, log sem erros. Roteiro completo não executado | — |
 | v0.5.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.4.0 (migração 11 → 12) | — |
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
-| v0.7.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.6.0 (migração 14 → 16), o teclado novo e o arrasto pelo teclado | — |
+| v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.9.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação (o mantenedor pediu para publicar já); testar o selo (6.1), os links (7.4–7.5), menu, zoom, impressão e topo (7b), autostart, iniciar minimizado e bandeja (8.2–8.3) e o Windows em inglês (1.2b) | — |
 | — | macOS arm64 | — | 🚫 bloqueado: sem Mac e sem certificado (M8) | — |
 
 ## Perfis
@@ -41,6 +42,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 |---|---|---|---|---|
 | 1.1 | Rodar `ReaDo-X.Y.Z-x64.exe` | SmartScreen “O Windows protegeu o computador” → Mais informações → Executar assim mesmo. Instala sem pedir administrador. | | |
 | 1.2 | Abrir pela primeira vez (instalação limpa) | Onboarding “Bem-vindo ao ReaDo” e selo “Local” na barra lateral | | |
+| 1.2b | Instalação limpa num Windows em inglês | A interface abre em inglês (Preferências → General → Language: Follow the system); menus, bandeja e diálogos de arquivo também (E27c2) | | |
 | 1.3 | Atualizar por cima da versão anterior instalada com dados | Dados preservados. Cópia do banco de antes da migração em `%APPDATA%\ReaDo\pre-migration` | | |
 | 1.4 | Desinstalar (Configurações → Aplicativos) | App removido. `%APPDATA%\ReaDo` continua, e reinstalar mostra os dados de volta | | |
 
@@ -48,7 +50,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
-| 2.1 | Preferências → Dados → Importar → `demo-backup.json` | Projetos Trabalho, Pessoal e Lançamento do produto. Cópia de segurança em `%APPDATA%\ReaDo\backups\pre-import` | | |
+| 2.1 | Preferências → Backups → Importar → `demo-backup.json` | Projetos Trabalho, Pessoal e Lançamento do produto. Cópia de segurança em `%APPDATA%\ReaDo\backups\pre-import` | | |
 | 2.2 | Importar do Todoist → `fixtures/todoist-sync-sample.json` | Relatório: 2 projetos, 1 seção, 6 tarefas, 2 etiquetas, concluídas/excluídas/arquivadas contadas e 1 aviso de repetição | | |
 | 2.3 | Ctrl+Z logo depois | Importação inteira desfeita num passo | | |
 
@@ -65,7 +67,8 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
 | 4.1 | Ctrl+Espaço com o app em segundo plano | Janela rápida no monitor do cursor | | |
-| 4.2 | Com um IME (japonês, chinês) ou o PowerToys usando Ctrl+Espaço | As Preferências mostram o atalho que está valendo (Ctrl+Shift+Espaço) ou dizem que nenhum ficou livre | | |
+| 4.2 | Com um IME (japonês, chinês) ou o PowerToys usando Ctrl+Espaço | Preferências → Desktop mostra o atalho que está valendo (Ctrl+Shift+Espaço) ou diz que está em uso | | |
+| 4.2b | Gravar um atalho em "Mostrar / ocultar o ReaDo" e usá-lo com o app na frente e atrás | Oculta quando está na frente; mostra quando está atrás ou na bandeja | | |
 | 4.3 | Digitar `Pagar boleto dia 15 p1 @casa` | A prévia mostra o dia 15, P1 e a etiqueta. Enter cria a tarefa “Pagar boleto” | | |
 | 4.4 | Digitar `Academia toda segunda e quarta às 7h` | Repete toda segunda e quarta, às 07:00 | | |
 
@@ -87,7 +90,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
-| 6.1 | Tarefas para hoje com o app aberto | Windows: ainda sem contador na barra de tarefas (chega na v0.6.0, E28a); só registrar o comportamento | | |
+| 6.1 | Tarefas para hoje com o app aberto | Windows: selo vermelho no ícone da barra de tarefas com o número (1–9, depois 9+); ao passar o mouse, "N tarefas para hoje". Sem tarefas para hoje, sem selo (E28a) | | |
 
 ### 7. Links `reado://`
 
@@ -96,12 +99,25 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | 7.1 | App fechado (Sair pela bandeja): Win+R → `reado://today` | O app abre em Hoje | | |
 | 7.2 | App aberto: Copiar link no menu de uma tarefa → Win+R → colar | A janela vem à frente com a tarefa aberta | | |
 | 7.3 | `reado://quick-add` | Janela rápida | | |
+| 7.4 | `reado://quick-add?content=Pagar%20conta&date=amanh%C3%A3&priority=1` | A janela principal abre o Adicionar tarefa com "Pagar conta amanhã" e P1 (E28b) | | |
+| 7.5 | Copiar link de uma seção → Win+R → colar | Abre o projeto na seção (E28b) | | |
+
+### 7b. Menu, zoom, impressão e janela no topo (E51)
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 7b.1 | Abrir o ReaDo no Windows | Barra de menu com Arquivo, Editar, Exibir, Janela e Ajuda | | |
+| 7b.2 | Ctrl+= duas vezes, fechar e abrir de novo | O zoom continua maior; Ctrl+0 volta ao tamanho original | | |
+| 7b.3 | Ctrl+P na Caixa de entrada | Diálogo de impressão do sistema; a prévia mostra só a lista, sem a barra lateral | | |
+| 7b.4 | Ctrl+F11 e abrir outra janela por cima | O ReaDo fica na frente; Ctrl+F11 de novo desfaz | | |
 
 ### 8. Iniciar com o sistema
 
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
 | 8.1 | Ligar “Iniciar com o sistema” e reiniciar o Windows | O ReaDo abre sozinho. Gerenciador de Tarefas → Aplicativos de inicialização lista o ReaDo | | |
+| 8.2 | Ligar também “Iniciar minimizado” e reiniciar o Windows | O ReaDo fica só na bandeja; o ícone da bandeja abre a janela (E51f) | | |
+| 8.3 | Bandeja do Windows com tarefas para hoje (uma atrasada, uma P1 com título longo) | Abrir o ReaDo, Adicionar tarefa, "Atrasadas" e "Hoje" com as tarefas e a bolinha da prioridade, título longo cortado com "…", navegação, Favoritos, Preferências, Manter na bandeja e Sair (E51g) | | |
 
 ### 9. Arquivos, acentos e OneDrive
 
@@ -138,7 +154,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
-| 13.1 | Preferências → Verificar atualizações | Mostra a versão mais nova ou “atualizado” | | |
+| 13.1 | Preferências → Atualizações → Verificar agora | Mostra a versão mais nova ou “atualizado” | | |
 | 13.2 | Com atualização disponível: baixar e fechar o app | Não instala ao sair; só pelo botão “Instalar e reiniciar” | | |
 | 13.3 | Sem rede: verificar | Mensagem de erro; o resto do app segue normal | | |
 
@@ -146,7 +162,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
-| 14.1 | Preferências → Dados → Registros do app → Abrir pasta | Pasta `logs` com `main.log` e a linha de início de hoje | | |
+| 14.1 | Preferências → Backups → Registros do app → Abrir pasta | Pasta `logs` com `main.log` e a linha de início de hoje | | |
 
 ### 15. Uso do dia a dia
 
@@ -166,7 +182,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 1. …
 **Esperado:** …
 **Aconteceu:** …
-**Evidência:** print ou vídeo; pasta de registros (Preferências → Dados → Registros do app)
+**Evidência:** print ou vídeo; pasta de registros (Preferências → Backups → Registros do app)
 **Frequência:** sempre / às vezes / uma vez
 ```
 

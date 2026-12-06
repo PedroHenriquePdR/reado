@@ -271,7 +271,9 @@
 .row {
   display: grid;
   flex: 1;
-  min-height: 94px;
+  /* The day number, 3 tasks and "+N mais" always fit; six weeks in a short
+     window scroll instead of cutting the button (seen with the menu bar, E51). */
+  min-height: 114px;
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 

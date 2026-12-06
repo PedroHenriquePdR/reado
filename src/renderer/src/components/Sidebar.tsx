@@ -380,6 +380,9 @@ export function Sidebar(): React.JSX.Element {
   const [labelsOpen, setLabelsOpen] = useState(true)
   const [addingProject, setAddingProject] = useState(false)
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
+  // The sidebar preferences (plan E50d): fixed views hidden, counts off.
+  const sidebarHidden = useAppStore((state) => state.settings.sidebarHidden)
+  const sidebarCounts = useAppStore((state) => state.settings.sidebarCounts)
   const toggleSidebar = useAppStore((state) => state.toggleSidebar)
   // Alt+P (plan E41d): the projects open with the name field.
   const listRequest = useAppStore((state) => state.listRequest)
@@ -562,7 +565,7 @@ export function Sidebar(): React.JSX.Element {
           title={t('sidebar.searchTitle')}
           aria-label={t('sidebar.search')}
           aria-keyshortcuts="Control+K"
-          onClick={openSearch}
+          onClick={() => openSearch()}
         >
           <Search size={15} />
         </button>
@@ -588,7 +591,7 @@ export function Sidebar(): React.JSX.Element {
           title={t('sidebar.preferencesTitle')}
           aria-label={t('sidebar.preferences')}
           aria-keyshortcuts="Control+,"
-          onClick={openPreferences}
+          onClick={() => openPreferences()}
         >
           <Settings size={15} />
         </button>
@@ -615,41 +618,51 @@ export function Sidebar(): React.JSX.Element {
       </button>
 
       <nav className={styles.nav} aria-label={t('sidebar.mainNav')}>
-        <NavItem
-          icon={<Inbox size={16} />}
-          label={t('sidebar.inbox')}
-          dropTarget="inbox"
-          count={counts.inbox}
-          active={isView(activeView, 'inbox')}
-          onClick={() => setActiveView({ type: 'inbox' })}
-        />
-        <NavItem
-          icon={<CalendarDays size={16} />}
-          label={t('sidebar.today')}
-          dropTarget="today"
-          count={counts.today}
-          active={isView(activeView, 'today')}
-          onClick={() => setActiveView({ type: 'today' })}
-        />
-        <NavItem
-          icon={<CalendarRange size={16} />}
-          label={t('sidebar.upcoming')}
-          count={counts.upcoming}
-          active={isView(activeView, 'upcoming')}
-          onClick={() => setActiveView({ type: 'upcoming' })}
-        />
-        <NavItem
-          icon={<TrendingUp size={16} />}
-          label={t('sidebar.productivity')}
-          active={isView(activeView, 'productivity')}
-          onClick={() => setActiveView({ type: 'productivity' })}
-        />
-        <NavItem
-          icon={<Archive size={16} />}
-          label={t('sidebar.archive')}
-          active={isView(activeView, 'archive')}
-          onClick={() => setActiveView({ type: 'archive' })}
-        />
+        {!sidebarHidden.includes('inbox') ? (
+          <NavItem
+            icon={<Inbox size={16} />}
+            label={t('sidebar.inbox')}
+            dropTarget="inbox"
+            count={sidebarCounts ? counts.inbox : undefined}
+            active={isView(activeView, 'inbox')}
+            onClick={() => setActiveView({ type: 'inbox' })}
+          />
+        ) : null}
+        {!sidebarHidden.includes('today') ? (
+          <NavItem
+            icon={<CalendarDays size={16} />}
+            label={t('sidebar.today')}
+            dropTarget="today"
+            count={sidebarCounts ? counts.today : undefined}
+            active={isView(activeView, 'today')}
+            onClick={() => setActiveView({ type: 'today' })}
+          />
+        ) : null}
+        {!sidebarHidden.includes('upcoming') ? (
+          <NavItem
+            icon={<CalendarRange size={16} />}
+            label={t('sidebar.upcoming')}
+            count={sidebarCounts ? counts.upcoming : undefined}
+            active={isView(activeView, 'upcoming')}
+            onClick={() => setActiveView({ type: 'upcoming' })}
+          />
+        ) : null}
+        {!sidebarHidden.includes('productivity') ? (
+          <NavItem
+            icon={<TrendingUp size={16} />}
+            label={t('sidebar.productivity')}
+            active={isView(activeView, 'productivity')}
+            onClick={() => setActiveView({ type: 'productivity' })}
+          />
+        ) : null}
+        {!sidebarHidden.includes('archive') ? (
+          <NavItem
+            icon={<Archive size={16} />}
+            label={t('sidebar.archive')}
+            active={isView(activeView, 'archive')}
+            onClick={() => setActiveView({ type: 'archive' })}
+          />
+        ) : null}
       </nav>
 
       {favorites.length > 0 ? (

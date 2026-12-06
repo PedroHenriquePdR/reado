@@ -1,8 +1,8 @@
 import type { Catalog } from './index'
 
 /**
- * English catalog. Partial until v0.6.0 (plan E27c2): missing keys fall
- * back to pt-BR, and the language selector stays hidden until it is complete.
+ * English catalog, complete since plan E27c2 (a test checks every pt-BR key
+ * and its parameters); pt-BR stays the fallback.
  */
 export const en: Catalog = {
   common: {
@@ -59,6 +59,8 @@ export const en: Catalog = {
     quickAddPriority: 'Set the priority',
     quickAddReminder: 'Add a reminder',
     quickAddDescription: 'Go to the description',
+    goBack: 'Go back to the previous view',
+    goForward: 'Go forward to the next view',
     goHome: 'Go to the home view',
     goProjectPicker: 'Open a project…',
     goSectionPicker: 'Open a section…',
@@ -827,7 +829,397 @@ export const en: Catalog = {
       taupe: 'taupe'
     }
   },
+  /** Each language in its own name, in every catalog (plan E27c2). */
+  languages: {
+    ptBR: 'Português (Brasil)',
+    en: 'English'
+  },
+  dates: {
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+    yesterday: 'Yesterday'
+  },
+  print: {
+    boardNote: 'The board does not print. Switch the layout to List to print.'
+  },
+  menu: {
+    app: { preferences: 'Preferences…' },
+    file: { title: 'File', print: 'Print…', close: 'Close window', quit: 'Quit' },
+    edit: {
+      title: 'Edit',
+      cut: 'Cut',
+      copy: 'Copy',
+      paste: 'Paste',
+      pasteAndMatchStyle: 'Paste without formatting',
+      selectAll: 'Select all'
+    },
+    view: {
+      title: 'View',
+      back: 'Back',
+      forward: 'Forward',
+      reload: 'Reload',
+      resetZoom: 'Actual size',
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
+      fullScreen: 'Full screen'
+    },
+    window: { title: 'Window', minimize: 'Minimize', onTop: 'Keep on top' },
+    help: { title: 'Help', shortcuts: 'Keyboard shortcuts', logs: 'App logs', about: 'About {name}' }
+  },
+  tray: {
+    open: 'Open ReaDo',
+    quickAdd: 'Add task',
+    overdue: 'Overdue',
+    today: 'Today',
+    seeAll: { one: 'See all ({count})', other: 'See all ({count})' },
+    completed: 'Completed',
+    favorites: 'Favorites',
+    noFavorites: 'No favorites',
+    preferences: 'Preferences',
+    stayInTray: 'Keep in tray',
+    quit: 'Quit'
+  },
+  badge: {
+    tooltip: { one: 'ReaDo — 1 task for today', other: 'ReaDo — {count} tasks for today' },
+    overlay: { one: '1 task for today', other: '{count} tasks for today' }
+  },
+  deepLink: {
+    notFound: 'This item no longer exists in ReaDo.',
+    invalid: 'ReaDo link not recognized.'
+  },
+  taskPanel: {
+    title: 'Task details',
+    task: 'Task',
+    close: 'Close details',
+    reopen: 'Reopen task',
+    complete: 'Complete task',
+    content: 'Task name',
+    addDescription: 'Add description',
+    description: 'Task description',
+    due: 'Date',
+    priority: 'Priority',
+    project: 'Project',
+    section: 'Section',
+    noSection: 'No section',
+    labels: 'Labels',
+    removeLabel: 'Remove label {name}',
+    labelPlaceholder: '+ label',
+    addLabel: 'Add label',
+    subtasks: 'Sub-tasks',
+    addSubtaskPlaceholder: 'Add sub-task…',
+    addSubtask: 'Add sub-task',
+    comments: 'Comments',
+    loadingComments: 'Loading comments…',
+    noComments: 'No comments yet.',
+    you: 'You',
+    deleteComment: 'Delete comment',
+    openAttachment: 'Open attachment',
+    removeFile: 'Remove {name}',
+    attachFile: 'Attach file',
+    commentPlaceholder: 'Add a comment… (Enter to send)',
+    addComment: 'Add comment',
+    sendComment: 'Send comment',
+    deleteTask: 'Delete task',
+    createdAt: 'Created on {date}',
+    deleteTitle: 'Delete task?',
+    deleteDescription: '“{name}” will be deleted with its sub-tasks.',
+    deleteConfirm: 'Delete',
+    invalidReminderDate: 'Invalid reminder date'
+  },
+  mainView: {
+    undo: 'Undo',
+    undoTitle: 'Undo (Ctrl+Z)',
+    redo: 'Redo',
+    redoTitle: 'Redo (Ctrl+Shift+Z)',
+    select: 'Select tasks',
+    selectTitle: 'Select several tasks',
+    addTask: 'Add task',
+    addTaskTitle: 'Add task (Q)',
+    addSection: 'Add section',
+    addSectionDescription: 'Group tasks inside this project.',
+    sectionName: 'Section name',
+    sectionPlaceholder: 'E.g. This week',
+    saveTemplate: 'Save as template',
+    saveTemplateDescription: 'Creates a reusable template with the sections, tasks, sub-tasks, priorities and labels of this project.',
+    templateName: 'Template name',
+    saveTemplateConfirm: 'Save template',
+    templateCreated: 'Template “{name}” created',
+    deleteFilterTitle: 'Delete filter?',
+    deleteFilterDescription: 'The filter “{name}” will be deleted. Tasks are not affected.',
+    deleteFilter: 'Delete filter',
+    deleteLabelTitle: 'Delete label?',
+    deleteLabelDescription: 'The label “{name}” will be removed from all tasks. The tasks will not be deleted.',
+    deleteLabel: 'Delete label',
+    reorderSection: 'Reorder section',
+    dragToReorder: 'Drag to reorder',
+    showMore: 'Show more tasks',
+    showMoreCount: '{shown} of {total}',
+    renameSection: 'Rename section',
+    deleteSectionTitle: 'Delete section?',
+    deleteSection: 'Delete section',
+    completed: 'Completed',
+    welcome: 'Welcome to ReaDo',
+    search: 'Search',
+    allShortcuts: 'See all shortcuts',
+    firstTask: 'Create your first task',
+    seeShortcuts: 'See shortcuts',
+    backupHint: 'Back up locally in Preferences → Backups.'
+  },
+  preferencesDialog: {
+    on: 'On',
+    off: 'Off',
+    appearance: 'Appearance',
+    system: 'System',
+    title: 'Preferences',
+    exported: 'Backup exported',
+    imported: 'Backup imported. The app was updated.',
+    merged: 'Backup merged',
+    mergedSummary: 'Backup merged: {tasks} task(s), {projects} project(s), {labels} label(s); {skipped} item(s) skipped',
+    timeFormat: 'Time format',
+    hours24: '24 hours',
+    hours12: '12 hours',
+    startOfWeek: 'Start of the week',
+    stayInTray: 'Stay in the tray when closed',
+    stayInTrayHint: 'The app keeps running and opens from the tray icon.',
+    openAtLogin: 'Start with the system',
+    openAtLoginHint: 'Opens ReaDo when the operating system starts.',
+    theme: 'Theme',
+    light: 'Light',
+    dark: 'Dark',
+    notifications: 'Reminder notifications',
+    notificationsHint: 'Shows native notifications when a reminder is due.',
+    autoBackup: 'Automatic backup',
+    backupFolder: 'Backup folder',
+    noFolder: 'No folder chosen',
+    choose: 'Choose',
+    export: 'Export',
+    import: 'Import',
+    merge: 'Merge',
+    backupHint: 'Exports tasks, projects, sections, labels, filters, templates, reminders, comments, attachments and preferences as JSON. The automatic backup is fully local. “Merge” adds items that do not exist yet and keeps the current data; labels with the same name are reused.',
+    currentVersion: 'Current version',
+    checking: 'Checking…',
+    checkNow: 'Check now',
+    openReleases: 'Open releases',
+    download: 'Download update',
+    install: 'Install and restart',
+    checkOnStart: 'Check when the app starts',
+    checkOnStartHint: 'Asks GitHub a few seconds after the app opens. Off by default.',
+    autoDownload: 'Download automatically',
+    autoDownloadHint: 'When an update is found, downloads it in the background.',
+    importTitle: 'Import backup?',
+    importDescription: 'All current data will be replaced by the content of the chosen file. Export a backup first if you need to keep the current data.',
+    importConfirm: 'Choose file and import',
+    mergeTitle: 'Merge backup?',
+    mergeDescription: 'The app adds the items that do not exist yet and keeps all current data. Items with the same ID are skipped; labels with the same name are reused. The current preferences do not change.',
+    mergeConfirm: 'Choose file and merge'
+  },
+  views: {
+    noDate: 'No date',
+    overdue: 'Overdue',
+    noDeadline: 'No deadline',
+    deadlineOverdue: 'Deadline passed',
+    noLabel: 'No label',
+    inboxEmpty: 'Your inbox is empty',
+    inboxEmptyDescription: 'Add a task to start. You can organize it later.',
+    todayEmpty: 'Nothing for today',
+    todayEmptyDescription: 'Enjoy the day or add a task due today.',
+    upcomingEmpty: 'Nothing scheduled',
+    upcomingEmptyDescription: 'Tasks with a due date show up here.',
+    projectEmpty: 'This project is empty',
+    projectNotFound: 'Project not found',
+    projectEmptyDescription: 'Add the first task of this project.',
+    label: 'Label',
+    labelEmpty: 'No tasks with this label',
+    labelEmptyDescription: 'Use @label when you add tasks to find them here.',
+    filter: 'Filter',
+    filterNotFound: 'Filter not found',
+    filterNotFoundDescription: 'The filter may have been deleted.',
+    invalidQuery: 'Invalid query',
+    filterEmpty: 'No tasks found',
+    filterEmptyDescription: 'Change the filter query to see other tasks.',
+    nothing: 'Nothing to show here',
+    nothingDescription: 'Choose a view in the sidebar.'
+  },
+  bulk: {
+    actions: 'Bulk actions',
+    selected: { one: '{count} selected', other: '{count} selected' },
+    selectAll: 'Select all',
+    reopen: 'Reopen',
+    complete: 'Complete',
+    move: 'Move',
+    archive: 'Archive',
+    delete: 'Delete',
+    exit: 'Leave selection',
+    deleteTitle: { one: 'Delete {count} task?', other: 'Delete {count} tasks?' },
+    deleteDescription: 'The selected tasks and their sub-tasks will be deleted. Each deletion can be undone from the history.',
+    moveTitle: 'Move tasks',
+    moveDescription: 'Choose the project and, if you want, the section.',
+    labelsLabel: 'Bulk labels',
+    labelsDescription: 'Check to add or uncheck to remove on the selected tasks.',
+    noLabels: 'No labels yet.',
+    apply: 'Apply'
+  },
+  quickAddText: {
+    placeholder: 'Add a task… e.g. Review proposal tomorrow at 3pm @work p1 #Projects',
+    windowPlaceholder: 'Add a task… tomorrow at 10am @work p1 #Project',
+    example1: 'tomorrow',
+    example2: 'fri 3pm',
+    example3: 'every monday',
+    exampleLabel: '@label',
+    exampleProject: '#Project',
+    enterAdds: 'add',
+    escCloses: 'close',
+    add: 'Add',
+    closeWindow: 'Close quick add'
+  },
+  templateDialog: {
+    title: 'Use template',
+    sections: { one: '{count} section', other: '{count} sections' },
+    tasks: { one: '{count} task', other: '{count} tasks' },
+    projectName: 'Name of the new project',
+    note: 'Tasks, sub-tasks, priorities, labels and sections will be copied. Dates are not included.',
+    delete: 'Delete template',
+    creating: 'Creating…',
+    create: 'Create project',
+    deleteTitle: 'Delete template?',
+    deleteDescription: 'The template “{name}” will be deleted. Projects already created are not affected.'
+  },
+  taskRow: {
+    select: 'Select task',
+    deselect: 'Deselect task',
+    move: 'Move task',
+    recurringHint: 'Completing moves to the next occurrence'
+  },
+  archiveView: {
+    restored: { one: '{count} task restored', other: '{count} tasks restored' },
+    restoredMoved: {
+      one: '{count} task restored. To the Inbox: {moved}, because the project is archived or was deleted',
+      other: '{count} tasks restored. To the Inbox: {moved}, because the project is archived or was deleted'
+    },
+    projectArchived: { one: 'Project archived ({count} task)', other: 'Project archived ({count} tasks)' },
+    projectRestored: 'Project restored',
+    subtitle: 'Items out of the active views. Restore them when you need.',
+    empty: 'Nothing archived',
+    emptyDescription: 'Archived projects and tasks show up here.',
+    projects: 'Projects',
+    tasks: 'Tasks',
+    restore: 'Restore'
+  },
+  composer: {
+    placeholder: 'Add a task… e.g. Pay the bill tomorrow @finance p2 #Personal',
+    newTask: 'New task'
+  },
+  labelDialog: {
+    title: 'Edit label',
+    name: 'Name',
+    color: 'Color',
+    saving: 'Saving…'
+  },
+  app: {
+    loading: 'Loading your tasks…',
+    openFailed: 'The app could not open',
+    retry: 'Try again'
+  },
+  system: {
+    newerDatabase: {
+      message: 'This database was created by a newer version of ReaDo.',
+      detail: 'Install the latest version of ReaDo to open your data. Nothing was changed.\n\nData folder: {folder}',
+      openFolder: 'Open data folder',
+      quit: 'Quit'
+    },
+    dialogs: {
+      attach: 'Attach files',
+      attachButton: 'Attach',
+      exportBackup: 'Export ReaDo backup',
+      importBackup: 'Import ReaDo backup',
+      mergeBackup: 'Merge ReaDo backup',
+      backupFiles: 'JSON backup',
+      exportActivity: 'Export activity',
+      activityFile: 'ReaDo-activity-{date}.md',
+      chooseBackupFolder: 'Choose a folder for the automatic backup'
+    },
+    updates: {
+      available: 'Version {version} available.',
+      upToDate: 'You are on the latest version.',
+      downloading: 'Downloading update: {percent}%',
+      ready: 'Update ready to install.',
+      checkFailed: 'Could not check for updates.',
+      installedOnly: 'Automatic updates are only available in the installed app.',
+      starting: 'Starting download…',
+      downloadFailed: 'Could not download the update.'
+    }
+  },
   preferences: {
+    testReminderTitle: 'Send a test reminder',
+    testReminderHint: 'To check that the system shows ReaDo’s notifications: a test reminder shows up now.',
+    startMinimized: 'Start minimized',
+    startMinimizedHint: 'When it starts with the system, ReaDo stays in the tray.',
+    shortcuts: {
+      showApp: 'Show / hide ReaDo',
+      quickAdd: 'Add a task from anywhere',
+      quickAddHint: 'Opens Add task even with ReaDo in the background.',
+      record: 'Record shortcut',
+      recording: 'Press the shortcut…',
+      clear: 'Clear the {name} shortcut',
+      fallback: 'Ctrl+Space is used by another app; using {keys}.',
+      errors: {
+        taken: 'Another app already uses this shortcut.',
+        invalid: 'This shortcut cannot be used.',
+        conflict: 'This shortcut is already the Add task one.'
+      }
+    },
+    backups: {
+      intro: 'ReaDo keeps automatic copies of your projects, tasks and comments in the chosen folder, only when something changed. To go back to one, use Import.',
+      now: 'Back up now',
+      done: 'Backup done.',
+      needFolder: 'Choose the backup folder first.',
+      interval: 'Frequency',
+      every6: 'Every 6 hours',
+      every12: 'Every 12 hours',
+      daily: 'Once a day',
+      keep: 'Copies kept',
+      keepHint: 'The oldest are deleted. Manual backups in the same folder stay.',
+      list: 'Automatic backups',
+      empty: 'No automatic backup yet.',
+      show: 'Show in folder',
+      manual: 'Manual backup'
+    },
+    sections: 'Preference sections',
+    search: 'Search',
+    sectionNames: {
+      general: 'General',
+      desktop: 'Desktop',
+      theme: 'Theme',
+      sidebar: 'Sidebar',
+      productivity: 'Productivity',
+      reminders: 'Reminders',
+      notifications: 'Notifications',
+      backups: 'Backups',
+      updates: 'Updates'
+    },
+    general: {
+      language: 'Language',
+      languageSystem: 'Follow the system',
+      startPage: 'Home view',
+      dateTime: 'Date and time',
+      dateFormat: 'Date format',
+      nextWeek: 'Next week',
+      nextWeekHint: 'The day tasks move to with "Next week".',
+      weekend: 'Weekend',
+      weekendHint: 'The day tasks move to with "Weekend".',
+      sound: 'Sound effects',
+      soundHint: 'Play a sound when a task is completed.',
+      advanced: 'Advanced',
+      weekdays: { '1': 'Monday', '2': 'Tuesday', '3': 'Wednesday', '4': 'Thursday', '5': 'Friday', '6': 'Saturday', '7': 'Sunday' }
+    },
+    sidebar: {
+      viewHint: 'Show in the sidebar.',
+      show: 'Show in the sidebar',
+      counts: 'Show task count',
+      example: 'Example:',
+      samples: { work: 'Work', home: 'Home', study: 'Studies' },
+      countsHint: 'The number of tasks next to each view.'
+    },
     productivity: {
       title: 'Productivity',
       karma: 'Karma',
@@ -842,7 +1234,7 @@ export const en: Catalog = {
       vacation: 'Vacation mode',
       vacationHint: 'While it is on, your streak and karma stay as they are, even without meeting the goals.'
     },
-    testReminder: 'Send a test reminder',
+    testReminder: 'Test notification',
     testReminderUnsupported: 'This system does not show notifications',
     smartDates: 'Recognize dates while typing',
     smartDatesHint: 'Reads “tomorrow”, “friday 3pm” and “every monday” in Add task. Off, the date stays in the title.',
@@ -908,7 +1300,9 @@ export const en: Catalog = {
       projects: { one: '{count} project', other: '{count} projects' },
       sections: { one: '{count} section', other: '{count} sections' },
       tasks: { one: '{count} task', other: '{count} tasks' },
-      labels: { one: '{count} label', other: '{count} labels' }
+      labels: { one: '{count} label', other: '{count} labels' },
+      completions: { one: '{count} completed task in the history', other: '{count} completed tasks in the history' },
+      alreadyImported: { one: '{count} item already imported before', other: '{count} items already imported before' }
     },
     skipped: {
       completed: { one: '{count} completed task not imported', other: '{count} completed tasks not imported' },
@@ -999,7 +1393,8 @@ export const en: Catalog = {
       },
       template: {
         create: { one: 'Save template', other: 'Save templates' },
-        delete: { one: 'Delete template', other: 'Delete templates' }
+        delete: { one: 'Delete template', other: 'Delete templates' },
+        apply: { one: 'Create project from template', other: 'Create projects from template' }
       },
       comment: {
         update: { one: 'Edit comment', other: 'Edit comments' },
@@ -1010,17 +1405,38 @@ export const en: Catalog = {
         update: { one: 'Edit task', other: 'Edit tasks' },
         complete: { one: 'Complete task', other: 'Complete tasks' },
         reopen: { one: 'Reopen task', other: 'Reopen tasks' },
+        advanceRecurrence: { one: 'Advance recurrence', other: 'Advance recurrences' },
         delete: { one: 'Delete task', other: 'Delete tasks' },
         duplicate: { one: 'Duplicate task', other: 'Duplicate tasks' },
         move: { one: 'Move task', other: 'Move tasks' },
+        reorder: { one: 'Reorder task', other: 'Reorder tasks' },
         archive: { one: 'Archive task', other: 'Archive tasks' },
         restore: { one: 'Restore task', other: 'Restore tasks' },
         schedule: { one: 'Reschedule task', other: 'Reschedule tasks' },
         postpone: { one: 'Postpone task', other: 'Postpone tasks' },
         completeForever: { one: 'Complete forever', other: 'Complete forever' },
-        priorityReview: { one: 'Review P1 priority', other: 'Review P1 priorities' }
+        priority: { one: 'Change priority', other: 'Change priorities' },
+        priorityReview: { one: 'Review P1 priority', other: 'Review P1 priorities' },
+        labels: { one: 'Change labels', other: 'Change labels' }
       },
-      todoist: { import: { one: 'Import from Todoist', other: 'Import from Todoist' } }
+      project: {
+        create: { one: 'Create project', other: 'Create projects' },
+        update: { one: 'Edit project', other: 'Edit projects' },
+        reorder: { one: 'Reorder projects', other: 'Reorder projects' },
+        move: { one: 'Move project', other: 'Move projects' },
+        delete: { one: 'Delete project', other: 'Delete projects' },
+        archive: { one: 'Archive project', other: 'Archive projects' },
+        restore: { one: 'Restore project', other: 'Restore projects' },
+        duplicate: { one: 'Duplicate project', other: 'Duplicate projects' }
+      },
+      label: {
+        create: { one: 'Create label', other: 'Create labels' },
+        update: { one: 'Edit label', other: 'Edit labels' },
+        reorder: { one: 'Reorder labels', other: 'Reorder labels' },
+        delete: { one: 'Delete label', other: 'Delete labels' }
+      },
+      todoist: { import: { one: 'Import from Todoist', other: 'Import from Todoist' } },
+      legacy: { one: 'Change', other: 'Changes' }
     }
   },
   errors: {
@@ -1050,6 +1466,18 @@ export const en: Catalog = {
       noContentColumn: 'The CSV has no CONTENT column',
       invalidJson: 'The file is not valid JSON',
       noTasks: 'The JSON has no tasks (items or tasks)'
+    },
+    label: { notFound: 'Label not found' },
+    filter: { notFound: 'Filter not found' },
+    template: { notFound: 'Template not found' },
+    attachment: {
+      notFound: 'Attachment not found',
+      expired: 'The attachment expired; choose the file again',
+      missing: 'The attachment file was not found'
+    },
+    history: {
+      invalid: 'This change could not be applied and was removed from the history.',
+      applyFailed: 'This change could not be applied and was removed from the history.'
     }
   }
 }

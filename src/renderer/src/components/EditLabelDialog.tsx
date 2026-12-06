@@ -51,7 +51,7 @@ export function EditLabelDialog({
     <Dialog
       open={open}
       onClose={onCancel}
-      label="Editar etiqueta"
+      label={t('labelDialog.title')}
       overlayClassName={styles.overlay}
       className={styles.dialog}
       onSubmit={(event) => {
@@ -59,9 +59,9 @@ export function EditLabelDialog({
       void submit()
       }}
     >
-      <h2 className={styles.title}>Editar etiqueta</h2>
+      <h2 className={styles.title}>{t('labelDialog.title')}</h2>
       <label className={styles.label} htmlFor={nameId}>
-        Nome
+        {t('labelDialog.name')}
       </label>
       <input
         ref={inputRef}
@@ -73,7 +73,7 @@ export function EditLabelDialog({
       />
       <LimitCounter length={name.length} limit={LIMITS.name} />
       <span id={colorId} className={styles.label}>
-        Cor
+        {t('labelDialog.color')}
       </span>
       <div className={styles.colors} role="group" aria-labelledby={colorId}>
         {PROJECT_COLORS.map((option) => (
@@ -92,10 +92,10 @@ export function EditLabelDialog({
       </div>
       <div className={styles.actions}>
         <button type="button" className={styles.cancel} onClick={onCancel}>
-          Cancelar
+          {t('common.cancel')}
         </button>
         <button type="submit" className={styles.confirm} disabled={busy || !name.trim()}>
-          {busy ? 'Salvando…' : 'Salvar'}
+          {busy ? t('labelDialog.saving') : t('common.save')}
         </button>
       </div>
     </Dialog>

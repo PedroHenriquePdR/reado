@@ -1,4 +1,5 @@
 import type { Translator } from '@shared/i18n'
+import { intlLocale } from './locale'
 
 /** "30 min antes", "2 horas antes", "1 dia antes"… for a relative reminder (plan E21a). */
 export function formatRelativeReminder(minutes: number, t: Translator): string {
@@ -13,7 +14,7 @@ export function formatRelativeReminder(minutes: number, t: Translator): string {
 export function formatReminder(value: string, timeFormat: '12' | '24'): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('pt-BR', {
+  return new Intl.DateTimeFormat(intlLocale(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',

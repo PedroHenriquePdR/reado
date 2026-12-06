@@ -5,6 +5,7 @@ import Database from 'better-sqlite3'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
 import {
   addTask,
+  type AppHandle,
   closeApp,
   createLabel,
   createProfile,
@@ -22,6 +23,7 @@ import {
   runBackupMerge,
   runCliStatus,
   runTodoistImport,
+  openPreferences,
   schedule
 } from './helpers'
 import {
@@ -71,9 +73,7 @@ test.describe('ReaDo empacotado', () => {
         }
       })
 
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      await page
-        .getByRole('dialog', { name: 'Preferências' })
+      await (await openPreferences(page, 'Atualizações'))
         .getByRole('button', { name: 'Abrir releases' })
         .click()
 
@@ -301,8 +301,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp(profile)
     try {
       const { page } = handle
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const preferences = await openPreferences(page, 'Backups')
       const review = page.getByRole('dialog', { name: 'Revisar prioridades P1' })
 
       // Esc closes only the assistant, not the Preferences under it.
@@ -983,8 +982,7 @@ test.describe('ReaDo empacotado', () => {
       await app.evaluate(({ dialog }, target) => {
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
       }, fixturePath('todoist-sync-sample.json'))
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const preferences = await openPreferences(page, 'Backups')
       await preferences.getByRole('button', { name: 'CSV ou JSON' }).click()
 
       const report = page.getByRole('dialog', { name: 'Importação do Todoist' })
@@ -999,7 +997,7 @@ test.describe('ReaDo empacotado', () => {
       ).toBeVisible()
       await report.getByRole('button', { name: 'Fechar' }).click()
       await expect(report).toBeHidden()
-      await preferences.getByRole('button', { name: 'Cancelar' }).click()
+      await preferences.getByRole('button', { name: 'Fechar' }).click()
       await expect(preferences).toBeHidden()
 
       const sidebar = page.getByRole('complementary')
@@ -1236,16 +1234,15 @@ test.describe('ReaDo empacotado', () => {
           null
       )
       await expect(page.getByRole('complementary').getByText('Local', { exact: true })).toBeVisible()
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
-      const row = preferences.locator('div', { has: page.getByText('Atalho global', { exact: true }) }).last()
+      const preferences = await openPreferences(page, 'Desktop')
+      // The quick add field (E27a) shows the shortcut in effect.
+      const field = preferences.getByRole('button', { name: /^Adicionar tarefa de qualquer lugar/ })
       if (active === null) {
-        await expect(row.getByText(/Nenhum atalho global disponível/)).toBeVisible()
+        await expect(preferences.getByRole('alert')).toHaveText('Esse atalho já está em uso por outro aplicativo.')
       } else {
-        await expect(row.locator('kbd')).toHaveText(
+        await expect(field.locator('kbd')).toHaveText(
           active === 'Control+Space' ? ['Ctrl', 'Espaço'] : ['Ctrl', 'Shift', 'Espaço']
         )
-        await expect(row.getByText('abre o Adicionar tarefa')).toBeVisible()
       }
       await expect(preferences.getByText(/\(M8\)/)).toHaveCount(0)
     } finally {
@@ -1270,8 +1267,7 @@ test.describe('ReaDo empacotado', () => {
           return ''
         }
       })
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const preferences = await openPreferences(page, 'Backups')
       await preferences
         .locator('div', { has: page.getByText('Registros do app', { exact: true }) })
         .last()
@@ -1285,14 +1281,11 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('Preferências: Esc fecha só a confirmação e atalhos não descartam o rascunho', async () => {
+  test('Preferências: Esc fecha só a confirmação e atalhos não fecham o diálogo', async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
-      await expect(preferences).toBeVisible()
-
+      const preferences = await openPreferences(page, 'Backups')
       await preferences.getByRole('button', { name: 'Importar' }).click()
       const confirm = page.getByRole('alertdialog', { name: 'Importar backup?' })
       await expect(confirm).toBeVisible()
@@ -1300,8 +1293,8 @@ test.describe('ReaDo empacotado', () => {
       await expect(confirm).toBeHidden()
       await expect(preferences).toBeVisible()
 
-      // "g i" (go to Inbox) must not close the dialog and lose the draft (E31c).
-      await preferences.getByRole('button', { name: 'Cancelar' }).focus()
+      // "g i" (go to Inbox) must not close the dialog (E31c).
+      await preferences.getByRole('button', { name: 'Fechar' }).focus()
       await page.keyboard.press('g')
       await page.keyboard.press('i')
       await page.keyboard.press('Control+z')
@@ -1774,6 +1767,8 @@ test.describe('ReaDo empacotado', () => {
       expect(outcome.beforeArchived).toBe(true)
 
       await page.reload()
+      // The app reopens on its start page (Today, E50c): to the Inbox, as a person.
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Caixa de entrada/ }).click()
       await expect(page.getByRole('heading', { name: 'Caixa de entrada', exact: true })).toBeVisible()
       await expect(page.getByText('Restaurada sozinha E2E', { exact: true })).toBeVisible()
     } finally {
@@ -2112,12 +2107,12 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const preferences = await openPreferences(page, 'Lembretes')
       const select = preferences.getByRole('combobox', { name: 'Lembrete automático' })
       await expect(select).toHaveValue('off')
       await select.selectOption('30')
-      await preferences.getByRole('button', { name: 'Salvar' }).click()
+      // Applied at once, as the original (E50): just close.
+      await preferences.getByRole('button', { name: 'Fechar' }).click()
       await expect(preferences).toBeHidden()
 
       await page.keyboard.press('q')
@@ -2145,9 +2140,8 @@ test.describe('ReaDo empacotado', () => {
           shown.push(`${this.title} | ${this.body}`)
         }
       })
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
-      await preferences.getByRole('button', { name: 'Enviar lembrete de teste' }).click()
+      const preferences = await openPreferences(page, 'Lembretes')
+      await preferences.getByRole('button', { name: 'Testar notificação' }).click()
       await expect
         .poll(() => app.evaluate(() => (globalThis as { __shownNotifications?: string[] }).__shownNotifications ?? []))
         .toEqual(['Lembrete de teste do ReaDo | Se você está vendo isto, os lembretes vão aparecer aqui.'])
@@ -2612,7 +2606,8 @@ test.describe('ReaDo empacotado', () => {
     const profile = createProfile()
     const file = path.join(profile, 'proposta-e2e.txt')
     writeFileSync(file, 'conteúdo', 'utf8')
-    const handle = await launchApp(profile, { extraArgs: [file] })
+    // The quick add opens over the start page (Today, E50c): stay there.
+    const handle = await launchApp(profile, { extraArgs: [file], keepStartPage: true })
     try {
       const { page } = handle
       const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
@@ -2621,6 +2616,8 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Enter')
       await expect(dialog).toBeHidden()
 
+      // The task went to the Inbox (no date): open it there.
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Caixa de entrada/ }).click()
       const panel = await openPanel(page, 'Ler proposta E2E')
       await expect(panel.getByRole('button', { name: /proposta-e2e\.txt/ })).toBeVisible()
     } finally {
@@ -3598,10 +3595,10 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       // Goals in Preferences → Produtividade, as the original's settings.
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const preferences = await openPreferences(page, 'Produtividade')
       await preferences.getByLabel('Tarefas diárias').fill('1')
-      await preferences.getByRole('button', { name: 'Salvar' }).click()
+      // Applied at once, as the original (E50): just close.
+      await preferences.getByRole('button', { name: 'Fechar' }).click()
       await expect(preferences).toBeHidden()
 
       await addTask(page, 'Meta E2E')
@@ -3622,7 +3619,8 @@ test.describe('ReaDo empacotado', () => {
       const karma = preferences.getByRole('button', { name: 'Karma', exact: true })
       await expect(karma).toHaveAttribute('aria-pressed', 'true')
       await karma.click()
-      await preferences.getByRole('button', { name: 'Salvar' }).click()
+      // Applied at once, as the original (E50): just close.
+      await preferences.getByRole('button', { name: 'Fechar' }).click()
       await expect(page.getByRole('tab', { name: 'Karma' })).toHaveCount(0)
       await expect(page.getByRole('tab', { name: 'Diário' })).toHaveAttribute('aria-selected', 'true')
     } finally {
@@ -3753,6 +3751,430 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('menuitem', { name: 'Ações do projeto' }).click()
       await page.getByRole('menuitem', { name: 'Duplicar' }).click()
       await expectToast(page, 'Projeto duplicado')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('o app abre em Hoje, a página inicial do original (E50c)', async () => {
+    const handle = await launchApp(undefined, { keepStartPage: true })
+    try {
+      await expect(handle.page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+      // g h goes to the start page too.
+      await handle.page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Caixa de entrada/ }).click()
+      await handle.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await handle.page.keyboard.press('g')
+      await handle.page.keyboard.press('h')
+      await expect(handle.page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Preferências como no original: dois painéis, busca e aplicar na hora (E50)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const preferences = await openPreferences(page)
+      const sections = preferences.getByRole('navigation', { name: 'Seções das preferências' })
+      await expect(preferences.getByRole('heading', { level: 3, name: 'Geral' })).toBeVisible()
+      await expect(preferences.getByRole('button', { name: 'Salvar' })).toHaveCount(0)
+
+      // The search finds the section of a setting.
+      await sections.getByRole('textbox', { name: 'Buscar' }).fill('fim de semana')
+      await expect(sections.getByRole('button')).toHaveText(['Geral'])
+      await sections.getByRole('textbox', { name: 'Buscar' }).fill('')
+
+      // Applied at once: Próxima semana stays after closing and reopening.
+      await preferences.getByRole('combobox', { name: 'Próxima semana' }).selectOption('3')
+      await preferences.getByRole('button', { name: 'Fechar' }).click()
+      await expect(preferences).toBeHidden()
+      await openPreferences(page)
+      await expect(preferences.getByRole('combobox', { name: 'Próxima semana' })).toHaveValue('3')
+
+      // Hiding a fixed view leaves the sidebar right away.
+      await sections.getByRole('button', { name: 'Barra lateral', exact: true }).click()
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      await expect(nav.getByRole('button', { name: /^Arquivados/ })).toBeVisible()
+      await preferences.getByRole('checkbox', { name: 'Arquivados' }).uncheck()
+      await expect(nav.getByRole('button', { name: /^Arquivados/ })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('atalho global de mostrar/ocultar gravado nas Preferências, e o conflito (E27a)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const isRegistered = (accelerator: string) =>
+        app.evaluate(({ globalShortcut }, key) => globalShortcut.isRegistered(key), accelerator)
+      const preferences = await openPreferences(page, 'Desktop')
+      const field = preferences.getByRole('button', { name: /^Mostrar \/ ocultar o ReaDo/ })
+      await expect(field).toHaveText('Gravar atalho')
+
+      await field.click()
+      await expect(field).toHaveText('Pressione o atalho…')
+      // Esc cancels without recording.
+      await page.keyboard.press('Escape')
+      await expect(field).toHaveText('Gravar atalho')
+      await expect(preferences).toBeVisible()
+
+      await field.click()
+      await page.keyboard.press('Control+Alt+F9')
+      if (await isRegistered('Control+Alt+F9')) {
+        await expect(field.locator('kbd')).toHaveText(['Ctrl', 'Alt', 'F9'])
+        await preferences.getByRole('button', { name: 'Limpar o atalho de Mostrar / ocultar o ReaDo' }).click()
+        await expect(field).toHaveText('Gravar atalho')
+        expect(await isRegistered('Control+Alt+F9')).toBe(false)
+      } else {
+        // No global shortcuts in this session (no window manager): says why.
+        await expect(preferences.getByRole('alert')).toBeVisible()
+      }
+
+      // The same keys as the quick add: refused, and the quick add keeps them.
+      const quickAdd = await app.evaluate(({ globalShortcut }) =>
+        ['Control+Space', 'Control+Shift+Space'].find((key) => globalShortcut.isRegistered(key)) ?? null
+      )
+      if (quickAdd) {
+        await field.click()
+        await page.keyboard.press(quickAdd)
+        await expect(preferences.getByRole('alert')).toHaveText('Esse atalho já é o de Adicionar tarefa.')
+        expect(await isRegistered(quickAdd)).toBe(true)
+      }
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('backup agora, a lista dos automáticos e pular quando nada mudou (E27b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app, profile } = handle
+      const folder = path.join(profile, 'backups-e2e')
+      await page.evaluate(async (backupFolder) => {
+        const rea = (window as unknown as { rea: { settings: { update: (input: unknown) => Promise<unknown> } } }).rea
+        await rea.settings.update({ patch: { backupFolder } })
+      }, folder)
+      await app.evaluate(({ shell }) => {
+        const shown: string[] = []
+        ;(globalThis as { __shownFiles?: string[] }).__shownFiles = shown
+        shell.showItemInFolder = (file: string) => {
+          shown.push(file)
+        }
+      })
+      const preferences = await openPreferences(page, 'Backups')
+      const list = preferences.getByRole('list', { name: 'Backups automáticos' })
+      await expect(list).toHaveText('Nenhum backup automático ainda.')
+      await preferences.getByRole('combobox', { name: 'Frequência' }).selectOption('24')
+
+      await preferences.getByRole('button', { name: 'Fazer backup agora' }).click()
+      await expectToast(page, 'Backup feito.')
+      await expect(list.getByRole('listitem')).toHaveCount(1)
+      await expect(list.getByRole('listitem')).toContainText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/)
+      const files = () => readdirSync(folder).filter((name) => /^ReaDo-backup-.+Z\.json$/.test(name))
+      expect(files()).toHaveLength(1)
+
+      // Turning the automatic backup on runs one: nothing changed, so skipped.
+      await preferences.getByRole('button', { name: 'Backup automático' }).click()
+      await page.waitForTimeout(1_000)
+      expect(files()).toHaveLength(1)
+
+      await list.getByRole('button', { name: 'Mostrar na pasta' }).click()
+      await expect
+        .poll(() => app.evaluate(() => (globalThis as { __shownFiles?: string[] }).__shownFiles ?? []))
+        .toEqual([path.join(folder, files()[0])])
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('links reado:// por uma segunda execução: seção, busca, quick add preenchido e destino que sumiu (E28b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, profile } = handle
+      const ids = await page.evaluate(async () => {
+        type Result<T> = { ok: boolean; data: T }
+        const rea = (window as unknown as {
+          rea: {
+            projects: { create: (input: unknown) => Promise<Result<{ id: string }>> }
+            sections: { create: (input: unknown) => Promise<Result<{ id: string }>> }
+          }
+        }).rea
+        const project = (await rea.projects.create({ name: 'Projeto Link E2E' })).data
+        const section = (await rea.sections.create({ projectId: project.id, name: 'Seção Link E2E' })).data
+        return { project: project.id, section: section.id }
+      })
+      await page.reload()
+      await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toBeVisible()
+
+      // As the system does: a second run hands its link to the open window.
+      const open = (url: string): void => {
+        runCliStatus(profile, [url])
+      }
+
+      open(`reado://section/${ids.section}`)
+      await expect(page.getByRole('heading', { level: 1, name: 'Projeto Link E2E' })).toBeVisible()
+      await expect(page.locator(`[data-section-id="${ids.section}"]`)).toBeVisible()
+
+      open('reado://search?query=Link%20E2E')
+      const search = page.getByRole('dialog', { name: 'Buscar' })
+      await expect(search.getByRole('textbox', { name: 'Buscar tarefas, projetos e etiquetas' })).toHaveValue('Link E2E')
+      await page.keyboard.press('Escape')
+      await expect(search).toBeHidden()
+
+      open('reado://quick-add?content=Pagar%20conta&date=amanh%C3%A3&priority=1&description=Banco')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await expect(quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })).toHaveValue('Pagar conta amanhã')
+      await expect(quickAdd.getByRole('textbox', { name: 'Descrição' })).toHaveValue('Banco')
+      await page.keyboard.press('Escape')
+      await expect(quickAdd).toBeHidden()
+
+      open('reado://project/nao-existe')
+      await expectToast(page, 'Esse item não existe mais no ReaDo.', 'alert')
+      open('reado://nada')
+      await expectToast(page, 'Link do ReaDo não reconhecido.', 'alert')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('menu da aplicação no Linux, Alt+← e Alt+→, zoom e manter no topo persistidos, imprimir (E51)', async () => {
+    const profile = createProfile()
+    let handle = await launchApp(profile)
+    const clickMenu = (app: AppHandle['app'], label: string) =>
+      app.evaluate(({ Menu }, wanted) => {
+        const find = (items: Electron.MenuItem[]): Electron.MenuItem | undefined => {
+          for (const item of items) {
+            if (item.label === wanted) return item
+            const inner = item.submenu ? find(item.submenu.items) : undefined
+            if (inner) return inner
+          }
+          return undefined
+        }
+        const item = find(Menu.getApplicationMenu()?.items ?? [])
+        if (!item) throw new Error(`menu item not found: ${wanted}`)
+        item.click()
+      }, label)
+    try {
+      const { page, app } = handle
+      expect(await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.items.map((item) => item.label))).toEqual([
+        'Arquivo',
+        'Editar',
+        'Exibir',
+        'Janela',
+        'Ajuda'
+      ])
+
+      // Back and forward between views.
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      await nav.getByRole('button', { name: /^Hoje/ }).click()
+      await nav.getByRole('button', { name: /^Em breve/ }).click()
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await page.keyboard.press('Alt+ArrowLeft')
+      await expect(page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+      await page.keyboard.press('Alt+ArrowLeft')
+      await expect(page.getByRole('heading', { level: 1, name: 'Caixa de entrada' })).toBeVisible()
+      await page.keyboard.press('Alt+ArrowRight')
+      await expect(page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+      // The menu does the same.
+      await clickMenu(app, 'Voltar')
+      await expect(page.getByRole('heading', { level: 1, name: 'Caixa de entrada' })).toBeVisible()
+
+      // Zoom and keep on top.
+      await clickMenu(app, 'Aumentar zoom')
+      await clickMenu(app, 'Aumentar zoom')
+      await clickMenu(app, 'Manter no topo')
+      const windowState = () =>
+        app.evaluate(({ BrowserWindow }) => {
+          const window = BrowserWindow.getAllWindows().find((item) => item.getTitle() === 'ReaDo') ?? BrowserWindow.getAllWindows()[0]
+          return { zoom: window.webContents.getZoomLevel(), onTop: window.isAlwaysOnTop() }
+        })
+      await expect.poll(windowState).toEqual({ zoom: 1, onTop: true })
+
+      // Print asks the window to print (the dialog itself is the system's).
+      await app.evaluate(({ BrowserWindow }) => {
+        for (const window of BrowserWindow.getAllWindows()) {
+          window.webContents.print = () => {
+            ;(globalThis as { __printed?: boolean }).__printed = true
+          }
+        }
+      })
+      await clickMenu(app, 'Imprimir…')
+      await expect.poll(() => app.evaluate(() => (globalThis as { __printed?: boolean }).__printed ?? false)).toBe(true)
+
+      await closeApp(handle, true)
+      handle = await launchApp(profile)
+      await expect
+        .poll(() =>
+          handle.app.evaluate(({ BrowserWindow }) => {
+            const window = BrowserWindow.getAllWindows().find((item) => item.getTitle() === 'ReaDo') ?? BrowserWindow.getAllWindows()[0]
+            return { zoom: window.webContents.getZoomLevel(), onTop: window.isAlwaysOnTop() }
+          })
+        )
+        .toEqual({ zoom: 1, onTop: true })
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('iniciar com o sistema no Linux grava o autostart, minimizado com --hidden (E51f)', async () => {
+    const profile = createProfile()
+    const xdg = path.join(profile, 'xdg')
+    const file = path.join(xdg, 'autostart', 'reado.desktop')
+    let handle = await launchApp(profile, { env: { XDG_CONFIG_HOME: xdg } })
+    try {
+      const preferences = await openPreferences(handle.page, 'Desktop')
+      await expect(preferences.getByRole('button', { name: 'Iniciar minimizado' })).toHaveCount(0)
+      await preferences.getByRole('button', { name: 'Iniciar com o sistema' }).click()
+      await expect.poll(() => existsSync(file)).toBe(true)
+      expect(readFileSync(file, 'utf8')).toMatch(/^Exec=".*rea-todoist"$/m)
+      await preferences.getByRole('button', { name: 'Iniciar minimizado' }).click()
+      await expect.poll(() => readFileSync(file, 'utf8')).toMatch(/^Exec=".*rea-todoist" --hidden$/m)
+      await closeApp(handle, true)
+
+      // Started as the autostart file does: the window stays hidden when
+      // there is a tray to open it from.
+      handle = await launchApp(profile, { env: { XDG_CONFIG_HOME: xdg }, extraArgs: ['--hidden'] })
+      const log = readFileSync(path.join(profile, 'logs', 'main.log'), 'utf8')
+      const visible = await handle.app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().some((window) => window.isVisible())
+      )
+      expect(visible).toBe(!log.includes('[main] tray ready'))
+
+      const again = await openPreferences(handle.page, 'Desktop')
+      await again.getByRole('button', { name: 'Iniciar com o sistema' }).click()
+      await expect.poll(() => existsSync(file)).toBe(false)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('bandeja como a do original: tarefas de hoje, navegação e favoritos (E51g)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app, profile } = handle
+      const log = () => readFileSync(path.join(profile, 'logs', 'main.log'), 'utf8')
+      await expect.poll(() => log().includes('[main] tray ready') || log().includes('failed to create tray')).toBe(true)
+      test.skip(!log().includes('[main] tray ready'), 'sem bandeja nesta sessão')
+      // The tray menu is built from a template: record the last one.
+      await app.evaluate(({ Menu }) => {
+        const build = Menu.buildFromTemplate.bind(Menu)
+        Menu.buildFromTemplate = (template) => {
+          const labels = template.map((item) => (item as { label?: string; type?: string }).label ?? (item as { type?: string }).type ?? '')
+          if (labels[0] === 'Abrir o ReaDo') (globalThis as { __trayLabels?: string[] }).__trayLabels = labels
+          return build(template)
+        }
+      })
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd
+        .getByRole('textbox', { name: 'Adicionar tarefa' })
+        .fill('Pagar a conta de luz da casa antes do vencimento do boleto mensal hoje p1')
+      await page.keyboard.press('Enter')
+      await expect(quickAdd).toBeHidden()
+      const trayLabels = () => app.evaluate(() => (globalThis as { __trayLabels?: string[] }).__trayLabels ?? [])
+      // Cut at a word within 50 characters, as the original.
+      await expect.poll(trayLabels).toContain('Pagar a conta de luz da casa antes do vencimento…')
+      const labels = await trayLabels()
+      expect(labels.slice(0, 2)).toEqual(['Abrir o ReaDo', 'Adicionar tarefa'])
+      expect(labels).toEqual(expect.arrayContaining(['Hoje', 'Caixa de entrada', 'Em breve', 'Concluídas', 'Favoritos', 'Manter na bandeja', 'Sair']))
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('idioma nas Preferências: troca a interface, o menu e as datas; instalação nova segue o sistema (E27c2)', async () => {
+    // A new installation follows the system (decision 7).
+    const fresh = await launchApp()
+    try {
+      const language = await fresh.page.evaluate(async () => {
+        const rea = (window as unknown as { rea: { bootstrap: () => Promise<{ data: { settings: { language: string } } }> } }).rea
+        return (await rea.bootstrap()).data.settings.language
+      })
+      expect(language).toBe('system')
+    } finally {
+      await closeApp(fresh)
+    }
+
+    // An existing installation in pt-BR, without the suite's language override.
+    const profile = createProfile()
+    const backupPath = path.join(profile, 'idioma-backup.json')
+    writeFileSync(backupPath, new BackupBuilder().setting('language', 'pt-BR').toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+    const handle = await launchApp(profile, { env: { READO_LANGUAGE: '' } })
+    try {
+      const { page, app } = handle
+      const preferences = await openPreferences(page)
+      await preferences.getByRole('combobox', { name: 'Idioma' }).selectOption('en')
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+      await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /^Today/ })).toBeVisible()
+      await expect
+        .poll(() => app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.items.map((item) => item.label)))
+        .toEqual(['File', 'Edit', 'View', 'Window', 'Help'])
+      await expect(page.getByRole('combobox', { name: 'Language' })).toHaveValue('en')
+      // Dates in English: Upcoming groups as "Today · Dec 6".
+      await page.keyboard.press('Escape')
+      await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /^Upcoming/ }).click()
+      await expect(page.getByText(/^Today · [A-Z][a-z]{2} \d{1,2}$/).first()).toBeVisible()
+      // And back, from the button now called "Preferences".
+      await page.getByRole('button', { name: 'Preferences', exact: true }).click()
+      await page.getByRole('combobox', { name: 'Language' }).selectOption('pt-BR')
+      await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('smoke em inglês: as telas principais sem português (E27c2)', async () => {
+    const handle = await launchApp(undefined, { language: 'en' })
+    // Words that only Portuguese text has; task names below are English.
+    const portuguese =
+      /\b(Adicionar|Tarefas?|Hoje|Amanhã|Excluir|Concluir|Projetos?|Caixa de entrada|Etiquetas?|Prioridade|Sem data|Em breve|Seção|Seções|Filtros?|Arquivad[oa]s?|Produtividade|Preferências|Desfazer|Buscar|Nenhum[a]?|Salvar|Cancelar|Fechar|Configura)\b/
+    const visibleText = () => handle.page.locator('body').innerText()
+    const leftovers: string[] = []
+    const check = async (where: string) => {
+      const text = await visibleText()
+      const found = text.split('\n').filter((line) => portuguese.test(line))
+      if (found.length > 0) leftovers.push(`${where}: ${found.slice(0, 5).join(' | ')}`)
+    }
+    try {
+      const { page } = handle
+      await page.evaluate(async () => {
+        const rea = (window as unknown as {
+          rea: {
+            projects: { create: (input: unknown) => Promise<{ data: { id: string } }> }
+            tasks: { create: (input: unknown) => Promise<unknown> }
+          }
+        }).rea
+        const project = (await rea.projects.create({ name: 'Work' })).data
+        await rea.tasks.create({ content: 'Write the report', projectId: project.id, priority: 1, dueDate: new Date().toISOString().slice(0, 10) })
+        await rea.tasks.create({ content: 'Call the bank', projectId: null })
+      })
+      await page.reload()
+      const nav = page.getByRole('navigation', { name: 'Main navigation' })
+      await expect(nav).toBeVisible()
+      for (const view of ['Inbox', 'Today', 'Upcoming', 'Productivity', 'Archived']) {
+        await nav.getByRole('button', { name: new RegExp(`^${view}`) }).click()
+        await page.waitForTimeout(300)
+        await check(view)
+      }
+      await nav.getByRole('button', { name: /^Inbox/ }).click()
+      await page.getByText('Call the bank', { exact: true }).click()
+      await expect(page.getByRole('dialog', { name: 'Task details' })).toBeVisible()
+      await check('task panel')
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('q')
+      await expect(page.getByRole('dialog', { name: 'Add task' })).toBeVisible()
+      await check('quick add')
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Preferences', exact: true }).click()
+      const preferences = page.getByRole('dialog', { name: 'Preferences' })
+      for (const section of ['General', 'Desktop', 'Theme', 'Sidebar', 'Productivity', 'Reminders', 'Notifications', 'Backups', 'Updates']) {
+        await preferences.getByRole('navigation').getByRole('button', { name: section, exact: true }).click()
+        await check(`preferences ${section}`)
+      }
+      expect(leftovers).toEqual([])
     } finally {
       await closeApp(handle)
     }

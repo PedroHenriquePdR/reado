@@ -1,3 +1,6 @@
+import { EMPTY_VIEW_HISTORY, viewHistoryBack, viewHistoryForward, viewHistoryPush, type ViewHistory } from '../lib/viewHistory'
+import { playCompleteSound } from '../lib/sound'
+import { startPageView } from '../lib/startPage'
 import { goalReached } from '../lib/productivity'
 import { create } from 'zustand'
 import { projectDescendantIds } from '@shared/project-tree'
@@ -55,6 +58,9 @@ export interface QuickAddDefaults {
   priority?: 1 | 2 | 3 | 4
   /** Files opened with the ReaDo (plan E19b): attached to the new task. */
   attachments?: PickedFile[]
+  /** Text and description of a reado://quick-add link (plan E28b). */
+  content?: string
+  description?: string
 }
 
 interface AppState {
@@ -101,6 +107,7 @@ interface AppState {
   searchOpen: boolean
   commandOpen: boolean
   preferencesOpen: boolean
+  preferencesSection: string
   shortcutsHelpOpen: boolean
   completedOpen: boolean
   /** On-screen messages, oldest first (lib/toasts). */
@@ -120,6 +127,10 @@ interface AppState {
   archiveProject: (id: string) => Promise<boolean>
   restoreArchivedProject: (id: string) => Promise<boolean>
   setActiveView: (view: ActiveView) => void
+  /** Back and forward between views (Alt+← and Alt+→, plan E51d). */
+  viewHistory: ViewHistory
+  goBack: () => void
+  goForward: () => void
   /**
    * `focus`: the panel opens with that field focused (keys Ctrl+E, l, c and
    * Shift+!, plan E41a).
@@ -147,13 +158,16 @@ interface AppState {
   closeTask: () => void
   openQuickAdd: (defaults?: QuickAddDefaults) => void
   closeQuickAdd: () => void
-  openSearch: () => void
+  /** Opens the Quick Find, with a text already typed (reado://search, plan E28b). */
+  openSearch: (query?: string) => void
+  searchInitialQuery: string
   /** The Quick Find shows everything, or only the commands (Ctrl+Shift+P). */
   searchMode: 'all' | 'commands'
   closeSearch: () => void
   openCommandPalette: () => void
   closeCommandPalette: () => void
-  openPreferences: () => void
+  /** Opens the Preferences, on a section (plan E50; default Geral). */
+  openPreferences: (section?: string) => void
   closePreferences: () => void
   openShortcutsHelp: () => void
   closeShortcutsHelp: () => void
@@ -375,6 +389,21 @@ async function completionMessage(settings: AppSettings, keep: (productivity: Pro
   return `${t('toasts.completed')} · ${t(reached === 'daily' ? 'productivity.celebrateDaily' : 'productivity.celebrateWeekly')}`
 }
 
+/** What changes when the view changes: the view and what belonged to the old one. */
+function leaveView(view: ActiveView): Partial<AppState> {
+  return {
+    activeView: view,
+    // A request belongs to the view it was made in (plan E41).
+    listRequest: null,
+    selectedTaskId: null,
+    searchOpen: false,
+    commandOpen: false,
+    preferencesOpen: false,
+    shortcutsHelpOpen: false,
+    completedOpen: false
+  }
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   loaded: false,
   error: null,
@@ -434,6 +463,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   searchOpen: false,
   commandOpen: false,
   preferencesOpen: false,
+  preferencesSection: 'general',
+  viewHistory: EMPTY_VIEW_HISTORY,
+  searchInitialQuery: '',
   shortcutsHelpOpen: false,
   completedOpen: false,
   toasts: [],
@@ -454,7 +486,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         settings: snapshot.settings,
         locale: snapshot.locale,
         recurringCompletedToday: snapshot.recurringCompletedToday,
-        collapsedTaskIds: keepCollapsed(get().collapsedTaskIds, snapshot.tasks)
+        collapsedTaskIds: keepCollapsed(get().collapsedTaskIds, snapshot.tasks),
+        // The "Página inicial" preference (plan E50c; Today by default).
+        activeView: startPageView(snapshot.settings.startPage, snapshot.projects, snapshot.labels, snapshot.filters)
       })
       void get().refreshHistoryStatus()
       // Once per installation: saved filters whose query reads differently
@@ -646,8 +680,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       void get().refreshHistoryStatus()
       get().notify(
         result.movedToInbox > 0
-          ? `${result.count} tarefa(s) restaurada(s); ${result.movedToInbox} foram para a Caixa de entrada porque o projeto está arquivado ou foi excluído`
-          : `${result.count} tarefa(s) restaurada(s)`,
+          ? currentT()('archiveView.restoredMoved', { count: result.count, moved: result.movedToInbox })
+          : currentT()('archiveView.restored', { count: result.count }),
         'success'
       )
       return true
@@ -672,7 +706,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             : state.activeView
       }))
       get().notify(
-        `Projeto arquivado (${result.count} tarefa(s))`,
+        currentT()('archiveView.projectArchived', { count: result.count }),
         'success'
       )
       return true
@@ -688,7 +722,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       await get().refresh()
       await get().refreshArchive()
       void get().refreshHistoryStatus()
-      get().notify('Projeto restaurado', 'success')
+      get().notify(currentT()('archiveView.projectRestored'), 'success')
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -741,17 +775,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setActiveView: (view) =>
-    set({
-      activeView: view,
-      // A request belongs to the view it was made in (plan E41).
-      listRequest: null,
-      selectedTaskId: null,
-      searchOpen: false,
-      commandOpen: false,
-      preferencesOpen: false,
-      shortcutsHelpOpen: false,
-      completedOpen: false
-    }),
+    set((state) => ({
+      viewHistory: viewHistoryPush(state.viewHistory, state.activeView, view),
+      ...leaveView(view)
+    })),
+
+  goBack: () => {
+    const step = viewHistoryBack(get().viewHistory, get().activeView)
+    if (step) set({ viewHistory: step.history, ...leaveView(step.view) })
+  },
+
+  goForward: () => {
+    const step = viewHistoryForward(get().viewHistory, get().activeView)
+    if (step) set({ viewHistory: step.history, ...leaveView(step.view) })
+  },
 
   openTask: (id, options) =>
     set({
@@ -780,8 +817,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   // One Quick Find (plan E46, decision 25): Ctrl+K searches with the commands
   // mixed in; Ctrl+Shift+P opens it on the commands. Both remember which
   // task row had the focus, for that task's commands.
-  openSearch: () =>
+  openSearch: (query = '') =>
     set({
+      searchInitialQuery: typeof query === 'string' ? query : '',
       paletteTaskId: focusedTaskId(),
       searchMode: 'all',
       searchOpen: true,
@@ -804,9 +842,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     }),
   closeCommandPalette: () => set({ searchOpen: false }),
 
-  openPreferences: () =>
+  openPreferences: (section = 'general') =>
     set({
       preferencesOpen: true,
+      preferencesSection: section,
       searchOpen: false,
       quickAddOpen: false,
       commandOpen: false,
@@ -933,6 +972,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       // A recurring completion advanced the task and its subtasks and logged
       // a completion shown under "Concluídas": reload everything.
       if (task.isRecurring && completed) void get().refresh()
+      // In a task of its own: creating the AudioContext the first time takes
+      // ~30 ms, which made completing a long task (seen in the E36 pass).
+      if (completed && get().settings.completedSound) setTimeout(playCompleteSound, 0)
       if (completed) void get().notifyUndoable(await completionMessage(get().settings, (productivity) => set({ productivity })))
       else void get().refreshHistoryStatus()
       return task

@@ -69,7 +69,8 @@ export function SearchDialog(): React.JSX.Element | null {
   const commands = usePaletteCommands()
   const inputRef = useAutoFocus<HTMLInputElement>(searchOpen)
 
-  const [query, setQuery] = useState('')
+  const initialQuery = useAppStore((state) => state.searchInitialQuery)
+  const [query, setQuery] = useState(initialQuery)
   // The input answers every key; results over 10 000 tasks follow at a lower priority (E36g).
   const deferredQuery = useDeferredValue(query)
   const [activeIndex, setActiveIndex] = useState(0)

@@ -152,6 +152,21 @@ test.describe('acessibilidade (axe)', () => {
         found['exportar CSV'] = await seriousViolations(page)
         await page.keyboard.press('Escape')
 
+        // v0.9.0: the preferences in two panes (E50), every section, and the
+        // shortcut recorder while recording (E27a).
+        await page.getByRole('button', { name: 'Preferências' }).click()
+        const preferences = page.getByRole('dialog', { name: 'Preferências' })
+        const sections = preferences.getByRole('navigation', { name: 'Seções das preferências' })
+        for (const section of ['Geral', 'Desktop', 'Tema', 'Barra lateral', 'Produtividade', 'Lembretes', 'Notificações', 'Backups', 'Atualizações']) {
+          await sections.getByRole('button', { name: section, exact: true }).click()
+          found[`preferências: ${section}`] = await seriousViolations(page)
+        }
+        await sections.getByRole('button', { name: 'Desktop', exact: true }).click()
+        await preferences.getByRole('button', { name: /^Mostrar \/ ocultar o ReaDo/ }).click()
+        found['gravador de atalho'] = await seriousViolations(page)
+        await page.keyboard.press('Escape')
+        await page.keyboard.press('Escape')
+
         expect(found).toEqual({
           lista: [],
           painel: [],
@@ -168,7 +183,17 @@ test.describe('acessibilidade (axe)', () => {
           atividade: [],
           'produtividade (karma)': [],
           'menu do projeto (barra lateral)': [],
-          'exportar CSV': []
+          'exportar CSV': [],
+          'preferências: Geral': [],
+          'preferências: Desktop': [],
+          'preferências: Tema': [],
+          'preferências: Barra lateral': [],
+          'preferências: Produtividade': [],
+          'preferências: Lembretes': [],
+          'preferências: Notificações': [],
+          'preferências: Backups': [],
+          'preferências: Atualizações': [],
+          'gravador de atalho': []
         })
       } finally {
         await closeApp(handle)

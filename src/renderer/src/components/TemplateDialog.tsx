@@ -4,6 +4,7 @@ import { useAutoFocus } from '../lib/hooks'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
+import { useT } from '../lib/useT'
 import styles from './TemplateDialog.module.css'
 
 interface TemplateDialogProps {
@@ -17,6 +18,7 @@ export function TemplateDialog({
   template,
   onCancel
 }: TemplateDialogProps): React.JSX.Element | null {
+  const t = useT()
   const createProjectFromTemplate = useAppStore((state) => state.createProjectFromTemplate)
   const deleteTemplate = useAppStore((state) => state.deleteTemplate)
   const [name, setName] = useState(template?.name ?? '')
@@ -48,7 +50,7 @@ export function TemplateDialog({
       <Dialog
         open={open}
         onClose={onCancel}
-        label="Usar template"
+        label={t('templateDialog.title')}
         overlayClassName={styles.overlay}
         className={styles.dialog}
         onSubmit={(event) => {
@@ -56,13 +58,14 @@ export function TemplateDialog({
           void submit()
         }}
       >
-        <h2 className={styles.title}>Usar template</h2>
+        <h2 className={styles.title}>{t('templateDialog.title')}</h2>
         <p className={styles.description}>
-          “{template.name}” · {template.sectionCount} seção(ões) · {template.taskCount} tarefa(s)
+          “{template.name}” · {t('templateDialog.sections', { count: template.sectionCount })} ·{' '}
+          {t('templateDialog.tasks', { count: template.taskCount })}
         </p>
 
         <label className={styles.label} htmlFor={nameId}>
-          Nome do novo projeto
+          {t('templateDialog.projectName')}
         </label>
         <input
           ref={inputRef}
@@ -73,10 +76,7 @@ export function TemplateDialog({
           disabled={busy}
         />
 
-        <p className={styles.note}>
-          Tarefas, subtarefas, prioridades, etiquetas e seções serão copiadas. Datas não são
-          incluídas.
-        </p>
+        <p className={styles.note}>{t('templateDialog.note')}</p>
 
         <div className={styles.actions}>
           <button
@@ -84,22 +84,22 @@ export function TemplateDialog({
             className={styles.deleteButton}
             onClick={() => setConfirmDelete(true)}
           >
-            Excluir template
+            {t('templateDialog.delete')}
           </button>
           <span className={styles.spacer} />
           <button type="button" className={styles.cancel} onClick={onCancel}>
-            Cancelar
+            {t('common.cancel')}
           </button>
           <button type="submit" className={styles.confirm} disabled={busy || !name.trim()}>
-            {busy ? 'Criando…' : 'Criar projeto'}
+            {busy ? t('templateDialog.creating') : t('templateDialog.create')}
           </button>
         </div>
       </Dialog>
       <ConfirmDialog
         open={confirmDelete}
-        title="Excluir template?"
-        description={`O template “${template.name}” será removido. Projetos já criados não são afetados.`}
-        confirmLabel="Excluir template"
+        title={t('templateDialog.deleteTitle')}
+        description={t('templateDialog.deleteDescription', { name: template.name })}
+        confirmLabel={t('templateDialog.delete')}
         danger
         onCancel={() => setConfirmDelete(false)}
         onConfirm={async () => {

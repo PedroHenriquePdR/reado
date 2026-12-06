@@ -363,6 +363,11 @@ try {
   const app = await electron.launch({ executablePath: executable, args: appArgs, env })
   const page = await app.firstWindow()
   await page.waitForLoadState('domcontentloaded')
+  // The app opens on its start page (Today since plan E50c): to the Inbox.
+  await page
+    .getByRole('navigation', { name: 'Navegação principal' })
+    .getByRole('button', { name: /^Caixa de entrada/ })
+    .click()
   await page.getByRole('heading', { name: 'Caixa de entrada', exact: true }).waitFor()
   await app.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows()[0]
@@ -405,7 +410,12 @@ try {
   await shot('06-calendar.png')
 
   await page.getByRole('button', { name: 'Preferências' }).click()
-  await page.getByRole('dialog', { name: 'Preferências' }).getByRole('heading', { name: 'Atualizações' }).scrollIntoViewIfNeeded()
+  // Two panes since plan E50: the Updates section from the navigation.
+  await page
+    .getByRole('dialog', { name: 'Preferências' })
+    .getByRole('navigation', { name: 'Seções das preferências' })
+    .getByRole('button', { name: 'Atualizações', exact: true })
+    .click()
   await page.waitForTimeout(250)
   await shot('07-updates.png')
   await page.keyboard.press('Escape')

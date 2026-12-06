@@ -28,8 +28,14 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}): QuickAddState {
   const projects = useAppStore((state) => state.projects)
   const sections = useAppStore((state) => state.sections)
   const smartDates = useAppStore((state) => state.settings.smartDateRecognition)
-  const [value, setRawValue] = useState('')
-  const [description, setDescription] = useState<string | null>(null)
+  // Date preferences (plan E50a/b).
+  const dateFormat = useAppStore((state) => state.settings.dateFormat)
+  const nextWeekDay = useAppStore((state) => state.settings.nextWeekDay)
+  const weekendStartDay = useAppStore((state) => state.settings.weekendStartDay)
+  const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
+  // A reado://quick-add link may come filled in (plan E28b).
+  const [value, setRawValue] = useState(defaults.content ?? '')
+  const [description, setDescription] = useState<string | null>(defaults.description ?? null)
   const [datesOff, setDatesOff] = useState(false)
 
   const parseText = useCallback(
@@ -38,9 +44,13 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}): QuickAddState {
         projects,
         sections,
         defaultProjectId: defaults.projectId ?? null,
-        parseDates: smartDates && !datesOff
+        parseDates: smartDates && !datesOff,
+        dateFormat,
+        nextWeekDay,
+        weekendStartDay,
+        startOfWeek
       }),
-    [projects, sections, defaults.projectId, smartDates, datesOff]
+    [projects, sections, defaults.projectId, smartDates, datesOff, dateFormat, nextWeekDay, weekendStartDay, startOfWeek]
   )
   const parsed = useMemo(() => parseText(value), [parseText, value])
   const project = parsed.projectId

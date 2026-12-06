@@ -1,3 +1,4 @@
+import { mainT } from '../i18n'
 import { app, dialog } from 'electron'
 import {
   existsSync,
@@ -17,6 +18,7 @@ import {
   mergeBackup as mergeBackupPayload,
   parseBackup,
   restoreBackup,
+  type BackupFile,
   type FileStore
 } from './backup-core'
 import { getSqlite } from './database'
@@ -49,14 +51,22 @@ function writeFileAtomically(path: string, content: string): void {
   renameSync(temporary, path)
 }
 
-export function writeBackupToFile(filePath: string): { path: string; tables: number } {
-  const payload = buildBackup(getSqlite(), {
+/** The backup of the database as it is now. */
+export function buildCurrentBackup(): BackupFile {
+  return buildBackup(getSqlite(), {
     appVersion: app.getVersion(),
     readAttachment: (storedPath) =>
       storedPath && existsSync(storedPath) ? readFileSync(storedPath) : null
   })
+}
+
+export function writeBackupPayload(filePath: string, payload: BackupFile): { path: string; tables: number } {
   writeFileAtomically(filePath, JSON.stringify(payload, null, 2))
   return { path: filePath, tables: Object.keys(payload.tables).length }
+}
+
+export function writeBackupToFile(filePath: string): { path: string; tables: number } {
+  return writeBackupPayload(filePath, buildCurrentBackup())
 }
 
 /**
@@ -84,9 +94,9 @@ function backupBeforeImport(): void {
 
 export async function exportBackup(): Promise<{ path: string | null }> {
   const result = await dialog.showSaveDialog({
-    title: 'Exportar backup do ReaDo',
+    title: mainT()('system.dialogs.exportBackup'),
     defaultPath: backupFileName(),
-    filters: [{ name: 'Backup JSON', extensions: ['json'] }]
+    filters: [{ name: mainT()('system.dialogs.backupFiles'), extensions: ['json'] }]
   })
   if (result.canceled || !result.filePath) {
     return { path: null }
@@ -97,9 +107,9 @@ export async function exportBackup(): Promise<{ path: string | null }> {
 
 export async function importBackup(): Promise<{ path: string | null; imported: boolean }> {
   const result = await dialog.showOpenDialog({
-    title: 'Importar backup do ReaDo',
+    title: mainT()('system.dialogs.importBackup'),
     properties: ['openFile'],
-    filters: [{ name: 'Backup JSON', extensions: ['json'] }]
+    filters: [{ name: mainT()('system.dialogs.backupFiles'), extensions: ['json'] }]
   })
   if (result.canceled || result.filePaths.length === 0) {
     return { path: null, imported: false }
@@ -133,9 +143,9 @@ export async function mergeBackup(): Promise<{
   summary: BackupMergeSummary | null
 }> {
   const result = await dialog.showOpenDialog({
-    title: 'Mesclar backup do ReaDo',
+    title: mainT()('system.dialogs.mergeBackup'),
     properties: ['openFile'],
-    filters: [{ name: 'Backup JSON', extensions: ['json'] }]
+    filters: [{ name: mainT()('system.dialogs.backupFiles'), extensions: ['json'] }]
   })
   if (result.canceled || result.filePaths.length === 0) {
     return { path: null, imported: false, summary: null }

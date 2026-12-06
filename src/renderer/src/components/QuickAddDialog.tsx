@@ -47,7 +47,7 @@ export function QuickAddDialog(): React.JSX.Element {
     <Dialog
       open
       onClose={closeQuickAdd}
-      label="Adicionar tarefa"
+      label={t('mainView.addTask')}
       overlayClassName={styles.overlay}
       className={styles.dialog}
     >
@@ -74,8 +74,8 @@ export function QuickAddDialog(): React.JSX.Element {
             onSelect={(event) => picker.syncCaret(event.currentTarget.selectionStart)}
             onPaste={paste.onPaste}
             {...picker.inputProps}
-            placeholder="Adicionar tarefa… ex.: Revisar proposta amanhã às 15h @trabalho p1 #Projetos"
-            aria-label="Adicionar tarefa"
+            placeholder={t('quickAddText.placeholder')}
+            aria-label={t('mainView.addTask')}
           />
           <LimitCounter length={value.length} limit={LIMITS.taskContent} />
         </div>
@@ -105,28 +105,28 @@ export function QuickAddDialog(): React.JSX.Element {
         ) : (
           <div className={styles.examples}>
             <span>
-              <strong>amanhã</strong>, <strong>sexta 15h</strong>, <strong>toda segunda</strong>
+              <strong>{t('quickAddText.example1')}</strong>, <strong>{t('quickAddText.example2')}</strong>, <strong>{t('quickAddText.example3')}</strong>
             </span>
             <span>
-              <strong>@etiqueta</strong> · <strong>p1</strong> · <strong>#Projeto</strong>
+              <strong>{t('quickAddText.exampleLabel')}</strong> · <strong>p1</strong> · <strong>{t('quickAddText.exampleProject')}</strong>
             </span>
           </div>
         )}
 
         <div className={styles.footer}>
           <span className={styles.hint}>
-            <kbd>Enter</kbd> adicionar · <kbd>Esc</kbd> fechar
+            <kbd>Enter</kbd> {t('quickAddText.enterAdds')} · <kbd>Esc</kbd> {t('quickAddText.escCloses')}
           </span>
           <div className={styles.actions}>
             <button type="button" className={styles.cancel} onClick={closeQuickAdd}>
-              Cancelar
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               className={styles.confirm}
               disabled={busy || !parsed.content.trim()}
             >
-              Adicionar tarefa
+              {t('mainView.addTask')}
             </button>
           </div>
         </div>

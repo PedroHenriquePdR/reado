@@ -4,6 +4,116 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.9.0] — 2026-12-06
+
+### Preferências mais próximas do Todoist (E50, ajuste)
+
+- **Interruptores como no original:** o título em cima, o interruptor à esquerda com "Ativado"/"Desativado" e a explicação embaixo.
+- **Barra lateral:** caixas de seleção com o ícone de cada visão, e "Mostrar contador de tarefas" com um exemplo.
+- **Tema:** "Aparência" com Claro, Escuro e Sistema lado a lado.
+- **Produtividade:** os objetivos diário e semanal com o rótulo em cima do campo; "Dias de folga" como título.
+- **Lembretes:** "Enviar lembrete de teste" com a explicação e o botão "Testar notificação".
+
+### Passe de desempenho e de acessibilidade (v0.9.0)
+
+- **Concluir uma tarefa ficou mais leve:** o som de conclusão passou a tocar depois que a lista responde. Antes, a primeira conclusão criava o áudio no mesmo passo e travava a interface por uns 60 ms.
+- **Acessibilidade:** o campo de gravar atalho agora tem um nome que inclui o que ele mostra ("Gravar atalho" ou as teclas), como pede a WCAG 2.5.3, e funciona com controle por voz.
+
+### Preparo da assinatura de código (E3)
+
+- O build está pronto para assinar no macOS (com notarização) e no Windows assim que houver certificados: basta cadastrar os secrets no GitHub. Sem eles, os instaladores continuam saindo sem assinatura, como antes.
+- O CI confere a assinatura quando ela existe, e o guia [docs/ASSINATURA.md](docs/ASSINATURA.md) explica os secrets, a renovação e a expiração.
+
+### Documentação e screenshots (E10)
+
+- Screenshots refeitas com o diálogo de Preferências novo (o script abre a Caixa de entrada, porque o app agora começa em Hoje).
+- README, matriz de testes manuais e auditoria apontam para as seções novas das Preferências (Backups, Atualizações).
+- Guia de desenvolvimento: as regras de i18n da v0.9.0, os helpers novos de E2E e três armadilhas (aceleradores de menu, atalho global que captura a tecla, Esc dentro de diálogo).
+
+### Diálogos do sistema e atualizações no idioma da interface (E27c2, parte 3)
+
+- **Diálogos de arquivo:** anexar, exportar, importar e mesclar backup, exportar atividade e escolher a pasta do backup, no idioma escolhido. O nome sugerido para o Markdown da Atividade também segue o idioma.
+- **Atualizações:** as mensagens (versão disponível, baixando, pronta para instalar, erros) também.
+- **Banco de uma versão mais nova:** o aviso que aparece antes de abrir os dados segue o idioma do sistema, porque a preferência ainda não pode ser lida.
+
+### Interface em inglês (E27c2, parte 2)
+
+- **Tudo em inglês:** painel da tarefa, listas, títulos das visões, estados vazios, Preferências, ações em massa, Adicionar tarefa (com exemplos em inglês), templates, Arquivados, etiquetas e mensagens.
+- **Plurais certos** onde antes havia "(s)": "2 selecionadas", "Excluir 3 tarefas?", "1 tarefa restaurada".
+- **Exemplos no idioma:** os exemplos de consulta do diálogo de filtro seguem o idioma da interface; as palavras-chave dos dois idiomas continuam valendo.
+- A dica do primeiro uso agora aponta para Preferências → Backups (antes, "Dados", que não existe mais).
+
+### Seletor de idioma e datas no idioma da interface (E27c2, parte 1)
+
+- **Idioma** em Preferências → Geral, o primeiro campo, como no Todoist: Seguir o sistema, Português (Brasil) ou English. A troca vale na hora, inclusive para o menu da aplicação e a bandeja.
+- **Instalações novas** seguem o idioma do sistema; as que já existiam continuam em português até a pessoa trocar.
+- **Datas** ("Today", "Dec 7", horas e meses) seguem o idioma da interface.
+- O catálogo em inglês está completo. Alguns textos da interface ainda aparecem em português no inglês; eles vão para o catálogo na próxima parte.
+
+### Bandeja como a do Todoist e iniciar com o sistema no Linux (E51, parte 2)
+
+- **Bandeja:**
+  - Abrir o ReaDo e Adicionar tarefa (com os atalhos globais ao lado);
+  - as tarefas atrasadas e de hoje, com uma bolinha da cor da prioridade (até 10, depois "Ver todas"), com o título longo cortado em 50 caracteres;
+  - a navegação (só as visões que a barra lateral mostra) e Concluídas;
+  - Favoritos, Preferências, "Manter na bandeja" e Sair.
+  - Os textos acompanham o idioma, e o menu se atualiza quando as tarefas mudam e à meia-noite.
+- **Iniciar com o sistema no Linux:** o ReaDo grava um arquivo em `~/.config/autostart` (antes a opção não fazia nada no Linux).
+- **Iniciar minimizado:** com "Iniciar com o sistema" ligado, o ReaDo pode abrir só na bandeja, nos três sistemas. Sem bandeja, a janela abre mesmo assim.
+
+### Menu da aplicação, zoom, impressão e janela no topo (E51, parte 1)
+
+- **Menu também no Linux e no Windows**, como o do Todoist:
+  - Arquivo: Preferências, Imprimir, Fechar janela e Sair;
+  - Editar: recortar, copiar, colar, colar sem formatação e selecionar tudo;
+  - Exibir: voltar, avançar, recarregar, zoom e tela cheia;
+  - Janela: minimizar e manter no topo;
+  - Ajuda: atalhos de teclado, registros do app e "Sobre".
+  - A barra de menu agora fica visível, como no original.
+- **Zoom:** `Ctrl+=` (também `Ctrl+Shift+=` e o + do teclado numérico), `Ctrl+-` e `Ctrl+0`, guardado para a próxima vez.
+- **Voltar e avançar** entre visões com `Alt+←` e `Alt+→` (no macOS, `Cmd+[` e `Cmd+]`); estão também na paleta de comandos.
+- **Manter no topo** com `Ctrl+F11`, guardado.
+- **Imprimir** a visão atual com `Ctrl+P`, sem a barra lateral; o quadro não é impresso, como no original, e mostra uma nota.
+- **Correção:** no calendário do mês, em janelas mais baixas, o "+N mais" de um dia ficava cortado. Agora as semanas têm altura para três tarefas e o "+N mais", e o mês rola quando não cabe.
+
+### Contador no Windows e deep links completos (E28)
+
+- **Windows:** o ícone na barra de tarefas mostra um selo com o número de tarefas para hoje (1 a 9, depois 9+) e a dica "N tarefas para hoje", como o Todoist. Antes, o Windows não mostrava contador.
+- **Deep links:**
+  - `reado://section/<id>` (o "Copiar link" da seção) abre o projeto na seção;
+  - novos: `filter/<id>`, `search?query=`, `productivity`, `completed`, `archive` e `activity`;
+  - `reado://quick-add` aceita `content`, `description`, `date` e `priority`, como o `openquickadd` do Todoist, e abre o Adicionar tarefa já preenchido.
+- **Avisos:** um link para algo que não existe mais, ou que o ReaDo não reconhece, mostra um aviso, em vez de não fazer nada.
+
+### Atalhos globais e backup automático configuráveis (E27a/b)
+
+- **Atalhos globais:** em Preferências → Desktop, grave o atalho de "Mostrar / ocultar o ReaDo" (como no Todoist; sem padrão) e o de "Adicionar tarefa de qualquer lugar" (padrão Ctrl+Espaço). Clique no campo e pressione as teclas; Esc cancela e o X limpa. Um atalho em uso por outro aplicativo, ou repetido entre os dois, é recusado com o motivo, e o anterior continua valendo.
+- **Backup automático:**
+  - frequência de 6 horas, 12 horas ou uma vez por dia;
+  - quantidade de cópias guardadas;
+  - "Fazer backup agora";
+  - a lista dos backups automáticos com "Mostrar na pasta".
+- **Só quando algo mudou:** o backup automático é pulado quando os dados são os mesmos da cópia mais recente, como no original. Preferências desta máquina não contam como mudança.
+- A seção Backups segue o original: o texto, o backup automático e a lista em cima, e o backup manual embaixo.
+- O código do diálogo de Preferências voltou ao estilo do projeto (aspas simples, sem ponto e vírgula), que a parte 2 do E50 tinha trocado.
+
+### Preferências como no Todoist (E50, parte 2)
+
+- **Dois painéis:** as seções ficam à esquerda (Geral, Desktop, Tema, Barra lateral, Produtividade, Lembretes, Notificações, Backups e Atualizações), com busca, e a seção escolhida à direita, como nas Configurações do Todoist.
+- **Aplica na hora:** cada mudança vale assim que é feita. Os botões Salvar, Cancelar e "Restaurar padrões" saíram, como no original.
+- **Geral:** página inicial, formato da hora e da data, início da semana, próxima semana, fim de semana, datas inteligentes, efeitos sonoros e, em Avançado, reabrir subtarefas.
+- **Barra lateral:** mostrar ou esconder cada visão fixa e as contagens.
+- O link de metas na Produtividade abre direto na seção Produtividade.
+
+### Preferências gerais do Todoist: as regras (E50, parte 1)
+
+- **Página inicial:** o ReaDo passa a abrir em Hoje, como o Todoist, e `g h` vai para a página inicial. Dá para escolher outra visão, projeto, etiqueta ou filtro.
+- **Próxima semana e fim de semana:** "próxima semana" agora é a segunda-feira da semana seguinte, como no original (antes, +7 dias). O dia da próxima semana e o do fim de semana podem ser trocados, e valem no Adicionar tarefa e nos menus de agendar.
+- **Formato da data:** "3/2" é 3 de fevereiro (dia antes do mês) ou 2 de março (mês antes do dia), conforme a preferência. Antes "3/2" não era reconhecido. Uma fração no meio do texto ("Comer 1/2 pizza") continua sendo só texto.
+- **Barra lateral:** as visões fixas podem ser escondidas, e os números, desligados.
+- **Som ao concluir:** um som curto, próprio do ReaDo, ao concluir uma tarefa (ligado por padrão, como no original).
+- As opções aparecem nas Preferências, com o novo diálogo, na próxima parte.
+
 ## [0.8.0] — 2026-12-06
 
 ### Conferido com um export real do Todoist

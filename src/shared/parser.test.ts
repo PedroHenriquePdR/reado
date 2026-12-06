@@ -82,8 +82,9 @@ describe('parseQuickAdd', () => {
   })
 
   it('interpreta próxima semana, próximo mês e fim de semana', () => {
+    // "Next week" is next Monday by default, as the original (plan E50b).
     expect(parseQuickAdd('Planejar viagem semana que vem', { now: NOW }).dueDate).toBe(
-      '2026-12-11'
+      '2026-12-07'
     )
     expect(parseQuickAdd('Renovar domínio próximo mês', { now: NOW }).dueDate).toBe(
       '2027-01-04'

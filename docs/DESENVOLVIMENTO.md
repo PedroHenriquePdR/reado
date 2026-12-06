@@ -37,7 +37,7 @@ workflow Build com a opção `e2e_windows`, ou, numa máquina Windows, aponte
 `npx playwright test --grep @windows`.
 
 **Seus dados do ReaDo** (tarefas, projetos) não estão no Git: ficam na pasta de
-dados do app em cada computador. Para levar, use **Preferências → Dados →
+dados do app em cada computador. Para levar, use **Preferências → Backups →
 Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
 
 ## Comandos
@@ -70,9 +70,16 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
   zod, fixtures, factories e teste de migração). Próxima versão livre: 20.
 - **Lógica nova em funções puras** (`src/shared/`, `src/renderer/src/lib/`): o
   Vitest roda sem DOM. A interface é provada pelo E2E.
-- **Textos de interface** nascem no catálogo `src/shared/i18n/pt-BR.ts` (o `en`
-  é parcial e cai no pt-BR). Ao migrar textos de um arquivo, rode
-  `node scripts/check-i18n.mjs --update` para baixar a catraca.
+- **Textos de interface** nascem nos dois catálogos, `src/shared/i18n/pt-BR.ts`
+  e `en.ts`, desde a v0.9.0 (E27c2). Um teste falha se o `en` não tiver uma
+  chave do pt-BR ou se os `{parâmetros}` forem diferentes.
+  - No React, use `useT()`. Fora dele (formatadores, seletores), use `uiT()` e
+    `intlLocale()` de `src/renderer/src/lib/locale.ts`. Nunca escreva
+    `'pt-BR'` fixo num `Intl`.
+  - No main, use `mainT()`. Antes de o banco abrir, use `bootT()`.
+  - Plural: `{ one, other }` com `{count}`, nunca "(s)".
+  - A catraca `node scripts/check-i18n.mjs` não deixa o número de textos fixos
+    subir; ao migrar, rode com `--update` para baixá-la.
 - **Desfazer:** toda escrita passa por `logChange`/`mutation()`; ação nova entra
   em `src/shared/history-actions.ts` e nos normalizers de
   `src/main/history-payload.ts` (que aceitam payloads antigos).
@@ -88,8 +95,13 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
   atualizar o builder: o teste `backup-builder.db.test.ts` compara as colunas
   com o esquema real.
 - **E2E:** use os helpers de `e2e/helpers.ts` (`openPanel`, `openTaskMenu`,
-  `schedule`, `expectToast`, `launchApp(perfil, { language: 'en' })`). Teste
-  que deve rodar também no Windows leva `{ tag: '@windows' }`.
+  `schedule`, `expectToast`, `openPreferences(page, 'Seção')`,
+  `launchApp(perfil, { language: 'en' })`). Teste que deve rodar também no
+  Windows leva `{ tag: '@windows' }`.
+  - O app abre em Hoje (a página inicial), e o `launchApp` clica na Caixa de
+    entrada. Use `keepStartPage: true` para ficar em Hoje.
+  - `env` passa variáveis ao app, por exemplo `XDG_CONFIG_HOME` no perfil.
+    Nunca deixe um teste gravar no `~/.config` real.
 
 ## Armadilhas conhecidas
 
@@ -103,6 +115,16 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
   corpo com `gh api -X PATCH repos/PedroHenriquePdR/reado/pulls/N -f base=main -F body=@arquivo.md`.
 - **`gh pr merge --match-head-commit`** exige o SHA completo.
 - **O primeiro `.deb`** baixa o `fpm` (precisa de rede).
+- **Aceleradores de menu × teclas no renderer:** no Linux e no Windows, o
+  acelerador do menu consome a tecla antes da página, e as teclas do Playwright
+  nunca disparam aceleradores nativos. Tecla que precisa de teste fica no
+  renderer, e o menu mostra o atalho com `registerAccelerator: false` (E51d).
+- **Atalho global registrado captura a tecla no sistema inteiro**, inclusive
+  na própria janela. Para gravar um atalho, pause os globais
+  (`desktop:pause-shortcuts`, E27a).
+- **Esc dentro de um diálogo:** registre uma camada (`useLayer`) para o
+  elemento que precisa do Esc; senão, a camada de baixo fecha o diálogo
+  inteiro (E27a).
 - No **macOS**, o build do CI às vezes falha por binding opcional não baixado;
   rodar o job de novo resolve.
 
@@ -137,7 +159,7 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
 
 | Pasta | Conteúdo |
 |---|---|
-| `src/main/` | processo principal: banco (`db/`), IPC (`ipc/`), desfazer (`history*.ts`), lembretes, updater, rede, logger |
+| `src/main/` | processo principal: banco (`db/`), IPC (`ipc/`), desfazer (`history*.ts`), lembretes, updater, rede, logger; puros e testados: menu (`app-menu.ts`), bandeja (`tray-menu.ts`), atalhos globais (`shortcuts.ts`), autostart (`autostart.ts`) |
 | `src/preload/` | ponte tipada entre renderer e main |
 | `src/renderer/src/` | React: `components/`, `lib/` (lógica pura da UI), `store/` (Zustand), `styles/` |
 | `src/shared/` | lógica pura comum: datas, parser, recorrência, filtros, paleta, árvore de projetos, i18n, tipos da API |

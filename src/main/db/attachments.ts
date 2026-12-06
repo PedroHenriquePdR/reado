@@ -1,3 +1,4 @@
+import { mainT } from '../i18n'
 import { app, dialog, shell } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, statSync, unlinkSync } from 'node:fs'
 import { basename, join } from 'node:path'
@@ -37,8 +38,8 @@ function toAttachment(row: typeof attachments.$inferSelect): Attachment {
 
 export async function pickAttachmentFiles(): Promise<PickedFile[]> {
   const result = await dialog.showOpenDialog({
-    title: 'Anexar arquivos',
-    buttonLabel: 'Anexar',
+    title: mainT()('system.dialogs.attach'),
+    buttonLabel: mainT()('system.dialogs.attachButton'),
     properties: ['openFile', 'multiSelections']
   })
   if (result.canceled) return []

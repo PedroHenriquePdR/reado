@@ -226,3 +226,34 @@ kbd {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Printing the current view (plan E51c): the view alone, on white. */
+@media print {
+  [data-region='sidebar'],
+  [role='dialog'],
+  [role='alertdialog'],
+  [role='status'],
+  [role='alert'] {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #root,
+  [data-region='view'] {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  /* As the original, the board does not print: a note says why. */
+  [data-board] > * {
+    display: none !important;
+  }
+
+  [data-board]::before {
+    content: attr(data-print-note);
+    color: #000;
+    font-size: 14px;
+  }
+}

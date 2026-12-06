@@ -58,6 +58,12 @@ export const IPC = {
   desktopHideQuickAdd: 'desktop:hide-quick-add',
   desktopQuickAddDone: 'desktop:quick-add-done',
   desktopQuickAddShortcut: 'desktop:quick-add-shortcut',
+  desktopShortcuts: 'desktop:shortcuts',
+  desktopSetShortcut: 'desktop:set-shortcut',
+  desktopPauseShortcuts: 'desktop:pause-shortcuts',
+  backupRunNow: 'backup:run-now',
+  backupListAutomatic: 'backup:list-automatic',
+  backupShowFile: 'backup:show-file',
   desktopOpenLogs: 'desktop:open-logs',
   backupExport: 'backup:export',
   backupImport: 'backup:import',
@@ -94,5 +100,12 @@ export const EVENTS = {
   historyChanged: 'history:status-changed',
   updateStatus: 'updates:status-changed',
   /** Files opened with the ReaDo, staged (plan E19b). */
-  openFiles: 'app:open-files'
+  openFiles: 'app:open-files',
+  /** reado://search, reado://quick-add?… and a link that leads nowhere (plan E28b). */
+  openSearch: 'app:open-search',
+  openQuickAdd: 'app:open-quick-add',
+  deepLinkInvalid: 'app:deep-link-invalid',
+  /** Menu View › Back / Forward and Help › Keyboard shortcuts (plan E51). */
+  viewHistory: 'app:view-history',
+  openShortcutsHelp: 'app:open-shortcuts-help'
 } as const

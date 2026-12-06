@@ -1,3 +1,4 @@
+import { nextWeekDate, weekendDate, type IsoWeekday } from './schedule'
 import * as chrono from 'chrono-node'
 import { addDays, addMonths, formatDateKey, parseDateKey, startOfDay } from './date'
 import { firstOccurrenceOnOrAfter, monthlyDayRule } from './recurrence'
@@ -18,7 +19,14 @@ export interface QuickAddContext {
    * recognition" setting, or a date given back to the title in the preview).
    */
   parseDates?: boolean
+  /** Date preferences (plan E50a/b): numeric order, next week, weekend. */
+  dateFormat?: 'dmy' | 'mdy'
+  nextWeekDay?: IsoWeekday
+  weekendStartDay?: IsoWeekday
+  startOfWeek?: 'monday' | 'sunday'
 }
+
+type DatePrefs = Pick<QuickAddContext, 'dateFormat' | 'nextWeekDay' | 'weekendStartDay' | 'startOfWeek'>
 
 /** Due date found in a text (plan E13b), and what is left of the text. */
 export interface ParsedDue {
@@ -766,14 +774,44 @@ function extractRelativeDateTime(
   return { rest: text, match: null }
 }
 
+/**
+ * "3/2" and "3/2/2027" by the date format of the preferences (plan E50a):
+ * day first by default; an impossible date tries the other order.
+ */
+function extractNumericDate(text: string, now: Date, format: 'dmy' | 'mdy'): { rest: string; match: DateMatch | null } {
+  const found = /(?<![\p{L}\p{N}_/])(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?![\p{L}\p{N}_/])/u.exec(text)
+  if (!found) return { rest: text, match: null }
+  // "Comer 1/2 pizza" is a fraction (E33): a date ends the text or comes
+  // before a time or a quick add token.
+  const after = text.slice(found.index + found[0].length).trimStart()
+  if (after && !/^(?:às|as|at|\d|[#@!{%*/\[,;.])/iu.test(after)) return { rest: text, match: null }
+  const first = Number(found[1])
+  const second = Number(found[2])
+  const year = found[3] ? (found[3].length === 2 ? 2000 + Number(found[3]) : Number(found[3])) : null
+  const build = (day: number, month: number): Date | null => {
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null
+    const fits = (y: number): Date => new Date(y, month - 1, day)
+    const date = year !== null ? fits(year) : nextMonth(now, fits)
+    return date.getDate() === day ? date : null
+  }
+  const date = format === 'mdy' ? (build(second, first) ?? build(first, second)) : (build(first, second) ?? build(second, first))
+  if (!date) return { rest: text, match: null }
+  return {
+    rest: stripDateSpan(text, found.index, found[0].length),
+    match: { dateKey: formatDateKey(date), text: found[0], index: found.index }
+  }
+}
+
 function extractRelativeDate(
   text: string,
-  now: Date
+  now: Date,
+  prefs: DatePrefs = {}
 ): { rest: string; match: DateMatch | null } {
   const phrasePatterns: Array<{ regex: RegExp; build: () => Date }> = [
     {
-      regex: words('pr[oó]xima\\s+semana|semana\\s+que\\s+vem'),
-      build: () => addDays(startOfDay(now), 7)
+      // The chosen day of the next week (plan E50b; Monday by default).
+      regex: words('pr[oó]xima\\s+semana|semana\\s+que\\s+vem|next\\s+week'),
+      build: () => parseDateKey(nextWeekDate(now, prefs.nextWeekDay, prefs.startOfWeek))
     },
     {
       regex: words('pr[oó]ximo\\s+m[eê]s|m[eê]s\\s+que\\s+vem'),
@@ -792,8 +830,9 @@ function extractRelativeDate(
       }
     },
     {
-      regex: words('fim\\s+de\\s+semana|final\\s+de\\s+semana'),
-      build: () => nextWeekday(now, 'SA')
+      // The weekend day of the preferences (plan E50b; Saturday by default).
+      regex: words('fim\\s+de\\s+semana|final\\s+de\\s+semana|(?:this\\s+)?weekend'),
+      build: () => parseDateKey(weekendDate(now, prefs.weekendStartDay))
     }
   ]
 
@@ -1030,7 +1069,7 @@ function extractRecurrenceBounds(
 
 export function parseDue(
   text: string,
-  options: { now?: Date; baseDate?: string | null } = {}
+  options: { now?: Date; baseDate?: string | null; prefs?: DatePrefs } = {}
 ): ParsedDue {
   const now = options.now ?? new Date()
   let working = text.replace(/\s{2,}/g, ' ').trim()
@@ -1066,7 +1105,10 @@ export function parseDue(
   const extractedRelativeDateTime = extractRelativeDateTime(working, now)
   working = extractedRelativeDateTime.rest
 
-  const extractedRelative = extractRelativeDate(working, now)
+  const extractedNumeric = extractNumericDate(working, now, options.prefs?.dateFormat ?? 'dmy')
+  working = extractedNumeric.rest
+
+  const extractedRelative = extractRelativeDate(working, now, options.prefs ?? {})
   working = extractedRelative.rest
 
   const extractedNamed = extractNamedDate(working, now)
@@ -1124,6 +1166,7 @@ export function parseDue(
       ? formatDateKey(extractedRelativeDateTime.match.date)
       : null) ??
     extractedExtra.match?.dateKey ??
+    extractedNumeric.match?.dateKey ??
     extractedNamed.match?.dateKey ??
     extractedRelative.match?.dateKey ??
     extractedWeekday.match?.dateKey ??
@@ -1163,6 +1206,7 @@ export function parseDue(
       recurrenceText,
       extractedRelativeDateTime.match?.text,
       extractedExtra.match?.text,
+      extractedNumeric.match?.text,
       extractedNamed.match?.text,
       extractedRelative.match?.text,
       extractedWeekday.match?.text,
@@ -1369,7 +1413,16 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
   const due: ParsedDue =
     context.parseDates === false
       ? { dueDate: null, dueDatetime: null, dueString: null, recurrence: null, recurrenceMode: 'due', rest: working, clear: false }
-      : parseDue(working, { now, baseDate: context.baseDate })
+      : parseDue(working, {
+          now,
+          baseDate: context.baseDate,
+          prefs: {
+            dateFormat: context.dateFormat,
+            nextWeekDay: context.nextWeekDay,
+            weekendStartDay: context.weekendStartDay,
+            startOfWeek: context.startOfWeek
+          }
+        })
   // "sem data" alone clears a date in the picker; in quick add it is a title.
   if (!due.clear) working = due.rest
   const project = findProject(projectName, projects)

@@ -115,6 +115,7 @@ import { TaskComposer } from './TaskComposer'
 import { TaskRow } from './TaskRow'
 import { ViewOptionsButton } from './ViewOptionsButton'
 import styles from './MainView.module.css'
+import { intlLocale } from '../lib/locale'
 
 const TASK_PAGE_SIZE = 200
 /** Rows a view mounts in its first render, then per slice (E36). */
@@ -785,8 +786,8 @@ export function MainView(): React.JSX.Element {
               className={styles.historyButton}
               onClick={() => void undo()}
               disabled={!history.canUndo}
-              aria-label="Desfazer"
-              title="Desfazer (Ctrl+Z)"
+              aria-label={t('mainView.undo')}
+              title={t('mainView.undoTitle')}
             >
               <Undo2 size={15} />
             </button>
@@ -794,8 +795,8 @@ export function MainView(): React.JSX.Element {
               className={styles.historyButton}
               onClick={() => void redo()}
               disabled={!history.canRedo}
-              aria-label="Refazer"
-              title="Refazer (Ctrl+Shift+Z)"
+              aria-label={t('mainView.redo')}
+              title={t('mainView.redoTitle')}
             >
               <Redo2 size={15} />
             </button>
@@ -807,8 +808,8 @@ export function MainView(): React.JSX.Element {
                   if (selectionMode) exitSelection()
                   else setSelectionMode(true)
                 }}
-                aria-label="Selecionar tarefas"
-                title="Selecionar várias tarefas"
+                aria-label={t('mainView.select')}
+                title={t('mainView.selectTitle')}
               >
                 <ListChecks size={15} />
               </button>
@@ -1036,10 +1037,10 @@ export function MainView(): React.JSX.Element {
           <button
             className={styles.addButton}
             onClick={() => openQuickAdd(defaults)}
-            title="Adicionar tarefa (Q)"
+            title={t('mainView.addTaskTitle')}
           >
             <Plus size={15} strokeWidth={2.4} />
-            <span>Adicionar tarefa</span>
+            <span>{t('mainView.addTask')}</span>
           </button>
         </div>
       </header>
@@ -1251,11 +1252,11 @@ export function MainView(): React.JSX.Element {
           ) : null}
           <PromptDialog
             open={addSectionOpen}
-            title="Adicionar seção"
-            description="Agrupe tarefas dentro deste projeto."
-            label="Nome da seção"
-            placeholder="Ex.: Esta semana"
-            confirmLabel="Adicionar seção"
+            title={t('mainView.addSection')}
+            description={t('mainView.addSectionDescription')}
+            label={t('mainView.sectionName')}
+            placeholder={t('mainView.sectionPlaceholder')}
+            confirmLabel={t('mainView.addSection')}
             onCancel={() => setAddSectionOpen(false)}
             onSubmit={async (name) => {
               const section = await createSection({ projectId: view.project!.id, name })
@@ -1264,11 +1265,11 @@ export function MainView(): React.JSX.Element {
           />
           <PromptDialog
             open={saveTemplateOpen}
-            title="Salvar como template"
-            description="Cria um modelo reutilizável com as seções, tarefas, subtarefas, prioridades e etiquetas deste projeto."
-            label="Nome do template"
+            title={t('mainView.saveTemplate')}
+            description={t('mainView.saveTemplateDescription')}
+            label={t('mainView.templateName')}
             initialValue={view.project.name}
-            confirmLabel="Salvar template"
+            confirmLabel={t('mainView.saveTemplateConfirm')}
             onCancel={() => setSaveTemplateOpen(false)}
             onSubmit={async (name) => {
               const template = await createTemplateFromProject({
@@ -1276,7 +1277,7 @@ export function MainView(): React.JSX.Element {
                 name
               })
               if (template) {
-                notify(`Template “${template.name}” criado`, 'success')
+                notify(t('mainView.templateCreated', { name: template.name }), 'success')
                 return true
               }
               return false
@@ -1300,9 +1301,9 @@ export function MainView(): React.JSX.Element {
           />
           <ConfirmDialog
             open={confirmDeleteFilter}
-            title="Excluir filtro?"
-            description={`O filtro “${view.filter.name}” será removido. As tarefas não são afetadas.`}
-            confirmLabel="Excluir filtro"
+            title={t('mainView.deleteFilterTitle')}
+            description={t('mainView.deleteFilterDescription', { name: view.filter.name })}
+            confirmLabel={t('mainView.deleteFilter')}
             danger
             onCancel={() => setConfirmDeleteFilter(false)}
             onConfirm={async () => {
@@ -1321,9 +1322,9 @@ export function MainView(): React.JSX.Element {
           />
           <ConfirmDialog
             open={confirmDeleteLabel}
-            title="Excluir etiqueta?"
-            description={`A etiqueta “${view.label.name}” será removida de todas as tarefas. As tarefas não serão excluídas.`}
-            confirmLabel="Excluir etiqueta"
+            title={t('mainView.deleteLabelTitle')}
+            description={t('mainView.deleteLabelDescription', { name: view.label.name })}
+            confirmLabel={t('mainView.deleteLabel')}
             danger
             onCancel={() => setConfirmDeleteLabel(false)}
             onConfirm={async () => {
@@ -1500,6 +1501,7 @@ function TaskGroup({
     <section
       className={clsx(styles.group, sectionDragOver && section && styles.groupDropTarget)}
       data-group={group.id}
+      data-section-id={section?.id}
       onDragOver={(event) => {
         if (!section) return
         if (!Array.from(event.dataTransfer.types).includes('application/x-reado-section')) return
@@ -1524,8 +1526,8 @@ function TaskGroup({
                 event.dataTransfer.effectAllowed = 'move'
               }}
               onDragEnd={() => setSectionDragOver(false)}
-              aria-label="Reordenar seção"
-              title="Arrastar para reordenar"
+              aria-label={t('mainView.reorderSection')}
+              title={t('mainView.dragToReorder')}
             >
               <GripVertical size={13} />
             </button>
@@ -1691,10 +1693,12 @@ function TaskGroup({
                   setVisibleCount((current) => Math.min(rows.length, current + TASK_PAGE_SIZE))
                 }
               >
-                Mostrar mais tarefas
+                {t('mainView.showMore')}
                 <span>
-                  {visibleCount.toLocaleString('pt-BR')} de{' '}
-                  {rows.length.toLocaleString('pt-BR')}
+                  {t('mainView.showMoreCount', {
+                    shown: visibleCount.toLocaleString(intlLocale()),
+                    total: rows.length.toLocaleString(intlLocale())
+                  })}
                 </span>
               </button>
             </div>
@@ -1710,7 +1714,7 @@ function TaskGroup({
             ) : (
               <button className={styles.addRow} onClick={() => setAdding('bottom')}>
                 <Plus size={14} />
-                <span>Adicionar tarefa</span>
+                <span>{t('mainView.addTask')}</span>
               </button>
             )
           ) : null}
@@ -1721,21 +1725,21 @@ function TaskGroup({
         <>
           <PromptDialog
             open={renameOpen}
-            title="Renomear seção"
-            label="Nome da seção"
+            title={t('mainView.renameSection')}
+            label={t('mainView.sectionName')}
             initialValue={section.name}
-            confirmLabel="Salvar"
+            confirmLabel={t('common.save')}
             onCancel={() => setRenameOpen(false)}
             onSubmit={async (name) => Boolean(await updateSection({ id: section.id, name }))}
           />
           <ConfirmDialog
             open={deleteOpen}
-            title="Excluir seção?"
+            title={t('mainView.deleteSectionTitle')}
             description={t('sections.deleteBody', {
               name: section.name,
               count: sectionTaskCount
             })}
-            confirmLabel="Excluir seção"
+            confirmLabel={t('mainView.deleteSection')}
             danger
             onCancel={() => setDeleteOpen(false)}
             onConfirm={async () => {
@@ -1878,7 +1882,7 @@ function CompletedSection({
       >
         {completedOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         <CheckCircle2 size={14} />
-        <span>Concluídas</span>
+        <span>{t('mainView.completed')}</span>
         <span className={styles.groupCount}>{count}</span>
       </button>
       {completedOpen ? (
@@ -1929,6 +1933,7 @@ function AddTaskFooter({
   defaults: QuickAddDefaults
   addRequest?: { position: 'top' | 'bottom'; nonce: number } | null
 }): React.JSX.Element {
+  const t = useT()
   const [adding, setAdding] = useState(false)
   useEffect(() => {
     if (addRequest) setAdding(true)
@@ -1945,7 +1950,7 @@ function AddTaskFooter({
       ) : (
         <button className={styles.addRow} onClick={() => setAdding(true)}>
           <Plus size={14} />
-          <span>Adicionar tarefa</span>
+          <span>{t('mainView.addTask')}</span>
         </button>
       )}
     </div>
@@ -1965,27 +1970,27 @@ function Onboarding({
       <span className={styles.onboardingIcon}>
         <CheckCircle2 size={26} strokeWidth={2} />
       </span>
-      <h2 className={styles.onboardingTitle}>Bem-vindo ao ReaDo</h2>
+      <h2 className={styles.onboardingTitle}>{t('mainView.welcome')}</h2>
       <p className={styles.onboardingText}>
         {t('onboarding.text')}
       </p>
       <div className={styles.onboardingTips}>
-        <span><kbd>Q</kbd> Adicionar tarefa</span>
-        <span><kbd>Ctrl</kbd> <kbd>K</kbd> Buscar</span>
-        <span><kbd>?</kbd> Ver todos os atalhos</span>
+        <span><kbd>Q</kbd> {t('mainView.addTask')}</span>
+        <span><kbd>Ctrl</kbd> <kbd>K</kbd> {t('mainView.search')}</span>
+        <span><kbd>?</kbd> {t('mainView.allShortcuts')}</span>
       </div>
       <div className={styles.onboardingActions}>
         <button className={styles.onboardingPrimary} onClick={onAdd}>
           <Plus size={14} />
-          Criar primeira tarefa
+          {t('mainView.firstTask')}
         </button>
         <button className={styles.onboardingSecondary} onClick={onShortcuts}>
           <Keyboard size={14} />
-          Ver atalhos
+          {t('mainView.seeShortcuts')}
         </button>
       </div>
       <p className={styles.onboardingHint}>
-        Faça backup local em Preferências → Dados.
+        {t('mainView.backupHint')}
       </p>
     </div>
   )
@@ -2000,6 +2005,7 @@ function EmptyState({
   description: string
   onAdd: () => void
 }): React.JSX.Element {
+  const t = useT()
   return (
     <div className={styles.empty}>
       <div className={styles.emptyIcon}>
@@ -2009,7 +2015,7 @@ function EmptyState({
       <p className={styles.emptyText}>{description}</p>
       <button className={styles.emptyButton} onClick={onAdd}>
         <Plus size={14} />
-        Adicionar tarefa
+        {t('mainView.addTask')}
       </button>
     </div>
   )

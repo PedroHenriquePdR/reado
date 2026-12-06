@@ -21,6 +21,10 @@ protocols:
     schemes:
       - reado
 win:
+  # Plan E3b: the certificate comes only from the environment (WIN_CSC_LINK,
+  # WIN_CSC_KEY_PASSWORD). publisherName is NOT set here: with it, the
+  # updater would refuse unsigned updates. The signed CI build passes it on
+  # the command line (see .github/workflows/build.yml and docs/ASSINATURA.md).
   icon: build/icon.ico
   target:
     - nsis
@@ -28,6 +32,12 @@ win:
 mac:
   category: public.app-category.productivity
   icon: build/icon.png
+  # Plan E3a: signing and notarization come only from the environment
+  # (CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD,
+  # APPLE_TEAM_ID); without them the build is unsigned, as before.
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
   target:
     - dmg
     - zip

@@ -19,9 +19,3 @@ export const PRIORITY_COLORS: Record<number, string> = {
   4: 'var(--priority-4)'
 }
 
-export const PRIORITY_LABELS: Record<number, string> = {
-  1: 'Prioridade 1',
-  2: 'Prioridade 2',
-  3: 'Prioridade 3',
-  4: 'Prioridade 4'
-}

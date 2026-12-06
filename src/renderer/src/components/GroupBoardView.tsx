@@ -54,7 +54,7 @@ export function GroupBoardView({ groups, now, timeFormat }: { groups: ViewGroup[
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCorners} accessibility={dndA11y} onDragEnd={(event) => void onDragEnd(event)}>
-      <div className={styles.board} data-board="">
+      <div className={styles.board} data-board="" data-print-note={t('print.boardNote')}>
         {groups.map((group) => (
           <GroupColumn key={group.id} group={group}>
             {group.tasks.slice(0, CARD_LIMIT).map((node) => (

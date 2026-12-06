@@ -30,3 +30,16 @@ export function automaticBackupsToPrune(
     .slice(Math.max(0, keep))
     .map((file) => file.name)
 }
+
+/** The first automatic backup waits this long after the app opens. */
+export const AUTO_BACKUP_INITIAL_DELAY_MS = 5_000
+
+/**
+ * When the next automatic backup is due (plan E27b): the interval after the
+ * newest one, or soon after opening when there is none or it is overdue.
+ */
+export function autoBackupDelay(lastBackupMs: number | null, nowMs: number, intervalHours: number): number {
+  if (lastBackupMs === null) return AUTO_BACKUP_INITIAL_DELAY_MS
+  const due = lastBackupMs + intervalHours * 3_600_000 - nowMs
+  return Math.max(AUTO_BACKUP_INITIAL_DELAY_MS, due)
+}

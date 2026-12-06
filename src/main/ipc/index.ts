@@ -8,9 +8,10 @@ import { atomic } from '../db/helpers'
 import { getSnapshot } from '../db/snapshot'
 import { listCompletions, productivityStats } from '../db/completions'
 import { listPriorityReview, resetPriorities } from '../db/priority-review'
-import { currentLocale } from '../i18n'
+import { currentLocale, mainT } from '../i18n'
 import { exportBackup, importBackup, mergeBackup } from '../db/backup'
-import { runAutoBackup } from '../auto-backup'
+import { listAutomaticBackups, runAutoBackup, startAutoBackup } from '../auto-backup'
+import type { ShortcutStatus } from '../shortcuts'
 import {
   archiveProject,
   archiveSection,
@@ -117,6 +118,9 @@ import {
   sectionReorderSchema,
   sectionUpdateSchema,
   settingsUpdateSchema,
+  setShortcutSchema,
+  pauseShortcutsSchema,
+  backupFileSchema,
   stageImageSchema,
   stagePathsSchema,
   taskCreateManySchema,
@@ -130,7 +134,7 @@ import {
 } from './validation'
 
 export interface DesktopActions {
-  setBadge: (count: number) => void
+  setBadge: (count: number, overlay: string | null) => void
   showMainWindow: () => void
   hideQuickAdd: () => void
   quickAddDone: () => void
@@ -141,6 +145,18 @@ export interface DesktopActions {
   testReminder: () => boolean
   /** The global quick add shortcut in effect, for the Preferences (E10). */
   quickAddShortcut: () => string | null
+  /** Both global shortcuts in effect, and why one is missing (plan E27a). */
+  shortcuts: () => ShortcutStatus
+  setShortcut: (kind: 'quickAdd' | 'showApp', accelerator: string | null) => ShortcutStatus
+  /** Shows an automatic backup in the file manager (plan E27b). */
+  showBackupFile: (path: string) => void
+  pauseShortcuts: (paused: boolean) => void
+  /** Start with the system: login item, or the Linux autostart file (E51f). */
+  applyLoginItem: () => void
+  /** Data or settings changed: the tray menu is built again (E51g). */
+  dataChanged: () => void
+  /** The interface language changed: menus and tray again (plan E27c2). */
+  languageChanged: () => void
   /** Opens userData/logs in the file manager; '' or the error text (E2d). */
   openLogs: () => Promise<string>
 }
@@ -197,11 +213,19 @@ function register(
  * Synchronous database write: runs in one transaction and becomes at most
  * one undo step (plan E30a), so a failure in the middle leaves nothing behind.
  */
+/** Called after every write (plan E51g: the tray lists today's tasks). */
+let afterWrite: () => void = () => undefined
+
 function registerWrite(channel: string, handler: (payload: unknown) => unknown): void {
-  register(channel, (payload) => atomic(() => handler(payload)))
+  register(channel, (payload) => {
+    const result = atomic(() => handler(payload))
+    afterWrite()
+    return result
+  })
 }
 
 export function registerIpcHandlers(desktop: DesktopActions): void {
+  afterWrite = () => desktop.dataChanged()
   register(IPC.bootstrap, () => getSnapshot(currentLocale()))
 
   registerWrite(IPC.taskCreate, (payload) => createTask(taskCreateSchema.parse(payload)))
@@ -290,11 +314,23 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.settingsUpdate, (payload) => {
     const patch = settingsUpdateSchema.parse(payload).patch
     const settings = updateSettings(patch)
-    if (patch.openAtLogin !== undefined) {
-      app.setLoginItemSettings({ openAtLogin: settings.openAtLogin })
+    if (patch.openAtLogin !== undefined || patch.startMinimized !== undefined) {
+      desktop.applyLoginItem()
     }
+    // The tray shows the sidebar's views and "Manter na bandeja" (E51g).
+    desktop.dataChanged()
+    if (patch.language !== undefined) desktop.languageChanged()
     if (patch.autoBackup !== undefined || patch.backupFolder !== undefined) {
       runAutoBackup()
+    }
+    // The schedule follows the interval, retention, switch and folder (E27b).
+    if (
+      patch.autoBackup !== undefined ||
+      patch.backupFolder !== undefined ||
+      patch.backupIntervalHours !== undefined ||
+      patch.backupKeep !== undefined
+    ) {
+      startAutoBackup()
     }
     return settings
   })
@@ -358,7 +394,10 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.desktopSetBadge, (payload) => {
     const count = Number((payload as { count?: unknown } | null)?.count ?? 0)
     const safe = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
-    desktop.setBadge(safe)
+    // The Windows overlay drawn by the renderer (E28a): a small PNG or nothing.
+    const image = (payload as { image?: unknown } | null)?.image
+    const overlay = typeof image === 'string' && image.length < 20_000 && image.startsWith('data:image/png;base64,') ? image : null
+    desktop.setBadge(safe, overlay)
     return { count: safe }
   })
   register(IPC.desktopCopyText, (payload) => {
@@ -409,6 +448,26 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
 
   register(IPC.todoistImport, () => pickAndImportTodoist())
   register(IPC.desktopQuickAddShortcut, () => ({ accelerator: desktop.quickAddShortcut() }))
+  register(IPC.desktopShortcuts, () => desktop.shortcuts())
+  register(IPC.desktopSetShortcut, (payload) => {
+    const { kind, accelerator } = setShortcutSchema.parse(payload)
+    return desktop.setShortcut(kind, accelerator)
+  })
+  register(IPC.desktopPauseShortcuts, (payload) => {
+    const { paused } = pauseShortcutsSchema.parse(payload)
+    desktop.pauseShortcuts(paused)
+    return { paused }
+  })
+  register(IPC.backupRunNow, () => runAutoBackup({ force: true }))
+  register(IPC.backupListAutomatic, () => listAutomaticBackups().map(({ name, time }) => ({ name, time })))
+  register(IPC.backupShowFile, (payload) => {
+    const { name } = backupFileSchema.parse(payload)
+    // Only a file of the list: the renderer never sends a path.
+    const file = listAutomaticBackups().find((item) => item.name === name)
+    if (!file) throw new Error('backup not found')
+    desktop.showBackupFile(file.path)
+    return { shown: true }
+  })
   register(IPC.desktopOpenLogs, async () => {
     const error = await desktop.openLogs()
     if (error) throw new Error(error)
@@ -424,7 +483,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.backupExport, () => exportBackup())
   register(IPC.backupChooseFolder, async () => {
     const result = await dialog.showOpenDialog({
-      title: 'Escolher pasta para backup automático',
+      title: mainT()('system.dialogs.chooseBackupFolder'),
       properties: ['openDirectory', 'createDirectory']
     })
     if (result.canceled || result.filePaths.length === 0) return { path: null }

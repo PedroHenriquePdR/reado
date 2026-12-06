@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.8.0">
+  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.9.0">
     <img src="https://img.shields.io/github/v/release/PedroHenriquePdR/reado?label=release&color=dc4c3e" alt="Release" />
   </a>
   <a href="https://github.com/PedroHenriquePdR/reado/actions/workflows/build.yml">
@@ -24,18 +24,18 @@
   <img src="docs/screenshots/01-inbox.png" width="900" alt="Caixa de entrada do ReaDo" />
 </p>
 
-## Download — v0.8.0
+## Download — v0.9.0
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.8.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.8.0/ReaDo-0.8.0-x64.exe) |
-| macOS arm64 | [`ReaDo-0.8.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.8.0/ReaDo-0.8.0-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.8.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.8.0/ReaDo-0.8.0-x86_64.AppImage) |
-| Ubuntu/Debian amd64 | [`ReaDo-0.8.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.8.0/ReaDo-0.8.0-amd64.deb) |
+| Windows x64 | [`ReaDo-0.9.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.9.0/ReaDo-0.9.0-x64.exe) |
+| macOS arm64 | [`ReaDo-0.9.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.9.0/ReaDo-0.9.0-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.9.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.9.0/ReaDo-0.9.0-x86_64.AppImage) |
+| Ubuntu/Debian amd64 | [`ReaDo-0.9.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.9.0/ReaDo-0.9.0-amd64.deb) |
 
-[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.8.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.8.0/SHA256SUMS-v0.8.0.txt) · [Changelog](CHANGELOG.md)
+[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.9.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.9.0/SHA256SUMS-v0.9.0.txt) · [Changelog](CHANGELOG.md)
 
-No Ubuntu, instale o `.deb` com `sudo apt install ./ReaDo-0.8.0-amd64.deb`: o ReaDo aparece no menu de aplicativos e as dependências vêm junto.
+No Ubuntu, instale o `.deb` com `sudo apt install ./ReaDo-0.9.0-amd64.deb`: o ReaDo aparece no menu de aplicativos e as dependências vêm junto.
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
@@ -95,8 +95,12 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 
 ### Desktop
 
-- Tray, “ficar na bandeja”, badge e deep links `reado://`.
-- Quick add global com `Ctrl+Space` em janela própria (ou `Ctrl+Shift+Space`, se o primeiro estiver ocupado; as Preferências mostram o que está valendo).
+- Interface em português ou inglês (Preferências → Geral → Idioma, ou seguir o sistema), inclusive menus, bandeja, diálogos e datas.
+- Menu da aplicação também no Linux e no Windows (Arquivo, Editar, Exibir, Janela e Ajuda), zoom com `Ctrl+=`/`Ctrl+-`/`Ctrl+0` (guardado), imprimir a visão (`Ctrl+P`), voltar e avançar entre visões (`Alt+←`/`Alt+→`) e manter a janela no topo (`Ctrl+F11`), como no Todoist.
+- Bandeja como a do Todoist: abrir, adicionar tarefa, as tarefas de hoje e atrasadas (com a prioridade), navegação, favoritos, preferências, “Manter na bandeja” e sair.
+- Iniciar com o sistema também no Linux (arquivo em `~/.config/autostart`) e “Iniciar minimizado” (só na bandeja), nos três sistemas.
+- Tray, “ficar na bandeja”, badge (no Windows, o selo no ícone da barra de tarefas) e deep links `reado://`: visões (`today`, `inbox`, `upcoming`, `productivity`, `completed`, `archive`, `activity`), itens (`task/<id>`, `project/<id>`, `section/<id>`, `label/<id>`, `filter/<id>`), `search?query=`, `preferences` e `quick-add` (aceita `content`, `description`, `date` e `priority`, como o `openquickadd` do Todoist).
+- Quick add global com `Ctrl+Space` em janela própria (ou `Ctrl+Shift+Space`, se o primeiro estiver ocupado). Em Preferências → Desktop dá para gravar outro atalho e um atalho para mostrar ou ocultar o ReaDo, como no Todoist.
 - Teclado em tudo: ↑/↓ entre tarefas, Enter abre, `Ctrl+Enter` conclui, `1`–`4` prioridade, `D` data, `M` mover, e ajuda integrada (`?`).
 - Registros do app (log) para relatar problemas.
 - Tema claro, escuro ou automático.
@@ -107,7 +111,7 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 - Backup JSON com anexos em base64.
 - Importação, restauração e **mesclagem incremental** de backups.
 - Importação do Todoist em CSV e JSON, atômica, com relatório do que ficou de fora.
-- Backup automático local a cada 6 horas, mantendo os 30 mais recentes.
+- Backup automático local a cada 6 horas, 12 horas ou uma vez por dia (padrão: 6 horas), mantendo as cópias mais recentes (padrão: 30). Pula quando nada mudou; "Fazer backup agora" e a lista ficam em Preferências → Backups.
 
 ### Atualizações
 
@@ -124,7 +128,7 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 4. **Linux:** dê permissão de execução ao AppImage e abra.
 5. **Ubuntu/Debian:** `sudo apt install ./ReaDo-<versão>-amd64.deb`.
 
-O banco é criado vazio em cada instalação. Para levar dados de outra instalação, use **Preferências → Dados → Importar** ou **Mesclar**.
+O banco é criado vazio em cada instalação. Para levar dados de outra instalação, use **Preferências → Backups → Importar** ou **Mesclar**.
 
 ## Atualizações
 
@@ -195,6 +199,7 @@ npm run test:e2e
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.9.0](docs/release-notes-v0.9.0.md)
 - [Notas da v0.8.0](docs/release-notes-v0.8.0.md)
 - [Notas da v0.7.0](docs/release-notes-v0.7.0.md)
 - [Notas da v0.6.0](docs/release-notes-v0.6.0.md)
@@ -206,7 +211,7 @@ npm run test:e2e
 ## Status
 
 - M1–M6 e M9 concluídos.
-- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco); as v0.5.0, v0.6.0, v0.7.0 e v0.8.0 ainda sem teste manual; roteiro completo e macOS pendentes.
+- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco) e um teste da v0.7.0 pelo mantenedor, sem roteiro registrado; as v0.5.0, v0.6.0, v0.8.0 e v0.9.0 ainda sem teste manual; roteiro completo e macOS pendentes.
 - **M8:** assinatura e notarização pendentes de certificados.
 - **M10:** token do GitHub exposto revogado em 05/12/2026; falta a revisão pós-revogação. Correções de rede e do updater entregues na v0.3.1.
 

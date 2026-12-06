@@ -42,7 +42,10 @@ jobs:
 
     runs-on: ${{ matrix.os }}
     env:
-      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # Plan E3c: signing only for release tags and only when the secrets
+      # exist; otherwise the build stays unsigned, as before.
+      SIGN_MAC: ${{ startsWith(github.ref, 'refs/tags/') && secrets.MAC_CSC_LINK != '' && matrix.os == 'macos-latest' }}
+      SIGN_WIN: ${{ startsWith(github.ref, 'refs/tags/') && secrets.WIN_CSC_LINK != '' && matrix.os == 'windows-latest' }}
 
     steps:
       - uses: actions/checkout@v7
@@ -60,7 +63,51 @@ jobs:
 
       - run: npm audit --omit=dev --audit-level=high
 
-      - run: npm run ${{ matrix.script }}
+      - name: Package (unsigned)
+        if: env.SIGN_MAC != 'true' && env.SIGN_WIN != 'true'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run ${{ matrix.script }}
+
+      - name: Package (signed macOS)
+        if: env.SIGN_MAC == 'true'
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: npm run ${{ matrix.script }}
+
+      - name: Package (signed Windows)
+        if: env.SIGN_WIN == 'true'
+        shell: bash
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          WIN_PUBLISHER_NAME: ${{ secrets.WIN_PUBLISHER_NAME }}
+        # publisherName only on a signed build (plan E3b): with it the updater
+        # checks the signature of every update.
+        run: npm run ${{ matrix.script }} -- "-c.win.publisherName=$WIN_PUBLISHER_NAME"
+
+      - name: Verify signature (macOS)
+        if: env.SIGN_MAC == 'true'
+        shell: bash
+        run: |
+          APP=$(find release -maxdepth 3 -name 'ReaDo.app' -type d | head -n 1)
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          spctl --assess --type execute --verbose=4 "$APP"
+          xcrun stapler validate "$APP"
+
+      - name: Verify signature (Windows)
+        if: env.SIGN_WIN == 'true'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem -Path release -Filter 'ReaDo-*.exe' | Select-Object -First 1 -ExpandProperty FullName
+          $signtool = Get-ChildItem -Path "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+            Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1 -ExpandProperty FullName
+          & $signtool verify /pa /v $setup
+          if ($LASTEXITCODE -ne 0) { throw "signature check failed" }
 
       - name: Smoke test packaged app (Linux)
         if: runner.os == 'Linux'

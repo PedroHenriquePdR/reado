@@ -237,7 +237,7 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
     await page.locator('[data-task-id]').first().getByRole('button', { name: 'Selecionar tarefa', exact: true }).click()
     const bulkBar = page.getByRole('toolbar', { name: 'Ações em lote' })
     await bulkBar.getByRole('button', { name: 'Selecionar tudo' }).click()
-    await expect(bulkBar.getByText('500 selecionada(s)')).toBeVisible()
+    await expect(bulkBar.getByText('500 selecionadas')).toBeVisible()
     const bulkMs = await clickAndWait(
       { scope: '[role="toolbar"][aria-label="Ações em lote"]', text: 'Concluir' },
       { gone: '[data-task-id] button[aria-label="Concluir tarefa"]' }

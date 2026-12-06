@@ -1721,3 +1721,224 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - a data do comentário no `note`;
     - a data absoluta em ISO, enquanto o original escreve "Dez 31". As duas voltam pela importação.
 - [x] Release v0.8.0 publicada a pedido do mantenedor (06/12/2026). M7 da v0.8.0 pendente.
+- [x] Início da v0.9.0 (branch `release/v0.9.0`).
+- [x] E50, parte 1 (regras), commit `feat: preferências gerais do Todoist, as regras (E50)`.
+  - **Original conferido** (Configurações → Geral, só leitura):
+    - Página inicial;
+    - Data e Hora: fuso, formato da hora, formato da data (MM/DD ou DD/MM), começo da semana, próxima semana e fim de semana;
+    - Reconhecimento inteligente de datas, Efeitos sonoros e, em Avançado, Redefinir subtarefas;
+    - o diálogo tem dois painéis (seções à esquerda, com busca) e aplica na hora, sem botão Salvar (parte 2).
+  - **`schedule.ts`:** `nextWeekDate` (o dia escolhido da semana seguinte, contada pelo `startOfWeek`) e `weekendDate`.
+    - Usados pelo `quickScheduleDate` e pelo parser. O parser ganhou "next week" e "weekend" antes do chrono.
+    - **Mudança:** "próxima semana" deixou de ser +7 dias e passou a ser a segunda seguinte, como a ajuda do original. Dois testes antigos mudaram por isso.
+  - **`extractNumericDate`:** "d/m" ou "m/d" pelo `dateFormat`, e tenta a outra ordem quando a data é impossível.
+    - Uma fração seguida de palavra comum fica no texto, para manter a precisão do E33 ("Comer 1/2 pizza").
+    - Antes, "3/2" não era reconhecido.
+  - **Preferências portáteis** (checklist de setting): `dateFormat`, `nextWeekDay`, `weekendStartDay`, `startPage` (padrão Hoje, a doc do original), `sidebarHidden`, `sidebarCounts` e `completedSound`.
+  - **Interface:**
+    - o `initialize` e o `g h` usam `startPageView`; um projeto que sumiu leva a Hoje;
+    - a barra lateral esconde as visões e as contagens;
+    - `playCompleteSound` toca um som próprio por Web Audio, sem arquivo do original.
+  - **E2E:** o `launchApp` passou a clicar na Caixa de entrada depois de abrir, como uma pessoa faria, para a suíte não mudar de sentido. `keepStartPage` mantém Hoje.
+  - **Testes:**
+    - 4 unit × 5 fusos das datas e 1 da página inicial;
+    - 2 db das preferências;
+    - 1 E2E: abre em Hoje e `g h` volta para lá;
+    - todos vermelhos antes.
+- [x] E50, parte 2 (diálogo), commit `feat: preferências em dois painéis, como no Todoist (E50)`.
+  - **Original conferido** (cópia do perfil, só abrir e fechar as Configurações):
+    - à esquerda, título, busca com lupa e seções com ícone, com a ativa em tom de destaque;
+    - à direita, título da seção, separador e X;
+    - em Geral, cada campo é um rótulo em negrito sobre uma seleção de cerca de 400 px, com a dica embaixo;
+    - nada de Salvar.
+    - As fotos tinham dados da conta e foram apagadas depois da comparação.
+  - **`PreferencesDialog`:**
+    - `patch` grava na hora pelo `updateSettings`;
+    - as seções do original que cabem no ReaDo (sem Conta, Assinaturas, Adição rápida, Integrações e Calendários, que são da nuvem), mais Atualizações;
+    - a busca casa o nome da seção e o das preferências dela.
+  - **`openPreferences(section?)`** no store: o link de metas da Produtividade abre em Produtividade.
+    - Os `onClick={openPreferences}` viraram funções, para o evento do clique não virar "seção".
+  - **Divergência mantida:** o título continua "Preferências" (no original, "Configurações"), o nome usado no ReaDo inteiro desde o E10. Decidir junto com os menus no E51.
+  - **Removível (não apaguei):** `src/renderer/src/lib/settings.ts` (`changedSettings`, `defaultSettingsKeepingBackup`) e o teste dele ficaram sem uso, assim como as classes `.actions`, `.reset`, `.cancel`, `.confirm`, `.section` e `.sectionTitle` do CSS do diálogo.
+  - **E2E:**
+    - o helper `openPreferences(page, seção)`;
+    - nove testes passaram a abrir a seção certa, e "Salvar" e "Cancelar" viraram "Fechar";
+    - 1 novo: dois painéis, busca, aplicar na hora e esconder uma visão. Foi escrito junto com a implementação, sem vermelho registrado.
+- [x] E27a/b, commit `feat: atalhos globais e backup automático configuráveis (E27)`.
+  - **Original conferido** (cópia do perfil, só abrir e fechar as Configurações):
+    - em Desktop, um único campo, "Mostrar / Ocultar", com "Gravar atalho" e um X;
+    - em Backups, um texto, "Criar backup" e a lista de cópias, uma por dia.
+    - As fotos tinham dados da conta e foram apagadas.
+  - **`src/main/shortcuts.ts`** (puro, `register` injetado):
+    - o padrão Ctrl+Espaço ocupado cai em Ctrl+Shift+Espaço;
+    - um atalho escolhido e ocupado dá `taken`, um inválido dá `invalid`, e o mesmo nos dois dá `conflict`.
+  - **Main:**
+    - `setGlobalShortcut` grava só se o registro der certo; senão, volta ao anterior e devolve o motivo;
+    - `toggleMainWindow` oculta quando a janela está na frente e mostra nos outros casos;
+    - durante a gravação os atalhos ficam pausados (`desktop:pause-shortcuts`), senão o sistema captura as teclas primeiro.
+  - **Renderer:**
+    - `acceleratorFromKey` lê a tecla física (`code`), então o layout do teclado não muda o atalho, e exige Ctrl, Alt ou Super (exceto F1–F24);
+    - `ShortcutRecorder` registra uma camada `popover` enquanto grava, para o Esc cancelar só a gravação. Sem ela, o Esc fechava as Preferências; o E2E pegou.
+  - **Backup:**
+    - `autoBackupDelay` agenda pelo backup automático mais recente;
+    - quando o backup é pulado ou falha, espera o intervalo inteiro, para não tentar de novo a cada 5 s com uma pasta sem permissão;
+    - `backupFingerprint` (SHA-256 das tabelas e dos anexos, sem `exportedAt`) ignora preferências locais e linhas iguais ao padrão. Na primeira gravação, o `updateSettings` grava todas as preferências; a primeira versão do teste pegou isso.
+    - "Fazer backup agora" força o backup;
+    - a lista mostra só arquivos automáticos, e o renderer manda o nome, nunca um caminho.
+  - **Preferências locais** (`MACHINE_LOCAL_SETTINGS`): `quickAddShortcut`, `showAppShortcut`, `backupIntervalHours` (padrão 6, o de hoje) e `backupKeep` (padrão 30).
+    - Os atalhos não entram no `settingsUpdateSchema`: só o canal próprio grava, depois do registro.
+  - **Formatação:** o `PreferencesDialog.tsx` voltou a aspas simples e sem ponto e vírgula. Um `prettier` sem configuração do projeto tinha trocado o estilo no commit da parte 2 do E50, e o formato antigo, feito à mão, não dava para recuperar.
+  - **Testes:**
+    - unit: gravador, regras dos atalhos e agenda; db: impressão digital e preferências; todos vermelhos antes;
+    - 2 E2E novos: gravar, cancelar com Esc, limpar e o conflito; e "Fazer backup agora", a lista, pular sem mudança e "Mostrar na pasta";
+    - o E2E do E10 passou a ler o campo novo.
+    - Nesta sessão os atalhos globais funcionam (Ctrl+Espaço ativo e Ctrl+Alt+F9 aceito), então o E2E percorreu a gravação de verdade, não só o caminho do erro.
+  - **Manual:** linha 4.2b na matriz (mostrar e ocultar de verdade com o atalho), ainda não feita.
+- [x] E28, commit `feat: contador no Windows e deep links completos (E28)`.
+  - **Original:** o `docs/ESTUDO-TODOIST.md` já registrava os destinos do `todoist://` e que o `openquickadd` aceita `content`, `description`, `date` e `priority`. Não precisou de nova sonda.
+  - **`@shared/deeplink.ts`** (puro): `parseDeepLink` lê:
+    - as visões e os itens por id (id só com letras, dígitos, `-` e `_`);
+    - `search?query=`, `preferences` e `quick-add`/`add`;
+    - a data do quick add vai para o texto, para o parser lê-la como digitada;
+    - o texto e a descrição são cortados pelos `LIMITS`.
+    - O resto é `null`. O `reminder-action` continua com o token próprio, antes do parser.
+  - **`lib/deepLinkTarget.ts`** (puro):
+    - uma seção ativa abre o projeto (e o App rola até o `data-section-id`);
+    - uma seção arquivada vai para Arquivados;
+    - item que sumiu dá `null`, e o App mostra um aviso.
+  - **Quick add preenchido:** o main mostra a janela principal e manda `openQuickAdd`, o mesmo caminho dos arquivos do E19b. Sem parâmetros, abre a janela rápida, como antes.
+    - `useQuickAdd` inicia o texto e a descrição pelos padrões.
+    - `openSearch(query)` abre a busca com o texto.
+  - **E28a:** `badgeLabel` (puro, 1–9 e 9+); o renderer desenha o selo (canvas → PNG), e o main aplica `setOverlayIcon` só no Windows, com a dica "N tarefas para hoje" do catálogo. A dica da bandeja também passou ao catálogo.
+    - Validação: imagem só `data:image/png;base64,`, com menos de 20.000 caracteres.
+    - **Sem prova visual:** o selo só aparece no Windows (M7, linha 6.1 da matriz).
+  - **Testes:**
+    - unit: `deeplink` (25 = 5 × 5 fusos), `deepLinkTarget` e `badge`, vermelhos antes;
+    - 1 E2E por segunda execução de verdade (`runCliStatus`): seção, busca, quick add preenchido com descrição, item que sumiu e link desconhecido.
+  - Os `onClick={openSearch}` viraram funções, para o evento do clique não virar texto da busca.
+- [x] v0.8.0 publicada; checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.8.0 checksums`.
+- [x] E51, parte 1 (a, b, c, d, e), commit `feat: menu da aplicação, zoom, impressão e janela no topo (E51)`.
+  - **Original conferido** (pacote do app instalado, extraído só na pasta temporária, lido sem copiar código):
+    - no Windows e no Linux o menu é Arquivo, Editar (recortar, copiar, colar, colar sem formatação com Ctrl+Shift+V, selecionar tudo), Exibir (voltar Alt+←, avançar Alt+→, recarregar, zoom Ctrl+0/Ctrl+=/Ctrl+-, DevTools, tela cheia), Janela (minimizar, "flutuar no topo" Ctrl+F11) e Ajuda (links do site);
+    - a janela tem moldura e o menu não é escondido, então a barra aparece.
+  - **No ReaDo:**
+    - Arquivo leva Preferências e Imprimir; a Ajuda leva atalhos, registros e "Sobre", em vez dos links do site;
+    - **diferenças:** sem DevTools no menu e sem as janelas novas do Arquivo (backlog "Várias janelas").
+  - **`src/main/app-menu.ts`** (puro, só tipos do Electron): `buildAppMenuTemplate` e `nextZoomLevel` (meio nível por passo, de -3 a 5).
+  - **Voltar e avançar:**
+    - comandos `goBack`/`goForward` no registro (Alt+←/→), com `viewHistory` no store (`lib/viewHistory.ts`, limite de 50);
+    - o menu mostra o atalho com `registerAccelerator: false`, para não rodar duas vezes;
+    - o `setActiveView` empilha a visão anterior, e o `leaveView` reúne o que muda ao trocar de visão.
+  - **Zoom e janela no topo:** guardados nas preferências locais `zoomLevel` e `alwaysOnTop` (`MACHINE_LOCAL_SETTINGS`). O `before-input-event` trata Ctrl+Shift+= e o + e o - do teclado numérico.
+  - **Impressão:** `webContents.print`; `@media print` esconde a barra lateral, os diálogos e os avisos. O quadro (`data-board`) mostra só a nota do catálogo.
+  - **Testes:**
+    - unit: menu no Linux, no Windows, no macOS e em inglês, zoom e histórico, vermelhos antes;
+    - 1 E2E: menu presente no Linux, Alt+←/→ e o Voltar do menu, zoom e "manter no topo" persistidos ao reabrir, e Imprimir chamando a impressão (com `print` substituído no teste).
+  - **Achado pela barra de menu:** com a área útil menor (754 px), o E2E do calendário (E23) falhou porque o "+2 mais" ficava cortado na célula do mês.
+    - Reproduzido com uma sonda e uma foto: a linha tinha `min-height: 94px`, mas número + 3 tarefas + "+N mais" pedem uns 110 px.
+    - Agora o mínimo é 114 px, e o mês rola. Na foto depois da correção, o botão aparece. O defeito já existia em janelas mais baixas.
+  - **Manual:** seção 7b da matriz (Windows), ainda não feita. O diálogo de impressão e a prévia não foram vistos de verdade aqui.
+- [x] E51, parte 2 (f, g), commit `feat: bandeja como a do Todoist e iniciar com o sistema no Linux (E51)`.
+  - **Original conferido** (pacote do app instalado, lido sem copiar):
+    - a bandeja tem: abrir (com o atalho de mostrar), adição rápida (não aparece no Linux), as tarefas de hoje agrupadas, com título desabilitado, ícone pela prioridade e título cortado em 50 caracteres numa palavra com "…", a navegação conforme a barra lateral, Concluídas, Favoritos (ou "Nenhum favorito"), Configurações, "Manter na bandeja" (caixa) e Sair;
+    - "iniciar com o sistema" usa o login item, com `--hidden` quando minimizado. No Linux isso não faz nada no original.
+  - **ReaDo:**
+    - `src/main/tray-menu.ts` (puro): `buildTrayTemplate`, `trayTaskTitle` e `priorityDotBitmap` (bolinhas próprias em BGRA, porque o main não tem canvas; nada do original);
+    - "Adicionar tarefa" fica também no Linux;
+    - até 10 tarefas, depois "Ver todas (N)", que leva a Hoje.
+  - **Remontagem:** `refreshTray` com espera de 300 ms, depois de cada escrita (`registerWrite` ganhou o gancho `afterWrite`), de mudar preferências, das importações (`broadcastTasksChanged`) e na virada do dia (verificação a cada 60 s).
+  - **`src/main/autostart.ts`** (puro): `.desktop` com `Exec` escapado pela especificação (aspas, crase, cifrão e barra, com escape duplo).
+    - O main grava o arquivo em `$XDG_CONFIG_HOME/autostart` (ou `~/.config/autostart`), usando `APPIMAGE` ou o executável.
+    - **Segurança dos dados do usuário:** o arquivo só é removido quando a pessoa desliga a opção. Na inicialização, só é regravado se a opção estiver ligada. Os E2E rodam com o HOME real, e uma remoção na inicialização apagaria o autostart verdadeiro; o E2E usa `XDG_CONFIG_HOME` no perfil temporário.
+  - **`startMinimized`** (local): com `--hidden`, a janela não aparece, mas só se a bandeja existe.
+  - **Testes:**
+    - unit: bandeja (ordem, tarefas, limite, visões escondidas, corte do título), bolinha e `.desktop`, vermelhos antes;
+    - 2 E2E: autostart gravado, `--hidden` e removido; e a bandeja montada com a tarefa de hoje cortada em 50 caracteres (o teste registra o último template, porque o Electron não expõe a bandeja).
+    - Nesta sessão a bandeja existe, então o caminho "janela escondida" foi testado de verdade.
+  - **Manual:** linhas 8.2 e 8.3 da matriz (Windows). O menu nativo da bandeja não foi visto em foto aqui.
+- [x] E27c2, parte 1 (infraestrutura), commit `feat: seletor de idioma e datas no idioma da interface (E27c2)`.
+  - **Medição antes:**
+    - o `en` tinha 964 de 992 chaves (faltavam histórico, erros e importação do Todoist);
+    - a varredura com o parser do `check-i18n` achou uns 440 literais com cara de português fora do catálogo, contra os 199 contados pelo ratchet. Muitos são textos de reserva de erros e de histórico que já têm código ou chave;
+    - a foto da interface em inglês mostrou o título da visão, a lista e o painel da tarefa ainda em português.
+  - **Feito:**
+    - `en` completo, com teste de todas as chaves e dos mesmos `{parâmetros}`;
+    - `createTranslatorFrom` testa a reserva do pt-BR com um catálogo parcial;
+    - `lib/locale.ts` (`setUiLanguage`, `intlLocale`, `uiT`) para o código fora do React;
+    - `format.ts` com formatadores em cache por idioma (mantém a otimização do E36) e "Today", "Tomorrow" e "Yesterday" do catálogo;
+    - os `Intl.DateTimeFormat('pt-BR')` do calendário, dos lembretes, do painel, de Arquivados e dos números passaram a usar `intlLocale()`;
+    - o App define o idioma antes de renderizar e remonta a árvore na troca (`key`), para nenhuma data memorizada ficar no idioma antigo.
+  - **Seletor** em Geral, o primeiro campo, como no original. Os nomes dos idiomas aparecem cada um no próprio idioma, nos dois catálogos.
+  - **Decisão 7:** o main marca `language: system` quando o `reado.db` não existia antes de abrir. Testes de banco (em memória) não mudam.
+  - **Troca no main:** `languageChanged` remonta o menu da aplicação e a bandeja.
+  - **Testes:**
+    - unit: completude do `en` (falhava com 28 chaves), reserva com catálogo parcial e datas em inglês, vermelhos antes;
+    - 1 E2E: perfil novo nasce com `system`; perfil em pt-BR sem o `READO_LANGUAGE` troca para English (navegação, menu da aplicação, "Today · Dec 6" em Em breve) e volta.
+- [x] E27c2, parte 2 (renderer), commit `feat: interface em inglês (E27c2)`.
+  - **Varredura:** `ui-scan` (na pasta temporária) leu todo texto de JSX, os atributos não técnicos e os literais com cara de frase, com o mesmo parser do `check-i18n`. Pegou textos que o ratchet não conta, como mensagens de `notify` e títulos do `selectors.ts`.
+  - **Migrados para o catálogo**, em namespaces por componente (`taskPanel`, `mainView`, `preferencesDialog`, `views`, `bulk`, `quickAddText`, `templateDialog`, `taskRow`, `archiveView`, `composer`, `labelDialog`, `app`):
+    - painel da tarefa, `MainView`, Preferências e títulos e estados vazios das visões;
+    - ações em massa, Adicionar tarefa (diálogo e janela rápida), templates, linha da tarefa e Arquivados;
+    - filtro, rótulo, `PromptDialog`/`InlineNameForm` (padrão "Salvar" pelo catálogo), tela de carregamento e mensagens do store.
+  - **Ajustes:**
+    - o `PRIORITY_LABELS` fixo foi trocado por `taskMenu.priorityItem` e removido;
+    - os "(s)" viraram plurais de verdade (o teste de desempenho passou a esperar "500 selecionadas");
+    - o `restoredMoved` ficou neutro quanto ao segundo número, para não sair "1 foram";
+    - os exemplos de filtro em inglês usam só palavras-chave que o `keywords.ts` aceita.
+  - **Ratchet do `check-i18n`:** de 203 para 18. Os 18 restantes são técnicos (nome do app, "Quick add", teclas).
+  - **Removível (não apaguei):** `src/renderer/src/lib/shortcuts.ts` não é importado por ninguém desde que a ajuda passou a vir do registro de comandos (E15c).
+  - **Teste:** smoke E2E em inglês percorre Caixa de entrada, Hoje, Em breve, Produtividade, Arquivados, painel da tarefa, Adicionar tarefa e as 9 seções das Preferências, e falha se aparecer palavra típica do português.
+    - Contraprova: com a interface em pt-BR, o mesmo teste falhou listando "Adicionar tarefa | Caixa de entrada | Hoje…".
+- [x] E27c2, parte 3 (main), commit `feat: diálogos do sistema e atualizações no idioma da interface (E27c2)`.
+  - **O que o main mostra à pessoa:** mensagens de atualização (nas Preferências), títulos e filtros dos diálogos de arquivo, e o aviso de banco mais novo.
+    - Os erros já chegavam com código e são traduzidos no renderer (`errors.<code>`).
+    - O texto "Desfeito/Refeito" do histórico é só reserva: o renderer monta o texto a partir da ação.
+  - **`bootT()`** (override, senão o idioma do sistema): é para o aviso de banco mais novo, que aparece antes de o banco abrir, quando o `mainT()` não pode ler a preferência.
+  - **Namespace `system`:** `newerDatabase`, `dialogs` e `updates`. O ratchet continua em 18 (os textos do main não eram contados).
+  - **Sem teste automático do comportamento:** diálogos nativos e o servidor de atualizações não rodam no E2E. A completude do catálogo cobre as chaves; a linha 1.2b da matriz cobre o Windows em inglês.
+- [x] E10 da v0.9.0, commit `docs: textos, guia e screenshots da v0.9.0 (E10)`.
+  - **`npm run screenshots`:** o script passou a clicar na Caixa de entrada (o app abre em Hoje) e a abrir Atualizações pela navegação do diálogo novo. As 8 fotos foram refeitas e conferidas (Preferências e Caixa de entrada vistas).
+    - A versão na foto 07 ainda é v0.8.0; refazer depois de subir para 0.9.0, no preparo da release.
+  - **Docs:**
+    - README, matriz manual, auditoria e DESENVOLVIMENTO deixaram de citar "Preferências → Dados";
+    - MILESTONES marca as etapas da v0.9.0 como feitas;
+    - o DESENVOLVIMENTO ganhou as regras de i18n (`useT`/`uiT`/`intlLocale`/`mainT`/`bootT`, plural, o teste de completude), os helpers novos de E2E e três armadilhas.
+  - **Itens antigos do E10:** os do código já tinham saído nas versões anteriores; o "Esta semana" e os exemplos do filtro agora seguem o idioma.
+- [x] Preparo do E3 (a, b, c, e), commit `build: preparo da assinatura de código (E3)`.
+  - **Lido no electron-builder 26.18 instalado:** a identidade e a notarização já dependem só do ambiente (`notarizeIfProvided`); sem identidade, nada é assinado.
+  - **a.** `build/entitlements.mac.plist` versionado (só JIT e memória executável do V8); `hardenedRuntime` e `entitlements` explícitos no `electron-builder.yml`. Só valem num build assinado.
+  - **b.** Windows pelo ambiente (`WIN_CSC_LINK`/`WIN_CSC_KEY_PASSWORD`). O `publisherName` fica fora do yml e só entra na linha de comando do build assinado, para o updater não recusar updates sem assinatura.
+  - **c.** `build.yml`:
+    - `CSC_IDENTITY_AUTO_DISCOVERY=false` saiu do job inteiro e foi para o passo "Package (unsigned)";
+    - `SIGN_MAC`/`SIGN_WIN` só ligam em tag e com o secret presente (pelo `matrix.os`, porque o `runner` não existe no `env` do job);
+    - verificação condicional (`codesign`, `spctl`, `stapler`; `signtool verify /pa`).
+  - **d.** O `autoInstallOnAppQuit` continua desligado; reativar faz parte da conclusão do M8, como está no guia.
+  - **e.** `docs/ASSINATURA.md`: secrets, base64, conclusão do M8, renovação e expiração, e o cuidado com a troca do titular no Windows.
+  - **Prova de que o build sem assinatura não mudou:** `build.yml` disparado à mão na branch; os três sistemas ficaram verdes (o Windows na repetição; ver o passe E36/a11y).
+- [x] Passe de E36 e de acessibilidade da v0.9.0, commit `fix: passe de desempenho e de acessibilidade (v0.9.0)`.
+  - **axe:** as 9 seções das Preferências e o gravador de atalho no meio da gravação, nos dois temas.
+    - Achou `label-content-name-mismatch` (sério, WCAG 2.5.3): o nome acessível do gravador era só o rótulo, sem o texto visível ("Gravar atalho" ou as teclas).
+    - Agora o `aria-labelledby` junta o rótulo e o valor. Os E2E passaram a casar o começo do nome.
+  - **Desempenho** (fixture de 10 mil tarefas):
+    - visões: Hoje 29 ms, Em breve 19 ms, projeto 24 ms, filtro 22 ms;
+    - busca 21 ms, reordenar 577 ms, desfazer 241 ms, lote 307 ms; quadro de 2 mil cartões em 28 ms.
+    - **Regressão achada e corrigida:** concluir tinha uma tarefa longa (63 ms; na v0.8.0, nenhuma). Ao medir no app empacotado, criar o `AudioContext` levou 27 ms na primeira vez (8 e 1 nas seguintes). O som do E50e criava o contexto no mesmo passo do clique.
+    - Agora o som toca numa tarefa à parte (`setTimeout`). Antes, 3 de 3 rodadas tiveram tarefa longa (59, 74 e 61 ms); depois, 0 de 3.
+  - **CI no Windows** (do `build.yml` disparado à mão para o E3): dois testes de banco que migram um arquivo antigo passaram de ~500 ms (tag v0.8.0) para 5 a 7 s e estouraram o limite de 5 s.
+    - O caminho deles (migração e `VACUUM INTO`) não mudou na v0.9.0, e os outros testes do mesmo arquivo ficaram iguais. Daí a hipótese de variação de E/S do runner, ainda não provada.
+    - **Repetição do job, mesmo commit:** os mesmos testes levaram de 431 a 478 ms, o tempo da v0.8.0, e o job passou (inclusive o subconjunto `@windows` do E2E). Foi variação do runner, não do código.
+    - **Resultado do `build.yml` disparado à mão:** Linux, macOS e Windows verdes sem assinatura. O preparo do E3 não mudou o build.
+    - Achado à parte: o teste de completude do catálogo era quadrático (1,5 s no Windows); agora usa um conjunto (6 ms).
+- [x] Comparação das demais seções das Preferências com o original, commit `fix: preferências mais próximas do Todoist (E50)`.
+  - **Original** (cópia do perfil, só abrir as seções e fotografar; as fotos tinham dados da conta e foram apagadas): Barra lateral, Tema, Produtividade, Lembretes e Notificações.
+  - **Diferenças achadas e ajustadas:**
+    - o interruptor do original fica à esquerda, com "Ativado"/"Desativado", sob o título e com a dica embaixo; o `ToggleRow` mudou para esse formato, que vale em todas as seções;
+    - a Barra lateral do original tem caixas de seleção com o ícone de cada visão e um exemplo do contador;
+    - o Tema tem "Aparência" com um seletor segmentado;
+    - os objetivos vêm com o rótulo em cima de um campo estreito;
+    - o lembrete de teste tem título e explicação (o botão passou a "Testar notificação", como o "Testar desktop" do original).
+  - **Fora do escopo local, sem equivalente:** temas nomeados (backlog), "outros aplicativos", lembretes por celular e e-mail, e as notificações de colaboração do projeto.
+  - Fotos do ReaDo depois do ajuste conferidas: Barra lateral, Tema, Produtividade e Lembretes.
+  - **E2E:** o teste do E50 marca a caixa "Arquivados", e o do lembrete de teste usa o novo nome do botão.
+- [x] Release v0.9.0 (06/12/2026), publicada a pedido do mantenedor ("Pode publicar já") com E50, E27a/b, E28, E51, E27c2, E10, o preparo do E3 e o passe de E36/a11y. Sem migração (esquema 19). M7 da v0.9.0 pendente.
+- [ ] Próximo: M7 da v0.9.0 no Windows; depois, o planejamento da próxima release.

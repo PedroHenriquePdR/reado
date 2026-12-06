@@ -8,10 +8,12 @@ import { useAppStore } from '../store/appStore'
 import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
 import { usePasteLines } from './QuickAddPaste'
 import { useTriggerPicker } from './QuickAddPicker'
+import { useT } from '../lib/useT'
 import { QuickAddPreview } from './QuickAddPreview'
 import styles from './QuickAddWindow.module.css'
 
 export function QuickAddWindow(): React.JSX.Element {
+  const t = useT()
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const now = useClock()
   const createTaskFromParsed = useTaskCreation()
@@ -57,7 +59,7 @@ export function QuickAddWindow(): React.JSX.Element {
       <div className={styles.dragBar}>
         <span className={styles.brand}>ReaDo</span>
         <span className={styles.hint}>Quick add</span>
-        <button className={styles.close} onClick={close} aria-label="Fechar quick add">
+        <button className={styles.close} onClick={close} aria-label={t('quickAddText.closeWindow')}>
           <X size={13} />
         </button>
       </div>
@@ -91,8 +93,8 @@ export function QuickAddWindow(): React.JSX.Element {
               }
               titleKeyHandler(quickAdd)(event)
             }}
-            placeholder="Adicionar tarefa… amanhã às 10h @trabalho p1 #Projeto"
-            aria-label="Adicionar tarefa"
+            placeholder={t('quickAddText.windowPlaceholder')}
+            aria-label={t('mainView.addTask')}
           />
         </div>
         {picker.list}
@@ -111,20 +113,20 @@ export function QuickAddWindow(): React.JSX.Element {
         ) : (
           <div className={styles.examples}>
             <span>
-              <strong>amanhã</strong> · <strong>sexta 15h</strong> · <strong>toda segunda</strong>
+              <strong>{t('quickAddText.example1')}</strong> · <strong>{t('quickAddText.example2')}</strong> · <strong>{t('quickAddText.example3')}</strong>
             </span>
             <span>
-              <strong>@etiqueta</strong> · <strong>p1</strong> · <strong>#Projeto</strong>
+              <strong>{t('quickAddText.exampleLabel')}</strong> · <strong>p1</strong> · <strong>{t('quickAddText.exampleProject')}</strong>
             </span>
           </div>
         )}
 
         <div className={styles.footer}>
           <span className={styles.hint}>
-            <kbd>Enter</kbd> adicionar · <kbd>Esc</kbd> fechar
+            <kbd>Enter</kbd> {t('quickAddText.enterAdds')} · <kbd>Esc</kbd> {t('quickAddText.escCloses')}
           </span>
           <button type="submit" className={styles.submit} disabled={busy || !parsed.content.trim()}>
-            {busy ? '…' : 'Adicionar'}
+            {busy ? '…' : t('quickAddText.add')}
           </button>
         </div>
       </form>

@@ -56,26 +56,35 @@ export interface LaunchOptions {
   language?: 'pt-BR' | 'en'
   /** More command-line arguments, such as a file to open (plan E19b). */
   extraArgs?: string[]
+  /** Stay on the start page (Today since E50c) instead of the Inbox. */
+  keepStartPage?: boolean
+  /** More environment, such as XDG_CONFIG_HOME in the profile (plan E51f). */
+  env?: Record<string, string>
 }
 
 export async function launchApp(
   profile = createProfile(),
-  { language = 'pt-BR', extraArgs = [] }: LaunchOptions = {}
+  { language = 'pt-BR', extraArgs = [], keepStartPage = false, env = {} }: LaunchOptions = {}
 ): Promise<AppHandle> {
   const app = await electron.launch({
     executablePath: packagedExecutable(),
     args: [...appArgs(profile), ...extraArgs],
-    env: appEnv(language)
+    env: { ...appEnv(language), ...env }
   })
   try {
     const page = await app.firstWindow()
     await page.waitForLoadState('domcontentloaded')
     await expect(page.locator('html')).toHaveAttribute('lang', language)
-    await expect(
-      page
-        .getByRole('navigation', { name: MAIN_NAVIGATION[language] })
-        .getByRole('button', { name: new RegExp(`^${INBOX_TITLE[language]}`) })
-    ).toBeVisible()
+    const inbox = page
+      .getByRole('navigation', { name: MAIN_NAVIGATION[language] })
+      .getByRole('button', { name: new RegExp(`^${INBOX_TITLE[language]}`) })
+    await expect(inbox).toBeVisible()
+    // The app opens on Today (the original's start page, E50c); the suite
+    // starts from the Inbox, as a person who clicks it.
+    if (!keepStartPage) {
+      await inbox.click()
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    }
     return { app, page, profile }
   } catch (error) {
     // The caller never gets a handle to close: close here, or the app keeps
@@ -273,4 +282,21 @@ export async function setLayout(page: Page, name: 'Lista' | 'Painel' | 'Calendá
   await box.getByRole('button', { name, exact: true }).click()
   await page.keyboard.press('Escape')
   await expect(box).toBeHidden()
+}
+
+/**
+ * Opens the Preferences on a section (plan E50: the original's two panes,
+ * applied at once, no Save). Returns the dialog.
+ */
+export async function openPreferences(page: Page, section?: string): Promise<Locator> {
+  await page.getByRole('button', { name: 'Preferências' }).click()
+  const preferences = page.getByRole('dialog', { name: 'Preferências' })
+  await expect(preferences).toBeVisible()
+  if (section) {
+    await preferences
+      .getByRole('navigation', { name: 'Seções das preferências' })
+      .getByRole('button', { name: section, exact: true })
+      .click()
+  }
+  return preferences
 }

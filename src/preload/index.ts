@@ -1,7 +1,8 @@
+import type { DeepLinkTarget, QuickAddPrefill } from '../shared/deeplink'
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { DesktopApi, HistoryStatus, PickedFile } from '@shared/api'
 import { EVENTS, IPC } from '@shared/ipc'
-import type { NavigationTarget, UpdateStatus } from '@shared/types'
+import type { UpdateStatus } from '@shared/types'
 
 function invoke<T>(channel: string, payload?: unknown): Promise<T> {
   return ipcRenderer.invoke(channel, payload) as Promise<T>
@@ -87,12 +88,18 @@ const api: DesktopApi = {
     test: () => invoke(IPC.remindersTest)
   },
   desktop: {
-    setBadge: (count) => invoke(IPC.desktopSetBadge, { count }),
+    setBadge: (count, image) => invoke(IPC.desktopSetBadge, { count, image }),
     copyText: (text) => invoke(IPC.desktopCopyText, { text }),
     showMainWindow: () => invoke(IPC.desktopShowMainWindow),
     hideQuickAdd: () => invoke(IPC.desktopHideQuickAdd),
     quickAddDone: () => invoke(IPC.desktopQuickAddDone),
     quickAddShortcut: () => invoke(IPC.desktopQuickAddShortcut),
+    shortcuts: () => invoke(IPC.desktopShortcuts),
+    setShortcut: (kind: 'quickAdd' | 'showApp', accelerator: string | null) => invoke(IPC.desktopSetShortcut, { kind, accelerator }),
+    pauseShortcuts: (paused: boolean) => invoke(IPC.desktopPauseShortcuts, { paused }),
+    backupNow: () => invoke(IPC.backupRunNow),
+    listAutomaticBackups: () => invoke(IPC.backupListAutomatic),
+    showBackupFile: (name: string) => invoke(IPC.backupShowFile, { name }),
     openLogs: () => invoke(IPC.desktopOpenLogs),
     exportBackup: () => invoke(IPC.backupExport),
     importBackup: () => invoke(IPC.backupImport),
@@ -139,10 +146,35 @@ const api: DesktopApi = {
     }
   },
   onNavigate: (callback) => {
-    const listener = (_event: Electron.IpcRendererEvent, view: NavigationTarget) =>
+    const listener = (_event: Electron.IpcRendererEvent, view: DeepLinkTarget) =>
       callback(view)
     ipcRenderer.on(EVENTS.navigate, listener)
     return () => ipcRenderer.removeListener(EVENTS.navigate, listener)
+  },
+  onOpenSearch: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, query: string): void => callback(query)
+    ipcRenderer.on(EVENTS.openSearch, listener)
+    return () => ipcRenderer.removeListener(EVENTS.openSearch, listener)
+  },
+  onOpenQuickAdd: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, prefill: QuickAddPrefill): void => callback(prefill)
+    ipcRenderer.on(EVENTS.openQuickAdd, listener)
+    return () => ipcRenderer.removeListener(EVENTS.openQuickAdd, listener)
+  },
+  onViewHistory: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, direction: 'back' | 'forward'): void => callback(direction)
+    ipcRenderer.on(EVENTS.viewHistory, listener)
+    return () => ipcRenderer.removeListener(EVENTS.viewHistory, listener)
+  },
+  onOpenShortcutsHelp: (callback) => {
+    const listener = (): void => callback()
+    ipcRenderer.on(EVENTS.openShortcutsHelp, listener)
+    return () => ipcRenderer.removeListener(EVENTS.openShortcutsHelp, listener)
+  },
+  onDeepLinkInvalid: (callback) => {
+    const listener = (): void => callback()
+    ipcRenderer.on(EVENTS.deepLinkInvalid, listener)
+    return () => ipcRenderer.removeListener(EVENTS.deepLinkInvalid, listener)
   },
   onOpenFiles: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, files: PickedFile[]): void => callback(files)

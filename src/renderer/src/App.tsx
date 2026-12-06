@@ -1,3 +1,6 @@
+import { drawBadge } from './lib/badgeImage'
+import { setUiLanguage } from './lib/locale'
+import { resolveDeepLinkTarget } from './lib/deepLinkTarget'
 import { useEffect, useMemo, useRef } from 'react'
 import { CheckCircle2, PanelLeft, RefreshCw } from 'lucide-react'
 import { ArchiveView } from './components/ArchiveView'
@@ -24,6 +27,20 @@ import styles from './App.module.css'
 
 // Before any dialog registers its own key listener (see lib/layers).
 installLayerKeys()
+
+/** Scrolls to a section of the project once it is on screen (plan E28b). */
+function scrollToSection(id: string): void {
+  let tries = 0
+  const look = (): void => {
+    const element = document.querySelector<HTMLElement>(`[data-section-id="${CSS.escape(id)}"]`)
+    if (element) {
+      element.scrollIntoView({ block: 'start' })
+      return
+    }
+    if (++tries < 20) requestAnimationFrame(look)
+  }
+  requestAnimationFrame(look)
+}
 
 export default function App(): React.JSX.Element {
   const loaded = useAppStore((state) => state.loaded)
@@ -56,6 +73,9 @@ export default function App(): React.JSX.Element {
   )
 
   const t = useT()
+  // Formatters and selectors outside React follow the interface language
+  // (plan E27c2); set before the children render.
+  setUiLanguage(t.language)
 
   useKeyboardShortcuts()
 
@@ -72,9 +92,27 @@ export default function App(): React.JSX.Element {
   useEffect(() => {
     if (isQuickAddWindow) return
     const offNavigate = window.rea.onNavigate((target) => {
-      if (target.type === 'task') openTask(target.id)
-      else setActiveView(target)
+      // A link to something deleted says so instead of failing quietly (E28b).
+      const state = useAppStore.getState()
+      const place = resolveDeepLinkTarget(target, {
+        ...state,
+        archivedSections: state.archiveSnapshot.sections
+      })
+      if (!place) {
+        state.notify(t('deepLink.notFound'))
+        return
+      }
+      if (place.view) setActiveView(place.view)
+      if (place.taskId) openTask(place.taskId)
+      if (place.sectionId) scrollToSection(place.sectionId)
     })
+    const offHistoryMove = window.rea.onViewHistory((direction) =>
+      direction === 'back' ? useAppStore.getState().goBack() : useAppStore.getState().goForward()
+    )
+    const offShortcutsHelp = window.rea.onOpenShortcutsHelp(() => useAppStore.getState().openShortcutsHelp())
+    const offSearch = window.rea.onOpenSearch((query) => useAppStore.getState().openSearch(query))
+    const offQuickAdd = window.rea.onOpenQuickAdd((prefill) => useAppStore.getState().openQuickAdd(prefill))
+    const offInvalid = window.rea.onDeepLinkInvalid(() => useAppStore.getState().notify(t('deepLink.invalid')))
     const offPreferences = window.rea.onOpenPreferences(() => openPreferences())
     // A file opened with the ReaDo: quick add with it attached (plan E19b).
     const offFiles = window.rea.onOpenFiles((files) => useAppStore.getState().openQuickAdd({ attachments: files }))
@@ -84,16 +122,21 @@ export default function App(): React.JSX.Element {
     const offHistory = window.rea.onHistoryChanged((status) => setHistoryStatus(status))
     return () => {
       offNavigate()
+      offHistoryMove()
+      offShortcutsHelp()
+      offSearch()
+      offQuickAdd()
+      offInvalid()
       offPreferences()
       offFiles()
       offTasksChanged()
       offHistory()
     }
-  }, [isQuickAddWindow, openTask, setActiveView, openPreferences, refresh, setHistoryStatus])
+  }, [isQuickAddWindow, openTask, setActiveView, openPreferences, refresh, setHistoryStatus, t])
 
   useEffect(() => {
     if (isQuickAddWindow) return
-    void window.rea.desktop.setBadge(badgeCount)
+    void window.rea.desktop.setBadge(badgeCount, drawBadge(badgeCount))
   }, [badgeCount, isQuickAddWindow])
 
   useEffect(() => {
@@ -123,7 +166,7 @@ export default function App(): React.JSX.Element {
           <CheckCircle2 size={28} strokeWidth={2.4} />
         </div>
         <div className={styles.splashTitle}>ReaDo</div>
-        <div className={styles.splashText}>Carregando suas tarefas…</div>
+        <div className={styles.splashText}>{t('app.loading')}</div>
       </div>
     )
   }
@@ -132,18 +175,20 @@ export default function App(): React.JSX.Element {
     return (
       <div className={styles.splash}>
         <div className={styles.errorIcon}>!</div>
-        <div className={styles.splashTitle}>Não foi possível abrir o aplicativo</div>
+        <div className={styles.splashTitle}>{t('app.openFailed')}</div>
         <div className={styles.splashText}>{error}</div>
         <button className={styles.retryButton} onClick={() => window.location.reload()}>
           <RefreshCw size={14} />
-          Tentar novamente
+          {t('app.retry')}
         </button>
       </div>
     )
   }
 
   return (
-    <div className={styles.shell}>
+    // Changing the language remounts the app, so no memoized date or label
+    // stays in the previous language (plan E27c2).
+    <div className={styles.shell} key={t.language}>
       <Sidebar />
       <main className={styles.main} data-region="view">
         {!sidebarOpen ? (

@@ -89,16 +89,16 @@ A validação de versão e a transação de importação impedem que um arquivo
 inválido apague o banco. A importação também executa `foreign_key_check` e
 restaura anexos somente depois de validar o backup.
 
-A mesclagem incremental (`--merge-backup` ou **Preferências → Dados → Mesclar**)
+A mesclagem incremental (`--merge-backup` ou **Preferências → Backups → Mesclar**)
 não remove nem substitui registros existentes. Ela reutiliza etiquetas com o
 mesmo nome, remapeia os vínculos `task_labels`, ignora IDs já existentes e
 mantém as preferências atuais.
 
 ## Retenção e rotação de backups
 
-- Backup manual: Preferências → Dados → Exportar backup.
-- Backup automático: ao iniciar e a cada 6 horas, mantendo os **30 arquivos**
-  mais recentes na pasta escolhida.
+- Backup manual: Preferências → Backups → Exportar.
+- Backup automático: a cada 6 horas, 12 horas ou uma vez por dia (padrão: 6 horas), mantendo as cópias mais recentes (padrão: **30 arquivos**); pulado quando nada mudou
+  desde a cópia mais recente da pasta escolhida.
 - O backup é JSON versionado e inclui anexos em base64.
 - Recomenda-se manter cópias fora da pasta do app e testar a restauração
   periodicamente. A rotação é feita pelo próprio app ao exceder 30 arquivos.

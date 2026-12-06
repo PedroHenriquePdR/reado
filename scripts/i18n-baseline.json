@@ -1,22 +1,12 @@
 {
-  "total": 203,
+  "total": 18,
   "files": {
-    "src/renderer/src/App.tsx": 4,
-    "src/renderer/src/components/ArchiveView.tsx": 8,
-    "src/renderer/src/components/BulkActionBar.tsx": 10,
-    "src/renderer/src/components/BulkDialogs.tsx": 15,
-    "src/renderer/src/components/EditLabelDialog.tsx": 5,
-    "src/renderer/src/components/InlineNameForm.tsx": 1,
-    "src/renderer/src/components/MainView.tsx": 36,
-    "src/renderer/src/components/PreferencesDialog.tsx": 39,
-    "src/renderer/src/components/PromptDialog.tsx": 1,
-    "src/renderer/src/components/QuickAddDialog.tsx": 15,
-    "src/renderer/src/components/QuickAddWindow.tsx": 15,
+    "src/renderer/src/App.tsx": 1,
+    "src/renderer/src/components/MainView.tsx": 3,
+    "src/renderer/src/components/PreferencesDialog.tsx": 3,
+    "src/renderer/src/components/QuickAddDialog.tsx": 3,
+    "src/renderer/src/components/QuickAddWindow.tsx": 5,
     "src/renderer/src/components/SearchDialog.tsx": 1,
-    "src/renderer/src/components/Sidebar.tsx": 2,
-    "src/renderer/src/components/TaskComposer.tsx": 3,
-    "src/renderer/src/components/TaskDetailPanel.tsx": 37,
-    "src/renderer/src/components/TaskRow.tsx": 2,
-    "src/renderer/src/components/TemplateDialog.tsx": 9
+    "src/renderer/src/components/Sidebar.tsx": 2
   }
 }

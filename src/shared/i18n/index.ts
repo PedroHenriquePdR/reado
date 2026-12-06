@@ -84,8 +84,13 @@ export function isLanguage(value: unknown): value is Language {
 }
 
 export function createTranslator(language: Language): Translator {
+  return createTranslatorFrom(language, CATALOGS)
+}
+
+/** The same with other catalogs: tests check the pt-BR fallback with a partial one. */
+export function createTranslatorFrom(language: Language, catalogs: Record<Language, Catalog>): Translator {
   const find = (key: string): string | PluralText | undefined =>
-    lookup(CATALOGS[language], key) ?? lookup(CATALOGS['pt-BR'], key)
+    lookup(catalogs[language], key) ?? lookup(catalogs['pt-BR'], key)
 
   const translate = ((key: MessageKey, params?: Params) => {
     const entry = find(key)
