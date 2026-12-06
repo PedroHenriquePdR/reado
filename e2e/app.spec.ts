@@ -692,10 +692,13 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      // Days in the app's time zone (helpers set TZ=America/Sao_Paulo), not the
+      // runner's: on CI (UTC), 21:00–24:00 in São Paulo is already tomorrow.
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
       const dayKey = (offset: number): string => {
-        const date = new Date()
-        date.setDate(date.getDate() + offset)
-        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+        const date = new Date(`${today}T12:00:00Z`)
+        date.setUTCDate(date.getUTCDate() + offset)
+        return date.toISOString().slice(0, 10)
       }
       const group = (id: string) => page.locator(`[data-group="${id}"]`)
       const quickAdd = async (text: string): Promise<void> => {
