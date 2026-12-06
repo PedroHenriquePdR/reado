@@ -1,3 +1,5 @@
+import { LIMITS } from '@shared/limits'
+import { LimitCounter } from './LimitCounter'
 import { useEffect, useRef } from 'react'
 import type { QuickAddState } from '../lib/useQuickAdd'
 import { useT } from '../lib/useT'
@@ -37,6 +39,7 @@ export function QuickAddDescription({
   }, [open])
   if (!open) return null
   return (
+    <>
     <textarea
       ref={ref}
       className={styles.description}
@@ -57,5 +60,7 @@ export function QuickAddDescription({
         }
       }}
     />
+    <LimitCounter length={(state.description ?? '').length} limit={LIMITS.taskDescription} />
+    </>
   )
 }

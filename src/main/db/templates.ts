@@ -1,3 +1,4 @@
+import type { TodoistImportData, TodoistImportTask } from '@shared/todoist-import'
 import { asc, eq } from 'drizzle-orm'
 import type { CreateProjectFromTemplateInput, CreateTemplateInput } from '@shared/api'
 import type { Priority, Project, Task, Template } from '@shared/types'
@@ -141,6 +142,43 @@ export function createTemplateFromProject(input: CreateTemplateInput): Template 
   const row = getDatabase().select().from(templates).where(eq(templates.id, id)).get()
   if (!row) throw new Error('Falha ao criar o template')
   return toTemplate(row, data)
+}
+
+/**
+ * A template from an imported file (plan E49c: "modelo a partir de CSV"):
+ * its sections, tasks and subtasks, without dates, as "Salvar como template".
+ */
+export function createTemplateFromImport(name: string, data: TodoistImportData): Template {
+  const trimmed = name.trim()
+  if (!trimmed) throw new Error('O nome do template é obrigatório')
+  const children = new Map<string | null, TodoistImportTask[]>()
+  for (const task of data.tasks) children.set(task.parentKey, [...(children.get(task.parentKey) ?? []), task])
+  const toTaskData = (task: TodoistImportTask): TemplateTaskData => ({
+    content: task.content,
+    description: task.description,
+    priority: task.priority,
+    labelNames: task.labels,
+    children: (children.get(task.key) ?? []).sort((a, b) => a.order - b.order).map(toTaskData)
+  })
+  const roots = (children.get(null) ?? []).sort((a, b) => a.order - b.order)
+  const templateData: TemplateData = {
+    sections: data.sections.map((section) => ({
+      name: section.name,
+      tasks: roots.filter((task) => task.sectionKey === section.key).map(toTaskData)
+    })),
+    unsectioned: roots.filter((task) => !task.sectionKey).map(toTaskData)
+  }
+  const connection = getSqlite()
+  const id = newId()
+  const timestamp = nowIso()
+  getDatabase()
+    .insert(templates)
+    .values({ id, name: trimmed, description: '', color: data.projects[0]?.color ?? 'charcoal', data: JSON.stringify(templateData), createdAt: timestamp, updatedAt: timestamp })
+    .run()
+  logRows('template', id, 'create', 'template.create', [], readRows('template', [id], connection), connection)
+  const row = getDatabase().select().from(templates).where(eq(templates.id, id)).get()
+  if (!row) throw new Error('Falha ao criar o template')
+  return toTemplate(row, templateData)
 }
 
 /** Creates the project, sections and tasks as one transaction and undo step. */

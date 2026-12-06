@@ -19,8 +19,16 @@ import {
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
 import {
+  Activity,
   AlertTriangle,
   Archive,
+  Upload,
+  Download,
+  FileSpreadsheet,
+  Link2,
+  Copy,
+  FolderCog,
+  CircleArrowRight,
   CalendarDays,
   CalendarRange,
   CheckCircle2,
@@ -95,6 +103,7 @@ import { GroupBoardView } from './GroupBoardView'
 import { BulkActionBar } from './BulkActionBar'
 import { CalendarView } from './CalendarView'
 import { ConfirmDialog } from './ConfirmDialog'
+import { MoveTaskDialog } from './MoveTaskDialog'
 import { DueDatePicker } from './DueDatePicker'
 import { EditLabelDialog } from './EditLabelDialog'
 import { EditProjectDialog } from './EditProjectDialog'
@@ -161,6 +170,18 @@ export function MainView(): React.JSX.Element {
   const collapsedSet = useMemo(() => new Set(collapsedTaskIds), [collapsedTaskIds])
   const createTemplateFromProject = useAppStore((state) => state.createTemplateFromProject)
   const archiveProject = useAppStore((state) => state.archiveProject)
+  const duplicateProject = useAppStore((state) => state.duplicateProject)
+  const notifyUndoable = useAppStore((state) => state.notifyUndoable)
+  const refresh = useAppStore((state) => state.refresh)
+  // The project's CSV (plan E49): the export dialog and the import's preview.
+  const [exportCsvOpen, setExportCsvOpen] = useState(false)
+  const [relativeDates, setRelativeDates] = useState(true)
+  const [csvPreview, setCsvPreview] = useState<{ tasks: number } | null>(null)
+  const pickCsv = async (): Promise<void> => {
+    const result = await window.rea.projects.pickCsv()
+    if (!result.ok) return notify(result.error)
+    if (result.data) setCsvPreview({ tasks: result.data.tasks })
+  }
   const history = useAppStore((state) => state.history)
   const undo = useAppStore((state) => state.undo)
   const redo = useAppStore((state) => state.redo)
@@ -183,7 +204,12 @@ export function MainView(): React.JSX.Element {
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null)
   const [completedLimit, setCompletedLimit] = useState(COMPLETED_PAGE)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
-  const closeMenu = useCallback(() => setMenuOpen(false), [])
+  const projectMenuPoint = useAppStore((state) => state.projectMenuPoint)
+  const setProjectMenuPoint = useAppStore((state) => state.setProjectMenuPoint)
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false)
+    setProjectMenuPoint(null)
+  }, [setProjectMenuPoint])
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -814,6 +840,8 @@ export function MainView(): React.JSX.Element {
                 open={menuOpen}
                 onClose={closeMenu}
                 anchorRef={menuButtonRef}
+                // From the sidebar's "…", the menu opens there, as the original's.
+                point={projectMenuPoint}
                 label={t('menus.project.label')}
                 items={[
                   {
@@ -850,6 +878,47 @@ export function MainView(): React.JSX.Element {
                         }
                       ]
                     : []),
+                  {
+                    // As the original: "Ações do projeto" → "Duplicar" (plan E25c).
+                    id: 'projectActions',
+                    label: t('menus.project.actions'),
+                    icon: <FolderCog size={14} />,
+                    items: [
+                      {
+                        id: 'duplicate',
+                        label: t('menus.project.duplicate'),
+                        icon: <Copy size={14} />,
+                        onSelect: () => void duplicateProject(view.project!.id)
+                      }
+                    ]
+                  },
+                  {
+                    // As the original's "Visualizar atividade" (plan E25e).
+                    id: 'activity',
+                    label: t('menus.project.activity'),
+                    icon: <Activity size={14} />,
+                    onSelect: () => setActiveView({ type: 'activity', projectId: view.project!.id })
+                  },
+                  {
+                    // As the original's "Importar e exportar" (plan E49).
+                    id: 'importExport',
+                    label: t('menus.project.importExport'),
+                    icon: <FileSpreadsheet size={14} />,
+                    items: [
+                      {
+                        id: 'importCsv',
+                        label: t('menus.project.importCsv'),
+                        icon: <Download size={14} />,
+                        onSelect: () => void pickCsv()
+                      },
+                      {
+                        id: 'exportCsv',
+                        label: t('menus.project.exportCsv'),
+                        icon: <Upload size={14} />,
+                        onSelect: () => setExportCsvOpen(true)
+                      }
+                    ]
+                  },
                   {
                     id: 'template',
                     label: t('menus.project.saveTemplate'),
@@ -1075,6 +1144,10 @@ export function MainView(): React.JSX.Element {
               />
             ) : null}
 
+            {isProjectView && viewOptions.showCompleted && activeView.type === 'project' ? (
+              <ArchivedSections projectId={activeView.id} />
+            ) : null}
+
             {!isProjectView ? (
               <AddTaskFooter defaults={defaults} addRequest={addTargetIndex < 0 ? addRequest : null} />
             ) : null}
@@ -1139,6 +1212,43 @@ export function MainView(): React.JSX.Element {
               Boolean(await createProject({ name, color, parentId }))
             }
           />
+          {view.project ? (
+            <>
+              <ConfirmDialog
+                open={exportCsvOpen}
+                title={t('projectCsv.exportTitle')}
+                description={t('projectCsv.exportBody')}
+                confirmLabel={t('projectCsv.exportConfirm')}
+                extra={
+                  <label className={styles.inlineCheck}>
+                    <input type="checkbox" checked={relativeDates} onChange={(event) => setRelativeDates(event.target.checked)} />
+                    {t('projectCsv.relativeDates')}
+                  </label>
+                }
+                onCancel={() => setExportCsvOpen(false)}
+                onConfirm={async () => {
+                  setExportCsvOpen(false)
+                  const result = await window.rea.projects.exportCsv(view.project!.id, relativeDates)
+                  if (!result.ok) notify(result.error)
+                  else if (result.data.path) notify(t('projectCsv.exported'), 'success')
+                }}
+              />
+              <ConfirmDialog
+                open={csvPreview !== null}
+                title={t('projectCsv.importConfirmTitle')}
+                description={t('projectCsv.importBody', { count: csvPreview?.tasks ?? 0, project: view.project.name })}
+                confirmLabel={t('projectCsv.importConfirm')}
+                onCancel={() => setCsvPreview(null)}
+                onConfirm={async () => {
+                  setCsvPreview(null)
+                  const result = await window.rea.projects.applyCsv(view.project!.id)
+                  if (!result.ok) return notify(result.error)
+                  await refresh()
+                  void notifyUndoable(t('projectCsv.imported'))
+                }}
+              />
+            </>
+          ) : null}
           <PromptDialog
             open={addSectionOpen}
             title="Adicionar seção"
@@ -1293,6 +1403,13 @@ function TaskGroup({
   const [sectionMenuOpen, setSectionMenuOpen] = useState(false)
   const [renameOpen, setRenameOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [archiveOpen, setArchiveOpen] = useState(false)
+  const [movePickerOpen, setMovePickerOpen] = useState(false)
+  const [moveTarget, setMoveTarget] = useState<{ projectId: string; name: string } | null>(null)
+  const moveSection = useAppStore((state) => state.moveSection)
+  const duplicateSection = useAppStore((state) => state.duplicateSection)
+  const copySectionLink = useAppStore((state) => state.copySectionLink)
+  const archiveSection = useAppStore((state) => state.archiveSection)
   // The tasks that leave with the section (plan E24a), as the original says.
   const sectionTaskCount = useAppStore((state) =>
     group.sectionId ? state.tasks.filter((task) => task.sectionId === group.sectionId && !task.isCompleted).length : 0
@@ -1486,7 +1603,33 @@ function TaskGroup({
                     icon: <Pencil size={14} />,
                     onSelect: () => setRenameOpen(true)
                   },
+                  {
+                    // As the original, after Editar (plan E25b).
+                    id: 'move',
+                    label: t('menus.section.move'),
+                    icon: <CircleArrowRight size={14} />,
+                    onSelect: () => setMovePickerOpen(true)
+                  },
+                  {
+                    id: 'duplicate',
+                    label: t('menus.section.duplicate'),
+                    icon: <Copy size={14} />,
+                    onSelect: () => void duplicateSection(section.id)
+                  },
+                  {
+                    id: 'link',
+                    label: t('menus.section.copyLink'),
+                    icon: <Link2 size={14} />,
+                    onSelect: () => void copySectionLink(section.id)
+                  },
                   { id: 'separator', separator: true },
+                  {
+                    // As the original: Arquivar, then Excluir (plan E25a).
+                    id: 'archive',
+                    label: t('menus.section.archive'),
+                    icon: <Archive size={14} />,
+                    onSelect: () => setArchiveOpen(true)
+                  },
                   {
                     id: 'delete',
                     label: t('menus.section.delete'),
@@ -1600,9 +1743,91 @@ function TaskGroup({
               await deleteSection(section.id)
             }}
           />
+          <MoveTaskDialog
+            open={movePickerOpen}
+            onClose={() => setMovePickerOpen(false)}
+            current={{ projectId: section.projectId, sectionId: null }}
+            projectsOnly
+            onChoose={(target) => {
+              if (target.projectId && target.projectId !== section.projectId) {
+                setMoveTarget({ projectId: target.projectId, name: target.label })
+              }
+            }}
+          />
+          <ConfirmDialog
+            open={moveTarget !== null}
+            title={t('sections.moveTitle')}
+            description={t('sections.moveBody', {
+              name: section.name,
+              project: moveTarget?.name ?? '',
+              count: sectionTaskCount
+            })}
+            confirmLabel={t('sections.moveConfirm')}
+            onCancel={() => setMoveTarget(null)}
+            onConfirm={async () => {
+              const target = moveTarget
+              setMoveTarget(null)
+              if (target) await moveSection(section.id, target.projectId)
+            }}
+          />
+          <ConfirmDialog
+            open={archiveOpen}
+            title={t('sections.archiveTitle')}
+            description={t('sections.archiveBody', { name: section.name, count: sectionTaskCount })}
+            confirmLabel={t('sections.archiveConfirm')}
+            onCancel={() => setArchiveOpen(false)}
+            onConfirm={async () => {
+              setArchiveOpen(false)
+              await archiveSection(section.id)
+            }}
+          />
         </>
       ) : null}
     </section>
+  )
+}
+
+/**
+ * The project's archived sections at its end, with "Mostrar concluídas" on
+ * (plan E25a): "+N seções arquivadas" opens them, greyed, to unarchive.
+ */
+function ArchivedSections({ projectId }: { projectId: string }): React.JSX.Element | null {
+  const t = useT()
+  const refreshArchive = useAppStore((state) => state.refreshArchive)
+  const all = useAppStore((state) => state.archiveSnapshot.sections)
+  const restoreArchivedSection = useAppStore((state) => state.restoreArchivedSection)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    void refreshArchive()
+  }, [refreshArchive, projectId])
+  const archived = all.filter((section) => section.projectId === projectId)
+  if (archived.length === 0) return null
+  return (
+    <div className={styles.archivedSections} data-archived-sections="">
+      <button
+        type="button"
+        className={styles.archivedSectionsToggle}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {t('sections.archivedCount', { count: archived.length })}
+      </button>
+      {open
+        ? archived.map((section) => (
+            <div key={section.id} className={styles.archivedSection}>
+              <span className={styles.archivedSectionName}>{section.name}</span>
+              <button
+                type="button"
+                className={styles.archivedSectionRestore}
+                aria-label={`${t('sections.unarchive')} ${section.name}`}
+                onClick={() => void restoreArchivedSection(section.id)}
+              >
+                {t('sections.unarchive')}
+              </button>
+            </div>
+          ))
+        : null}
+    </div>
   )
 }
 

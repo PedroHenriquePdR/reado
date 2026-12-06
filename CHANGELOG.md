@@ -4,6 +4,164 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.8.0] — 2026-12-06
+
+### Conferido com um export real do Todoist
+
+- **Correção — "todo dia 15":** como o Todoist escreve no CSV, agora é todo mês no dia 15, e não todo dia. Vale também "todo dia 6º".
+- **Datas do CSV do Todoist:** "Dez 31", "Abr 2" e "Fev 9 2027" passaram a ser reconhecidas.
+- **CSV exportado pelo ReaDo:** agora é igual ao do original: coluna `IS_COLLAPSED`, linha `meta` sempre, linhas em branco entre os blocos, fuso em cada tarefa, BOM e sem quebra de linha no fim.
+- **Diálogos de seção:** "Arquivar seção?" tem uma frase só, como no original, e a busca do "Mover para…" diz "Digite o nome de um projeto".
+
+### De N em N dias úteis
+
+- **"a cada 3 dias úteis" / "every 3 workdays":** como no Todoist, repete de 3 em 3 dias úteis, sem contar sábado e domingo.
+
+### Relatórios da Atividade e ordem do dia na importação
+
+- **Relatórios prontos:** o título da Atividade virou um menu, como no Todoist: Todas as atividades, Minhas tarefas concluídas, Tarefas adicionadas recentemente e Tarefas concluídas recentemente.
+- **Importação do Todoist:** traz a ordem das tarefas no Hoje e guarda o fuso original da data como informação.
+
+### Passe de desempenho e de acessibilidade (v0.8.0)
+
+- **Menu do projeto na barra lateral:** cada projeto ganhou o "…" ao passar o mouse, como no Todoist. Ele abre o menu do projeto ao lado da linha, e o número de tarefas dá lugar a ele enquanto o mouse está ali.
+- **Acessibilidade:** a verificação automática (temas claro e escuro) cobre também a Produtividade nova (com a aba Karma), o menu do projeto aberto pela barra lateral e o diálogo de exportar CSV.
+- **Correção:** o item "Excluir" dos menus, em vermelho, não tinha contraste suficiente no tema claro. Agora usa o vermelho próprio para texto.
+- **Desempenho:** com 10 mil tarefas, as visões abrem em 19–31 ms, concluir leva 64 ms e a busca 11 ms. O quadro de 2 mil cartões abre em 22 ms. Nenhuma tarefa longa.
+
+### CSV do projeto e modelos (E49)
+
+- **"Importar e exportar" no menu do projeto**, como no Todoist:
+  - **"Exportar para CSV"** gera o arquivo no formato do original: seções, subtarefas pelo recuo, comentários, prazo, duração, a recorrência pelo texto e o layout de quadro. Com "Usar datas relativas", marcado por padrão como no original, "amanhã" vira "+1 dia".
+  - **"Importar de CSV"** traz um CSV para o projeto aberto, depois de mostrar quantas tarefas vêm. Um só Desfazer tira tudo.
+- **Volta igual:** o CSV que o ReaDo gera entra de novo pela importação sem perder nada.
+- **"Importar CSV como modelo"** (comandos): o arquivo vira um modelo com o nome dele, ao lado de "Salvar como template".
+- **Correção — prioridade do CSV:** no CSV do Todoist, 1 é p1, como diz a ajuda do original. A importação lia ao contrário (como na API) e invertia as prioridades. As notas do CSV também passaram a ser comentários.
+- **Datas "+N dias":** o Adicionar tarefa entende "+1 dia" e "-2 dias".
+
+### Importação do Todoist: filtros e reimportar sem duplicar (E35, parte b3)
+
+- **Filtros salvos:** entram com o nome, a consulta (o ReaDo lê a sintaxe do Todoist), a cor, a ordem e o favorito. O que é de equipe ("assigned to", "shared"…) gera um aviso, porque essa parte não encontra nada no ReaDo.
+- **Reimportar o mesmo export:** não duplica nada. O que já veio de uma importação anterior e ainda existe é reaproveitado (as subtarefas novas entram debaixo da tarefa que já estava), e o resumo diz quantos itens já tinham sido importados. O que foi apagado aqui volta.
+- **Banco no esquema 19:** a tabela `external_refs`, que vai no backup.
+
+### Importação do Todoist: concluídas, comentários e lembretes (E35, parte b2)
+
+- **Comentários:** as notas das tarefas viram comentários, em vez de irem para a descrição. Comentários de projeto não entram (o ReaDo não tem), com aviso.
+- **Concluídas:** as tarefas concluídas entram no histórico de conclusões, com a data e a prioridade, e aparecem em Concluídas e na Produtividade. Não viram tarefas.
+- **Lembretes:** os relativos ("30 min antes") e os de data e hora entram. Os por local não, com aviso, e um lembrete relativo numa tarefa sem hora também não, com aviso.
+- **Desfazer:** a importação inteira, com as concluídas, continua saindo num só Desfazer.
+
+### Importação do Todoist: projetos, seções e etiquetas completos (E35, parte b1)
+
+- **Caixa de entrada:** as tarefas da Caixa de entrada do Todoist vão para a Caixa de entrada do ReaDo, em vez de virarem um projeto "Inbox". Seções da Caixa de entrada não entram (a do ReaDo não tem seções), com aviso.
+- **Subprojetos:** chegam com o projeto pai. Um subprojeto mais fundo que o permitido sobe de nível, com aviso.
+- **Projetos:** vêm com o favorito e o layout de quadro. Calendário e tabela entram como lista, com aviso, e o ícone do projeto não é importado, também com aviso.
+- **Seções arquivadas:** entram arquivadas, com as tarefas delas, em vez de serem puladas.
+- **Etiquetas:** vêm com cor, ordem e favorito.
+- **Correção — Esc logo depois de abrir um diálogo:** às vezes não fechava o diálogo, que ficava aberto e engolia as teclas seguintes. Agora fecha sempre.
+- **Correção — subprojetos até 3 níveis abaixo do projeto, como no Todoist:** o ReaDo parava em 2 (a regra antiga). Agora cabe um nível a mais, na barra lateral, no arrasto e na importação.
+
+### Recorrências que faltavam (E48, partes 2 e 3)
+
+- **Novas recorrências no Adicionar tarefa**, em português e em inglês, como no Todoist:
+  - "a cada 3 horas" / "every 3 hours", a partir de agora;
+  - "todo trimestre" / "every quarter";
+  - "dia sim, dia não" / "every other day", "semana sim, semana não" e "every other monday";
+  - "todo último dia do mês" / "every last day of the month";
+  - "todo 3º dia útil" / "every 3rd workday" (o 3º dia útil de cada mês) e "every last workday";
+  - "every mon, fri at 20:00", com os dias abreviados.
+- **Recorrência por hora:** o motor avança de N em N horas, sempre para o futuro. O editor de recorrência ganhou "Por hora".
+- **O que o Todoist não aceita**, a prévia do Adicionar tarefa avisa: "todo dia exceto…", horários diferentes por dia numa regra só e dois padrões juntos.
+
+### Datas que faltavam no Adicionar tarefa (E48, parte 1)
+
+- **Novas formas de data**, em português e em inglês, como no Todoist:
+  - "fim do mês" / "end of month";
+  - "meados de janeiro" / "mid January" (dia 15);
+  - "último dia de maio" / "last day of may";
+  - "3ª segunda de maio" / "3rd monday in may", e "última sexta de dezembro";
+  - "algum dia" / "someday": dois meses depois, como no original;
+  - "ainda esta semana" / "later this week": dois dias depois, sem passar de domingo.
+- **Partes do dia:** "amanhã de manhã" (9h), "hoje à tarde" (12h), "hoje à noite" (19h) e "tomorrow night" (22h). Só valem junto de uma data, então "Jantar à noite" continua sendo só o nome.
+- **Hora que já passou:** uma hora sozinha que já passou hoje vai para amanhã ("às 8h", às 10h da manhã). Com "hoje", fica hoje.
+- **Correções:** "3rd monday in may" e "3ª segunda de maio" caíam em dias errados.
+
+### Limites de texto (E47)
+
+- **Etiquetas por tarefa:** até 100, como no Todoist (antes, 50).
+- **Contador perto do limite:** no nome e na descrição da tarefa (Adicionar tarefa, editor da lista e painel) e nos nomes de projeto, seção, etiqueta e filtro. Aparece a partir de 90% do limite ("1800/2000") e fica vermelho se passar.
+- **Texto colado longo:** o que passa do limite do nome da tarefa vai para a descrição, com um aviso, como no original.
+- **Correção:** "Copiar como texto" recusava tarefas com o nome e a descrição longos (o limite era 2.000). Agora cabe tudo.
+- **Limites mantidos:** onde o ReaDo já aceitava mais que o Todoist (nome 2.000, descrição 20.000, nomes 200), continua igual, para nada salvo ficar inválido.
+
+### Produtividade como no Todoist (E26, parte 2)
+
+- **Nova tela de Produtividade:** traz o conteúdo do diálogo do Todoist. No topo, "N tarefas concluídas desde…" e o link para todas as concluídas. Depois, as abas Diário, Semanal e Karma.
+- **Diário e Semanal:**
+  - o anel com o progresso do objetivo e "Editar objetivo";
+  - a sequência atual e a mais longa, com as datas;
+  - as concluídas dos últimos 7 dias ou das últimas 4 semanas, em barras com a cor de cada projeto e a linha do objetivo.
+- **Karma:** o nível ("Você é Mestre! (18493)"), os pontos que faltam para o próximo, a lista dos níveis e a tendência dos 7 dias.
+- **Preferências → Produtividade:** karma, tarefas diárias e semanais, comemorações, dias de folga e modo férias. Com o karma desligado, a aba e os pontos somem.
+- **Comemoração:** ao bater o objetivo do dia ou da semana, o aviso de tarefa concluída diz "Objetivo diário alcançado!" e continua com o Desfazer.
+- **Mudança:** os cartões e o histórico de 30 dias saíram da tela, como no original. As concluídas ficam no link "Ver todas as tarefas concluídas".
+
+### Metas, sequências e níveis de karma: as regras (E26, parte 1)
+
+- **Metas:** diária e semanal, com os padrões do Todoist (5 por dia e 25 por semana). Meta 0 desliga.
+- **Sequências:** a diária conta os dias seguidos em que a meta foi batida; a semanal, as semanas. Cada uma guarda a atual e a mais longa, com as datas.
+- **Dias de folga e modo férias:** dia de folga (sábado e domingo, por padrão) e dia de férias não contam e não quebram a sequência. Ligar e desligar as férias guarda o período, para o cálculo do passado.
+- **Níveis de karma do original:** Iniciante, Novato, Intermediário, Profissional, Especialista, Mestre, Grão-mestre e Iluminado, com os pontos para o próximo nível.
+- **Preferências novas:** karma ligado e comemorações ligadas, como no original. A tela e as preferências chegam na próxima parte.
+
+### Visão Atividade (E25, parte 6)
+
+- **Atividade:** abre por "Visualizar atividade" no menu do projeto, como no Todoist, ou por "Ir para Atividade" nos comandos. Mostra os eventos por dia, do mais novo para o mais velho: "Você concluiu", "Você adicionou", "Você moveu"… com a tarefa num selo (riscada quando concluída), o projeto e a hora.
+- **Filtros como os do original:**
+  - por projeto (inclusive a Caixa de entrada);
+  - por ação, numa lista com busca, agrupada em Tarefas, Comentários, Projetos e Seções, com o ícone de cada tipo e "Limpar tudo";
+  - por data (qualquer data, hoje, últimos 7 ou 30 dias).
+- **Páginas:** "Carregar mais" traz os eventos mais antigos.
+- **Exportar:** salva a visão filtrada em Markdown, um título por dia.
+- **No painel da tarefa:** a seção "Atividade", fechada por padrão, mostra o histórico da tarefa e dos comentários dela.
+
+### Registro de atividade (E25, parte 5)
+
+- **O ReaDo passa a registrar a atividade**, como o Todoist: tarefa adicionada, atualizada, concluída, reaberta, movida, arquivada, desarquivada e excluída; o mesmo para projetos e seções; comentário adicionado e excluído.
+- **Desfazer também conta:** desfazer uma conclusão registra a tarefa como reaberta.
+- **Só a ordem não é evento:** reordenar não aparece na atividade. Arrastar para outra seção conta como "movida".
+- **Até 100 mil eventos:** os mais antigos saem sozinhos. A atividade fica neste computador e não vai no backup (veja o plano).
+- **Banco no esquema 18:** a tabela `activity_log`. A visão "Atividade" e o histórico no painel da tarefa vêm na próxima parte.
+
+### Duplicar seção e copiar o link da seção (E25, parte 4)
+
+- **O menu da seção ficou igual ao do Todoist:** Renomear, Mover para…, Duplicar, Copiar link para a seção, depois Arquivar e Excluir.
+- **Duplicar:** cria "Cópia de <nome>" logo abaixo da seção, com as tarefas ativas e as subtarefas. As concluídas ficam de fora. Um Desfazer remove a cópia.
+- **Copiar link para a seção:** põe `reado://section/<id>` na área de transferência. Abrir esse link no sistema chega com o E28b.
+
+### Duplicar projeto (E25, parte 3)
+
+- **"Ações do projeto" → "Duplicar":** no menu do projeto, como no Todoist. A cópia se chama "Cópia de <nome>" e fica logo abaixo do original.
+- **O que vai junto:** cor, layout, opções de visão, seções e as tarefas ativas, com datas, recorrência, prazo, duração, prioridade, etiquetas e subtarefas.
+- **O que fica:** comentários, lembretes, tarefas concluídas, seções arquivadas, a marca de favorito e os subprojetos.
+- **Desfazer:** um passo só remove a cópia inteira.
+
+### Mover seção para outro projeto (E25, parte 2)
+
+- **"Mover para…" no menu da seção:** como no Todoist, fica logo depois de editar. Escolha o projeto na lista (com busca) e confirme. A seção vai para o fim do projeto de destino, com as tarefas e as subtarefas.
+- **Desfazer:** um passo só devolve a seção e as tarefas ao projeto de origem.
+- **Limites:** a Caixa de entrada não aparece como destino, porque no ReaDo ela não tem seções. Um projeto arquivado também não aceita a seção.
+
+### Arquivar seção (E25, parte 1)
+
+- **Arquivar seção:** o menu da seção ganhou "Arquivar", antes de "Excluir", como no Todoist. A confirmação diz quantas tarefas vão junto.
+- **Tarefas junto:** as tarefas da seção são arquivadas com ela. Desarquivar a seção traz de volta só as que foram junto; uma tarefa arquivada antes, sozinha, continua arquivada.
+- **Onde aparece:** em Arquivados, no bloco "Seções", com o projeto e o número de tarefas. No fim do projeto, com "Mostrar → Tarefas concluídas" ligado, "+1 seção arquivada" mostra a seção acinzentada com "Desarquivar".
+- **Desfazer:** arquivar e desarquivar entram no Desfazer, num passo só.
+- **Correção:** restaurar sozinha uma tarefa de uma seção arquivada agora a traz para o projeto, fora da seção; antes ela voltava para a seção escondida e não aparecia.
+- **Banco no esquema 17:** a coluna `sections.archived_at`. Antes de migrar, o app guarda uma cópia do banco, como sempre.
+
 ## [0.7.0] — 2026-12-06
 
 ### Passe de desempenho e de acessibilidade (v0.7.0)

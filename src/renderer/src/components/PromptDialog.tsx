@@ -1,3 +1,5 @@
+import { LIMITS } from '@shared/limits'
+import { LimitCounter } from './LimitCounter'
 import { useEffect, useId, useState } from 'react'
 import { useAutoFocus } from '../lib/hooks'
 import { Dialog } from './Dialog'
@@ -74,6 +76,7 @@ export function PromptDialog({
         onChange={(event) => setValue(event.target.value)}
         disabled={busy}
       />
+      <LimitCounter length={value.length} limit={LIMITS.name} />
       <div className={styles.actions}>
         <button type="button" className={styles.cancel} onClick={onCancel}>
           Cancelar

@@ -14,7 +14,8 @@ import { pad2 } from './date'
 
 export type RecurrenceMode = 'due' | 'completion'
 
-const ALLOWED_FREQUENCIES = new Set([RRule.DAILY, RRule.WEEKLY, RRule.MONTHLY, RRule.YEARLY])
+// Hourly since plan E48b ("a cada 3 horas"); minutes and seconds stay out.
+const ALLOWED_FREQUENCIES = new Set([RRule.HOURLY, RRule.DAILY, RRule.WEEKLY, RRule.MONTHLY, RRule.YEARLY])
 const FORBIDDEN_PARTS = ['DTSTART', 'BYHOUR', 'BYMINUTE', 'BYSECOND', 'TZID']
 
 /**
@@ -39,7 +40,7 @@ export function rruleProblem(rule: string): string | null {
     return 'Regra de recorrência inválida'
   }
   if (options.freq === undefined || !ALLOWED_FREQUENCIES.has(options.freq)) {
-    return 'A recorrência precisa ser diária, semanal, mensal ou anual'
+    return 'A recorrência precisa ser por hora, diária, semanal, mensal ou anual'
   }
   const interval = options.interval ?? 1
   if (!Number.isInteger(interval) || interval < 1 || interval > 999) {
@@ -114,6 +115,29 @@ function withCount(rule: string, count: number): string {
   return rule.replace(/COUNT=\d+/i, `COUNT=${count}`)
 }
 
+/** "every N workday" (plan E48b, Todoist help): DAILY, INTERVAL and the five weekdays. */
+const WORKDAY_STEP = /^FREQ=DAILY;INTERVAL=(\d{1,3});BYDAY=MO,TU,WE,TH,FR$/i
+
+function workdayStep(rule: string): number | null {
+  const match = WORKDAY_STEP.exec(rule.replace(/;COUNT=\d+/i, '').trim())
+  return match ? Number(match[1]) : null
+}
+
+function isWorkday(parts: Pick<Parts, 'year' | 'month' | 'day'>): boolean {
+  const weekday = new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay()
+  return weekday !== 0 && weekday !== 6
+}
+
+function addWorkdays(key: string, count: number): string {
+  const date = new Date(`${key}T00:00:00Z`)
+  let left = count
+  while (left > 0) {
+    date.setUTCDate(date.getUTCDate() + 1)
+    if (isWorkday({ year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() })) left -= 1
+  }
+  return keyOf({ year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() })
+}
+
 export interface DueState {
   dueDate: string | null
   dueDatetime: string | null
@@ -155,6 +179,43 @@ export function nextOccurrence(input: DueState & {
         ? { ...keyParts(input.dueDate), hour: 0, minute: 0 }
         : today
   const anchor = mode === 'completion' ? { ...today, hour: due.hour, minute: due.minute } : due
+
+  // Every N working days (plan E48b): the series stays anchored at its
+  // date (completion mode: today), and the next one is after today.
+  const step = workdayStep(input.rrule)
+  if (step && step > 1) {
+    const todayKey = keyOf(today)
+    let key = mode === 'completion' ? todayKey : keyOf(due)
+    for (let guard = 0; guard < 4_000 && key <= todayKey; guard += 1) key = addWorkdays(key, step)
+    if (mode !== 'completion' && key <= keyOf(due)) key = addWorkdays(keyOf(due), step)
+    const parts = keyParts(key)
+    const count = options.count ?? null
+    if (count !== null && count <= 1) return null
+    return {
+      dueDate: key,
+      dueDatetime: hasTime ? toLocalIso({ ...parts, hour: due.hour, minute: due.minute }) : null,
+      rrule: count !== null ? withCount(input.rrule, count - 1) : input.rrule
+    }
+  }
+
+  // Every N hours (plan E48b): counted from the task's time, or from now
+  // with every!; the next one is in the future and keeps its own time.
+  if (options.freq === RRule.HOURLY) {
+    const nowParts = localParts(input.now)
+    const start = mode === 'completion' || !hasTime ? nowParts : due
+    const rule = new RRule({ ...options, count: null, dtstart: floating(start) })
+    const base = mode === 'completion' ? nowParts : [floating(due), floating(nowParts)].sort((a, b) => a.getTime() - b.getTime())[1]
+    const next = rule.after(base instanceof Date ? base : floating(base), false)
+    if (!next) return null
+    const parts = fromFloating(next)
+    const count = options.count ?? null
+    if (count !== null && count <= 1) return null
+    return {
+      dueDate: keyOf(parts),
+      dueDatetime: toLocalIso(parts),
+      rrule: count !== null ? withCount(input.rrule, count - 1) : input.rrule
+    }
+  }
 
   const count = options.count ?? null
   if (mode === 'completion' && count !== null && count <= 1) return null

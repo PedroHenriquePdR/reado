@@ -1,3 +1,5 @@
+import { LIMITS } from '@shared/limits'
+import { LimitCounter } from './LimitCounter'
 import { useEffect, useId, useState } from 'react'
 import type { Label } from '@shared/types'
 import { canonicalColor } from '@shared/palette'
@@ -69,6 +71,7 @@ export function EditLabelDialog({
         onChange={(event) => setName(event.target.value)}
         disabled={busy}
       />
+      <LimitCounter length={name.length} limit={LIMITS.name} />
       <span id={colorId} className={styles.label}>
         Cor
       </span>

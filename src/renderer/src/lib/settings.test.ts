@@ -35,3 +35,14 @@ describe('preferências', () => {
     expect('backupFolder' in patch).toBe(false)
   })
 })
+
+describe('preferências de produtividade (E26)', () => {
+  it('os períodos de férias nunca saem do renderer, e listas iguais não contam como mudança', () => {
+    const current = { ...DEFAULT_SETTINGS, vacationPeriods: [{ start: '2026-12-01', end: null }] }
+    const reset = defaultSettingsKeepingBackup(current)
+    expect(reset.vacationPeriods).toEqual(current.vacationPeriods)
+    const changes = changedSettings(current, { ...reset, daysOff: [6, 7], dailyGoal: 3 })
+    expect(changes).toEqual({ dailyGoal: 3 })
+    expect(changedSettings(current, { ...current, vacationPeriods: [] })).toEqual({})
+  })
+})

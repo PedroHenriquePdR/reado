@@ -1,12 +1,15 @@
+import { LIMITS } from '@shared/limits'
+import type { Weekday } from '@shared/goals'
+import type { ActivityKind } from '@shared/types'
 import { z } from 'zod'
 import { COLOR_NAMES, canonicalColor } from '@shared/palette'
 import { rruleProblem } from '@shared/recurrence'
 import { CREATED_PRESETS, DATE_PRESETS, GROUP_BYS, LAYOUTS, normalizeViewOptions, SORTS } from '@shared/view-options'
 
 const id = z.string().min(1).max(100)
-const nameText = z.string().trim().min(1).max(200)
-const contentText = z.string().trim().min(1).max(2_000)
-const longText = z.string().max(20_000)
+const nameText = z.string().trim().min(1).max(LIMITS.name)
+const contentText = z.string().trim().min(1).max(LIMITS.taskContent)
+const longText = z.string().max(LIMITS.taskDescription)
 // Old names are still accepted (older backups, E39); new writes use the official one.
 const color = z.enum(COLOR_NAMES).transform((value) => canonicalColor(value))
 const order = z.number().finite()
@@ -36,13 +39,13 @@ export const taskCreateSchema = z
     dueString: z.string().max(500).nullable().optional(),
     recurrence: recurrenceRule.nullable().optional(),
     recurrenceMode: z.enum(['due', 'completion']).optional(),
-    labelNames: z.array(nameText).max(50).optional(),
-    labelIds: z.array(id).max(50).optional(),
+    labelNames: z.array(nameText).max(LIMITS.labelsPerTask).optional(),
+    labelIds: z.array(id).max(LIMITS.labelsPerTask).optional(),
     childOrder: order.optional()
   })
   .strict()
 
-export const copyTextSchema = z.object({ text: z.string().max(2_000) }).strict()
+export const copyTextSchema = z.object({ text: z.string().max(LIMITS.copyText) }).strict()
 
 export const taskUpdateSchema = z
   .object({
@@ -61,8 +64,8 @@ export const taskUpdateSchema = z
     dueString: z.string().max(500).nullable().optional(),
     recurrence: recurrenceRule.nullable().optional(),
     recurrenceMode: z.enum(['due', 'completion']).optional(),
-    labelNames: z.array(nameText).max(50).optional(),
-    labelIds: z.array(id).max(50).optional(),
+    labelNames: z.array(nameText).max(LIMITS.labelsPerTask).optional(),
+    labelIds: z.array(id).max(LIMITS.labelsPerTask).optional(),
     childOrder: order.optional()
   })
   .strict()
@@ -165,8 +168,8 @@ export const bulkTaskSchema = z.discriminatedUnion('action', [
     .object({
       action: z.literal('labels'),
       ids: idList,
-      addLabelIds: z.array(id).max(50),
-      removeLabelIds: z.array(id).max(50)
+      addLabelIds: z.array(id).max(LIMITS.labelsPerTask),
+      removeLabelIds: z.array(id).max(LIMITS.labelsPerTask)
     })
     .strict(),
   z
@@ -205,13 +208,13 @@ export const completionsListSchema = z
   .object({ projectId: z.string().min(1).max(100).nullable().optional(), since: dateKey.optional() })
   .strict()
 
-export const commentUpdateSchema = z.object({ id, content: z.string().trim().max(15_000) }).strict()
+export const commentUpdateSchema = z.object({ id, content: z.string().trim().max(LIMITS.comment) }).strict()
 
 export const commentCreateSchema = z
   .object({
     taskId: id,
     // 15 000 characters, as in the original (plan E19e, decision 23).
-    content: z.string().trim().max(15_000),
+    content: z.string().trim().max(LIMITS.comment),
     attachments: z.array(pickedFileSchema).max(5).optional()
   })
   .strict()
@@ -278,6 +281,9 @@ export const sectionCreateSchema = z
   })
   .strict()
 
+/** Plan E25b: a section to another project. */
+export const sectionMoveSchema = z.object({ id: z.string().min(1), projectId: z.string().min(1) }).strict()
+
 export const sectionUpdateSchema = z
   .object({
     id,
@@ -320,7 +326,7 @@ export const labelReorderSchema = z
 export const filterCreateSchema = z
   .object({
     name: nameText,
-    query: z.string().trim().min(1).max(1_024),
+    query: z.string().trim().min(1).max(LIMITS.filterQuery),
     color: color.optional()
   })
   .strict()
@@ -345,7 +351,7 @@ export const filterUpdateSchema = z
   .object({
     id,
     name: nameText.optional(),
-    query: z.string().trim().min(1).max(1_024).optional(),
+    query: z.string().trim().min(1).max(LIMITS.filterQuery).optional(),
     color: color.optional(),
     isFavorite: z.boolean().optional()
   })
@@ -426,8 +432,44 @@ export const settingsUpdateSchema = z
           .optional(),
         autoReminderMinutes: z.number().int().min(0).max(10_080).nullable().optional(),
         smartDateRecognition: z.boolean().optional(),
-        resetRecurringSubtasks: z.boolean().optional()
+        resetRecurringSubtasks: z.boolean().optional(),
+        dailyGoal: z.number().int().min(0).max(10_000).optional(),
+        weeklyGoal: z.number().int().min(0).max(10_000).optional(),
+        daysOff: z
+          .array(z.number().int().min(1).max(7))
+          .max(7)
+          .transform((days) => days as Weekday[])
+          .optional(),
+        vacationMode: z.boolean().optional(),
+        karmaEnabled: z.boolean().optional(),
+        celebrations: z.boolean().optional()
       })
       .strict()
   })
   .strict()
+
+/** Plan E25e: a page of the activity. */
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+export const activityQuerySchema = z
+  .object({
+    projectId: z.string().min(1).optional(),
+    taskId: z.string().min(1).optional(),
+    eventTypes: z.array(z.enum(['added', 'updated', 'completed', 'uncompleted', 'deleted', 'archived', 'unarchived', 'moved'])).optional(),
+    objectTypes: z.array(z.enum(['task', 'project', 'section', 'comment'])).optional(),
+    // The regex guarantees the "object:event" shape the type spells out.
+    kinds: z
+      .array(z.string().regex(/^(task|project|section|comment):(added|updated|completed|uncompleted|deleted|archived|unarchived|moved)$/))
+      .transform((values) => values as ActivityKind[])
+      .optional(),
+    from: z.string().regex(DAY).optional(),
+    to: z.string().regex(DAY).optional(),
+    before: z.number().int().positive().optional(),
+    limit: z.number().int().min(1).max(500).optional()
+  })
+  .strict()
+
+/** Plan E25e: the activity as Markdown (up to 20 MB). */
+export const activityExportSchema = z.object({ markdown: z.string().max(20_000_000) }).strict()
+
+/** Plan E49a: a project to CSV. */
+export const projectCsvExportSchema = z.object({ id: z.string().min(1), relativeDates: z.boolean() }).strict()

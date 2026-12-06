@@ -1,6 +1,6 @@
 # Milestones do ReaDo
 
-Documento de acompanhamento do projeto. Atualizado em **06/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1, v0.4.0, v0.5.0 e v0.6.0 publicadas em 05/12/2026, e a v0.7.0 em 06/12/2026; estudo do Todoist original concluído ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)) e releases v0.6.0 a v0.9.0 planejadas.
+Documento de acompanhamento do projeto. Atualizado em **06/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1, v0.4.0, v0.5.0 e v0.6.0 publicadas em 05/12/2026, e as v0.7.0 e v0.8.0 em 06/12/2026; estudo do Todoist original concluído ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)) e releases v0.6.0 a v0.9.0 planejadas.
 
 O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e publicação, em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
 
@@ -23,7 +23,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.5.0 | Subprojetos, opções de visão, favoritos de etiquetas e filtros, esquema de cores do original | ✅ Publicada em 05/12/2026 (escopo reduzido; o restante foi redistribuído entre a v0.6.0 e a v0.8.0) |
 | v0.6.0 | Captura e rotina do dia: filtros, quick add e lembretes do original, adiar, calendário semanal, comentários | ✅ Publicada em 05/12/2026 (o teclado do original, E41, passou para a v0.7.0) |
 | v0.7.0 | Planejamento e visões: prazo, duração, desfazer completo, opções de visão, layouts em todas as visões, busca única | ✅ Publicada em 06/12/2026 (M7 pendente) |
-| v0.8.0 | Organização, histórico e dados: seções arquiváveis, atividade, metas e karma, datas que faltam, importação completa e CSV | ⏳ Planejada |
+| v0.8.0 | Organização, histórico e dados: seções arquiváveis, atividade, metas e karma, datas que faltam, importação completa e CSV | ✅ Publicada em 06/12/2026 (M7 pendente) |
 | v0.9.0 | Preferências, desktop e idioma: preferências do original, atalhos globais, menus e bandeja, inglês completo | ⏳ Planejada |
 
 ## M1 — Fundação ✅
@@ -335,19 +335,19 @@ Publicada em 06/12/2026 a pedido do mantenedor. Banco no esquema 16 (migrações
 
 **Critério de conclusão:** prazo e duração em toda a cadeia (painel, quick add, filtros, visões, backup), desfazer cobrindo seções, filtros, comentários e lembretes, opções de visão do original e busca única com comandos.
 
-## v0.8.0 — Organização, histórico e dados ⏳
+## v0.8.0 — Organização, histórico e dados ✅
 
-Planejada. Migrações v17, v18 e v19. A importação completa depende do export real do Todoist (CSV + JSON) fornecido pelo mantenedor.
+Publicada em 06/12/2026 a pedido do mantenedor. Banco no esquema 19 (migrações v17, v18 e v19). A importação foi conferida com um export real do Todoist em CSV fornecido pelo mantenedor.
 
-- [ ] Arquivar e mover seção, duplicar projeto e seção, registro de atividades com filtros; banco nos esquemas 17 e 18 (E25)
-- [ ] Metas diária e semanal, sequências, dias de folga, modo férias, níveis de karma, gráfico de 4 semanas (E26)
-- [ ] Limites de texto e profundidade de subprojetos (E47)
-- [ ] Formas de data e de recorrência que faltam, inclusive recorrência por hora (E48)
-- [ ] Importação completa do Todoist, com prazo, duração, lembretes e seções arquivadas, sem duplicar ao reimportar; banco no esquema 19 (E35b)
-- [ ] Exportar e importar CSV por projeto; modelo a partir de CSV (E49)
-- [ ] Passe de desempenho e de acessibilidade (E36)
-- [ ] M7 no Windows
-- [ ] Release: screenshots, notas, tag e publicação
+- [x] Arquivar e mover seção, duplicar projeto e seção, registro de atividades com filtros; banco nos esquemas 17 e 18 (E25)
+- [x] Metas diária e semanal, sequências, dias de folga, modo férias, níveis de karma, gráfico de 4 semanas (E26)
+- [x] Limites de texto e profundidade de subprojetos (E47)
+- [x] Formas de data e de recorrência que faltam, inclusive recorrência por hora (E48)
+- [x] Importação completa do Todoist, com prazo, duração, lembretes e seções arquivadas, sem duplicar ao reimportar; banco no esquema 19 (E35b)
+- [x] Exportar e importar CSV por projeto; modelo a partir de CSV (E49)
+- [x] Passe de desempenho e de acessibilidade (E36)
+- [ ] M7 no Windows (não feito antes da publicação)
+- [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** seções arquiváveis e móveis, atividade navegável, produtividade com metas e níveis, parser com as formas de data do original, importação validada com o export real e CSV de ida e volta.
 

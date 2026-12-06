@@ -1,6 +1,7 @@
-import type { ArchiveSnapshot } from '@shared/types'
+import type { ArchivedSection, ArchiveSnapshot } from '@shared/types'
 import { getSqlite } from './database'
-import { logChange, nowIso } from './helpers'
+import { logChange, mutation, nowIso } from './helpers'
+import { logRows, readRows } from './rows'
 import { getProjectBundle, getProjectSnapshot, type ProjectBundle } from './project-snapshots'
 import { listArchivedProjects, projectSubtreeIds } from './projects'
 import {
@@ -25,8 +26,95 @@ function uniqueSnapshots(ids: string[]): TaskSnapshot[] {
 export function listArchive(): ArchiveSnapshot {
   return {
     tasks: listArchivedTasks(),
-    projects: listArchivedProjects()
+    projects: listArchivedProjects(),
+    sections: listArchivedSections()
   }
+}
+
+function listArchivedSections(): ArchivedSection[] {
+  const rows = getSqlite()
+    .prepare(
+      `SELECT s.id, s.project_id, s.name, s.archived_at,
+              (SELECT COUNT(*) FROM tasks t
+                WHERE t.section_id = s.id AND t.deleted_at IS NULL AND t.archived_at = s.archived_at) AS task_count
+         FROM sections s
+         JOIN projects p ON p.id = s.project_id
+        WHERE s.archived_at IS NOT NULL AND s.deleted_at IS NULL
+          AND p.deleted_at IS NULL AND p.archived_at IS NULL
+        ORDER BY s.archived_at DESC`
+    )
+    .all() as Array<{ id: string; project_id: string; name: string; archived_at: string; task_count: number }>
+  return rows.map((row) => ({
+    id: row.id,
+    projectId: row.project_id,
+    name: row.name,
+    archivedAt: row.archived_at,
+    taskCount: row.task_count
+  }))
+}
+
+/**
+ * Archives the section with its active tasks, all with one timestamp
+ * (plan E25a, decision 22); one undo step brings both back.
+ */
+export function archiveSection(id: string): { count: number } {
+  return mutation('section.archive', () => {
+    const connection = getSqlite()
+    const section = readRows('section', [id], connection)[0]
+    if (!section || section.deleted_at) throw new AppError('section.notFound', 'Seção não encontrada')
+    if (section.archived_at) return { count: 0 }
+    const taskIds = (
+      connection
+        .prepare('SELECT id FROM tasks WHERE section_id = ? AND deleted_at IS NULL AND archived_at IS NULL')
+        .all(id) as Array<{ id: string }>
+    ).map((row) => row.id)
+    const timestamp = nowIso()
+    const before = taskIds.map((taskId) => getTaskSnapshot(taskId)).filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
+    setTasksArchived(taskIds, timestamp)
+    if (before.length > 0) {
+      logChange(connection, 'task', before[0].id, 'update', {
+        undoable: true,
+        action: 'update',
+        label: 'Arquivar seção',
+        before,
+        after: taskIds.map((taskId) => getTaskSnapshot(taskId)).filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
+      })
+    }
+    connection.prepare('UPDATE sections SET archived_at = ?, updated_at = ? WHERE id = ?').run(timestamp, timestamp, id)
+    logRows('section', id, 'update', 'section.archive', [section], readRows('section', [id], connection), connection)
+    return { count: taskIds.length }
+  })
+}
+
+/** Unarchives the section and only the tasks archived together with it. */
+export function restoreArchivedSection(id: string): { count: number } {
+  return mutation('section.restore', () => {
+    const connection = getSqlite()
+    const section = readRows('section', [id], connection)[0]
+    if (!section || section.deleted_at) throw new AppError('section.notFound', 'Seção não encontrada')
+    const archivedAt = section.archived_at as string | null
+    if (!archivedAt) return { count: 0 }
+    const taskIds = (
+      connection
+        .prepare('SELECT id FROM tasks WHERE section_id = ? AND deleted_at IS NULL AND archived_at = ?')
+        .all(id, archivedAt) as Array<{ id: string }>
+    ).map((row) => row.id)
+    const before = taskIds.map((taskId) => getTaskSnapshot(taskId)).filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
+    setTasksArchived(taskIds, null)
+    if (before.length > 0) {
+      logChange(connection, 'task', before[0].id, 'update', {
+        undoable: true,
+        action: 'update',
+        label: 'Desarquivar seção',
+        before,
+        after: taskIds.map((taskId) => getTaskSnapshot(taskId)).filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
+      })
+    }
+    const timestamp = nowIso()
+    connection.prepare('UPDATE sections SET archived_at = NULL, updated_at = ? WHERE id = ?').run(timestamp, id)
+    logRows('section', id, 'update', 'section.restore', [section], readRows('section', [id], connection), connection)
+    return { count: taskIds.length }
+  })
 }
 
 function setTasksArchived(ids: string[], archivedAt: string | null): void {

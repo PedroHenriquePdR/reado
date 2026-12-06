@@ -11,7 +11,9 @@ export function defaultSettingsKeepingBackup(current: AppSettings): AppSettings 
     autoBackup: current.autoBackup,
     backupFolder: current.backupFolder,
     // Sort/group options belong to each view, not to this dialog (E17a).
-    viewOptions: current.viewOptions
+    viewOptions: current.viewOptions,
+    // Past vacations stay: the streaks of the past depend on them (E26b).
+    vacationPeriods: current.vacationPeriods
   }
 }
 
@@ -26,7 +28,10 @@ export function changedSettings(
 ): Partial<AppSettings> {
   const patch: Record<string, unknown> = {}
   for (const key of Object.keys(draft) as Array<keyof AppSettings>) {
-    if (draft[key] !== current[key]) patch[key] = draft[key]
+    // Vacation periods are written by the main process only (plan E26b).
+    if (key === 'vacationPeriods') continue
+    const same = Array.isArray(draft[key]) ? JSON.stringify(draft[key]) === JSON.stringify(current[key]) : draft[key] === current[key]
+    if (!same) patch[key] = draft[key]
   }
   return patch as Partial<AppSettings>
 }

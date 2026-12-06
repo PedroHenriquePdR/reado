@@ -217,7 +217,7 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
     // from the store, then loads; the budget is for the aggregation itself.
     const statsViewMs = await clickAndWait(
       { scope: nav, text: 'Produtividade' },
-      { title: 'Produtividade', text: 'Últimos 7 dias' }
+      { title: 'Produtividade', text: 'Concluídas nos últimos 7 dias' }
     )
     const statsMs = await page.evaluate(async () => {
       const rea = (window as unknown as {

@@ -27,13 +27,19 @@ const api: DesktopApi = {
     create: (input) => invoke(IPC.projectCreate, input),
     update: (input) => invoke(IPC.projectUpdate, input),
     delete: (id) => invoke(IPC.projectDelete, { id }),
-    reorder: (input) => invoke(IPC.projectReorder, input)
+    reorder: (input) => invoke(IPC.projectReorder, input),
+    duplicate: (id) => invoke(IPC.projectDuplicate, { id }),
+    exportCsv: (id, relativeDates) => invoke(IPC.projectExportCsv, { id, relativeDates }),
+    pickCsv: () => invoke(IPC.projectPickCsv),
+    applyCsv: (id) => invoke(IPC.projectApplyCsv, { id })
   },
   sections: {
     create: (input) => invoke(IPC.sectionCreate, input),
     update: (input) => invoke(IPC.sectionUpdate, input),
     delete: (id) => invoke(IPC.sectionDelete, { id }),
-    reorder: (input) => invoke(IPC.sectionReorder, input)
+    reorder: (input) => invoke(IPC.sectionReorder, input),
+    move: (id, projectId) => invoke(IPC.sectionMove, { id, projectId }),
+    duplicate: (id) => invoke(IPC.sectionDuplicate, { id })
   },
   labels: {
     create: (input) => invoke(IPC.labelCreate, input),
@@ -71,7 +77,8 @@ const api: DesktopApi = {
     list: () => invoke(IPC.templatesList),
     createFromProject: (input) => invoke(IPC.templatesCreateFromProject, input),
     createProject: (input) => invoke(IPC.templatesCreateProject, input),
-    delete: (id) => invoke(IPC.templatesDelete, { id })
+    delete: (id) => invoke(IPC.templatesDelete, { id }),
+    importCsv: () => invoke(IPC.templatesImportCsv)
   },
   reminders: {
     list: (taskId) => invoke(IPC.remindersList, { id: taskId }),
@@ -100,6 +107,10 @@ const api: DesktopApi = {
   search: {
     comments: (query) => invoke(IPC.searchComments, { query })
   },
+  activity: {
+    list: (query) => invoke(IPC.activityList, query),
+    export: (markdown) => invoke(IPC.activityExport, { markdown })
+  },
   productivity: {
     stats: () => invoke(IPC.productivityStats),
     completions: (input) => invoke(IPC.completionsList, input)
@@ -109,7 +120,9 @@ const api: DesktopApi = {
     archiveTasks: (input) => invoke(IPC.archiveTasks, input),
     restoreTasks: (input) => invoke(IPC.archiveRestoreTasks, input),
     archiveProject: (id) => invoke(IPC.archiveProject, { id }),
-    restoreProject: (id) => invoke(IPC.archiveRestoreProject, { id })
+    restoreProject: (id) => invoke(IPC.archiveRestoreProject, { id }),
+    archiveSection: (id) => invoke(IPC.archiveSection, { id }),
+    restoreSection: (id) => invoke(IPC.archiveRestoreSection, { id })
   },
   todoistImport: () => invoke(IPC.todoistImport),
   updates: {

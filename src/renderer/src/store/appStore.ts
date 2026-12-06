@@ -1,3 +1,4 @@
+import { goalReached } from '../lib/productivity'
 import { create } from 'zustand'
 import { projectDescendantIds } from '@shared/project-tree'
 import type {
@@ -134,6 +135,9 @@ interface AppState {
   toggleSidebar: () => void
   /** A request to the current list (keys a, Shift+A, Ctrl+Alt+0; plan E41d). */
   listRequest: { action: ListRequest; nonce: number } | null
+  /** Where the project menu opens when asked from the sidebar's "…" (plan E25c gap). */
+  projectMenuPoint: { x: number; y: number } | null
+  setProjectMenuPoint: (point: { x: number; y: number } | null) => void
   requestList: (action: ListRequest) => void
   /** The "open a project/label/section…" picker (g p, g l, g /; plan E41c). */
   goPicker: 'project' | 'label' | 'section' | null
@@ -168,10 +172,17 @@ interface AppState {
   createProject: (input: CreateProjectInput) => Promise<Project | null>
   updateProject: (input: UpdateProjectInput) => Promise<Project | null>
   deleteProject: (id: string) => Promise<boolean>
+  duplicateProject: (id: string) => Promise<boolean>
   reorderProjects: (input: ReorderProjectsInput) => Promise<boolean>
   createSection: (input: CreateSectionInput) => Promise<Section | null>
   updateSection: (input: UpdateSectionInput) => Promise<Section | null>
   deleteSection: (id: string) => Promise<boolean>
+  archiveSection: (id: string) => Promise<boolean>
+  moveSection: (id: string, projectId: string) => Promise<boolean>
+  duplicateSection: (id: string) => Promise<boolean>
+  /** reado://section/<id> to the clipboard (plan E25d). */
+  copySectionLink: (id: string) => Promise<void>
+  restoreArchivedSection: (id: string) => Promise<boolean>
   reorderSections: (input: ReorderSectionsInput) => Promise<boolean>
   createLabel: (name: string) => Promise<Label | null>
   updateLabel: (input: UpdateLabelInput) => Promise<Label | null>
@@ -183,6 +194,7 @@ interface AppState {
   deleteFilter: (id: string) => Promise<boolean>
   createTemplateFromProject: (input: CreateTemplateInput) => Promise<Template | null>
   createProjectFromTemplate: (input: CreateProjectFromTemplateInput) => Promise<Project | null>
+  importTemplateCsv: () => Promise<void>
   deleteTemplate: (id: string) => Promise<boolean>
   updateSettings: (patch: Partial<AppSettings>) => Promise<void>
   notify: (message: string, kind?: 'error' | 'success', action?: ToastAction) => void
@@ -348,6 +360,21 @@ function collectTaskIds(tasks: Task[], rootId: string): Set<string> {
 
 let toastId = 0
 
+/**
+ * "Tarefa concluída", and the goal it just met when the celebrations are on
+ * (plan E26d): the same toast, so its Undo stays.
+ */
+async function completionMessage(settings: AppSettings, keep: (productivity: ProductivityData) => void): Promise<string> {
+  const t = currentT()
+  if (!settings.celebrations || (settings.dailyGoal <= 0 && settings.weeklyGoal <= 0)) return t('toasts.completed')
+  const result = await window.rea.productivity.stats()
+  if (!result.ok) return t('toasts.completed')
+  keep(result.data)
+  const reached = goalReached(result.data, settings)
+  if (!reached) return t('toasts.completed')
+  return `${t('toasts.completed')} · ${t(reached === 'daily' ? 'productivity.celebrateDaily' : 'productivity.celebrateWeekly')}`
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   loaded: false,
   error: null,
@@ -382,6 +409,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   listRequest: null,
   requestList: (action) => set({ listRequest: { action, nonce: ++listRequestCounter } }),
+  projectMenuPoint: null,
+  setProjectMenuPoint: (point) => set({ projectMenuPoint: point }),
   goPicker: null,
   setGoPicker: (picker) => set({ goPicker: picker }),
   setCollapsedMany: (ids, collapsed) => {
@@ -397,7 +426,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   collapsedTaskIds: readCollapsed(),
   productivity: null,
   history: { canUndo: false, canRedo: false, undoSeq: null },
-  archiveSnapshot: { tasks: [], projects: [] },
+  archiveSnapshot: { tasks: [], projects: [], sections: [] },
   activeView: { type: 'inbox' },
   selectedTaskId: null,
   quickAddOpen: false,
@@ -904,7 +933,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       // A recurring completion advanced the task and its subtasks and logged
       // a completion shown under "Concluídas": reload everything.
       if (task.isRecurring && completed) void get().refresh()
-      if (completed) void get().notifyUndoable(currentT()('toasts.completed'))
+      if (completed) void get().notifyUndoable(await completionMessage(get().settings, (productivity) => set({ productivity })))
       else void get().refreshHistoryStatus()
       return task
     } catch (error) {
@@ -992,6 +1021,19 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  duplicateProject: async (id) => {
+    try {
+      await unwrap(window.rea.projects.duplicate(id))
+      // Sections, tasks and the copied view options (plan E25c).
+      await get().refresh()
+      void get().notifyUndoable(currentT()('projects.duplicated'))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
   deleteProject: async (id) => {
     try {
       await unwrap(window.rea.projects.delete(id))
@@ -1069,6 +1111,66 @@ export const useAppStore = create<AppState>((set, get) => ({
       // The tasks leave with the section (plan E24a); one Undo brings both back.
       await get().refresh()
       void get().notifyUndoable(currentT()('sections.deleted'))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  duplicateSection: async (id) => {
+    try {
+      await unwrap(window.rea.sections.duplicate(id))
+      await get().refresh()
+      void get().notifyUndoable(currentT()('sections.duplicated'))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  copySectionLink: async (id) => {
+    try {
+      await unwrap(window.rea.desktop.copyText(`reado://section/${id}`))
+      get().notify(currentT()('sections.linkCopied'), 'success')
+    } catch (error) {
+      get().notify(messageOf(error))
+    }
+  },
+
+  moveSection: async (id, projectId) => {
+    try {
+      await unwrap(window.rea.sections.move(id, projectId))
+      await get().refresh()
+      void get().notifyUndoable(currentT()('sections.moved'))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  archiveSection: async (id) => {
+    try {
+      await unwrap(window.rea.archive.archiveSection(id))
+      // The active tasks go with it (plan E25a); one Undo brings both back.
+      await get().refresh()
+      await get().refreshArchive()
+      void get().notifyUndoable(currentT()('sections.archived'))
+      return true
+    } catch (error) {
+      get().notify(messageOf(error))
+      return false
+    }
+  },
+
+  restoreArchivedSection: async (id) => {
+    try {
+      await unwrap(window.rea.archive.restoreSection(id))
+      await get().refresh()
+      await get().refreshArchive()
+      void get().notifyUndoable(currentT()('sections.restored'))
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -1211,6 +1313,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     } catch (error) {
       get().notify(messageOf(error))
       return null
+    }
+  },
+
+  importTemplateCsv: async () => {
+    try {
+      const template = await unwrap(window.rea.templates.importCsv())
+      if (!template) return
+      await get().refresh()
+      void get().notifyUndoable(currentT()('projectCsv.templateCreated', { name: template.name }))
+    } catch (error) {
+      get().notify(messageOf(error))
     }
   },
 

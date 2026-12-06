@@ -644,3 +644,62 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Archived sections at the end of a project (plan E25a). */
+.archivedSections {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.archivedSectionsToggle {
+  align-self: flex-start;
+  padding: 4px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.archivedSectionsToggle:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.archivedSection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  opacity: 0.6;
+}
+
+.archivedSection:hover,
+.archivedSection:focus-within {
+  opacity: 1;
+}
+
+.archivedSectionName {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.archivedSectionRestore {
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.archivedSectionRestore:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* A checkbox inside a dialog's button row (plan E49). */
+.inlineCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

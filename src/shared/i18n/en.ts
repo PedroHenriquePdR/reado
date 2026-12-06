@@ -104,6 +104,8 @@ export const en: Catalog = {
     removeDeadline: 'Remove the deadline',
     quickAddDeadline: 'Set the deadline',
     goCompleted: 'Go to Completed',
+    goActivity: 'Go to Activity',
+    importTemplateCsv: 'Import CSV as template',
     then: 'then',
     groups: {
       desktop: 'Desktop',
@@ -179,6 +181,7 @@ export const en: Catalog = {
   },
   recurrence: {
     describe: {
+      hourly: { one: 'Every hour', other: 'Every {count} hours' },
       daily: { one: 'Every day', other: 'Every {count} days' },
       weekly: { one: 'Every week', other: 'Every {count} weeks' },
       workdays: 'Every weekday',
@@ -213,9 +216,10 @@ export const en: Catalog = {
     fromCompletionShort: 'after completion',
     replacesCustom: 'The current rule ({rule}) does not fit the editor; applying replaces it.',
     frequency: 'Frequency',
-    frequencies: { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' },
+    frequencies: { hourly: 'Hourly', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' },
     every: 'Every',
     units: {
+      hourly: { one: 'hour', other: 'hours' },
       daily: { one: 'day', other: 'days' },
       weekly: { one: 'week', other: 'weeks' },
       monthly: { one: 'month', other: 'months' },
@@ -251,6 +255,9 @@ export const en: Catalog = {
     delete: 'Delete'
   },
   moveDialog: {
+    sectionTitle: 'Move section',
+    searchProject: 'Type a project name',
+    emptyProject: 'No project with that name',
     title: 'Move task',
     search: 'Search project or section',
     inbox: 'Inbox',
@@ -323,6 +330,7 @@ export const en: Catalog = {
     description: 'Description',
     descriptionPlaceholder: 'Description',
     paste: {
+      overflow: 'The text went past the name limit; the rest went to the description.',
       title: { one: 'Add {count} task?', other: 'Add {count} tasks?' },
       description: 'The pasted text has several lines. Date, priority, labels and project already typed apply to all of them.',
       oneTask: 'One task',
@@ -337,7 +345,8 @@ export const en: Catalog = {
       priority: 'P{priority}',
       priorityLabel: 'Priority {priority}',
       newProject: '{name} (new)',
-      reminderNeedsTime: 'reminder before needs a time'
+      reminderNeedsTime: 'reminder before needs a time',
+      recurrenceUnsupported: 'recurrence not supported: no “except”, one time and one pattern only'
     }
   },
   completedView: {
@@ -377,8 +386,128 @@ export const en: Catalog = {
     clear: 'Remove deadline',
     badge: 'Deadline: {value}'
   },
+  archive: {
+    sections: 'Sections',
+    sectionTasks: { one: '{count} task', other: '{count} tasks' }
+  },
+  activity: {
+    titleWith: 'Activity: {report}',
+    reports: 'Reports',
+    presets: {
+      all: 'All activity',
+      myCompleted: 'My completed tasks',
+      recentlyAdded: 'Recently added tasks',
+      recentlyCompleted: 'Recently completed tasks'
+    },
+    title: 'Activity',
+    export: 'Export',
+    exported: 'Activity exported',
+    empty: 'No activity here.',
+    loadMore: 'Load more',
+    allActions: 'All actions',
+    someActions: { one: '{count} action', other: '{count} actions' },
+    actionFilter: 'Filter by action',
+    clearActions: 'Clear the action filter',
+    clearAll: 'Clear all',
+    taskHistory: 'Activity',
+    groups: { task: 'Tasks', comment: 'Comments', project: 'Projects', section: 'Sections' },
+    kinds: {
+      task: {
+        added: 'Added tasks',
+        updated: 'Updated tasks',
+        completed: 'Completed tasks',
+        uncompleted: 'Uncompleted tasks',
+        deleted: 'Deleted tasks',
+        moved: 'Moved tasks',
+        archived: 'Archived tasks',
+        unarchived: 'Unarchived tasks'
+      },
+      comment: { added: 'Added comments', deleted: 'Deleted comments' },
+      project: {
+        added: 'Added projects',
+        updated: 'Updated projects',
+        archived: 'Archived projects',
+        unarchived: 'Unarchived projects',
+        deleted: 'Deleted projects',
+        moved: 'Moved projects'
+      },
+      section: {
+        added: 'Added sections',
+        updated: 'Updated sections',
+        archived: 'Archived sections',
+        unarchived: 'Unarchived sections',
+        deleted: 'Deleted sections',
+        moved: 'Moved sections'
+      }
+    },
+    phrases: {
+      task: {
+        added: 'You added {item}',
+        updated: 'You updated {item}',
+        completed: 'You completed {item}',
+        uncompleted: 'You marked {item} as not completed',
+        deleted: 'You deleted {item}',
+        moved: 'You moved {item}',
+        archived: 'You archived {item}',
+        unarchived: 'You unarchived {item}'
+      },
+      comment: { added: 'You commented on {item}', deleted: 'You deleted a comment on {item}' },
+      project: {
+        added: 'You added the project {item}',
+        updated: 'You updated the project {item}',
+        archived: 'You archived the project {item}',
+        unarchived: 'You unarchived the project {item}',
+        deleted: 'You deleted the project {item}',
+        moved: 'You moved the project {item}'
+      },
+      section: {
+        added: 'You added the section {item}',
+        updated: 'You updated the section {item}',
+        archived: 'You archived the section {item}',
+        unarchived: 'You unarchived the section {item}',
+        deleted: 'You deleted the section {item}',
+        moved: 'You moved the section {item}'
+      }
+    }
+  },
+  projectCsv: {
+    exportTitle: 'Export as CSV',
+    exportBody: 'By default, the CSV uses relative dates: "tomorrow" becomes "+1 day".',
+    relativeDates: 'Use relative dates',
+    exportConfirm: 'Export',
+    exported: 'Project exported',
+    importTitle: 'Import from CSV',
+    importConfirmTitle: 'Import into the project?',
+    importBody: { one: '{count} task and the file’s sections go into “{project}”.', other: '{count} tasks and the file’s sections go into “{project}”.' },
+    importConfirm: 'Import',
+    imported: 'CSV imported',
+    templateTitle: 'Import CSV as template',
+    templateCreated: 'Template “{name}” created',
+  },
+  projects: {
+    duplicated: 'Project duplicated'
+  },
   sections: {
     deleted: 'Section deleted',
+    archived: 'Section archived',
+    moved: 'Section moved',
+    duplicated: 'Section duplicated',
+    linkCopied: 'Section link copied',
+    moveTitle: 'Move section?',
+    moveBody: {
+      one: 'The section “{name}” and its {count} task go to “{project}”.',
+      other: 'The section “{name}” and its {count} tasks go to “{project}”.'
+    },
+    moveConfirm: 'Move',
+    restored: 'Section unarchived',
+    archiveTitle: 'Archive section?',
+    archiveBody: {
+      one: 'The section “{name}” will be archived with its {count} task.',
+      other: 'The section “{name}” will be archived with its {count} tasks.'
+    },
+    archiveConfirm: 'Archive',
+    unarchive: 'Unarchive',
+    archivedCount: { one: '+{count} archived section', other: '+{count} archived sections' },
     deleteBody: {
       one: 'The “{name}” section and its {count} task will be deleted. You can undo it right after.',
       other: 'The “{name}” section and its {count} tasks will be deleted. You can undo it right after.'
@@ -420,6 +549,12 @@ export const en: Catalog = {
       addSection: 'Add section',
       saveTemplate: 'Save as template',
       addSubproject: 'Add subproject',
+      actions: 'Project actions',
+      duplicate: 'Duplicate',
+      activity: 'View activity',
+      importExport: 'Import and export',
+      importCsv: 'Import from CSV',
+      exportCsv: 'Export as CSV',
       archive: 'Archive project',
       delete: 'Delete project'
     },
@@ -437,7 +572,7 @@ export const en: Catalog = {
       unfavorite: 'Remove from favorites',
       delete: 'Delete filter'
     },
-    section: { label: 'Section actions', rename: 'Rename section', delete: 'Delete section' }
+    section: { label: 'Section actions', rename: 'Rename section', move: 'Move to…', duplicate: 'Duplicate', copyLink: 'Copy link to section', archive: 'Archive', delete: 'Delete section' }
   },
   completed: {
     recurringBadge: 'recurring',
@@ -447,25 +582,42 @@ export const en: Catalog = {
   },
   productivity: {
     title: 'Productivity',
-    subtitle: 'Your progress stays on this computer, nothing goes to the cloud',
-    karma: 'Karma',
-    points: 'points',
-    completed: 'Completed',
-    inTotal: 'in total',
-    thisWeek: 'This week',
-    last7Days: 'last 7 days',
-    last7DaysLabel: 'Last 7 days',
-    last7DaysHint: 'completed',
-    streak: 'Streak',
-    streakDays: { one: 'day in a row', other: 'days in a row' },
-    chartTitle: 'Last 7 days',
-    completions: { one: '{count} completion', other: '{count} completions' },
-    history: 'History',
-    last30Days: 'last 30 days',
     emptyTitle: 'No completed tasks yet.',
-    emptyHint: 'Complete tasks to follow your history and karma.',
-    inbox: 'Inbox',
-    priority: 'Priority {priority}'
+    since: { one: '{count} task completed since {date}', other: '{count} tasks completed since {date}' },
+    seeCompleted: 'See all completed tasks',
+    tabs: { daily: 'Daily', weekly: 'Weekly', karma: 'Karma' },
+    dailyGoal: 'Daily goal: {done}/{goal} tasks',
+    weeklyGoal: 'Weekly goal: {done}/{goal} tasks',
+    dailyGoalOff: 'Daily goal off',
+    weeklyGoalOff: 'Weekly goal off',
+    editGoal: 'Edit goal',
+    streakDaily: { one: 'You met your goal {count} day in a row.', other: 'You met your goal {count} days in a row.' },
+    streakWeekly: { one: 'You met your goal {count} week in a row.', other: 'You met your goal {count} weeks in a row.' },
+    noStreakDaily: 'You are not on a streak.',
+    noStreakWeekly: 'You are not on a weekly streak.',
+    longestDaily: { one: 'Longest streak: {count} day', other: 'Longest streak: {count} days' },
+    longestWeekly: { one: 'Longest streak: {count} week', other: 'Longest streak: {count} weeks' },
+    last7Title: 'Completed in the last 7 days',
+    last4WeeksTitle: 'Completed in the last 4 weeks',
+    karmaLevel: 'You are {level}! ({points})',
+    toNextLevel: { one: '{count} point to the next level', other: '{count} points to the next level' },
+    topLevel: 'You are at the top level.',
+    aboutLevels: 'About karma levels',
+    karmaTrend: 'Karma trend',
+    levels: {
+      beginner: 'Beginner',
+      novice: 'Novice',
+      intermediate: 'Intermediate',
+      professional: 'Professional',
+      expert: 'Expert',
+      master: 'Master',
+      grandmaster: 'Grand Master',
+      enlightened: 'Enlightened'
+    },
+    goalsAndKarma: 'Goals and karma settings',
+    goalsSettings: 'Goal settings',
+    celebrateDaily: 'Daily goal reached!',
+    celebrateWeekly: 'Weekly goal reached!'
   },
   filters: {
     deleted: 'Filter deleted',
@@ -513,6 +665,7 @@ export const en: Catalog = {
     openTask: 'Open'
   },
   sidebar: {
+    projectActions: 'More actions for {name}',
     open: 'Open the sidebar',
     close: 'Close the sidebar',
     toggleTitle: 'Open or close the sidebar (M)',
@@ -675,6 +828,20 @@ export const en: Catalog = {
     }
   },
   preferences: {
+    productivity: {
+      title: 'Productivity',
+      karma: 'Karma',
+      karmaHint: 'Earn points by completing tasks. Off, the points and the level leave the screen.',
+      dailyGoal: 'Daily tasks',
+      weeklyGoal: 'Weekly tasks',
+      celebrations: 'Celebrate goals',
+      celebrationsHint: 'A notice when you meet the day’s or the week’s goal.',
+      daysOff: 'Days off',
+      daysOffHint: 'On days off, the streak neither counts nor breaks.',
+      weekdays: { '1': 'Mon', '2': 'Tue', '3': 'Wed', '4': 'Thu', '5': 'Fri', '6': 'Sat', '7': 'Sun' },
+      vacation: 'Vacation mode',
+      vacationHint: 'While it is on, your streak and karma stay as they are, even without meeting the goals.'
+    },
     testReminder: 'Send a test reminder',
     testReminderUnsupported: 'This system does not show notifications',
     smartDates: 'Recognize dates while typing',
@@ -759,7 +926,27 @@ export const en: Catalog = {
       recurrenceNotRecognized: '“{task}”: repeat “{text}” not recognized; the task came in without repeating',
       emptyContent: 'Task without text skipped ({id})',
       tooDeep: '“{task}”: subtask deeper than 5 levels, placed at level 5',
-      noTasks: 'No tasks found in the file'
+      noTasks: 'No tasks found in the file',
+      inboxSections: {
+        one: '{count} Inbox section not imported: ReaDo’s Inbox has no sections, and its tasks stayed there',
+        other: '{count} Inbox sections not imported: ReaDo’s Inbox has no sections, and their tasks stayed there'
+      },
+      projectTooDeep: '“{project}”: subproject deeper than 3 levels, placed at the 3rd level',
+      viewStyleChanged: '“{project}”: the “{style}” layout does not exist in ReaDo; the project came in as a list',
+      projectNotes: {
+        one: '{count} project comment not imported: ReaDo has no project comments',
+        other: '{count} project comments not imported: ReaDo has no project comments'
+      },
+      locationReminders: {
+        one: '{count} location reminder not imported',
+        other: '{count} location reminders not imported'
+      },
+      reminderNeedsTime: {
+        one: '{count} reminder before the task not imported: the task has no time',
+        other: '{count} reminders before the task not imported: the tasks have no time'
+      },
+      filterUnsupported: 'Filter “{filter}”: “{token}” is about teams, outside ReaDo; the filter came in, but that part finds nothing',
+      projectIcon: '“{project}”: the project icon was not imported'
     }
   },
   priorityReview: {
@@ -794,7 +981,11 @@ export const en: Catalog = {
         create: { one: 'Create section', other: 'Create sections' },
         update: { one: 'Rename section', other: 'Rename sections' },
         reorder: { one: 'Reorder sections', other: 'Reorder sections' },
-        delete: { one: 'Delete section', other: 'Delete sections' }
+        delete: { one: 'Delete section', other: 'Delete sections' },
+        archive: { one: 'Archive section', other: 'Archive sections' },
+        restore: { one: 'Unarchive section', other: 'Unarchive sections' },
+        move: { one: 'Move section', other: 'Move sections' },
+        duplicate: { one: 'Duplicate section', other: 'Duplicate sections' }
       },
       filter: {
         create: { one: 'Create filter', other: 'Create filters' },
@@ -850,8 +1041,10 @@ export const en: Catalog = {
       notFound: 'Project not found',
       parentNotFound: 'The parent project was not found',
       cycle: 'A project cannot go inside one of its subprojects',
-      tooDeep: 'Subprojects go down to 3 levels'
+      tooDeep: 'Subprojects go down to 3 levels below the project'
     },
+    projectCsv: { nothingPicked: 'No file chosen' },
+    section: { notFound: 'Section not found', sameProject: 'The section is already in this project' },
     todoist: {
       empty: 'The file is empty',
       noContentColumn: 'The CSV has no CONTENT column',

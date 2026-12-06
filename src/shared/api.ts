@@ -1,17 +1,22 @@
 import type { RecurrenceMode } from './recurrence'
 import type { TodoistImportSummary } from './todoist-import'
 import type {
+  ActivityEvent,
+  ActivityEventType,
+  ActivityKind,
+  ActivityObjectType,
   AppSettings,
   AppSnapshot,
   ArchiveSnapshot,
   BackupMergeSummary,
   Comment,
+  CompletionRecord,
+  DurationUnit,
   Filter,
   Label,
   NavigationTarget,
   Priority,
   PriorityReview,
-  CompletionRecord,
   ProductivityData,
   Project,
   ProjectViewStyle,
@@ -19,8 +24,7 @@ import type {
   Section,
   Task,
   Template,
-  UpdateStatus,
-  DurationUnit
+  UpdateStatus
 } from './types'
 
 export type ApiResult<T> =
@@ -29,6 +33,10 @@ export type ApiResult<T> =
   | { ok: false; error: string; code?: string }
 
 export interface CreateTaskInput {
+  /** Import only (plan E35b; the IPC schema does not take them): the order
+   * in Today and the original's time zone, kept as information (decision 17). */
+  dayOrder?: number | null
+  dueTimezone?: string | null
   content: string
   description?: string
   projectId?: string | null
@@ -79,6 +87,21 @@ export interface ToggleTaskInput {
   completed: boolean
   /** "Concluir para sempre" (plan E40b): a recurring task is completed instead of advancing. */
   forever?: boolean
+}
+
+/** A page of the activity (plan E25e). `projectId` 'inbox' is the Inbox. */
+export interface ActivityQuery {
+  projectId?: string
+  taskId?: string
+  eventTypes?: ActivityEventType[]
+  objectTypes?: ActivityObjectType[]
+  /** Object and event together ("task:completed"), as the original's filter. */
+  kinds?: ActivityKind[]
+  /** Day range, AAAA-MM-DD, inclusive. */
+  from?: string
+  to?: string
+  before?: number
+  limit?: number
 }
 
 export interface ReorderTaskItem {
@@ -323,12 +346,22 @@ export interface DesktopApi {
     update: (input: UpdateProjectInput) => Promise<ApiResult<Project>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
     reorder: (input: ReorderProjectsInput) => Promise<ApiResult<Project[]>>
+    /** "Cópia de <nome>", right below (plan E25c). */
+    duplicate: (id: string) => Promise<ApiResult<Project>>
+    /** The original's CSV (plan E49): export, then choose and apply an import. */
+    exportCsv: (id: string, relativeDates: boolean) => Promise<ApiResult<{ path: string | null }>>
+    pickCsv: () => Promise<ApiResult<{ sections: number; tasks: number; warnings: number } | null>>
+    applyCsv: (id: string) => Promise<ApiResult<TodoistImportSummary>>
   }
   sections: {
     create: (input: CreateSectionInput) => Promise<ApiResult<Section>>
     update: (input: UpdateSectionInput) => Promise<ApiResult<Section>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
     reorder: (input: ReorderSectionsInput) => Promise<ApiResult<Section[]>>
+    /** To the end of another project, with its tasks (plan E25b). */
+    move: (id: string, projectId: string) => Promise<ApiResult<Section>>
+    /** "Cópia de <nome>", right below (plan E25d). */
+    duplicate: (id: string) => Promise<ApiResult<Section>>
   }
   labels: {
     create: (input: CreateLabelInput) => Promise<ApiResult<Label>>
@@ -365,6 +398,8 @@ export interface DesktopApi {
     createFromProject: (input: CreateTemplateInput) => Promise<ApiResult<Template>>
     createProject: (input: CreateProjectFromTemplateInput) => Promise<ApiResult<Project>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    /** A CSV as a template (plan E49c); null when no file was chosen. */
+    importCsv: () => Promise<ApiResult<Template | null>>
   }
   reminders: {
     list: (taskId: string) => Promise<ApiResult<Reminder[]>>
@@ -404,6 +439,12 @@ export interface DesktopApi {
     /** Tasks found by the text of their comments, with a snippet (plan E19c). */
     comments: (query: string) => Promise<ApiResult<Array<{ taskId: string; snippet: string }>>>
   }
+  /** Activity (plan E25e), newest first; `before` asks for the next page. */
+  activity: {
+    list: (query: ActivityQuery) => Promise<ApiResult<{ items: ActivityEvent[]; nextBefore: number | null }>>
+    /** "Exportar": the Markdown the view built, saved where the person chooses. */
+    export: (markdown: string) => Promise<ApiResult<{ path: string | null }>>
+  }
   productivity: {
     stats: () => Promise<ApiResult<ProductivityData>>
     /** The "Concluídas" view (plan E44f): `projectId` null is the Inbox; omitted, every project. */
@@ -417,6 +458,8 @@ export interface DesktopApi {
     ) => Promise<ApiResult<{ count: number; movedToInbox: number }>>
     archiveProject: (id: string) => Promise<ApiResult<{ count: number }>>
     restoreProject: (id: string) => Promise<ApiResult<{ count: number }>>
+    archiveSection: (id: string) => Promise<ApiResult<{ count: number }>>
+    restoreSection: (id: string) => Promise<ApiResult<{ count: number }>>
   }
   todoistImport: () => Promise<ApiResult<TodoistImportSummary | null>>
   updates: {

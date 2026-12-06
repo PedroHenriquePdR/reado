@@ -1,3 +1,5 @@
+import { LIMITS } from '@shared/limits'
+import { LimitCounter } from './LimitCounter'
 import { useState } from 'react'
 import { Paperclip, Plus } from 'lucide-react'
 import { useT } from '../lib/useT'
@@ -75,6 +77,7 @@ export function QuickAddDialog(): React.JSX.Element {
             placeholder="Adicionar tarefa… ex.: Revisar proposta amanhã às 15h @trabalho p1 #Projetos"
             aria-label="Adicionar tarefa"
           />
+          <LimitCounter length={value.length} limit={LIMITS.taskContent} />
         </div>
         {picker.list}
         {paste.dialog}

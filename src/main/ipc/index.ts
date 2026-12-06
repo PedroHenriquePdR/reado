@@ -13,9 +13,11 @@ import { exportBackup, importBackup, mergeBackup } from '../db/backup'
 import { runAutoBackup } from '../auto-backup'
 import {
   archiveProject,
+  archiveSection,
   archiveTasks,
   listArchive,
   restoreArchivedProject,
+  restoreArchivedSection,
   restoreArchivedTasks
 } from '../db/archive'
 import { getHistoryStatus, redo, undo } from '../history'
@@ -53,9 +55,15 @@ import {
 import {
   createSection,
   deleteSection,
+  duplicateSection,
+  moveSection,
   reorderSections,
   updateSection
 } from '../db/sections'
+import { listActivity } from '../db/activity-log'
+import { exportActivity } from '../activity-export'
+import { duplicateProject } from '../db/project-duplicate'
+import { applyProjectCsv, exportProjectCsv, importTemplateCsv, pickProjectCsv } from '../project-csv-io'
 import { updateSettings } from '../db/settings'
 import {
   createProjectFromTemplate,
@@ -81,35 +89,39 @@ import {
   updateTask
 } from '../db/tasks'
 import {
+  activityExportSchema,
+  activityQuerySchema,
   archiveTasksSchema,
   bulkTaskSchema,
-  resetPrioritiesSchema,
-  copyTextSchema,
-  historyUndoSchema,
-  moveTasksSchema,
   commentCreateSchema,
   commentUpdateSchema,
   completionsListSchema,
-  stageImageSchema,
-  stagePathsSchema,
-  taskCreateWithAttachmentsSchema,
-  searchCommentsSchema,
+  copyTextSchema,
   filterCreateSchema,
   filterReorderSchema,
   filterUpdateSchema,
+  historyUndoSchema,
   labelCreateSchema,
   labelReorderSchema,
   labelUpdateSchema,
+  moveTasksSchema,
   projectCreateSchema,
+  projectCsvExportSchema,
   projectReorderSchema,
   projectUpdateSchema,
+  reminderCreateSchema,
+  resetPrioritiesSchema,
+  searchCommentsSchema,
   sectionCreateSchema,
+  sectionMoveSchema,
   sectionReorderSchema,
   sectionUpdateSchema,
-  reminderCreateSchema,
   settingsUpdateSchema,
+  stageImageSchema,
+  stagePathsSchema,
   taskCreateManySchema,
   taskCreateSchema,
+  taskCreateWithAttachmentsSchema,
   taskReorderSchema,
   taskToggleSchema,
   taskUpdateSchema,
@@ -220,6 +232,14 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
 
   registerWrite(IPC.projectCreate, (payload) => createProject(projectCreateSchema.parse(payload)))
   registerWrite(IPC.projectUpdate, (payload) => updateProject(projectUpdateSchema.parse(payload)))
+  register(IPC.projectExportCsv, (payload) => {
+    const parsed = projectCsvExportSchema.parse(payload)
+    return exportProjectCsv(parsed.id, parsed.relativeDates)
+  })
+  register(IPC.projectPickCsv, () => pickProjectCsv())
+  registerWrite(IPC.templatesImportCsv, () => importTemplateCsv())
+  registerWrite(IPC.projectApplyCsv, (payload) => applyProjectCsv(taskToggleSchema.pick({ id: true }).parse(payload).id))
+  registerWrite(IPC.projectDuplicate, (payload) => duplicateProject(taskToggleSchema.pick({ id: true }).parse(payload).id))
   registerWrite(IPC.projectDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteProject(parsed.id)
@@ -231,6 +251,11 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
 
   registerWrite(IPC.sectionCreate, (payload) => createSection(sectionCreateSchema.parse(payload)))
   registerWrite(IPC.sectionUpdate, (payload) => updateSection(sectionUpdateSchema.parse(payload)))
+  registerWrite(IPC.sectionDuplicate, (payload) => duplicateSection(taskToggleSchema.pick({ id: true }).parse(payload).id))
+  registerWrite(IPC.sectionMove, (payload) => {
+    const parsed = sectionMoveSchema.parse(payload)
+    return moveSection(parsed.id, parsed.projectId)
+  })
   registerWrite(IPC.sectionDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteSection(parsed.id)
@@ -359,6 +384,8 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.historyRedo, () => redo())
   register(IPC.historyStatus, () => getHistoryStatus())
   register(IPC.productivityStats, () => productivityStats())
+  register(IPC.activityList, (payload) => listActivity(activityQuerySchema.parse(payload ?? {})))
+  register(IPC.activityExport, (payload) => exportActivity(activityExportSchema.parse(payload).markdown))
   register(IPC.completionsList, (payload) => listCompletions(completionsListSchema.parse(payload ?? {})))
   register(IPC.searchComments, (payload) => searchComments(searchCommentsSchema.parse(payload).query))
 
@@ -375,6 +402,10 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     return restoreArchivedProject(parsed.id)
   })
+  registerWrite(IPC.archiveSection, (payload) => archiveSection(taskToggleSchema.pick({ id: true }).parse(payload).id))
+  registerWrite(IPC.archiveRestoreSection, (payload) =>
+    restoreArchivedSection(taskToggleSchema.pick({ id: true }).parse(payload).id)
+  )
 
   register(IPC.todoistImport, () => pickAndImportTodoist())
   register(IPC.desktopQuickAddShortcut, () => ({ accelerator: desktop.quickAddShortcut() }))

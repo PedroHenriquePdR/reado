@@ -29,7 +29,7 @@ interface RecurrenceEditorProps {
   onApply: (change: { recurrence: string | null; recurrenceMode: RecurrenceMode }) => void
 }
 
-const FREQUENCIES: Frequency[] = ['daily', 'weekly', 'monthly', 'yearly']
+const FREQUENCIES: Frequency[] = ['hourly', 'daily', 'weekly', 'monthly', 'yearly']
 const JS_DAY: Record<Weekday, number> = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }
 
 /**

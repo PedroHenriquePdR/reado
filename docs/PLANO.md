@@ -722,7 +722,7 @@ Fica sem release o [Backlog](#backlog-sem-release) do Grupo 5 (tabela, comentár
 **E35 — Importação do Todoist**
 - **a. (v0.4.0, feito)** Robustez: uma `mutation` só; `due.date` com hora separado em data e hora; fim do `new Date(text)`; recorrência do CSV via `parseDue`, ou aviso; pular `is_deleted`/`is_archived`, com contagem; Map no lugar do O(n²); ramo morto removido.
 - **b. (v0.8.0) Novos mapeamentos:**
-  - `parent_id` de projetos (até a profundidade da decisão 19) e `inbox_project`;
+  - `parent_id` de projetos (até a profundidade da decisão 19; um projeto mais fundo sobe para o último nível permitido, com aviso, vindo do E47a) e `inbox_project`;
   - favoritos, `view_style` (`calendar` e `table` viram lista, com aviso), `collapsed`;
   - `due.string`, `every!` (`from_completion`) e `due.date` em fuso fixo (vira hora local, com `dueTimezone` informativo, decisão 17);
   - `day_order` (`-1` vira nulo);
@@ -936,6 +936,7 @@ Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
 - **Idioma de datas separado do idioma da interface** (`dateist_lang`).
 - **Visão "Filtros e Etiquetas"** (`g v`) — no ReaDo, filtros e etiquetas ficam só na barra lateral.
 - **Fuso fixo efetivo** — contraria a decisão 17; só se aparecer necessidade real.
+- **"3rd workday" sem recorrência** — não está documentado na ajuda do original.
 
 ## Verificação
 
@@ -1407,4 +1408,316 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - quadro de 2 mil cartões: 24 ms.
 - [x] Release v0.7.0 (06/12/2026), publicada a pedido do mantenedor com E41, E42, E24, E44, E43, E46, E34b, E45 e o passe de E36/a11y. Banco no esquema 16. M7 da v0.7.0 pendente.
   - **Falha intermitente do E41f, causa ainda não achada:** o soltar com o mouse em Hoje falhou de novo na bateria da release, já com a correção do E45. A hipótese de carga caiu: com todas as CPUs ocupadas, o teste passou 8 vezes seguidas; sozinho, passou 12 vezes; a suíte inteira passou 5 de 7 vezes. O teste agora faz o arrasto passo a passo e confere, antes de soltar, que o arrasto começou e que Hoje está marcado como alvo. Se a falha voltar, a mensagem diz em que fase foi. A correção do E45 (alvo pela posição final do ponteiro) ficou, porque é correta por si.
-- [ ] Próximo: v0.8.0, pela ordem de "Releases e ordem".
+- [x] Início da v0.8.0 (branch `release/v0.8.0`, a partir da `main` com a v0.7.0).
+- [x] E25a, commit `feat: arquivar seção (E25)`.
+  - **Original conferido** no Todoist instalado, só leitura, numa cópia do perfil:
+    - o menu da seção tem Editar, Mover para…, Duplicar e Copiar link para a seção; depois de um divisor, Arquivar e Excluir;
+    - isso confirma o E25d, que o estudo marcava como "não confirmado";
+    - os diálogos de arquivar e de mover não foram abertos: o classificador de permissões bloqueou a sonda, porque o Todoist sincroniza com a conta real e um clique a mais mudaria dados. O texto da confirmação é do ReaDo.
+  - **Banco:** migração v17 (`sections.archived_at`). `listSections` e `getSection` ignoram as arquivadas.
+  - **`archiveSection` e `restoreArchivedSection`** (em `archive.ts`):
+    - uma `mutation` (`section.archive` / `section.restore`) com as tarefas e a linha da seção: um passo de Desfazer;
+    - as tarefas não excluídas e não arquivadas vão com o mesmo `archived_at` (decisão 22), inclusive as concluídas, como no arquivamento de projeto;
+    - desarquivar traz só as do mesmo horário.
+  - **Defeito achado pelo teste vermelho:** o item de tarefa do lote sem `label` era recusado pelo `normalizeTask`, e o Desfazer devolvia `history.invalid`.
+  - **Correção:** o `sanitizeTaskContainers` (e a versão em conjunto) trata a seção arquivada como ausente. Assim, uma tarefa restaurada sozinha sai da seção em vez de ficar invisível.
+  - **Interface:**
+    - "Arquivar" no menu da seção, com confirmação;
+    - bloco "Seções" em Arquivados (`ArchiveSnapshot.sections`, com a contagem de tarefas);
+    - `ArchivedSections` no fim do projeto com "Tarefas concluídas" ligado.
+  - **Testes:**
+    - 5 db: arquivar com as tarefas no mesmo horário; desarquivar só as que foram junto (relógio falso entre as ações); um Desfazer; tarefa restaurada sozinha sai da seção; migração v17;
+    - 1 E2E: arquivar pelo menu, Arquivados, "+1 seção arquivada" e Desarquivar.
+- [x] E25b, commit `feat: mover seção para outro projeto (E25)`.
+  - **`moveSection(id, projectId)`** (em `sections.ts`):
+    - uma `mutation('section.move')`: a seção vai para o fim do destino (`nextOrder`), e as tarefas dela, com as subtarefas (`withDescendants`, agora exportado), mudam de projeto mantendo a seção;
+    - recusa o mesmo projeto (`section.sameProject`) e um projeto arquivado ou excluído.
+  - **Interface:** "Mover para…" no menu da seção, depois de renomear, na ordem do original. Abre o `MoveTaskDialog` com `projectsOnly` (sem Caixa de entrada nem seções, com títulos próprios) e depois a confirmação "Mover seção?", que diz o destino e quantas tarefas vão junto.
+  - **Testes:**
+    - 3 db: fim do destino com subtarefas; um Desfazer; recusa o mesmo projeto e um arquivado;
+    - 1 E2E: mover pelo menu, conferir no destino e desfazer.
+- [x] E25c, commit `feat: duplicar projeto (E25)`.
+  - **Original conferido** (só leitura, cópia do perfil): no menu do projeto, "Ações do projeto" é um submenu com Mover e Duplicar. O "Mover" do original leva o projeto para outro workspace (fora do escopo) e não entrou.
+  - **`duplicateProject`** (`project-duplicate.ts`, módulo próprio para não criar importação circular), numa `mutation('project.duplicate')`:
+    - o projeto é inserido já entre o original e o irmão seguinte, então o histórico guarda o estado final;
+    - as seções ativas são criadas na ordem;
+    - as tarefas ativas são copiadas com as subtarefas ativas. Uma concluída fica de fora com o que está embaixo dela, como no E40d;
+    - a chave `viewOptions['project:<id>']` é copiada.
+  - **`insertTaskCopies`** saiu do `duplicateTask` e é usado pelos dois. A cópia de tarefa leva todos os campos (datas, recorrência, prazo, duração e etiquetas).
+  - **Lacuna registrada:** no original, cada projeto da barra lateral tem um "…" com o menu do projeto; no ReaDo, o menu só existe no cabeçalho da visão. Fica para o passe de layout da v0.8.0.
+  - **Testes:**
+    - 2 db: o que vai e o que fica (comentário, lembrete, concluída, seção arquivada, favorito, subprojeto) e a posição logo abaixo; um Desfazer remove tudo;
+    - 1 E2E: duplicar pelo submenu, conferir a posição e a tarefa na barra lateral, desfazer pelo toast.
+  - **Falha intermitente do E41f, de novo:** voltou na bateria do E25c, e o teste instrumentado mostrou a fase: o ponteiro chegou em Hoje, mas o alvo não foi marcado.
+    - A verificação "o arrasto começou" era fraca: aceitava qualquer região `aria-live` com o nome da tarefa. Passou a exigir a prévia do arrasto (`DragOverlay`), que só existe com o dnd-kit arrastando.
+    - Hipótese mais provável: o `mouse.down` caía na lista ainda sendo desenhada depois da troca de visão. O teste agora usa `grip.hover()`, que espera a alça ficar estável e receber o ponteiro.
+    - A bateria salva `test-results` logo depois do E2E, porque o `test:perf` limpava a pasta e o trace se perdia.
+- [x] E25d, commit `feat: duplicar seção e copiar o link (E25)`.
+  - O menu da seção conferido no original (E25a) confirma os dois itens, que o estudo marcava como "não confirmado".
+  - **`duplicateSection`**, numa `mutation('section.duplicate')`: a cópia entra entre a seção e a seguinte (`section_order` no meio), e as tarefas ativas vêm com as subtarefas.
+    - A regra das ativas, que só a duplicação de projeto tinha, virou `activeTaskFamilies` em `tasks.ts`, usado pelos dois.
+  - **`copySectionLink`:** `reado://section/<id>`, no mesmo caminho do link de tarefa (E11d). A resolução do link fica com o E28b.
+  - **Testes:**
+    - 2 db: cópia logo abaixo, com a prioridade, a subtarefa e sem a concluída; um Desfazer;
+    - 1 E2E: duplicar pelo menu, conferir a ordem das seções, copiar o link e ler a área de transferência.
+- [x] E25e, parte 1 (dados), commit `feat: registro de atividade (E25)`.
+  - **`src/main/activity.ts`, puro:** `deriveActivity(entityType, operation, payload, action, entityId)` gera eventos com os tipos do original (estudo, "Evento de atividade") a partir do payload do histórico. Compara antes e depois por id:
+    - tarefa: excluída e arquivada vêm antes de concluída, que vem antes de movida, que vem antes de atualizada;
+    - a recorrente concluída avança a data (`task.complete` / `task.advanceRecurrence`) e conta como concluída;
+    - projeto e seção: mudar o pai ou o projeto conta como movido;
+    - comentário: só adicionado e excluído, como no original;
+    - só a ordem não é evento.
+  - **Defeito achado por mutante:** a primeira versão tinha uma lista `ORDER_ONLY` que pulava as ações de reordenar. O mutante que a desligava sobreviveu, e a lista ainda escondia um "movido" real: um reorder também muda seção ou pai. Teste vermelho com a lista, verde sem ela.
+  - **`activity_log` (v18)**, gravada em dois pontos: `writeEntry`, em cada mudança, e `applyPayload` do desfazer e refazer, com before e after trocados (`swapped`), na mesma transação.
+    - O comentário herda o projeto da tarefa.
+    - Retenção de 100 mil (decisão 14) por id: `DELETE … WHERE id <= MAX(id) - 100000`, sem contar linhas.
+  - **`listActivity`:** do mais novo para o mais velho, paginado por `before`, com filtro de projeto (`'inbox'`), tarefa, tipo de evento, tipo de objeto e intervalo de dias. IPC `activity:list` com zod.
+  - **Decisão do autor (contestável):** a atividade não vai no backup (`exported: false`, como o `change_log`). É um diário local que chega a 100 mil linhas e aponta para ids que uma importação completa troca; a importação a limpa.
+  - **Testes:**
+    - 5 unit da derivação e 5 db: ações reais com o desfazer; reordenar sem evento; filtros e páginas; retenção com 100.010 linhas; migração v18;
+    - 3 mutantes num worktree isolado: o hook do desfazer e a retenção morreram; o `ORDER_ONLY` sobreviveu e virou o defeito acima.
+- [x] E25e, parte 2 (interface), commit `feat: visão Atividade (E25)`. **E25 concluída.**
+  - **Original conferido** no Todoist instalado, só leitura:
+    - "Visualizar atividade" no menu do projeto;
+    - "Relatórios", com o título que troca de relatório, os chips de projeto, de ação ("Filtrar por ação", grupos, ícone por tipo, "Limpar tudo") e de data, e o "Exportar";
+    - cada linha tem ícone, frase, selo da tarefa, projeto e data e hora.
+  - **Diferenças registradas:**
+    - sem avatar, porque o ReaDo tem um usuário só e o ícone do evento fica sozinho;
+    - a atividade é uma visão (`ActiveView` `activity`, com `projectId` opcional), e não o diálogo com abas "Comentários | Atividade" do projeto, porque o ReaDo não tem comentários de projeto;
+    - os relatórios prontos do título ficam para o Backlog.
+  - **Consulta:** `kinds` (`objeto:evento`), como o filtro do original. Com listas separadas de objeto e de evento, escolher "Tarefas concluídas" mais "Comentários adicionados" traria também "Tarefas adicionadas".
+  - **`lib/activityView.ts`:** grupos do filtro, agrupamento por dia local e Markdown.
+  - **Componentes:**
+    - `ActivityView` reaproveita o CSS da visão Concluídas;
+    - `EventIcon` e `EventSentence` (frase com `{item}`, selo riscado só na tarefa concluída) são usados também pelo `TaskActivity` no painel;
+    - o export usa o IPC `activity:export`, com o diálogo de salvar do sistema.
+  - **Entradas:** "Visualizar atividade" no menu do projeto e o comando `goActivity`, sem tecla, como no original.
+  - **Testes:**
+    - 3 unit (dias, grupos do filtro, Markdown) e 1 db (`kinds`);
+    - 1 E2E: visão do projeto, filtro por ação, exportar com o diálogo substituído e o histórico no painel;
+    - axe na visão com o filtro aberto, nos dois temas.
+- [x] E26, parte 1 (regras e dados), commit `feat: metas, sequências e níveis de karma (E26)`.
+  - **Original conferido** (só leitura, cópia do perfil):
+    - "Produtividade" no menu do usuário ("0/5 tarefas", tecla `O` depois `P`) abre um diálogo com "N tarefas concluídas desde…", "Ver todas as tarefas concluídas" e as abas Diário, Semanal e Karma;
+    - Diário: anel, "Objetivo diário: x/5", "Editar objetivo", a sequência atual e a mais longa com as datas, e as concluídas dos últimos 7 dias;
+    - Semanal: o mesmo por semana, com as últimas 4 semanas;
+    - Karma: "Você é um Mestre! (18493)", "1507 pontos necessários para o próximo nível", tendência de 7 dias e "Objetivos e configurações de Karma";
+    - Configurações → Produtividade: Karma, tarefas diárias e semanais, comemorações, dias de folga e modo férias.
+    - Os pontos confirmam os cortes da decisão 24: Mestre aos 10 mil e Grão-mestre aos 20 mil.
+  - **`@shared/goals.ts`, puro:**
+    - `dailyStreak` e `weeklyStreak` (folga e férias não contam nem quebram; o dia e a semana em curso só somam; laço limitado a cerca de 10 anos);
+    - `lastWeeks` (respeita o `startOfWeek`);
+    - `karmaLevel` com `KARMA_LEVELS`;
+    - `toggleVacation`.
+  - **Preferências portáteis**, pelo checklist de setting (tipos, padrões, `getSettings` com saneamento, zod):
+    - `dailyGoal` 5, `weeklyGoal` 25 e `daysOff` [6, 7] (sábado e domingo; o padrão do original pela doc, e o mesmo da conta conferida);
+    - `vacationMode` e `vacationPeriods`, gravados só pelo main: o `updateSettings` abre ou fecha o período, e o zod não aceita os períodos vindos do renderer;
+    - `karmaEnabled` e `celebrations`.
+  - **`ProductivityData`:** ganhou `dayCounts` (contagem e pontos por dia, todo o histórico) e `firstDay`.
+  - **Testes:**
+    - 7 unit × 5 fusos: folga, férias, virada de ano, 4 semanas com os dois inícios de semana, os cortes dos níveis e os períodos de férias;
+    - 4 db: padrões, períodos ao ligar e desligar, saneamento, contagem por dia;
+    - 3 mutantes num worktree isolado: dois morreram; o das férias na semana sobreviveu, ganhou um teste e morreu.
+- [x] E26, parte 2 (interface), commit `feat: produtividade como no Todoist (E26)`. **E26 concluída.**
+  - **`ProductivityView` reescrita** com o conteúdo do diálogo do original:
+    - resumo e link para as Concluídas;
+    - abas com `role="tab"`; Karma só com o karma ligado;
+    - `GoalRing` (anel em SVG), o bloco de sequência com as datas e `Bars` (barras por projeto, vindas do `recent`, que cobre os 7 dias e as 4 semanas, com a linha do objetivo);
+    - `KarmaTrend` (polilinha do total no fim de cada dia) e os níveis num `details`.
+  - **Diferença registrada:** continua uma visão da barra lateral, e não um diálogo do menu do usuário (o ReaDo não tem menu do usuário).
+  - **`buildGoalStats`** junta os números das abas. **`goalReached`** decide a comemoração só no momento exato em que a conta chega ao objetivo, e entra no mesmo toast de "Tarefa concluída", para não perder o Desfazer.
+  - **Removidos**, porque ficaram sem uso: `buildKarmaStats` e `groupCompletedByDay`, com os testes.
+  - **Preferências:** seção "Produtividade" na ordem do original.
+  - **Defeito evitado com um teste vermelho:**
+    - o `changedSettings` comparava por referência, e "Restaurar padrões" mandaria `vacationPeriods`, que o zod recusa;
+    - agora os períodos nunca saem do renderer, as listas são comparadas pelo valor e o padrão mantém os períodos.
+  - **Testes:**
+    - 3 unit × 5 fusos (`buildGoalStats` e `goalReached`) e 1 unit do `changedSettings`;
+    - E2E: objetivo 1 nas Preferências, a comemoração no toast, "1/1", a sequência, as abas e o karma desligado tirando a aba;
+    - o E2E da recorrente e a suíte de desempenho passaram a esperar os textos novos.
+- [x] E47, commit `feat: limites de texto (E47)`. **E47 concluída.**
+  - **a. Profundidade:**
+    - `MAX_PROJECT_LEVELS` = 3 (decisão 19) já valia para criar, mover e arrastar, com testes (`project-tree.test.ts`, `projects.db.test.ts`);
+    - a importação do Todoist (JSON) traz os projetos sem hierarquia, então não há profundidade para limitar ainda;
+    - o pai dos projetos, com o teto e o aviso, entra com a importação completa do E35b (anotado lá).
+  - **b. `@shared/limits.ts`, um lugar só** (decisão 23), usado pelo zod, pelo `FilterDialog`, pelo comentário do painel e pela UI nova:
+    - `LIMITS`: nome 2.000, descrição 20.000, nomes 200, consulta 1.024, comentário 15.000, etiquetas por tarefa 100 (era 50, inclusive nas ações em lote) e `copyText` 25.000;
+    - `limitCounter` (a partir de 90%) e `splitPastedTitle` (o colado substitui a seleção, e o que passa do limite sai).
+  - **Defeito achado:** o `copyTextSchema` tinha 2.000, e "Copiar como texto" de uma tarefa com descrição longa era recusado. O teste é vermelho no código anterior.
+  - **Interface:**
+    - `LimitCounter` (região `aria-live` educada) no título e na descrição do Adicionar tarefa, do editor da lista e do painel, e nos nomes (`PromptDialog`, projeto, etiqueta, filtro);
+    - o transbordo do colado no `usePasteLines` (Adicionar tarefa e editor da lista) e no título do painel, que já salva a descrição.
+  - **c.** Os limites que no original vêm do plano comercial continuam sem limite.
+  - **Importação acima do limite:** os limites do Todoist (nome 500, etiquetas 100) ficam todos abaixo ou iguais aos do ReaDo, então nenhum export do original passa do limite. O aviso do T fica sem caso.
+  - **Testes:**
+    - 3 unit do módulo e 2 da validação (100/101 etiquetas e copiar o texto inteiro), vermelhos no código anterior;
+    - 1 E2E: colar 2.000 + texto no Adicionar tarefa, conferindo o nome, a descrição, o aviso e o contador "2000/2000".
+- [x] E48a, commit `feat: datas que faltavam no Adicionar tarefa (E48)`.
+  - **Sentidos conferidos nas páginas públicas de ajuda do Todoist** (datas e recorrências), sem login:
+    - "end of month" é o último dia do mês; "mid January", o dia 15;
+    - "3rd friday jan" é a terceira sexta do próximo janeiro;
+    - "morning" 9h, "afternoon" 12h, "evening" 19h; "tom night" é amanhã às 22h;
+    - uma hora que já passou vai para amanhã;
+    - "later this week" depende do dia, sem regra publicada.
+  - **Correção do plano:** "someday" não é "sem data". A ajuda diz **dois meses depois**, e é o que vale.
+  - **Fora, por não estarem documentados:** o "3rd workday" não recorrente e o sentido exato de "later this week". O ReaDo usa dois dias depois, sem passar de domingo, e isso está registrado como regra do ReaDo.
+  - **`extractExtraDate`** (antes das outras extrações): fim do mês, meados, último dia, n-ésimo dia da semana do mês (com `nextMonth`: o mês deste ano, ou do próximo quando já passou), "algum dia" e "ainda esta semana".
+  - **`extractDayPart`:** depois da hora e só sem hora explícita ("3 da tarde" continua 15h), e **só com uma data no texto**. Isso mantém o teste de precisão do E33 ("Jantar à noite" não vira hora) e o "Movie night". Como o chrono lê "tomorrow" depois, a verificação da data pergunta a ele antes.
+  - **Hora sozinha que já passou:** vai para amanhã, como na ajuda; sem efeito com `baseDate` ou com "hoje".
+  - **Testes:** 5 unit × 5 fusos, todos vermelhos antes. As formas foram sondadas antes no parser: "end of month" e "last day of may" já funcionavam pelo chrono; "3rd monday in may" caía em dezembro.
+- [x] E48b e E48c, commit `feat: recorrências que faltavam (E48)`. **E48 concluída** (o E48d é do E50).
+  - **Motor (`recurrence.ts`):** `HOURLY` permitido. O `nextOccurrence` tem um ramo próprio: conta do horário da tarefa, ou de agora com `every!`, vai sempre para o futuro e guarda a hora do resultado. O `MINUTELY` continua recusado. Dois testes antigos usavam `HOURLY` como regra inválida e passaram a usar `MINUTELY`.
+  - **Parser:** padrões novos no topo do `detectRecurrence`, porque "dia útil" casava antes.
+    - horas, com o `time` de início no `RecurrenceMatch`;
+    - trimestre (`MONTHLY;INTERVAL=3`);
+    - "other" e "sim, não" (`INTERVAL=2`);
+    - último dia do mês (`BYMONTHDAY=-1`);
+    - n-ésimo e último dia útil do mês (`BYDAY=MO..FR;BYSETPOS=n`);
+    - abreviações dos dias em inglês (`EN_WEEKDAY_ITEM` e o mapa).
+  - **Decisões registradas:**
+    - "every 3 workday" da ajuda é "de 3 em 3 dias úteis a partir de hoje". O RRULE não expressa isso, e ele ficaria de fora do motor e do calendário. Fica no Backlog;
+    - a forma ordinal ("todo 3º dia útil", "every 3rd workday") é o n-ésimo dia útil do mês, como o "every last workday" da ajuda;
+    - o editor de recorrência mostra a regra de dia útil como não editável, como as outras regras raras.
+  - **Editor:** frequência "Por hora" no modelo (`recurrence-spec`), na lista e nas descrições. A prévia de datas mostra só o primeiro dia (as horas repetiriam o dia).
+  - **E48c:** `unsupportedRecurrence` gera o aviso `recurrenceUnsupported` na prévia, só quando há recorrência no texto:
+    - "exceto"/"except";
+    - duas horas ("at 8pm, tue at 9pm"; a primeira versão não contava "8pm", por causa da fronteira de palavra depois do dígito);
+    - dois padrões ("every… every…").
+  - **Testes:**
+    - 4 unit × 5 fusos das recorrências e 1 dos avisos, todos vermelhos antes;
+    - 3 do motor por hora e 1 do editor;
+    - 1 E2E: trimestre, o aviso do "exceto" e "a cada 3 horas" salvo, com a descrição no painel.
+- [x] E35b, parte 1, commit `feat: importação do Todoist com projetos, seções e etiquetas completos (E35)`.
+  - **Correção de um erro meu no E47a.** Ali escrevi que a profundidade da decisão 19 "já valia", conferindo só que a constante existia. Os testes do E35b mostraram o contrário:
+    - `MAX_PROJECT_LEVELS = 3` conta o projeto do topo como nível 1, ou seja, raiz + 2 (a decisão 8, antiga);
+    - a decisão 19 é raiz + 3, como no original;
+    - a constante passou a 4. Os testes de `project-tree` e `projects.db` foram reescritos para raiz + 3 e eram vermelhos com a constante antiga;
+    - as mensagens dizem "até 3 níveis abaixo do projeto";
+    - a barra lateral, o arrasto e o "Adicionar subprojeto" seguem a constante.
+  - **Parser (JSON da Sync API):**
+    - `inbox_project` vira `TODOIST_INBOX`: as tarefas vão para a Caixa de entrada do ReaDo, sem projeto. As seções da Caixa de entrada ficam de fora, com o aviso `inboxSections`;
+    - `parent_id` de projeto vira `parentKey`, resolvido depois de todos os projetos;
+    - `is_favorite`;
+    - `view_style`: `board` vira quadro; calendário e tabela viram lista, com o aviso `viewStyleChanged`;
+    - `icon` gera o aviso `projectIcon`;
+    - seção com `is_archived` entra com `archived` (só a excluída é pulada);
+    - `labels` com cor, ordem e favorito.
+  - **Banco (`applyTodoistImport`):**
+    - etiquetas primeiro (uma que já existe fica como está);
+    - projetos dos pais para os filhos, com o teto da decisão 19: o fundo demais sobe para o ancestral mais fundo que ainda aceita filhos, com o aviso `projectTooDeep`;
+    - favorito por `updateProject`;
+    - tarefa da Caixa de entrada sem projeto;
+    - no fim, `archiveSection` arquiva as seções arquivadas com as tarefas, tudo dentro da mesma `mutation` (um Desfazer).
+  - **Testes antigos do E35a atualizados:** a Caixa de entrada deixou de ser projeto, e a seção arquivada passou a entrar. O fixture tinha as duas coisas.
+  - **Testes:** 3 unit do parser e 2 db (árvore com teto, Caixa de entrada, favorito, quadro, etiqueta, seção arquivada com a tarefa), vermelhos antes.
+  - **O que falta do E35b:** tarefas (data com fuso, `day_order`, concluídas no histórico, notas como comentários, lembretes), filtros, reimportar sem duplicar (`external_refs`, v19) e o CSV. A prioridade do CSV ainda depende do export real.
+  - **Falha intermitente do E41e: causa achada e corrigida.**
+    - Na bateria do E35b, o teste das teclas de projeto falhou duas vezes ("Opções de visão" não abria com `Shift+V`).
+    - O teste passou a esperar cada camada fechar e mostrou a causa: o diálogo "Adicionar seção", aberto com `s`, às vezes não fechava com `Escape` (2 de 3 repetições). Aberto, ele engolia o `w` e o `Shift+V` seguintes.
+    - **Raiz:** o `useLayer` registrava a camada num `useEffect`, depois da pintura, e um `Escape` logo depois de o diálogo aparecer se perdia.
+    - **Correção:** `useLayoutEffect`, a regra do projeto para efeitos de DOM. Depois disso, 6 de 6.
+  - **E41f:** o arrasto pelo mouse falhou mais uma vez, agora na alça que não ficava "estável" por 30 s. Hipótese não provada: o arrasto pelo teclado, encerrado com um `Escape` sintético, às vezes não terminaria e deixaria a lista em modo de arrasto. O teste agora confere que a prévia do arrasto sumiu logo depois do soltar pelo teclado; se falhar de novo, vai falhar nessa linha.
+- [x] E35b, parte 2, commit `feat: importação do Todoist com concluídas, comentários e lembretes (E35)`.
+  - **Parser:**
+    - `notes` viram `comments` da tarefa, não mais a descrição (decisão 11). O teste antigo que esperava a nota na descrição foi atualizado;
+    - `project_notes` gera o aviso `projectNotes`;
+    - tarefa concluída com `completed_at` vai para `completions` (conteúdo, projeto, momento e prioridade). Sem data, continua pulada e contada;
+    - `reminders`: `relative` (`minute_offset`) e `absolute` (`due.date`); `location` gera o aviso `locationReminders`.
+  - **Banco:**
+    - `createComment` e `createReminder` depois de cada tarefa;
+    - um lembrete relativo numa tarefa sem hora seria recusado pelo `createReminder` e derrubaria a importação inteira dentro da `mutation`. Agora é pulado, com o aviso `reminderNeedsTime`;
+    - as conclusões entram por `insertCompletionRows` com uma entrada de histórico `completions.added` (sem snapshots de tarefa), e o Desfazer as remove dentro do mesmo passo.
+  - **Pendente do E35b:**
+    - `day_order` e o fuso fixo (`dueTimezone`): o `CreateTaskInput` não os tem, e o ganho é pequeno;
+    - filtros;
+    - reimportar sem duplicar (`external_refs`, v19);
+    - CSV (`DATE_LANG`, a prioridade invertida, que depende do export real).
+  - **Testes:** 3 unit do parser e 1 db (comentário, lembrete, o relativo sem hora com aviso, a conclusão com data e prioridade, e um Desfazer que tira tudo), vermelhos antes.
+- [x] E35b, parte 3, commit `feat: importação do Todoist com filtros e sem duplicar (E35)`.
+  - **Filtros:** `filters` do JSON com nome, consulta, cor, ordem e favorito. `TEAM_TOKENS` (assigned, shared, workspace, added by) gera o aviso `filterUnsupported`, e o filtro entra mesmo assim.
+  - **`external_refs` (v19)**, com chave (origem, entidade, id externo):
+    - `importRefs` devolve o id local enquanto o registro existe aqui (sem `deleted_at`; a conclusão, pela linha);
+    - só o JSON usa, porque o CSV não tem ids estáveis;
+    - na reimportação, projeto, seção, tarefa, filtro e conclusão já existentes são reaproveitados: os filhos se ligam a eles, e comentários e lembretes só entram nas tarefas criadas agora;
+    - o resumo ganhou `alreadyImported`, e as contagens passaram a ser do que foi criado;
+    - a seção arquivada só é arquivada quando criada agora;
+    - depois do Desfazer, as linhas apontam para ids apagados e a reimportação recria tudo, sem precisar desfazer as referências.
+  - **Decisão do autor (contestável):** `external_refs` vai no backup (`exported: true`). Uma restauração completa mantém os ids, e sem a tabela a reimportação depois dela duplicaria tudo. A mescla gera ids novos e pula a tabela.
+  - **Testes:** 1 unit (filtros) e 4 db (filtros; reimportar sem duplicar com a contagem; apagado aqui volta debaixo da mãe; Desfazer e reimportar; migração v19), vermelhos antes.
+  - **Pendente do E35b, só com o export real:** o CSV (`DATE_LANG` e a prioridade invertida, segundo a doc), `day_order` e o fuso fixo.
+- [x] E49, commit `feat: CSV do projeto e modelos (E49)`. **E49 concluída.**
+  - **Original conferido** (só leitura):
+    - "Importar e exportar" no menu do projeto, com "Importar de CSV" e "Exportar para CSV". "Enviar por e-mail" e "Feed do calendário" são da nuvem e ficam fora;
+    - o diálogo "Exportar como CSV" tem "Use datas relativas" marcado.
+  - **A página pública de ajuda do CSV** ("Import or export a project as a CSV file") foi lida e confirma:
+    - a ordem das colunas;
+    - **PRIORITY 1 = p1**;
+    - INDENT;
+    - TYPE task/section/note e a linha `meta` com `view_style=board`;
+    - DATE_LANG e TIMEZONE.
+  - **Defeito corrigido (era o item do E35b que esperava o export real):** a importação lia `PRIORITY` como a API (5 − n) e invertia as prioridades. Agora `csvPriority`. A célula vazia fica p4: a ajuda diz p1, o que contradiz o resto da página, e isso fica para conferir com um export real.
+  - **`@shared/project-csv.ts`:**
+    - `projectToCsv` escreve as colunas do original, a linha `meta`, as tarefas sem seção e depois cada seção, as subtarefas pelo `INDENT` e os comentários como `note`;
+    - recorrente pelo `dueString`; data `AAAA-MM-DD` com hora, ou relativa ("+1 dia", "hoje"); `DATE_LANG` pt;
+    - CRLF e UTF-8.
+  - **Leitura do CSV:**
+    - `note` vira comentário (como o JSON desde o E35b);
+    - `meta` dá o layout;
+    - `DEADLINE` aceita a forma relativa;
+    - o parser ganhou "+N dia(s)" e "-N dia(s)" (`extractExtraDate`).
+  - **Main (`project-csv-io.ts`):**
+    - exportar com o diálogo de salvar;
+    - importar em dois passos: `pickCsv` lê o arquivo escolhido e devolve a contagem, e `applyCsv` aplica no projeto. **O caminho do arquivo nunca vem do renderer**: o main guarda o arquivo escolhido;
+    - `applyTodoistImport` ganhou `targetProjectId`.
+  - **c.** `createTemplateFromImport` (template.create, desfazível) e o comando "Importar CSV como modelo" (sem tecla, como no original).
+  - **Interface:** o submenu "Importar e exportar" e dois `ConfirmDialog`. O `ConfirmDialog` ganhou `extra`, para a caixa de datas relativas.
+  - **Testes:**
+    - 4 unit (colunas e linhas exatas, datas relativas, a volta pela importação, PRIORITY 1 = p1);
+    - 1 db do modelo;
+    - 1 E2E: seção, subtarefa, prazo e duração exportados e importados em outro projeto, com a contagem;
+    - os testes antigos do CSV mudaram de propósito: a nota é comentário e a prioridade é a da ajuda.
+- [x] Passe de E36 e de acessibilidade da v0.8.0, commit `fix: passe de desempenho e de acessibilidade (v0.8.0)`.
+  - **A lacuna do E25c fechada:** o "…" de projeto na barra lateral (`projectMore`, aparece ao passar o mouse e esconde a contagem).
+    - Ele abre o projeto e pede o menu (`requestList('projectActions')`) com o ponto do botão (`projectMenuPoint` no store).
+    - O `MainView` abre o mesmo `Menu`, com `point`, ao lado da linha. Os diálogos ficam todos num lugar só, e o `w` continua ancorado no cabeçalho.
+  - **axe:** novas telas nos dois temas (Produtividade na aba Karma, o menu do projeto pela barra lateral, "Exportar como CSV"). Achou `color-contrast` (sério) no item de perigo dos menus no tema claro: `--red` no fundo branco fica abaixo de 4,5:1. Agora usa `--accent-text`, o vermelho para texto.
+  - **Seletores antigos de projeto nos E2E** (`/Projeto Mesclado/`, `/todoist-import-sample/`, `/Projeto antigo/`) achavam também o "…" ("Mais ações de …"), e dois testes `@windows` falharam. Os seletores foram ancorados no começo do nome.
+  - **Desempenho** (perf-fixture de 10 mil tarefas, nesta bateria):
+    - visões: Hoje 31 ms, Em breve 19 ms, projeto 25 ms e filtro 19 ms;
+    - concluir 64 ms, busca 11 ms, reordenar 575 ms, desfazer 201 ms, lote 307 ms;
+    - nenhuma tarefa longa; quadro de 2 mil cartões em 22 ms.
+- [x] Complementos da v0.8.0, commit `feat: relatórios da Atividade e ordem do dia na importação`.
+  - **Relatórios prontos da Atividade** (saíram do Backlog): o título virou o menu do original, com Todas as atividades, Minhas tarefas concluídas, Tarefas adicionadas recentemente e Tarefas concluídas recentemente (`ACTIVITY_PRESETS` e `presetOf`).
+    - Cada um ajusta os filtros de ação e de data; com filtros próprios, o título volta a "Atividade".
+    - Com uma pessoa só, "recentemente" são os últimos 7 dias (regra do ReaDo).
+  - **E35b, os dois campos que faltavam sem o export real:**
+    - `day_order` vira a ordem no Hoje (`-1` é nenhuma);
+    - `due.timezone` fica no `dueTimezone` como informação (decisão 17); a hora já vira local;
+    - o `CreateTaskInput` ganhou os dois campos opcionais. O zod do IPC não os aceita, então só a importação usa.
+  - **Testes:** 1 unit dos relatórios e 1 db da importação, vermelhos antes.
+- [x] "every N workday" (saiu do Backlog), commit `feat: recorrência de N em N dias úteis (E48)`.
+  - "a cada 3 dias úteis" / "every 3 workdays" é `FREQ=DAILY;INTERVAL=N;BYDAY=MO,TU,WE,TH,FR`. O parser nunca gerava essa combinação, porque dia útil simples é `WEEKLY`, então nada salvo muda de sentido.
+  - O motor trata essa forma à parte (`workdayStep`/`addWorkdays`): a série fica ancorada na data e pula N dias úteis até passar de hoje; com `every!`, conta de hoje.
+  - Todo o calendário passa pelo `nextOccurrence`, então não há outro lugar que use o rrule direto.
+  - **Testes:** 2 do motor e 1 do parser, × 5 fusos, vermelhos antes.
+- [x] Sonda autorizada pelo Pedro (06/12/2026): os diálogos de arquivar e de mover seção abertos no Todoist instalado, sem confirmar.
+  - **"Arquivar seção?":** uma frase ("A seção … será arquivada e suas tarefas serão concluídas") com Cancelar e Arquivar. O ReaDo passou a usar uma frase só. O sentido segue a decisão 22: as tarefas vão arquivadas junto e voltam ao desarquivar.
+  - **"Mover para…":** caixa ancorada no item, com o campo "Digite o nome de um projeto" (texto adotado), "Entrada" primeiro, o cabeçalho "Meus projetos" e ✓ no projeto atual (o ReaDo já marcava).
+  - **Diferença mantida:** a Caixa de entrada não recebe seção no ReaDo, porque `sections.project_id` é obrigatório.
+- [x] **Export real do Todoist conferido** (backup do Pedro em CSV, 9 projetos, lido só numa pasta temporária fora do repositório; nenhum dado dele foi gravado).
+  - **PRIORITY:** 237 de 247 tarefas têm "4", que só pode ser o padrão. Isso confirma **1 = p1**. Nenhuma célula vazia: o export sempre preenche, e o vazio (p4 no ReaDo) só aparece em arquivo feito à mão. Pendência fechada.
+  - **Dois defeitos do parser achados com as datas reais:**
+    - "todo dia 15" e "todo dia 6º" viravam DIÁRIA. São mensais (`BYMONTHDAY`); o padrão mensal aceita "todo dia N";
+    - "Dez 31" e "Abr 2" não eram reconhecidos. Agora o `extractExtraDate` lê o mês abreviado com dia e ano opcional.
+    - Depois da correção: 10 de 10 datas e as recorrências mensais. Os testes usam exemplos inventados.
+  - **Formato real reproduzido no `projectToCsv`:**
+    - `IS_COLLAPSED` depois de `DESCRIPTION`;
+    - a linha `meta` em todo arquivo;
+    - uma linha em branco depois do `meta` e no fim de cada bloco de tarefas;
+    - `TIMEZONE` em cada tarefa e `IS_COLLAPSED=False` na seção;
+    - BOM e CRLF, sem quebra depois da última linha.
+  - **Diferenças que ficam:**
+    - `AUTHOR` vazio (o ReaDo não tem usuários);
+    - a data do comentário no `note`;
+    - a data absoluta em ISO, enquanto o original escreve "Dez 31". As duas voltam pela importação.
+- [x] Release v0.8.0 publicada a pedido do mantenedor (06/12/2026). M7 da v0.8.0 pendente.

@@ -152,6 +152,48 @@ describe('primeira ocorrência (E8g)', () => {
   })
 
   it('regra inválida não avança', () => {
-    expect(nextOccurrence({ rrule: 'FREQ=HOURLY', dueDate: '2026-12-04', dueDatetime: null, now: TEST_NOW })).toBeNull()
+    // Hourly became valid in E48b; minutes are still refused.
+    expect(nextOccurrence({ rrule: 'FREQ=MINUTELY', dueDate: '2026-12-04', dueDatetime: null, now: TEST_NOW })).toBeNull()
+  })
+})
+
+/** Plan E48b: "a cada N horas" / "every N hours", from the task's time. */
+describe('recorrência por hora (E48b)', () => {
+  it('avança N horas a partir do horário da tarefa, sempre para o futuro', () => {
+    const now = new Date(2026, 11, 7, 10, 30)
+    const due = new Date(2026, 11, 7, 9, 0).toISOString()
+    const next = nextOccurrence({ dueDate: '2026-12-07', dueDatetime: due, rrule: 'FREQ=HOURLY;INTERVAL=3', now })
+    expect(next?.dueDatetime).toBe(new Date(2026, 11, 7, 12, 0).toISOString())
+    expect(next?.dueDate).toBe('2026-12-07')
+    // Past midnight, the day follows.
+    const late = nextOccurrence({ dueDate: '2026-12-07', dueDatetime: new Date(2026, 11, 7, 23, 0).toISOString(), rrule: 'FREQ=HOURLY;INTERVAL=3', now: new Date(2026, 11, 7, 23, 10) })
+    expect(late).toMatchObject({ dueDate: '2026-12-08', dueDatetime: new Date(2026, 11, 8, 2, 0).toISOString() })
+  })
+
+  it('a partir da conclusão (every!): N horas depois de agora', () => {
+    const now = new Date(2026, 11, 7, 10, 30)
+    const next = nextOccurrence({ dueDate: '2026-12-07', dueDatetime: new Date(2026, 11, 7, 9, 0).toISOString(), rrule: 'FREQ=HOURLY;INTERVAL=2', mode: 'completion', now })
+    expect(next?.dueDatetime).toBe(new Date(2026, 11, 7, 12, 30).toISOString())
+  })
+
+  it('a regra por hora é válida; minuto e segundo continuam recusados', () => {
+    expect(rruleProblem('FREQ=HOURLY;INTERVAL=3')).toBeNull()
+    expect(rruleProblem('FREQ=MINUTELY')).not.toBeNull()
+  })
+})
+
+/** "every 3 workday" (Todoist help): every 3 working days from the date. */
+describe('de N em N dias úteis (E48b)', () => {
+  const rule = 'FREQ=DAILY;INTERVAL=3;BYDAY=MO,TU,WE,TH,FR'
+  it('pula N dias úteis, sem contar sábado e domingo', () => {
+    // Monday 7th → Thursday 10th → Tuesday 15th.
+    const monday = new Date(2026, 11, 7, 10)
+    expect(nextOccurrence({ dueDate: '2026-12-07', dueDatetime: null, rrule: rule, now: monday })?.dueDate).toBe('2026-12-10')
+    expect(nextOccurrence({ dueDate: '2026-12-10', dueDatetime: null, rrule: rule, now: new Date(2026, 11, 10, 10) })?.dueDate).toBe('2026-12-15')
+  })
+  it('atrasada vai para o futuro; com every!, conta de hoje', () => {
+    // The series stays anchored at its date (12-01, 12-04, 12-09…), as the other rules.
+    expect(nextOccurrence({ dueDate: '2026-12-01', dueDatetime: null, rrule: rule, now: new Date(2026, 11, 7, 10) })?.dueDate).toBe('2026-12-09')
+    expect(nextOccurrence({ dueDate: '2026-12-01', dueDatetime: null, rrule: rule, mode: 'completion', now: new Date(2026, 11, 11, 10) })?.dueDate).toBe('2026-12-16')
   })
 })

@@ -13,6 +13,8 @@ interface MoveTaskDialogProps {
   /** Where the task is now (marked in the list). */
   current: { projectId: string | null; sectionId: string | null }
   onChoose: (target: MoveTarget) => void
+  /** A section moves to a project only (plan E25b): no Inbox, no sections. */
+  projectsOnly?: boolean
 }
 
 /** "Mover para…" with a search box (plan E11b); arrows and Enter choose. */
@@ -20,7 +22,8 @@ export function MoveTaskDialog({
   open,
   onClose,
   current,
-  onChoose
+  onChoose,
+  projectsOnly = false
 }: MoveTaskDialogProps): React.JSX.Element | null {
   const t = useT()
   const projects = useAppStore((state) => state.projects)
@@ -37,8 +40,11 @@ export function MoveTaskDialog({
   }, [open])
 
   const targets = useMemo(
-    () => moveTargets(projects, sections, query, t('moveDialog.inbox')),
-    [projects, sections, query, t]
+    () =>
+      moveTargets(projects, sections, query, t('moveDialog.inbox')).filter(
+        (target) => !projectsOnly || (target.kind === 'project' && target.projectId !== null)
+      ),
+    [projects, sections, query, t, projectsOnly]
   )
   useEffect(() => setActive(0), [query])
 
@@ -59,7 +65,7 @@ export function MoveTaskDialog({
       className={styles.dialog}
     >
       <h2 id={titleId} className={styles.title}>
-        {t('moveDialog.title')}
+        {projectsOnly ? t('moveDialog.sectionTitle') : t('moveDialog.title')}
       </h2>
       <input
         className={styles.search}
@@ -77,15 +83,15 @@ export function MoveTaskDialog({
             choose(targets[active])
           }
         }}
-        placeholder={t('moveDialog.search')}
-        aria-label={t('moveDialog.search')}
+        placeholder={projectsOnly ? t('moveDialog.searchProject') : t('moveDialog.search')}
+        aria-label={projectsOnly ? t('moveDialog.searchProject') : t('moveDialog.search')}
         role="combobox"
         aria-expanded="true"
         aria-controls={listId}
         aria-activedescendant={targets[active] ? `${listId}-${active}` : undefined}
         spellCheck={false}
       />
-      <ul id={listId} className={styles.list} role="listbox" aria-label={t('moveDialog.title')}>
+      <ul id={listId} className={styles.list} role="listbox" aria-label={projectsOnly ? t('moveDialog.sectionTitle') : t('moveDialog.title')}>
         {targets.map((target, index) => (
           <li
             key={target.key}
@@ -116,7 +122,7 @@ export function MoveTaskDialog({
         ))}
         {targets.length === 0 ? (
           <li role="presentation" className={styles.empty}>
-            {t('moveDialog.empty')}
+            {projectsOnly ? t('moveDialog.emptyProject') : t('moveDialog.empty')}
           </li>
         ) : null}
       </ul>

@@ -1,3 +1,5 @@
+import { formatDateKey } from '@shared/date'
+import { toggleVacation, type VacationPeriod, type Weekday } from '@shared/goals'
 import { eq } from 'drizzle-orm'
 import { DEFAULT_SETTINGS, type AppSettings } from '@shared/types'
 import { normalizeViewOptionsMap } from '@shared/view-options'
@@ -12,6 +14,11 @@ function parseValue<T>(raw: string, fallback: T): T {
   } catch {
     return fallback
   }
+}
+
+/** A goal: a whole number from 0 (off) to 10,000; anything else, the default. */
+function goalValue(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 10_000 ? value : fallback
 }
 
 export function getSettings(): AppSettings {
@@ -48,6 +55,13 @@ export function getSettings(): AppSettings {
   const autoReminderMinutes = parseValue<unknown>(map.get('autoReminderMinutes') ?? 'null', null)
   const smartDateRecognition = parseValue(map.get('smartDateRecognition') ?? 'true', DEFAULTS.smartDateRecognition)
   const resetRecurringSubtasks = parseValue(map.get('resetRecurringSubtasks') ?? 'true', DEFAULTS.resetRecurringSubtasks)
+  const dailyGoal = parseValue<unknown>(map.get('dailyGoal') ?? '5', 5)
+  const weeklyGoal = parseValue<unknown>(map.get('weeklyGoal') ?? '25', 25)
+  const daysOff = parseValue<unknown>(map.get('daysOff') ?? '[6,7]', [6, 7])
+  const vacationMode = parseValue(map.get('vacationMode') ?? 'false', DEFAULTS.vacationMode)
+  const vacationPeriods = parseValue<unknown>(map.get('vacationPeriods') ?? '[]', [])
+  const karmaEnabled = parseValue(map.get('karmaEnabled') ?? 'true', DEFAULTS.karmaEnabled)
+  const celebrations = parseValue(map.get('celebrations') ?? 'true', DEFAULTS.celebrations)
 
   return {
     language: language === 'system' || language === 'en' ? language : 'pt-BR',
@@ -70,13 +84,35 @@ export function getSettings(): AppSettings {
         ? autoReminderMinutes
         : null,
     smartDateRecognition: smartDateRecognition !== false,
-    resetRecurringSubtasks: resetRecurringSubtasks !== false
+    resetRecurringSubtasks: resetRecurringSubtasks !== false,
+    dailyGoal: goalValue(dailyGoal, DEFAULTS.dailyGoal),
+    weeklyGoal: goalValue(weeklyGoal, DEFAULTS.weeklyGoal),
+    daysOff: Array.isArray(daysOff)
+      ? ([...new Set(daysOff.filter((day): day is Weekday => Number.isInteger(day) && day >= 1 && day <= 7))].sort() as Weekday[])
+      : DEFAULTS.daysOff,
+    vacationMode: vacationMode === true,
+    vacationPeriods: Array.isArray(vacationPeriods)
+      ? vacationPeriods.filter(
+          (period): period is VacationPeriod =>
+            typeof period === 'object' &&
+            period !== null &&
+            typeof (period as VacationPeriod).start === 'string' &&
+            ((period as VacationPeriod).end === null || typeof (period as VacationPeriod).end === 'string')
+        )
+      : [],
+    karmaEnabled: karmaEnabled !== false,
+    celebrations: celebrations !== false
   }
 }
 
 export function updateSettings(patch: Partial<AppSettings>): AppSettings {
   const connection = getSqlite()
-  const merged = { ...getSettings(), ...patch }
+  const current = getSettings()
+  const merged = { ...current, ...patch }
+  // Vacation keeps its periods for the past streaks (plan E26b).
+  if (patch.vacationMode !== undefined && patch.vacationMode !== current.vacationMode) {
+    merged.vacationPeriods = toggleVacation(current.vacationPeriods, patch.vacationMode, formatDateKey(new Date()))
+  }
 
   const run = connection.transaction(() => {
     for (const [key, value] of Object.entries(merged)) {

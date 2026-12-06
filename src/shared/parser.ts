@@ -1,5 +1,5 @@
 import * as chrono from 'chrono-node'
-import { addDays, formatDateKey, parseDateKey, startOfDay } from './date'
+import { addDays, addMonths, formatDateKey, parseDateKey, startOfDay } from './date'
 import { firstOccurrenceOnOrAfter, monthlyDayRule } from './recurrence'
 import { normalizeText as normalize } from './text'
 import type { Priority, Project, Section } from './types'
@@ -41,7 +41,8 @@ const NO_DATE = new Set(['sem data', 'no date', 'sem prazo', 'nenhuma'])
 export type QuickAddReminder = { relativeMinutes: number } | { remindAt: string }
 
 /** Why a marker was not used (shown in the preview). */
-export type QuickAddIssue = 'reminderNeedsTime'
+/** reminderNeedsTime (E20c); recurrenceUnsupported: a form the original refuses (E48c). */
+export type QuickAddIssue = 'reminderNeedsTime' | 'recurrenceUnsupported'
 
 export interface ParsedQuickAdd {
   content: string
@@ -72,6 +73,8 @@ interface RecurrenceMatch {
   text: string
   index: number
   mode: 'due' | 'completion'
+  /** The start time a rule brings itself ("a cada 3 horas" starts now). */
+  time?: { hours: number; minutes: number }
 }
 
 interface DateMatch {
@@ -101,7 +104,17 @@ const WEEKDAY_CODES: Record<string, string> = {
   wednesday: 'WE',
   thursday: 'TH',
   friday: 'FR',
-  saturday: 'SA'
+  saturday: 'SA',
+  mon: 'MO',
+  tue: 'TU',
+  tues: 'TU',
+  wed: 'WE',
+  thu: 'TH',
+  thur: 'TH',
+  thurs: 'TH',
+  fri: 'FR',
+  sat: 'SA',
+  sun: 'SU'
 }
 
 const JS_DAY_BY_CODE: Record<string, number> = {
@@ -125,6 +138,8 @@ function words(pattern: string, flags = 'iu'): RegExp {
 const WEEKDAY_NAMES = 'segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo'
 const WEEKDAY_ITEM = `(?:${WEEKDAY_NAMES})s?(?:-feiras?)?`
 const EN_WEEKDAYS = 'sunday|monday|tuesday|wednesday|thursday|friday|saturday'
+/** Full English names first, then the short ones ("every mon, fri"; E48b). */
+const EN_WEEKDAY_ITEM = `(?:${EN_WEEKDAYS}|mon|tues?|wed|thu(?:rs?)?|fri|sat|sun)`
 const WEEK_ORDER = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
 const MONTH_NAMES =
   'janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro'
@@ -143,10 +158,149 @@ const MONTH_INDEX: Record<string, number> = {
   dezembro: 11
 }
 
+/** English month names, for the forms below (plan E48a). */
+const EN_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+const EN_MONTH_NAMES = `${EN_MONTHS.join('|')}|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec`
+const ANY_MONTH = `${MONTH_NAMES}|${EN_MONTH_NAMES}`
+const PT_WEEKDAY_INDEX: Record<string, number> = { domingo: 0, segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6 }
+
+function monthIndex(name: string): number {
+  const key = normalize(name)
+  if (key in MONTH_INDEX) return MONTH_INDEX[key]
+  return EN_MONTHS.findIndex((month) => month.startsWith(key.slice(0, 3)))
+}
+
+function weekdayIndex(name: string): number {
+  const key = normalize(name).replace(/-feira$/, '')
+  if (key in PT_WEEKDAY_INDEX) return PT_WEEKDAY_INDEX[key]
+  return EN_WEEKDAYS.split('|').indexOf(key)
+}
+
+/** The given month this year, or next year once it is over. */
+function nextMonth(now: Date, fits: (year: number) => Date): Date {
+  const thisYear = fits(now.getFullYear())
+  return thisYear >= startOfDay(now) ? thisYear : fits(now.getFullYear() + 1)
+}
+
+function nthWeekday(year: number, month: number, weekday: number, nth: number): Date {
+  if (nth < 0) {
+    const last = new Date(year, month + 1, 0)
+    return addDays(last, -((last.getDay() - weekday + 7) % 7))
+  }
+  const first = new Date(year, month, 1)
+  return addDays(first, ((weekday - first.getDay() + 7) % 7) + 7 * (nth - 1))
+}
+
+const ORDINALS: Record<string, number> = {
+  primeiro: 1, primeira: 1, first: 1, '1st': 1,
+  segundo: 2, segunda: 2, second: 2, '2nd': 2,
+  terceiro: 3, terceira: 3, third: 3, '3rd': 3,
+  quarto: 4, quarta: 4, fourth: 4, '4th': 4,
+  quinto: 5, quinta: 5, fifth: 5, '5th': 5,
+  ultimo: -1, ultima: -1, last: -1
+}
+
+function ordinal(raw: string): number | null {
+  const key = normalize(raw).replace(/[ºª°]$/, '')
+  if (/^[1-5]$/.test(key)) return Number(key)
+  return ORDINALS[key] ?? null
+}
+
+/**
+ * Forms of the original's dateist the rest of the parser does not read
+ * (plan E48a, Todoist help): the end, the middle and the last day of a
+ * month, the nth weekday of a month, "someday" (two months later) and
+ * "later this week" (a ReaDo rule: two days on, within the week).
+ */
+function extractExtraDate(text: string, now: Date): { rest: string; match: { dateKey: string; text: string } | null } {
+  const hit = (match: RegExpExecArray, date: Date) => ({
+    rest: stripDateSpan(text, match.index, match[0].length),
+    match: { dateKey: formatDateKey(date), text: match[0].trim() }
+  })
+  const endOfMonth = words('(?:no\\s+)?fim\\s+do\\s+m[eê]s|(?:the\\s+)?end\\s+of(?:\\s+the)?\\s+month').exec(text)
+  if (endOfMonth) return hit(endOfMonth, new Date(now.getFullYear(), now.getMonth() + 1, 0))
+
+  const middle = words(`(?:em\\s+)?meados\\s+de\\s+(${ANY_MONTH})|mid[-\\s]+(${ANY_MONTH})`).exec(text)
+  if (middle) {
+    const month = monthIndex(middle[1] ?? middle[2])
+    if (month >= 0) return hit(middle, nextMonth(now, (year) => new Date(year, month, 15)))
+  }
+
+  const lastDay = words(`(?:o\\s+)?[uú]ltimo\\s+dia\\s+de\\s+(${ANY_MONTH})|(?:the\\s+)?last\\s+day\\s+of\\s+(${ANY_MONTH})`).exec(text)
+  if (lastDay) {
+    const month = monthIndex(lastDay[1] ?? lastDay[2])
+    if (month >= 0) return hit(lastDay, nextMonth(now, (year) => new Date(year, month + 1, 0)))
+  }
+
+  const ptNth = words(
+    `(?:a\\s+|o\\s+)?([1-5][ºª°]?|primeir[oa]|segund[oa]|terceir[oa]|quart[oa]|quint[oa]|[uú]ltim[oa])\\s+(${WEEKDAY_NAMES})(?:-feira)?\\s+de\\s+(${MONTH_NAMES})`
+  ).exec(text)
+  const enNth = words(`(1st|2nd|3rd|4th|5th|first|second|third|fourth|fifth|last)\\s+(${EN_WEEKDAYS})\\s+(?:(?:in|of)\\s+)?(${EN_MONTH_NAMES})`).exec(text)
+  const nth = ptNth ?? enNth
+  if (nth) {
+    const position = ordinal(nth[1])
+    const weekday = weekdayIndex(nth[2])
+    const month = monthIndex(nth[3])
+    if (position !== null && weekday >= 0 && month >= 0) {
+      return hit(nth, nextMonth(now, (year) => nthWeekday(year, month, weekday, position)))
+    }
+  }
+
+  // "Dez 31", "Abr 2", "Fev 9 2027": how the original's CSV writes a date.
+  const short = words('(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\\.?\\s+(\\d{1,2})(?:\\s+(\\d{4}))?').exec(text)
+  if (short) {
+    const month = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'].indexOf(short[1].toLowerCase())
+    const day = Number(short[2])
+    const fits = (year: number): Date => new Date(year, month, day)
+    const date = short[3] ? fits(Number(short[3])) : nextMonth(now, fits)
+    if (month >= 0 && day >= 1 && day <= 31 && date.getMonth() === month) return hit(short, date)
+  }
+
+  // "+1 dia", "-2 dias": the original's relative dates of a CSV (plan E49).
+  const offset = /(?<![\p{L}\p{N}_])([+-])(\d{1,4})\s*(dias?|days?)(?![\p{L}\p{N}_])/iu.exec(text)
+  if (offset) {
+    const amount = Number(offset[2]) * (offset[1] === '-' ? -1 : 1)
+    return hit(offset, addDays(now, amount))
+  }
+
+  const someday = words('algum\\s+dia|someday').exec(text)
+  if (someday) return hit(someday, addMonths(now, 2))
+
+  const later = words('ainda\\s+esta\\s+semana|later\\s+this\\s+week').exec(text)
+  if (later) {
+    // Two days on, but not past Sunday (on the weekend: Sunday).
+    const sunday = addDays(now, (7 - now.getDay()) % 7)
+    const twoDays = addDays(now, 2)
+    return hit(later, twoDays > sunday ? sunday : twoDays)
+  }
+  return { rest: text, match: null }
+}
+
+/**
+ * Parts of the day with no clock time (plan E48a, Todoist help): morning
+ * 9:00, afternoon 12:00, evening 19:00 and night 22:00.
+ */
+function extractDayPart(text: string, withDate: boolean): { rest: string; match: TimeMatch | null } {
+  // Only next to a date, as the help's examples ("tom night"): a name such
+  // as "Jantar à noite" or "Movie night" keeps its words (E33).
+  if (!withDate) return { rest: text, match: null }
+  const parts: Array<[string, number]> = [
+    ['(?:de|pela|na)\\s+manh[ãa]|(?:in\\s+the\\s+)?morning', 9],
+    ['(?:à|a|de|pela|na)\\s+tarde|(?:in\\s+the\\s+)?afternoon', 12],
+    ['(?:à|a|de|pela|na)\\s+noite|(?:in\\s+the\\s+)?evening', 19],
+    ['(?:at\\s+)?night', 22]
+  ]
+  for (const [pattern, hours] of parts) {
+    const match = words(pattern).exec(text)
+    if (match) return { rest: stripDateSpan(text, match.index, match[0].length), match: { hours, minutes: 0, text: match[0].trim(), index: match.index } }
+  }
+  return { rest: text, match: null }
+}
+
 /** Every weekday named in `text`, in week order ("segundas e quartas"). */
 function weekdayCodes(text: string): string[] {
   const codes = new Set<string>()
-  for (const match of text.matchAll(new RegExp(`${WEEKDAY_NAMES}|${EN_WEEKDAYS}`, 'giu'))) {
+  for (const match of text.matchAll(new RegExp(`${WEEKDAY_NAMES}|${EN_WEEKDAY_ITEM}`, 'giu'))) {
     const code = WEEKDAY_CODES[normalize(match[0])]
     if (code) codes.add(code)
   }
@@ -213,10 +367,84 @@ function nextBusinessDay(now: Date): Date {
 export function detectRecurrence(text: string, now = new Date()): RecurrenceMatch | null {
   const patterns: Array<{
     regex: RegExp
-    build: (match: RegExpMatchArray) => { rrule: string; dueDate: Date; mode?: 'due' | 'completion' }
+    build: (match: RegExpMatchArray) => {
+      rrule: string
+      dueDate: Date
+      mode?: 'due' | 'completion'
+      time?: { hours: number; minutes: number }
+    }
   }> = [
     {
-      regex: words('(?:todo|todos|todas)\\s+(?:os\\s+)?(?:mês|mes)\\s+(?:no\\s+)?dia\\s+(\\d{1,2})'),
+      // "a cada 3 horas", "every 2 hours", "a cada hora": from now (plan E48b).
+      regex: words('a\\s+cada!?\\s+(?:(\\d{1,3})\\s+)?horas?|every!?\\s+(?:(\\d{1,3})\\s+)?hours?'),
+      build: (match) => {
+        const interval = Math.max(1, Number(match[1] ?? match[2] ?? 1))
+        return {
+          rrule: interval > 1 ? `FREQ=HOURLY;INTERVAL=${interval}` : 'FREQ=HOURLY',
+          dueDate: startOfDay(now),
+          time: { hours: now.getHours(), minutes: now.getMinutes() }
+        }
+      }
+    },
+    {
+      // "a cada 3 dias úteis", "every 3 workdays": every N working days
+      // from today (Todoist help: "every 3 workday"); plan E48b.
+      regex: words('a\\s+cada!?\\s+(\\d{1,3})\\s+dias\\s+[uú]teis|every!?\\s+(\\d{1,3})\\s+(?:workdays?|working\\s+days|business\\s+days)'),
+      build: (match) => {
+        const interval = Math.max(1, Number(match[1] ?? match[2]))
+        const day = startOfDay(now)
+        return {
+          // Every 1 working day is the plain working-days rule.
+          rrule: interval === 1 ? 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' : `FREQ=DAILY;INTERVAL=${interval};BYDAY=MO,TU,WE,TH,FR`,
+          dueDate: day.getDay() === 0 || day.getDay() === 6 ? nextBusinessDay(now) : day
+        }
+      }
+    },
+    {
+      regex: words('tod[oa]\\s+trimestre|a\\s+cada\\s+trimestre|trimestralmente|every!?\\s+quarter|quarterly'),
+      build: () => ({ rrule: 'FREQ=MONTHLY;INTERVAL=3', dueDate: startOfDay(now) })
+    },
+    {
+      // "every other monday": every second week on that day.
+      regex: words(`every!?\\s+other\\s+(${EN_WEEKDAY_ITEM})`),
+      build: (match) => {
+        const weekly = weeklyOn(weekdayCodes(match[1]), now)
+        return { rrule: weekly.rrule.replace('FREQ=WEEKLY', 'FREQ=WEEKLY;INTERVAL=2'), dueDate: weekly.dueDate }
+      }
+    },
+    {
+      regex: words('dia\\s+sim,?\\s+dia\\s+n[ãa]o|semana\\s+sim,?\\s+semana\\s+n[ãa]o|every!?\\s+other\\s+(day|week|month|year)'),
+      build: (match) => {
+        const unit = normalize(match[1] ?? (match[0].toLowerCase().startsWith('semana') ? 'week' : 'day'))
+        const freq = unit === 'week' ? 'WEEKLY' : unit === 'month' ? 'MONTHLY' : unit === 'year' ? 'YEARLY' : 'DAILY'
+        return { rrule: `FREQ=${freq};INTERVAL=2`, dueDate: startOfDay(now) }
+      }
+    },
+    {
+      regex: words('tod[oa]\\s+(?:o\\s+)?[uú]ltimo\\s+dia\\s+do\\s+m[eê]s|every!?\\s+last\\s+day(?:\\s+of(?:\\s+the)?\\s+month)?'),
+      build: () => {
+        const rrule = 'FREQ=MONTHLY;BYMONTHDAY=-1'
+        const first = firstOccurrenceOnOrAfter({ rrule, now })
+        return { rrule, dueDate: first ? parseDateKey(first.dueDate) : startOfDay(now) }
+      }
+    },
+    {
+      // "todo 3º dia útil", "every 3rd workday", "every last workday": the
+      // nth working day of each month (the help's "every last workday").
+      regex: words(
+        'tod[oa]\\s+(?:o\\s+)?(?:([1-5])[ºª°]?|([uú]ltimo))\\s+dia\\s+[uú]til|every!?\\s+(1st|2nd|3rd|4th|5th|first|second|third|fourth|fifth|last)\\s+(?:workday|working\\s+day|business\\s+day)'
+      ),
+      build: (match) => {
+        const position = match[2] ? -1 : match[1] ? Number(match[1]) : (ordinal(match[3]) ?? 1)
+        const rrule = `FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=${position}`
+        const first = firstOccurrenceOnOrAfter({ rrule, now })
+        return { rrule, dueDate: first ? parseDateKey(first.dueDate) : startOfDay(now) }
+      }
+    },
+    {
+      // "todo mês dia 15" and, as the original exports it, "todo dia 15" /
+      // "todo dia 6º" (every month on that day, not every day).
+      regex: words('(?:(?:todo|todos|todas)\\s+(?:os\\s+)?(?:mês|mes)\\s+(?:no\\s+)?dia|todo\\s+dia)\\s+(\\d{1,2})[ºª°]?'),
       build: (match) => {
         // Days 29–31 fall back to the month's last day (E8e); the first due
         // date comes from the same rule ("dia 31" in December is the 31st).
@@ -237,7 +465,7 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
     },
     {
       // "every monday", "every monday and thursday"
-      regex: words(`every!?\\s+(?:${EN_WEEKDAYS})(?:(?:\\s*,\\s*|\\s+and\\s+)(?:${EN_WEEKDAYS}))*`),
+      regex: words(`every!?\\s+${EN_WEEKDAY_ITEM}(?:(?:\\s*,\\s*|\\s+and\\s+)${EN_WEEKDAY_ITEM})*`),
       build: (match) => weeklyOn(weekdayCodes(match[0]), now)
     },
     {
@@ -319,7 +547,8 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
       text: match[0],
       index: match.index,
       // "every!" / "a cada!": from the completion (plan E20e).
-      mode: built.mode ?? (match[0].includes('!') ? 'completion' : 'due')
+      mode: built.mode ?? (match[0].includes('!') ? 'completion' : 'due'),
+      ...(built.time ? { time: built.time } : {})
     }
   }
 
@@ -831,6 +1060,9 @@ export function parseDue(
     if (bounds.text) recurrenceText = `${recurrenceText} ${bounds.text}`
   }
 
+  const extractedExtra = extractExtraDate(working, now)
+  working = extractedExtra.rest
+
   const extractedRelativeDateTime = extractRelativeDateTime(working, now)
   working = extractedRelativeDateTime.rest
 
@@ -850,7 +1082,23 @@ export function parseDue(
   // "amanhã" is out.
   const extractedTime = extractTime(working)
   working = extractedTime.rest
-  const time = extractedTime.match
+  // "de manhã", "à tarde"… only with no clock time ("3 da tarde" is one).
+  const datedSoFar = Boolean(
+    recurrence ||
+      extractedExtra.match ||
+      extractedRelativeDateTime.match ||
+      extractedRelative.match ||
+      extractedNamed.match ||
+      extractedWeekday.match ||
+      extractedDay.match ||
+      // chrono reads "tomorrow" later on; ask it now whether a day is there.
+      [...chrono.pt.casual.parse(working, now, { forwardDate: true }), ...chrono.en.casual.parse(working, now, { forwardDate: true })].some(
+        (result) => isRealDate(result) && result.start.isCertain('day')
+      )
+  )
+  const extractedPart = extractedTime.match ? { rest: working, match: null } : extractDayPart(working, datedSoFar)
+  working = extractedPart.rest
+  const time = extractedTime.match ?? extractedPart.match
 
   let chronoDate: Date | null = null
   let chronoText: string | null = null
@@ -875,6 +1123,7 @@ export function parseDue(
     (extractedRelativeDateTime.match
       ? formatDateKey(extractedRelativeDateTime.match.date)
       : null) ??
+    extractedExtra.match?.dateKey ??
     extractedNamed.match?.dateKey ??
     extractedRelative.match?.dateKey ??
     extractedWeekday.match?.dateKey ??
@@ -888,9 +1137,16 @@ export function parseDue(
   }
 
   // chrono's time counts only when it was certain together with the day.
-  const finalTime = time ?? (chronoTime ? { ...chronoTime, text: '', index: 0 } : null)
+  const finalTime =
+    time ??
+    (recurrence?.time ? { ...recurrence.time, text: '', index: 0 } : null) ??
+    (chronoTime ? { ...chronoTime, text: '', index: 0 } : null)
   if (!dueDate && finalTime) {
     dueDate = options.baseDate ?? formatDateKey(now)
+    // A time alone that already passed today means tomorrow (Todoist help).
+    if (!options.baseDate && finalTime.hours * 60 + finalTime.minutes <= now.getHours() * 60 + now.getMinutes()) {
+      dueDate = formatDateKey(addDays(now, 1))
+    }
   }
 
   let dueDatetime: string | null = extractedRelativeDateTime.match
@@ -906,6 +1162,7 @@ export function parseDue(
     [
       recurrenceText,
       extractedRelativeDateTime.match?.text,
+      extractedExtra.match?.text,
       extractedNamed.match?.text,
       extractedRelative.match?.text,
       extractedWeekday.match?.text,
@@ -1039,6 +1296,18 @@ const HOUR_UNITS = '(?:h|hr|hrs|hora|horas|hour|hours)'
 const MINUTE_UNITS = '(?:m|min|mins|minuto|minutos|minute|minutes)'
 
 /**
+ * What the original refuses (plan E48c, Todoist help): "every day except",
+ * different times in one rule ("every mon at 8pm, tue at 9pm") and two
+ * patterns ("every monday every 1 hour"). The task still saves; the
+ * preview warns that the rule was not understood as written.
+ */
+function unsupportedRecurrence(text: string, now: Date): boolean {
+  if (!detectRecurrence(text, now)) return false
+  const count = (pattern: string): number => [...text.matchAll(new RegExp(words(pattern).source, 'giu'))].length
+  return count('exceto|except') > 0 || count('(?:at|às|as)\\s+\\d{1,2}(?::\\d{2})?(?:\\s*(?:am|pm|h))?') >= 2 || count('every!?|a\\s+cada!?|tod[oa]s?') >= 2
+}
+
+/**
  * A duration in the text (plan E43c, as in the original): "for 1h 30m",
  * "por 30min", "[45m]", "sem duração", or a range of times ("9:30-10:00",
  * "das 21:00 às 22:30"), which also sets the start time. Only 1–1,439
@@ -1123,6 +1392,7 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
 
   const reminders: QuickAddReminder[] = []
   const issues: QuickAddIssue[] = []
+  if (unsupportedRecurrence(input, now)) issues.push('recurrenceUnsupported')
   for (const spec of extractedReminders.specs) {
     if (spec.kind === 'before') {
       // Only for a task with a time, as in the original.

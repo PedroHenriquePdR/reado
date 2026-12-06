@@ -1,3 +1,5 @@
+import { LIMITS } from '@shared/limits'
+import { LimitCounter } from './LimitCounter'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { buildProjectRows, indentedName, parentCandidates } from '@shared/project-tree'
 import type { Project } from '@shared/types'
@@ -106,6 +108,7 @@ export function EditProjectDialog({
         onChange={(event) => setName(event.target.value)}
         disabled={busy}
       />
+      <LimitCounter length={name.length} limit={LIMITS.name} />
       <label className={styles.label} htmlFor={parentFieldId}>
         {t('projectDialog.parent')}
       </label>

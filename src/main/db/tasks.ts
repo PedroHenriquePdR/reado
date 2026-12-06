@@ -240,7 +240,7 @@ export function sanitizeTaskContainers(ids: string[]): string[] {
      WHERE id = ? AND archived_at IS NULL AND deleted_at IS NULL
        AND section_id IS NOT NULL
        AND NOT EXISTS (
-         SELECT 1 FROM sections s WHERE s.id = tasks.section_id AND s.deleted_at IS NULL
+         SELECT 1 FROM sections s WHERE s.id = tasks.section_id AND s.deleted_at IS NULL AND s.archived_at IS NULL
        )`
   )
   const moved: string[] = []
@@ -276,7 +276,7 @@ export function sanitizeAllTaskContainers(): number {
       `UPDATE tasks SET section_id = NULL, updated_at = ?
        WHERE archived_at IS NULL AND deleted_at IS NULL AND section_id IS NOT NULL
          AND NOT EXISTS (
-           SELECT 1 FROM sections s WHERE s.id = tasks.section_id AND s.deleted_at IS NULL
+           SELECT 1 FROM sections s WHERE s.id = tasks.section_id AND s.deleted_at IS NULL AND s.archived_at IS NULL
          )`
     )
     .run(timestamp).changes
@@ -382,7 +382,7 @@ export function taskChanges(ids: Iterable<string>, count: number): TaskChanges {
 }
 
 /** The tasks and all their subtasks. */
-function withDescendants(ids: Iterable<string>): Set<string> {
+export function withDescendants(ids: Iterable<string>): Set<string> {
   const family = new Set<string>()
   for (const id of ids) {
     family.add(id)
@@ -462,7 +462,8 @@ export function createTask(input: CreateTaskInput): Task {
         deadline: checkedDeadline(input.deadline),
         ...checkedDuration(input.durationAmount, input.durationUnit),
         dueDatetime,
-        dueTimezone: dueDate ? localTimeZone() : null,
+        dueTimezone: dueDate ? (input.dueTimezone ?? localTimeZone()) : null,
+        dayOrder: input.dayOrder ?? null,
         dueString: input.dueString ?? null,
         isRecurring: Boolean(recurrence),
         recurrence,
@@ -885,6 +886,69 @@ export function reorderTasks(input: ReorderTasksInput): TaskChanges {
 }
 
 /**
+ * The active tasks under `roots` with their active subtasks, parents first;
+ * a completed one is left out with everything under it, as duplicating a
+ * task does (E40d). Shared by duplicating a project and a section (E25c/d).
+ */
+export function activeTaskFamilies(roots: string[]): TaskSnapshot[] {
+  const family: TaskSnapshot[] = []
+  for (const root of roots) {
+    const skipped = new Set<string>()
+    for (const item of collectTaskSnapshots(root)) {
+      const leave = item.deletedAt !== null || item.archivedAt !== null || item.isCompleted || skipped.has(item.parentId ?? '')
+      if (leave) skipped.add(item.id)
+      else family.push(item)
+    }
+  }
+  return family
+}
+
+/**
+ * Inserts copies of `family` under the ids of `ids`, with every field of the
+ * task (dates, recurrence, deadline, duration, labels) and the place `place`
+ * gives (plan E25c shares it with duplicating a task).
+ */
+export function insertTaskCopies(
+  family: TaskSnapshot[],
+  ids: Map<string, string>,
+  timestamp: string,
+  place: (snapshot: TaskSnapshot) => { projectId: string | null; sectionId: string | null; parentId: string | null; childOrder: number }
+): void {
+  const db = getDatabase()
+  for (const snapshot of family) {
+    const copyId = ids.get(snapshot.id) as string
+    const where = place(snapshot)
+    db.insert(tasks)
+      .values({
+        id: copyId,
+        content: snapshot.content,
+        description: snapshot.description,
+        projectId: where.projectId,
+        sectionId: where.sectionId,
+        parentId: where.parentId,
+        priority: snapshot.priority,
+        dueDate: snapshot.dueDate,
+        deadline: snapshot.deadline,
+        durationAmount: snapshot.durationAmount,
+        durationUnit: snapshot.durationUnit,
+        dueDatetime: snapshot.dueDatetime,
+        dueTimezone: snapshot.dueTimezone,
+        dueString: snapshot.dueString,
+        isRecurring: snapshot.isRecurring,
+        recurrence: snapshot.recurrence,
+        recurrenceMode: snapshot.recurrenceMode,
+        childOrder: where.childOrder,
+        isCompleted: snapshot.isCompleted,
+        completedAt: snapshot.completedAt,
+        createdAt: timestamp,
+        updatedAt: timestamp
+      })
+      .run()
+    replaceTaskLabels(copyId, snapshot.labelIds)
+  }
+}
+
+/**
  * Copies a task with its subtasks and labels right below it, in one undo
  * step (plan E11c). Comments, attachments and reminders stay with the
  * original (decision 10).
@@ -894,7 +958,6 @@ export function duplicateTask(id: string): Task {
     const source = getTask(id)
     if (!source) throw new AppError('task.notFound', 'Tarefa não encontrada')
     const connection = getSqlite()
-    const db = getDatabase()
     const timestamp = nowIso()
     // Only the active subtasks come along, as in the original (E40d); a
     // completed one is left out with everything under it.
@@ -920,36 +983,12 @@ export function duplicateTask(id: string): Task {
     const rootOrder =
       next.next === null ? source.childOrder + 1 : (source.childOrder + next.next) / 2
 
-    for (const snapshot of family) {
-      const copyId = ids.get(snapshot.id) as string
-      db.insert(tasks)
-        .values({
-          id: copyId,
-          content: snapshot.content,
-          description: snapshot.description,
-          projectId: snapshot.projectId,
-          sectionId: snapshot.sectionId,
-          parentId: snapshot.id === id ? snapshot.parentId : (ids.get(snapshot.parentId ?? '') ?? null),
-          priority: snapshot.priority,
-          dueDate: snapshot.dueDate,
-          deadline: snapshot.deadline,
-          durationAmount: snapshot.durationAmount,
-          durationUnit: snapshot.durationUnit,
-          dueDatetime: snapshot.dueDatetime,
-          dueTimezone: snapshot.dueTimezone,
-          dueString: snapshot.dueString,
-          isRecurring: snapshot.isRecurring,
-          recurrence: snapshot.recurrence,
-          recurrenceMode: snapshot.recurrenceMode,
-          childOrder: snapshot.id === id ? rootOrder : snapshot.childOrder,
-          isCompleted: snapshot.isCompleted,
-          completedAt: snapshot.completedAt,
-          createdAt: timestamp,
-          updatedAt: timestamp
-        })
-        .run()
-      replaceTaskLabels(copyId, snapshot.labelIds)
-    }
+    insertTaskCopies(family, ids, timestamp, (snapshot) => ({
+      projectId: snapshot.projectId,
+      sectionId: snapshot.sectionId,
+      parentId: snapshot.id === id ? snapshot.parentId : (ids.get(snapshot.parentId ?? '') ?? null),
+      childOrder: snapshot.id === id ? rootOrder : snapshot.childOrder
+    }))
     const copyId = ids.get(id) as string
     logChange(connection, 'task', copyId, 'create', {
       undoable: true,

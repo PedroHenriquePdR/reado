@@ -16,7 +16,7 @@
  * No Node or Electron imports: the Playwright suite imports it directly.
  */
 
-export const BUILDER_SCHEMA_VERSION = 16
+export const BUILDER_SCHEMA_VERSION = 19
 export const BUILDER_LEGACY_SCHEMA_VERSION = 7
 export const BUILDER_BASE_DATE = '2026-01-01T00:00:00.000Z'
 
@@ -34,6 +34,7 @@ export type BackupTable =
   | 'reminders'
   | 'task_completions'
   | 'settings'
+  | 'external_refs'
 
 /** Export order of the app (backup-core TABLES, without change_log). */
 export const BUILDER_TABLES: readonly BackupTable[] = [
@@ -48,7 +49,8 @@ export const BUILDER_TABLES: readonly BackupTable[] = [
   'attachments',
   'reminders',
   'task_completions',
-  'settings'
+  'settings',
+  'external_refs'
 ]
 
 /** Default row of every table at BUILDER_SCHEMA_VERSION (`at` = timestamps). */
@@ -73,7 +75,8 @@ const DEFAULTS: Record<BackupTable, (at: string) => BackupRow> = {
     section_order: 1,
     created_at: at,
     updated_at: at,
-    deleted_at: null
+    deleted_at: null,
+    archived_at: null
   }),
   labels: (at) => ({
     id: '',
@@ -172,7 +175,8 @@ const DEFAULTS: Record<BackupTable, (at: string) => BackupRow> = {
     completed_at: at,
     completed_day: at.slice(0, 10)
   }),
-  settings: () => ({ key: '', value: '' })
+  settings: () => ({ key: '', value: '' }),
+  external_refs: (at) => ({ source: 'todoist', entity: '', external_id: '', local_id: '', created_at: at })
 }
 
 /** What schema 7 did not have yet (legacy backups leave it out). */
@@ -180,7 +184,9 @@ const NEWER_THAN_LEGACY: Partial<Record<BackupTable, readonly string[] | 'table'
   tasks: ['recurrence_mode', 'day_order', 'deadline', 'duration_amount', 'duration_unit'],
   reminders: ['relative_minutes', 'source', 'deleted_at'],
   comments: ['search_text'],
-  task_completions: 'table'
+  sections: ['archived_at'],
+  task_completions: 'table',
+  external_refs: 'table'
 }
 
 /** Column names of `table` in the backup this builder writes. */

@@ -10,6 +10,7 @@ import { QuickAddWindow } from './components/QuickAddWindow'
 import { SearchDialog } from './components/SearchDialog'
 import { Sidebar } from './components/Sidebar'
 import { GoToDialog } from './components/GoToDialog'
+import { ActivityView } from './components/ActivityView'
 import { CompletedView } from './components/CompletedView'
 import { TaskDetailPanel } from './components/TaskDetailPanel'
 import { Toast } from './components/Toast'
@@ -161,6 +162,8 @@ export default function App(): React.JSX.Element {
           <ProductivityView />
         ) : activeView.type === 'archive' ? (
           <ArchiveView />
+        ) : activeView.type === 'activity' ? (
+          <ActivityView projectId={activeView.projectId} />
         ) : activeView.type === 'completed' ? (
           <CompletedView />
         ) : (

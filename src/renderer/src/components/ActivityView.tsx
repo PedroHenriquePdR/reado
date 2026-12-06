@@ -1,0 +1,305 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Activity,
+  Archive,
+  Check,
+  ArchiveRestore,
+  CheckCircle2,
+  ChevronDown,
+  CircleArrowRight,
+  Download,
+  Hash,
+  Inbox,
+  MinusCircle,
+  PlusCircle,
+  RefreshCw,
+  X,
+  XCircle
+} from 'lucide-react'
+import { addDays, formatDateKey, parseDateKey } from '@shared/date'
+import type { ActivityEvent, ActivityEventType, ActivityKind } from '@shared/types'
+import { ACTIVITY_FILTER_GROUPS, ACTIVITY_PRESETS, activityMarkdown, groupActivityByDay, presetOf, type ActivityRange } from '../lib/activityView'
+import { useT } from '../lib/useT'
+import { useAppStore } from '../store/appStore'
+import { Menu } from './Menu'
+import { Popover } from './Popover'
+import completed from './CompletedView.module.css'
+import styles from './ActivityView.module.css'
+
+type DateRange = ActivityRange
+
+const PAGE = 50
+
+/** The small mark of each event, as the original's colored badge. */
+const EVENT_ICONS: Record<ActivityEventType, { icon: typeof Activity; tone: string }> = {
+  added: { icon: PlusCircle, tone: 'green' },
+  updated: { icon: RefreshCw, tone: 'blue' },
+  completed: { icon: CheckCircle2, tone: 'green' },
+  uncompleted: { icon: XCircle, tone: 'grey' },
+  deleted: { icon: MinusCircle, tone: 'red' },
+  moved: { icon: CircleArrowRight, tone: 'blue' },
+  archived: { icon: Archive, tone: 'grey' },
+  unarchived: { icon: ArchiveRestore, tone: 'grey' }
+}
+
+export function EventIcon({ type }: { type: ActivityEventType }): React.JSX.Element {
+  const { icon: Icon, tone } = EVENT_ICONS[type]
+  return <Icon size={16} className={styles.eventIcon} data-tone={tone} aria-hidden />
+}
+
+/** The event's sentence with the item as a chip ("Você concluiu [Tarefa]"). */
+export function EventSentence({ item }: { item: ActivityEvent }): React.JSX.Element {
+  const t = useT()
+  const tasks = useAppStore((state) => state.tasks)
+  // A comment's chip is its task, as in the original.
+  const label =
+    item.objectType === 'comment'
+      ? (tasks.find((task) => task.id === item.taskId)?.content ?? item.title)
+      : item.title
+  const [before, after = ''] = t(`activity.phrases.${item.objectType}.${item.eventType}` as never).split('{item}')
+  const done = item.objectType === 'task' && item.eventType === 'completed'
+  return (
+    <span className={styles.sentence}>
+      {before}
+      <span className={completed.chip} data-done={done || undefined}>
+        {label}
+      </span>
+      {after}
+    </span>
+  )
+}
+
+/**
+ * "Atividade" (plan E25e), laid out as the original's activity report:
+ * events by day, newest first, filters by project, action and date, a page
+ * at a time, and "Exportar" to Markdown.
+ */
+export function ActivityView({ projectId: initialProject }: { projectId?: string }): React.JSX.Element {
+  const t = useT()
+  const projects = useAppStore((state) => state.projects)
+  const notify = useAppStore((state) => state.notify)
+  const historySeq = useAppStore((state) => state.history.undoSeq)
+  const [project, setProject] = useState<string>(initialProject ?? 'all')
+  const [range, setRange] = useState<DateRange>('any')
+  const [kinds, setKinds] = useState<ActivityKind[]>([])
+  const [items, setItems] = useState<ActivityEvent[]>([])
+  const [nextBefore, setNextBefore] = useState<number | null>(null)
+  const [actionsOpen, setActionsOpen] = useState(false)
+  const [actionQuery, setActionQuery] = useState('')
+  const actionsRef = useRef<HTMLButtonElement | null>(null)
+  const reportRef = useRef<HTMLButtonElement | null>(null)
+  const [reportOpen, setReportOpen] = useState(false)
+
+  useEffect(() => setProject(initialProject ?? 'all'), [initialProject])
+
+  const query = useMemo(() => {
+    const days = range === 'today' ? 0 : range === 'last7' ? 6 : range === 'last30' ? 29 : null
+    return {
+      ...(project !== 'all' ? { projectId: project } : {}),
+      ...(kinds.length ? { kinds } : {}),
+      ...(days === null ? {} : { from: formatDateKey(addDays(new Date(), -days)) }),
+      limit: PAGE
+    }
+  }, [project, range, kinds])
+
+  useEffect(() => {
+    let cancelled = false
+    void window.rea.activity.list(query).then((result) => {
+      if (cancelled) return
+      if (result.ok) {
+        setItems(result.data.items)
+        setNextBefore(result.data.nextBefore)
+      } else notify(result.error)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [query, historySeq, notify])
+
+  const loadMore = async (): Promise<void> => {
+    if (nextBefore === null) return
+    const result = await window.rea.activity.list({ ...query, before: nextBefore })
+    if (!result.ok) return notify(result.error)
+    setItems((current) => [...current, ...result.data.items])
+    setNextBefore(result.data.nextBefore)
+  }
+
+  const days = useMemo(() => groupActivityByDay(items), [items])
+  const dayTitle = new Intl.DateTimeFormat(t.language, { day: 'numeric', month: 'short' })
+  const weekday = new Intl.DateTimeFormat(t.language, { weekday: 'long' })
+  const stamp = new Intl.DateTimeFormat(t.language, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const clock = new Intl.DateTimeFormat(t.language, { hour: '2-digit', minute: '2-digit' })
+  const projectName = (id: string | null): string =>
+    id === null ? t('completedView.inbox') : (projects.find((item) => item.id === id)?.name ?? '')
+  const dayLabel = (day: string): string => {
+    const date = parseDateKey(day)
+    const name = weekday.format(date)
+    return `${dayTitle.format(date).replace('.', '')} · ${name.charAt(0).toUpperCase()}${name.slice(1)}`
+  }
+  const kindLabel = (kind: ActivityKind): string => t(`activity.kinds.${kind.replace(':', '.')}` as never)
+  const actionsLabel =
+    kinds.length === 0 ? t('activity.allActions') : kinds.length === 1 ? kindLabel(kinds[0]) : t('activity.someActions', { count: kinds.length })
+
+  const exportMarkdown = async (): Promise<void> => {
+    const text = activityMarkdown(days, {
+      title: t('activity.title'),
+      dayTitle: dayLabel,
+      line: (item) => {
+        const [before, after = ''] = t(`activity.phrases.${item.objectType}.${item.eventType}` as never).split('{item}')
+        return `${before}“${item.title}”${after}`.trim()
+      },
+      time: (item) => clock.format(new Date(item.eventDate)),
+      project: projectName
+    })
+    const result = await window.rea.activity.export(text)
+    if (!result.ok) notify(result.error)
+    else if (result.data.path) notify(t('activity.exported'), 'success')
+  }
+
+  return (
+    <div className={completed.view}>
+      <header className={completed.header}>
+        <div className={styles.titleRow}>
+          <h1 className={completed.title}>
+            <Activity size={22} aria-hidden />
+            {/* The original's title is a menu of ready-made reports. */}
+            <button
+              ref={reportRef}
+              type="button"
+              className={styles.reportTrigger}
+              aria-haspopup="menu"
+              aria-expanded={reportOpen}
+              onClick={() => setReportOpen((value) => !value)}
+            >
+              {presetOf(kinds, range)
+                ? t('activity.titleWith', { report: t(`activity.presets.${presetOf(kinds, range)}` as never) })
+                : t('activity.title')}
+              <ChevronDown size={18} aria-hidden />
+            </button>
+          </h1>
+          <Menu
+            open={reportOpen}
+            onClose={() => setReportOpen(false)}
+            anchorRef={reportRef}
+            label={t('activity.reports')}
+            items={ACTIVITY_PRESETS.map((preset) => ({
+              id: preset.id,
+              label: t(`activity.presets.${preset.id}` as never),
+              icon: presetOf(kinds, range) === preset.id ? <Check size={14} /> : <span style={{ width: 14 }} />,
+              onSelect: () => {
+                setKinds(preset.kinds)
+                setRange(preset.range)
+              }
+            }))}
+          />
+          <button type="button" className={styles.export} onClick={() => void exportMarkdown()}>
+            <Download size={15} aria-hidden />
+            {t('activity.export')}
+          </button>
+        </div>
+        <div className={completed.filters}>
+          <select aria-label={t('completedView.projectFilter')} value={project} onChange={(event) => setProject(event.target.value)}>
+            <option value="all">{t('completedView.allProjects')}</option>
+            <option value="inbox">{t('completedView.inbox')}</option>
+            {projects.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          <span className={styles.actionChip} data-active={kinds.length > 0 || undefined}>
+            <button
+              ref={actionsRef}
+              type="button"
+              className={styles.actionTrigger}
+              aria-haspopup="dialog"
+              aria-expanded={actionsOpen}
+              onClick={() => setActionsOpen((value) => !value)}
+            >
+              {actionsLabel}
+              <ChevronDown size={14} aria-hidden />
+            </button>
+            {kinds.length > 0 ? (
+              <button type="button" className={styles.clear} aria-label={t('activity.clearActions')} onClick={() => setKinds([])}>
+                <X size={13} aria-hidden />
+              </button>
+            ) : null}
+          </span>
+          <select aria-label={t('completedView.dateFilter')} value={range} onChange={(event) => setRange(event.target.value as DateRange)}>
+            <option value="any">{t('completedView.anyDate')}</option>
+            <option value="today">{t('completedView.today')}</option>
+            <option value="last7">{t('completedView.last7')}</option>
+            <option value="last30">{t('completedView.last30')}</option>
+          </select>
+        </div>
+      </header>
+
+      <Popover open={actionsOpen} onClose={() => setActionsOpen(false)} anchorRef={actionsRef} label={t('activity.actionFilter')} className={styles.popover}>
+        <input
+          className={styles.search}
+          value={actionQuery}
+          onChange={(event) => setActionQuery(event.target.value)}
+          placeholder={t('activity.actionFilter')}
+          aria-label={t('activity.actionFilter')}
+        />
+        <div className={styles.groups}>
+          {ACTIVITY_FILTER_GROUPS.map((group) => {
+            const visible = group.kinds.filter((kind) => kindLabel(kind).toLowerCase().includes(actionQuery.trim().toLowerCase()))
+            if (visible.length === 0) return null
+            return (
+              <fieldset key={group.object} className={styles.group}>
+                <legend className={styles.groupTitle}>{t(`activity.groups.${group.object}` as never)}</legend>
+                {visible.map((kind) => (
+                  <label key={kind} className={styles.option}>
+                    <input
+                      type="checkbox"
+                      checked={kinds.includes(kind)}
+                      onChange={(event) =>
+                        setKinds((current) => (event.target.checked ? [...current, kind] : current.filter((item) => item !== kind)))
+                      }
+                    />
+                    <EventIcon type={kind.split(':')[1] as ActivityEventType} />
+                    {kindLabel(kind)}
+                  </label>
+                ))}
+              </fieldset>
+            )
+          })}
+        </div>
+        <button type="button" className={styles.clearAll} onClick={() => setKinds([])}>
+          {t('activity.clearAll')}
+        </button>
+      </Popover>
+
+      {days.length === 0 ? <p className={completed.empty}>{t('activity.empty')}</p> : null}
+      {days.map((group) => (
+        <section key={group.day} className={completed.day} aria-label={dayLabel(group.day)}>
+          <h2 className={completed.dayTitle}>
+            {dayLabel(group.day)}
+            <span className={completed.count}>{group.items.length}</span>
+          </h2>
+          <ul className={completed.list}>
+            {group.items.map((item) => (
+              <li key={item.id} className={completed.row} data-activity={`${item.objectType}:${item.eventType}`}>
+                <EventIcon type={item.eventType} />
+                <EventSentence item={item} />
+                <span className={completed.project}>
+                  {projectName(item.projectId)}
+                  {item.projectId === null ? <Inbox size={12} aria-hidden /> : <Hash size={12} aria-hidden />}
+                </span>
+                <time className={completed.time} dateTime={item.eventDate}>
+                  {stamp.format(new Date(item.eventDate)).replace('.', '')}
+                </time>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {nextBefore !== null ? (
+        <button type="button" className={styles.more} onClick={() => void loadMore()}>
+          {t('activity.loadMore')}
+        </button>
+      ) : null}
+    </div>
+  )
+}

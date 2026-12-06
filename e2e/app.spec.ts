@@ -393,7 +393,7 @@ test.describe('ReaDo empacotado', () => {
       ).toBeVisible()
       const sidebar = handle.page.getByRole('complementary')
       await expect(
-        sidebar.getByRole('button', { name: /Projeto Mesclado/ })
+        sidebar.getByRole('button', { name: /^Projeto Mesclado/ })
       ).toHaveCount(1)
       await expect(
         sidebar.getByRole('button', { name: /etiqueta-existente/ })
@@ -413,7 +413,7 @@ test.describe('ReaDo empacotado', () => {
         handle.page.getByText('Tarefa mesclada', { exact: true })
       ).toBeVisible()
 
-      await sidebar.getByRole('button', { name: /Projeto Mesclado/ }).click()
+      await sidebar.getByRole('button', { name: /^Projeto Mesclado/ }).click()
       await expect(
         handle.page.getByText('Tarefa mesclada', { exact: true })
       ).toBeVisible()
@@ -422,7 +422,7 @@ test.describe('ReaDo empacotado', () => {
       runBackupMerge(profile, backupPath)
       handle = await launchApp(profile)
       await expect(
-        handle.page.getByRole('complementary').getByRole('button', { name: /Projeto Mesclado/ })
+        handle.page.getByRole('complementary').getByRole('button', { name: /^Projeto Mesclado/ })
       ).toHaveCount(1)
       await expect(
         handle.page.getByText('Tarefa atual', { exact: true })
@@ -491,11 +491,13 @@ test.describe('ReaDo empacotado', () => {
 
       await nav.getByRole('button', { name: 'Produtividade' }).click()
       await expect(page.getByRole('heading', { name: 'Produtividade' })).toBeVisible()
-      const history = page.getByText('Remédio E2E', { exact: true })
-      await expect(history).toBeVisible()
+      // The original's summary (E26): the recurring completion counts.
+      const summary = page.getByText(/^1 tarefa concluída desde/)
+      await expect(summary).toBeVisible()
 
       await page.keyboard.press('Control+z')
-      await expect(history).toBeHidden()
+      await expect(summary).toBeHidden()
+      await expect(page.getByText('Nenhuma tarefa concluída ainda.')).toBeVisible()
     } finally {
       await closeApp(handle)
     }
@@ -962,7 +964,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp(profile)
     try {
       const { page } = handle
-      await page.getByRole('button', { name: /todoist-import-sample/ }).click()
+      await page.getByRole('button', { name: /^todoist-import-sample/ }).click()
       await expect(
         page.getByRole('heading', { name: 'todoist-import-sample' })
       ).toBeVisible()
@@ -987,10 +989,11 @@ test.describe('ReaDo empacotado', () => {
 
       const report = page.getByRole('dialog', { name: 'Importação do Todoist' })
       await expect(report).toBeVisible()
-      await expect(report.getByText('2 projetos, 1 seção, 6 tarefas, 2 etiquetas')).toBeVisible()
+      // E35b: the Inbox goes to ReaDo's Inbox; the archived section comes archived.
+      await expect(report.getByText('1 projeto, 2 seções, 7 tarefas, 2 etiquetas')).toBeVisible()
       await expect(report.getByText('1 tarefa concluída não importada')).toBeVisible()
       await expect(report.getByText('2 itens excluídos ignorados')).toBeVisible()
-      await expect(report.getByText('5 itens arquivados ignorados')).toBeVisible()
+      await expect(report.getByText('3 itens arquivados ignorados')).toBeVisible()
       await expect(
         report.getByText('“Clube do livro”: repetição “every 3rd friday” não reconhecida; a tarefa entrou sem repetir')
       ).toBeVisible()
@@ -1003,7 +1006,7 @@ test.describe('ReaDo empacotado', () => {
       await sidebar.getByRole('button', { name: /^Casa Todoist/ }).click()
       await expect(page.getByText('Limpar a cozinha', { exact: true })).toBeVisible()
       await expect(page.getByText('Regar as plantas', { exact: true })).toBeVisible()
-      await expect(sidebar.getByRole('button', { name: /Projeto antigo/ })).toHaveCount(0)
+      await expect(sidebar.getByRole('button', { name: /^Projeto antigo/ })).toHaveCount(0)
 
       await page.keyboard.press('Control+z')
       await expect(sidebar.getByRole('button', { name: /^Casa Todoist/ })).toHaveCount(0)
@@ -2795,10 +2798,14 @@ test.describe('ReaDo empacotado', () => {
       const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
       await expect(sectionDialog).toBeVisible()
       await page.keyboard.press('Escape')
+      // A layer still open takes the next key: wait for it to close.
+      await expect(sectionDialog).toBeHidden()
       await blur()
       await page.keyboard.press('w')
-      await expect(page.getByRole('menu', { name: 'Ações do projeto' })).toBeVisible()
+      const projectMenu = page.getByRole('menu', { name: 'Ações do projeto' })
+      await expect(projectMenu).toBeVisible()
       await page.keyboard.press('Escape')
+      await expect(projectMenu).toBeHidden()
 
       // Shift+V: board, and back.
       await blur()
@@ -2896,6 +2903,9 @@ test.describe('ReaDo empacotado', () => {
       }
       await expect(sidebarLive).toContainText('Na barra lateral: Destino E2E')
       await page.keyboard.press('Space')
+      // The keyboard drag must be over (dnd-kit took the synthetic Escape):
+      // a drag left open would stop the mouse drag below (see PLANO, E35b).
+      await expect(page.locator('[class*="dragPreview"]'), 'o arrasto pelo teclado terminou').toHaveCount(0)
       await expect(rows.filter({ hasText: 'Viajante E2E' })).toHaveCount(0)
       await page.getByRole('button', { name: /Destino E2E/ }).first().click()
       await expect(rows.filter({ hasText: 'Viajante E2E' })).toHaveCount(1)
@@ -2909,10 +2919,13 @@ test.describe('ReaDo empacotado', () => {
       const from = await grip.boundingBox()
       const to = await today.boundingBox()
       if (!from || !to) throw new Error('Sem posição para arrastar')
-      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      // hover() waits until the handle is stable and takes the pointer, so
+      // the press does not land on a list still being drawn.
+      await grip.hover()
       await page.mouse.down()
       await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 30, { steps: 8 })
-      await expect(page.locator('[aria-live]').filter({ hasText: /Lápis E2E/ }).first(), 'o arrasto começou').toBeAttached()
+      // The drag preview exists only while dnd-kit drags.
+      await expect(page.locator('[class*="dragPreview"]').filter({ hasText: 'Lápis E2E' }), 'o arrasto começou').toBeVisible()
       await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 25 })
       await expect(today, 'Hoje marcado como alvo').toHaveAttribute('data-drop-over', 'true')
       await page.mouse.up()
@@ -3364,6 +3377,382 @@ test.describe('ReaDo empacotado', () => {
       await setLayout(page, 'Calendário')
       await expect(page.locator('[data-day]').getByRole('button', { name: /Alta P E2E/ })).toBeVisible()
       await expect(page.locator('[data-day]').getByRole('button', { name: /Baixa P E2E/ })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('arquivar seção com as tarefas, ver em Arquivados e no fim do projeto, desarquivar (E25a)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Obra E2E')
+      await page.getByRole('complementary').getByRole('button', { name: /^Obra E2E/ }).click()
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Adicionar seção' }).click()
+      const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+      await sectionDialog.getByLabel('Nome da seção').fill('Fundação E2E')
+      await sectionDialog.getByRole('button', { name: 'Adicionar seção' }).click()
+      await expect(sectionDialog).toBeHidden()
+      const group = page.locator('[data-group]').filter({ hasText: 'Fundação E2E' })
+      await group.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Sapatas E2E')
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+      await expect(group).toContainText('Sapatas E2E')
+
+      // Archive, as the original: Arquivar in the section menu, confirmed.
+      await group.getByRole('button', { name: 'Ações da seção' }).click()
+      await page.getByRole('menuitem', { name: 'Arquivar', exact: true }).click()
+      const confirm = page.getByRole('alertdialog', { name: 'Arquivar seção?' })
+      await expect(confirm).toContainText('A seção “Fundação E2E” será arquivada com a sua 1 tarefa.')
+      await confirm.getByRole('button', { name: 'Arquivar', exact: true }).click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Fundação E2E' })).toHaveCount(0)
+      await expect(page.getByText('Sapatas E2E')).toHaveCount(0)
+      await expectToast(page, 'Seção arquivada')
+
+      // In Arquivados, with its project and task count.
+      await page.getByRole('button', { name: /Arquivados/ }).click()
+      const archived = page.getByRole('region', { name: 'Seções' })
+      await expect(archived).toContainText('Fundação E2E')
+      await expect(archived).toContainText('Obra E2E · 1 tarefa')
+
+      // At the end of the project, with "Tarefas concluídas" on: unarchive there.
+      await page.getByRole('complementary').getByRole('button', { name: /^Obra E2E/ }).click()
+      await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+      await page.getByRole('dialog', { name: 'Opções de visão' }).getByLabel('Tarefas concluídas').check()
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: '+1 seção arquivada' }).click()
+      await page.getByRole('button', { name: 'Desarquivar Fundação E2E' }).click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Fundação E2E' })).toContainText('Sapatas E2E')
+      await expect(page.getByRole('button', { name: '+1 seção arquivada' })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('mover seção para outro projeto com as tarefas, e desfazer (E25b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Destino Seção E2E')
+      await createProject(page, 'Origem Seção E2E')
+      const sidebar = page.getByRole('complementary')
+      await sidebar.getByRole('button', { name: /^Origem Seção E2E/ }).click()
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Adicionar seção' }).click()
+      const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+      await sectionDialog.getByLabel('Nome da seção').fill('Etapa E2E')
+      await sectionDialog.getByRole('button', { name: 'Adicionar seção' }).click()
+      const group = page.locator('[data-group]').filter({ hasText: 'Etapa E2E' })
+      await group.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Tijolos E2E')
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+      await expect(group).toContainText('Tijolos E2E')
+
+      // As the original: "Mover para…", a project, then a confirmation.
+      await group.getByRole('button', { name: 'Ações da seção' }).click()
+      await page.getByRole('menuitem', { name: 'Mover para…' }).click()
+      const picker = page.getByRole('dialog', { name: 'Mover seção' })
+      await expect(picker.getByRole('option', { name: /Caixa de entrada/ })).toHaveCount(0)
+      await picker.getByRole('combobox', { name: 'Digite o nome de um projeto' }).fill('Destino')
+      await page.keyboard.press('Enter')
+      const confirm = page.getByRole('alertdialog', { name: 'Mover seção?' })
+      await expect(confirm).toContainText('a 1 tarefa dela vão para “Destino Seção E2E”')
+      await confirm.getByRole('button', { name: 'Mover', exact: true }).click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Etapa E2E' })).toHaveCount(0)
+      await expectToast(page, 'Seção movida')
+
+      await sidebar.getByRole('button', { name: /^Destino Seção E2E/ }).click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Etapa E2E' })).toContainText('Tijolos E2E')
+
+      // One undo brings both back to the origin.
+      await page.getByRole('button', { name: 'Desfazer' }).first().click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Etapa E2E' })).toHaveCount(0)
+      await sidebar.getByRole('button', { name: /^Origem Seção E2E/ }).click()
+      await expect(page.locator('[data-group]').filter({ hasText: 'Etapa E2E' })).toContainText('Tijolos E2E')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('duplicar projeto: Cópia de, logo abaixo, com as tarefas ativas, e desfazer (E25c)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Casa E2E')
+      await createProject(page, 'Vizinho E2E')
+      const sidebar = page.getByRole('complementary')
+      await sidebar.getByRole('button', { name: /^Casa E2E/ }).click()
+      await addTask(page, 'Pintar E2E')
+
+      // As the original: "Ações do projeto" → "Duplicar".
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Duplicar' }).click()
+      await expectToast(page, 'Projeto duplicado')
+
+      const names = await sidebar.locator('[data-drop-target^="project:"]').allTextContents()
+      const index = names.findIndex((name) => name.startsWith('Casa E2E'))
+      expect(names[index + 1]).toMatch(/^Cópia de Casa E2E/)
+      await sidebar.getByRole('button', { name: /^Cópia de Casa E2E/ }).click()
+      await expect(page.locator('[data-task-id]').filter({ hasText: 'Pintar E2E' })).toHaveCount(1)
+
+      await page.getByRole('status').getByRole('button', { name: 'Desfazer' }).click()
+      await expect(sidebar.getByRole('button', { name: /^Cópia de Casa E2E/ })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('duplicar seção logo abaixo, com as tarefas, e copiar o link da seção (E25d)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await createProject(page, 'Reforma E2E')
+      await page.getByRole('complementary').getByRole('button', { name: /^Reforma E2E/ }).click()
+      for (const name of ['Cozinha E2E', 'Sala E2E']) {
+        await page.getByRole('button', { name: 'Ações do projeto' }).click()
+        await page.getByRole('menuitem', { name: 'Adicionar seção' }).click()
+        const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+        await sectionDialog.getByLabel('Nome da seção').fill(name)
+        await sectionDialog.getByRole('button', { name: 'Adicionar seção' }).click()
+        await expect(sectionDialog).toBeHidden()
+      }
+      const group = page.locator('[data-group]').filter({ hasText: 'Cozinha E2E' }).first()
+      await group.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Azulejo E2E')
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+
+      // As the original's section menu: Duplicar, then the copy right below.
+      await group.getByRole('button', { name: 'Ações da seção' }).click()
+      await page.getByRole('menuitem', { name: 'Duplicar' }).click()
+      await expectToast(page, 'Seção duplicada')
+      const copy = page.locator('[data-group]').filter({ hasText: 'Cópia de Cozinha E2E' })
+      await expect(copy).toContainText('Azulejo E2E')
+      const titles = await page.locator('[data-group]').evaluateAll((groups) =>
+        groups.map((group) => group.querySelector('[class*="groupTitle"]')?.textContent?.trim() ?? '')
+      )
+      const at = titles.findIndex((title) => title.startsWith('Cozinha E2E'))
+      expect(titles[at + 1]).toMatch(/^Cópia de Cozinha E2E/)
+      expect(titles[at + 2]).toMatch(/^Sala E2E/)
+
+      // Copiar link para a seção.
+      await group.getByRole('button', { name: 'Ações da seção' }).click()
+      await page.getByRole('menuitem', { name: 'Copiar link para a seção' }).click()
+      await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toMatch(/^reado:\/\/section\/[\w-]+$/)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('atividade: visão do projeto, filtro por ação, exportar e o histórico no painel (E25e)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await createProject(page, 'Diário E2E')
+      await page.getByRole('complementary').getByRole('button', { name: /^Diário E2E/ }).click()
+      await addTask(page, 'Ler E2E')
+      await addTask(page, 'Escrever E2E')
+      await page.locator('[data-task-id]').filter({ hasText: 'Ler E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+
+      // As the original: "Visualizar atividade" in the project menu.
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Visualizar atividade' }).click()
+      await expect(page.getByRole('heading', { level: 1, name: 'Atividade' })).toBeVisible()
+      const rows = page.locator('[data-activity]')
+      await expect(rows.filter({ hasText: 'Você concluiu' }).filter({ hasText: 'Ler E2E' })).toHaveCount(1)
+      await expect(rows.filter({ hasText: 'Você adicionou' }).filter({ hasText: 'Escrever E2E' })).toHaveCount(1)
+      await expect(rows.filter({ hasText: 'Você adicionou o projeto' })).toHaveCount(1)
+
+      // Filter by action: only completed tasks.
+      await page.getByRole('button', { name: 'Todas as ações' }).click()
+      await page.getByRole('dialog', { name: 'Filtrar por ação' }).getByLabel('Tarefas concluídas').check()
+      await page.keyboard.press('Escape')
+      await expect(rows).toHaveCount(1)
+      await expect(rows.first()).toHaveAttribute('data-activity', 'task:completed')
+
+      // Exportar: Markdown where the (stubbed) dialog says.
+      const target = path.join(handle.profile, 'atividade-e2e.md')
+      await app.evaluate(({ dialog }, file) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath: file })
+      }, target)
+      await page.getByRole('button', { name: 'Exportar' }).click()
+      await expectToast(page, 'Atividade exportada')
+      await expect.poll(() => (existsSync(target) ? readFileSync(target, 'utf8') : '')).toContain('Você concluiu “Ler E2E”')
+
+      // The task's own history, in its panel.
+      await page.getByRole('complementary').getByRole('button', { name: /^Diário E2E/ }).click()
+      const panel = await openPanel(page, 'Escrever E2E')
+      await panel.getByRole('button', { name: 'Atividade' }).click()
+      await expect(panel.locator('[data-activity="task:added"]')).toContainText('Escrever E2E')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('produtividade do original: objetivo, comemoração, sequência e karma desligado (E26)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      // Goals in Preferences → Produtividade, as the original's settings.
+      await page.getByRole('button', { name: 'Preferências' }).click()
+      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      await preferences.getByLabel('Tarefas diárias').fill('1')
+      await preferences.getByRole('button', { name: 'Salvar' }).click()
+      await expect(preferences).toBeHidden()
+
+      await addTask(page, 'Meta E2E')
+      await page.locator('[data-task-id]').filter({ hasText: 'Meta E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+      await expectToast(page, 'Tarefa concluída · Objetivo diário alcançado!')
+
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      await nav.getByRole('button', { name: 'Produtividade' }).click()
+      await expect(page.getByText('Objetivo diário: 1/1 tarefas')).toBeVisible()
+      await expect(page.getByText('Você bateu o objetivo 1 dia seguido.')).toBeVisible()
+      await page.getByRole('tab', { name: 'Semanal' }).click()
+      await expect(page.getByText('Concluídas nas últimas 4 semanas')).toBeVisible()
+      await page.getByRole('tab', { name: 'Karma' }).click()
+      await expect(page.getByText(/^Você é Iniciante! \(1\)$/)).toBeVisible()
+
+      // Karma off: the tab and the points leave the screen.
+      await page.getByRole('button', { name: 'Objetivos e configurações de karma' }).click()
+      const karma = preferences.getByRole('button', { name: 'Karma', exact: true })
+      await expect(karma).toHaveAttribute('aria-pressed', 'true')
+      await karma.click()
+      await preferences.getByRole('button', { name: 'Salvar' }).click()
+      await expect(page.getByRole('tab', { name: 'Karma' })).toHaveCount(0)
+      await expect(page.getByRole('tab', { name: 'Diário' })).toHaveAttribute('aria-selected', 'true')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('colar texto longo no título: o restante vai para a descrição, com o contador (E47b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const long = `${'A'.repeat(2_000)} resto E2E`
+      await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), long)
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.focus()
+      await page.keyboard.press('Control+V')
+
+      await expect(title).toHaveValue('A'.repeat(2_000))
+      await expect(quickAdd.getByRole('textbox', { name: 'Descrição' })).toHaveValue(' resto E2E')
+      await expectToast(page, 'O texto passou do limite do nome; o restante foi para a descrição.')
+      await expect(quickAdd.locator('[data-limit-counter]').first()).toHaveText('2000/2000')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('recorrências do original no Adicionar tarefa e o aviso do que ele recusa (E48)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const input = quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await input.fill('Rodízio E2E todo trimestre')
+      // The preview marks it as recurring, from today.
+      await expect(quickAdd).toContainText('recorrente')
+      await input.fill('Corrida E2E todo dia exceto domingo')
+      await expect(quickAdd.locator('[data-issue="recurrenceUnsupported"]')).toBeVisible()
+      await input.fill('Água E2E a cada 3 horas')
+      await expect(quickAdd.locator('[data-issue="recurrenceUnsupported"]')).toHaveCount(0)
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(quickAdd).toBeHidden()
+      const panel = await openPanel(page, 'Água E2E')
+      await expect(panel.getByText('A cada 3 horas')).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('exportar o projeto em CSV e importar em outro, com seção, subtarefa, prazo e duração (E49)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await createProject(page, 'OrigemCSV')
+      await createProject(page, 'DestinoCSV')
+      const sidebar = page.getByRole('complementary')
+      await sidebar.getByRole('button', { name: /^OrigemCSV/ }).click()
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Adicionar seção' }).click()
+      const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+      await sectionDialog.getByLabel('Nome da seção').fill('Etapa CSV')
+      await sectionDialog.getByRole('button', { name: 'Adicionar seção' }).click()
+      await expect(sectionDialog).toBeHidden()
+      const group = page.locator('[data-group]').filter({ hasText: 'Etapa CSV' })
+      await group.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      const composer = page.getByRole('textbox', { name: 'Nova tarefa' })
+      await composer.fill('Pai CSV {sexta} por 45m')
+      await page.keyboard.press('Enter')
+      await composer.fill('Filho CSV')
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+      const rows = page.locator('[data-task-id]')
+      await rows.filter({ hasText: 'Filho CSV' }).locator('[data-row-focus]').focus()
+      await page.keyboard.press('Control+BracketRight')
+      await expect(page.locator('[data-depth]:has(> [data-task-id]:has-text("Filho CSV"))')).toHaveAttribute('data-depth', '1')
+
+      // Export, as the original: "Importar e exportar" → "Exportar para CSV".
+      const file = path.join(handle.profile, 'origem.csv')
+      await app.evaluate(({ dialog }, target) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath: target })
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
+      }, file)
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Importar e exportar' }).click()
+      await page.getByRole('menuitem', { name: 'Exportar para CSV' }).click()
+      const exportDialog = page.getByRole('alertdialog', { name: 'Exportar como CSV' })
+      await expect(exportDialog.getByLabel('Usar datas relativas')).toBeChecked()
+      await exportDialog.getByRole('button', { name: 'Exportar' }).click()
+      await expectToast(page, 'Projeto exportado')
+      await expect.poll(() => (existsSync(file) ? readFileSync(file, 'utf8') : '')).toContain('task,Pai CSV,,,4,1,')
+
+      // Import into the other project, after the count.
+      await sidebar.getByRole('button', { name: /^DestinoCSV/ }).click()
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Importar e exportar' }).click()
+      await page.getByRole('menuitem', { name: 'Importar de CSV' }).click()
+      const confirm = page.getByRole('alertdialog', { name: 'Importar no projeto?' })
+      await expect(confirm).toContainText('2 tarefas e as seções do arquivo entram em “DestinoCSV”')
+      await confirm.getByRole('button', { name: 'Importar' }).click()
+      await expectToast(page, 'CSV importado')
+      const imported = page.locator('[data-group]').filter({ hasText: 'Etapa CSV' })
+      await expect(imported).toContainText('Pai CSV')
+      await expect(page.locator('[data-depth]:has(> [data-task-id]:has-text("Filho CSV"))')).toHaveAttribute('data-depth', '1')
+      await expect(rows.filter({ hasText: 'Pai CSV' })).toContainText('45m')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('o "…" do projeto na barra lateral abre o menu do projeto ao lado (passe da v0.8.0)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Lateral E2E')
+      await page.getByRole('button', { name: /^Inbox|Caixa de entrada/ }).first().click()
+      const row = page.getByRole('complementary').getByRole('button', { name: /^Lateral E2E/ })
+      await row.hover()
+      await page.getByRole('button', { name: 'Mais ações de Lateral E2E' }).click()
+      const menu = page.getByRole('menu', { name: 'Ações do projeto' })
+      await expect(menu).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Lateral E2E' })).toBeVisible()
+      // Next to the row, not under the header's button.
+      const menuBox = await menu.boundingBox()
+      const rowBox = await row.boundingBox()
+      expect(Math.abs((menuBox?.y ?? 0) - ((rowBox?.y ?? 0) + (rowBox?.height ?? 0)))).toBeLessThan(40)
+      await page.getByRole('menuitem', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Duplicar' }).click()
+      await expectToast(page, 'Projeto duplicado')
     } finally {
       await closeApp(handle)
     }

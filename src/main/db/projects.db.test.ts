@@ -38,22 +38,24 @@ function seedTree(): Record<'casa' | 'cozinha' | 'armarios' | 'trabalho', string
 const activeIds = (): string[] => listProjects().map((project) => project.id)
 
 describe('subprojetos: criar e mover (E16b)', () => {
-  it('cria subprojetos até 3 níveis e recusa o 4º', () => {
+  it('cria subprojetos até a raiz + 3 níveis e recusa o 5º (decisão 19)', () => {
     const tree = seedTree()
     expect(getProject(tree.armarios)?.parentId).toBe(tree.cozinha)
-    expect(errorCode(() => createProject({ name: 'Gaveta', parentId: tree.armarios }))).toBe(
-      'project.tooDeep'
-    )
+    const gaveta = createProject({ name: 'Gaveta', parentId: tree.armarios })
+    expect(getProject(gaveta.id)?.parentId).toBe(tree.armarios)
+    expect(errorCode(() => createProject({ name: 'Talher', parentId: gaveta.id }))).toBe('project.tooDeep')
     expect(errorCode(() => createProject({ name: 'X', parentId: 'nao-existe' }))).toBe(
       'project.parentNotFound'
     )
   })
 
-  it('recusa ciclo e subárvore que passaria de 3 níveis', () => {
+  it('recusa ciclo e subárvore que passaria da raiz + 3 níveis', () => {
     const tree = seedTree()
     expect(errorCode(() => updateProject({ id: tree.casa, parentId: tree.armarios }))).toBe(
       'project.cycle'
     )
+    // Casa › Cozinha › Armários › Gaveta has 4 levels: under Trabalho it would be 5.
+    createProject({ name: 'Gaveta', parentId: tree.armarios })
     expect(errorCode(() => updateProject({ id: tree.casa, parentId: tree.trabalho }))).toBe(
       'project.tooDeep'
     )

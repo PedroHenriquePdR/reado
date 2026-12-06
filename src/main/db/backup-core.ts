@@ -83,8 +83,14 @@ export const TABLES: readonly TableSpec[] = [
   { name: 'reminders', exported: true, merge: 'task-children', summary: 'reminders' },
   { name: 'task_completions', exported: true, merge: 'task-children', summary: 'completions' },
   { name: 'settings', exported: true, merge: 'skip' },
+  // Import origins (plan E35b): a full restore keeps the ids they point to;
+  // a merge makes new ids, so it skips them.
+  { name: 'external_refs', exported: true, merge: 'skip' },
   // Undo journal: local to this database, never exported; cleared on import.
-  { name: 'change_log', exported: false, merge: 'skip' }
+  { name: 'change_log', exported: false, merge: 'skip' },
+  // Activity (plan E25e): a local journal too, up to 100,000 rows of ids a
+  // full import replaces; not exported, cleared on import.
+  { name: 'activity_log', exported: false, merge: 'skip' }
 ]
 
 /**

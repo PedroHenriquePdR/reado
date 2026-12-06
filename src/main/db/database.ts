@@ -299,6 +299,44 @@ const migrations: Array<(connection: Database.Database) => void> = [
       ALTER TABLE tasks ADD COLUMN duration_amount INTEGER;
       ALTER TABLE tasks ADD COLUMN duration_unit TEXT;
     `)
+  },
+  (connection) => {
+    // v17 (0.8.0): archived sections (plan E25a). Their active tasks are
+    // archived with the same timestamp, so restoring brings back just those.
+    connection.exec('ALTER TABLE sections ADD COLUMN archived_at TEXT;')
+  },
+  (connection) => {
+    // v18 (0.8.0): activity (plan E25e), derived from each change and kept
+    // apart from the undo history, which is pruned; up to 100,000 rows.
+    connection.exec(`
+      CREATE TABLE IF NOT EXISTS activity_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        event_date TEXT NOT NULL,
+        object_type TEXT NOT NULL,
+        object_id TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        title TEXT NOT NULL DEFAULT '',
+        project_id TEXT,
+        task_id TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_activity_date ON activity_log(event_date);
+      CREATE INDEX IF NOT EXISTS idx_activity_project ON activity_log(project_id, id);
+      CREATE INDEX IF NOT EXISTS idx_activity_task ON activity_log(task_id, id);
+    `)
+  },
+  (connection) => {
+    // v19 (0.8.0): what an import came from (plan E35b), so importing the
+    // same Todoist export again reuses what is still here.
+    connection.exec(`
+      CREATE TABLE IF NOT EXISTS external_refs (
+        source TEXT NOT NULL,
+        entity TEXT NOT NULL,
+        external_id TEXT NOT NULL,
+        local_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (source, entity, external_id)
+      );
+    `)
   }
 ]
 

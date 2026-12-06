@@ -105,6 +105,8 @@ export const ptBR = {
     removeDeadline: 'Remover o prazo',
     quickAddDeadline: 'Definir o prazo',
     goCompleted: 'Ir para Concluídas',
+    goActivity: 'Ir para Atividade',
+    importTemplateCsv: 'Importar CSV como modelo',
     then: 'depois',
     groups: {
       desktop: 'Desktop',
@@ -180,6 +182,7 @@ export const ptBR = {
   },
   recurrence: {
     describe: {
+      hourly: { one: 'A cada hora', other: 'A cada {count} horas' },
       daily: { one: 'Todo dia', other: 'A cada {count} dias' },
       weekly: { one: 'Toda semana', other: 'A cada {count} semanas' },
       workdays: 'Dias úteis',
@@ -214,9 +217,10 @@ export const ptBR = {
     fromCompletionShort: 'a partir da conclusão',
     replacesCustom: 'A regra atual ({rule}) não cabe no editor; ao aplicar, ela será substituída.',
     frequency: 'Frequência',
-    frequencies: { daily: 'Diária', weekly: 'Semanal', monthly: 'Mensal', yearly: 'Anual' },
+    frequencies: { hourly: 'Por hora', daily: 'Diária', weekly: 'Semanal', monthly: 'Mensal', yearly: 'Anual' },
     every: 'A cada',
     units: {
+      hourly: { one: 'hora', other: 'horas' },
       daily: { one: 'dia', other: 'dias' },
       weekly: { one: 'semana', other: 'semanas' },
       monthly: { one: 'mês', other: 'meses' },
@@ -252,6 +256,9 @@ export const ptBR = {
     delete: 'Excluir'
   },
   moveDialog: {
+    sectionTitle: 'Mover seção',
+    searchProject: 'Digite o nome de um projeto',
+    emptyProject: 'Nenhum projeto com esse nome',
     title: 'Mover tarefa',
     search: 'Buscar projeto ou seção',
     inbox: 'Caixa de entrada',
@@ -324,6 +331,7 @@ export const ptBR = {
     description: 'Descrição',
     descriptionPlaceholder: 'Descrição',
     paste: {
+      overflow: 'O texto passou do limite do nome; o restante foi para a descrição.',
       title: { one: 'Adicionar {count} tarefa?', other: 'Adicionar {count} tarefas?' },
       description: 'O texto colado tem várias linhas. Data, prioridade, etiquetas e projeto já escritos valem para todas.',
       oneTask: 'Uma tarefa só',
@@ -338,7 +346,8 @@ export const ptBR = {
       priority: 'P{priority}',
       priorityLabel: 'Prioridade {priority}',
       newProject: '{name} (novo)',
-      reminderNeedsTime: 'lembrete antes só com hora'
+      reminderNeedsTime: 'lembrete antes só com hora',
+      recurrenceUnsupported: 'recorrência não aceita: sem “exceto”, um horário só e um padrão só'
     }
   },
   completedView: {
@@ -378,8 +387,129 @@ export const ptBR = {
     clear: 'Remover prazo',
     badge: 'Prazo: {value}'
   },
+  archive: {
+    sections: 'Seções',
+    sectionTasks: { one: '{count} tarefa', other: '{count} tarefas' }
+  },
+  activity: {
+    titleWith: 'Atividade: {report}',
+    reports: 'Relatórios',
+    presets: {
+      all: 'Todas as atividades',
+      myCompleted: 'Minhas tarefas concluídas',
+      recentlyAdded: 'Tarefas adicionadas recentemente',
+      recentlyCompleted: 'Tarefas concluídas recentemente'
+    },
+    title: 'Atividade',
+    export: 'Exportar',
+    exported: 'Atividade exportada',
+    empty: 'Nenhuma atividade por aqui.',
+    loadMore: 'Carregar mais',
+    allActions: 'Todas as ações',
+    someActions: { one: '{count} ação', other: '{count} ações' },
+    actionFilter: 'Filtrar por ação',
+    clearActions: 'Limpar o filtro de ação',
+    clearAll: 'Limpar tudo',
+    taskHistory: 'Atividade',
+    groups: { task: 'Tarefas', comment: 'Comentários', project: 'Projetos', section: 'Seções' },
+    kinds: {
+      task: {
+        added: 'Tarefas adicionadas',
+        updated: 'Tarefas atualizadas',
+        completed: 'Tarefas concluídas',
+        uncompleted: 'Tarefas com a conclusão desfeita',
+        deleted: 'Tarefas excluídas',
+        moved: 'Tarefas movidas',
+        archived: 'Tarefas arquivadas',
+        unarchived: 'Tarefas desarquivadas'
+      },
+      comment: { added: 'Comentários adicionados', deleted: 'Comentários excluídos' },
+      project: {
+        added: 'Projetos adicionados',
+        updated: 'Projetos atualizados',
+        archived: 'Projetos arquivados',
+        unarchived: 'Projetos desarquivados',
+        deleted: 'Projetos excluídos',
+        moved: 'Projetos movidos'
+      },
+      section: {
+        added: 'Seções adicionadas',
+        updated: 'Seções atualizadas',
+        archived: 'Seções arquivadas',
+        unarchived: 'Seções desarquivadas',
+        deleted: 'Seções excluídas',
+        moved: 'Seções movidas'
+      }
+    },
+    phrases: {
+      task: {
+        added: 'Você adicionou {item}',
+        updated: 'Você atualizou {item}',
+        completed: 'Você concluiu {item}',
+        uncompleted: 'Você marcou {item} como não concluída',
+        deleted: 'Você excluiu {item}',
+        moved: 'Você moveu {item}',
+        archived: 'Você arquivou {item}',
+        unarchived: 'Você desarquivou {item}'
+      },
+      comment: { added: 'Você comentou em {item}', deleted: 'Você excluiu um comentário em {item}' },
+      project: {
+        added: 'Você adicionou o projeto {item}',
+        updated: 'Você atualizou o projeto {item}',
+        archived: 'Você arquivou o projeto {item}',
+        unarchived: 'Você desarquivou o projeto {item}',
+        deleted: 'Você excluiu o projeto {item}',
+        moved: 'Você moveu o projeto {item}'
+      },
+      section: {
+        added: 'Você adicionou a seção {item}',
+        updated: 'Você atualizou a seção {item}',
+        archived: 'Você arquivou a seção {item}',
+        unarchived: 'Você desarquivou a seção {item}',
+        deleted: 'Você excluiu a seção {item}',
+        moved: 'Você moveu a seção {item}'
+      }
+    }
+  },
+  projectCsv: {
+    exportTitle: 'Exportar como CSV',
+    exportBody: 'Por padrão, o CSV usa datas relativas: "amanhã" vira "+1 dia".',
+    relativeDates: 'Usar datas relativas',
+    exportConfirm: 'Exportar',
+    exported: 'Projeto exportado',
+    importTitle: 'Importar de CSV',
+    importConfirmTitle: 'Importar no projeto?',
+    importBody: { one: '{count} tarefa e as seções do arquivo entram em “{project}”.', other: '{count} tarefas e as seções do arquivo entram em “{project}”.' },
+    importConfirm: 'Importar',
+    imported: 'CSV importado',
+    templateTitle: 'Importar CSV como modelo',
+    templateCreated: 'Modelo “{name}” criado',
+  },
+  projects: {
+    duplicated: 'Projeto duplicado'
+  },
   sections: {
     deleted: 'Seção excluída',
+    archived: 'Seção arquivada',
+    moved: 'Seção movida',
+    duplicated: 'Seção duplicada',
+    linkCopied: 'Link da seção copiado',
+    moveTitle: 'Mover seção?',
+    moveBody: {
+      one: 'A seção “{name}” e a {count} tarefa dela vão para “{project}”.',
+      other: 'A seção “{name}” e as {count} tarefas dela vão para “{project}”.'
+    },
+    moveConfirm: 'Mover',
+    restored: 'Seção desarquivada',
+    archiveTitle: 'Arquivar seção?',
+    // One sentence, as the original's dialog; ReaDo archives the tasks along (decision 22).
+    archiveBody: {
+      one: 'A seção “{name}” será arquivada com a sua {count} tarefa.',
+      other: 'A seção “{name}” será arquivada com as suas {count} tarefas.'
+    },
+    archiveConfirm: 'Arquivar',
+    unarchive: 'Desarquivar',
+    archivedCount: { one: '+{count} seção arquivada', other: '+{count} seções arquivadas' },
     deleteBody: {
       one: 'A seção “{name}” e a {count} tarefa dela serão excluídas. Dá para desfazer logo depois.',
       other: 'A seção “{name}” e as {count} tarefas dela serão excluídas. Dá para desfazer logo depois.'
@@ -421,6 +551,12 @@ export const ptBR = {
       addSection: 'Adicionar seção',
       addSubproject: 'Adicionar subprojeto',
       saveTemplate: 'Salvar como template',
+      actions: 'Ações do projeto',
+      duplicate: 'Duplicar',
+      activity: 'Visualizar atividade',
+      importExport: 'Importar e exportar',
+      importCsv: 'Importar de CSV',
+      exportCsv: 'Exportar para CSV',
       archive: 'Arquivar projeto',
       delete: 'Excluir projeto'
     },
@@ -438,7 +574,7 @@ export const ptBR = {
       unfavorite: 'Remover dos favoritos',
       delete: 'Excluir filtro'
     },
-    section: { label: 'Ações da seção', rename: 'Renomear seção', delete: 'Excluir seção' }
+    section: { label: 'Ações da seção', rename: 'Renomear seção', move: 'Mover para…', duplicate: 'Duplicar', copyLink: 'Copiar link para a seção', archive: 'Arquivar', delete: 'Excluir seção' }
   },
   completed: {
     recurringBadge: 'recorrente',
@@ -448,25 +584,42 @@ export const ptBR = {
   },
   productivity: {
     title: 'Produtividade',
-    subtitle: 'Seu progresso local, sem enviar dados para a nuvem',
-    karma: 'Karma',
-    points: 'pontos',
-    completed: 'Concluídas',
-    inTotal: 'no total',
-    thisWeek: 'Esta semana',
-    last7Days: 'últimos 7 dias',
-    last7DaysLabel: 'Últimos 7 dias',
-    last7DaysHint: 'concluídas',
-    streak: 'Sequência',
-    streakDays: { one: 'dia seguido', other: 'dias seguidos' },
-    chartTitle: 'Últimos 7 dias',
-    completions: { one: '{count} conclusão', other: '{count} conclusões' },
-    history: 'Histórico',
-    last30Days: 'últimos 30 dias',
     emptyTitle: 'Nenhuma tarefa concluída ainda.',
-    emptyHint: 'Conclua tarefas para acompanhar seu histórico e karma.',
-    inbox: 'Caixa de entrada',
-    priority: 'Prioridade {priority}'
+    since: { one: '{count} tarefa concluída desde {date}', other: '{count} tarefas concluídas desde {date}' },
+    seeCompleted: 'Ver todas as tarefas concluídas',
+    tabs: { daily: 'Diário', weekly: 'Semanal', karma: 'Karma' },
+    dailyGoal: 'Objetivo diário: {done}/{goal} tarefas',
+    weeklyGoal: 'Objetivo semanal: {done}/{goal} tarefas',
+    dailyGoalOff: 'Objetivo diário desligado',
+    weeklyGoalOff: 'Objetivo semanal desligado',
+    editGoal: 'Editar objetivo',
+    streakDaily: { one: 'Você bateu o objetivo {count} dia seguido.', other: 'Você bateu o objetivo {count} dias seguidos.' },
+    streakWeekly: { one: 'Você bateu o objetivo {count} semana seguida.', other: 'Você bateu o objetivo {count} semanas seguidas.' },
+    noStreakDaily: 'Você não está numa sequência.',
+    noStreakWeekly: 'Você não está numa sequência de semanas.',
+    longestDaily: { one: 'Sequência mais longa: {count} dia', other: 'Sequência mais longa: {count} dias' },
+    longestWeekly: { one: 'Sequência mais longa: {count} semana', other: 'Sequência mais longa: {count} semanas' },
+    last7Title: 'Concluídas nos últimos 7 dias',
+    last4WeeksTitle: 'Concluídas nas últimas 4 semanas',
+    karmaLevel: 'Você é {level}! ({points})',
+    toNextLevel: { one: 'Falta {count} ponto para o próximo nível', other: 'Faltam {count} pontos para o próximo nível' },
+    topLevel: 'Você está no nível mais alto.',
+    aboutLevels: 'Sobre os níveis de karma',
+    karmaTrend: 'Tendência do karma',
+    levels: {
+      beginner: 'Iniciante',
+      novice: 'Novato',
+      intermediate: 'Intermediário',
+      professional: 'Profissional',
+      expert: 'Especialista',
+      master: 'Mestre',
+      grandmaster: 'Grão-mestre',
+      enlightened: 'Iluminado'
+    },
+    goalsAndKarma: 'Objetivos e configurações de karma',
+    goalsSettings: 'Configurações de objetivos',
+    celebrateDaily: 'Objetivo diário alcançado!',
+    celebrateWeekly: 'Objetivo semanal alcançado!'
   },
   filters: {
     deleted: 'Filtro excluído',
@@ -514,6 +667,7 @@ export const ptBR = {
     openTask: 'Abrir'
   },
   sidebar: {
+    projectActions: 'Mais ações de {name}',
     open: 'Abrir a barra lateral',
     close: 'Fechar a barra lateral',
     toggleTitle: 'Abrir ou fechar a barra lateral (M)',
@@ -676,6 +830,20 @@ export const ptBR = {
     }
   },
   preferences: {
+    productivity: {
+      title: 'Produtividade',
+      karma: 'Karma',
+      karmaHint: 'Ganhe pontos ao concluir tarefas. Desligado, os pontos e o nível somem da tela.',
+      dailyGoal: 'Tarefas diárias',
+      weeklyGoal: 'Tarefas semanais',
+      celebrations: 'Comemorar os objetivos',
+      celebrationsHint: 'Um aviso quando você bate o objetivo do dia ou da semana.',
+      daysOff: 'Dias de folga',
+      daysOffHint: 'Nos dias de folga, a sequência não conta nem quebra.',
+      weekdays: { '1': 'Seg', '2': 'Ter', '3': 'Qua', '4': 'Qui', '5': 'Sex', '6': 'Sáb', '7': 'Dom' },
+      vacation: 'Modo férias',
+      vacationHint: 'Enquanto estiver ligado, a sequência e o karma ficam como estão, mesmo sem bater os objetivos.'
+    },
     testReminder: 'Enviar lembrete de teste',
     testReminderUnsupported: 'Este sistema não mostra notificações',
     smartDates: 'Reconhecer datas ao digitar',
@@ -743,7 +911,9 @@ export const ptBR = {
       projects: { one: '{count} projeto', other: '{count} projetos' },
       sections: { one: '{count} seção', other: '{count} seções' },
       tasks: { one: '{count} tarefa', other: '{count} tarefas' },
-      labels: { one: '{count} etiqueta', other: '{count} etiquetas' }
+      labels: { one: '{count} etiqueta', other: '{count} etiquetas' },
+      completions: { one: '{count} tarefa concluída no histórico', other: '{count} tarefas concluídas no histórico' },
+      alreadyImported: { one: '{count} item já importado antes', other: '{count} itens já importados antes' }
     },
     skipped: {
       completed: {
@@ -764,7 +934,27 @@ export const ptBR = {
       recurrenceNotRecognized: '“{task}”: repetição “{text}” não reconhecida; a tarefa entrou sem repetir',
       emptyContent: 'Tarefa sem texto ignorada ({id})',
       tooDeep: '“{task}”: subtarefa além de 5 níveis, colocada no 5º nível',
-      noTasks: 'Nenhuma tarefa encontrada no arquivo'
+      noTasks: 'Nenhuma tarefa encontrada no arquivo',
+      inboxSections: {
+        one: '{count} seção da Caixa de entrada não importada: a Caixa de entrada do ReaDo não tem seções, e as tarefas ficaram nela',
+        other: '{count} seções da Caixa de entrada não importadas: a Caixa de entrada do ReaDo não tem seções, e as tarefas ficaram nela'
+      },
+      projectTooDeep: '“{project}”: subprojeto além de 3 níveis, colocado no 3º nível',
+      viewStyleChanged: '“{project}”: o layout “{style}” não existe no ReaDo; o projeto entrou como lista',
+      projectNotes: {
+        one: '{count} comentário de projeto não importado: o ReaDo não tem comentários de projeto',
+        other: '{count} comentários de projeto não importados: o ReaDo não tem comentários de projeto'
+      },
+      locationReminders: {
+        one: '{count} lembrete por local não importado',
+        other: '{count} lembretes por local não importados'
+      },
+      reminderNeedsTime: {
+        one: '{count} lembrete antes da tarefa não importado: a tarefa não tem hora',
+        other: '{count} lembretes antes da tarefa não importados: as tarefas não têm hora'
+      },
+      filterUnsupported: 'Filtro “{filter}”: “{token}” é de equipes, fora do ReaDo; o filtro entrou, mas essa parte não encontra nada',
+      projectIcon: '“{project}”: o ícone do projeto não foi importado'
     }
   },
   priorityReview: {
@@ -799,7 +989,11 @@ export const ptBR = {
         create: { one: 'Criar seção', other: 'Criar seções' },
         update: { one: 'Renomear seção', other: 'Renomear seções' },
         reorder: { one: 'Reordenar seções', other: 'Reordenar seções' },
-        delete: { one: 'Excluir seção', other: 'Excluir seções' }
+        delete: { one: 'Excluir seção', other: 'Excluir seções' },
+        archive: { one: 'Arquivar seção', other: 'Arquivar seções' },
+        restore: { one: 'Desarquivar seção', other: 'Desarquivar seções' },
+        move: { one: 'Mover seção', other: 'Mover seções' },
+        duplicate: { one: 'Duplicar seção', other: 'Duplicar seções' }
       },
       filter: {
         create: { one: 'Criar filtro', other: 'Criar filtros' },
@@ -841,7 +1035,8 @@ export const ptBR = {
         move: { one: 'Mover projeto', other: 'Mover projetos' },
         delete: { one: 'Excluir projeto', other: 'Excluir projetos' },
         archive: { one: 'Arquivar projeto', other: 'Arquivar projetos' },
-        restore: { one: 'Restaurar projeto', other: 'Restaurar projetos' }
+        restore: { one: 'Restaurar projeto', other: 'Restaurar projetos' },
+        duplicate: { one: 'Duplicar projeto', other: 'Duplicar projetos' }
       },
       label: {
         create: { one: 'Criar etiqueta', other: 'Criar etiquetas' },
@@ -878,9 +1073,10 @@ export const ptBR = {
       notFound: 'Projeto não encontrado',
       parentNotFound: 'O projeto pai não foi encontrado',
       cycle: 'Um projeto não pode ficar dentro de um dos seus subprojetos',
-      tooDeep: 'Os subprojetos vão até 3 níveis'
+      tooDeep: 'Os subprojetos vão até 3 níveis abaixo do projeto'
     },
-    section: { notFound: 'Seção não encontrada' },
+    projectCsv: { nothingPicked: 'Nenhum arquivo escolhido' },
+    section: { notFound: 'Seção não encontrada', sameProject: 'A seção já está neste projeto' },
     label: { notFound: 'Etiqueta não encontrada' },
     filter: { notFound: 'Filtro não encontrado' },
     template: { notFound: 'Template não encontrado' },
