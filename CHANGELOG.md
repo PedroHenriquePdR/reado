@@ -4,6 +4,16 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### CSV do projeto e modelos (E49)
+
+- **"Importar e exportar" no menu do projeto**, como no Todoist:
+  - **"Exportar para CSV"** gera o arquivo no formato do original: seções, subtarefas pelo recuo, comentários, prazo, duração, a recorrência pelo texto e o layout de quadro. Com "Usar datas relativas", marcado por padrão como no original, "amanhã" vira "+1 dia".
+  - **"Importar de CSV"** traz um CSV para o projeto aberto, depois de mostrar quantas tarefas vêm. Um só Desfazer tira tudo.
+- **Volta igual:** o CSV que o ReaDo gera entra de novo pela importação sem perder nada.
+- **"Importar CSV como modelo"** (comandos): o arquivo vira um modelo com o nome dele, ao lado de "Salvar como template".
+- **Correção — prioridade do CSV:** no CSV do Todoist, 1 é p1, como diz a ajuda do original. A importação lia ao contrário (como na API) e invertia as prioridades. As notas do CSV também passaram a ser comentários.
+- **Datas "+N dias":** o Adicionar tarefa entende "+1 dia" e "-2 dias".
+
 ### Importação do Todoist: filtros e reimportar sem duplicar (E35, parte b3)
 
 - **Filtros salvos:** entram com o nome, a consulta (o ReaDo lê a sintaxe do Todoist), a cor, a ordem e o favorito. O que é de equipe ("assigned to", "shared"…) gera um aviso, porque essa parte não encontra nada no ReaDo.

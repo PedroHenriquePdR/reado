@@ -191,6 +191,7 @@ interface AppState {
   deleteFilter: (id: string) => Promise<boolean>
   createTemplateFromProject: (input: CreateTemplateInput) => Promise<Template | null>
   createProjectFromTemplate: (input: CreateProjectFromTemplateInput) => Promise<Project | null>
+  importTemplateCsv: () => Promise<void>
   deleteTemplate: (id: string) => Promise<boolean>
   updateSettings: (patch: Partial<AppSettings>) => Promise<void>
   notify: (message: string, kind?: 'error' | 'success', action?: ToastAction) => void
@@ -1307,6 +1308,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     } catch (error) {
       get().notify(messageOf(error))
       return null
+    }
+  },
+
+  importTemplateCsv: async () => {
+    try {
+      const template = await unwrap(window.rea.templates.importCsv())
+      if (!template) return
+      await get().refresh()
+      void get().notifyUndoable(currentT()('projectCsv.templateCreated', { name: template.name }))
+    } catch (error) {
+      get().notify(messageOf(error))
     }
   },
 

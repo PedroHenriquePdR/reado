@@ -172,6 +172,22 @@ export function mapTodoistPriority(value: unknown): Priority {
   return 4
 }
 
+/**
+ * PRIORITY of the original's CSV: 1 is p1 (the help: "Type 1 to add p1"),
+ * the opposite of the API. An empty cell is p4 here; the help says p1,
+ * which contradicts the rest of it (to confirm with a real export).
+ */
+function csvPriority(value: unknown): Priority {
+  const numeric = Number(String(value ?? '').trim())
+  return numeric >= 1 && numeric <= 4 ? (numeric as Priority) : 4
+}
+
+/** DEADLINE of the CSV: a day, or a relative "+13 dias" as the export writes. */
+function readCsvDeadline(text: string, now: Date): string | null {
+  if (!text) return null
+  return readDeadline(text) ?? parseDue(text, { now }).dueDate
+}
+
 interface ExactDue {
   dueDate: string
   dueDatetime: string | null
@@ -342,6 +358,7 @@ export function parseTodoistCsv(
   const dateIndex = index('DATE')
   // Newer exports carry the deadline as AAAA-MM-DD (plan E42a).
   const deadlineIndex = index('DEADLINE')
+  let viewStyle: 'list' | 'board' = 'list'
   const durationIndex = index('DURATION')
   const durationUnitIndex = index('DURATION_UNIT')
 
@@ -359,7 +376,6 @@ export function parseTodoistCsv(
   const sections: TodoistImportSection[] = []
   const tasks: TodoistImportTask[] = []
   const taskByKey = new Map<string, TodoistImportTask>()
-  const taskDescriptions = new Map<string, string>()
   const stack: string[] = []
   let currentSectionKey: string | null = null
   let lastTaskKey: string | null = null
@@ -384,13 +400,20 @@ export function parseTodoistCsv(
       continue
     }
 
+    if (type === 'meta') {
+      // "view_style=board": the template's layout (plan E49).
+      if (/view_style\s*=\s*board/i.test(content)) viewStyle = 'board'
+      continue
+    }
+
     if (type === 'note') {
       if (!lastTaskKey) {
         warnings.push({ code: 'noteWithoutTask', line: rowIndex + 1 })
         continue
       }
-      const previous = taskDescriptions.get(lastTaskKey) ?? ''
-      taskDescriptions.set(lastTaskKey, previous ? `${previous}\n\n${content}` : content)
+      // A note is a comment on the task above (help; decision 11).
+      const task = taskByKey.get(lastTaskKey)
+      if (task) task.comments = [...(task.comments ?? []), content]
       continue
     }
 
@@ -413,9 +436,9 @@ export function parseTodoistCsv(
       projectKey,
       sectionKey: parent ? parent.sectionKey : currentSectionKey,
       parentKey,
-      priority: mapTodoistPriority(priorityIndex >= 0 ? row[priorityIndex] : 1),
+      priority: csvPriority(priorityIndex >= 0 ? row[priorityIndex] : ''),
       ...due,
-      deadline: deadlineIndex >= 0 ? readDeadline(row[deadlineIndex]?.trim()) : null,
+      deadline: deadlineIndex >= 0 ? readCsvDeadline(row[deadlineIndex]?.trim() ?? '', now) : null,
       ...(durationIndex >= 0 && row[durationIndex]?.trim()
         ? readDuration(row[durationIndex].trim(), durationUnitIndex >= 0 ? row[durationUnitIndex]?.trim() : 'minute')
         : { durationAmount: null, durationUnit: null }),
@@ -430,12 +453,7 @@ export function parseTodoistCsv(
     lastTaskKey = key
   }
 
-  for (const task of tasks) {
-    const note = taskDescriptions.get(task.key)
-    if (note) {
-      task.description = task.description ? `${task.description}\n\n${note}` : note
-    }
-  }
+  project.viewStyle = viewStyle
 
   if (tasks.length === 0) warnings.push({ code: 'noTasks' })
 

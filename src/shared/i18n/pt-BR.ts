@@ -106,6 +106,7 @@ export const ptBR = {
     quickAddDeadline: 'Definir o prazo',
     goCompleted: 'Ir para Concluídas',
     goActivity: 'Ir para Atividade',
+    importTemplateCsv: 'Importar CSV como modelo',
     then: 'depois',
     groups: {
       desktop: 'Desktop',
@@ -462,6 +463,20 @@ export const ptBR = {
       }
     }
   },
+  projectCsv: {
+    exportTitle: 'Exportar como CSV',
+    exportBody: 'Por padrão, o CSV usa datas relativas: "amanhã" vira "+1 dia".',
+    relativeDates: 'Usar datas relativas',
+    exportConfirm: 'Exportar',
+    exported: 'Projeto exportado',
+    importTitle: 'Importar de CSV',
+    importConfirmTitle: 'Importar no projeto?',
+    importBody: { one: '{count} tarefa e as seções do arquivo entram em “{project}”.', other: '{count} tarefas e as seções do arquivo entram em “{project}”.' },
+    importConfirm: 'Importar',
+    imported: 'CSV importado',
+    templateTitle: 'Importar CSV como modelo',
+    templateCreated: 'Modelo “{name}” criado',
+  },
   projects: {
     duplicated: 'Projeto duplicado'
   },
@@ -530,6 +545,9 @@ export const ptBR = {
       actions: 'Ações do projeto',
       duplicate: 'Duplicar',
       activity: 'Visualizar atividade',
+      importExport: 'Importar e exportar',
+      importCsv: 'Importar de CSV',
+      exportCsv: 'Exportar para CSV',
       archive: 'Arquivar projeto',
       delete: 'Excluir projeto'
     },
@@ -1047,6 +1065,7 @@ export const ptBR = {
       cycle: 'Um projeto não pode ficar dentro de um dos seus subprojetos',
       tooDeep: 'Os subprojetos vão até 3 níveis abaixo do projeto'
     },
+    projectCsv: { nothingPicked: 'Nenhum arquivo escolhido' },
     section: { notFound: 'Seção não encontrada', sameProject: 'A seção já está neste projeto' },
     label: { notFound: 'Etiqueta não encontrada' },
     filter: { notFound: 'Filtro não encontrado' },

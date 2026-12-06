@@ -28,7 +28,10 @@ const api: DesktopApi = {
     update: (input) => invoke(IPC.projectUpdate, input),
     delete: (id) => invoke(IPC.projectDelete, { id }),
     reorder: (input) => invoke(IPC.projectReorder, input),
-    duplicate: (id) => invoke(IPC.projectDuplicate, { id })
+    duplicate: (id) => invoke(IPC.projectDuplicate, { id }),
+    exportCsv: (id, relativeDates) => invoke(IPC.projectExportCsv, { id, relativeDates }),
+    pickCsv: () => invoke(IPC.projectPickCsv),
+    applyCsv: (id) => invoke(IPC.projectApplyCsv, { id })
   },
   sections: {
     create: (input) => invoke(IPC.sectionCreate, input),
@@ -74,7 +77,8 @@ const api: DesktopApi = {
     list: () => invoke(IPC.templatesList),
     createFromProject: (input) => invoke(IPC.templatesCreateFromProject, input),
     createProject: (input) => invoke(IPC.templatesCreateProject, input),
-    delete: (id) => invoke(IPC.templatesDelete, { id })
+    delete: (id) => invoke(IPC.templatesDelete, { id }),
+    importCsv: () => invoke(IPC.templatesImportCsv)
   },
   reminders: {
     list: (taskId) => invoke(IPC.remindersList, { id: taskId }),

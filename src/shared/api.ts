@@ -344,6 +344,10 @@ export interface DesktopApi {
     reorder: (input: ReorderProjectsInput) => Promise<ApiResult<Project[]>>
     /** "Cópia de <nome>", right below (plan E25c). */
     duplicate: (id: string) => Promise<ApiResult<Project>>
+    /** The original's CSV (plan E49): export, then choose and apply an import. */
+    exportCsv: (id: string, relativeDates: boolean) => Promise<ApiResult<{ path: string | null }>>
+    pickCsv: () => Promise<ApiResult<{ sections: number; tasks: number; warnings: number } | null>>
+    applyCsv: (id: string) => Promise<ApiResult<TodoistImportSummary>>
   }
   sections: {
     create: (input: CreateSectionInput) => Promise<ApiResult<Section>>
@@ -390,6 +394,8 @@ export interface DesktopApi {
     createFromProject: (input: CreateTemplateInput) => Promise<ApiResult<Template>>
     createProject: (input: CreateProjectFromTemplateInput) => Promise<ApiResult<Project>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    /** A CSV as a template (plan E49c); null when no file was chosen. */
+    importCsv: () => Promise<ApiResult<Template | null>>
   }
   reminders: {
     list: (taskId: string) => Promise<ApiResult<Reminder[]>>

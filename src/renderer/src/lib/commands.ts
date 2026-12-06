@@ -90,6 +90,8 @@ export const COMMANDS = [
   { id: 'goArchive', scope: 'global', bindings: [], label: 'commands.goArchive', group: 'navigate', palette: true },
   // Activity (plan E25e): no key in the original; the palette and the project menu.
   { id: 'goActivity', scope: 'global', bindings: [], label: 'commands.goActivity', group: 'navigate', palette: true },
+  // Plan E49c: a CSV as a template; no key in the original.
+  { id: 'importTemplateCsv', scope: 'global', bindings: [], label: 'commands.importTemplateCsv', group: 'projects', palette: true },
   // Edit task
   { id: 'editTask', scope: 'task', bindings: [{ key: 'e', ctrl: true }], label: 'commands.editTask', group: 'editTask' },
   { id: 'completeTask', scope: 'task', bindings: [{ key: 'e' }, { key: 'enter', ctrl: true }], label: 'commands.completeTask', group: 'editTask', palette: true },

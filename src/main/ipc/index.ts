@@ -63,6 +63,7 @@ import {
 import { listActivity } from '../db/activity-log'
 import { exportActivity } from '../activity-export'
 import { duplicateProject } from '../db/project-duplicate'
+import { applyProjectCsv, exportProjectCsv, importTemplateCsv, pickProjectCsv } from '../project-csv-io'
 import { updateSettings } from '../db/settings'
 import {
   createProjectFromTemplate,
@@ -105,6 +106,7 @@ import {
   labelUpdateSchema,
   moveTasksSchema,
   projectCreateSchema,
+  projectCsvExportSchema,
   projectReorderSchema,
   projectUpdateSchema,
   reminderCreateSchema,
@@ -230,6 +232,13 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
 
   registerWrite(IPC.projectCreate, (payload) => createProject(projectCreateSchema.parse(payload)))
   registerWrite(IPC.projectUpdate, (payload) => updateProject(projectUpdateSchema.parse(payload)))
+  register(IPC.projectExportCsv, (payload) => {
+    const parsed = projectCsvExportSchema.parse(payload)
+    return exportProjectCsv(parsed.id, parsed.relativeDates)
+  })
+  register(IPC.projectPickCsv, () => pickProjectCsv())
+  registerWrite(IPC.templatesImportCsv, () => importTemplateCsv())
+  registerWrite(IPC.projectApplyCsv, (payload) => applyProjectCsv(taskToggleSchema.pick({ id: true }).parse(payload).id))
   registerWrite(IPC.projectDuplicate, (payload) => duplicateProject(taskToggleSchema.pick({ id: true }).parse(payload).id))
   registerWrite(IPC.projectDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)

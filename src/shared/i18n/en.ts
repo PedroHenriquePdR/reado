@@ -105,6 +105,7 @@ export const en: Catalog = {
     quickAddDeadline: 'Set the deadline',
     goCompleted: 'Go to Completed',
     goActivity: 'Go to Activity',
+    importTemplateCsv: 'Import CSV as template',
     then: 'then',
     groups: {
       desktop: 'Desktop',
@@ -461,6 +462,20 @@ export const en: Catalog = {
       }
     }
   },
+  projectCsv: {
+    exportTitle: 'Export as CSV',
+    exportBody: 'By default, the CSV uses relative dates: "tomorrow" becomes "+1 day".',
+    relativeDates: 'Use relative dates',
+    exportConfirm: 'Export',
+    exported: 'Project exported',
+    importTitle: 'Import from CSV',
+    importConfirmTitle: 'Import into the project?',
+    importBody: { one: '{count} task and the file’s sections go into “{project}”.', other: '{count} tasks and the file’s sections go into “{project}”.' },
+    importConfirm: 'Import',
+    imported: 'CSV imported',
+    templateTitle: 'Import CSV as template',
+    templateCreated: 'Template “{name}” created',
+  },
   projects: {
     duplicated: 'Project duplicated'
   },
@@ -529,6 +544,9 @@ export const en: Catalog = {
       actions: 'Project actions',
       duplicate: 'Duplicate',
       activity: 'View activity',
+      importExport: 'Import and export',
+      importCsv: 'Import from CSV',
+      exportCsv: 'Export as CSV',
       archive: 'Archive project',
       delete: 'Delete project'
     },
@@ -1016,6 +1034,7 @@ export const en: Catalog = {
       cycle: 'A project cannot go inside one of its subprojects',
       tooDeep: 'Subprojects go down to 3 levels below the project'
     },
+    projectCsv: { nothingPicked: 'No file chosen' },
     section: { notFound: 'Section not found', sameProject: 'The section is already in this project' },
     todoist: {
       empty: 'The file is empty',

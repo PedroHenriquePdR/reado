@@ -25,19 +25,22 @@ task,"Outra tarefa","",1,1,
     expect(data.sections[0].name).toBe('Trabalho')
     expect(data.tasks).toHaveLength(3)
     expect(data.tasks[0].content).toBe('Tarefa, principal')
-    expect(data.tasks[0].priority).toBe(1)
+    // In the CSV, 1 is p1 and 4 is p4 (Todoist help; plan E49): this row says 4.
+    expect(data.tasks[0].priority).toBe(4)
+    expect(data.tasks[2].priority).toBe(1)
     expect(data.tasks[0].dueDate).toBe('2026-12-10')
     expect(data.tasks[1].parentKey).toBe(data.tasks[0].key)
     expect(data.tasks[1].sectionKey).toBe(data.sections[0].key)
     expect(data.tasks[2].parentKey).toBeNull()
   })
 
-  it('anexa notas à tarefa imediatamente anterior', () => {
+  it('a nota é um comentário da tarefa imediatamente anterior (E49, decisão 11)', () => {
     const data = parseTodoistCsv(csv, 'Projeto CSV')
-    expect(data.tasks[1].description).toBe('Nota importante')
+    expect(data.tasks[1].description).toBe('')
+    expect(data.tasks[1].comments).toEqual(['Nota importante'])
   })
 
-  it('mapeia prioridades Todoist para o padrão do ReaDo', () => {
+  it('mapeia prioridades da API do Todoist (4 = p1) para o padrão do ReaDo', () => {
     expect(mapTodoistPriority(4)).toBe(1)
     expect(mapTodoistPriority(3)).toBe(2)
     expect(mapTodoistPriority(2)).toBe(3)

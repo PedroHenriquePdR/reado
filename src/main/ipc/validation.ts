@@ -470,3 +470,6 @@ export const activityQuerySchema = z
 
 /** Plan E25e: the activity as Markdown (up to 20 MB). */
 export const activityExportSchema = z.object({ markdown: z.string().max(20_000_000) }).strict()
+
+/** Plan E49a: a project to CSV. */
+export const projectCsvExportSchema = z.object({ id: z.string().min(1), relativeDates: z.boolean() }).strict()

@@ -1646,4 +1646,35 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Decisão do autor (contestável):** `external_refs` vai no backup (`exported: true`). Uma restauração completa mantém os ids, e sem a tabela a reimportação depois dela duplicaria tudo. A mescla gera ids novos e pula a tabela.
   - **Testes:** 1 unit (filtros) e 4 db (filtros; reimportar sem duplicar com a contagem; apagado aqui volta debaixo da mãe; Desfazer e reimportar; migração v19), vermelhos antes.
   - **Pendente do E35b, só com o export real:** o CSV (`DATE_LANG` e a prioridade invertida, segundo a doc), `day_order` e o fuso fixo.
-- [ ] Próximo: E49 (CSV por projeto e modelos).
+- [x] E49, commit `feat: CSV do projeto e modelos (E49)`. **E49 concluída.**
+  - **Original conferido** (só leitura):
+    - "Importar e exportar" no menu do projeto, com "Importar de CSV" e "Exportar para CSV". "Enviar por e-mail" e "Feed do calendário" são da nuvem e ficam fora;
+    - o diálogo "Exportar como CSV" tem "Use datas relativas" marcado.
+  - **A página pública de ajuda do CSV** ("Import or export a project as a CSV file") foi lida e confirma:
+    - a ordem das colunas;
+    - **PRIORITY 1 = p1**;
+    - INDENT;
+    - TYPE task/section/note e a linha `meta` com `view_style=board`;
+    - DATE_LANG e TIMEZONE.
+  - **Defeito corrigido (era o item do E35b que esperava o export real):** a importação lia `PRIORITY` como a API (5 − n) e invertia as prioridades. Agora `csvPriority`. A célula vazia fica p4: a ajuda diz p1, o que contradiz o resto da página, e isso fica para conferir com um export real.
+  - **`@shared/project-csv.ts`:**
+    - `projectToCsv` escreve as colunas do original, a linha `meta`, as tarefas sem seção e depois cada seção, as subtarefas pelo `INDENT` e os comentários como `note`;
+    - recorrente pelo `dueString`; data `AAAA-MM-DD` com hora, ou relativa ("+1 dia", "hoje"); `DATE_LANG` pt;
+    - CRLF e UTF-8.
+  - **Leitura do CSV:**
+    - `note` vira comentário (como o JSON desde o E35b);
+    - `meta` dá o layout;
+    - `DEADLINE` aceita a forma relativa;
+    - o parser ganhou "+N dia(s)" e "-N dia(s)" (`extractExtraDate`).
+  - **Main (`project-csv-io.ts`):**
+    - exportar com o diálogo de salvar;
+    - importar em dois passos: `pickCsv` lê o arquivo escolhido e devolve a contagem, e `applyCsv` aplica no projeto. **O caminho do arquivo nunca vem do renderer**: o main guarda o arquivo escolhido;
+    - `applyTodoistImport` ganhou `targetProjectId`.
+  - **c.** `createTemplateFromImport` (template.create, desfazível) e o comando "Importar CSV como modelo" (sem tecla, como no original).
+  - **Interface:** o submenu "Importar e exportar" e dois `ConfirmDialog`. O `ConfirmDialog` ganhou `extra`, para a caixa de datas relativas.
+  - **Testes:**
+    - 4 unit (colunas e linhas exatas, datas relativas, a volta pela importação, PRIORITY 1 = p1);
+    - 1 db do modelo;
+    - 1 E2E: seção, subtarefa, prazo e duração exportados e importados em outro projeto, com a contagem;
+    - os testes antigos do CSV mudaram de propósito: a nota é comentário e a prioridade é a da ajuda.
+- [ ] Próximo: passe de E36 e de acessibilidade da v0.8.0 (com o menu "…" de projeto na barra lateral, anotado no E25c).

@@ -3673,4 +3673,64 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('exportar o projeto em CSV e importar em outro, com seção, subtarefa, prazo e duração (E49)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await createProject(page, 'OrigemCSV')
+      await createProject(page, 'DestinoCSV')
+      const sidebar = page.getByRole('complementary')
+      await sidebar.getByRole('button', { name: /^OrigemCSV/ }).click()
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Adicionar seção' }).click()
+      const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
+      await sectionDialog.getByLabel('Nome da seção').fill('Etapa CSV')
+      await sectionDialog.getByRole('button', { name: 'Adicionar seção' }).click()
+      await expect(sectionDialog).toBeHidden()
+      const group = page.locator('[data-group]').filter({ hasText: 'Etapa CSV' })
+      await group.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      const composer = page.getByRole('textbox', { name: 'Nova tarefa' })
+      await composer.fill('Pai CSV {sexta} por 45m')
+      await page.keyboard.press('Enter')
+      await composer.fill('Filho CSV')
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+      const rows = page.locator('[data-task-id]')
+      await rows.filter({ hasText: 'Filho CSV' }).locator('[data-row-focus]').focus()
+      await page.keyboard.press('Control+BracketRight')
+      await expect(page.locator('[data-depth]:has(> [data-task-id]:has-text("Filho CSV"))')).toHaveAttribute('data-depth', '1')
+
+      // Export, as the original: "Importar e exportar" → "Exportar para CSV".
+      const file = path.join(handle.profile, 'origem.csv')
+      await app.evaluate(({ dialog }, target) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath: target })
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
+      }, file)
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Importar e exportar' }).click()
+      await page.getByRole('menuitem', { name: 'Exportar para CSV' }).click()
+      const exportDialog = page.getByRole('alertdialog', { name: 'Exportar como CSV' })
+      await expect(exportDialog.getByLabel('Usar datas relativas')).toBeChecked()
+      await exportDialog.getByRole('button', { name: 'Exportar' }).click()
+      await expectToast(page, 'Projeto exportado')
+      await expect.poll(() => (existsSync(file) ? readFileSync(file, 'utf8') : '')).toContain('task,Pai CSV,,4,1,')
+
+      // Import into the other project, after the count.
+      await sidebar.getByRole('button', { name: /^DestinoCSV/ }).click()
+      await page.getByRole('button', { name: 'Ações do projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Importar e exportar' }).click()
+      await page.getByRole('menuitem', { name: 'Importar de CSV' }).click()
+      const confirm = page.getByRole('alertdialog', { name: 'Importar no projeto?' })
+      await expect(confirm).toContainText('2 tarefas e as seções do arquivo entram em “DestinoCSV”')
+      await confirm.getByRole('button', { name: 'Importar' }).click()
+      await expectToast(page, 'CSV importado')
+      const imported = page.locator('[data-group]').filter({ hasText: 'Etapa CSV' })
+      await expect(imported).toContainText('Pai CSV')
+      await expect(page.locator('[data-depth]:has(> [data-task-id]:has-text("Filho CSV"))')).toHaveAttribute('data-depth', '1')
+      await expect(rows.filter({ hasText: 'Pai CSV' })).toContainText('45m')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

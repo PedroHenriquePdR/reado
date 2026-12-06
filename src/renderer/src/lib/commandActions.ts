@@ -46,6 +46,9 @@ export function runGlobalCommand(id: CommandId): boolean {
     case 'goCompleted':
       state.setActiveView({ type: 'completed' })
       return true
+    case 'importTemplateCsv':
+      void state.importTemplateCsv()
+      return true
     case 'goActivity':
       state.setActiveView({ type: 'activity' })
       return true

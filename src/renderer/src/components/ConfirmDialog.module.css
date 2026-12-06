@@ -98,3 +98,13 @@ html[data-theme='dark'] .overlay {
 .confirmDanger:hover {
   filter: brightness(0.92);
 }
+
+/* Something beside the buttons, on the left (plan E49). */
+.extra {
+  display: flex;
+  margin-right: auto;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: 13px;
+}

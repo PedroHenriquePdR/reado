@@ -16,6 +16,8 @@ interface ConfirmDialogProps {
   /** A third choice between cancel and confirm (plan E40f: "Uma tarefa só"). */
   secondaryLabel?: string
   onSecondary?: () => void
+  /** Beside the buttons, on the left (plan E49: "Usar datas relativas"). */
+  extra?: React.ReactNode
 }
 
 export function ConfirmDialog({
@@ -28,7 +30,8 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   secondaryLabel,
-  onSecondary
+  onSecondary,
+  extra
 }: ConfirmDialogProps): React.JSX.Element | null {
   const t = useT()
   const titleId = useId()
@@ -60,6 +63,7 @@ export function ConfirmDialog({
         </p>
       ) : null}
       <div className={styles.actions}>
+        {extra ? <div className={styles.extra}>{extra}</div> : null}
         <button className={styles.cancel} onClick={onCancel} autoFocus>
           {cancelLabel ?? t('common.cancel')}
         </button>

@@ -58,7 +58,11 @@ export function taskDepths(tasks: TodoistImportTask[]): Map<string, number> {
  * deeper than ReaDo's 5 levels goes under its ancestor at level 4, with a
  * warning, instead of failing the whole import.
  */
-export function applyTodoistImport(data: TodoistImportData): TodoistImportSummary {
+/**
+ * `targetProjectId`: a CSV goes into this project instead of a new one
+ * (plan E49b, "Importar de CSV" in the project menu).
+ */
+export function applyTodoistImport(data: TodoistImportData, options: { targetProjectId?: string } = {}): TodoistImportSummary {
   return mutation(
     'todoist.import',
     () => {
@@ -107,6 +111,10 @@ export function applyTodoistImport(data: TodoistImportData): TodoistImportSummar
         const existing = reuse('project', project.key)
         if (existing) {
           projectIdByKey.set(project.key, existing)
+          continue
+        }
+        if (options.targetProjectId && data.source === 'csv') {
+          projectIdByKey.set(project.key, options.targetProjectId)
           continue
         }
         let parent = project.parentKey ? projectByKey.get(project.parentKey) : undefined

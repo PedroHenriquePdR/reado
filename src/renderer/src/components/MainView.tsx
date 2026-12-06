@@ -22,6 +22,9 @@ import {
   Activity,
   AlertTriangle,
   Archive,
+  Upload,
+  Download,
+  FileSpreadsheet,
   Link2,
   Copy,
   FolderCog,
@@ -168,6 +171,17 @@ export function MainView(): React.JSX.Element {
   const createTemplateFromProject = useAppStore((state) => state.createTemplateFromProject)
   const archiveProject = useAppStore((state) => state.archiveProject)
   const duplicateProject = useAppStore((state) => state.duplicateProject)
+  const notifyUndoable = useAppStore((state) => state.notifyUndoable)
+  const refresh = useAppStore((state) => state.refresh)
+  // The project's CSV (plan E49): the export dialog and the import's preview.
+  const [exportCsvOpen, setExportCsvOpen] = useState(false)
+  const [relativeDates, setRelativeDates] = useState(true)
+  const [csvPreview, setCsvPreview] = useState<{ tasks: number } | null>(null)
+  const pickCsv = async (): Promise<void> => {
+    const result = await window.rea.projects.pickCsv()
+    if (!result.ok) return notify(result.error)
+    if (result.data) setCsvPreview({ tasks: result.data.tasks })
+  }
   const history = useAppStore((state) => state.history)
   const undo = useAppStore((state) => state.undo)
   const redo = useAppStore((state) => state.redo)
@@ -879,6 +893,26 @@ export function MainView(): React.JSX.Element {
                     onSelect: () => setActiveView({ type: 'activity', projectId: view.project!.id })
                   },
                   {
+                    // As the original's "Importar e exportar" (plan E49).
+                    id: 'importExport',
+                    label: t('menus.project.importExport'),
+                    icon: <FileSpreadsheet size={14} />,
+                    items: [
+                      {
+                        id: 'importCsv',
+                        label: t('menus.project.importCsv'),
+                        icon: <Download size={14} />,
+                        onSelect: () => void pickCsv()
+                      },
+                      {
+                        id: 'exportCsv',
+                        label: t('menus.project.exportCsv'),
+                        icon: <Upload size={14} />,
+                        onSelect: () => setExportCsvOpen(true)
+                      }
+                    ]
+                  },
+                  {
                     id: 'template',
                     label: t('menus.project.saveTemplate'),
                     icon: <LayoutTemplate size={14} />,
@@ -1171,6 +1205,43 @@ export function MainView(): React.JSX.Element {
               Boolean(await createProject({ name, color, parentId }))
             }
           />
+          {view.project ? (
+            <>
+              <ConfirmDialog
+                open={exportCsvOpen}
+                title={t('projectCsv.exportTitle')}
+                description={t('projectCsv.exportBody')}
+                confirmLabel={t('projectCsv.exportConfirm')}
+                extra={
+                  <label className={styles.inlineCheck}>
+                    <input type="checkbox" checked={relativeDates} onChange={(event) => setRelativeDates(event.target.checked)} />
+                    {t('projectCsv.relativeDates')}
+                  </label>
+                }
+                onCancel={() => setExportCsvOpen(false)}
+                onConfirm={async () => {
+                  setExportCsvOpen(false)
+                  const result = await window.rea.projects.exportCsv(view.project!.id, relativeDates)
+                  if (!result.ok) notify(result.error)
+                  else if (result.data.path) notify(t('projectCsv.exported'), 'success')
+                }}
+              />
+              <ConfirmDialog
+                open={csvPreview !== null}
+                title={t('projectCsv.importConfirmTitle')}
+                description={t('projectCsv.importBody', { count: csvPreview?.tasks ?? 0, project: view.project.name })}
+                confirmLabel={t('projectCsv.importConfirm')}
+                onCancel={() => setCsvPreview(null)}
+                onConfirm={async () => {
+                  setCsvPreview(null)
+                  const result = await window.rea.projects.applyCsv(view.project!.id)
+                  if (!result.ok) return notify(result.error)
+                  await refresh()
+                  void notifyUndoable(t('projectCsv.imported'))
+                }}
+              />
+            </>
+          ) : null}
           <PromptDialog
             open={addSectionOpen}
             title="Adicionar seção"

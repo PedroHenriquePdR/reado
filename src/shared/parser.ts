@@ -246,6 +246,13 @@ function extractExtraDate(text: string, now: Date): { rest: string; match: { dat
     }
   }
 
+  // "+1 dia", "-2 dias": the original's relative dates of a CSV (plan E49).
+  const offset = /(?<![\p{L}\p{N}_])([+-])(\d{1,4})\s*(dias?|days?)(?![\p{L}\p{N}_])/iu.exec(text)
+  if (offset) {
+    const amount = Number(offset[2]) * (offset[1] === '-' ? -1 : 1)
+    return hit(offset, addDays(now, amount))
+  }
+
   const someday = words('algum\\s+dia|someday').exec(text)
   if (someday) return hit(someday, addMonths(now, 2))
 
