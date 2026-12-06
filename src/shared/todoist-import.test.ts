@@ -98,7 +98,9 @@ describe('importação Todoist JSON', () => {
     // The duration too (plan E43e).
     expect(data.tasks[0]).toMatchObject({ durationAmount: 45, durationUnit: 'minute' })
     expect(data.tasks[1].durationAmount).toBeNull()
-    expect(data.tasks[0].description).toContain('Nota do JSON')
+    // Notes are comments since E35b (decision 11), not part of the description.
+    expect(data.tasks[0].description).not.toContain('Nota do JSON')
+    expect(data.tasks[0].comments).toEqual(['Nota do JSON'])
     expect(data.tasks[1].parentKey).toBe(data.tasks[0].key)
     expect(data.skipped).toEqual({ completed: 1, deleted: 0, archived: 0 })
   })
@@ -234,5 +236,48 @@ describe('importação completa: projetos, seções e etiquetas (E35b)', () => {
       { name: 'casa', color: 'green', order: 1, isFavorite: false },
       { name: 'urgente', color: 'red', order: 2, isFavorite: true }
     ])
+  })
+})
+
+/** Plan E35b, part 2: completed tasks, notes and reminders. */
+describe('importação completa: concluídas, comentários e lembretes (E35b)', () => {
+  const data = parseTodoistJson(
+    JSON.stringify({
+      projects: [{ id: 'a', name: 'Casa' }],
+      items: [
+        { id: 't1', content: 'Ativa', project_id: 'a', due: { date: '2026-12-10T15:00:00' } },
+        { id: 't2', content: 'Feita', project_id: 'a', checked: true, completed_at: '2026-11-30T12:00:00Z', priority: 4 }
+      ],
+      notes: [
+        { id: 'n1', item_id: 't1', content: 'Primeira nota' },
+        { id: 'n2', item_id: 't1', content: 'Segunda nota' }
+      ],
+      project_notes: [{ id: 'pn1', project_id: 'a', content: 'Nota do projeto' }],
+      reminders: [
+        { id: 'r1', item_id: 't1', type: 'relative', minute_offset: 30 },
+        { id: 'r2', item_id: 't1', type: 'absolute', due: { date: '2026-12-09T09:00:00Z' } },
+        { id: 'r3', item_id: 't1', type: 'location', name: 'Casa' }
+      ]
+    })
+  )
+
+  it('as notas viram comentários, e não vão mais para a descrição', () => {
+    const task = data.tasks.find((item) => item.content === 'Ativa')!
+    expect(task.description).toBe('')
+    expect(task.comments).toEqual(['Primeira nota', 'Segunda nota'])
+    expect(data.warnings).toContainEqual({ code: 'projectNotes', count: 1 })
+  })
+
+  it('a concluída entra no histórico de conclusões, com a data e a prioridade', () => {
+    expect(data.tasks.map((item) => item.content)).toEqual(['Ativa'])
+    expect(data.completions).toEqual([
+      { content: 'Feita', projectKey: data.projects[0].key, completedAt: '2026-11-30T12:00:00.000Z', priority: 1 }
+    ])
+    expect(data.skipped.completed).toBe(0)
+  })
+
+  it('lembretes relativo e absoluto; o de local é pulado com aviso', () => {
+    expect(data.tasks[0].reminders).toEqual([{ relativeMinutes: 30 }, { remindAt: '2026-12-09T09:00:00.000Z' }])
+    expect(data.warnings).toContainEqual({ code: 'locationReminders', count: 1 })
   })
 })

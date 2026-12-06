@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Importação do Todoist: concluídas, comentários e lembretes (E35, parte b2)
+
+- **Comentários:** as notas das tarefas viram comentários, em vez de irem para a descrição. Comentários de projeto não entram (o ReaDo não tem), com aviso.
+- **Concluídas:** as tarefas concluídas entram no histórico de conclusões, com a data e a prioridade, e aparecem em Concluídas e na Produtividade. Não viram tarefas.
+- **Lembretes:** os relativos ("30 min antes") e os de data e hora entram. Os por local não, com aviso, e um lembrete relativo numa tarefa sem hora também não, com aviso.
+- **Desfazer:** a importação inteira, com as concluídas, continua saindo num só Desfazer.
+
 ### Importação do Todoist: projetos, seções e etiquetas completos (E35, parte b1)
 
 - **Caixa de entrada:** as tarefas da Caixa de entrada do Todoist vão para a Caixa de entrada do ReaDo, em vez de virarem um projeto "Inbox". Seções da Caixa de entrada não entram (a do ReaDo não tem seções), com aviso.

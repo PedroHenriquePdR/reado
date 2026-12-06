@@ -1618,4 +1618,20 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - **Raiz:** o `useLayer` registrava a camada num `useEffect`, depois da pintura, e um `Escape` logo depois de o diálogo aparecer se perdia.
     - **Correção:** `useLayoutEffect`, a regra do projeto para efeitos de DOM. Depois disso, 6 de 6.
   - **E41f:** o arrasto pelo mouse falhou mais uma vez, agora na alça que não ficava "estável" por 30 s. Hipótese não provada: o arrasto pelo teclado, encerrado com um `Escape` sintético, às vezes não terminaria e deixaria a lista em modo de arrasto. O teste agora confere que a prévia do arrasto sumiu logo depois do soltar pelo teclado; se falhar de novo, vai falhar nessa linha.
-- [ ] Próximo: E35b, parte 2 (tarefas: concluídas, comentários, lembretes e o resto dos campos).
+- [x] E35b, parte 2, commit `feat: importação do Todoist com concluídas, comentários e lembretes (E35)`.
+  - **Parser:**
+    - `notes` viram `comments` da tarefa, não mais a descrição (decisão 11). O teste antigo que esperava a nota na descrição foi atualizado;
+    - `project_notes` gera o aviso `projectNotes`;
+    - tarefa concluída com `completed_at` vai para `completions` (conteúdo, projeto, momento e prioridade). Sem data, continua pulada e contada;
+    - `reminders`: `relative` (`minute_offset`) e `absolute` (`due.date`); `location` gera o aviso `locationReminders`.
+  - **Banco:**
+    - `createComment` e `createReminder` depois de cada tarefa;
+    - um lembrete relativo numa tarefa sem hora seria recusado pelo `createReminder` e derrubaria a importação inteira dentro da `mutation`. Agora é pulado, com o aviso `reminderNeedsTime`;
+    - as conclusões entram por `insertCompletionRows` com uma entrada de histórico `completions.added` (sem snapshots de tarefa), e o Desfazer as remove dentro do mesmo passo.
+  - **Pendente do E35b:**
+    - `day_order` e o fuso fixo (`dueTimezone`): o `CreateTaskInput` não os tem, e o ganho é pequeno;
+    - filtros;
+    - reimportar sem duplicar (`external_refs`, v19);
+    - CSV (`DATE_LANG`, a prioridade invertida, que depende do export real).
+  - **Testes:** 3 unit do parser e 1 db (comentário, lembrete, o relativo sem hora com aviso, a conclusão com data e prioridade, e um Desfazer que tira tudo), vermelhos antes.
+- [ ] Próximo: E35b, parte 3 (filtros e reimportar sem duplicar).

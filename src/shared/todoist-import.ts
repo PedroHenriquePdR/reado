@@ -58,6 +58,18 @@ export interface TodoistImportTask {
   dueString: string | null
   labels: string[]
   order: number
+  /** Notes, as comments (plan E35b, decision 11). */
+  comments?: string[]
+  /** Reminders: relative to the due time, or at an instant (ISO). */
+  reminders?: Array<{ relativeMinutes: number } | { remindAt: string }>
+}
+
+/** A completed Todoist task, kept in the completions history (plan E35b). */
+export interface TodoistImportCompletion {
+  content: string
+  projectKey: string
+  completedAt: string
+  priority: Priority
 }
 
 /** What an import leaves out on purpose (plan E35a), counted per record. */
@@ -86,6 +98,9 @@ export type TodoistWarning =
   | { code: 'projectTooDeep'; project: string }
   | { code: 'viewStyleChanged'; project: string; style: string }
   | { code: 'projectIcon'; project: string }
+  | { code: 'projectNotes'; count: number }
+  | { code: 'locationReminders'; count: number }
+  | { code: 'reminderNeedsTime'; count: number }
 
 export interface TodoistImportData {
   source: 'csv' | 'json'
@@ -93,6 +108,8 @@ export interface TodoistImportData {
   sections: TodoistImportSection[]
   /** Labels with color, order and favorite (JSON only). */
   labels?: TodoistImportLabel[]
+  /** Completed tasks, for the completions history (JSON only). */
+  completions?: TodoistImportCompletion[]
   tasks: TodoistImportTask[]
   skipped: TodoistSkipped
   warnings: TodoistWarning[]
@@ -103,6 +120,8 @@ export interface TodoistImportSummary {
   sections: number
   tasks: number
   labels: number
+  /** Completed tasks kept in the completions history (plan E35b). */
+  completions?: number
   skipped: TodoistSkipped
   warnings: TodoistWarning[]
 }
@@ -550,6 +569,28 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
     sectionByExternal.set(external, key)
   }
 
+  // Reminders by task (plan E35b): relative and absolute; location is out.
+  const remindersByItem = new Map<string, Array<{ relativeMinutes: number } | { remindAt: string }>>()
+  let locationReminders = 0
+  for (const reminder of records(data.reminders)) {
+    if (isTrue(reminder.is_deleted)) continue
+    const itemId = String(reminder.item_id ?? reminder.task_id ?? '')
+    if (!itemId) continue
+    const list = remindersByItem.get(itemId) ?? []
+    if (reminder.type === 'location') {
+      locationReminders += 1
+      continue
+    }
+    const offset = Number(reminder.minute_offset)
+    const dueRaw = reminder.due && typeof reminder.due === 'object' ? (reminder.due as Raw).date : undefined
+    const instant = typeof dueRaw === 'string' ? new Date(dueRaw) : null
+    if (reminder.type === 'relative' && Number.isInteger(offset) && offset >= 0) list.push({ relativeMinutes: offset })
+    else if (instant && !Number.isNaN(instant.getTime())) list.push({ remindAt: instant.toISOString() })
+    else continue
+    remindersByItem.set(itemId, list)
+  }
+  const projectNotes = records(data.project_notes).filter((note) => !isTrue(note.is_deleted)).length
+
   const notesByItem = new Map<string, string[]>()
   for (const note of records(data.notes)) {
     if (isTrue(note.is_deleted)) continue
@@ -562,6 +603,7 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
   }
 
   const tasks: TodoistImportTask[] = []
+  const completions: TodoistImportCompletion[] = []
   const keyByExternal = new Map<string, string>()
   const parentByKey = new Map<string, string>()
 
@@ -579,7 +621,18 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
       continue
     }
     if (isTrue(item.checked) || isTrue(item.completed) || isTrue(item.is_completed)) {
-      skipped.completed += 1
+      // Completed: into the completions history, not as a task (plan E35b).
+      const raw = item.completed_at ?? item.date_completed
+      const at = typeof raw === 'string' ? new Date(raw) : null
+      const content = String(item.content ?? '').trim()
+      if (content && at && !Number.isNaN(at.getTime())) {
+        completions.push({
+          content,
+          projectKey: resolveProject(item.project_id),
+          completedAt: at.toISOString(),
+          priority: mapTodoistPriority(item.priority)
+        })
+      } else skipped.completed += 1
       continue
     }
 
@@ -602,8 +655,9 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
     const labels = (Array.isArray(item.labels) ? item.labels : [])
       .map((label) => labelById.get(String(label)) ?? String(label))
       .filter((label) => label.length > 0)
+    // Notes are comments now (plan E35b, decision 11), not the description.
     const notes = notesByItem.get(external) ?? []
-    const description = [String(item.description ?? ''), ...notes].filter(Boolean).join('\n\n')
+    const description = String(item.description ?? '')
 
     const key = `json-task-${external}`
     tasks.push({
@@ -620,7 +674,9 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
         ? readDuration((item.duration as Raw).amount, (item.duration as Raw).unit)
         : { durationAmount: null, durationUnit: null }),
       labels,
-      order: Number(item.child_order ?? item.order ?? index + 1) || index + 1
+      order: Number(item.child_order ?? item.order ?? index + 1) || index + 1,
+      comments: notes,
+      reminders: remindersByItem.get(external) ?? []
     })
     keyByExternal.set(external, key)
     if (item.parent_id !== undefined && item.parent_id !== null && item.parent_id !== '') {
@@ -636,8 +692,10 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
 
   if (tasks.length === 0) warnings.push({ code: 'noTasks' })
   if (inboxSections > 0) warnings.push({ code: 'inboxSections', count: inboxSections })
+  if (projectNotes > 0) warnings.push({ code: 'projectNotes', count: projectNotes })
+  if (locationReminders > 0) warnings.push({ code: 'locationReminders', count: locationReminders })
 
-  return { source: 'json', projects, sections, labels, tasks, skipped, warnings }
+  return { source: 'json', projects, sections, labels, tasks, completions, skipped, warnings }
 }
 
 /** "3 projetos, 2 seções, 40 tarefas, 5 etiquetas" (zero sections/labels left out). */
@@ -646,7 +704,8 @@ export function describeTodoistSummary(summary: TodoistImportSummary, t: Transla
     t('todoistImport.summary.projects', { count: summary.projects }),
     summary.sections > 0 ? t('todoistImport.summary.sections', { count: summary.sections }) : null,
     t('todoistImport.summary.tasks', { count: summary.tasks }),
-    summary.labels > 0 ? t('todoistImport.summary.labels', { count: summary.labels }) : null
+    summary.labels > 0 ? t('todoistImport.summary.labels', { count: summary.labels }) : null,
+    summary.completions ? t('todoistImport.summary.completions', { count: summary.completions }) : null
   ]
     .filter(Boolean)
     .join(', ')
@@ -688,5 +747,11 @@ export function describeTodoistWarning(warning: TodoistWarning, t: Translator): 
       return t('todoistImport.warnings.viewStyleChanged', { project: warning.project, style: warning.style })
     case 'projectIcon':
       return t('todoistImport.warnings.projectIcon', { project: warning.project })
+    case 'projectNotes':
+      return t('todoistImport.warnings.projectNotes', { count: warning.count })
+    case 'locationReminders':
+      return t('todoistImport.warnings.locationReminders', { count: warning.count })
+    case 'reminderNeedsTime':
+      return t('todoistImport.warnings.reminderNeedsTime', { count: warning.count })
   }
 }

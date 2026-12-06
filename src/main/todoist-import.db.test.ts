@@ -1,3 +1,6 @@
+import { listComments } from './db/comments'
+import { listCompletions } from './db/completions'
+import { listReminders } from './db/reminders'
 import { listArchive } from './db/archive'
 import { listLabels } from './db/labels'
 import { listProjects } from './db/projects'
@@ -179,5 +182,44 @@ describe('importação completa no banco: projetos, seções e etiquetas (E35b)'
     expect(archived.map((section) => section.name)).toEqual(['Feito'])
     expect(archived[0].taskCount).toBe(1)
     expect(listTasks().some((task) => task.content === 'Já feito')).toBe(false)
+  })
+})
+
+/** Plan E35b, part 2: completed tasks, notes and reminders land in the database. */
+describe('importação completa no banco: concluídas, comentários e lembretes (E35b)', () => {
+  const data = parseTodoistJson(
+    JSON.stringify({
+      projects: [{ id: 'a', name: 'Casa' }],
+      items: [
+        { id: 't1', content: 'Ativa', project_id: 'a', due: { date: '2026-12-10T15:00:00' } },
+        { id: 't2', content: 'Sem hora', project_id: 'a' },
+        { id: 't3', content: 'Feita', project_id: 'a', checked: true, completed_at: '2026-11-30T12:00:00Z', priority: 4 }
+      ],
+      notes: [{ id: 'n1', item_id: 't1', content: 'Primeira nota' }],
+      reminders: [
+        { id: 'r1', item_id: 't1', type: 'relative', minute_offset: 30 },
+        { id: 'r2', item_id: 't2', type: 'relative', minute_offset: 10 }
+      ]
+    })
+  )
+
+  it('comentário, lembrete e conclusão no histórico; um Desfazer tira tudo', () => {
+    const summary = applyTodoistImport(data)
+    const ativa = listTasks().find((task) => task.content === 'Ativa')!
+    expect(listComments(ativa.id).map((comment) => comment.content)).toEqual(['Primeira nota'])
+    expect(listReminders(ativa.id)).toHaveLength(1)
+    // A relative reminder needs a time: skipped with a warning, the import goes on.
+    const semHora = listTasks().find((task) => task.content === 'Sem hora')!
+    expect(listReminders(semHora.id)).toHaveLength(0)
+    expect(summary.warnings).toContainEqual({ code: 'reminderNeedsTime', count: 1 })
+    const done = listCompletions({})
+    expect(done.map((record) => [record.content, record.completedAt, record.priority])).toEqual([
+      ['Feita', '2026-11-30T12:00:00.000Z', 1]
+    ])
+    expect(summary.completions).toBe(1)
+
+    undo()
+    expect(listCompletions({})).toHaveLength(0)
+    expect(listTasks().some((task) => task.content === 'Ativa')).toBe(false)
   })
 })

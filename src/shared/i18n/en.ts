@@ -906,6 +906,18 @@ export const en: Catalog = {
       },
       projectTooDeep: '“{project}”: subproject deeper than 3 levels, placed at the 3rd level',
       viewStyleChanged: '“{project}”: the “{style}” layout does not exist in ReaDo; the project came in as a list',
+      projectNotes: {
+        one: '{count} project comment not imported: ReaDo has no project comments',
+        other: '{count} project comments not imported: ReaDo has no project comments'
+      },
+      locationReminders: {
+        one: '{count} location reminder not imported',
+        other: '{count} location reminders not imported'
+      },
+      reminderNeedsTime: {
+        one: '{count} reminder before the task not imported: the task has no time',
+        other: '{count} reminders before the task not imported: the tasks have no time'
+      },
       projectIcon: '“{project}”: the project icon was not imported'
     }
   },

@@ -883,7 +883,8 @@ export const ptBR = {
       projects: { one: '{count} projeto', other: '{count} projetos' },
       sections: { one: '{count} seção', other: '{count} seções' },
       tasks: { one: '{count} tarefa', other: '{count} tarefas' },
-      labels: { one: '{count} etiqueta', other: '{count} etiquetas' }
+      labels: { one: '{count} etiqueta', other: '{count} etiquetas' },
+      completions: { one: '{count} tarefa concluída no histórico', other: '{count} tarefas concluídas no histórico' }
     },
     skipped: {
       completed: {
@@ -911,6 +912,18 @@ export const ptBR = {
       },
       projectTooDeep: '“{project}”: subprojeto além de 3 níveis, colocado no 3º nível',
       viewStyleChanged: '“{project}”: o layout “{style}” não existe no ReaDo; o projeto entrou como lista',
+      projectNotes: {
+        one: '{count} comentário de projeto não importado: o ReaDo não tem comentários de projeto',
+        other: '{count} comentários de projeto não importados: o ReaDo não tem comentários de projeto'
+      },
+      locationReminders: {
+        one: '{count} lembrete por local não importado',
+        other: '{count} lembretes por local não importados'
+      },
+      reminderNeedsTime: {
+        one: '{count} lembrete antes da tarefa não importado: a tarefa não tem hora',
+        other: '{count} lembretes antes da tarefa não importados: as tarefas não têm hora'
+      },
       projectIcon: '“{project}”: o ícone do projeto não foi importado'
     }
   },

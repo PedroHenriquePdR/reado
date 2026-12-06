@@ -12,7 +12,12 @@ import {
   type TodoistImportTask
 } from '@shared/todoist-import'
 import { MAX_TASK_LEVELS } from '@shared/tree'
-import { mutation } from './db/helpers'
+import { createComment } from './db/comments'
+import { insertCompletionRows } from './db/completions'
+import { completionRow } from './db/completions-backfill'
+import { getSqlite } from './db/database'
+import { logChange, mutation, newId } from './db/helpers'
+import { createReminder } from './db/reminders'
 import { archiveSection } from './db/archive'
 import { createLabel, findLabelByName, updateLabel } from './db/labels'
 import { createProject, updateProject } from './db/projects'
@@ -110,6 +115,7 @@ export function applyTodoistImport(data: TodoistImportData): TodoistImportSummar
       const ordered = [...data.tasks].sort((a, b) => depthOf(a) - depthOf(b) || a.order - b.order)
       const fallbackProjectId = data.projects[0] ? projectIdByKey.get(data.projects[0].key) : undefined
       const taskIdByKey = new Map<string, string>()
+      let remindersWithoutTime = 0
       const labelNames = new Set<string>()
 
       for (const task of ordered) {
@@ -144,6 +150,46 @@ export function applyTodoistImport(data: TodoistImportData): TodoistImportSummar
           labelNames: task.labels
         })
         taskIdByKey.set(task.key, created.id)
+
+        // Notes are comments (decision 11); reminders as they were (plan E35b).
+        for (const comment of task.comments ?? []) createComment({ taskId: created.id, content: comment })
+        for (const reminder of task.reminders ?? []) {
+          if ('relativeMinutes' in reminder && !created.dueDatetime) {
+            remindersWithoutTime += 1
+            continue
+          }
+          createReminder({ taskId: created.id, ...reminder })
+        }
+      }
+      if (remindersWithoutTime > 0) warnings.push({ code: 'reminderNeedsTime', count: remindersWithoutTime })
+
+      // Completed tasks go to the completions history only, as one undo item.
+      const completionRows = (data.completions ?? [])
+        .map((item, index) =>
+          completionRow(
+            newId(),
+            {
+              id: `todoist-completed-${index}`,
+              projectId: item.projectKey === TODOIST_INBOX ? null : (projectIdByKey.get(item.projectKey) ?? null),
+              content: item.content,
+              priority: item.priority,
+              dueDate: null,
+              isRecurring: false
+            },
+            item.completedAt
+          )
+        )
+        .filter((row): row is NonNullable<typeof row> => row !== null)
+      if (completionRows.length > 0) {
+        insertCompletionRows(completionRows)
+        logChange(getSqlite(), 'task', completionRows[0].id, 'update', {
+          undoable: true,
+          action: 'update',
+          label: 'Importar do Todoist',
+          before: [],
+          after: [],
+          completions: { added: completionRows, removed: [] }
+        })
       }
 
       // Archived sections go archived with their tasks (plan E25a, E35b).
@@ -157,6 +203,7 @@ export function applyTodoistImport(data: TodoistImportData): TodoistImportSummar
         sections: sectionIdByKey.size,
         tasks: taskIdByKey.size,
         labels: labelNames.size,
+        completions: completionRows.length,
         skipped: data.skipped,
         warnings
       }
