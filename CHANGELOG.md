@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Documentação e screenshots (E10)
+
+- Screenshots refeitas com o diálogo de Preferências novo (o script abre a Caixa de entrada, porque o app agora começa em Hoje).
+- README, matriz de testes manuais e auditoria apontam para as seções novas das Preferências (Backups, Atualizações).
+- Guia de desenvolvimento: as regras de i18n da v0.9.0, os helpers novos de E2E e três armadilhas (aceleradores de menu, atalho global que captura a tecla, Esc dentro de diálogo).
+
 ### Diálogos do sistema e atualizações no idioma da interface (E27c2, parte 3)
 
 - **Diálogos de arquivo:** anexar, exportar, importar e mesclar backup, exportar atividade e escolher a pasta do backup, no idioma escolhido. O nome sugerido para o Markdown da Atividade também segue o idioma.

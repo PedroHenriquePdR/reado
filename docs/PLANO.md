@@ -1896,4 +1896,12 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **`bootT()`** (override, senão o idioma do sistema): é para o aviso de banco mais novo, que aparece antes de o banco abrir, quando o `mainT()` não pode ler a preferência.
   - **Namespace `system`:** `newerDatabase`, `dialogs` e `updates`. O ratchet continua em 18 (os textos do main não eram contados).
   - **Sem teste automático do comportamento:** diálogos nativos e o servidor de atualizações não rodam no E2E. A completude do catálogo cobre as chaves; a linha 1.2b da matriz cobre o Windows em inglês.
-- [ ] Próximo: E10 final (textos, docs e screenshots da v0.9.0).
+- [x] E10 da v0.9.0, commit `docs: textos, guia e screenshots da v0.9.0 (E10)`.
+  - **`npm run screenshots`:** o script passou a clicar na Caixa de entrada (o app abre em Hoje) e a abrir Atualizações pela navegação do diálogo novo. As 8 fotos foram refeitas e conferidas (Preferências e Caixa de entrada vistas).
+    - A versão na foto 07 ainda é v0.8.0; refazer depois de subir para 0.9.0, no preparo da release.
+  - **Docs:**
+    - README, matriz manual, auditoria e DESENVOLVIMENTO deixaram de citar "Preferências → Dados";
+    - MILESTONES marca as etapas da v0.9.0 como feitas;
+    - o DESENVOLVIMENTO ganhou as regras de i18n (`useT`/`uiT`/`intlLocale`/`mainT`/`bootT`, plural, o teste de completude), os helpers novos de E2E e três armadilhas.
+  - **Itens antigos do E10:** os do código já tinham saído nas versões anteriores; o "Esta semana" e os exemplos do filtro agora seguem o idioma.
+- [ ] Próximo: preparo do E3 (assinatura), depois o passe E36/a11y, o M7 e a release (só com OK).

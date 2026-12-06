@@ -9,7 +9,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 1. Baixe o instalador da release (ou o artefato do CI da tag) e confira o SHA-256 em `docs/SHA256SUMS-vX.Y.Z.txt`.
 2. Gere a massa de dados do dia: `npm run screenshots -- --demo-backup=demo-backup.json`. As datas são relativas a hoje, então gere no dia do teste.
 3. Siga as etapas na ordem. Marque cada uma com ✅, ⚠️ ou ❌ e anote a evidência: um print, um trecho do log ou um número.
-4. Para qualquer problema, anexe a pasta de registros: Preferências → Dados → Registros do app → Abrir pasta. Os registros podem conter nomes de tarefas.
+4. Para qualquer problema, anexe a pasta de registros: Preferências → Backups → Registros do app → Abrir pasta. Os registros podem conter nomes de tarefas.
 5. Abra uma issue por problema, com o modelo do fim deste documento, e atualize a tabela “Validado em”.
 
 ## Validado em
@@ -49,7 +49,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
-| 2.1 | Preferências → Dados → Importar → `demo-backup.json` | Projetos Trabalho, Pessoal e Lançamento do produto. Cópia de segurança em `%APPDATA%\ReaDo\backups\pre-import` | | |
+| 2.1 | Preferências → Backups → Importar → `demo-backup.json` | Projetos Trabalho, Pessoal e Lançamento do produto. Cópia de segurança em `%APPDATA%\ReaDo\backups\pre-import` | | |
 | 2.2 | Importar do Todoist → `fixtures/todoist-sync-sample.json` | Relatório: 2 projetos, 1 seção, 6 tarefas, 2 etiquetas, concluídas/excluídas/arquivadas contadas e 1 aviso de repetição | | |
 | 2.3 | Ctrl+Z logo depois | Importação inteira desfeita num passo | | |
 
@@ -153,7 +153,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
-| 13.1 | Preferências → Verificar atualizações | Mostra a versão mais nova ou “atualizado” | | |
+| 13.1 | Preferências → Atualizações → Verificar agora | Mostra a versão mais nova ou “atualizado” | | |
 | 13.2 | Com atualização disponível: baixar e fechar o app | Não instala ao sair; só pelo botão “Instalar e reiniciar” | | |
 | 13.3 | Sem rede: verificar | Mensagem de erro; o resto do app segue normal | | |
 
@@ -161,7 +161,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
-| 14.1 | Preferências → Dados → Registros do app → Abrir pasta | Pasta `logs` com `main.log` e a linha de início de hoje | | |
+| 14.1 | Preferências → Backups → Registros do app → Abrir pasta | Pasta `logs` com `main.log` e a linha de início de hoje | | |
 
 ### 15. Uso do dia a dia
 
@@ -181,7 +181,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 1. …
 **Esperado:** …
 **Aconteceu:** …
-**Evidência:** print ou vídeo; pasta de registros (Preferências → Dados → Registros do app)
+**Evidência:** print ou vídeo; pasta de registros (Preferências → Backups → Registros do app)
 **Frequência:** sempre / às vezes / uma vez
 ```
 

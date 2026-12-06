@@ -128,7 +128,7 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 4. **Linux:** dê permissão de execução ao AppImage e abra.
 5. **Ubuntu/Debian:** `sudo apt install ./ReaDo-<versão>-amd64.deb`.
 
-O banco é criado vazio em cada instalação. Para levar dados de outra instalação, use **Preferências → Dados → Importar** ou **Mesclar**.
+O banco é criado vazio em cada instalação. Para levar dados de outra instalação, use **Preferências → Backups → Importar** ou **Mesclar**.
 
 ## Atualizações
 

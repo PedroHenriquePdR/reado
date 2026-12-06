@@ -89,7 +89,7 @@ A validação de versão e a transação de importação impedem que um arquivo
 inválido apague o banco. A importação também executa `foreign_key_check` e
 restaura anexos somente depois de validar o backup.
 
-A mesclagem incremental (`--merge-backup` ou **Preferências → Dados → Mesclar**)
+A mesclagem incremental (`--merge-backup` ou **Preferências → Backups → Mesclar**)
 não remove nem substitui registros existentes. Ela reutiliza etiquetas com o
 mesmo nome, remapeia os vínculos `task_labels`, ignora IDs já existentes e
 mantém as preferências atuais.
