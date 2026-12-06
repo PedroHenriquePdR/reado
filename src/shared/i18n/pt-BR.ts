@@ -100,6 +100,7 @@ export const ptBR = {
     dragMove: 'Mover para outro lugar',
     dragDrop: 'Soltar',
     dragCancel: 'Devolver ao lugar onde estava',
+    dragToSidebar: 'Levar à barra lateral e voltar',
     then: 'depois',
     groups: {
       desktop: 'Desktop',
@@ -142,6 +143,9 @@ export const ptBR = {
     outside: '{item} não está sobre um lugar para soltar.',
     end: '{item} solto sobre {target}.',
     dropped: '{item} solto.',
+    sidebarOver: 'Na barra lateral: {target}. Espaço solta aqui; F6 volta para a lista.',
+    sidebarBack: 'De volta à lista.',
+    sidebarDropped: 'Solto em {target}.',
     cancel: 'Arrasto cancelado. {item} voltou ao lugar.'
   },
   taskMenu: {

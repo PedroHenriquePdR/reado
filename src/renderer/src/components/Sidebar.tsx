@@ -76,13 +76,16 @@ interface NavItemProps {
   count?: number
   active: boolean
   onClick: () => void
+  /** Takes a dropped task (plan E41f): 'inbox' or 'today'. */
+  dropTarget?: string
 }
 
-function NavItem({ icon, label, count, active, onClick }: NavItemProps): React.JSX.Element {
+function NavItem({ icon, label, count, active, onClick, dropTarget }: NavItemProps): React.JSX.Element {
   return (
     <button
       className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
       onClick={onClick}
+      data-drop-target={dropTarget}
       aria-current={active ? 'page' : undefined}
     >
       <span className={styles.navIcon}>{icon}</span>
@@ -191,6 +194,7 @@ function SortableProjectRow({
         className={`${styles.projectItem} ${active ? styles.projectItemActive : ''}`}
         onClick={onSelect}
         aria-current={active ? 'page' : undefined}
+        data-drop-target={`project:${project.id}`}
       >
         <Hash size={14} style={{ color: colorVar(project.color) }} />
         <span className={styles.navLabel}>{project.name}</span>
@@ -597,6 +601,7 @@ export function Sidebar(): React.JSX.Element {
         <NavItem
           icon={<Inbox size={16} />}
           label={t('sidebar.inbox')}
+          dropTarget="inbox"
           count={counts.inbox}
           active={isView(activeView, 'inbox')}
           onClick={() => setActiveView({ type: 'inbox' })}
@@ -604,6 +609,7 @@ export function Sidebar(): React.JSX.Element {
         <NavItem
           icon={<CalendarDays size={16} />}
           label={t('sidebar.today')}
+          dropTarget="today"
           count={counts.today}
           active={isView(activeView, 'today')}
           onClick={() => setActiveView({ type: 'today' })}

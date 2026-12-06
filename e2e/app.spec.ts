@@ -2849,4 +2849,44 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('soltar tarefa na barra lateral: F6 no arrasto pelo teclado e o mouse em Hoje (E41f)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Destino E2E')
+      await createProject(page, 'Origem E2E')
+      await page.getByRole('button', { name: /Origem E2E/ }).first().click()
+      await addTask(page, 'Viajante E2E')
+      await addTask(page, 'Lápis E2E')
+      const rows = page.locator('[data-task-id]')
+      const sidebarLive = page.locator('[data-sidebar-drop-live]')
+
+      // Keyboard: pick up, F6 to the sidebar, arrows to the project, Space.
+      await rows.filter({ hasText: 'Viajante E2E' }).locator('[data-row-focus]').focus()
+      await page.keyboard.press('Shift+Space')
+      await expect(page.locator('[aria-live]').filter({ hasText: /está sobre/ })).toBeVisible()
+      await page.keyboard.press('F6')
+      await expect(sidebarLive).toContainText('Na barra lateral:')
+      for (let step = 0; step < 10; step += 1) {
+        if ((await sidebarLive.textContent())?.includes('Destino E2E')) break
+        await page.keyboard.press('ArrowDown')
+      }
+      await expect(sidebarLive).toContainText('Na barra lateral: Destino E2E')
+      await page.keyboard.press('Space')
+      await expect(rows.filter({ hasText: 'Viajante E2E' })).toHaveCount(0)
+      await page.getByRole('button', { name: /Destino E2E/ }).first().click()
+      await expect(rows.filter({ hasText: 'Viajante E2E' })).toHaveCount(1)
+
+      // Mouse: dragging onto Today gives today's date.
+      await page.getByRole('button', { name: /Origem E2E/ }).first().click()
+      const grip = rows.filter({ hasText: 'Lápis E2E' }).getByRole('button', { name: 'Mover tarefa' })
+      const today = page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Hoje/ })
+      await dragTo(page, grip, today)
+      await today.click()
+      await expect(rows.filter({ hasText: 'Lápis E2E' })).toHaveCount(1)
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

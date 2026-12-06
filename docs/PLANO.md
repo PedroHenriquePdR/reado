@@ -1273,4 +1273,10 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **No E2E:** o dnd-kit liga as setas um instante depois de pegar a tarefa, sem sinal observável. O teste aperta a seta até o anúncio mudar; uma tecla perdida não move nada. Ficou estável em 4 repetições.
   - **Fica para a parte 5:** soltar uma tarefa num projeto da barra lateral (com `F6` no teclado, e também com o mouse). Hoje a barra lateral tem um `DndContext` próprio, e isso pede um contexto comum no `App`.
   - **Testes:** casamento de `Shift+Espaço` e `Espaço` no unit; 1 E2E (pegar, mover, soltar; pegar, mover, `Esc`).
-- [ ] Próximo: E41 parte 5 (f restante: soltar tarefa num projeto da barra lateral, com `F6` e com o mouse).
+- [x] E41 parte 5 (f restante), commit `feat: soltar tarefas na barra lateral (E41)`. **E41 concluída**, com o E20i; só o `d`/`Shift+D` (prazo) fica para o E42 e o `g c` para o E44f.
+  - **Sem `DndContext` comum:** a barra lateral marca os alvos com `data-drop-target` (`inbox`, `today`, `project:<id>`).
+    - Mouse: o `onDragMove` do `MainView` acha o alvo pelo ponteiro (`elementsFromPoint`).
+    - Teclado: um listener em captura, só durante um arrasto iniciado pelo teclado, trata `F6`, as setas, `Espaço`/`Enter` e `Esc`. Ao soltar, ele encerra o arrasto do dnd-kit com um `Escape` sintético e move a tarefa.
+  - **`lib/sidebarDrop.ts`:** `sidebarDropAction` (Entrada e projeto chamam `moveTasks` no nível de cima e sem seção; Hoje usa o `bulkTasks` `schedule`, que mantém a hora) e os helpers de DOM. O anúncio vai para uma região "live" própria.
+  - **Testes:** 1 unit e 1 E2E (teclado até um projeto; mouse em Hoje). O mutante sem `onDragMove` foi morto no E2E (renderer trocado numa cópia do `app.asar`).
+- [ ] Próximo: E42 (prazo; migração v15).

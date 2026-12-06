@@ -99,6 +99,7 @@ export const en: Catalog = {
     dragMove: 'Move it to another place',
     dragDrop: 'Drop it',
     dragCancel: 'Put it back where it was',
+    dragToSidebar: 'Take it to the sidebar and back',
     then: 'then',
     groups: {
       desktop: 'Desktop',
@@ -141,6 +142,9 @@ export const en: Catalog = {
     outside: '{item} is not over a place to drop.',
     end: '{item} dropped on {target}.',
     dropped: '{item} dropped.',
+    sidebarOver: 'In the sidebar: {target}. Space drops it here; F6 goes back to the list.',
+    sidebarBack: 'Back in the list.',
+    sidebarDropped: 'Dropped on {target}.',
     cancel: 'Dragging cancelled. {item} went back.'
   },
   taskMenu: {

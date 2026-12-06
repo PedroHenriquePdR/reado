@@ -10,6 +10,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragMoveEvent,
   type DragStartEvent
 } from '@dnd-kit/core'
 import {
@@ -86,7 +87,9 @@ import {
   withoutDescendants
 } from '../lib/taskTree'
 import { quickAddDefaults } from '../lib/viewDefaults'
+import { formatDateKey } from '@shared/date'
 import { extendSelection, selectRange } from '../lib/selection'
+import { markSidebarDropTarget, sidebarDropAction, sidebarDropTargetAt, sidebarDropTargets } from '../lib/sidebarDrop'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 import { BoardView } from './BoardView'
 import { BulkActionBar } from './BulkActionBar'
@@ -285,12 +288,94 @@ export function MainView(): React.JSX.Element {
     isManualOrder(viewOptions) && activeView.type !== 'label' && activeView.type !== 'filter'
   const canNest = canDrag && (activeView.type === 'project' || activeView.type === 'inbox')
 
+  // Dropping on the sidebar (plan E41f): the item under the pointer, or the
+  // one chosen with F6 and the arrows in a keyboard drag.
+  const sidebarTargetRef = useRef<HTMLElement | null>(null)
+  const [sidebarAnnouncement, setSidebarAnnouncement] = useState('')
+  const setSidebarTarget = (target: HTMLElement | null): void => {
+    sidebarTargetRef.current = target
+    markSidebarDropTarget(target)
+  }
+  const dropOnSidebar = async (taskId: string, target: HTMLElement): Promise<void> => {
+    const action = sidebarDropAction(target.dataset.dropTarget ?? '', [taskId], formatDateKey(new Date()))
+    if (!action) return
+    if (action.kind === 'move') await moveTasks(action.input)
+    else await useAppStore.getState().bulkTasks({ action: 'schedule', ids: action.ids, dueDate: action.dueDate })
+    setSidebarAnnouncement(t('dnd.sidebarDropped', { target: target.textContent?.trim() ?? '' }))
+  }
+
+  // Keyboard drag (plan E41f): F6 takes the task to the sidebar and back;
+  // there the arrows choose the item, Space or Enter drops, Esc cancels.
+  const keyboardDragRef = useRef(false)
+  useEffect(() => {
+    if (!activeTaskId || !keyboardDragRef.current) return
+    let index = -1
+    const announce = (target: HTMLElement | null): void =>
+      setSidebarAnnouncement(
+        target ? t('dnd.sidebarOver', { target: target.textContent?.trim() ?? '' }) : t('dnd.sidebarBack')
+      )
+    const onKeyDown = (event: KeyboardEvent): void => {
+      const targets = sidebarDropTargets()
+      if (event.key === 'F6') {
+        event.preventDefault()
+        event.stopPropagation()
+        if (index < 0 && targets.length > 0) {
+          index = 0
+          setSidebarTarget(targets[0])
+          announce(targets[0])
+        } else {
+          index = -1
+          setSidebarTarget(null)
+          announce(null)
+        }
+        return
+      }
+      if (index < 0) return
+      if (event.key === 'Escape') {
+        index = -1
+        setSidebarTarget(null)
+        return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        index = Math.min(Math.max(index + (event.key === 'ArrowDown' ? 1 : -1), 0), targets.length - 1)
+        setSidebarTarget(targets[index])
+        announce(targets[index])
+      } else if (event.key === ' ' || event.key === 'Enter') {
+        const target = targets[index]
+        const taskId = activeTaskId
+        index = -1
+        setSidebarTarget(null)
+        // End dnd-kit's drag without its drop, then move the task.
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
+        if (target) void dropOnSidebar(taskId, target)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [activeTaskId])
+
   const handleDragStart = (event: DragStartEvent): void => {
     setActiveTaskId(String(event.active.id))
+    keyboardDragRef.current = event.activatorEvent instanceof KeyboardEvent
+    setSidebarTarget(null)
+  }
+
+  const handleDragMove = (event: DragMoveEvent): void => {
+    const start = event.activatorEvent
+    if (!(start instanceof PointerEvent || start instanceof MouseEvent)) return
+    setSidebarTarget(sidebarDropTargetAt(start.clientX + event.delta.x, start.clientY + event.delta.y))
   }
 
   const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
     setActiveTaskId(null)
+    const sidebarTarget = sidebarTargetRef.current
+    if (sidebarTarget) {
+      setSidebarTarget(null)
+      await dropOnSidebar(String(event.active.id), sidebarTarget)
+      return
+    }
     const { active, over, delta } = event
     if (!over) return
 
@@ -945,8 +1030,12 @@ export function MainView(): React.JSX.Element {
         collisionDetection={closestCenter}
         accessibility={dndA11y}
         onDragStart={handleDragStart}
+        onDragMove={handleDragMove}
         onDragEnd={(event) => void handleDragEnd(event)}
-        onDragCancel={() => setActiveTaskId(null)}
+        onDragCancel={() => {
+          setActiveTaskId(null)
+          setSidebarTarget(null)
+        }}
       >
         <div className={styles.scroll}>
           <div className={styles.content} onKeyDown={onListKeyDown}>
@@ -1015,6 +1104,9 @@ export function MainView(): React.JSX.Element {
               <AddTaskFooter defaults={defaults} addRequest={addTargetIndex < 0 ? addRequest : null} />
             ) : null}
           </div>
+        </div>
+        <div className={styles.srOnly} aria-live="assertive" data-sidebar-drop-live="">
+          {sidebarAnnouncement}
         </div>
         <DragOverlay dropAnimation={null}>
           {activeTask ? (

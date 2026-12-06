@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Soltar tarefas na barra lateral (E41, parte 5)
+
+- **Com o mouse:** arraste uma tarefa até a Caixa de entrada ou até um projeto da barra lateral e ela vai para lá; solte em Hoje e ela ganha a data de hoje, como no Todoist. O item embaixo do ponteiro fica destacado.
+- **Pelo teclado:** durante o arrasto (`Shift+Espaço`), `F6` leva a tarefa para a barra lateral. As setas escolhem o item, `Espaço` ou `Enter` soltam e `F6` volta para a lista. O leitor de tela anuncia o item escolhido.
+
 ### Mover tarefas pelo teclado (E41, parte 4)
 
 - **`Shift+Espaço`:** pega a tarefa em foco, como no Todoist. As setas levam a tarefa para outro lugar, `Espaço` solta e `Esc` devolve ao lugar onde estava. Os anúncios do leitor de tela dizem onde ela está.

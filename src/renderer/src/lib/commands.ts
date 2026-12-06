@@ -110,6 +110,7 @@ export const COMMANDS = [
   // Move by keyboard (plan E41f)
   { id: 'pickUp', scope: 'task', bindings: [{ key: ' ', shift: true }], label: 'commands.pickUp', group: 'moveByKeyboard' },
   { id: 'dragMove', scope: 'help', bindings: [{ key: 'arrowup' }, { key: 'arrowdown' }], label: 'commands.dragMove', group: 'moveByKeyboard' },
+  { id: 'dragToSidebar', scope: 'help', bindings: [{ key: 'f6' }], label: 'commands.dragToSidebar', group: 'moveByKeyboard' },
   { id: 'dragDrop', scope: 'help', bindings: [{ key: ' ' }], label: 'commands.dragDrop', group: 'moveByKeyboard' },
   { id: 'dragCancel', scope: 'help', bindings: [{ key: 'escape' }], label: 'commands.dragCancel', group: 'moveByKeyboard' },
   // Add task
