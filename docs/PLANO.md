@@ -1856,4 +1856,22 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 2 E2E: autostart gravado, `--hidden` e removido; e a bandeja montada com a tarefa de hoje cortada em 50 caracteres (o teste registra o último template, porque o Electron não expõe a bandeja).
     - Nesta sessão a bandeja existe, então o caminho "janela escondida" foi testado de verdade.
   - **Manual:** linhas 8.2 e 8.3 da matriz (Windows). O menu nativo da bandeja não foi visto em foto aqui.
-- [ ] Próximo: E27c2 (inglês completo e seletor de idioma).
+- [x] E27c2, parte 1 (infraestrutura), commit `feat: seletor de idioma e datas no idioma da interface (E27c2)`.
+  - **Medição antes:**
+    - o `en` tinha 964 de 992 chaves (faltavam histórico, erros e importação do Todoist);
+    - a varredura com o parser do `check-i18n` achou uns 440 literais com cara de português fora do catálogo, contra os 199 contados pelo ratchet. Muitos são textos de reserva de erros e de histórico que já têm código ou chave;
+    - a foto da interface em inglês mostrou o título da visão, a lista e o painel da tarefa ainda em português.
+  - **Feito:**
+    - `en` completo, com teste de todas as chaves e dos mesmos `{parâmetros}`;
+    - `createTranslatorFrom` testa a reserva do pt-BR com um catálogo parcial;
+    - `lib/locale.ts` (`setUiLanguage`, `intlLocale`, `uiT`) para o código fora do React;
+    - `format.ts` com formatadores em cache por idioma (mantém a otimização do E36) e "Today", "Tomorrow" e "Yesterday" do catálogo;
+    - os `Intl.DateTimeFormat('pt-BR')` do calendário, dos lembretes, do painel, de Arquivados e dos números passaram a usar `intlLocale()`;
+    - o App define o idioma antes de renderizar e remonta a árvore na troca (`key`), para nenhuma data memorizada ficar no idioma antigo.
+  - **Seletor** em Geral, o primeiro campo, como no original. Os nomes dos idiomas aparecem cada um no próprio idioma, nos dois catálogos.
+  - **Decisão 7:** o main marca `language: system` quando o `reado.db` não existia antes de abrir. Testes de banco (em memória) não mudam.
+  - **Troca no main:** `languageChanged` remonta o menu da aplicação e a bandeja.
+  - **Testes:**
+    - unit: completude do `en` (falhava com 28 chaves), reserva com catálogo parcial e datas em inglês, vermelhos antes;
+    - 1 E2E: perfil novo nasce com `system`; perfil em pt-BR sem o `READO_LANGUAGE` troca para English (navegação, menu da aplicação, "Today · Dec 6" em Em breve) e volta.
+- [ ] Próximo: E27c2, parte 2 (os textos fixos do renderer para o catálogo, componente por componente, baixando o ratchet), depois a parte 3 (main: diálogos, notificações e textos de reserva) e o smoke E2E em inglês.

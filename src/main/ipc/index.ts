@@ -155,6 +155,8 @@ export interface DesktopActions {
   applyLoginItem: () => void
   /** Data or settings changed: the tray menu is built again (E51g). */
   dataChanged: () => void
+  /** The interface language changed: menus and tray again (plan E27c2). */
+  languageChanged: () => void
   /** Opens userData/logs in the file manager; '' or the error text (E2d). */
   openLogs: () => Promise<string>
 }
@@ -317,6 +319,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     }
     // The tray shows the sidebar's views and "Manter na bandeja" (E51g).
     desktop.dataChanged()
+    if (patch.language !== undefined) desktop.languageChanged()
     if (patch.autoBackup !== undefined || patch.backupFolder !== undefined) {
       runAutoBackup()
     }

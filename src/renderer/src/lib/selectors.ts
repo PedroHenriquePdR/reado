@@ -8,7 +8,6 @@ import type {
   Section,
   Task
 } from '@shared/types'
-import { createTranslator } from '@shared/i18n'
 import { buildProjectRows } from '@shared/project-tree'
 import {
   DEFAULT_VIEW_OPTIONS,
@@ -21,8 +20,8 @@ import {
 } from '@shared/view-options'
 import { formatFilterIssue, runFilter, type FilterIssue } from './filter'
 import { completedDateKey, formatGroupTitle, taskDueDateKey } from './format'
+import { uiT } from './locale'
 
-const ptBR = createTranslator('pt-BR')
 
 export interface TaskNode extends Task {
   children: TaskNode[]
@@ -537,7 +536,7 @@ function buildBaseViewData(
       emptyTitle: result.error ? 'Consulta inválida' : 'Nenhuma tarefa encontrada',
       // pt-BR like the other texts of this module until E27c2 passes a translator.
       emptyDescription: result.error
-        ? formatFilterIssue(result.error, ptBR)
+        ? formatFilterIssue(result.error, uiT())
         : 'Ajuste a consulta do filtro para ver outras tarefas.'
     }
   }

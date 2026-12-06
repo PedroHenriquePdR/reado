@@ -1,4 +1,5 @@
 import { drawBadge } from './lib/badgeImage'
+import { setUiLanguage } from './lib/locale'
 import { resolveDeepLinkTarget } from './lib/deepLinkTarget'
 import { useEffect, useMemo, useRef } from 'react'
 import { CheckCircle2, PanelLeft, RefreshCw } from 'lucide-react'
@@ -72,6 +73,9 @@ export default function App(): React.JSX.Element {
   )
 
   const t = useT()
+  // Formatters and selectors outside React follow the interface language
+  // (plan E27c2); set before the children render.
+  setUiLanguage(t.language)
 
   useKeyboardShortcuts()
 
@@ -182,7 +186,9 @@ export default function App(): React.JSX.Element {
   }
 
   return (
-    <div className={styles.shell}>
+    // Changing the language remounts the app, so no memoized date or label
+    // stays in the previous language (plan E27c2).
+    <div className={styles.shell} key={t.language}>
       <Sidebar />
       <main className={styles.main} data-region="view">
         {!sidebarOpen ? (

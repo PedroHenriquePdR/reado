@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Seletor de idioma e datas no idioma da interface (E27c2, parte 1)
+
+- **Idioma** em Preferências → Geral, o primeiro campo, como no Todoist: Seguir o sistema, Português (Brasil) ou English. A troca vale na hora, inclusive para o menu da aplicação e a bandeja.
+- **Instalações novas** seguem o idioma do sistema; as que já existiam continuam em português até a pessoa trocar.
+- **Datas** ("Today", "Dec 7", horas e meses) seguem o idioma da interface.
+- O catálogo em inglês está completo. Alguns textos da interface ainda aparecem em português no inglês; eles vão para o catálogo na próxima parte.
+
 ### Bandeja como a do Todoist e iniciar com o sistema no Linux (E51, parte 2)
 
 - **Bandeja:**

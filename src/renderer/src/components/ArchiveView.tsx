@@ -7,6 +7,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { Menu } from './Menu'
 import { isMenuKey } from './TaskMenuArea'
 import styles from './ArchiveView.module.css'
+import { intlLocale } from '../lib/locale'
 
 export function ArchiveView(): React.JSX.Element {
   const archiveSnapshot = useAppStore((state) => state.archiveSnapshot)
@@ -148,7 +149,7 @@ export function ArchiveView(): React.JSX.Element {
 function formatDate(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('pt-BR', {
+  return new Intl.DateTimeFormat(intlLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric'

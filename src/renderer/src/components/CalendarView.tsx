@@ -27,6 +27,7 @@ import { durationEnd, resizedDuration, weekBlockHeight } from '../lib/duration'
 import { useAppStore } from '../store/appStore'
 import { TaskMenuArea } from './TaskMenuArea'
 import styles from './CalendarView.module.css'
+import { intlLocale } from '../lib/locale'
 
 interface CalendarViewProps {
   tasks: Task[]
@@ -46,7 +47,7 @@ function storedMode(): CalendarMode {
 }
 
 /** "4 de dezembro", for labels read aloud. */
-const spokenDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' })
+const spokenDate = { format: (date: Date) => new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'long' }).format(date) }
 
 /** Tasks shown in a cell before "+N mais" (plan E23c). */
 const VISIBLE_PER_DAY = 3
@@ -119,7 +120,7 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
   const title =
     mode === 'week'
       ? weekTitle(first, last)
-      : capitalize(new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(anchorDate))
+      : capitalize(new Intl.DateTimeFormat(intlLocale(), { month: 'long', year: 'numeric' }).format(anchorDate))
 
   // Next occurrences of recurring tasks in the days shown (plan E23h).
   const future = useMemo(() => {
@@ -254,7 +255,7 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
             className={clsx(styles.gridBox, mode === 'week' && styles.gridBoxWeek)}
           >
             <div role="row" className={styles.weekdays}>
-              {weekdayNames(weekStartsOn, 'pt-BR').map((label, index) => (
+              {weekdayNames(weekStartsOn, intlLocale()).map((label, index) => (
                 <div key={label} role="columnheader" className={styles.weekday}>
                   {label}
                   {mode === 'week' ? ` ${parseDateKey(weeks[0][index]).getDate()}` : null}
@@ -317,7 +318,7 @@ function capitalize(value: string): string {
 
 /** "30 nov – 6 dez 2026". */
 function weekTitle(first: string, last: string): string {
-  const short = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' })
+  const short = new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short' })
   const clean = (date: Date): string => short.format(date).replace(' de ', ' ').replace('.', '')
   const end = parseDateKey(last)
   return `${clean(parseDateKey(first))} – ${clean(end)} ${end.getFullYear()}`

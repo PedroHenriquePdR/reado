@@ -1,8 +1,8 @@
 import type { Catalog } from './index'
 
 /**
- * English catalog. Partial until v0.6.0 (plan E27c2): missing keys fall
- * back to pt-BR, and the language selector stays hidden until it is complete.
+ * English catalog, complete since plan E27c2 (a test checks every pt-BR key
+ * and its parameters); pt-BR stays the fallback.
  */
 export const en: Catalog = {
   common: {
@@ -829,6 +829,16 @@ export const en: Catalog = {
       taupe: 'taupe'
     }
   },
+  /** Each language in its own name, in every catalog (plan E27c2). */
+  languages: {
+    ptBR: 'Português (Brasil)',
+    en: 'English'
+  },
+  dates: {
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+    yesterday: 'Yesterday'
+  },
   print: {
     boardNote: 'The board does not print. Switch the layout to List to print.'
   },
@@ -924,6 +934,8 @@ export const en: Catalog = {
       updates: 'Updates'
     },
     general: {
+      language: 'Language',
+      languageSystem: 'Follow the system',
       startPage: 'Home view',
       dateTime: 'Date and time',
       dateFormat: 'Date format',
@@ -1021,7 +1033,9 @@ export const en: Catalog = {
       projects: { one: '{count} project', other: '{count} projects' },
       sections: { one: '{count} section', other: '{count} sections' },
       tasks: { one: '{count} task', other: '{count} tasks' },
-      labels: { one: '{count} label', other: '{count} labels' }
+      labels: { one: '{count} label', other: '{count} labels' },
+      completions: { one: '{count} completed task in the history', other: '{count} completed tasks in the history' },
+      alreadyImported: { one: '{count} item already imported before', other: '{count} items already imported before' }
     },
     skipped: {
       completed: { one: '{count} completed task not imported', other: '{count} completed tasks not imported' },
@@ -1112,7 +1126,8 @@ export const en: Catalog = {
       },
       template: {
         create: { one: 'Save template', other: 'Save templates' },
-        delete: { one: 'Delete template', other: 'Delete templates' }
+        delete: { one: 'Delete template', other: 'Delete templates' },
+        apply: { one: 'Create project from template', other: 'Create projects from template' }
       },
       comment: {
         update: { one: 'Edit comment', other: 'Edit comments' },
@@ -1123,17 +1138,38 @@ export const en: Catalog = {
         update: { one: 'Edit task', other: 'Edit tasks' },
         complete: { one: 'Complete task', other: 'Complete tasks' },
         reopen: { one: 'Reopen task', other: 'Reopen tasks' },
+        advanceRecurrence: { one: 'Advance recurrence', other: 'Advance recurrences' },
         delete: { one: 'Delete task', other: 'Delete tasks' },
         duplicate: { one: 'Duplicate task', other: 'Duplicate tasks' },
         move: { one: 'Move task', other: 'Move tasks' },
+        reorder: { one: 'Reorder task', other: 'Reorder tasks' },
         archive: { one: 'Archive task', other: 'Archive tasks' },
         restore: { one: 'Restore task', other: 'Restore tasks' },
         schedule: { one: 'Reschedule task', other: 'Reschedule tasks' },
         postpone: { one: 'Postpone task', other: 'Postpone tasks' },
         completeForever: { one: 'Complete forever', other: 'Complete forever' },
-        priorityReview: { one: 'Review P1 priority', other: 'Review P1 priorities' }
+        priority: { one: 'Change priority', other: 'Change priorities' },
+        priorityReview: { one: 'Review P1 priority', other: 'Review P1 priorities' },
+        labels: { one: 'Change labels', other: 'Change labels' }
       },
-      todoist: { import: { one: 'Import from Todoist', other: 'Import from Todoist' } }
+      project: {
+        create: { one: 'Create project', other: 'Create projects' },
+        update: { one: 'Edit project', other: 'Edit projects' },
+        reorder: { one: 'Reorder projects', other: 'Reorder projects' },
+        move: { one: 'Move project', other: 'Move projects' },
+        delete: { one: 'Delete project', other: 'Delete projects' },
+        archive: { one: 'Archive project', other: 'Archive projects' },
+        restore: { one: 'Restore project', other: 'Restore projects' },
+        duplicate: { one: 'Duplicate project', other: 'Duplicate projects' }
+      },
+      label: {
+        create: { one: 'Create label', other: 'Create labels' },
+        update: { one: 'Edit label', other: 'Edit labels' },
+        reorder: { one: 'Reorder labels', other: 'Reorder labels' },
+        delete: { one: 'Delete label', other: 'Delete labels' }
+      },
+      todoist: { import: { one: 'Import from Todoist', other: 'Import from Todoist' } },
+      legacy: { one: 'Change', other: 'Changes' }
     }
   },
   errors: {
@@ -1163,6 +1199,18 @@ export const en: Catalog = {
       noContentColumn: 'The CSV has no CONTENT column',
       invalidJson: 'The file is not valid JSON',
       noTasks: 'The JSON has no tasks (items or tasks)'
+    },
+    label: { notFound: 'Label not found' },
+    filter: { notFound: 'Filter not found' },
+    template: { notFound: 'Template not found' },
+    attachment: {
+      notFound: 'Attachment not found',
+      expired: 'The attachment expired; choose the file again',
+      missing: 'The attachment file was not found'
+    },
+    history: {
+      invalid: 'This change could not be applied and was removed from the history.',
+      applyFailed: 'This change could not be applied and was removed from the history.'
     }
   }
 }

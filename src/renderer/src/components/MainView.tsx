@@ -115,6 +115,7 @@ import { TaskComposer } from './TaskComposer'
 import { TaskRow } from './TaskRow'
 import { ViewOptionsButton } from './ViewOptionsButton'
 import styles from './MainView.module.css'
+import { intlLocale } from '../lib/locale'
 
 const TASK_PAGE_SIZE = 200
 /** Rows a view mounts in its first render, then per slice (E36). */
@@ -1694,8 +1695,8 @@ function TaskGroup({
               >
                 Mostrar mais tarefas
                 <span>
-                  {visibleCount.toLocaleString('pt-BR')} de{' '}
-                  {rows.length.toLocaleString('pt-BR')}
+                  {visibleCount.toLocaleString(intlLocale())} de{' '}
+                  {rows.length.toLocaleString(intlLocale())}
                 </span>
               </button>
             </div>

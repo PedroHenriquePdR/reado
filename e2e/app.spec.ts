@@ -4083,4 +4083,46 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('idioma nas Preferências: troca a interface, o menu e as datas; instalação nova segue o sistema (E27c2)', async () => {
+    // A new installation follows the system (decision 7).
+    const fresh = await launchApp()
+    try {
+      const language = await fresh.page.evaluate(async () => {
+        const rea = (window as unknown as { rea: { bootstrap: () => Promise<{ data: { settings: { language: string } } }> } }).rea
+        return (await rea.bootstrap()).data.settings.language
+      })
+      expect(language).toBe('system')
+    } finally {
+      await closeApp(fresh)
+    }
+
+    // An existing installation in pt-BR, without the suite's language override.
+    const profile = createProfile()
+    const backupPath = path.join(profile, 'idioma-backup.json')
+    writeFileSync(backupPath, new BackupBuilder().setting('language', 'pt-BR').toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+    const handle = await launchApp(profile, { env: { READO_LANGUAGE: '' } })
+    try {
+      const { page, app } = handle
+      const preferences = await openPreferences(page)
+      await preferences.getByRole('combobox', { name: 'Idioma' }).selectOption('en')
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+      await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /^Today/ })).toBeVisible()
+      await expect
+        .poll(() => app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.items.map((item) => item.label)))
+        .toEqual(['File', 'Edit', 'View', 'Window', 'Help'])
+      await expect(page.getByRole('combobox', { name: 'Language' })).toHaveValue('en')
+      // Dates in English: Upcoming groups as "Today · Dec 6".
+      await page.keyboard.press('Escape')
+      await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /^Upcoming/ }).click()
+      await expect(page.getByText(/^Today · [A-Z][a-z]{2} \d{1,2}$/).first()).toBeVisible()
+      // And back, from the button now called "Preferences".
+      await page.getByRole('button', { name: 'Preferences', exact: true }).click()
+      await page.getByRole('combobox', { name: 'Language' }).selectOption('pt-BR')
+      await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

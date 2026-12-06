@@ -41,6 +41,7 @@ const PREFERENCES_SECTIONS: Array<{
     id: 'general',
     icon: <Settings size={16} aria-hidden />,
     keywords: [
+      'preferences.general.language',
       'preferences.general.startPage',
       'preferences.general.dateFormat',
       'preferences.general.nextWeek',
@@ -352,6 +353,19 @@ export function PreferencesDialog(): React.JSX.Element | null {
             <div className={styles.paneBody} data-preferences-section={section}>
               {section === 'general' ? (
                 <>
+                  {/* The original's first general setting (plan E27c2). */}
+                  <label className={styles.row}>
+                    <span className={styles.rowLabel}>{t('preferences.general.language')}</span>
+                    <select
+                      className={styles.select}
+                      value={draft.language}
+                      onChange={(event) => patch({ language: event.target.value as AppSettings['language'] })}
+                    >
+                      <option value="system">{t('preferences.general.languageSystem')}</option>
+                      <option value="pt-BR">{t('languages.ptBR')}</option>
+                      <option value="en">{t('languages.en')}</option>
+                    </select>
+                  </label>
                   <label className={styles.row}>
                     <span className={styles.rowLabel}>{t('preferences.general.startPage')}</span>
                     <select

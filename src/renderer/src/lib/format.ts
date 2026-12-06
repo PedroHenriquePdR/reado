@@ -1,25 +1,45 @@
 import { formatDateKey, parseDateKey } from '@shared/date'
 import { isOverdue, taskDueDateKey } from '@shared/due'
 import type { Task } from '@shared/types'
+import { intlLocale, uiLanguage, uiT } from './locale'
 
 export type DueTone = 'overdue' | 'today' | 'tomorrow' | 'nextWeek' | 'future' | 'muted'
 
-const shortDate = new Intl.DateTimeFormat('pt-BR', {
-  day: 'numeric',
-  month: 'short'
-})
+/**
+ * Formatters of the interface language (plan E27c2), built once per
+ * language: an Intl formatter per row was a cost with 10 000 tasks (E36).
+ */
+interface Formatters {
+  shortDate: Intl.DateTimeFormat
+  longDate: Intl.DateTimeFormat
+  weekdayShort: Intl.DateTimeFormat
+  dateWithYear: Intl.DateTimeFormat
+  monthShort: Intl.DateTimeFormat
+  weekdayLong: Intl.DateTimeFormat
+  clock: Record<'12' | '24', Intl.DateTimeFormat>
+}
+const cache = new Map<string, Formatters>()
 
-const longDate = new Intl.DateTimeFormat('pt-BR', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long'
-})
-
-const weekdayShort = new Intl.DateTimeFormat('pt-BR', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short'
-})
+function formatters(): Formatters {
+  const locale = intlLocale()
+  let found = cache.get(locale)
+  if (!found) {
+    found = {
+      shortDate: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }),
+      longDate: new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }),
+      weekdayShort: new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }),
+      dateWithYear: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }),
+      monthShort: new Intl.DateTimeFormat(locale, { month: 'short' }),
+      weekdayLong: new Intl.DateTimeFormat(locale, { weekday: 'long' }),
+      clock: {
+        '12': new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: true }),
+        '24': new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false })
+      }
+    }
+    cache.set(locale, found)
+  }
+  return found
+}
 
 function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
@@ -34,19 +54,8 @@ export function completedDateKey(task: Pick<Task, 'completedAt'>): string | null
   return formatDateKey(date)
 }
 
-const clock = {
-  '12': new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: true }),
-  '24': new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false })
-}
-const dateWithYear = new Intl.DateTimeFormat('pt-BR', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric'
-})
-
-/** Built once: an Intl formatter per row was a cost with 10 000 tasks (E36). */
 export function formatClock(date: Date, timeFormat: '12' | '24'): string {
-  return clock[timeFormat].format(date)
+  return formatters().clock[timeFormat].format(date)
 }
 
 export function formatDateLabel(
@@ -54,13 +63,15 @@ export function formatDateLabel(
   todayKey: string,
   options: { withYear?: boolean; verbose?: boolean } = {}
 ): string {
-  if (dateKey === todayKey) return 'Hoje'
+  const t = uiT()
+  if (dateKey === todayKey) return t('dates.today')
   const today = parseDateKey(todayKey)
   const date = parseDateKey(dateKey)
   const diff = Math.round((date.getTime() - today.getTime()) / 86_400_000)
-  if (diff === 1) return 'Amanhã'
-  if (diff === -1) return 'Ontem'
+  if (diff === 1) return t('dates.tomorrow')
+  if (diff === -1) return t('dates.yesterday')
 
+  const { longDate, dateWithYear, weekdayShort } = formatters()
   if (options.verbose) {
     const formatted = longDate.format(date)
     return capitalize(formatted)
@@ -118,8 +129,6 @@ function calendarDaysBetween(fromKey: string, toKey: string): number {
   return Math.round((utc(to) - utc(from)) / 86_400_000)
 }
 
-const monthShort = new Intl.DateTimeFormat('pt-BR', { month: 'short' })
-const weekdayLong = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' })
 
 /**
  * Title of a day group, as in the original (plan E23g): "Hoje · 4 dez",
@@ -130,13 +139,23 @@ export function formatGroupTitle(dateKey: string, todayKey: string): string {
   const date = parseDateKey(dateKey)
   const today = parseDateKey(todayKey)
   const diff = Math.round((date.getTime() - today.getTime()) / 86_400_000)
+  const t = uiT()
+  const { monthShort, weekdayLong } = formatters()
   const label =
-    diff === 0 ? 'Hoje' : diff === 1 ? 'Amanhã' : diff === -1 ? 'Ontem' : capitalize(weekdayLong.format(date))
+    diff === 0
+      ? t('dates.today')
+      : diff === 1
+        ? t('dates.tomorrow')
+        : diff === -1
+          ? t('dates.yesterday')
+          : capitalize(weekdayLong.format(date))
   const month = monthShort.format(date).replace('.', '')
   const year = date.getFullYear() !== today.getFullYear() ? ` ${date.getFullYear()}` : ''
-  return `${label} · ${date.getDate()} ${month}${year}`
+  // "4 dez" in Portuguese, "Dec 4" in English.
+  const day = uiLanguage() === 'en' ? `${month} ${date.getDate()}` : `${date.getDate()} ${month}`
+  return `${label} · ${day}${year}`
 }
 
 export function formatShortDate(dateKey: string): string {
-  return shortDate.format(parseDateKey(dateKey)).replace('.', '')
+  return formatters().shortDate.format(parseDateKey(dateKey)).replace('.', '')
 }

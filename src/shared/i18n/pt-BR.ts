@@ -831,6 +831,16 @@ export const ptBR = {
       taupe: 'taupe'
     }
   },
+  /** Each language in its own name, in every catalog (plan E27c2). */
+  languages: {
+    ptBR: 'Português (Brasil)',
+    en: 'English'
+  },
+  dates: {
+    today: 'Hoje',
+    tomorrow: 'Amanhã',
+    yesterday: 'Ontem'
+  },
   print: {
     boardNote: 'O quadro não é impresso. Mude o layout para Lista para imprimir.'
   },
@@ -926,6 +936,8 @@ export const ptBR = {
       updates: 'Atualizações'
     },
     general: {
+      language: 'Idioma',
+      languageSystem: 'Seguir o sistema',
       startPage: 'Página inicial',
       dateTime: 'Data e hora',
       dateFormat: 'Formato da data',

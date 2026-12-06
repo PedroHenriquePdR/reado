@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   app,
@@ -817,7 +817,12 @@ if (!gotTheLock) {
     }
 
     try {
-      initDatabase(join(app.getPath('userData'), 'reado.db'))
+      const databasePath = join(app.getPath('userData'), 'reado.db')
+      const newInstall = !existsSync(databasePath)
+      initDatabase(databasePath)
+      // Decision 7 (plan E27c2): a new installation follows the system's
+      // language; an existing one keeps pt-BR, its language until now.
+      if (newInstall) setSetting('language', 'system')
       // Files of comments deleted more than 30 days ago (plan E19f).
       purgeDeletedCommentAttachments()
     } catch (error) {
@@ -859,6 +864,11 @@ if (!gotTheLock) {
       setShortcut: (kind, accelerator) => setGlobalShortcut(kind, accelerator),
       showBackupFile: (path) => shell.showItemInFolder(path),
       applyLoginItem: () => applyLoginItem(),
+      // Menus and tray in the new language (plan E27c2).
+      languageChanged: () => {
+        installApplicationMenu()
+        refreshTray()
+      },
       dataChanged: () => refreshTray(),
       pauseShortcuts: (paused) => {
         if (paused) globalShortcut.unregisterAll()
