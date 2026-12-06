@@ -3166,4 +3166,42 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('duração no quick add (for 45min, 9:30-10:00) e o bloco na semana, que muda arrastando a borda (E43c, E43d)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Bloco E2E hoje às 14h for 45min')
+      await expect(quickAdd.getByLabel('Duração: 45m')).toBeVisible()
+      await page.keyboard.press('Enter')
+      await expect(quickAdd).toBeHidden()
+      await page.keyboard.press('q')
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Faixa E2E hoje 9:30-10:00')
+      await page.keyboard.press('Enter')
+      await expect(quickAdd).toBeHidden()
+      await expect(page.locator('[data-task-id]').filter({ hasText: 'Faixa E2E' })).toContainText('09:30–10:00')
+
+      // Upcoming, calendar, week: a block with its range.
+      await page.keyboard.press('g')
+      await page.keyboard.press('u')
+      await page.getByRole('button', { name: 'Visualização em calendário' }).click()
+      await page.getByRole('button', { name: 'Semana', exact: true }).click()
+      const block = page.getByRole('button', { name: /Bloco E2E/ })
+      await expect(block).toContainText('14:00–14:45')
+
+      // Dragging the bottom edge 15 px down: 1 h.
+      const edge = page.getByRole('separator', { name: 'Mudar a duração de Bloco E2E' })
+      const box = await edge.boundingBox()
+      if (!box) throw new Error('sem a borda do bloco')
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 15, { steps: 5 })
+      await page.mouse.up()
+      await expect(block).toContainText('14:00–15:00')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

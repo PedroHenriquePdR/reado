@@ -20,3 +20,15 @@ export function durationEnd(dueDatetime: string | null, amount: number | null, u
   if (Number.isNaN(start.getTime())) return null
   return new Date(start.getTime() + amount * 60_000)
 }
+
+/** Height in px of a task block in the week (plan E43d): 1 px per minute, 22–240. */
+export function weekBlockHeight(minutes: number | null): number {
+  if (!minutes) return 22
+  return Math.min(Math.max(minutes, 22), 240)
+}
+
+/** The duration after dragging the block's bottom edge by `deltaPx` (15-minute steps). */
+export function resizedDuration(minutes: number, deltaPx: number): number {
+  const stepped = Math.round((minutes + deltaPx) / 15) * 15
+  return Math.min(Math.max(stepped, 15), 1_439)
+}

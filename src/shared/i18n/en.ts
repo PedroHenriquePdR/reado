@@ -270,6 +270,7 @@ export const en: Catalog = {
     confirmDelete: 'Delete'
   },
   calendar: {
+    resizeDuration: 'Change the duration of {content}',
     mode: 'Calendar mode',
     month: 'Month',
     week: 'Week',

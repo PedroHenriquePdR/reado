@@ -92,6 +92,8 @@ export function applyTodoistImport(data: TodoistImportData): TodoistImportSummar
           priority: task.priority,
           dueDate: task.dueDate,
           deadline: task.deadline,
+          durationAmount: task.durationAmount,
+          durationUnit: task.durationUnit,
           dueDatetime: task.dueDatetime,
           dueString: task.dueString,
           recurrence: task.recurrence,

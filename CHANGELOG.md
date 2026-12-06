@@ -4,6 +4,16 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Duração no Adicionar tarefa, na semana e na importação (E43, parte 2)
+
+- **No Adicionar tarefa:**
+  - `for 1h`, `for 1h 30m`, `por 30min`, `por 2 horas` e `[45m]` definem a duração;
+  - `sem duração` e `no duration` saem do título;
+  - um intervalo (`9:30-10:00`, `das 21:00 às 22:30`) define a hora de início e a duração;
+  - `!30m` continua sendo lembrete, e "por 3 meses" continua sendo o fim de uma repetição.
+- **Na semana do calendário:** uma tarefa com hora vira um bloco com o intervalo e a altura da duração. Arrastar a borda de baixo muda a duração, em passos de 15 minutos.
+- **Importação do Todoist:** traz a duração (JSON e as colunas `DURATION`/`DURATION_UNIT` do CSV).
+
 ### Duração (E43, parte 1)
 
 - **Duração da tarefa:** como no Todoist, vai de 15 minutos a 23 h 59 e vale com ou sem data e hora. Remover a data não remove a duração.

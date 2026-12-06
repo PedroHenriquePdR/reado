@@ -31,6 +31,9 @@ export interface TodoistImportTask {
   dueDatetime: string | null
   /** The deadline, a day (plan E42a). */
   deadline: string | null
+  /** The duration (plan E43e): minutes, or days. */
+  durationAmount: number | null
+  durationUnit: 'minute' | 'day' | null
   /** RRULE of a recurring due ("every day"), when the quick add parser reads it. */
   recurrence: string | null
   /** Todoist's text of a recurring due, kept with the RRULE. */
@@ -147,6 +150,15 @@ export function parseTodoistDueValue(value: unknown): ExactDue | null {
     return { dueDate: formatDateKey(instant), dueDatetime: instant.toISOString() }
   }
   return null
+}
+
+/** Todoist's duration: `{ amount, unit }`, or the CSV's DURATION/DURATION_UNIT (plan E43e). */
+function readDuration(amount: unknown, unit: unknown): { durationAmount: number | null; durationUnit: 'minute' | 'day' | null } {
+  const value = Number(amount)
+  const kind = unit === 'day' ? 'day' : unit === 'minute' || unit === undefined || unit === '' ? 'minute' : null
+  const max = kind === 'day' ? 365 : 1_439
+  if (!kind || !Number.isInteger(value) || value < 1 || value > max) return { durationAmount: null, durationUnit: null }
+  return { durationAmount: value, durationUnit: kind }
 }
 
 /** Todoist's deadline: `{ date: "AAAA-MM-DD" }` (plan E42a); anything else is no deadline. */
@@ -267,6 +279,8 @@ export function parseTodoistCsv(
   const dateIndex = index('DATE')
   // Newer exports carry the deadline as AAAA-MM-DD (plan E42a).
   const deadlineIndex = index('DEADLINE')
+  const durationIndex = index('DURATION')
+  const durationUnitIndex = index('DURATION_UNIT')
 
   if (contentIndex < 0) throw new AppError('todoist.noContentColumn', 'O CSV não tem a coluna CONTENT')
 
@@ -339,6 +353,9 @@ export function parseTodoistCsv(
       priority: mapTodoistPriority(priorityIndex >= 0 ? row[priorityIndex] : 1),
       ...due,
       deadline: deadlineIndex >= 0 ? readDeadline(row[deadlineIndex]?.trim()) : null,
+      ...(durationIndex >= 0 && row[durationIndex]?.trim()
+        ? readDuration(row[durationIndex].trim(), durationUnitIndex >= 0 ? row[durationUnitIndex]?.trim() : 'minute')
+        : { durationAmount: null, durationUnit: null }),
       labels: [],
       order: tasks.length + 1
     }
@@ -532,6 +549,9 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
       priority: mapTodoistPriority(item.priority),
       ...dueFields,
       deadline: readDeadline(item.deadline),
+      ...(item.duration && typeof item.duration === 'object'
+        ? readDuration((item.duration as Raw).amount, (item.duration as Raw).unit)
+        : { durationAmount: null, durationUnit: null }),
       labels,
       order: Number(item.child_order ?? item.order ?? index + 1) || index + 1
     })

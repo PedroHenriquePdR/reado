@@ -61,7 +61,8 @@ describe('importação Todoist JSON', () => {
         child_order: 1,
         labels: ['l1'],
         due: { date: '2026-12-15' },
-        deadline: { date: '2026-12-31', lang: 'pt' }
+        deadline: { date: '2026-12-31', lang: 'pt' },
+        duration: { amount: 45, unit: 'minute' }
       },
       {
         id: 't2',
@@ -93,6 +94,9 @@ describe('importação Todoist JSON', () => {
     // The deadline comes along (plan E42a); a task without one has none.
     expect(data.tasks[0].deadline).toBe('2026-12-31')
     expect(data.tasks[1].deadline).toBeNull()
+    // The duration too (plan E43e).
+    expect(data.tasks[0]).toMatchObject({ durationAmount: 45, durationUnit: 'minute' })
+    expect(data.tasks[1].durationAmount).toBeNull()
     expect(data.tasks[0].description).toContain('Nota do JSON')
     expect(data.tasks[1].parentKey).toBe(data.tasks[0].key)
     expect(data.skipped).toEqual({ completed: 1, deleted: 0, archived: 0 })

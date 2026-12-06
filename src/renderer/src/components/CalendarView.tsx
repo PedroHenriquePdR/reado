@@ -23,6 +23,7 @@ import {
 import { PRIORITY_COLORS } from '../lib/colors'
 import { formatClock, taskDueDateKey } from '../lib/format'
 import { useT } from '../lib/useT'
+import { durationEnd, resizedDuration, weekBlockHeight } from '../lib/duration'
 import { useAppStore } from '../store/appStore'
 import { TaskMenuArea } from './TaskMenuArea'
 import styles from './CalendarView.module.css'
@@ -378,7 +379,7 @@ function CalendarDay({
   const visible = week || expanded ? tasks : tasks.slice(0, VISIBLE_PER_DAY)
   const chip = (task: Task): React.JSX.Element => (
     <TaskMenuArea key={task.id} task={task}>
-      <CalendarChip task={task} timeFormat={timeFormat} />
+      <CalendarChip task={task} timeFormat={timeFormat} week={week} />
     </TaskMenuArea>
   )
   return (
@@ -446,9 +447,38 @@ function CalendarDay({
   )
 }
 
-/** A task in the calendar; drag it to another day (E12c). */
-function CalendarChip({ task, timeFormat }: { task: Task; timeFormat: '12' | '24' }): React.JSX.Element {
+/**
+ * A task in the calendar; drag it to another day (E12c). In the week a task
+ * with a time is a block as tall as its duration, with its range; dragging
+ * the bottom edge changes the duration (plan E43d).
+ */
+function CalendarChip({ task, timeFormat, week = false }: { task: Task; timeFormat: '12' | '24'; week?: boolean }): React.JSX.Element {
+  const t = useT()
   const openTask = useAppStore((state) => state.openTask)
+  const updateTask = useAppStore((state) => state.updateTask)
+  const minutes = task.durationUnit === 'minute' ? task.durationAmount : null
+  const [preview, setPreview] = useState<number | null>(null)
+  const shown = preview ?? minutes
+  const block = week && Boolean(task.dueDatetime)
+  const end = durationEnd(task.dueDatetime, shown, shown ? 'minute' : null)
+  const onResizeStart = (event: React.PointerEvent<HTMLSpanElement>): void => {
+    event.stopPropagation()
+    event.preventDefault()
+    const startY = event.clientY
+    const base = minutes ?? 30
+    const handle = event.currentTarget
+    handle.setPointerCapture(event.pointerId)
+    const move = (moveEvent: PointerEvent): void => setPreview(resizedDuration(base, moveEvent.clientY - startY))
+    const up = (upEvent: PointerEvent): void => {
+      handle.removeEventListener('pointermove', move)
+      handle.removeEventListener('pointerup', up)
+      const next = resizedDuration(base, upEvent.clientY - startY)
+      setPreview(null)
+      if (next !== minutes) void updateTask({ id: task.id, durationAmount: next, durationUnit: 'minute' })
+    }
+    handle.addEventListener('pointermove', move)
+    handle.addEventListener('pointerup', up)
+  }
   const { setNodeRef, listeners, attributes, transform, isDragging } = useDraggable({
     id: task.id,
     data: { label: task.content }
@@ -459,8 +489,11 @@ function CalendarChip({ task, timeFormat }: { task: Task; timeFormat: '12' | '24
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      className={clsx(styles.taskChip, isDragging && styles.chipDragging)}
-      style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}
+      className={clsx(styles.taskChip, isDragging && styles.chipDragging, block && styles.taskBlock)}
+      style={{
+        ...(transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : {}),
+        ...(block ? { height: weekBlockHeight(shown) } : {})
+      }}
       onClick={() => openTask(task.id)}
       title={content}
     >
@@ -469,7 +502,19 @@ function CalendarChip({ task, timeFormat }: { task: Task; timeFormat: '12' | '24
       ) : null}
       <span className={styles.taskTitle}>{content}</span>
       {task.dueDatetime ? (
-        <span className={styles.taskTime}>{formatClock(new Date(task.dueDatetime), timeFormat)}</span>
+        <span className={styles.taskTime}>
+          {formatClock(new Date(task.dueDatetime), timeFormat)}
+          {end ? `–${formatClock(end, timeFormat)}` : ''}
+        </span>
+      ) : null}
+      {block ? (
+        <span
+          className={styles.resizeHandle}
+          onPointerDown={onResizeStart}
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label={t('calendar.resizeDuration', { content })}
+        />
       ) : null}
     </button>
   )

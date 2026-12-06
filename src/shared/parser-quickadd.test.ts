@@ -235,3 +235,32 @@ describe('prazo no quick add: {data} (E42c)', () => {
     expect(parseQuickAdd('X {amanhã às 15h}', { now }).deadline).toBe('2026-12-07')
   })
 })
+
+describe('duração no quick add (E43c)', () => {
+  const now = new Date(2026, 11, 4, 10, 0)
+
+  it('for, por e colchetes, em minutos e horas', () => {
+    expect(parseQuickAdd('Escrever relatório for 1h', { now })).toMatchObject({ content: 'Escrever relatório', durationAmount: 60 })
+    expect(parseQuickAdd('Ler for 1h 30m', { now }).durationAmount).toBe(90)
+    expect(parseQuickAdd('Ler por 30min', { now })).toMatchObject({ content: 'Ler', durationAmount: 30 })
+    expect(parseQuickAdd('Treino por 2 horas', { now }).durationAmount).toBe(120)
+    expect(parseQuickAdd('Ligar [45m]', { now })).toMatchObject({ content: 'Ligar', durationAmount: 45 })
+    expect(parseQuickAdd('Nada sem duração', { now })).toMatchObject({ content: 'Nada', durationAmount: null })
+  })
+
+  it('intervalo de horas: hora de início e duração', () => {
+    const parsed = parseQuickAdd('Reunião amanhã 9:30-10:00', { now })
+    expect(parsed.content).toBe('Reunião')
+    expect(parsed.durationAmount).toBe(30)
+    expect(new Date(parsed.dueDatetime!).getHours()).toBe(9)
+    expect(new Date(parsed.dueDatetime!).getMinutes()).toBe(30)
+    const evening = parseQuickAdd('Jantar das 21:00 às 22:30', { now })
+    expect(evening.durationAmount).toBe(90)
+    expect(new Date(evening.dueDatetime!).getHours()).toBe(21)
+  })
+
+  it('fora dos limites, ou o fim de uma recorrência, não é duração', () => {
+    expect(parseQuickAdd('Maratona for 25h', { now }).durationAmount).toBeNull()
+    expect(parseQuickAdd('Remédio todo dia por 3 meses', { now }).durationAmount).toBeNull()
+  })
+})

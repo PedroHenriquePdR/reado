@@ -1356,4 +1356,10 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - campo "Duração" no `DueDatePicker` (prop `duration`), ao lado da hora;
     - na linha, o intervalo "15:00–16:30" com hora, ou o selo com o relógio sem hora.
   - **Testes:** 4 db (com e sem data e desfazer; limites; duplicar; migração v15 → v16), 3 unit de exibição e 1 E2E (intervalo com hora; selo sem hora).
-- [ ] Próximo: E43 parte 2 (c: duração no quick add; d: bloco no calendário semanal; e: importação).
+- [x] E43 parte 2 (c, d, e), commit `feat: duração no Adicionar tarefa, na semana e na importação (E43)`. **E43 concluída.**
+  - **Quick add:** `extractDuration` no parser, depois dos lembretes e antes das datas. Só unidades de tempo valem, então "por 3 meses" fica para a recorrência. Um intervalo vira "às HH:MM" para o `parseDue` marcar o início. O resultado vai em `ParsedQuickAdd.durationAmount`, que entra na prévia (selo do relógio) e na criação.
+  - **Semana do calendário:** o `CalendarChip` virou um bloco com o intervalo e a altura `weekBlockHeight` (1 px por minuto, de 22 a 240). A alça da borda (`role="separator"`) usa `resizedDuration`, em passos de 15 min.
+  - **Fica pendente:** "soltar uma tarefa sem hora num horário cria 30 min" pede uma grade de horas, que a semana do ReaDo não tem (ela lista os blocos em ordem).
+  - **Importação:** `readDuration` lê o `duration` do JSON e as colunas do CSV; a exportação fica com o E49.
+  - **Testes:** 3 unit do parser, 1 de altura e redimensionamento, 1 da importação e 1 E2E (`for 45min` na prévia, `9:30-10:00` na linha, bloco na semana, arrastar a borda até 1h).
+- [ ] Próximo: E46 (busca e Quick Find num menu só).

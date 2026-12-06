@@ -28,6 +28,8 @@ function task(key: string, parentKey: string | null, extra: Partial<TodoistImpor
     dueDate: null,
     dueDatetime: null,
     deadline: null,
+    durationAmount: null,
+    durationUnit: null,
     recurrence: null,
     dueString: null,
     labels: [],

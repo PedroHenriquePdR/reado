@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DURATION_CHOICES, durationEnd, formatDuration } from './duration'
+import { DURATION_CHOICES, durationEnd, formatDuration, resizedDuration, weekBlockHeight } from './duration'
 
 describe('duração na tela (E43b)', () => {
   it('escreve como o original: 15m, 1h, 1h30m', () => {
@@ -21,5 +21,18 @@ describe('duração na tela (E43b)', () => {
     expect(durationEnd(start, 90, 'minute')?.getMinutes()).toBe(30)
     expect(durationEnd(null, 90, 'minute')).toBeNull()
     expect(durationEnd(start, 2, 'day')).toBeNull()
+  })
+})
+
+describe('bloco na semana (E43d)', () => {
+  it('altura pela duração e arrasto em passos de 15 min', () => {
+    expect(weekBlockHeight(null)).toBe(22)
+    expect(weekBlockHeight(30)).toBe(30)
+    expect(weekBlockHeight(120)).toBe(120)
+    expect(weekBlockHeight(1_439)).toBe(240)
+    // 1 px per minute; the drag rounds to 15 min and stays within 15–1,439.
+    expect(resizedDuration(30, 22)).toBe(45)
+    expect(resizedDuration(30, -100)).toBe(15)
+    expect(resizedDuration(1_430, 200)).toBe(1_439)
   })
 })

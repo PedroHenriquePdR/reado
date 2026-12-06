@@ -271,6 +271,7 @@ export const ptBR = {
     confirmDelete: 'Excluir'
   },
   calendar: {
+    resizeDuration: 'Mudar a duração de {content}',
     mode: 'Modo do calendário',
     month: 'Mês',
     week: 'Semana',
