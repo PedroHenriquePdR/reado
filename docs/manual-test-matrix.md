@@ -20,6 +20,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.3.1-rc (`c0091dd`) | Windows 11 x64 | 05/12/2026 | ⚠️ só teste rápido: instalou e abriu (relato do Pedro). Roteiro completo não executado | — |
 | v0.4.0-rc (`8145c9a`) | Windows 11 x64 | 05/12/2026 | ⚠️ só teste rápido: instalou por cima da versão anterior, migrou o banco (cópia em `pre-migration`), bandeja e atalho global carregaram, log sem erros. Roteiro completo não executado | — |
 | v0.5.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.4.0 (migração 11 → 12) | — |
+| v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | — | macOS arm64 | — | 🚫 bloqueado: sem Mac e sem certificado (M8) | — |
 
 ## Perfis

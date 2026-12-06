@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.6.0] — 2026-12-05
+
 ### Arrastar e colar anexos (E19, parte 4)
 
 - **No comentário:** arraste arquivos para o campo, ou cole com `Ctrl+V`, e eles entram como anexos. Uma imagem copiada de outro programa vira `imagem-colada-AAAA-MM-DD-HHMM.png`.

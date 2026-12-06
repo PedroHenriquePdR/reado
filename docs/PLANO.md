@@ -167,14 +167,14 @@ Com o estudo do Todoist original ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md), 05/12/
 5. E40 (ações da tarefa do original: adiar, concluir para sempre, não concluível, colar várias linhas)
 6. E23 restante (calendário semanal, Em breve com Atrasadas e Hoje no topo)
 7. E19 com o E24c (comentários, anexos, Markdown, busca em comentários)
-8. E41 (teclado do original; depende da decisão 18)
-9. Passe de E36 e de acessibilidade
-10. M7 no Windows
-11. Release
+8. ~~E41~~ e ~~passe de E36 e de acessibilidade~~: passaram para a v0.7.0 (a v0.6.0 foi publicada antes, a pedido do mantenedor)
+9. M7 no Windows
+10. Release
 
 Critério de conclusão: filtros, quick add e lembretes com a sintaxe do original (dentro das decisões 3, 6 e 20), ações de adiar e concluir para sempre, calendário semanal, comentários editáveis com Markdown e o mapa de teclas novo, tudo com testes e o gate verde.
 
 **v0.7.0 — planejamento e visões** (v15, v16):
+0. E41 (teclado do original; vindo da v0.6.0)
 1. E42 (prazo)
 2. E24 (desfazer de seções, filtros, lembretes e templates)
 3. E44 (opções de visão do original e visão Concluídas)
@@ -1232,4 +1232,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - Mutante sem o listener de colar da lista: morto no toast. Para isso, o renderer mutado foi trocado numa cópia do `app.asar`, porque empacotar num worktree com `node_modules` em symlink não funciona.
     - O E2E de abrir arquivo é vermelho no app anterior.
 - [x] **E19 concluída** (a–f; o f é o E24c).
-- [ ] Próximo: E41 (teclado do original, inclusive E20i e `T`).
+- [x] Release v0.6.0 (05/12/2026), publicada a pedido do mantenedor com E37, E22, E21, E20, E40, E23 e E19 (com o E24c). O E41 e o passe de E36/a11y passaram para a v0.7.0. M7 da v0.6.0 pendente.
+- [ ] Próximo: E41 (teclado do original, inclusive E20i e `T`), na v0.7.0.
