@@ -22,6 +22,7 @@ import {
   runBackupMerge,
   runCliStatus,
   runTodoistImport,
+  openPreferences,
   schedule
 } from './helpers'
 import {
@@ -71,9 +72,7 @@ test.describe('ReaDo empacotado', () => {
         }
       })
 
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      await page
-        .getByRole('dialog', { name: 'Preferências' })
+      await (await openPreferences(page, 'Atualizações'))
         .getByRole('button', { name: 'Abrir releases' })
         .click()
 
@@ -301,8 +300,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp(profile)
     try {
       const { page } = handle
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const preferences = await openPreferences(page, 'Backups')
       const review = page.getByRole('dialog', { name: 'Revisar prioridades P1' })
 
       // Esc closes only the assistant, not the Preferences under it.
@@ -983,8 +981,7 @@ test.describe('ReaDo empacotado', () => {
       await app.evaluate(({ dialog }, target) => {
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
       }, fixturePath('todoist-sync-sample.json'))
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const preferences = await openPreferences(page, 'Backups')
       await preferences.getByRole('button', { name: 'CSV ou JSON' }).click()
 
       const report = page.getByRole('dialog', { name: 'Importação do Todoist' })
@@ -999,7 +996,7 @@ test.describe('ReaDo empacotado', () => {
       ).toBeVisible()
       await report.getByRole('button', { name: 'Fechar' }).click()
       await expect(report).toBeHidden()
-      await preferences.getByRole('button', { name: 'Cancelar' }).click()
+      await preferences.getByRole('button', { name: 'Fechar' }).click()
       await expect(preferences).toBeHidden()
 
       const sidebar = page.getByRole('complementary')
@@ -1236,8 +1233,7 @@ test.describe('ReaDo empacotado', () => {
           null
       )
       await expect(page.getByRole('complementary').getByText('Local', { exact: true })).toBeVisible()
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const preferences = await openPreferences(page, 'Desktop')
       const row = preferences.locator('div', { has: page.getByText('Atalho global', { exact: true }) }).last()
       if (active === null) {
         await expect(row.getByText(/Nenhum atalho global disponível/)).toBeVisible()
@@ -1270,8 +1266,7 @@ test.describe('ReaDo empacotado', () => {
           return ''
         }
       })
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const preferences = await openPreferences(page, 'Backups')
       await preferences
         .locator('div', { has: page.getByText('Registros do app', { exact: true }) })
         .last()
@@ -1285,14 +1280,11 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('Preferências: Esc fecha só a confirmação e atalhos não descartam o rascunho', async () => {
+  test('Preferências: Esc fecha só a confirmação e atalhos não fecham o diálogo', async () => {
     const handle = await launchApp()
     try {
       const { page } = handle
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
-      await expect(preferences).toBeVisible()
-
+      const preferences = await openPreferences(page, 'Backups')
       await preferences.getByRole('button', { name: 'Importar' }).click()
       const confirm = page.getByRole('alertdialog', { name: 'Importar backup?' })
       await expect(confirm).toBeVisible()
@@ -1300,8 +1292,8 @@ test.describe('ReaDo empacotado', () => {
       await expect(confirm).toBeHidden()
       await expect(preferences).toBeVisible()
 
-      // "g i" (go to Inbox) must not close the dialog and lose the draft (E31c).
-      await preferences.getByRole('button', { name: 'Cancelar' }).focus()
+      // "g i" (go to Inbox) must not close the dialog (E31c).
+      await preferences.getByRole('button', { name: 'Fechar' }).focus()
       await page.keyboard.press('g')
       await page.keyboard.press('i')
       await page.keyboard.press('Control+z')
@@ -2114,12 +2106,12 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const preferences = await openPreferences(page, 'Lembretes')
       const select = preferences.getByRole('combobox', { name: 'Lembrete automático' })
       await expect(select).toHaveValue('off')
       await select.selectOption('30')
-      await preferences.getByRole('button', { name: 'Salvar' }).click()
+      // Applied at once, as the original (E50): just close.
+      await preferences.getByRole('button', { name: 'Fechar' }).click()
       await expect(preferences).toBeHidden()
 
       await page.keyboard.press('q')
@@ -2147,8 +2139,7 @@ test.describe('ReaDo empacotado', () => {
           shown.push(`${this.title} | ${this.body}`)
         }
       })
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const preferences = await openPreferences(page, 'Lembretes')
       await preferences.getByRole('button', { name: 'Enviar lembrete de teste' }).click()
       await expect
         .poll(() => app.evaluate(() => (globalThis as { __shownNotifications?: string[] }).__shownNotifications ?? []))
@@ -3603,10 +3594,10 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       // Goals in Preferences → Produtividade, as the original's settings.
-      await page.getByRole('button', { name: 'Preferências' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferências' })
+      const preferences = await openPreferences(page, 'Produtividade')
       await preferences.getByLabel('Tarefas diárias').fill('1')
-      await preferences.getByRole('button', { name: 'Salvar' }).click()
+      // Applied at once, as the original (E50): just close.
+      await preferences.getByRole('button', { name: 'Fechar' }).click()
       await expect(preferences).toBeHidden()
 
       await addTask(page, 'Meta E2E')
@@ -3627,7 +3618,8 @@ test.describe('ReaDo empacotado', () => {
       const karma = preferences.getByRole('button', { name: 'Karma', exact: true })
       await expect(karma).toHaveAttribute('aria-pressed', 'true')
       await karma.click()
-      await preferences.getByRole('button', { name: 'Salvar' }).click()
+      // Applied at once, as the original (E50): just close.
+      await preferences.getByRole('button', { name: 'Fechar' }).click()
       await expect(page.getByRole('tab', { name: 'Karma' })).toHaveCount(0)
       await expect(page.getByRole('tab', { name: 'Diário' })).toHaveAttribute('aria-selected', 'true')
     } finally {
@@ -3773,6 +3765,38 @@ test.describe('ReaDo empacotado', () => {
       await handle.page.keyboard.press('g')
       await handle.page.keyboard.press('h')
       await expect(handle.page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Preferências como no original: dois painéis, busca e aplicar na hora (E50)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const preferences = await openPreferences(page)
+      const sections = preferences.getByRole('navigation', { name: 'Seções das preferências' })
+      await expect(preferences.getByRole('heading', { level: 3, name: 'Geral' })).toBeVisible()
+      await expect(preferences.getByRole('button', { name: 'Salvar' })).toHaveCount(0)
+
+      // The search finds the section of a setting.
+      await sections.getByRole('textbox', { name: 'Buscar' }).fill('fim de semana')
+      await expect(sections.getByRole('button')).toHaveText(['Geral'])
+      await sections.getByRole('textbox', { name: 'Buscar' }).fill('')
+
+      // Applied at once: Próxima semana stays after closing and reopening.
+      await preferences.getByRole('combobox', { name: 'Próxima semana' }).selectOption('3')
+      await preferences.getByRole('button', { name: 'Fechar' }).click()
+      await expect(preferences).toBeHidden()
+      await openPreferences(page)
+      await expect(preferences.getByRole('combobox', { name: 'Próxima semana' })).toHaveValue('3')
+
+      // Hiding a fixed view leaves the sidebar right away.
+      await sections.getByRole('button', { name: 'Barra lateral', exact: true }).click()
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      await expect(nav.getByRole('button', { name: /^Arquivados/ })).toBeVisible()
+      await preferences.getByRole('button', { name: 'Arquivados', exact: true }).click()
+      await expect(nav.getByRole('button', { name: /^Arquivados/ })).toHaveCount(0)
     } finally {
       await closeApp(handle)
     }

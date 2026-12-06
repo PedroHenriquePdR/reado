@@ -1745,4 +1745,23 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 2 db das preferências;
     - 1 E2E: abre em Hoje e `g h` volta para lá;
     - todos vermelhos antes.
-- [ ] Próximo: E50, parte 2 (o diálogo de Preferências de dois painéis do original).
+- [x] E50, parte 2 (diálogo), commit `feat: preferências em dois painéis, como no Todoist (E50)`.
+  - **Original conferido** (cópia do perfil, só abrir e fechar as Configurações):
+    - à esquerda, título, busca com lupa e seções com ícone, com a ativa em tom de destaque;
+    - à direita, título da seção, separador e X;
+    - em Geral, cada campo é um rótulo em negrito sobre uma seleção de cerca de 400 px, com a dica embaixo;
+    - nada de Salvar.
+    - As fotos tinham dados da conta e foram apagadas depois da comparação.
+  - **`PreferencesDialog`:**
+    - `patch` grava na hora pelo `updateSettings`;
+    - as seções do original que cabem no ReaDo (sem Conta, Assinaturas, Adição rápida, Integrações e Calendários, que são da nuvem), mais Atualizações;
+    - a busca casa o nome da seção e o das preferências dela.
+  - **`openPreferences(section?)`** no store: o link de metas da Produtividade abre em Produtividade.
+    - Os `onClick={openPreferences}` viraram funções, para o evento do clique não virar "seção".
+  - **Divergência mantida:** o título continua "Preferências" (no original, "Configurações"), o nome usado no ReaDo inteiro desde o E10. Decidir junto com os menus no E51.
+  - **Removível (não apaguei):** `src/renderer/src/lib/settings.ts` (`changedSettings`, `defaultSettingsKeepingBackup`) e o teste dele ficaram sem uso, assim como as classes `.actions`, `.reset`, `.cancel`, `.confirm`, `.section` e `.sectionTitle` do CSS do diálogo.
+  - **E2E:**
+    - o helper `openPreferences(page, seção)`;
+    - nove testes passaram a abrir a seção certa, e "Salvar" e "Cancelar" viraram "Fechar";
+    - 1 novo: dois painéis, busca, aplicar na hora e esconder uma visão. Foi escrito junto com a implementação, sem vermelho registrado.
+- [ ] Próximo: E27a/b (atalhos globais configuráveis e backup automático configurável).

@@ -147,7 +147,7 @@ export function ProductivityView(): React.JSX.Element {
                       })
                     : t(tab === 'daily' ? 'productivity.dailyGoalOff' : 'productivity.weeklyGoalOff')}
                 </p>
-                <button type="button" className={styles.link} onClick={openPreferences}>
+                <button type="button" className={styles.link} onClick={() => openPreferences('productivity')}>
                   {t('productivity.editGoal')}
                 </button>
                 <hr className={styles.divider} />
@@ -176,7 +176,7 @@ export function ProductivityView(): React.JSX.Element {
             )}
           </section>
 
-          <button type="button" className={styles.footerLink} onClick={openPreferences}>
+          <button type="button" className={styles.footerLink} onClick={() => openPreferences('productivity')}>
             {settings.karmaEnabled ? t('productivity.goalsAndKarma') : t('productivity.goalsSettings')}
           </button>
         </div>

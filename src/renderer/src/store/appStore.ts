@@ -103,6 +103,7 @@ interface AppState {
   searchOpen: boolean
   commandOpen: boolean
   preferencesOpen: boolean
+  preferencesSection: string
   shortcutsHelpOpen: boolean
   completedOpen: boolean
   /** On-screen messages, oldest first (lib/toasts). */
@@ -155,7 +156,8 @@ interface AppState {
   closeSearch: () => void
   openCommandPalette: () => void
   closeCommandPalette: () => void
-  openPreferences: () => void
+  /** Opens the Preferences, on a section (plan E50; default Geral). */
+  openPreferences: (section?: string) => void
   closePreferences: () => void
   openShortcutsHelp: () => void
   closeShortcutsHelp: () => void
@@ -436,6 +438,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   searchOpen: false,
   commandOpen: false,
   preferencesOpen: false,
+  preferencesSection: 'general',
   shortcutsHelpOpen: false,
   completedOpen: false,
   toasts: [],
@@ -808,9 +811,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     }),
   closeCommandPalette: () => set({ searchOpen: false }),
 
-  openPreferences: () =>
+  openPreferences: (section = 'general') =>
     set({
       preferencesOpen: true,
+      preferencesSection: section,
       searchOpen: false,
       quickAddOpen: false,
       commandOpen: false,

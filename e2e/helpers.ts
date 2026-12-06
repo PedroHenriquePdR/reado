@@ -281,3 +281,20 @@ export async function setLayout(page: Page, name: 'Lista' | 'Painel' | 'Calendá
   await page.keyboard.press('Escape')
   await expect(box).toBeHidden()
 }
+
+/**
+ * Opens the Preferences on a section (plan E50: the original's two panes,
+ * applied at once, no Save). Returns the dialog.
+ */
+export async function openPreferences(page: Page, section?: string): Promise<Locator> {
+  await page.getByRole('button', { name: 'Preferências' }).click()
+  const preferences = page.getByRole('dialog', { name: 'Preferências' })
+  await expect(preferences).toBeVisible()
+  if (section) {
+    await preferences
+      .getByRole('navigation', { name: 'Seções das preferências' })
+      .getByRole('button', { name: section, exact: true })
+      .click()
+  }
+  return preferences
+}

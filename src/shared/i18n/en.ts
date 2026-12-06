@@ -828,6 +828,37 @@ export const en: Catalog = {
     }
   },
   preferences: {
+    sections: 'Preference sections',
+    search: 'Search',
+    sectionNames: {
+      general: 'General',
+      desktop: 'Desktop',
+      theme: 'Theme',
+      sidebar: 'Sidebar',
+      productivity: 'Productivity',
+      reminders: 'Reminders',
+      notifications: 'Notifications',
+      backups: 'Backups',
+      updates: 'Updates'
+    },
+    general: {
+      startPage: 'Home view',
+      dateTime: 'Date and time',
+      dateFormat: 'Date format',
+      nextWeek: 'Next week',
+      nextWeekHint: 'The day tasks move to with "Next week".',
+      weekend: 'Weekend',
+      weekendHint: 'The day tasks move to with "Weekend".',
+      sound: 'Sound effects',
+      soundHint: 'Play a sound when a task is completed.',
+      advanced: 'Advanced',
+      weekdays: { '1': 'Monday', '2': 'Tuesday', '3': 'Wednesday', '4': 'Thursday', '5': 'Friday', '6': 'Saturday', '7': 'Sunday' }
+    },
+    sidebar: {
+      viewHint: 'Show in the sidebar.',
+      counts: 'Show task counts',
+      countsHint: 'The number of tasks next to each view.'
+    },
     productivity: {
       title: 'Productivity',
       karma: 'Karma',

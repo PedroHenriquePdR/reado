@@ -830,6 +830,37 @@ export const ptBR = {
     }
   },
   preferences: {
+    sections: 'Seções das preferências',
+    search: 'Buscar',
+    sectionNames: {
+      general: 'Geral',
+      desktop: 'Desktop',
+      theme: 'Tema',
+      sidebar: 'Barra lateral',
+      productivity: 'Produtividade',
+      reminders: 'Lembretes',
+      notifications: 'Notificações',
+      backups: 'Backups',
+      updates: 'Atualizações'
+    },
+    general: {
+      startPage: 'Página inicial',
+      dateTime: 'Data e hora',
+      dateFormat: 'Formato da data',
+      nextWeek: 'Próxima semana',
+      nextWeekHint: 'Dia para onde vão as tarefas ao usar "Próxima semana".',
+      weekend: 'Fim de semana',
+      weekendHint: 'Dia para onde vão as tarefas ao usar "Fim de semana".',
+      sound: 'Efeitos sonoros',
+      soundHint: 'Tocar um som ao concluir uma tarefa.',
+      advanced: 'Avançado',
+      weekdays: { '1': 'Segunda-feira', '2': 'Terça-feira', '3': 'Quarta-feira', '4': 'Quinta-feira', '5': 'Sexta-feira', '6': 'Sábado', '7': 'Domingo' }
+    },
+    sidebar: {
+      viewHint: 'Mostrar na barra lateral.',
+      counts: 'Mostrar a contagem de tarefas',
+      countsHint: 'O número de tarefas ao lado de cada visão.'
+    },
     productivity: {
       title: 'Produtividade',
       karma: 'Karma',

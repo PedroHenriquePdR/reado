@@ -591,7 +591,7 @@ export function Sidebar(): React.JSX.Element {
           title={t('sidebar.preferencesTitle')}
           aria-label={t('sidebar.preferences')}
           aria-keyshortcuts="Control+,"
-          onClick={openPreferences}
+          onClick={() => openPreferences()}
         >
           <Settings size={15} />
         </button>

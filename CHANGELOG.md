@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Preferências como no Todoist (E50, parte 2)
+
+- **Dois painéis:** as seções ficam à esquerda (Geral, Desktop, Tema, Barra lateral, Produtividade, Lembretes, Notificações, Backups e Atualizações), com busca, e a seção escolhida à direita, como nas Configurações do Todoist.
+- **Aplica na hora:** cada mudança vale assim que é feita. Os botões Salvar, Cancelar e "Restaurar padrões" saíram, como no original.
+- **Geral:** página inicial, formato da hora e da data, início da semana, próxima semana, fim de semana, datas inteligentes, efeitos sonoros e, em Avançado, reabrir subtarefas.
+- **Barra lateral:** mostrar ou esconder cada visão fixa e as contagens.
+- O link de metas na Produtividade abre direto na seção Produtividade.
+
 ### Preferências gerais do Todoist: as regras (E50, parte 1)
 
 - **Página inicial:** o ReaDo passa a abrir em Hoje, como o Todoist, e `g h` vai para a página inicial. Dá para escolher outra visão, projeto, etiqueta ou filtro.
