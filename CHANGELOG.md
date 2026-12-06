@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Diálogos do sistema e atualizações no idioma da interface (E27c2, parte 3)
+
+- **Diálogos de arquivo:** anexar, exportar, importar e mesclar backup, exportar atividade e escolher a pasta do backup, no idioma escolhido. O nome sugerido para o Markdown da Atividade também segue o idioma.
+- **Atualizações:** as mensagens (versão disponível, baixando, pronta para instalar, erros) também.
+- **Banco de uma versão mais nova:** o aviso que aparece antes de abrir os dados segue o idioma do sistema, porque a preferência ainda não pode ser lida.
+
 ### Interface em inglês (E27c2, parte 2)
 
 - **Tudo em inglês:** painel da tarefa, listas, títulos das visões, estados vazios, Preferências, ações em massa, Adicionar tarefa (com exemplos em inglês), templates, Arquivados, etiquetas e mensagens.

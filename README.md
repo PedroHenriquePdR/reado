@@ -95,6 +95,7 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 
 ### Desktop
 
+- Interface em português ou inglês (Preferências → Geral → Idioma, ou seguir o sistema), inclusive menus, bandeja, diálogos e datas.
 - Menu da aplicação também no Linux e no Windows (Arquivo, Editar, Exibir, Janela e Ajuda), zoom com `Ctrl+=`/`Ctrl+-`/`Ctrl+0` (guardado), imprimir a visão (`Ctrl+P`), voltar e avançar entre visões (`Alt+←`/`Alt+→`) e manter a janela no topo (`Ctrl+F11`), como no Todoist.
 - Bandeja como a do Todoist: abrir, adicionar tarefa, as tarefas de hoje e atrasadas (com a prioridade), navegação, favoritos, preferências, “Manter na bandeja” e sair.
 - Iniciar com o sistema também no Linux (arquivo em `~/.config/autostart`) e “Iniciar minimizado” (só na bandeja), nos três sistemas.

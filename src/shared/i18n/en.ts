@@ -1116,6 +1116,35 @@ export const en: Catalog = {
     openFailed: 'The app could not open',
     retry: 'Try again'
   },
+  system: {
+    newerDatabase: {
+      message: 'This database was created by a newer version of ReaDo.',
+      detail: 'Install the latest version of ReaDo to open your data. Nothing was changed.\n\nData folder: {folder}',
+      openFolder: 'Open data folder',
+      quit: 'Quit'
+    },
+    dialogs: {
+      attach: 'Attach files',
+      attachButton: 'Attach',
+      exportBackup: 'Export ReaDo backup',
+      importBackup: 'Import ReaDo backup',
+      mergeBackup: 'Merge ReaDo backup',
+      backupFiles: 'JSON backup',
+      exportActivity: 'Export activity',
+      activityFile: 'ReaDo-activity-{date}.md',
+      chooseBackupFolder: 'Choose a folder for the automatic backup'
+    },
+    updates: {
+      available: 'Version {version} available.',
+      upToDate: 'You are on the latest version.',
+      downloading: 'Downloading update: {percent}%',
+      ready: 'Update ready to install.',
+      checkFailed: 'Could not check for updates.',
+      installedOnly: 'Automatic updates are only available in the installed app.',
+      starting: 'Starting download…',
+      downloadFailed: 'Could not download the update.'
+    }
+  },
   preferences: {
     startMinimized: 'Start minimized',
     startMinimizedHint: 'When it starts with the system, ReaDo stays in the tray.',

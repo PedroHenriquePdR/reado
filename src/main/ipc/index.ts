@@ -8,7 +8,7 @@ import { atomic } from '../db/helpers'
 import { getSnapshot } from '../db/snapshot'
 import { listCompletions, productivityStats } from '../db/completions'
 import { listPriorityReview, resetPriorities } from '../db/priority-review'
-import { currentLocale } from '../i18n'
+import { currentLocale, mainT } from '../i18n'
 import { exportBackup, importBackup, mergeBackup } from '../db/backup'
 import { listAutomaticBackups, runAutoBackup, startAutoBackup } from '../auto-backup'
 import type { ShortcutStatus } from '../shortcuts'
@@ -483,7 +483,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.backupExport, () => exportBackup())
   register(IPC.backupChooseFolder, async () => {
     const result = await dialog.showOpenDialog({
-      title: 'Escolher pasta para backup automático',
+      title: mainT()('system.dialogs.chooseBackupFolder'),
       properties: ['openDirectory', 'createDirectory']
     })
     if (result.canceled || result.filePaths.length === 0) return { path: null }

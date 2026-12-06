@@ -41,6 +41,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 |---|---|---|---|---|
 | 1.1 | Rodar `ReaDo-X.Y.Z-x64.exe` | SmartScreen “O Windows protegeu o computador” → Mais informações → Executar assim mesmo. Instala sem pedir administrador. | | |
 | 1.2 | Abrir pela primeira vez (instalação limpa) | Onboarding “Bem-vindo ao ReaDo” e selo “Local” na barra lateral | | |
+| 1.2b | Instalação limpa num Windows em inglês | A interface abre em inglês (Preferências → General → Language: Follow the system); menus, bandeja e diálogos de arquivo também (E27c2) | | |
 | 1.3 | Atualizar por cima da versão anterior instalada com dados | Dados preservados. Cópia do banco de antes da migração em `%APPDATA%\ReaDo\pre-migration` | | |
 | 1.4 | Desinstalar (Configurações → Aplicativos) | App removido. `%APPDATA%\ReaDo` continua, e reinstalar mostra os dados de volta | | |
 

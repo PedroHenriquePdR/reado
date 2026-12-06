@@ -31,3 +31,11 @@ export function mainLanguage(): Language {
 export function mainT(): Translator {
   return createTranslator(mainLanguage())
 }
+
+/**
+ * Before the database opens (a newer database, plan E27c2) the setting
+ * cannot be read: the override, else the system's language.
+ */
+export function bootT(): Translator {
+  return createTranslator(languageOverride() ?? resolveLanguage('system', app.getLocale()))
+}

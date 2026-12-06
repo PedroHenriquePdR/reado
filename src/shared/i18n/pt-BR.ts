@@ -1118,6 +1118,35 @@ export const ptBR = {
     openFailed: 'Não foi possível abrir o aplicativo',
     retry: 'Tentar novamente'
   },
+  system: {
+    newerDatabase: {
+      message: 'Este banco de dados foi criado por uma versão mais nova do ReaDo.',
+      detail: 'Instale a versão mais recente do ReaDo para abrir seus dados. Nada foi alterado.\n\nPasta de dados: {folder}',
+      openFolder: 'Abrir pasta de dados',
+      quit: 'Sair'
+    },
+    dialogs: {
+      attach: 'Anexar arquivos',
+      attachButton: 'Anexar',
+      exportBackup: 'Exportar backup do ReaDo',
+      importBackup: 'Importar backup do ReaDo',
+      mergeBackup: 'Mesclar backup do ReaDo',
+      backupFiles: 'Backup JSON',
+      exportActivity: 'Exportar atividade',
+      activityFile: 'ReaDo-atividade-{date}.md',
+      chooseBackupFolder: 'Escolher pasta para backup automático'
+    },
+    updates: {
+      available: 'Versão {version} disponível.',
+      upToDate: 'Você já está na versão mais recente.',
+      downloading: 'Baixando atualização: {percent}%',
+      ready: 'Atualização pronta para instalar.',
+      checkFailed: 'Não foi possível verificar atualizações.',
+      installedOnly: 'Atualizações automáticas estão disponíveis apenas no app instalado.',
+      starting: 'Iniciando download…',
+      downloadFailed: 'Não foi possível baixar a atualização.'
+    }
+  },
   preferences: {
     startMinimized: 'Iniciar minimizado',
     startMinimizedHint: 'Ao iniciar com o sistema, o ReaDo fica só na bandeja.',

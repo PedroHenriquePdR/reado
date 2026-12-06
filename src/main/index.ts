@@ -23,7 +23,7 @@ import {
 import { mergeBackupFromFile, readBackupFromFile, writeBackupToFile } from './db/backup'
 import { startAutoBackup, stopAutoBackup } from './auto-backup'
 import { importTodoistFile } from './todoist-import'
-import { mainT } from './i18n'
+import { bootT, mainT } from './i18n'
 import {
   describeTodoistSkipped,
   describeTodoistSummary,
@@ -615,9 +615,9 @@ function refuseNewerDatabase(error: NewerSchemaError): void {
     const choice = dialog.showMessageBoxSync({
       type: 'error',
       title: 'ReaDo',
-      message: 'Este banco de dados foi criado por uma versão mais nova do ReaDo.',
-      detail: `${error.message}\n\nInstale a versão mais recente do ReaDo para abrir seus dados. Nada foi alterado.\n\nPasta de dados: ${dataFolder}`,
-      buttons: ['Abrir pasta de dados', 'Sair'],
+      message: bootT()('system.newerDatabase.message'),
+      detail: `${error.message}\n\n${bootT()('system.newerDatabase.detail', { folder: dataFolder })}`,
+      buttons: [bootT()('system.newerDatabase.openFolder'), bootT()('system.newerDatabase.quit')],
       defaultId: 1,
       cancelId: 1
     })

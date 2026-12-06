@@ -2,6 +2,7 @@ import { app, shell } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { UpdateStatus } from '@shared/types'
 import { getSettings } from './db/settings'
+import { mainT } from './i18n'
 
 export const RELEASE_PAGE =
   'https://github.com/PedroHenriquePdR/reado/releases/latest'
@@ -48,7 +49,7 @@ export function initUpdates(sender: (value: UpdateStatus) => void): void {
       state: 'available',
       availableVersion: info.version,
       percent: null,
-      message: `Versão ${info.version} disponível.`
+      message: mainT()('system.updates.available', { version: info.version })
     })
   })
   autoUpdater.on('update-not-available', () => {
@@ -56,14 +57,14 @@ export function initUpdates(sender: (value: UpdateStatus) => void): void {
       state: 'not-available',
       availableVersion: null,
       percent: null,
-      message: 'Você já está na versão mais recente.'
+      message: mainT()('system.updates.upToDate')
     })
   })
   autoUpdater.on('download-progress', (progress) => {
     setStatus({
       state: 'downloading',
       percent: Math.round(progress.percent),
-      message: `Baixando atualização: ${Math.round(progress.percent)}%`
+      message: mainT()('system.updates.downloading', { percent: Math.round(progress.percent) })
     })
   })
   autoUpdater.on('update-downloaded', (info) => {
@@ -71,7 +72,7 @@ export function initUpdates(sender: (value: UpdateStatus) => void): void {
       state: 'downloaded',
       availableVersion: info.version,
       percent: 100,
-      message: 'Atualização pronta para instalar.'
+      message: mainT()('system.updates.ready')
     })
   })
   autoUpdater.on('error', (error) => {
@@ -80,7 +81,7 @@ export function initUpdates(sender: (value: UpdateStatus) => void): void {
       message:
         error instanceof Error && error.message
           ? error.message
-          : 'Não foi possível verificar atualizações.'
+          : mainT()('system.updates.checkFailed')
     })
   })
 }
@@ -89,7 +90,7 @@ export async function checkForUpdates(): Promise<UpdateStatus> {
   if (!app.isPackaged) {
     return setStatus({
       state: 'disabled',
-      message: 'Atualizações automáticas estão disponíveis apenas no app instalado.'
+      message: mainT()('system.updates.installedOnly')
     })
   }
 
@@ -103,7 +104,7 @@ export async function checkForUpdates(): Promise<UpdateStatus> {
       message:
         error instanceof Error && error.message
           ? error.message
-          : 'Não foi possível verificar atualizações.'
+          : mainT()('system.updates.checkFailed')
     })
   }
   return getUpdateStatus()
@@ -113,7 +114,7 @@ export async function downloadUpdate(): Promise<UpdateStatus> {
   if (status.state !== 'available' && status.state !== 'downloading') {
     return getUpdateStatus()
   }
-  setStatus({ state: 'downloading', percent: 0, message: 'Iniciando download…' })
+  setStatus({ state: 'downloading', percent: 0, message: mainT()('system.updates.starting') })
   try {
     await autoUpdater.downloadUpdate()
   } catch (error) {
@@ -122,7 +123,7 @@ export async function downloadUpdate(): Promise<UpdateStatus> {
       message:
         error instanceof Error && error.message
           ? error.message
-          : 'Não foi possível baixar a atualização.'
+          : mainT()('system.updates.downloadFailed')
     })
   }
   return getUpdateStatus()

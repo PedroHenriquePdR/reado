@@ -1889,4 +1889,11 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Removível (não apaguei):** `src/renderer/src/lib/shortcuts.ts` não é importado por ninguém desde que a ajuda passou a vir do registro de comandos (E15c).
   - **Teste:** smoke E2E em inglês percorre Caixa de entrada, Hoje, Em breve, Produtividade, Arquivados, painel da tarefa, Adicionar tarefa e as 9 seções das Preferências, e falha se aparecer palavra típica do português.
     - Contraprova: com a interface em pt-BR, o mesmo teste falhou listando "Adicionar tarefa | Caixa de entrada | Hoje…".
-- [ ] Próximo: E27c2, parte 3 (main: diálogos do sistema, mensagens de atualização e textos de reserva).
+- [x] E27c2, parte 3 (main), commit `feat: diálogos do sistema e atualizações no idioma da interface (E27c2)`.
+  - **O que o main mostra à pessoa:** mensagens de atualização (nas Preferências), títulos e filtros dos diálogos de arquivo, e o aviso de banco mais novo.
+    - Os erros já chegavam com código e são traduzidos no renderer (`errors.<code>`).
+    - O texto "Desfeito/Refeito" do histórico é só reserva: o renderer monta o texto a partir da ação.
+  - **`bootT()`** (override, senão o idioma do sistema): é para o aviso de banco mais novo, que aparece antes de o banco abrir, quando o `mainT()` não pode ler a preferência.
+  - **Namespace `system`:** `newerDatabase`, `dialogs` e `updates`. O ratchet continua em 18 (os textos do main não eram contados).
+  - **Sem teste automático do comportamento:** diálogos nativos e o servidor de atualizações não rodam no E2E. A completude do catálogo cobre as chaves; a linha 1.2b da matriz cobre o Windows em inglês.
+- [ ] Próximo: E10 final (textos, docs e screenshots da v0.9.0).
