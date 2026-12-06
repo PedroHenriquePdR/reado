@@ -1459,4 +1459,20 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:**
     - 2 db: cópia logo abaixo, com a prioridade, a subtarefa e sem a concluída; um Desfazer;
     - 1 E2E: duplicar pelo menu, conferir a ordem das seções, copiar o link e ler a área de transferência.
-- [ ] Próximo: E25e (Atividade).
+- [x] E25e, parte 1 (dados), commit `feat: registro de atividade (E25)`.
+  - **`src/main/activity.ts`, puro:** `deriveActivity(entityType, operation, payload, action, entityId)` gera eventos com os tipos do original (estudo, "Evento de atividade") a partir do payload do histórico. Compara antes e depois por id:
+    - tarefa: excluída e arquivada vêm antes de concluída, que vem antes de movida, que vem antes de atualizada;
+    - a recorrente concluída avança a data (`task.complete` / `task.advanceRecurrence`) e conta como concluída;
+    - projeto e seção: mudar o pai ou o projeto conta como movido;
+    - comentário: só adicionado e excluído, como no original;
+    - só a ordem não é evento.
+  - **Defeito achado por mutante:** a primeira versão tinha uma lista `ORDER_ONLY` que pulava as ações de reordenar. O mutante que a desligava sobreviveu, e a lista ainda escondia um "movido" real: um reorder também muda seção ou pai. Teste vermelho com a lista, verde sem ela.
+  - **`activity_log` (v18)**, gravada em dois pontos: `writeEntry`, em cada mudança, e `applyPayload` do desfazer e refazer, com before e after trocados (`swapped`), na mesma transação.
+    - O comentário herda o projeto da tarefa.
+    - Retenção de 100 mil (decisão 14) por id: `DELETE … WHERE id <= MAX(id) - 100000`, sem contar linhas.
+  - **`listActivity`:** do mais novo para o mais velho, paginado por `before`, com filtro de projeto (`'inbox'`), tarefa, tipo de evento, tipo de objeto e intervalo de dias. IPC `activity:list` com zod.
+  - **Decisão do autor (contestável):** a atividade não vai no backup (`exported: false`, como o `change_log`). É um diário local que chega a 100 mil linhas e aponta para ids que uma importação completa troca; a importação a limpa.
+  - **Testes:**
+    - 5 unit da derivação e 5 db: ações reais com o desfazer; reordenar sem evento; filtros e páginas; retenção com 100.010 linhas; migração v18;
+    - 3 mutantes num worktree isolado: o hook do desfazer e a retenção morreram; o `ORDER_ONLY` sobreviveu e virou o defeito acima.
+- [ ] Próximo: E25e, parte 2 (visão Atividade, histórico no painel, exportar em Markdown).

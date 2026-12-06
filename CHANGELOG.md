@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Registro de atividade (E25, parte 5)
+
+- **O ReaDo passa a registrar a atividade**, como o Todoist: tarefa adicionada, atualizada, concluída, reaberta, movida, arquivada, desarquivada e excluída; o mesmo para projetos e seções; comentário adicionado e excluído.
+- **Desfazer também conta:** desfazer uma conclusão registra a tarefa como reaberta.
+- **Só a ordem não é evento:** reordenar não aparece na atividade. Arrastar para outra seção conta como "movida".
+- **Até 100 mil eventos:** os mais antigos saem sozinhos. A atividade fica neste computador e não vai no backup (veja o plano).
+- **Banco no esquema 18:** a tabela `activity_log`. A visão "Atividade" e o histórico no painel da tarefa vêm na próxima parte.
+
 ### Duplicar seção e copiar o link da seção (E25, parte 4)
 
 - **O menu da seção ficou igual ao do Todoist:** Renomear, Mover para…, Duplicar, Copiar link para a seção, depois Arquivar e Excluir.

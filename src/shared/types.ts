@@ -71,6 +71,21 @@ export interface ArchivedProject extends Project {
   archivedAt: string
 }
 
+/** Activity (plan E25e): what changed, as the original's event types. */
+export type ActivityObjectType = 'task' | 'project' | 'section' | 'comment'
+export type ActivityEventType = 'added' | 'updated' | 'completed' | 'uncompleted' | 'deleted' | 'archived' | 'unarchived' | 'moved'
+
+export interface ActivityEvent {
+  id: number
+  eventDate: string
+  objectType: ActivityObjectType
+  objectId: string
+  eventType: ActivityEventType
+  title: string
+  projectId: string | null
+  taskId: string | null
+}
+
 /** A section archived with its active tasks (plan E25a). */
 export interface ArchivedSection {
   id: string

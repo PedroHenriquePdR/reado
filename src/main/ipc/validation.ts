@@ -434,3 +434,18 @@ export const settingsUpdateSchema = z
       .strict()
   })
   .strict()
+
+/** Plan E25e: a page of the activity. */
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+export const activityQuerySchema = z
+  .object({
+    projectId: z.string().min(1).optional(),
+    taskId: z.string().min(1).optional(),
+    eventTypes: z.array(z.enum(['added', 'updated', 'completed', 'uncompleted', 'deleted', 'archived', 'unarchived', 'moved'])).optional(),
+    objectTypes: z.array(z.enum(['task', 'project', 'section', 'comment'])).optional(),
+    from: z.string().regex(DAY).optional(),
+    to: z.string().regex(DAY).optional(),
+    before: z.number().int().positive().optional(),
+    limit: z.number().int().min(1).max(500).optional()
+  })
+  .strict()

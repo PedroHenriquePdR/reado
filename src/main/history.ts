@@ -13,6 +13,8 @@ import { deleteCompletionRows, insertCompletionRows } from './db/completions'
 import { writeReminderTimes } from './db/reminders'
 import { writeCommentRow } from './db/comments'
 import { writeRows } from './db/rows'
+import { recordActivity } from './db/activity-log'
+import { deriveActivity } from './activity'
 import {
   parseStoredHistoryPayload,
   planComment,
@@ -34,6 +36,8 @@ interface HistoryRow {
   id: string
   seq: number
   entity_id: string
+  entity_type: string
+  operation: string
   created_at: string
   payload: string
   action: string
@@ -63,11 +67,23 @@ export function getHistoryStatus(connection: Database.Database = getSqlite()): H
 function selectRow(connection: Database.Database, direction: HistoryDirection): HistoryRow | null {
   const sql =
     direction === 'undo'
-      ? `SELECT id, seq, entity_id, created_at, payload, action, action_args FROM change_log
+      ? `SELECT id, seq, entity_id, entity_type, operation, created_at, payload, action, action_args FROM change_log
          WHERE ${UNDO_CANDIDATE} ORDER BY seq DESC LIMIT 1`
-      : `SELECT id, seq, entity_id, created_at, payload, action, action_args FROM change_log
+      : `SELECT id, seq, entity_id, entity_type, operation, created_at, payload, action, action_args FROM change_log
          WHERE ${REDO_CANDIDATE} ORDER BY seq ASC LIMIT 1`
   return (connection.prepare(sql).get() as HistoryRow | undefined) ?? null
+}
+
+/** A payload with before and after exchanged, items of a batch too. */
+function swapped(payload: unknown): unknown {
+  if (typeof payload !== 'object' || payload === null) return payload
+  const record = payload as Record<string, unknown>
+  return {
+    ...record,
+    before: record.after ?? null,
+    after: record.before ?? null,
+    ...(Array.isArray(record.items) ? { items: record.items.map(swapped) } : {})
+  }
 }
 
 function applyPlan(plan: HistoryPlan): boolean {
@@ -185,6 +201,15 @@ function applyDirection(direction: HistoryDirection, expectedSeq?: number): Hist
         entityId: row.entity_id,
         createdAt: row.created_at
       })
+      if (performed) {
+        // Activity (plan E25e): undo is the change the other way round.
+        const raw = JSON.parse(row.payload) as unknown
+        recordActivity(
+          connection,
+          deriveActivity(row.entity_type, row.operation, direction === 'undo' ? swapped(raw) : raw, row.action, row.entity_id),
+          nowIso()
+        )
+      }
       connection
         .prepare('UPDATE change_log SET undone_at = ? WHERE id = ?')
         .run(direction === 'undo' ? nowIso() : null, row.id)

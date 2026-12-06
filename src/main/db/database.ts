@@ -304,6 +304,25 @@ const migrations: Array<(connection: Database.Database) => void> = [
     // v17 (0.8.0): archived sections (plan E25a). Their active tasks are
     // archived with the same timestamp, so restoring brings back just those.
     connection.exec('ALTER TABLE sections ADD COLUMN archived_at TEXT;')
+  },
+  (connection) => {
+    // v18 (0.8.0): activity (plan E25e), derived from each change and kept
+    // apart from the undo history, which is pruned; up to 100,000 rows.
+    connection.exec(`
+      CREATE TABLE IF NOT EXISTS activity_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        event_date TEXT NOT NULL,
+        object_type TEXT NOT NULL,
+        object_id TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        title TEXT NOT NULL DEFAULT '',
+        project_id TEXT,
+        task_id TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_activity_date ON activity_log(event_date);
+      CREATE INDEX IF NOT EXISTS idx_activity_project ON activity_log(project_id, id);
+      CREATE INDEX IF NOT EXISTS idx_activity_task ON activity_log(task_id, id);
+    `)
   }
 ]
 

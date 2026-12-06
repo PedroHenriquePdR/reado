@@ -1,0 +1,101 @@
+import type Database from 'better-sqlite3'
+import type { ActivityQuery } from '@shared/api'
+import type { ActivityEvent, ActivityEventType, ActivityObjectType } from '@shared/types'
+import type { ActivityDraft } from '../activity'
+import { getSqlite } from './database'
+
+/** Decision 14: the activity keeps the newest 100,000 events. */
+export const ACTIVITY_RETENTION = 100_000
+
+/**
+ * Writes the events of one change (plan E25e). A comment's project is its
+ * task's; then the oldest rows past the retention go, by id (no count).
+ */
+export function recordActivity(connection: Database.Database, drafts: ActivityDraft[], at: string): void {
+  if (drafts.length === 0) return
+  const taskProject = connection.prepare('SELECT project_id FROM tasks WHERE id = ?')
+  const insert = connection.prepare(
+    `INSERT INTO activity_log (event_date, object_type, object_id, event_type, title, project_id, task_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  )
+  for (const draft of drafts) {
+    let projectId = draft.projectId
+    if (draft.objectType === 'comment' && draft.taskId) {
+      projectId = (taskProject.get(draft.taskId) as { project_id: string | null } | undefined)?.project_id ?? null
+    }
+    insert.run(at, draft.objectType, draft.objectId, draft.eventType, draft.title, projectId, draft.taskId)
+  }
+  connection
+    .prepare('DELETE FROM activity_log WHERE id <= (SELECT MAX(id) FROM activity_log) - ?')
+    .run(ACTIVITY_RETENTION)
+}
+
+interface ActivityRow {
+  id: number
+  event_date: string
+  object_type: ActivityObjectType
+  object_id: string
+  event_type: ActivityEventType
+  title: string
+  project_id: string | null
+  task_id: string | null
+}
+
+/** Newest first, a page at a time; `nextBefore` asks for the next page. */
+export function listActivity(query: ActivityQuery = {}): { items: ActivityEvent[]; nextBefore: number | null } {
+  const where: string[] = []
+  const params: unknown[] = []
+  if (query.projectId === 'inbox') where.push('project_id IS NULL')
+  else if (query.projectId) {
+    where.push('project_id = ?')
+    params.push(query.projectId)
+  }
+  if (query.taskId) {
+    where.push('task_id = ?')
+    params.push(query.taskId)
+  }
+  if (query.eventTypes?.length) {
+    where.push(`event_type IN (${query.eventTypes.map(() => '?').join(', ')})`)
+    params.push(...query.eventTypes)
+  }
+  if (query.objectTypes?.length) {
+    where.push(`object_type IN (${query.objectTypes.map(() => '?').join(', ')})`)
+    params.push(...query.objectTypes)
+  }
+  if (query.from) {
+    where.push('event_date >= ?')
+    params.push(new Date(`${query.from}T00:00:00`).toISOString())
+  }
+  if (query.to) {
+    where.push('event_date < ?')
+    const end = new Date(`${query.to}T00:00:00`)
+    end.setDate(end.getDate() + 1)
+    params.push(end.toISOString())
+  }
+  if (query.before !== undefined) {
+    where.push('id < ?')
+    params.push(query.before)
+  }
+  const limit = Math.min(Math.max(query.limit ?? 50, 1), 500)
+  const rows = getSqlite()
+    .prepare(
+      `SELECT id, event_date, object_type, object_id, event_type, title, project_id, task_id
+         FROM activity_log ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+        ORDER BY id DESC LIMIT ?`
+    )
+    .all(...params, limit + 1) as ActivityRow[]
+  const page = rows.slice(0, limit)
+  return {
+    items: page.map((row) => ({
+      id: row.id,
+      eventDate: row.event_date,
+      objectType: row.object_type,
+      objectId: row.object_id,
+      eventType: row.event_type,
+      title: row.title,
+      projectId: row.project_id,
+      taskId: row.task_id
+    })),
+    nextBefore: rows.length > limit ? page[page.length - 1].id : null
+  }
+}

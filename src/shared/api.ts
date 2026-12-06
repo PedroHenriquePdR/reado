@@ -1,17 +1,21 @@
 import type { RecurrenceMode } from './recurrence'
 import type { TodoistImportSummary } from './todoist-import'
 import type {
+  ActivityEvent,
+  ActivityEventType,
+  ActivityObjectType,
   AppSettings,
   AppSnapshot,
   ArchiveSnapshot,
   BackupMergeSummary,
   Comment,
+  CompletionRecord,
+  DurationUnit,
   Filter,
   Label,
   NavigationTarget,
   Priority,
   PriorityReview,
-  CompletionRecord,
   ProductivityData,
   Project,
   ProjectViewStyle,
@@ -19,8 +23,7 @@ import type {
   Section,
   Task,
   Template,
-  UpdateStatus,
-  DurationUnit
+  UpdateStatus
 } from './types'
 
 export type ApiResult<T> =
@@ -79,6 +82,19 @@ export interface ToggleTaskInput {
   completed: boolean
   /** "Concluir para sempre" (plan E40b): a recurring task is completed instead of advancing. */
   forever?: boolean
+}
+
+/** A page of the activity (plan E25e). `projectId` 'inbox' is the Inbox. */
+export interface ActivityQuery {
+  projectId?: string
+  taskId?: string
+  eventTypes?: ActivityEventType[]
+  objectTypes?: ActivityObjectType[]
+  /** Day range, AAAA-MM-DD, inclusive. */
+  from?: string
+  to?: string
+  before?: number
+  limit?: number
 }
 
 export interface ReorderTaskItem {
@@ -409,6 +425,10 @@ export interface DesktopApi {
   search: {
     /** Tasks found by the text of their comments, with a snippet (plan E19c). */
     comments: (query: string) => Promise<ApiResult<Array<{ taskId: string; snippet: string }>>>
+  }
+  /** Activity (plan E25e), newest first; `before` asks for the next page. */
+  activity: {
+    list: (query: ActivityQuery) => Promise<ApiResult<{ items: ActivityEvent[]; nextBefore: number | null }>>
   }
   productivity: {
     stats: () => Promise<ApiResult<ProductivityData>>

@@ -7,6 +7,8 @@ import {
   UNDOABLE_ENTITY_TYPES
 } from '@shared/history-actions'
 import { getSqlite } from './database'
+import { deriveActivity } from '../activity'
+import { recordActivity } from './activity-log'
 
 export function nowIso(): string {
   return new Date().toISOString()
@@ -73,6 +75,13 @@ function writeEntry(
       entry.args ? JSON.stringify(entry.args) : null,
       seq
     )
+
+  // Activity (plan E25e): the events this change makes.
+  recordActivity(
+    connection,
+    deriveActivity(entry.entityType, entry.operation, entry.payload, entry.action, entry.entityId),
+    nowIso()
+  )
 
   // A new undoable action invalidates the redo stack. The partial index
   // change_log_redo_idx makes this proportional to the redo stack only.

@@ -60,6 +60,7 @@ import {
   reorderSections,
   updateSection
 } from '../db/sections'
+import { listActivity } from '../db/activity-log'
 import { duplicateProject } from '../db/project-duplicate'
 import { updateSettings } from '../db/settings'
 import {
@@ -86,6 +87,7 @@ import {
   updateTask
 } from '../db/tasks'
 import {
+  activityQuerySchema,
   archiveTasksSchema,
   bulkTaskSchema,
   commentCreateSchema,
@@ -371,6 +373,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.historyRedo, () => redo())
   register(IPC.historyStatus, () => getHistoryStatus())
   register(IPC.productivityStats, () => productivityStats())
+  register(IPC.activityList, (payload) => listActivity(activityQuerySchema.parse(payload ?? {})))
   register(IPC.completionsList, (payload) => listCompletions(completionsListSchema.parse(payload ?? {})))
   register(IPC.searchComments, (payload) => searchComments(searchCommentsSchema.parse(payload).query))
 
