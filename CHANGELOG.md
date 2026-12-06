@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Mover tarefas pelo teclado (E41, parte 4)
+
+- **`Shift+Espaço`:** pega a tarefa em foco, como no Todoist. As setas levam a tarefa para outro lugar, `Espaço` solta e `Esc` devolve ao lugar onde estava. Os anúncios do leitor de tela dizem onde ela está.
+- **`Espaço` sozinho:** continua selecionando a tarefa.
+- **Ajuda:** ganhou o grupo "Mover pelo teclado".
+
 ### Teclas de projeto e do calendário (E41, parte 3)
 
 As teclas abaixo valem quando nenhuma tarefa está em foco, como no Todoist. Com uma tarefa em foco, as teclas da tarefa têm prioridade (`t` é a data dela).

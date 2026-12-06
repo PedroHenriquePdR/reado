@@ -95,6 +95,10 @@ export const en: Catalog = {
     calendarToday: 'Back to today',
     calendarNext: 'Next week or month',
     calendarPrev: 'Previous week or month',
+    pickUp: 'Pick the task up to move it',
+    dragMove: 'Move it to another place',
+    dragDrop: 'Drop it',
+    dragCancel: 'Put it back where it was',
     then: 'then',
     groups: {
       desktop: 'Desktop',
@@ -105,6 +109,7 @@ export const en: Catalog = {
       addTask: 'Add a task in the list',
       subtask: 'Sub-tasks',
       projects: 'Projects',
+      moveByKeyboard: 'Move by keyboard',
       calendar: 'Calendar and Upcoming'
     },
     helpFooter: 'Shortcuts are ignored while you type in a field.',

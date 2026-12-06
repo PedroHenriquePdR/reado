@@ -2810,4 +2810,43 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('arrasto pelo teclado: Shift+Espaço pega, setas movem, Espaço solta, Esc devolve (E41f)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto Arrasto E2E')
+      await page.getByRole('button', { name: /Projeto Arrasto E2E/ }).first().click()
+      for (const content of ['Arr A E2E', 'Arr B E2E', 'Arr C E2E']) await addTask(page, content)
+      const rows = page.locator('[data-task-id]')
+      const focusRow = (content: string) => rows.filter({ hasText: content }).locator('[data-row-focus]').focus()
+
+      // The announcements say where the task is; each key waits for the last one.
+      const live = page.locator('[aria-live]').filter({ hasText: /E2E/ })
+      await focusRow('Arr A E2E')
+      await page.keyboard.press('Shift+Space')
+      await expect(live).toContainText('Arr A E2E está sobre Arr A E2E')
+      // dnd-kit binds the arrow keys a moment after the pick-up, with nothing
+      // to wait on: a key lost before that moves nothing, so press until it moves.
+      await expect(async () => {
+        await page.keyboard.press('ArrowDown')
+        await expect(live).toContainText('está sobre Arr B E2E', { timeout: 150 })
+      }).toPass()
+      await page.keyboard.press('Space')
+      await expect(rows).toHaveText([/Arr B E2E/, /Arr A E2E/, /Arr C E2E/])
+
+      // Esc puts it back where it was.
+      await focusRow('Arr C E2E')
+      await page.keyboard.press('Shift+Space')
+      await expect(live).toContainText('Arr C E2E está sobre Arr C E2E')
+      await expect(async () => {
+        await page.keyboard.press('ArrowUp')
+        await expect(live).toContainText('Arr C E2E está sobre Arr A E2E', { timeout: 150 })
+      }).toPass()
+      await page.keyboard.press('Escape')
+      await expect(rows).toHaveText([/Arr B E2E/, /Arr A E2E/, /Arr C E2E/])
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

@@ -28,7 +28,7 @@ export interface KeyBinding {
 }
 
 /** Groups of the help, in the original's order (E41g). */
-export const HELP_GROUPS = ['general', 'quickAdd', 'navigate', 'editTask', 'addTask', 'subtask', 'projects', 'calendar'] as const
+export const HELP_GROUPS = ['general', 'quickAdd', 'navigate', 'editTask', 'moveByKeyboard', 'addTask', 'subtask', 'projects', 'calendar'] as const
 export type HelpGroup = (typeof HELP_GROUPS)[number]
 
 export interface CommandSpec {
@@ -49,7 +49,7 @@ export interface CommandSpec {
 export const COMMANDS = [
   // General
   { id: 'openTask', scope: 'task', bindings: [{ key: 'enter' }], label: 'commands.openTask', group: 'general', palette: true },
-  { id: 'selectTask', scope: 'task', bindings: [{ key: 'x' }, { key: ' ' }], label: 'commands.selectTask', group: 'general' },
+  { id: 'selectTask', scope: 'task', bindings: [{ key: 'x' }, { key: ' ', shift: false }], label: 'commands.selectTask', group: 'general' },
   { id: 'extendDown', scope: 'list', bindings: [{ key: 'arrowdown', shift: true }], label: 'commands.extendDown', group: 'general' },
   { id: 'extendUp', scope: 'list', bindings: [{ key: 'arrowup', shift: true }], label: 'commands.extendUp', group: 'general' },
   { id: 'selectAll', scope: 'list', bindings: [{ key: 'a', ctrl: true }], label: 'commands.selectAll', group: 'general' },
@@ -107,6 +107,11 @@ export const COMMANDS = [
   { id: 'editBelow', scope: 'task', bindings: [{ key: 'arrowdown', ctrl: true }], label: 'commands.editBelow', group: 'editTask' },
   { id: 'editAbove', scope: 'task', bindings: [{ key: 'arrowup', ctrl: true }], label: 'commands.editAbove', group: 'editTask' },
   { id: 'focusBulkBar', scope: 'list', bindings: [{ key: ',' }], label: 'commands.focusBulkBar', group: 'editTask' },
+  // Move by keyboard (plan E41f)
+  { id: 'pickUp', scope: 'task', bindings: [{ key: ' ', shift: true }], label: 'commands.pickUp', group: 'moveByKeyboard' },
+  { id: 'dragMove', scope: 'help', bindings: [{ key: 'arrowup' }, { key: 'arrowdown' }], label: 'commands.dragMove', group: 'moveByKeyboard' },
+  { id: 'dragDrop', scope: 'help', bindings: [{ key: ' ' }], label: 'commands.dragDrop', group: 'moveByKeyboard' },
+  { id: 'dragCancel', scope: 'help', bindings: [{ key: 'escape' }], label: 'commands.dragCancel', group: 'moveByKeyboard' },
   // Add task
   { id: 'addTaskBottom', scope: 'global', bindings: [{ key: 'a' }], label: 'commands.addTaskBottom', group: 'addTask', palette: true },
   { id: 'addTaskTop', scope: 'global', bindings: [{ key: 'a', shift: true }], label: 'commands.addTaskTop', group: 'addTask', palette: true },

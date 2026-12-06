@@ -151,6 +151,17 @@ export function TaskRow({
       case 'openInProject':
         useAppStore.getState().revealTask(node)
         break
+      case 'pickUp': {
+        // Shift+Space picks the task up (plan E41f): the drag handle starts
+        // a keyboard drag; arrows move it, Space drops it, Esc puts it back.
+        const handle = (event.target as HTMLElement)
+          .closest('[data-task-id]')
+          ?.querySelector<HTMLElement>('[data-drag-handle]')
+        if (!handle) return
+        handle.focus()
+        handle.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }))
+        break
+      }
       case 'toggleSubtasks':
         if (node.children.length > 0) onToggleCollapse?.()
         break
@@ -264,6 +275,7 @@ export function TaskRow({
             className={styles.dragHandle}
             {...dragHandleProps.attributes}
             {...dragHandleProps.listeners}
+            data-drag-handle=""
             tabIndex={tabIndex}
             aria-label="Mover tarefa"
             title="Mover tarefa"

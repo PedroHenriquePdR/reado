@@ -51,6 +51,8 @@ describe('registro de comandos (E15c)', () => {
     expect(matchCommand(press('ArrowUp', { ctrl: true }), 'task')).toBe('editAbove')
     expect(matchCommand(press('ArrowDown', { ctrl: true }), 'task')).toBe('editBelow')
     expect(matchCommand(press('x'), 'task')).toBe('selectTask')
+    expect(matchCommand(press(' ', { shift: true }), 'task')).toBe('pickUp')
+    expect(matchCommand(press(' '), 'task')).toBe('selectTask')
     expect(matchCommand(press('ArrowDown', { shift: true }), 'list')).toBe('extendDown')
     expect(matchCommand(press('ArrowUp', { shift: true }), 'list')).toBe('extendUp')
     expect(matchCommand(press('ArrowDown'), 'list')).toBe('nextTask')

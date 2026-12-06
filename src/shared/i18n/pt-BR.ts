@@ -96,6 +96,10 @@ export const ptBR = {
     calendarToday: 'Voltar para hoje',
     calendarNext: 'Próxima semana ou mês',
     calendarPrev: 'Semana ou mês anterior',
+    pickUp: 'Pegar a tarefa para mover',
+    dragMove: 'Mover para outro lugar',
+    dragDrop: 'Soltar',
+    dragCancel: 'Devolver ao lugar onde estava',
     then: 'depois',
     groups: {
       desktop: 'Desktop',
@@ -106,6 +110,7 @@ export const ptBR = {
       addTask: 'Adicionar tarefa na lista',
       subtask: 'Subtarefas',
       projects: 'Projetos',
+      moveByKeyboard: 'Mover pelo teclado',
       calendar: 'Calendário e Em breve'
     },
     helpFooter: 'Os atalhos são ignorados enquanto você digita em um campo.',

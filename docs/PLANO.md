@@ -1268,4 +1268,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o calendário ignora o pedido que já existia quando ele montou.
   - **Diferença que fica para o E44/E45:** no original, `Shift+V` abre o popover "layout e visão"; aqui ele alterna o layout, até o E44 juntar layout e opções num menu só.
   - **Testes:** 1 unit (escopo `view`, e `t` da tarefa vencendo) e 1 E2E (`p` ordena, `s`, `w`, `Shift+V` no projeto e no Em breve, `Shift+→` e `t` no calendário).
-- [ ] Próximo: E41 parte 4 (f: arrasto pelo teclado com `Shift+Espaço`, setas, `F6`, `Espaço` e `Esc`).
+- [x] E41 parte 4 (f, núcleo), commit `feat: mover tarefas pelo teclado (E41)`.
+  - **Como funciona:** o `Shift+Espaço` na linha foca a alça (`data-drag-handle`) e dispara nela um `keydown` com `code: 'Space'`, a tecla de início do `KeyboardSensor` do dnd-kit. Daí em diante, setas, `Espaço` e `Esc` são do dnd-kit, com os anúncios do catálogo. O `Espaço` de selecionar passou a exigir `shift: false`.
+  - **No E2E:** o dnd-kit liga as setas um instante depois de pegar a tarefa, sem sinal observável. O teste aperta a seta até o anúncio mudar; uma tecla perdida não move nada. Ficou estável em 4 repetições.
+  - **Fica para a parte 5:** soltar uma tarefa num projeto da barra lateral (com `F6` no teclado, e também com o mouse). Hoje a barra lateral tem um `DndContext` próprio, e isso pede um contexto comum no `App`.
+  - **Testes:** casamento de `Shift+Espaço` e `Espaço` no unit; 1 E2E (pegar, mover, soltar; pegar, mover, `Esc`).
+- [ ] Próximo: E41 parte 5 (f restante: soltar tarefa num projeto da barra lateral, com `F6` e com o mouse).
