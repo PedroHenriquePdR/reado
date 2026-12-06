@@ -1279,4 +1279,13 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - Teclado: um listener em captura, só durante um arrasto iniciado pelo teclado, trata `F6`, as setas, `Espaço`/`Enter` e `Esc`. Ao soltar, ele encerra o arrasto do dnd-kit com um `Escape` sintético e move a tarefa.
   - **`lib/sidebarDrop.ts`:** `sidebarDropAction` (Entrada e projeto chamam `moveTasks` no nível de cima e sem seção; Hoje usa o `bulkTasks` `schedule`, que mantém a hora) e os helpers de DOM. O anúncio vai para uma região "live" própria.
   - **Testes:** 1 unit e 1 E2E (teclado até um projeto; mouse em Hoje). O mutante sem `onDragMove` foi morto no E2E (renderer trocado numa cópia do `app.asar`).
-- [ ] Próximo: E42 (prazo; migração v15).
+- [x] E42 parte 1 (a, b, f), commit `feat: prazo da tarefa (E42)`.
+  - **Banco:** migração v15, com `tasks.deadline TEXT` e índice parcial. O prazo foi propagado pelo mapper `toTask`, pelo upsert de `restoreTaskSnapshots` (desfazer, arquivo), por create, update e duplicate e pelo `checkedDeadline`, que recusa hora tanto no banco quanto no zod (`dateKey`). Também chegou aos tipos e à API, à importação do Todoist (`deadline.date` no JSON e coluna `DEADLINE` no CSV), ao BackupBuilder (esquema 15, `NEWER_THAN_LEGACY`) e às factories.
+  - **Interface:**
+    - `DueDatePicker` ganhou o modo `dayOnly`, sem hora e sem repetição, com "Sem prazo";
+    - campo "Prazo" no painel;
+    - item "Prazo" no `TaskMenu` (`startWith: 'deadline'`);
+    - teclas `d` e `Shift+D`;
+    - selo na linha com o ícone de alvo (`lib/deadline.ts`, com `deadlineText` e `deadlineTone`), vermelho quando vence, como no original (conferido num screenshot do app instalado).
+  - **Testes:** 4 db (independente do vencimento, com desfazer; hora recusada; duplicar; migração v14 → v15), 2 unit de exibição, 1 do parser do Todoist e 1 E2E (`d`, seletor sem hora, selo, painel, `Shift+D`, `z`).
+- [ ] Próximo: E42 parte 2 (c: quick add `{data}` e `{sem prazo}`; d: sintaxe de prazo nos filtros).

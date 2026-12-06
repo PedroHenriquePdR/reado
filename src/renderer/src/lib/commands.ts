@@ -92,6 +92,8 @@ export const COMMANDS = [
   { id: 'commentTask', scope: 'task', bindings: [{ key: 'c' }], label: 'commands.commentTask', group: 'editTask', palette: true },
   { id: 'scheduleTask', scope: 'task', bindings: [{ key: 't' }], label: 'commands.scheduleTask', group: 'editTask', palette: true },
   { id: 'removeDate', scope: 'task', bindings: [{ key: 't', shift: true }], label: 'commands.removeDate', group: 'editTask', palette: true },
+  { id: 'setDeadline', scope: 'task', bindings: [{ key: 'd' }], label: 'commands.setDeadline', group: 'editTask', palette: true },
+  { id: 'removeDeadline', scope: 'task', bindings: [{ key: 'd', shift: true }], label: 'commands.removeDeadline', group: 'editTask', palette: true },
   { id: 'changePriority', scope: 'task', bindings: [{ key: 'y' }], label: 'commands.changePriority', group: 'editTask' },
   { id: 'priority1', scope: 'task', bindings: [{ key: '1' }], label: 'commands.priority1', group: 'editTask', palette: true },
   { id: 'priority2', scope: 'task', bindings: [{ key: '2' }], label: 'commands.priority2', group: 'editTask', palette: true },

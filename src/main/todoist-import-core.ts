@@ -91,6 +91,7 @@ export function applyTodoistImport(data: TodoistImportData): TodoistImportSummar
           parentId: parent ? (taskIdByKey.get(parent.key) ?? null) : null,
           priority: task.priority,
           dueDate: task.dueDate,
+          deadline: task.deadline,
           dueDatetime: task.dueDatetime,
           dueString: task.dueString,
           recurrence: task.recurrence,

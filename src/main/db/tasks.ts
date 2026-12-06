@@ -46,6 +46,7 @@ function toTask(row: typeof tasks.$inferSelect, labelIds: string[]): Task {
     parentId: row.parentId,
     priority: (row.priority >= 1 && row.priority <= 4 ? row.priority : 4) as Task['priority'],
     dueDate: row.dueDate,
+    deadline: row.deadline ?? null,
     dueDatetime: row.dueDatetime,
     dueTimezone: row.dueTimezone,
     dueString: row.dueString,
@@ -60,6 +61,13 @@ function toTask(row: typeof tasks.$inferSelect, labelIds: string[]): Task {
     updatedAt: row.updatedAt,
     labelIds
   }
+}
+
+/** A deadline is a day (AAAA-MM-DD); with a time it is refused, as in the original (plan E42a). */
+function checkedDeadline(value: string | null | undefined): string | null {
+  if (value === undefined || value === null) return null
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new AppError('task.deadlineDay', 'O prazo é um dia, sem hora')
+  return value
 }
 
 export function getTaskSnapshot(id: string): TaskSnapshot | null {
@@ -117,8 +125,8 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
              id, content, description, project_id, section_id, parent_id, priority,
              due_date, due_datetime, due_timezone, due_string, is_recurring,
              recurrence, recurrence_mode, child_order, day_order, is_completed, completed_at,
-             created_at, updated_at, deleted_at, archived_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             created_at, updated_at, deleted_at, archived_at, deadline
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET
              content = excluded.content,
              description = excluded.description,
@@ -140,7 +148,8 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
              created_at = excluded.created_at,
              updated_at = excluded.updated_at,
              deleted_at = excluded.deleted_at,
-             archived_at = excluded.archived_at`
+             archived_at = excluded.archived_at,
+             deadline = excluded.deadline`
         )
         .run(
           snapshot.id,
@@ -165,7 +174,9 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
           snapshot.createdAt,
           restoredAt,
           snapshot.deletedAt,
-          snapshot.archivedAt
+          snapshot.archivedAt,
+          // Payloads written before v15 have no deadline.
+          snapshot.deadline ?? null
         )
 
       db.delete(taskLabels).where(eq(taskLabels.taskId, snapshot.id)).run()
@@ -428,6 +439,7 @@ export function createTask(input: CreateTaskInput): Task {
         parentId: parent?.id ?? null,
         priority: input.priority ?? 4,
         dueDate,
+        deadline: checkedDeadline(input.deadline),
         dueDatetime,
         dueTimezone: dueDate ? localTimeZone() : null,
         dueString: input.dueString ?? null,
@@ -526,6 +538,7 @@ export function updateTask(input: UpdateTaskInput): Task {
     (patch.projectId !== undefined && patch.projectId !== current.projectId) ||
     (patch.sectionId !== undefined && patch.sectionId !== current.sectionId)
   if (input.priority !== undefined) patch.priority = input.priority
+  if (input.deadline !== undefined) patch.deadline = checkedDeadline(input.deadline)
   if (input.childOrder !== undefined) patch.childOrder = input.childOrder
 
   const touchesDue =
@@ -897,6 +910,7 @@ export function duplicateTask(id: string): Task {
           parentId: snapshot.id === id ? snapshot.parentId : (ids.get(snapshot.parentId ?? '') ?? null),
           priority: snapshot.priority,
           dueDate: snapshot.dueDate,
+          deadline: snapshot.deadline,
           dueDatetime: snapshot.dueDatetime,
           dueTimezone: snapshot.dueTimezone,
           dueString: snapshot.dueString,

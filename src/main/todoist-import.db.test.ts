@@ -27,6 +27,7 @@ function task(key: string, parentKey: string | null, extra: Partial<TodoistImpor
     priority: 4,
     dueDate: null,
     dueDatetime: null,
+    deadline: null,
     recurrence: null,
     dueString: null,
     labels: [],

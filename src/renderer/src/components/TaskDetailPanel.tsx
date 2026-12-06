@@ -15,6 +15,7 @@ import {
   Paperclip,
   Plus,
   Repeat2,
+  Target,
   Send,
   Tag,
   Pencil,
@@ -34,6 +35,7 @@ import { formatDue } from '../lib/format'
 import { buildTaskTree } from '../lib/selectors'
 import { descendantsOf } from '../lib/taskTree'
 import { useT } from '../lib/useT'
+import { deadlineText, deadlineTone } from '../lib/deadline'
 import { formatRelativeReminder, formatReminder } from '../lib/reminders'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -63,6 +65,10 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [dueOpen, setDueOpen] = useState(false)
   const dueButtonRef = useRef<HTMLButtonElement | null>(null)
   const closeDue = useCallback(() => setDueOpen(false), [])
+  // The deadline (plan E42b): a day only, independent of the due date.
+  const [deadlineOpen, setDeadlineOpen] = useState(false)
+  const deadlineButtonRef = useRef<HTMLButtonElement | null>(null)
+  const closeDeadline = useCallback(() => setDeadlineOpen(false), [])
   const [repeatOpen, setRepeatOpen] = useState(false)
   const repeatButtonRef = useRef<HTMLButtonElement | null>(null)
   const closeRepeat = useCallback(() => setRepeatOpen(false), [])
@@ -594,6 +600,51 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 dueDate={task.dueDate}
                 now={now}
                 onApply={(change) => void updateTask({ id: task.id, ...change })}
+              />
+            </div>
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Target size={16} />
+              </span>
+              <span className={styles.fieldLabel}>{t('deadline.field')}</span>
+              <div className={styles.dateGroup}>
+                <button
+                  ref={deadlineButtonRef}
+                  type="button"
+                  className={styles.dueButton}
+                  data-empty={!task.deadline}
+                  data-tone={task.deadline ? deadlineTone(task.deadline, now) : undefined}
+                  onClick={() => setDeadlineOpen((open) => !open)}
+                  aria-haspopup="dialog"
+                  aria-expanded={deadlineOpen}
+                  aria-label={t('deadline.trigger', {
+                    value: task.deadline ? deadlineText(task.deadline, now, timeFormat) : t('deadline.none')
+                  })}
+                >
+                  {task.deadline ? deadlineText(task.deadline, now, timeFormat) : t('deadline.none')}
+                </button>
+                {task.deadline ? (
+                  <button
+                    className={styles.clearButton}
+                    onClick={() => void updateTask({ id: task.id, deadline: null })}
+                    aria-label={t('deadline.clear')}
+                    title={t('deadline.clear')}
+                  >
+                    <X size={13} />
+                  </button>
+                ) : null}
+              </div>
+              <DueDatePicker
+                open={deadlineOpen}
+                onClose={closeDeadline}
+                anchorRef={deadlineButtonRef}
+                due={{ dueDate: task.deadline, dueDatetime: null, dueString: null }}
+                now={now}
+                startOfWeek={startOfWeek}
+                timeFormat={timeFormat}
+                dayOnly
+                onApply={(change) => void updateTask({ id: task.id, deadline: change.dueDate ?? null })}
               />
             </div>
 

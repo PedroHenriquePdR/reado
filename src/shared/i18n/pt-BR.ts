@@ -101,6 +101,8 @@ export const ptBR = {
     dragDrop: 'Soltar',
     dragCancel: 'Devolver ao lugar onde estava',
     dragToSidebar: 'Levar à barra lateral e voltar',
+    setDeadline: 'Escolher o prazo…',
+    removeDeadline: 'Remover o prazo',
     then: 'depois',
     groups: {
       desktop: 'Desktop',
@@ -331,7 +333,16 @@ export const ptBR = {
       reminderNeedsTime: 'lembrete antes só com hora'
     }
   },
+  deadline: {
+    field: 'Prazo',
+    none: 'Sem prazo',
+    trigger: 'Prazo: {value}',
+    clear: 'Remover prazo',
+    badge: 'Prazo: {value}'
+  },
   dueDatePicker: {
+    deadlineLabel: 'Escolher o prazo',
+    noDeadline: 'Sem prazo',
     trigger: 'Vencimento: {value}',
     noDate: 'Sem data',
     label: 'Escolher data',
@@ -756,6 +767,7 @@ export const ptBR = {
     task: {
       uncompletable: 'Esta tarefa não pode ser concluída (começa com “* ”)',
       notFound: 'Tarefa não encontrada',
+      deadlineDay: 'O prazo é um dia, sem hora',
       cycle: 'Uma tarefa não pode ser subtarefa de uma das suas subtarefas',
       tooDeep: 'As subtarefas vão até 5 níveis',
       parentNotFound: 'A tarefa-mãe não foi encontrada',

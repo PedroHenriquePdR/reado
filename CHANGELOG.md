@@ -4,6 +4,15 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Prazo (E42, parte 1)
+
+- **Prazo da tarefa:** é um dia, sem hora, independente do vencimento, como no Todoist. Uma tarefa pode ter vencimento e prazo ao mesmo tempo.
+- **No painel:** o campo "Prazo" fica logo depois da repetição. O seletor mostra só o dia (Hoje, Amanhã, fim de semana, próxima semana, Sem prazo ou o calendário), e o X remove o prazo.
+- **Na lista:** o prazo aparece como um selo com um alvo e o dia, em vermelho quando o dia já passou.
+- **Menu e teclado:** o menu da tarefa ganhou "Prazo", `d` escolhe o prazo e `Shift+D` remove. Tudo entra no Desfazer.
+- **Dados:** o prazo vai junto no backup e ao duplicar a tarefa. A importação do Todoist traz o prazo (JSON e a coluna `DEADLINE` do CSV).
+- **Banco no esquema 15:** a coluna `tasks.deadline`. Antes de migrar, o app guarda uma cópia do banco, como sempre.
+
 ### Soltar tarefas na barra lateral (E41, parte 5)
 
 - **Com o mouse:** arraste uma tarefa até a Caixa de entrada ou até um projeto da barra lateral e ela vai para lá; solte em Hoje e ela ganha a data de hoje, como no Todoist. O item embaixo do ponteiro fica destacado.

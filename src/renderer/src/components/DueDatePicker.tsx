@@ -23,6 +23,11 @@ interface DueDatePickerProps {
   startOfWeek: 'monday' | 'sunday'
   timeFormat: '12' | '24'
   onApply: (change: DueChange) => void
+  /**
+   * The deadline (plan E42b): a day only, no time and no repetition; the
+   * labels speak of the deadline.
+   */
+  dayOnly?: boolean
 }
 
 const QUICK_LABELS = {
@@ -54,7 +59,8 @@ export function DueDatePicker({
   now,
   startOfWeek,
   timeFormat,
-  onApply
+  onApply,
+  dayOnly = false
 }: DueDatePickerProps): React.JSX.Element | null {
   const t = useT()
   const previewId = useId()
@@ -92,6 +98,9 @@ export function DueDatePicker({
     if (!parsed) return
     if (parsed.clear) {
       apply({ dueDate: null })
+    } else if (dayOnly && parsed.dueDate) {
+      // A deadline keeps only the day of what was typed.
+      apply({ dueDate: parsed.dueDate })
     } else if (parsed.dueDate) {
       apply({
         dueDate: parsed.dueDate,
@@ -123,7 +132,7 @@ export function DueDatePicker({
   const applyDay = (dayKey: string | null): void => {
     if (!dayKey) {
       apply({ dueDate: null })
-    } else if (time !== timeValue(due.dueDatetime)) {
+    } else if (!dayOnly && time !== timeValue(due.dueDatetime)) {
       apply({ dueDate: dayKey, dueDatetime: time ? atTime(dayKey, time) : null })
     } else {
       apply({ dueDate: dayKey })
@@ -182,7 +191,7 @@ export function DueDatePicker({
       open={open}
       onClose={onClose}
       anchorRef={anchorRef}
-      label={t('dueDatePicker.label')}
+      label={t(dayOnly ? 'dueDatePicker.deadlineLabel' : 'dueDatePicker.label')}
       className={styles.picker}
     >
       <input
@@ -214,7 +223,7 @@ export function DueDatePicker({
               className={styles.quickButton}
               onClick={() => applyDay(day)}
             >
-              <span>{t(QUICK_LABELS[option])}</span>
+              <span>{t(dayOnly && option === 'none' ? 'dueDatePicker.noDeadline' : QUICK_LABELS[option])}</span>
               {day ? (
                 <span className={styles.quickHint}>
                   {weekdayHint.format(parseDateKey(day)).replace('.', '')}
@@ -273,7 +282,8 @@ export function DueDatePicker({
         })}
       </div>
 
-      <div className={styles.timeRow}>
+      {/* A deadline has no time (plan E42a). */}
+      <div className={styles.timeRow} hidden={dayOnly}>
         <label className={styles.timeLabel}>
           {t('dueDatePicker.time')}
           <input

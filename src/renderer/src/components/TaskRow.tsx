@@ -9,13 +9,15 @@ import {
   Hash,
   ListTree,
   MoreHorizontal,
-  Repeat2
+  Repeat2,
+  Target
 } from 'lucide-react'
 import { colorVar, PRIORITY_COLORS, PRIORITY_LABELS } from '../lib/colors'
 import { dueTone, formatDue } from '../lib/format'
 import type { TaskNode } from '../lib/selectors'
 import { matchCommand } from '../lib/commands'
 import { orderNextTo } from '../lib/taskTree'
+import { deadlineText, deadlineTone } from '../lib/deadline'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { TaskComposer } from './TaskComposer'
@@ -82,7 +84,7 @@ export function TaskRow({
   const [menuActive, setMenuActive] = useState(false)
   const menuIdle = useCallback(() => setMenuActive(false), [])
   // Which dialog the menu opens straight on (D, M, Delete); the key remounts it.
-  const [menuStart, setMenuStart] = useState<{ action?: 'schedule' | 'move' | 'delete' | 'priority'; key: number }>({ key: 0 })
+  const [menuStart, setMenuStart] = useState<{ action?: 'schedule' | 'move' | 'delete' | 'priority' | 'deadline'; key: number }>({ key: 0 })
   // Context menu at the pointer; null opens it under the "more" button.
   const [menuPoint, setMenuPoint] = useState<{ x: number; y: number } | null>(null)
   const [addingAt, setAddingAt] = useState<{ position: 'above' | 'below'; order: number } | null>(
@@ -96,7 +98,7 @@ export function TaskRow({
     setMenuActive(true)
     setMenuOpen(true)
   }
-  const openAction = (action: 'schedule' | 'move' | 'delete' | 'priority'): void => {
+  const openAction = (action: 'schedule' | 'move' | 'delete' | 'priority' | 'deadline'): void => {
     setMenuPoint(null)
     setMenuStart((current) => ({ action, key: current.key + 1 }))
     setMenuOpen(false)
@@ -144,6 +146,12 @@ export function TaskRow({
         break
       case 'changePriority':
         openAction('priority')
+        break
+      case 'setDeadline':
+        openAction('deadline')
+        break
+      case 'removeDeadline':
+        if (node.deadline) void updateTask({ id: node.id, deadline: null })
         break
       case 'removeDate':
         if (node.dueDate) void updateTask({ id: node.id, dueDate: null })
@@ -236,7 +244,7 @@ export function TaskRow({
 
   const due = formatDue(node, now, timeFormat)
   const tone = dueTone(node, now)
-  const hasMeta = Boolean(due) || nodeLabels.length > 0 || (showProject && project) || node.children.length > 0
+  const hasMeta = Boolean(due) || Boolean(node.deadline) || nodeLabels.length > 0 || (showProject && project) || node.children.length > 0
 
   return (
     <div
@@ -335,6 +343,16 @@ export function TaskRow({
                 <span className={clsx(styles.due, styles[tone])}>
                   {due}
                   {node.isRecurring ? <Repeat2 size={11} className={styles.repeatIcon} /> : null}
+                </span>
+              ) : null}
+              {node.deadline ? (
+                // The deadline, as in the original: a target and the day (plan E42f).
+                <span
+                  className={clsx(styles.due, styles.deadline, deadlineTone(node.deadline, now) === 'overdue' && styles.overdue)}
+                  aria-label={t('deadline.badge', { value: deadlineText(node.deadline, now, timeFormat) })}
+                >
+                  <Target size={11} aria-hidden />
+                  {deadlineText(node.deadline, now, timeFormat)}
                 </span>
               ) : null}
               {nodeLabels.map((label) => (

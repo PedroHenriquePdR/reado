@@ -60,7 +60,8 @@ describe('importação Todoist JSON', () => {
         priority: 4,
         child_order: 1,
         labels: ['l1'],
-        due: { date: '2026-12-15' }
+        due: { date: '2026-12-15' },
+        deadline: { date: '2026-12-31', lang: 'pt' }
       },
       {
         id: 't2',
@@ -89,6 +90,9 @@ describe('importação Todoist JSON', () => {
     expect(data.tasks[0].labels).toEqual(['urgente'])
     expect(data.tasks[0].priority).toBe(1)
     expect(data.tasks[0].dueDate).toBe('2026-12-15')
+    // The deadline comes along (plan E42a); a task without one has none.
+    expect(data.tasks[0].deadline).toBe('2026-12-31')
+    expect(data.tasks[1].deadline).toBeNull()
     expect(data.tasks[0].description).toContain('Nota do JSON')
     expect(data.tasks[1].parentKey).toBe(data.tasks[0].key)
     expect(data.skipped).toEqual({ completed: 1, deleted: 0, archived: 0 })

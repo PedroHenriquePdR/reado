@@ -283,6 +283,14 @@ const migrations: Array<(connection: Database.Database) => void> = [
     connection.exec(`
       ALTER TABLE comments ADD COLUMN search_text TEXT NOT NULL DEFAULT '';
     `)
+  },
+  (connection) => {
+    // v15 (0.7.0): the task's deadline, a day (AAAA-MM-DD) independent of
+    // its due date (plan E42a). The index serves filters and sorting.
+    connection.exec(`
+      ALTER TABLE tasks ADD COLUMN deadline TEXT;
+      CREATE INDEX IF NOT EXISTS idx_tasks_deadline ON tasks(deadline) WHERE deadline IS NOT NULL;
+    `)
   }
 ]
 

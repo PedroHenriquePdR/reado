@@ -28,6 +28,7 @@ const taskBefore = {
   recurrenceMode: 'due' as const,
   childOrder: 1,
   dayOrder: null,
+  deadline: null,
   isCompleted: false,
   completedAt: null,
   createdAt: '2026-12-01T10:00:00.000Z',

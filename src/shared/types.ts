@@ -37,6 +37,8 @@ export interface Task {
   parentId: string | null
   priority: Priority
   dueDate: string | null
+  /** Deadline: a day (AAAA-MM-DD), independent of the due date (plan E42). */
+  deadline: string | null
   dueDatetime: string | null
   dueTimezone: string | null
   dueString: string | null

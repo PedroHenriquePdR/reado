@@ -100,6 +100,8 @@ export const en: Catalog = {
     dragDrop: 'Drop it',
     dragCancel: 'Put it back where it was',
     dragToSidebar: 'Take it to the sidebar and back',
+    setDeadline: 'Pick the deadline…',
+    removeDeadline: 'Remove the deadline',
     then: 'then',
     groups: {
       desktop: 'Desktop',
@@ -330,7 +332,16 @@ export const en: Catalog = {
       reminderNeedsTime: 'reminder before needs a time'
     }
   },
+  deadline: {
+    field: 'Deadline',
+    none: 'No deadline',
+    trigger: 'Deadline: {value}',
+    clear: 'Remove deadline',
+    badge: 'Deadline: {value}'
+  },
   dueDatePicker: {
+    deadlineLabel: 'Pick the deadline',
+    noDeadline: 'No deadline',
     trigger: 'Due date: {value}',
     noDate: 'No date',
     label: 'Pick a date',
@@ -726,6 +737,7 @@ export const en: Catalog = {
     task: {
       uncompletable: 'This task cannot be completed (it starts with “* ”)',
       notFound: 'Task not found',
+      deadlineDay: 'A deadline is a day, with no time',
       cycle: 'A task cannot be a subtask of one of its subtasks',
       tooDeep: 'Subtasks go down to 5 levels',
       parentNotFound: 'The parent task was not found',

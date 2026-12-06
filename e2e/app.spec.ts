@@ -2889,4 +2889,41 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('prazo: d escolhe só o dia, o selo aparece, o painel mostra e Shift+D remove (E42)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Entrega E2E')
+      const row = page.locator('[data-task-id]').filter({ hasText: 'Entrega E2E' })
+      await row.locator('[data-row-focus]').focus()
+
+      // d: a date picker without time, "Amanhã" sets the deadline.
+      await page.keyboard.press('d')
+      const picker = page.getByRole('dialog', { name: 'Escolher o prazo' })
+      await expect(picker).toBeVisible()
+      await expect(picker.getByLabel('Hora')).toBeHidden()
+      await picker.getByRole('button', { name: /^Amanhã/ }).click()
+      await expect(row.getByLabel('Prazo: Amanhã')).toBeVisible()
+      // The due date is untouched: the task is not in Upcoming's tomorrow by date.
+      await expect(row.getByText('Amanhã', { exact: true })).toHaveCount(1)
+
+      // The panel shows it and can remove it.
+      await row.locator('[data-row-focus]').click()
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      await expect(panel.getByRole('button', { name: 'Prazo: Amanhã' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+
+      // Shift+D removes it; z brings it back.
+      await row.locator('[data-row-focus]').focus()
+      await page.keyboard.press('Shift+D')
+      await expect(row.getByLabel(/^Prazo:/)).toHaveCount(0)
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await page.keyboard.press('z')
+      await expect(row.getByLabel('Prazo: Amanhã')).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

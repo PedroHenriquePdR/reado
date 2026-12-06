@@ -134,6 +134,12 @@ export function CommandPalette(): React.JSX.Element | null {
           case 'removeDate':
             void state.updateTask({ id: task.id, dueDate: null })
             break
+          case 'setDeadline':
+            state.requestRowAction(task.id, 'deadline')
+            break
+          case 'removeDeadline':
+            void state.updateTask({ id: task.id, deadline: null })
+            break
           case 'openInProject':
             state.revealTask(task)
             break

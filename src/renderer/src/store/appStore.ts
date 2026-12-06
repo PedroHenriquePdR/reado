@@ -202,7 +202,7 @@ function historyToast(
 
 export interface RowActionRequest {
   taskId: string
-  action: 'schedule' | 'move' | 'delete'
+  action: 'schedule' | 'move' | 'delete' | 'deadline'
   nonce: number
 }
 
