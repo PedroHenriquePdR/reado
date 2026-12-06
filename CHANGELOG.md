@@ -4,6 +4,17 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Prazo no Adicionar tarefa e nos filtros (E42, parte 2)
+
+- **No Adicionar tarefa:** `{sexta}`, `{20 dez}` ou `{next friday}` define o prazo, e a prévia mostra o prazo com o alvo. `{sem prazo}` e `{no deadline}` somem do título. Chaves em volta de outra coisa ficam no título, e uma repetição não vale como prazo.
+- **Nos filtros:**
+  - `deadline: X`, `prazo: X` ou `{X}`;
+  - `deadline before: X` e `prazo antes de: X`;
+  - `deadline after: X` e `prazo depois de: X`;
+  - `no deadline`, `sem prazo` e `sem deadline`.
+  - O prazo é comparado só pelo dia. O exemplo "prazo antes de: sexta" entrou no diálogo de filtro.
+- **Ajuda:** o grupo "Adicionar tarefa" ganhou o `{`.
+
 ### Prazo (E42, parte 1)
 
 - **Prazo da tarefa:** é um dia, sem hora, independente do vencimento, como no Todoist. Uma tarefa pode ter vencimento e prazo ao mesmo tempo.

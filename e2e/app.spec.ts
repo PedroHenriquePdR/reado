@@ -2926,4 +2926,34 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('prazo no quick add com {amanhã} e no filtro "prazo antes de" (E42c, E42d)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      // Quick add: {amanhã} is the deadline, shown in the preview.
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Contrato E2E {amanhã}')
+      await expect(quickAdd.getByLabel('Prazo: Amanhã')).toBeVisible()
+      await page.keyboard.press('Enter')
+      await expect(quickAdd).toBeHidden()
+      const row = page.locator('[data-task-id]').filter({ hasText: 'Contrato E2E' })
+      await expect(row.getByLabel('Prazo: Amanhã')).toBeVisible()
+      await addTask(page, 'Sem prazo E2E nenhum')
+
+      // A filter on the deadline.
+      const sidebar = page.getByRole('complementary')
+      await sidebar.getByRole('button', { name: 'Adicionar filtro' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+      await dialog.getByLabel('Nome').fill('Prazos próximos')
+      await dialog.getByLabel('Consulta').fill('prazo antes de: daqui a 3 dias')
+      await dialog.getByRole('button', { name: 'Criar filtro' }).click()
+      await expect(dialog).toBeHidden()
+      await sidebar.getByRole('button', { name: /Prazos próximos/ }).click()
+      await expect(page.locator('[data-task-id]')).toHaveText([/Contrato E2E/])
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

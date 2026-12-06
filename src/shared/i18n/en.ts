@@ -102,6 +102,7 @@ export const en: Catalog = {
     dragToSidebar: 'Take it to the sidebar and back',
     setDeadline: 'Pick the deadline…',
     removeDeadline: 'Remove the deadline',
+    quickAddDeadline: 'Set the deadline',
     then: 'then',
     groups: {
       desktop: 'Desktop',

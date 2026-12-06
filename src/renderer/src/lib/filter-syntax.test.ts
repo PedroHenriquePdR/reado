@@ -281,3 +281,35 @@ describe('E40c: tarefas não concluíveis no filtro', () => {
     expect(runFilter(query, { ...context, tasks: tasksWithIdea }).tasks.map((item) => item.id)).toEqual(['idea'])
   })
 })
+
+describe('filtros de prazo (E42d)', () => {
+  const now = localDate(2026, 12, 4, 10, 0)
+  const withDeadlines: Task[] = [
+    task({ id: 'dl-past', content: 'Prazo passado', deadline: '2026-12-01' }),
+    task({ id: 'dl-today', content: 'Prazo hoje', deadline: '2026-12-04', dueDate: '2026-12-10' }),
+    task({ id: 'dl-later', content: 'Prazo depois', deadline: '2026-12-20' }),
+    task({ id: 'dl-none', content: 'Sem prazo', dueDate: '2026-12-04' })
+  ]
+  const ids = (query: string): string[] =>
+    runFilter(query, { tasks: withDeadlines, projects: [], labels: [], sections: [], now, startOfWeek: 'monday' }).tasks.map(
+      (item) => item.id
+    )
+
+  it('deadline: X e {X}, em inglês e em português', () => {
+    expect(ids('deadline: today')).toEqual(['dl-today'])
+    expect(ids('prazo: hoje')).toEqual(['dl-today'])
+    expect(ids('{hoje}')).toEqual(['dl-today'])
+    expect(ids('{20 dez}')).toEqual(['dl-later'])
+  })
+
+  it('antes e depois de uma data, e sem prazo', () => {
+    expect(ids('deadline before: today')).toEqual(['dl-past'])
+    expect(ids('prazo antes de: hoje')).toEqual(['dl-past'])
+    expect(ids('deadline after: today')).toEqual(['dl-later'])
+    expect(ids('prazo depois de: hoje')).toEqual(['dl-later'])
+    expect(ids('no deadline')).toEqual(['dl-none'])
+    expect(ids('sem prazo')).toEqual(['dl-none'])
+    // The due date is another thing: "hoje" is by due date.
+    expect(ids('hoje')).toEqual(['dl-none'])
+  })
+})

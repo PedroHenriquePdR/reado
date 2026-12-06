@@ -1,9 +1,10 @@
 import clsx from 'clsx'
-import { AlertCircle, Bell, Calendar, Flag, Hash, Repeat2, Tag } from 'lucide-react'
+import { AlertCircle, Bell, Calendar, Flag, Hash, Repeat2, Tag, Target } from 'lucide-react'
 import type { ParsedQuickAdd } from '@shared/parser'
 import type { Project } from '@shared/types'
 import { PRIORITY_COLORS } from '../lib/colors'
 import { formatDue } from '../lib/format'
+import { deadlineText } from '../lib/deadline'
 import { formatRelativeReminder, formatReminder } from '../lib/reminders'
 import { useT } from '../lib/useT'
 import styles from './QuickAddPreview.module.css'
@@ -55,6 +56,12 @@ export function QuickAddPreview({
             {due}
           </span>
         )
+      ) : null}
+      {parsed.deadline ? (
+        <span className={styles.chip} aria-label={t('deadline.badge', { value: deadlineText(parsed.deadline, now, timeFormat) })}>
+          <Target size={12} aria-hidden="true" />
+          {deadlineText(parsed.deadline, now, timeFormat)}
+        </span>
       ) : null}
       {parsed.recurrence ? (
         <span className={styles.chip}>

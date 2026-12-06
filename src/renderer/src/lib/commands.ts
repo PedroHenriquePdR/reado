@@ -72,6 +72,7 @@ export const COMMANDS = [
   { id: 'quickAddSection', scope: 'help', bindings: [{ key: '/' }], label: 'commands.quickAddSection', group: 'quickAdd' },
   { id: 'quickAddLabel', scope: 'help', bindings: [{ key: '@' }], label: 'commands.quickAddLabel', group: 'quickAdd' },
   { id: 'quickAddPriority', scope: 'help', bindings: [{ key: 'p1' }, { key: 'p2' }, { key: 'p3' }, { key: 'p4' }], label: 'commands.quickAddPriority', group: 'quickAdd' },
+  { id: 'quickAddDeadline', scope: 'help', bindings: [{ key: '{' }], label: 'commands.quickAddDeadline', group: 'quickAdd' },
   { id: 'quickAddReminder', scope: 'help', bindings: [{ key: '!' }], label: 'commands.quickAddReminder', group: 'quickAdd' },
   { id: 'quickAddDescription', scope: 'help', bindings: [{ key: 'arrowdown' }], label: 'commands.quickAddDescription', group: 'quickAdd' },
   // Navigate

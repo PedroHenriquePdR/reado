@@ -1288,4 +1288,13 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - teclas `d` e `Shift+D`;
     - selo na linha com o ícone de alvo (`lib/deadline.ts`, com `deadlineText` e `deadlineTone`), vermelho quando vence, como no original (conferido num screenshot do app instalado).
   - **Testes:** 4 db (independente do vencimento, com desfazer; hora recusada; duplicar; migração v14 → v15), 2 unit de exibição, 1 do parser do Todoist e 1 E2E (`d`, seletor sem hora, selo, painel, `Shift+D`, `z`).
-- [ ] Próximo: E42 parte 2 (c: quick add `{data}` e `{sem prazo}`; d: sintaxe de prazo nos filtros).
+- [x] E42 parte 2 (c, d), commit `feat: prazo no Adicionar tarefa e nos filtros (E42)`.
+  - **Quick add:** `extractDeadline` no parser roda antes dos outros tokens. O `{texto}` passa pelo `parseDue` e só o dia vale; recorrência ou sobra de texto deixam as chaves no título. O resultado vai em `ParsedQuickAdd.deadline`, que entra na prévia e no `useInputBuilder`.
+  - **Filtros:**
+    - `deadlineOn`, `deadlineBefore` e `deadlineAfter` no `FILTER_COLON_PREFIXES`;
+    - `noDeadline` no `FILTER_KEYWORDS`;
+    - `DateField 'deadline'`, comparado por dia;
+    - `{X}` no tokenizador.
+    - `no due date` continua igual a `no date` (como decidido no plano).
+  - **Testes:** 3 unit do parser, 2 de filtro e 1 E2E (`{amanhã}` na prévia e na linha; filtro `prazo antes de: daqui a 3 dias`).
+- [ ] Próximo: E42 parte 3 (e: ordenar e agrupar por prazo; g: templates com o prazo relativo).

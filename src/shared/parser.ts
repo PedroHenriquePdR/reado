@@ -60,6 +60,8 @@ export interface ParsedQuickAdd {
   labelNames: string[]
   reminders: QuickAddReminder[]
   issues: QuickAddIssue[]
+  /** "{sexta}" (plan E42c): the deadline, a day. */
+  deadline: string | null
 }
 
 interface RecurrenceMatch {
@@ -1013,10 +1015,31 @@ function extractReminders(text: string, now: Date): { rest: string; specs: Array
   return { rest, specs }
 }
 
+/**
+ * "{data}" sets the deadline, "{sem prazo}" / "{no deadline}" says there is
+ * none (plan E42c, as in the original). Only the day counts; a repetition is
+ * not a deadline, and braces around anything else stay in the title.
+ */
+function extractDeadline(text: string, now: Date): { rest: string; deadline: string | null } {
+  let deadline: string | null = null
+  const rest = text.replace(/(^|\s)\{([^{}]+)\}(?=\s|$)/gu, (whole, lead: string, inner: string) => {
+    const value = inner.trim()
+    if (/^(sem prazo|no deadline)$/iu.test(value)) return lead
+    const parsed = parseDue(value, { now })
+    if (!parsed.dueDate || parsed.recurrence || parsed.rest.trim()) return whole
+    deadline = parsed.dueDate
+    return lead
+  })
+  return { rest: rest.replace(/\s{2,}/g, ' ').trim(), deadline }
+}
+
 export function parseQuickAdd(input: string, context: QuickAddContext = {}): ParsedQuickAdd {
   const now = context.now ?? new Date()
   const projects = context.projects ?? []
   let working = input.replace(/\s{2,}/g, ' ').trim()
+
+  const extractedDeadline = extractDeadline(working, now)
+  working = extractedDeadline.rest
 
   const extractedReminders = extractReminders(working, now)
   working = extractedReminders.rest
@@ -1079,6 +1102,7 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
     sectionName: resolvedSectionName,
     labelNames,
     reminders,
-    issues
+    issues,
+    deadline: extractedDeadline.deadline
   }
 }

@@ -103,6 +103,7 @@ export const ptBR = {
     dragToSidebar: 'Levar à barra lateral e voltar',
     setDeadline: 'Escolher o prazo…',
     removeDeadline: 'Remover o prazo',
+    quickAddDeadline: 'Definir o prazo',
     then: 'depois',
     groups: {
       desktop: 'Desktop',

@@ -211,3 +211,27 @@ describe('E20a: /Seção', () => {
     expect(run('Abrir https://exemplo.com/site', 'home')).toMatchObject({ sectionName: null })
   })
 })
+
+describe('prazo no quick add: {data} (E42c)', () => {
+  const now = new Date(2026, 11, 6, 10, 0)
+
+  it('{data} define o prazo, sem mexer no vencimento', () => {
+    const parsed = parseQuickAdd('Relatório amanhã {sexta}', { now })
+    expect(parsed.content).toBe('Relatório')
+    expect(parsed.dueDate).toBe('2026-12-07')
+    expect(parsed.deadline).toBe('2026-12-11')
+    expect(parseQuickAdd('Entrega {20 dez}', { now }).deadline).toBe('2026-12-20')
+    expect(parseQuickAdd('Release {next friday}', { now }).deadline).toBe('2026-12-11')
+  })
+
+  it('{sem prazo} e {no deadline} somem do título; chaves soltas ficam', () => {
+    expect(parseQuickAdd('Ideia {sem prazo}', { now })).toMatchObject({ content: 'Ideia', deadline: null })
+    expect(parseQuickAdd('Ideia {no deadline}', { now })).toMatchObject({ content: 'Ideia', deadline: null })
+    expect(parseQuickAdd('Objeto {chave} JSON', { now })).toMatchObject({ content: 'Objeto {chave} JSON', deadline: null })
+  })
+
+  it('a recorrência não vale como prazo; a hora é descartada', () => {
+    expect(parseQuickAdd('X {toda segunda}', { now }).deadline).toBeNull()
+    expect(parseQuickAdd('X {amanhã às 15h}', { now }).deadline).toBe('2026-12-07')
+  })
+})

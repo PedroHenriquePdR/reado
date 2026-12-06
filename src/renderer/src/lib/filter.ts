@@ -148,7 +148,7 @@ export function takeFilterSyntaxNotice(
 
 // ---------------------------------------------------------------- tokens --
 
-type DateField = 'due' | 'created'
+type DateField = 'due' | 'created' | 'deadline'
 type DateOp = 'on' | 'before' | 'after'
 type NameSigil = '#' | '##' | '@' | '/'
 
@@ -310,7 +310,10 @@ const DATE_PREFIXES: Partial<Record<FilterColonPrefix, { field: DateField; op: D
   dueAfter: { field: 'due', op: 'after' },
   createdOn: { field: 'created', op: 'on' },
   createdBefore: { field: 'created', op: 'before' },
-  createdAfter: { field: 'created', op: 'after' }
+  createdAfter: { field: 'created', op: 'after' },
+  deadlineOn: { field: 'deadline', op: 'on' },
+  deadlineBefore: { field: 'deadline', op: 'before' },
+  deadlineAfter: { field: 'deadline', op: 'after' }
 }
 
 function colonTerm(meaning: FilterColonPrefix, value: string, raw: string): Term {
@@ -371,6 +374,12 @@ function tokenize(query: string, now: Date): Token[] {
       continue
     }
     const rest = query.slice(index)
+    // "{X}": the deadline on day X (plan E42d), as in the original.
+    const braces = /^\{([^{}]+)\}/.exec(rest)
+    if (braces) {
+      push({ kind: 'date', field: 'deadline', op: 'on', value: braces[1].trim(), raw: braces[0] }, index + braces[0].length)
+      continue
+    }
     const window = WINDOW.exec(rest)
     if (window) {
       push({ kind: 'days', days: Number(window[1]) }, index + window[0].length)
@@ -598,6 +607,7 @@ const KEYWORD_MATCHERS: Record<FilterKeyword, Matcher> = {
   yesterday: (task, env) => taskDueDateKey(task) === env.yesterday,
   overdue: (task, env) => isOverdue(task, env.now),
   noDate: (task) => taskDueDateKey(task) === null,
+  noDeadline: (task) => !task.deadline,
   noTime: (task) => taskDueDateKey(task) !== null && task.dueDatetime === null,
   noLabels: (task) => task.labelIds.length === 0,
   noPriority: (task) => task.priority === 4,
@@ -783,11 +793,19 @@ function dateMatcher(term: Extract<Term, { kind: 'date' }>, compiler: Compiler):
     if (legacy) return legacy
   }
   if (resolveDate(term.value, compiler.now) === null) {
-    const code = term.field === 'created' ? 'invalidCreated' : term.op === 'on' ? 'invalidDue' : 'invalidDate'
+    const code =
+      term.field === 'created' ? 'invalidCreated' : term.field === 'due' && term.op === 'on' ? 'invalidDue' : 'invalidDate'
     warn(compiler, { code, params: { value: term.value } })
     return NEVER
   }
   const resolve = dateResolver(term.value)
+  if (term.field === 'deadline') {
+    // A deadline is a day: compared by day only.
+    return (task, env) => {
+      const target = resolve(env)
+      return target !== null && compareDate(term.op, task.deadline ?? null, null, { ...target, instant: null })
+    }
+  }
   if (term.field === 'due') {
     return (task, env) => {
       const target = resolve(env)
