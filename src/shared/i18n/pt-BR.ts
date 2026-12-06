@@ -830,6 +830,36 @@ export const ptBR = {
     }
   },
   preferences: {
+    shortcuts: {
+      showApp: 'Mostrar / ocultar o ReaDo',
+      quickAdd: 'Adicionar tarefa de qualquer lugar',
+      quickAddHint: 'Abre o Adicionar tarefa mesmo com o ReaDo em segundo plano.',
+      record: 'Gravar atalho',
+      recording: 'Pressione o atalho…',
+      clear: 'Limpar o atalho de {name}',
+      fallback: 'Ctrl+Espaço está em uso por outro aplicativo; valendo {keys}.',
+      errors: {
+        taken: 'Esse atalho já está em uso por outro aplicativo.',
+        invalid: 'Esse atalho não pode ser usado.',
+        conflict: 'Esse atalho já é o de Adicionar tarefa.'
+      }
+    },
+    backups: {
+      intro: 'O ReaDo guarda cópias automáticas dos seus projetos, tarefas e comentários na pasta escolhida, só quando algo mudou. Para voltar a uma delas, use Importar.',
+      now: 'Fazer backup agora',
+      done: 'Backup feito.',
+      needFolder: 'Escolha a pasta do backup primeiro.',
+      interval: 'Frequência',
+      every6: 'A cada 6 horas',
+      every12: 'A cada 12 horas',
+      daily: 'Uma vez por dia',
+      keep: 'Cópias guardadas',
+      keepHint: 'As mais antigas são apagadas. Backups manuais na mesma pasta ficam.',
+      list: 'Backups automáticos',
+      empty: 'Nenhum backup automático ainda.',
+      show: 'Mostrar na pasta',
+      manual: 'Backup manual'
+    },
     sections: 'Seções das preferências',
     search: 'Buscar',
     sectionNames: {

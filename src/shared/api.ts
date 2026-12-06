@@ -417,6 +417,15 @@ export interface DesktopApi {
     quickAddDone: () => Promise<ApiResult<{ done: boolean }>>
     /** The global quick add shortcut really registered; null when none was free. */
     quickAddShortcut: () => Promise<ApiResult<{ accelerator: string | null }>>
+    /** Both global shortcuts in effect and why one is missing (plan E27a). */
+    shortcuts: () => Promise<ApiResult<GlobalShortcutStatus>>
+    setShortcut: (kind: 'quickAdd' | 'showApp', accelerator: string | null) => Promise<ApiResult<GlobalShortcutStatus>>
+    /** Pauses the global shortcuts while one is recorded (plan E27a). */
+    pauseShortcuts: (paused: boolean) => Promise<ApiResult<{ paused: boolean }>>
+    /** Automatic backup now, even with nothing changed (plan E27b). */
+    backupNow: () => Promise<ApiResult<{ path: string | null; skipped: boolean }>>
+    listAutomaticBackups: () => Promise<ApiResult<Array<{ name: string; time: number }>>>
+    showBackupFile: (name: string) => Promise<ApiResult<{ shown: boolean }>>
     /** Opens the folder of the app's log files (E2d). */
     openLogs: () => Promise<ApiResult<{ opened: boolean }>>
     exportBackup: () => Promise<ApiResult<{ path: string | null }>>
@@ -478,4 +487,11 @@ export interface DesktopApi {
   /** Reminders of these tasks went off or moved (E21). */
   onRemindersChanged: (callback: (taskIds: string[]) => void) => () => void
   onHistoryChanged: (callback: (status: HistoryStatus) => void) => () => void
+}
+
+/** The global shortcuts really registered (plan E27a). */
+export interface GlobalShortcutStatus {
+  quickAdd: string | null
+  showApp: string | null
+  errors: { quickAdd?: 'taken' | 'invalid' | 'conflict'; showApp?: 'taken' | 'invalid' | 'conflict' }
 }

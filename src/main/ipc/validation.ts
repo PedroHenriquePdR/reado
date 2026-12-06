@@ -1,3 +1,4 @@
+import { ACCELERATOR_PATTERN } from '../shortcuts'
 import { SIDEBAR_VIEWS } from '@shared/types'
 import { LIMITS } from '@shared/limits'
 import type { Weekday } from '@shared/goals'
@@ -450,7 +451,9 @@ export const settingsUpdateSchema = z
         startPage: z.string().regex(/^(inbox|today|upcoming|(project|label|filter):[\w-]{1,100})$/).optional(),
         sidebarHidden: z.array(z.enum(SIDEBAR_VIEWS)).max(SIDEBAR_VIEWS.length).optional(),
         sidebarCounts: z.boolean().optional(),
-        completedSound: z.boolean().optional()
+        completedSound: z.boolean().optional(),
+        backupIntervalHours: z.union([z.literal(6), z.literal(12), z.literal(24)]).optional(),
+        backupKeep: z.number().int().min(1).max(365).optional()
       })
       .strict()
   })
@@ -481,3 +484,14 @@ export const activityExportSchema = z.object({ markdown: z.string().max(20_000_0
 
 /** Plan E49a: a project to CSV. */
 export const projectCsvExportSchema = z.object({ id: z.string().min(1), relativeDates: z.boolean() }).strict()
+
+/** A global shortcut to set (plan E27a): an accelerator as the recorder makes it, or none. */
+export const setShortcutSchema = z.object({
+  kind: z.enum(['quickAdd', 'showApp']),
+  accelerator: z.string().regex(ACCELERATOR_PATTERN).nullable()
+})
+
+/** An automatic backup of the list, by file name (plan E27b). */
+export const backupFileSchema = z.object({ name: z.string().max(200) })
+
+export const pauseShortcutsSchema = z.object({ paused: z.boolean() })

@@ -65,7 +65,8 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
 | 4.1 | Ctrl+Espaço com o app em segundo plano | Janela rápida no monitor do cursor | | |
-| 4.2 | Com um IME (japonês, chinês) ou o PowerToys usando Ctrl+Espaço | As Preferências mostram o atalho que está valendo (Ctrl+Shift+Espaço) ou dizem que nenhum ficou livre | | |
+| 4.2 | Com um IME (japonês, chinês) ou o PowerToys usando Ctrl+Espaço | Preferências → Desktop mostra o atalho que está valendo (Ctrl+Shift+Espaço) ou diz que está em uso | | |
+| 4.2b | Gravar um atalho em "Mostrar / ocultar o ReaDo" e usá-lo com o app na frente e atrás | Oculta quando está na frente; mostra quando está atrás ou na bandeja | | |
 | 4.3 | Digitar `Pagar boleto dia 15 p1 @casa` | A prévia mostra o dia 15, P1 e a etiqueta. Enter cria a tarefa “Pagar boleto” | | |
 | 4.4 | Digitar `Academia toda segunda e quarta às 7h` | Repete toda segunda e quarta, às 07:00 | | |
 

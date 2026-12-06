@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  autoBackupDelay,
   automaticBackupFileName,
   automaticBackupsToPrune,
   isAutomaticBackupName
@@ -30,5 +31,17 @@ describe('nomes de backup automático', () => {
       'ReaDo-backup-2026-12-02T10-00-00-000Z.json'
     ])
     expect(automaticBackupsToPrune(files, 30)).toEqual([])
+  })
+})
+
+describe('agenda do backup automático (E27b)', () => {
+  const HOUR = 3_600_000
+  const now = Date.UTC(2026, 11, 6, 12)
+  it('sem backup ainda: logo depois de abrir; senão, quando vencer o intervalo', () => {
+    expect(autoBackupDelay(null, now, 24)).toBe(5_000)
+    expect(autoBackupDelay(now - 2 * HOUR, now, 6)).toBe(4 * HOUR)
+    expect(autoBackupDelay(now - 2 * HOUR, now, 24)).toBe(22 * HOUR)
+    // Overdue: soon after opening, not at once.
+    expect(autoBackupDelay(now - 30 * HOUR, now, 24)).toBe(5_000)
   })
 })

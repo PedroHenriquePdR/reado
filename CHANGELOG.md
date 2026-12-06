@@ -4,6 +4,18 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Atalhos globais e backup automático configuráveis (E27a/b)
+
+- **Atalhos globais:** em Preferências → Desktop, grave o atalho de "Mostrar / ocultar o ReaDo" (como no Todoist; sem padrão) e o de "Adicionar tarefa de qualquer lugar" (padrão Ctrl+Espaço). Clique no campo e pressione as teclas; Esc cancela e o X limpa. Um atalho em uso por outro aplicativo, ou repetido entre os dois, é recusado com o motivo, e o anterior continua valendo.
+- **Backup automático:**
+  - frequência de 6 horas, 12 horas ou uma vez por dia;
+  - quantidade de cópias guardadas;
+  - "Fazer backup agora";
+  - a lista dos backups automáticos com "Mostrar na pasta".
+- **Só quando algo mudou:** o backup automático é pulado quando os dados são os mesmos da cópia mais recente, como no original. Preferências desta máquina não contam como mudança.
+- A seção Backups segue o original: o texto, o backup automático e a lista em cima, e o backup manual embaixo.
+- O código do diálogo de Preferências voltou ao estilo do projeto (aspas simples, sem ponto e vírgula), que a parte 2 do E50 tinha trocado.
+
 ### Preferências como no Todoist (E50, parte 2)
 
 - **Dois painéis:** as seções ficam à esquerda (Geral, Desktop, Tema, Barra lateral, Produtividade, Lembretes, Notificações, Backups e Atualizações), com busca, e a seção escolhida à direita, como nas Configurações do Todoist.

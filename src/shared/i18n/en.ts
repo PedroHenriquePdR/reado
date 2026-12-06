@@ -828,6 +828,36 @@ export const en: Catalog = {
     }
   },
   preferences: {
+    shortcuts: {
+      showApp: 'Show / hide ReaDo',
+      quickAdd: 'Add a task from anywhere',
+      quickAddHint: 'Opens Add task even with ReaDo in the background.',
+      record: 'Record shortcut',
+      recording: 'Press the shortcut…',
+      clear: 'Clear the {name} shortcut',
+      fallback: 'Ctrl+Space is used by another app; using {keys}.',
+      errors: {
+        taken: 'Another app already uses this shortcut.',
+        invalid: 'This shortcut cannot be used.',
+        conflict: 'This shortcut is already the Add task one.'
+      }
+    },
+    backups: {
+      intro: 'ReaDo keeps automatic copies of your projects, tasks and comments in the chosen folder, only when something changed. To go back to one, use Import.',
+      now: 'Back up now',
+      done: 'Backup done.',
+      needFolder: 'Choose the backup folder first.',
+      interval: 'Frequency',
+      every6: 'Every 6 hours',
+      every12: 'Every 12 hours',
+      daily: 'Once a day',
+      keep: 'Copies kept',
+      keepHint: 'The oldest are deleted. Manual backups in the same folder stay.',
+      list: 'Automatic backups',
+      empty: 'No automatic backup yet.',
+      show: 'Show in folder',
+      manual: 'Manual backup'
+    },
     sections: 'Preference sections',
     search: 'Search',
     sectionNames: {

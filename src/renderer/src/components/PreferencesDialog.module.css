@@ -424,3 +424,107 @@ html[data-theme='dark'] .overlay {
   font-weight: 500;
   font-size: 16px;
 }
+
+/* The global shortcut field (plan E27a), as the original's "Gravar atalho". */
+.recorder {
+  display: flex;
+  width: min(400px, 100%);
+  height: 32px;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-input);
+}
+
+.recorder[data-recording] {
+  border-color: var(--accent-text);
+}
+
+.recorderField {
+  display: flex;
+  flex: 1;
+  height: 100%;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  text-align: left;
+}
+
+.recorderPlaceholder {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.recorderClear {
+  display: flex;
+  width: 30px;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.recorderClear:hover {
+  color: var(--text);
+}
+
+.paneBody .row:has(> .recorder) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 0 2px;
+}
+
+.paneBody .row:has(> .recorder) .rowLabel {
+  flex: none;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* The original's Backups: a text, "Criar backup" and the list. */
+.backupIntro {
+  margin: 8px 0 10px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.createBackup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 8px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.createBackup svg {
+  color: var(--accent-text);
+}
+
+.createBackup:hover {
+  color: var(--text);
+}
+
+.backupList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backupItem {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.backupShow {
+  color: var(--accent-text);
+  font-size: 14px;
+  text-decoration: underline;
+}

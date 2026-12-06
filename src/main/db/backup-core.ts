@@ -1,3 +1,5 @@
+import { DEFAULT_SETTINGS } from '@shared/types'
+import { createHash } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import { basename, join } from 'node:path'
 import { normalizeText } from '@shared/text'
@@ -104,7 +106,12 @@ export const MACHINE_LOCAL_SETTINGS = [
   'autoBackup',
   'openAtLogin',
   'checkUpdatesOnStartup',
-  'autoDownloadUpdates'
+  'autoDownloadUpdates',
+  // Global shortcuts and the backup schedule belong to this machine (E27).
+  'quickAddShortcut',
+  'showAppShortcut',
+  'backupIntervalHours',
+  'backupKeep'
 ] as const
 
 const LOCAL_SETTING_KEYS: ReadonlySet<string> = new Set(MACHINE_LOCAL_SETTINGS)
@@ -298,6 +305,26 @@ export interface ExportOptions {
   /** File contents of a stored attachment, or null when it is missing. */
   readAttachment: (storedPath: string) => Buffer | null
   now?: Date
+}
+
+/**
+ * What a backup holds, without when it was made (plan E27b): equal
+ * fingerprints mean nothing changed, so the automatic backup is skipped.
+ */
+export function backupFingerprint(backup: Pick<BackupFile, 'tables' | 'files'>): string {
+  // Settings of this machine are not restored by an import, so they are no
+  // change; neither is a default written for the first time (absent = default).
+  const defaults = DEFAULT_SETTINGS as unknown as Record<string, unknown>
+  const tables = {
+    ...backup.tables,
+    settings: (backup.tables.settings ?? []).filter((row) => {
+      const key = String(row.key)
+      return !LOCAL_SETTING_KEYS.has(key) && row.value !== JSON.stringify(defaults[key])
+    })
+  }
+  return createHash('sha256')
+    .update(JSON.stringify({ tables, files: backup.files ?? {} }))
+    .digest('hex')
 }
 
 /** Builds the backup payload of the whole database. */

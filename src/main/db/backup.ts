@@ -17,6 +17,7 @@ import {
   mergeBackup as mergeBackupPayload,
   parseBackup,
   restoreBackup,
+  type BackupFile,
   type FileStore
 } from './backup-core'
 import { getSqlite } from './database'
@@ -49,14 +50,22 @@ function writeFileAtomically(path: string, content: string): void {
   renameSync(temporary, path)
 }
 
-export function writeBackupToFile(filePath: string): { path: string; tables: number } {
-  const payload = buildBackup(getSqlite(), {
+/** The backup of the database as it is now. */
+export function buildCurrentBackup(): BackupFile {
+  return buildBackup(getSqlite(), {
     appVersion: app.getVersion(),
     readAttachment: (storedPath) =>
       storedPath && existsSync(storedPath) ? readFileSync(storedPath) : null
   })
+}
+
+export function writeBackupPayload(filePath: string, payload: BackupFile): { path: string; tables: number } {
   writeFileAtomically(filePath, JSON.stringify(payload, null, 2))
   return { path: filePath, tables: Object.keys(payload.tables).length }
+}
+
+export function writeBackupToFile(filePath: string): { path: string; tables: number } {
+  return writeBackupPayload(filePath, buildCurrentBackup())
 }
 
 /**

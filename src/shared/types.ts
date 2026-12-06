@@ -228,6 +228,12 @@ export interface AppSettings {
   sidebarCounts: boolean
   /** A sound when a task is completed (plan E50e; the original's "Efeitos sonoros"). */
   completedSound: boolean
+  /** Global shortcuts, Electron accelerators; null = none (plan E27a). */
+  quickAddShortcut: string | null
+  showAppShortcut: string | null
+  /** Automatic backup: every 6, 12 or 24 hours, keeping the newest N (plan E27b). */
+  backupIntervalHours: 6 | 12 | 24
+  backupKeep: number
 }
 
 /** Fixed views of the sidebar the person can hide (plan E50d). */
@@ -265,7 +271,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   startPage: 'today',
   sidebarHidden: [],
   sidebarCounts: true,
-  completedSound: true
+  completedSound: true,
+  quickAddShortcut: 'Control+Space',
+  showAppShortcut: null,
+  backupIntervalHours: 6,
+  backupKeep: 30
 }
 
 export interface Template {

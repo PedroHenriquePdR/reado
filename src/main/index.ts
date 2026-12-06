@@ -29,7 +29,8 @@ import {
   describeTodoistWarning
 } from '@shared/todoist-import'
 import { pruneHistory } from './db/helpers'
-import { getSetting, getSettings, setSetting } from './db/settings'
+import { getSetting, getSettings, setSetting, updateSettings } from './db/settings'
+import { registerShortcuts, type ShortcutStatus } from './shortcuts'
 import { installFileLogger } from './logger'
 import { purgeDeletedCommentAttachments } from './db/attachments'
 import { parseReminderActionUrl } from './reminder-actions'
@@ -66,7 +67,6 @@ const DEFAULT_WINDOW_STATE: WindowState = {
 }
 
 const PROTOCOL = 'reado'
-const QUICK_ADD_SHORTCUT = 'Control+Space'
 
 let mainWindow: BrowserWindow | null = null
 let quickAddWindow: BrowserWindow | null = null
@@ -373,30 +373,45 @@ function setBadge(count: number): void {
   }
 }
 
-/** The quick add shortcut that is really registered (null: none was free). */
-let quickAddAccelerator: string | null = null
+/** The global shortcuts really registered (plan E27a). */
+let shortcutStatus: ShortcutStatus = { quickAdd: null, showApp: null, errors: {} }
 
-function registerGlobalShortcuts(): void {
-  globalShortcut.unregisterAll()
-  quickAddAccelerator = null
-  const candidates = [QUICK_ADD_SHORTCUT, 'Control+Shift+Space']
-
-  for (const accelerator of candidates) {
-    try {
-      const registered = globalShortcut.register(accelerator, () => {
-        showQuickAdd()
-      })
-      if (registered) {
-        quickAddAccelerator = accelerator
-        console.info(`[main] global quick add shortcut ready: ${accelerator}`)
-        return
-      }
-    } catch (error) {
-      console.warn(`[main] global shortcut ${accelerator} failed:`, error)
-    }
+/** "Mostrar / Ocultar" as the original: hide when in front, else show. */
+function toggleMainWindow(): void {
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && mainWindow.isFocused()) {
+    mainWindow.hide()
+    return
   }
+  showMainWindow()
+}
 
-  console.warn('[main] no global quick add shortcut available')
+function registerGlobalShortcuts(): ShortcutStatus {
+  globalShortcut.unregisterAll()
+  const settings = getSettings()
+  shortcutStatus = registerShortcuts(
+    { quickAdd: settings.quickAddShortcut, showApp: settings.showAppShortcut },
+    (accelerator, handler) => globalShortcut.register(accelerator, handler),
+    { quickAdd: () => showQuickAdd(), showApp: () => toggleMainWindow() }
+  )
+  console.info('[main] global shortcuts:', JSON.stringify(shortcutStatus))
+  return shortcutStatus
+}
+
+/**
+ * Changes a global shortcut (plan E27a): saved only when it registers; a
+ * taken, invalid or repeated one keeps the previous and says why.
+ */
+function setGlobalShortcut(kind: 'quickAdd' | 'showApp', accelerator: string | null): ShortcutStatus {
+  const key = kind === 'quickAdd' ? 'quickAddShortcut' : 'showAppShortcut'
+  const previous = getSettings()[key]
+  updateSettings({ [key]: accelerator })
+  const status = registerGlobalShortcuts()
+  if (accelerator && (status[kind] === null || status.errors[kind])) {
+    updateSettings({ [key]: previous })
+    const restored = registerGlobalShortcuts()
+    return { ...restored, errors: { ...restored.errors, [kind]: status.errors[kind] ?? 'taken' } }
+  }
+  return status
 }
 
 function handleDeepLink(url: string): void {
@@ -694,7 +709,14 @@ if (!gotTheLock) {
       // A reminder set for now (or the past) goes off at once, not up to 30 s later.
       remindersEdited: () => setTimeout(() => reminders?.check(), 0),
       testReminder: () => showTestReminder(),
-      quickAddShortcut: () => quickAddAccelerator,
+      quickAddShortcut: () => shortcutStatus.quickAdd,
+      shortcuts: () => shortcutStatus,
+      setShortcut: (kind, accelerator) => setGlobalShortcut(kind, accelerator),
+      showBackupFile: (path) => shell.showItemInFolder(path),
+      pauseShortcuts: (paused) => {
+        if (paused) globalShortcut.unregisterAll()
+        else registerGlobalShortcuts()
+      },
       openLogs: () => shell.openPath(logsFolder())
     })
     initUpdates((status) => sendToMain(EVENTS.updateStatus, status))

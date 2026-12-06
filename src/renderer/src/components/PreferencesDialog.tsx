@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from 'react'
 import {
   AlarmClock,
   Bell,
+  PlusCircle,
   Search,
   CloudUpload,
   Monitor,
@@ -9,288 +10,302 @@ import {
   PanelLeft,
   RefreshCw,
   Settings,
-  TrendingUp,
-} from "lucide-react";
-import { SIDEBAR_VIEWS } from "@shared/types";
-import {
-  describeTodoistSummary,
-  type TodoistImportSummary,
-} from "@shared/todoist-import";
-import type { AppSettings, UpdateStatus } from "@shared/types";
-import { acceleratorKeys } from "../lib/accelerator";
-import { useT } from "../lib/useT";
-import { useAppStore } from "../store/appStore";
-import { ConfirmDialog } from "./ConfirmDialog";
-import { Dialog } from "./Dialog";
-import { PriorityReviewDialog } from "./PriorityReviewDialog";
-import { TodoistReportDialog } from "./TodoistReportDialog";
-import styles from "./PreferencesDialog.module.css";
-import { RELATIVE_REMINDER_MINUTES } from "@shared/reminders";
-import { formatRelativeReminder } from "../lib/reminders";
+  TrendingUp
+} from 'lucide-react'
+import { SIDEBAR_VIEWS } from '@shared/types'
+import { describeTodoistSummary, type TodoistImportSummary } from '@shared/todoist-import'
+import type { AppSettings, UpdateStatus } from '@shared/types'
+import { acceleratorKeys } from '../lib/accelerator'
+import type { GlobalShortcutStatus } from '@shared/api'
+import { ShortcutRecorder } from './ShortcutRecorder'
+import { useT } from '../lib/useT'
+import { useAppStore } from '../store/appStore'
+import { ConfirmDialog } from './ConfirmDialog'
+import { Dialog } from './Dialog'
+import { PriorityReviewDialog } from './PriorityReviewDialog'
+import { TodoistReportDialog } from './TodoistReportDialog'
+import styles from './PreferencesDialog.module.css'
+import { RELATIVE_REMINDER_MINUTES } from '@shared/reminders'
+import { formatRelativeReminder } from '../lib/reminders'
 
 type PreferencesSection =
-  | "general"
-  | "desktop"
-  | "theme"
-  | "sidebar"
-  | "productivity"
-  | "reminders"
-  | "notifications"
-  | "backups"
-  | "updates";
+  'general' | 'desktop' | 'theme' | 'sidebar' | 'productivity' | 'reminders' | 'notifications' | 'backups' | 'updates'
 
 /** The original's sections, in its order; keywords make the search find a setting. */
 const PREFERENCES_SECTIONS: Array<{
-  id: PreferencesSection;
-  icon: React.ReactNode;
-  keywords: string[];
+  id: PreferencesSection
+  icon: React.ReactNode
+  keywords: string[]
 }> = [
   {
-    id: "general",
+    id: 'general',
     icon: <Settings size={16} aria-hidden />,
     keywords: [
-      "preferences.general.startPage",
-      "preferences.general.dateFormat",
-      "preferences.general.nextWeek",
-      "preferences.general.weekend",
-      "preferences.smartDates",
-      "preferences.general.sound",
-      "preferences.resetRecurringSubtasks",
-    ],
+      'preferences.general.startPage',
+      'preferences.general.dateFormat',
+      'preferences.general.nextWeek',
+      'preferences.general.weekend',
+      'preferences.smartDates',
+      'preferences.general.sound',
+      'preferences.resetRecurringSubtasks'
+    ]
   },
   {
-    id: "desktop",
+    id: 'desktop',
     icon: <Monitor size={16} aria-hidden />,
-    keywords: ["preferences.globalShortcut"],
+    keywords: ['preferences.globalShortcut']
   },
-  { id: "theme", icon: <Palette size={16} aria-hidden />, keywords: [] },
+  { id: 'theme', icon: <Palette size={16} aria-hidden />, keywords: [] },
   {
-    id: "sidebar",
+    id: 'sidebar',
     icon: <PanelLeft size={16} aria-hidden />,
-    keywords: ["preferences.sidebar.counts"],
+    keywords: ['preferences.sidebar.counts']
   },
   {
-    id: "productivity",
+    id: 'productivity',
     icon: <TrendingUp size={16} aria-hidden />,
     keywords: [
-      "preferences.productivity.karma",
-      "preferences.productivity.dailyGoal",
-      "preferences.productivity.vacation",
-    ],
+      'preferences.productivity.karma',
+      'preferences.productivity.dailyGoal',
+      'preferences.productivity.vacation'
+    ]
   },
   {
-    id: "reminders",
+    id: 'reminders',
     icon: <AlarmClock size={16} aria-hidden />,
-    keywords: ["preferences.autoReminder", "preferences.testReminder"],
+    keywords: ['preferences.autoReminder', 'preferences.testReminder']
   },
-  { id: "notifications", icon: <Bell size={16} aria-hidden />, keywords: [] },
+  { id: 'notifications', icon: <Bell size={16} aria-hidden />, keywords: [] },
   {
-    id: "backups",
+    id: 'backups',
     icon: <CloudUpload size={16} aria-hidden />,
-    keywords: ["todoistImport.rowLabel", "preferences.logs"],
+    keywords: ['todoistImport.rowLabel', 'preferences.logs']
   },
-  { id: "updates", icon: <RefreshCw size={16} aria-hidden />, keywords: [] },
-];
+  { id: 'updates', icon: <RefreshCw size={16} aria-hidden />, keywords: [] }
+]
+
+/** "2026-12-06 14:05", as the original's list of backups (local time). */
+function formatBackupTime(time: number): string {
+  const date = new Date(time)
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
 
 export function PreferencesDialog(): React.JSX.Element | null {
-  const open = useAppStore((state) => state.preferencesOpen);
-  const settings = useAppStore((state) => state.settings);
-  const closePreferences = useAppStore((state) => state.closePreferences);
-  const updateSettings = useAppStore((state) => state.updateSettings);
-  const refresh = useAppStore((state) => state.refresh);
-  const refreshArchive = useAppStore((state) => state.refreshArchive);
-  const notify = useAppStore((state) => state.notify);
-  const [draft, setDraft] = useState<AppSettings>(settings);
-  const [backupBusy, setBackupBusy] = useState(false);
-  const [importingTodoist, setImportingTodoist] = useState(false);
-  const [todoistReport, setTodoistReport] =
-    useState<TodoistImportSummary | null>(null);
-  const [confirmImport, setConfirmImport] = useState(false);
-  const [confirmMerge, setConfirmMerge] = useState(false);
-  const [reviewOpen, setReviewOpen] = useState(false);
-  /** undefined while loading; null when no global shortcut could be registered. */
-  const [quickAddShortcut, setQuickAddShortcut] = useState<
-    string | null | undefined
-  >(undefined);
-  const t = useT();
-  const projects = useAppStore((state) => state.projects);
-  const labels = useAppStore((state) => state.labels);
-  const filters = useAppStore((state) => state.filters);
+  const open = useAppStore((state) => state.preferencesOpen)
+  const settings = useAppStore((state) => state.settings)
+  const closePreferences = useAppStore((state) => state.closePreferences)
+  const updateSettings = useAppStore((state) => state.updateSettings)
+  const refresh = useAppStore((state) => state.refresh)
+  const refreshArchive = useAppStore((state) => state.refreshArchive)
+  const notify = useAppStore((state) => state.notify)
+  const [draft, setDraft] = useState<AppSettings>(settings)
+  const [backupBusy, setBackupBusy] = useState(false)
+  const [importingTodoist, setImportingTodoist] = useState(false)
+  const [todoistReport, setTodoistReport] = useState<TodoistImportSummary | null>(null)
+  const [confirmImport, setConfirmImport] = useState(false)
+  const [confirmMerge, setConfirmMerge] = useState(false)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  /** The global shortcuts in effect (plan E27a); undefined while loading. */
+  const [shortcuts, setShortcuts] = useState<GlobalShortcutStatus | undefined>(undefined)
+  /** Automatic backups of the folder, newest first (plan E27b). */
+  const [automaticBackups, setAutomaticBackups] = useState<Array<{ name: string; time: number }>>([])
+  const t = useT()
+  const projects = useAppStore((state) => state.projects)
+  const labels = useAppStore((state) => state.labels)
+  const filters = useAppStore((state) => state.filters)
   // The original's two panes: sections on the left, with a search (plan E50).
-  const initialSection = useAppStore((state) => state.preferencesSection);
+  const initialSection = useAppStore((state) => state.preferencesSection)
   const [section, setSection] = useState<PreferencesSection>(
-    PREFERENCES_SECTIONS.some((item) => item.id === initialSection)
-      ? (initialSection as PreferencesSection)
-      : "general",
-  );
-  const [query, setQuery] = useState("");
+    PREFERENCES_SECTIONS.some((item) => item.id === initialSection) ? (initialSection as PreferencesSection) : 'general'
+  )
+  const [query, setQuery] = useState('')
   const visibleSections = PREFERENCES_SECTIONS.filter((item) => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return true;
-    return [
-      t(`preferences.sectionNames.${item.id}` as never),
-      ...item.keywords.map((key) => t(key as never)),
-    ].some((text) => String(text).toLowerCase().includes(needle));
-  });
+    const needle = query.trim().toLowerCase()
+    if (!needle) return true
+    return [t(`preferences.sectionNames.${item.id}` as never), ...item.keywords.map((key) => t(key as never))].some(
+      (text) => String(text).toLowerCase().includes(needle)
+    )
+  })
 
   useEffect(() => {
-    if (!open) return;
-    let active = true;
-    void window.rea.desktop.quickAddShortcut().then((result) => {
-      if (active)
-        setQuickAddShortcut(result.ok ? result.data.accelerator : null);
-    });
+    if (!open) return
+    let active = true
+    void window.rea.desktop.shortcuts().then((result) => {
+      if (active && result.ok) setShortcuts(result.data)
+    })
+    void window.rea.desktop.listAutomaticBackups().then((result) => {
+      if (active && result.ok) setAutomaticBackups(result.data)
+    })
     return () => {
-      active = false;
-    };
-  }, [open]);
-  const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null);
-  const [updateBusy, setUpdateBusy] = useState(false);
+      active = false
+    }
+  }, [open])
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null)
+  const [updateBusy, setUpdateBusy] = useState(false)
 
   useEffect(() => {
-    if (open) setDraft(settings);
-  }, [open, settings]);
+    if (open) setDraft(settings)
+  }, [open, settings])
 
   useEffect(() => {
-    if (!open) return;
-    let active = true;
+    if (!open) return
+    let active = true
     void window.rea.updates.status().then((result) => {
-      if (active && result.ok) setUpdateStatus(result.data);
-    });
-    const off = window.rea.updates.onStatus((status) =>
-      setUpdateStatus(status),
-    );
+      if (active && result.ok) setUpdateStatus(result.data)
+    })
+    const off = window.rea.updates.onStatus((status) => setUpdateStatus(status))
     return () => {
-      active = false;
-      off();
-    };
-  }, [open]);
+      active = false
+      off()
+    }
+  }, [open])
 
-  if (!open) return null;
+  if (!open) return null
 
   // As the original: each change applies at once, with no Save button (plan E50).
   const patch = (value: Partial<AppSettings>): void => {
-    setDraft((current) => ({ ...current, ...value }));
-    void updateSettings(value);
-  };
+    setDraft((current) => ({ ...current, ...value }))
+    void updateSettings(value)
+  }
+
+  const changeShortcut = async (kind: 'quickAdd' | 'showApp', accelerator: string | null): Promise<void> => {
+    const result = await window.rea.desktop.setShortcut(kind, accelerator)
+    if (result.ok) setShortcuts(result.data)
+    else notify(result.error)
+  }
+
+  const shortcutError = (kind: 'quickAdd' | 'showApp'): string | null => {
+    const error = shortcuts?.errors[kind]
+    return error ? t(`preferences.shortcuts.errors.${error}` as never) : null
+  }
+
+  const backupNow = async (): Promise<void> => {
+    if (!draft.backupFolder) {
+      notify(t('preferences.backups.needFolder'))
+      return
+    }
+    setBackupBusy(true)
+    const result = await window.rea.desktop.backupNow()
+    setBackupBusy(false)
+    if (!result.ok) {
+      notify(result.error)
+      return
+    }
+    notify(t('preferences.backups.done'), 'success')
+    const list = await window.rea.desktop.listAutomaticBackups()
+    if (list.ok) setAutomaticBackups(list.data)
+  }
 
   const exportData = async (): Promise<void> => {
-    setBackupBusy(true);
-    const result = await window.rea.desktop.exportBackup();
-    setBackupBusy(false);
+    setBackupBusy(true)
+    const result = await window.rea.desktop.exportBackup()
+    setBackupBusy(false)
     if (!result.ok) {
-      notify(result.error);
-      return;
+      notify(result.error)
+      return
     }
-    if (result.data.path) notify("Backup exportado com sucesso", "success");
-  };
+    if (result.data.path) notify('Backup exportado com sucesso', 'success')
+  }
 
   const importData = async (): Promise<void> => {
-    setConfirmImport(false);
-    setBackupBusy(true);
-    const result = await window.rea.desktop.importBackup();
-    setBackupBusy(false);
+    setConfirmImport(false)
+    setBackupBusy(true)
+    const result = await window.rea.desktop.importBackup()
+    setBackupBusy(false)
     if (!result.ok) {
-      notify(result.error);
-      return;
+      notify(result.error)
+      return
     }
     if (result.data.imported) {
-      notify("Backup importado. O app foi atualizado.", "success");
-      closePreferences();
+      notify('Backup importado. O app foi atualizado.', 'success')
+      closePreferences()
     }
-  };
+  }
 
   const checkUpdates = async (): Promise<void> => {
-    setUpdateBusy(true);
-    const result = await window.rea.updates.check();
-    setUpdateBusy(false);
+    setUpdateBusy(true)
+    const result = await window.rea.updates.check()
+    setUpdateBusy(false)
     if (!result.ok) {
-      notify(result.error);
-      return;
+      notify(result.error)
+      return
     }
-    setUpdateStatus(result.data);
-  };
+    setUpdateStatus(result.data)
+  }
 
   const downloadUpdate = async (): Promise<void> => {
-    setUpdateBusy(true);
-    const result = await window.rea.updates.download();
-    setUpdateBusy(false);
+    setUpdateBusy(true)
+    const result = await window.rea.updates.download()
+    setUpdateBusy(false)
     if (!result.ok) {
-      notify(result.error);
-      return;
+      notify(result.error)
+      return
     }
-    setUpdateStatus(result.data);
-  };
+    setUpdateStatus(result.data)
+  }
 
   const installUpdate = async (): Promise<void> => {
-    const result = await window.rea.updates.install();
-    if (!result.ok) notify(result.error);
-  };
+    const result = await window.rea.updates.install()
+    if (!result.ok) notify(result.error)
+  }
 
   const openRelease = async (): Promise<void> => {
-    const result = await window.rea.updates.openRelease();
-    if (!result.ok) notify(result.error);
-  };
+    const result = await window.rea.updates.openRelease()
+    if (!result.ok) notify(result.error)
+  }
 
   const mergeData = async (): Promise<void> => {
-    setConfirmMerge(false);
-    setBackupBusy(true);
-    const result = await window.rea.desktop.mergeBackup();
-    setBackupBusy(false);
+    setConfirmMerge(false)
+    setBackupBusy(true)
+    const result = await window.rea.desktop.mergeBackup()
+    setBackupBusy(false)
     if (!result.ok) {
-      notify(result.error);
-      return;
+      notify(result.error)
+      return
     }
     if (result.data.imported) {
-      await refresh();
-      await refreshArchive();
-      const summary = result.data.summary;
+      await refresh()
+      await refreshArchive()
+      const summary = result.data.summary
       notify(
         summary
           ? `Backup mesclado: ${summary.tasks} tarefa(s), ${summary.projects} projeto(s), ${summary.labels} etiqueta(s); ${summary.skipped} item(ns) ignorado(s)`
-          : "Backup mesclado",
-        "success",
-      );
-      closePreferences();
+          : 'Backup mesclado',
+        'success'
+      )
+      closePreferences()
     }
-  };
+  }
 
   const importTodoist = async (): Promise<void> => {
-    setImportingTodoist(true);
-    const result = await window.rea.todoistImport();
-    setImportingTodoist(false);
+    setImportingTodoist(true)
+    const result = await window.rea.todoistImport()
+    setImportingTodoist(false)
     if (!result.ok) {
-      notify(
-        result.code
-          ? t.dynamic(`errors.${result.code}`, undefined, result.error)
-          : result.error,
-      );
-      return;
+      notify(result.code ? t.dynamic(`errors.${result.code}`, undefined, result.error) : result.error)
+      return
     }
-    if (!result.data) return;
-    await refresh();
-    await refreshArchive();
-    const summary = result.data;
-    notify(
-      t("todoistImport.done", { summary: describeTodoistSummary(summary, t) }),
-      "success",
-    );
+    if (!result.data) return
+    await refresh()
+    await refreshArchive()
+    const summary = result.data
+    notify(t('todoistImport.done', { summary: describeTodoistSummary(summary, t) }), 'success')
     // What was left out, and why, deserves more than a toast (E35a).
-    const { completed, deleted, archived } = summary.skipped;
-    if (summary.warnings.length > 0 || completed + deleted + archived > 0)
-      setTodoistReport(summary);
-  };
+    const { completed, deleted, archived } = summary.skipped
+    if (summary.warnings.length > 0 || completed + deleted + archived > 0) setTodoistReport(summary)
+  }
 
   const chooseBackupFolder = async (): Promise<void> => {
-    const result = await window.rea.desktop.chooseBackupFolder();
+    const result = await window.rea.desktop.chooseBackupFolder()
     if (!result.ok) {
-      notify(result.error);
-      return;
+      notify(result.error)
+      return
     }
     if (result.data.path) {
-      patch({ backupFolder: result.data.path, autoBackup: true });
+      patch({ backupFolder: result.data.path, autoBackup: true })
     }
-  };
+  }
 
   return (
     <>
@@ -302,7 +317,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
         className={styles.dialog}
       >
         <div className={styles.layout}>
-          <nav className={styles.nav} aria-label={t("preferences.sections")}>
+          <nav className={styles.nav} aria-label={t('preferences.sections')}>
             <h2 className={styles.title}>Preferências</h2>
             <div className={styles.searchBox}>
               <Search size={15} aria-hidden />
@@ -310,8 +325,8 @@ export function PreferencesDialog(): React.JSX.Element | null {
                 className={styles.search}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder={t("preferences.search")}
-                aria-label={t("preferences.search")}
+                placeholder={t('preferences.search')}
+                aria-label={t('preferences.search')}
               />
             </div>
             {visibleSections.map((item) => (
@@ -319,7 +334,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
                 key={item.id}
                 type="button"
                 className={styles.navItem}
-                aria-current={item.id === section ? "page" : undefined}
+                aria-current={item.id === section ? 'page' : undefined}
                 onClick={() => setSection(item.id)}
               >
                 {item.icon}
@@ -329,39 +344,26 @@ export function PreferencesDialog(): React.JSX.Element | null {
           </nav>
           <div className={styles.pane}>
             <div className={styles.header}>
-              <h3 className={styles.paneTitle}>
-                {t(`preferences.sectionNames.${section}` as never)}
-              </h3>
-              <button
-                className={styles.close}
-                onClick={closePreferences}
-                aria-label="Fechar"
-              >
+              <h3 className={styles.paneTitle}>{t(`preferences.sectionNames.${section}` as never)}</h3>
+              <button className={styles.close} onClick={closePreferences} aria-label="Fechar">
                 ×
               </button>
             </div>
             <div className={styles.paneBody} data-preferences-section={section}>
-              {section === "general" ? (
+              {section === 'general' ? (
                 <>
                   <label className={styles.row}>
-                    <span className={styles.rowLabel}>
-                      {t("preferences.general.startPage")}
-                    </span>
+                    <span className={styles.rowLabel}>{t('preferences.general.startPage')}</span>
                     <select
                       className={styles.select}
                       value={draft.startPage}
-                      onChange={(event) =>
-                        patch({ startPage: event.target.value })
-                      }
+                      onChange={(event) => patch({ startPage: event.target.value })}
                     >
-                      <option value="inbox">{t("sidebar.inbox")}</option>
-                      <option value="today">{t("sidebar.today")}</option>
-                      <option value="upcoming">{t("sidebar.upcoming")}</option>
+                      <option value="inbox">{t('sidebar.inbox')}</option>
+                      <option value="today">{t('sidebar.today')}</option>
+                      <option value="upcoming">{t('sidebar.upcoming')}</option>
                       {projects.map((project) => (
-                        <option
-                          key={project.id}
-                          value={`project:${project.id}`}
-                        >
+                        <option key={project.id} value={`project:${project.id}`}>
                           # {project.name}
                         </option>
                       ))}
@@ -377,9 +379,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       ))}
                     </select>
                   </label>
-                  <h4 className={styles.groupTitle}>
-                    {t("preferences.general.dateTime")}
-                  </h4>
+                  <h4 className={styles.groupTitle}>{t('preferences.general.dateTime')}</h4>
                   <label className={styles.row}>
                     <span className={styles.rowLabel}>Formato de hora</span>
                     <select
@@ -387,8 +387,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       value={draft.timeFormat}
                       onChange={(event) =>
                         patch({
-                          timeFormat: event.target
-                            .value as AppSettings["timeFormat"],
+                          timeFormat: event.target.value as AppSettings['timeFormat']
                         })
                       }
                     >
@@ -397,16 +396,13 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     </select>
                   </label>
                   <label className={styles.row}>
-                    <span className={styles.rowLabel}>
-                      {t("preferences.general.dateFormat")}
-                    </span>
+                    <span className={styles.rowLabel}>{t('preferences.general.dateFormat')}</span>
                     <select
                       className={styles.select}
                       value={draft.dateFormat}
                       onChange={(event) =>
                         patch({
-                          dateFormat: event.target
-                            .value as AppSettings["dateFormat"],
+                          dateFormat: event.target.value as AppSettings['dateFormat']
                         })
                       }
                     >
@@ -421,8 +417,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       value={draft.startOfWeek}
                       onChange={(event) =>
                         patch({
-                          startOfWeek: event.target
-                            .value as AppSettings["startOfWeek"],
+                          startOfWeek: event.target.value as AppSettings['startOfWeek']
                         })
                       }
                     >
@@ -431,17 +426,13 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     </select>
                   </label>
                   <label className={styles.row}>
-                    <span className={styles.rowLabel}>
-                      {t("preferences.general.nextWeek")}
-                    </span>
+                    <span className={styles.rowLabel}>{t('preferences.general.nextWeek')}</span>
                     <select
                       className={styles.select}
                       value={draft.nextWeekDay}
                       onChange={(event) =>
                         patch({
-                          nextWeekDay: Number(
-                            event.target.value,
-                          ) as AppSettings["nextWeekDay"],
+                          nextWeekDay: Number(event.target.value) as AppSettings['nextWeekDay']
                         })
                       }
                     >
@@ -452,21 +443,15 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       ))}
                     </select>
                   </label>
-                  <p className={styles.dataHint}>
-                    {t("preferences.general.nextWeekHint")}
-                  </p>
+                  <p className={styles.dataHint}>{t('preferences.general.nextWeekHint')}</p>
                   <label className={styles.row}>
-                    <span className={styles.rowLabel}>
-                      {t("preferences.general.weekend")}
-                    </span>
+                    <span className={styles.rowLabel}>{t('preferences.general.weekend')}</span>
                     <select
                       className={styles.select}
                       value={draft.weekendStartDay}
                       onChange={(event) =>
                         patch({
-                          weekendStartDay: Number(
-                            event.target.value,
-                          ) as AppSettings["weekendStartDay"],
+                          weekendStartDay: Number(event.target.value) as AppSettings['weekendStartDay']
                         })
                       }
                     >
@@ -477,37 +462,29 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       ))}
                     </select>
                   </label>
-                  <p className={styles.dataHint}>
-                    {t("preferences.general.weekendHint")}
-                  </p>
+                  <p className={styles.dataHint}>{t('preferences.general.weekendHint')}</p>
                   <ToggleRow
-                    label={t("preferences.smartDates")}
-                    hint={t("preferences.smartDatesHint")}
+                    label={t('preferences.smartDates')}
+                    hint={t('preferences.smartDatesHint')}
                     checked={draft.smartDateRecognition}
-                    onChange={(checked) =>
-                      patch({ smartDateRecognition: checked })
-                    }
+                    onChange={(checked) => patch({ smartDateRecognition: checked })}
                   />
                   <ToggleRow
-                    label={t("preferences.general.sound")}
-                    hint={t("preferences.general.soundHint")}
+                    label={t('preferences.general.sound')}
+                    hint={t('preferences.general.soundHint')}
                     checked={draft.completedSound}
                     onChange={(checked) => patch({ completedSound: checked })}
                   />
-                  <h4 className={styles.groupTitle}>
-                    {t("preferences.general.advanced")}
-                  </h4>
+                  <h4 className={styles.groupTitle}>{t('preferences.general.advanced')}</h4>
                   <ToggleRow
-                    label={t("preferences.resetRecurringSubtasks")}
-                    hint={t("preferences.resetRecurringSubtasksHint")}
+                    label={t('preferences.resetRecurringSubtasks')}
+                    hint={t('preferences.resetRecurringSubtasksHint')}
                     checked={draft.resetRecurringSubtasks}
-                    onChange={(checked) =>
-                      patch({ resetRecurringSubtasks: checked })
-                    }
+                    onChange={(checked) => patch({ resetRecurringSubtasks: checked })}
                   />
                 </>
               ) : null}
-              {section === "desktop" ? (
+              {section === 'desktop' ? (
                 <>
                   <ToggleRow
                     label="Ficar na bandeja ao fechar"
@@ -521,31 +498,29 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     checked={draft.openAtLogin}
                     onChange={(checked) => patch({ openAtLogin: checked })}
                   />
-                  <div className={styles.row}>
-                    <span className={styles.rowLabel}>
-                      {t("preferences.globalShortcut")}
-                    </span>
-                    {/* The shortcut in effect: Ctrl+Space may be taken by another app (E10). */}
-                    {(quickAddShortcut
-                      ? acceleratorKeys(quickAddShortcut, t("commands.space"))
-                      : []
-                    ).map((key, index) => (
-                      <Fragment key={key}>
-                        {index > 0 ? (
-                          <span className={styles.plus}>+</span>
-                        ) : null}
-                        <kbd className={styles.kbd}>{key}</kbd>
-                      </Fragment>
-                    ))}
-                    <span className={styles.hint}>
-                      {quickAddShortcut === null
-                        ? t("preferences.globalShortcutUnavailable")
-                        : t("preferences.globalShortcutHint")}
-                    </span>
-                  </div>
+                  {/* As the original's Desktop section: show / hide the app (plan E27a). */}
+                  <ShortcutRecorder
+                    label={t('preferences.shortcuts.showApp')}
+                    value={shortcuts?.showApp ?? null}
+                    error={shortcutError('showApp')}
+                    onChange={(accelerator) => void changeShortcut('showApp', accelerator)}
+                  />
+                  <ShortcutRecorder
+                    label={t('preferences.shortcuts.quickAdd')}
+                    value={shortcuts?.quickAdd ?? null}
+                    error={shortcutError('quickAdd')}
+                    hint={
+                      shortcuts?.quickAdd && draft.quickAddShortcut && shortcuts.quickAdd !== draft.quickAddShortcut
+                        ? t('preferences.shortcuts.fallback', {
+                            keys: acceleratorKeys(shortcuts.quickAdd, t('commands.space')).join('+')
+                          })
+                        : t('preferences.shortcuts.quickAddHint')
+                    }
+                    onChange={(accelerator) => void changeShortcut('quickAdd', accelerator)}
+                  />
                 </>
               ) : null}
-              {section === "theme" ? (
+              {section === 'theme' ? (
                 <>
                   <label className={styles.row}>
                     <span className={styles.rowLabel}>Tema</span>
@@ -554,7 +529,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       value={draft.theme}
                       onChange={(event) =>
                         patch({
-                          theme: event.target.value as AppSettings["theme"],
+                          theme: event.target.value as AppSettings['theme']
                         })
                       }
                     >
@@ -565,45 +540,41 @@ export function PreferencesDialog(): React.JSX.Element | null {
                   </label>
                 </>
               ) : null}
-              {section === "sidebar" ? (
+              {section === 'sidebar' ? (
                 <>
                   {SIDEBAR_VIEWS.map((view) => (
                     <ToggleRow
                       key={view}
                       label={t(`sidebar.${view}` as never)}
-                      hint={t("preferences.sidebar.viewHint")}
+                      hint={t('preferences.sidebar.viewHint')}
                       checked={!draft.sidebarHidden.includes(view)}
                       onChange={(checked) =>
                         patch({
                           sidebarHidden: checked
-                            ? draft.sidebarHidden.filter(
-                                (item) => item !== view,
-                              )
-                            : [...draft.sidebarHidden, view],
+                            ? draft.sidebarHidden.filter((item) => item !== view)
+                            : [...draft.sidebarHidden, view]
                         })
                       }
                     />
                   ))}
                   <ToggleRow
-                    label={t("preferences.sidebar.counts")}
-                    hint={t("preferences.sidebar.countsHint")}
+                    label={t('preferences.sidebar.counts')}
+                    hint={t('preferences.sidebar.countsHint')}
                     checked={draft.sidebarCounts}
                     onChange={(checked) => patch({ sidebarCounts: checked })}
                   />
                 </>
               ) : null}
-              {section === "productivity" ? (
+              {section === 'productivity' ? (
                 <>
                   <ToggleRow
-                    label={t("preferences.productivity.karma")}
-                    hint={t("preferences.productivity.karmaHint")}
+                    label={t('preferences.productivity.karma')}
+                    hint={t('preferences.productivity.karmaHint')}
                     checked={draft.karmaEnabled}
                     onChange={(checked) => patch({ karmaEnabled: checked })}
                   />
                   <label className={styles.row}>
-                    <span className={styles.rowLabel}>
-                      {t("preferences.productivity.dailyGoal")}
-                    </span>
+                    <span className={styles.rowLabel}>{t('preferences.productivity.dailyGoal')}</span>
                     <input
                       className={styles.select}
                       type="number"
@@ -612,21 +583,13 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       value={draft.dailyGoal}
                       onChange={(event) =>
                         patch({
-                          dailyGoal: Math.max(
-                            0,
-                            Math.min(
-                              10_000,
-                              Math.trunc(Number(event.target.value) || 0),
-                            ),
-                          ),
+                          dailyGoal: Math.max(0, Math.min(10_000, Math.trunc(Number(event.target.value) || 0)))
                         })
                       }
                     />
                   </label>
                   <label className={styles.row}>
-                    <span className={styles.rowLabel}>
-                      {t("preferences.productivity.weeklyGoal")}
-                    </span>
+                    <span className={styles.rowLabel}>{t('preferences.productivity.weeklyGoal')}</span>
                     <input
                       className={styles.select}
                       type="number"
@@ -635,27 +598,19 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       value={draft.weeklyGoal}
                       onChange={(event) =>
                         patch({
-                          weeklyGoal: Math.max(
-                            0,
-                            Math.min(
-                              10_000,
-                              Math.trunc(Number(event.target.value) || 0),
-                            ),
-                          ),
+                          weeklyGoal: Math.max(0, Math.min(10_000, Math.trunc(Number(event.target.value) || 0)))
                         })
                       }
                     />
                   </label>
                   <ToggleRow
-                    label={t("preferences.productivity.celebrations")}
-                    hint={t("preferences.productivity.celebrationsHint")}
+                    label={t('preferences.productivity.celebrations')}
+                    hint={t('preferences.productivity.celebrationsHint')}
                     checked={draft.celebrations}
                     onChange={(checked) => patch({ celebrations: checked })}
                   />
                   <fieldset className={styles.daysOff}>
-                    <legend className={styles.rowLabel}>
-                      {t("preferences.productivity.daysOff")}
-                    </legend>
+                    <legend className={styles.rowLabel}>{t('preferences.productivity.daysOff')}</legend>
                     {([1, 2, 3, 4, 5, 6, 7] as const).map((day) => (
                       <label key={day} className={styles.dayOff}>
                         <input
@@ -665,47 +620,38 @@ export function PreferencesDialog(): React.JSX.Element | null {
                             patch({
                               daysOff: event.target.checked
                                 ? [...draft.daysOff, day].sort()
-                                : draft.daysOff.filter((item) => item !== day),
+                                : draft.daysOff.filter((item) => item !== day)
                             })
                           }
                         />
                         {t(`preferences.productivity.weekdays.${day}` as never)}
                       </label>
                     ))}
-                    <span className={styles.rowHint}>
-                      {t("preferences.productivity.daysOffHint")}
-                    </span>
+                    <span className={styles.rowHint}>{t('preferences.productivity.daysOffHint')}</span>
                   </fieldset>
                   <ToggleRow
-                    label={t("preferences.productivity.vacation")}
-                    hint={t("preferences.productivity.vacationHint")}
+                    label={t('preferences.productivity.vacation')}
+                    hint={t('preferences.productivity.vacationHint')}
                     checked={draft.vacationMode}
                     onChange={(checked) => patch({ vacationMode: checked })}
                   />
                 </>
               ) : null}
-              {section === "reminders" ? (
+              {section === 'reminders' ? (
                 <>
                   {/* "N min before" for every task with a time (plan E21b, decision 13). */}
                   <label className={styles.row}>
-                    <span className={styles.rowLabel}>
-                      {t("preferences.autoReminder")}
-                    </span>
+                    <span className={styles.rowLabel}>{t('preferences.autoReminder')}</span>
                     <select
                       className={styles.select}
-                      value={draft.autoReminderMinutes ?? "off"}
+                      value={draft.autoReminderMinutes ?? 'off'}
                       onChange={(event) =>
                         patch({
-                          autoReminderMinutes:
-                            event.target.value === "off"
-                              ? null
-                              : Number(event.target.value),
+                          autoReminderMinutes: event.target.value === 'off' ? null : Number(event.target.value)
                         })
                       }
                     >
-                      <option value="off">
-                        {t("preferences.autoReminderOff")}
-                      </option>
+                      <option value="off">{t('preferences.autoReminderOff')}</option>
                       {RELATIVE_REMINDER_MINUTES.map((minutes) => (
                         <option key={minutes} value={minutes}>
                           {formatRelativeReminder(minutes, t)}
@@ -720,18 +666,17 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       className={styles.dataButton}
                       onClick={() =>
                         void window.rea.reminders.test().then((result) => {
-                          if (!result.ok) notify(result.error);
-                          else if (!result.data.shown)
-                            notify(t("preferences.testReminderUnsupported"));
+                          if (!result.ok) notify(result.error)
+                          else if (!result.data.shown) notify(t('preferences.testReminderUnsupported'))
                         })
                       }
                     >
-                      {t("preferences.testReminder")}
+                      {t('preferences.testReminder')}
                     </button>
                   </div>
                 </>
               ) : null}
-              {section === "notifications" ? (
+              {section === 'notifications' ? (
                 <>
                   <ToggleRow
                     label="Notificações de lembretes"
@@ -741,89 +686,20 @@ export function PreferencesDialog(): React.JSX.Element | null {
                   />
                 </>
               ) : null}
-              {section === "backups" ? (
+              {section === 'backups' ? (
                 <>
-                  <div className={styles.row}>
-                    <span className={styles.rowLabel}>Backup manual</span>
-                    <div className={styles.dataActions}>
-                      <button
-                        className={styles.dataButton}
-                        onClick={() => void exportData()}
-                        disabled={backupBusy}
-                      >
-                        Exportar
-                      </button>
-                      <button
-                        className={styles.dataButton}
-                        onClick={() => setConfirmImport(true)}
-                        disabled={backupBusy}
-                      >
-                        Importar
-                      </button>
-                      <button
-                        className={styles.dataButton}
-                        onClick={() => setConfirmMerge(true)}
-                        disabled={backupBusy}
-                      >
-                        Mesclar
-                      </button>
-                    </div>
-                  </div>
-                  <div className={styles.row}>
-                    <span className={styles.rowLabel}>
-                      {t("todoistImport.rowLabel")}
-                    </span>
-                    <button
-                      className={styles.dataButton}
-                      onClick={() => void importTodoist()}
-                      disabled={importingTodoist || backupBusy}
-                    >
-                      {importingTodoist
-                        ? t("todoistImport.importing")
-                        : t("todoistImport.button")}
-                    </button>
-                  </div>
-                  <div className={styles.row}>
-                    <span className={styles.rowLabel}>
-                      {t("priorityReview.rowLabel")}
-                    </span>
-                    <button
-                      className={styles.dataButton}
-                      onClick={() => setReviewOpen(true)}
-                      disabled={backupBusy}
-                    >
-                      {t("priorityReview.open")}
-                    </button>
-                  </div>
-                  <div className={styles.row}>
-                    <span className={styles.rowLabel}>
-                      {t("preferences.logs")}
-                    </span>
-                    <button
-                      className={styles.dataButton}
-                      onClick={() =>
-                        void window.rea.desktop.openLogs().then((result) => {
-                          if (!result.ok) notify(result.error);
-                        })
-                      }
-                    >
-                      {t("preferences.openLogs")}
-                    </button>
-                  </div>
-                  <p className={styles.dataHint}>{t("preferences.logsHint")}</p>
+                  {/* As the original's Backups section: the automatic copies first (plan E27b). */}
+                  <p className={styles.backupIntro}>{t('preferences.backups.intro')}</p>
                   <ToggleRow
                     label="Backup automático"
-                    hint="Cria um backup ao iniciar e a cada 6 horas, mantendo os 30 mais recentes."
+                    hint={t('preferences.backups.keepHint')}
                     checked={draft.autoBackup}
                     onChange={(checked) => patch({ autoBackup: checked })}
                   />
                   <div className={styles.row}>
                     <span className={styles.rowLabel}>Pasta do backup</span>
-                    <span
-                      className={styles.folderPath}
-                      title={draft.backupFolder}
-                    >
-                      {draft.backupFolder || "Nenhuma pasta escolhida"}
+                    <span className={styles.folderPath} title={draft.backupFolder}>
+                      {draft.backupFolder || 'Nenhuma pasta escolhida'}
                     </span>
                     <button
                       className={styles.dataButton}
@@ -833,41 +709,140 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       Escolher
                     </button>
                   </div>
+                  <label className={styles.row}>
+                    <span className={styles.rowLabel}>{t('preferences.backups.interval')}</span>
+                    <select
+                      className={styles.select}
+                      value={draft.backupIntervalHours}
+                      onChange={(event) =>
+                        patch({ backupIntervalHours: Number(event.target.value) as AppSettings['backupIntervalHours'] })
+                      }
+                    >
+                      <option value={6}>{t('preferences.backups.every6')}</option>
+                      <option value={12}>{t('preferences.backups.every12')}</option>
+                      <option value={24}>{t('preferences.backups.daily')}</option>
+                    </select>
+                  </label>
+                  <label className={styles.row}>
+                    <span className={styles.rowLabel}>{t('preferences.backups.keep')}</span>
+                    <select
+                      className={styles.select}
+                      value={draft.backupKeep}
+                      onChange={(event) => patch({ backupKeep: Number(event.target.value) })}
+                    >
+                      {[...new Set([7, 14, 21, 30, 60, 90, draft.backupKeep])]
+                        .sort((a, b) => a - b)
+                        .map((count) => (
+                          <option key={count} value={count}>
+                            {count}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className={styles.createBackup}
+                    onClick={() => void backupNow()}
+                    disabled={backupBusy}
+                  >
+                    <PlusCircle size={18} aria-hidden />
+                    {t('preferences.backups.now')}
+                  </button>
+                  <ul className={styles.backupList} aria-label={t('preferences.backups.list')}>
+                    {automaticBackups.length === 0 ? (
+                      <li className={styles.dataHint}>{t('preferences.backups.empty')}</li>
+                    ) : (
+                      automaticBackups.map((backup) => (
+                        <li key={backup.name} className={styles.backupItem}>
+                          <span>{formatBackupTime(backup.time)}</span>
+                          <button
+                            type="button"
+                            className={styles.backupShow}
+                            onClick={() =>
+                              void window.rea.desktop.showBackupFile(backup.name).then((result) => {
+                                if (!result.ok) notify(result.error)
+                              })
+                            }
+                          >
+                            {t('preferences.backups.show')}
+                          </button>
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                  <h4 className={styles.groupTitle}>{t('preferences.backups.manual')}</h4>
+                  <div className={styles.row}>
+                    <span className={styles.rowLabel}>Backup manual</span>
+                    <div className={styles.dataActions}>
+                      <button className={styles.dataButton} onClick={() => void exportData()} disabled={backupBusy}>
+                        Exportar
+                      </button>
+                      <button
+                        className={styles.dataButton}
+                        onClick={() => setConfirmImport(true)}
+                        disabled={backupBusy}
+                      >
+                        Importar
+                      </button>
+                      <button className={styles.dataButton} onClick={() => setConfirmMerge(true)} disabled={backupBusy}>
+                        Mesclar
+                      </button>
+                    </div>
+                  </div>
+                  <div className={styles.row}>
+                    <span className={styles.rowLabel}>{t('todoistImport.rowLabel')}</span>
+                    <button
+                      className={styles.dataButton}
+                      onClick={() => void importTodoist()}
+                      disabled={importingTodoist || backupBusy}
+                    >
+                      {importingTodoist ? t('todoistImport.importing') : t('todoistImport.button')}
+                    </button>
+                  </div>
+                  <div className={styles.row}>
+                    <span className={styles.rowLabel}>{t('priorityReview.rowLabel')}</span>
+                    <button className={styles.dataButton} onClick={() => setReviewOpen(true)} disabled={backupBusy}>
+                      {t('priorityReview.open')}
+                    </button>
+                  </div>
+                  <div className={styles.row}>
+                    <span className={styles.rowLabel}>{t('preferences.logs')}</span>
+                    <button
+                      className={styles.dataButton}
+                      onClick={() =>
+                        void window.rea.desktop.openLogs().then((result) => {
+                          if (!result.ok) notify(result.error)
+                        })
+                      }
+                    >
+                      {t('preferences.openLogs')}
+                    </button>
+                  </div>
+                  <p className={styles.dataHint}>{t('preferences.logsHint')}</p>
                   <p className={styles.dataHint}>
-                    Exporta tarefas, projetos, seções, etiquetas, filtros,
-                    templates, lembretes, comentários, anexos e preferências em
-                    JSON. O backup automático é totalmente local. “Mesclar”
-                    adiciona itens que ainda não existem e mantém os dados
-                    atuais; etiquetas com o mesmo nome são reaproveitadas.
+                    Exporta tarefas, projetos, seções, etiquetas, filtros, templates, lembretes, comentários, anexos e
+                    preferências em JSON. O backup automático é totalmente local. “Mesclar” adiciona itens que ainda não
+                    existem e mantém os dados atuais; etiquetas com o mesmo nome são reaproveitadas.
                   </p>
                 </>
               ) : null}
-              {section === "updates" ? (
+              {section === 'updates' ? (
                 <>
                   <div className={styles.row}>
                     <span className={styles.rowLabel}>Versão atual</span>
-                    <span className={styles.folderPath}>
-                      v{updateStatus?.currentVersion ?? "—"}
-                    </span>
+                    <span className={styles.folderPath}>v{updateStatus?.currentVersion ?? '—'}</span>
                     <div className={styles.dataActions}>
                       <button
                         className={styles.dataButton}
                         onClick={() => void checkUpdates()}
-                        disabled={
-                          updateBusy || updateStatus?.state === "checking"
-                        }
+                        disabled={updateBusy || updateStatus?.state === 'checking'}
                       >
-                        {updateStatus?.state === "checking"
-                          ? "Verificando…"
-                          : "Verificar agora"}
+                        {updateStatus?.state === 'checking' ? 'Verificando…' : 'Verificar agora'}
                       </button>
-                      <button
-                        className={styles.dataButton}
-                        onClick={() => void openRelease()}
-                      >
+                      <button className={styles.dataButton} onClick={() => void openRelease()}>
                         Abrir releases
                       </button>
-                      {updateStatus?.state === "available" ? (
+                      {updateStatus?.state === 'available' ? (
                         <button
                           className={styles.dataButton}
                           onClick={() => void downloadUpdate()}
@@ -876,48 +851,34 @@ export function PreferencesDialog(): React.JSX.Element | null {
                           Baixar atualização
                         </button>
                       ) : null}
-                      {updateStatus?.state === "downloaded" ? (
-                        <button
-                          className={styles.dataButton}
-                          onClick={() => void installUpdate()}
-                        >
+                      {updateStatus?.state === 'downloaded' ? (
+                        <button className={styles.dataButton} onClick={() => void installUpdate()}>
                           Instalar e reiniciar
                         </button>
                       ) : null}
                     </div>
                   </div>
-                  {updateStatus?.message ? (
-                    <p className={styles.dataHint}>{updateStatus.message}</p>
-                  ) : null}
+                  {updateStatus?.message ? <p className={styles.dataHint}>{updateStatus.message}</p> : null}
                   <ToggleRow
                     label="Verificar ao iniciar"
                     hint="Consulta o GitHub alguns segundos após abrir o app. Desligado por padrão."
                     checked={draft.checkUpdatesOnStartup}
-                    onChange={(checked) =>
-                      patch({ checkUpdatesOnStartup: checked })
-                    }
+                    onChange={(checked) => patch({ checkUpdatesOnStartup: checked })}
                   />
                   <ToggleRow
                     label="Baixar automaticamente"
                     hint="Quando uma atualização for encontrada, baixa em segundo plano."
                     checked={draft.autoDownloadUpdates}
-                    onChange={(checked) =>
-                      patch({ autoDownloadUpdates: checked })
-                    }
+                    onChange={(checked) => patch({ autoDownloadUpdates: checked })}
                   />
-                  <p className={styles.dataHint}>
-                    {t("preferences.updatesNote")}
-                  </p>
+                  <p className={styles.dataHint}>{t('preferences.updatesNote')}</p>
                 </>
               ) : null}
             </div>
           </div>
         </div>
       </Dialog>
-      <TodoistReportDialog
-        summary={todoistReport}
-        onClose={() => setTodoistReport(null)}
-      />
+      <TodoistReportDialog summary={todoistReport} onClose={() => setTodoistReport(null)} />
       <PriorityReviewDialog
         open={reviewOpen}
         onClose={() => setReviewOpen(false)}
@@ -942,19 +903,19 @@ export function PreferencesDialog(): React.JSX.Element | null {
         onConfirm={() => void mergeData()}
       />
     </>
-  );
+  )
 }
 
 function ToggleRow({
   label,
   hint,
   checked,
-  onChange,
+  onChange
 }: {
-  label: string;
-  hint: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
+  label: string
+  hint: string
+  checked: boolean
+  onChange: (checked: boolean) => void
 }): React.JSX.Element {
   return (
     <label className={styles.toggleRow}>
@@ -973,5 +934,5 @@ function ToggleRow({
         <span className={styles.toggleThumb} />
       </button>
     </label>
-  );
+  )
 }

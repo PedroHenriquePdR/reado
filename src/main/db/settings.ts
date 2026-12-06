@@ -1,6 +1,7 @@
 import { formatDateKey } from '@shared/date'
 import { toggleVacation, type VacationPeriod, type Weekday } from '@shared/goals'
 import { eq } from 'drizzle-orm'
+import { ACCELERATOR_PATTERN } from '../shortcuts'
 import { DEFAULT_SETTINGS, SIDEBAR_VIEWS, type AppSettings } from '@shared/types'
 import { normalizeViewOptionsMap } from '@shared/view-options'
 import { getDatabase, getSqlite } from './database'
@@ -14,6 +15,11 @@ function parseValue<T>(raw: string, fallback: T): T {
   } catch {
     return fallback
   }
+}
+
+/** An Electron accelerator as the recorder makes it (plan E27a), or null. */
+function acceleratorValue(value: unknown): string | null {
+  return typeof value === 'string' && ACCELERATOR_PATTERN.test(value) ? value : null
 }
 
 /** A weekday 1–7 (Monday first), or the default. */
@@ -74,6 +80,10 @@ export function getSettings(): AppSettings {
   const sidebarHidden = parseValue<unknown>(map.get('sidebarHidden') ?? '[]', [])
   const sidebarCounts = parseValue(map.get('sidebarCounts') ?? 'true', DEFAULTS.sidebarCounts)
   const completedSound = parseValue(map.get('completedSound') ?? 'true', DEFAULTS.completedSound)
+  const quickAddShortcut = parseValue<unknown>(map.get('quickAddShortcut') ?? '"Control+Space"', 'Control+Space')
+  const showAppShortcut = parseValue<unknown>(map.get('showAppShortcut') ?? 'null', null)
+  const backupIntervalHours = parseValue<unknown>(map.get('backupIntervalHours') ?? '6', 6)
+  const backupKeep = parseValue<unknown>(map.get('backupKeep') ?? '30', 30)
 
   return {
     language: language === 'system' || language === 'en' ? language : 'pt-BR',
@@ -122,7 +132,12 @@ export function getSettings(): AppSettings {
       ? SIDEBAR_VIEWS.filter((view) => sidebarHidden.includes(view))
       : [],
     sidebarCounts: sidebarCounts !== false,
-    completedSound: completedSound !== false
+    completedSound: completedSound !== false,
+    quickAddShortcut: quickAddShortcut === null ? null : acceleratorValue(quickAddShortcut) ?? DEFAULTS.quickAddShortcut,
+    showAppShortcut: acceleratorValue(showAppShortcut),
+    backupIntervalHours: backupIntervalHours === 12 || backupIntervalHours === 24 ? backupIntervalHours : 6,
+    backupKeep:
+      typeof backupKeep === 'number' && Number.isInteger(backupKeep) && backupKeep >= 1 && backupKeep <= 365 ? backupKeep : 30
   }
 }
 

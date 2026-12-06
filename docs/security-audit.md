@@ -96,9 +96,9 @@ mantém as preferências atuais.
 
 ## Retenção e rotação de backups
 
-- Backup manual: Preferências → Dados → Exportar backup.
-- Backup automático: ao iniciar e a cada 6 horas, mantendo os **30 arquivos**
-  mais recentes na pasta escolhida.
+- Backup manual: Preferências → Backups → Exportar.
+- Backup automático: a cada 6 horas, 12 horas ou uma vez por dia (padrão: 6 horas), mantendo as cópias mais recentes (padrão: **30 arquivos**); pulado quando nada mudou
+  desde a cópia mais recente da pasta escolhida.
 - O backup é JSON versionado e inclui anexos em base64.
 - Recomenda-se manter cópias fora da pasta do app e testar a restauração
   periodicamente. A rotação é feita pelo próprio app ao exceder 30 arquivos.

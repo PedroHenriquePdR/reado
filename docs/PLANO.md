@@ -1764,4 +1764,34 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o helper `openPreferences(page, seção)`;
     - nove testes passaram a abrir a seção certa, e "Salvar" e "Cancelar" viraram "Fechar";
     - 1 novo: dois painéis, busca, aplicar na hora e esconder uma visão. Foi escrito junto com a implementação, sem vermelho registrado.
-- [ ] Próximo: E27a/b (atalhos globais configuráveis e backup automático configurável).
+- [x] E27a/b, commit `feat: atalhos globais e backup automático configuráveis (E27)`.
+  - **Original conferido** (cópia do perfil, só abrir e fechar as Configurações):
+    - em Desktop, um único campo, "Mostrar / Ocultar", com "Gravar atalho" e um X;
+    - em Backups, um texto, "Criar backup" e a lista de cópias, uma por dia.
+    - As fotos tinham dados da conta e foram apagadas.
+  - **`src/main/shortcuts.ts`** (puro, `register` injetado):
+    - o padrão Ctrl+Espaço ocupado cai em Ctrl+Shift+Espaço;
+    - um atalho escolhido e ocupado dá `taken`, um inválido dá `invalid`, e o mesmo nos dois dá `conflict`.
+  - **Main:**
+    - `setGlobalShortcut` grava só se o registro der certo; senão, volta ao anterior e devolve o motivo;
+    - `toggleMainWindow` oculta quando a janela está na frente e mostra nos outros casos;
+    - durante a gravação os atalhos ficam pausados (`desktop:pause-shortcuts`), senão o sistema captura as teclas primeiro.
+  - **Renderer:**
+    - `acceleratorFromKey` lê a tecla física (`code`), então o layout do teclado não muda o atalho, e exige Ctrl, Alt ou Super (exceto F1–F24);
+    - `ShortcutRecorder` registra uma camada `popover` enquanto grava, para o Esc cancelar só a gravação. Sem ela, o Esc fechava as Preferências; o E2E pegou.
+  - **Backup:**
+    - `autoBackupDelay` agenda pelo backup automático mais recente;
+    - quando o backup é pulado ou falha, espera o intervalo inteiro, para não tentar de novo a cada 5 s com uma pasta sem permissão;
+    - `backupFingerprint` (SHA-256 das tabelas e dos anexos, sem `exportedAt`) ignora preferências locais e linhas iguais ao padrão. Na primeira gravação, o `updateSettings` grava todas as preferências; a primeira versão do teste pegou isso.
+    - "Fazer backup agora" força o backup;
+    - a lista mostra só arquivos automáticos, e o renderer manda o nome, nunca um caminho.
+  - **Preferências locais** (`MACHINE_LOCAL_SETTINGS`): `quickAddShortcut`, `showAppShortcut`, `backupIntervalHours` (padrão 6, o de hoje) e `backupKeep` (padrão 30).
+    - Os atalhos não entram no `settingsUpdateSchema`: só o canal próprio grava, depois do registro.
+  - **Formatação:** o `PreferencesDialog.tsx` voltou a aspas simples e sem ponto e vírgula. Um `prettier` sem configuração do projeto tinha trocado o estilo no commit da parte 2 do E50, e o formato antigo, feito à mão, não dava para recuperar.
+  - **Testes:**
+    - unit: gravador, regras dos atalhos e agenda; db: impressão digital e preferências; todos vermelhos antes;
+    - 2 E2E novos: gravar, cancelar com Esc, limpar e o conflito; e "Fazer backup agora", a lista, pular sem mudança e "Mostrar na pasta";
+    - o E2E do E10 passou a ler o campo novo.
+    - Nesta sessão os atalhos globais funcionam (Ctrl+Espaço ativo e Ctrl+Alt+F9 aceito), então o E2E percorreu a gravação de verdade, não só o caminho do erro.
+  - **Manual:** linha 4.2b na matriz (mostrar e ocultar de verdade com o atalho), ainda não feita.
+- [ ] Próximo: E28 (contador no Windows, deep links e `reado://section/<id>`).

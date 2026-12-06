@@ -10,7 +10,8 @@ import { listCompletions, productivityStats } from '../db/completions'
 import { listPriorityReview, resetPriorities } from '../db/priority-review'
 import { currentLocale } from '../i18n'
 import { exportBackup, importBackup, mergeBackup } from '../db/backup'
-import { runAutoBackup } from '../auto-backup'
+import { listAutomaticBackups, runAutoBackup, startAutoBackup } from '../auto-backup'
+import type { ShortcutStatus } from '../shortcuts'
 import {
   archiveProject,
   archiveSection,
@@ -117,6 +118,9 @@ import {
   sectionReorderSchema,
   sectionUpdateSchema,
   settingsUpdateSchema,
+  setShortcutSchema,
+  pauseShortcutsSchema,
+  backupFileSchema,
   stageImageSchema,
   stagePathsSchema,
   taskCreateManySchema,
@@ -141,6 +145,12 @@ export interface DesktopActions {
   testReminder: () => boolean
   /** The global quick add shortcut in effect, for the Preferences (E10). */
   quickAddShortcut: () => string | null
+  /** Both global shortcuts in effect, and why one is missing (plan E27a). */
+  shortcuts: () => ShortcutStatus
+  setShortcut: (kind: 'quickAdd' | 'showApp', accelerator: string | null) => ShortcutStatus
+  /** Shows an automatic backup in the file manager (plan E27b). */
+  showBackupFile: (path: string) => void
+  pauseShortcuts: (paused: boolean) => void
   /** Opens userData/logs in the file manager; '' or the error text (E2d). */
   openLogs: () => Promise<string>
 }
@@ -296,6 +306,15 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     if (patch.autoBackup !== undefined || patch.backupFolder !== undefined) {
       runAutoBackup()
     }
+    // The schedule follows the interval, retention, switch and folder (E27b).
+    if (
+      patch.autoBackup !== undefined ||
+      patch.backupFolder !== undefined ||
+      patch.backupIntervalHours !== undefined ||
+      patch.backupKeep !== undefined
+    ) {
+      startAutoBackup()
+    }
     return settings
   })
 
@@ -409,6 +428,26 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
 
   register(IPC.todoistImport, () => pickAndImportTodoist())
   register(IPC.desktopQuickAddShortcut, () => ({ accelerator: desktop.quickAddShortcut() }))
+  register(IPC.desktopShortcuts, () => desktop.shortcuts())
+  register(IPC.desktopSetShortcut, (payload) => {
+    const { kind, accelerator } = setShortcutSchema.parse(payload)
+    return desktop.setShortcut(kind, accelerator)
+  })
+  register(IPC.desktopPauseShortcuts, (payload) => {
+    const { paused } = pauseShortcutsSchema.parse(payload)
+    desktop.pauseShortcuts(paused)
+    return { paused }
+  })
+  register(IPC.backupRunNow, () => runAutoBackup({ force: true }))
+  register(IPC.backupListAutomatic, () => listAutomaticBackups().map(({ name, time }) => ({ name, time })))
+  register(IPC.backupShowFile, (payload) => {
+    const { name } = backupFileSchema.parse(payload)
+    // Only a file of the list: the renderer never sends a path.
+    const file = listAutomaticBackups().find((item) => item.name === name)
+    if (!file) throw new Error('backup not found')
+    desktop.showBackupFile(file.path)
+    return { shown: true }
+  })
   register(IPC.desktopOpenLogs, async () => {
     const error = await desktop.openLogs()
     if (error) throw new Error(error)

@@ -1234,14 +1234,14 @@ test.describe('ReaDo empacotado', () => {
       )
       await expect(page.getByRole('complementary').getByText('Local', { exact: true })).toBeVisible()
       const preferences = await openPreferences(page, 'Desktop')
-      const row = preferences.locator('div', { has: page.getByText('Atalho global', { exact: true }) }).last()
+      // The quick add field (E27a) shows the shortcut in effect.
+      const field = preferences.getByRole('button', { name: 'Adicionar tarefa de qualquer lugar', exact: true })
       if (active === null) {
-        await expect(row.getByText(/Nenhum atalho global disponível/)).toBeVisible()
+        await expect(preferences.getByRole('alert')).toHaveText('Esse atalho já está em uso por outro aplicativo.')
       } else {
-        await expect(row.locator('kbd')).toHaveText(
+        await expect(field.locator('kbd')).toHaveText(
           active === 'Control+Space' ? ['Ctrl', 'Espaço'] : ['Ctrl', 'Shift', 'Espaço']
         )
-        await expect(row.getByText('abre o Adicionar tarefa')).toBeVisible()
       }
       await expect(preferences.getByText(/\(M8\)/)).toHaveCount(0)
     } finally {
@@ -3797,6 +3797,92 @@ test.describe('ReaDo empacotado', () => {
       await expect(nav.getByRole('button', { name: /^Arquivados/ })).toBeVisible()
       await preferences.getByRole('button', { name: 'Arquivados', exact: true }).click()
       await expect(nav.getByRole('button', { name: /^Arquivados/ })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('atalho global de mostrar/ocultar gravado nas Preferências, e o conflito (E27a)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const isRegistered = (accelerator: string) =>
+        app.evaluate(({ globalShortcut }, key) => globalShortcut.isRegistered(key), accelerator)
+      const preferences = await openPreferences(page, 'Desktop')
+      const field = preferences.getByRole('button', { name: 'Mostrar / ocultar o ReaDo', exact: true })
+      await expect(field).toHaveText('Gravar atalho')
+
+      await field.click()
+      await expect(field).toHaveText('Pressione o atalho…')
+      // Esc cancels without recording.
+      await page.keyboard.press('Escape')
+      await expect(field).toHaveText('Gravar atalho')
+      await expect(preferences).toBeVisible()
+
+      await field.click()
+      await page.keyboard.press('Control+Alt+F9')
+      if (await isRegistered('Control+Alt+F9')) {
+        await expect(field.locator('kbd')).toHaveText(['Ctrl', 'Alt', 'F9'])
+        await preferences.getByRole('button', { name: 'Limpar o atalho de Mostrar / ocultar o ReaDo' }).click()
+        await expect(field).toHaveText('Gravar atalho')
+        expect(await isRegistered('Control+Alt+F9')).toBe(false)
+      } else {
+        // No global shortcuts in this session (no window manager): says why.
+        await expect(preferences.getByRole('alert')).toBeVisible()
+      }
+
+      // The same keys as the quick add: refused, and the quick add keeps them.
+      const quickAdd = await app.evaluate(({ globalShortcut }) =>
+        ['Control+Space', 'Control+Shift+Space'].find((key) => globalShortcut.isRegistered(key)) ?? null
+      )
+      if (quickAdd) {
+        await field.click()
+        await page.keyboard.press(quickAdd)
+        await expect(preferences.getByRole('alert')).toHaveText('Esse atalho já é o de Adicionar tarefa.')
+        expect(await isRegistered(quickAdd)).toBe(true)
+      }
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('backup agora, a lista dos automáticos e pular quando nada mudou (E27b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app, profile } = handle
+      const folder = path.join(profile, 'backups-e2e')
+      await page.evaluate(async (backupFolder) => {
+        const rea = (window as unknown as { rea: { settings: { update: (input: unknown) => Promise<unknown> } } }).rea
+        await rea.settings.update({ patch: { backupFolder } })
+      }, folder)
+      await app.evaluate(({ shell }) => {
+        const shown: string[] = []
+        ;(globalThis as { __shownFiles?: string[] }).__shownFiles = shown
+        shell.showItemInFolder = (file: string) => {
+          shown.push(file)
+        }
+      })
+      const preferences = await openPreferences(page, 'Backups')
+      const list = preferences.getByRole('list', { name: 'Backups automáticos' })
+      await expect(list).toHaveText('Nenhum backup automático ainda.')
+      await preferences.getByRole('combobox', { name: 'Frequência' }).selectOption('24')
+
+      await preferences.getByRole('button', { name: 'Fazer backup agora' }).click()
+      await expectToast(page, 'Backup feito.')
+      await expect(list.getByRole('listitem')).toHaveCount(1)
+      await expect(list.getByRole('listitem')).toContainText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/)
+      const files = () => readdirSync(folder).filter((name) => /^ReaDo-backup-.+Z\.json$/.test(name))
+      expect(files()).toHaveLength(1)
+
+      // Turning the automatic backup on runs one: nothing changed, so skipped.
+      await preferences.getByRole('button', { name: 'Backup automático' }).click()
+      await page.waitForTimeout(1_000)
+      expect(files()).toHaveLength(1)
+
+      await list.getByRole('button', { name: 'Mostrar na pasta' }).click()
+      await expect
+        .poll(() => app.evaluate(() => (globalThis as { __shownFiles?: string[] }).__shownFiles ?? []))
+        .toEqual([path.join(folder, files()[0])])
     } finally {
       await closeApp(handle)
     }

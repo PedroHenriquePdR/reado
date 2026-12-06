@@ -96,7 +96,7 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 ### Desktop
 
 - Tray, “ficar na bandeja”, badge e deep links `reado://`.
-- Quick add global com `Ctrl+Space` em janela própria (ou `Ctrl+Shift+Space`, se o primeiro estiver ocupado; as Preferências mostram o que está valendo).
+- Quick add global com `Ctrl+Space` em janela própria (ou `Ctrl+Shift+Space`, se o primeiro estiver ocupado). Em Preferências → Desktop dá para gravar outro atalho e um atalho para mostrar ou ocultar o ReaDo, como no Todoist.
 - Teclado em tudo: ↑/↓ entre tarefas, Enter abre, `Ctrl+Enter` conclui, `1`–`4` prioridade, `D` data, `M` mover, e ajuda integrada (`?`).
 - Registros do app (log) para relatar problemas.
 - Tema claro, escuro ou automático.
@@ -107,7 +107,7 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 - Backup JSON com anexos em base64.
 - Importação, restauração e **mesclagem incremental** de backups.
 - Importação do Todoist em CSV e JSON, atômica, com relatório do que ficou de fora.
-- Backup automático local a cada 6 horas, mantendo os 30 mais recentes.
+- Backup automático local a cada 6 horas, 12 horas ou uma vez por dia (padrão: 6 horas), mantendo as cópias mais recentes (padrão: 30). Pula quando nada mudou; "Fazer backup agora" e a lista ficam em Preferências → Backups.
 
 ### Atualizações
 
