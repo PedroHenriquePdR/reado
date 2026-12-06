@@ -234,6 +234,9 @@ export interface AppSettings {
   /** Automatic backup: every 6, 12 or 24 hours, keeping the newest N (plan E27b). */
   backupIntervalHours: 6 | 12 | 24
   backupKeep: number
+  /** Zoom level of the window (0 = original size) and keep it on top (plan E51b/e). */
+  zoomLevel: number
+  alwaysOnTop: boolean
 }
 
 /** Fixed views of the sidebar the person can hide (plan E50d). */
@@ -275,7 +278,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   quickAddShortcut: 'Control+Space',
   showAppShortcut: null,
   backupIntervalHours: 6,
-  backupKeep: 30
+  backupKeep: 30,
+  zoomLevel: 0,
+  alwaysOnTop: false
 }
 
 export interface Template {

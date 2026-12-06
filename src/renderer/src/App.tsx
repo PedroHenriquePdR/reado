@@ -102,6 +102,10 @@ export default function App(): React.JSX.Element {
       if (place.taskId) openTask(place.taskId)
       if (place.sectionId) scrollToSection(place.sectionId)
     })
+    const offHistoryMove = window.rea.onViewHistory((direction) =>
+      direction === 'back' ? useAppStore.getState().goBack() : useAppStore.getState().goForward()
+    )
+    const offShortcutsHelp = window.rea.onOpenShortcutsHelp(() => useAppStore.getState().openShortcutsHelp())
     const offSearch = window.rea.onOpenSearch((query) => useAppStore.getState().openSearch(query))
     const offQuickAdd = window.rea.onOpenQuickAdd((prefill) => useAppStore.getState().openQuickAdd(prefill))
     const offInvalid = window.rea.onDeepLinkInvalid(() => useAppStore.getState().notify(t('deepLink.invalid')))
@@ -114,6 +118,8 @@ export default function App(): React.JSX.Element {
     const offHistory = window.rea.onHistoryChanged((status) => setHistoryStatus(status))
     return () => {
       offNavigate()
+      offHistoryMove()
+      offShortcutsHelp()
       offSearch()
       offQuickAdd()
       offInvalid()

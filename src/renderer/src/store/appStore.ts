@@ -1,3 +1,4 @@
+import { EMPTY_VIEW_HISTORY, viewHistoryBack, viewHistoryForward, viewHistoryPush, type ViewHistory } from '../lib/viewHistory'
 import { playCompleteSound } from '../lib/sound'
 import { startPageView } from '../lib/startPage'
 import { goalReached } from '../lib/productivity'
@@ -126,6 +127,10 @@ interface AppState {
   archiveProject: (id: string) => Promise<boolean>
   restoreArchivedProject: (id: string) => Promise<boolean>
   setActiveView: (view: ActiveView) => void
+  /** Back and forward between views (Alt+← and Alt+→, plan E51d). */
+  viewHistory: ViewHistory
+  goBack: () => void
+  goForward: () => void
   /**
    * `focus`: the panel opens with that field focused (keys Ctrl+E, l, c and
    * Shift+!, plan E41a).
@@ -384,6 +389,21 @@ async function completionMessage(settings: AppSettings, keep: (productivity: Pro
   return `${t('toasts.completed')} · ${t(reached === 'daily' ? 'productivity.celebrateDaily' : 'productivity.celebrateWeekly')}`
 }
 
+/** What changes when the view changes: the view and what belonged to the old one. */
+function leaveView(view: ActiveView): Partial<AppState> {
+  return {
+    activeView: view,
+    // A request belongs to the view it was made in (plan E41).
+    listRequest: null,
+    selectedTaskId: null,
+    searchOpen: false,
+    commandOpen: false,
+    preferencesOpen: false,
+    shortcutsHelpOpen: false,
+    completedOpen: false
+  }
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   loaded: false,
   error: null,
@@ -444,6 +464,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   commandOpen: false,
   preferencesOpen: false,
   preferencesSection: 'general',
+  viewHistory: EMPTY_VIEW_HISTORY,
   searchInitialQuery: '',
   shortcutsHelpOpen: false,
   completedOpen: false,
@@ -754,17 +775,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setActiveView: (view) =>
-    set({
-      activeView: view,
-      // A request belongs to the view it was made in (plan E41).
-      listRequest: null,
-      selectedTaskId: null,
-      searchOpen: false,
-      commandOpen: false,
-      preferencesOpen: false,
-      shortcutsHelpOpen: false,
-      completedOpen: false
-    }),
+    set((state) => ({
+      viewHistory: viewHistoryPush(state.viewHistory, state.activeView, view),
+      ...leaveView(view)
+    })),
+
+  goBack: () => {
+    const step = viewHistoryBack(get().viewHistory, get().activeView)
+    if (step) set({ viewHistory: step.history, ...leaveView(step.view) })
+  },
+
+  goForward: () => {
+    const step = viewHistoryForward(get().viewHistory, get().activeView)
+    if (step) set({ viewHistory: step.history, ...leaveView(step.view) })
+  },
 
   openTask: (id, options) =>
     set({

@@ -60,6 +60,8 @@ export const ptBR = {
     quickAddPriority: 'Definir a prioridade',
     quickAddReminder: 'Adicionar lembrete',
     quickAddDescription: 'Ir para a descrição',
+    goBack: 'Voltar à visão anterior',
+    goForward: 'Avançar para a próxima visão',
     goHome: 'Ir para a visão inicial',
     goProjectPicker: 'Abrir um projeto…',
     goSectionPicker: 'Abrir uma seção…',
@@ -828,6 +830,33 @@ export const ptBR = {
       grey: 'cinza',
       taupe: 'taupe'
     }
+  },
+  print: {
+    boardNote: 'O quadro não é impresso. Mude o layout para Lista para imprimir.'
+  },
+  menu: {
+    app: { preferences: 'Preferências…' },
+    file: { title: 'Arquivo', print: 'Imprimir…', close: 'Fechar janela', quit: 'Sair' },
+    edit: {
+      title: 'Editar',
+      cut: 'Recortar',
+      copy: 'Copiar',
+      paste: 'Colar',
+      pasteAndMatchStyle: 'Colar sem formatação',
+      selectAll: 'Selecionar tudo'
+    },
+    view: {
+      title: 'Exibir',
+      back: 'Voltar',
+      forward: 'Avançar',
+      reload: 'Recarregar',
+      resetZoom: 'Tamanho original',
+      zoomIn: 'Aumentar zoom',
+      zoomOut: 'Diminuir zoom',
+      fullScreen: 'Tela cheia'
+    },
+    window: { title: 'Janela', minimize: 'Minimizar', onTop: 'Manter no topo' },
+    help: { title: 'Ajuda', shortcuts: 'Atalhos de teclado', logs: 'Registros do app', about: 'Sobre o {name}' }
   },
   badge: {
     tooltip: { one: 'ReaDo — 1 tarefa para hoje', other: 'ReaDo — {count} tarefas para hoje' },

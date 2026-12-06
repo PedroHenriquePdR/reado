@@ -100,6 +100,15 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | 7.4 | `reado://quick-add?content=Pagar%20conta&date=amanh%C3%A3&priority=1` | A janela principal abre o Adicionar tarefa com "Pagar conta amanhã" e P1 (E28b) | | |
 | 7.5 | Copiar link de uma seção → Win+R → colar | Abre o projeto na seção (E28b) | | |
 
+### 7b. Menu, zoom, impressão e janela no topo (E51)
+
+| # | Passo | Esperado | Resultado | Evidência |
+|---|---|---|---|---|
+| 7b.1 | Abrir o ReaDo no Windows | Barra de menu com Arquivo, Editar, Exibir, Janela e Ajuda | | |
+| 7b.2 | Ctrl+= duas vezes, fechar e abrir de novo | O zoom continua maior; Ctrl+0 volta ao tamanho original | | |
+| 7b.3 | Ctrl+P na Caixa de entrada | Diálogo de impressão do sistema; a prévia mostra só a lista, sem a barra lateral | | |
+| 7b.4 | Ctrl+F11 e abrir outra janela por cima | O ReaDo fica na frente; Ctrl+F11 de novo desfaz | | |
+
 ### 8. Iniciar com o sistema
 
 | # | Passo | Esperado | Resultado | Evidência |

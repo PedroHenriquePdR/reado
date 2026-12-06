@@ -5,6 +5,7 @@ import Database from 'better-sqlite3'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
 import {
   addTask,
+  type AppHandle,
   closeApp,
   createLabel,
   createProfile,
@@ -3933,6 +3934,85 @@ test.describe('ReaDo empacotado', () => {
       await expectToast(page, 'Esse item não existe mais no ReaDo.', 'alert')
       open('reado://nada')
       await expectToast(page, 'Link do ReaDo não reconhecido.', 'alert')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('menu da aplicação no Linux, Alt+← e Alt+→, zoom e manter no topo persistidos, imprimir (E51)', async () => {
+    const profile = createProfile()
+    let handle = await launchApp(profile)
+    const clickMenu = (app: AppHandle['app'], label: string) =>
+      app.evaluate(({ Menu }, wanted) => {
+        const find = (items: Electron.MenuItem[]): Electron.MenuItem | undefined => {
+          for (const item of items) {
+            if (item.label === wanted) return item
+            const inner = item.submenu ? find(item.submenu.items) : undefined
+            if (inner) return inner
+          }
+          return undefined
+        }
+        const item = find(Menu.getApplicationMenu()?.items ?? [])
+        if (!item) throw new Error(`menu item not found: ${wanted}`)
+        item.click()
+      }, label)
+    try {
+      const { page, app } = handle
+      expect(await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.items.map((item) => item.label))).toEqual([
+        'Arquivo',
+        'Editar',
+        'Exibir',
+        'Janela',
+        'Ajuda'
+      ])
+
+      // Back and forward between views.
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      await nav.getByRole('button', { name: /^Hoje/ }).click()
+      await nav.getByRole('button', { name: /^Em breve/ }).click()
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await page.keyboard.press('Alt+ArrowLeft')
+      await expect(page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+      await page.keyboard.press('Alt+ArrowLeft')
+      await expect(page.getByRole('heading', { level: 1, name: 'Caixa de entrada' })).toBeVisible()
+      await page.keyboard.press('Alt+ArrowRight')
+      await expect(page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+      // The menu does the same.
+      await clickMenu(app, 'Voltar')
+      await expect(page.getByRole('heading', { level: 1, name: 'Caixa de entrada' })).toBeVisible()
+
+      // Zoom and keep on top.
+      await clickMenu(app, 'Aumentar zoom')
+      await clickMenu(app, 'Aumentar zoom')
+      await clickMenu(app, 'Manter no topo')
+      const windowState = () =>
+        app.evaluate(({ BrowserWindow }) => {
+          const window = BrowserWindow.getAllWindows().find((item) => item.getTitle() === 'ReaDo') ?? BrowserWindow.getAllWindows()[0]
+          return { zoom: window.webContents.getZoomLevel(), onTop: window.isAlwaysOnTop() }
+        })
+      await expect.poll(windowState).toEqual({ zoom: 1, onTop: true })
+
+      // Print asks the window to print (the dialog itself is the system's).
+      await app.evaluate(({ BrowserWindow }) => {
+        for (const window of BrowserWindow.getAllWindows()) {
+          window.webContents.print = () => {
+            ;(globalThis as { __printed?: boolean }).__printed = true
+          }
+        }
+      })
+      await clickMenu(app, 'Imprimir…')
+      await expect.poll(() => app.evaluate(() => (globalThis as { __printed?: boolean }).__printed ?? false)).toBe(true)
+
+      await closeApp(handle, true)
+      handle = await launchApp(profile)
+      await expect
+        .poll(() =>
+          handle.app.evaluate(({ BrowserWindow }) => {
+            const window = BrowserWindow.getAllWindows().find((item) => item.getTitle() === 'ReaDo') ?? BrowserWindow.getAllWindows()[0]
+            return { zoom: window.webContents.getZoomLevel(), onTop: window.isAlwaysOnTop() }
+          })
+        )
+        .toEqual({ zoom: 1, onTop: true })
     } finally {
       await closeApp(handle)
     }

@@ -1816,4 +1816,26 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - unit: `deeplink` (25 = 5 × 5 fusos), `deepLinkTarget` e `badge`, vermelhos antes;
     - 1 E2E por segunda execução de verdade (`runCliStatus`): seção, busca, quick add preenchido com descrição, item que sumiu e link desconhecido.
   - Os `onClick={openSearch}` viraram funções, para o evento do clique não virar texto da busca.
-- [ ] Próximo: E51 (menus da aplicação, zoom, impressão, janela no topo, autostart no Linux e bandeja).
+- [x] v0.8.0 publicada; checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.8.0 checksums`.
+- [x] E51, parte 1 (a, b, c, d, e), commit `feat: menu da aplicação, zoom, impressão e janela no topo (E51)`.
+  - **Original conferido** (pacote do app instalado, extraído só na pasta temporária, lido sem copiar código):
+    - no Windows e no Linux o menu é Arquivo, Editar (recortar, copiar, colar, colar sem formatação com Ctrl+Shift+V, selecionar tudo), Exibir (voltar Alt+←, avançar Alt+→, recarregar, zoom Ctrl+0/Ctrl+=/Ctrl+-, DevTools, tela cheia), Janela (minimizar, "flutuar no topo" Ctrl+F11) e Ajuda (links do site);
+    - a janela tem moldura e o menu não é escondido, então a barra aparece.
+  - **No ReaDo:**
+    - Arquivo leva Preferências e Imprimir; a Ajuda leva atalhos, registros e "Sobre", em vez dos links do site;
+    - **diferenças:** sem DevTools no menu e sem as janelas novas do Arquivo (backlog "Várias janelas").
+  - **`src/main/app-menu.ts`** (puro, só tipos do Electron): `buildAppMenuTemplate` e `nextZoomLevel` (meio nível por passo, de -3 a 5).
+  - **Voltar e avançar:**
+    - comandos `goBack`/`goForward` no registro (Alt+←/→), com `viewHistory` no store (`lib/viewHistory.ts`, limite de 50);
+    - o menu mostra o atalho com `registerAccelerator: false`, para não rodar duas vezes;
+    - o `setActiveView` empilha a visão anterior, e o `leaveView` reúne o que muda ao trocar de visão.
+  - **Zoom e janela no topo:** guardados nas preferências locais `zoomLevel` e `alwaysOnTop` (`MACHINE_LOCAL_SETTINGS`). O `before-input-event` trata Ctrl+Shift+= e o + e o - do teclado numérico.
+  - **Impressão:** `webContents.print`; `@media print` esconde a barra lateral, os diálogos e os avisos. O quadro (`data-board`) mostra só a nota do catálogo.
+  - **Testes:**
+    - unit: menu no Linux, no Windows, no macOS e em inglês, zoom e histórico, vermelhos antes;
+    - 1 E2E: menu presente no Linux, Alt+←/→ e o Voltar do menu, zoom e "manter no topo" persistidos ao reabrir, e Imprimir chamando a impressão (com `print` substituído no teste).
+  - **Achado pela barra de menu:** com a área útil menor (754 px), o E2E do calendário (E23) falhou porque o "+2 mais" ficava cortado na célula do mês.
+    - Reproduzido com uma sonda e uma foto: a linha tinha `min-height: 94px`, mas número + 3 tarefas + "+N mais" pedem uns 110 px.
+    - Agora o mínimo é 114 px, e o mês rola. Na foto depois da correção, o botão aparece. O defeito já existia em janelas mais baixas.
+  - **Manual:** seção 7b da matriz (Windows), ainda não feita. O diálogo de impressão e a prévia não foram vistos de verdade aqui.
+- [ ] Próximo: E51, parte 2 (f, autostart no Linux e "Iniciar minimizado"; g, bandeja como a do original).

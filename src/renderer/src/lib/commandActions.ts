@@ -41,6 +41,12 @@ export function runGlobalCommand(id: CommandId): boolean {
       state.setActiveView({ type: 'archive' })
       return true
     // The original's home view is Today unless changed (E50 brings the choice).
+    case 'goBack':
+      state.goBack()
+      return true
+    case 'goForward':
+      state.goForward()
+      return true
     case 'goHome':
       // The start page of the preferences (plan E50c).
       state.setActiveView(startPageView(state.settings.startPage, state.projects, state.labels, state.filters))

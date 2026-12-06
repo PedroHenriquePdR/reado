@@ -240,7 +240,7 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
       onDragEnd={(event) => void handleDragEnd(event)}
     >
       <SortableContext items={columns.filter((column) => column.sectionId).map((column) => `column:${column.id}`)} strategy={horizontalListSortingStrategy}>
-        <div className={styles.board} data-board="">
+        <div className={styles.board} data-board="" data-print-note={t('print.boardNote')}>
           {columns.map((column) => (
             <BoardColumnView
               key={column.id}

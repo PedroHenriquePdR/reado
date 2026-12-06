@@ -31,6 +31,7 @@ import {
 import { pruneHistory } from './db/helpers'
 import { getSetting, getSettings, setSetting, updateSettings } from './db/settings'
 import { registerShortcuts, type ShortcutStatus } from './shortcuts'
+import { buildAppMenuTemplate, nextZoomLevel, type ZoomDirection } from './app-menu'
 import { installFileLogger } from './logger'
 import { purgeDeletedCommentAttachments } from './db/attachments'
 import { parseReminderActionUrl } from './reminder-actions'
@@ -154,7 +155,8 @@ function createMainWindow(): BrowserWindow {
     minHeight: 600,
     show: false,
     backgroundColor: '#fafafa',
-    autoHideMenuBar: true,
+    // The menu bar shows on Linux and Windows, as the original's (plan E51a).
+    autoHideMenuBar: false,
     title: 'ReaDo',
     webPreferences: {
       preload: preloadPath(),
@@ -166,6 +168,21 @@ function createMainWindow(): BrowserWindow {
 
   if (state.maximized) window.maximize()
   window.once('ready-to-show', () => window.show())
+  // Zoom and keep on top, as they were left (plan E51b/e).
+  const settings = getSettings()
+  window.setAlwaysOnTop(settings.alwaysOnTop)
+  window.webContents.on('did-finish-load', () => window.webContents.setZoomLevel(getSettings().zoomLevel))
+  // Ctrl+Shift+= and the keypad + also zoom in, as Ctrl+= (plan E51b).
+  window.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || !(input.control || input.meta) || input.alt) return
+    if (input.key === '+' || input.code === 'NumpadAdd') {
+      event.preventDefault()
+      zoomMainWindow('in')
+    } else if (input.code === 'NumpadSubtract') {
+      event.preventDefault()
+      zoomMainWindow('out')
+    }
+  })
   secureWindow(window)
 
   const saveState = (): void => {
@@ -570,51 +587,67 @@ function enforceOfflineMode(): void {
   })
 }
 
+/**
+ * The application menu on every system, as the original (plan E51a); built
+ * again when its state (keep on top) or the language changes.
+ */
 function installApplicationMenu(): void {
-  if (process.platform === 'darwin') {
-    const template: Electron.MenuItemConstructorOptions[] = [
-      {
-        label: app.name,
-        submenu: [
-          { role: 'about' },
-          { type: 'separator' },
-          { role: 'hide' },
-          { role: 'hideOthers' },
-          { role: 'unhide' },
-          { type: 'separator' },
-          {
-            label: 'Preferências…',
-            accelerator: 'Command+,',
-            click: () => {
-              showMainWindow()
-              sendToMain(EVENTS.openPreferences)
-            }
-          },
-          { type: 'separator' },
-          { role: 'quit' }
-        ]
+  const template = buildAppMenuTemplate({
+    platform: process.platform,
+    t: mainT(),
+    alwaysOnTop: getSettings().alwaysOnTop,
+    appName: app.name,
+    actions: {
+      back: () => sendToMain(EVENTS.viewHistory, 'back'),
+      forward: () => sendToMain(EVENTS.viewHistory, 'forward'),
+      zoom: (direction) => zoomMainWindow(direction),
+      toggleOnTop: () => setAlwaysOnTop(!getSettings().alwaysOnTop),
+      preferences: () => {
+        showMainWindow()
+        sendToMain(EVENTS.openPreferences)
       },
-      {
-        label: 'Editar',
-        submenu: [
-          { role: 'undo' },
-          { role: 'redo' },
-          { type: 'separator' },
-          { role: 'cut' },
-          { role: 'copy' },
-          { role: 'paste' },
-          { role: 'selectAll' }
-        ]
+      shortcuts: () => {
+        showMainWindow()
+        sendToMain(EVENTS.openShortcutsHelp)
       },
-      {
-        label: 'Janela',
-        submenu: [{ role: 'minimize' }, { role: 'zoom' }, { role: 'front' }]
-      }
-    ]
-    Menu.setApplicationMenu(Menu.buildFromTemplate(template))
-  } else {
-    Menu.setApplicationMenu(null)
+      logs: () => void shell.openPath(logsFolder()),
+      print: () => printMainWindow()
+    }
+  })
+  // Back and forward are keys of the renderer (testable, never twice):
+  // the menu shows them without registering them (plan E51d).
+  for (const menu of template) {
+    if (!Array.isArray(menu.submenu)) continue
+    for (const item of menu.submenu) {
+      if (item.click === undefined || !item.accelerator) continue
+      if (/^(Alt\+(Left|Right)|Cmd\+[[\]])$/.test(String(item.accelerator))) item.registerAccelerator = false
+    }
   }
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+/** Zoom of the main window, saved for the next start (plan E51b). */
+function zoomMainWindow(direction: ZoomDirection): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  const level = nextZoomLevel(mainWindow.webContents.getZoomLevel(), direction)
+  mainWindow.webContents.setZoomLevel(level)
+  updateSettings({ zoomLevel: level })
+}
+
+/** Keep the window on top (Ctrl+F11), saved (plan E51e). */
+function setAlwaysOnTop(on: boolean): void {
+  updateSettings({ alwaysOnTop: on })
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setAlwaysOnTop(on)
+  installApplicationMenu()
+}
+
+/** Prints the current view (plan E51c), with the print style sheet. */
+function printMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  showMainWindow()
+  mainWindow.webContents.print({ printBackground: false }, (success, reason) => {
+    if (!success && reason !== 'cancelled') console.warn('[main] print failed:', reason)
+  })
 }
 
 function configureProtocol(): void {

@@ -59,6 +59,8 @@ export const en: Catalog = {
     quickAddPriority: 'Set the priority',
     quickAddReminder: 'Add a reminder',
     quickAddDescription: 'Go to the description',
+    goBack: 'Go back to the previous view',
+    goForward: 'Go forward to the next view',
     goHome: 'Go to the home view',
     goProjectPicker: 'Open a project…',
     goSectionPicker: 'Open a section…',
@@ -826,6 +828,33 @@ export const en: Catalog = {
       grey: 'grey',
       taupe: 'taupe'
     }
+  },
+  print: {
+    boardNote: 'The board does not print. Switch the layout to List to print.'
+  },
+  menu: {
+    app: { preferences: 'Preferences…' },
+    file: { title: 'File', print: 'Print…', close: 'Close window', quit: 'Quit' },
+    edit: {
+      title: 'Edit',
+      cut: 'Cut',
+      copy: 'Copy',
+      paste: 'Paste',
+      pasteAndMatchStyle: 'Paste without formatting',
+      selectAll: 'Select all'
+    },
+    view: {
+      title: 'View',
+      back: 'Back',
+      forward: 'Forward',
+      reload: 'Reload',
+      resetZoom: 'Actual size',
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
+      fullScreen: 'Full screen'
+    },
+    window: { title: 'Window', minimize: 'Minimize', onTop: 'Keep on top' },
+    help: { title: 'Help', shortcuts: 'Keyboard shortcuts', logs: 'App logs', about: 'About {name}' }
   },
   badge: {
     tooltip: { one: 'ReaDo — 1 task for today', other: 'ReaDo — {count} tasks for today' },

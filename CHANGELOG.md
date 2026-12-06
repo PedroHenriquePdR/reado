@@ -4,6 +4,21 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Menu da aplicação, zoom, impressão e janela no topo (E51, parte 1)
+
+- **Menu também no Linux e no Windows**, como o do Todoist:
+  - Arquivo: Preferências, Imprimir, Fechar janela e Sair;
+  - Editar: recortar, copiar, colar, colar sem formatação e selecionar tudo;
+  - Exibir: voltar, avançar, recarregar, zoom e tela cheia;
+  - Janela: minimizar e manter no topo;
+  - Ajuda: atalhos de teclado, registros do app e "Sobre".
+  - A barra de menu agora fica visível, como no original.
+- **Zoom:** `Ctrl+=` (também `Ctrl+Shift+=` e o + do teclado numérico), `Ctrl+-` e `Ctrl+0`, guardado para a próxima vez.
+- **Voltar e avançar** entre visões com `Alt+←` e `Alt+→` (no macOS, `Cmd+[` e `Cmd+]`); estão também na paleta de comandos.
+- **Manter no topo** com `Ctrl+F11`, guardado.
+- **Imprimir** a visão atual com `Ctrl+P`, sem a barra lateral; o quadro não é impresso, como no original, e mostra uma nota.
+- **Correção:** no calendário do mês, em janelas mais baixas, o "+N mais" de um dia ficava cortado. Agora as semanas têm altura para três tarefas e o "+N mais", e o mês rola quando não cabe.
+
 ### Contador no Windows e deep links completos (E28)
 
 - **Windows:** o ícone na barra de tarefas mostra um selo com o número de tarefas para hoje (1 a 9, depois 9+) e a dica "N tarefas para hoje", como o Todoist. Antes, o Windows não mostrava contador.

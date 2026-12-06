@@ -111,7 +111,10 @@ export const MACHINE_LOCAL_SETTINGS = [
   'quickAddShortcut',
   'showAppShortcut',
   'backupIntervalHours',
-  'backupKeep'
+  'backupKeep',
+  // Zoom and keep on top describe this window on this screen (E51).
+  'zoomLevel',
+  'alwaysOnTop'
 ] as const
 
 const LOCAL_SETTING_KEYS: ReadonlySet<string> = new Set(MACHINE_LOCAL_SETTINGS)

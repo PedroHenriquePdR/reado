@@ -77,6 +77,9 @@ export const COMMANDS = [
   { id: 'quickAddDescription', scope: 'help', bindings: [{ key: 'arrowdown' }], label: 'commands.quickAddDescription', group: 'quickAdd' },
   // Navigate
   { id: 'goHome', scope: 'global', bindings: [{ after: 'g', key: 'h' }, { key: 'h' }], label: 'commands.goHome', group: 'navigate', palette: true },
+  // Back and forward between views, as the original (plan E51d).
+  { id: 'goBack', scope: 'global', bindings: [{ key: 'arrowleft', alt: true }], label: 'commands.goBack', group: 'navigate', palette: true },
+  { id: 'goForward', scope: 'global', bindings: [{ key: 'arrowright', alt: true }], label: 'commands.goForward', group: 'navigate', palette: true },
   { id: 'goInbox', scope: 'global', bindings: [{ after: 'g', key: 'i' }], label: 'commands.goInbox', group: 'navigate', palette: true },
   { id: 'goToday', scope: 'global', bindings: [{ after: 'g', key: 't' }], label: 'commands.goToday', group: 'navigate', palette: true },
   { id: 'goUpcoming', scope: 'global', bindings: [{ after: 'g', key: 'u' }], label: 'commands.goUpcoming', group: 'navigate', palette: true },

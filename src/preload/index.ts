@@ -161,6 +161,16 @@ const api: DesktopApi = {
     ipcRenderer.on(EVENTS.openQuickAdd, listener)
     return () => ipcRenderer.removeListener(EVENTS.openQuickAdd, listener)
   },
+  onViewHistory: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, direction: 'back' | 'forward'): void => callback(direction)
+    ipcRenderer.on(EVENTS.viewHistory, listener)
+    return () => ipcRenderer.removeListener(EVENTS.viewHistory, listener)
+  },
+  onOpenShortcutsHelp: (callback) => {
+    const listener = (): void => callback()
+    ipcRenderer.on(EVENTS.openShortcutsHelp, listener)
+    return () => ipcRenderer.removeListener(EVENTS.openShortcutsHelp, listener)
+  },
   onDeepLinkInvalid: (callback) => {
     const listener = (): void => callback()
     ipcRenderer.on(EVENTS.deepLinkInvalid, listener)

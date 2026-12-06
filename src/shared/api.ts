@@ -487,6 +487,9 @@ export interface DesktopApi {
   onOpenQuickAdd: (callback: (prefill: QuickAddPrefill) => void) => () => void
   /** A reado:// link the app does not know (plan E28b). */
   onDeepLinkInvalid: (callback: () => void) => () => void
+  /** Back or forward from the application menu (plan E51d). */
+  onViewHistory: (callback: (direction: 'back' | 'forward') => void) => () => void
+  onOpenShortcutsHelp: (callback: () => void) => () => void
   onOpenPreferences: (callback: () => void) => () => void
   /** Files opened with the ReaDo (plan E19b): quick add opens with them attached. */
   onOpenFiles: (callback: (files: PickedFile[]) => void) => () => void
