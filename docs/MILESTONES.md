@@ -1,6 +1,6 @@
 # Milestones do ReaDo
 
-Documento de acompanhamento do projeto. Atualizado em **05/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1, v0.4.0, v0.5.0 e v0.6.0 publicadas em 05/12/2026; estudo do Todoist original concluído ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)) e releases v0.6.0 a v0.9.0 planejadas.
+Documento de acompanhamento do projeto. Atualizado em **06/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1, v0.4.0, v0.5.0 e v0.6.0 publicadas em 05/12/2026, e a v0.7.0 em 06/12/2026; estudo do Todoist original concluído ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)) e releases v0.6.0 a v0.9.0 planejadas.
 
 O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e publicação, em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
 
@@ -22,7 +22,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.4.0 | Bugs e lacunas do dia a dia: histórico, recorrência, filtros, menus, teclado, subtarefas, i18n | ✅ Publicada em 05/12/2026 |
 | v0.5.0 | Subprojetos, opções de visão, favoritos de etiquetas e filtros, esquema de cores do original | ✅ Publicada em 05/12/2026 (escopo reduzido; o restante foi redistribuído entre a v0.6.0 e a v0.8.0) |
 | v0.6.0 | Captura e rotina do dia: filtros, quick add e lembretes do original, adiar, calendário semanal, comentários | ✅ Publicada em 05/12/2026 (o teclado do original, E41, passou para a v0.7.0) |
-| v0.7.0 | Planejamento e visões: prazo, duração, desfazer completo, opções de visão, layouts em todas as visões, busca única | ⏳ Planejada |
+| v0.7.0 | Planejamento e visões: prazo, duração, desfazer completo, opções de visão, layouts em todas as visões, busca única | ✅ Publicada em 06/12/2026 (M7 pendente) |
 | v0.8.0 | Organização, histórico e dados: seções arquiváveis, atividade, metas e karma, datas que faltam, importação completa e CSV | ⏳ Planejada |
 | v0.9.0 | Preferências, desktop e idioma: preferências do original, atalhos globais, menus e bandeja, inglês completo | ⏳ Planejada |
 
@@ -317,21 +317,21 @@ Publicada em 05/12/2026 a pedido do mantenedor. Uma etapa do plano = um commit e
 - [ ] M7 no Windows (inclusive os botões da notificação, itens 5.5–5.9)
 - [x] Release: notas, tag e publicação
 
-## v0.7.0 — Planejamento e visões ⏳
+## v0.7.0 — Planejamento e visões ✅
 
-Planejada. Migrações v15 e v16.
+Publicada em 06/12/2026 a pedido do mantenedor. Banco no esquema 16 (migrações v15 e v16).
 
-- [ ] Teclado do original, com apelidos do ReaDo e arrasto pelo teclado (E41, vindo da v0.6.0)
-- [ ] Prazo (deadline) no painel, no quick add (`{data}`), nos filtros e nas opções de visão; banco no esquema 15 (E42)
-- [ ] Desfazer de seções, filtros, lembretes e templates (E24)
-- [ ] Opções de visão do original: filtrar por, mostrar concluídas, ordenar e agrupar por prazo, projeto e criação, "Redefinir tudo", visão Concluídas (E44)
-- [ ] Duração no painel, no quick add e no calendário semanal; banco no esquema 16 (E43)
-- [ ] Busca e Quick Find num menu só, com sintaxe de filtros e busca nas concluídas (E46)
-- [ ] Quadro pelo teclado, colunas recolhíveis e perf com 2 mil cartões (E34b)
-- [ ] Lista, quadro e calendário em projetos, etiquetas, filtros, Hoje e Em breve (E45)
-- [ ] Passe de desempenho e de acessibilidade (E36)
-- [ ] M7 no Windows
-- [ ] Release: screenshots, notas, tag e publicação
+- [x] Teclado do original, com apelidos do ReaDo e arrasto pelo teclado (E41, vindo da v0.6.0)
+- [x] Prazo (deadline) no painel, no quick add (`{data}`), nos filtros e nas opções de visão; banco no esquema 15 (E42)
+- [x] Desfazer de seções, filtros, lembretes e templates (E24)
+- [x] Opções de visão do original: filtrar por, mostrar concluídas, ordenar e agrupar por prazo, projeto e criação, "Redefinir tudo", visão Concluídas (E44)
+- [x] Duração no painel, no quick add e no calendário semanal; banco no esquema 16 (E43)
+- [x] Busca e Quick Find num menu só, com sintaxe de filtros e busca nas concluídas (E46)
+- [x] Quadro pelo teclado, colunas recolhíveis e perf com 2 mil cartões (E34b)
+- [x] Lista, quadro e calendário em projetos, etiquetas, filtros, Hoje e Em breve (E45)
+- [x] Passe de desempenho e de acessibilidade (E36)
+- [ ] M7 no Windows (não feito antes da publicação)
+- [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** prazo e duração em toda a cadeia (painel, quick add, filtros, visões, backup), desfazer cobrindo seções, filtros, comentários e lembretes, opções de visão do original e busca única com comandos.
 

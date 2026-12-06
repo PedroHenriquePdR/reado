@@ -2904,7 +2904,19 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('button', { name: /Origem E2E/ }).first().click()
       const grip = rows.filter({ hasText: 'Lápis E2E' }).getByRole('button', { name: 'Mover tarefa' })
       const today = page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Hoje/ })
-      await dragTo(page, grip, today)
+      // Step by step, so a failure says which phase failed (it failed twice
+      // in ~20 full runs, never alone; see PLANO, E45).
+      const from = await grip.boundingBox()
+      const to = await today.boundingBox()
+      if (!from || !to) throw new Error('Sem posição para arrastar')
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 30, { steps: 8 })
+      await expect(page.locator('[aria-live]').filter({ hasText: /Lápis E2E/ }).first(), 'o arrasto começou').toBeAttached()
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 25 })
+      await expect(today, 'Hoje marcado como alvo').toHaveAttribute('data-drop-over', 'true')
+      await page.mouse.up()
+      await expect(sidebarLive, 'o soltar foi anunciado').toContainText('Hoje')
       await today.click()
       await expect(rows.filter({ hasText: 'Lápis E2E' })).toHaveCount(1)
     } finally {

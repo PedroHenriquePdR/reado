@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.7.0] — 2026-12-06
+
 ### Passe de desempenho e de acessibilidade (v0.7.0)
 
 - **Acessibilidade:** a verificação automática (axe, temas claro e escuro) passou a cobrir também as telas novas: a ajuda de atalhos, o Quick Find, o "Mostrar", o seletor de projeto, o calendário semanal e as Concluídas.

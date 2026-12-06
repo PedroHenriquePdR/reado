@@ -1405,4 +1405,6 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - concluir: 58 ms (orçamento de 450); busca: 9 ms; reordenar: 586 ms (orçamento de 3.000); desfazer: 206 ms; lote: 315 ms; Produtividade: 56 ms;
     - nenhuma tarefa longa;
     - quadro de 2 mil cartões: 24 ms.
-- [ ] Próximo: M7 da v0.7.0 (manual, no Windows) e a release v0.7.0 (só com o OK do mantenedor).
+- [x] Release v0.7.0 (06/12/2026), publicada a pedido do mantenedor com E41, E42, E24, E44, E43, E46, E34b, E45 e o passe de E36/a11y. Banco no esquema 16. M7 da v0.7.0 pendente.
+  - **Falha intermitente do E41f, causa ainda não achada:** o soltar com o mouse em Hoje falhou de novo na bateria da release, já com a correção do E45. A hipótese de carga caiu: com todas as CPUs ocupadas, o teste passou 8 vezes seguidas; sozinho, passou 12 vezes; a suíte inteira passou 5 de 7 vezes. O teste agora faz o arrasto passo a passo e confere, antes de soltar, que o arrasto começou e que Hoje está marcado como alvo. Se a falha voltar, a mensagem diz em que fase foi. A correção do E45 (alvo pela posição final do ponteiro) ficou, porque é correta por si.
+- [ ] Próximo: v0.8.0, pela ordem de "Releases e ordem".
