@@ -936,6 +936,8 @@ Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
 - **Idioma de datas separado do idioma da interface** (`dateist_lang`).
 - **Visão "Filtros e Etiquetas"** (`g v`) — no ReaDo, filtros e etiquetas ficam só na barra lateral.
 - **Fuso fixo efetivo** — contraria a decisão 17; só se aparecer necessidade real.
+- **"every N workday" como intervalo** ("every 3 workday" = de 3 em 3 dias úteis a partir de hoje, pela ajuda; E48b) — o RRULE não expressa isso, então pede uma regra própria no motor e no calendário. O "3rd workday" sem recorrência também não está documentado.
+- **Relatórios prontos da Atividade** (o título "Relatórios: …" do original troca entre todas as atividades, minhas concluídas, adicionadas e concluídas recentemente; E25e).
 
 ## Verificação
 
@@ -1564,4 +1566,26 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **`extractDayPart`:** depois da hora e só sem hora explícita ("3 da tarde" continua 15h), e **só com uma data no texto**. Isso mantém o teste de precisão do E33 ("Jantar à noite" não vira hora) e o "Movie night". Como o chrono lê "tomorrow" depois, a verificação da data pergunta a ele antes.
   - **Hora sozinha que já passou:** vai para amanhã, como na ajuda; sem efeito com `baseDate` ou com "hoje".
   - **Testes:** 5 unit × 5 fusos, todos vermelhos antes. As formas foram sondadas antes no parser: "end of month" e "last day of may" já funcionavam pelo chrono; "3rd monday in may" caía em dezembro.
-- [ ] Próximo: E48b (recorrências que faltam).
+- [x] E48b e E48c, commit `feat: recorrências que faltavam (E48)`. **E48 concluída** (o E48d é do E50).
+  - **Motor (`recurrence.ts`):** `HOURLY` permitido. O `nextOccurrence` tem um ramo próprio: conta do horário da tarefa, ou de agora com `every!`, vai sempre para o futuro e guarda a hora do resultado. O `MINUTELY` continua recusado. Dois testes antigos usavam `HOURLY` como regra inválida e passaram a usar `MINUTELY`.
+  - **Parser:** padrões novos no topo do `detectRecurrence`, porque "dia útil" casava antes.
+    - horas, com o `time` de início no `RecurrenceMatch`;
+    - trimestre (`MONTHLY;INTERVAL=3`);
+    - "other" e "sim, não" (`INTERVAL=2`);
+    - último dia do mês (`BYMONTHDAY=-1`);
+    - n-ésimo e último dia útil do mês (`BYDAY=MO..FR;BYSETPOS=n`);
+    - abreviações dos dias em inglês (`EN_WEEKDAY_ITEM` e o mapa).
+  - **Decisões registradas:**
+    - "every 3 workday" da ajuda é "de 3 em 3 dias úteis a partir de hoje". O RRULE não expressa isso, e ele ficaria de fora do motor e do calendário. Fica no Backlog;
+    - a forma ordinal ("todo 3º dia útil", "every 3rd workday") é o n-ésimo dia útil do mês, como o "every last workday" da ajuda;
+    - o editor de recorrência mostra a regra de dia útil como não editável, como as outras regras raras.
+  - **Editor:** frequência "Por hora" no modelo (`recurrence-spec`), na lista e nas descrições. A prévia de datas mostra só o primeiro dia (as horas repetiriam o dia).
+  - **E48c:** `unsupportedRecurrence` gera o aviso `recurrenceUnsupported` na prévia, só quando há recorrência no texto:
+    - "exceto"/"except";
+    - duas horas ("at 8pm, tue at 9pm"; a primeira versão não contava "8pm", por causa da fronteira de palavra depois do dígito);
+    - dois padrões ("every… every…").
+  - **Testes:**
+    - 4 unit × 5 fusos das recorrências e 1 dos avisos, todos vermelhos antes;
+    - 3 do motor por hora e 1 do editor;
+    - 1 E2E: trimestre, o aviso do "exceto" e "a cada 3 horas" salvo, com a descrição no painel.
+- [ ] Próximo: E35b (importação completa do Todoist; precisa do export real).

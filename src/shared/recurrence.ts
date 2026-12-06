@@ -14,7 +14,8 @@ import { pad2 } from './date'
 
 export type RecurrenceMode = 'due' | 'completion'
 
-const ALLOWED_FREQUENCIES = new Set([RRule.DAILY, RRule.WEEKLY, RRule.MONTHLY, RRule.YEARLY])
+// Hourly since plan E48b ("a cada 3 horas"); minutes and seconds stay out.
+const ALLOWED_FREQUENCIES = new Set([RRule.HOURLY, RRule.DAILY, RRule.WEEKLY, RRule.MONTHLY, RRule.YEARLY])
 const FORBIDDEN_PARTS = ['DTSTART', 'BYHOUR', 'BYMINUTE', 'BYSECOND', 'TZID']
 
 /**
@@ -39,7 +40,7 @@ export function rruleProblem(rule: string): string | null {
     return 'Regra de recorrência inválida'
   }
   if (options.freq === undefined || !ALLOWED_FREQUENCIES.has(options.freq)) {
-    return 'A recorrência precisa ser diária, semanal, mensal ou anual'
+    return 'A recorrência precisa ser por hora, diária, semanal, mensal ou anual'
   }
   const interval = options.interval ?? 1
   if (!Number.isInteger(interval) || interval < 1 || interval > 999) {
@@ -155,6 +156,25 @@ export function nextOccurrence(input: DueState & {
         ? { ...keyParts(input.dueDate), hour: 0, minute: 0 }
         : today
   const anchor = mode === 'completion' ? { ...today, hour: due.hour, minute: due.minute } : due
+
+  // Every N hours (plan E48b): counted from the task's time, or from now
+  // with every!; the next one is in the future and keeps its own time.
+  if (options.freq === RRule.HOURLY) {
+    const nowParts = localParts(input.now)
+    const start = mode === 'completion' || !hasTime ? nowParts : due
+    const rule = new RRule({ ...options, count: null, dtstart: floating(start) })
+    const base = mode === 'completion' ? nowParts : [floating(due), floating(nowParts)].sort((a, b) => a.getTime() - b.getTime())[1]
+    const next = rule.after(base instanceof Date ? base : floating(base), false)
+    if (!next) return null
+    const parts = fromFloating(next)
+    const count = options.count ?? null
+    if (count !== null && count <= 1) return null
+    return {
+      dueDate: keyOf(parts),
+      dueDatetime: toLocalIso(parts),
+      rrule: count !== null ? withCount(input.rrule, count - 1) : input.rrule
+    }
+  }
 
   const count = options.count ?? null
   if (mode === 'completion' && count !== null && count <= 1) return null

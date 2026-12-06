@@ -4,6 +4,18 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Recorrências que faltavam (E48, partes 2 e 3)
+
+- **Novas recorrências no Adicionar tarefa**, em português e em inglês, como no Todoist:
+  - "a cada 3 horas" / "every 3 hours", a partir de agora;
+  - "todo trimestre" / "every quarter";
+  - "dia sim, dia não" / "every other day", "semana sim, semana não" e "every other monday";
+  - "todo último dia do mês" / "every last day of the month";
+  - "todo 3º dia útil" / "every 3rd workday" (o 3º dia útil de cada mês) e "every last workday";
+  - "every mon, fri at 20:00", com os dias abreviados.
+- **Recorrência por hora:** o motor avança de N em N horas, sempre para o futuro. O editor de recorrência ganhou "Por hora".
+- **O que o Todoist não aceita**, a prévia do Adicionar tarefa avisa: "todo dia exceto…", horários diferentes por dia numa regra só e dois padrões juntos.
+
 ### Datas que faltavam no Adicionar tarefa (E48, parte 1)
 
 - **Novas formas de data**, em português e em inglês, como no Todoist:

@@ -152,6 +152,32 @@ describe('primeira ocorrência (E8g)', () => {
   })
 
   it('regra inválida não avança', () => {
-    expect(nextOccurrence({ rrule: 'FREQ=HOURLY', dueDate: '2026-12-04', dueDatetime: null, now: TEST_NOW })).toBeNull()
+    // Hourly became valid in E48b; minutes are still refused.
+    expect(nextOccurrence({ rrule: 'FREQ=MINUTELY', dueDate: '2026-12-04', dueDatetime: null, now: TEST_NOW })).toBeNull()
+  })
+})
+
+/** Plan E48b: "a cada N horas" / "every N hours", from the task's time. */
+describe('recorrência por hora (E48b)', () => {
+  it('avança N horas a partir do horário da tarefa, sempre para o futuro', () => {
+    const now = new Date(2026, 11, 7, 10, 30)
+    const due = new Date(2026, 11, 7, 9, 0).toISOString()
+    const next = nextOccurrence({ dueDate: '2026-12-07', dueDatetime: due, rrule: 'FREQ=HOURLY;INTERVAL=3', now })
+    expect(next?.dueDatetime).toBe(new Date(2026, 11, 7, 12, 0).toISOString())
+    expect(next?.dueDate).toBe('2026-12-07')
+    // Past midnight, the day follows.
+    const late = nextOccurrence({ dueDate: '2026-12-07', dueDatetime: new Date(2026, 11, 7, 23, 0).toISOString(), rrule: 'FREQ=HOURLY;INTERVAL=3', now: new Date(2026, 11, 7, 23, 10) })
+    expect(late).toMatchObject({ dueDate: '2026-12-08', dueDatetime: new Date(2026, 11, 8, 2, 0).toISOString() })
+  })
+
+  it('a partir da conclusão (every!): N horas depois de agora', () => {
+    const now = new Date(2026, 11, 7, 10, 30)
+    const next = nextOccurrence({ dueDate: '2026-12-07', dueDatetime: new Date(2026, 11, 7, 9, 0).toISOString(), rrule: 'FREQ=HOURLY;INTERVAL=2', mode: 'completion', now })
+    expect(next?.dueDatetime).toBe(new Date(2026, 11, 7, 12, 30).toISOString())
+  })
+
+  it('a regra por hora é válida; minuto e segundo continuam recusados', () => {
+    expect(rruleProblem('FREQ=HOURLY;INTERVAL=3')).toBeNull()
+    expect(rruleProblem('FREQ=MINUTELY')).not.toBeNull()
   })
 })

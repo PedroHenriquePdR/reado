@@ -100,6 +100,13 @@ export function QuickAddPreview({
           {t('quickAdd.preview.reminderNeedsTime')}
         </span>
       ) : null}
+      {parsed.issues.includes('recurrenceUnsupported') ? (
+        // As the original refuses it (plan E48c): the rule is not what was written.
+        <span className={clsx(styles.chip, styles.chipWarning)} data-issue="recurrenceUnsupported">
+          <AlertCircle size={12} aria-hidden="true" />
+          {t('quickAdd.preview.recurrenceUnsupported')}
+        </span>
+      ) : null}
       {parsed.labelNames.map((label) => (
         <span key={label} className={styles.chip}>
           <Tag size={12} aria-hidden="true" />@{label}

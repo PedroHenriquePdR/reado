@@ -3642,4 +3642,27 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('recorrências do original no Adicionar tarefa e o aviso do que ele recusa (E48)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const input = quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await input.fill('Rodízio E2E todo trimestre')
+      // The preview marks it as recurring, from today.
+      await expect(quickAdd).toContainText('recorrente')
+      await input.fill('Corrida E2E todo dia exceto domingo')
+      await expect(quickAdd.locator('[data-issue="recurrenceUnsupported"]')).toBeVisible()
+      await input.fill('Água E2E a cada 3 horas')
+      await expect(quickAdd.locator('[data-issue="recurrenceUnsupported"]')).toHaveCount(0)
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(quickAdd).toBeHidden()
+      const panel = await openPanel(page, 'Água E2E')
+      await expect(panel.getByText('A cada 3 horas')).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

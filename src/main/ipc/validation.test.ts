@@ -30,11 +30,16 @@ describe('validação do IPC (E30b)', () => {
       'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
       'FREQ=WEEKLY;INTERVAL=2',
       'FREQ=MONTHLY;BYMONTHDAY=15',
-      'FREQ=YEARLY'
+      'FREQ=YEARLY',
+      // E48b: hours, quarters, the last day and the nth workday of a month.
+      'FREQ=HOURLY;INTERVAL=3',
+      'FREQ=MONTHLY;INTERVAL=3',
+      'FREQ=MONTHLY;BYMONTHDAY=-1',
+      'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=3'
     ]) {
       expect(taskUpdateSchema.safeParse({ id: 't', recurrence: rule }).success, rule).toBe(true)
     }
-    for (const rule of ['FREQ=HOURLY', 'lixo', 'FREQ=DAILY;BYHOUR=9', 'FREQ=DAILY;INTERVAL=0']) {
+    for (const rule of ['FREQ=MINUTELY', 'lixo', 'FREQ=DAILY;BYHOUR=9', 'FREQ=DAILY;INTERVAL=0']) {
       expect(taskUpdateSchema.safeParse({ id: 't', recurrence: rule }).success, rule).toBe(false)
     }
     expect(taskUpdateSchema.safeParse({ id: 't', recurrence: null }).success).toBe(true)

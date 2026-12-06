@@ -47,7 +47,10 @@ describe('editor de recorrência ↔ RRULE (E13a)', () => {
 
   it('regra que o editor não representa volta null', () => {
     expect(rruleToSpec('FREQ=MONTHLY;BYMONTH=1,6;BYMONTHDAY=1')).toBeNull()
-    expect(rruleToSpec('FREQ=HOURLY')).toBeNull()
+    // Hourly is part of the model since E48b; minutes are not.
+    expect(rruleToSpec('FREQ=MINUTELY')).toBeNull()
+    expect(rruleToSpec('FREQ=HOURLY;INTERVAL=3')).toMatchObject({ frequency: 'hourly', interval: 3 })
+    expect(specToRRule({ frequency: 'hourly', interval: 3, weekdays: [], monthly: { kind: 'sameDay' }, end: { kind: 'never' } })).toBe('FREQ=HOURLY;INTERVAL=3')
     expect(rruleToSpec('isso não é regra')).toBeNull()
   })
 

@@ -180,6 +180,7 @@ export const en: Catalog = {
   },
   recurrence: {
     describe: {
+      hourly: { one: 'Every hour', other: 'Every {count} hours' },
       daily: { one: 'Every day', other: 'Every {count} days' },
       weekly: { one: 'Every week', other: 'Every {count} weeks' },
       workdays: 'Every weekday',
@@ -214,9 +215,10 @@ export const en: Catalog = {
     fromCompletionShort: 'after completion',
     replacesCustom: 'The current rule ({rule}) does not fit the editor; applying replaces it.',
     frequency: 'Frequency',
-    frequencies: { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' },
+    frequencies: { hourly: 'Hourly', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' },
     every: 'Every',
     units: {
+      hourly: { one: 'hour', other: 'hours' },
       daily: { one: 'day', other: 'days' },
       weekly: { one: 'week', other: 'weeks' },
       monthly: { one: 'month', other: 'months' },
@@ -342,7 +344,8 @@ export const en: Catalog = {
       priority: 'P{priority}',
       priorityLabel: 'Priority {priority}',
       newProject: '{name} (new)',
-      reminderNeedsTime: 'reminder before needs a time'
+      reminderNeedsTime: 'reminder before needs a time',
+      recurrenceUnsupported: 'recurrence not supported: no “except”, one time and one pattern only'
     }
   },
   completedView: {

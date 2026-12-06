@@ -181,6 +181,7 @@ export const ptBR = {
   },
   recurrence: {
     describe: {
+      hourly: { one: 'A cada hora', other: 'A cada {count} horas' },
       daily: { one: 'Todo dia', other: 'A cada {count} dias' },
       weekly: { one: 'Toda semana', other: 'A cada {count} semanas' },
       workdays: 'Dias úteis',
@@ -215,9 +216,10 @@ export const ptBR = {
     fromCompletionShort: 'a partir da conclusão',
     replacesCustom: 'A regra atual ({rule}) não cabe no editor; ao aplicar, ela será substituída.',
     frequency: 'Frequência',
-    frequencies: { daily: 'Diária', weekly: 'Semanal', monthly: 'Mensal', yearly: 'Anual' },
+    frequencies: { hourly: 'Por hora', daily: 'Diária', weekly: 'Semanal', monthly: 'Mensal', yearly: 'Anual' },
     every: 'A cada',
     units: {
+      hourly: { one: 'hora', other: 'horas' },
       daily: { one: 'dia', other: 'dias' },
       weekly: { one: 'semana', other: 'semanas' },
       monthly: { one: 'mês', other: 'meses' },
@@ -343,7 +345,8 @@ export const ptBR = {
       priority: 'P{priority}',
       priorityLabel: 'Prioridade {priority}',
       newProject: '{name} (novo)',
-      reminderNeedsTime: 'lembrete antes só com hora'
+      reminderNeedsTime: 'lembrete antes só com hora',
+      recurrenceUnsupported: 'recorrência não aceita: sem “exceto”, um horário só e um padrão só'
     }
   },
   completedView: {

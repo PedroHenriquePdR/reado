@@ -10,7 +10,8 @@ import { firstOccurrenceOnOrAfter, nextOccurrence, rruleProblem } from './recurr
 
 export const WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const
 export type Weekday = (typeof WEEKDAYS)[number]
-export type Frequency = 'daily' | 'weekly' | 'monthly' | 'yearly'
+/** Hourly since plan E48b ("a cada 3 horas"). */
+export type Frequency = 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly'
 
 export type MonthlyRule =
   /** The day of the month of the due date (plain FREQ=MONTHLY). */
@@ -37,6 +38,7 @@ export interface RecurrenceSpec {
 }
 
 const FREQ: Record<Frequency, string> = {
+  hourly: 'HOURLY',
   daily: 'DAILY',
   weekly: 'WEEKLY',
   monthly: 'MONTHLY',
@@ -161,7 +163,9 @@ export function describeSpec(spec: RecurrenceSpec, t: Translator): string {
       .replace('.', '')
   const n = spec.interval
   let text: string
-  if (spec.frequency === 'daily') {
+  if (spec.frequency === 'hourly') {
+    text = t('recurrence.describe.hourly', { count: n })
+  } else if (spec.frequency === 'daily') {
     text = t('recurrence.describe.daily', { count: n })
   } else if (spec.frequency === 'weekly') {
     const workdays = ['MO', 'TU', 'WE', 'TH', 'FR'] as const
@@ -208,6 +212,8 @@ export function previewDates(rule: string, dueDate: string | null, now: Date, co
   const first = dueDate ?? firstOccurrenceOnOrAfter({ rrule: rule, now })?.dueDate ?? null
   if (!first) return []
   const dates = [first]
+  // Hours repeat the day: the preview lists days, so the first is enough.
+  if (/FREQ=HOURLY/i.test(rule)) return dates
   let state = { rrule: rule, dueDate: first }
   while (dates.length < count) {
     const next = nextOccurrence({
