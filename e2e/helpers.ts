@@ -58,16 +58,18 @@ export interface LaunchOptions {
   extraArgs?: string[]
   /** Stay on the start page (Today since E50c) instead of the Inbox. */
   keepStartPage?: boolean
+  /** More environment, such as XDG_CONFIG_HOME in the profile (plan E51f). */
+  env?: Record<string, string>
 }
 
 export async function launchApp(
   profile = createProfile(),
-  { language = 'pt-BR', extraArgs = [], keepStartPage = false }: LaunchOptions = {}
+  { language = 'pt-BR', extraArgs = [], keepStartPage = false, env = {} }: LaunchOptions = {}
 ): Promise<AppHandle> {
   const app = await electron.launch({
     executablePath: packagedExecutable(),
     args: [...appArgs(profile), ...extraArgs],
-    env: appEnv(language)
+    env: { ...appEnv(language), ...env }
   })
   try {
     const page = await app.firstWindow()

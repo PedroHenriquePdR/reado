@@ -1,3 +1,4 @@
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   app,
@@ -32,6 +33,14 @@ import { pruneHistory } from './db/helpers'
 import { getSetting, getSettings, setSetting, updateSettings } from './db/settings'
 import { registerShortcuts, type ShortcutStatus } from './shortcuts'
 import { buildAppMenuTemplate, nextZoomLevel, type ZoomDirection } from './app-menu'
+import { buildTrayTemplate, priorityDotBitmap } from './tray-menu'
+import { AUTOSTART_FILE_NAME, autostartDesktopEntry } from './autostart'
+import { listTasks } from './db/tasks'
+import { listProjects } from './db/projects'
+import { listLabels } from './db/labels'
+import { listFilters } from './db/filters'
+import { formatDateKey } from '@shared/date'
+import { taskDueDateKey } from '@shared/due'
 import { installFileLogger } from './logger'
 import { purgeDeletedCommentAttachments } from './db/attachments'
 import { parseReminderActionUrl } from './reminder-actions'
@@ -70,6 +79,8 @@ const DEFAULT_WINDOW_STATE: WindowState = {
 const PROTOCOL = 'reado'
 
 let mainWindow: BrowserWindow | null = null
+/** Started by the login item or autostart file with "--hidden" (plan E51f). */
+let startHidden = process.argv.includes('--hidden')
 let quickAddWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let reminders: ReminderScheduler | null = null
@@ -167,7 +178,16 @@ function createMainWindow(): BrowserWindow {
   })
 
   if (state.maximized) window.maximize()
-  window.once('ready-to-show', () => window.show())
+  window.once('ready-to-show', () => {
+    // Started with the system minimized (--hidden, plan E51f): only the tray,
+    // and only when there is a tray to open it from.
+    if (startHidden && tray) {
+      startHidden = false
+      return
+    }
+    startHidden = false
+    window.show()
+  })
   // Zoom and keep on top, as they were left (plan E51b/e).
   const settings = getSettings()
   window.setAlwaysOnTop(settings.alwaysOnTop)
@@ -246,6 +266,7 @@ function navigateMain(target: DeepLinkTarget): void {
 }
 
 function broadcastTasksChanged(): void {
+  refreshTray()
   sendToMain(EVENTS.tasksChanged)
 }
 
@@ -331,38 +352,128 @@ function iconPath(): string {
     : join(app.getAppPath(), 'build/icon.png')
 }
 
+const PRIORITY_COLORS: Record<1 | 2 | 3 | 4, [number, number, number]> = {
+  1: [209, 69, 59],
+  2: [235, 137, 9],
+  3: [36, 111, 224],
+  4: [150, 150, 150]
+}
+const priorityIcons = new Map<number, Electron.NativeImage>()
+
+/** ReaDo's own priority dots for the tray (plan E51g). */
+function priorityIcon(priority: 1 | 2 | 3 | 4): Electron.NativeImage {
+  let icon = priorityIcons.get(priority)
+  if (!icon) {
+    icon = nativeImage.createFromBitmap(priorityDotBitmap(16, PRIORITY_COLORS[priority]), { width: 16, height: 16 })
+    priorityIcons.set(priority, icon)
+  }
+  return icon
+}
+
+/** The tray menu from the data (plan E51g), as the original's. */
 function buildTrayMenu(): Menu {
-  return Menu.buildFromTemplate([
-    {
-      label: 'Abrir ReaDo',
-      click: () => showMainWindow()
-    },
-    {
-      label: 'Adicionar tarefa',
-      click: () => showQuickAdd()
-    },
-    { type: 'separator' },
-    { label: 'Caixa de entrada', click: () => navigateMain({ type: 'inbox' }) },
-    { label: 'Hoje', click: () => navigateMain({ type: 'today' }) },
-    { label: 'Em breve', click: () => navigateMain({ type: 'upcoming' }) },
-    { label: 'Produtividade', click: () => navigateMain({ type: 'productivity' }) },
-    { type: 'separator' },
-    {
-      label: 'Preferências',
-      click: () => {
-        showMainWindow()
-        sendToMain(EVENTS.openPreferences)
+  const settings = getSettings()
+  const todayKey = formatDateKey(new Date())
+  const open = listTasks()
+    .filter((task) => !task.isCompleted)
+    .map((task) => ({ task, key: taskDueDateKey(task) }))
+    .filter((entry): entry is { task: (typeof entry)['task']; key: string } => entry.key !== null && entry.key <= todayKey)
+    .sort((a, b) => a.task.priority - b.task.priority || a.key.localeCompare(b.key))
+  const toTray = ({ task }: { task: { id: string; content: string; priority: number } }) => ({
+    id: task.id,
+    content: task.content,
+    priority: (task.priority >= 1 && task.priority <= 4 ? task.priority : 4) as 1 | 2 | 3 | 4
+  })
+  const favorites = [
+    ...listProjects().filter((item) => item.isFavorite).map((item) => ({ kind: 'project' as const, id: item.id, name: item.name })),
+    ...listLabels().filter((item) => item.isFavorite).map((item) => ({ kind: 'label' as const, id: item.id, name: `@${item.name}` })),
+    ...listFilters().filter((item) => item.isFavorite).map((item) => ({ kind: 'filter' as const, id: item.id, name: item.name }))
+  ]
+  return Menu.buildFromTemplate(
+    buildTrayTemplate({
+      t: mainT(),
+      version: app.getVersion(),
+      overdue: open.filter((entry) => entry.key < todayKey).map(toTray),
+      today: open.filter((entry) => entry.key === todayKey).map(toTray),
+      sidebarHidden: settings.sidebarHidden,
+      favorites,
+      stayInTray: settings.stayInTray,
+      showAppAccelerator: shortcutStatus.showApp,
+      quickAddAccelerator: shortcutStatus.quickAdd,
+      icon: priorityIcon,
+      actions: {
+        open: () => showMainWindow(),
+        quickAdd: () => showQuickAdd(),
+        openTask: (id) => navigateMain({ type: 'task', id }),
+        navigate: (view) => navigateMain({ type: view }),
+        openFavorite: (kind, id) => navigateMain({ type: kind, id }),
+        preferences: () => {
+          showMainWindow()
+          sendToMain(EVENTS.openPreferences)
+        },
+        toggleStayInTray: () => {
+          updateSettings({ stayInTray: !getSettings().stayInTray })
+          refreshTray()
+        },
+        quit: () => {
+          isQuitting = true
+          app.quit()
+        }
       }
-    },
-    { type: 'separator' },
-    {
-      label: 'Sair',
-      click: () => {
-        isQuitting = true
-        app.quit()
-      }
+    })
+  )
+}
+
+let trayTimer: NodeJS.Timeout | null = null
+let trayDay = ''
+
+/** Builds the tray menu again a moment after changes (many writes, one build). */
+function refreshTray(): void {
+  if (!tray) return
+  if (trayTimer) clearTimeout(trayTimer)
+  trayTimer = setTimeout(() => {
+    trayTimer = null
+    if (!tray || !isDatabaseInitialized()) return
+    try {
+      trayDay = formatDateKey(new Date())
+      tray.setContextMenu(buildTrayMenu())
+    } catch (error) {
+      console.warn('[main] could not build the tray menu:', error)
     }
-  ])
+  }, 300)
+}
+
+/**
+ * Start with the system (plan E51f). macOS and Windows: the login item, with
+ * "--hidden" when minimized. Linux: a .desktop file in the autostart folder
+ * (XDG_CONFIG_HOME respected), written or removed only here, when the
+ * setting changes or, if on, at start (so a moved AppImage still starts).
+ */
+function applyLoginItem({ atStart = false }: { atStart?: boolean } = {}): void {
+  const settings = getSettings()
+  if (process.platform !== 'linux') {
+    if (atStart && !settings.openAtLogin) return
+    // As the original: macOS takes only the switch; Windows passes --hidden.
+    app.setLoginItemSettings(
+      process.platform === 'darwin'
+        ? { openAtLogin: settings.openAtLogin }
+        : { openAtLogin: settings.openAtLogin, args: settings.startMinimized ? ['--hidden'] : [] }
+    )
+    return
+  }
+  const folder = join(process.env.XDG_CONFIG_HOME || join(app.getPath('home'), '.config'), 'autostart')
+  const file = join(folder, AUTOSTART_FILE_NAME)
+  try {
+    if (settings.openAtLogin) {
+      mkdirSync(folder, { recursive: true })
+      const exec = process.env.APPIMAGE || process.execPath
+      writeFileSync(file, autostartDesktopEntry({ exec, hidden: settings.startMinimized }), 'utf8')
+    } else if (!atStart) {
+      rmSync(file, { force: true })
+    }
+  } catch (error) {
+    console.warn('[main] could not update the autostart file:', error)
+  }
 }
 
 function createTray(): void {
@@ -374,7 +485,12 @@ function createTray(): void {
     }
     tray = new Tray(image.resize({ width: 18, height: 18 }))
     tray.setToolTip('ReaDo')
+    trayDay = formatDateKey(new Date())
     tray.setContextMenu(buildTrayMenu())
+    // At midnight "today" changes: build the menu again (plan E51g).
+    setInterval(() => {
+      if (formatDateKey(new Date()) !== trayDay) refreshTray()
+    }, 60_000).unref()
     tray.on('click', () => showMainWindow())
     tray.on('double-click', () => showMainWindow())
     console.info('[main] tray ready')
@@ -724,8 +840,7 @@ if (!gotTheLock) {
 
     enforceOfflineMode()
 
-    const settings = getSettings()
-    app.setLoginItemSettings({ openAtLogin: settings.openAtLogin })
+    applyLoginItem({ atStart: true })
 
     registerIpcHandlers({
       setBadge,
@@ -743,6 +858,8 @@ if (!gotTheLock) {
       shortcuts: () => shortcutStatus,
       setShortcut: (kind, accelerator) => setGlobalShortcut(kind, accelerator),
       showBackupFile: (path) => shell.showItemInFolder(path),
+      applyLoginItem: () => applyLoginItem(),
+      dataChanged: () => refreshTray(),
       pauseShortcuts: (paused) => {
         if (paused) globalShortcut.unregisterAll()
         else registerGlobalShortcuts()

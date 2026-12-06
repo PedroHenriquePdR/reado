@@ -4,6 +4,17 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Bandeja como a do Todoist e iniciar com o sistema no Linux (E51, parte 2)
+
+- **Bandeja:**
+  - Abrir o ReaDo e Adicionar tarefa (com os atalhos globais ao lado);
+  - as tarefas atrasadas e de hoje, com uma bolinha da cor da prioridade (até 10, depois "Ver todas"), com o título longo cortado em 50 caracteres;
+  - a navegação (só as visões que a barra lateral mostra) e Concluídas;
+  - Favoritos, Preferências, "Manter na bandeja" e Sair.
+  - Os textos acompanham o idioma, e o menu se atualiza quando as tarefas mudam e à meia-noite.
+- **Iniciar com o sistema no Linux:** o ReaDo grava um arquivo em `~/.config/autostart` (antes a opção não fazia nada no Linux).
+- **Iniciar minimizado:** com "Iniciar com o sistema" ligado, o ReaDo pode abrir só na bandeja, nos três sistemas. Sem bandeja, a janela abre mesmo assim.
+
 ### Menu da aplicação, zoom, impressão e janela no topo (E51, parte 1)
 
 - **Menu também no Linux e no Windows**, como o do Todoist:

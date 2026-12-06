@@ -4017,4 +4017,70 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('iniciar com o sistema no Linux grava o autostart, minimizado com --hidden (E51f)', async () => {
+    const profile = createProfile()
+    const xdg = path.join(profile, 'xdg')
+    const file = path.join(xdg, 'autostart', 'reado.desktop')
+    let handle = await launchApp(profile, { env: { XDG_CONFIG_HOME: xdg } })
+    try {
+      const preferences = await openPreferences(handle.page, 'Desktop')
+      await expect(preferences.getByRole('button', { name: 'Iniciar minimizado' })).toHaveCount(0)
+      await preferences.getByRole('button', { name: 'Iniciar com o sistema' }).click()
+      await expect.poll(() => existsSync(file)).toBe(true)
+      expect(readFileSync(file, 'utf8')).toMatch(/^Exec=".*rea-todoist"$/m)
+      await preferences.getByRole('button', { name: 'Iniciar minimizado' }).click()
+      await expect.poll(() => readFileSync(file, 'utf8')).toMatch(/^Exec=".*rea-todoist" --hidden$/m)
+      await closeApp(handle, true)
+
+      // Started as the autostart file does: the window stays hidden when
+      // there is a tray to open it from.
+      handle = await launchApp(profile, { env: { XDG_CONFIG_HOME: xdg }, extraArgs: ['--hidden'] })
+      const log = readFileSync(path.join(profile, 'logs', 'main.log'), 'utf8')
+      const visible = await handle.app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().some((window) => window.isVisible())
+      )
+      expect(visible).toBe(!log.includes('[main] tray ready'))
+
+      const again = await openPreferences(handle.page, 'Desktop')
+      await again.getByRole('button', { name: 'Iniciar com o sistema' }).click()
+      await expect.poll(() => existsSync(file)).toBe(false)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('bandeja como a do original: tarefas de hoje, navegação e favoritos (E51g)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app, profile } = handle
+      const log = () => readFileSync(path.join(profile, 'logs', 'main.log'), 'utf8')
+      await expect.poll(() => log().includes('[main] tray ready') || log().includes('failed to create tray')).toBe(true)
+      test.skip(!log().includes('[main] tray ready'), 'sem bandeja nesta sessão')
+      // The tray menu is built from a template: record the last one.
+      await app.evaluate(({ Menu }) => {
+        const build = Menu.buildFromTemplate.bind(Menu)
+        Menu.buildFromTemplate = (template) => {
+          const labels = template.map((item) => (item as { label?: string; type?: string }).label ?? (item as { type?: string }).type ?? '')
+          if (labels[0] === 'Abrir o ReaDo') (globalThis as { __trayLabels?: string[] }).__trayLabels = labels
+          return build(template)
+        }
+      })
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd
+        .getByRole('textbox', { name: 'Adicionar tarefa' })
+        .fill('Pagar a conta de luz da casa antes do vencimento do boleto mensal hoje p1')
+      await page.keyboard.press('Enter')
+      await expect(quickAdd).toBeHidden()
+      const trayLabels = () => app.evaluate(() => (globalThis as { __trayLabels?: string[] }).__trayLabels ?? [])
+      // Cut at a word within 50 characters, as the original.
+      await expect.poll(trayLabels).toContain('Pagar a conta de luz da casa antes do vencimento…')
+      const labels = await trayLabels()
+      expect(labels.slice(0, 2)).toEqual(['Abrir o ReaDo', 'Adicionar tarefa'])
+      expect(labels).toEqual(expect.arrayContaining(['Hoje', 'Caixa de entrada', 'Em breve', 'Concluídas', 'Favoritos', 'Manter na bandeja', 'Sair']))
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

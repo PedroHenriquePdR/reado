@@ -237,6 +237,8 @@ export interface AppSettings {
   /** Zoom level of the window (0 = original size) and keep it on top (plan E51b/e). */
   zoomLevel: number
   alwaysOnTop: boolean
+  /** Started with the system, open only in the tray (plan E51f; "--hidden"). */
+  startMinimized: boolean
 }
 
 /** Fixed views of the sidebar the person can hide (plan E50d). */
@@ -280,7 +282,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   backupIntervalHours: 6,
   backupKeep: 30,
   zoomLevel: 0,
-  alwaysOnTop: false
+  alwaysOnTop: false,
+  startMinimized: false
 }
 
 export interface Template {

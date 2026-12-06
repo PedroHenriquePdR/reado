@@ -453,7 +453,8 @@ export const settingsUpdateSchema = z
         sidebarCounts: z.boolean().optional(),
         completedSound: z.boolean().optional(),
         backupIntervalHours: z.union([z.literal(6), z.literal(12), z.literal(24)]).optional(),
-        backupKeep: z.number().int().min(1).max(365).optional()
+        backupKeep: z.number().int().min(1).max(365).optional(),
+        startMinimized: z.boolean().optional()
       })
       .strict()
   })

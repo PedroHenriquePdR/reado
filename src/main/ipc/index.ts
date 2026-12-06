@@ -151,6 +151,10 @@ export interface DesktopActions {
   /** Shows an automatic backup in the file manager (plan E27b). */
   showBackupFile: (path: string) => void
   pauseShortcuts: (paused: boolean) => void
+  /** Start with the system: login item, or the Linux autostart file (E51f). */
+  applyLoginItem: () => void
+  /** Data or settings changed: the tray menu is built again (E51g). */
+  dataChanged: () => void
   /** Opens userData/logs in the file manager; '' or the error text (E2d). */
   openLogs: () => Promise<string>
 }
@@ -207,11 +211,19 @@ function register(
  * Synchronous database write: runs in one transaction and becomes at most
  * one undo step (plan E30a), so a failure in the middle leaves nothing behind.
  */
+/** Called after every write (plan E51g: the tray lists today's tasks). */
+let afterWrite: () => void = () => undefined
+
 function registerWrite(channel: string, handler: (payload: unknown) => unknown): void {
-  register(channel, (payload) => atomic(() => handler(payload)))
+  register(channel, (payload) => {
+    const result = atomic(() => handler(payload))
+    afterWrite()
+    return result
+  })
 }
 
 export function registerIpcHandlers(desktop: DesktopActions): void {
+  afterWrite = () => desktop.dataChanged()
   register(IPC.bootstrap, () => getSnapshot(currentLocale()))
 
   registerWrite(IPC.taskCreate, (payload) => createTask(taskCreateSchema.parse(payload)))
@@ -300,9 +312,11 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.settingsUpdate, (payload) => {
     const patch = settingsUpdateSchema.parse(payload).patch
     const settings = updateSettings(patch)
-    if (patch.openAtLogin !== undefined) {
-      app.setLoginItemSettings({ openAtLogin: settings.openAtLogin })
+    if (patch.openAtLogin !== undefined || patch.startMinimized !== undefined) {
+      desktop.applyLoginItem()
     }
+    // The tray shows the sidebar's views and "Manter na bandeja" (E51g).
+    desktop.dataChanged()
     if (patch.autoBackup !== undefined || patch.backupFolder !== undefined) {
       runAutoBackup()
     }

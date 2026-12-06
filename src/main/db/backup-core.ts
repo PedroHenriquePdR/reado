@@ -114,7 +114,8 @@ export const MACHINE_LOCAL_SETTINGS = [
   'backupKeep',
   // Zoom and keep on top describe this window on this screen (E51).
   'zoomLevel',
-  'alwaysOnTop'
+  'alwaysOnTop',
+  'startMinimized'
 ] as const
 
 const LOCAL_SETTING_KEYS: ReadonlySet<string> = new Set(MACHINE_LOCAL_SETTINGS)

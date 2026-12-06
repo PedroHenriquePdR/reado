@@ -498,6 +498,15 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     checked={draft.openAtLogin}
                     onChange={(checked) => patch({ openAtLogin: checked })}
                   />
+                  {draft.openAtLogin ? (
+                    // As the original: open only in the tray at login (plan E51f).
+                    <ToggleRow
+                      label={t('preferences.startMinimized')}
+                      hint={t('preferences.startMinimizedHint')}
+                      checked={draft.startMinimized}
+                      onChange={(checked) => patch({ startMinimized: checked })}
+                    />
+                  ) : null}
                   {/* As the original's Desktop section: show / hide the app (plan E27a). */}
                   <ShortcutRecorder
                     label={t('preferences.shortcuts.showApp')}

@@ -114,6 +114,8 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
 | 8.1 | Ligar “Iniciar com o sistema” e reiniciar o Windows | O ReaDo abre sozinho. Gerenciador de Tarefas → Aplicativos de inicialização lista o ReaDo | | |
+| 8.2 | Ligar também “Iniciar minimizado” e reiniciar o Windows | O ReaDo fica só na bandeja; o ícone da bandeja abre a janela (E51f) | | |
+| 8.3 | Bandeja do Windows com tarefas para hoje (uma atrasada, uma P1 com título longo) | Abrir o ReaDo, Adicionar tarefa, "Atrasadas" e "Hoje" com as tarefas e a bolinha da prioridade, título longo cortado com "…", navegação, Favoritos, Preferências, Manter na bandeja e Sair (E51g) | | |
 
 ### 9. Arquivos, acentos e OneDrive
 

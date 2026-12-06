@@ -1838,4 +1838,22 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - Reproduzido com uma sonda e uma foto: a linha tinha `min-height: 94px`, mas número + 3 tarefas + "+N mais" pedem uns 110 px.
     - Agora o mínimo é 114 px, e o mês rola. Na foto depois da correção, o botão aparece. O defeito já existia em janelas mais baixas.
   - **Manual:** seção 7b da matriz (Windows), ainda não feita. O diálogo de impressão e a prévia não foram vistos de verdade aqui.
-- [ ] Próximo: E51, parte 2 (f, autostart no Linux e "Iniciar minimizado"; g, bandeja como a do original).
+- [x] E51, parte 2 (f, g), commit `feat: bandeja como a do Todoist e iniciar com o sistema no Linux (E51)`.
+  - **Original conferido** (pacote do app instalado, lido sem copiar):
+    - a bandeja tem: abrir (com o atalho de mostrar), adição rápida (não aparece no Linux), as tarefas de hoje agrupadas, com título desabilitado, ícone pela prioridade e título cortado em 50 caracteres numa palavra com "…", a navegação conforme a barra lateral, Concluídas, Favoritos (ou "Nenhum favorito"), Configurações, "Manter na bandeja" (caixa) e Sair;
+    - "iniciar com o sistema" usa o login item, com `--hidden` quando minimizado. No Linux isso não faz nada no original.
+  - **ReaDo:**
+    - `src/main/tray-menu.ts` (puro): `buildTrayTemplate`, `trayTaskTitle` e `priorityDotBitmap` (bolinhas próprias em BGRA, porque o main não tem canvas; nada do original);
+    - "Adicionar tarefa" fica também no Linux;
+    - até 10 tarefas, depois "Ver todas (N)", que leva a Hoje.
+  - **Remontagem:** `refreshTray` com espera de 300 ms, depois de cada escrita (`registerWrite` ganhou o gancho `afterWrite`), de mudar preferências, das importações (`broadcastTasksChanged`) e na virada do dia (verificação a cada 60 s).
+  - **`src/main/autostart.ts`** (puro): `.desktop` com `Exec` escapado pela especificação (aspas, crase, cifrão e barra, com escape duplo).
+    - O main grava o arquivo em `$XDG_CONFIG_HOME/autostart` (ou `~/.config/autostart`), usando `APPIMAGE` ou o executável.
+    - **Segurança dos dados do usuário:** o arquivo só é removido quando a pessoa desliga a opção. Na inicialização, só é regravado se a opção estiver ligada. Os E2E rodam com o HOME real, e uma remoção na inicialização apagaria o autostart verdadeiro; o E2E usa `XDG_CONFIG_HOME` no perfil temporário.
+  - **`startMinimized`** (local): com `--hidden`, a janela não aparece, mas só se a bandeja existe.
+  - **Testes:**
+    - unit: bandeja (ordem, tarefas, limite, visões escondidas, corte do título), bolinha e `.desktop`, vermelhos antes;
+    - 2 E2E: autostart gravado, `--hidden` e removido; e a bandeja montada com a tarefa de hoje cortada em 50 caracteres (o teste registra o último template, porque o Electron não expõe a bandeja).
+    - Nesta sessão a bandeja existe, então o caminho "janela escondida" foi testado de verdade.
+  - **Manual:** linhas 8.2 e 8.3 da matriz (Windows). O menu nativo da bandeja não foi visto em foto aqui.
+- [ ] Próximo: E27c2 (inglês completo e seletor de idioma).

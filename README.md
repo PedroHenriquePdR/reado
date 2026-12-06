@@ -96,6 +96,8 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 ### Desktop
 
 - Menu da aplicação também no Linux e no Windows (Arquivo, Editar, Exibir, Janela e Ajuda), zoom com `Ctrl+=`/`Ctrl+-`/`Ctrl+0` (guardado), imprimir a visão (`Ctrl+P`), voltar e avançar entre visões (`Alt+←`/`Alt+→`) e manter a janela no topo (`Ctrl+F11`), como no Todoist.
+- Bandeja como a do Todoist: abrir, adicionar tarefa, as tarefas de hoje e atrasadas (com a prioridade), navegação, favoritos, preferências, “Manter na bandeja” e sair.
+- Iniciar com o sistema também no Linux (arquivo em `~/.config/autostart`) e “Iniciar minimizado” (só na bandeja), nos três sistemas.
 - Tray, “ficar na bandeja”, badge (no Windows, o selo no ícone da barra de tarefas) e deep links `reado://`: visões (`today`, `inbox`, `upcoming`, `productivity`, `completed`, `archive`, `activity`), itens (`task/<id>`, `project/<id>`, `section/<id>`, `label/<id>`, `filter/<id>`), `search?query=`, `preferences` e `quick-add` (aceita `content`, `description`, `date` e `priority`, como o `openquickadd` do Todoist).
 - Quick add global com `Ctrl+Space` em janela própria (ou `Ctrl+Shift+Space`, se o primeiro estiver ocupado). Em Preferências → Desktop dá para gravar outro atalho e um atalho para mostrar ou ocultar o ReaDo, como no Todoist.
 - Teclado em tudo: ↑/↓ entre tarefas, Enter abre, `Ctrl+Enter` conclui, `1`–`4` prioridade, `D` data, `M` mover, e ajuda integrada (`?`).

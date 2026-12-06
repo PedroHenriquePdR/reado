@@ -858,6 +858,19 @@ export const ptBR = {
     window: { title: 'Janela', minimize: 'Minimizar', onTop: 'Manter no topo' },
     help: { title: 'Ajuda', shortcuts: 'Atalhos de teclado', logs: 'Registros do app', about: 'Sobre o {name}' }
   },
+  tray: {
+    open: 'Abrir o ReaDo',
+    quickAdd: 'Adicionar tarefa',
+    overdue: 'Atrasadas',
+    today: 'Hoje',
+    seeAll: { one: 'Ver todas ({count})', other: 'Ver todas ({count})' },
+    completed: 'Concluídas',
+    favorites: 'Favoritos',
+    noFavorites: 'Nenhum favorito',
+    preferences: 'Preferências',
+    stayInTray: 'Manter na bandeja',
+    quit: 'Sair'
+  },
   badge: {
     tooltip: { one: 'ReaDo — 1 tarefa para hoje', other: 'ReaDo — {count} tarefas para hoje' },
     overlay: { one: '1 tarefa para hoje', other: '{count} tarefas para hoje' }
@@ -867,6 +880,8 @@ export const ptBR = {
     invalid: 'Link do ReaDo não reconhecido.'
   },
   preferences: {
+    startMinimized: 'Iniciar minimizado',
+    startMinimizedHint: 'Ao iniciar com o sistema, o ReaDo fica só na bandeja.',
     shortcuts: {
       showApp: 'Mostrar / ocultar o ReaDo',
       quickAdd: 'Adicionar tarefa de qualquer lugar',

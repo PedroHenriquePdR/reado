@@ -856,6 +856,19 @@ export const en: Catalog = {
     window: { title: 'Window', minimize: 'Minimize', onTop: 'Keep on top' },
     help: { title: 'Help', shortcuts: 'Keyboard shortcuts', logs: 'App logs', about: 'About {name}' }
   },
+  tray: {
+    open: 'Open ReaDo',
+    quickAdd: 'Add task',
+    overdue: 'Overdue',
+    today: 'Today',
+    seeAll: { one: 'See all ({count})', other: 'See all ({count})' },
+    completed: 'Completed',
+    favorites: 'Favorites',
+    noFavorites: 'No favorites',
+    preferences: 'Preferences',
+    stayInTray: 'Keep in tray',
+    quit: 'Quit'
+  },
   badge: {
     tooltip: { one: 'ReaDo — 1 task for today', other: 'ReaDo — {count} tasks for today' },
     overlay: { one: '1 task for today', other: '{count} tasks for today' }
@@ -865,6 +878,8 @@ export const en: Catalog = {
     invalid: 'ReaDo link not recognized.'
   },
   preferences: {
+    startMinimized: 'Start minimized',
+    startMinimizedHint: 'When it starts with the system, ReaDo stays in the tray.',
     shortcuts: {
       showApp: 'Show / hide ReaDo',
       quickAdd: 'Add a task from anywhere',

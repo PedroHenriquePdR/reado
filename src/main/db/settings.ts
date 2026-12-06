@@ -86,6 +86,7 @@ export function getSettings(): AppSettings {
   const backupKeep = parseValue<unknown>(map.get('backupKeep') ?? '30', 30)
   const zoomLevel = parseValue<unknown>(map.get('zoomLevel') ?? '0', 0)
   const alwaysOnTop = parseValue(map.get('alwaysOnTop') ?? 'false', DEFAULTS.alwaysOnTop)
+  const startMinimized = parseValue(map.get('startMinimized') ?? 'false', DEFAULTS.startMinimized)
 
   return {
     language: language === 'system' || language === 'en' ? language : 'pt-BR',
@@ -141,7 +142,8 @@ export function getSettings(): AppSettings {
     backupKeep:
       typeof backupKeep === 'number' && Number.isInteger(backupKeep) && backupKeep >= 1 && backupKeep <= 365 ? backupKeep : 30,
     zoomLevel: typeof zoomLevel === 'number' && Number.isFinite(zoomLevel) ? Math.min(5, Math.max(-3, zoomLevel)) : 0,
-    alwaysOnTop: alwaysOnTop === true
+    alwaysOnTop: alwaysOnTop === true,
+    startMinimized: startMinimized === true
   }
 }
 
