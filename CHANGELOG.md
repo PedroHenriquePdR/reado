@@ -4,6 +4,15 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Preferências gerais do Todoist: as regras (E50, parte 1)
+
+- **Página inicial:** o ReaDo passa a abrir em Hoje, como o Todoist, e `g h` vai para a página inicial. Dá para escolher outra visão, projeto, etiqueta ou filtro.
+- **Próxima semana e fim de semana:** "próxima semana" agora é a segunda-feira da semana seguinte, como no original (antes, +7 dias). O dia da próxima semana e o do fim de semana podem ser trocados, e valem no Adicionar tarefa e nos menus de agendar.
+- **Formato da data:** "3/2" é 3 de fevereiro (dia antes do mês) ou 2 de março (mês antes do dia), conforme a preferência. Antes "3/2" não era reconhecido. Uma fração no meio do texto ("Comer 1/2 pizza") continua sendo só texto.
+- **Barra lateral:** as visões fixas podem ser escondidas, e os números, desligados.
+- **Som ao concluir:** um som curto, próprio do ReaDo, ao concluir uma tarefa (ligado por padrão, como no original).
+- As opções aparecem nas Preferências, com o novo diálogo, na próxima parte.
+
 ## [0.8.0] — 2026-12-06
 
 ### Conferido com um export real do Todoist

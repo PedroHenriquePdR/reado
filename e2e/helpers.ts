@@ -56,11 +56,13 @@ export interface LaunchOptions {
   language?: 'pt-BR' | 'en'
   /** More command-line arguments, such as a file to open (plan E19b). */
   extraArgs?: string[]
+  /** Stay on the start page (Today since E50c) instead of the Inbox. */
+  keepStartPage?: boolean
 }
 
 export async function launchApp(
   profile = createProfile(),
-  { language = 'pt-BR', extraArgs = [] }: LaunchOptions = {}
+  { language = 'pt-BR', extraArgs = [], keepStartPage = false }: LaunchOptions = {}
 ): Promise<AppHandle> {
   const app = await electron.launch({
     executablePath: packagedExecutable(),
@@ -71,11 +73,16 @@ export async function launchApp(
     const page = await app.firstWindow()
     await page.waitForLoadState('domcontentloaded')
     await expect(page.locator('html')).toHaveAttribute('lang', language)
-    await expect(
-      page
-        .getByRole('navigation', { name: MAIN_NAVIGATION[language] })
-        .getByRole('button', { name: new RegExp(`^${INBOX_TITLE[language]}`) })
-    ).toBeVisible()
+    const inbox = page
+      .getByRole('navigation', { name: MAIN_NAVIGATION[language] })
+      .getByRole('button', { name: new RegExp(`^${INBOX_TITLE[language]}`) })
+    await expect(inbox).toBeVisible()
+    // The app opens on Today (the original's start page, E50c); the suite
+    // starts from the Inbox, as a person who clicks it.
+    if (!keepStartPage) {
+      await inbox.click()
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    }
     return { app, page, profile }
   } catch (error) {
     // The caller never gets a handle to close: close here, or the app keeps

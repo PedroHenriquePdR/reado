@@ -1,3 +1,5 @@
+import { playCompleteSound } from '../lib/sound'
+import { startPageView } from '../lib/startPage'
 import { goalReached } from '../lib/productivity'
 import { create } from 'zustand'
 import { projectDescendantIds } from '@shared/project-tree'
@@ -454,7 +456,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         settings: snapshot.settings,
         locale: snapshot.locale,
         recurringCompletedToday: snapshot.recurringCompletedToday,
-        collapsedTaskIds: keepCollapsed(get().collapsedTaskIds, snapshot.tasks)
+        collapsedTaskIds: keepCollapsed(get().collapsedTaskIds, snapshot.tasks),
+        // The "Página inicial" preference (plan E50c; Today by default).
+        activeView: startPageView(snapshot.settings.startPage, snapshot.projects, snapshot.labels, snapshot.filters)
       })
       void get().refreshHistoryStatus()
       // Once per installation: saved filters whose query reads differently
@@ -933,6 +937,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       // A recurring completion advanced the task and its subtasks and logged
       // a completion shown under "Concluídas": reload everything.
       if (task.isRecurring && completed) void get().refresh()
+      if (completed && get().settings.completedSound) playCompleteSound()
       if (completed) void get().notifyUndoable(await completionMessage(get().settings, (productivity) => set({ productivity })))
       else void get().refreshHistoryStatus()
       return task

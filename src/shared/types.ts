@@ -216,7 +216,23 @@ export interface AppSettings {
   karmaEnabled: boolean
   /** A celebration when a goal is met. */
   celebrations: boolean
+  /** Numeric dates: day first or month first (plan E50a; the original's "Formato da data"). */
+  dateFormat: 'dmy' | 'mdy'
+  /** "Próxima semana" and "Fim de semana" days, 1 = Monday … 7 = Sunday (plan E50b). */
+  nextWeekDay: Weekday
+  weekendStartDay: Weekday
+  /** The view the app opens on, and where g h goes (plan E50c): 'today', 'project:<id>'… */
+  startPage: string
+  /** Fixed views hidden in the sidebar, and whether it shows counts (plan E50d). */
+  sidebarHidden: SidebarView[]
+  sidebarCounts: boolean
+  /** A sound when a task is completed (plan E50e; the original's "Efeitos sonoros"). */
+  completedSound: boolean
 }
+
+/** Fixed views of the sidebar the person can hide (plan E50d). */
+export const SIDEBAR_VIEWS = ['inbox', 'today', 'upcoming', 'productivity', 'archive'] as const
+export type SidebarView = (typeof SIDEBAR_VIEWS)[number]
 
 export const DEFAULT_SETTINGS: AppSettings = {
   language: 'pt-BR',
@@ -241,7 +257,15 @@ export const DEFAULT_SETTINGS: AppSettings = {
   vacationMode: false,
   vacationPeriods: [],
   karmaEnabled: true,
-  celebrations: true
+  celebrations: true,
+  // The original's defaults keep ReaDo's behaviour (plan E50).
+  dateFormat: 'dmy',
+  nextWeekDay: 1,
+  weekendStartDay: 6,
+  startPage: 'today',
+  sidebarHidden: [],
+  sidebarCounts: true,
+  completedSound: true
 }
 
 export interface Template {

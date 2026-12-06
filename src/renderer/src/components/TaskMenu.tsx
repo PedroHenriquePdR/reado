@@ -74,6 +74,10 @@ export function TaskMenu({
   onIdle,
   startWith
 }: TaskMenuProps): React.JSX.Element {
+  // "Próxima semana" and "Fim de semana" of the preferences (plan E50b).
+  const nextWeekDay = useAppStore((state) => state.settings.nextWeekDay)
+  const weekendStartDay = useAppStore((state) => state.settings.weekendStartDay)
+  const schedulePrefs = { nextWeekDay, weekendStartDay }
   const t = useT()
   const now = useClock()
   const tasks = useAppStore((state) => state.tasks)
@@ -105,7 +109,7 @@ export function TaskMenu({
   const weekday = new Intl.DateTimeFormat(t.language, { weekday: 'short' })
   const schedule: MenuEntry[] = [
     ...QUICK_SCHEDULES.map((option) => {
-      const day = quickScheduleDate(option, now, startOfWeek)
+      const day = quickScheduleDate(option, now, startOfWeek, schedulePrefs)
       return {
         id: option,
         label: t(QUICK_KEYS[option]),

@@ -1,3 +1,4 @@
+import { SIDEBAR_VIEWS } from '@shared/types'
 import { LIMITS } from '@shared/limits'
 import type { Weekday } from '@shared/goals'
 import type { ActivityKind } from '@shared/types'
@@ -442,7 +443,14 @@ export const settingsUpdateSchema = z
           .optional(),
         vacationMode: z.boolean().optional(),
         karmaEnabled: z.boolean().optional(),
-        celebrations: z.boolean().optional()
+        celebrations: z.boolean().optional(),
+        dateFormat: z.enum(['dmy', 'mdy']).optional(),
+        nextWeekDay: z.number().int().min(1).max(7).transform((day) => day as Weekday).optional(),
+        weekendStartDay: z.number().int().min(1).max(7).transform((day) => day as Weekday).optional(),
+        startPage: z.string().regex(/^(inbox|today|upcoming|(project|label|filter):[\w-]{1,100})$/).optional(),
+        sidebarHidden: z.array(z.enum(SIDEBAR_VIEWS)).max(SIDEBAR_VIEWS.length).optional(),
+        sidebarCounts: z.boolean().optional(),
+        completedSound: z.boolean().optional()
       })
       .strict()
   })

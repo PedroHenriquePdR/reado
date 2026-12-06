@@ -1,7 +1,7 @@
 import { formatDateKey } from '@shared/date'
 import { toggleVacation, type VacationPeriod, type Weekday } from '@shared/goals'
 import { eq } from 'drizzle-orm'
-import { DEFAULT_SETTINGS, type AppSettings } from '@shared/types'
+import { DEFAULT_SETTINGS, SIDEBAR_VIEWS, type AppSettings } from '@shared/types'
 import { normalizeViewOptionsMap } from '@shared/view-options'
 import { getDatabase, getSqlite } from './database'
 import { settings } from './schema'
@@ -14,6 +14,11 @@ function parseValue<T>(raw: string, fallback: T): T {
   } catch {
     return fallback
   }
+}
+
+/** A weekday 1–7 (Monday first), or the default. */
+function weekdayValue(value: unknown, fallback: Weekday): Weekday {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 7 ? (value as Weekday) : fallback
 }
 
 /** A goal: a whole number from 0 (off) to 10,000; anything else, the default. */
@@ -62,6 +67,13 @@ export function getSettings(): AppSettings {
   const vacationPeriods = parseValue<unknown>(map.get('vacationPeriods') ?? '[]', [])
   const karmaEnabled = parseValue(map.get('karmaEnabled') ?? 'true', DEFAULTS.karmaEnabled)
   const celebrations = parseValue(map.get('celebrations') ?? 'true', DEFAULTS.celebrations)
+  const dateFormat = parseValue<unknown>(map.get('dateFormat') ?? '"dmy"', 'dmy')
+  const nextWeekDay = parseValue<unknown>(map.get('nextWeekDay') ?? '1', 1)
+  const weekendStartDay = parseValue<unknown>(map.get('weekendStartDay') ?? '6', 6)
+  const startPage = parseValue<unknown>(map.get('startPage') ?? '"today"', 'today')
+  const sidebarHidden = parseValue<unknown>(map.get('sidebarHidden') ?? '[]', [])
+  const sidebarCounts = parseValue(map.get('sidebarCounts') ?? 'true', DEFAULTS.sidebarCounts)
+  const completedSound = parseValue(map.get('completedSound') ?? 'true', DEFAULTS.completedSound)
 
   return {
     language: language === 'system' || language === 'en' ? language : 'pt-BR',
@@ -101,7 +113,16 @@ export function getSettings(): AppSettings {
         )
       : [],
     karmaEnabled: karmaEnabled !== false,
-    celebrations: celebrations !== false
+    celebrations: celebrations !== false,
+    dateFormat: dateFormat === 'mdy' ? 'mdy' : 'dmy',
+    nextWeekDay: weekdayValue(nextWeekDay, 1),
+    weekendStartDay: weekdayValue(weekendStartDay, 6),
+    startPage: typeof startPage === 'string' && /^(inbox|today|upcoming|(project|label|filter):[\w-]{1,100})$/.test(startPage) ? startPage : 'today',
+    sidebarHidden: Array.isArray(sidebarHidden)
+      ? SIDEBAR_VIEWS.filter((view) => sidebarHidden.includes(view))
+      : [],
+    sidebarCounts: sidebarCounts !== false,
+    completedSound: completedSound !== false
   }
 }
 

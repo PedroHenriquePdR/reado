@@ -9,6 +9,7 @@ import { monthGrid, shiftDay, shiftMonth, weekdayNames } from '../lib/calendarGr
 import { formatDue } from '../lib/format'
 import { useT } from '../lib/useT'
 import { Popover } from './Popover'
+import { useAppStore } from '../store/appStore'
 import styles from './DueDatePicker.module.css'
 import type { DurationUnit } from '@shared/types'
 import { DURATION_CHOICES, formatDuration } from '../lib/duration'
@@ -72,6 +73,10 @@ export function DueDatePicker({
   dayOnly = false,
   duration
 }: DueDatePickerProps): React.JSX.Element | null {
+  // "Próxima semana" and "Fim de semana" of the preferences (plan E50b).
+  const nextWeekDay = useAppStore((state) => state.settings.nextWeekDay)
+  const weekendStartDay = useAppStore((state) => state.settings.weekendStartDay)
+  const schedulePrefs = { nextWeekDay, weekendStartDay }
   const t = useT()
   const previewId = useId()
   const todayKey = formatDateKey(now)
@@ -225,7 +230,7 @@ export function DueDatePicker({
 
       <div className={styles.quick}>
         {QUICK_SCHEDULES.map((option) => {
-          const day = quickScheduleDate(option, now, startOfWeek)
+          const day = quickScheduleDate(option, now, startOfWeek, schedulePrefs)
           return (
             <button
               key={option}

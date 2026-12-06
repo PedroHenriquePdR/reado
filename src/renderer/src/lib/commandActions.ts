@@ -1,3 +1,4 @@
+import { startPageView } from './startPage'
 import { useAppStore } from '../store/appStore'
 import type { CommandId } from './commands'
 import { quickAddDefaults } from './viewDefaults'
@@ -41,7 +42,8 @@ export function runGlobalCommand(id: CommandId): boolean {
       return true
     // The original's home view is Today unless changed (E50 brings the choice).
     case 'goHome':
-      state.setActiveView({ type: 'today' })
+      // The start page of the preferences (plan E50c).
+      state.setActiveView(startPageView(state.settings.startPage, state.projects, state.labels, state.filters))
       return true
     case 'goCompleted':
       state.setActiveView({ type: 'completed' })

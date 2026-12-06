@@ -1721,3 +1721,28 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - a data do comentário no `note`;
     - a data absoluta em ISO, enquanto o original escreve "Dez 31". As duas voltam pela importação.
 - [x] Release v0.8.0 publicada a pedido do mantenedor (06/12/2026). M7 da v0.8.0 pendente.
+- [x] Início da v0.9.0 (branch `release/v0.9.0`).
+- [x] E50, parte 1 (regras), commit `feat: preferências gerais do Todoist, as regras (E50)`.
+  - **Original conferido** (Configurações → Geral, só leitura):
+    - Página inicial;
+    - Data e Hora: fuso, formato da hora, formato da data (MM/DD ou DD/MM), começo da semana, próxima semana e fim de semana;
+    - Reconhecimento inteligente de datas, Efeitos sonoros e, em Avançado, Redefinir subtarefas;
+    - o diálogo tem dois painéis (seções à esquerda, com busca) e aplica na hora, sem botão Salvar (parte 2).
+  - **`schedule.ts`:** `nextWeekDate` (o dia escolhido da semana seguinte, contada pelo `startOfWeek`) e `weekendDate`.
+    - Usados pelo `quickScheduleDate` e pelo parser. O parser ganhou "next week" e "weekend" antes do chrono.
+    - **Mudança:** "próxima semana" deixou de ser +7 dias e passou a ser a segunda seguinte, como a ajuda do original. Dois testes antigos mudaram por isso.
+  - **`extractNumericDate`:** "d/m" ou "m/d" pelo `dateFormat`, e tenta a outra ordem quando a data é impossível.
+    - Uma fração seguida de palavra comum fica no texto, para manter a precisão do E33 ("Comer 1/2 pizza").
+    - Antes, "3/2" não era reconhecido.
+  - **Preferências portáteis** (checklist de setting): `dateFormat`, `nextWeekDay`, `weekendStartDay`, `startPage` (padrão Hoje, a doc do original), `sidebarHidden`, `sidebarCounts` e `completedSound`.
+  - **Interface:**
+    - o `initialize` e o `g h` usam `startPageView`; um projeto que sumiu leva a Hoje;
+    - a barra lateral esconde as visões e as contagens;
+    - `playCompleteSound` toca um som próprio por Web Audio, sem arquivo do original.
+  - **E2E:** o `launchApp` passou a clicar na Caixa de entrada depois de abrir, como uma pessoa faria, para a suíte não mudar de sentido. `keepStartPage` mantém Hoje.
+  - **Testes:**
+    - 4 unit × 5 fusos das datas e 1 da página inicial;
+    - 2 db das preferências;
+    - 1 E2E: abre em Hoje e `g h` volta para lá;
+    - todos vermelhos antes.
+- [ ] Próximo: E50, parte 2 (o diálogo de Preferências de dois painéis do original).

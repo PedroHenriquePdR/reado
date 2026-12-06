@@ -1774,6 +1774,8 @@ test.describe('ReaDo empacotado', () => {
       expect(outcome.beforeArchived).toBe(true)
 
       await page.reload()
+      // The app reopens on its start page (Today, E50c): to the Inbox, as a person.
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Caixa de entrada/ }).click()
       await expect(page.getByRole('heading', { name: 'Caixa de entrada', exact: true })).toBeVisible()
       await expect(page.getByText('Restaurada sozinha E2E', { exact: true })).toBeVisible()
     } finally {
@@ -2612,7 +2614,8 @@ test.describe('ReaDo empacotado', () => {
     const profile = createProfile()
     const file = path.join(profile, 'proposta-e2e.txt')
     writeFileSync(file, 'conteúdo', 'utf8')
-    const handle = await launchApp(profile, { extraArgs: [file] })
+    // The quick add opens over the start page (Today, E50c): stay there.
+    const handle = await launchApp(profile, { extraArgs: [file], keepStartPage: true })
     try {
       const { page } = handle
       const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
@@ -2621,6 +2624,8 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Enter')
       await expect(dialog).toBeHidden()
 
+      // The task went to the Inbox (no date): open it there.
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Caixa de entrada/ }).click()
       const panel = await openPanel(page, 'Ler proposta E2E')
       await expect(panel.getByRole('button', { name: /proposta-e2e\.txt/ })).toBeVisible()
     } finally {
@@ -3753,6 +3758,21 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('menuitem', { name: 'Ações do projeto' }).click()
       await page.getByRole('menuitem', { name: 'Duplicar' }).click()
       await expectToast(page, 'Projeto duplicado')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('o app abre em Hoje, a página inicial do original (E50c)', async () => {
+    const handle = await launchApp(undefined, { keepStartPage: true })
+    try {
+      await expect(handle.page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+      // g h goes to the start page too.
+      await handle.page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Caixa de entrada/ }).click()
+      await handle.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await handle.page.keyboard.press('g')
+      await handle.page.keyboard.press('h')
+      await expect(handle.page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }
