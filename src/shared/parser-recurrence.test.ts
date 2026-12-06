@@ -56,3 +56,11 @@ describe('recorrências que o original recusa (E48c)', () => {
     expect(issues('Gym every monday at 8pm')).not.toContain('recurrenceUnsupported')
   })
 })
+
+describe('every N workday (E48b)', () => {
+  it('a cada 3 dias úteis / every 3 workdays', () => {
+    expect(rec('Relatório a cada 3 dias úteis')).toMatchObject({ content: 'Relatório', rule: 'FREQ=DAILY;INTERVAL=3;BYDAY=MO,TU,WE,TH,FR', date: '2026-12-07' })
+    expect(rec('Report every 3 workdays')).toMatchObject({ content: 'Report', rule: 'FREQ=DAILY;INTERVAL=3;BYDAY=MO,TU,WE,TH,FR' })
+    expect(rec('Report every 3 workday')).toMatchObject({ rule: 'FREQ=DAILY;INTERVAL=3;BYDAY=MO,TU,WE,TH,FR' })
+  })
+})

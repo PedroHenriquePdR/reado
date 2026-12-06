@@ -936,7 +936,7 @@ Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
 - **Idioma de datas separado do idioma da interface** (`dateist_lang`).
 - **Visão "Filtros e Etiquetas"** (`g v`) — no ReaDo, filtros e etiquetas ficam só na barra lateral.
 - **Fuso fixo efetivo** — contraria a decisão 17; só se aparecer necessidade real.
-- **"every N workday" como intervalo** ("every 3 workday" = de 3 em 3 dias úteis a partir de hoje, pela ajuda; E48b) — o RRULE não expressa isso, então pede uma regra própria no motor e no calendário. O "3rd workday" sem recorrência também não está documentado.
+- **"3rd workday" sem recorrência** — não está documentado na ajuda do original.
 
 ## Verificação
 
@@ -1695,4 +1695,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - `due.timezone` fica no `dueTimezone` como informação (decisão 17); a hora já vira local;
     - o `CreateTaskInput` ganhou os dois campos opcionais. O zod do IPC não os aceita, então só a importação usa.
   - **Testes:** 1 unit dos relatórios e 1 db da importação, vermelhos antes.
+- [x] "every N workday" (saiu do Backlog), commit `feat: recorrência de N em N dias úteis (E48)`.
+  - "a cada 3 dias úteis" / "every 3 workdays" é `FREQ=DAILY;INTERVAL=N;BYDAY=MO,TU,WE,TH,FR`. O parser nunca gerava essa combinação, porque dia útil simples é `WEEKLY`, então nada salvo muda de sentido.
+  - O motor trata essa forma à parte (`workdayStep`/`addWorkdays`): a série fica ancorada na data e pula N dias úteis até passar de hoje; com `every!`, conta de hoje.
+  - Todo o calendário passa pelo `nextOccurrence`, então não há outro lugar que use o rrule direto.
+  - **Testes:** 2 do motor e 1 do parser, × 5 fusos, vermelhos antes.
 - [ ] Próximo: M7 da v0.8.0 (manual, no Windows) e a release v0.8.0 (só com o OK do mantenedor). Ainda depende do export real: a célula vazia de PRIORITY no CSV.

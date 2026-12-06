@@ -377,6 +377,20 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
       }
     },
     {
+      // "a cada 3 dias úteis", "every 3 workdays": every N working days
+      // from today (Todoist help: "every 3 workday"); plan E48b.
+      regex: words('a\\s+cada!?\\s+(\\d{1,3})\\s+dias\\s+[uú]teis|every!?\\s+(\\d{1,3})\\s+(?:workdays?|working\\s+days|business\\s+days)'),
+      build: (match) => {
+        const interval = Math.max(1, Number(match[1] ?? match[2]))
+        const day = startOfDay(now)
+        return {
+          // Every 1 working day is the plain working-days rule.
+          rrule: interval === 1 ? 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' : `FREQ=DAILY;INTERVAL=${interval};BYDAY=MO,TU,WE,TH,FR`,
+          dueDate: day.getDay() === 0 || day.getDay() === 6 ? nextBusinessDay(now) : day
+        }
+      }
+    },
+    {
       regex: words('tod[oa]\\s+trimestre|a\\s+cada\\s+trimestre|trimestralmente|every!?\\s+quarter|quarterly'),
       build: () => ({ rrule: 'FREQ=MONTHLY;INTERVAL=3', dueDate: startOfDay(now) })
     },

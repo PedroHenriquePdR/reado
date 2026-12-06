@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### De N em N dias úteis
+
+- **"a cada 3 dias úteis" / "every 3 workdays":** como no Todoist, repete de 3 em 3 dias úteis, sem contar sábado e domingo.
+
 ### Relatórios da Atividade e ordem do dia na importação
 
 - **Relatórios prontos:** o título da Atividade virou um menu, como no Todoist: Todas as atividades, Minhas tarefas concluídas, Tarefas adicionadas recentemente e Tarefas concluídas recentemente.

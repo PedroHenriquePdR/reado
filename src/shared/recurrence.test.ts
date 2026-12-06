@@ -181,3 +181,19 @@ describe('recorrência por hora (E48b)', () => {
     expect(rruleProblem('FREQ=MINUTELY')).not.toBeNull()
   })
 })
+
+/** "every 3 workday" (Todoist help): every 3 working days from the date. */
+describe('de N em N dias úteis (E48b)', () => {
+  const rule = 'FREQ=DAILY;INTERVAL=3;BYDAY=MO,TU,WE,TH,FR'
+  it('pula N dias úteis, sem contar sábado e domingo', () => {
+    // Monday 7th → Thursday 10th → Tuesday 15th.
+    const monday = new Date(2026, 11, 7, 10)
+    expect(nextOccurrence({ dueDate: '2026-12-07', dueDatetime: null, rrule: rule, now: monday })?.dueDate).toBe('2026-12-10')
+    expect(nextOccurrence({ dueDate: '2026-12-10', dueDatetime: null, rrule: rule, now: new Date(2026, 11, 10, 10) })?.dueDate).toBe('2026-12-15')
+  })
+  it('atrasada vai para o futuro; com every!, conta de hoje', () => {
+    // The series stays anchored at its date (12-01, 12-04, 12-09…), as the other rules.
+    expect(nextOccurrence({ dueDate: '2026-12-01', dueDatetime: null, rrule: rule, now: new Date(2026, 11, 7, 10) })?.dueDate).toBe('2026-12-09')
+    expect(nextOccurrence({ dueDate: '2026-12-01', dueDatetime: null, rrule: rule, mode: 'completion', now: new Date(2026, 11, 11, 10) })?.dueDate).toBe('2026-12-16')
+  })
+})
