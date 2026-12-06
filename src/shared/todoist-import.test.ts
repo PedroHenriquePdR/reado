@@ -5,7 +5,8 @@ import {
   mapTodoistPriority,
   parseTodoistCsv,
   parseTodoistDueValue,
-  parseTodoistJson
+  parseTodoistJson,
+  TODOIST_INBOX
 } from './todoist-import'
 
 describe('importação Todoist CSV', () => {
@@ -177,5 +178,61 @@ describe('CSV: DATE pelo parser do Adicionar tarefa (E35a)', () => {
     }
     expect(codeOf('')).toBe('todoist.empty')
     expect(codeOf('TYPE,NAME\ntask,x\n')).toBe('todoist.noContentColumn')
+  })
+})
+
+/** Plan E35b, part 1: projects, sections and labels of the Sync API export. */
+describe('importação completa: projetos, seções e etiquetas (E35b)', () => {
+  const sync = (patch: Record<string, unknown> = {}) =>
+    JSON.stringify({
+      projects: [
+        { id: 'inbox', name: 'Inbox', inbox_project: true },
+        { id: 'a', name: 'Casa', color: 'blue', is_favorite: true, view_style: 'board' },
+        { id: 'b', name: 'Cozinha', parent_id: 'a', view_style: 'calendar' },
+        { id: 'c', name: 'Armários', parent_id: 'b', icon: 'kitchen' },
+        { id: 'd', name: 'Gavetas', parent_id: 'c' },
+        { id: 'e', name: 'Talheres', parent_id: 'd' }
+      ],
+      sections: [
+        { id: 's1', project_id: 'a', name: 'Feito', is_archived: true },
+        { id: 's2', project_id: 'inbox', name: 'Triagem' }
+      ],
+      labels: [
+        { id: 'l1', name: 'urgente', color: 'red', item_order: 2, is_favorite: true },
+        { id: 'l2', name: 'casa', color: 'green', item_order: 1 }
+      ],
+      items: [
+        { id: 't1', content: 'Na entrada', project_id: 'inbox', section_id: 's2' },
+        { id: 't2', content: 'Na gaveta', project_id: 'e', labels: ['urgente'] }
+      ],
+      ...patch
+    })
+
+  it('a Caixa de entrada do Todoist vira a do ReaDo, sem projeto novo nem seção', () => {
+    const data = parseTodoistJson(sync())
+    expect(data.projects.map((project) => project.name)).not.toContain('Inbox')
+    const inboxTask = data.tasks.find((task) => task.content === 'Na entrada')
+    expect(inboxTask).toMatchObject({ projectKey: TODOIST_INBOX, sectionKey: null })
+    expect(data.sections.map((section) => section.name)).not.toContain('Triagem')
+    expect(data.warnings).toContainEqual({ code: 'inboxSections', count: 1 })
+  })
+
+  it('subprojetos com o pai, favorito, layout e os avisos de calendário e ícone', () => {
+    const data = parseTodoistJson(sync())
+    const byName = new Map(data.projects.map((project) => [project.name, project]))
+    expect(byName.get('Casa')).toMatchObject({ parentKey: null, isFavorite: true, viewStyle: 'board' })
+    expect(byName.get('Cozinha')).toMatchObject({ parentKey: byName.get('Casa')!.key, viewStyle: 'list' })
+    expect(data.warnings).toContainEqual({ code: 'viewStyleChanged', project: 'Cozinha', style: 'calendar' })
+    expect(data.warnings).toContainEqual({ code: 'projectIcon', project: 'Armários' })
+  })
+
+  it('seção arquivada entra arquivada, e as etiquetas vêm com cor, ordem e favorito', () => {
+    const data = parseTodoistJson(sync())
+    expect(data.sections.find((section) => section.name === 'Feito')).toMatchObject({ archived: true })
+    expect(data.skipped.archived).toBe(0)
+    expect(data.labels).toEqual([
+      { name: 'casa', color: 'green', order: 1, isFavorite: false },
+      { name: 'urgente', color: 'red', order: 2, isFavorite: true }
+    ])
   })
 })

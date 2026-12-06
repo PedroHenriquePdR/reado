@@ -1,12 +1,13 @@
 /**
  * Project hierarchy (plan E16): pure rules shared by the main process and
- * the renderer. Subprojects go up to three levels (decision 8). Stored data
+ * the renderer. A project and three levels of subprojects, as the original
+ * (decision 19; decision 8 had two). Stored data
  * is never trusted to be acyclic: a project whose parent is missing, or
  * that sits in a cycle, is shown at the top level.
  */
 
-/** Levels of a project tree: a top-level project is level 1. */
-export const MAX_PROJECT_LEVELS = 3
+/** Levels of a project tree: a top-level project is level 1 (root + 3). */
+export const MAX_PROJECT_LEVELS = 4
 
 export interface ProjectNodeLike {
   id: string

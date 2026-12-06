@@ -18,13 +18,26 @@ describe('JSON da Sync API (E35a)', () => {
   const task = (content: string) => data.tasks.find((item) => item.content === content)
 
   it('pula e conta concluídas, excluídas e arquivadas (com o que estava dentro)', () => {
-    expect(data.projects.map((project) => project.name)).toEqual(['Inbox', 'Casa Todoist'])
-    expect(data.sections.map((section) => section.name)).toEqual(['Cozinha'])
+    // The Inbox is ReaDo's own (E35b): no project of that name.
+    expect(data.projects.map((project) => project.name)).toEqual(['Casa Todoist'])
+    // The archived section comes archived, with its task (E35b).
+    expect(data.sections.map((section) => [section.name, section.archived])).toEqual([
+      ['Cozinha', false],
+      ['Seção arquivada', true]
+    ])
     expect(data.tasks.map((item) => item.content).sort()).toEqual(
-      ['Clube do livro', 'Comprar café', 'Limpar a cozinha', 'Regar as plantas', 'Reunião com o time', 'Secar a louça'].sort()
+      [
+        'Clube do livro',
+        'Comprar café',
+        'Limpar a cozinha',
+        'Na seção arquivada',
+        'Regar as plantas',
+        'Reunião com o time',
+        'Secar a louça'
+      ].sort()
     )
-    // archived: project + its section + its task, the archived section + its task
-    expect(data.skipped).toEqual({ completed: 1, deleted: 2, archived: 5 })
+    // archived: the archived project + its section + its task
+    expect(data.skipped).toEqual({ completed: 1, deleted: 2, archived: 3 })
   })
 
   it('subtarefa antes da mãe, notas apagadas fora, hora flutuante separada', () => {
@@ -74,7 +87,7 @@ describe('JSON da Sync API (E35a)', () => {
     expect(describeTodoistSkipped(data.skipped, t)).toEqual([
       '1 tarefa concluída não importada',
       '2 itens excluídos ignorados',
-      '5 itens arquivados ignorados'
+      '3 itens arquivados ignorados'
     ])
     expect(describeTodoistWarning(data.warnings[0], t)).toBe(
       '“Clube do livro”: repetição “every 3rd friday” não reconhecida; a tarefa entrou sem repetir'

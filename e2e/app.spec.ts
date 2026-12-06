@@ -989,10 +989,11 @@ test.describe('ReaDo empacotado', () => {
 
       const report = page.getByRole('dialog', { name: 'Importação do Todoist' })
       await expect(report).toBeVisible()
-      await expect(report.getByText('2 projetos, 1 seção, 6 tarefas, 2 etiquetas')).toBeVisible()
+      // E35b: the Inbox goes to ReaDo's Inbox; the archived section comes archived.
+      await expect(report.getByText('1 projeto, 2 seções, 7 tarefas, 2 etiquetas')).toBeVisible()
       await expect(report.getByText('1 tarefa concluída não importada')).toBeVisible()
       await expect(report.getByText('2 itens excluídos ignorados')).toBeVisible()
-      await expect(report.getByText('5 itens arquivados ignorados')).toBeVisible()
+      await expect(report.getByText('3 itens arquivados ignorados')).toBeVisible()
       await expect(
         report.getByText('“Clube do livro”: repetição “every 3rd friday” não reconhecida; a tarefa entrou sem repetir')
       ).toBeVisible()
@@ -2797,10 +2798,14 @@ test.describe('ReaDo empacotado', () => {
       const sectionDialog = page.getByRole('dialog', { name: 'Adicionar seção' })
       await expect(sectionDialog).toBeVisible()
       await page.keyboard.press('Escape')
+      // A layer still open takes the next key: wait for it to close.
+      await expect(sectionDialog).toBeHidden()
       await blur()
       await page.keyboard.press('w')
-      await expect(page.getByRole('menu', { name: 'Ações do projeto' })).toBeVisible()
+      const projectMenu = page.getByRole('menu', { name: 'Ações do projeto' })
+      await expect(projectMenu).toBeVisible()
       await page.keyboard.press('Escape')
+      await expect(projectMenu).toBeHidden()
 
       // Shift+V: board, and back.
       await blur()
@@ -2898,6 +2903,9 @@ test.describe('ReaDo empacotado', () => {
       }
       await expect(sidebarLive).toContainText('Na barra lateral: Destino E2E')
       await page.keyboard.press('Space')
+      // The keyboard drag must be over (dnd-kit took the synthetic Escape):
+      // a drag left open would stop the mouse drag below (see PLANO, E35b).
+      await expect(page.locator('[class*="dragPreview"]'), 'o arrasto pelo teclado terminou').toHaveCount(0)
       await expect(rows.filter({ hasText: 'Viajante E2E' })).toHaveCount(0)
       await page.getByRole('button', { name: /Destino E2E/ }).first().click()
       await expect(rows.filter({ hasText: 'Viajante E2E' })).toHaveCount(1)

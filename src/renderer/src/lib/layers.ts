@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 
 /**
  * Stack of open layers — dialogs, popovers, the task panel (plan E31).
@@ -106,10 +106,13 @@ export function installLayerKeys(target: Window = window): void {
 export function useLayer(active: boolean, kind: LayerKind, onEscape?: () => void): number | null {
   const escapeRef = useRef(onEscape)
   const idRef = useRef<number | null>(null)
-  useEffect(() => {
+  // Before the paint (useLayoutEffect): a layer on screen already takes its
+  // Escape. With useEffect, an Escape right after it appeared was lost and
+  // the dialog stayed open, swallowing the next keys (seen in E41e, E35b).
+  useLayoutEffect(() => {
     escapeRef.current = onEscape
   })
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return
     const id = layers.push(kind, () => escapeRef.current?.())
     idRef.current = id

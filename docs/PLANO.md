@@ -1588,4 +1588,34 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 4 unit × 5 fusos das recorrências e 1 dos avisos, todos vermelhos antes;
     - 3 do motor por hora e 1 do editor;
     - 1 E2E: trimestre, o aviso do "exceto" e "a cada 3 horas" salvo, com a descrição no painel.
-- [ ] Próximo: E35b (importação completa do Todoist; precisa do export real).
+- [x] E35b, parte 1, commit `feat: importação do Todoist com projetos, seções e etiquetas completos (E35)`.
+  - **Correção de um erro meu no E47a.** Ali escrevi que a profundidade da decisão 19 "já valia", conferindo só que a constante existia. Os testes do E35b mostraram o contrário:
+    - `MAX_PROJECT_LEVELS = 3` conta o projeto do topo como nível 1, ou seja, raiz + 2 (a decisão 8, antiga);
+    - a decisão 19 é raiz + 3, como no original;
+    - a constante passou a 4. Os testes de `project-tree` e `projects.db` foram reescritos para raiz + 3 e eram vermelhos com a constante antiga;
+    - as mensagens dizem "até 3 níveis abaixo do projeto";
+    - a barra lateral, o arrasto e o "Adicionar subprojeto" seguem a constante.
+  - **Parser (JSON da Sync API):**
+    - `inbox_project` vira `TODOIST_INBOX`: as tarefas vão para a Caixa de entrada do ReaDo, sem projeto. As seções da Caixa de entrada ficam de fora, com o aviso `inboxSections`;
+    - `parent_id` de projeto vira `parentKey`, resolvido depois de todos os projetos;
+    - `is_favorite`;
+    - `view_style`: `board` vira quadro; calendário e tabela viram lista, com o aviso `viewStyleChanged`;
+    - `icon` gera o aviso `projectIcon`;
+    - seção com `is_archived` entra com `archived` (só a excluída é pulada);
+    - `labels` com cor, ordem e favorito.
+  - **Banco (`applyTodoistImport`):**
+    - etiquetas primeiro (uma que já existe fica como está);
+    - projetos dos pais para os filhos, com o teto da decisão 19: o fundo demais sobe para o ancestral mais fundo que ainda aceita filhos, com o aviso `projectTooDeep`;
+    - favorito por `updateProject`;
+    - tarefa da Caixa de entrada sem projeto;
+    - no fim, `archiveSection` arquiva as seções arquivadas com as tarefas, tudo dentro da mesma `mutation` (um Desfazer).
+  - **Testes antigos do E35a atualizados:** a Caixa de entrada deixou de ser projeto, e a seção arquivada passou a entrar. O fixture tinha as duas coisas.
+  - **Testes:** 3 unit do parser e 2 db (árvore com teto, Caixa de entrada, favorito, quadro, etiqueta, seção arquivada com a tarefa), vermelhos antes.
+  - **O que falta do E35b:** tarefas (data com fuso, `day_order`, concluídas no histórico, notas como comentários, lembretes), filtros, reimportar sem duplicar (`external_refs`, v19) e o CSV. A prioridade do CSV ainda depende do export real.
+  - **Falha intermitente do E41e: causa achada e corrigida.**
+    - Na bateria do E35b, o teste das teclas de projeto falhou duas vezes ("Opções de visão" não abria com `Shift+V`).
+    - O teste passou a esperar cada camada fechar e mostrou a causa: o diálogo "Adicionar seção", aberto com `s`, às vezes não fechava com `Escape` (2 de 3 repetições). Aberto, ele engolia o `w` e o `Shift+V` seguintes.
+    - **Raiz:** o `useLayer` registrava a camada num `useEffect`, depois da pintura, e um `Escape` logo depois de o diálogo aparecer se perdia.
+    - **Correção:** `useLayoutEffect`, a regra do projeto para efeitos de DOM. Depois disso, 6 de 6.
+  - **E41f:** o arrasto pelo mouse falhou mais uma vez, agora na alça que não ficava "estável" por 30 s. Hipótese não provada: o arrasto pelo teclado, encerrado com um `Escape` sintético, às vezes não terminaria e deixaria a lista em modo de arrasto. O teste agora confere que a prévia do arrasto sumiu logo depois do soltar pelo teclado; se falhar de novo, vai falhar nessa linha.
+- [ ] Próximo: E35b, parte 2 (tarefas: concluídas, comentários, lembretes e o resto dos campos).

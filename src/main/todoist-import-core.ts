@@ -1,16 +1,21 @@
 import { readFileSync } from 'node:fs'
 import { basename, extname } from 'node:path'
 import { normalizeText } from '@shared/text'
+import { MAX_PROJECT_LEVELS } from '@shared/project-tree'
 import {
   parseTodoistCsv,
   parseTodoistJson,
+  TODOIST_INBOX,
   type TodoistImportData,
+  type TodoistImportProject,
   type TodoistImportSummary,
   type TodoistImportTask
 } from '@shared/todoist-import'
 import { MAX_TASK_LEVELS } from '@shared/tree'
 import { mutation } from './db/helpers'
-import { createProject } from './db/projects'
+import { archiveSection } from './db/archive'
+import { createLabel, findLabelByName, updateLabel } from './db/labels'
+import { createProject, updateProject } from './db/projects'
 import { createSection } from './db/sections'
 import { createTask } from './db/tasks'
 
@@ -51,9 +56,46 @@ export function applyTodoistImport(data: TodoistImportData): TodoistImportSummar
     'todoist.import',
     () => {
       const warnings = [...data.warnings]
+
+      // Labels first, with color and favorite (plan E35b); an existing one stays as it is.
+      for (const label of data.labels ?? []) {
+        if (findLabelByName(label.name)) continue
+        const created = createLabel({ name: label.name, color: label.color })
+        if (label.isFavorite) updateLabel({ id: created.id, isFavorite: true })
+      }
+
+      // Projects with their parents first; deeper than root + 3 (decision 19)
+      // goes under the deepest ancestor that still takes children, with a warning.
+      const projectByKey = new Map(data.projects.map((project) => [project.key, project]))
+      const projectDepth = (project: TodoistImportProject): number => {
+        let depth = 0
+        const seen = new Set<string>()
+        let current = project.parentKey ? projectByKey.get(project.parentKey) : undefined
+        while (current && !seen.has(current.key)) {
+          seen.add(current.key)
+          depth += 1
+          current = current.parentKey ? projectByKey.get(current.parentKey) : undefined
+        }
+        return depth
+      }
       const projectIdByKey = new Map<string, string>()
-      for (const project of data.projects) {
-        projectIdByKey.set(project.key, createProject({ name: project.name, color: project.color }).id)
+      for (const project of [...data.projects].sort((a, b) => projectDepth(a) - projectDepth(b) || a.order - b.order)) {
+        let parent = project.parentKey ? projectByKey.get(project.parentKey) : undefined
+        // Levels count from 1 at the top (root + 3, decision 19).
+        if (projectDepth(project) + 1 > MAX_PROJECT_LEVELS) {
+          while (parent && projectDepth(parent) + 1 > MAX_PROJECT_LEVELS - 1) {
+            parent = parent.parentKey ? projectByKey.get(parent.parentKey) : undefined
+          }
+          warnings.push({ code: 'projectTooDeep', project: project.name })
+        }
+        const created = createProject({
+          name: project.name,
+          color: project.color,
+          parentId: parent ? (projectIdByKey.get(parent.key) ?? null) : null,
+          viewStyle: project.viewStyle ?? 'list'
+        })
+        if (project.isFavorite) updateProject({ id: created.id, isFavorite: true })
+        projectIdByKey.set(project.key, created.id)
       }
 
       const sectionIdByKey = new Map<string, string>()
@@ -71,8 +113,10 @@ export function applyTodoistImport(data: TodoistImportData): TodoistImportSummar
       const labelNames = new Set<string>()
 
       for (const task of ordered) {
-        const projectId = projectIdByKey.get(task.projectKey) ?? fallbackProjectId
-        if (!projectId) continue
+        // The Todoist Inbox's tasks go to ReaDo's Inbox (plan E35b).
+        const inbox = task.projectKey === TODOIST_INBOX
+        const projectId = inbox ? null : (projectIdByKey.get(task.projectKey) ?? fallbackProjectId)
+        if (!inbox && !projectId) continue
 
         let parent = task.parentKey ? byKey.get(task.parentKey) : undefined
         if (depthOf(task) >= MAX_TASK_LEVELS) {
@@ -100,6 +144,12 @@ export function applyTodoistImport(data: TodoistImportData): TodoistImportSummar
           labelNames: task.labels
         })
         taskIdByKey.set(task.key, created.id)
+      }
+
+      // Archived sections go archived with their tasks (plan E25a, E35b).
+      for (const section of data.sections) {
+        const sectionId = section.archived ? sectionIdByKey.get(section.key) : undefined
+        if (sectionId) archiveSection(sectionId)
       }
 
       return {

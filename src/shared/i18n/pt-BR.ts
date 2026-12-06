@@ -904,7 +904,14 @@ export const ptBR = {
       recurrenceNotRecognized: '“{task}”: repetição “{text}” não reconhecida; a tarefa entrou sem repetir',
       emptyContent: 'Tarefa sem texto ignorada ({id})',
       tooDeep: '“{task}”: subtarefa além de 5 níveis, colocada no 5º nível',
-      noTasks: 'Nenhuma tarefa encontrada no arquivo'
+      noTasks: 'Nenhuma tarefa encontrada no arquivo',
+      inboxSections: {
+        one: '{count} seção da Caixa de entrada não importada: a Caixa de entrada do ReaDo não tem seções, e as tarefas ficaram nela',
+        other: '{count} seções da Caixa de entrada não importadas: a Caixa de entrada do ReaDo não tem seções, e as tarefas ficaram nela'
+      },
+      projectTooDeep: '“{project}”: subprojeto além de 3 níveis, colocado no 3º nível',
+      viewStyleChanged: '“{project}”: o layout “{style}” não existe no ReaDo; o projeto entrou como lista',
+      projectIcon: '“{project}”: o ícone do projeto não foi importado'
     }
   },
   priorityReview: {
@@ -1023,7 +1030,7 @@ export const ptBR = {
       notFound: 'Projeto não encontrado',
       parentNotFound: 'O projeto pai não foi encontrado',
       cycle: 'Um projeto não pode ficar dentro de um dos seus subprojetos',
-      tooDeep: 'Os subprojetos vão até 3 níveis'
+      tooDeep: 'Os subprojetos vão até 3 níveis abaixo do projeto'
     },
     section: { notFound: 'Seção não encontrada', sameProject: 'A seção já está neste projeto' },
     label: { notFound: 'Etiqueta não encontrada' },

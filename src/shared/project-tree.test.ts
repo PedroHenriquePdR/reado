@@ -66,28 +66,36 @@ describe('árvore de projetos (E16)', () => {
     expect(projectHeight(tree, 'trabalho')).toBe(1)
   })
 
-  it('recusa ciclo, pai inexistente e passar de 3 níveis', () => {
+  it('recusa ciclo, pai inexistente e passar da raiz + 3 níveis (decisão 19)', () => {
     expect(projectMoveProblem(tree, 'casa', 'armarios')).toBe('cycle')
     expect(projectMoveProblem(tree, 'casa', 'casa')).toBe('cycle')
     expect(projectMoveProblem(tree, 'trabalho', 'nao-existe')).toBe('parentNotFound')
-    // Novo projeto dentro de Armários seria o 4º nível.
-    expect(projectMoveProblem(tree, null, 'armarios')).toBe('tooDeep')
-    // Casa tem 3 níveis: não cabe dentro de Trabalho.
-    expect(projectMoveProblem(tree, 'casa', 'trabalho')).toBe('tooDeep')
+    // Inside Armários is the 4th level (root + 3): allowed, as in the original.
+    expect(projectMoveProblem(tree, null, 'armarios')).toBeNull()
+    // Casa has 3 levels: it fits under Trabalho, as levels 2 to 4.
+    expect(projectMoveProblem(tree, 'casa', 'trabalho')).toBeNull()
+    // A 5th level does not.
+    const deeper = [...tree, { id: 'gaveta', parentId: 'armarios', childOrder: 1 }]
+    expect(projectMoveProblem(deeper, null, 'gaveta')).toBe('tooDeep')
+    expect(projectMoveProblem(deeper, 'casa', 'trabalho')).toBe('tooDeep')
     expect(projectMoveProblem(tree, 'trabalho', 'cozinha')).toBeNull()
     expect(projectMoveProblem(tree, 'sala', null)).toBeNull()
   })
 
   it('candidatos a pai seguem a ordem da árvore e excluem o que não cabe', () => {
+    // Root + 3 (decision 19): Armários takes a 4th level.
     expect(parentCandidates(tree, 'sala').map((project) => project.id)).toEqual([
       'casa',
       'cozinha',
+      'armarios',
       'trabalho'
     ])
-    expect(parentCandidates(tree, 'casa').map((project) => project.id)).toEqual([])
+    // Casa has 3 levels: only under a top-level project.
+    expect(parentCandidates(tree, 'casa').map((project) => project.id)).toEqual(['trabalho'])
     expect(parentCandidates(tree, null).map((project) => project.id)).toEqual([
       'casa',
       'cozinha',
+      'armarios',
       'sala',
       'trabalho'
     ])

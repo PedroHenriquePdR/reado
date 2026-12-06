@@ -1,3 +1,8 @@
+import { listArchive } from './db/archive'
+import { listLabels } from './db/labels'
+import { listProjects } from './db/projects'
+import { listTasks } from './db/tasks'
+import { parseTodoistJson } from '@shared/todoist-import'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { TodoistImportData, TodoistImportTask } from '@shared/todoist-import'
@@ -53,9 +58,11 @@ function data(tasks: TodoistImportTask[], extra: Partial<TodoistImportData> = {}
 describe('importação do Todoist no banco (E35a)', () => {
   it('o exemplo da Sync API entra inteiro e sai num só Desfazer', () => {
     const summary = importTodoistFile(path.join(process.cwd(), 'fixtures', 'todoist-sync-sample.json'))
-    expect(summary).toMatchObject({ projects: 2, sections: 1, tasks: 6, labels: 2 })
-    expect(summary.skipped).toEqual({ completed: 1, deleted: 2, archived: 5 })
-    expect(count('tasks')).toBe(6)
+    // E35b: the Inbox's tasks go to ReaDo's Inbox (no project), and the
+    // archived section comes archived with its task.
+    expect(summary).toMatchObject({ projects: 1, sections: 2, tasks: 7, labels: 2 })
+    expect(summary.skipped).toEqual({ completed: 1, deleted: 2, archived: 3 })
+    expect(count('tasks')).toBe(7)
     expect(undoSteps()).toEqual(['todoist.import'])
 
     const child = getSqlite()
@@ -125,5 +132,52 @@ describe('profundidade das tarefas importadas', () => {
 
     const long = Array.from({ length: 200_000 }, (_, index) => task(`t${index}`, index === 0 ? null : `t${index - 1}`))
     expect(taskDepths(long).get('t199999')).toBe(199_999)
+  })
+})
+
+/** Plan E35b, part 1: what the Sync API export brings now lands in the database. */
+describe('importação completa no banco: projetos, seções e etiquetas (E35b)', () => {
+  const data = parseTodoistJson(
+    JSON.stringify({
+      projects: [
+        { id: 'inbox', name: 'Inbox', inbox_project: true },
+        { id: 'a', name: 'Casa', color: 'blue', is_favorite: true, view_style: 'board' },
+        { id: 'b', name: 'Cozinha', parent_id: 'a' },
+        { id: 'c', name: 'Armários', parent_id: 'b' },
+        { id: 'd', name: 'Gavetas', parent_id: 'c' },
+        { id: 'e', name: 'Talheres', parent_id: 'd' }
+      ],
+      sections: [{ id: 's1', project_id: 'a', name: 'Feito', is_archived: true }],
+      labels: [{ id: 'l1', name: 'urgente', color: 'red', is_favorite: true }],
+      items: [
+        { id: 't1', content: 'Na entrada', project_id: 'inbox' },
+        { id: 't2', content: 'Na gaveta', project_id: 'e', labels: ['urgente'] },
+        { id: 't3', content: 'Já feito', project_id: 'a', section_id: 's1' }
+      ]
+    })
+  )
+
+  it('Caixa de entrada, árvore de projetos com teto, favorito, quadro e etiquetas', () => {
+    const summary = applyTodoistImport(data)
+    expect(listTasks().find((task) => task.content === 'Na entrada')?.projectId).toBeNull()
+    const projects = listProjects()
+    const byName = new Map(projects.map((project) => [project.name, project]))
+    expect(byName.has('Inbox')).toBe(false)
+    expect(byName.get('Casa')).toMatchObject({ isFavorite: true, viewStyle: 'board', color: 'blue' })
+    expect(byName.get('Cozinha')?.parentId).toBe(byName.get('Casa')?.id)
+    // Root + 3 levels: "Talheres" (4 levels down) goes under "Armários"' level.
+    expect(byName.get('Gavetas')?.parentId).toBe(byName.get('Armários')?.id)
+    expect(byName.get('Talheres')?.parentId).toBe(byName.get('Armários')?.id)
+    expect(summary.warnings).toContainEqual({ code: 'projectTooDeep', project: 'Talheres' })
+    const label = listLabels().find((item) => item.name === 'urgente')
+    expect(label).toMatchObject({ color: 'red', isFavorite: true })
+  })
+
+  it('a seção arquivada entra arquivada, com as tarefas dela', () => {
+    applyTodoistImport(data)
+    const archived = listArchive().sections
+    expect(archived.map((section) => section.name)).toEqual(['Feito'])
+    expect(archived[0].taskCount).toBe(1)
+    expect(listTasks().some((task) => task.content === 'Já feito')).toBe(false)
   })
 })

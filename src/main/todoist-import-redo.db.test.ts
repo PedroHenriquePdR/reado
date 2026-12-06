@@ -13,12 +13,13 @@ it('importação do Todoist: Refazer traz tudo de volta, com a seção no projet
   expect(redo()).toMatchObject({ performed: true, action: 'todoist.import' })
   const visible = getSqlite()
     .prepare(
+      // The Inbox's tasks have no project since E35b.
       `SELECT t.content AS task, s.name AS section FROM tasks t
-       JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL
+       LEFT JOIN projects p ON p.id = t.project_id
        LEFT JOIN sections s ON s.id = t.section_id
-       WHERE t.deleted_at IS NULL ORDER BY t.content`
+       WHERE t.deleted_at IS NULL AND (t.project_id IS NULL OR p.deleted_at IS NULL) ORDER BY t.content`
     )
     .all()
   expect(visible).toContainEqual({ task: 'Limpar a cozinha', section: 'Cozinha' })
-  expect(visible).toHaveLength(6)
+  expect(visible).toHaveLength(7)
 })

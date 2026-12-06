@@ -76,7 +76,7 @@ function assertProjectParent(
     throw new AppError('project.cycle', 'Um projeto não pode ficar dentro de um dos seus subprojetos')
   }
   if (problem === 'tooDeep') {
-    throw new AppError('project.tooDeep', `Os subprojetos vão até ${MAX_PROJECT_LEVELS} níveis`)
+    throw new AppError('project.tooDeep', `Os subprojetos vão até ${MAX_PROJECT_LEVELS - 1} níveis abaixo do projeto`)
   }
 }
 

@@ -4,6 +4,16 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Importação do Todoist: projetos, seções e etiquetas completos (E35, parte b1)
+
+- **Caixa de entrada:** as tarefas da Caixa de entrada do Todoist vão para a Caixa de entrada do ReaDo, em vez de virarem um projeto "Inbox". Seções da Caixa de entrada não entram (a do ReaDo não tem seções), com aviso.
+- **Subprojetos:** chegam com o projeto pai. Um subprojeto mais fundo que o permitido sobe de nível, com aviso.
+- **Projetos:** vêm com o favorito e o layout de quadro. Calendário e tabela entram como lista, com aviso, e o ícone do projeto não é importado, também com aviso.
+- **Seções arquivadas:** entram arquivadas, com as tarefas delas, em vez de serem puladas.
+- **Etiquetas:** vêm com cor, ordem e favorito.
+- **Correção — Esc logo depois de abrir um diálogo:** às vezes não fechava o diálogo, que ficava aberto e engolia as teclas seguintes. Agora fecha sempre.
+- **Correção — subprojetos até 3 níveis abaixo do projeto, como no Todoist:** o ReaDo parava em 2 (a regra antiga). Agora cabe um nível a mais, na barra lateral, no arrasto e na importação.
+
 ### Recorrências que faltavam (E48, partes 2 e 3)
 
 - **Novas recorrências no Adicionar tarefa**, em português e em inglês, como no Todoist:

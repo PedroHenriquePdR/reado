@@ -10,6 +10,22 @@ export interface TodoistImportProject {
   name: string
   color: string
   order: number
+  /** The parent project being imported (plan E35b); null at the top. */
+  parentKey?: string | null
+  isFavorite?: boolean
+  /** Calendar and table come as a list, with a warning. */
+  viewStyle?: 'list' | 'board'
+}
+
+/** The Todoist Inbox's tasks go to ReaDo's Inbox (plan E35b). */
+export const TODOIST_INBOX = 'todoist-inbox'
+
+/** A label with what the export knows of it (plan E35b). */
+export interface TodoistImportLabel {
+  name: string
+  color: string
+  order: number
+  isFavorite: boolean
 }
 
 export interface TodoistImportSection {
@@ -17,6 +33,8 @@ export interface TodoistImportSection {
   projectKey: string
   name: string
   order: number
+  /** Archived in Todoist: it comes archived (plan E25a, E35b). */
+  archived?: boolean
 }
 
 export interface TodoistImportTask {
@@ -64,11 +82,17 @@ export type TodoistWarning =
   | { code: 'emptyContent'; id: string }
   | { code: 'tooDeep'; task: string }
   | { code: 'noTasks' }
+  | { code: 'inboxSections'; count: number }
+  | { code: 'projectTooDeep'; project: string }
+  | { code: 'viewStyleChanged'; project: string; style: string }
+  | { code: 'projectIcon'; project: string }
 
 export interface TodoistImportData {
   source: 'csv' | 'json'
   projects: TodoistImportProject[]
   sections: TodoistImportSection[]
+  /** Labels with color, order and favorite (JSON only). */
+  labels?: TodoistImportLabel[]
   tasks: TodoistImportTask[]
   skipped: TodoistSkipped
   warnings: TodoistWarning[]
@@ -428,17 +452,39 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
 
   const projects: TodoistImportProject[] = []
   const projectByExternal = new Map<string, string>()
+  const parentOfProject = new Map<string, string>()
   for (const [index, item] of records(data.projects).entries()) {
     const external = String(item.id ?? `project-${index}`)
     if (leaveOut(`project:${external}`, item)) continue
+    // The Inbox is ReaDo's own (plan E35b): no project of that name.
+    if (isTrue(item.inbox_project) || isTrue(item.is_inbox_project)) {
+      projectByExternal.set(external, TODOIST_INBOX)
+      continue
+    }
     const key = `json-project-${external}`
+    const name = String(item.name ?? `Projeto ${index + 1}`).trim() || `Projeto ${index + 1}`
+    const style = typeof item.view_style === 'string' ? item.view_style : 'list'
+    if (style !== 'list' && style !== 'board') warnings.push({ code: 'viewStyleChanged', project: name, style })
+    if (typeof item.icon === 'string' && item.icon) warnings.push({ code: 'projectIcon', project: name })
     projects.push({
       key,
-      name: String(item.name ?? `Projeto ${index + 1}`).trim() || `Projeto ${index + 1}`,
+      name,
       color: mapTodoistColor(item.color),
-      order: Number(item.child_order ?? item.order ?? index + 1) || index + 1
+      order: Number(item.child_order ?? item.order ?? index + 1) || index + 1,
+      parentKey: null,
+      isFavorite: isTrue(item.is_favorite),
+      viewStyle: style === 'board' ? 'board' : 'list'
     })
     projectByExternal.set(external, key)
+    if (item.parent_id !== undefined && item.parent_id !== null && item.parent_id !== '') {
+      parentOfProject.set(key, String(item.parent_id))
+    }
+  }
+  // Parents after every project is known; the depth cap is the apply step's.
+  for (const project of projects) {
+    const parent = parentOfProject.get(project.key)
+    const parentKey = parent ? projectByExternal.get(parent) : undefined
+    project.parentKey = parentKey && parentKey !== TODOIST_INBOX ? parentKey : null
   }
 
   // Tasks whose project is unknown go to the first project, or to one made
@@ -457,13 +503,26 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
   }
 
   const labelById = new Map<string, string>()
-  for (const label of records(data.labels)) {
+  const labels: TodoistImportLabel[] = []
+  for (const [index, label] of records(data.labels).entries()) {
     const id = String(label.id ?? label.name ?? '')
-    if (id) labelById.set(id, String(label.name ?? id))
+    if (!id || isTrue(label.is_deleted)) continue
+    const name = String(label.name ?? id).trim()
+    labelById.set(id, name)
+    if (name) {
+      labels.push({
+        name,
+        color: mapTodoistColor(label.color),
+        order: Number(label.item_order ?? label.order ?? index + 1) || index + 1,
+        isFavorite: isTrue(label.is_favorite)
+      })
+    }
   }
+  labels.sort((a, b) => a.order - b.order)
 
   const sections: TodoistImportSection[] = []
   const sectionByExternal = new Map<string, string>()
+  let inboxSections = 0
   for (const [index, section] of records(data.sections).entries()) {
     const external = String(section.id ?? `section-${index}`)
     const projectGone = leftOut.get(`project:${String(section.project_id)}`)
@@ -472,13 +531,21 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
       leftOut.set(`section:${external}`, projectGone)
       continue
     }
-    if (leaveOut(`section:${external}`, section)) continue
+    // Archived sections come archived (plan E35b); deleted ones stay out.
+    if (isTrue(section.is_deleted) && leaveOut(`section:${external}`, section)) continue
+    const projectKey = resolveProject(section.project_id)
+    if (projectKey === TODOIST_INBOX) {
+      // ReaDo's Inbox has no sections: its tasks stay in the Inbox.
+      inboxSections += 1
+      continue
+    }
     const key = `json-section-${external}`
     sections.push({
       key,
-      projectKey: resolveProject(section.project_id),
+      projectKey,
       name: String(section.name ?? `Seção ${index + 1}`).trim() || `Seção ${index + 1}`,
-      order: Number(section.section_order ?? section.order ?? index + 1) || index + 1
+      order: Number(section.section_order ?? section.order ?? index + 1) || index + 1,
+      archived: isTrue(section.is_archived)
     })
     sectionByExternal.set(external, key)
   }
@@ -568,8 +635,9 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
   }
 
   if (tasks.length === 0) warnings.push({ code: 'noTasks' })
+  if (inboxSections > 0) warnings.push({ code: 'inboxSections', count: inboxSections })
 
-  return { source: 'json', projects, sections, tasks, skipped, warnings }
+  return { source: 'json', projects, sections, labels, tasks, skipped, warnings }
 }
 
 /** "3 projetos, 2 seções, 40 tarefas, 5 etiquetas" (zero sections/labels left out). */
@@ -612,5 +680,13 @@ export function describeTodoistWarning(warning: TodoistWarning, t: Translator): 
       return t('todoistImport.warnings.tooDeep', { task: warning.task })
     case 'noTasks':
       return t('todoistImport.warnings.noTasks')
+    case 'inboxSections':
+      return t('todoistImport.warnings.inboxSections', { count: warning.count })
+    case 'projectTooDeep':
+      return t('todoistImport.warnings.projectTooDeep', { project: warning.project })
+    case 'viewStyleChanged':
+      return t('todoistImport.warnings.viewStyleChanged', { project: warning.project, style: warning.style })
+    case 'projectIcon':
+      return t('todoistImport.warnings.projectIcon', { project: warning.project })
   }
 }

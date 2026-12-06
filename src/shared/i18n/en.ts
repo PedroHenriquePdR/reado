@@ -899,7 +899,14 @@ export const en: Catalog = {
       recurrenceNotRecognized: '“{task}”: repeat “{text}” not recognized; the task came in without repeating',
       emptyContent: 'Task without text skipped ({id})',
       tooDeep: '“{task}”: subtask deeper than 5 levels, placed at level 5',
-      noTasks: 'No tasks found in the file'
+      noTasks: 'No tasks found in the file',
+      inboxSections: {
+        one: '{count} Inbox section not imported: ReaDo’s Inbox has no sections, and its tasks stayed there',
+        other: '{count} Inbox sections not imported: ReaDo’s Inbox has no sections, and their tasks stayed there'
+      },
+      projectTooDeep: '“{project}”: subproject deeper than 3 levels, placed at the 3rd level',
+      viewStyleChanged: '“{project}”: the “{style}” layout does not exist in ReaDo; the project came in as a list',
+      projectIcon: '“{project}”: the project icon was not imported'
     }
   },
   priorityReview: {
@@ -994,7 +1001,7 @@ export const en: Catalog = {
       notFound: 'Project not found',
       parentNotFound: 'The parent project was not found',
       cycle: 'A project cannot go inside one of its subprojects',
-      tooDeep: 'Subprojects go down to 3 levels'
+      tooDeep: 'Subprojects go down to 3 levels below the project'
     },
     section: { notFound: 'Section not found', sameProject: 'The section is already in this project' },
     todoist: {
