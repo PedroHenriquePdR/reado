@@ -965,6 +965,16 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 - **A decidir com o Pedro:** "Abrir em nova janela" pede uma segunda janela do app (hoje há uma só), e "Comentários" de projeto pede tabela nova (está no backlog).
 - T: E2E (ordem do menu, copiar link, aplicar modelo), unidade (formato da hora).
 
+**E59 — Em breve como no original** · v0.13.0 (proposta; comparação de 07/12/2026 com o Todoist instalado, fotos apagadas)
+- **Na lista do Em breve**, entre o título e os dias:
+  - "Dezembro 2026 ▾" à esquerda, que abre um seletor de mês;
+  - "‹ Hoje ›" à direita, que anda de semana em semana e volta para hoje;
+  - uma faixa com os 7 dias da semana ("Seg 7", "Ter 8"…), com selo no dia de hoje; clicar num dia rola a lista até ele.
+- Sem a linha "N tarefas" no Em breve (o original não mostra ali; no Hoje mostra).
+- "Conectar calendário" fica fora (nuvem).
+- **Filtros e Etiquetas:** o original tem "···" no topo direito; o conteúdo ainda não foi visto, então vem primeiro uma olhada (só abrir e fechar).
+- T: E2E (faixa da semana, ‹ ›, Hoje, seletor de mês), unidade (a semana a partir do início configurado).
+
 ### Backlog sem release
 
 Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
@@ -2143,4 +2153,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - Bateria: 3.935 de unidade, 113 de 113 E2E (após os dois ajustes) e desempenho.
 - [x] Preparo da release v0.12.0: versão 0.12.0, notas (`docs/release-notes-v0.12.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
 - [x] Release v0.12.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com o E58 e os checksums da v0.11.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.12.0 checksums`.
-- [ ] Próximo: M7 das v0.8.0 a v0.12.0 (Pedro); etapas da v0.13.0 a definir com o Pedro (backlog: nova janela, comentários de projeto, layout de tabela, ícones de projeto).
+- [x] Rodada de comparação (07/12/2026), com a autorização "Comparar todas as telas": Em breve e Filtros e Etiquetas, no Todoist e no ReaDo com os mesmos dados de exemplo. Diferenças registradas como proposta E59 (v0.13.0). Fotos do Todoist apagadas.
+- [ ] Próximo: escopo da v0.13.0 com o Pedro (E59 e o backlog); M7 das v0.8.0 a v0.12.0 (Pedro).
