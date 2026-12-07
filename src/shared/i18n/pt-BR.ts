@@ -1018,7 +1018,7 @@ export const ptBR = {
   },
   views: {
     noDate: 'Sem data',
-    overdue: 'Atrasadas',
+    overdue: 'Atrasada',
     noDeadline: 'Sem prazo',
     deadlineOverdue: 'Prazo vencido',
     noLabel: 'Sem etiqueta',

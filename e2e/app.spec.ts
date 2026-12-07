@@ -2332,7 +2332,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('Em breve: Atrasadas e Hoje no topo, títulos "Amanhã · 5 dez" (E23f, E23g)', async () => {
+  test('Em breve: Atrasada e Hoje no topo, títulos "dez 5 · Amanhã · Sábado" (E23f, E23g)', async () => {
     const profile = createProfile()
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
     const backup = new BackupBuilder()
@@ -2346,9 +2346,9 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
-      const overdue = page.getByRole('button', { name: /^Atrasadas/, expanded: true })
-      const todayHeader = page.getByRole('button', { name: /^Hoje · /, expanded: true })
-      const tomorrow = page.getByRole('button', { name: /^Amanhã · \d{1,2} [a-zç]{3}/, expanded: true })
+      const overdue = page.getByRole('button', { name: /^Atrasada/, expanded: true })
+      const todayHeader = page.getByRole('button', { name: /^[a-zç]{3} \d{1,2} · Hoje · /, expanded: true })
+      const tomorrow = page.getByRole('button', { name: /^[a-zç]{3} \d{1,2} · Amanhã · /, expanded: true })
       await expect(overdue).toBeVisible()
       await expect(todayHeader).toBeVisible()
       await expect(tomorrow).toBeVisible()
@@ -4124,10 +4124,10 @@ test.describe('ReaDo empacotado', () => {
         .poll(() => app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.items.map((item) => item.label)))
         .toEqual(['File', 'Edit', 'View', 'Window', 'Help'])
       await expect(page.getByRole('combobox', { name: 'Language' })).toHaveValue('en')
-      // Dates in English: Upcoming groups as "Today · Dec 6".
+      // Dates in English: Upcoming groups as "Dec 6 · Today · Sunday".
       await page.keyboard.press('Escape')
       await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /^Upcoming/ }).click()
-      await expect(page.getByText(/^Today · [A-Z][a-z]{2} \d{1,2}$/).first()).toBeVisible()
+      await expect(page.getByText(/^[A-Z][a-z]{2} \d{1,2} · Today · [A-Z][a-z]+day$/).first()).toBeVisible()
       // And back, from the button now called "Preferences".
       await page.getByRole('button', { name: 'Preferences', exact: true }).click()
       await page.getByRole('combobox', { name: 'Language' }).selectOption('pt-BR')

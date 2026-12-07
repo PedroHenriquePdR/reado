@@ -1985,4 +1985,12 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - Os testes de menu passaram 3 de 3.
   - **Bateria:** na primeira suíte, o teste de subtarefas (arrasto horizontal, sensível no WSLg segundo o DESENVOLVIMENTO) falhou uma vez. Sozinho passou 5 de 5, e a suíte repetida passou 106 de 106.
   - **Removível (não apaguei):** as classes `.examples`, `.footer` e `.hint` do `QuickAddWindow.module.css` e as chaves `quickAddText.example*`, `enterAdds`, `escCloses` e `add` ficaram sem uso.
+- [x] Títulos dos dias como no original, commit `fix: títulos dos dias como no Todoist`.
+  - **Original** (cópia do perfil, só navegar e rolar; as fotos tinham dados da conta e foram apagadas): em Hoje, "Atrasada" e "dez 6 · Hoje · Domingo"; em Em breve, "dez 12 · Sábado".
+    - O formato do E23g ("Amanhã · 5 dez") vinha do estudo anterior e não bate com o app instalado.
+  - **`formatGroupTitle`:** "mês dia[ ano] · [Hoje|Amanhã|Ontem ·] dia da semana", com o mês primeiro nos dois idiomas ("Dec 6 · Today · Sunday").
+    - O grupo de hoje da visão Hoje usa o mesmo título; `views.overdue` virou "Atrasada"/"Overdue".
+    - **Suposição:** o formato com outro ano ("jan 15 2027 · Sexta-feira") não foi visto no original.
+  - **Testes:** unit de `format`, `locale` e `selectors` (vermelhos antes); o E2E do E23g e o de idioma, com os títulos novos.
+  - **Janela rápida do original:** o link `todoist://openquickadd` foi tratado (log: "Handling application deeplink immediately"), mas a janela não aparece como página no CDP. Fotografar a tela inteira mostraria o desktop do usuário, então a comparação dela ficou sem prova.
 - [ ] Próximo: M7 da v0.9.0 no Windows; depois, o planejamento da próxima release.

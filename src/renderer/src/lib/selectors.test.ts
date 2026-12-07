@@ -103,7 +103,7 @@ describe('selectors', () => {
 
   it('separa atrasadas de hoje', () => {
     const view = buildViewData(source, { type: 'today' }, NOW)
-    expect(view.groups.map((group) => group.title)).toEqual(['Atrasadas', 'Hoje'])
+    expect(view.groups.map((group) => group.title)).toEqual(['Atrasada', 'dez 4 · Hoje · Sexta-feira'])
     // Completed tasks show only with "Tarefas concluídas" on (plan E44b), in their group.
     expect(view.completed).toHaveLength(0)
     const shown = buildViewData({ ...source, viewOptions: { ...DEFAULT_VIEW_OPTIONS, showCompleted: true } }, { type: 'today' }, NOW)
@@ -114,9 +114,9 @@ describe('selectors', () => {
     const view = buildViewData(source, { type: 'upcoming' }, NOW)
     // 2 groups on top + the 14 days.
     expect(view.groups).toHaveLength(16)
-    expect(view.groups[0]).toMatchObject({ id: 'overdue', kind: 'overdue', title: 'Atrasadas' })
-    expect(view.groups[1]).toMatchObject({ id: 'today', dueDate: '2026-12-04', title: 'Hoje · 4 dez' })
-    expect(view.groups[2]).toMatchObject({ dueDate: '2026-12-05', title: 'Amanhã · 5 dez' })
+    expect(view.groups[0]).toMatchObject({ id: 'overdue', kind: 'overdue', title: 'Atrasada' })
+    expect(view.groups[1]).toMatchObject({ id: 'today', dueDate: '2026-12-04', title: 'dez 4 · Hoje · Sexta-feira' })
+    expect(view.groups[2]).toMatchObject({ dueDate: '2026-12-05', title: 'dez 5 · Amanhã · Sábado' })
     expect(view.groups[2].tasks[0].content).toBe('Amanhã')
     expect(view.groups[3]).toMatchObject({ dueDate: '2026-12-06', tasks: [] })
     expect(view.groups[15].dueDate).toBe('2026-12-18')
