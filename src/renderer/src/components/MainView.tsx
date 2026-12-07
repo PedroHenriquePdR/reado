@@ -28,6 +28,8 @@ import {
   Upload,
   Download,
   FileSpreadsheet,
+  ArrowDownToLine,
+  ArrowUpToLine,
   Link2,
   Copy,
   FolderCog,
@@ -173,6 +175,9 @@ export function MainView(): React.JSX.Element {
   const collapsedTaskIds = useAppStore((state) => state.collapsedTaskIds)
   const collapsedSet = useMemo(() => new Set(collapsedTaskIds), [collapsedTaskIds])
   const createTemplateFromProject = useAppStore((state) => state.createTemplateFromProject)
+  const createProjectFromTemplate = useAppStore((state) => state.createProjectFromTemplate)
+  const templates = useAppStore((state) => state.templates)
+  const copyLink = useAppStore((state) => state.copyLink)
   const archiveProject = useAppStore((state) => state.archiveProject)
   const duplicateProject = useAppStore((state) => state.duplicateProject)
   const notifyUndoable = useAppStore((state) => state.notifyUndoable)
@@ -198,6 +203,8 @@ export function MainView(): React.JSX.Element {
   const [addSubprojectOpen, setAddSubprojectOpen] = useState(false)
   const [addSectionOpen, setAddSectionOpen] = useState(false)
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
+  // "Adicionar projeto acima/abaixo" (plan E58).
+  const [addBeside, setAddBeside] = useState<'above' | 'below' | null>(null)
   const [editFilterOpen, setEditFilterOpen] = useState(false)
   const [confirmDeleteFilter, setConfirmDeleteFilter] = useState(false)
   const [editLabelOpen, setEditLabelOpen] = useState(false)
@@ -871,6 +878,20 @@ export function MainView(): React.JSX.Element {
                 point={projectMenuPoint}
                 label={t('menus.project.label')}
                 items={[
+                  // In the original's order (plan E58).
+                  {
+                    id: 'addAbove',
+                    label: t('menus.project.addAbove'),
+                    icon: <ArrowUpToLine size={14} />,
+                    onSelect: () => setAddBeside('above')
+                  },
+                  {
+                    id: 'addBelow',
+                    label: t('menus.project.addBelow'),
+                    icon: <ArrowDownToLine size={14} />,
+                    onSelect: () => setAddBeside('below')
+                  },
+                  { id: 'separatorAdd', separator: true },
                   {
                     id: 'edit',
                     label: t('menus.project.edit'),
@@ -889,6 +910,15 @@ export function MainView(): React.JSX.Element {
                         isFavorite: !view.project!.isFavorite
                       })
                   },
+                  { id: 'separatorLink', separator: true },
+                  {
+                    id: 'copyLink',
+                    label: t('menus.project.copyLink'),
+                    icon: <Link2 size={14} />,
+                    onSelect: () =>
+                      void copyLink(`reado://project/${view.project!.id}`, t('menus.project.linkCopied'))
+                  },
+                  { id: 'separatorStructure', separator: true },
                   {
                     id: 'section',
                     label: t('menus.project.addSection'),
@@ -920,12 +950,39 @@ export function MainView(): React.JSX.Element {
                     ]
                   },
                   {
+                    id: 'template',
+                    label: t('menus.project.saveTemplate'),
+                    icon: <LayoutTemplate size={14} />,
+                    onSelect: () => setSaveTemplateOpen(true)
+                  },
+                  {
+                    // The same as the empty project's "Comece com um modelo" (E55).
+                    id: 'applyTemplate',
+                    label: t('menus.project.applyTemplate'),
+                    icon: <LayoutTemplate size={14} />,
+                    items:
+                      templates.length > 0
+                        ? templates.map((template) => ({
+                            id: `template-${template.id}`,
+                            label: template.name,
+                            onSelect: () =>
+                              void createProjectFromTemplate({
+                                templateId: template.id,
+                                name: view.project!.name,
+                                projectId: view.project!.id
+                              })
+                          }))
+                        : [{ id: 'noTemplates', label: t('projectView.noTemplates'), disabled: true, onSelect: () => undefined }]
+                  },
+                  { id: 'separatorActivity', separator: true },
+                  {
                     // As the original's "Visualizar atividade" (plan E25e).
                     id: 'activity',
                     label: t('menus.project.activity'),
                     icon: <Activity size={14} />,
                     onSelect: () => setActiveView({ type: 'activity', projectId: view.project!.id })
                   },
+                  { id: 'separatorData', separator: true },
                   {
                     // As the original's "Importar e exportar" (plan E49).
                     id: 'importExport',
@@ -946,19 +1003,13 @@ export function MainView(): React.JSX.Element {
                       }
                     ]
                   },
-                  {
-                    id: 'template',
-                    label: t('menus.project.saveTemplate'),
-                    icon: <LayoutTemplate size={14} />,
-                    onSelect: () => setSaveTemplateOpen(true)
-                  },
+                  { id: 'separatorEnd', separator: true },
                   {
                     id: 'archive',
                     label: t('menus.project.archive'),
                     icon: <Archive size={14} />,
                     onSelect: () => void archiveProject(view.project!.id)
                   },
-                  { id: 'separator', separator: true },
                   {
                     id: 'delete',
                     label: t('menus.project.delete'),
@@ -1242,6 +1293,31 @@ export function MainView(): React.JSX.Element {
                 })
               )
             }
+          />
+          <EditProjectDialog
+            open={addBeside !== null}
+            project={null}
+            parentId={view.project.parentId}
+            onCancel={() => setAddBeside(null)}
+            onSubmit={async ({ name, color, parentId }) => {
+              const project = view.project!
+              // Between this project and its neighbor, among the same siblings.
+              const siblings = projects
+                .filter((item) => item.parentId === project.parentId)
+                .sort((a, b) => a.childOrder - b.childOrder)
+              const index = siblings.findIndex((item) => item.id === project.id)
+              const neighbor = siblings[addBeside === 'above' ? index - 1 : index + 1]
+              const childOrder = neighbor
+                ? (project.childOrder + neighbor.childOrder) / 2
+                : project.childOrder + (addBeside === 'above' ? -1 : 1)
+              const created = await createProject({
+                name,
+                color,
+                parentId,
+                ...(parentId === project.parentId ? { childOrder } : {})
+              })
+              return Boolean(created)
+            }}
           />
           <EditProjectDialog
             open={addSubprojectOpen}

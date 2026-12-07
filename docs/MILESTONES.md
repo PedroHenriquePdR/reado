@@ -26,7 +26,8 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.8.0 | Organização, histórico e dados: seções arquiváveis, atividade, metas e karma, datas que faltam, importação completa e CSV | ✅ Publicada em 06/12/2026 (M7 pendente) |
 | v0.9.0 | Preferências, desktop e idioma: preferências do original, atalhos globais, menus e bandeja, inglês completo | ✅ Publicada em 06/12/2026 |
 | v0.10.0 | Telas como no Todoist instalado: barra lateral, Filtros e Etiquetas, painel da tarefa em modal | ✅ Publicada em 07/12/2026 |
-| v0.11.0 | Projeto e Relatórios como no Todoist; backup .zip do Todoist | 🚧 Pronta para publicar |
+| v0.11.0 | Projeto e Relatórios como no Todoist; backup .zip do Todoist | ✅ Publicada em 07/12/2026 |
+| v0.12.0 | Menus do projeto e dos Relatórios como no Todoist | 🚧 Pronta para publicar |
 
 ## M1 — Fundação ✅
 
@@ -370,15 +371,25 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.11.0 — Projeto, Relatórios e backup do Todoist 🚧
+## v0.12.0 — Menus como no Todoist instalado 🚧
 
-Pronta para publicar na branch `release/v0.11.0` (falta o OK). Migração v20 (esquema 20).
+Pronta para publicar na branch `release/v0.12.0` (falta o OK). Sem migração (esquema 20).
+
+- [x] Menus do projeto e dos Relatórios como no original (E58)
+- [ ] M7 da v0.12.0 no Windows
+- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+
+**Critério de conclusão:** os menus do projeto e dos Relatórios conferidos com o Todoist instalado, menos o que depende de nova janela, comentários de projeto e nuvem.
+
+## v0.11.0 — Projeto, Relatórios e backup do Todoist ✅
+
+Publicada em 07/12/2026, a pedido do mantenedor. Migração v20 (esquema 20).
 
 - [x] Importar o backup .zip do Todoist (E57)
 - [x] Projeto como no original (E55): caminho, descrição (migração v20) e "Inspire-se"
 - [x] Relatórios como no original (E56)
 - [ ] M7 da v0.11.0 no Windows
-- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+- [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** o backup do Todoist entra inteiro de uma vez; a tela do projeto e a de Relatórios conferidas com o Todoist instalado.
 

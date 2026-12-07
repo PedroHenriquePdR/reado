@@ -958,6 +958,13 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 - Leitor de zip próprio sobre o `zlib` do Node (armazenado e deflate, sem zip64 nem criptografia), com limite de arquivos e de tamanho, sem dependência nova.
 - T: unidade (leitor de zip, nomes, junção dos CSVs), db (importação e desfazer), E2E (pelas Preferências).
 
+**E58 — Menus do projeto e dos Relatórios como no original** · v0.12.0 (escopo aprovado sem nova janela e sem comentários; achados de 07/12/2026 no Todoist instalado, fotos apagadas)
+- **Menu do projeto** (o "···" da barra lateral e do topo), na ordem do original: Adicionar projeto acima / abaixo; Editar; Adicionar aos favoritos; Copiar link para o projeto; Abrir em nova janela (Ctrl+Shift+N); Ações do projeto ›; Salvar como modelo; **Aplicar um modelo** (o mesmo de "Comece com um modelo", E55); Comentários (c); Visualizar atividade; Importar e exportar ›; Arquivar; Excluir. Ficam fora: Compartilhar e Gerenciar extensões (nuvem).
+- **"···" dos Relatórios:** Copiar link (Ctrl+Shift+C, um `reado://activity`) e Abrir em nova janela (Ctrl+Shift+N).
+- **Hora de cada evento nos Relatórios** como no original: "fev 9 2026 16:21" (hoje: "7 de dez de 2026, 00:35").
+- **A decidir com o Pedro:** "Abrir em nova janela" pede uma segunda janela do app (hoje há uma só), e "Comentários" de projeto pede tabela nova (está no backlog).
+- T: E2E (ordem do menu, copiar link, aplicar modelo), unidade (formato da hora).
+
 ### Backlog sem release
 
 Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
@@ -2111,4 +2118,28 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Diferenças mantidas:** "Todos os espaços de trabalho" e "Todos" (pessoas) são da nuvem e da colaboração; o "···" do original ficou fora, porque o conteúdo dele não foi visto.
   - **Testes:** 1 E2E novo (chips, menus e formato do dia); o E2E da atividade (E25e) e o axe passaram sem mudança.
 - [x] Preparo da release v0.11.0: versão 0.11.0, notas (`docs/release-notes-v0.11.0.md`), README, MILESTONES, matriz e screenshots. Migração v20. Mesclar, criar a tag e publicar continuam só com o OK.
-- [ ] Próximo: OK do Pedro para publicar a v0.11.0; M7 das v0.9.0, v0.10.0 e v0.11.0 (Pedro).
+- [x] Release v0.11.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com E57, E55, E56 e a correção de acessibilidade do calendário. Migração v20 (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.11.0 checksums`.
+- [x] Comparação extra no Todoist instalado (07/12/2026), a pedido do objetivo de identidade: o "···" dos Relatórios tem "Copiar link" e "Abrir em nova janela"; o menu do projeto do original tem entradas que o ReaDo não tem. Registrado como proposta E58 (v0.12.0). Fotos apagadas.
+- [x] Escopo do E58 decidido pelo Pedro: "E58 sem nova janela (Recomendado)". "Abrir em nova janela" e "Comentários" de projeto ficam no backlog.
+- [x] E58, commit `feat: menus do projeto e dos Relatórios como no Todoist (E58)`.
+  - **Menu do projeto na ordem do original:**
+    - Adicionar projeto acima / abaixo;
+    - Editar projeto, Adicionar aos favoritos;
+    - Copiar link para o projeto (`reado://project/<id>`);
+    - Adicionar seção, Adicionar subprojeto e Ações do projeto › (extras do ReaDo, mantidos);
+    - Salvar como template, **Aplicar um template** (submenu com os templates salvos, ou o aviso de que não há nenhum);
+    - Visualizar atividade;
+    - Importar e exportar ›;
+    - Arquivar, Excluir.
+  - **Acima e abaixo:** abrem o diálogo de projeto com o mesmo pai. A posição é o meio entre o projeto e o vizinho (`CreateProjectInput.childOrder`, novo, com zod); se o usuário trocar o pai no diálogo, o projeto vai para o fim do novo pai.
+  - **Relatórios:**
+    - "···" ao lado de "Exportar", com "Copiar link" (`reado://activity`, ou `reado://activity/<projeto>` com o filtro de projeto);
+    - a hora de cada evento como no original: "dez 7 2026 10:30".
+  - **Store:** `copyLink(url, mensagem)` genérico.
+  - **Testes:** db (posição entre irmãos e desfazer) e 1 E2E (ordem do menu, acima, copiar os dois links, submenu de template vazio, formato da hora).
+  - **Dois E2E antigos atualizados:**
+    - o do teclado no menu do projeto: o primeiro item agora é "Adicionar projeto acima", e "e" leva a "Editar projeto";
+    - o do "…" da barra lateral: com 15 itens, o menu desliza para caber na janela, como o do original (na foto, ele começava no topo, ao lado da linha). O teste passou a conferir que o menu cobre a altura da linha.
+  - Bateria: 3.935 de unidade, 113 de 113 E2E (após os dois ajustes) e desempenho.
+- [x] Preparo da release v0.12.0: versão 0.12.0, notas (`docs/release-notes-v0.12.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
+- [ ] Próximo: OK do Pedro para publicar a v0.12.0; M7 das v0.8.0 a v0.12.0 (Pedro).

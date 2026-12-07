@@ -188,3 +188,14 @@ describe('descrição do projeto (E55)', () => {
     expect(getProject(copy.id)?.description).toBe('Metas do trimestre')
   })
 })
+
+describe('projeto acima ou abaixo (E58)', () => {
+  it('cria na posição pedida entre os irmãos, num passo de desfazer', () => {
+    const a = createProject({ name: 'A' })
+    const c = createProject({ name: 'C' })
+    const b = createProject({ name: 'B', childOrder: (a.childOrder + c.childOrder) / 2 })
+    expect(listProjects().map((project) => project.name)).toEqual(['A', 'B', 'C'])
+    expect(undo()).toMatchObject({ performed: true, action: 'project.create' })
+    expect(getProject(b.id)).toBeNull()
+  })
+})

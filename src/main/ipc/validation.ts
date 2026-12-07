@@ -261,7 +261,8 @@ export const projectCreateSchema = z
     color: color.optional(),
     parentId: nullableId,
     viewStyle: z.enum(['list', 'board']).optional(),
-    description: z.string().max(LIMITS.projectDescription).optional()
+    description: z.string().max(LIMITS.projectDescription).optional(),
+    childOrder: order.optional()
   })
   .strict()
 
