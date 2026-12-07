@@ -262,7 +262,7 @@ export const en: Catalog = {
     searchProject: 'Type a project name',
     emptyProject: 'No project with that name',
     title: 'Move task',
-    search: 'Search project or section',
+    search: 'Type a project name',
     inbox: 'Inbox',
     current: 'Current place',
     empty: 'No project or section with that name'
@@ -525,7 +525,7 @@ export const en: Catalog = {
     noDuration: 'No duration',
     deadlineLabel: 'Pick the deadline',
     noDeadline: 'No deadline',
-    trigger: 'Due date: {value}',
+    trigger: 'Date: {value}',
     noDate: 'No date',
     label: 'Pick a date',
     inputLabel: 'Type a date',
@@ -937,6 +937,11 @@ export const en: Catalog = {
     invalid: 'ReaDo link not recognized.'
   },
   taskPanel: {
+    priorityShort: 'P{priority}',
+    labelSearch: 'Type a label',
+    createLabel: 'Create the label “{name}”',
+    projectTrigger: 'Project: {value}',
+    priorityTrigger: 'Priority: {value}',
     hideDone: 'Hide completed',
     showDone: 'Show completed',
     openParent: 'Open the parent task',

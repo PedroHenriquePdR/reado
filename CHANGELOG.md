@@ -4,6 +4,15 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Coluna direita do painel como no Todoist (E61)
+
+- Cada campo mostra **o valor**, ou **o nome com "+"** quando está vazio, como no Todoist. As caixas de seleção e os botões saíram.
+- **Projeto** abre uma busca com os projetos e as seções.
+- **Prioridade** abre um menu com as quatro bandeiras.
+- **Etiquetas** abre uma lista para marcar, com busca.
+- **Lembretes** abre o formulário num quadro, com "Adicionar lembrete".
+- **Repetir** fica no rodapé do seletor de data, como no Todoist, e a repetição aparece no campo Data com o ícone ⟳.
+
 ## [0.13.0] — 2026-12-07
 
 ### Anexos e subtarefas abrem como no Todoist (E60)

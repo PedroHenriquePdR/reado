@@ -370,9 +370,12 @@ test.describe('ReaDo empacotado', () => {
       await createLabel(page, 'etiqueta-existente')
 
       const panel = await openPanel(page, 'Tarefa atual')
-      const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      // E61: "Etiquetas +" opens the search, as the original.
+      await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
+      const labelInput = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-existente')
       await labelInput.press('Enter')
+      await page.keyboard.press('Escape')
       await panel.getByRole('button', { name: 'Fechar detalhes' }).click()
 
       await page.evaluate(async () => {
@@ -537,9 +540,10 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       await addTask(page, 'Consulta E2E')
       const panel = await openPanel(page, 'Consulta E2E')
-      const trigger = panel.getByRole('button', { name: /^Vencimento:/ })
+      // E61: an empty date is the label with "+"; a set one, the value.
+      const trigger = panel.getByRole('button', { name: /^Data:/ })
       const picker = page.getByRole('dialog', { name: 'Escolher data' })
-      await expect(trigger).toHaveText('Sem data')
+      await expect(trigger).toHaveText('Data')
 
       await trigger.click()
       await picker.getByLabel('Digite a data').fill('amanhã 15h')
@@ -565,7 +569,7 @@ test.describe('ReaDo empacotado', () => {
       await picker.getByLabel('Digite a data').fill('sem data')
       await expect(picker.getByText('Remove a data')).toBeVisible()
       await page.keyboard.press('Enter')
-      await expect(trigger).toHaveText('Sem data')
+      await expect(trigger).toHaveText('Data')
     } finally {
       await closeApp(handle)
     }
@@ -777,18 +781,27 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
-      const repeat = panel.getByRole('button', { name: /^Repetir:/ })
+      // E61: the repetition lives in the date, as the original: "Repetir"
+      // at the foot of the date picker; the date's title says the rule.
+      const due = panel.getByRole('button', { name: /^Data:/ })
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
       const editor = page.getByRole('dialog', { name: 'Repetir' })
+      const repeat = {
+        click: async (): Promise<void> => {
+          await due.click()
+          await picker.getByRole('button').last().click()
+        }
+      }
 
       // An invalid stored rule is shown as such (E8f).
       await page.getByText('Regra quebrada', { exact: true }).click()
-      await expect(repeat).toHaveText('Recorrência inválida')
+      await expect(panel.getByText('Recorrência inválida')).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()
 
       await addTask(page, 'Academia E2E')
       await page.getByText('Academia E2E', { exact: true }).click()
-      await expect(repeat).toHaveText('Não repete')
+      await expect(due).not.toHaveAttribute('title')
 
       // Weekly on Monday and Wednesday.
       await repeat.click()
@@ -801,8 +814,8 @@ test.describe('ReaDo empacotado', () => {
       await expect(editor).toContainText('Toda semana: seg, qua')
       await editor.getByRole('button', { name: 'Aplicar' }).click()
       await expect(editor).toBeHidden()
-      await expect(repeat).toHaveText('Toda semana: seg, qua')
-      await expect(panel.getByRole('button', { name: /^Vencimento:/ })).not.toHaveText('Sem data')
+      await expect(due).toHaveAttribute('title', 'Toda semana: seg, qua')
+      await expect(due).not.toHaveText('Data')
 
       // Monthly on the second Tuesday; Esc closes only the editor.
       await repeat.click()
@@ -814,7 +827,7 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Escape')
       await expect(editor).toBeHidden()
       await expect(panel).toBeVisible()
-      await expect(repeat).toHaveText('Toda semana: seg, qua')
+      await expect(due).toHaveAttribute('title', 'Toda semana: seg, qua')
 
       await repeat.click()
       await editor.getByLabel('Frequência').selectOption('monthly')
@@ -822,11 +835,11 @@ test.describe('ReaDo empacotado', () => {
       await editor.getByLabel('Qual').selectOption('2')
       await editor.getByLabel('Dia da semana').selectOption('TU')
       await editor.getByRole('button', { name: 'Aplicar' }).click()
-      await expect(repeat).toHaveText('Todo mês, na segunda terça-feira')
+      await expect(due).toHaveAttribute('title', 'Todo mês, na segunda terça-feira')
 
       await repeat.click()
       await editor.getByRole('button', { name: 'Não repetir' }).click()
-      await expect(repeat).toHaveText('Não repete')
+      await expect(due).not.toHaveAttribute('title')
     } finally {
       await closeApp(handle)
     }
@@ -1040,8 +1053,11 @@ test.describe('ReaDo empacotado', () => {
 
       await addTask(page, 'Tomar remédio E2E')
       const panel = await openPanel(page, 'Tomar remédio E2E')
-      await panel.getByLabel('Data do lembrete').fill(await minutesAgo(1))
-      await panel.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      // E61: "Lembretes +" opens the form in a popover, as the original.
+      await panel.getByRole('button', { name: 'Lembretes', exact: true }).click()
+      await page.getByLabel('Data do lembrete').fill(await minutesAgo(1))
+      await page.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      await page.keyboard.press('Escape')
       // Goes off at once (not at the next 30 s tick) and the open panel hears it.
       await expect(panel.getByText('já passou')).toBeVisible()
       expect(await shown()).toEqual(['Tomar remédio E2E | Lembrete de tarefa'])
@@ -1053,8 +1069,10 @@ test.describe('ReaDo empacotado', () => {
         }).rea
         await rea.settings.update({ patch: { notifications: false } })
       })
-      await panel.getByLabel('Data do lembrete').fill(await minutesAgo(2))
-      await panel.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      await panel.getByRole('button', { name: 'Lembretes', exact: true }).click()
+      await page.getByLabel('Data do lembrete').fill(await minutesAgo(2))
+      await page.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      await page.keyboard.press('Escape')
       await expect(panel.getByText('já passou')).toHaveCount(2)
       expect(await shown()).toHaveLength(1)
     } finally {
@@ -1578,9 +1596,12 @@ test.describe('ReaDo empacotado', () => {
       await createLabel(page, 'etiqueta-excluir')
 
       const panel = await openPanel(page, 'Tarefa com etiqueta E2E')
-      const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      // E61: "Etiquetas +" opens the search, as the original.
+      await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
+      const labelInput = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-excluir')
       await labelInput.press('Enter')
+      await page.keyboard.press('Escape')
       await expect(panel.getByText('etiqueta-excluir', { exact: true })).toBeVisible()
       await panel.getByRole('button', { name: 'Fechar detalhes' }).click()
 
@@ -1623,9 +1644,12 @@ test.describe('ReaDo empacotado', () => {
       await createLabel(page, 'etiqueta-outra')
 
       const panel = await openPanel(page, 'Tarefa vinculada E2E')
-      const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      // E61: "Etiquetas +" opens the search, as the original.
+      await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
+      const labelInput = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-vinculo')
       await labelInput.press('Enter')
+      await page.keyboard.press('Escape')
       await expect(panel.getByText('etiqueta-vinculo', { exact: true })).toBeVisible()
       await panel.getByRole('button', { name: 'Fechar detalhes' }).click()
 
@@ -2092,19 +2116,22 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       let panel = await openPanel(page, 'Reunião com hora E2E')
-      await panel.getByRole('button', { name: 'Antes da tarefa' }).click()
-      await expect(panel.getByRole('button', { name: 'Antes da tarefa' })).toHaveAttribute('aria-pressed', 'true')
-      await expect(panel.getByRole('combobox', { name: 'Antecedência' })).toHaveValue('30')
-      await panel.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      await panel.getByRole('button', { name: 'Lembretes', exact: true }).click()
+      await page.getByRole('button', { name: 'Antes da tarefa' }).click()
+      await expect(page.getByRole('button', { name: 'Antes da tarefa' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('combobox', { name: 'Antecedência' })).toHaveValue('30')
+      await page.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      await page.keyboard.press('Escape')
       // The list item (the select has an option with the same text); its title is the real time.
       await expect(panel.locator('span[title]', { hasText: '30 min antes' })).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()
 
       panel = await openPanel(page, 'Dia inteiro E2E')
-      await panel.getByRole('button', { name: 'Antes da tarefa' }).click()
-      await expect(panel.getByText('Dê uma hora à tarefa para lembrar antes dela')).toBeVisible()
-      await expect(panel.getByRole('combobox', { name: 'Antecedência' })).toHaveCount(0)
+      await panel.getByRole('button', { name: 'Lembretes', exact: true }).click()
+      await page.getByRole('button', { name: 'Antes da tarefa' }).click()
+      await expect(page.getByText('Dê uma hora à tarefa para lembrar antes dela')).toBeVisible()
+      await expect(page.getByRole('combobox', { name: 'Antecedência' })).toHaveCount(0)
     } finally {
       await closeApp(handle)
     }
@@ -3672,7 +3699,8 @@ test.describe('ReaDo empacotado', () => {
       await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
       await expect(quickAdd).toBeHidden()
       const panel = await openPanel(page, 'Água E2E')
-      await expect(panel.getByText('A cada 3 horas')).toBeVisible()
+      // E61: the rule is the date's title, as the repetition lives in the date.
+      await expect(panel.getByRole('button', { name: /^Data:/ })).toHaveAttribute('title', 'A cada 3 horas')
     } finally {
       await closeApp(handle)
     }
@@ -4547,6 +4575,43 @@ test.describe('ReaDo empacotado', () => {
       await expect(textViewer.getByText('Linha um do anexo E60')).toBeVisible()
       await textViewer.getByRole('button', { name: 'Fechar o anexo' }).click()
       await expect(textViewer).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('coluna direita do painel como no original: valor ou "+", projeto, prioridade e etiquetas em popovers (E61)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Destino E61')
+      await createLabel(page, 'casa-e61')
+      await addTask(page, 'Campos E61')
+      const panel = await openPanel(page, 'Campos E61')
+      // Empty fields are the label with "+"; no select boxes left.
+      await expect(panel.getByRole('button', { name: 'Prazo: Sem prazo' })).toHaveText('Prazo')
+      for (const name of ['Etiquetas', 'Lembretes']) {
+        await expect(panel.getByRole('button', { name, exact: true })).toBeVisible()
+      }
+      await expect(panel.getByRole('button', { name: /^Data:/ })).toHaveText('Data')
+      await expect(panel.locator('aside select')).toHaveCount(0)
+
+      // Project: the search popover, as the original.
+      await panel.getByRole('button', { name: 'Projeto: Entrada' }).click()
+      await page.getByRole('combobox', { name: 'Digite o nome de um projeto' }).fill('Destino')
+      await page.keyboard.press('Enter')
+      await expect(panel.getByRole('button', { name: 'Projeto: Destino E61' })).toBeVisible()
+
+      // Priority: a menu with the four flags.
+      await panel.getByRole('button', { name: 'Prioridade: P4' }).click()
+      await page.getByRole('menuitem', { name: 'Prioridade 1' }).click()
+      await expect(panel.getByRole('button', { name: 'Prioridade: P1' })).toBeVisible()
+
+      // Labels: tick one in the list.
+      await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
+      await page.getByRole('checkbox', { name: 'casa-e61' }).check()
+      await page.keyboard.press('Escape')
+      await expect(panel.getByRole('button', { name: 'Remover etiqueta casa-e61' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

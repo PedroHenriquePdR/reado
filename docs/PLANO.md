@@ -2222,4 +2222,25 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
 - [x] Preparo da release v0.13.0: versão 0.13.0, notas (`docs/release-notes-v0.13.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
 - [x] Publicação da v0.13.0 autorizada pelo Pedro ("Pode publicar"); tag criada.
 - [x] Ordem da v0.14.0 aprovada pelo Pedro: E61, E62, E63, E64.
-- [ ] Próximo: E61; M7 das v0.8.0 a v0.13.0 (Pedro).
+- [x] E61, commit `feat: coluna direita do painel como no Todoist (E61)`.
+  - **Conferência no original** (cópia do perfil, só abrir e cancelar, fotos apagadas):
+    - **Projeto:** popover com "Digite o nome de um projeto", Entrada, os projetos e as seções aninhadas, com ✓ no atual;
+    - **Data +:** o mesmo seletor de data do Adicionar tarefa, com "Hora" e **"Repetir" no rodapé**. Não há campo Repetir separado;
+    - **Prioridade:** menu com as 4 bandeiras e ✓;
+    - **Etiquetas +:** popover "Digite uma etiqueta" com a lista para marcar;
+    - **Lembretes +:** popover com o título, "Data & Hora" | "Antes da tarefa", o campo e o botão vermelho "Adicionar lembrete" ("Urgente" fica fora: alarme do celular).
+    - **Cada campo:** o rótulo em cima e o valor embaixo, como botão da largura toda (▾ ao passar o mouse); vazio, o rótulo com "+".
+  - **ReaDo:**
+    - os `<select>` de projeto, seção e prioridade e os botões de data e prazo deram lugar a esse formato;
+    - **Projeto:** o `MoveTaskDialog` ganhou `anchorRef` e abre como popover, sem título; a seção passou a ser escolhida ali, como no original;
+    - **Repetir:** saiu do painel e foi para o rodapé do `DueDatePicker` (prop `repeat`), que abre o `RecurrenceEditor`. A regra aparece no `title` e no nome acessível do campo Data, com o ícone ⟳; uma regra inválida aparece em vermelho sob a data;
+    - **Prioridade:** `Menu` com ✓;
+    - **Etiquetas:** popover com busca, lista para marcar e "Criar a etiqueta …";
+    - **Lembretes:** popover com o formulário de sempre e o botão "Adicionar lembrete". Sem o texto "Nenhum lembrete", como no original.
+    - "Vencimento: …" virou "Data: …" no nome acessível, para conter o texto visível (regra do axe). A busca do "Mover para…" passou a "Digite o nome de um projeto", como no original.
+  - **Diferença mantida:** "Urgente" nos lembretes (alarme do app de celular).
+  - **Testes:**
+    - 8 E2E antigos ajustados aos controles novos: etiquetas, data, repetição, lembretes e o texto da regra no E48;
+    - 1 E2E novo: campos vazios com "+", nenhum `<select>`, projeto pela busca, prioridade pelo menu, etiqueta marcada.
+  - Bateria: 3.945 de unidade, 116 de 116 E2E e desempenho verdes. O `check:i18n` pegou o "P" de "P{prioridade}" fora do catálogo; ele virou `taskPanel.priorityShort`, e depois disso o check:i18n, o pacote, o E61 e o axe passaram de novo.
+- [ ] Próximo: E62 (datas nas linhas como no original); M7 das v0.8.0 a v0.13.0 (Pedro).

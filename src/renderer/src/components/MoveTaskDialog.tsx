@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState, type RefObject } from 'react'
 import clsx from 'clsx'
 import { Check, Hash, Inbox, Rows3 } from 'lucide-react'
 import { moveTargets, type MoveTarget } from '../lib/moveTargets'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { Dialog } from './Dialog'
+import { Popover } from './Popover'
 import styles from './MoveTaskDialog.module.css'
 
 interface MoveTaskDialogProps {
@@ -15,6 +16,11 @@ interface MoveTaskDialogProps {
   onChoose: (target: MoveTarget) => void
   /** A section moves to a project only (plan E25b): no Inbox, no sections. */
   projectsOnly?: boolean
+  /**
+   * Opens next to this element, as the original's project field in the task
+   * panel (plan E61): a popover with the search and the list, no title.
+   */
+  anchorRef?: RefObject<HTMLElement | null>
 }
 
 /** "Mover para…" with a search box (plan E11b); arrows and Enter choose. */
@@ -23,7 +29,8 @@ export function MoveTaskDialog({
   onClose,
   current,
   onChoose,
-  projectsOnly = false
+  projectsOnly = false,
+  anchorRef
 }: MoveTaskDialogProps): React.JSX.Element | null {
   const t = useT()
   const projects = useAppStore((state) => state.projects)
@@ -56,17 +63,8 @@ export function MoveTaskDialog({
   const isCurrent = (target: MoveTarget): boolean =>
     target.projectId === current.projectId && target.sectionId === current.sectionId
 
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      labelledBy={titleId}
-      overlayClassName={styles.overlay}
-      className={styles.dialog}
-    >
-      <h2 id={titleId} className={styles.title}>
-        {projectsOnly ? t('moveDialog.sectionTitle') : t('moveDialog.title')}
-      </h2>
+  const content = (
+    <>
       <input
         className={styles.search}
         value={query}
@@ -126,6 +124,35 @@ export function MoveTaskDialog({
           </li>
         ) : null}
       </ul>
+    </>
+  )
+
+  if (anchorRef) {
+    return (
+      <Popover
+        open={open}
+        onClose={onClose}
+        anchorRef={anchorRef}
+        label={projectsOnly ? t('moveDialog.sectionTitle') : t('moveDialog.title')}
+        placement="bottom-end"
+        className={styles.popover}
+      >
+        {content}
+      </Popover>
+    )
+  }
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      labelledBy={titleId}
+      overlayClassName={styles.overlay}
+      className={styles.dialog}
+    >
+      <h2 id={titleId} className={styles.title}>
+        {projectsOnly ? t('moveDialog.sectionTitle') : t('moveDialog.title')}
+      </h2>
+      {content}
     </Dialog>
   )
 }

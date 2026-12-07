@@ -1,7 +1,6 @@
 import { LIMITS, splitPastedTitle } from '@shared/limits'
 import { LimitCounter } from './LimitCounter'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { buildProjectRows, indentedName } from '@shared/project-tree'
 import clsx from 'clsx'
 import {
   Bell,
@@ -14,7 +13,6 @@ import {
   MoreHorizontal,
   Calendar,
   Check,
-  Clock,
   FileText,
   Flag,
   Hash,
@@ -49,6 +47,8 @@ import { TaskActivity } from './TaskActivity'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
 import { Menu } from './Menu'
+import { MoveTaskDialog } from './MoveTaskDialog'
+import { Popover } from './Popover'
 import { DueDatePicker } from './DueDatePicker'
 import { RecurrenceEditor } from './RecurrenceEditor'
 import { TaskComposer } from './TaskComposer'
@@ -82,7 +82,16 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const deadlineButtonRef = useRef<HTMLButtonElement | null>(null)
   const closeDeadline = useCallback(() => setDeadlineOpen(false), [])
   const [repeatOpen, setRepeatOpen] = useState(false)
-  const repeatButtonRef = useRef<HTMLButtonElement | null>(null)
+  // The project and priority fields open a popover and a menu (plan E61).
+  const projectButtonRef = useRef<HTMLButtonElement | null>(null)
+  const [projectOpen, setProjectOpen] = useState(false)
+  const priorityButtonRef = useRef<HTMLButtonElement | null>(null)
+  const labelsButtonRef = useRef<HTMLButtonElement | null>(null)
+  const remindersButtonRef = useRef<HTMLButtonElement | null>(null)
+  // A shortcut that opens the panel on labels or reminders opens their popover.
+  const [labelsOpen, setLabelsOpen] = useState(panelFocus === 'labels')
+  const [remindersOpen, setRemindersOpen] = useState(panelFocus === 'reminders')
+  const [priorityOpen, setPriorityOpen] = useState(false)
   const closeRepeat = useCallback(() => setRepeatOpen(false), [])
   const notify = useAppStore((state) => state.notify)
   const notifyUndoable = useAppStore((state) => state.notifyUndoable)
@@ -224,9 +233,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const position = visibleIds.indexOf(task.id)
   const previousId = position > 0 ? visibleIds[position - 1] : null
   const nextId = position >= 0 && position < visibleIds.length - 1 ? visibleIds[position + 1] : null
-  const projectSections = task.projectId
-    ? sections.filter((section) => section.projectId === task.projectId)
-    : []
   const nodeLabels = task.labelIds
     .map((id) => labels.find((label) => label.id === id))
     .filter((label): label is NonNullable<typeof label> => Boolean(label))
@@ -238,6 +244,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const parentTask = task.parentId ? tasks.find((item) => item.id === task.parentId) : undefined
   const parentChildCount = parentTask ? tasks.filter((item) => item.parentId === parentTask.id).length : 0
   const section = task.sectionId ? sections.find((item) => item.id === task.sectionId) : undefined
+  const projectValue = project ? (section ? `${project.name} / ${section.name}` : project.name) : t('sidebar.inbox')
   const dueDateValue = task.dueDate ?? ''
   const dueText = formatDue(task, now, timeFormat) ?? t('dueDatePicker.noDate')
   // An invalid stored rule is shown, not hidden (E8f).
@@ -306,37 +313,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       return
     }
     void save()
-  }
-
-  const applySchedule = async (dateKey: string, time: string): Promise<void> => {
-    if (!dateKey) {
-      await updateTask({
-        id: task.id,
-        dueDate: null,
-        dueDatetime: null,
-        dueString: null,
-        recurrence: null
-      })
-      return
-    }
-
-    if (time) {
-      const [hours, minutes] = time.split(':').map(Number)
-      const date = parseDateKey(dateKey)
-      date.setHours(hours, minutes, 0, 0)
-      await updateTask({
-        id: task.id,
-        dueDate: dateKey,
-        dueDatetime: date.toISOString()
-      })
-      return
-    }
-
-    await updateTask({
-      id: task.id,
-      dueDate: dateKey,
-      dueDatetime: null
-    })
   }
 
   const addLabel = async (): Promise<void> => {
@@ -896,94 +872,74 @@ export function TaskDetailPanel(): React.JSX.Element | null {
           {/* The original's right column: the fields, then when it was created. */}
           <aside className={styles.side}>
           <div className={styles.fields}>
+            {/* As the original (plan E61): the label, then the value as a
+                button (▾ on hover); an empty field is the label with "+". */}
             <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Hash size={16} />
-              </span>
               <span className={styles.fieldLabel}>{t('taskPanel.project')}</span>
-              <select
-                className={styles.select}
-                value={task.projectId ?? ''}
-                aria-label={t('taskPanel.project')}
-                onChange={(event) =>
-                  void updateTask({
-                    id: task.id,
-                    projectId: event.target.value || null,
-                    sectionId: null
-                  })
-                }
+              <button
+                ref={projectButtonRef}
+                type="button"
+                className={styles.valueButton}
+                aria-haspopup="dialog"
+                aria-expanded={projectOpen}
+                aria-label={t('taskPanel.projectTrigger', { value: projectValue })}
+                onClick={() => setProjectOpen((open) => !open)}
               >
-                <option value="">{t('sidebar.inbox')}</option>
-                {buildProjectRows(projects).map((row) => (
-                  <option key={row.node.id} value={row.node.id}>
-                    {indentedName(row.node.name, row.depth)}
-                  </option>
-                ))}
-              </select>
-              {project ? (
-                <span
-                  className={styles.projectDot}
-                  style={{ background: colorVar(project.color) }}
-                />
-              ) : null}
+                {project ? (
+                  <Hash size={15} aria-hidden style={{ color: colorVar(project.color) }} />
+                ) : (
+                  <Inbox size={15} aria-hidden />
+                )}
+                <span className={styles.valueText}>{projectValue}</span>
+                <ChevronDown size={15} aria-hidden className={styles.valueCaret} />
+              </button>
+              <MoveTaskDialog
+                open={projectOpen}
+                onClose={() => setProjectOpen(false)}
+                anchorRef={projectButtonRef}
+                current={{ projectId: task.projectId, sectionId: task.sectionId }}
+                onChoose={(target) =>
+                  void updateTask({ id: task.id, projectId: target.projectId, sectionId: target.sectionId })
+                }
+              />
             </div>
 
-            {projectSections.length > 0 ? (
-              <div className={styles.field}>
-                <span className={styles.fieldIcon}>
-                  <Clock size={16} />
-                </span>
-                <span className={styles.fieldLabel}>{t('taskPanel.section')}</span>
-                <select
-                  className={styles.select}
-                  value={task.sectionId ?? ''}
-                  aria-label={t('taskPanel.section')}
-                  onChange={(event) =>
-                    void updateTask({
-                      id: task.id,
-                      sectionId: event.target.value || null
-                    })
-                  }
-                >
-                  <option value="">{t('taskPanel.noSection')}</option>
-                  {projectSections.map((section) => (
-                    <option key={section.id} value={section.id}>
-                      {section.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
             <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Calendar size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('taskPanel.due')}</span>
-              <div className={styles.dateGroup}>
+              {dueDateValue ? (
+                <>
+                  <span className={styles.fieldLabel}>{t('taskPanel.due')}</span>
+                  <button
+                    ref={dueButtonRef}
+                    type="button"
+                    className={styles.valueButton}
+                    data-invalid={repeatInvalid || undefined}
+                    onClick={() => setDueOpen((open) => !open)}
+                    aria-haspopup="dialog"
+                    aria-expanded={dueOpen}
+                    aria-label={t('dueDatePicker.trigger', { value: task.recurrence ? `${dueText}, ${repeatText}` : dueText })}
+                    title={task.recurrence ? repeatText : undefined}
+                  >
+                    <Calendar size={15} aria-hidden />
+                    <span className={styles.valueText}>{dueText}</span>
+                    {task.recurrence ? <Repeat2 size={14} aria-hidden /> : null}
+                    <ChevronDown size={15} aria-hidden className={styles.valueCaret} />
+                  </button>
+                  {repeatInvalid ? <span className={styles.valueWarning}>{repeatText}</span> : null}
+                </>
+              ) : (
                 <button
                   ref={dueButtonRef}
                   type="button"
-                  className={styles.dueButton}
-                  data-empty={!dueDateValue}
+                  className={styles.emptyField}
                   onClick={() => setDueOpen((open) => !open)}
                   aria-haspopup="dialog"
                   aria-expanded={dueOpen}
                   aria-label={t('dueDatePicker.trigger', { value: dueText })}
                 >
-                  {dueText}
+                  <span className={styles.fieldLabel}>{t('taskPanel.due')}</span>
+                  <Plus size={16} aria-hidden />
                 </button>
-                {dueDateValue ? (
-                  <button
-                    className={styles.clearButton}
-                    onClick={() => void applySchedule('', '')}
-                    aria-label={t('dueDatePicker.clear')}
-                    title={t('dueDatePicker.clear')}
-                  >
-                    <X size={13} />
-                  </button>
-                ) : null}
-              </div>
+              )}
               <DueDatePicker
                 open={dueOpen}
                 onClose={closeDue}
@@ -993,33 +949,13 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 startOfWeek={startOfWeek}
                 timeFormat={timeFormat}
                 duration={{ amount: task.durationAmount, unit: task.durationUnit }}
+                repeat={{ label: task.recurrence ? repeatText : t('recurrenceEditor.field'), onOpen: () => setRepeatOpen(true) }}
                 onApply={(change) => void updateTask({ id: task.id, ...change })}
               />
-            </div>
-
-            <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Repeat2 size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('recurrenceEditor.field')}</span>
-              <button
-                ref={repeatButtonRef}
-                type="button"
-                className={styles.dueButton}
-                data-empty={!task.recurrence}
-                data-invalid={repeatInvalid || undefined}
-                onClick={() => setRepeatOpen((open) => !open)}
-                aria-haspopup="dialog"
-                aria-expanded={repeatOpen}
-                aria-label={t('recurrenceEditor.trigger', { value: repeatText })}
-                title={task.recurrence ?? undefined}
-              >
-                {repeatText}
-              </button>
               <RecurrenceEditor
                 open={repeatOpen}
                 onClose={closeRepeat}
-                anchorRef={repeatButtonRef}
+                anchorRef={dueButtonRef}
                 rule={task.recurrence}
                 mode={task.recurrenceMode}
                 dueDate={task.dueDate}
@@ -1029,37 +965,38 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             </div>
 
             <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Target size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('deadline.field')}</span>
-              <div className={styles.dateGroup}>
+              {task.deadline ? (
+                <>
+                  <span className={styles.fieldLabel}>{t('deadline.field')}</span>
+                  <button
+                    ref={deadlineButtonRef}
+                    type="button"
+                    className={styles.valueButton}
+                    data-tone={deadlineTone(task.deadline, now)}
+                    onClick={() => setDeadlineOpen((open) => !open)}
+                    aria-haspopup="dialog"
+                    aria-expanded={deadlineOpen}
+                    aria-label={t('deadline.trigger', { value: deadlineText(task.deadline, now, timeFormat) })}
+                  >
+                    <Target size={15} aria-hidden />
+                    <span className={styles.valueText}>{deadlineText(task.deadline, now, timeFormat)}</span>
+                    <ChevronDown size={15} aria-hidden className={styles.valueCaret} />
+                  </button>
+                </>
+              ) : (
                 <button
                   ref={deadlineButtonRef}
                   type="button"
-                  className={styles.dueButton}
-                  data-empty={!task.deadline}
-                  data-tone={task.deadline ? deadlineTone(task.deadline, now) : undefined}
+                  className={styles.emptyField}
                   onClick={() => setDeadlineOpen((open) => !open)}
                   aria-haspopup="dialog"
                   aria-expanded={deadlineOpen}
-                  aria-label={t('deadline.trigger', {
-                    value: task.deadline ? deadlineText(task.deadline, now, timeFormat) : t('deadline.none')
-                  })}
+                  aria-label={t('deadline.trigger', { value: t('deadline.none') })}
                 >
-                  {task.deadline ? deadlineText(task.deadline, now, timeFormat) : t('deadline.none')}
+                  <span className={styles.fieldLabel}>{t('deadline.field')}</span>
+                  <Plus size={16} aria-hidden />
                 </button>
-                {task.deadline ? (
-                  <button
-                    className={styles.clearButton}
-                    onClick={() => void updateTask({ id: task.id, deadline: null })}
-                    aria-label={t('deadline.clear')}
-                    title={t('deadline.clear')}
-                  >
-                    <X size={13} />
-                  </button>
-                ) : null}
-              </div>
+              )}
               <DueDatePicker
                 open={deadlineOpen}
                 onClose={closeDeadline}
@@ -1074,86 +1011,173 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             </div>
 
             <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Flag size={16} />
-              </span>
               <span className={styles.fieldLabel}>{t('taskPanel.priority')}</span>
-              <select
-                className={styles.select}
-                value={task.priority}
-                aria-label={t('taskPanel.priority')}
-                onChange={(event) =>
-                  void updateTask({
-                    id: task.id,
-                    priority: Number(event.target.value) as 1 | 2 | 3 | 4
-                  })
-                }
+              <button
+                ref={priorityButtonRef}
+                type="button"
+                className={styles.valueButton}
+                aria-haspopup="menu"
+                aria-expanded={priorityOpen}
+                aria-label={t('taskPanel.priorityTrigger', { value: t('taskPanel.priorityShort', { priority: task.priority }) })}
+                onClick={() => setPriorityOpen((open) => !open)}
               >
-                {([1, 2, 3, 4] as const).map((priority) => (
-                  <option key={priority} value={priority}>
-                    {t('taskMenu.priorityItem', { priority })}
-                  </option>
-                ))}
-              </select>
-              <span
-                className={styles.priorityDot}
-                style={{ color: PRIORITY_COLORS[task.priority] }}
-              >
-                <Flag size={14} fill="currentColor" />
-              </span>
+                <Flag
+                  size={15}
+                  aria-hidden
+                  style={{ color: PRIORITY_COLORS[task.priority] }}
+                  fill={task.priority < 4 ? 'currentColor' : 'none'}
+                />
+                <span className={styles.valueText}>{t('taskPanel.priorityShort', { priority: task.priority })}</span>
+                <ChevronDown size={15} aria-hidden className={styles.valueCaret} />
+              </button>
+              <Menu
+                open={priorityOpen}
+                onClose={() => setPriorityOpen(false)}
+                anchorRef={priorityButtonRef}
+                label={t('taskPanel.priority')}
+                items={([1, 2, 3, 4] as const).map((priority) => ({
+                  id: `p${priority}`,
+                  label: t('taskMenu.priorityItem', { priority }),
+                  icon: (
+                    <Flag
+                      size={14}
+                      style={{ color: PRIORITY_COLORS[priority] }}
+                      fill={priority < 4 ? 'currentColor' : 'none'}
+                    />
+                  ),
+                  checked: task.priority === priority,
+                  onSelect: () => void updateTask({ id: task.id, priority })
+                }))}
+              />
             </div>
 
             <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Tag size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('taskPanel.labels')}</span>
-              <div className={styles.labels}>
-                {nodeLabels.map((label) => (
-                  <span key={label.id} className={styles.labelChip}>
-                    <span
-                      className={styles.labelDot}
-                      style={{ background: colorVar(label.color) }}
-                    />
-                    {label.name}
-                    <button
-                      className={styles.labelRemove}
-                      onClick={() =>
-                        void updateTask({
-                          id: task.id,
-                          labelIds: task.labelIds.filter((id) => id !== label.id)
-                        })
-                      }
-                      aria-label={t('taskPanel.removeLabel', { name: label.name })}
-                    >
-                      <X size={11} />
-                    </button>
-                  </span>
-                ))}
+              {/* As the original (plan E61): "+" opens a search with the
+                  labels to tick; the task's labels show under it. */}
+              <button
+                ref={labelsButtonRef}
+                type="button"
+                className={styles.emptyField}
+                aria-haspopup="dialog"
+                aria-expanded={labelsOpen}
+                onClick={() => setLabelsOpen((open) => !open)}
+              >
+                <span className={styles.fieldLabel}>{t('taskPanel.labels')}</span>
+                <Plus size={16} aria-hidden />
+              </button>
+              {nodeLabels.length > 0 ? (
+                <div className={styles.labels}>
+                  {nodeLabels.map((label) => (
+                    <span key={label.id} className={styles.labelChip}>
+                      <span className={styles.labelDot} style={{ background: colorVar(label.color) }} />
+                      {label.name}
+                      <button
+                        className={styles.labelRemove}
+                        onClick={() =>
+                          void updateTask({
+                            id: task.id,
+                            labelIds: task.labelIds.filter((id) => id !== label.id)
+                          })
+                        }
+                        aria-label={t('taskPanel.removeLabel', { name: label.name })}
+                      >
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+              <Popover
+                open={labelsOpen}
+                onClose={() => {
+                  setLabelsOpen(false)
+                  setLabelInput('')
+                }}
+                anchorRef={labelsButtonRef}
+                label={t('taskPanel.labels')}
+                placement="bottom-end"
+                className={styles.pickerPopover}
+              >
                 <input
                   ref={labelInputRef}
-                  className={styles.labelInput}
+                  className={styles.pickerSearch}
                   value={labelInput}
                   onChange={(event) => setLabelInput(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') {
                       event.preventDefault()
-                      void addLabel()
+                      const exact = labels.find((label) => label.name.toLowerCase() === labelInput.trim().toLowerCase())
+                      if (exact) {
+                        void updateTask({
+                          id: task.id,
+                          labelIds: task.labelIds.includes(exact.id)
+                            ? task.labelIds.filter((id) => id !== exact.id)
+                            : [...task.labelIds, exact.id]
+                        })
+                        setLabelInput('')
+                      } else void addLabel()
                     }
-                    if (event.key === 'Escape') setLabelInput('')
                   }}
-                  placeholder={t('taskPanel.labelPlaceholder')}
+                  placeholder={t('taskPanel.labelSearch')}
                   aria-label={t('taskPanel.addLabel')}
                 />
-              </div>
+                <ul className={styles.pickerList}>
+                  {labels
+                    .filter((label) => label.name.toLowerCase().includes(labelInput.trim().toLowerCase()))
+                    .map((label) => (
+                      <li key={label.id}>
+                        <label className={styles.pickerOption}>
+                          <Tag size={14} aria-hidden style={{ color: colorVar(label.color) }} />
+                          <span className={styles.pickerName}>{label.name}</span>
+                          <input
+                            type="checkbox"
+                            checked={task.labelIds.includes(label.id)}
+                            onChange={(event) =>
+                              void updateTask({
+                                id: task.id,
+                                labelIds: event.target.checked
+                                  ? [...task.labelIds, label.id]
+                                  : task.labelIds.filter((id) => id !== label.id)
+                              })
+                            }
+                          />
+                        </label>
+                      </li>
+                    ))}
+                </ul>
+                {labelInput.trim() &&
+                !labels.some((label) => label.name.toLowerCase() === labelInput.trim().toLowerCase()) ? (
+                  <button type="button" className={styles.pickerCreate} onClick={() => void addLabel()}>
+                    <Plus size={14} aria-hidden />
+                    {t('taskPanel.createLabel', { name: labelInput.trim() })}
+                  </button>
+                ) : null}
+              </Popover>
             </div>
 
             <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Bell size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('reminders.label')}</span>
-              <div className={styles.reminderColumn}>
+              {/* As the original (plan E61): "+" opens the reminder form in a
+                  popover; the task's reminders show under it. */}
+              <button
+                ref={remindersButtonRef}
+                type="button"
+                className={styles.emptyField}
+                aria-haspopup="dialog"
+                aria-expanded={remindersOpen}
+                onClick={() => setRemindersOpen((open) => !open)}
+              >
+                <span className={styles.fieldLabel}>{t('reminders.label')}</span>
+                <Plus size={16} aria-hidden />
+              </button>
+              <Popover
+                open={remindersOpen}
+                onClose={() => setRemindersOpen(false)}
+                anchorRef={remindersButtonRef}
+                label={t('reminders.label')}
+                placement="bottom-end"
+                className={styles.reminderPopover}
+              >
+                <h3 className={styles.reminderTitle}>{t('reminders.label')}</h3>
                 <div className={styles.reminderModes} role="group" aria-label={t('reminders.modeGroup')}>
                   {(['at', 'before'] as const).map((mode) => (
                     <button
@@ -1194,22 +1218,24 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                         ))}
                       </select>
                     )}
-                    <button
-                      className={styles.reminderAdd}
-                      onClick={() => void addReminder()}
-                      disabled={reminderMode === 'at' && !reminderAt}
-                      aria-label={t('reminders.add')}
-                      title={t('reminders.add')}
-                    >
-                      <Plus size={13} />
-                    </button>
+
                   </div>
                 )}
+                {reminderMode === 'before' && !task.dueDatetime ? null : (
+                  <button
+                    type="button"
+                    className={styles.reminderSubmit}
+                    onClick={() => void addReminder()}
+                    disabled={reminderMode === 'at' && !reminderAt}
+                  >
+                    {t('reminders.add')}
+                  </button>
+                )}
+              </Popover>
+              <div className={styles.reminderColumn}>
                 {remindersLoading ? (
                   <span className={styles.reminderEmpty}>{t('reminders.loading')}</span>
-                ) : reminders.length === 0 ? (
-                  <span className={styles.reminderEmpty}>{t('reminders.empty')}</span>
-                ) : (
+                ) : reminders.length === 0 ? null : (
                   reminders.map((reminder) => (
                     <span key={reminder.id} className={styles.reminderItem}>
                       <Bell size={12} />

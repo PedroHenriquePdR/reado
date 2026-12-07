@@ -263,7 +263,7 @@ export const ptBR = {
     searchProject: 'Digite o nome de um projeto',
     emptyProject: 'Nenhum projeto com esse nome',
     title: 'Mover tarefa',
-    search: 'Buscar projeto ou seção',
+    search: 'Digite o nome de um projeto',
     inbox: 'Entrada',
     current: 'Lugar atual',
     empty: 'Nenhum projeto ou seção com esse nome'
@@ -527,7 +527,7 @@ export const ptBR = {
     noDuration: 'Sem duração',
     deadlineLabel: 'Escolher o prazo',
     noDeadline: 'Sem prazo',
-    trigger: 'Vencimento: {value}',
+    trigger: 'Data: {value}',
     noDate: 'Sem data',
     label: 'Escolher data',
     inputLabel: 'Digite a data',
@@ -939,6 +939,11 @@ export const ptBR = {
     invalid: 'Link do ReaDo não reconhecido.'
   },
   taskPanel: {
+    priorityShort: 'P{priority}',
+    labelSearch: 'Digite uma etiqueta',
+    createLabel: 'Criar a etiqueta “{name}”',
+    projectTrigger: 'Projeto: {value}',
+    priorityTrigger: 'Prioridade: {value}',
     hideDone: 'Ocultar concluídos',
     showDone: 'Mostrar concluídos',
     openParent: 'Abrir a tarefa pai',

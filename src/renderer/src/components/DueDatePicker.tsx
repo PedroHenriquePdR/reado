@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import clsx from 'clsx'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Repeat2 } from 'lucide-react'
 import { formatDateKey, parseDateKey } from '@shared/date'
 import type { DueFields, DuePatch } from '@shared/due'
 import { parseDue } from '@shared/parser'
@@ -38,6 +38,11 @@ interface DueDatePickerProps {
   dayOnly?: boolean
   /** The task's duration, shown next to the time (plan E43b). */
   duration?: { amount: number | null; unit: DurationUnit | null }
+  /**
+   * "Repetir" at the foot, as the original's date picker (plan E61): the
+   * caller opens its repetition editor; the text says the current rule.
+   */
+  repeat?: { label: string; onOpen: () => void }
 }
 
 const QUICK_LABELS = {
@@ -71,6 +76,7 @@ export function DueDatePicker({
   timeFormat,
   onApply,
   dayOnly = false,
+  repeat,
   duration
 }: DueDatePickerProps): React.JSX.Element | null {
   // "Próxima semana" and "Fim de semana" of the preferences (plan E50b).
@@ -343,6 +349,19 @@ export function DueDatePicker({
           </label>
         ) : null}
       </div>
+      {repeat && !dayOnly ? (
+        <button
+          type="button"
+          className={styles.repeatButton}
+          onClick={() => {
+            onClose()
+            repeat.onOpen()
+          }}
+        >
+          <Repeat2 size={14} aria-hidden />
+          {repeat.label}
+        </button>
+      ) : null}
     </Popover>
   )
 }
