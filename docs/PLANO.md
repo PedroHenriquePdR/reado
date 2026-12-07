@@ -975,6 +975,16 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 - **Filtros e Etiquetas:** o original tem "···" no topo direito; o conteúdo ainda não foi visto, então vem primeiro uma olhada (só abrir e fechar).
 - T: E2E (faixa da semana, ‹ ›, Hoje, seletor de mês), unidade (a semana a partir do início configurado).
 
+**E60 — Abrir anexos e subtarefas como no original** · v0.13.0 (pedido do Pedro em 07/12/2026: "o comportamento precisa ser igual ao original")
+- **Verificar primeiro no Todoist instalado** (cópia do perfil, só abrir e fechar, sem confirmar nada), com fotos apagadas depois:
+  - **anexo de comentário:** clicar abre uma pré-visualização dentro do app (imagem, PDF, texto?), ou o arquivo fora dele? O que há na pré-visualização (baixar, abrir no sistema, fechar, setas entre anexos)?
+  - **subtarefa:** clicar numa subtarefa dentro do painel abre o próprio modal da subtarefa, com o caminho até a tarefa pai? Como se volta para a tarefa pai? E na lista, clicar numa subtarefa faz o mesmo?
+  - outros "abrir" do painel: o contador de subtarefas da linha ("0/5 ›"), links no título e na descrição.
+- **Igualar o ReaDo ao que for visto:**
+  - hoje o anexo abre fora do aplicativo (no programa padrão do sistema); se o original pré-visualiza dentro, criar a pré-visualização no app, sem rede (imagem, PDF e texto), com a opção de abrir no sistema;
+  - abrir subtarefas e voltar à tarefa pai do mesmo jeito.
+- T: E2E (abrir anexo, abrir subtarefa e voltar), a11y da pré-visualização.
+
 ### Backlog sem release
 
 Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
@@ -2154,4 +2164,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
 - [x] Preparo da release v0.12.0: versão 0.12.0, notas (`docs/release-notes-v0.12.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
 - [x] Release v0.12.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com o E58 e os checksums da v0.11.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.12.0 checksums`.
 - [x] Rodada de comparação (07/12/2026), com a autorização "Comparar todas as telas": Em breve e Filtros e Etiquetas, no Todoist e no ReaDo com os mesmos dados de exemplo. Diferenças registradas como proposta E59 (v0.13.0). Fotos do Todoist apagadas.
-- [ ] Próximo: escopo da v0.13.0 com o Pedro (E59 e o backlog); M7 das v0.8.0 a v0.12.0 (Pedro).
+- [x] Escopo da v0.13.0 decidido pelo Pedro: "Fazer o E59 (Recomendado)"; e, a pedido dele, a etapa nova E60 (abrir anexos e subtarefas como no original).
+- [ ] Próximo: E59, depois E60 (v0.13.0); M7 das v0.8.0 a v0.12.0 (Pedro).
