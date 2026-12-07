@@ -27,7 +27,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.9.0 | Preferências, desktop e idioma: preferências do original, atalhos globais, menus e bandeja, inglês completo | ✅ Publicada em 06/12/2026 |
 | v0.10.0 | Telas como no Todoist instalado: barra lateral, Filtros e Etiquetas, painel da tarefa em modal | ✅ Publicada em 07/12/2026 |
 | v0.11.0 | Projeto e Relatórios como no Todoist; backup .zip do Todoist | ✅ Publicada em 07/12/2026 |
-| v0.12.0 | Menus do projeto e dos Relatórios como no Todoist | 🚧 Em andamento |
+| v0.12.0 | Menus do projeto e dos Relatórios como no Todoist | 🚧 Pronta para publicar |
 
 ## M1 — Fundação ✅
 
@@ -373,7 +373,7 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 ## v0.12.0 — Menus como no Todoist instalado 🚧
 
-Em andamento na branch `release/v0.12.0`. Sem migração (esquema 20).
+Pronta para publicar na branch `release/v0.12.0` (falta o OK). Sem migração (esquema 20).
 
 - [x] Menus do projeto e dos Relatórios como no original (E58)
 - [ ] M7 da v0.12.0 no Windows

@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.12.0] — 2026-12-07
+
 ### Menus do projeto e dos Relatórios como no Todoist (E58)
 
 - **Menu do projeto na ordem do Todoist**, com as entradas novas:

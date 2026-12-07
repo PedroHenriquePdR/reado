@@ -2141,4 +2141,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o do teclado no menu do projeto: o primeiro item agora é "Adicionar projeto acima", e "e" leva a "Editar projeto";
     - o do "…" da barra lateral: com 15 itens, o menu desliza para caber na janela, como o do original (na foto, ele começava no topo, ao lado da linha). O teste passou a conferir que o menu cobre a altura da linha.
   - Bateria: 3.935 de unidade, 113 de 113 E2E (após os dois ajustes) e desempenho.
-- [ ] Próximo: preparar a v0.12.0 (só publicar com OK); M7 das v0.8.0 a v0.11.0 (Pedro).
+- [x] Preparo da release v0.12.0: versão 0.12.0, notas (`docs/release-notes-v0.12.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
+- [ ] Próximo: OK do Pedro para publicar a v0.12.0; M7 das v0.8.0 a v0.12.0 (Pedro).
