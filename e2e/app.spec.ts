@@ -4190,4 +4190,25 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('Filtros e Etiquetas como no original: g v, grupos, "+" e ir ao item (E53)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await page.keyboard.press('g')
+      await page.keyboard.press('v')
+      await expect(page.getByRole('heading', { level: 1, name: 'Filtros e Etiquetas' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Meus filtros', expanded: true })).toBeVisible()
+      const labelsGroup = page.getByRole('region', { name: 'Etiquetas' })
+      await page.getByRole('main').getByRole('button', { name: 'Adicionar etiqueta', exact: true }).click()
+      await page.getByRole('main').getByPlaceholder('Nome da etiqueta').fill('casa E53')
+      await page.getByRole('main').getByPlaceholder('Nome da etiqueta').press('Enter')
+      await expect(labelsGroup.getByRole('button', { name: /casa E53/ })).toBeVisible()
+      await labelsGroup.getByRole('button', { name: /casa E53/ }).click()
+      await expect(page.getByRole('heading', { level: 1, name: '@casa E53' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

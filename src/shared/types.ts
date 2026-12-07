@@ -377,6 +377,8 @@ export type ActiveView =
   | { type: 'archive' }
   /** Completed tasks by day (plan E44f, g c). */
   | { type: 'completed' }
+  /** "Filtros e Etiquetas", as the original (plan E53, g v). */
+  | { type: 'filtersLabels' }
   /** Activity (plan E25e), all projects or one. */
   | { type: 'activity'; projectId?: string }
 

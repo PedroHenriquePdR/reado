@@ -107,6 +107,7 @@ export const ptBR = {
     removeDeadline: 'Remover o prazo',
     quickAddDeadline: 'Definir o prazo',
     goCompleted: 'Ir para Concluídas',
+    goFiltersLabels: 'Ir para Filtros e Etiquetas',
     goActivity: 'Ir para Atividade',
     importTemplateCsv: 'Importar CSV como modelo',
     then: 'depois',
@@ -835,6 +836,13 @@ export const ptBR = {
   languages: {
     ptBR: 'Português (Brasil)',
     en: 'English'
+  },
+  filtersLabels: {
+    title: 'Filtros e Etiquetas',
+    myFilters: 'Meus filtros',
+    labels: 'Etiquetas',
+    noFilters: 'Nenhum filtro ainda.',
+    noLabels: 'Nenhuma etiqueta ainda.'
   },
   dates: {
     today: 'Hoje',

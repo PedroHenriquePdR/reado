@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Visão Filtros e Etiquetas (E53)
+
+- Como no Todoist: "Meus filtros" e "Etiquetas" em grupos recolhíveis, com "+" para criar e a contagem de tarefas abertas de cada um. Abre com `g v`.
+
 ### Títulos dos dias como no Todoist
 
 - Os grupos de dia agora aparecem como no Todoist instalado: "dez 12 · Sábado", e "dez 6 · Hoje · Domingo" para hoje (também Amanhã e Ontem). O grupo de atrasadas se chama "Atrasada", e o grupo de hoje na visão Hoje leva a data.

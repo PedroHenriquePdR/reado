@@ -2028,4 +2028,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - Por isso a comparação dela fica para o Windows (M7). A foto da tela inteira não ajudaria: esta sessão Wayland não tem ferramenta de captura.
     - O ReaDo mantém a adição rápida global no Linux (decisão do E27a), agora registrada como diferença do original nesta plataforma.
   - **Fotos** (só navegar e abrir; apagadas depois): Relatórios, Filtros e Etiquetas, um projeto vazio e o painel de uma tarefa. As diferenças viraram as etapas E52–E56 da v0.10.0, com duas decisões do Pedro (barra lateral igual à do original; painel em modal de duas colunas).
-- [ ] Próximo: v0.10.0, na ordem E52, E53, E54, E55, E56; M7 da v0.9.0 em paralelo (Pedro).
+- [x] E53, commit `feat: visão Filtros e Etiquetas (E53)`. Feito antes do E52, porque o item novo da barra lateral aponta para ela.
+  - `FiltersLabelsView` (tipo `filtersLabels`): título, dois grupos recolhíveis com "+" (o `FilterDialog` e o `InlineNameForm` da barra lateral) e as contagens calculadas como na barra lateral (`runFilter` e `computeCounts`).
+  - `g v` (`goFiltersLabels`) também na paleta.
+  - Foto comparada com a do original: mesma estrutura (título, grupos, "+", ícones de gota e etiqueta, contagem à direita).
+  - E2E: `g v`, criar etiqueta pelo "+", ir à etiqueta.
+- [ ] Próximo: E52, depois E54, E55 e E56; M7 da v0.9.0 em paralelo (Pedro).

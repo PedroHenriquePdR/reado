@@ -1,3 +1,4 @@
+import { FiltersLabelsView } from './components/FiltersLabelsView'
 import { drawBadge } from './lib/badgeImage'
 import { setUiLanguage } from './lib/locale'
 import { resolveDeepLinkTarget } from './lib/deepLinkTarget'
@@ -211,6 +212,8 @@ export default function App(): React.JSX.Element {
           <ActivityView projectId={activeView.projectId} />
         ) : activeView.type === 'completed' ? (
           <CompletedView />
+        ) : activeView.type === 'filtersLabels' ? (
+          <FiltersLabelsView />
         ) : (
           <MainView />
         )}

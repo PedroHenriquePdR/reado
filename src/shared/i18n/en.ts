@@ -106,6 +106,7 @@ export const en: Catalog = {
     removeDeadline: 'Remove the deadline',
     quickAddDeadline: 'Set the deadline',
     goCompleted: 'Go to Completed',
+    goFiltersLabels: 'Go to Filters & Labels',
     goActivity: 'Go to Activity',
     importTemplateCsv: 'Import CSV as template',
     then: 'then',
@@ -833,6 +834,13 @@ export const en: Catalog = {
   languages: {
     ptBR: 'Português (Brasil)',
     en: 'English'
+  },
+  filtersLabels: {
+    title: 'Filters & Labels',
+    myFilters: 'My filters',
+    labels: 'Labels',
+    noFilters: 'No filters yet.',
+    noLabels: 'No labels yet.'
   },
   dates: {
     today: 'Today',

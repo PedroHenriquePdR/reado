@@ -51,6 +51,9 @@ export function runGlobalCommand(id: CommandId): boolean {
       // The start page of the preferences (plan E50c).
       state.setActiveView(startPageView(state.settings.startPage, state.projects, state.labels, state.filters))
       return true
+    case 'goFiltersLabels':
+      state.setActiveView({ type: 'filtersLabels' })
+      return true
     case 'goCompleted':
       state.setActiveView({ type: 'completed' })
       return true
