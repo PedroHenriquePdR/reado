@@ -2142,4 +2142,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o do "…" da barra lateral: com 15 itens, o menu desliza para caber na janela, como o do original (na foto, ele começava no topo, ao lado da linha). O teste passou a conferir que o menu cobre a altura da linha.
   - Bateria: 3.935 de unidade, 113 de 113 E2E (após os dois ajustes) e desempenho.
 - [x] Preparo da release v0.12.0: versão 0.12.0, notas (`docs/release-notes-v0.12.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
-- [ ] Próximo: OK do Pedro para publicar a v0.12.0; M7 das v0.8.0 a v0.12.0 (Pedro).
+- [x] Release v0.12.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com o E58 e os checksums da v0.11.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.12.0 checksums`.
+- [ ] Próximo: M7 das v0.8.0 a v0.12.0 (Pedro); etapas da v0.13.0 a definir com o Pedro (backlog: nova janela, comentários de projeto, layout de tabela, ícones de projeto).
