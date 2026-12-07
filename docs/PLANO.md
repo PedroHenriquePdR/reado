@@ -958,6 +958,13 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 - Leitor de zip próprio sobre o `zlib` do Node (armazenado e deflate, sem zip64 nem criptografia), com limite de arquivos e de tamanho, sem dependência nova.
 - T: unidade (leitor de zip, nomes, junção dos CSVs), db (importação e desfazer), E2E (pelas Preferências).
 
+**E58 — Menus do projeto e dos Relatórios como no original** · v0.12.0 (proposta; achados de 07/12/2026 no Todoist instalado, fotos apagadas)
+- **Menu do projeto** (o "···" da barra lateral e do topo), na ordem do original: Adicionar projeto acima / abaixo; Editar; Adicionar aos favoritos; Copiar link para o projeto; Abrir em nova janela (Ctrl+Shift+N); Ações do projeto ›; Salvar como modelo; **Aplicar um modelo** (o mesmo de "Comece com um modelo", E55); Comentários (c); Visualizar atividade; Importar e exportar ›; Arquivar; Excluir. Ficam fora: Compartilhar e Gerenciar extensões (nuvem).
+- **"···" dos Relatórios:** Copiar link (Ctrl+Shift+C, um `reado://activity`) e Abrir em nova janela (Ctrl+Shift+N).
+- **Hora de cada evento nos Relatórios** como no original: "fev 9 2026 16:21" (hoje: "7 de dez de 2026, 00:35").
+- **A decidir com o Pedro:** "Abrir em nova janela" pede uma segunda janela do app (hoje há uma só), e "Comentários" de projeto pede tabela nova (está no backlog).
+- T: E2E (ordem do menu, copiar link, aplicar modelo), unidade (formato da hora).
+
 ### Backlog sem release
 
 Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
@@ -2112,4 +2119,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:** 1 E2E novo (chips, menus e formato do dia); o E2E da atividade (E25e) e o axe passaram sem mudança.
 - [x] Preparo da release v0.11.0: versão 0.11.0, notas (`docs/release-notes-v0.11.0.md`), README, MILESTONES, matriz e screenshots. Migração v20. Mesclar, criar a tag e publicar continuam só com o OK.
 - [x] Release v0.11.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com E57, E55, E56 e a correção de acessibilidade do calendário. Migração v20 (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.11.0 checksums`.
-- [ ] Próximo: M7 das v0.8.0 a v0.11.0 (Pedro); etapas da v0.12.0 a definir com o Pedro (backlog sem release).
+- [x] Comparação extra no Todoist instalado (07/12/2026), a pedido do objetivo de identidade: o "···" dos Relatórios tem "Copiar link" e "Abrir em nova janela"; o menu do projeto do original tem entradas que o ReaDo não tem. Registrado como proposta E58 (v0.12.0). Fotos apagadas.
+- [ ] Próximo: E58 (v0.12.0), depois do OK do Pedro sobre o escopo; M7 das v0.8.0 a v0.11.0 (Pedro).
