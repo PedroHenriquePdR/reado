@@ -1002,6 +1002,16 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 **E64 — Rodada de comparação das telas restantes** · v0.14.0
 - Hoje, Entrada, Busca, Preferências, menus de contexto da tarefa, e a barra lateral (topo com o perfil e o sino). Diferenças pequenas são corrigidas na própria etapa; as grandes viram etapas novas.
 
+**E65 — Em breve contínuo como no original** · v0.14.0 (achado na conferência do E62, 07/12/2026, fotos apagadas)
+- **Ao rolar o Em breve, o cabeçalho fica compacto e fixo:**
+  - "Em breve" pequeno no centro da barra do topo, com o mês embaixo;
+  - "‹ Hoje ›" na barra;
+  - a faixa da semana fixa logo abaixo.
+- **O selo da faixa marca o dia que está no topo da lista** (não só o dia de hoje), e o mês e a semana acompanham a rolagem.
+- **Os dias seguem sem fim** (dezembro, janeiro…), cada um vazio com "Adicionar tarefa" (⊕ vermelho); fora do ano corrente, o título traz o ano ("jan 7 2027 · Quinta-feira").
+- Hoje o ReaDo mostra 14 dias (mais a semana escolhida) e a faixa não acompanha a rolagem.
+- T: E2E (rolar e a faixa acompanhar; ‹ › rolar a lista; dias além de 14), desempenho (dias carregados aos poucos).
+
 ### Backlog sem release
 
 Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
@@ -2243,4 +2253,16 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 8 E2E antigos ajustados aos controles novos: etiquetas, data, repetição, lembretes e o texto da regra no E48;
     - 1 E2E novo: campos vazios com "+", nenhum `<select>`, projeto pela busca, prioridade pelo menu, etiqueta marcada.
   - Bateria: 3.945 de unidade, 116 de 116 E2E e desempenho verdes. O `check:i18n` pegou o "P" de "P{prioridade}" fora do catálogo; ele virou `taskPanel.priorityShort`, e depois disso o check:i18n, o pacote, o E61 e o axe passaram de novo.
-- [ ] Próximo: E62 (datas nas linhas como no original); M7 das v0.8.0 a v0.13.0 (Pedro).
+- [x] E62, commit `feat: datas nas linhas como no Todoist (E62)`.
+  - **Conferência no original** (fotos apagadas):
+    - datas de outro ano: "fev 23 2024", "mar 27 2025";
+    - do ano corrente: "mar 6", "fev 10" (com ⟳ quando repete);
+    - títulos dos dias: "dez 24 · Quinta-feira", e com o ano fora do ano corrente: "jan 7 2027 · Quinta-feira".
+    - **Limite da conferência:** a conta não tem tarefas futuras, e criar uma sincronizaria com a conta real. Os formatos dos próximos dias ("Amanhã" e o dia da semana) seguem a convenção do original nos títulos e no seletor de data ("Próxima semana · Seg dez 14"); ficam marcados como **inferência, não fato conferido**, para o M7 ou uma conta de teste.
+  - **ReaDo:** `formatRowDate` (novo) só nas linhas (`formatDue`):
+    - "Hoje", "Amanhã" e "Ontem";
+    - o dia da semana por extenso nos próximos 7 dias;
+    - depois o mês primeiro ("dez 20"), com o ano fora do ano corrente ("fev 23 2024").
+    - Os seletores continuam com o `formatDateLabel`.
+  - **Testes:** unidade (os casos acima). Os 116 E2E passaram sem mudança.
+- [ ] Próximo: E63 (comentar e ações ao passar o mouse); depois E64 e E65; M7 das v0.8.0 a v0.13.0 (Pedro).

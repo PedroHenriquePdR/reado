@@ -85,6 +85,25 @@ export function formatDateLabel(
   return weekdayShort.format(date).replace('.', '')
 }
 
+/**
+ * A task row's date, as the original (plan E62): "Hoje", "Amanhã", "Ontem";
+ * the weekday in the next 7 days; else the month first, "dez 20", with the
+ * year outside the current one ("fev 23 2024").
+ */
+export function formatRowDate(dateKey: string, todayKey: string): string {
+  const t = uiT()
+  const today = parseDateKey(todayKey)
+  const date = parseDateKey(dateKey)
+  const diff = Math.round((date.getTime() - today.getTime()) / 86_400_000)
+  if (diff === 0) return t('dates.today')
+  if (diff === 1) return t('dates.tomorrow')
+  if (diff === -1) return t('dates.yesterday')
+  const { monthShort, weekdayLong } = formatters()
+  if (diff > 1 && diff <= 7) return capitalize(weekdayLong.format(date))
+  const year = date.getFullYear() !== today.getFullYear() ? ` ${date.getFullYear()}` : ''
+  return `${monthShort.format(date).replace('.', '')} ${date.getDate()}${year}`
+}
+
 export function formatDue(
   task: Pick<Task, 'dueDate' | 'dueDatetime' | 'isCompleted'>,
   now: Date,
@@ -94,7 +113,7 @@ export function formatDue(
   if (!dueKey) return null
 
   const todayKey = formatDateKey(now)
-  const day = formatDateLabel(dueKey, todayKey)
+  const day = formatRowDate(dueKey, todayKey)
   if (task.dueDatetime) {
     const date = new Date(task.dueDatetime)
     if (!Number.isNaN(date.getTime())) {

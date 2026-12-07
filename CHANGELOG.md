@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Datas nas linhas como no Todoist (E62)
+
+- As tarefas mostram a data como no Todoist:
+  - "Hoje", "Amanhã", "Ontem";
+  - o dia da semana nos próximos 7 dias;
+  - depois "dez 20", com o ano quando é outro ("fev 23 2024").
+
 ### Coluna direita do painel como no Todoist (E61)
 
 - Cada campo mostra **o valor**, ou **o nome com "+"** quando está vazio, como no Todoist. As caixas de seleção e os botões saíram.
