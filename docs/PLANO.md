@@ -2230,7 +2230,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - os ícones das subtarefas ao passar o mouse (editar, data, comentar) não foram feitos, porque a linha da subtarefa já tem o menu de contexto e o "···".
   - **Testes:** db (tipos de pré-visualização e limites) e 1 E2E (subtarefas na ordem do original, ocultar concluídas, abrir a subtarefa e voltar pelo chip, imagem e texto no visualizador, o "···" dele, Esc que fecha só o visualizador).
 - [x] Preparo da release v0.13.0: versão 0.13.0, notas (`docs/release-notes-v0.13.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
-- [x] Publicação da v0.13.0 autorizada pelo Pedro ("Pode publicar"); tag criada.
+- [x] Release v0.13.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com E59, E60 e os checksums da v0.12.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.13.0 checksums`.
 - [x] Ordem da v0.14.0 aprovada pelo Pedro: E61, E62, E63, E64.
 - [x] E61, commit `feat: coluna direita do painel como no Todoist (E61)`.
   - **Conferência no original** (cópia do perfil, só abrir e cancelar, fotos apagadas):
