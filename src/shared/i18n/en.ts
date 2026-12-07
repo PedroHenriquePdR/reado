@@ -137,6 +137,7 @@ export const en: Catalog = {
     empty: 'No command found.',
     actions: 'Actions',
     navigation: 'Navigation',
+    then: 'then',
     navigate: 'move',
     run: 'run',
     themeLight: 'Use light theme',
@@ -157,6 +158,10 @@ export const en: Catalog = {
     cancel: 'Dragging cancelled. {item} went back.'
   },
   taskMenu: {
+    edit: 'Edit',
+    goProject: 'Go to project',
+    date: 'Date',
+    content: 'Content',
     postpone: 'Postpone',
     completeForever: 'Complete forever',
     label: 'Task actions',
@@ -373,7 +378,7 @@ export const en: Catalog = {
     title: 'Search',
     input: 'Search tasks, projects and labels',
     placeholder: 'Search or type a command…',
-    recent: 'Recent',
+    recent: 'Recently viewed',
     projects: 'Projects',
     sections: 'Sections',
     labels: 'Labels',
@@ -941,6 +946,7 @@ export const en: Catalog = {
     invalid: 'ReaDo link not recognized.'
   },
   taskPanel: {
+    inPlace: 'in {place}',
     cancelComment: 'Cancel',
     submitComment: 'Comment',
     priorityShort: 'P{priority}',

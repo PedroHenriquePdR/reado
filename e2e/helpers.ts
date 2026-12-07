@@ -253,11 +253,10 @@ export async function openTaskMenu(page: Page, content: string): Promise<Locator
   return menu
 }
 
-/** Task menu › Agendar › `option` (e.g. /^Amanhã/). */
+/** Task menu › the date row › `option` (e.g. /^Amanhã/), as the original (E64). */
 export async function schedule(page: Page, content: string, option: string | RegExp): Promise<void> {
   const menu = await openTaskMenu(page, content)
-  await menu.getByRole('menuitem', { name: 'Agendar' }).click()
-  await page.getByRole('menu', { name: 'Agendar' }).getByRole('menuitem', { name: option }).click()
+  await menu.getByRole('menuitem', { name: option }).click()
   await expect(menu).toBeHidden()
 }
 

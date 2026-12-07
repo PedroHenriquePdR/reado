@@ -138,6 +138,7 @@ export const ptBR = {
     empty: 'Nenhum comando encontrado.',
     actions: 'Ações',
     navigation: 'Navegação',
+    then: 'depois',
     navigate: 'navegar',
     run: 'executar',
     themeLight: 'Usar tema claro',
@@ -158,6 +159,10 @@ export const ptBR = {
     cancel: 'Arrasto cancelado. {item} voltou ao lugar.'
   },
   taskMenu: {
+    edit: 'Editar',
+    goProject: 'Ir para projeto',
+    date: 'Data',
+    content: 'Conteúdo',
     postpone: 'Adiar',
     completeForever: 'Concluir para sempre',
     label: 'Ações da tarefa',
@@ -373,8 +378,8 @@ export const ptBR = {
   quickFind: {
     title: 'Buscar',
     input: 'Buscar tarefas, projetos e etiquetas',
-    placeholder: 'Buscar ou digitar um comando…',
-    recent: 'Recentes',
+    placeholder: 'Procurar ou digitar um comando…',
+    recent: 'Visto recentemente',
     projects: 'Projetos',
     sections: 'Seções',
     labels: 'Etiquetas',
@@ -943,6 +948,7 @@ export const ptBR = {
     invalid: 'Link do ReaDo não reconhecido.'
   },
   taskPanel: {
+    inPlace: 'em {place}',
     cancelComment: 'Cancelar',
     submitComment: 'Comentar',
     priorityShort: 'P{priority}',

@@ -1012,6 +1012,17 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 - Hoje o ReaDo mostra 14 dias (mais a semana escolhida) e a faixa não acompanha a rolagem.
 - T: E2E (rolar e a faixa acompanhar; ‹ › rolar a lista; dias além de 14), desempenho (dias carregados aos poucos).
 
+**E66 — Topo da barra lateral como no original** · v0.14.0 (achado no E64, fotos apagadas)
+- **No original:** o botão do perfil ("Pedro ▾"), o sino de notificações e o recolher a barra.
+- **O menu do perfil:**
+  - o nome com o progresso do dia ("0/5 tarefas", que leva à Produtividade);
+  - Configurações (O depois S), Relatórios (G depois A), Imprimir (Ctrl P), Novidades, Experimentos recentes;
+  - a versão, com o "Log de mudança";
+  - Adicionar uma equipe, Sincronizar e Sair ficam fora (nuvem).
+- **No ReaDo:** o logotipo e cinco ícones (busca, comandos, tema, preferências, recolher).
+- **A decidir com o Pedro:** o ReaDo não tem usuário nem central de notificações. Proposta: um botão "ReaDo ▾" (ou com o nome que o usuário escolher) com esse menu, e sem o sino.
+- T: E2E (o menu do topo e cada item).
+
 ### Backlog sem release
 
 Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
@@ -2289,4 +2300,29 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o E2E de comentários foi reescrito para o fluxo novo: "···" → Editar → "Atualizar"; Ctrl+Enter; "Cancelar"; Esc; Excluir e desfazer;
     - dois E2E abrem a pílula antes de escrever, e três usam "Comentar" no lugar de "Enviar comentário";
     - 1 E2E novo: cor da prioridade, ações ao passar o mouse, pílula.
-- [ ] Próximo: E64 (rodada de comparação, incluindo o topo compacto do painel ao rolar), depois E65; M7 das v0.8.0 a v0.13.0 (Pedro).
+- [x] E64, commit `feat: rodada de comparação com o Todoist (E64)`.
+  - **Conferência no original** (cópia do perfil, só abrir e cancelar, fotos apagadas): Entrada vazia, Buscar, o menu do perfil, o menu de contexto da tarefa e o topo do painel ao rolar (este já visto no E63).
+  - **Corrigido:**
+    - **Painel:** ao rolar além do título, o topo mostra o círculo, o título e "em Projeto / Seção", como no original;
+    - **Lista vazia:** só o botão de "Adicionar tarefa", agora vermelho e preenchido. A linha extra de baixo some, e volta quando "a" pede uma tarefa;
+    - **Buscar:** "Procurar ou digitar um comando…", "Visto recentemente", Navegação antes de Ações, títulos sem caixa alta e atalhos "G depois I" numa linha só;
+    - **Menu da tarefa na ordem do original:**
+      - Editar (Ctrl+E) e Ir para projeto;
+      - **Data** como fila de ícones (Hoje, Amanhã, Fim de semana, Próxima semana, Sem data, ···) e **Prioridade** como fila de bandeiras, com a atual marcada. O `Menu` ganhou as entradas `heading` e `compact`, e as setas percorrem os ícones;
+      - Prazo (D), Lembretes (abre o painel nos lembretes);
+      - Concluir tarefa recorrente, Adiar, Mover para… (V), Duplicar, **Conteúdo ›** (Copiar link, Copiar como texto);
+      - Adicionar tarefa acima/abaixo, Arquivar, Excluir (Shift+Del).
+      - Recuar e Promover saíram do menu (os atalhos Ctrl+] e Ctrl+[ continuam).
+  - **Diferenças mantidas:**
+    - "Abrir em nova janela" e "Adicionar extensão…" no menu da tarefa;
+    - a ilustração da Entrada vazia (os desenhos do original não podem ser copiados, pela nota legal);
+    - o rodapé de dicas da busca.
+  - **Vira etapa:** o topo da barra lateral (E66).
+  - **Testes:**
+    - o helper `schedule` usa a fila de datas;
+    - os dois E2E de copiar link e de copiar texto passam pelo "Conteúdo";
+    - 1 E2E novo: lista vazia, busca, ordem do menu, prioridade pela bandeira.
+  - **Bateria:** 3.950 de unidade, 118 de 118 E2E e desempenho.
+    - O teste do catálogo inglês pegou um erro meu: ao corrigir o lugar da chave nova `palette.then`, apaguei a `commands.then` em inglês, que já existia. Ela foi restaurada e a unidade passou de novo.
+    - O E2E não depende dela, porque roda em pt-BR.
+- [ ] Próximo: E65 (Em breve contínuo), depois E66 (decisão do Pedro sobre o topo da barra lateral); M7 das v0.8.0 a v0.13.0 (Pedro).

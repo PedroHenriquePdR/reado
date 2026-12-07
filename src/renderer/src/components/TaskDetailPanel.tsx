@@ -104,6 +104,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [addingSubtask, setAddingSubtask] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   // The comment box opens from the pill, or straight away from "c" (plan E63).
   const [composerOpen, setComposerOpen] = useState(panelFocus === 'comment')
   const [subtasksCollapsed, setSubtasksCollapsed] = useState(false)
@@ -467,7 +468,17 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         {/* As the original: the project, ↑ ↓ to the previous and next task,
             "···" and × (plan E54). */}
         <header className={styles.header}>
-          <span className={styles.headerProject}>
+          {/* Scrolled past the title, the top shows the task, as the original (E64). */}
+          {scrolled ? (
+            <span className={styles.headerCompact}>
+              <span className={clsx(styles.compactCircle, task.isCompleted && styles.checked)} aria-hidden />
+              <span className={styles.compactText}>
+                <span className={styles.compactTitle}>{task.content}</span>
+                <span className={styles.compactWhere}>{t('taskPanel.inPlace', { place: projectValue })}</span>
+              </span>
+            </span>
+          ) : null}
+          <span className={styles.headerProject} hidden={scrolled}>
             {project ? (
               <>
                 <Hash size={14} aria-hidden style={{ color: colorVar(project.color) }} />
@@ -544,7 +555,10 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         </header>
 
         <div className={styles.body}>
-          <div className={styles.main}>
+          <div
+            className={styles.main}
+            onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 72)}
+          >
           {parentTask ? (
             <button type="button" className={styles.parentChip} onClick={() => openTask(parentTask.id)} title={t('taskPanel.openParent')}>
               <span className={styles.parentCircle} aria-hidden />

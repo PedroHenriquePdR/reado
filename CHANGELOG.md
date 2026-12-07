@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Rodada de comparação com o Todoist (E64)
+
+- **Menu da tarefa na ordem do Todoist:** Editar e Ir para projeto no topo; a **data** e a **prioridade** como filas de ícones; Prazo, Lembretes, Mover para…, Duplicar e **Conteúdo ›** (copiar link ou texto).
+- **Buscar:** "Procurar ou digitar um comando…", com o que foi visto recentemente e a navegação primeiro, e atalhos como "G depois I".
+- **Lista vazia:** um só botão vermelho "Adicionar tarefa".
+- **Painel:** ao rolar, o topo mostra a tarefa e onde ela está.
+
 ### Comentar, editar comentários e ações nas linhas como no Todoist (E63)
 
 - **Editar um comentário ficou como no Todoist:** "···" no comentário → Editar abre uma caixa com o texto, "Cancelar" e **"Atualizar"**. Antes, não havia botões, e só dava para salvar com Ctrl+Enter.

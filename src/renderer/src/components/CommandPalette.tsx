@@ -77,7 +77,7 @@ export function usePaletteCommands(): PaletteCommand[] {
   return useMemo<PaletteCommand[]>(() => {
     const state = useAppStore.getState()
     const hintOf = (bindings: readonly KeyBinding[]): string | undefined =>
-      bindings[0] ? bindingKeys(bindings[0], t('commands.space')).join(bindings[0].after ? ' ' : '+') : undefined
+      bindings[0] ? bindingKeys(bindings[0], t('commands.space')).join(bindings[0].after ? ` ${t('palette.then')} ` : '+') : undefined
     const task = paletteTaskId ? tasks.find((item) => item.id === paletteTaskId) : undefined
     const list: PaletteCommand[] = []
 

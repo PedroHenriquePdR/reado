@@ -1315,3 +1315,53 @@ html[data-theme='dark'] .backdrop {
   color: var(--text);
   font-size: 13px;
 }
+
+/* The top once the title scrolls away, as the original (plan E64). */
+.headerCompact {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+}
+
+.compactCircle {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 50%;
+}
+
+.compactCircle.checked {
+  border-color: var(--accent-solid);
+  background: var(--accent-solid);
+}
+
+.compactText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.compactTitle {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compactWhere {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headerProject[hidden] {
+  display: none;
+}

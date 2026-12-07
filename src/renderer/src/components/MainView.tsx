@@ -1235,7 +1235,11 @@ export function MainView(): React.JSX.Element {
                     : {}),
                   ...(group.dueDate ? { dueDate: group.dueDate } : {})
                 }}
-                showAdd={isProjectView || (activeView.type === 'upcoming' && Boolean(group.dueDate))}
+                // An empty view shows only its "Adicionar tarefa" button, as the original (E64).
+                showAdd={
+                  (isProjectView || (activeView.type === 'upcoming' && Boolean(group.dueDate))) &&
+                  !(isEmpty && !view.project)
+                }
                 addRequest={groupIndex === addTargetIndex ? addRequest : null}
                 selectionMode={selectionMode}
                 selectedIds={selectedSet}
@@ -1271,7 +1275,9 @@ export function MainView(): React.JSX.Element {
               <ArchivedSections projectId={activeView.id} />
             ) : null}
 
-            {!isProjectView ? (
+            {/* An empty view keeps only its own button, as the original (E64),
+                unless "a" asked for a task here. */}
+            {!isProjectView && (!isEmpty || addRequest) ? (
               <AddTaskFooter defaults={defaults} addRequest={addTargetIndex < 0 ? addRequest : null} />
             ) : null}
           </div>

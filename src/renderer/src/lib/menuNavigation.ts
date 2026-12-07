@@ -10,12 +10,14 @@ export interface NavigableItem {
   label?: string
   disabled?: boolean
   separator?: boolean
+  /** A group's title (plan E64): shown, never focused. */
+  heading?: boolean
 }
 
 export type MoveKey = 'ArrowDown' | 'ArrowUp' | 'Home' | 'End'
 
 const usable = (item: NavigableItem | undefined): boolean =>
-  item !== undefined && !item.separator && !item.disabled
+  item !== undefined && !item.separator && !item.disabled && !item.heading
 
 /** Next index for `key`, wrapping around; -1 when nothing can take focus. */
 export function moveIndex(items: readonly NavigableItem[], current: number, key: MoveKey): number {

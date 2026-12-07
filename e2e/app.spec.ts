@@ -659,7 +659,9 @@ test.describe('ReaDo empacotado', () => {
 
       // Copiar link (E11d).
       await openTaskMenu(page, 'Menu E2E')
-      await menu.getByRole('menuitem', { name: 'Copiar link' }).click()
+      // E64: the link and the text are under "Conteúdo", as the original.
+      await menu.getByRole('menuitem', { name: 'Conteúdo' }).click()
+      await page.getByRole('menu', { name: 'Conteúdo' }).getByRole('menuitem', { name: 'Copiar link' }).click()
       const id = await row.getAttribute('data-task-id')
       await expect
         .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()))
@@ -2334,7 +2336,9 @@ test.describe('ReaDo empacotado', () => {
 
       // Copy as text: title and description.
       const menu = await openTaskMenu(page, 'Pagar conta E2E')
-      await menu.getByRole('menuitem', { name: 'Copiar como texto' }).click()
+      // E64: the link and the text are under "Conteúdo", as the original.
+      await menu.getByRole('menuitem', { name: 'Conteúdo' }).click()
+      await page.getByRole('menu', { name: 'Conteúdo' }).getByRole('menuitem', { name: 'Copiar como texto' }).click()
       await expect.poll(clipboard).toBe('Pagar conta E2E\n\nBoleto no e-mail')
 
       // Shift+Ctrl+C on the focused row copies its link.
@@ -4678,6 +4682,40 @@ test.describe('ReaDo empacotado', () => {
       await row.hover()
       await row.getByRole('button', { name: 'Editar tarefa' }).click()
       await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toBeFocused()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('rodada de comparação: lista vazia, busca e menu da tarefa como no original (E64)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      // An empty view: only its red "Adicionar tarefa" button, no extra row.
+      await page.getByRole('navigation').getByRole('button', { name: /^Hoje/ }).click()
+      await expect(page.getByRole('main').getByRole('button', { name: 'Adicionar tarefa', exact: true })).toHaveCount(2)
+
+      // Search: "Procurar…", navigation first, shortcuts as "G depois I".
+      await page.getByRole('navigation').getByRole('button', { name: 'Buscar' }).click()
+      const search = page.getByRole('dialog', { name: 'Buscar' })
+      await expect(search.getByPlaceholder('Procurar ou digitar um comando…')).toBeVisible()
+      await expect(search.getByText('Navegação', { exact: true })).toBeVisible()
+      await expect(search.getByText('G depois I', { exact: true })).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      // The task menu in the original's order, with the date and priority rows.
+      await addTask(page, 'Menu E64')
+      const menu = await openTaskMenu(page, 'Menu E64')
+      const names = await menu.getByRole('menuitem').evaluateAll((items) =>
+        items.map((item) => item.getAttribute('aria-label') ?? item.textContent?.trim() ?? '')
+      )
+      expect(names.slice(0, 2).map((name) => name.replace(/Ctrl\+E$/, ''))).toEqual(['Editar', 'Ir para projeto'])
+      expect(names.some((name) => name.startsWith('Amanhã'))).toBe(true)
+      await menu.getByRole('menuitem', { name: 'Prioridade 1' }).click()
+      await expect(page.locator('[data-task-id]').filter({ hasText: 'Menu E64' }).getByRole('button', { name: 'Concluir tarefa' })).toHaveAttribute('data-priority', '1')
+      const again = await openTaskMenu(page, 'Menu E64')
+      await again.getByRole('menuitem', { name: 'Conteúdo' }).click()
+      await expect(page.getByRole('menu', { name: 'Conteúdo' }).getByRole('menuitem', { name: 'Copiar link' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }
