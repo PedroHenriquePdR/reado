@@ -26,6 +26,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.8.0 | Organização, histórico e dados: seções arquiváveis, atividade, metas e karma, datas que faltam, importação completa e CSV | ✅ Publicada em 06/12/2026 (M7 pendente) |
 | v0.9.0 | Preferências, desktop e idioma: preferências do original, atalhos globais, menus e bandeja, inglês completo | ✅ Publicada em 06/12/2026 |
 | v0.10.0 | Telas como no Todoist instalado: barra lateral, Filtros e Etiquetas, painel da tarefa em modal | ✅ Publicada em 07/12/2026 |
+| v0.11.0 | Projeto e Relatórios como no Todoist; backup .zip do Todoist | 🚧 Em andamento |
 
 ## M1 — Fundação ✅
 
@@ -368,6 +369,17 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.11.0 — Projeto, Relatórios e backup do Todoist 🚧
+
+Em andamento na branch `release/v0.11.0`.
+
+- [x] Importar o backup .zip do Todoist (E57)
+- [ ] Projeto como no original (E55): caminho, descrição (migração v20) e "Inspire-se"
+- [ ] Relatórios como no original (E56)
+- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+
+**Critério de conclusão:** o backup do Todoist entra inteiro de uma vez; a tela do projeto e a de Relatórios conferidas com o Todoist instalado.
 
 ## v0.10.0 — Telas como no Todoist instalado ✅
 

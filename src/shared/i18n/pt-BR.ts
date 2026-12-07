@@ -1313,7 +1313,7 @@ export const ptBR = {
   },
   todoistImport: {
     rowLabel: 'Importar do Todoist',
-    button: 'CSV ou JSON',
+    button: 'Backup (.zip), CSV ou JSON',
     importing: 'Importando…',
     dialogTitle: 'Importar do Todoist',
     fileType: 'Exportação do Todoist',
@@ -1494,7 +1494,10 @@ export const ptBR = {
       empty: 'O arquivo está vazio',
       noContentColumn: 'O CSV não tem a coluna CONTENT',
       invalidJson: 'O arquivo não é um JSON válido',
-      noTasks: 'O JSON não tem tarefas (items ou tasks)'
+      noTasks: 'O JSON não tem tarefas (items ou tasks)',
+      invalidZip: 'O arquivo não é um .zip que o ReaDo consiga ler',
+      zipTooLarge: 'O .zip é grande demais para importar',
+      zipWithoutCsv: 'O .zip não tem nenhum arquivo CSV do Todoist'
     },
     reminder: { needsTime: 'Lembrete antes da tarefa só em tarefa com hora' },
     attachment: {

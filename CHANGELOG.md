@@ -4,6 +4,16 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Importar o backup .zip do Todoist (E57)
+
+- **Preferências → Backups → Importar do Todoist** aceita o `.zip` do backup do Todoist: todos os projetos entram de uma vez, numa importação só, que se desfaz num passo.
+- O nome do projeto vem sem o " [id]" que o Todoist põe no nome do arquivo, também ao importar um CSV tirado do backup.
+- As tarefas do arquivo da Entrada vão para a Entrada do ReaDo.
+
+### Correção
+
+- No calendário semanal, o leitor de tela passa a ouvir também as tarefas de cada dia, e não só a data e a contagem. O defeito só aparecia no teste de acessibilidade quando o dia de amanhã caía na semana mostrada (num sábado, não cai).
+
 ## [0.10.0] — 2026-12-07
 
 ### Painel da tarefa como o do Todoist (E54)

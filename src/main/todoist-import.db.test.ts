@@ -320,3 +320,28 @@ describe('ordem do dia e fuso do original (E35b)', () => {
     expect(byContent.get('Sem ordem')?.dayOrder).toBeNull()
   })
 })
+
+describe('backup .zip do Todoist (E57)', () => {
+  it('importa todos os CSVs de uma vez: Entrada sem projeto, nomes sem o [id], um passo de desfazer', () => {
+    const summary = importTodoistFile(path.resolve('fixtures/todoist-backup-sample.zip'))
+    expect(summary.projects).toBe(2)
+    expect(summary.sections).toBe(2)
+    expect(summary.tasks).toBe(6)
+    const names = listProjects().map((project) => project.name)
+    expect(names).toEqual(expect.arrayContaining(['Trabalho', 'Casa e jardim']))
+    expect(names.some((name) => name.includes('['))).toBe(false)
+    expect(names).not.toContain('Inbox')
+    const tasks = listTasks()
+    expect(tasks.filter((item) => item.projectId === null).map((item) => item.content).sort()).toEqual([
+      'Comprar pão',
+      'Ligar para a oficina'
+    ])
+    const child = tasks.find((item) => item.content === 'Separar notas')
+    expect(tasks.find((item) => item.id === child?.parentId)?.content).toBe('Revisar orçamento')
+    expect(undoSteps()).toEqual(['todoist.import'])
+    undo()
+    expect(count('tasks')).toBe(0)
+    expect(count('projects')).toBe(0)
+  })
+
+})

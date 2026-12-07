@@ -952,6 +952,11 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 - "Exportar" no topo à direita; chips de filtro (projetos, ação, data) abaixo do título, como no original; o grupo por dia no formato novo ("fev 9 · Segunda-feira 3").
 - T: E2E.
 
+**E57 — Importar o backup .zip do Todoist** · v0.11.0 (pedido do Pedro em 07/12/2026: o backup do Todoist vem em .zip e o ReaDo só aceitava um CSV por vez)
+- O "Importar do Todoist" aceita o `.zip` do backup: todos os CSVs numa importação só (uma transação, um passo de desfazer), o nome do projeto sem o " [id]" do arquivo e o arquivo da Entrada ("Inbox", "Entrada" ou "Caixa de entrada") indo para a Entrada do ReaDo.
+- Leitor de zip próprio sobre o `zlib` do Node (armazenado e deflate, sem zip64 nem criptografia), com limite de arquivos e de tamanho, sem dependência nova.
+- T: unidade (leitor de zip, nomes, junção dos CSVs), db (importação e desfazer), E2E (pelas Preferências).
+
 ### Backlog sem release
 
 Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
@@ -2069,4 +2074,13 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - A primeira tentativa do `publish-release.sh` falhou no download dos artefatos ("connection reset by peer"), antes de criar a release; a segunda publicou.
   - Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.10.0 checksums`.
   - A linha do M10 saiu do README a pedido do Pedro (PR #10).
+- [x] Início da v0.11.0 a pedido do Pedro ("E55 e E56, Importar o .zip do Todoist"): branch `release/v0.11.0`, etapa nova E57.
+- [x] E57, commit `feat: importar o backup .zip do Todoist (E57)`.
+  - **Estrutura do backup real do Pedro (só a forma, sem conteúdo):** 9 arquivos `Nome [id].csv` na raiz, todos armazenados sem compressão, parte dos nomes sem a marca UTF-8, cabeçalho igual ao do CSV de um projeto.
+  - **`src/main/zip-read.ts`:** lê a pasta central do zip, aceita armazenado e deflate, recusa zip64, criptografia, tamanho declarado errado e passa dos limites (2.000 arquivos, 256 MB). Nomes sem a marca UTF-8 são lidos como UTF-8 e, se não forem, como Latin-1.
+  - **`mergeTodoistCsvFiles`:** prefixa as chaves de cada arquivo, manda a Entrada para `TODOIST_INBOX` (e avisa das seções dela) e soma o que ficou de fora; `todoistBackupProjectName` tira o " [id]", inclusive na importação de um CSV solto.
+  - **Botão:** "Backup (.zip), CSV ou JSON" / "Backup (.zip), CSV or JSON"; três erros novos nos catálogos.
+  - **Comprovação com o backup real**, num perfil descartável apagado em seguida: 8 projetos, 5 seções e 247 tarefas, sem aviso.
+  - **Correção que veio junto (a11y):** a bateria falhou no axe em 07/12 (domingo) com `label-content-name-mismatch` na célula do dia do calendário semanal. Causa, comprovada com uma sonda: o `aria-label` da célula ("8 de dezembro, 1 tarefa") não contém o texto das tarefas dentro dela. Já era assim antes, mas o teste só via quando "amanhã" caía na semana mostrada, e num sábado não cai, por isso a bateria de 06/12 passou. A data e a contagem foram para um texto oculto dentro da célula, e o nome passou a vir do conteúdo (sonda: 0 violações com 1 e com 2 tarefas). O teste do axe agora cria uma tarefa para hoje antes do calendário, então não depende mais do dia da semana.
+  - **Testes:** fixture sintética `fixtures/todoist-backup-sample.zip` (feita pelo `zipfile` do Python, com um arquivo comprimido); 9 de unidade e db novos e 1 E2E.
 - [ ] Próximo: E55 e E56 (v0.11.0); M7 das v0.9.0 e v0.10.0 (Pedro).

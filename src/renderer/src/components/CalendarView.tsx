@@ -388,7 +388,6 @@ function CalendarDay({
       ref={setNodeRef}
       role="gridcell"
       tabIndex={tabbable ? 0 : -1}
-      aria-label={`${spokenDate.format(date)}, ${t('calendar.taskCount', { count: tasks.length })}`}
       aria-current={isToday ? 'date' : undefined}
       data-day={dayKey}
       onKeyDown={onKey}
@@ -400,6 +399,12 @@ function CalendarDay({
         week && styles.dayWeek
       )}
     >
+      {/* The day's name comes from its content, so it includes the tasks'
+          text: an aria-label alone hid them from the name (axe
+          label-content-name-mismatch, seen on a Sunday). */}
+      <span className={styles.srOnly}>
+        {`${spokenDate.format(date)}, ${t('calendar.taskCount', { count: tasks.length })}`}
+      </span>
       <div className={styles.dayHeader}>
         <div className={styles.dayNumber} aria-hidden="true">
           {date.getDate()}

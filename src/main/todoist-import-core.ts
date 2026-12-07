@@ -2,7 +2,11 @@ import { readFileSync } from 'node:fs'
 import { basename, extname } from 'node:path'
 import { normalizeText } from '@shared/text'
 import { MAX_PROJECT_LEVELS } from '@shared/project-tree'
+import { AppError } from '@shared/errors'
 import {
+  isTodoistInboxFile,
+  mergeTodoistCsvFiles,
+  todoistBackupProjectName,
   parseTodoistCsv,
   parseTodoistJson,
   TODOIST_INBOX,
@@ -17,6 +21,7 @@ import { createFilter, updateFilter } from './db/filters'
 import { insertCompletionRows } from './db/completions'
 import { completionRow } from './db/completions-backfill'
 import { getSqlite } from './db/database'
+import { readZip, ZipError } from './zip-read'
 import { logChange, mutation, newId } from './db/helpers'
 import { importRefs } from './db/external-refs'
 import { createReminder } from './db/reminders'
@@ -273,15 +278,47 @@ export function applyTodoistImport(data: TodoistImportData, options: { targetPro
   )
 }
 
-/** Reads a Todoist CSV or JSON export (by extension, else by content). */
+/** Reads a Todoist CSV, JSON or backup .zip (by extension, else by content). */
 export function readTodoistFile(filePath: string, projectName?: string, now = new Date()): TodoistImportData {
-  const text = readFileSync(filePath, 'utf8')
+  const buffer = readFileSync(filePath)
   const extension = extname(filePath).toLowerCase()
-  const start = text.replace(/^﻿/, '').trimStart()
+  if (extension === '.zip' || buffer.subarray(0, 4).equals(ZIP_MAGIC)) return readTodoistBackup(buffer, now)
+  const text = buffer.toString('utf8')
+  const start = text.replace(/^\uFEFF/, '').trimStart()
   const json = extension === '.json' || (extension !== '.csv' && (start.startsWith('{') || start.startsWith('[')))
   return json
     ? parseTodoistJson(text, now)
-    : parseTodoistCsv(text, projectName ?? basename(filePath, extname(filePath)), now)
+    : parseTodoistCsv(text, projectName ?? todoistBackupProjectName(basename(filePath)), now)
+}
+
+const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04])
+
+/**
+ * The Todoist backup: a .zip with one CSV per project, all imported at once
+ * (plan E57). Files that are not CSV are left out.
+ */
+export function readTodoistBackup(buffer: Buffer, now = new Date()): TodoistImportData {
+  let entries
+  try {
+    entries = readZip(buffer)
+  } catch (error) {
+    if (error instanceof ZipError && error.message === 'too-large') {
+      throw new AppError('todoist.zipTooLarge', 'O .zip é grande demais para importar')
+    }
+    throw new AppError('todoist.invalidZip', 'O arquivo não é um .zip que o ReaDo consiga ler')
+  }
+  const csvs = entries
+    .filter((entry) => /\.csv$/i.test(entry.name))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  if (csvs.length === 0) throw new AppError('todoist.zipWithoutCsv', 'O .zip não tem nenhum arquivo CSV do Todoist')
+  // The Inbox first, then the projects in name order.
+  csvs.sort((a, b) => Number(isTodoistInboxFile(b.name)) - Number(isTodoistInboxFile(a.name)))
+  return mergeTodoistCsvFiles(
+    csvs.map((entry) => ({
+      name: entry.name,
+      data: parseTodoistCsv(entry.data.toString('utf8'), todoistBackupProjectName(entry.name), now)
+    }))
+  )
 }
 
 export function importTodoistFile(filePath: string, projectName?: string): TodoistImportSummary {

@@ -985,7 +985,7 @@ test.describe('ReaDo empacotado', () => {
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
       }, fixturePath('todoist-sync-sample.json'))
       const preferences = await openPreferences(page, 'Backups')
-      await preferences.getByRole('button', { name: 'CSV ou JSON' }).click()
+      await preferences.getByRole('button', { name: 'Backup (.zip), CSV ou JSON' }).click()
 
       const report = page.getByRole('dialog', { name: 'Importação do Todoist' })
       await expect(report).toBeVisible()
@@ -4262,6 +4262,28 @@ test.describe('ReaDo empacotado', () => {
       const confirm = page.getByRole('alertdialog', { name: 'Excluir tarefa?' })
       await confirm.getByRole('button', { name: 'Excluir' }).click()
       await expect(page.getByText('Alfa E54', { exact: true })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('importa o backup .zip do Todoist inteiro de uma vez, com a Entrada na Entrada (E57)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await app.evaluate(({ dialog }, target) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
+      }, fixturePath('todoist-backup-sample.zip'))
+      const preferences = await openPreferences(page, 'Backups')
+      await preferences.getByRole('button', { name: 'Backup (.zip), CSV ou JSON' }).click()
+      // No warnings: the summary comes in a toast, without the report dialog.
+      await expect(page.getByText(/2 projetos, 2 seções, 6 tarefas/)).toBeVisible()
+      await expect(page.getByRole('dialog', { name: 'Importação do Todoist' })).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('button', { name: 'Trabalho 3', exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Casa e jardim 1', exact: true })).toBeVisible()
+      await page.getByRole('navigation').getByRole('button', { name: 'Entrada 2', exact: true }).click()
+      await expect(page.getByText('Comprar pão', { exact: true })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

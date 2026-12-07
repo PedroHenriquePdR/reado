@@ -110,7 +110,7 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 - SQLite local com migrações versionadas.
 - Backup JSON com anexos em base64.
 - Importação, restauração e **mesclagem incremental** de backups.
-- Importação do Todoist em CSV e JSON, atômica, com relatório do que ficou de fora.
+- Importação do Todoist: o backup `.zip` inteiro de uma vez, ou um CSV ou JSON, atômica, com relatório do que ficou de fora.
 - Backup automático local a cada 6 horas, 12 horas ou uma vez por dia (padrão: 6 horas), mantendo as cópias mais recentes (padrão: 30). Pula quando nada mudou; "Fazer backup agora" e a lista ficam em Preferências → Backups.
 
 ### Atualizações

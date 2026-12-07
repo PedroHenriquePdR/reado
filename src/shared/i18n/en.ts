@@ -1310,7 +1310,7 @@ export const en: Catalog = {
   },
   todoistImport: {
     rowLabel: 'Import from Todoist',
-    button: 'CSV or JSON',
+    button: 'Backup (.zip), CSV or JSON',
     importing: 'Importing…',
     dialogTitle: 'Import from Todoist',
     fileType: 'Todoist export',
@@ -1483,7 +1483,10 @@ export const en: Catalog = {
       empty: 'The file is empty',
       noContentColumn: 'The CSV has no CONTENT column',
       invalidJson: 'The file is not valid JSON',
-      noTasks: 'The JSON has no tasks (items or tasks)'
+      noTasks: 'The JSON has no tasks (items or tasks)',
+      invalidZip: 'The file is not a .zip ReaDo can read',
+      zipTooLarge: 'The .zip is too large to import',
+      zipWithoutCsv: 'The .zip has no Todoist CSV file'
     },
     label: { notFound: 'Label not found' },
     filter: { notFound: 'Filter not found' },

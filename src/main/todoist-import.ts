@@ -11,7 +11,8 @@ export async function pickAndImportTodoist(): Promise<TodoistImportSummary | nul
     title: t('todoistImport.dialogTitle'),
     properties: ['openFile'],
     filters: [
-      { name: t('todoistImport.fileType'), extensions: ['csv', 'json'] },
+      { name: t('todoistImport.fileType'), extensions: ['zip', 'csv', 'json'] },
+      { name: 'ZIP', extensions: ['zip'] },
       { name: 'CSV', extensions: ['csv'] },
       { name: 'JSON', extensions: ['json'] }
     ]

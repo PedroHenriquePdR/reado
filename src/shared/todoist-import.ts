@@ -823,3 +823,71 @@ export function describeTodoistWarning(warning: TodoistWarning, t: Translator): 
       return t('todoistImport.warnings.filterUnsupported', { filter: warning.filter, token: warning.token })
   }
 }
+
+/**
+ * The project name of a file in the Todoist backup .zip: "Name [id].csv"
+ * gives "Name" (plan E57). Also used for a single CSV taken from the backup.
+ */
+export function todoistBackupProjectName(fileName: string): string {
+  const base = fileName.split(/[\\/]/).pop() ?? fileName
+  const name = base.replace(/\.(csv|json)$/i, '').replace(/\s*\[[A-Za-z0-9_-]+\]$/, '').trim()
+  return name || base
+}
+
+const INBOX_FILE_NAMES = new Set(['inbox', 'caixa de entrada', 'entrada'])
+
+/** The backup's Inbox file, whose tasks go to ReaDo's Inbox (plan E57). */
+export function isTodoistInboxFile(fileName: string): boolean {
+  return INBOX_FILE_NAMES.has(todoistBackupProjectName(fileName).toLocaleLowerCase('pt-BR'))
+}
+
+/**
+ * Joins the CSVs of a Todoist backup into one import, so the whole backup
+ * goes in one transaction and one undo step (plan E57). Each file's keys get
+ * a prefix, as every CSV numbers its own; the Inbox file has no project.
+ */
+export function mergeTodoistCsvFiles(files: { name: string; data: TodoistImportData }[]): TodoistImportData {
+  const merged: TodoistImportData = {
+    source: 'csv',
+    projects: [],
+    sections: [],
+    tasks: [],
+    skipped: { completed: 0, deleted: 0, archived: 0 },
+    warnings: []
+  }
+  files.forEach(({ name, data }, index) => {
+    const prefix = `f${index + 1}:`
+    const key = (value: string): string => prefix + value
+    const inbox = isTodoistInboxFile(name)
+    const projectKey = (value: string): string => (inbox ? TODOIST_INBOX : key(value))
+    if (!inbox) {
+      for (const project of data.projects) {
+        merged.projects.push({
+          ...project,
+          key: key(project.key),
+          parentKey: project.parentKey ? key(project.parentKey) : project.parentKey
+        })
+      }
+      for (const section of data.sections) {
+        merged.sections.push({ ...section, key: key(section.key), projectKey: key(section.projectKey) })
+      }
+    } else if (data.sections.length > 0) {
+      merged.warnings.push({ code: 'inboxSections', count: data.sections.length })
+    }
+    for (const task of data.tasks) {
+      merged.tasks.push({
+        ...task,
+        key: key(task.key),
+        projectKey: projectKey(task.projectKey),
+        sectionKey: inbox || !task.sectionKey ? null : key(task.sectionKey),
+        parentKey: task.parentKey ? key(task.parentKey) : null
+      })
+    }
+    merged.skipped.completed += data.skipped.completed
+    merged.skipped.deleted += data.skipped.deleted
+    merged.skipped.archived += data.skipped.archived
+    merged.warnings.push(...data.warnings.filter((warning) => warning.code !== 'noTasks'))
+  })
+  if (merged.tasks.length === 0) merged.warnings.push({ code: 'noTasks' })
+  return merged
+}
