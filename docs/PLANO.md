@@ -985,6 +985,23 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
   - abrir subtarefas e voltar à tarefa pai do mesmo jeito.
 - T: E2E (abrir anexo, abrir subtarefa e voltar), a11y da pré-visualização.
 
+**E61 — Coluna direita do painel como no original** · v0.14.0 (ordem aprovada pelo Pedro em 07/12/2026: "pode seguir nessa ordem")
+- Conferir no Todoist instalado: cada campo (Projeto, Data, Prazo, Prioridade, Etiquetas, Lembretes) mostra só o valor em texto, ou "+" quando vazio; clicar abre o seletor do campo.
+- Trocar as caixas de seleção e os campos de formulário do ReaDo por esse formato, mantendo os seletores que já existem (data, prazo, repetição, etiquetas, lembretes).
+- T: E2E (cada campo: vazio com "+", com valor, editar), a11y.
+
+**E62 — Datas nas linhas como no original** · v0.14.0
+- Conferir no original o formato da data na linha da tarefa ("fev 23 2024", "Amanhã", dia da semana, hora) e a cor de cada caso; igualar no ReaDo.
+- T: unidade (formatos por distância e ano), E2E.
+
+**E63 — Comentar e ações ao passar o mouse como no original** · v0.14.0
+- Campo "Comentar" compacto, com avatar e clipe, como no original (e o que acontece ao clicar nele).
+- Ícones ao passar o mouse nas linhas de tarefa e de subtarefa (editar, data, comentar, "···"), como no original.
+- T: E2E, a11y.
+
+**E64 — Rodada de comparação das telas restantes** · v0.14.0
+- Hoje, Entrada, Busca, Preferências, menus de contexto da tarefa, e a barra lateral (topo com o perfil e o sino). Diferenças pequenas são corrigidas na própria etapa; as grandes viram etapas novas.
+
 ### Backlog sem release
 
 Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
@@ -2203,4 +2220,6 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - os ícones das subtarefas ao passar o mouse (editar, data, comentar) não foram feitos, porque a linha da subtarefa já tem o menu de contexto e o "···".
   - **Testes:** db (tipos de pré-visualização e limites) e 1 E2E (subtarefas na ordem do original, ocultar concluídas, abrir a subtarefa e voltar pelo chip, imagem e texto no visualizador, o "···" dele, Esc que fecha só o visualizador).
 - [x] Preparo da release v0.13.0: versão 0.13.0, notas (`docs/release-notes-v0.13.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
-- [ ] Próximo: OK do Pedro para publicar a v0.13.0; M7 das v0.8.0 a v0.13.0 (Pedro).
+- [x] Publicação da v0.13.0 autorizada pelo Pedro ("Pode publicar"); tag criada.
+- [x] Ordem da v0.14.0 aprovada pelo Pedro: E61, E62, E63, E64.
+- [ ] Próximo: E61; M7 das v0.8.0 a v0.13.0 (Pedro).
