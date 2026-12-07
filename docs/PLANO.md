@@ -2110,4 +2110,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o dia passou a "dez 7 · Segunda-feira" (o ano só fora do ano atual).
   - **Diferenças mantidas:** "Todos os espaços de trabalho" e "Todos" (pessoas) são da nuvem e da colaboração; o "···" do original ficou fora, porque o conteúdo dele não foi visto.
   - **Testes:** 1 E2E novo (chips, menus e formato do dia); o E2E da atividade (E25e) e o axe passaram sem mudança.
-- [ ] Próximo: release v0.11.0 (só com OK); M7 das v0.9.0 e v0.10.0 (Pedro).
+- [x] Preparo da release v0.11.0: versão 0.11.0, notas (`docs/release-notes-v0.11.0.md`), README, MILESTONES, matriz e screenshots. Migração v20. Mesclar, criar a tag e publicar continuam só com o OK.
+- [ ] Próximo: OK do Pedro para publicar a v0.11.0; M7 das v0.9.0, v0.10.0 e v0.11.0 (Pedro).
