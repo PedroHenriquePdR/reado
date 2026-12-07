@@ -2356,4 +2356,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o teste de desempenho clicava no ícone de busca do topo e passou a usar "Buscar" da navegação;
     - os textos fixos caíram de 12 para 11 (o "ReaDo" escrito no topo saiu), e a baseline baixou para 11;
     - depois disso: 3.950 de unidade, 120 de 120 E2E e desempenho verdes.
-- [ ] Próximo: preparar a v0.14.0 (só publicar com OK); M7 das v0.8.0 a v0.13.0 (Pedro).
+- [x] Preparo da release v0.14.0: versão 0.14.0, notas (`docs/release-notes-v0.14.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
+- [ ] Próximo: OK do Pedro para publicar a v0.14.0; M7 das v0.8.0 a v0.14.0 (Pedro).

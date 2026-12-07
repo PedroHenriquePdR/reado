@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.14.0] — 2026-12-07
+
 ### Topo da barra lateral como no Todoist (E66)
 
 - **No topo da barra lateral fica um botão com um nome e ▾,** como o do perfil no Todoist. O nome se escolhe em Preferências → Geral; o padrão é "ReaDo".

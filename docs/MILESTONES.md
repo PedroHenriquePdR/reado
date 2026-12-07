@@ -29,7 +29,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.11.0 | Projeto e Relatórios como no Todoist; backup .zip do Todoist | ✅ Publicada em 07/12/2026 |
 | v0.12.0 | Menus do projeto e dos Relatórios como no Todoist | ✅ Publicada em 07/12/2026 |
 | v0.13.0 | Em breve, anexos e subtarefas como no Todoist | ✅ Publicada em 07/12/2026 |
-| v0.14.0 | Painel, datas, comentários e mais telas como no Todoist | 🚧 Em andamento |
+| v0.14.0 | Painel, datas, comentários e mais telas como no Todoist | 🚧 Pronta para publicar |
 
 ## M1 — Fundação ✅
 
@@ -375,7 +375,7 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 ## v0.14.0 — Painel, datas, comentários e mais telas como no Todoist 🚧
 
-Em andamento na branch `release/v0.14.0`. Ordem aprovada pelo mantenedor: E61, E62, E63, E64.
+Pronta para publicar na branch `release/v0.14.0` (falta o OK). Sem migração (esquema 20). Ordem aprovada pelo mantenedor: E61 a E66.
 
 - [x] Coluna direita do painel como no original (E61)
 - [x] Datas nas linhas como no original (E62)
