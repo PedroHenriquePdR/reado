@@ -733,9 +733,10 @@ test.describe('ReaDo empacotado', () => {
       await expect(group('today')).toContainText('Atrasada E2E')
 
       // Em breve: "Hoje" on top (E23f; no overdue left after the reschedule
-      // above) + 14 days in a row = 15 groups; add on an empty day (E23b).
+      // above) + the first 4 weeks (27 days, E65; more load on scroll) = 28
+      // groups; add on an empty day (E23b).
       await nav.getByRole('button', { name: /^Em breve/ }).click()
-      await expect(page.locator('[data-group]')).toHaveCount(15)
+      await expect(page.locator('[data-group]')).toHaveCount(28)
       const empty = group(dayKey(3))
       await empty.getByRole('button', { name: /Adicionar tarefa/ }).click()
       await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('No dia vazio E2E')
@@ -4716,6 +4717,34 @@ test.describe('ReaDo empacotado', () => {
       const again = await openTaskMenu(page, 'Menu E64')
       await again.getByRole('menuitem', { name: 'Conteúdo' }).click()
       await expect(page.getByRole('menu', { name: 'Conteúdo' }).getByRole('menuitem', { name: 'Copiar link' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Em breve contínuo como no original: dias sem fim, faixa fixa que acompanha a rolagem (E65)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.getByRole('navigation').getByRole('button', { name: /^Em breve/ }).click()
+      const main = page.getByRole('main')
+      const strip = main.getByRole('group', { name: 'Dias da semana' })
+      const before = await page.locator('[data-group]').count()
+      await page.mouse.move(800, 500)
+      for (let i = 0; i < 6; i += 1) {
+        await page.mouse.wheel(0, 1200)
+        await page.waitForTimeout(150)
+      }
+      // More days loaded, and the strip still in view (sticky).
+      await expect.poll(() => page.locator('[data-group]').count()).toBeGreaterThan(before)
+      await expect(strip).toBeInViewport()
+      // The badge follows the day at the top of the list, not today.
+      await expect(strip.locator('[data-selected]')).toHaveCount(1)
+      await expect(strip.locator('[aria-current="date"]')).toHaveCount(0)
+      // "Hoje" goes back to the top.
+      await main.getByRole('group', { name: 'Navegar pelas semanas' }).getByRole('button', { name: 'Hoje' }).click()
+      await expect(strip.locator('[aria-current="date"]')).toHaveCount(1)
+      await expect(main.locator('[data-group="today"]')).toBeInViewport()
     } finally {
       await closeApp(handle)
     }

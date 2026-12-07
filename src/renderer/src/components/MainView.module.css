@@ -756,3 +756,8 @@
   background: var(--accent-solid-hover, var(--accent-solid, #c53727));
   color: var(--accent-contrast, #fff);
 }
+
+/* Where more days load in "Em breve" (plan E65). */
+.upcomingMore {
+  height: 1px;
+}

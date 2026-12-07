@@ -258,17 +258,56 @@ export function MainView(): React.JSX.Element {
   // "Em breve": the week in the strip above the list (plan E59).
   const todayKeyForWeek = formatDateKey(now)
   const [upcomingWeek, setUpcomingWeek] = useState(() => weekStart(todayKeyForWeek, startOfWeek ?? 'monday'))
+  // E65: the days go on as the list scrolls (4 weeks at a time), and the
+  // strip follows the day at the top of the list, as the original.
+  const [upcomingHorizon, setUpcomingHorizon] = useState(() => formatDateKey(addDays(now, 27)))
+  const [visibleDay, setVisibleDay] = useState(todayKeyForWeek)
   useEffect(() => {
-    if (activeView.type === 'upcoming') setUpcomingWeek(weekStart(todayKeyForWeek, startOfWeek ?? 'monday'))
+    if (activeView.type !== 'upcoming') return
+    setUpcomingWeek(weekStart(todayKeyForWeek, startOfWeek ?? 'monday'))
+    setUpcomingHorizon(formatDateKey(addDays(parseDateKey(todayKeyForWeek), 27)))
+    setVisibleDay(todayKeyForWeek)
   }, [activeView.type, todayKeyForWeek, startOfWeek])
+  const upcomingMoreRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const sentinel = upcomingMoreRef.current
+    if (activeView.type !== 'upcoming' || !sentinel) return
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setUpcomingHorizon((current) => formatDateKey(addDays(parseDateKey(current), 28)))
+      }
+    })
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  })
+  const followScroll = useCallback(
+    (container: HTMLElement) => {
+      if (activeView.type !== 'upcoming') return
+      const bar = container.querySelector<HTMLElement>('[data-upcoming-bar]')
+      const limit = (bar?.getBoundingClientRect().bottom ?? container.getBoundingClientRect().top) + 4
+      const groups = Array.from(container.querySelectorAll<HTMLElement>('[data-group]'))
+      const top = groups.find((group) => group.getBoundingClientRect().bottom > limit)
+      const id = top?.dataset.group
+      const day = !id || id === 'today' || id === 'overdue' ? todayKeyForWeek : id
+      setVisibleDay((current) => (current === day ? current : day))
+      const week = weekStart(day, startOfWeek ?? 'monday')
+      setUpcomingWeek((current) => (current === week ? current : week))
+    },
+    [activeView.type, todayKeyForWeek, startOfWeek]
+  )
   const scrollToDay = useCallback((day: string) => {
     const target = day <= todayKeyForWeek ? 'today' : day
     // Later days mount in slices (E36): try again for a few frames.
     let tries = 0
     const attempt = (): void => {
       const element = document.querySelector<HTMLElement>(`[data-region="view"] [data-group="${target}"]`)
-      if (element) element.scrollIntoView({ block: 'start' })
-      else if (tries++ < 30) requestAnimationFrame(attempt)
+      if (element) {
+        element.scrollIntoView({ block: 'start' })
+        // The sticky week bar (E65) covers the top: the day goes just under it.
+        const bar = document.querySelector<HTMLElement>('[data-region="view"] [data-upcoming-bar]')
+        const scroller = element.closest<HTMLElement>(`.${styles.scroll}`)
+        if (bar && scroller) scroller.scrollTop -= bar.offsetHeight + 8
+      } else if (tries++ < 30) requestAnimationFrame(attempt)
     }
     requestAnimationFrame(attempt)
   }, [todayKeyForWeek])
@@ -286,7 +325,10 @@ export function MainView(): React.JSX.Element {
           startOfWeek,
           completedLimit,
           viewOptions,
-          upcomingUntil: activeView.type === 'upcoming' ? formatDateKey(addDays(parseDateKey(upcomingWeek), 6)) : undefined
+          upcomingUntil:
+            activeView.type === 'upcoming'
+              ? [formatDateKey(addDays(parseDateKey(upcomingWeek), 6)), upcomingHorizon].sort().at(-1)
+              : undefined
         },
         activeView,
         now
@@ -303,7 +345,8 @@ export function MainView(): React.JSX.Element {
       viewOptions,
       activeView,
       now,
-      upcomingWeek
+      upcomingWeek,
+      upcomingHorizon
     ]
   )
 
@@ -801,15 +844,6 @@ export function MainView(): React.JSX.Element {
         {view.title}
       </h1>
       {view.project ? <ProjectDescription project={view.project} /> : null}
-      {activeView.type === 'upcoming' && !isCalendar && !isBoard ? (
-        <UpcomingWeekBar
-          todayKey={todayKeyForWeek}
-          weekStart={upcomingWeek}
-          startOfWeek={startOfWeek ?? 'monday'}
-          onWeek={setUpcomingWeek}
-          onDay={scrollToDay}
-        />
-      ) : null}
       {/* "Em breve" has no count line in the original (plan E59). */}
       {view.totalOpen > 0 && activeView.type !== 'upcoming' ? (
         <span className={styles.titleCount}>
@@ -1194,12 +1228,23 @@ export function MainView(): React.JSX.Element {
           setSidebarTarget(null)
         }}
       >
-        <div className={styles.scroll}>
+        <div className={styles.scroll} onScroll={(event) => followScroll(event.currentTarget)}>
           <div
             className={clsx(styles.content, view.project && !hasTasks && styles.contentFill)}
             onKeyDown={onListKeyDown}
           >
             {titleBlock}
+            {/* Sticky over the list as it scrolls, as the original (E59, E65). */}
+            {activeView.type === 'upcoming' ? (
+              <UpcomingWeekBar
+                todayKey={todayKeyForWeek}
+                selectedDay={visibleDay}
+                weekStart={upcomingWeek}
+                startOfWeek={startOfWeek ?? 'monday'}
+                onWeek={setUpcomingWeek}
+                onDay={scrollToDay}
+              />
+            ) : null}
             {isEmpty ? (
               activeView.type === 'inbox' && isFirstRun ? (
                 <Onboarding
@@ -1249,6 +1294,7 @@ export function MainView(): React.JSX.Element {
                 onSelectKey={selectByKey}
               />
             ))}
+            {activeView.type === 'upcoming' ? <div ref={upcomingMoreRef} className={styles.upcomingMore} aria-hidden /> : null}
             {/* At the foot of an empty project, as the original (E55). */}
             {view.project && !hasTasks ? (
               <ProjectInspire project={view.project} onImportCsv={() => void pickCsv()} />
@@ -1692,7 +1738,8 @@ function TaskGroup({
           >
             {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
             <span className={styles.groupTitle}>{group.title}</span>
-            <span className={styles.groupCount}>{count}</span>
+            {/* No "0" on an empty day, as the original (plan E65). */}
+            {count > 0 ? <span className={styles.groupCount}>{count}</span> : null}
           </button>
           {group.kind === 'overdue' ? (
             <>

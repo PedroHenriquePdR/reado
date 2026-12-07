@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Em breve contínuo como no Todoist (E65)
+
+- **O Em breve não para mais em 14 dias:** os dias continuam à medida que se rola, com o ano quando é outro.
+- **A barra com o mês, "‹ Hoje ›" e a faixa da semana fica fixa no topo,** e a faixa marca o dia que está no alto da lista.
+- Dias vazios não mostram mais "0".
+
 ### Rodada de comparação com o Todoist (E64)
 
 - **Menu da tarefa na ordem do Todoist:** Editar e Ir para projeto no topo; a **data** e a **prioridade** como filas de ícones; Prazo, Lembretes, Mover para…, Duplicar e **Conteúdo ›** (copiar link ou texto).

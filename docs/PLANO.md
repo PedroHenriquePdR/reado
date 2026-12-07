@@ -2325,4 +2325,17 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Bateria:** 3.950 de unidade, 118 de 118 E2E e desempenho.
     - O teste do catálogo inglês pegou um erro meu: ao corrigir o lugar da chave nova `palette.then`, apaguei a `commands.then` em inglês, que já existia. Ela foi restaurada e a unidade passou de novo.
     - O E2E não depende dela, porque roda em pt-BR.
-- [ ] Próximo: E65 (Em breve contínuo), depois E66 (decisão do Pedro sobre o topo da barra lateral); M7 das v0.8.0 a v0.13.0 (Pedro).
+- [x] Decisão do Pedro sobre o E66: "Botão com nome (Recomendado)": um botão com o nome escolhido em Preferências (padrão "ReaDo") e ▾, com o menu do original; sem o sino; os cinco ícones saem.
+- [x] E65, commit `feat: Em breve contínuo como no Todoist (E65)`.
+  - **Conferido no original** (durante o E62): ao rolar, a faixa fica fixa e acompanha o dia do topo; os dias seguem sem fim; dias vazios sem contagem.
+  - **ReaDo:**
+    - **dias sem fim:** os dias carregam em blocos de 4 semanas quando um marcador no fim da lista aparece (`IntersectionObserver`); o seletor (`upcomingUntil`) cobre até o maior entre o fim da semana escolhida e esse horizonte;
+    - **faixa fixa:** a `UpcomingWeekBar` saiu do bloco do título e ficou no nível da lista, com `position: sticky`. "Ir para o dia" desconta a altura dela;
+    - **faixa que acompanha:** ao rolar, o dia do topo vira o selo (`data-selected`) e a semana e o mês acompanham. `aria-current` continua só no dia de hoje;
+    - **dias vazios** sem o "0".
+  - **Diferença mantida:** no original, o título "Em breve" também encolhe para a barra do topo ao rolar; no ReaDo, a barra do mês e da semana fica fixa, mas o título rola junto com a lista.
+  - **Testes:**
+    - 1 E2E (mais dias ao rolar, faixa visível, selo no dia do topo, "Hoje" de volta);
+    - o E2E do E23b passou a esperar 28 grupos (hoje e 4 semanas) em vez de 15;
+    - bateria: 3.950 de unidade, 118 de 118 E2E (após o ajuste) e desempenho verde.
+- [ ] Próximo: E66 (topo da barra lateral), depois preparar a v0.14.0; M7 das v0.8.0 a v0.13.0 (Pedro).
