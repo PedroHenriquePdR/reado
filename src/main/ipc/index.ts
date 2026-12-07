@@ -33,6 +33,8 @@ import {
 import { createComment, deleteComment, listComments, searchComments, updateComment } from '../db/comments'
 import {
   openAttachment,
+  previewAttachment,
+  saveAttachmentAs,
   pickAttachmentFiles
 } from '../db/attachments'
 import {
@@ -362,6 +364,12 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     return openAttachment(parsed.id)
   })
+  register(IPC.attachmentsPreview, (payload) =>
+    previewAttachment(taskToggleSchema.pick({ id: true }).parse(payload).id)
+  )
+  register(IPC.attachmentsSaveAs, (payload) =>
+    saveAttachmentAs(taskToggleSchema.pick({ id: true }).parse(payload).id)
+  )
 
   register(IPC.templatesList, () => listTemplates())
   registerWrite(IPC.templatesCreateFromProject, (payload) =>

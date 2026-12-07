@@ -857,11 +857,33 @@ export const ptBR = {
     en: 'English'
   },
   filtersLabels: {
+    more: 'Mais ações',
+    copyLink: 'Copiar link',
+    linkCopied: 'Link de Filtros e Etiquetas copiado',
     title: 'Filtros e Etiquetas',
     myFilters: 'Meus filtros',
     labels: 'Etiquetas',
     noFilters: 'Nenhum filtro ainda.',
     noLabels: 'Nenhuma etiqueta ainda.'
+  },
+  upcoming: {
+    weekNav: 'Navegar pelas semanas',
+    previousWeek: 'Semana anterior',
+    nextWeek: 'Próxima semana',
+    week: 'Dias da semana',
+    pickDay: 'Ir para um dia',
+    previousMonth: 'Mês anterior',
+    thisMonth: 'Este mês',
+    nextMonth: 'Próximo mês'
+  },
+  attachments: {
+    open: 'Abrir o anexo {name}',
+    saved: 'Anexo salvo',
+    more: 'Mais ações do anexo',
+    downloadImage: 'Baixar imagem',
+    download: 'Baixar arquivo',
+    openInSystem: 'Abrir no aplicativo padrão',
+    close: 'Fechar o anexo'
   },
   dates: {
     today: 'Hoje',
@@ -917,6 +939,9 @@ export const ptBR = {
     invalid: 'Link do ReaDo não reconhecido.'
   },
   taskPanel: {
+    hideDone: 'Ocultar concluídos',
+    showDone: 'Mostrar concluídos',
+    openParent: 'Abrir a tarefa pai',
     previous: 'Tarefa anterior',
     next: 'Próxima tarefa',
     more: 'Mais ações',

@@ -855,11 +855,33 @@ export const en: Catalog = {
     en: 'English'
   },
   filtersLabels: {
+    more: 'More actions',
+    copyLink: 'Copy link',
+    linkCopied: 'Filters & Labels link copied',
     title: 'Filters & Labels',
     myFilters: 'My filters',
     labels: 'Labels',
     noFilters: 'No filters yet.',
     noLabels: 'No labels yet.'
+  },
+  upcoming: {
+    weekNav: 'Browse weeks',
+    previousWeek: 'Previous week',
+    nextWeek: 'Next week',
+    week: 'Days of the week',
+    pickDay: 'Go to a day',
+    previousMonth: 'Previous month',
+    thisMonth: 'This month',
+    nextMonth: 'Next month'
+  },
+  attachments: {
+    open: 'Open the attachment {name}',
+    saved: 'Attachment saved',
+    more: 'More attachment actions',
+    downloadImage: 'Download image',
+    download: 'Download file',
+    openInSystem: 'Open in the default app',
+    close: 'Close the attachment'
   },
   dates: {
     today: 'Today',
@@ -915,6 +937,9 @@ export const en: Catalog = {
     invalid: 'ReaDo link not recognized.'
   },
   taskPanel: {
+    hideDone: 'Hide completed',
+    showDone: 'Show completed',
+    openParent: 'Open the parent task',
     previous: 'Previous task',
     next: 'Next task',
     more: 'More actions',

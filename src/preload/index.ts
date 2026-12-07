@@ -72,7 +72,9 @@ const api: DesktopApi = {
       }),
     stageImage: async (image) =>
       invoke(IPC.attachmentsStageImage, { bytes: new Uint8Array(await image.arrayBuffer()), mimeType: image.type }),
-    open: (id) => invoke(IPC.attachmentsOpen, { id })
+    open: (id) => invoke(IPC.attachmentsOpen, { id }),
+    preview: (id) => invoke(IPC.attachmentsPreview, { id }),
+    saveAs: (id) => invoke(IPC.attachmentsSaveAs, { id })
   },
   templates: {
     list: () => invoke(IPC.templatesList),

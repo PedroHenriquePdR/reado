@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronRight, Droplet, Plus, Tag } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { ChevronDown, ChevronRight, Droplet, Link2, MoreHorizontal, Plus, Tag } from 'lucide-react'
 import { useClock } from '../lib/clock'
 import { colorVar } from '../lib/colors'
 import { runFilter } from '../lib/filter'
@@ -8,6 +8,7 @@ import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { FilterDialog } from './FilterDialog'
 import { InlineNameForm } from './InlineNameForm'
+import { Menu } from './Menu'
 import { ViewHistoryArrows } from './ViewHistoryArrows'
 import styles from './FiltersLabelsView.module.css'
 
@@ -28,6 +29,9 @@ export function FiltersLabelsView(): React.JSX.Element {
   const createLabel = useAppStore((state) => state.createLabel)
   const now = useClock()
   const [filtersOpen, setFiltersOpen] = useState(true)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const copyLink = useAppStore((state) => state.copyLink)
   const [labelsOpen, setLabelsOpen] = useState(true)
   const [addingFilter, setAddingFilter] = useState(false)
   const [addingLabel, setAddingLabel] = useState(false)
@@ -50,6 +54,33 @@ export function FiltersLabelsView(): React.JSX.Element {
     <div className={styles.view}>
       <header className={styles.header}>
         <ViewHistoryArrows />
+        {/* As the original's "···": the link to this view (plan E59). */}
+        <button
+          ref={moreRef}
+          type="button"
+          className={styles.more}
+          aria-haspopup="menu"
+          aria-expanded={moreOpen}
+          aria-label={t('filtersLabels.more')}
+          title={t('filtersLabels.more')}
+          onClick={() => setMoreOpen((open) => !open)}
+        >
+          <MoreHorizontal size={18} aria-hidden />
+        </button>
+        <Menu
+          open={moreOpen}
+          onClose={() => setMoreOpen(false)}
+          anchorRef={moreRef}
+          label={t('filtersLabels.more')}
+          items={[
+            {
+              id: 'copyLink',
+              label: t('filtersLabels.copyLink'),
+              icon: <Link2 size={14} />,
+              onSelect: () => void copyLink('reado://filters-labels', t('filtersLabels.linkCopied'))
+            }
+          ]}
+        />
       </header>
       <div className={styles.scroll}>
         <div className={styles.content}>

@@ -1,5 +1,7 @@
 import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { ProjectDescription } from './ProjectDescription'
+import { UpcomingWeekBar } from './UpcomingWeekBar'
+import { weekStart } from '@shared/goals'
 import { ProjectInspire } from './ProjectInspire'
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
@@ -99,7 +101,7 @@ import {
   withoutDescendants
 } from '../lib/taskTree'
 import { quickAddDefaults } from '../lib/viewDefaults'
-import { formatDateKey } from '@shared/date'
+import { addDays, formatDateKey, parseDateKey } from '@shared/date'
 import { extendSelection, selectRange } from '../lib/selection'
 import { markSidebarDropTarget, sidebarDropAction, sidebarDropTargetAt, sidebarDropTargets } from '../lib/sidebarDrop'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
@@ -253,6 +255,24 @@ export function MainView(): React.JSX.Element {
     [optionsKey, viewOptionsMap, projects, labels, filters, updateSettings]
   )
 
+  // "Em breve": the week in the strip above the list (plan E59).
+  const todayKeyForWeek = formatDateKey(now)
+  const [upcomingWeek, setUpcomingWeek] = useState(() => weekStart(todayKeyForWeek, startOfWeek ?? 'monday'))
+  useEffect(() => {
+    if (activeView.type === 'upcoming') setUpcomingWeek(weekStart(todayKeyForWeek, startOfWeek ?? 'monday'))
+  }, [activeView.type, todayKeyForWeek, startOfWeek])
+  const scrollToDay = useCallback((day: string) => {
+    const target = day <= todayKeyForWeek ? 'today' : day
+    // Later days mount in slices (E36): try again for a few frames.
+    let tries = 0
+    const attempt = (): void => {
+      const element = document.querySelector<HTMLElement>(`[data-region="view"] [data-group="${target}"]`)
+      if (element) element.scrollIntoView({ block: 'start' })
+      else if (tries++ < 30) requestAnimationFrame(attempt)
+    }
+    requestAnimationFrame(attempt)
+  }, [todayKeyForWeek])
+
   const view = useMemo(
     () =>
       buildViewData(
@@ -265,7 +285,8 @@ export function MainView(): React.JSX.Element {
           recurringCompletedToday,
           startOfWeek,
           completedLimit,
-          viewOptions
+          viewOptions,
+          upcomingUntil: activeView.type === 'upcoming' ? formatDateKey(addDays(parseDateKey(upcomingWeek), 6)) : undefined
         },
         activeView,
         now
@@ -281,7 +302,8 @@ export function MainView(): React.JSX.Element {
       completedLimit,
       viewOptions,
       activeView,
-      now
+      now,
+      upcomingWeek
     ]
   )
 
@@ -779,7 +801,17 @@ export function MainView(): React.JSX.Element {
         {view.title}
       </h1>
       {view.project ? <ProjectDescription project={view.project} /> : null}
-      {view.totalOpen > 0 ? (
+      {activeView.type === 'upcoming' && !isCalendar && !isBoard ? (
+        <UpcomingWeekBar
+          todayKey={todayKeyForWeek}
+          weekStart={upcomingWeek}
+          startOfWeek={startOfWeek ?? 'monday'}
+          onWeek={setUpcomingWeek}
+          onDay={scrollToDay}
+        />
+      ) : null}
+      {/* "Em breve" has no count line in the original (plan E59). */}
+      {view.totalOpen > 0 && activeView.type !== 'upcoming' ? (
         <span className={styles.titleCount}>
           <CheckCircle2 size={14} aria-hidden />
           {t('mainView.taskCount', { count: view.totalOpen })}

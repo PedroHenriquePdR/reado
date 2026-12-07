@@ -742,11 +742,11 @@ test.describe('ReaDo empacotado', () => {
         .locator('[data-task-id]')
         .filter({ hasText: 'Mover E2E' })
         .getByRole('button', { name: 'Mover tarefa' })
-      // Day 3, not further: with "Hoje" on top (E23f) and the view title at the
-      // top of the list (E51 adjustment), later days sit in the auto-scroll band
-      // at the bottom of the window and the list scrolls during the drag.
-      await dragTo(page, grip, group(dayKey(3)))
-      await expect(group(dayKey(3))).toContainText('Mover E2E')
+      // Day 2, not further: with "Hoje" on top (E23f), the view title (E51
+      // adjustment) and the week strip (E59) above the list, later days sit in
+      // the auto-scroll band at the bottom of the window during the drag.
+      await dragTo(page, grip, group(dayKey(2)))
+      await expect(group(dayKey(2))).toContainText('Mover E2E')
 
       // Bulk "Data" (E12d).
       await page.getByRole('button', { name: 'Selecionar tarefas' }).click()
@@ -4427,6 +4427,126 @@ test.describe('ReaDo empacotado', () => {
       await expect.poll(clipboard).toBe('reado://activity')
       const time = await main.locator('time').first().textContent()
       expect(time).toMatch(/^[a-zç]{3} \d{1,2} \d{4} \d{2}:\d{2}$/)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Em breve como no original: mês, ‹ Hoje › e a faixa da semana, sem a linha de contagem (E59)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Daqui a duas semanas E59 em 15 dias')
+      await page.waitForTimeout(300)
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).press('Enter')
+      await expect(quickAdd).toBeHidden()
+      await page.getByRole('navigation').getByRole('button', { name: /^Em breve/ }).click()
+      const main = page.getByRole('main')
+      await expect(main.getByText(/^\d+ tarefas?$/)).toHaveCount(0)
+
+      const strip = main.getByRole('group', { name: 'Dias da semana' })
+      await expect(strip.getByRole('button')).toHaveCount(7)
+      const today = strip.locator('[aria-current="date"]')
+      await expect(today).toHaveCount(1)
+      const week = main.getByRole('group', { name: 'Navegar pelas semanas' })
+      await expect(week.getByRole('button', { name: 'Semana anterior' })).toBeDisabled()
+
+      // Two weeks ahead: the strip moves; choosing its last day scrolls there.
+      await week.getByRole('button', { name: 'Próxima semana' }).click()
+      await week.getByRole('button', { name: 'Próxima semana' }).click()
+      await expect(strip.locator('[aria-current="date"]')).toHaveCount(0)
+      await expect(week.getByRole('button', { name: 'Semana anterior' })).toBeEnabled()
+      await strip.getByRole('button').last().click()
+      const last = await strip.getByRole('button').last().textContent()
+      const dayNumber = (last ?? '').replace(/\D/g, '')
+      await expect(main.locator('[data-group]').filter({ hasText: new RegExp(`^\\S+ ${dayNumber} ·`) }).first()).toBeInViewport()
+
+      // "Hoje" comes back to this week; the month opens a calendar.
+      await week.getByRole('button', { name: 'Hoje' }).click()
+      await expect(strip.locator('[aria-current="date"]')).toHaveCount(1)
+      await main.getByRole('button', { name: /^\p{Lu}\p{Ll}+ \d{4}$/u }).click()
+      const picker = page.getByRole('dialog', { name: 'Ir para um dia' })
+      await expect(picker.getByRole('grid')).toBeVisible()
+      await picker.getByRole('button', { name: 'Próximo mês' }).click()
+      await picker.getByRole('gridcell').getByRole('button').first().click()
+      await expect(picker).toBeHidden()
+      await expect(strip.locator('[aria-current="date"]')).toHaveCount(0)
+
+      // Filtros e Etiquetas: "···" copies the view's link, as the original.
+      await page.keyboard.press('Escape')
+      await page.getByRole('navigation').getByRole('button', { name: 'Filtros e Etiquetas', exact: true }).click()
+      await main.getByRole('button', { name: 'Mais ações', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Copiar link' }).click()
+      await expect.poll(() => handle.app.evaluate(({ clipboard }) => clipboard.readText())).toBe('reado://filters-labels')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('anexos e subtarefas abrem como no original: visualizador no app, chip da tarefa pai, concluídas por último (E60)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const imagePath = path.join(handle.profile, 'quadro-e60.png')
+      writeFileSync(
+        imagePath,
+        Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAJElEQVR4nGO442M3IIhh1OJRi0ctHrV41OJRi0ctHrV45FgMAAS5Xv3uDQRIAAAAAElFTkSuQmCC', 'base64')
+      )
+      const textPath = path.join(handle.profile, 'nota-e60.txt')
+      writeFileSync(textPath, 'Linha um do anexo E60')
+      await app.evaluate(({ dialog }, targets) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: targets })
+      }, [imagePath, textPath])
+
+      await addTask(page, 'Pai E60')
+      const panel = await openPanel(page, 'Pai E60')
+      // No subtasks yet: no "Subtarefas" title, just the add button (as the original).
+      await expect(panel.getByRole('button', { name: 'Subtarefas' })).toHaveCount(0)
+      for (const name of ['Filha aberta E60', 'Filha feita E60']) {
+        await panel.getByRole('button', { name: 'Adicionar subtarefa' }).click()
+        await panel.getByRole('textbox', { name: /Nova tarefa|subtarefa/ }).fill(name)
+        await page.keyboard.press('Enter')
+        await expect(panel.getByText(name, { exact: true })).toBeVisible()
+      }
+      await panel.locator('[data-task-id]').filter({ hasText: 'Filha feita E60' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+      await expect(panel.getByText('1/2', { exact: true })).toBeVisible()
+      // The done one comes after "Adicionar subtarefa"; "Ocultar concluídos" hides it.
+      const order = await panel.locator('[data-task-id], button:has-text("Adicionar subtarefa")').allTextContents()
+      expect(order.findIndex((text) => text.includes('Adicionar subtarefa'))).toBeLessThan(
+        order.findIndex((text) => text.includes('Filha feita E60'))
+      )
+      await panel.getByRole('button', { name: 'Ocultar concluídos' }).click()
+      await expect(panel.getByText('Filha feita E60', { exact: true })).toHaveCount(0)
+      await panel.getByRole('button', { name: 'Mostrar concluídos' }).click()
+
+      // A subtask opens in the same panel, with its parent on top.
+      await panel.getByText('Filha aberta E60', { exact: true }).click()
+      await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveValue('Filha aberta E60')
+      await panel.getByTitle('Abrir a tarefa pai').click()
+      await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveValue('Pai E60')
+
+      // Attachments open inside the app: the image whole, the text read.
+      await panel.getByRole('button', { name: 'Anexar arquivo' }).click()
+      await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Com anexos E60')
+      await panel.getByRole('button', { name: 'Enviar comentário' }).click()
+      await panel.getByRole('button', { name: 'Abrir o anexo quadro-e60.png' }).click()
+      const viewer = page.getByRole('dialog', { name: 'quadro-e60.png' })
+      await expect(viewer.getByRole('img', { name: 'quadro-e60.png' })).toBeVisible()
+      await viewer.getByRole('button', { name: 'Mais ações do anexo' }).click()
+      await expect(page.getByRole('menuitem', { name: 'Baixar imagem' })).toBeVisible()
+      await expect(page.getByRole('menuitem', { name: 'Abrir no aplicativo padrão' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
+      await expect(viewer).toBeHidden()
+      // Esc closed only the viewer; the panel stays.
+      await expect(panel).toBeVisible()
+      await panel.getByText('nota-e60.txt', { exact: true }).click()
+      const textViewer = page.getByRole('dialog', { name: 'nota-e60.txt' })
+      await expect(textViewer.getByText('Linha um do anexo E60')).toBeVisible()
+      await textViewer.getByRole('button', { name: 'Fechar o anexo' }).click()
+      await expect(textViewer).toBeHidden()
     } finally {
       await closeApp(handle)
     }

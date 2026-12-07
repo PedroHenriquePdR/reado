@@ -4,6 +4,30 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.13.0] — 2026-12-07
+
+### Anexos e subtarefas abrem como no Todoist (E60)
+
+- **Anexos abrem dentro do app**, num visualizador como o do Todoist:
+  - imagens inteiras e textos lidos;
+  - os outros arquivos com "Abrir no aplicativo padrão";
+  - no "···": baixar uma cópia ou abrir no aplicativo padrão.
+- As imagens aparecem como **miniatura no comentário**.
+- **Subtarefas como no Todoist:**
+  - "Subtarefas", com anel de progresso, feitas/total e "Ocultar concluídos";
+  - as concluídas depois de "Adicionar subtarefa";
+  - ao abrir uma subtarefa, um chip com a tarefa pai leva de volta a ela.
+- O topo do painel mostra também a **seção** da tarefa.
+
+### Em breve como no Todoist (E59)
+
+- **Acima da lista do Em breve**, como no Todoist:
+  - o mês ("Dezembro 2026 ▾"), que abre um calendário para ir a um dia;
+  - "‹ Hoje ›", para andar de semana em semana;
+  - a faixa com os 7 dias, com o dia de hoje marcado. Clicar num dia leva a lista até ele.
+- O Em breve não mostra mais a linha "N tarefas", como no Todoist.
+- **Filtros e Etiquetas:** "···" com "Copiar link".
+
 ## [0.12.0] — 2026-12-07
 
 ### Menus do projeto e dos Relatórios como no Todoist (E58)

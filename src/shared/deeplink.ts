@@ -39,6 +39,8 @@ export function parseDeepLink(url: string): DeepLink | null {
   const rest = decodeURIComponent(parsed.pathname.replace(/^\/+/, ''))
   const query = parsed.searchParams
 
+  // A URL's host is lowercase, so "Filtros e Etiquetas" is filters-labels (E59).
+  if (host === 'filters-labels') return rest ? null : { kind: 'navigate', target: { type: 'filtersLabels' } }
   if ((VIEWS as readonly string[]).includes(host)) {
     if (host === 'activity' && rest) return ID.test(rest) ? { kind: 'navigate', target: { type: 'activity', projectId: rest } } : null
     return rest ? null : { kind: 'navigate', target: { type: host as (typeof VIEWS)[number] } }
