@@ -921,6 +921,37 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 - **g.** Menu da bandeja como o do original no Linux: Mostrar o ReaDo, Adicionar tarefa (já existe), tarefas de hoje (título truncado em 50 caracteres, com ícone por prioridade), atalhos para Entrada, Hoje, Em breve e Concluídas, Favoritos, Preferências, "Manter na bandeja" e Sair; textos pelo catálogo.
 - T: unit (montagem do menu e da bandeja a partir do estado; `.desktop` gerado), E2E (zoom persiste; `Alt+←` volta; menu da aplicação presente no Linux) e M7 (autostart no Linux e no Windows; bandeja no Windows).
 
+**E52 — Barra lateral e navegação do original** · v0.10.0
+- Comparação de 06/12/2026 com o Todoist 9.37 instalado (cópia do perfil, só navegar). As visões fixas do original são Buscar, Entrada, Hoje, Em breve, Filtros e Etiquetas e Relatórios.
+- **Decisão do Pedro (06/12/2026, "Igual ao original"):** a lista fixa do ReaDo passa a ser essa.
+  - Produtividade e Arquivados saem da lista fixa e continuam acessíveis: Produtividade pelo menu de Relatórios e pela paleta; Arquivados pelo menu "···" de "Meus projetos" ("Projetos arquivados").
+- **a.** Buscar como item da lista (abre a busca); "Caixa de entrada" vira "Entrada" no pt-BR, como no original (o en continua "Inbox").
+- **b.** "Relatórios" é a visão de Atividade do ReaDo (E25e), com o título-menu dos relatórios; `g a` continua levando a ela.
+- **c.** `sidebarHidden` (E50d) passa a valer para as visões novas; valores antigos (`productivity`, `archive`) são ignorados no saneamento.
+- T: unit (saneamento das preferências, ordem da lista) e E2E (cada item abre a visão certa; esconder Relatórios).
+
+**E53 — Visão Filtros e Etiquetas** · v0.10.0
+- Como a do original: "Meus filtros" e "Etiquetas", em grupos recolhíveis, com "+" para criar e a contagem de tarefas de cada um; `g v` abre (saiu do Backlog).
+- T: unit (contagens) e E2E (abrir, criar pelo "+", ir ao filtro).
+
+**E54 — Painel da tarefa em modal de duas colunas** · v0.10.0
+- **Decisão do Pedro (06/12/2026, "Sim, como o original").**
+- Original: modal centralizado.
+  - **Topo:** o projeto, ↑ ↓ para a tarefa anterior e a seguinte, "···" e ×.
+  - **Esquerda:** concluir, título, descrição, subtarefas e o campo de comentar com anexo.
+  - **Direita**, em blocos com "+": Projeto, Data, Prazo, Prioridade, Etiquetas, Lembretes e Local (Local fica fora: lembrete por local está fora do escopo).
+- O conteúdo e as funções do painel atual (E40, E42, E43…) continuam; muda o arranjo.
+- T: E2E (abrir, ↑ ↓, Esc), os E2E do painel atualizados e o passe de axe.
+
+**E55 — Projeto como no original** · v0.10.0
+- Caminho "Meus projetos /" no topo, "Adicionar uma descrição" abaixo do título e o rodapé "Inspire-se" quando o projeto está vazio (começar com um modelo; importar de CSV; "Enviar por e-mail" fica fora, por ser da nuvem).
+- **Migração v20:** `projects.description` (checklist de propagação completo: backup, mescla, desfazer, builder).
+- T: db (migração, desfazer), E2E (descrever um projeto).
+
+**E56 — Relatórios como no original** · v0.10.0
+- "Exportar" no topo à direita; chips de filtro (projetos, ação, data) abaixo do título, como no original; o grupo por dia no formato novo ("fev 9 · Segunda-feira 3").
+- T: E2E.
+
 ### Backlog sem release
 
 Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
@@ -934,7 +965,6 @@ Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
 - **Várias janelas** (`Ctrl+Shift+N`, `Ctrl+Alt+Shift+N`).
 - **Palavras-chave de filtro e de datas em outros idiomas** (o original tem 19; o ReaDo, pt e en).
 - **Idioma de datas separado do idioma da interface** (`dateist_lang`).
-- **Visão "Filtros e Etiquetas"** (`g v`) — no ReaDo, filtros e etiquetas ficam só na barra lateral.
 - **Fuso fixo efetivo** — contraria a decisão 17; só se aparecer necessidade real.
 - **"3rd workday" sem recorrência** — não está documentado na ajuda do original.
 
@@ -1993,4 +2023,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - **Suposição:** o formato com outro ano ("jan 15 2027 · Sexta-feira") não foi visto no original.
   - **Testes:** unit de `format`, `locale` e `selectors` (vermelhos antes); o E2E do E23g e o de idioma, com os títulos novos.
   - **Janela rápida do original:** o link `todoist://openquickadd` foi tratado (log: "Handling application deeplink immediately"), mas a janela não aparece como página no CDP. Fotografar a tela inteira mostraria o desktop do usuário, então a comparação dela ficou sem prova.
-- [ ] Próximo: M7 da v0.9.0 no Windows; depois, o planejamento da próxima release.
+- [x] Comparação de telas autorizada pelo Pedro (06/12/2026: "Foto da tela inteira" e "Comparar todas as telas").
+  - **Janela rápida global do original:** no pacote, `T = ["win32","darwin"].includes(process.platform)`. No Linux o original não tem janela rápida global: o `openQuickAdd` não faz nada, a bandeja não tem "Adicionar tarefa" e Preferências → Desktop só tem "Mostrar / Ocultar".
+    - Por isso a comparação dela fica para o Windows (M7). A foto da tela inteira não ajudaria: esta sessão Wayland não tem ferramenta de captura.
+    - O ReaDo mantém a adição rápida global no Linux (decisão do E27a), agora registrada como diferença do original nesta plataforma.
+  - **Fotos** (só navegar e abrir; apagadas depois): Relatórios, Filtros e Etiquetas, um projeto vazio e o painel de uma tarefa. As diferenças viraram as etapas E52–E56 da v0.10.0, com duas decisões do Pedro (barra lateral igual à do original; painel em modal de duas colunas).
+- [ ] Próximo: v0.10.0, na ordem E52, E53, E54, E55, E56; M7 da v0.9.0 em paralelo (Pedro).

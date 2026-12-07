@@ -25,6 +25,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.7.0 | Planejamento e visões: prazo, duração, desfazer completo, opções de visão, layouts em todas as visões, busca única | ✅ Publicada em 06/12/2026 (M7 pendente) |
 | v0.8.0 | Organização, histórico e dados: seções arquiváveis, atividade, metas e karma, datas que faltam, importação completa e CSV | ✅ Publicada em 06/12/2026 (M7 pendente) |
 | v0.9.0 | Preferências, desktop e idioma: preferências do original, atalhos globais, menus e bandeja, inglês completo | ✅ Publicada em 06/12/2026 |
+| v0.10.0 | Telas como no Todoist instalado: barra lateral, Filtros e Etiquetas, painel da tarefa em modal, projeto e Relatórios | 🚧 Em andamento |
 
 ## M1 — Fundação ✅
 
@@ -367,6 +368,20 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.10.0 — Telas como no Todoist instalado 🚧
+
+Em andamento na branch `release/v0.10.0`. Já entraram (depois da v0.9.0): setas ‹ ›, título das visões, Adicionar tarefa compacto, títulos dos dias e correções de busca e menus.
+
+- [ ] Barra lateral e navegação do original (E52)
+- [ ] Visão Filtros e Etiquetas (E53)
+- [ ] Painel da tarefa em modal de duas colunas (E54)
+- [ ] Projeto: caminho, descrição e "Inspire-se" (E55; migração v20)
+- [ ] Relatórios como no original (E56)
+- [ ] M7 da v0.9.0 e da v0.10.0 no Windows
+- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+
+**Critério de conclusão:** as telas principais comparadas com o Todoist instalado e iguais a ele, salvo o que é da nuvem, e as diferenças restantes registradas como decisão.
 
 ## M10 — Segurança e manutenção 🚧
 
