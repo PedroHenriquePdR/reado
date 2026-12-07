@@ -2202,4 +2202,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - "Visualizar em uma nova janela" fica fora (o ReaDo tem uma janela só) e deu lugar a "Abrir no aplicativo padrão";
     - os ícones das subtarefas ao passar o mouse (editar, data, comentar) não foram feitos, porque a linha da subtarefa já tem o menu de contexto e o "···".
   - **Testes:** db (tipos de pré-visualização e limites) e 1 E2E (subtarefas na ordem do original, ocultar concluídas, abrir a subtarefa e voltar pelo chip, imagem e texto no visualizador, o "···" dele, Esc que fecha só o visualizador).
-- [ ] Próximo: preparar a v0.13.0 (só publicar com OK); M7 das v0.8.0 a v0.12.0 (Pedro).
+- [x] Preparo da release v0.13.0: versão 0.13.0, notas (`docs/release-notes-v0.13.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
+- [ ] Próximo: OK do Pedro para publicar a v0.13.0; M7 das v0.8.0 a v0.13.0 (Pedro).

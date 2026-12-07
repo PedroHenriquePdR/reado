@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.13.0] — 2026-12-07
+
 ### Anexos e subtarefas abrem como no Todoist (E60)
 
 - **Anexos abrem dentro do app**, num visualizador como o do Todoist:
