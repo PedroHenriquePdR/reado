@@ -18,6 +18,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
+  Activity,
   Archive,
   CalendarDays,
   CalendarRange,
@@ -29,6 +30,7 @@ import {
   Hash,
   Inbox,
   Keyboard,
+  LayoutGrid,
   LayoutTemplate,
   Moon,
   MoreHorizontal,
@@ -39,7 +41,6 @@ import {
   Star,
   Sun,
   Tag,
-  TrendingUp
 } from 'lucide-react'
 import {
   MAX_PROJECT_LEVELS,
@@ -618,6 +619,8 @@ export function Sidebar(): React.JSX.Element {
       </button>
 
       <nav className={styles.nav} aria-label={t('sidebar.mainNav')}>
+        {/* As the original: Buscar opens the search (plan E52). */}
+        <NavItem icon={<Search size={16} />} label={t('sidebar.search')} active={false} onClick={() => openSearch()} />
         {!sidebarHidden.includes('inbox') ? (
           <NavItem
             icon={<Inbox size={16} />}
@@ -647,20 +650,20 @@ export function Sidebar(): React.JSX.Element {
             onClick={() => setActiveView({ type: 'upcoming' })}
           />
         ) : null}
-        {!sidebarHidden.includes('productivity') ? (
+        {!sidebarHidden.includes('filtersLabels') ? (
           <NavItem
-            icon={<TrendingUp size={16} />}
-            label={t('sidebar.productivity')}
-            active={isView(activeView, 'productivity')}
-            onClick={() => setActiveView({ type: 'productivity' })}
+            icon={<LayoutGrid size={16} />}
+            label={t('sidebar.filtersLabels')}
+            active={isView(activeView, 'filtersLabels')}
+            onClick={() => setActiveView({ type: 'filtersLabels' })}
           />
         ) : null}
-        {!sidebarHidden.includes('archive') ? (
+        {!sidebarHidden.includes('reports') ? (
           <NavItem
-            icon={<Archive size={16} />}
-            label={t('sidebar.archive')}
-            active={isView(activeView, 'archive')}
-            onClick={() => setActiveView({ type: 'archive' })}
+            icon={<Activity size={16} />}
+            label={t('sidebar.reports')}
+            active={activeView.type === 'activity' && !activeView.projectId}
+            onClick={() => setActiveView({ type: 'activity' })}
           />
         ) : null}
       </nav>
@@ -778,6 +781,16 @@ export function Sidebar(): React.JSX.Element {
         >
           {projectsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           <span>{t('sidebar.projects')}</span>
+        </button>
+        {/* Archived projects, out of the fixed views since plan E52. */}
+        <button
+          type="button"
+          className={styles.sectionAction}
+          onClick={() => setActiveView({ type: 'archive' })}
+          aria-label={t('sidebar.archivedProjects')}
+          title={t('sidebar.archivedProjects')}
+        >
+          <Archive size={14} aria-hidden />
         </button>
         {projectsOpen ? (
           <div className={styles.sectionList}>

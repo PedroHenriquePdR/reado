@@ -242,7 +242,8 @@ export interface AppSettings {
 }
 
 /** Fixed views of the sidebar the person can hide (plan E50d). */
-export const SIDEBAR_VIEWS = ['inbox', 'today', 'upcoming', 'productivity', 'archive'] as const
+/** As the original's sidebar (plan E52): Entrada, Hoje, Em breve, Filtros e Etiquetas, Relatórios. */
+export const SIDEBAR_VIEWS = ['inbox', 'today', 'upcoming', 'filtersLabels', 'reports'] as const
 export type SidebarView = (typeof SIDEBAR_VIEWS)[number]
 
 export const DEFAULT_SETTINGS: AppSettings = {

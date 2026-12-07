@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { addTask, closeApp, createProject, launchApp, setLayout } from './helpers'
+import { addTask, closeApp, createProject, launchApp, openProductivity, setLayout } from './helpers'
 
 /**
  * Automated accessibility check (plan E37f): no serious or critical axe
@@ -75,8 +75,7 @@ test.describe('acessibilidade (axe)', () => {
         found['adicionar'] = await seriousViolations(page)
         await page.keyboard.press('Escape')
 
-        const nav = page.getByRole('navigation', { name: 'Navegação principal' })
-        await nav.getByRole('button', { name: 'Produtividade' }).click()
+        await openProductivity(page)
         found['produtividade'] = await seriousViolations(page)
 
         // The board (E34a): columns as regions, the flag with a label.
@@ -132,7 +131,7 @@ test.describe('acessibilidade (axe)', () => {
         await page.getByRole('complementary').getByRole('button', { name: /^Quadro/ }).click()
         await page.getByRole('button', { name: 'Ações do projeto' }).click()
         await page.getByRole('menuitem', { name: 'Visualizar atividade' }).click()
-        await expect(page.getByRole('heading', { level: 1, name: 'Atividade' })).toBeVisible()
+        await expect(page.getByRole('heading', { level: 1, name: /^Relatórios/ })).toBeVisible()
         await page.getByRole('button', { name: 'Todas as ações' }).click()
         await expect(page.getByRole('dialog', { name: 'Filtrar por ação' })).toBeVisible()
         found['atividade'] = await seriousViolations(page)
@@ -140,7 +139,7 @@ test.describe('acessibilidade (axe)', () => {
 
         // v0.8.0: Productivity as the original's (E26), the CSV export
         // dialog (E49) and the project menu opened from the sidebar.
-        await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Produtividade' }).click()
+        await openProductivity(page)
         await page.getByRole('tab', { name: 'Karma' }).click()
         found['produtividade (karma)'] = await seriousViolations(page)
 

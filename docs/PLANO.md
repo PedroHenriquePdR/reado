@@ -2033,4 +2033,20 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - `g v` (`goFiltersLabels`) também na paleta.
   - Foto comparada com a do original: mesma estrutura (título, grupos, "+", ícones de gota e etiqueta, contagem à direita).
   - E2E: `g v`, criar etiqueta pelo "+", ir à etiqueta.
-- [ ] Próximo: E52, depois E54, E55 e E56; M7 da v0.9.0 em paralelo (Pedro).
+- [x] E52, commit `feat: barra lateral como a do Todoist (E52)`.
+  - **`SIDEBAR_VIEWS`:** `inbox`, `today`, `upcoming`, `filtersLabels` e `reports`. O saneamento do `getSettings` já descarta os valores antigos (`productivity`, `archive`).
+  - **Barra lateral:**
+    - "Buscar" (sem opção de esconder, como no original), "Filtros e Etiquetas" (E53) e "Relatórios" (a Atividade sem projeto);
+    - o botão "Projetos arquivados" no cabeçalho de Projetos;
+    - Produtividade no menu do título de Relatórios, depois de um divisor.
+  - **"Caixa de entrada" → "Entrada"** no pt-BR (9 textos do catálogo, 19 dos E2E e o script de screenshots). O filtro aceita `entrada` além dos nomes antigos. O título da Atividade virou "Relatórios"/"Reports".
+  - **E2E:**
+    - helper `openProductivity`;
+    - os testes que usavam a navegação antiga foram ajustados (Produtividade, Arquivados, "Atividade", a lista do smoke em inglês);
+    - o do "…" do projeto passou a aceitar o menu acima da linha, porque a linha desceu e o menu é deslocado para caber;
+    - 1 novo: a ordem da lista, Buscar, Relatórios, Produtividade pelo menu e arquivados pelo cabeçalho.
+  - Screenshots refeitas; a foto da Entrada conferida.
+  - **Bateria:**
+    - os testes de unidade da bandeja e dos seletores, e o de desempenho, que clicava em Produtividade na navegação, foram ajustados;
+    - o desempenho continua no orçamento, mas as linhas renderizadas no início subiram de 60 para 140, e os nós do DOM de 2.924 para 4.986, desde a v0.9.0. Provavelmente é o título dentro da área rolável mexendo na janela de virtualização. Investigar no passe E36 da v0.10.0.
+- [ ] Próximo: E54 (painel em modal), E55 e E56; M7 da v0.9.0 em paralelo (Pedro).

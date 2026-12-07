@@ -215,8 +215,12 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
 
     // Productivity over 5 000 completions (< 200 ms): the view draws at once
     // from the store, then loads; the budget is for the aggregation itself.
+    // Out of the fixed views since plan E52: Relatórios and its title menu
+    // first (not measured), then the menu item.
+    await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Relatórios/ }).click()
+    await page.getByRole('heading', { level: 1 }).getByRole('button').first().click()
     const statsViewMs = await clickAndWait(
-      { scope: nav, text: 'Produtividade' },
+      { scope: '[role="menu"]', text: 'Produtividade' },
       { title: 'Produtividade', text: 'Concluídas nos últimos 7 dias' }
     )
     const statsMs = await page.evaluate(async () => {

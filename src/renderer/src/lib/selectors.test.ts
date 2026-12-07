@@ -92,7 +92,7 @@ describe('selectors', () => {
 
   it('monta a caixa de entrada', () => {
     const view = buildViewData(source, { type: 'inbox' }, NOW)
-    expect(view.title).toBe('Caixa de entrada')
+    expect(view.title).toBe('Entrada')
     expect(view.totalOpen).toBe(3)
     expect(view.groups[0].tasks.map((item) => item.content)).toEqual([
       'Inbox aberta',

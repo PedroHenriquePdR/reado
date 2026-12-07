@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Barra lateral como a do Todoist (E52)
+
+- **Visões fixas como as do Todoist:** Buscar, Entrada, Hoje, Em breve, Filtros e Etiquetas e Relatórios. "Caixa de entrada" passou a se chamar "Entrada", como no original; nos filtros, `#entrada` também funciona, e os filtros salvos com "caixa de entrada" continuam valendo.
+- **Relatórios** é a antiga Atividade, com o título "Relatórios: …".
+- **Produtividade** fica no menu do título de Relatórios. **Projetos arquivados** ficam no botão do cabeçalho de Projetos. As duas telas saíram da lista fixa.
+- Preferências → Barra lateral mostra as novas visões; quem tinha escondido Produtividade ou Arquivados não precisa fazer nada.
+
 ### Visão Filtros e Etiquetas (E53)
 
 - Como no Todoist: "Meus filtros" e "Etiquetas" em grupos recolhíveis, com "+" para criar e a contagem de tarefas abertas de cada um. Abre com `g v`.

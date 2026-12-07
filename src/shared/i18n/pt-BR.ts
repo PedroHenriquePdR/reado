@@ -24,7 +24,7 @@ export const ptBR = {
     palette: 'Paleta de comandos',
     preferences: 'Preferências',
     help: 'Atalhos de teclado',
-    goInbox: 'Ir para Caixa de entrada',
+    goInbox: 'Ir para Entrada',
     goToday: 'Ir para Hoje',
     goUpcoming: 'Ir para Em breve',
     goProductivity: 'Ir para Produtividade',
@@ -264,7 +264,7 @@ export const ptBR = {
     emptyProject: 'Nenhum projeto com esse nome',
     title: 'Mover tarefa',
     search: 'Buscar projeto ou seção',
-    inbox: 'Caixa de entrada',
+    inbox: 'Entrada',
     current: 'Lugar atual',
     empty: 'Nenhum projeto ou seção com esse nome'
   },
@@ -356,7 +356,7 @@ export const ptBR = {
   completedView: {
     title: 'Concluídas',
     allProjects: 'Todos os projetos',
-    inbox: 'Caixa de entrada',
+    inbox: 'Entrada',
     anyDate: 'Qualquer data',
     today: 'Hoje',
     last7: 'Últimos 7 dias',
@@ -395,7 +395,7 @@ export const ptBR = {
     sectionTasks: { one: '{count} tarefa', other: '{count} tarefas' }
   },
   activity: {
-    titleWith: 'Atividade: {report}',
+    titleWith: 'Relatórios: {report}',
     reports: 'Relatórios',
     presets: {
       all: 'Todas as atividades',
@@ -403,7 +403,7 @@ export const ptBR = {
       recentlyAdded: 'Tarefas adicionadas recentemente',
       recentlyCompleted: 'Tarefas concluídas recentemente'
     },
-    title: 'Atividade',
+    title: 'Relatórios',
     export: 'Exportar',
     exported: 'Atividade exportada',
     empty: 'Nenhuma atividade por aqui.',
@@ -670,6 +670,9 @@ export const ptBR = {
     openTask: 'Abrir'
   },
   sidebar: {
+    filtersLabels: 'Filtros e Etiquetas',
+    reports: 'Relatórios',
+    archivedProjects: 'Projetos arquivados',
     projectActions: 'Mais ações de {name}',
     open: 'Abrir a barra lateral',
     close: 'Fechar a barra lateral',
@@ -685,7 +688,7 @@ export const ptBR = {
     addTask: 'Adicionar tarefa',
     addTaskTitle: 'Adicionar tarefa (Q)',
     mainNav: 'Navegação principal',
-    inbox: 'Caixa de entrada',
+    inbox: 'Entrada',
     today: 'Hoje',
     upcoming: 'Em breve',
     productivity: 'Produtividade',
@@ -1107,8 +1110,8 @@ export const ptBR = {
   archiveView: {
     restored: { one: '{count} tarefa restaurada', other: '{count} tarefas restauradas' },
     restoredMoved: {
-      one: '{count} tarefa restaurada. Para a Caixa de entrada: {moved}, porque o projeto está arquivado ou foi excluído',
-      other: '{count} tarefas restauradas. Para a Caixa de entrada: {moved}, porque o projeto está arquivado ou foi excluído'
+      one: '{count} tarefa restaurada. Para a Entrada: {moved}, porque o projeto está arquivado ou foi excluído',
+      other: '{count} tarefas restauradas. Para a Entrada: {moved}, porque o projeto está arquivado ou foi excluído'
     },
     projectArchived: { one: 'Projeto arquivado ({count} tarefa)', other: 'Projeto arquivado ({count} tarefas)' },
     projectRestored: 'Projeto restaurado',
@@ -1340,8 +1343,8 @@ export const ptBR = {
       tooDeep: '“{task}”: subtarefa além de 5 níveis, colocada no 5º nível',
       noTasks: 'Nenhuma tarefa encontrada no arquivo',
       inboxSections: {
-        one: '{count} seção da Caixa de entrada não importada: a Caixa de entrada do ReaDo não tem seções, e as tarefas ficaram nela',
-        other: '{count} seções da Caixa de entrada não importadas: a Caixa de entrada do ReaDo não tem seções, e as tarefas ficaram nela'
+        one: '{count} seção da Entrada não importada: a Entrada do ReaDo não tem seções, e as tarefas ficaram nela',
+        other: '{count} seções da Entrada não importadas: a Entrada do ReaDo não tem seções, e as tarefas ficaram nela'
       },
       projectTooDeep: '“{project}”: subprojeto além de 3 níveis, colocado no 3º nível',
       viewStyleChanged: '“{project}”: o layout “{style}” não existe no ReaDo; o projeto entrou como lista',
@@ -1376,7 +1379,7 @@ export const ptBR = {
     selectAll: 'Selecionar todas',
     selectNone: 'Limpar seleção',
     selected: { one: '{count} de {total} selecionada', other: '{count} de {total} selecionadas' },
-    inbox: 'Caixa de entrada',
+    inbox: 'Entrada',
     convert: { one: 'Mudar {count} tarefa para P4', other: 'Mudar {count} tarefas para P4' },
     converted: { one: '{count} tarefa passou para P4', other: '{count} tarefas passaram para P4' }
   },

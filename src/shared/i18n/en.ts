@@ -394,7 +394,7 @@ export const en: Catalog = {
     sectionTasks: { one: '{count} task', other: '{count} tasks' }
   },
   activity: {
-    titleWith: 'Activity: {report}',
+    titleWith: 'Reports: {report}',
     reports: 'Reports',
     presets: {
       all: 'All activity',
@@ -402,7 +402,7 @@ export const en: Catalog = {
       recentlyAdded: 'Recently added tasks',
       recentlyCompleted: 'Recently completed tasks'
     },
-    title: 'Activity',
+    title: 'Reports',
     export: 'Export',
     exported: 'Activity exported',
     empty: 'No activity here.',
@@ -668,6 +668,9 @@ export const en: Catalog = {
     openTask: 'Open'
   },
   sidebar: {
+    filtersLabels: 'Filters & Labels',
+    reports: 'Reports',
+    archivedProjects: 'Archived projects',
     projectActions: 'More actions for {name}',
     open: 'Open the sidebar',
     close: 'Close the sidebar',

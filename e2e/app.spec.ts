@@ -24,6 +24,7 @@ import {
   runCliStatus,
   runTodoistImport,
   openPreferences,
+  openProductivity,
   schedule
 } from './helpers'
 import {
@@ -488,7 +489,7 @@ test.describe('ReaDo empacotado', () => {
         page.getByRole('button', { name: /Remédio E2E/ }).filter({ hasText: 'recorrente' })
       ).toBeVisible()
 
-      await nav.getByRole('button', { name: 'Produtividade' }).click()
+      await openProductivity(page)
       await expect(page.getByRole('heading', { name: 'Produtividade' })).toBeVisible()
       // The original's summary (E26): the recurring completion counts.
       const summary = page.getByText(/^1 tarefa concluída desde/)
@@ -641,7 +642,7 @@ test.describe('ReaDo empacotado', () => {
       await createProject(page, 'Destino E2E')
       await page
         .getByRole('navigation', { name: 'Navegação principal' })
-        .getByRole('button', { name: /^Caixa de entrada/ })
+        .getByRole('button', { name: /^Entrada/ })
         .click()
       await addTask(page, 'Menu E2E')
       const rows = page.locator('[data-task-id]').filter({ hasText: 'Menu E2E' })
@@ -1073,7 +1074,7 @@ test.describe('ReaDo empacotado', () => {
       const inboxTask = page.getByText(content, { exact: true })
       await expect(inboxTask).toBeHidden()
 
-      await page.getByRole('button', { name: /Arquivados/ }).click()
+      await page.getByRole('button', { name: 'Projetos arquivados' }).click()
       await expect(page.getByRole('heading', { name: 'Arquivados' })).toBeVisible()
       const archivedTask = page.getByText(content, { exact: true })
       await expect(archivedTask).toBeVisible()
@@ -1081,7 +1082,7 @@ test.describe('ReaDo empacotado', () => {
       await archivedTask.locator('..').getByRole('button', { name: 'Restaurar' }).click()
       await expect(page.getByRole('heading', { name: 'Nada arquivado' })).toBeVisible()
 
-      await page.getByRole('button', { name: /Caixa de entrada/ }).click()
+      await page.getByRole('button', { name: /Entrada/ }).click()
       await expect(page.getByText(content, { exact: true })).toBeVisible()
     } finally {
       await closeApp(handle)
@@ -1594,7 +1595,7 @@ test.describe('ReaDo empacotado', () => {
       // Deleting the open label switches the view to the Inbox; clicking
       // "Desfazer" while that header re-renders was occasionally lost.
       await expect(
-        page.getByRole('heading', { name: 'Caixa de entrada', exact: true })
+        page.getByRole('heading', { name: 'Entrada', exact: true })
       ).toBeVisible()
 
       await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
@@ -1769,8 +1770,8 @@ test.describe('ReaDo empacotado', () => {
 
       await page.reload()
       // The app reopens on its start page (Today, E50c): to the Inbox, as a person.
-      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Caixa de entrada/ }).click()
-      await expect(page.getByRole('heading', { name: 'Caixa de entrada', exact: true })).toBeVisible()
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Entrada/ }).click()
+      await expect(page.getByRole('heading', { name: 'Entrada', exact: true })).toBeVisible()
       await expect(page.getByText('Restaurada sozinha E2E', { exact: true })).toBeVisible()
     } finally {
       await closeApp(handle)
@@ -1865,7 +1866,7 @@ test.describe('ReaDo empacotado', () => {
       await dragTo(page, page.getByRole('button', { name: 'Mover tarefa' }).first(), beta)
       await expect.poll(async () => (await y(alfa)) > (await y(beta))).toBe(true)
 
-      await nav.getByRole('button', { name: /^Caixa de entrada/ }).click()
+      await nav.getByRole('button', { name: /^Entrada/ }).click()
       await expect(alfa).toBeVisible()
       expect(await y(alfa)).toBeLessThan(await y(beta))
 
@@ -1883,7 +1884,7 @@ test.describe('ReaDo empacotado', () => {
       // A escolha fica guardada por visão: o Hoje continua na ordem do dia.
       await nav.getByRole('button', { name: /^Hoje/ }).click()
       await expect(page.getByRole('button', { name: 'Mover tarefa' }).first()).toBeVisible()
-      await nav.getByRole('button', { name: /^Caixa de entrada/ }).click()
+      await nav.getByRole('button', { name: /^Entrada/ }).click()
       await expect(options).toHaveAttribute('data-active', 'true')
       expect(await y(alfa)).toBeGreaterThan(await y(beta))
 
@@ -2216,7 +2217,7 @@ test.describe('ReaDo empacotado', () => {
       await createProject(page, 'Trabalho E2E')
       await page
         .getByRole('navigation', { name: 'Navegação principal' })
-        .getByRole('button', { name: /^Caixa de entrada/ })
+        .getByRole('button', { name: /^Entrada/ })
         .click()
 
       await page.keyboard.press('q')
@@ -2618,7 +2619,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(dialog).toBeHidden()
 
       // The task went to the Inbox (no date): open it there.
-      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Caixa de entrada/ }).click()
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Entrada/ }).click()
       const panel = await openPanel(page, 'Ler proposta E2E')
       await expect(panel.getByRole('button', { name: /proposta-e2e\.txt/ })).toBeVisible()
     } finally {
@@ -3147,7 +3148,7 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('complementary').getByRole('button', { name: /^Projeto Feitas E2E/ }).click()
       await addTask(page, 'Feita no projeto E2E')
       await page.locator('[data-task-id]').filter({ hasText: 'Feita no projeto E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
-      await page.getByRole('complementary').getByRole('button', { name: /^Caixa de entrada/ }).click()
+      await page.getByRole('complementary').getByRole('button', { name: /^Entrada/ }).click()
       await page.locator('[data-task-id]').filter({ hasText: 'Feita na entrada E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
 
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
@@ -3410,7 +3411,7 @@ test.describe('ReaDo empacotado', () => {
       await expectToast(page, 'Seção arquivada')
 
       // In Arquivados, with its project and task count.
-      await page.getByRole('button', { name: /Arquivados/ }).click()
+      await page.getByRole('button', { name: 'Projetos arquivados' }).click()
       const archived = page.getByRole('region', { name: 'Seções' })
       await expect(archived).toContainText('Fundação E2E')
       await expect(archived).toContainText('Obra E2E · 1 tarefa')
@@ -3453,7 +3454,7 @@ test.describe('ReaDo empacotado', () => {
       await group.getByRole('button', { name: 'Ações da seção' }).click()
       await page.getByRole('menuitem', { name: 'Mover para…' }).click()
       const picker = page.getByRole('dialog', { name: 'Mover seção' })
-      await expect(picker.getByRole('option', { name: /Caixa de entrada/ })).toHaveCount(0)
+      await expect(picker.getByRole('option', { name: /Entrada/ })).toHaveCount(0)
       await picker.getByRole('combobox', { name: 'Digite o nome de um projeto' }).fill('Destino')
       await page.keyboard.press('Enter')
       const confirm = page.getByRole('alertdialog', { name: 'Mover seção?' })
@@ -3559,7 +3560,7 @@ test.describe('ReaDo empacotado', () => {
       // As the original: "Visualizar atividade" in the project menu.
       await page.getByRole('button', { name: 'Ações do projeto' }).click()
       await page.getByRole('menuitem', { name: 'Visualizar atividade' }).click()
-      await expect(page.getByRole('heading', { level: 1, name: 'Atividade' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: /^Relatórios/ })).toBeVisible()
       const rows = page.locator('[data-activity]')
       await expect(rows.filter({ hasText: 'Você concluiu' }).filter({ hasText: 'Ler E2E' })).toHaveCount(1)
       await expect(rows.filter({ hasText: 'Você adicionou' }).filter({ hasText: 'Escrever E2E' })).toHaveCount(1)
@@ -3606,8 +3607,7 @@ test.describe('ReaDo empacotado', () => {
       await page.locator('[data-task-id]').filter({ hasText: 'Meta E2E' }).getByRole('button', { name: 'Concluir tarefa' }).click()
       await expectToast(page, 'Tarefa concluída · Objetivo diário alcançado!')
 
-      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
-      await nav.getByRole('button', { name: 'Produtividade' }).click()
+      await openProductivity(page)
       await expect(page.getByText('Objetivo diário: 1/1 tarefas')).toBeVisible()
       await expect(page.getByText('Você bateu o objetivo 1 dia seguido.')).toBeVisible()
       await page.getByRole('tab', { name: 'Semanal' }).click()
@@ -3738,7 +3738,7 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       await createProject(page, 'Lateral E2E')
-      await page.getByRole('button', { name: /^Inbox|Caixa de entrada/ }).first().click()
+      await page.getByRole('button', { name: /^Inbox|Entrada/ }).first().click()
       const row = page.getByRole('complementary').getByRole('button', { name: /^Lateral E2E/ })
       await row.hover()
       await page.getByRole('button', { name: 'Mais ações de Lateral E2E' }).click()
@@ -3748,7 +3748,12 @@ test.describe('ReaDo empacotado', () => {
       // Next to the row, not under the header's button.
       const menuBox = await menu.boundingBox()
       const rowBox = await row.boundingBox()
-      expect(Math.abs((menuBox?.y ?? 0) - ((rowBox?.y ?? 0) + (rowBox?.height ?? 0)))).toBeLessThan(40)
+      // Below the row, or above it when it does not fit under (rows lower since E52).
+      const menuTop = menuBox?.y ?? 0
+      const menuBottom = menuTop + (menuBox?.height ?? 0)
+      const rowTop = rowBox?.y ?? 0
+      const rowBottom = rowTop + (rowBox?.height ?? 0)
+      expect(Math.min(Math.abs(menuTop - rowBottom), Math.abs(menuBottom - rowTop))).toBeLessThan(40)
       await page.getByRole('menuitem', { name: 'Ações do projeto' }).click()
       await page.getByRole('menuitem', { name: 'Duplicar' }).click()
       await expectToast(page, 'Projeto duplicado')
@@ -3762,7 +3767,7 @@ test.describe('ReaDo empacotado', () => {
     try {
       await expect(handle.page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
       // g h goes to the start page too.
-      await handle.page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Caixa de entrada/ }).click()
+      await handle.page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Entrada/ }).click()
       await handle.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
       await handle.page.keyboard.press('g')
       await handle.page.keyboard.press('h')
@@ -3796,9 +3801,9 @@ test.describe('ReaDo empacotado', () => {
       // Hiding a fixed view leaves the sidebar right away.
       await sections.getByRole('button', { name: 'Barra lateral', exact: true }).click()
       const nav = page.getByRole('navigation', { name: 'Navegação principal' })
-      await expect(nav.getByRole('button', { name: /^Arquivados/ })).toBeVisible()
-      await preferences.getByRole('checkbox', { name: 'Arquivados' }).uncheck()
-      await expect(nav.getByRole('button', { name: /^Arquivados/ })).toHaveCount(0)
+      await expect(nav.getByRole('button', { name: /^Relatórios/ })).toBeVisible()
+      await preferences.getByRole('checkbox', { name: 'Relatórios' }).uncheck()
+      await expect(nav.getByRole('button', { name: /^Relatórios/ })).toHaveCount(0)
     } finally {
       await closeApp(handle)
     }
@@ -3979,17 +3984,17 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Alt+ArrowLeft')
       await expect(page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
       await page.keyboard.press('Alt+ArrowLeft')
-      await expect(page.getByRole('heading', { level: 1, name: 'Caixa de entrada' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Entrada' })).toBeVisible()
       await page.keyboard.press('Alt+ArrowRight')
       await expect(page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
       // The menu does the same.
       await clickMenu(app, 'Voltar')
-      await expect(page.getByRole('heading', { level: 1, name: 'Caixa de entrada' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Entrada' })).toBeVisible()
       // And the original's ‹ › at the top of the view.
       await page.getByRole('button', { name: 'Avançar', exact: true }).click()
       await expect(page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
       await page.getByRole('button', { name: 'Voltar', exact: true }).click()
-      await expect(page.getByRole('heading', { level: 1, name: 'Caixa de entrada' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Entrada' })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Avançar', exact: true })).toBeEnabled()
 
       // Zoom and keep on top.
@@ -4089,7 +4094,7 @@ test.describe('ReaDo empacotado', () => {
       await expect.poll(trayLabels).toContain('Pagar a conta de luz da casa antes do vencimento…')
       const labels = await trayLabels()
       expect(labels.slice(0, 2)).toEqual(['Abrir o ReaDo', 'Adicionar tarefa'])
-      expect(labels).toEqual(expect.arrayContaining(['Hoje', 'Caixa de entrada', 'Em breve', 'Concluídas', 'Favoritos', 'Manter na bandeja', 'Sair']))
+      expect(labels).toEqual(expect.arrayContaining(['Hoje', 'Entrada', 'Em breve', 'Concluídas', 'Favoritos', 'Manter na bandeja', 'Sair']))
     } finally {
       await closeApp(handle)
     }
@@ -4141,7 +4146,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp(undefined, { language: 'en' })
     // Words that only Portuguese text has; task names below are English.
     const portuguese =
-      /\b(Adicionar|Tarefas?|Hoje|Amanhã|Excluir|Concluir|Projetos?|Caixa de entrada|Etiquetas?|Prioridade|Sem data|Em breve|Seção|Seções|Filtros?|Arquivad[oa]s?|Produtividade|Preferências|Desfazer|Buscar|Nenhum[a]?|Salvar|Cancelar|Fechar|Configura)\b/
+      /\b(Adicionar|Tarefas?|Hoje|Amanhã|Excluir|Concluir|Projetos?|Entrada|Etiquetas?|Prioridade|Sem data|Em breve|Seção|Seções|Filtros?|Arquivad[oa]s?|Produtividade|Preferências|Desfazer|Buscar|Nenhum[a]?|Salvar|Cancelar|Fechar|Configura)\b/
     const visibleText = () => handle.page.locator('body').innerText()
     const leftovers: string[] = []
     const check = async (where: string) => {
@@ -4165,7 +4170,7 @@ test.describe('ReaDo empacotado', () => {
       await page.reload()
       const nav = page.getByRole('navigation', { name: 'Main navigation' })
       await expect(nav).toBeVisible()
-      for (const view of ['Inbox', 'Today', 'Upcoming', 'Productivity', 'Archived']) {
+      for (const view of ['Inbox', 'Today', 'Upcoming', 'Filters & Labels', 'Reports']) {
         await nav.getByRole('button', { name: new RegExp(`^${view}`) }).click()
         await page.waitForTimeout(300)
         await check(view)
@@ -4207,6 +4212,30 @@ test.describe('ReaDo empacotado', () => {
       await expect(labelsGroup.getByRole('button', { name: /casa E53/ })).toBeVisible()
       await labelsGroup.getByRole('button', { name: /casa E53/ }).click()
       await expect(page.getByRole('heading', { level: 1, name: '@casa E53' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('barra lateral como a do original: Buscar, Entrada, Hoje, Em breve, Filtros e Etiquetas, Relatórios (E52)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+      const names = await nav.getByRole('button').evaluateAll((buttons) =>
+        buttons.map((button) => (button.textContent ?? '').replace(/\d+$/, '').trim())
+      )
+      expect(names).toEqual(['Buscar', 'Entrada', 'Hoje', 'Em breve', 'Filtros e Etiquetas', 'Relatórios'])
+      await nav.getByRole('button', { name: 'Buscar' }).click()
+      await expect(page.getByRole('dialog', { name: 'Buscar' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await nav.getByRole('button', { name: /^Relatórios/ }).click()
+      await expect(page.getByRole('heading', { level: 1, name: /^Relatórios/ })).toBeVisible()
+      // Productivity from the Reports menu; the archive from the Projects header.
+      await openProductivity(page)
+      await expect(page.getByRole('heading', { level: 1, name: 'Produtividade' })).toBeVisible()
+      await page.getByRole('button', { name: 'Projetos arquivados' }).click()
+      await expect(page.getByRole('heading', { name: 'Arquivados' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

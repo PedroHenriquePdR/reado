@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
+  Activity,
   AlarmClock,
-  Archive,
+  LayoutGrid,
   CalendarDays,
   CalendarRange,
   Inbox,
@@ -101,8 +102,8 @@ const SIDEBAR_ICONS: Record<(typeof SIDEBAR_VIEWS)[number], React.ReactNode> = {
   inbox: <Inbox size={16} aria-hidden />,
   today: <CalendarDays size={16} aria-hidden />,
   upcoming: <CalendarRange size={16} aria-hidden />,
-  productivity: <TrendingUp size={16} aria-hidden />,
-  archive: <Archive size={16} aria-hidden />
+  filtersLabels: <LayoutGrid size={16} aria-hidden />,
+  reports: <Activity size={16} aria-hidden />
 }
 
 export function PreferencesDialog(): React.JSX.Element | null {
