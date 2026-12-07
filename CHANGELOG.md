@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Comentar, editar comentários e ações nas linhas como no Todoist (E63)
+
+- **Editar um comentário ficou como no Todoist:** "···" no comentário → Editar abre uma caixa com o texto, "Cancelar" e **"Atualizar"**. Antes, não havia botões, e só dava para salvar com Ctrl+Enter.
+- O "···" do comentário também tem "Copiar texto" e "Excluir comentário".
+- **"Comentar"** é uma pílula que abre a caixa com "Cancelar" e "Comentar"; sem comentários, a seção não aparece.
+- **Nas linhas,** a prioridade é a cor do círculo de concluir, como no Todoist. Ao passar o mouse aparecem "Editar tarefa", "Agendar" e "Comentários da tarefa".
+
 ### Datas nas linhas como no Todoist (E62)
 
 - As tarefas mostram a data como no Todoist:

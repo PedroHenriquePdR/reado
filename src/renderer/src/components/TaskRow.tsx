@@ -4,14 +4,16 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  Flag,
   GripVertical,
   Hash,
   ListTree,
   MoreHorizontal,
   Repeat2,
   Target,
-  Clock
+  Clock,
+  Pencil,
+  CalendarDays,
+  MessageSquare
 } from 'lucide-react'
 import { colorVar, PRIORITY_COLORS } from '../lib/colors'
 import { dueTone, formatClock, formatDue } from '../lib/format'
@@ -322,6 +324,9 @@ export function TaskRow({
           <button
             tabIndex={tabIndex}
             className={clsx(styles.checkbox, node.isCompleted && styles.checked)}
+            // As the original: the priority is the circle's color (plan E63).
+            data-priority={node.priority < 4 ? node.priority : undefined}
+            style={node.priority < 4 ? ({ '--priority': PRIORITY_COLORS[node.priority] } as React.CSSProperties) : undefined}
             onClick={() => void toggleTask(node.id, !node.isCompleted)}
             aria-label={node.isCompleted ? t('taskPanel.reopen') : t('taskPanel.complete')}
             title={node.isRecurring ? t('taskRow.recurringHint') : undefined}
@@ -389,19 +394,44 @@ export function TaskRow({
           ) : null}
         </button>
 
+        {/* The priority, for screen readers: the circle shows it (E63). */}
         {node.priority < 4 ? (
-          <span
-            className={styles.priorityFlag}
-            style={{ color: PRIORITY_COLORS[node.priority] }}
-            title={t('taskMenu.priorityItem', { priority: node.priority })}
-            role="img"
-            aria-label={t('taskMenu.priorityItem', { priority: node.priority })}
+          <span className={styles.srOnly} role="img" aria-label={t('taskMenu.priorityItem', { priority: node.priority })} />
+        ) : null}
+
+        {/* On hover, as the original (plan E63): edit, date, comment, "···". */}
+        <div className={styles.hoverActions}>
+          <button
+            type="button"
+            tabIndex={-1}
+            className={styles.hoverAction}
+            onClick={() => openTask(node.id, { focus: 'title' })}
+            aria-label={t('taskRow.edit')}
+            title={t('taskRow.edit')}
           >
-            <Flag size={13} fill="currentColor" />
-          </span>
-        ) : (
-          <span className={styles.prioritySpacer} />
-        )}
+            <Pencil size={15} aria-hidden />
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
+            className={styles.hoverAction}
+            onClick={() => openAction('schedule')}
+            aria-label={t('taskRow.schedule')}
+            title={t('taskRow.schedule')}
+          >
+            <CalendarDays size={15} aria-hidden />
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
+            className={styles.hoverAction}
+            onClick={() => openTask(node.id, { focus: 'comment' })}
+            aria-label={t('taskRow.comment')}
+            title={t('taskRow.comment')}
+          >
+            <MessageSquare size={15} aria-hidden />
+          </button>
+        </div>
 
         <div className={styles.moreWrap}>
           <button

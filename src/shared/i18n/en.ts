@@ -271,6 +271,10 @@ export const en: Catalog = {
     editDescription: 'Edit description'
   },
   comments: {
+    more: 'More comment actions',
+    copyText: 'Copy text',
+    textCopied: 'Text copied',
+    update: 'Update',
     edit: 'Edit comment',
     editLabel: 'Comment text',
     edited: '(edited)',
@@ -937,6 +941,8 @@ export const en: Catalog = {
     invalid: 'ReaDo link not recognized.'
   },
   taskPanel: {
+    cancelComment: 'Cancel',
+    submitComment: 'Comment',
     priorityShort: 'P{priority}',
     labelSearch: 'Type a label',
     createLabel: 'Create the label “{name}”',
@@ -976,7 +982,7 @@ export const en: Catalog = {
     openAttachment: 'Open attachment',
     removeFile: 'Remove {name}',
     attachFile: 'Attach file',
-    commentPlaceholder: 'Add a comment… (Enter to send)',
+    commentPlaceholder: 'Comment',
     addComment: 'Add comment',
     sendComment: 'Send comment',
     deleteTask: 'Delete task',
@@ -1149,6 +1155,9 @@ export const en: Catalog = {
     deleteDescription: 'The template “{name}” will be deleted. Projects already created are not affected.'
   },
   taskRow: {
+    edit: 'Edit task',
+    schedule: 'Schedule',
+    comment: 'Task comments',
     select: 'Select task',
     deselect: 'Deselect task',
     move: 'Move task',

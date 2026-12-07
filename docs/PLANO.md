@@ -2265,4 +2265,28 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - depois o mês primeiro ("dez 20"), com o ano fora do ano corrente ("fev 23 2024").
     - Os seletores continuam com o `formatDateLabel`.
   - **Testes:** unidade (os casos acima). Os 116 E2E passaram sem mudança.
-- [ ] Próximo: E63 (comentar e ações ao passar o mouse); depois E64 e E65; M7 das v0.8.0 a v0.13.0 (Pedro).
+- [x] E63, commit `feat: comentar, editar comentários e ações nas linhas como no Todoist (E63)`. Pedido extra do Pedro durante a etapa: "Verifique também no original a edição de comentários... no reado não estou conseguindo adequadamente".
+  - **Conferência no original** (cópia do perfil, só abrir e cancelar, fotos apagadas):
+    - **"Comentar" fechado:** avatar e uma pílula com o clipe;
+    - **"Comentar" aberto:** uma caixa com clipe, microfone, emoji e extensão, "Cancelar" e o botão vermelho "Comentar";
+    - **posição:** o campo segue os comentários e só fica preso no pé quando o conteúdo passa da altura do modal. Sem comentários, não há o título "Comentários";
+    - **ao passar o mouse num comentário:** reação (emoji) e "···". O "···" tem Editar, Copiar texto, Copiar link para comentário e Excluir;
+    - **Editar:** o comentário vira, no lugar, uma caixa igual à de comentar, com a lista de anexos (cada um com lixeira), "Cancelar" e "Atualizar";
+    - **ao passar o mouse numa linha:** a alça ⋮⋮ e, à direita, editar, data, comentar e "···";
+    - **prioridade:** é a cor do círculo de concluir (azul em P3), sem bandeira na linha;
+    - **ao rolar o painel:** o topo fica compacto, com o título e "em Projeto / Seção". Isso **não** foi feito e entra na rodada do E64.
+  - **ReaDo:**
+    - **campo de comentar:** pílula com avatar e clipe, que abre a caixa (texto, clipe, "Cancelar", "Comentar"). "c" e a ação da linha abrem a caixa direto. O campo fica no fim da coluna e preso no pé só quando ela rola; sem comentários, a seção não aparece;
+    - **comentário:** o lápis e a lixeira pequenos deram lugar ao "···" (Editar comentário, Copiar texto, Excluir comentário);
+    - **Editar:** uma caixa com o texto, os anexos, "Cancelar" e **"Atualizar"**. Ctrl+Enter também salva, e Esc desiste. Antes não havia botões, e salvar só funcionava com Ctrl+Enter, sem nada na tela dizendo isso: era a dificuldade do Pedro;
+    - **linhas:** o círculo de concluir na cor da prioridade (a bandeira saiu e virou um texto só para leitores de tela); ao passar o mouse, "Editar tarefa", "Agendar" e "Comentários da tarefa" antes do "···".
+  - **Diferenças mantidas:**
+    - reação com emoji (colaboração);
+    - microfone, emoji e extensão na caixa;
+    - "Copiar link para comentário" (o ReaDo não tem link de comentário);
+    - **remover um anexo ao editar** (a atualização de comentário não mexe em anexos; fazer isso com desfazer pede mudar o histórico). Fica como pendência para a próxima etapa sobre comentários.
+  - **Testes:**
+    - o E2E de comentários foi reescrito para o fluxo novo: "···" → Editar → "Atualizar"; Ctrl+Enter; "Cancelar"; Esc; Excluir e desfazer;
+    - dois E2E abrem a pílula antes de escrever, e três usam "Comentar" no lugar de "Enviar comentário";
+    - 1 E2E novo: cor da prioridade, ações ao passar o mouse, pílula.
+- [ ] Próximo: E64 (rodada de comparação, incluindo o topo compacto do painel ao rolar), depois E65; M7 das v0.8.0 a v0.13.0 (Pedro).

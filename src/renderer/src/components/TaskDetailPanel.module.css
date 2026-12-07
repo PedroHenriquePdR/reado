@@ -1168,3 +1168,150 @@ html[data-theme='dark'] .backdrop {
 .reminderSubmit:disabled {
   opacity: 0.5;
 }
+
+/* The comment field pinned at the foot, as the original's (plan E63). */
+.commentDock {
+  position: sticky;
+  z-index: 2;
+  bottom: -40px;
+  margin: 12px -22px -40px;
+  padding: 10px 22px 14px;
+  background: var(--bg-surface);
+}
+
+.commentPill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.commentAvatar {
+  display: flex;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--accent-solid, #dc4c3e);
+  color: var(--accent-contrast, #fff);
+}
+
+.commentPillButton {
+  flex: 1;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  text-align: left;
+}
+
+.commentPillButton:hover {
+  border-color: var(--text-faint);
+}
+
+.commentPill .attachButton {
+  margin-left: -46px;
+  border: 0;
+  background: transparent;
+}
+
+.commentBox {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+}
+
+.commentBox .commentInput {
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 14px 4px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+}
+
+.commentFooter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 10px;
+}
+
+.commentFooter .attachButton {
+  border: 0;
+  background: transparent;
+}
+
+.commentSpacer {
+  flex: 1;
+}
+
+.commentCancel {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.commentSubmit {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: var(--accent-solid, #dc4c3e);
+  color: var(--accent-contrast, #fff);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.commentSubmit:disabled {
+  opacity: 0.5;
+}
+
+/* A comment's "···" on hover, and its edit box (plan E63). */
+.commentMore {
+  display: flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  border-radius: 6px;
+  color: var(--text-muted);
+  opacity: 0;
+}
+
+.comment:hover .commentMore,
+.commentMore:focus-visible,
+.commentMore[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.commentMore:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.editAttachments {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 14px 4px;
+}
+
+.editAttachment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: 13px;
+}

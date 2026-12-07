@@ -272,6 +272,10 @@ export const ptBR = {
     editDescription: 'Editar descrição'
   },
   comments: {
+    more: 'Mais ações do comentário',
+    copyText: 'Copiar texto',
+    textCopied: 'Texto copiado',
+    update: 'Atualizar',
     edit: 'Editar comentário',
     editLabel: 'Texto do comentário',
     edited: '(editado)',
@@ -939,6 +943,8 @@ export const ptBR = {
     invalid: 'Link do ReaDo não reconhecido.'
   },
   taskPanel: {
+    cancelComment: 'Cancelar',
+    submitComment: 'Comentar',
     priorityShort: 'P{priority}',
     labelSearch: 'Digite uma etiqueta',
     createLabel: 'Criar a etiqueta “{name}”',
@@ -978,7 +984,7 @@ export const ptBR = {
     openAttachment: 'Abrir anexo',
     removeFile: 'Remover {name}',
     attachFile: 'Anexar arquivo',
-    commentPlaceholder: 'Adicionar comentário… (Enter para enviar)',
+    commentPlaceholder: 'Comentar',
     addComment: 'Adicionar comentário',
     sendComment: 'Enviar comentário',
     deleteTask: 'Excluir tarefa',
@@ -1151,6 +1157,9 @@ export const ptBR = {
     deleteDescription: 'O template “{name}” será removido. Projetos já criados não são afetados.'
   },
   taskRow: {
+    edit: 'Editar tarefa',
+    schedule: 'Agendar',
+    comment: 'Comentários da tarefa',
     select: 'Selecionar tarefa',
     deselect: 'Desmarcar tarefa',
     move: 'Mover tarefa',

@@ -266,7 +266,7 @@ test.describe('ReaDo empacotado', () => {
       await panel.getByRole('button', { name: 'Anexar arquivo' }).click()
       await expect(panel.getByText('nota-e2e.txt', { exact: true })).toBeVisible()
       await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Veja o anexo')
-      await panel.getByRole('button', { name: 'Enviar comentário' }).click()
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
       await expect(panel.getByText('Veja o anexo', { exact: true })).toBeVisible()
       await expect(panel.getByText('nota-e2e.txt', { exact: true })).toBeVisible()
 
@@ -2504,32 +2504,54 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       await addTask(page, 'Tarefa com comentário E2E')
       const panel = await openPanel(page, 'Tarefa com comentário E2E')
+      // E63: the comment field opens from its "Comentar" pill, as the original.
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
       const composer = panel.getByRole('textbox', { name: 'Adicionar comentário' })
       await composer.fill('Primeira versão E2E')
       await composer.press('Enter')
       await expect(panel.getByText('Primeira versão E2E')).toBeVisible()
 
-      // Edit: Ctrl+Enter saves and marks it edited.
-      await panel.getByRole('button', { name: 'Editar comentário' }).click()
+      // E63, as the original: "···" → Editar opens a box with "Cancelar" and
+      // "Atualizar"; "Atualizar" saves and marks it edited.
+      const openCommentMenu = async (): Promise<void> => {
+        await panel.locator('article').first().hover()
+        await panel.getByRole('button', { name: 'Mais ações do comentário' }).click()
+      }
+      await openCommentMenu()
+      await page.getByRole('menuitem', { name: 'Editar comentário' }).click()
       const editor = panel.getByRole('textbox', { name: 'Texto do comentário' })
       await editor.fill('Segunda versão E2E')
-      await editor.press('Control+Enter')
+      await panel.getByRole('button', { name: 'Atualizar' }).click()
       await expect(panel.getByText('Segunda versão E2E')).toBeVisible()
       await expect(panel.getByText('(editado)')).toBeVisible()
 
-      // Esc discards only the edit; the panel stays open.
-      await panel.getByRole('button', { name: 'Editar comentário' }).click()
-      await panel.getByRole('textbox', { name: 'Texto do comentário' }).fill('Descartada E2E')
+      // Ctrl+Enter also saves.
+      await openCommentMenu()
+      await page.getByRole('menuitem', { name: 'Editar comentário' }).click()
+      await editor.fill('Terceira versão E2E')
+      await editor.press('Control+Enter')
+      await expect(panel.getByText('Terceira versão E2E')).toBeVisible()
+
+      // "Cancelar" and Esc give up the edit; the panel stays open.
+      await openCommentMenu()
+      await page.getByRole('menuitem', { name: 'Editar comentário' }).click()
+      await editor.fill('Descartada E2E')
+      await panel.locator('article').first().getByRole('button', { name: 'Cancelar', exact: true }).click()
+      await expect(panel.getByText('Descartada E2E')).toHaveCount(0)
+      await openCommentMenu()
+      await page.getByRole('menuitem', { name: 'Editar comentário' }).click()
+      await editor.fill('Descartada E2E')
       await page.keyboard.press('Escape')
       await expect(panel).toBeVisible()
-      await expect(panel.getByText('Segunda versão E2E')).toBeVisible()
+      await expect(panel.getByText('Terceira versão E2E')).toBeVisible()
       await expect(panel.getByText('Descartada E2E')).toHaveCount(0)
 
-      // Delete (no attachment: no confirmation) and undo from the toast.
-      await panel.getByRole('button', { name: 'Excluir comentário' }).click()
-      await expect(panel.getByText('Segunda versão E2E')).toBeHidden()
+      // Delete from "···" (no attachment: no confirmation) and undo from the toast.
+      await openCommentMenu()
+      await page.getByRole('menuitem', { name: 'Excluir comentário' }).click()
+      await expect(panel.getByText('Terceira versão E2E')).toBeHidden()
       await page.getByRole('button', { name: 'Desfazer: Comentário excluído' }).click()
-      await expect(panel.getByText('Segunda versão E2E')).toBeVisible()
+      await expect(panel.getByText('Terceira versão E2E')).toBeVisible()
     } finally {
       await closeApp(handle)
     }
@@ -2615,11 +2637,13 @@ test.describe('ReaDo empacotado', () => {
       await addTask(page, 'Com imagem E2E')
       const panel = await openPanel(page, 'Com imagem E2E')
       await putImage()
+      // E63: the comment field opens from its "Comentar" pill, as the original.
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
       const composer = panel.getByRole('textbox', { name: 'Adicionar comentário' })
       await composer.focus()
       await page.keyboard.press('Control+V')
       await expect(panel.getByText(/^imagem-colada-.*\.png$/)).toBeVisible()
-      await panel.getByRole('button', { name: 'Enviar comentário' }).click()
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
       await expect(panel.getByRole('button', { name: /imagem-colada-.*\.png/ })).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()
@@ -4558,7 +4582,7 @@ test.describe('ReaDo empacotado', () => {
       // Attachments open inside the app: the image whole, the text read.
       await panel.getByRole('button', { name: 'Anexar arquivo' }).click()
       await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Com anexos E60')
-      await panel.getByRole('button', { name: 'Enviar comentário' }).click()
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
       await panel.getByRole('button', { name: 'Abrir o anexo quadro-e60.png' }).click()
       const viewer = page.getByRole('dialog', { name: 'quadro-e60.png' })
       await expect(viewer.getByRole('img', { name: 'quadro-e60.png' })).toBeVisible()
@@ -4612,6 +4636,48 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('checkbox', { name: 'casa-e61' }).check()
       await page.keyboard.press('Escape')
       await expect(panel.getByRole('button', { name: 'Remover etiqueta casa-e61' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('linhas e comentar como no original: prioridade na cor do círculo, ações ao passar o mouse, pílula "Comentar" (E63)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Urgente E63 p1')
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(quickAdd).toBeHidden()
+      const row = page.locator('[data-task-id]').filter({ hasText: 'Urgente E63' })
+      // The priority is the circle's color; still said to screen readers.
+      await expect(row.getByRole('button', { name: 'Concluir tarefa' })).toHaveAttribute('data-priority', '1')
+      await expect(row.getByRole('img', { name: 'Prioridade 1' })).toHaveCount(1)
+
+      // On hover: edit, date, comment.
+      await row.hover()
+      await row.getByRole('button', { name: 'Comentários da tarefa' }).click()
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      // "c" / the comment action opens the box straight away.
+      await expect(panel.getByRole('textbox', { name: 'Adicionar comentário' })).toBeFocused()
+      await panel.getByRole('button', { name: 'Cancelar', exact: true }).click()
+      await expect(panel.getByRole('textbox', { name: 'Adicionar comentário' })).toHaveCount(0)
+      // Closed, it is the "Comentar" pill.
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
+      await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Primeiro E63')
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
+      await expect(panel.getByText('Primeiro E63', { exact: true })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+
+      await row.hover()
+      await row.getByRole('button', { name: 'Agendar' }).click()
+      await expect(page.getByRole('dialog', { name: 'Escolher data' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await row.hover()
+      await row.getByRole('button', { name: 'Editar tarefa' }).click()
+      await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toBeFocused()
     } finally {
       await closeApp(handle)
     }

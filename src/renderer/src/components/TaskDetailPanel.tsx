@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
   Bell,
+  Copy,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -21,7 +22,6 @@ import {
   Plus,
   Repeat2,
   Target,
-  Send,
   Tag,
   Pencil,
   Trash2,
@@ -104,6 +104,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [addingSubtask, setAddingSubtask] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  // The comment box opens from the pill, or straight away from "c" (plan E63).
+  const [composerOpen, setComposerOpen] = useState(panelFocus === 'comment')
   const [subtasksCollapsed, setSubtasksCollapsed] = useState(false)
   const [hideDone, setHideDone] = useState(false)
   // The attachment opened in the in-app viewer (plan E60).
@@ -693,18 +695,20 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 ))}
           </section>
 
+          {comments.length > 0 || commentsLoading || pendingFiles.length > 0 ? (
           <section className={styles.comments}>
-            <div className={styles.sectionTitle}>
-              <MessageSquare size={14} />
-              <span>{t('taskPanel.comments')}</span>
-              <span className={styles.sectionCount}>{comments.length}</span>
-            </div>
+            {/* As the original (plan E63): the title only with comments. */}
+            {comments.length > 0 ? (
+              <div className={styles.sectionTitle}>
+                <MessageSquare size={14} />
+                <span>{t('taskPanel.comments')}</span>
+                <span className={styles.sectionCount}>{comments.length}</span>
+              </div>
+            ) : null}
 
             {commentsLoading ? (
               <p className={styles.comingSoon}>{t('taskPanel.loadingComments')}</p>
-            ) : comments.length === 0 ? (
-              <p className={styles.comingSoon}>{t('taskPanel.noComments')}</p>
-            ) : (
+            ) : comments.length === 0 ? null : (
               <div className={styles.commentList}>
                 {comments.map((comment) => (
                   <article key={comment.id} className={styles.comment}>
@@ -716,49 +720,72 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                         <span className={styles.commentAuthor}>{t('taskPanel.you')}</span>
                         <span className={styles.commentTime}>{formatCommentTime(comment.postedAt, timeFormat)}</span>
                         {comment.edited ? <span className={styles.commentTime}>{t('comments.edited')}</span> : null}
-                        <button
-                          className={styles.commentDelete}
-                          onClick={() => {
+                        {/* As the original (plan E63): "···" with Editar, Copiar texto, Excluir. */}
+                        <CommentMenu
+                          label={t('comments.more')}
+                          onEdit={() => {
                             setEditingCommentId(comment.id)
                             setCommentDraft(comment.content)
                           }}
-                          aria-label={t('comments.edit')}
-                          title={t('comments.edit')}
-                        >
-                          <Pencil size={12} />
-                        </button>
-                        <button
-                          className={styles.commentDelete}
-                          onClick={() =>
+                          onCopy={() =>
+                            void window.rea.desktop.copyText(comment.content).then((result) => {
+                              if (result.ok) notify(t('comments.textCopied'), 'success')
+                            })
+                          }
+                          onDelete={() =>
                             comment.attachments.length > 0 ? setConfirmComment(comment) : void removeComment(comment.id)
                           }
-                          aria-label={t('taskPanel.deleteComment')}
-                          title={t('taskPanel.deleteComment')}
-                        >
-                          <Trash2 size={12} />
-                        </button>
+                        />
                       </div>
                       {editingCommentId === comment.id ? (
-                        <textarea
-                          ref={commentEditRef}
-                          className={styles.commentInput}
-                          value={commentDraft}
-                          maxLength={LIMITS.comment}
-                          autoFocus
-                          aria-label={t('comments.editLabel')}
-                          onChange={(event) => setCommentDraft(event.target.value)}
-                          onKeyDown={(event) => {
-                            // Ctrl+Enter saves, as in the original; Esc discards (onEscape).
-                            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                              event.preventDefault()
-                              void saveCommentEdit(comment.id)
-                            }
-                          }}
-                        />
+                        // As the original: the comment becomes a box like the one to comment,
+                        // with "Cancelar" and "Atualizar"; Ctrl+Enter saves, Esc gives up.
+                        <div className={styles.commentBox}>
+                          <textarea
+                            ref={commentEditRef}
+                            className={styles.commentInput}
+                            value={commentDraft}
+                            maxLength={LIMITS.comment}
+                            autoFocus
+                            aria-label={t('comments.editLabel')}
+                            placeholder={t('taskPanel.commentPlaceholder')}
+                            onChange={(event) => setCommentDraft(event.target.value)}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                                event.preventDefault()
+                                void saveCommentEdit(comment.id)
+                              }
+                            }}
+                          />
+                          {comment.attachments.length > 0 ? (
+                            <div className={styles.editAttachments}>
+                              {comment.attachments.map((attachment) => (
+                                <span key={attachment.id} className={styles.editAttachment}>
+                                  <AttachmentIcon mimeType={attachment.mimeType} />
+                                  {attachment.fileName}
+                                </span>
+                              ))}
+                            </div>
+                          ) : null}
+                          <div className={styles.commentFooter}>
+                            <span className={styles.commentSpacer} />
+                            <button type="button" className={styles.commentCancel} onClick={() => setEditingCommentId(null)}>
+                              {t('taskPanel.cancelComment')}
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.commentSubmit}
+                              onClick={() => void saveCommentEdit(comment.id)}
+                              disabled={!commentDraft.trim() && comment.attachments.length === 0}
+                            >
+                              {t('comments.update')}
+                            </button>
+                          </div>
+                        </div>
                       ) : comment.content ? (
                         <RichText text={comment.content} mode="block" className={styles.commentText} />
                       ) : null}
-                      {comment.attachments.length > 0 ? (
+                      {comment.attachments.length > 0 && editingCommentId !== comment.id ? (
                         <div className={styles.attachments}>
                           {comment.attachments.map((attachment) => {
                             // As the original: it opens inside the app (plan E60).
@@ -816,58 +843,102 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               </div>
             ) : null}
 
-            <div
-              className={styles.commentComposer}
-              onDragOver={(event) => {
-                if (event.dataTransfer.types.includes('Files')) event.preventDefault()
-              }}
-              onDrop={(event) => {
-                if (event.dataTransfer.files.length === 0) return
-                event.preventDefault()
-                void stageDropped([...event.dataTransfer.files])
-              }}
-              onPaste={(event) => {
-                if (event.clipboardData.files.length === 0) return
-                event.preventDefault()
-                void stageDropped([...event.clipboardData.files])
-              }}
-            >
-              <button
-                className={styles.attachButton}
-                onClick={() => void pickFiles()}
-                disabled={pickingFiles}
-                aria-label={t('taskPanel.attachFile')}
-                title={t('taskPanel.attachFile')}
-              >
-                <Paperclip size={15} />
-              </button>
-              <textarea
-                ref={commentInputRef}
-                className={styles.commentInput}
-                value={commentText}
-                onChange={(event) => setCommentText(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault()
-                    void submitComment()
-                  }
-                }}
-                placeholder={t('taskPanel.commentPlaceholder')}
-                rows={2}
-                aria-label={t('taskPanel.addComment')}
-              />
-              <button
-                className={styles.commentSend}
-                onClick={() => void submitComment()}
-                disabled={(!commentText.trim() && pendingFiles.length === 0) || sendingComment}
-                aria-label={t('taskPanel.sendComment')}
-                title={t('taskPanel.sendComment')}
-              >
-                <Send size={14} />
-              </button>
-            </div>
           </section>
+          ) : null}
           <TaskActivity taskId={task.id} />
+          {/* As the original (plan E63): pinned at the foot; closed, a
+              "Comentar" pill with the clip; open, a box with "Cancelar" and
+              "Comentar". */}
+          <div
+            className={styles.commentDock}
+            onDragOver={(event) => {
+              if (event.dataTransfer.types.includes('Files')) event.preventDefault()
+            }}
+            onDrop={(event) => {
+              if (event.dataTransfer.files.length === 0) return
+              event.preventDefault()
+              setComposerOpen(true)
+              void stageDropped([...event.dataTransfer.files])
+            }}
+            onPaste={(event) => {
+              if (event.clipboardData.files.length === 0) return
+              event.preventDefault()
+              void stageDropped([...event.clipboardData.files])
+            }}
+          >
+            {composerOpen ? (
+              <div className={styles.commentBox}>
+                <textarea
+                  ref={commentInputRef}
+                  className={styles.commentInput}
+                  value={commentText}
+                  autoFocus
+                  onChange={(event) => setCommentText(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.shiftKey) {
+                      event.preventDefault()
+                      void submitComment()
+                    }
+                  }}
+                  placeholder={t('taskPanel.commentPlaceholder')}
+                  rows={2}
+                  aria-label={t('taskPanel.addComment')}
+                />
+                <div className={styles.commentFooter}>
+                  <button
+                    className={styles.attachButton}
+                    onClick={() => void pickFiles()}
+                    disabled={pickingFiles}
+                    aria-label={t('taskPanel.attachFile')}
+                    title={t('taskPanel.attachFile')}
+                  >
+                    <Paperclip size={16} />
+                  </button>
+                  <span className={styles.commentSpacer} />
+                  <button
+                    type="button"
+                    className={styles.commentCancel}
+                    onClick={() => {
+                      setCommentText('')
+                      setPendingFiles([])
+                      setComposerOpen(false)
+                    }}
+                  >
+                    {t('taskPanel.cancelComment')}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.commentSubmit}
+                    onClick={() => void submitComment()}
+                    disabled={(!commentText.trim() && pendingFiles.length === 0) || sendingComment}
+                  >
+                    {t('taskPanel.submitComment')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className={styles.commentPill}>
+                <span className={styles.commentAvatar} aria-hidden>
+                  <User size={14} />
+                </span>
+                <button type="button" className={styles.commentPillButton} onClick={() => setComposerOpen(true)}>
+                  {t('taskPanel.commentPlaceholder')}
+                </button>
+                <button
+                  className={styles.attachButton}
+                  onClick={() => {
+                    setComposerOpen(true)
+                    void pickFiles()
+                  }}
+                  disabled={pickingFiles}
+                  aria-label={t('taskPanel.attachFile')}
+                  title={t('taskPanel.attachFile')}
+                >
+                  <Paperclip size={16} />
+                </button>
+              </div>
+            )}
+          </div>
           </div>
           {/* The original's right column: the fields, then when it was created. */}
           <aside className={styles.side}>
@@ -1366,5 +1437,50 @@ function ProgressRing({ done, total }: { done: number; total: number }): React.J
         transform="rotate(-90 8 8)"
       />
     </svg>
+  )
+}
+
+/** A comment's "···", as the original's (plan E63). */
+function CommentMenu({
+  label,
+  onEdit,
+  onCopy,
+  onDelete
+}: {
+  label: string
+  onEdit: () => void
+  onCopy: () => void
+  onDelete: () => void
+}): React.JSX.Element {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLButtonElement>(null)
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        className={styles.commentMore}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <MoreHorizontal size={16} aria-hidden />
+      </button>
+      <Menu
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={ref}
+        label={label}
+        items={[
+          { id: 'edit', label: t('comments.edit'), icon: <Pencil size={14} />, onSelect: onEdit },
+          { id: 'copy', label: t('comments.copyText'), icon: <Copy size={14} />, onSelect: onCopy },
+          { id: 'separator', separator: true },
+          { id: 'delete', label: t('taskPanel.deleteComment'), icon: <Trash2 size={14} />, danger: true, onSelect: onDelete }
+        ]}
+      />
+    </>
   )
 }

@@ -379,7 +379,7 @@ Em andamento na branch `release/v0.14.0`. Ordem aprovada pelo mantenedor: E61, E
 
 - [x] Coluna direita do painel como no original (E61)
 - [x] Datas nas linhas como no original (E62)
-- [ ] Comentar e ações ao passar o mouse como no original (E63)
+- [x] Comentar, editar comentários e ações ao passar o mouse como no original (E63)
 - [ ] Rodada de comparação das telas restantes (E64)
 - [ ] Em breve contínuo como no original (E65)
 - [ ] M7 da v0.14.0 no Windows
