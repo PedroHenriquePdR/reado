@@ -4,6 +4,16 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Topo da barra lateral como no Todoist (E66)
+
+- **No topo da barra lateral fica um botão com um nome e ▾,** como o do perfil no Todoist. O nome se escolhe em Preferências → Geral; o padrão é "ReaDo".
+- **O menu desse botão traz:**
+  - o progresso do dia;
+  - Configurações, o tema, a paleta de comandos;
+  - Relatórios, Imprimir, Novidades;
+  - a versão.
+- Os ícones do topo saíram. A busca continua em "Buscar", e o recolher continua ao lado do botão.
+
 ### Em breve contínuo como no Todoist (E65)
 
 - **O Em breve não para mais em 14 dias:** os dias continuam à medida que se rola, com o ano quando é outro.

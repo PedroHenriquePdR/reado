@@ -382,7 +382,7 @@ Em andamento na branch `release/v0.14.0`. Ordem aprovada pelo mantenedor: E61, E
 - [x] Comentar, editar comentários e ações ao passar o mouse como no original (E63)
 - [x] Rodada de comparação das telas restantes (E64)
 - [x] Em breve contínuo como no original (E65)
-- [ ] Topo da barra lateral como no original (E66)
+- [x] Topo da barra lateral como no original (E66)
 - [ ] M7 da v0.14.0 no Windows
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 

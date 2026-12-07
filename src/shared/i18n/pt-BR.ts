@@ -894,6 +894,13 @@ export const ptBR = {
     openInSystem: 'Abrir no aplicativo padrão',
     close: 'Fechar o anexo'
   },
+  profileMenu: {
+    progress: '{name} · {done}/{goal} tarefas',
+    settings: 'Configurações',
+    print: 'Imprimir',
+    whatsNew: "Novidades",
+    version: 'ReaDo {version}'
+  },
   dates: {
     today: 'Hoje',
     tomorrow: 'Amanhã',
@@ -1279,6 +1286,8 @@ export const ptBR = {
       updates: 'Atualizações'
     },
     general: {
+      sidebarNamePlaceholder: 'ReaDo',
+      sidebarName: 'Nome no topo da barra lateral',
       language: 'Idioma',
       languageSystem: 'Seguir o sistema',
       startPage: 'Página inicial',

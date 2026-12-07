@@ -2338,4 +2338,22 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 1 E2E (mais dias ao rolar, faixa visível, selo no dia do topo, "Hoje" de volta);
     - o E2E do E23b passou a esperar 28 grupos (hoje e 4 semanas) em vez de 15;
     - bateria: 3.950 de unidade, 118 de 118 E2E (após o ajuste) e desempenho verde.
-- [ ] Próximo: E66 (topo da barra lateral), depois preparar a v0.14.0; M7 das v0.8.0 a v0.13.0 (Pedro).
+- [x] E66, commit `feat: topo da barra lateral como no Todoist (E66)`.
+  - **No lugar do logotipo e dos cinco ícones:** o botão com o nome e ▾ (o ajuste novo `sidebarName`, padrão "ReaDo", em Preferências → Geral, até 40 caracteres) e, ao lado, só o recolher.
+  - **O menu, como o do perfil do original:**
+    - o nome com o progresso do dia ("ReaDo · 0/5 tarefas", com a meta diária), que leva à Produtividade;
+    - Configurações (Ctrl+,), o tema e a paleta de comandos (os dois que eram ícones no topo);
+    - Relatórios, Imprimir (Ctrl+P) e Novidades (a página da versão);
+    - a versão, desabilitada.
+  - **Ajuste novo, com o checklist de setting:** tipo, padrão, leitura do banco (texto aparado, até 40) e zod. O backup leva os settings de forma genérica.
+  - **Diferenças mantidas:** o sino (o ReaDo não tem central de notificações); Equipe, Sincronizar e Sair (nuvem); "Experimentos recentes".
+  - **Testes:**
+    - o helper `openPreferences`, o axe (Preferências e tema) e dois E2E em inglês passaram pelo menu do topo;
+    - 1 E2E novo: os itens do menu, Relatórios por ele, o nome vindo das Preferências.
+    - Na primeira rodada, dois E2E falharam e passaram na repetição; são as falhas intermitentes já registradas (arrasto de subtarefa, chip de etiqueta).
+  - **Bateria:**
+    - o `check:i18n` pegou o placeholder "ReaDo" fora do catálogo, que virou `preferences.general.sidebarNamePlaceholder`;
+    - o teste de desempenho clicava no ícone de busca do topo e passou a usar "Buscar" da navegação;
+    - os textos fixos caíram de 12 para 11 (o "ReaDo" escrito no topo saiu), e a baseline baixou para 11;
+    - depois disso: 3.950 de unidade, 120 de 120 E2E e desempenho verdes.
+- [ ] Próximo: preparar a v0.14.0 (só publicar com OK); M7 das v0.8.0 a v0.13.0 (Pedro).

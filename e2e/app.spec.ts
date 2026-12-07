@@ -4199,7 +4199,9 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /^Upcoming/ }).click()
       await expect(page.getByText(/^[A-Z][a-z]{2} \d{1,2} · Today · [A-Z][a-z]+day$/).first()).toBeVisible()
       // And back, from the button now called "Preferences".
-      await page.getByRole('button', { name: 'Preferences', exact: true }).click()
+      // E66: settings are in the top button's menu.
+      await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
+      await page.getByRole('menuitem', { name: 'Settings' }).click()
       await page.getByRole('combobox', { name: 'Language' }).selectOption('pt-BR')
       await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')
     } finally {
@@ -4249,7 +4251,9 @@ test.describe('ReaDo empacotado', () => {
       await expect(page.getByRole('dialog', { name: 'Add task' })).toBeVisible()
       await check('quick add')
       await page.keyboard.press('Escape')
-      await page.getByRole('button', { name: 'Preferences', exact: true }).click()
+      // E66: settings are in the top button's menu.
+      await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
+      await page.getByRole('menuitem', { name: 'Settings' }).click()
       const preferences = page.getByRole('dialog', { name: 'Preferences' })
       for (const section of ['General', 'Desktop', 'Theme', 'Sidebar', 'Productivity', 'Reminders', 'Notifications', 'Backups', 'Updates']) {
         await preferences.getByRole('navigation').getByRole('button', { name: section, exact: true }).click()
@@ -4745,6 +4749,33 @@ test.describe('ReaDo empacotado', () => {
       await main.getByRole('group', { name: 'Navegar pelas semanas' }).getByRole('button', { name: 'Hoje' }).click()
       await expect(strip.locator('[aria-current="date"]')).toHaveCount(1)
       await expect(main.locator('[data-group="today"]')).toBeInViewport()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('topo da barra lateral como no original: botão com nome e o menu do perfil (E66)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const sidebar = page.getByRole('complementary')
+      const top = sidebar.getByRole('button', { name: /ReaDo/ }).first()
+      await top.click()
+      const menu = page.getByRole('menu', { name: 'ReaDo' })
+      const items = await menu.getByRole('menuitem').allTextContents()
+      expect(items[0]).toMatch(/^ReaDo · 0\/5 tarefas/)
+      for (const name of ['Configurações', 'Usar tema escuro', 'Paleta de comandos', 'Relatórios', 'Imprimir', 'Novidades']) {
+        expect(items.some((item) => item.startsWith(name))).toBe(true)
+      }
+      await expect(menu.getByRole('menuitem', { name: /^ReaDo \d/ })).toHaveAttribute('aria-disabled', 'true')
+      await page.getByRole('menuitem', { name: 'Relatórios' }).click()
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toContainText('Relatórios')
+
+      // The name comes from the preferences.
+      const preferences = await openPreferences(page, 'Geral')
+      await preferences.getByRole('textbox', { name: 'Nome no topo da barra lateral' }).fill('Casa')
+      await page.keyboard.press('Escape')
+      await expect(sidebar.getByRole('button', { name: 'Casa' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

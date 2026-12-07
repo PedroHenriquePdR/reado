@@ -892,6 +892,13 @@ export const en: Catalog = {
     openInSystem: 'Open in the default app',
     close: 'Close the attachment'
   },
+  profileMenu: {
+    progress: '{name} · {done}/{goal} tasks',
+    settings: 'Settings',
+    print: 'Print',
+    whatsNew: "What's new",
+    version: 'ReaDo {version}'
+  },
   dates: {
     today: 'Today',
     tomorrow: 'Tomorrow',
@@ -1277,6 +1284,8 @@ export const en: Catalog = {
       updates: 'Updates'
     },
     general: {
+      sidebarNamePlaceholder: 'ReaDo',
+      sidebarName: 'Name at the top of the sidebar',
       language: 'Language',
       languageSystem: 'Follow the system',
       startPage: 'Home view',

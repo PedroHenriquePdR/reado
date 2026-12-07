@@ -58,7 +58,8 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
     const bootstrapMs = bootstrap.ms
     console.log(`[perf] bootstrap ${Math.round(bootstrapMs)}ms`)
 
-    await page.locator('button[aria-label="Buscar"]').click()
+    // E66: the top's search icon left; "Buscar" is in the navigation.
+    await page.getByRole('navigation').getByRole('button', { name: 'Buscar' }).click()
     const searchDialog = page.locator('[role="dialog"][aria-label="Buscar"]')
     const searchInput = searchDialog.locator('input')
     await searchInput.fill('Tarefa de performance 09999')
