@@ -2111,4 +2111,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Diferenças mantidas:** "Todos os espaços de trabalho" e "Todos" (pessoas) são da nuvem e da colaboração; o "···" do original ficou fora, porque o conteúdo dele não foi visto.
   - **Testes:** 1 E2E novo (chips, menus e formato do dia); o E2E da atividade (E25e) e o axe passaram sem mudança.
 - [x] Preparo da release v0.11.0: versão 0.11.0, notas (`docs/release-notes-v0.11.0.md`), README, MILESTONES, matriz e screenshots. Migração v20. Mesclar, criar a tag e publicar continuam só com o OK.
-- [ ] Próximo: OK do Pedro para publicar a v0.11.0; M7 das v0.9.0, v0.10.0 e v0.11.0 (Pedro).
+- [x] Release v0.11.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com E57, E55, E56 e a correção de acessibilidade do calendário. Migração v20 (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.11.0 checksums`.
+- [ ] Próximo: M7 das v0.8.0 a v0.11.0 (Pedro); etapas da v0.12.0 a definir com o Pedro (backlog sem release).
