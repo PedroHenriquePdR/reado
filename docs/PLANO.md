@@ -2065,4 +2065,8 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - O nome "Segunda E54" virou data no parser, o que é correto; o teste usa "Alfa"/"Beta".
   - Foto do painel conferida (screenshots refeitas).
 - [x] Preparo da release v0.10.0 a pedido do Pedro ("Quando acabar essta etapa, prepare para publicar a v.0.10", durante o E54): versão 0.10.0, notas, README, MILESTONES, matriz e screenshots. E55 e E56 passaram para a v0.11.0. Mesclar, criar a tag e publicar continuam só com o OK.
-- [ ] Próximo: OK do Pedro para publicar a v0.10.0; depois E55 e E56 (v0.11.0); M7 das v0.9.0 e v0.10.0 (Pedro).
+- [x] Release v0.10.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com o pós-v0.9.0 (setas, título das visões, Adicionar tarefa compacto, títulos dos dias), E52, E53 e E54. Sem migração (esquema 19).
+  - A primeira tentativa do `publish-release.sh` falhou no download dos artefatos ("connection reset by peer"), antes de criar a release; a segunda publicou.
+  - Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.10.0 checksums`.
+  - A linha do M10 saiu do README a pedido do Pedro (PR #10).
+- [ ] Próximo: E55 e E56 (v0.11.0); M7 das v0.9.0 e v0.10.0 (Pedro).

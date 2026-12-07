@@ -25,7 +25,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.7.0 | Planejamento e visões: prazo, duração, desfazer completo, opções de visão, layouts em todas as visões, busca única | ✅ Publicada em 06/12/2026 (M7 pendente) |
 | v0.8.0 | Organização, histórico e dados: seções arquiváveis, atividade, metas e karma, datas que faltam, importação completa e CSV | ✅ Publicada em 06/12/2026 (M7 pendente) |
 | v0.9.0 | Preferências, desktop e idioma: preferências do original, atalhos globais, menus e bandeja, inglês completo | ✅ Publicada em 06/12/2026 |
-| v0.10.0 | Telas como no Todoist instalado: barra lateral, Filtros e Etiquetas, painel da tarefa em modal, projeto e Relatórios | 🚧 Em andamento |
+| v0.10.0 | Telas como no Todoist instalado: barra lateral, Filtros e Etiquetas, painel da tarefa em modal | ✅ Publicada em 07/12/2026 |
 
 ## M1 — Fundação ✅
 
@@ -369,9 +369,9 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.10.0 — Telas como no Todoist instalado 🚧
+## v0.10.0 — Telas como no Todoist instalado ✅
 
-Pronta para publicar na branch `release/v0.10.0` (falta o OK). Sem migração (esquema 19).
+Publicada em 07/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 - [x] Setas ‹ ›, título das visões, Adicionar tarefa compacto, títulos dos dias e correções de busca e menus
 - [x] Barra lateral e navegação do original (E52)
@@ -379,7 +379,7 @@ Pronta para publicar na branch `release/v0.10.0` (falta o OK). Sem migração (e
 - [x] Painel da tarefa em modal de duas colunas (E54)
 - [ ] Projeto como no original (E55) e Relatórios (E56): passaram para a v0.11.0
 - [ ] M7 da v0.9.0 e da v0.10.0 no Windows
-- [ ] Release: tag e publicação (só com OK)
+- [x] Release: tag e publicação
 
 **Critério de conclusão:** as telas principais comparadas com o Todoist instalado e iguais a ele, salvo o que é da nuvem, e as diferenças restantes registradas como decisão.
 
