@@ -98,6 +98,7 @@ Migrações reservadas:
 | 17 | 0.8.0 | `sections.archived_at` (E25a) |
 | 18 | 0.8.0 | `activity_log` + índices por data, projeto e tipo (E25e) |
 | 19 | 0.8.0 | `external_refs` (reimportação do Todoist, E35b) |
+| 20 | 0.11.0 | `projects.description` (TEXT, `''` por padrão) (E55) |
 
 Settings novos sem migração (checklist de setting): `smartDateRecognition` (E20h), `autoReminderMinutes` (E21b), `resetRecurringSubtasks` (E40g), `viewOptions.viewMode`/`filterBy`/`showCompleted` (E44, E45), `dailyGoal`, `weeklyGoal`, `daysOff`, `vacationMode`, `vacationPeriods`, `karmaEnabled`, `celebrations` (E26), `quickAddShortcut`, `showAppShortcut`, intervalo e retenção do backup (E27), `dateFormat`, `nextWeekDay`, `weekendStartDay`, `startPage`, `navigation`, `completedSound` (E50), zoom, janela no topo e iniciar minimizado (E51, locais).
 
@@ -2083,4 +2084,21 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Comprovação com o backup real**, num perfil descartável apagado em seguida: 8 projetos, 5 seções e 247 tarefas, sem aviso.
   - **Correção que veio junto (a11y):** a bateria falhou no axe em 07/12 (domingo) com `label-content-name-mismatch` na célula do dia do calendário semanal. Causa, comprovada com uma sonda: o `aria-label` da célula ("8 de dezembro, 1 tarefa") não contém o texto das tarefas dentro dela. Já era assim antes, mas o teste só via quando "amanhã" caía na semana mostrada, e num sábado não cai, por isso a bateria de 06/12 passou. A data e a contagem foram para um texto oculto dentro da célula, e o nome passou a vir do conteúdo (sonda: 0 violações com 1 e com 2 tarefas). O teste do axe agora cria uma tarefa para hoje antes do calendário, então não depende mais do dia da semana.
   - **Testes:** fixture sintética `fixtures/todoist-backup-sample.zip` (feita pelo `zipfile` do Python, com um arquivo comprimido); 9 de unidade e db novos e 1 E2E.
-- [ ] Próximo: E55 e E56 (v0.11.0); M7 das v0.9.0 e v0.10.0 (Pedro).
+- [x] E55, commit `feat: projeto como no Todoist (E55)`.
+  - **Referência:** as fotos do Todoist instalado (projeto vazio e Relatórios) foram conferidas e apagadas em seguida, como manda a regra de privacidade.
+    - Projeto: "Meus projetos /" ao lado das setas; o título; "Adicionar uma descrição" alinhado ao `#`; "Adicionar tarefa" logo abaixo.
+    - Projeto vazio: o rodapé "Inspire-se" no pé da página, com "Comece com um modelo", "Enviar por e-mail tarefas para este projeto" e "Importar tarefas de um CSV".
+  - **Migração v20:** `projects.description TEXT NOT NULL DEFAULT ''`, com o checklist de propagação:
+    - `schema.ts`, os mappers (`projects.ts`, `project-snapshots.ts`), o upsert de snapshot e o `INSERT` do duplicar;
+    - o normalizador do histórico (entradas anteriores à v20 ganham `''`), types, api e zod (`LIMITS.projectDescription` = 20.000);
+    - a atividade (mudar a descrição conta como edição), a importação JSON do Todoist (traz a `description` do projeto);
+    - o builder de backup (`BUILDER_SCHEMA_VERSION` 20, a coluna em `NEWER_THAN_LEGACY`), as factories e o `capture-screenshots.mjs`;
+    - o teste de migração (a coluna nasce vazia). Backup e mescla copiam as colunas de forma genérica e ficaram cobertos pelos testes que já existiam.
+  - **Tela:**
+    - o caminho saiu de cima do cabeçalho e foi para o lado das setas, começando por "Meus projetos /" (texto, sem link: o ReaDo não tem a página de lista de projetos);
+    - `ProjectDescription`: clicar edita no lugar, sair do campo ou Ctrl+Enter salva e Esc desiste; é um passo de desfazer;
+    - `ProjectInspire` no pé do projeto vazio, que não mostra mais a ilustração de lista vazia.
+  - **"Comece com um modelo"** abre a lista dos templates salvos e aplica o escolhido **no projeto aberto**: `createProjectFromTemplate` ganhou `projectId`, num passo de desfazer, sem criar outro projeto.
+  - **Diferenças mantidas:** "Enviar por e-mail", "Compartilhar" e "Insights" ficam fora, por dependerem da nuvem; a galeria de modelos prontos do Todoist não é copiada (são os templates do próprio usuário).
+  - **Testes:** db (descrição com desfazer, refazer, excluir e duplicar; modelo no projeto existente), migração, histórico antigo, JSON do Todoist, e 1 E2E.
+- [ ] Próximo: E56 (Relatórios como no Todoist); M7 das v0.9.0 e v0.10.0 (Pedro).

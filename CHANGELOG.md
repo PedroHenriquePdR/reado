@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Projeto como no Todoist (E55)
+
+- **"Meus projetos /"** ao lado das setas, com os projetos pais, como no Todoist.
+- **Descrição do projeto** sob o título: "Adicionar uma descrição", editada no lugar e desfeita com Ctrl+Z. Vem também na importação do JSON do Todoist.
+- **"Inspire-se"** no pé do projeto vazio: "Comece com um modelo", que aplica um dos seus templates ao projeto aberto, e "Importar tarefas de um CSV".
+- **Migração do banco para o esquema 20** (descrição do projeto). Backups de versões anteriores continuam sendo lidos.
+
 ### Importar o backup .zip do Todoist (E57)
 
 - **Preferências → Backups → Importar do Todoist** aceita o `.zip` do backup do Todoist: todos os projetos entram de uma vez, numa importação só, que se desfaz num passo.

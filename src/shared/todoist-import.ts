@@ -1,5 +1,6 @@
 import { formatDateKey, parseDateKey } from './date'
 import { AppError } from './errors'
+import { LIMITS } from './limits'
 import type { Translator } from './i18n'
 import { parseDue } from './parser'
 import { DEFAULT_COLOR, OFFICIAL_COLORS, canonicalColor, isColorName, type OfficialColor } from './palette'
@@ -15,6 +16,8 @@ export interface TodoistImportProject {
   isFavorite?: boolean
   /** Calendar and table come as a list, with a warning. */
   viewStyle?: 'list' | 'board'
+  /** The project's description (plan E55). */
+  description?: string
 }
 
 /** The Todoist Inbox's tasks go to ReaDo's Inbox (plan E35b). */
@@ -534,7 +537,8 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
       order: Number(item.child_order ?? item.order ?? index + 1) || index + 1,
       parentKey: null,
       isFavorite: isTrue(item.is_favorite),
-      viewStyle: style === 'board' ? 'board' : 'list'
+      viewStyle: style === 'board' ? 'board' : 'list',
+      description: typeof item.description === 'string' ? item.description.slice(0, LIMITS.projectDescription) : ''
     })
     projectByExternal.set(external, key)
     if (item.parent_id !== undefined && item.parent_id !== null && item.parent_id !== '') {

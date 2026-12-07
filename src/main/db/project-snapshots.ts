@@ -36,6 +36,7 @@ export function getProjectSnapshot(id: string): ProjectSnapshot | null {
     childOrder: row.childOrder,
     isFavorite: row.isFavorite,
     viewStyle: row.viewStyle === 'board' ? 'board' : 'list',
+    description: row.description,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     archivedAt: row.archivedAt,
@@ -95,14 +96,15 @@ export function restoreProjectBundles(bundles: ProjectBundle[]): void {
         .prepare(
           `INSERT INTO projects (
              id, name, color, parent_id, child_order, is_favorite, view_style,
-             created_at, updated_at, deleted_at, archived_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             description, created_at, updated_at, deleted_at, archived_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET
              name = excluded.name,
              color = excluded.color,
              parent_id = excluded.parent_id,
              child_order = excluded.child_order,
              is_favorite = excluded.is_favorite,
+             description = excluded.description,
              -- List/board is not undoable (E17d): an undo keeps the current one.
              created_at = excluded.created_at,
              updated_at = excluded.updated_at,
@@ -117,6 +119,8 @@ export function restoreProjectBundles(bundles: ProjectBundle[]): void {
           project.childOrder,
           project.isFavorite ? 1 : 0,
           project.viewStyle,
+          // Snapshots from before v20 have no description (plan E55).
+          project.description ?? '',
           project.createdAt,
           project.updatedAt,
           project.deletedAt,

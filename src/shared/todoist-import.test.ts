@@ -339,3 +339,18 @@ describe('nomes do backup .zip do Todoist (E57)', () => {
     expect(merged.warnings).toContainEqual({ code: 'inboxSections', count: 1 })
   })
 })
+
+describe('descrição do projeto no JSON do Todoist (E55)', () => {
+  it('traz a descrição do projeto, e vazia quando falta', () => {
+    const data = parseTodoistJson(
+      JSON.stringify({
+        projects: [
+          { id: '1', name: 'Com', color: 'blue', description: 'Metas do trimestre' },
+          { id: '2', name: 'Sem', color: 'red' }
+        ],
+        items: [{ id: 'a', content: 'Tarefa', project_id: '1' }]
+      })
+    )
+    expect(data.projects.map((project) => project.description)).toEqual(['Metas do trimestre', ''])
+  })
+})

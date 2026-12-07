@@ -134,7 +134,8 @@ export function applyTodoistImport(data: TodoistImportData, options: { targetPro
           name: project.name,
           color: project.color,
           parentId: parent ? (projectIdByKey.get(parent.key) ?? null) : null,
-          viewStyle: project.viewStyle ?? 'list'
+          viewStyle: project.viewStyle ?? 'list',
+          description: project.description ?? ''
         })
         if (project.isFavorite) updateProject({ id: created.id, isFavorite: true })
         projectIdByKey.set(project.key, created.id)

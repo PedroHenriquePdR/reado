@@ -375,7 +375,7 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 Em andamento na branch `release/v0.11.0`.
 
 - [x] Importar o backup .zip do Todoist (E57)
-- [ ] Projeto como no original (E55): caminho, descrição (migração v20) e "Inspire-se"
+- [x] Projeto como no original (E55): caminho, descrição (migração v20) e "Inspire-se"
 - [ ] Relatórios como no original (E56)
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 

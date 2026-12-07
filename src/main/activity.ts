@@ -96,7 +96,7 @@ function projectEvents(payload: Record_): ActivityDraft[] {
     let type = lifecycle(b, a, { deleted: 'deletedAt', archived: 'archivedAt' })
     if (!type && b && a) {
       if (!same(b.parentId, a.parentId)) type = 'moved'
-      else if (!same(b.name, a.name) || !same(b.color, a.color) || !same(b.viewStyle, a.viewStyle)) type = 'updated'
+      else if (!same(b.name, a.name) || !same(b.color, a.color) || !same(b.viewStyle, a.viewStyle) || !same(b.description, a.description)) type = 'updated'
     }
     if (!type) continue
     const record = a ?? b!

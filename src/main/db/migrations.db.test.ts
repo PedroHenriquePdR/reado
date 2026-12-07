@@ -106,6 +106,10 @@ describe('migração de um banco v7 até a última versão (E37k)', () => {
       (db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table', 'index') AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as Array<{ name: string }>).map(
         (row) => row.name
       )
+    // v20 (E55): projects get an empty description.
+    const descriptions = connection.prepare('SELECT description FROM projects').all() as Array<{ description: string }>
+    expect(descriptions.length).toBeGreaterThan(0)
+    expect(descriptions.every((row) => row.description === '')).toBe(true)
     expect(names(connection)).toEqual(names(fresh))
     for (const name of names(fresh)) {
       if (fresh.prepare("SELECT type FROM sqlite_master WHERE name = ?").pluck().get(name) !== 'table') continue

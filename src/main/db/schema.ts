@@ -8,6 +8,7 @@ export const projects = sqliteTable('projects', {
   childOrder: real('child_order').notNull().default(0),
   isFavorite: integer('is_favorite', { mode: 'boolean' }).notNull().default(false),
   viewStyle: text('view_style').notNull().default('list'),
+  description: text('description').notNull().default(''),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
   deletedAt: text('deleted_at'),

@@ -1,0 +1,38 @@
+/* Under the project title, aligned with its text (plan E55). */
+.text,
+.placeholder,
+.field {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  margin: 2px 0 6px -4px;
+  padding: 3px 4px;
+  border-radius: 5px;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+.text {
+  color: var(--text-soft);
+}
+
+.placeholder {
+  color: var(--text-muted);
+}
+
+.text:hover,
+.placeholder:hover {
+  background: var(--bg-hover);
+}
+
+.field {
+  border: 1px solid var(--border);
+  outline: none;
+  resize: vertical;
+  background: var(--bg-input);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}

@@ -260,7 +260,8 @@ export const projectCreateSchema = z
     name: nameText,
     color: color.optional(),
     parentId: nullableId,
-    viewStyle: z.enum(['list', 'board']).optional()
+    viewStyle: z.enum(['list', 'board']).optional(),
+    description: z.string().max(LIMITS.projectDescription).optional()
   })
   .strict()
 
@@ -272,6 +273,7 @@ export const projectUpdateSchema = z
     parentId: nullableId,
     isFavorite: z.boolean().optional(),
     viewStyle: z.enum(['list', 'board']).optional(),
+    description: z.string().max(LIMITS.projectDescription).optional(),
     childOrder: order.optional()
   })
   .strict()
@@ -385,7 +387,8 @@ export const templateCreateFromProjectSchema = z
 export const templateCreateProjectSchema = z
   .object({
     templateId: id,
-    name: nameText
+    name: nameText,
+    projectId: id.optional()
   })
   .strict()
 

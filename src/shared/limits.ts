@@ -8,6 +8,7 @@ export const LIMITS = {
   taskContent: 2_000,
   /** The original: 16,383; the ReaDo keeps 20,000. */
   taskDescription: 20_000,
+  projectDescription: 20_000,
   /** Project, section, label, filter and template names (the original: 60–120). */
   name: 200,
   filterQuery: 1_024,

@@ -33,10 +33,10 @@ export function duplicateProject(id: string): Project {
     const copyId = newId()
     connection
       .prepare(
-        `INSERT INTO projects (id, name, color, parent_id, child_order, is_favorite, view_style, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)`
+        `INSERT INTO projects (id, name, color, parent_id, child_order, is_favorite, view_style, description, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`
       )
-      .run(copyId, `Cópia de ${source.name}`, source.color, source.parentId, order, source.viewStyle, timestamp, timestamp)
+      .run(copyId, `Cópia de ${source.name}`, source.color, source.parentId, order, source.viewStyle, source.description, timestamp, timestamp)
     const snapshot = getProjectSnapshot(copyId)
     logChange(connection, 'project', copyId, 'create', {
       undoable: true,
