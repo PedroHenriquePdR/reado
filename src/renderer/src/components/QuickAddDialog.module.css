@@ -5,17 +5,18 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 14vh 24px 24px;
-  background: rgba(0, 0, 0, 0.34);
+  /* As the original: no dimming; the card sits at the top of the list. */
+  padding: 112px 24px 24px;
+  background: transparent;
   animation: fadeIn 120ms ease-out;
 }
 
 html[data-theme='dark'] .overlay {
-  background: rgba(0, 0, 0, 0.55);
+  background: transparent;
 }
 
 .dialog {
-  width: min(680px, 100%);
+  width: min(580px, 100%);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -26,10 +27,10 @@ html[data-theme='dark'] .overlay {
 
 .inputRow {
   display: flex;
-  min-height: 58px;
+  min-height: 62px;
   align-items: center;
   gap: 10px;
-  padding: 0 17px;
+  padding: 0 14px;
 }
 
 .plus {
@@ -40,7 +41,7 @@ html[data-theme='dark'] .overlay {
 .input {
   min-width: 0;
   flex: 1;
-  height: 56px;
+  height: 52px;
   border: 0;
   outline: none;
   background: transparent;
@@ -60,7 +61,7 @@ html[data-theme='dark'] .overlay {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  padding: 0 17px 13px 47px;
+  padding: 0;
 }
 
 .chip {
@@ -172,4 +173,68 @@ html[data-theme='dark'] .overlay {
   border-radius: 5px;
   color: var(--text-muted);
   font-size: 11.5px;
+}
+
+/* The original's compact quick add: × and a round red ↑ on the right. */
+.plus {
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+}
+
+.chipsRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 12px;
+}
+
+.chipsRow .preview {
+  flex: 1;
+  min-width: 0;
+}
+
+.controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.close {
+  display: flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.close:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.send {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--accent-solid);
+  color: var(--accent-contrast);
+}
+
+.send:hover:not(:disabled) {
+  background: var(--accent-solid-hover);
+}
+
+.send:disabled {
+  opacity: 0.55;
+  cursor: default;
 }

@@ -86,6 +86,7 @@ export const COMMANDS = [
   { id: 'goCompleted', scope: 'global', bindings: [{ after: 'g', key: 'c' }], label: 'commands.goCompleted', group: 'navigate', palette: true },
   { id: 'goProject', scope: 'global', bindings: [{ after: 'g', key: 'p' }], label: 'commands.goProjectPicker', group: 'navigate', palette: true },
   { id: 'goSection', scope: 'global', bindings: [{ after: 'g', key: '/' }], label: 'commands.goSectionPicker', group: 'navigate', palette: true },
+  { id: 'goFiltersLabels', scope: 'global', bindings: [{ after: 'g', key: 'v' }], label: 'commands.goFiltersLabels', group: 'navigate', palette: true },
   { id: 'goLabel', scope: 'global', bindings: [{ after: 'g', key: 'l' }], label: 'commands.goLabelPicker', group: 'navigate', palette: true },
   { id: 'openInProject', scope: 'task', bindings: [{ key: 'g', shift: true }], label: 'commands.openInProject', group: 'navigate', palette: true },
   { id: 'goProductivity', scope: 'global', bindings: [{ after: 'o', key: 'p' }], label: 'commands.goProductivity', group: 'navigate', palette: true },

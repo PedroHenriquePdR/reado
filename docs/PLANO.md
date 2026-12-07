@@ -921,6 +921,37 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 - **g.** Menu da bandeja como o do original no Linux: Mostrar o ReaDo, Adicionar tarefa (já existe), tarefas de hoje (título truncado em 50 caracteres, com ícone por prioridade), atalhos para Entrada, Hoje, Em breve e Concluídas, Favoritos, Preferências, "Manter na bandeja" e Sair; textos pelo catálogo.
 - T: unit (montagem do menu e da bandeja a partir do estado; `.desktop` gerado), E2E (zoom persiste; `Alt+←` volta; menu da aplicação presente no Linux) e M7 (autostart no Linux e no Windows; bandeja no Windows).
 
+**E52 — Barra lateral e navegação do original** · v0.10.0
+- Comparação de 06/12/2026 com o Todoist 9.37 instalado (cópia do perfil, só navegar). As visões fixas do original são Buscar, Entrada, Hoje, Em breve, Filtros e Etiquetas e Relatórios.
+- **Decisão do Pedro (06/12/2026, "Igual ao original"):** a lista fixa do ReaDo passa a ser essa.
+  - Produtividade e Arquivados saem da lista fixa e continuam acessíveis: Produtividade pelo menu de Relatórios e pela paleta; Arquivados pelo menu "···" de "Meus projetos" ("Projetos arquivados").
+- **a.** Buscar como item da lista (abre a busca); "Caixa de entrada" vira "Entrada" no pt-BR, como no original (o en continua "Inbox").
+- **b.** "Relatórios" é a visão de Atividade do ReaDo (E25e), com o título-menu dos relatórios; `g a` continua levando a ela.
+- **c.** `sidebarHidden` (E50d) passa a valer para as visões novas; valores antigos (`productivity`, `archive`) são ignorados no saneamento.
+- T: unit (saneamento das preferências, ordem da lista) e E2E (cada item abre a visão certa; esconder Relatórios).
+
+**E53 — Visão Filtros e Etiquetas** · v0.10.0
+- Como a do original: "Meus filtros" e "Etiquetas", em grupos recolhíveis, com "+" para criar e a contagem de tarefas de cada um; `g v` abre (saiu do Backlog).
+- T: unit (contagens) e E2E (abrir, criar pelo "+", ir ao filtro).
+
+**E54 — Painel da tarefa em modal de duas colunas** · v0.10.0
+- **Decisão do Pedro (06/12/2026, "Sim, como o original").**
+- Original: modal centralizado.
+  - **Topo:** o projeto, ↑ ↓ para a tarefa anterior e a seguinte, "···" e ×.
+  - **Esquerda:** concluir, título, descrição, subtarefas e o campo de comentar com anexo.
+  - **Direita**, em blocos com "+": Projeto, Data, Prazo, Prioridade, Etiquetas, Lembretes e Local (Local fica fora: lembrete por local está fora do escopo).
+- O conteúdo e as funções do painel atual (E40, E42, E43…) continuam; muda o arranjo.
+- T: E2E (abrir, ↑ ↓, Esc), os E2E do painel atualizados e o passe de axe.
+
+**E55 — Projeto como no original** · v0.11.0 (saiu da v0.10.0, que o Pedro pediu para publicar depois do E54)
+- Caminho "Meus projetos /" no topo, "Adicionar uma descrição" abaixo do título e o rodapé "Inspire-se" quando o projeto está vazio (começar com um modelo; importar de CSV; "Enviar por e-mail" fica fora, por ser da nuvem).
+- **Migração v20:** `projects.description` (checklist de propagação completo: backup, mescla, desfazer, builder).
+- T: db (migração, desfazer), E2E (descrever um projeto).
+
+**E56 — Relatórios como no original** · v0.11.0
+- "Exportar" no topo à direita; chips de filtro (projetos, ação, data) abaixo do título, como no original; o grupo por dia no formato novo ("fev 9 · Segunda-feira 3").
+- T: E2E.
+
 ### Backlog sem release
 
 Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
@@ -934,7 +965,6 @@ Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
 - **Várias janelas** (`Ctrl+Shift+N`, `Ctrl+Alt+Shift+N`).
 - **Palavras-chave de filtro e de datas em outros idiomas** (o original tem 19; o ReaDo, pt e en).
 - **Idioma de datas separado do idioma da interface** (`dateist_lang`).
-- **Visão "Filtros e Etiquetas"** (`g v`) — no ReaDo, filtros e etiquetas ficam só na barra lateral.
 - **Fuso fixo efetivo** — contraria a decisão 17; só se aparecer necessidade real.
 - **"3rd workday" sem recorrência** — não está documentado na ajuda do original.
 
@@ -1941,4 +1971,98 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - Fotos do ReaDo depois do ajuste conferidas: Barra lateral, Tema, Produtividade e Lembretes.
   - **E2E:** o teste do E50 marca a caixa "Arquivados", e o do lembrete de teste usa o novo nome do botão.
 - [x] Release v0.9.0 (06/12/2026), publicada a pedido do mantenedor ("Pode publicar já") com E50, E27a/b, E28, E51, E27c2, E10, o preparo do E3 e o passe de E36/a11y. Sem migração (esquema 19). M7 da v0.9.0 pendente.
-- [ ] Próximo: M7 da v0.9.0 no Windows; depois, o planejamento da próxima release.
+- [x] v0.9.0 publicada; checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.9.0 checksums`, na branch `release/v0.10.0`.
+- [x] Comparação de Hoje, Em breve e Adicionar tarefa com o original depois da v0.9.0, commit `fix: setas de voltar e avançar no topo das visões (E51)`.
+  - **Original** (cópia do perfil, só navegar; as fotos tinham dados da conta e foram apagadas): a barra do topo tem as setas ‹ › de voltar e avançar. No E51d o ReaDo tinha só o teclado e o menu.
+  - **`ViewHistoryArrows`** no começo do cabeçalho das cinco visões (Main, Produtividade, Arquivados, Concluídas e Atividade), desabilitado quando a pilha está vazia; usa os textos `menu.view.back`/`forward`.
+  - **Diferenças anteriores à v0.9.0, não mexidas aqui:** o contador "N tarefas" abaixo do título, a posição do título e o Adicionar tarefa compacto do `q`. Ficam para o planejamento da próxima release.
+  - **E2E:** o teste do E51 usa as setas (avançar e voltar).
+- [x] Título das visões como no original, commit `fix: título das visões como no Todoist`.
+  - **Original** (a foto de Hoje do item anterior): barra do topo só com ‹ › e ações; título grande no começo da lista, com "◯ N tarefas" embaixo.
+  - **`MainView`:** o `titleBlock` (h1 de 26 px com o ícone e `mainView.taskCount`) entra no começo da lista, do quadro e do calendário; o cabeçalho perdeu a borda e ficou com 56 px.
+  - **Dois E2E quebraram, e a causa foi provada com `git stash`** (sem a mudança, os dois passaram):
+    - o arrasto do E23b para o dia +4 caiu na faixa de rolagem automática, porque a lista desceu uns 80 px. Agora vai para o dia +3, como o comentário do teste já previa;
+    - o axe pegou "Amanhã" (`#ad6200`) sobre a linha em hover (`#f2efed`), com contraste de 4,05:1, porque o ponteiro passou a ficar sobre uma linha.
+  - **Achado de contraste:** no hover, as cores de data do tema claro ficam abaixo de 4,5:1 (atrasada 3,97, hoje 4,18, amanhã 4,06; próxima semana 6,62). São as cores do original, e a regra da sessão é ficar idêntico. Por isso ficaram, registradas aqui como divergência do AA que vem do original; mudar é decisão do mantenedor. O axe agora examina o estado de repouso (o ponteiro fora da lista), como sempre examinou até aqui.
+  - **Não reproduzido:** o Adicionar tarefa compacto que o `q` abriu no original ("Nome da tarefa" numa linha só). Não se sabe se ele se expande ao digitar, e testar exigiria digitar no Todoist real, que sincroniza com a conta. Fica para estudo.
+  - **Falha intermitente do E46 na bateria** (passou 5 de 5 sozinho): o resultado da busca ficava ativo por `onMouseEnter`. Com o diálogo aberto sob um ponteiro parado (o último clique foi na lista, que desceu), um `mouseenter` sintético pode trocar o item que o Enter escolhe.
+    - Agora só um movimento real (`onMouseMove`) troca o item ativo. Isso vale também para quem abre a busca com o mouse parado sobre a lista.
+    - É a causa provável, sem reprodução que a prove.
+  - Screenshots refeitas.
+- [x] Adicionar tarefa compacto, como no original, commit `fix: adicionar tarefa compacto, como no Todoist`.
+  - **Estudo** (autorizado: abrir sem confirmar): no original, `q` → digitar "Ler livro amanhã p2" sem Enter → Esc. Nada foi criado; as fotos tinham dados da conta e foram apagadas.
+    - O original é um cartão de ~580 px no topo da coluna, sem escurecer o fundo: "+", "Nome da tarefa", × e um botão vermelho redondo.
+    - Ao digitar, os trechos reconhecidos ficam destacados, e uma linha de chips aparece: projeto, data com ×, prioridade com ×. O botão vira ↑.
+    - Esc com texto pede "Descartar alterações não salvas?" (Cancelar/Descartar).
+  - **`QuickAddDialog`:**
+    - cartão de 580 px a 112 px do topo, com overlay transparente;
+    - sem exemplos e sem rodapé;
+    - controles (× e ↑, com o nome acessível "Adicionar tarefa") na linha do campo quando vazio, ou na linha dos chips quando há texto;
+    - `ConfirmDialog` próprio ("Descartar a tarefa?") ao fechar com texto ou descrição.
+    - O ratchet de i18n caiu de 18 para 15.
+  - **Ainda diferente:** o original mostra sempre o chip do projeto ("Entrada"); o ReaDo, só quando o projeto é digitado. A janela rápida global (`QuickAddWindow`) mantém o formato anterior.
+  - **E41f (intermitente desde a v0.7.0):** com o diálogo novo, falhou de 0 a 2 vezes em 3, na fase "o arrasto pelo teclado terminou".
+    - Uma pilha de camadas exposta só para o teste mostrou que nenhuma camada sobrava.
+    - Hipótese: o Esc sintético que encerra o arrasto ia aninhado dentro do evento do Space, e às vezes o dnd-kit não o processava. Agora ele vai depois (`setTimeout`), junto com o soltar.
+    - Resultado: 10 de 10. É evidência, não prova.
+  - **E2E:** o E28b confirma o descarte. Screenshots refeitas.
+  - **Bateria:** na primeira suíte, o E41e falhou uma vez com dois menus "Ações do projeto" abertos ao mesmo tempo depois da tecla `w`. Sozinho passou 5 de 5, e a suíte repetida passou 106 de 106. A causa não foi investigada; fica registrada como intermitente.
+- [x] Destino no Adicionar tarefa, janela rápida e menus, commit `fix: destino no adicionar tarefa, janela rápida e menus`.
+  - **Chip de destino primeiro**, com a Caixa de entrada por padrão (ícone e `sidebar.inbox`), como o "Entrada" do original. Vale no diálogo, no compositor da lista e na janela rápida.
+  - **`QuickAddWindow`:** os mesmos controles (× e ↑), sem exemplos nem rodapé; o "+" igual ao do diálogo. A barra de arrastar ficou, porque a janela não tem moldura. O formato da janela global do original não foi visto (seria preciso acionar o atalho no Todoist real). Foto conferida: destino, data e prioridade, com × e ↑. Ratchet de i18n: 12.
+  - **E41e intermitente** (dois menus "Ações do projeto"): o item "Ações do projeto" do menu do projeto abre um submenu com o mesmo nome. O `Menu` ativava o item e abria o submenu no `mouseenter`; com o ponteiro parado onde o menu abre pela tecla `w`, um `mouseenter` sintético abria o submenu.
+    - Agora só `mouseMove` ativa um item, a mesma correção da busca. É a causa provável, sem reprodução isolada.
+    - Os testes de menu passaram 3 de 3.
+  - **Bateria:** na primeira suíte, o teste de subtarefas (arrasto horizontal, sensível no WSLg segundo o DESENVOLVIMENTO) falhou uma vez. Sozinho passou 5 de 5, e a suíte repetida passou 106 de 106.
+  - **Removível (não apaguei):** as classes `.examples`, `.footer` e `.hint` do `QuickAddWindow.module.css` e as chaves `quickAddText.example*`, `enterAdds`, `escCloses` e `add` ficaram sem uso.
+- [x] Títulos dos dias como no original, commit `fix: títulos dos dias como no Todoist`.
+  - **Original** (cópia do perfil, só navegar e rolar; as fotos tinham dados da conta e foram apagadas): em Hoje, "Atrasada" e "dez 6 · Hoje · Domingo"; em Em breve, "dez 12 · Sábado".
+    - O formato do E23g ("Amanhã · 5 dez") vinha do estudo anterior e não bate com o app instalado.
+  - **`formatGroupTitle`:** "mês dia[ ano] · [Hoje|Amanhã|Ontem ·] dia da semana", com o mês primeiro nos dois idiomas ("Dec 6 · Today · Sunday").
+    - O grupo de hoje da visão Hoje usa o mesmo título; `views.overdue` virou "Atrasada"/"Overdue".
+    - **Suposição:** o formato com outro ano ("jan 15 2027 · Sexta-feira") não foi visto no original.
+  - **Testes:** unit de `format`, `locale` e `selectors` (vermelhos antes); o E2E do E23g e o de idioma, com os títulos novos.
+  - **Janela rápida do original:** o link `todoist://openquickadd` foi tratado (log: "Handling application deeplink immediately"), mas a janela não aparece como página no CDP. Fotografar a tela inteira mostraria o desktop do usuário, então a comparação dela ficou sem prova.
+- [x] Comparação de telas autorizada pelo Pedro (06/12/2026: "Foto da tela inteira" e "Comparar todas as telas").
+  - **Janela rápida global do original:** no pacote, `T = ["win32","darwin"].includes(process.platform)`. No Linux o original não tem janela rápida global: o `openQuickAdd` não faz nada, a bandeja não tem "Adicionar tarefa" e Preferências → Desktop só tem "Mostrar / Ocultar".
+    - Por isso a comparação dela fica para o Windows (M7). A foto da tela inteira não ajudaria: esta sessão Wayland não tem ferramenta de captura.
+    - O ReaDo mantém a adição rápida global no Linux (decisão do E27a), agora registrada como diferença do original nesta plataforma.
+  - **Fotos** (só navegar e abrir; apagadas depois): Relatórios, Filtros e Etiquetas, um projeto vazio e o painel de uma tarefa. As diferenças viraram as etapas E52–E56 da v0.10.0, com duas decisões do Pedro (barra lateral igual à do original; painel em modal de duas colunas).
+- [x] E53, commit `feat: visão Filtros e Etiquetas (E53)`. Feito antes do E52, porque o item novo da barra lateral aponta para ela.
+  - `FiltersLabelsView` (tipo `filtersLabels`): título, dois grupos recolhíveis com "+" (o `FilterDialog` e o `InlineNameForm` da barra lateral) e as contagens calculadas como na barra lateral (`runFilter` e `computeCounts`).
+  - `g v` (`goFiltersLabels`) também na paleta.
+  - Foto comparada com a do original: mesma estrutura (título, grupos, "+", ícones de gota e etiqueta, contagem à direita).
+  - E2E: `g v`, criar etiqueta pelo "+", ir à etiqueta.
+- [x] E52, commit `feat: barra lateral como a do Todoist (E52)`.
+  - **`SIDEBAR_VIEWS`:** `inbox`, `today`, `upcoming`, `filtersLabels` e `reports`. O saneamento do `getSettings` já descarta os valores antigos (`productivity`, `archive`).
+  - **Barra lateral:**
+    - "Buscar" (sem opção de esconder, como no original), "Filtros e Etiquetas" (E53) e "Relatórios" (a Atividade sem projeto);
+    - o botão "Projetos arquivados" no cabeçalho de Projetos;
+    - Produtividade no menu do título de Relatórios, depois de um divisor.
+  - **"Caixa de entrada" → "Entrada"** no pt-BR (9 textos do catálogo, 19 dos E2E e o script de screenshots). O filtro aceita `entrada` além dos nomes antigos. O título da Atividade virou "Relatórios"/"Reports".
+  - **E2E:**
+    - helper `openProductivity`;
+    - os testes que usavam a navegação antiga foram ajustados (Produtividade, Arquivados, "Atividade", a lista do smoke em inglês);
+    - o do "…" do projeto passou a aceitar o menu acima da linha, porque a linha desceu e o menu é deslocado para caber;
+    - 1 novo: a ordem da lista, Buscar, Relatórios, Produtividade pelo menu e arquivados pelo cabeçalho.
+  - Screenshots refeitas; a foto da Entrada conferida.
+  - **Bateria:**
+    - os testes de unidade da bandeja e dos seletores, e o de desempenho, que clicava em Produtividade na navegação, foram ajustados;
+    - o desempenho continua no orçamento, mas as linhas renderizadas no início subiram de 60 para 140, e os nós do DOM de 2.924 para 4.986, desde a v0.9.0. Provavelmente é o título dentro da área rolável mexendo na janela de virtualização. Investigar no passe E36 da v0.10.0.
+- [x] E54, commit `feat: painel da tarefa como o do Todoist (E54)`.
+  - **`TaskDetailPanel`, mesmo conteúdo, arranjo novo:**
+    - `Dialog` centralizado (864 × 772 px no máximo) com o corpo em grade de duas colunas (`.main` e `.side`, a direita em tom de barra lateral);
+    - a caixa de concluir ao lado do título; o rodapé saiu, e "Criada em" foi para o fim da coluna direita.
+  - **Topo:**
+    - o projeto (ou a Entrada);
+    - ↑ ↓ pela ordem visível da lista (os `[data-task-id]` da região da visão), desabilitados nas pontas;
+    - "···" (`Menu`) com Excluir, e ×.
+  - **Campos na ordem do original:** Projeto (e Seção), Data, Repetir, Prazo, Prioridade, Etiquetas, Lembretes. Cada um com o rótulo em cima, o valor embaixo e uma linha entre eles. "Vencimento" virou "Data"/"Date".
+  - **Diferença mantida:** "Local" não entra (lembrete por local está fora do escopo).
+  - **Testes:**
+    - os 107 E2E anteriores passaram sem mudança;
+    - 1 novo: ↑ ↓ (desabilitado na primeira tarefa), ordem dos campos e Excluir pelo "···".
+    - O nome "Segunda E54" virou data no parser, o que é correto; o teste usa "Alfa"/"Beta".
+  - Foto do painel conferida (screenshots refeitas).
+- [x] Preparo da release v0.10.0 a pedido do Pedro ("Quando acabar essta etapa, prepare para publicar a v.0.10", durante o E54): versão 0.10.0, notas, README, MILESTONES, matriz e screenshots. E55 e E56 passaram para a v0.11.0. Mesclar, criar a tag e publicar continuam só com o OK.
+- [ ] Próximo: OK do Pedro para publicar a v0.10.0; depois E55 e E56 (v0.11.0); M7 das v0.9.0 e v0.10.0 (Pedro).

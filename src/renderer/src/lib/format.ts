@@ -1,7 +1,7 @@
 import { formatDateKey, parseDateKey } from '@shared/date'
 import { isOverdue, taskDueDateKey } from '@shared/due'
 import type { Task } from '@shared/types'
-import { intlLocale, uiLanguage, uiT } from './locale'
+import { intlLocale, uiT } from './locale'
 
 export type DueTone = 'overdue' | 'today' | 'tomorrow' | 'nextWeek' | 'future' | 'muted'
 
@@ -131,9 +131,9 @@ function calendarDaysBetween(fromKey: string, toKey: string): number {
 
 
 /**
- * Title of a day group, as in the original (plan E23g): "Hoje · 4 dez",
- * "Amanhã · 5 dez", "Segunda-feira · 7 dez"; the year only when it is not
- * this year ("Sexta-feira · 15 jan 2027").
+ * Title of a day group, as the installed original (checked after v0.9.0):
+ * "dez 12 · Sábado", and "dez 6 · Hoje · Domingo" for today (also Amanhã and
+ * Ontem); the year only when it is not this year ("jan 15 2027 · Sexta-feira").
  */
 export function formatGroupTitle(dateKey: string, todayKey: string): string {
   const date = parseDateKey(dateKey)
@@ -141,19 +141,14 @@ export function formatGroupTitle(dateKey: string, todayKey: string): string {
   const diff = Math.round((date.getTime() - today.getTime()) / 86_400_000)
   const t = uiT()
   const { monthShort, weekdayLong } = formatters()
-  const label =
-    diff === 0
-      ? t('dates.today')
-      : diff === 1
-        ? t('dates.tomorrow')
-        : diff === -1
-          ? t('dates.yesterday')
-          : capitalize(weekdayLong.format(date))
+  const relative =
+    diff === 0 ? t('dates.today') : diff === 1 ? t('dates.tomorrow') : diff === -1 ? t('dates.yesterday') : null
+  const weekday = capitalize(weekdayLong.format(date))
   const month = monthShort.format(date).replace('.', '')
   const year = date.getFullYear() !== today.getFullYear() ? ` ${date.getFullYear()}` : ''
-  // "4 dez" in Portuguese, "Dec 4" in English.
-  const day = uiLanguage() === 'en' ? `${month} ${date.getDate()}` : `${date.getDate()} ${month}`
-  return `${label} · ${day}${year}`
+  // The month first in both languages, as the original ("dez 6", "Dec 6").
+  const day = `${month} ${date.getDate()}${year}`
+  return relative ? `${day} · ${relative} · ${weekday}` : `${day} · ${weekday}`
 }
 
 export function formatShortDate(dateKey: string): string {

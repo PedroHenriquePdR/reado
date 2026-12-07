@@ -34,7 +34,7 @@ describe('menu da bandeja (E51g)', () => {
       'Abrir o ReaDo',
       'Adicionar tarefa',
       'separator',
-      'Caixa de entrada',
+      'Entrada',
       'Hoje',
       'Em breve',
       'Concluídas',
@@ -70,7 +70,7 @@ describe('menu da bandeja (E51g)', () => {
     expect(labels.filter((label) => label?.startsWith('Tarefa '))).toHaveLength(10)
     expect(labels).toContain('Ver todas (13)')
     expect(labels).not.toContain('Em breve')
-    expect(labels).not.toContain('Caixa de entrada')
+    expect(labels).not.toContain('Entrada')
   })
 
   it('título cortado em 50 caracteres numa fronteira de palavra, como no original', () => {

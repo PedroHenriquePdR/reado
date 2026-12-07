@@ -1,3 +1,4 @@
+import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Archive, RotateCcw, Trash2 } from 'lucide-react'
 import { colorVar } from '../lib/colors'
@@ -35,6 +36,7 @@ export function ArchiveView(): React.JSX.Element {
     <div className={styles.view}>
       <header className={styles.header}>
         <div className={styles.titleWrap}>
+          <ViewHistoryArrows />
           <span className={styles.titleIcon}>
             <Archive size={20} />
           </span>

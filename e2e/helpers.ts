@@ -49,7 +49,7 @@ function appEnv(language?: string): Record<string, string> {
  * the view heading is not yet, plan E27c2).
  */
 const MAIN_NAVIGATION: Record<string, string> = { 'pt-BR': 'Navegação principal', en: 'Main navigation' }
-const INBOX_TITLE: Record<string, string> = { 'pt-BR': 'Caixa de entrada', en: 'Inbox' }
+const INBOX_TITLE: Record<string, string> = { 'pt-BR': 'Entrada', en: 'Inbox' }
 
 export interface LaunchOptions {
   /** Interface language (READO_LANGUAGE); default pt-BR, the suite's language. */
@@ -299,4 +299,14 @@ export async function openPreferences(page: Page, section?: string): Promise<Loc
       .click()
   }
   return preferences
+}
+
+/**
+ * Productivity, out of the fixed views since plan E52: Relatórios, then its
+ * title menu, then Produtividade.
+ */
+export async function openProductivity(page: Page): Promise<void> {
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Relatórios/ }).click()
+  await page.getByRole('heading', { level: 1 }).getByRole('button').first().click()
+  await page.getByRole('menuitem', { name: 'Produtividade' }).click()
 }

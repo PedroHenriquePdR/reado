@@ -1,21 +1,6 @@
+import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Activity,
-  Archive,
-  Check,
-  ArchiveRestore,
-  CheckCircle2,
-  ChevronDown,
-  CircleArrowRight,
-  Download,
-  Hash,
-  Inbox,
-  MinusCircle,
-  PlusCircle,
-  RefreshCw,
-  X,
-  XCircle
-} from 'lucide-react'
+import { Activity, Archive, ArchiveRestore, Check, CheckCircle2, ChevronDown, CircleArrowRight, Download, Hash, Inbox, MinusCircle, PlusCircle, RefreshCw, TrendingUp, X, XCircle } from 'lucide-react'
 import { addDays, formatDateKey, parseDateKey } from '@shared/date'
 import type { ActivityEvent, ActivityEventType, ActivityKind } from '@shared/types'
 import { ACTIVITY_FILTER_GROUPS, ACTIVITY_PRESETS, activityMarkdown, groupActivityByDay, presetOf, type ActivityRange } from '../lib/activityView'
@@ -76,6 +61,7 @@ export function EventSentence({ item }: { item: ActivityEvent }): React.JSX.Elem
  */
 export function ActivityView({ projectId: initialProject }: { projectId?: string }): React.JSX.Element {
   const t = useT()
+  const setActiveView = useAppStore((state) => state.setActiveView)
   const projects = useAppStore((state) => state.projects)
   const notify = useAppStore((state) => state.notify)
   const historySeq = useAppStore((state) => state.history.undoSeq)
@@ -160,6 +146,7 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
     <div className={completed.view}>
       <header className={completed.header}>
         <div className={styles.titleRow}>
+          <ViewHistoryArrows />
           <h1 className={completed.title}>
             <Activity size={22} aria-hidden />
             {/* The original's title is a menu of ready-made reports. */}
@@ -182,15 +169,25 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
             onClose={() => setReportOpen(false)}
             anchorRef={reportRef}
             label={t('activity.reports')}
-            items={ACTIVITY_PRESETS.map((preset) => ({
-              id: preset.id,
-              label: t(`activity.presets.${preset.id}` as never),
-              icon: presetOf(kinds, range) === preset.id ? <Check size={14} /> : <span style={{ width: 14 }} />,
-              onSelect: () => {
-                setKinds(preset.kinds)
-                setRange(preset.range)
+            items={[
+              ...ACTIVITY_PRESETS.map((preset) => ({
+                id: preset.id,
+                label: t(`activity.presets.${preset.id}` as never),
+                icon: presetOf(kinds, range) === preset.id ? <Check size={14} /> : <span style={{ width: 14 }} />,
+                onSelect: () => {
+                  setKinds(preset.kinds)
+                  setRange(preset.range)
+                }
+              })),
+              // Productivity, out of the fixed views since plan E52.
+              { id: 'separator', separator: true, label: '' },
+              {
+                id: 'productivity',
+                label: t('sidebar.productivity'),
+                icon: <TrendingUp size={14} />,
+                onSelect: () => setActiveView({ type: 'productivity' })
               }
-            }))}
+            ]}
           />
           <button type="button" className={styles.export} onClick={() => void exportMarkdown()}>
             <Download size={15} aria-hidden />

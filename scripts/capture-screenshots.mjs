@@ -366,9 +366,9 @@ try {
   // The app opens on its start page (Today since plan E50c): to the Inbox.
   await page
     .getByRole('navigation', { name: 'Navegação principal' })
-    .getByRole('button', { name: /^Caixa de entrada/ })
+    .getByRole('button', { name: /^Entrada/ })
     .click()
-  await page.getByRole('heading', { name: 'Caixa de entrada', exact: true }).waitFor()
+  await page.getByRole('heading', { name: 'Entrada', exact: true }).waitFor()
   await app.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows()[0]
     window?.setSize(1440, 900)
@@ -394,13 +394,16 @@ try {
   await page.waitForTimeout(350)
   await shot('03-board.png')
 
-  await nav.getByRole('button', { name: /^Caixa de entrada/ }).click()
+  await nav.getByRole('button', { name: /^Entrada/ }).click()
   await page.getByText('Revisar proposta do cliente', { exact: true }).click()
   await page.waitForTimeout(300)
   await shot('04-task-detail.png')
   await page.getByRole('button', { name: 'Fechar detalhes' }).click()
 
-  await nav.getByRole('button', { name: 'Produtividade' }).click()
+  // Out of the fixed views since plan E52: Relatórios, its title menu.
+  await nav.getByRole('button', { name: /^Relatórios/ }).click()
+  await page.getByRole('heading', { level: 1 }).getByRole('button').first().click()
+  await page.getByRole('menuitem', { name: 'Produtividade' }).click()
   await page.waitForTimeout(300)
   await shot('05-productivity.png')
 
@@ -420,7 +423,7 @@ try {
   await shot('07-updates.png')
   await page.keyboard.press('Escape')
 
-  await nav.getByRole('button', { name: /^Caixa de entrada/ }).click()
+  await nav.getByRole('button', { name: /^Entrada/ }).click()
   await page.keyboard.press('q')
   const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
   await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill(

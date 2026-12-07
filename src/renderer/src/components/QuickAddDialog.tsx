@@ -1,7 +1,7 @@
 import { LIMITS } from '@shared/limits'
 import { LimitCounter } from './LimitCounter'
 import { useState } from 'react'
-import { Paperclip, Plus } from 'lucide-react'
+import { ArrowUp, Paperclip, Plus, X } from 'lucide-react'
 import { useT } from '../lib/useT'
 import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
@@ -12,6 +12,7 @@ import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
 import { usePasteLines } from './QuickAddPaste'
 import { useTriggerPicker } from './QuickAddPicker'
 import { QuickAddPreview } from './QuickAddPreview'
+import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
 import styles from './QuickAddDialog.module.css'
 
@@ -33,6 +34,7 @@ export function QuickAddDialog(): React.JSX.Element {
     })
   })
   const [busy, setBusy] = useState(false)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const t = useT()
 
   const submit = async (): Promise<void> => {
@@ -43,10 +45,34 @@ export function QuickAddDialog(): React.JSX.Element {
     if (task) closeQuickAdd()
   }
 
+  // As the original: closing with text asks before throwing it away.
+  const requestClose = (): void => {
+    if (value.trim() || quickAdd.description) setConfirmDiscard(true)
+    else closeQuickAdd()
+  }
+
+  const controls = (
+    <span className={styles.controls}>
+      <button type="button" className={styles.close} onClick={requestClose} aria-label={t('common.cancel')}>
+        <X size={18} aria-hidden />
+      </button>
+      <button
+        type="submit"
+        className={styles.send}
+        disabled={busy || !parsed.content.trim()}
+        aria-label={t('mainView.addTask')}
+        title={t('mainView.addTask')}
+      >
+        <ArrowUp size={18} aria-hidden />
+      </button>
+    </span>
+  )
+
   return (
+    <>
     <Dialog
       open
-      onClose={closeQuickAdd}
+      onClose={requestClose}
       label={t('mainView.addTask')}
       overlayClassName={styles.overlay}
       className={styles.dialog}
@@ -58,7 +84,7 @@ export function QuickAddDialog(): React.JSX.Element {
         }}
       >
         <div className={styles.inputRow}>
-          <Plus size={20} className={styles.plus} />
+          <Plus size={18} className={styles.plus} aria-hidden />
           <input
             ref={inputRef}
             className={styles.input}
@@ -78,6 +104,7 @@ export function QuickAddDialog(): React.JSX.Element {
             aria-label={t('mainView.addTask')}
           />
           <LimitCounter length={value.length} limit={LIMITS.taskContent} />
+          {value.trim() ? null : controls}
         </div>
         {picker.list}
         {paste.dialog}
@@ -94,43 +121,33 @@ export function QuickAddDialog(): React.JSX.Element {
         ) : null}
 
         {value.trim() ? (
-          <QuickAddPreview
-            parsed={parsed}
-            project={project}
-            now={now}
-            timeFormat={timeFormat}
-            className={styles.preview}
-            onKeepDateInTitle={quickAdd.keepDatesInTitle}
-          />
-        ) : (
-          <div className={styles.examples}>
-            <span>
-              <strong>{t('quickAddText.example1')}</strong>, <strong>{t('quickAddText.example2')}</strong>, <strong>{t('quickAddText.example3')}</strong>
-            </span>
-            <span>
-              <strong>{t('quickAddText.exampleLabel')}</strong> · <strong>p1</strong> · <strong>{t('quickAddText.exampleProject')}</strong>
-            </span>
+          // As the original: the recognized parts as chips, then × and ↑.
+          <div className={styles.chipsRow}>
+            <QuickAddPreview
+              parsed={parsed}
+              project={project}
+              now={now}
+              timeFormat={timeFormat}
+              className={styles.preview}
+              onKeepDateInTitle={quickAdd.keepDatesInTitle}
+            />
+            {controls}
           </div>
-        )}
-
-        <div className={styles.footer}>
-          <span className={styles.hint}>
-            <kbd>Enter</kbd> {t('quickAddText.enterAdds')} · <kbd>Esc</kbd> {t('quickAddText.escCloses')}
-          </span>
-          <div className={styles.actions}>
-            <button type="button" className={styles.cancel} onClick={closeQuickAdd}>
-              {t('common.cancel')}
-            </button>
-            <button
-              type="submit"
-              className={styles.confirm}
-              disabled={busy || !parsed.content.trim()}
-            >
-              {t('mainView.addTask')}
-            </button>
-          </div>
-        </div>
+        ) : null}
       </form>
     </Dialog>
+    <ConfirmDialog
+      open={confirmDiscard}
+      title={t('quickAddText.discardTitle')}
+      description={t('quickAddText.discardDescription')}
+      confirmLabel={t('quickAddText.discard')}
+      danger
+      onCancel={() => setConfirmDiscard(false)}
+      onConfirm={() => {
+        setConfirmDiscard(false)
+        closeQuickAdd()
+      }}
+    />
+    </>
   )
 }

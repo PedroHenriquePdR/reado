@@ -43,14 +43,15 @@ describe('rótulos de data', () => {
     expect(formatDateLabel('2027-01-15', TODAY)).toMatch(/2027/)
   })
 
-  // Plan E23g: "Amanhã · 5 dez", as in the original; the year only when it is another one.
+  // As the installed original (checked after v0.9.0): "dez 12 · Sábado", and
+  // "dez 6 · Hoje · Domingo" for today; the year only when it is another one.
   it.each([
-    ['2026-12-04', 'Hoje · 4 dez'],
-    ['2026-12-05', 'Amanhã · 5 dez'],
-    ['2026-12-03', 'Ontem · 3 dez'],
-    ['2026-12-07', 'Segunda-feira · 7 dez'],
-    ['2027-01-15', 'Sexta-feira · 15 jan 2027'],
-    ['2025-12-31', 'Quarta-feira · 31 dez 2025']
+    ['2026-12-04', 'dez 4 · Hoje · Sexta-feira'],
+    ['2026-12-05', 'dez 5 · Amanhã · Sábado'],
+    ['2026-12-03', 'dez 3 · Ontem · Quinta-feira'],
+    ['2026-12-07', 'dez 7 · Segunda-feira'],
+    ['2027-01-15', 'jan 15 2027 · Sexta-feira'],
+    ['2025-12-31', 'dez 31 2025 · Quarta-feira']
   ])('título de grupo de %s', (dateKey, title) => {
     expect(formatGroupTitle(dateKey, TODAY)).toBe(title)
   })

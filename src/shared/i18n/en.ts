@@ -106,6 +106,7 @@ export const en: Catalog = {
     removeDeadline: 'Remove the deadline',
     quickAddDeadline: 'Set the deadline',
     goCompleted: 'Go to Completed',
+    goFiltersLabels: 'Go to Filters & Labels',
     goActivity: 'Go to Activity',
     importTemplateCsv: 'Import CSV as template',
     then: 'then',
@@ -393,7 +394,7 @@ export const en: Catalog = {
     sectionTasks: { one: '{count} task', other: '{count} tasks' }
   },
   activity: {
-    titleWith: 'Activity: {report}',
+    titleWith: 'Reports: {report}',
     reports: 'Reports',
     presets: {
       all: 'All activity',
@@ -401,7 +402,7 @@ export const en: Catalog = {
       recentlyAdded: 'Recently added tasks',
       recentlyCompleted: 'Recently completed tasks'
     },
-    title: 'Activity',
+    title: 'Reports',
     export: 'Export',
     exported: 'Activity exported',
     empty: 'No activity here.',
@@ -667,6 +668,9 @@ export const en: Catalog = {
     openTask: 'Open'
   },
   sidebar: {
+    filtersLabels: 'Filters & Labels',
+    reports: 'Reports',
+    archivedProjects: 'Archived projects',
     projectActions: 'More actions for {name}',
     open: 'Open the sidebar',
     close: 'Close the sidebar',
@@ -834,6 +838,13 @@ export const en: Catalog = {
     ptBR: 'Português (Brasil)',
     en: 'English'
   },
+  filtersLabels: {
+    title: 'Filters & Labels',
+    myFilters: 'My filters',
+    labels: 'Labels',
+    noFilters: 'No filters yet.',
+    noLabels: 'No labels yet.'
+  },
   dates: {
     today: 'Today',
     tomorrow: 'Tomorrow',
@@ -888,6 +899,9 @@ export const en: Catalog = {
     invalid: 'ReaDo link not recognized.'
   },
   taskPanel: {
+    previous: 'Previous task',
+    next: 'Next task',
+    more: 'More actions',
     title: 'Task details',
     task: 'Task',
     close: 'Close details',
@@ -927,6 +941,7 @@ export const en: Catalog = {
     invalidReminderDate: 'Invalid reminder date'
   },
   mainView: {
+    taskCount: { one: '{count} task', other: '{count} tasks' },
     undo: 'Undo',
     undoTitle: 'Undo (Ctrl+Z)',
     redo: 'Redo',
@@ -1060,6 +1075,9 @@ export const en: Catalog = {
     apply: 'Apply'
   },
   quickAddText: {
+    discardTitle: 'Discard the task?',
+    discardDescription: 'What you typed will be lost.',
+    discard: 'Discard',
     placeholder: 'Add a task… e.g. Review proposal tomorrow at 3pm @work p1 #Projects',
     windowPlaceholder: 'Add a task… tomorrow at 10am @work p1 #Project',
     example1: 'tomorrow',

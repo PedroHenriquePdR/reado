@@ -245,8 +245,11 @@ function MenuList({
               aria-haspopup={entry.items ? 'menu' : undefined}
               aria-expanded={entry.items ? submenu === index : undefined}
               className={clsx(styles.item, entry.danger && styles.danger)}
-              onMouseEnter={() => {
+              // Only a real move: a menu opened by a key under a resting
+              // pointer must keep the keyboard's item and open no submenu.
+              onMouseMove={() => {
                 if (entry.separator || entry.disabled) return
+                if (active === index && submenu === (entry.items ? index : null)) return
                 setActive(index)
                 setSubmenu(entry.items ? index : null)
               }}

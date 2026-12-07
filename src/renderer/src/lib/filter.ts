@@ -630,7 +630,7 @@ const KEYWORD_MATCHERS: Record<FilterKeyword, Matcher> = {
   uncompletable: (task) => isUncompletable(task.content)
 }
 
-const INBOX_NAMES = new Set(['inbox', 'caixa de entrada', 'caixa-de-entrada', 'caixa_de_entrada'])
+const INBOX_NAMES = new Set(['inbox', 'entrada', 'caixa de entrada', 'caixa-de-entrada', 'caixa_de_entrada'])
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/
 const NEVER: Matcher = () => false
 

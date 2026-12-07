@@ -342,7 +342,7 @@ function buildBaseViewData(
       })
     }
     if (!grouped && today.length > 0) {
-      groups.push({ id: 'today', title: uiT()('sidebar.today'), tasks: buildTaskTree(today, compare), dueDate: todayKey })
+      groups.push({ id: 'today', title: formatGroupTitle(todayKey, todayKey), tasks: buildTaskTree(today, compare), dueDate: todayKey })
     }
 
     return {

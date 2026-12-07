@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { ArrowUp, Plus, X } from 'lucide-react'
 import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
 import { useQuickAdd } from '../lib/useQuickAdd'
@@ -101,32 +101,32 @@ export function QuickAddWindow(): React.JSX.Element {
         {paste.dialog}
         <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
 
-        {value.trim() ? (
-          <QuickAddPreview
-            parsed={parsed}
-            project={project}
-            now={now}
-            timeFormat={timeFormat}
-            className={styles.preview}
-            onKeepDateInTitle={quickAdd.keepDatesInTitle}
-          />
-        ) : (
-          <div className={styles.examples}>
-            <span>
-              <strong>{t('quickAddText.example1')}</strong> · <strong>{t('quickAddText.example2')}</strong> · <strong>{t('quickAddText.example3')}</strong>
-            </span>
-            <span>
-              <strong>{t('quickAddText.exampleLabel')}</strong> · <strong>p1</strong> · <strong>{t('quickAddText.exampleProject')}</strong>
-            </span>
-          </div>
-        )}
-
-        <div className={styles.footer}>
-          <span className={styles.hint}>
-            <kbd>Enter</kbd> {t('quickAddText.enterAdds')} · <kbd>Esc</kbd> {t('quickAddText.escCloses')}
-          </span>
-          <button type="submit" className={styles.submit} disabled={busy || !parsed.content.trim()}>
-            {busy ? '…' : t('quickAddText.add')}
+        {/* As the quick add of the main window (the original's compact card):
+            the chips while typing, then × and the round red ↑. */}
+        <div className={styles.chipsRow}>
+          {value.trim() ? (
+            <QuickAddPreview
+              parsed={parsed}
+              project={project}
+              now={now}
+              timeFormat={timeFormat}
+              className={styles.preview}
+              onKeepDateInTitle={quickAdd.keepDatesInTitle}
+            />
+          ) : (
+            <span className={styles.preview} />
+          )}
+          <button type="button" className={styles.cancel} onClick={close} aria-label={t('common.cancel')}>
+            <X size={18} aria-hidden />
+          </button>
+          <button
+            type="submit"
+            className={styles.submit}
+            disabled={busy || !parsed.content.trim()}
+            aria-label={t('mainView.addTask')}
+            title={t('mainView.addTask')}
+          >
+            <ArrowUp size={18} aria-hidden />
           </button>
         </div>
       </form>

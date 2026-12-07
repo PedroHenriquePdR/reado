@@ -4,6 +4,50 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.10.0] — 2026-12-07
+
+### Painel da tarefa como o do Todoist (E54)
+
+- **Modal no centro, em duas colunas.** À esquerda: concluir, título, descrição, subtarefas, comentários e histórico. À direita, em blocos: Projeto, Data, Repetir, Prazo, Prioridade, Etiquetas e Lembretes, e quando a tarefa foi criada.
+- **No topo:** o projeto da tarefa, ↑ ↓ para ir à tarefa anterior ou seguinte da lista, "···" com Excluir e ×.
+- "Vencimento" passou a se chamar "Data", como no original.
+
+### Barra lateral como a do Todoist (E52)
+
+- **Visões fixas como as do Todoist:** Buscar, Entrada, Hoje, Em breve, Filtros e Etiquetas e Relatórios. "Caixa de entrada" passou a se chamar "Entrada", como no original; nos filtros, `#entrada` também funciona, e os filtros salvos com "caixa de entrada" continuam valendo.
+- **Relatórios** é a antiga Atividade, com o título "Relatórios: …".
+- **Produtividade** fica no menu do título de Relatórios. **Projetos arquivados** ficam no botão do cabeçalho de Projetos. As duas telas saíram da lista fixa.
+- Preferências → Barra lateral mostra as novas visões; quem tinha escondido Produtividade ou Arquivados não precisa fazer nada.
+
+### Visão Filtros e Etiquetas (E53)
+
+- Como no Todoist: "Meus filtros" e "Etiquetas" em grupos recolhíveis, com "+" para criar e a contagem de tarefas abertas de cada um. Abre com `g v`.
+
+### Títulos dos dias como no Todoist
+
+- Os grupos de dia agora aparecem como no Todoist instalado: "dez 12 · Sábado", e "dez 6 · Hoje · Domingo" para hoje (também Amanhã e Ontem). O grupo de atrasadas se chama "Atrasada", e o grupo de hoje na visão Hoje leva a data.
+
+### Destino no Adicionar tarefa, janela rápida e menus
+
+- **Adicionar tarefa:** o destino vem primeiro nos chips, com a Caixa de entrada quando nenhum projeto foi escolhido, como no Todoist.
+- **Janela rápida do atalho global:** o mesmo formato compacto, com × e o botão vermelho redondo (↑), sem exemplos nem rodapé.
+- **Menus:** abrir um menu pelo teclado com o mouse parado em cima dele não troca mais o item escolhido nem abre um submenu.
+
+### Adicionar tarefa compacto, como no Todoist
+
+- **Cartão no topo da lista**, sem escurecer o fundo, com o "+" e o campo. O botão vermelho redondo (↑) adiciona, o × fecha e os chips reconhecidos aparecem embaixo enquanto se digita. Os exemplos e o rodapé saíram.
+- **Fechar com texto pede confirmação** ("Descartar a tarefa?"), como no original.
+- **Correção:** soltar uma tarefa na barra lateral pelo teclado às vezes deixava o arrasto aberto.
+
+### Título das visões como no Todoist
+
+- A barra do topo ficou só com as setas e as ações, sem a linha de baixo. O título grande, com o ícone, foi para o começo da lista, com "N tarefas" logo abaixo, como no Todoist (antes, o número ficava ao lado do título). Vale também para o quadro e o calendário.
+- **Busca:** abrir a busca com o mouse parado sobre a área dos resultados não troca mais o item que o Enter escolhe.
+
+### Setas de voltar e avançar no topo das visões (E51d, ajuste)
+
+- As setas ‹ › do Todoist no topo de cada visão (Caixa de entrada, Hoje, Em breve, projetos, Produtividade, Arquivados, Concluídas e Atividade), como `Alt+←` e `Alt+→`; ficam apagadas quando não há para onde ir.
+
 ## [0.9.0] — 2026-12-06
 
 ### Preferências mais próximas do Todoist (E50, ajuste)

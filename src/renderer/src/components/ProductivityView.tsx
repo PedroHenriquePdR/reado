@@ -1,3 +1,4 @@
+import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { BarChart3, Medal, Sparkles, Trophy } from 'lucide-react'
 import { parseDateKey } from '@shared/date'
@@ -72,6 +73,7 @@ export function ProductivityView(): React.JSX.Element {
     <div className={styles.view}>
       <header className={styles.header}>
         <div className={styles.titleWrap}>
+          <ViewHistoryArrows />
           <span className={styles.titleIcon}>
             <BarChart3 size={20} />
           </span>

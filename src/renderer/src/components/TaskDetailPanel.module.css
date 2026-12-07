@@ -752,3 +752,153 @@ html[data-theme='dark'] .backdrop {
 .dueButton[data-tone='overdue'] {
   color: var(--date-overdue);
 }
+
+/* As the original (plan E54): a centered modal in two columns. */
+.backdrop {
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+}
+
+.panel {
+  width: min(864px, 94vw);
+  height: min(772px, 92vh);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  animation: popIn 140ms ease-out;
+}
+
+.header {
+  gap: 4px;
+  padding: 0 10px 0 16px;
+}
+
+.headerProject {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.headerIcon {
+  display: flex;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.headerIcon:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.headerIcon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.body {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  overflow: hidden;
+  padding: 0;
+}
+
+.main {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 18px 22px 40px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.titleCheckbox {
+  display: flex;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.titleCheckbox:hover,
+.titleCheckbox.checked {
+  color: var(--text-muted);
+}
+
+.titleCheckbox.checked {
+  border-color: var(--accent-solid);
+  background: var(--accent-solid);
+  color: var(--accent-contrast);
+}
+
+.content {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.side {
+  overflow-y: auto;
+  padding: 8px 18px 24px;
+  border-left: 1px solid var(--border-subtle);
+  background: var(--bg-sidebar, var(--bg-app));
+}
+
+/* The fields as the original's: label above, value below, a line between. */
+.side .fields {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+  gap: 0;
+}
+
+.side .field {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 6px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.side .field > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+
+.side .fieldLabel {
+  width: auto;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.side .select {
+  max-width: none;
+  width: 100%;
+}
+
+.created {
+  display: block;
+  margin-top: 16px;
+  color: var(--text-faint);
+  font-size: 11.5px;
+}
