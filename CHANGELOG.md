@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Relatórios como no Todoist (E56)
+
+- Setas e **Exportar** na barra do topo, e o título grande abaixo, como no Todoist.
+- Projeto e data viraram **chips com menu**, como o de ações; o chip de ações mostra o ícone da ação escolhida e um ponto quando filtra.
+- Os dias aparecem como no Todoist: "dez 7 · Segunda-feira".
+
 ### Projeto como no Todoist (E55)
 
 - **"Meus projetos /"** ao lado das setas, com os projetos pais, como no Todoist.

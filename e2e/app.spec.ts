@@ -4331,4 +4331,37 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('Relatórios como no original: barra no topo, chips de projeto e data com menu, dia "dez 7 · Segunda-feira" (E56)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto E56')
+      await addTask(page, 'Na Entrada E56')
+      await page.getByRole('navigation').getByRole('button', { name: 'Relatórios', exact: true }).click()
+      const main = page.getByRole('main')
+      await expect(main.getByRole('heading', { level: 1 })).toContainText('Relatórios: Todas as atividades')
+      await expect(main.getByText('Na Entrada E56', { exact: true })).toBeVisible()
+      // The day as the original: the month first, then the weekday.
+      const day = await main.getByRole('heading', { level: 2 }).first().textContent()
+      expect(day).toMatch(/^[a-zç]{3} \d{1,2} · [A-ZÇ][a-zçá-]+/)
+
+      // The project chip: a menu; the project with no events leaves the list empty.
+      await main.getByRole('button', { name: 'Projeto: Todos os projetos' }).click()
+      await page.getByRole('menuitem', { name: 'Projeto E56' }).click()
+      await expect(main.getByRole('button', { name: 'Projeto: Projeto E56' })).toBeVisible()
+      await expect(main.getByText('Na Entrada E56', { exact: true })).toHaveCount(0)
+      await main.getByRole('button', { name: 'Projeto: Projeto E56' }).click()
+      await page.getByRole('menuitem', { name: 'Entrada' }).click()
+      await expect(main.getByText('Na Entrada E56', { exact: true })).toBeVisible()
+
+      // The date chip: a menu with the ranges.
+      await main.getByRole('button', { name: 'Data: Qualquer data' }).click()
+      await page.getByRole('menuitem', { name: 'Hoje' }).click()
+      await expect(main.getByRole('button', { name: 'Data: Hoje' })).toBeVisible()
+      await expect(main.getByText('Na Entrada E56', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

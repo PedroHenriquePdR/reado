@@ -2101,4 +2101,13 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **"Comece com um modelo"** abre a lista dos templates salvos e aplica o escolhido **no projeto aberto**: `createProjectFromTemplate` ganhou `projectId`, num passo de desfazer, sem criar outro projeto.
   - **Diferenças mantidas:** "Enviar por e-mail", "Compartilhar" e "Insights" ficam fora, por dependerem da nuvem; a galeria de modelos prontos do Todoist não é copiada (são os templates do próprio usuário).
   - **Testes:** db (descrição com desfazer, refazer, excluir e duplicar; modelo no projeto existente), migração, histórico antigo, JSON do Todoist, e 1 E2E.
-- [ ] Próximo: E56 (Relatórios como no Todoist); M7 das v0.9.0 e v0.10.0 (Pedro).
+- [x] E56, commit `feat: Relatórios como no Todoist (E56)`.
+  - **Referência** (foto do Todoist instalado, conferida e apagada): ‹ › à esquerda e "Exportar" e "···" à direita na barra do topo; abaixo, o título grande com o ícone vermelho e o menu de relatórios; os chips "Todos os espaços de trabalho", "# Todos os projetos", "Todos" (pessoas), "Tarefas concluídas" (com ponto e ×) e "Qualquer data", cada um com ▾.
+  - **ReaDo:**
+    - barra no topo (setas e "Exportar") e o conteúdo numa coluna de 860 px, como as outras visões;
+    - os `<select>` de projeto e de data viraram chips com ícone e menu, com ✓ na opção atual;
+    - o chip de ações mostra o ícone da ação quando há uma só e o ponto vermelho quando filtra;
+    - o dia passou a "dez 7 · Segunda-feira" (o ano só fora do ano atual).
+  - **Diferenças mantidas:** "Todos os espaços de trabalho" e "Todos" (pessoas) são da nuvem e da colaboração; o "···" do original ficou fora, porque o conteúdo dele não foi visto.
+  - **Testes:** 1 E2E novo (chips, menus e formato do dia); o E2E da atividade (E25e) e o axe passaram sem mudança.
+- [ ] Próximo: release v0.11.0 (só com OK); M7 das v0.9.0 e v0.10.0 (Pedro).
