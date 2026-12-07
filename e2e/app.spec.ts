@@ -742,11 +742,11 @@ test.describe('ReaDo empacotado', () => {
         .locator('[data-task-id]')
         .filter({ hasText: 'Mover E2E' })
         .getByRole('button', { name: 'Mover tarefa' })
-      // Day 3, not further: with "Hoje" on top (E23f) and the view title at the
-      // top of the list (E51 adjustment), later days sit in the auto-scroll band
-      // at the bottom of the window and the list scrolls during the drag.
-      await dragTo(page, grip, group(dayKey(3)))
-      await expect(group(dayKey(3))).toContainText('Mover E2E')
+      // Day 2, not further: with "Hoje" on top (E23f), the view title (E51
+      // adjustment) and the week strip (E59) above the list, later days sit in
+      // the auto-scroll band at the bottom of the window during the drag.
+      await dragTo(page, grip, group(dayKey(2)))
+      await expect(group(dayKey(2))).toContainText('Mover E2E')
 
       // Bulk "Data" (E12d).
       await page.getByRole('button', { name: 'Selecionar tarefas' }).click()
@@ -4427,6 +4427,59 @@ test.describe('ReaDo empacotado', () => {
       await expect.poll(clipboard).toBe('reado://activity')
       const time = await main.locator('time').first().textContent()
       expect(time).toMatch(/^[a-zç]{3} \d{1,2} \d{4} \d{2}:\d{2}$/)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Em breve como no original: mês, ‹ Hoje › e a faixa da semana, sem a linha de contagem (E59)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Daqui a duas semanas E59 em 15 dias')
+      await page.waitForTimeout(300)
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).press('Enter')
+      await expect(quickAdd).toBeHidden()
+      await page.getByRole('navigation').getByRole('button', { name: /^Em breve/ }).click()
+      const main = page.getByRole('main')
+      await expect(main.getByText(/^\d+ tarefas?$/)).toHaveCount(0)
+
+      const strip = main.getByRole('group', { name: 'Dias da semana' })
+      await expect(strip.getByRole('button')).toHaveCount(7)
+      const today = strip.locator('[aria-current="date"]')
+      await expect(today).toHaveCount(1)
+      const week = main.getByRole('group', { name: 'Navegar pelas semanas' })
+      await expect(week.getByRole('button', { name: 'Semana anterior' })).toBeDisabled()
+
+      // Two weeks ahead: the strip moves; choosing its last day scrolls there.
+      await week.getByRole('button', { name: 'Próxima semana' }).click()
+      await week.getByRole('button', { name: 'Próxima semana' }).click()
+      await expect(strip.locator('[aria-current="date"]')).toHaveCount(0)
+      await expect(week.getByRole('button', { name: 'Semana anterior' })).toBeEnabled()
+      await strip.getByRole('button').last().click()
+      const last = await strip.getByRole('button').last().textContent()
+      const dayNumber = (last ?? '').replace(/\D/g, '')
+      await expect(main.locator('[data-group]').filter({ hasText: new RegExp(`^\\S+ ${dayNumber} ·`) }).first()).toBeInViewport()
+
+      // "Hoje" comes back to this week; the month opens a calendar.
+      await week.getByRole('button', { name: 'Hoje' }).click()
+      await expect(strip.locator('[aria-current="date"]')).toHaveCount(1)
+      await main.getByRole('button', { name: /^\p{Lu}\p{Ll}+ \d{4}$/u }).click()
+      const picker = page.getByRole('dialog', { name: 'Ir para um dia' })
+      await expect(picker.getByRole('grid')).toBeVisible()
+      await picker.getByRole('button', { name: 'Próximo mês' }).click()
+      await picker.getByRole('gridcell').getByRole('button').first().click()
+      await expect(picker).toBeHidden()
+      await expect(strip.locator('[aria-current="date"]')).toHaveCount(0)
+
+      // Filtros e Etiquetas: "···" copies the view's link, as the original.
+      await page.keyboard.press('Escape')
+      await page.getByRole('navigation').getByRole('button', { name: 'Filtros e Etiquetas', exact: true }).click()
+      await main.getByRole('button', { name: 'Mais ações', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Copiar link' }).click()
+      await expect.poll(() => handle.app.evaluate(({ clipboard }) => clipboard.readText())).toBe('reado://filters-labels')
     } finally {
       await closeApp(handle)
     }

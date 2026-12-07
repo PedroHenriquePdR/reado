@@ -2165,4 +2165,20 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
 - [x] Release v0.12.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com o E58 e os checksums da v0.11.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.12.0 checksums`.
 - [x] Rodada de comparação (07/12/2026), com a autorização "Comparar todas as telas": Em breve e Filtros e Etiquetas, no Todoist e no ReaDo com os mesmos dados de exemplo. Diferenças registradas como proposta E59 (v0.13.0). Fotos do Todoist apagadas.
 - [x] Escopo da v0.13.0 decidido pelo Pedro: "Fazer o E59 (Recomendado)"; e, a pedido dele, a etapa nova E60 (abrir anexos e subtarefas como no original).
-- [ ] Próximo: E59, depois E60 (v0.13.0); M7 das v0.8.0 a v0.12.0 (Pedro).
+- [x] Pedido do Pedro durante o E59: "Preciso de um espelhamento máximo da UI e UX". Vale para todas as etapas daqui em diante: cada uma começa pela conferência no Todoist instalado, e as diferenças que sobrarem ficam escritas.
+- [x] E59, commit `feat: Em breve como no Todoist (E59)`.
+  - **Conferência no original** (fotos apagadas):
+    - "Dezembro 2026 ▾" abre um minicalendário ("Dez 2026", "‹ ○ ›", hoje em vermelho, fins de semana mais claros, sem as semanas que já passaram);
+    - "‹ Hoje ›" anda de semana em semana, e a faixa passa a "Seg 14 … Dom 20" sem rolar a lista;
+    - "‹" fica apagado na semana atual;
+    - o "···" de Filtros e Etiquetas tem "Copiar link" e "Abrir em nova janela".
+  - **`UpcomingWeekBar`** acima da lista do Em breve (só no layout de lista):
+    - o mês com o minicalendário;
+    - "‹ Hoje ›";
+    - a faixa de 7 dias, que começa no dia escolhido em Preferências, com selo no dia de hoje e os dias passados apagados.
+    - Escolher um dia (na faixa ou no mês) rola a lista até o grupo dele (`[data-group]`, tentando por alguns quadros porque os grupos montam em fatias, E36). Os dias vazios aparecem até o fim da semana escolhida (`ViewSource.upcomingUntil`).
+  - **Em breve sem a linha "N tarefas"**, como no original.
+  - **Filtros e Etiquetas:** "···" com "Copiar link" (`reado://filters-labels`, deep link novo). "Abrir em nova janela" fica fora (backlog).
+  - **Testes:** deep link novo e 1 E2E (faixa, ‹ ›, Hoje, rolar até o dia, minicalendário, copiar o link de Filtros e Etiquetas).
+  - **E2E antigo ajustado:** o arrasto do E23b passou do dia 3 para o dia 2, porque a faixa da semana empurra a lista uns 80 px e o dia 3 caiu na faixa de rolagem automática. Bateria: 3.935 de unidade e 114 de 114 E2E (após o ajuste), desempenho verde.
+- [ ] Próximo: E60 (abrir anexos e subtarefas como no original), depois preparar a v0.13.0; M7 das v0.8.0 a v0.12.0 (Pedro).

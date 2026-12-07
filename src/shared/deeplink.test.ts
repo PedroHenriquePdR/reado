@@ -10,6 +10,8 @@ describe('deep links reado:// (E28b)', () => {
   })
 
   it('itens por id: tarefa, projeto, seção, etiqueta e filtro', () => {
+    expect(parseDeepLink('reado://filters-labels')).toEqual({ kind: 'navigate', target: { type: 'filtersLabels' } })
+    expect(parseDeepLink('reado://filters-labels/x')).toBeNull()
     expect(parseDeepLink('reado://task/abc-1')).toEqual({ kind: 'navigate', target: { type: 'task', id: 'abc-1' } })
     expect(parseDeepLink('reado://project/p1')).toEqual({ kind: 'navigate', target: { type: 'project', id: 'p1' } })
     expect(parseDeepLink('reado://section/s1')).toEqual({ kind: 'navigate', target: { type: 'section', id: 's1' } })

@@ -855,11 +855,24 @@ export const en: Catalog = {
     en: 'English'
   },
   filtersLabels: {
+    more: 'More actions',
+    copyLink: 'Copy link',
+    linkCopied: 'Filters & Labels link copied',
     title: 'Filters & Labels',
     myFilters: 'My filters',
     labels: 'Labels',
     noFilters: 'No filters yet.',
     noLabels: 'No labels yet.'
+  },
+  upcoming: {
+    weekNav: 'Browse weeks',
+    previousWeek: 'Previous week',
+    nextWeek: 'Next week',
+    week: 'Days of the week',
+    pickDay: 'Go to a day',
+    previousMonth: 'Previous month',
+    thisMonth: 'This month',
+    nextMonth: 'Next month'
   },
   dates: {
     today: 'Today',

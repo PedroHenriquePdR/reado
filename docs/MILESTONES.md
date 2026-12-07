@@ -28,6 +28,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.10.0 | Telas como no Todoist instalado: barra lateral, Filtros e Etiquetas, painel da tarefa em modal | ✅ Publicada em 07/12/2026 |
 | v0.11.0 | Projeto e Relatórios como no Todoist; backup .zip do Todoist | ✅ Publicada em 07/12/2026 |
 | v0.12.0 | Menus do projeto e dos Relatórios como no Todoist | ✅ Publicada em 07/12/2026 |
+| v0.13.0 | Em breve, anexos e subtarefas como no Todoist | 🚧 Em andamento |
 
 ## M1 — Fundação ✅
 
@@ -370,6 +371,17 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.13.0 — Em breve, anexos e subtarefas como no Todoist 🚧
+
+Em andamento na branch `release/v0.13.0`. Pedido do mantenedor: espelhamento máximo da interface e da experiência do Todoist.
+
+- [x] Em breve como no original (E59)
+- [ ] Abrir anexos e subtarefas como no original (E60)
+- [ ] M7 da v0.13.0 no Windows
+- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+
+**Critério de conclusão:** o Em breve, a abertura de anexos e a de subtarefas conferidas com o Todoist instalado.
 
 ## v0.12.0 — Menus como no Todoist instalado ✅
 

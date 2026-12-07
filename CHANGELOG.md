@@ -4,6 +4,15 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Em breve como no Todoist (E59)
+
+- **Acima da lista do Em breve**, como no Todoist:
+  - o mês ("Dezembro 2026 ▾"), que abre um calendário para ir a um dia;
+  - "‹ Hoje ›", para andar de semana em semana;
+  - a faixa com os 7 dias, com o dia de hoje marcado. Clicar num dia leva a lista até ele.
+- O Em breve não mostra mais a linha "N tarefas", como no Todoist.
+- **Filtros e Etiquetas:** "···" com "Copiar link".
+
 ## [0.12.0] — 2026-12-07
 
 ### Menus do projeto e dos Relatórios como no Todoist (E58)

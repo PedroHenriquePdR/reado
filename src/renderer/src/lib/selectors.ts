@@ -74,6 +74,8 @@ export interface ViewSource {
   completedLimit?: number
   /** Sort and group options of the view being built (plan E17a). */
   viewOptions?: ViewOptions
+  /** "Em breve": empty days show up to this one, the week picked (E59). */
+  upcomingUntil?: string
 }
 
 export function compareTasks(a: Task, b: Task): number {
@@ -375,6 +377,12 @@ function buildBaseViewData(
     // day (E12b); later dates only when they have tasks.
     for (let offset = 1; offset <= UPCOMING_DAYS; offset += 1) {
       const key = formatDateKey(addDays(now, offset))
+      if (!byDate.has(key)) byDate.set(key, [])
+    }
+    // Up to the end of the week picked in the strip, too (plan E59).
+    for (let offset = UPCOMING_DAYS + 1; source.upcomingUntil; offset += 1) {
+      const key = formatDateKey(addDays(now, offset))
+      if (key > source.upcomingUntil) break
       if (!byDate.has(key)) byDate.set(key, [])
     }
     // Overdue (with "Reagendar" and "Adiar") and today on top, as in the
