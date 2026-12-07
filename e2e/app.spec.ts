@@ -4484,4 +4484,71 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('anexos e subtarefas abrem como no original: visualizador no app, chip da tarefa pai, concluídas por último (E60)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const imagePath = path.join(handle.profile, 'quadro-e60.png')
+      writeFileSync(
+        imagePath,
+        Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAJElEQVR4nGO442M3IIhh1OJRi0ctHrV41OJRi0ctHrV45FgMAAS5Xv3uDQRIAAAAAElFTkSuQmCC', 'base64')
+      )
+      const textPath = path.join(handle.profile, 'nota-e60.txt')
+      writeFileSync(textPath, 'Linha um do anexo E60')
+      await app.evaluate(({ dialog }, targets) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: targets })
+      }, [imagePath, textPath])
+
+      await addTask(page, 'Pai E60')
+      const panel = await openPanel(page, 'Pai E60')
+      // No subtasks yet: no "Subtarefas" title, just the add button (as the original).
+      await expect(panel.getByRole('button', { name: 'Subtarefas' })).toHaveCount(0)
+      for (const name of ['Filha aberta E60', 'Filha feita E60']) {
+        await panel.getByRole('button', { name: 'Adicionar subtarefa' }).click()
+        await panel.getByRole('textbox', { name: /Nova tarefa|subtarefa/ }).fill(name)
+        await page.keyboard.press('Enter')
+        await expect(panel.getByText(name, { exact: true })).toBeVisible()
+      }
+      await panel.locator('[data-task-id]').filter({ hasText: 'Filha feita E60' }).getByRole('button', { name: 'Concluir tarefa' }).click()
+      await expect(panel.getByText('1/2', { exact: true })).toBeVisible()
+      // The done one comes after "Adicionar subtarefa"; "Ocultar concluídos" hides it.
+      const order = await panel.locator('[data-task-id], button:has-text("Adicionar subtarefa")').allTextContents()
+      expect(order.findIndex((text) => text.includes('Adicionar subtarefa'))).toBeLessThan(
+        order.findIndex((text) => text.includes('Filha feita E60'))
+      )
+      await panel.getByRole('button', { name: 'Ocultar concluídos' }).click()
+      await expect(panel.getByText('Filha feita E60', { exact: true })).toHaveCount(0)
+      await panel.getByRole('button', { name: 'Mostrar concluídos' }).click()
+
+      // A subtask opens in the same panel, with its parent on top.
+      await panel.getByText('Filha aberta E60', { exact: true }).click()
+      await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveValue('Filha aberta E60')
+      await panel.getByTitle('Abrir a tarefa pai').click()
+      await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveValue('Pai E60')
+
+      // Attachments open inside the app: the image whole, the text read.
+      await panel.getByRole('button', { name: 'Anexar arquivo' }).click()
+      await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Com anexos E60')
+      await panel.getByRole('button', { name: 'Enviar comentário' }).click()
+      await panel.getByRole('button', { name: 'Abrir o anexo quadro-e60.png' }).click()
+      const viewer = page.getByRole('dialog', { name: 'quadro-e60.png' })
+      await expect(viewer.getByRole('img', { name: 'quadro-e60.png' })).toBeVisible()
+      await viewer.getByRole('button', { name: 'Mais ações do anexo' }).click()
+      await expect(page.getByRole('menuitem', { name: 'Baixar imagem' })).toBeVisible()
+      await expect(page.getByRole('menuitem', { name: 'Abrir no aplicativo padrão' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
+      await expect(viewer).toBeHidden()
+      // Esc closed only the viewer; the panel stays.
+      await expect(panel).toBeVisible()
+      await panel.getByText('nota-e60.txt', { exact: true }).click()
+      const textViewer = page.getByRole('dialog', { name: 'nota-e60.txt' })
+      await expect(textViewer.getByText('Linha um do anexo E60')).toBeVisible()
+      await textViewer.getByRole('button', { name: 'Fechar o anexo' }).click()
+      await expect(textViewer).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

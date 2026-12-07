@@ -43,6 +43,8 @@ export const IPC = {
   taskCreateWithAttachments: 'tasks:createWithAttachments',
   attachmentsPickFiles: 'attachments:pick-files',
   attachmentsOpen: 'attachments:open',
+  attachmentsPreview: 'attachments:preview',
+  attachmentsSaveAs: 'attachments:save-as',
   templatesList: 'templates:list',
   templatesCreateFromProject: 'templates:create-from-project',
   templatesCreateProject: 'templates:create-project',

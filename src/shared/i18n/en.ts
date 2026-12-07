@@ -874,6 +874,15 @@ export const en: Catalog = {
     thisMonth: 'This month',
     nextMonth: 'Next month'
   },
+  attachments: {
+    open: 'Open the attachment {name}',
+    saved: 'Attachment saved',
+    more: 'More attachment actions',
+    downloadImage: 'Download image',
+    download: 'Download file',
+    openInSystem: 'Open in the default app',
+    close: 'Close the attachment'
+  },
   dates: {
     today: 'Today',
     tomorrow: 'Tomorrow',
@@ -928,6 +937,9 @@ export const en: Catalog = {
     invalid: 'ReaDo link not recognized.'
   },
   taskPanel: {
+    hideDone: 'Hide completed',
+    showDone: 'Show completed',
+    openParent: 'Open the parent task',
     previous: 'Previous task',
     next: 'Next task',
     more: 'More actions',

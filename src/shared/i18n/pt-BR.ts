@@ -876,6 +876,15 @@ export const ptBR = {
     thisMonth: 'Este mês',
     nextMonth: 'Próximo mês'
   },
+  attachments: {
+    open: 'Abrir o anexo {name}',
+    saved: 'Anexo salvo',
+    more: 'Mais ações do anexo',
+    downloadImage: 'Baixar imagem',
+    download: 'Baixar arquivo',
+    openInSystem: 'Abrir no aplicativo padrão',
+    close: 'Fechar o anexo'
+  },
   dates: {
     today: 'Hoje',
     tomorrow: 'Amanhã',
@@ -930,6 +939,9 @@ export const ptBR = {
     invalid: 'Link do ReaDo não reconhecido.'
   },
   taskPanel: {
+    hideDone: 'Ocultar concluídos',
+    showDone: 'Mostrar concluídos',
+    openParent: 'Abrir a tarefa pai',
     previous: 'Tarefa anterior',
     next: 'Próxima tarefa',
     more: 'Mais ações',

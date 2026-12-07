@@ -2181,4 +2181,25 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Filtros e Etiquetas:** "···" com "Copiar link" (`reado://filters-labels`, deep link novo). "Abrir em nova janela" fica fora (backlog).
   - **Testes:** deep link novo e 1 E2E (faixa, ‹ ›, Hoje, rolar até o dia, minicalendário, copiar o link de Filtros e Etiquetas).
   - **E2E antigo ajustado:** o arrasto do E23b passou do dia 3 para o dia 2, porque a faixa da semana empurra a lista uns 80 px e o dia 3 caiu na faixa de rolagem automática. Bateria: 3.935 de unidade e 114 de 114 E2E (após o ajuste), desempenho verde.
-- [ ] Próximo: E60 (abrir anexos e subtarefas como no original), depois preparar a v0.13.0; M7 das v0.8.0 a v0.12.0 (Pedro).
+- [x] E60, commit `feat: anexos e subtarefas abrem como no Todoist (E60)`.
+  - **Conferência no original** (cópia do perfil, só abrir e fechar, fotos apagadas):
+    - **topo do painel:** "# Projeto / ▢ Seção";
+    - **subtarefas:** "Subtarefas ◔ 4/10" (anel de progresso) com "Ocultar concluídos" à direita; as abertas, depois "Adicionar subtarefa", depois as concluídas riscadas. Com o mouse em cima: editar, data, comentar e "···";
+    - **abrir uma subtarefa:** ela abre no mesmo modal, com o chip "○ Pai │ ⤷ N ›" acima do título, que volta para a tarefa pai. Sem subtarefas, não há o título, só "Adicionar subtarefa";
+    - **anexo de imagem:** aparece como miniatura no comentário e abre dentro do app, num visualizador grande (ícone e nome no topo, "···" e ×). O "···" tem "Baixar imagem", "Copiar link da imagem" e "Visualizar em uma nova janela".
+    - Também apareceu no original: a sonda se conectava a uma cópia velha do Todoist que ficou aberta (mesma porta de depuração). As cópias da sonda passaram a ser encerradas no fim de cada uso, só as do binário extraído em `$SCRATCH`.
+  - **ReaDo:**
+    - `AttachmentViewer` (novo): o anexo abre no app, por cima do painel; Esc fecha só ele.
+      - Imagem (PNG, JPEG, GIF, WebP, BMP, AVIF, até 25 MB) inteira, por `blob:` (a CSP já permitia em `img-src`);
+      - texto (até 2 MB) lido;
+      - os outros (PDF, documentos, SVG) mostram ícone, nome e tamanho, com "Abrir no aplicativo padrão". O PDF não abre no app porque a CSP proíbe frames e plugins.
+    - "···" do visualizador: "Baixar imagem" (ou "Baixar arquivo"; salva uma cópia onde o usuário escolher) e "Abrir no aplicativo padrão".
+    - Miniatura da imagem no comentário; os outros anexos seguem como chip, e os dois abrem o visualizador.
+    - IPC novos: `attachments:preview` e `attachments:save-as`.
+    - **Painel:** a seção no caminho do topo; o título de subtarefas como o do original (anel, feitas/total, recolher, "Ocultar/Mostrar concluídos"), sem título quando não há subtarefas; as concluídas depois de "Adicionar subtarefa"; o chip da tarefa pai acima do título da subtarefa.
+  - **Diferenças mantidas:**
+    - "Copiar link da imagem" fica fora (não há URL: o arquivo é local);
+    - "Visualizar em uma nova janela" fica fora (o ReaDo tem uma janela só) e deu lugar a "Abrir no aplicativo padrão";
+    - os ícones das subtarefas ao passar o mouse (editar, data, comentar) não foram feitos, porque a linha da subtarefa já tem o menu de contexto e o "···".
+  - **Testes:** db (tipos de pré-visualização e limites) e 1 E2E (subtarefas na ordem do original, ocultar concluídas, abrir a subtarefa e voltar pelo chip, imagem e texto no visualizador, o "···" dele, Esc que fecha só o visualizador).
+- [ ] Próximo: preparar a v0.13.0 (só publicar com OK); M7 das v0.8.0 a v0.12.0 (Pedro).

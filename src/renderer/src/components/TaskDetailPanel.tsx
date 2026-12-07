@@ -6,14 +6,15 @@ import clsx from 'clsx'
 import {
   Bell,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
+  CornerDownRight,
+  PanelTop,
   Inbox,
   MoreHorizontal,
   Calendar,
   Check,
   Clock,
-  File,
-  FileImage,
   FileText,
   Flag,
   Hash,
@@ -54,6 +55,7 @@ import { TaskComposer } from './TaskComposer'
 import { TaskRow } from './TaskRow'
 import styles from './TaskDetailPanel.module.css'
 import { RichText } from './RichText'
+import { AttachmentIcon, AttachmentThumbnail, AttachmentViewer, formatFileSize } from './AttachmentViewer'
 import { intlLocale } from '../lib/locale'
 
 export function TaskDetailPanel(): React.JSX.Element | null {
@@ -93,6 +95,10 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [addingSubtask, setAddingSubtask] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [subtasksCollapsed, setSubtasksCollapsed] = useState(false)
+  const [hideDone, setHideDone] = useState(false)
+  // The attachment opened in the in-app viewer (plan E60).
+  const [viewing, setViewing] = useState<Attachment | null>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
   const [comments, setComments] = useState<Comment[]>([])
   const [commentText, setCommentText] = useState('')
@@ -226,6 +232,12 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     .filter((label): label is NonNullable<typeof label> => Boolean(label))
   // The whole subtree, not only the first level (E14c).
   const children = buildTaskTree(descendantsOf(tasks, task.id))
+  const openChildren = children.filter((child) => !child.isCompleted)
+  const doneChildren = children.filter((child) => child.isCompleted)
+  // A subtask shows its parent on top, as the original (plan E60).
+  const parentTask = task.parentId ? tasks.find((item) => item.id === task.parentId) : undefined
+  const parentChildCount = parentTask ? tasks.filter((item) => item.parentId === parentTask.id).length : 0
+  const section = task.sectionId ? sections.find((item) => item.id === task.sectionId) : undefined
   const dueDateValue = task.dueDate ?? ''
   const dueText = formatDue(task, now, timeFormat) ?? t('dueDatePicker.noDate')
   // An invalid stored rule is shown, not hidden (E8f).
@@ -398,10 +410,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     }
   }
 
-  const openAttachment = async (attachment: Attachment): Promise<void> => {
-    const result = await window.rea.attachments.open(attachment.id)
-    if (!result.ok) notify(result.error)
-  }
 
   const addReminder = async (): Promise<void> => {
     let input: CreateReminderInput
@@ -486,6 +494,15 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               <>
                 <Hash size={14} aria-hidden style={{ color: colorVar(project.color) }} />
                 {project.name}
+                {section ? (
+                  <>
+                    <span className={styles.headerSlash} aria-hidden>
+                      /
+                    </span>
+                    <PanelTop size={14} aria-hidden />
+                    {section.name}
+                  </>
+                ) : null}
               </>
             ) : (
               <>
@@ -550,6 +567,17 @@ export function TaskDetailPanel(): React.JSX.Element | null {
 
         <div className={styles.body}>
           <div className={styles.main}>
+          {parentTask ? (
+            <button type="button" className={styles.parentChip} onClick={() => openTask(parentTask.id)} title={t('taskPanel.openParent')}>
+              <span className={styles.parentCircle} aria-hidden />
+              <span className={styles.parentName}>{parentTask.content}</span>
+              <span className={styles.parentCount}>
+                <CornerDownRight size={13} aria-hidden />
+                {parentChildCount}
+                <ChevronRight size={14} aria-hidden />
+              </span>
+            </button>
+          ) : null}
           <div className={styles.titleRow}>
           <button
             className={clsx(styles.titleCheckbox, task.isCompleted && styles.checked)}
@@ -637,19 +665,36 @@ export function TaskDetailPanel(): React.JSX.Element | null {
           )}
 
           <section className={styles.subtasks}>
-            <div className={styles.sectionTitle}>
-              <span>{t('taskPanel.subtasks')}</span>
-              <span className={styles.sectionCount}>{children.length}</span>
-            </div>
-            {children.map((child) => (
-              <TaskRow
-                key={child.id}
-                node={child}
-                now={now}
-                timeFormat={timeFormat}
-                showProject={false}
-              />
-            ))}
+            {/* As the original (plan E60): the title only with subtasks, the
+                done/total ring, "Ocultar concluídos"; the open ones, then
+                "Adicionar subtarefa", then the done ones. */}
+            {children.length > 0 ? (
+              <div className={styles.subtasksTitle}>
+                <button
+                  type="button"
+                  className={styles.subtasksToggle}
+                  aria-expanded={!subtasksCollapsed}
+                  onClick={() => setSubtasksCollapsed((value) => !value)}
+                >
+                  {subtasksCollapsed ? <ChevronRight size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
+                  {t('taskPanel.subtasks')}
+                </button>
+                <ProgressRing done={doneChildren.length} total={children.length} />
+                <span className={styles.sectionCount}>
+                  {doneChildren.length}/{children.length}
+                </span>
+                {doneChildren.length > 0 ? (
+                  <button type="button" className={styles.hideDone} onClick={() => setHideDone((value) => !value)}>
+                    {hideDone ? t('taskPanel.showDone') : t('taskPanel.hideDone')}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            {subtasksCollapsed
+              ? null
+              : openChildren.map((child) => (
+                  <TaskRow key={child.id} node={child} now={now} timeFormat={timeFormat} showProject={false} />
+                ))}
             {addingSubtask ? (
               <TaskComposer
                 autoFocus
@@ -665,6 +710,11 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 {t('taskPanel.addSubtask')}
               </button>
             )}
+            {subtasksCollapsed || hideDone
+              ? null
+              : doneChildren.map((child) => (
+                  <TaskRow key={child.id} node={child} now={now} timeFormat={timeFormat} showProject={false} />
+                ))}
           </section>
 
           <section className={styles.comments}>
@@ -734,20 +784,33 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                       ) : null}
                       {comment.attachments.length > 0 ? (
                         <div className={styles.attachments}>
-                          {comment.attachments.map((attachment) => (
-                            <button
-                              key={attachment.id}
-                              className={styles.attachment}
-                              onClick={() => void openAttachment(attachment)}
-                              title={t('taskPanel.openAttachment')}
-                            >
-                              <AttachmentIcon mimeType={attachment.mimeType} />
-                              <span className={styles.attachmentName}>{attachment.fileName}</span>
-                              <span className={styles.attachmentSize}>
-                                {formatFileSize(attachment.size)}
-                              </span>
-                            </button>
-                          ))}
+                          {comment.attachments.map((attachment) => {
+                            // As the original: it opens inside the app (plan E60).
+                            const chip = (
+                              <button
+                                key={attachment.id}
+                                className={styles.attachment}
+                                onClick={() => setViewing(attachment)}
+                                title={t('taskPanel.openAttachment')}
+                              >
+                                <AttachmentIcon mimeType={attachment.mimeType} />
+                                <span className={styles.attachmentName}>{attachment.fileName}</span>
+                                <span className={styles.attachmentSize}>
+                                  {formatFileSize(attachment.size)}
+                                </span>
+                              </button>
+                            )
+                            return attachment.mimeType.startsWith('image/') ? (
+                              <AttachmentThumbnail
+                                key={attachment.id}
+                                attachment={attachment}
+                                onOpen={() => setViewing(attachment)}
+                                fallback={chip}
+                              />
+                            ) : (
+                              chip
+                            )
+                          })}
                         </div>
                       ) : null}
                     </div>
@@ -1181,6 +1244,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         </div>
       </Dialog>
 
+      <AttachmentViewer attachment={viewing} onClose={() => setViewing(null)} />
+
       <ConfirmDialog
         open={confirmComment !== null}
         title={t('comments.confirmTitle')}
@@ -1255,16 +1320,25 @@ function dateInputValue(date: Date): string {
   return `${formatDateKey(date)}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`
 }
 
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
 
-function AttachmentIcon({ mimeType }: { mimeType: string }): React.JSX.Element {
-  if (mimeType.startsWith('image/')) return <FileImage size={13} />
-  if (mimeType === 'application/pdf' || mimeType.startsWith('text/')) {
-    return <FileText size={13} />
-  }
-  return <File size={13} />
+/** The done/total ring by "Subtarefas", as the original's (plan E60). */
+function ProgressRing({ done, total }: { done: number; total: number }): React.JSX.Element {
+  const radius = 6
+  const length = 2 * Math.PI * radius
+  const part = total > 0 ? done / total : 0
+  return (
+    <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden className={styles.ring}>
+      <circle cx={8} cy={8} r={radius} fill="none" stroke="currentColor" strokeOpacity={0.25} strokeWidth={2} />
+      <circle
+        cx={8}
+        cy={8}
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeDasharray={`${length * part} ${length}`}
+        transform="rotate(-90 8 8)"
+      />
+    </svg>
+  )
 }

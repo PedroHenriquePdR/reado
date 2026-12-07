@@ -1,9 +1,9 @@
 import { mainT } from '../i18n'
 import { app, dialog, shell } from 'electron'
-import { copyFileSync, existsSync, mkdirSync, statSync, unlinkSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, unlinkSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { asc, eq, inArray } from 'drizzle-orm'
-import type { PickedFile } from '@shared/api'
+import type { AttachmentPreview, PickedFile } from '@shared/api'
 import { AppError } from '@shared/errors'
 import type { Attachment } from '@shared/types'
 import { attachmentStaging, stagePaths } from '../attachment-staging'
@@ -147,6 +147,47 @@ export async function openAttachment(id: string): Promise<{ opened: boolean }> {
   const error = await shell.openPath(row.filePath)
   if (error) throw new Error(error)
   return { opened: true }
+}
+
+/** Images the viewer shows in the app; SVG stays out (it is a document). */
+const PREVIEW_IMAGES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/bmp', 'image/avif'])
+const PREVIEW_TEXT = /^text\/|^application\/(json|xml)$/
+/** Largest image and text the viewer reads into the window. */
+export const PREVIEW_LIMITS = { image: 25 * 1024 * 1024, text: 2 * 1024 * 1024 }
+
+function attachmentRow(id: string): typeof attachments.$inferSelect {
+  const row = getDatabase().select().from(attachments).where(eq(attachments.id, id)).get()
+  if (!row) throw new AppError('attachment.notFound', 'Anexo não encontrado')
+  if (!existsSync(row.filePath)) throw new Error('O arquivo do anexo não existe mais')
+  return row
+}
+
+/**
+ * The bytes the in-app viewer shows, as the original opens an attachment
+ * inside the app (plan E60): images and texts within the limits; anything
+ * else gets "none" and the viewer offers to open it in the system.
+ */
+export function previewAttachment(id: string): AttachmentPreview {
+  const row = attachmentRow(id)
+  const mimeType = row.mimeType.toLowerCase()
+  const size = statSync(row.filePath).size
+  const kind = PREVIEW_IMAGES.has(mimeType)
+    ? size <= PREVIEW_LIMITS.image
+      ? 'image'
+      : 'none'
+    : PREVIEW_TEXT.test(mimeType) && size <= PREVIEW_LIMITS.text
+      ? 'text'
+      : 'none'
+  return { kind, bytes: kind === 'none' ? null : new Uint8Array(readFileSync(row.filePath)), mimeType }
+}
+
+/** "Baixar": a copy of the file where the user chooses (plan E60). */
+export async function saveAttachmentAs(id: string): Promise<{ saved: boolean }> {
+  const row = attachmentRow(id)
+  const result = await dialog.showSaveDialog({ defaultPath: join(app.getPath('downloads'), row.fileName) })
+  if (result.canceled || !result.filePath) return { saved: false }
+  copyFileSync(row.filePath, result.filePath)
+  return { saved: true }
 }
 
 /** Days a deleted comment keeps its files, so "Desfazer" can bring them back (plan E19f). */

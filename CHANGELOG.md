@@ -4,6 +4,19 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Anexos e subtarefas abrem como no Todoist (E60)
+
+- **Anexos abrem dentro do app**, num visualizador como o do Todoist:
+  - imagens inteiras e textos lidos;
+  - os outros arquivos com "Abrir no aplicativo padrão";
+  - no "···": baixar uma cópia ou abrir no aplicativo padrão.
+- As imagens aparecem como **miniatura no comentário**.
+- **Subtarefas como no Todoist:**
+  - "Subtarefas", com anel de progresso, feitas/total e "Ocultar concluídos";
+  - as concluídas depois de "Adicionar subtarefa";
+  - ao abrir uma subtarefa, um chip com a tarefa pai leva de volta a ela.
+- O topo do painel mostra também a **seção** da tarefa.
+
 ### Em breve como no Todoist (E59)
 
 - **Acima da lista do Em breve**, como no Todoist:

@@ -294,6 +294,14 @@ export interface CreateTemplateInput {
   description?: string
 }
 
+/** An attachment as the in-app viewer shows it (plan E60). */
+export interface AttachmentPreview {
+  kind: 'image' | 'text' | 'none'
+  /** The file, for images and texts within the size limit. */
+  bytes: Uint8Array | null
+  mimeType: string
+}
+
 export interface CreateProjectFromTemplateInput {
   templateId: string
   name: string
@@ -401,6 +409,10 @@ export interface DesktopApi {
     /** A pasted image (plan E19b): its bytes, up to 50 MB. */
     stageImage: (image: Blob) => Promise<ApiResult<PickedFile | null>>
     open: (id: string) => Promise<ApiResult<{ opened: boolean }>>
+    /** What the in-app viewer shows (plan E60): an image's or a text's bytes, or nothing. */
+    preview: (id: string) => Promise<ApiResult<AttachmentPreview>>
+    /** "Baixar" in the viewer: a copy where the user picks (plan E60). */
+    saveAs: (id: string) => Promise<ApiResult<{ saved: boolean }>>
   }
   templates: {
     list: () => Promise<ApiResult<Template[]>>

@@ -377,7 +377,7 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 Em andamento na branch `release/v0.13.0`. Pedido do mantenedor: espelhamento máximo da interface e da experiência do Todoist.
 
 - [x] Em breve como no original (E59)
-- [ ] Abrir anexos e subtarefas como no original (E60)
+- [x] Abrir anexos e subtarefas como no original (E60)
 - [ ] M7 da v0.13.0 no Windows
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
