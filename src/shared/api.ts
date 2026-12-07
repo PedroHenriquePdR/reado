@@ -213,6 +213,8 @@ export interface CreateProjectInput {
   parentId?: string | null
   viewStyle?: ProjectViewStyle
   description?: string
+  /** Where among its siblings, as "Adicionar projeto acima/abaixo" (E58); else last. */
+  childOrder?: number
 }
 
 export interface UpdateProjectInput {

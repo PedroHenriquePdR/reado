@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Menus do projeto e dos Relatórios como no Todoist (E58)
+
+- **Menu do projeto na ordem do Todoist**, com as entradas novas:
+  - "Adicionar projeto acima" e "Adicionar projeto abaixo";
+  - "Copiar link para o projeto";
+  - "Aplicar um template", que põe as seções e tarefas de um template no projeto aberto.
+- **Relatórios:** "···" ao lado de "Exportar", com "Copiar link"; a hora de cada evento aparece como no Todoist ("dez 7 2026 10:30").
+
 ## [0.11.0] — 2026-12-07
 
 ### Relatórios como no Todoist (E56)

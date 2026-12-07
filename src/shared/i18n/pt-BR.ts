@@ -395,6 +395,9 @@ export const ptBR = {
     sectionTasks: { one: '{count} tarefa', other: '{count} tarefas' }
   },
   activity: {
+    more: 'Mais ações',
+    copyLink: 'Copiar link',
+    linkCopied: 'Link dos Relatórios copiado',
     titleWith: 'Relatórios: {report}',
     reports: 'Relatórios',
     presets: {
@@ -547,6 +550,11 @@ export const ptBR = {
   },
   menus: {
     project: {
+      addAbove: 'Adicionar projeto acima',
+      addBelow: 'Adicionar projeto abaixo',
+      copyLink: 'Copiar link para o projeto',
+      linkCopied: 'Link do projeto copiado',
+      applyTemplate: 'Aplicar um template',
       label: 'Ações do projeto',
       edit: 'Editar projeto',
       favorite: 'Adicionar aos favoritos',

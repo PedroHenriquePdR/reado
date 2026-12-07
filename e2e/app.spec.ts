@@ -1197,9 +1197,10 @@ test.describe('ReaDo empacotado', () => {
 
       await trigger.focus()
       await page.keyboard.press('Enter')
-      await expect(item('Editar projeto')).toBeFocused()
+      // E58: the original's order starts with "Adicionar projeto acima".
+      await expect(item('Adicionar projeto acima')).toBeFocused()
       await page.keyboard.press('ArrowDown')
-      await expect(item('Adicionar aos favoritos')).toBeFocused()
+      await expect(item('Adicionar projeto abaixo')).toBeFocused()
       await page.keyboard.press('End')
       await expect(item('Excluir projeto')).toBeFocused()
       await page.keyboard.press('s')
@@ -1211,8 +1212,10 @@ test.describe('ReaDo empacotado', () => {
       await expect(trigger).toBeFocused()
       await expect(page.getByRole('heading', { name: 'Projeto Teclado' })).toBeVisible()
 
-      // Enter chooses the focused item.
+      // Enter chooses the focused item ("e" jumps to "Editar projeto").
       await page.keyboard.press('Enter')
+      await expect(item('Adicionar projeto acima')).toBeFocused()
+      await page.keyboard.press('e')
       await expect(item('Editar projeto')).toBeFocused()
       await page.keyboard.press('Enter')
       const dialog = page.getByRole('dialog', { name: 'Editar projeto' })
@@ -3750,12 +3753,15 @@ test.describe('ReaDo empacotado', () => {
       // Next to the row, not under the header's button.
       const menuBox = await menu.boundingBox()
       const rowBox = await row.boundingBox()
-      // Below the row, or above it when it does not fit under (rows lower since E52).
+      // By the row: since E58 the menu is as tall as the original's and, as
+      // there, it slides to fit the window, so it spans the row's height.
       const menuTop = menuBox?.y ?? 0
       const menuBottom = menuTop + (menuBox?.height ?? 0)
       const rowTop = rowBox?.y ?? 0
       const rowBottom = rowTop + (rowBox?.height ?? 0)
-      expect(Math.min(Math.abs(menuTop - rowBottom), Math.abs(menuBottom - rowTop))).toBeLessThan(40)
+      expect(menuTop).toBeLessThanOrEqual(rowBottom + 40)
+      expect(menuBottom).toBeGreaterThanOrEqual(rowTop - 40)
+      expect(Math.abs((menuBox?.x ?? 0) - (rowBox?.x ?? 0))).toBeLessThan(300)
       await page.getByRole('menuitem', { name: 'Ações do projeto' }).click()
       await page.getByRole('menuitem', { name: 'Duplicar' }).click()
       await expectToast(page, 'Projeto duplicado')
@@ -4360,6 +4366,67 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('menuitem', { name: 'Hoje' }).click()
       await expect(main.getByRole('button', { name: 'Data: Hoje' })).toBeVisible()
       await expect(main.getByText('Na Entrada E56', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('menus como no original: projeto acima, copiar links, aplicar template, hora "dez 7 2026 10:30" nos Relatórios (E58)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const clipboard = (): Promise<string> => app.evaluate(({ clipboard }) => clipboard.readText())
+      await createProject(page, 'Alfa E58')
+      await createProject(page, 'Gama E58')
+      await page.getByRole('button', { name: 'Gama E58', exact: true }).click()
+      const main = page.getByRole('main')
+      const openMenu = async (): Promise<void> => {
+        await main.getByRole('button', { name: 'Ações do projeto', exact: true }).click()
+      }
+
+      // The original's order starts with add above/below, edit, favorite, copy link.
+      await openMenu()
+      const items = await page.getByRole('menu').first().getByRole('menuitem').allTextContents()
+      expect(items.slice(0, 5)).toEqual([
+        'Adicionar projeto acima',
+        'Adicionar projeto abaixo',
+        'Editar projeto',
+        'Adicionar aos favoritos',
+        'Copiar link para o projeto'
+      ])
+      expect(items.indexOf('Salvar como template')).toBeLessThan(items.indexOf('Aplicar um template'))
+      expect(items.indexOf('Aplicar um template')).toBeLessThan(items.indexOf('Visualizar atividade'))
+
+      // "Adicionar projeto acima" puts the new one between Alfa and Gama.
+      await page.getByRole('menuitem', { name: 'Adicionar projeto acima' }).click()
+      const dialog = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Criar projeto' }) })
+      await dialog.getByLabel('Nome').fill('Beta E58')
+      await dialog.getByRole('button', { name: 'Criar projeto' }).click()
+      await expect(dialog).toBeHidden()
+      await expect(page.getByText('Beta E58', { exact: true })).toBeVisible()
+      const rows = await page.getByRole('complementary').locator('[data-depth]').allTextContents()
+      const names = rows.map((text) => /(Alfa|Beta|Gama) E58/.exec(text)?.[0]).filter(Boolean)
+      expect(names).toEqual(['Alfa E58', 'Beta E58', 'Gama E58'])
+
+      await openMenu()
+      await page.getByRole('menuitem', { name: 'Copiar link para o projeto' }).click()
+      await expect.poll(clipboard).toMatch(/^reado:\/\/project\/[\w-]+$/)
+
+      // No saved template yet: the submenu says how to make one.
+      await openMenu()
+      await page.getByRole('menuitem', { name: 'Aplicar um template' }).click()
+      await expect(page.getByRole('menuitem', { name: /Nenhum template salvo/ })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
+
+      // Reports: "···" copies the link; times read as the original's.
+      await addTask(page, 'Evento E58')
+      await page.getByRole('navigation').getByRole('button', { name: 'Relatórios', exact: true }).click()
+      await main.getByRole('button', { name: 'Mais ações', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Copiar link' }).click()
+      await expect.poll(clipboard).toBe('reado://activity')
+      const time = await main.locator('time').first().textContent()
+      expect(time).toMatch(/^[a-zç]{3} \d{1,2} \d{4} \d{2}:\d{2}$/)
     } finally {
       await closeApp(handle)
     }

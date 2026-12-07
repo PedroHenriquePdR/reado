@@ -196,6 +196,8 @@ interface AppState {
   duplicateSection: (id: string) => Promise<boolean>
   /** reado://section/<id> to the clipboard (plan E25d). */
   copySectionLink: (id: string) => Promise<void>
+  /** Copies a reado:// link and says so (plan E58: project and Reports). */
+  copyLink: (url: string, copiedMessage: string) => Promise<void>
   restoreArchivedSection: (id: string) => Promise<boolean>
   reorderSections: (input: ReorderSectionsInput) => Promise<boolean>
   createLabel: (name: string) => Promise<Label | null>
@@ -1169,6 +1171,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     } catch (error) {
       get().notify(messageOf(error))
       return false
+    }
+  },
+
+  copyLink: async (url, copiedMessage) => {
+    try {
+      await unwrap(window.rea.desktop.copyText(url))
+      get().notify(copiedMessage, 'success')
+    } catch (error) {
+      get().notify(messageOf(error))
     }
   },
 

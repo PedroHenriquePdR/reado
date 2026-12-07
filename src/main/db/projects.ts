@@ -112,7 +112,7 @@ export function createProject(input: CreateProjectInput): Project {
   const db = getDatabase()
   const id = newId()
   const timestamp = nowIso()
-  const order = nextOrder(connection, 'projects', 'child_order')
+  const order = input.childOrder ?? nextOrder(connection, 'projects', 'child_order')
 
   db.insert(projects)
     .values({

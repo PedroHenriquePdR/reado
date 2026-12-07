@@ -1,6 +1,6 @@
 import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, Archive, ArchiveRestore, CalendarDays, Check, CheckCircle2, ChevronDown, CircleArrowRight, Download, Hash, Inbox, MinusCircle, PlusCircle, RefreshCw, TrendingUp, X, XCircle } from 'lucide-react'
+import { Activity, Archive, ArchiveRestore, CalendarDays, Check, CheckCircle2, ChevronDown, CircleArrowRight, Download, Hash, Inbox, Link2, MoreHorizontal, MinusCircle, PlusCircle, RefreshCw, TrendingUp, X, XCircle } from 'lucide-react'
 import { addDays, formatDateKey, parseDateKey } from '@shared/date'
 import type { ActivityEvent, ActivityEventType, ActivityKind } from '@shared/types'
 import { ACTIVITY_FILTER_GROUPS, ACTIVITY_PRESETS, activityMarkdown, groupActivityByDay, presetOf, type ActivityRange } from '../lib/activityView'
@@ -78,6 +78,9 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
   const reportRef = useRef<HTMLButtonElement | null>(null)
   const [reportOpen, setReportOpen] = useState(false)
   const [projectOpen, setProjectOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const copyLink = useAppStore((state) => state.copyLink)
   const [rangeOpen, setRangeOpen] = useState(false)
   const projectRef = useRef<HTMLButtonElement>(null)
   const rangeRef = useRef<HTMLButtonElement>(null)
@@ -119,7 +122,6 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
   const days = useMemo(() => groupActivityByDay(items), [items])
   const monthShort = new Intl.DateTimeFormat(t.language, { month: 'short' })
   const weekday = new Intl.DateTimeFormat(t.language, { weekday: 'long' })
-  const stamp = new Intl.DateTimeFormat(t.language, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   const clock = new Intl.DateTimeFormat(t.language, { hour: '2-digit', minute: '2-digit' })
   const projectName = (id: string | null): string =>
     id === null ? t('completedView.inbox') : (projects.find((item) => item.id === id)?.name ?? '')
@@ -139,6 +141,11 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
         : (projects.find((item) => item.id === project)?.name ?? t('completedView.allProjects'))
   const rangeLabel = (value: DateRange): string =>
     t(value === 'any' ? 'completedView.anyDate' : value === 'today' ? 'completedView.today' : value === 'last7' ? 'completedView.last7' : 'completedView.last30')
+  // As the original: "fev 9 2026 16:21" (plan E58).
+  const eventStamp = (iso: string): string => {
+    const date = new Date(iso)
+    return `${monthShort.format(date).replace('.', '')} ${date.getDate()} ${date.getFullYear()} ${clock.format(date)}`
+  }
   const kindLabel = (kind: ActivityKind): string => t(`activity.kinds.${kind.replace(':', '.')}` as never)
   const actionsLabel =
     kinds.length === 0 ? t('activity.allActions') : kinds.length === 1 ? kindLabel(kinds[0]) : t('activity.someActions', { count: kinds.length })
@@ -165,10 +172,40 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
           top bar; the big title and the filter chips under it (plan E56). */}
       <header className={styles.topBar}>
         <ViewHistoryArrows />
-        <button type="button" className={styles.export} onClick={() => void exportMarkdown()}>
-          <Download size={15} aria-hidden />
-          {t('activity.export')}
-        </button>
+        <div className={styles.topActions}>
+          <button type="button" className={styles.export} onClick={() => void exportMarkdown()}>
+            <Download size={15} aria-hidden />
+            {t('activity.export')}
+          </button>
+          {/* As the original's "···": the link to this report (plan E58). */}
+          <button
+            ref={moreRef}
+            type="button"
+            className={styles.moreButton}
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            aria-label={t('activity.more')}
+            title={t('activity.more')}
+            onClick={() => setMoreOpen((value) => !value)}
+          >
+            <MoreHorizontal size={18} aria-hidden />
+          </button>
+          <Menu
+            open={moreOpen}
+            onClose={() => setMoreOpen(false)}
+            anchorRef={moreRef}
+            label={t('activity.more')}
+            items={[
+              {
+                id: 'copyLink',
+                label: t('activity.copyLink'),
+                icon: <Link2 size={14} />,
+                onSelect: () =>
+                  void copyLink(project === 'all' || project === 'inbox' ? 'reado://activity' : `reado://activity/${project}`, t('activity.linkCopied'))
+              }
+            ]}
+          />
+        </div>
       </header>
       <div className={styles.scroll}>
       <div className={styles.content}>
@@ -345,7 +382,7 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
                   {item.projectId === null ? <Inbox size={12} aria-hidden /> : <Hash size={12} aria-hidden />}
                 </span>
                 <time className={completed.time} dateTime={item.eventDate}>
-                  {stamp.format(new Date(item.eventDate)).replace('.', '')}
+                  {eventStamp(item.eventDate)}
                 </time>
               </li>
             ))}

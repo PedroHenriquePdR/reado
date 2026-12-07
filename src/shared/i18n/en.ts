@@ -394,6 +394,9 @@ export const en: Catalog = {
     sectionTasks: { one: '{count} task', other: '{count} tasks' }
   },
   activity: {
+    more: 'More actions',
+    copyLink: 'Copy link',
+    linkCopied: 'Reports link copied',
     titleWith: 'Reports: {report}',
     reports: 'Reports',
     presets: {
@@ -545,6 +548,11 @@ export const en: Catalog = {
   },
   menus: {
     project: {
+      addAbove: 'Add project above',
+      addBelow: 'Add project below',
+      copyLink: 'Copy link to project',
+      linkCopied: 'Project link copied',
+      applyTemplate: 'Apply a template',
       label: 'Project actions',
       edit: 'Edit project',
       favorite: 'Add to favorites',
