@@ -212,6 +212,7 @@ export interface CreateProjectInput {
   color?: string
   parentId?: string | null
   viewStyle?: ProjectViewStyle
+  description?: string
 }
 
 export interface UpdateProjectInput {
@@ -222,6 +223,7 @@ export interface UpdateProjectInput {
   parentId?: string | null
   isFavorite?: boolean
   viewStyle?: ProjectViewStyle
+  description?: string
   childOrder?: number
 }
 
@@ -293,6 +295,11 @@ export interface CreateTemplateInput {
 export interface CreateProjectFromTemplateInput {
   templateId: string
   name: string
+  /**
+   * Puts the template's sections and tasks in this project instead of a new
+   * one, as the original's "Comece com um modelo" (plan E55); name unused.
+   */
+  projectId?: string
 }
 
 /** A fixed time (`remindAt`) or "N min before the task" (`relativeMinutes`, plan E21a). */

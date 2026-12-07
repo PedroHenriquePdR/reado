@@ -45,6 +45,7 @@ export function makeProject(partial: Partial<Project> & Pick<Project, 'id' | 'na
     childOrder: 1,
     isFavorite: false,
     viewStyle: 'list',
+    description: '',
     createdAt: FIXED_ISO,
     updatedAt: FIXED_ISO,
     ...partial

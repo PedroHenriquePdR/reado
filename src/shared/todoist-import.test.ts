@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { formatDateKey } from './date'
 import { isAppError } from './errors'
 import {
+  isTodoistInboxFile,
   mapTodoistPriority,
+  mergeTodoistCsvFiles,
+  todoistBackupProjectName,
   parseTodoistCsv,
   parseTodoistDueValue,
   parseTodoistJson,
@@ -303,5 +306,51 @@ describe('importação completa: filtros (E35b)', () => {
       { key: 'json-filter-f2', name: 'Equipe', query: 'assigned to: me & today', color: 'blue', order: 2, isFavorite: false }
     ])
     expect(data.warnings).toContainEqual({ code: 'filterUnsupported', filter: 'Equipe', token: 'assigned to' })
+  })
+})
+
+describe('nomes do backup .zip do Todoist (E57)', () => {
+  it('tira a extensão, a pasta e o [id] do nome do arquivo', () => {
+    expect(todoistBackupProjectName('Trabalho [6Xm2ABcdEfGi].csv')).toBe('Trabalho')
+    expect(todoistBackupProjectName('pasta/Casa e jardim [123].csv')).toBe('Casa e jardim')
+    expect(todoistBackupProjectName('Projeto [com espaço].csv')).toBe('Projeto [com espaço]')
+    expect(todoistBackupProjectName('Simples.csv')).toBe('Simples')
+  })
+
+  it('reconhece o arquivo da Entrada em inglês e português', () => {
+    expect(isTodoistInboxFile('Inbox [abc].csv')).toBe(true)
+    expect(isTodoistInboxFile('Entrada [abc].csv')).toBe(true)
+    expect(isTodoistInboxFile('Caixa de Entrada.csv')).toBe(true)
+    expect(isTodoistInboxFile('Inbox zero [abc].csv')).toBe(false)
+  })
+
+  it('junta os CSVs sem misturar as chaves e avisa das seções da Entrada', () => {
+    const csv = 'TYPE,CONTENT,PRIORITY,INDENT\nsection,S,,\ntask,A,4,1\ntask,B,4,2\n'
+    const merged = mergeTodoistCsvFiles([
+      { name: 'Inbox [1].csv', data: parseTodoistCsv(csv, 'Inbox') },
+      { name: 'P [2].csv', data: parseTodoistCsv(csv, 'P') }
+    ])
+    expect(merged.projects.map((project) => project.name)).toEqual(['P'])
+    expect(merged.sections).toHaveLength(1)
+    expect(new Set(merged.tasks.map((task) => task.key)).size).toBe(4)
+    expect(merged.tasks.filter((task) => task.projectKey === TODOIST_INBOX)).toHaveLength(2)
+    expect(merged.tasks.filter((task) => task.projectKey === TODOIST_INBOX).every((task) => task.sectionKey === null)).toBe(true)
+    expect(merged.tasks[3].parentKey).toBe(merged.tasks[2].key)
+    expect(merged.warnings).toContainEqual({ code: 'inboxSections', count: 1 })
+  })
+})
+
+describe('descrição do projeto no JSON do Todoist (E55)', () => {
+  it('traz a descrição do projeto, e vazia quando falta', () => {
+    const data = parseTodoistJson(
+      JSON.stringify({
+        projects: [
+          { id: '1', name: 'Com', color: 'blue', description: 'Metas do trimestre' },
+          { id: '2', name: 'Sem', color: 'red' }
+        ],
+        items: [{ id: 'a', content: 'Tarefa', project_id: '1' }]
+      })
+    )
+    expect(data.projects.map((project) => project.description)).toEqual(['Metas do trimestre', ''])
   })
 })

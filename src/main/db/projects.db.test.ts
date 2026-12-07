@@ -170,3 +170,21 @@ describe('subprojetos: excluir, arquivar e restaurar em cascata (E16c)', () => {
     expect(activeIds()).not.toContain(tree.armarios)
   })
 })
+
+describe('descrição do projeto (E55)', () => {
+  it('grava, edita com desfazer e refazer, sobrevive a excluir e desfazer, e vai para a cópia', async () => {
+    const project = createProject({ name: 'Com descrição' })
+    expect(project.description).toBe('')
+    expect(updateProject({ id: project.id, description: '  Metas do trimestre  ' }).description).toBe('Metas do trimestre')
+    expect(undo()).toMatchObject({ performed: true, action: 'project.update' })
+    expect(getProject(project.id)?.description).toBe('')
+    redo()
+    expect(getProject(project.id)?.description).toBe('Metas do trimestre')
+    deleteProject(project.id)
+    undo()
+    expect(getProject(project.id)?.description).toBe('Metas do trimestre')
+    const { duplicateProject } = await import('./project-duplicate')
+    const copy = duplicateProject(project.id)
+    expect(getProject(copy.id)?.description).toBe('Metas do trimestre')
+  })
+})

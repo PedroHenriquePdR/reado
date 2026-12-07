@@ -63,6 +63,7 @@ const projectSnapshot = {
   childOrder: 1,
   isFavorite: false,
   viewStyle: 'list' as const,
+  description: '',
   createdAt: '2026-12-01T10:00:00.000Z',
   updatedAt: '2026-12-01T10:00:00.000Z',
   archivedAt: null,
@@ -158,6 +159,14 @@ describe('history payload', () => {
     expect(parsed?.entity).toBe('project')
     expect(parsed?.before?.[0].sections[0].name).toBe('Seção')
     expect(parsed?.before?.[0].tasks[0].id).toBe('t1')
+  })
+
+  it('entrada de projeto anterior à v20 ganha descrição vazia (E55)', () => {
+    const { description: _omitted, ...old } = projectSnapshot
+    const parsed = parseProjectHistoryPayload(
+      JSON.stringify({ ...baseProjectPayload, before: [{ ...baseBundle, project: old }], after: null })
+    )
+    expect(parsed?.before?.[0].project.description).toBe('')
   })
 
   it('rejeita payload inválido', () => {

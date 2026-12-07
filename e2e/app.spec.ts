@@ -985,7 +985,7 @@ test.describe('ReaDo empacotado', () => {
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
       }, fixturePath('todoist-sync-sample.json'))
       const preferences = await openPreferences(page, 'Backups')
-      await preferences.getByRole('button', { name: 'CSV ou JSON' }).click()
+      await preferences.getByRole('button', { name: 'Backup (.zip), CSV ou JSON' }).click()
 
       const report = page.getByRole('dialog', { name: 'Importação do Todoist' })
       await expect(report).toBeVisible()
@@ -1982,7 +1982,9 @@ test.describe('ReaDo empacotado', () => {
       await edit.getByLabel('Projeto pai').selectOption('')
       await edit.getByRole('button', { name: 'Salvar' }).click()
       await expect(rowOf('Cozinha E2E')).toHaveAttribute('data-depth', '0')
-      await expect(path).toBeHidden()
+      // E55: a top project's path is just "Meus projetos /", as the original.
+      await expect(path).toHaveText('Meus projetos/')
+      await expect(path.getByRole('button', { name: 'Casa E2E', exact: true })).toHaveCount(0)
       await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
       await expect(rowOf('Cozinha E2E')).toHaveAttribute('data-depth', '1')
 
@@ -4262,6 +4264,102 @@ test.describe('ReaDo empacotado', () => {
       const confirm = page.getByRole('alertdialog', { name: 'Excluir tarefa?' })
       await confirm.getByRole('button', { name: 'Excluir' }).click()
       await expect(page.getByText('Alfa E54', { exact: true })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('importa o backup .zip do Todoist inteiro de uma vez, com a Entrada na Entrada (E57)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await app.evaluate(({ dialog }, target) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
+      }, fixturePath('todoist-backup-sample.zip'))
+      const preferences = await openPreferences(page, 'Backups')
+      await preferences.getByRole('button', { name: 'Backup (.zip), CSV ou JSON' }).click()
+      // No warnings: the summary comes in a toast, without the report dialog.
+      await expect(page.getByText(/2 projetos, 2 seções, 6 tarefas/)).toBeVisible()
+      await expect(page.getByRole('dialog', { name: 'Importação do Todoist' })).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('button', { name: 'Trabalho 3', exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Casa e jardim 1', exact: true })).toBeVisible()
+      await page.getByRole('navigation').getByRole('button', { name: 'Entrada 2', exact: true }).click()
+      await expect(page.getByText('Comprar pão', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('projeto como o do original: caminho, descrição com desfazer e "Inspire-se" com template (E55)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Origem E55')
+      await page.getByRole('button', { name: 'Origem E55', exact: true }).click()
+      await addTask(page, 'Passo do modelo')
+      await page.getByRole('main').getByRole('button', { name: 'Ações do projeto', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Salvar como template' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Salvar template' }).click()
+
+      await createProject(page, 'Destino E55')
+      await page.getByRole('button', { name: 'Destino E55', exact: true }).click()
+      const main = page.getByRole('main')
+      await expect(main.getByRole('navigation', { name: 'Caminho do projeto' })).toContainText('Meus projetos')
+
+      // The description: click, type, leave the field; Ctrl+Z gives it back.
+      await main.getByRole('button', { name: 'Adicionar uma descrição' }).click()
+      await page.keyboard.type('Metas do trimestre')
+      await main.getByRole('heading', { name: 'Destino E55' }).click()
+      await expect(main.getByRole('button', { name: 'Editar a descrição do projeto' })).toHaveText('Metas do trimestre')
+      await page.keyboard.press('Control+z')
+      await expect(main.getByRole('button', { name: 'Adicionar uma descrição' })).toBeVisible()
+      // Esc gives up an edit.
+      await main.getByRole('button', { name: 'Adicionar uma descrição' }).click()
+      await page.keyboard.type('Descartado')
+      await page.keyboard.press('Escape')
+      await expect(main.getByRole('button', { name: 'Adicionar uma descrição' })).toBeVisible()
+
+      // "Inspire-se" in the empty project puts the template's tasks here.
+      const inspire = main.getByRole('region', { name: 'Inspire-se' })
+      await inspire.getByRole('button', { name: 'Comece com um modelo' }).click()
+      await page.getByRole('menuitem', { name: 'Origem E55' }).click()
+      await expect(main.getByText('Passo do modelo', { exact: true })).toBeVisible()
+      await expect(main.getByRole('region', { name: 'Inspire-se' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Destino E55 1', exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Relatórios como no original: barra no topo, chips de projeto e data com menu, dia "dez 7 · Segunda-feira" (E56)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto E56')
+      await addTask(page, 'Na Entrada E56')
+      await page.getByRole('navigation').getByRole('button', { name: 'Relatórios', exact: true }).click()
+      const main = page.getByRole('main')
+      await expect(main.getByRole('heading', { level: 1 })).toContainText('Relatórios: Todas as atividades')
+      await expect(main.getByText('Na Entrada E56', { exact: true })).toBeVisible()
+      // The day as the original: the month first, then the weekday.
+      const day = await main.getByRole('heading', { level: 2 }).first().textContent()
+      expect(day).toMatch(/^[a-zç]{3} \d{1,2} · [A-ZÇ][a-zçá-]+/)
+
+      // The project chip: a menu; the project with no events leaves the list empty.
+      await main.getByRole('button', { name: 'Projeto: Todos os projetos' }).click()
+      await page.getByRole('menuitem', { name: 'Projeto E56' }).click()
+      await expect(main.getByRole('button', { name: 'Projeto: Projeto E56' })).toBeVisible()
+      await expect(main.getByText('Na Entrada E56', { exact: true })).toHaveCount(0)
+      await main.getByRole('button', { name: 'Projeto: Projeto E56' }).click()
+      await page.getByRole('menuitem', { name: 'Entrada' }).click()
+      await expect(main.getByText('Na Entrada E56', { exact: true })).toBeVisible()
+
+      // The date chip: a menu with the ranges.
+      await main.getByRole('button', { name: 'Data: Qualquer data' }).click()
+      await page.getByRole('menuitem', { name: 'Hoje' }).click()
+      await expect(main.getByRole('button', { name: 'Data: Hoje' })).toBeVisible()
+      await expect(main.getByText('Na Entrada E56', { exact: true })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

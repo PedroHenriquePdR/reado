@@ -795,6 +795,14 @@ export const ptBR = {
   },
   projectView: {
     breadcrumb: 'Caminho do projeto',
+    myProjects: 'Meus projetos',
+    description: 'Descrição do projeto',
+    addDescription: 'Adicionar uma descrição',
+    editDescription: 'Editar a descrição do projeto',
+    inspire: 'Inspire-se',
+    startWithTemplate: 'Comece com um modelo',
+    importCsv: 'Importar tarefas de um CSV',
+    noTemplates: 'Nenhum template salvo: use “Salvar como template” no menu de um projeto',
     deleteTitle: 'Excluir projeto?',
     deleteConfirm: 'Excluir projeto',
     deleteDescription: 'O projeto “{name}” e todas as suas tarefas e seções serão removidos.',
@@ -1313,7 +1321,7 @@ export const ptBR = {
   },
   todoistImport: {
     rowLabel: 'Importar do Todoist',
-    button: 'CSV ou JSON',
+    button: 'Backup (.zip), CSV ou JSON',
     importing: 'Importando…',
     dialogTitle: 'Importar do Todoist',
     fileType: 'Exportação do Todoist',
@@ -1494,7 +1502,10 @@ export const ptBR = {
       empty: 'O arquivo está vazio',
       noContentColumn: 'O CSV não tem a coluna CONTENT',
       invalidJson: 'O arquivo não é um JSON válido',
-      noTasks: 'O JSON não tem tarefas (items ou tasks)'
+      noTasks: 'O JSON não tem tarefas (items ou tasks)',
+      invalidZip: 'O arquivo não é um .zip que o ReaDo consiga ler',
+      zipTooLarge: 'O .zip é grande demais para importar',
+      zipWithoutCsv: 'O .zip não tem nenhum arquivo CSV do Todoist'
     },
     reminder: { needsTime: 'Lembrete antes da tarefa só em tarefa com hora' },
     attachment: {

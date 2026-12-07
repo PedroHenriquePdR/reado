@@ -337,6 +337,11 @@ const migrations: Array<(connection: Database.Database) => void> = [
         PRIMARY KEY (source, entity, external_id)
       );
     `)
+  },
+  (connection) => {
+    // v20 (0.11.0): a project's description, as the original's "Adicionar
+    // uma descrição" under the title (plan E55).
+    connection.exec("ALTER TABLE projects ADD COLUMN description TEXT NOT NULL DEFAULT '';")
   }
 ]
 

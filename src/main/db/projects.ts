@@ -21,6 +21,7 @@ function toProject(row: typeof projects.$inferSelect): Project {
     childOrder: row.childOrder,
     isFavorite: row.isFavorite,
     viewStyle: row.viewStyle === 'board' ? 'board' : 'list',
+    description: row.description,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt
   }
@@ -122,6 +123,7 @@ export function createProject(input: CreateProjectInput): Project {
       childOrder: order,
       isFavorite: false,
       viewStyle: input.viewStyle ?? 'list',
+      description: input.description?.trim() ?? '',
       createdAt: timestamp,
       updatedAt: timestamp
     })
@@ -159,6 +161,7 @@ export function updateProject(input: UpdateProjectInput): Project {
   if (input.color !== undefined) patch.color = input.color
   if (input.isFavorite !== undefined) patch.isFavorite = input.isFavorite
   if (input.viewStyle !== undefined) patch.viewStyle = input.viewStyle
+  if (input.description !== undefined) patch.description = input.description.trim()
   if (input.childOrder !== undefined) patch.childOrder = input.childOrder
   const newParentId = input.parentId === undefined ? current.parentId : input.parentId
   const moving = newParentId !== current.parentId
@@ -172,13 +175,13 @@ export function updateProject(input: UpdateProjectInput): Project {
   }
   const onlyMoved =
     moving &&
-    [input.name, input.color, input.isFavorite, input.viewStyle].every((value) => value === undefined)
+    [input.name, input.color, input.isFavorite, input.viewStyle, input.description].every((value) => value === undefined)
   // List or board is how the project is shown, not a change to undo (E17d):
   // no history entry, so it does not clear the redo stack either.
   const onlyViewStyle =
     input.viewStyle !== undefined &&
     !moving &&
-    [input.name, input.color, input.isFavorite, input.childOrder].every((value) => value === undefined)
+    [input.name, input.color, input.isFavorite, input.childOrder, input.description].every((value) => value === undefined)
 
   db.update(projects).set(patch).where(eq(projects.id, input.id)).run()
   if (onlyViewStyle) {

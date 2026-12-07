@@ -307,13 +307,19 @@ function normalizeProject(
   const after = parsed.after === null ? null : parsed.after
   if (before !== null && !isProjectBundleArray(before)) return null
   if (after !== null && !isProjectBundleArray(after)) return null
+  // Entries from before v20 have no project description (plan E55).
+  const withDescription = (bundles: ProjectBundle[] | null): ProjectBundle[] | null =>
+    bundles?.map((bundle) => ({
+      ...bundle,
+      project: { ...bundle.project, description: bundle.project.description ?? '' }
+    })) ?? null
   return {
     undoable: true,
     entity: 'project',
     action: parsed.action as ProjectHistoryPayload['action'],
     label: parsed.label,
-    before,
-    after
+    before: withDescription(before),
+    after: withDescription(after)
   }
 }
 

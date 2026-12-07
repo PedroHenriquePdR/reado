@@ -96,6 +96,32 @@ describe('uma ação, um passo de desfazer (E9b/E24d)', () => {
     expect(listProjects().some((project) => project.id === created.id)).toBe(false)
     expect(listTasks().filter((task) => task.projectId === created.id)).toHaveLength(0)
   })
+
+  it('aplica o modelo num projeto que já existe, num passo de desfazer, sem criar outro (E55)', () => {
+    const source = createProject({ name: 'Origem do modelo' })
+    const section = createSection({ projectId: source.id, name: 'Etapa' })
+    createTask({ content: 'Na seção', projectId: source.id, sectionId: section.id })
+    createTask({ content: 'Solta', projectId: source.id })
+    const template = createTemplateFromProject({ projectId: source.id, name: 'Modelo' })
+    const target = createProject({ name: 'Projeto vazio' })
+    const projectsBefore = listProjects().length
+    const before = undoSteps().length
+
+    const result = createProjectFromTemplate({ templateId: template.id, name: target.name, projectId: target.id })
+    expect(result.id).toBe(target.id)
+    expect(listProjects()).toHaveLength(projectsBefore)
+    expect(undoSteps()).toHaveLength(before + 1)
+    expect(listTasks().filter((task) => task.projectId === target.id).map((task) => task.content).sort()).toEqual([
+      'Na seção',
+      'Solta'
+    ])
+    expect(listSections().filter((item) => item.projectId === target.id).map((item) => item.name)).toEqual(['Etapa'])
+
+    expect(undo().performed).toBe(true)
+    expect(listProjects().some((project) => project.id === target.id)).toBe(true)
+    expect(listTasks().filter((task) => task.projectId === target.id)).toHaveLength(0)
+    expect(listSections().filter((item) => item.projectId === target.id)).toHaveLength(0)
+  })
 })
 
 describe('pilha de refazer', () => {

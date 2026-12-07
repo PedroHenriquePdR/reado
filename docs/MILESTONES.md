@@ -25,7 +25,8 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.7.0 | Planejamento e visões: prazo, duração, desfazer completo, opções de visão, layouts em todas as visões, busca única | ✅ Publicada em 06/12/2026 (M7 pendente) |
 | v0.8.0 | Organização, histórico e dados: seções arquiváveis, atividade, metas e karma, datas que faltam, importação completa e CSV | ✅ Publicada em 06/12/2026 (M7 pendente) |
 | v0.9.0 | Preferências, desktop e idioma: preferências do original, atalhos globais, menus e bandeja, inglês completo | ✅ Publicada em 06/12/2026 |
-| v0.10.0 | Telas como no Todoist instalado: barra lateral, Filtros e Etiquetas, painel da tarefa em modal, projeto e Relatórios | 🚧 Em andamento |
+| v0.10.0 | Telas como no Todoist instalado: barra lateral, Filtros e Etiquetas, painel da tarefa em modal | ✅ Publicada em 07/12/2026 |
+| v0.11.0 | Projeto e Relatórios como no Todoist; backup .zip do Todoist | 🚧 Pronta para publicar |
 
 ## M1 — Fundação ✅
 
@@ -369,9 +370,21 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.10.0 — Telas como no Todoist instalado 🚧
+## v0.11.0 — Projeto, Relatórios e backup do Todoist 🚧
 
-Pronta para publicar na branch `release/v0.10.0` (falta o OK). Sem migração (esquema 19).
+Pronta para publicar na branch `release/v0.11.0` (falta o OK). Migração v20 (esquema 20).
+
+- [x] Importar o backup .zip do Todoist (E57)
+- [x] Projeto como no original (E55): caminho, descrição (migração v20) e "Inspire-se"
+- [x] Relatórios como no original (E56)
+- [ ] M7 da v0.11.0 no Windows
+- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+
+**Critério de conclusão:** o backup do Todoist entra inteiro de uma vez; a tela do projeto e a de Relatórios conferidas com o Todoist instalado.
+
+## v0.10.0 — Telas como no Todoist instalado ✅
+
+Publicada em 07/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 - [x] Setas ‹ ›, título das visões, Adicionar tarefa compacto, títulos dos dias e correções de busca e menus
 - [x] Barra lateral e navegação do original (E52)
@@ -379,7 +392,7 @@ Pronta para publicar na branch `release/v0.10.0` (falta o OK). Sem migração (e
 - [x] Painel da tarefa em modal de duas colunas (E54)
 - [ ] Projeto como no original (E55) e Relatórios (E56): passaram para a v0.11.0
 - [ ] M7 da v0.9.0 e da v0.10.0 no Windows
-- [ ] Release: tag e publicação (só com OK)
+- [x] Release: tag e publicação
 
 **Critério de conclusão:** as telas principais comparadas com o Todoist instalado e iguais a ele, salvo o que é da nuvem, e as diferenças restantes registradas como decisão.
 

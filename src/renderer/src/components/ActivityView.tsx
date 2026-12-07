@@ -1,6 +1,6 @@
 import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, Archive, ArchiveRestore, Check, CheckCircle2, ChevronDown, CircleArrowRight, Download, Hash, Inbox, MinusCircle, PlusCircle, RefreshCw, TrendingUp, X, XCircle } from 'lucide-react'
+import { Activity, Archive, ArchiveRestore, CalendarDays, Check, CheckCircle2, ChevronDown, CircleArrowRight, Download, Hash, Inbox, MinusCircle, PlusCircle, RefreshCw, TrendingUp, X, XCircle } from 'lucide-react'
 import { addDays, formatDateKey, parseDateKey } from '@shared/date'
 import type { ActivityEvent, ActivityEventType, ActivityKind } from '@shared/types'
 import { ACTIVITY_FILTER_GROUPS, ACTIVITY_PRESETS, activityMarkdown, groupActivityByDay, presetOf, type ActivityRange } from '../lib/activityView'
@@ -14,6 +14,8 @@ import styles from './ActivityView.module.css'
 type DateRange = ActivityRange
 
 const PAGE = 50
+
+const RANGES: DateRange[] = ['any', 'today', 'last7', 'last30']
 
 /** The small mark of each event, as the original's colored badge. */
 const EVENT_ICONS: Record<ActivityEventType, { icon: typeof Activity; tone: string }> = {
@@ -75,6 +77,10 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
   const actionsRef = useRef<HTMLButtonElement | null>(null)
   const reportRef = useRef<HTMLButtonElement | null>(null)
   const [reportOpen, setReportOpen] = useState(false)
+  const [projectOpen, setProjectOpen] = useState(false)
+  const [rangeOpen, setRangeOpen] = useState(false)
+  const projectRef = useRef<HTMLButtonElement>(null)
+  const rangeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => setProject(initialProject ?? 'all'), [initialProject])
 
@@ -111,17 +117,28 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
   }
 
   const days = useMemo(() => groupActivityByDay(items), [items])
-  const dayTitle = new Intl.DateTimeFormat(t.language, { day: 'numeric', month: 'short' })
+  const monthShort = new Intl.DateTimeFormat(t.language, { month: 'short' })
   const weekday = new Intl.DateTimeFormat(t.language, { weekday: 'long' })
   const stamp = new Intl.DateTimeFormat(t.language, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   const clock = new Intl.DateTimeFormat(t.language, { hour: '2-digit', minute: '2-digit' })
   const projectName = (id: string | null): string =>
     id === null ? t('completedView.inbox') : (projects.find((item) => item.id === id)?.name ?? '')
+  // As the original: the month first ("dez 7 · Segunda-feira"), the year
+  // only outside the current one (plan E56).
   const dayLabel = (day: string): string => {
     const date = parseDateKey(day)
     const name = weekday.format(date)
-    return `${dayTitle.format(date).replace('.', '')} · ${name.charAt(0).toUpperCase()}${name.slice(1)}`
+    const year = date.getFullYear() !== new Date().getFullYear() ? ` ${date.getFullYear()}` : ''
+    return `${monthShort.format(date).replace('.', '')} ${date.getDate()}${year} · ${name.charAt(0).toUpperCase()}${name.slice(1)}`
   }
+  const projectChipLabel =
+    project === 'all'
+      ? t('completedView.allProjects')
+      : project === 'inbox'
+        ? t('completedView.inbox')
+        : (projects.find((item) => item.id === project)?.name ?? t('completedView.allProjects'))
+  const rangeLabel = (value: DateRange): string =>
+    t(value === 'any' ? 'completedView.anyDate' : value === 'today' ? 'completedView.today' : value === 'last7' ? 'completedView.last7' : 'completedView.last30')
   const kindLabel = (kind: ActivityKind): string => t(`activity.kinds.${kind.replace(':', '.')}` as never)
   const actionsLabel =
     kinds.length === 0 ? t('activity.allActions') : kinds.length === 1 ? kindLabel(kinds[0]) : t('activity.someActions', { count: kinds.length })
@@ -143,12 +160,21 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
   }
 
   return (
-    <div className={completed.view}>
-      <header className={completed.header}>
-        <div className={styles.titleRow}>
-          <ViewHistoryArrows />
-          <h1 className={completed.title}>
-            <Activity size={22} aria-hidden />
+    <div className={styles.view}>
+      {/* As the original: ‹ › on the left and "Exportar" on the right of the
+          top bar; the big title and the filter chips under it (plan E56). */}
+      <header className={styles.topBar}>
+        <ViewHistoryArrows />
+        <button type="button" className={styles.export} onClick={() => void exportMarkdown()}>
+          <Download size={15} aria-hidden />
+          {t('activity.export')}
+        </button>
+      </header>
+      <div className={styles.scroll}>
+      <div className={styles.content}>
+      <header className={styles.titleBlock}>
+          <h1 className={styles.title}>
+            <Activity size={22} className={styles.titleIcon} aria-hidden />
             {/* The original's title is a menu of ready-made reports. */}
             <button
               ref={reportRef}
@@ -189,21 +215,35 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
               }
             ]}
           />
-          <button type="button" className={styles.export} onClick={() => void exportMarkdown()}>
-            <Download size={15} aria-hidden />
-            {t('activity.export')}
+        <div className={styles.chips}>
+          <button
+            ref={projectRef}
+            type="button"
+            className={styles.chip}
+            aria-haspopup="menu"
+            aria-expanded={projectOpen}
+            aria-label={`${t('completedView.projectFilter')}: ${projectChipLabel}`}
+            onClick={() => setProjectOpen((value) => !value)}
+          >
+            {project === 'inbox' ? <Inbox size={14} aria-hidden /> : <Hash size={14} aria-hidden />}
+            {projectChipLabel}
+            <ChevronDown size={14} aria-hidden />
           </button>
-        </div>
-        <div className={completed.filters}>
-          <select aria-label={t('completedView.projectFilter')} value={project} onChange={(event) => setProject(event.target.value)}>
-            <option value="all">{t('completedView.allProjects')}</option>
-            <option value="inbox">{t('completedView.inbox')}</option>
-            {projects.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+          <Menu
+            open={projectOpen}
+            onClose={() => setProjectOpen(false)}
+            anchorRef={projectRef}
+            label={t('completedView.projectFilter')}
+            items={[
+              { id: 'all', label: t('completedView.allProjects') },
+              { id: 'inbox', label: t('completedView.inbox') },
+              ...projects.map((item) => ({ id: item.id, label: item.name }))
+            ].map((option) => ({
+              ...option,
+              icon: project === option.id ? <Check size={14} /> : <span style={{ width: 14 }} />,
+              onSelect: () => setProject(option.id)
+            }))}
+          />
           <span className={styles.actionChip} data-active={kinds.length > 0 || undefined}>
             <button
               ref={actionsRef}
@@ -213,8 +253,9 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
               aria-expanded={actionsOpen}
               onClick={() => setActionsOpen((value) => !value)}
             >
+              {kinds.length === 1 ? <EventIcon type={kinds[0].split(':')[1] as ActivityEventType} /> : null}
               {actionsLabel}
-              <ChevronDown size={14} aria-hidden />
+              {kinds.length > 0 ? <span className={styles.activeDot} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
             </button>
             {kinds.length > 0 ? (
               <button type="button" className={styles.clear} aria-label={t('activity.clearActions')} onClick={() => setKinds([])}>
@@ -222,12 +263,31 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
               </button>
             ) : null}
           </span>
-          <select aria-label={t('completedView.dateFilter')} value={range} onChange={(event) => setRange(event.target.value as DateRange)}>
-            <option value="any">{t('completedView.anyDate')}</option>
-            <option value="today">{t('completedView.today')}</option>
-            <option value="last7">{t('completedView.last7')}</option>
-            <option value="last30">{t('completedView.last30')}</option>
-          </select>
+          <button
+            ref={rangeRef}
+            type="button"
+            className={styles.chip}
+            aria-haspopup="menu"
+            aria-expanded={rangeOpen}
+            aria-label={`${t('completedView.dateFilter')}: ${rangeLabel(range)}`}
+            onClick={() => setRangeOpen((value) => !value)}
+          >
+            <CalendarDays size={14} aria-hidden />
+            {rangeLabel(range)}
+            <ChevronDown size={14} aria-hidden />
+          </button>
+          <Menu
+            open={rangeOpen}
+            onClose={() => setRangeOpen(false)}
+            anchorRef={rangeRef}
+            label={t('completedView.dateFilter')}
+            items={RANGES.map((option) => ({
+              id: option,
+              label: rangeLabel(option),
+              icon: range === option ? <Check size={14} /> : <span style={{ width: 14 }} />,
+              onSelect: () => setRange(option)
+            }))}
+          />
         </div>
       </header>
 
@@ -297,6 +357,8 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
           {t('activity.loadMore')}
         </button>
       ) : null}
+      </div>
+      </div>
     </div>
   )
 }

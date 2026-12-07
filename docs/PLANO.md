@@ -98,6 +98,7 @@ Migrações reservadas:
 | 17 | 0.8.0 | `sections.archived_at` (E25a) |
 | 18 | 0.8.0 | `activity_log` + índices por data, projeto e tipo (E25e) |
 | 19 | 0.8.0 | `external_refs` (reimportação do Todoist, E35b) |
+| 20 | 0.11.0 | `projects.description` (TEXT, `''` por padrão) (E55) |
 
 Settings novos sem migração (checklist de setting): `smartDateRecognition` (E20h), `autoReminderMinutes` (E21b), `resetRecurringSubtasks` (E40g), `viewOptions.viewMode`/`filterBy`/`showCompleted` (E44, E45), `dailyGoal`, `weeklyGoal`, `daysOff`, `vacationMode`, `vacationPeriods`, `karmaEnabled`, `celebrations` (E26), `quickAddShortcut`, `showAppShortcut`, intervalo e retenção do backup (E27), `dateFormat`, `nextWeekDay`, `weekendStartDay`, `startPage`, `navigation`, `completedSound` (E50), zoom, janela no topo e iniciar minimizado (E51, locais).
 
@@ -951,6 +952,11 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 **E56 — Relatórios como no original** · v0.11.0
 - "Exportar" no topo à direita; chips de filtro (projetos, ação, data) abaixo do título, como no original; o grupo por dia no formato novo ("fev 9 · Segunda-feira 3").
 - T: E2E.
+
+**E57 — Importar o backup .zip do Todoist** · v0.11.0 (pedido do Pedro em 07/12/2026: o backup do Todoist vem em .zip e o ReaDo só aceitava um CSV por vez)
+- O "Importar do Todoist" aceita o `.zip` do backup: todos os CSVs numa importação só (uma transação, um passo de desfazer), o nome do projeto sem o " [id]" do arquivo e o arquivo da Entrada ("Inbox", "Entrada" ou "Caixa de entrada") indo para a Entrada do ReaDo.
+- Leitor de zip próprio sobre o `zlib` do Node (armazenado e deflate, sem zip64 nem criptografia), com limite de arquivos e de tamanho, sem dependência nova.
+- T: unidade (leitor de zip, nomes, junção dos CSVs), db (importação e desfazer), E2E (pelas Preferências).
 
 ### Backlog sem release
 
@@ -2065,4 +2071,44 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - O nome "Segunda E54" virou data no parser, o que é correto; o teste usa "Alfa"/"Beta".
   - Foto do painel conferida (screenshots refeitas).
 - [x] Preparo da release v0.10.0 a pedido do Pedro ("Quando acabar essta etapa, prepare para publicar a v.0.10", durante o E54): versão 0.10.0, notas, README, MILESTONES, matriz e screenshots. E55 e E56 passaram para a v0.11.0. Mesclar, criar a tag e publicar continuam só com o OK.
-- [ ] Próximo: OK do Pedro para publicar a v0.10.0; depois E55 e E56 (v0.11.0); M7 das v0.9.0 e v0.10.0 (Pedro).
+- [x] Release v0.10.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com o pós-v0.9.0 (setas, título das visões, Adicionar tarefa compacto, títulos dos dias), E52, E53 e E54. Sem migração (esquema 19).
+  - A primeira tentativa do `publish-release.sh` falhou no download dos artefatos ("connection reset by peer"), antes de criar a release; a segunda publicou.
+  - Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.10.0 checksums`.
+  - A linha do M10 saiu do README a pedido do Pedro (PR #10).
+- [x] Início da v0.11.0 a pedido do Pedro ("E55 e E56, Importar o .zip do Todoist"): branch `release/v0.11.0`, etapa nova E57.
+- [x] E57, commit `feat: importar o backup .zip do Todoist (E57)`.
+  - **Estrutura do backup real do Pedro (só a forma, sem conteúdo):** 9 arquivos `Nome [id].csv` na raiz, todos armazenados sem compressão, parte dos nomes sem a marca UTF-8, cabeçalho igual ao do CSV de um projeto.
+  - **`src/main/zip-read.ts`:** lê a pasta central do zip, aceita armazenado e deflate, recusa zip64, criptografia, tamanho declarado errado e passa dos limites (2.000 arquivos, 256 MB). Nomes sem a marca UTF-8 são lidos como UTF-8 e, se não forem, como Latin-1.
+  - **`mergeTodoistCsvFiles`:** prefixa as chaves de cada arquivo, manda a Entrada para `TODOIST_INBOX` (e avisa das seções dela) e soma o que ficou de fora; `todoistBackupProjectName` tira o " [id]", inclusive na importação de um CSV solto.
+  - **Botão:** "Backup (.zip), CSV ou JSON" / "Backup (.zip), CSV or JSON"; três erros novos nos catálogos.
+  - **Comprovação com o backup real**, num perfil descartável apagado em seguida: 8 projetos, 5 seções e 247 tarefas, sem aviso.
+  - **Correção que veio junto (a11y):** a bateria falhou no axe em 07/12 (domingo) com `label-content-name-mismatch` na célula do dia do calendário semanal. Causa, comprovada com uma sonda: o `aria-label` da célula ("8 de dezembro, 1 tarefa") não contém o texto das tarefas dentro dela. Já era assim antes, mas o teste só via quando "amanhã" caía na semana mostrada, e num sábado não cai, por isso a bateria de 06/12 passou. A data e a contagem foram para um texto oculto dentro da célula, e o nome passou a vir do conteúdo (sonda: 0 violações com 1 e com 2 tarefas). O teste do axe agora cria uma tarefa para hoje antes do calendário, então não depende mais do dia da semana.
+  - **Testes:** fixture sintética `fixtures/todoist-backup-sample.zip` (feita pelo `zipfile` do Python, com um arquivo comprimido); 9 de unidade e db novos e 1 E2E.
+- [x] E55, commit `feat: projeto como no Todoist (E55)`.
+  - **Referência:** as fotos do Todoist instalado (projeto vazio e Relatórios) foram conferidas e apagadas em seguida, como manda a regra de privacidade.
+    - Projeto: "Meus projetos /" ao lado das setas; o título; "Adicionar uma descrição" alinhado ao `#`; "Adicionar tarefa" logo abaixo.
+    - Projeto vazio: o rodapé "Inspire-se" no pé da página, com "Comece com um modelo", "Enviar por e-mail tarefas para este projeto" e "Importar tarefas de um CSV".
+  - **Migração v20:** `projects.description TEXT NOT NULL DEFAULT ''`, com o checklist de propagação:
+    - `schema.ts`, os mappers (`projects.ts`, `project-snapshots.ts`), o upsert de snapshot e o `INSERT` do duplicar;
+    - o normalizador do histórico (entradas anteriores à v20 ganham `''`), types, api e zod (`LIMITS.projectDescription` = 20.000);
+    - a atividade (mudar a descrição conta como edição), a importação JSON do Todoist (traz a `description` do projeto);
+    - o builder de backup (`BUILDER_SCHEMA_VERSION` 20, a coluna em `NEWER_THAN_LEGACY`), as factories e o `capture-screenshots.mjs`;
+    - o teste de migração (a coluna nasce vazia). Backup e mescla copiam as colunas de forma genérica e ficaram cobertos pelos testes que já existiam.
+  - **Tela:**
+    - o caminho saiu de cima do cabeçalho e foi para o lado das setas, começando por "Meus projetos /" (texto, sem link: o ReaDo não tem a página de lista de projetos);
+    - `ProjectDescription`: clicar edita no lugar, sair do campo ou Ctrl+Enter salva e Esc desiste; é um passo de desfazer;
+    - `ProjectInspire` no pé do projeto vazio, que não mostra mais a ilustração de lista vazia.
+  - **"Comece com um modelo"** abre a lista dos templates salvos e aplica o escolhido **no projeto aberto**: `createProjectFromTemplate` ganhou `projectId`, num passo de desfazer, sem criar outro projeto.
+  - **Diferenças mantidas:** "Enviar por e-mail", "Compartilhar" e "Insights" ficam fora, por dependerem da nuvem; a galeria de modelos prontos do Todoist não é copiada (são os templates do próprio usuário).
+  - **Testes:** db (descrição com desfazer, refazer, excluir e duplicar; modelo no projeto existente), migração, histórico antigo, JSON do Todoist, e 1 E2E.
+- [x] E56, commit `feat: Relatórios como no Todoist (E56)`.
+  - **Referência** (foto do Todoist instalado, conferida e apagada): ‹ › à esquerda e "Exportar" e "···" à direita na barra do topo; abaixo, o título grande com o ícone vermelho e o menu de relatórios; os chips "Todos os espaços de trabalho", "# Todos os projetos", "Todos" (pessoas), "Tarefas concluídas" (com ponto e ×) e "Qualquer data", cada um com ▾.
+  - **ReaDo:**
+    - barra no topo (setas e "Exportar") e o conteúdo numa coluna de 860 px, como as outras visões;
+    - os `<select>` de projeto e de data viraram chips com ícone e menu, com ✓ na opção atual;
+    - o chip de ações mostra o ícone da ação quando há uma só e o ponto vermelho quando filtra;
+    - o dia passou a "dez 7 · Segunda-feira" (o ano só fora do ano atual).
+  - **Diferenças mantidas:** "Todos os espaços de trabalho" e "Todos" (pessoas) são da nuvem e da colaboração; o "···" do original ficou fora, porque o conteúdo dele não foi visto.
+  - **Testes:** 1 E2E novo (chips, menus e formato do dia); o E2E da atividade (E25e) e o axe passaram sem mudança.
+- [x] Preparo da release v0.11.0: versão 0.11.0, notas (`docs/release-notes-v0.11.0.md`), README, MILESTONES, matriz e screenshots. Migração v20. Mesclar, criar a tag e publicar continuam só com o OK.
+- [ ] Próximo: OK do Pedro para publicar a v0.11.0; M7 das v0.9.0, v0.10.0 e v0.11.0 (Pedro).

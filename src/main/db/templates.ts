@@ -6,6 +6,7 @@ import { getDatabase, getSqlite } from './database'
 import { mutation, newId, nowIso } from './helpers'
 import { listLabels } from './labels'
 import { createProject, getProject } from './projects'
+import { getProjectSnapshot } from './project-snapshots'
 import { createSection, listSections } from './sections'
 import { createTask, listTasks } from './tasks'
 import { templates } from './schema'
@@ -194,10 +195,8 @@ function applyTemplate(input: CreateProjectFromTemplateInput): Project {
     .get()
   if (!row) throw new AppError('template.notFound', 'Template não encontrado')
 
-  const name = input.name.trim()
-  if (!name) throw new Error('O nome do projeto é obrigatório')
   const data = parseData(row.data)
-  const project = createProject({ name, color: row.color })
+  const project = input.projectId ? existingProject(input.projectId) : newProject(input.name, row.color)
 
   const createTaskData = (
     task: TemplateTaskData,
@@ -228,6 +227,21 @@ function applyTemplate(input: CreateProjectFromTemplateInput): Project {
     createTaskData(task, null, null)
   }
 
+  return project
+}
+
+function newProject(rawName: string, color: string): Project {
+  const name = rawName.trim()
+  if (!name) throw new Error('O nome do projeto é obrigatório')
+  return createProject({ name, color })
+}
+
+/** An open project to receive the template (plan E55). */
+function existingProject(id: string): Project {
+  const project = getProject(id)
+  if (!project || getProjectSnapshot(id)?.archivedAt) {
+    throw new AppError('project.notFound', 'Projeto não encontrado')
+  }
   return project
 }
 

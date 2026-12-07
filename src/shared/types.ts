@@ -15,6 +15,8 @@ export interface Project {
   childOrder: number
   isFavorite: boolean
   viewStyle: ProjectViewStyle
+  /** Shown under the title, as the original's (plan E55). */
+  description: string
   createdAt: string
   updatedAt: string
   archivedAt?: string | null

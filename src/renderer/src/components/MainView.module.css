@@ -607,13 +607,20 @@
 /* Path of a subproject above its title (plan E16e). */
 .breadcrumb {
   display: flex;
-  flex: none;
-  flex-wrap: wrap;
+  min-width: 0;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 2px;
-  padding: 10px 22px 0;
-  color: var(--text-faint);
-  font-size: 12px;
+  gap: 4px;
+  margin-left: 6px;
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.breadcrumbRoot {
+  padding: 1px 2px;
 }
 
 .breadcrumbItem {
@@ -729,4 +736,11 @@
 
 .scroll > .viewTitle {
   padding: 0 30px;
+}
+
+/* An empty project: the "Inspire-se" footer goes to the bottom (plan E55). */
+.contentFill {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
 }

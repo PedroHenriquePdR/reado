@@ -2,7 +2,7 @@
   "name": "rea-todoist",
   "productName": "ReaDo",
   "desktopName": "ReaDo",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Clone local-first do Todoist construído com Electron, React e SQLite",
   "main": "./out/main/index.js",
   "author": "Pedro",

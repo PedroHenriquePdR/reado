@@ -120,6 +120,14 @@ test.describe('acessibilidade (axe)', () => {
         await page.keyboard.press('u')
         await setLayout(page, 'Calendário')
         await page.getByRole('button', { name: 'Semana', exact: true }).click()
+        // On a Saturday "amanhã" falls outside the week shown: a task for today
+        // keeps a chip in a day cell whatever the weekday (E57, fix).
+        await page.keyboard.press('q')
+        const todayAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+        await todayAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Chip do calendário hoje')
+        await todayAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+        await expect(todayAdd).toBeHidden()
+        await expect(page.locator('[role="gridcell"] [aria-roledescription="draggable"]').first()).toBeVisible()
         found['calendário semanal'] = await seriousViolations(page)
 
         await page.keyboard.press('g')

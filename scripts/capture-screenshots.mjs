@@ -44,6 +44,7 @@ const project = (id, name, color, order, favorite = 0, style = 'list') => ({
   child_order: order,
   is_favorite: favorite,
   view_style: style,
+  description: '',
   created_at: createdAt,
   updated_at: createdAt,
   deleted_at: null,

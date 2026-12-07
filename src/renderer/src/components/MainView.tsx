@@ -1,4 +1,6 @@
 import { ViewHistoryArrows } from './ViewHistoryArrows'
+import { ProjectDescription } from './ProjectDescription'
+import { ProjectInspire } from './ProjectInspire'
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
@@ -769,6 +771,7 @@ export function MainView(): React.JSX.Element {
         </span>
         {view.title}
       </h1>
+      {view.project ? <ProjectDescription project={view.project} /> : null}
       {view.totalOpen > 0 ? (
         <span className={styles.titleCount}>
           <CheckCircle2 size={14} aria-hidden />
@@ -780,25 +783,28 @@ export function MainView(): React.JSX.Element {
 
   return (
     <div className={styles.view}>
-      {projectPath.length > 0 ? (
-        <nav className={styles.breadcrumb} aria-label={t('projectView.breadcrumb')}>
-          {projectPath.map((ancestor) => (
-            <span key={ancestor.id} className={styles.breadcrumbItem}>
-              <button
-                type="button"
-                className={styles.breadcrumbLink}
-                onClick={() => setActiveView({ type: 'project', id: ancestor.id })}
-              >
-                {ancestor.name}
-              </button>
-              <ChevronRight size={12} aria-hidden="true" />
-            </span>
-          ))}
-        </nav>
-      ) : null}
       <header className={styles.header}>
         <div className={styles.titleWrap}>
           <ViewHistoryArrows />
+          {/* As the original: "Meus projetos /" and the parents, by the arrows (E55). */}
+          {view.project ? (
+            <nav className={styles.breadcrumb} aria-label={t('projectView.breadcrumb')}>
+              <span className={styles.breadcrumbRoot}>{t('projectView.myProjects')}</span>
+              <span aria-hidden="true">/</span>
+              {projectPath.map((ancestor) => (
+                <span key={ancestor.id} className={styles.breadcrumbItem}>
+                  <button
+                    type="button"
+                    className={styles.breadcrumbLink}
+                    onClick={() => setActiveView({ type: 'project', id: ancestor.id })}
+                  >
+                    {ancestor.name}
+                  </button>
+                  <span aria-hidden="true">/</span>
+                </span>
+              ))}
+            </nav>
+          ) : null}
         </div>
         <div className={styles.headerActions}>
           <div className={styles.historyButtons}>
@@ -1106,7 +1112,10 @@ export function MainView(): React.JSX.Element {
         }}
       >
         <div className={styles.scroll}>
-          <div className={styles.content} onKeyDown={onListKeyDown}>
+          <div
+            className={clsx(styles.content, view.project && !hasTasks && styles.contentFill)}
+            onKeyDown={onListKeyDown}
+          >
             {titleBlock}
             {isEmpty ? (
               activeView.type === 'inbox' && isFirstRun ? (
@@ -1114,7 +1123,9 @@ export function MainView(): React.JSX.Element {
                   onAdd={() => openQuickAdd(defaults)}
                   onShortcuts={openShortcutsHelp}
                 />
-              ) : (
+              ) : view.project ? null : (
+                // An empty project shows just "Adicionar tarefa" and the
+                // "Inspire-se" footer, as the original (plan E55).
                 <EmptyState
                   title={view.emptyTitle}
                   description={view.emptyDescription}
@@ -1151,6 +1162,10 @@ export function MainView(): React.JSX.Element {
                 onSelectKey={selectByKey}
               />
             ))}
+            {/* At the foot of an empty project, as the original (E55). */}
+            {view.project && !hasTasks ? (
+              <ProjectInspire project={view.project} onImportCsv={() => void pickCsv()} />
+            ) : null}
 
             {view.completed.length > 0 || (view.completedRecurring?.length ?? 0) > 0 ? (
               <CompletedSection
