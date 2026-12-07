@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Destino no Adicionar tarefa, janela rápida e menus
+
+- **Adicionar tarefa:** o destino vem primeiro nos chips, com a Caixa de entrada quando nenhum projeto foi escolhido, como no Todoist.
+- **Janela rápida do atalho global:** o mesmo formato compacto, com × e o botão vermelho redondo (↑), sem exemplos nem rodapé.
+- **Menus:** abrir um menu pelo teclado com o mouse parado em cima dele não troca mais o item escolhido nem abre um submenu.
+
 ### Adicionar tarefa compacto, como no Todoist
 
 - **Cartão no topo da lista**, sem escurecer o fundo, com o "+" e o campo. O botão vermelho redondo (↑) adiciona, o × fecha e os chips reconhecidos aparecem embaixo enquanto se digita. Os exemplos e o rodapé saíram.

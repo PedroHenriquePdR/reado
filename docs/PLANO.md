@@ -1977,4 +1977,12 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - Resultado: 10 de 10. É evidência, não prova.
   - **E2E:** o E28b confirma o descarte. Screenshots refeitas.
   - **Bateria:** na primeira suíte, o E41e falhou uma vez com dois menus "Ações do projeto" abertos ao mesmo tempo depois da tecla `w`. Sozinho passou 5 de 5, e a suíte repetida passou 106 de 106. A causa não foi investigada; fica registrada como intermitente.
+- [x] Destino no Adicionar tarefa, janela rápida e menus, commit `fix: destino no adicionar tarefa, janela rápida e menus`.
+  - **Chip de destino primeiro**, com a Caixa de entrada por padrão (ícone e `sidebar.inbox`), como o "Entrada" do original. Vale no diálogo, no compositor da lista e na janela rápida.
+  - **`QuickAddWindow`:** os mesmos controles (× e ↑), sem exemplos nem rodapé; o "+" igual ao do diálogo. A barra de arrastar ficou, porque a janela não tem moldura. O formato da janela global do original não foi visto (seria preciso acionar o atalho no Todoist real). Foto conferida: destino, data e prioridade, com × e ↑. Ratchet de i18n: 12.
+  - **E41e intermitente** (dois menus "Ações do projeto"): o item "Ações do projeto" do menu do projeto abre um submenu com o mesmo nome. O `Menu` ativava o item e abria o submenu no `mouseenter`; com o ponteiro parado onde o menu abre pela tecla `w`, um `mouseenter` sintético abria o submenu.
+    - Agora só `mouseMove` ativa um item, a mesma correção da busca. É a causa provável, sem reprodução isolada.
+    - Os testes de menu passaram 3 de 3.
+  - **Bateria:** na primeira suíte, o teste de subtarefas (arrasto horizontal, sensível no WSLg segundo o DESENVOLVIMENTO) falhou uma vez. Sozinho passou 5 de 5, e a suíte repetida passou 106 de 106.
+  - **Removível (não apaguei):** as classes `.examples`, `.footer` e `.hint` do `QuickAddWindow.module.css` e as chaves `quickAddText.example*`, `enterAdds`, `escCloses` e `add` ficaram sem uso.
 - [ ] Próximo: M7 da v0.9.0 no Windows; depois, o planejamento da próxima release.

@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { AlertCircle, Bell, Calendar, Clock, Flag, Hash, Repeat2, Tag, Target } from 'lucide-react'
+import { AlertCircle, Bell, Calendar, Clock, Flag, Hash, Inbox, Repeat2, Tag, Target } from 'lucide-react'
 import type { ParsedQuickAdd } from '@shared/parser'
 import type { Project } from '@shared/types'
 import { PRIORITY_COLORS } from '../lib/colors'
@@ -39,6 +39,23 @@ export function QuickAddPreview({
   const due = formatDue({ ...parsed, isCompleted: false }, now, timeFormat)
   return (
     <div className={clsx(styles.preview, className)} aria-live="polite">
+      {/* As the original: where the task goes comes first, the Inbox by default. */}
+      {project ? (
+        <span className={styles.chip}>
+          <Hash size={12} aria-hidden="true" />
+          {project.name}
+        </span>
+      ) : parsed.projectName ? (
+        <span className={clsx(styles.chip, styles.chipNew)}>
+          <Hash size={12} aria-hidden="true" />
+          {t('quickAdd.preview.newProject', { name: parsed.projectName })}
+        </span>
+      ) : (
+        <span className={styles.chip} data-destination="inbox">
+          <Inbox size={12} aria-hidden="true" />
+          {t('sidebar.inbox')}
+        </span>
+      )}
       {due ? (
         onKeepDateInTitle ? (
           <button
@@ -112,17 +129,6 @@ export function QuickAddPreview({
           <Tag size={12} aria-hidden="true" />@{label}
         </span>
       ))}
-      {project ? (
-        <span className={styles.chip}>
-          <Hash size={12} aria-hidden="true" />
-          {project.name}
-        </span>
-      ) : parsed.projectName ? (
-        <span className={clsx(styles.chip, styles.chipNew)}>
-          <Hash size={12} aria-hidden="true" />
-          {t('quickAdd.preview.newProject', { name: parsed.projectName })}
-        </span>
-      ) : null}
       {parsed.sectionName ? (
         <span className={clsx(styles.chip, !parsed.sectionId && styles.chipNew)}>
           {parsed.sectionId
