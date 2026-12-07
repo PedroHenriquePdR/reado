@@ -4240,4 +4240,30 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('painel da tarefa como o do original: modal, ↑ ↓, campos na ordem e Excluir no ··· (E54)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Alfa E54')
+      await addTask(page, 'Beta E54')
+      const panel = await openPanel(page, 'Alfa E54')
+      await expect(panel.getByRole('button', { name: 'Tarefa anterior' })).toBeDisabled()
+      const labels = await panel.locator('aside [class*="fieldLabel"]').allTextContents()
+      expect(labels.slice(0, 2)).toEqual(['Projeto', 'Data'])
+      expect(labels.indexOf('Prioridade')).toBeLessThan(labels.indexOf('Etiquetas'))
+      expect(labels.indexOf('Etiquetas')).toBeLessThan(labels.indexOf('Lembretes'))
+      await panel.getByRole('button', { name: 'Próxima tarefa' }).click()
+      await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveValue('Beta E54')
+      await panel.getByRole('button', { name: 'Tarefa anterior' }).click()
+      await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveValue('Alfa E54')
+      await panel.getByRole('button', { name: 'Mais ações' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir tarefa' }).click()
+      const confirm = page.getByRole('alertdialog', { name: 'Excluir tarefa?' })
+      await confirm.getByRole('button', { name: 'Excluir' }).click()
+      await expect(page.getByText('Alfa E54', { exact: true })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

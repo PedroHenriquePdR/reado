@@ -899,6 +899,9 @@ export const en: Catalog = {
     invalid: 'ReaDo link not recognized.'
   },
   taskPanel: {
+    previous: 'Previous task',
+    next: 'Next task',
+    more: 'More actions',
     title: 'Task details',
     task: 'Task',
     close: 'Close details',

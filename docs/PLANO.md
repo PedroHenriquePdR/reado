@@ -2049,4 +2049,19 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Bateria:**
     - os testes de unidade da bandeja e dos seletores, e o de desempenho, que clicava em Produtividade na navegação, foram ajustados;
     - o desempenho continua no orçamento, mas as linhas renderizadas no início subiram de 60 para 140, e os nós do DOM de 2.924 para 4.986, desde a v0.9.0. Provavelmente é o título dentro da área rolável mexendo na janela de virtualização. Investigar no passe E36 da v0.10.0.
-- [ ] Próximo: E54 (painel em modal), E55 e E56; M7 da v0.9.0 em paralelo (Pedro).
+- [x] E54, commit `feat: painel da tarefa como o do Todoist (E54)`.
+  - **`TaskDetailPanel`, mesmo conteúdo, arranjo novo:**
+    - `Dialog` centralizado (864 × 772 px no máximo) com o corpo em grade de duas colunas (`.main` e `.side`, a direita em tom de barra lateral);
+    - a caixa de concluir ao lado do título; o rodapé saiu, e "Criada em" foi para o fim da coluna direita.
+  - **Topo:**
+    - o projeto (ou a Entrada);
+    - ↑ ↓ pela ordem visível da lista (os `[data-task-id]` da região da visão), desabilitados nas pontas;
+    - "···" (`Menu`) com Excluir, e ×.
+  - **Campos na ordem do original:** Projeto (e Seção), Data, Repetir, Prazo, Prioridade, Etiquetas, Lembretes. Cada um com o rótulo em cima, o valor embaixo e uma linha entre eles. "Vencimento" virou "Data"/"Date".
+  - **Diferença mantida:** "Local" não entra (lembrete por local está fora do escopo).
+  - **Testes:**
+    - os 107 E2E anteriores passaram sem mudança;
+    - 1 novo: ↑ ↓ (desabilitado na primeira tarefa), ordem dos campos e Excluir pelo "···".
+    - O nome "Segunda E54" virou data no parser, o que é correto; o teste usa "Alfa"/"Beta".
+  - Foto do painel conferida (screenshots refeitas).
+- [ ] Próximo: E55 (projeto: caminho, descrição com migração v20, "Inspire-se") e E56; M7 da v0.9.0 em paralelo (Pedro).

@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Painel da tarefa como o do Todoist (E54)
+
+- **Modal no centro, em duas colunas.** À esquerda: concluir, título, descrição, subtarefas, comentários e histórico. À direita, em blocos: Projeto, Data, Repetir, Prazo, Prioridade, Etiquetas e Lembretes, e quando a tarefa foi criada.
+- **No topo:** o projeto da tarefa, ↑ ↓ para ir à tarefa anterior ou seguinte da lista, "···" com Excluir e ×.
+- "Vencimento" passou a se chamar "Data", como no original.
+
 ### Barra lateral como a do Todoist (E52)
 
 - **Visões fixas como as do Todoist:** Buscar, Entrada, Hoje, Em breve, Filtros e Etiquetas e Relatórios. "Caixa de entrada" passou a se chamar "Entrada", como no original; nos filtros, `#entrada` também funciona, e os filtros salvos com "caixa de entrada" continuam valendo.

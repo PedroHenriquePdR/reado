@@ -5,6 +5,10 @@ import { buildProjectRows, indentedName } from '@shared/project-tree'
 import clsx from 'clsx'
 import {
   Bell,
+  ChevronDown,
+  ChevronUp,
+  Inbox,
+  MoreHorizontal,
   Calendar,
   Check,
   Clock,
@@ -43,6 +47,7 @@ import { useAppStore } from '../store/appStore'
 import { TaskActivity } from './TaskActivity'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
+import { Menu } from './Menu'
 import { DueDatePicker } from './DueDatePicker'
 import { RecurrenceEditor } from './RecurrenceEditor'
 import { TaskComposer } from './TaskComposer'
@@ -55,6 +60,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const selectedTaskId = useAppStore((state) => state.selectedTaskId)
   const tasks = useAppStore((state) => state.tasks)
   const projects = useAppStore((state) => state.projects)
+  const openTask = useAppStore((state) => state.openTask)
   const sections = useAppStore((state) => state.sections)
   const labels = useAppStore((state) => state.labels)
   const updateTask = useAppStore((state) => state.updateTask)
@@ -86,6 +92,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [labelInput, setLabelInput] = useState('')
   const [addingSubtask, setAddingSubtask] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreRef = useRef<HTMLButtonElement>(null)
   const [comments, setComments] = useState<Comment[]>([])
   const [commentText, setCommentText] = useState('')
   const [pendingFiles, setPendingFiles] = useState<PickedFile[]>([])
@@ -203,6 +211,13 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const project = task.projectId
     ? projects.find((item) => item.id === task.projectId)
     : undefined
+  // ↑ ↓ as the original: the tasks in the order the view shows them.
+  const visibleIds = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-region="view"] [data-task-id]')
+  ).map((element) => element.dataset.taskId ?? '')
+  const position = visibleIds.indexOf(task.id)
+  const previousId = position > 0 ? visibleIds[position - 1] : null
+  const nextId = position >= 0 && position < visibleIds.length - 1 ? visibleIds[position + 1] : null
   const projectSections = task.projectId
     ? sections.filter((section) => section.projectId === task.projectId)
     : []
@@ -463,15 +478,66 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   : closeButtonRef
         }
       >
+        {/* As the original: the project, ↑ ↓ to the previous and next task,
+            "···" and × (plan E54). */}
         <header className={styles.header}>
+          <span className={styles.headerProject}>
+            {project ? (
+              <>
+                <Hash size={14} aria-hidden style={{ color: colorVar(project.color) }} />
+                {project.name}
+              </>
+            ) : (
+              <>
+                <Inbox size={14} aria-hidden />
+                {t('sidebar.inbox')}
+              </>
+            )}
+          </span>
           <button
-            className={clsx(styles.headerCheckbox, task.isCompleted && styles.checked)}
-            onClick={() => void toggleTask(task.id, !task.isCompleted)}
-            aria-label={task.isCompleted ? t('taskPanel.reopen') : t('taskPanel.complete')}
+            className={styles.headerIcon}
+            onClick={() => previousId && openTask(previousId)}
+            disabled={!previousId}
+            aria-label={t('taskPanel.previous')}
+            title={t('taskPanel.previous')}
           >
-            <Check size={12} strokeWidth={3} />
+            <ChevronUp size={18} aria-hidden />
           </button>
-          <span className={styles.headerLabel}>{t('taskPanel.task')}</span>
+          <button
+            className={styles.headerIcon}
+            onClick={() => nextId && openTask(nextId)}
+            disabled={!nextId}
+            aria-label={t('taskPanel.next')}
+            title={t('taskPanel.next')}
+          >
+            <ChevronDown size={18} aria-hidden />
+          </button>
+          <button
+            ref={moreRef}
+            className={styles.headerIcon}
+            onClick={() => setMoreOpen((open) => !open)}
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            aria-label={t('taskPanel.more')}
+            title={t('taskPanel.more')}
+          >
+            <MoreHorizontal size={18} aria-hidden />
+          </button>
+          <Menu
+            open={moreOpen}
+            onClose={() => setMoreOpen(false)}
+            anchorRef={moreRef}
+            label={t('taskPanel.more')}
+            items={[
+              {
+                id: 'delete',
+                label: t('taskPanel.deleteTask'),
+                icon: <Trash2 size={14} />,
+                danger: true,
+                onSelect: () => setConfirmDelete(true)
+              }
+            ]}
+          />
           <button
             ref={closeButtonRef}
             className={styles.closeButton}
@@ -483,6 +549,15 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         </header>
 
         <div className={styles.body}>
+          <div className={styles.main}>
+          <div className={styles.titleRow}>
+          <button
+            className={clsx(styles.titleCheckbox, task.isCompleted && styles.checked)}
+            onClick={() => void toggleTask(task.id, !task.isCompleted)}
+            aria-label={task.isCompleted ? t('taskPanel.reopen') : t('taskPanel.complete')}
+          >
+            <Check size={12} strokeWidth={3} />
+          </button>
           <textarea
             ref={titleRef}
             className={styles.content}
@@ -516,6 +591,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             rows={1}
             aria-label={t('taskPanel.content')}
           />
+          </div>
           <LimitCounter length={content.length} limit={LIMITS.taskContent} />
 
           {/* The description shows its Markdown; a click (not on a link) edits it (plan E19d). */}
@@ -559,350 +635,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             <LimitCounter length={description.length} limit={LIMITS.taskDescription} />
             </>
           )}
-
-          <div className={styles.fields}>
-            <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Calendar size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('taskPanel.due')}</span>
-              <div className={styles.dateGroup}>
-                <button
-                  ref={dueButtonRef}
-                  type="button"
-                  className={styles.dueButton}
-                  data-empty={!dueDateValue}
-                  onClick={() => setDueOpen((open) => !open)}
-                  aria-haspopup="dialog"
-                  aria-expanded={dueOpen}
-                  aria-label={t('dueDatePicker.trigger', { value: dueText })}
-                >
-                  {dueText}
-                </button>
-                {dueDateValue ? (
-                  <button
-                    className={styles.clearButton}
-                    onClick={() => void applySchedule('', '')}
-                    aria-label={t('dueDatePicker.clear')}
-                    title={t('dueDatePicker.clear')}
-                  >
-                    <X size={13} />
-                  </button>
-                ) : null}
-              </div>
-              <DueDatePicker
-                open={dueOpen}
-                onClose={closeDue}
-                anchorRef={dueButtonRef}
-                due={{ dueDate: task.dueDate, dueDatetime: task.dueDatetime, dueString: task.dueString }}
-                now={now}
-                startOfWeek={startOfWeek}
-                timeFormat={timeFormat}
-                duration={{ amount: task.durationAmount, unit: task.durationUnit }}
-                onApply={(change) => void updateTask({ id: task.id, ...change })}
-              />
-            </div>
-
-            <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Repeat2 size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('recurrenceEditor.field')}</span>
-              <button
-                ref={repeatButtonRef}
-                type="button"
-                className={styles.dueButton}
-                data-empty={!task.recurrence}
-                data-invalid={repeatInvalid || undefined}
-                onClick={() => setRepeatOpen((open) => !open)}
-                aria-haspopup="dialog"
-                aria-expanded={repeatOpen}
-                aria-label={t('recurrenceEditor.trigger', { value: repeatText })}
-                title={task.recurrence ?? undefined}
-              >
-                {repeatText}
-              </button>
-              <RecurrenceEditor
-                open={repeatOpen}
-                onClose={closeRepeat}
-                anchorRef={repeatButtonRef}
-                rule={task.recurrence}
-                mode={task.recurrenceMode}
-                dueDate={task.dueDate}
-                now={now}
-                onApply={(change) => void updateTask({ id: task.id, ...change })}
-              />
-            </div>
-
-            <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Target size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('deadline.field')}</span>
-              <div className={styles.dateGroup}>
-                <button
-                  ref={deadlineButtonRef}
-                  type="button"
-                  className={styles.dueButton}
-                  data-empty={!task.deadline}
-                  data-tone={task.deadline ? deadlineTone(task.deadline, now) : undefined}
-                  onClick={() => setDeadlineOpen((open) => !open)}
-                  aria-haspopup="dialog"
-                  aria-expanded={deadlineOpen}
-                  aria-label={t('deadline.trigger', {
-                    value: task.deadline ? deadlineText(task.deadline, now, timeFormat) : t('deadline.none')
-                  })}
-                >
-                  {task.deadline ? deadlineText(task.deadline, now, timeFormat) : t('deadline.none')}
-                </button>
-                {task.deadline ? (
-                  <button
-                    className={styles.clearButton}
-                    onClick={() => void updateTask({ id: task.id, deadline: null })}
-                    aria-label={t('deadline.clear')}
-                    title={t('deadline.clear')}
-                  >
-                    <X size={13} />
-                  </button>
-                ) : null}
-              </div>
-              <DueDatePicker
-                open={deadlineOpen}
-                onClose={closeDeadline}
-                anchorRef={deadlineButtonRef}
-                due={{ dueDate: task.deadline, dueDatetime: null, dueString: null }}
-                now={now}
-                startOfWeek={startOfWeek}
-                timeFormat={timeFormat}
-                dayOnly
-                onApply={(change) => void updateTask({ id: task.id, deadline: change.dueDate ?? null })}
-              />
-            </div>
-
-            <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Flag size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('taskPanel.priority')}</span>
-              <select
-                className={styles.select}
-                value={task.priority}
-                aria-label={t('taskPanel.priority')}
-                onChange={(event) =>
-                  void updateTask({
-                    id: task.id,
-                    priority: Number(event.target.value) as 1 | 2 | 3 | 4
-                  })
-                }
-              >
-                {([1, 2, 3, 4] as const).map((priority) => (
-                  <option key={priority} value={priority}>
-                    {t('taskMenu.priorityItem', { priority })}
-                  </option>
-                ))}
-              </select>
-              <span
-                className={styles.priorityDot}
-                style={{ color: PRIORITY_COLORS[task.priority] }}
-              >
-                <Flag size={14} fill="currentColor" />
-              </span>
-            </div>
-
-            <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Hash size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('taskPanel.project')}</span>
-              <select
-                className={styles.select}
-                value={task.projectId ?? ''}
-                aria-label={t('taskPanel.project')}
-                onChange={(event) =>
-                  void updateTask({
-                    id: task.id,
-                    projectId: event.target.value || null,
-                    sectionId: null
-                  })
-                }
-              >
-                <option value="">{t('sidebar.inbox')}</option>
-                {buildProjectRows(projects).map((row) => (
-                  <option key={row.node.id} value={row.node.id}>
-                    {indentedName(row.node.name, row.depth)}
-                  </option>
-                ))}
-              </select>
-              {project ? (
-                <span
-                  className={styles.projectDot}
-                  style={{ background: colorVar(project.color) }}
-                />
-              ) : null}
-            </div>
-
-            {projectSections.length > 0 ? (
-              <div className={styles.field}>
-                <span className={styles.fieldIcon}>
-                  <Clock size={16} />
-                </span>
-                <span className={styles.fieldLabel}>{t('taskPanel.section')}</span>
-                <select
-                  className={styles.select}
-                  value={task.sectionId ?? ''}
-                  aria-label={t('taskPanel.section')}
-                  onChange={(event) =>
-                    void updateTask({
-                      id: task.id,
-                      sectionId: event.target.value || null
-                    })
-                  }
-                >
-                  <option value="">{t('taskPanel.noSection')}</option>
-                  {projectSections.map((section) => (
-                    <option key={section.id} value={section.id}>
-                      {section.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
-            <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Bell size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('reminders.label')}</span>
-              <div className={styles.reminderColumn}>
-                <div className={styles.reminderModes} role="group" aria-label={t('reminders.modeGroup')}>
-                  {(['at', 'before'] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      ref={mode === 'at' ? reminderFocusRef : undefined}
-                      type="button"
-                      className={styles.reminderMode}
-                      aria-pressed={reminderMode === mode}
-                      onClick={() => setReminderMode(mode)}
-                    >
-                      {t(mode === 'at' ? 'reminders.modeAt' : 'reminders.modeBefore')}
-                    </button>
-                  ))}
-                </div>
-                {reminderMode === 'before' && !task.dueDatetime ? (
-                  <span className={styles.reminderEmpty}>{t('reminders.needsTime')}</span>
-                ) : (
-                  <div className={styles.reminderComposer}>
-                    {reminderMode === 'at' ? (
-                      <input
-                        type="datetime-local"
-                        className={styles.reminderInput}
-                        value={reminderAt}
-                        onChange={(event) => setReminderAt(event.target.value)}
-                        aria-label={t('reminders.dateLabel')}
-                      />
-                    ) : (
-                      <select
-                        className={styles.reminderInput}
-                        value={beforeMinutes}
-                        onChange={(event) => setBeforeMinutes(Number(event.target.value))}
-                        aria-label={t('reminders.before')}
-                      >
-                        {RELATIVE_REMINDER_MINUTES.map((minutes) => (
-                          <option key={minutes} value={minutes}>
-                            {formatRelativeReminder(minutes, t)}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    <button
-                      className={styles.reminderAdd}
-                      onClick={() => void addReminder()}
-                      disabled={reminderMode === 'at' && !reminderAt}
-                      aria-label={t('reminders.add')}
-                      title={t('reminders.add')}
-                    >
-                      <Plus size={13} />
-                    </button>
-                  </div>
-                )}
-                {remindersLoading ? (
-                  <span className={styles.reminderEmpty}>{t('reminders.loading')}</span>
-                ) : reminders.length === 0 ? (
-                  <span className={styles.reminderEmpty}>{t('reminders.empty')}</span>
-                ) : (
-                  reminders.map((reminder) => (
-                    <span key={reminder.id} className={styles.reminderItem}>
-                      <Bell size={12} />
-                      {reminder.relativeMinutes !== null ? (
-                        <span title={formatReminder(reminder.remindAt, timeFormat)}>
-                          {formatRelativeReminder(reminder.relativeMinutes, t)}
-                        </span>
-                      ) : (
-                        <span>{formatReminder(reminder.remindAt, timeFormat)}</span>
-                      )}
-                      {reminder.relativeMinutes !== null && !task.dueDatetime ? (
-                        <span className={styles.firedBadge}>{t('reminders.suspended')}</span>
-                      ) : reminder.firedAt ? (
-                        <span className={styles.firedBadge}>{t('reminders.fired')}</span>
-                      ) : null}
-                      <button
-                        className={styles.reminderRemove}
-                        onClick={() => void removeReminder(reminder.id)}
-                        aria-label={t('reminders.remove')}
-                      >
-                        <X size={11} />
-                      </button>
-                    </span>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Tag size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('taskPanel.labels')}</span>
-              <div className={styles.labels}>
-                {nodeLabels.map((label) => (
-                  <span key={label.id} className={styles.labelChip}>
-                    <span
-                      className={styles.labelDot}
-                      style={{ background: colorVar(label.color) }}
-                    />
-                    {label.name}
-                    <button
-                      className={styles.labelRemove}
-                      onClick={() =>
-                        void updateTask({
-                          id: task.id,
-                          labelIds: task.labelIds.filter((id) => id !== label.id)
-                        })
-                      }
-                      aria-label={t('taskPanel.removeLabel', { name: label.name })}
-                    >
-                      <X size={11} />
-                    </button>
-                  </span>
-                ))}
-                <input
-                  ref={labelInputRef}
-                  className={styles.labelInput}
-                  value={labelInput}
-                  onChange={(event) => setLabelInput(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault()
-                      void addLabel()
-                    }
-                    if (event.key === 'Escape') setLabelInput('')
-                  }}
-                  placeholder={t('taskPanel.labelPlaceholder')}
-                  aria-label={t('taskPanel.addLabel')}
-                />
-              </div>
-            </div>
-          </div>
 
           <section className={styles.subtasks}>
             <div className={styles.sectionTitle}>
@@ -1097,15 +829,356 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             </div>
           </section>
           <TaskActivity taskId={task.id} />
-        </div>
+          </div>
+          {/* The original's right column: the fields, then when it was created. */}
+          <aside className={styles.side}>
+          <div className={styles.fields}>
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Hash size={16} />
+              </span>
+              <span className={styles.fieldLabel}>{t('taskPanel.project')}</span>
+              <select
+                className={styles.select}
+                value={task.projectId ?? ''}
+                aria-label={t('taskPanel.project')}
+                onChange={(event) =>
+                  void updateTask({
+                    id: task.id,
+                    projectId: event.target.value || null,
+                    sectionId: null
+                  })
+                }
+              >
+                <option value="">{t('sidebar.inbox')}</option>
+                {buildProjectRows(projects).map((row) => (
+                  <option key={row.node.id} value={row.node.id}>
+                    {indentedName(row.node.name, row.depth)}
+                  </option>
+                ))}
+              </select>
+              {project ? (
+                <span
+                  className={styles.projectDot}
+                  style={{ background: colorVar(project.color) }}
+                />
+              ) : null}
+            </div>
 
-        <footer className={styles.footer}>
-          <button className={styles.deleteButton} onClick={() => setConfirmDelete(true)}>
-            <Trash2 size={14} />
-            {t('taskPanel.deleteTask')}
-          </button>
-          <span className={styles.created}>{t('taskPanel.createdAt', { date: formatCreatedAt(task.createdAt) })}</span>
-        </footer>
+            {projectSections.length > 0 ? (
+              <div className={styles.field}>
+                <span className={styles.fieldIcon}>
+                  <Clock size={16} />
+                </span>
+                <span className={styles.fieldLabel}>{t('taskPanel.section')}</span>
+                <select
+                  className={styles.select}
+                  value={task.sectionId ?? ''}
+                  aria-label={t('taskPanel.section')}
+                  onChange={(event) =>
+                    void updateTask({
+                      id: task.id,
+                      sectionId: event.target.value || null
+                    })
+                  }
+                >
+                  <option value="">{t('taskPanel.noSection')}</option>
+                  {projectSections.map((section) => (
+                    <option key={section.id} value={section.id}>
+                      {section.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Calendar size={16} />
+              </span>
+              <span className={styles.fieldLabel}>{t('taskPanel.due')}</span>
+              <div className={styles.dateGroup}>
+                <button
+                  ref={dueButtonRef}
+                  type="button"
+                  className={styles.dueButton}
+                  data-empty={!dueDateValue}
+                  onClick={() => setDueOpen((open) => !open)}
+                  aria-haspopup="dialog"
+                  aria-expanded={dueOpen}
+                  aria-label={t('dueDatePicker.trigger', { value: dueText })}
+                >
+                  {dueText}
+                </button>
+                {dueDateValue ? (
+                  <button
+                    className={styles.clearButton}
+                    onClick={() => void applySchedule('', '')}
+                    aria-label={t('dueDatePicker.clear')}
+                    title={t('dueDatePicker.clear')}
+                  >
+                    <X size={13} />
+                  </button>
+                ) : null}
+              </div>
+              <DueDatePicker
+                open={dueOpen}
+                onClose={closeDue}
+                anchorRef={dueButtonRef}
+                due={{ dueDate: task.dueDate, dueDatetime: task.dueDatetime, dueString: task.dueString }}
+                now={now}
+                startOfWeek={startOfWeek}
+                timeFormat={timeFormat}
+                duration={{ amount: task.durationAmount, unit: task.durationUnit }}
+                onApply={(change) => void updateTask({ id: task.id, ...change })}
+              />
+            </div>
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Repeat2 size={16} />
+              </span>
+              <span className={styles.fieldLabel}>{t('recurrenceEditor.field')}</span>
+              <button
+                ref={repeatButtonRef}
+                type="button"
+                className={styles.dueButton}
+                data-empty={!task.recurrence}
+                data-invalid={repeatInvalid || undefined}
+                onClick={() => setRepeatOpen((open) => !open)}
+                aria-haspopup="dialog"
+                aria-expanded={repeatOpen}
+                aria-label={t('recurrenceEditor.trigger', { value: repeatText })}
+                title={task.recurrence ?? undefined}
+              >
+                {repeatText}
+              </button>
+              <RecurrenceEditor
+                open={repeatOpen}
+                onClose={closeRepeat}
+                anchorRef={repeatButtonRef}
+                rule={task.recurrence}
+                mode={task.recurrenceMode}
+                dueDate={task.dueDate}
+                now={now}
+                onApply={(change) => void updateTask({ id: task.id, ...change })}
+              />
+            </div>
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Target size={16} />
+              </span>
+              <span className={styles.fieldLabel}>{t('deadline.field')}</span>
+              <div className={styles.dateGroup}>
+                <button
+                  ref={deadlineButtonRef}
+                  type="button"
+                  className={styles.dueButton}
+                  data-empty={!task.deadline}
+                  data-tone={task.deadline ? deadlineTone(task.deadline, now) : undefined}
+                  onClick={() => setDeadlineOpen((open) => !open)}
+                  aria-haspopup="dialog"
+                  aria-expanded={deadlineOpen}
+                  aria-label={t('deadline.trigger', {
+                    value: task.deadline ? deadlineText(task.deadline, now, timeFormat) : t('deadline.none')
+                  })}
+                >
+                  {task.deadline ? deadlineText(task.deadline, now, timeFormat) : t('deadline.none')}
+                </button>
+                {task.deadline ? (
+                  <button
+                    className={styles.clearButton}
+                    onClick={() => void updateTask({ id: task.id, deadline: null })}
+                    aria-label={t('deadline.clear')}
+                    title={t('deadline.clear')}
+                  >
+                    <X size={13} />
+                  </button>
+                ) : null}
+              </div>
+              <DueDatePicker
+                open={deadlineOpen}
+                onClose={closeDeadline}
+                anchorRef={deadlineButtonRef}
+                due={{ dueDate: task.deadline, dueDatetime: null, dueString: null }}
+                now={now}
+                startOfWeek={startOfWeek}
+                timeFormat={timeFormat}
+                dayOnly
+                onApply={(change) => void updateTask({ id: task.id, deadline: change.dueDate ?? null })}
+              />
+            </div>
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Flag size={16} />
+              </span>
+              <span className={styles.fieldLabel}>{t('taskPanel.priority')}</span>
+              <select
+                className={styles.select}
+                value={task.priority}
+                aria-label={t('taskPanel.priority')}
+                onChange={(event) =>
+                  void updateTask({
+                    id: task.id,
+                    priority: Number(event.target.value) as 1 | 2 | 3 | 4
+                  })
+                }
+              >
+                {([1, 2, 3, 4] as const).map((priority) => (
+                  <option key={priority} value={priority}>
+                    {t('taskMenu.priorityItem', { priority })}
+                  </option>
+                ))}
+              </select>
+              <span
+                className={styles.priorityDot}
+                style={{ color: PRIORITY_COLORS[task.priority] }}
+              >
+                <Flag size={14} fill="currentColor" />
+              </span>
+            </div>
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Tag size={16} />
+              </span>
+              <span className={styles.fieldLabel}>{t('taskPanel.labels')}</span>
+              <div className={styles.labels}>
+                {nodeLabels.map((label) => (
+                  <span key={label.id} className={styles.labelChip}>
+                    <span
+                      className={styles.labelDot}
+                      style={{ background: colorVar(label.color) }}
+                    />
+                    {label.name}
+                    <button
+                      className={styles.labelRemove}
+                      onClick={() =>
+                        void updateTask({
+                          id: task.id,
+                          labelIds: task.labelIds.filter((id) => id !== label.id)
+                        })
+                      }
+                      aria-label={t('taskPanel.removeLabel', { name: label.name })}
+                    >
+                      <X size={11} />
+                    </button>
+                  </span>
+                ))}
+                <input
+                  ref={labelInputRef}
+                  className={styles.labelInput}
+                  value={labelInput}
+                  onChange={(event) => setLabelInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      void addLabel()
+                    }
+                    if (event.key === 'Escape') setLabelInput('')
+                  }}
+                  placeholder={t('taskPanel.labelPlaceholder')}
+                  aria-label={t('taskPanel.addLabel')}
+                />
+              </div>
+            </div>
+
+            <div className={styles.field}>
+              <span className={styles.fieldIcon}>
+                <Bell size={16} />
+              </span>
+              <span className={styles.fieldLabel}>{t('reminders.label')}</span>
+              <div className={styles.reminderColumn}>
+                <div className={styles.reminderModes} role="group" aria-label={t('reminders.modeGroup')}>
+                  {(['at', 'before'] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      ref={mode === 'at' ? reminderFocusRef : undefined}
+                      type="button"
+                      className={styles.reminderMode}
+                      aria-pressed={reminderMode === mode}
+                      onClick={() => setReminderMode(mode)}
+                    >
+                      {t(mode === 'at' ? 'reminders.modeAt' : 'reminders.modeBefore')}
+                    </button>
+                  ))}
+                </div>
+                {reminderMode === 'before' && !task.dueDatetime ? (
+                  <span className={styles.reminderEmpty}>{t('reminders.needsTime')}</span>
+                ) : (
+                  <div className={styles.reminderComposer}>
+                    {reminderMode === 'at' ? (
+                      <input
+                        type="datetime-local"
+                        className={styles.reminderInput}
+                        value={reminderAt}
+                        onChange={(event) => setReminderAt(event.target.value)}
+                        aria-label={t('reminders.dateLabel')}
+                      />
+                    ) : (
+                      <select
+                        className={styles.reminderInput}
+                        value={beforeMinutes}
+                        onChange={(event) => setBeforeMinutes(Number(event.target.value))}
+                        aria-label={t('reminders.before')}
+                      >
+                        {RELATIVE_REMINDER_MINUTES.map((minutes) => (
+                          <option key={minutes} value={minutes}>
+                            {formatRelativeReminder(minutes, t)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <button
+                      className={styles.reminderAdd}
+                      onClick={() => void addReminder()}
+                      disabled={reminderMode === 'at' && !reminderAt}
+                      aria-label={t('reminders.add')}
+                      title={t('reminders.add')}
+                    >
+                      <Plus size={13} />
+                    </button>
+                  </div>
+                )}
+                {remindersLoading ? (
+                  <span className={styles.reminderEmpty}>{t('reminders.loading')}</span>
+                ) : reminders.length === 0 ? (
+                  <span className={styles.reminderEmpty}>{t('reminders.empty')}</span>
+                ) : (
+                  reminders.map((reminder) => (
+                    <span key={reminder.id} className={styles.reminderItem}>
+                      <Bell size={12} />
+                      {reminder.relativeMinutes !== null ? (
+                        <span title={formatReminder(reminder.remindAt, timeFormat)}>
+                          {formatRelativeReminder(reminder.relativeMinutes, t)}
+                        </span>
+                      ) : (
+                        <span>{formatReminder(reminder.remindAt, timeFormat)}</span>
+                      )}
+                      {reminder.relativeMinutes !== null && !task.dueDatetime ? (
+                        <span className={styles.firedBadge}>{t('reminders.suspended')}</span>
+                      ) : reminder.firedAt ? (
+                        <span className={styles.firedBadge}>{t('reminders.fired')}</span>
+                      ) : null}
+                      <button
+                        className={styles.reminderRemove}
+                        onClick={() => void removeReminder(reminder.id)}
+                        aria-label={t('reminders.remove')}
+                      >
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+            <span className={styles.created}>{t('taskPanel.createdAt', { date: formatCreatedAt(task.createdAt) })}</span>
+          </aside>
+        </div>
       </Dialog>
 
       <ConfirmDialog

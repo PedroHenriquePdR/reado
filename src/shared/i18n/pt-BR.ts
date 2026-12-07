@@ -901,6 +901,9 @@ export const ptBR = {
     invalid: 'Link do ReaDo não reconhecido.'
   },
   taskPanel: {
+    previous: 'Tarefa anterior',
+    next: 'Próxima tarefa',
+    more: 'Mais ações',
     title: 'Detalhes da tarefa',
     task: 'Tarefa',
     close: 'Fechar detalhes',
@@ -909,7 +912,7 @@ export const ptBR = {
     content: 'Conteúdo da tarefa',
     addDescription: 'Adicionar descrição',
     description: 'Descrição da tarefa',
-    due: 'Vencimento',
+    due: 'Data',
     priority: 'Prioridade',
     project: 'Projeto',
     section: 'Seção',
