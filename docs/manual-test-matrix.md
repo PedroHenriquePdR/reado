@@ -23,6 +23,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.10.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar a barra lateral nova, o painel da tarefa em modal (↑ ↓, ···), o Adicionar tarefa compacto e a janela rápida do atalho global (que no Windows o Todoist também tem: comparar) | — |
 | v0.9.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação (o mantenedor pediu para publicar já); testar o selo (6.1), os links (7.4–7.5), menu, zoom, impressão e topo (7b), autostart, iniciar minimizado e bandeja (8.2–8.3) e o Windows em inglês (1.2b) | — |
 | — | macOS arm64 | — | 🚫 bloqueado: sem Mac e sem certificado (M8) | — |
 

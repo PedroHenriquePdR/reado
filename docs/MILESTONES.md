@@ -371,15 +371,15 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 ## v0.10.0 — Telas como no Todoist instalado 🚧
 
-Em andamento na branch `release/v0.10.0`. Já entraram (depois da v0.9.0): setas ‹ ›, título das visões, Adicionar tarefa compacto, títulos dos dias e correções de busca e menus.
+Pronta para publicar na branch `release/v0.10.0` (falta o OK). Sem migração (esquema 19).
 
-- [ ] Barra lateral e navegação do original (E52)
-- [ ] Visão Filtros e Etiquetas (E53)
-- [ ] Painel da tarefa em modal de duas colunas (E54)
-- [ ] Projeto: caminho, descrição e "Inspire-se" (E55; migração v20)
-- [ ] Relatórios como no original (E56)
+- [x] Setas ‹ ›, título das visões, Adicionar tarefa compacto, títulos dos dias e correções de busca e menus
+- [x] Barra lateral e navegação do original (E52)
+- [x] Visão Filtros e Etiquetas (E53)
+- [x] Painel da tarefa em modal de duas colunas (E54)
+- [ ] Projeto como no original (E55) e Relatórios (E56): passaram para a v0.11.0
 - [ ] M7 da v0.9.0 e da v0.10.0 no Windows
-- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+- [ ] Release: tag e publicação (só com OK)
 
 **Critério de conclusão:** as telas principais comparadas com o Todoist instalado e iguais a ele, salvo o que é da nuvem, e as diferenças restantes registradas como decisão.
 

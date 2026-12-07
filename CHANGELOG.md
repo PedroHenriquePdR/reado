@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.10.0] — 2026-12-07
+
 ### Painel da tarefa como o do Todoist (E54)
 
 - **Modal no centro, em duas colunas.** À esquerda: concluir, título, descrição, subtarefas, comentários e histórico. À direita, em blocos: Projeto, Data, Repetir, Prazo, Prioridade, Etiquetas e Lembretes, e quando a tarefa foi criada.

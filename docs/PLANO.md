@@ -943,12 +943,12 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 - O conteúdo e as funções do painel atual (E40, E42, E43…) continuam; muda o arranjo.
 - T: E2E (abrir, ↑ ↓, Esc), os E2E do painel atualizados e o passe de axe.
 
-**E55 — Projeto como no original** · v0.10.0
+**E55 — Projeto como no original** · v0.11.0 (saiu da v0.10.0, que o Pedro pediu para publicar depois do E54)
 - Caminho "Meus projetos /" no topo, "Adicionar uma descrição" abaixo do título e o rodapé "Inspire-se" quando o projeto está vazio (começar com um modelo; importar de CSV; "Enviar por e-mail" fica fora, por ser da nuvem).
 - **Migração v20:** `projects.description` (checklist de propagação completo: backup, mescla, desfazer, builder).
 - T: db (migração, desfazer), E2E (descrever um projeto).
 
-**E56 — Relatórios como no original** · v0.10.0
+**E56 — Relatórios como no original** · v0.11.0
 - "Exportar" no topo à direita; chips de filtro (projetos, ação, data) abaixo do título, como no original; o grupo por dia no formato novo ("fev 9 · Segunda-feira 3").
 - T: E2E.
 
@@ -2064,4 +2064,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 1 novo: ↑ ↓ (desabilitado na primeira tarefa), ordem dos campos e Excluir pelo "···".
     - O nome "Segunda E54" virou data no parser, o que é correto; o teste usa "Alfa"/"Beta".
   - Foto do painel conferida (screenshots refeitas).
-- [ ] Próximo: E55 (projeto: caminho, descrição com migração v20, "Inspire-se") e E56; M7 da v0.9.0 em paralelo (Pedro).
+- [x] Preparo da release v0.10.0 a pedido do Pedro ("Quando acabar essta etapa, prepare para publicar a v.0.10", durante o E54): versão 0.10.0, notas, README, MILESTONES, matriz e screenshots. E55 e E56 passaram para a v0.11.0. Mesclar, criar a tag e publicar continuam só com o OK.
+- [ ] Próximo: OK do Pedro para publicar a v0.10.0; depois E55 e E56 (v0.11.0); M7 das v0.9.0 e v0.10.0 (Pedro).
