@@ -157,7 +157,10 @@ export interface Reminder {
 
 export interface Comment {
   id: string
-  taskId: string
+  /** The task, or null for a project comment (plan E71). */
+  taskId: string | null
+  /** A project comment's project; null with no task = the Inbox's. */
+  projectId: string | null
   content: string
   postedAt: string
   updatedAt: string

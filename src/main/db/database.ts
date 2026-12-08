@@ -342,8 +342,39 @@ const migrations: Array<(connection: Database.Database) => void> = [
     // v20 (0.11.0): a project's description, as the original's "Adicionar
     // uma descrição" under the title (plan E55).
     connection.exec("ALTER TABLE projects ADD COLUMN description TEXT NOT NULL DEFAULT '';")
+  },
+  (connection) => {
+    // v21 (0.15.0): project comments (plan E71). A comment belongs to a task
+    // or to a project; with neither, to the Inbox. SQLite cannot drop NOT
+    // NULL, so the table is rebuilt (foreign keys off for this step only,
+    // see FOREIGN_KEYS_OFF): the attachments keep pointing at it by name.
+    connection.exec(`
+      CREATE TABLE comments_v21 (
+        id TEXT PRIMARY KEY NOT NULL,
+        task_id TEXT REFERENCES tasks(id) ON DELETE CASCADE,
+        project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+        content TEXT NOT NULL,
+        posted_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT,
+        search_text TEXT NOT NULL DEFAULT ''
+      );
+      INSERT INTO comments_v21 (id, task_id, project_id, content, posted_at, updated_at, deleted_at, search_text)
+        SELECT id, task_id, NULL, content, posted_at, updated_at, deleted_at, search_text FROM comments;
+      DROP TABLE comments;
+      ALTER TABLE comments_v21 RENAME TO comments;
+      CREATE INDEX IF NOT EXISTS comments_task_idx ON comments(task_id);
+      CREATE INDEX IF NOT EXISTS comments_project_idx ON comments(project_id);
+    `)
   }
 ]
+
+/**
+ * Migrations that rebuild a table run with foreign keys off (SQLite's
+ * documented way): DROP TABLE would otherwise cascade to the rows that point
+ * at it. foreign_key_check runs before they are on again.
+ */
+const FOREIGN_KEYS_OFF = new Set([21])
 
 /** Schema version this app writes (and the newest it can open). */
 export const LATEST_SCHEMA_VERSION = migrations.length
@@ -454,12 +485,27 @@ export function applyMigrations(
   }
   for (let index = current; index < target; index += 1) {
     const version = index + 1
-    const run = connection.transaction(() => {
-      migrations[index](connection)
-      backfills[version]?.(connection)
-      connection.pragma(`user_version = ${version}`)
-    })
-    run()
+    const keysOff = FOREIGN_KEYS_OFF.has(version)
+    const keysWereOn = keysOff && (connection.pragma('foreign_keys', { simple: true }) as number) === 1
+    if (keysWereOn) connection.pragma('foreign_keys = OFF')
+    try {
+      const run = connection.transaction(() => {
+        migrations[index](connection)
+        backfills[version]?.(connection)
+        if (keysOff) {
+          // Only the rebuilt table and the one that points at it.
+          const broken = [
+            ...connection.prepare('PRAGMA foreign_key_check(comments)').all(),
+            ...connection.prepare('PRAGMA foreign_key_check(attachments)').all()
+          ]
+          if (broken.length > 0) throw new Error(`Migração ${version}: chaves estrangeiras quebradas`)
+        }
+        connection.pragma(`user_version = ${version}`)
+      })
+      run()
+    } finally {
+      if (keysWereOn) connection.pragma('foreign_keys = ON')
+    }
   }
 }
 

@@ -15,6 +15,7 @@ function toComment(
   return {
     id: row.id,
     taskId: row.taskId,
+    projectId: row.projectId,
     content: row.content,
     postedAt: row.postedAt,
     updatedAt: row.updatedAt,
@@ -28,6 +29,24 @@ export function listComments(taskId: string): Comment[] {
     .select()
     .from(comments)
     .where(and(eq(comments.taskId, taskId), isNull(comments.deletedAt)))
+    .orderBy(asc(comments.postedAt))
+    .all()
+  const attachmentsByComment = listAttachmentsForComments(rows.map((row) => row.id))
+  return rows.map((row) => toComment(row, attachmentsByComment.get(row.id) ?? []))
+}
+
+/** A project's comments, or the Inbox's with null (plan E71). */
+export function listProjectComments(projectId: string | null): Comment[] {
+  const rows = getDatabase()
+    .select()
+    .from(comments)
+    .where(
+      and(
+        isNull(comments.taskId),
+        projectId ? eq(comments.projectId, projectId) : isNull(comments.projectId),
+        isNull(comments.deletedAt)
+      )
+    )
     .orderBy(asc(comments.postedAt))
     .all()
   const attachmentsByComment = listAttachmentsForComments(rows.map((row) => row.id))
@@ -50,7 +69,8 @@ export function createComment(input: CreateCommentInput): Comment {
       .insert(comments)
       .values({
         id,
-        taskId: input.taskId,
+        taskId: input.taskId ?? null,
+        projectId: input.taskId ? null : (input.projectId ?? null),
         content,
         postedAt: timestamp,
         updatedAt: timestamp,
@@ -59,7 +79,8 @@ export function createComment(input: CreateCommentInput): Comment {
       .run()
     storeAttachments(id, attachments)
     logChange(connection, 'comment', id, 'create', {
-      taskId: input.taskId,
+      taskId: input.taskId ?? null,
+      projectId: input.taskId ? null : (input.projectId ?? null),
       attachments: attachments.length
     })
   })

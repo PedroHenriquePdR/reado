@@ -144,3 +144,26 @@ describe('remover anexo ao editar (E68)', () => {
     expect(getSqlite().prepare('SELECT COUNT(*) AS n FROM attachments WHERE id = ?').get('b1')).toEqual({ n: 1 })
   })
 })
+
+describe('comentários de projeto (E71)', () => {
+  it('ficam no projeto ou na Entrada, fora dos da tarefa, e voltam com o desfazer do projeto', async () => {
+    const { listProjectComments } = await import('./comments')
+    const { createProject, deleteProject } = await import('./projects')
+    const project = createProject({ name: 'Com comentários E71' })
+    const task = createTask({ content: 'Tarefa E71', projectId: project.id })
+    createComment({ taskId: task.id, content: 'da tarefa' })
+    const mine = createComment({ projectId: project.id, content: 'do projeto' })
+    createComment({ projectId: null, content: 'da Entrada' })
+    expect(mine).toMatchObject({ taskId: null, projectId: project.id })
+    expect(listProjectComments(project.id).map((comment) => comment.content)).toEqual(['do projeto'])
+    expect(listProjectComments(null).map((comment) => comment.content)).toEqual(['da Entrada'])
+    expect(listComments(task.id).map((comment) => comment.content)).toEqual(['da tarefa'])
+    // The task search leaves project comments out.
+    expect(searchComments('projeto')).toEqual([])
+    // Deleting the project is a soft delete (undoable): its comments stay
+    // stored and come back with it.
+    deleteProject(project.id)
+    undo()
+    expect(listProjectComments(project.id).map((comment) => comment.content)).toEqual(['do projeto'])
+  })
+})

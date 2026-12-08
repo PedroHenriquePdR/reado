@@ -4873,4 +4873,34 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('comentários de projeto, como no original: o balão no topo abre o modal, comentar e excluir (E71)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto E71')
+      await page.getByRole('button', { name: 'Projeto E71', exact: true }).click()
+      await page.getByRole('main').getByRole('button', { name: 'Comentários', exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: 'Comentários de Projeto E71' })
+      await expect(dialog.getByText('Centralize as discussões sobre um projeto nos comentários.')).toBeVisible()
+      await dialog.getByRole('textbox', { name: 'Comentário do projeto' }).fill('Plano do trimestre E71')
+      await dialog.getByRole('button', { name: 'Comentar', exact: true }).click()
+      await expect(dialog.getByText('Plano do trimestre E71')).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      // Kept: they come back when the modal opens again; and the Inbox has its own.
+      await page.getByRole('main').getByRole('button', { name: 'Comentários', exact: true }).click()
+      await expect(dialog.getByText('Plano do trimestre E71')).toBeVisible()
+      await dialog.locator('li').first().hover()
+      await dialog.getByRole('button', { name: 'Mais ações do comentário' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir comentário' }).click()
+      await expect(dialog.getByText('Plano do trimestre E71')).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await page.getByRole('navigation').getByRole('button', { name: /^Entrada/ }).click()
+      await page.getByRole('main').getByRole('button', { name: 'Comentários', exact: true }).click()
+      await expect(page.getByRole('dialog', { name: 'Comentários de Entrada' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

@@ -30,7 +30,7 @@ import {
   installUpdate,
   openLatestRelease
 } from '../updates'
-import { createComment, deleteComment, listComments, searchComments, updateComment } from '../db/comments'
+import { createComment, deleteComment, listComments, listProjectComments, searchComments, updateComment } from '../db/comments'
 import {
   openAttachment,
   previewAttachment,
@@ -340,6 +340,9 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     return settings
   })
 
+  register(IPC.commentsListForProject, (payload) =>
+    listProjectComments(z.object({ projectId: z.string().min(1).max(100).nullable() }).parse(payload).projectId)
+  )
   register(IPC.commentsList, (payload) =>
     listComments(taskToggleSchema.pick({ id: true }).parse(payload).id)
   )

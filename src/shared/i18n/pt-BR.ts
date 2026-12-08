@@ -904,6 +904,16 @@ export const ptBR = {
     whatsNew: "Novidades",
     version: 'ReaDo {version}'
   },
+  projectComments: {
+    title: 'Comentários de {name}',
+    close: 'Fechar os comentários',
+    tabs: 'Comentários e atividade',
+    comments: 'Comentários',
+    activity: 'Atividade',
+    empty: 'Centralize as discussões sobre um projeto nos comentários.',
+    input: 'Comentário do projeto',
+    open: 'Comentários'
+  },
   dates: {
     today: 'Hoje',
     tomorrow: 'Amanhã',

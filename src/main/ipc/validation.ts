@@ -218,7 +218,9 @@ export const commentUpdateSchema = z.object({
 
 export const commentCreateSchema = z
   .object({
-    taskId: id,
+    // A task's comment, or a project's (null = the Inbox's), plan E71.
+    taskId: id.optional(),
+    projectId: nullableId,
     // 15 000 characters, as in the original (plan E19e, decision 23).
     content: z.string().trim().max(LIMITS.comment),
     attachments: z.array(pickedFileSchema).max(5).optional()

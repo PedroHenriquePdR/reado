@@ -902,6 +902,16 @@ export const en: Catalog = {
     whatsNew: "What's new",
     version: 'ReaDo {version}'
   },
+  projectComments: {
+    title: 'Comments on {name}',
+    close: 'Close the comments',
+    tabs: 'Comments and activity',
+    comments: 'Comments',
+    activity: 'Activity',
+    empty: 'Keep the discussions about a project in its comments.',
+    input: 'Project comment',
+    open: 'Comments'
+  },
   dates: {
     today: 'Today',
     tomorrow: 'Tomorrow',

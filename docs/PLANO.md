@@ -99,6 +99,7 @@ Migrações reservadas:
 | 18 | 0.8.0 | `activity_log` + índices por data, projeto e tipo (E25e) |
 | 19 | 0.8.0 | `external_refs` (reimportação do Todoist, E35b) |
 | 20 | 0.11.0 | `projects.description` (TEXT, `''` por padrão) (E55) |
+| 21 | 0.15.0 | `comments` reconstruída: `task_id` opcional e `project_id` novo (E71) |
 
 Settings novos sem migração (checklist de setting): `smartDateRecognition` (E20h), `autoReminderMinutes` (E21b), `resetRecurringSubtasks` (E40g), `viewOptions.viewMode`/`filterBy`/`showCompleted` (E44, E45), `dailyGoal`, `weeklyGoal`, `daysOff`, `vacationMode`, `vacationPeriods`, `karmaEnabled`, `celebrations` (E26), `quickAddShortcut`, `showAppShortcut`, intervalo e retenção do backup (E27), `dateFormat`, `nextWeekDay`, `weekendStartDay`, `startPage`, `navigation`, `completedSound` (E50), zoom, janela no topo e iniciar minimizado (E51, locais).
 
@@ -2418,4 +2419,23 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - com `?target=…`, a janela espera o primeiro retrato e navega como um deep link (a mesma função do evento `navigate`);
     - o comando `openNewWindow` (Ctrl+Shift+N, também na paleta) abre a tarefa aberta, ou a visão atual.
   - **Testes:** 1 E2E (abrir a tarefa noutra janela pelo menu, concluir lá e ver sumir aqui; Ctrl+Shift+N abre o Hoje noutra janela).
-- [ ] Próximo: E71 (comentários de projeto, migração v21); M7 das v0.8.0 a v0.14.0 (Pedro).
+- [x] E71, commit `feat: comentários de projeto, como no Todoist (E71)`.
+  - **Conferência no original** (cópia do perfil, só abrir e fechar, foto apagada):
+    - o balão no topo da Entrada e dos projetos abre um modal, com o projeto, ×, as abas "Comentários | Atividade" e, vazio, "Centralize as discussões sobre um projeto nos comentários.";
+    - no pé, a caixa de comentar aberta, com o clipe e "Comentar";
+    - o menu do projeto tem "Comentários".
+  - **Migração v21, a primeira que reconstrói uma tabela:** `comments` passou a ter `task_id` opcional e `project_id` novo. Com os dois nulos, o comentário é da Entrada.
+    - O SQLite não tira NOT NULL com ALTER, e apagar a tabela com as chaves estrangeiras ligadas apagaria os anexos em cascata. Por isso a migração roda com elas **desligadas só nesse passo** (`FOREIGN_KEYS_OFF`, o procedimento documentado do SQLite), confere `foreign_key_check` de `comments` e `attachments` e as liga de novo.
+    - Os anexos continuam apontando para `comments` pelo nome. O teste de migração v7→21 compara todas as linhas antes e depois, inclusive um comentário com anexo.
+  - **Propagação:**
+    - schema, tipo `Comment` (`taskId` opcional e `projectId`), API, zod, preload e IPC (`comments:list-for-project`);
+    - o builder de backup (`project_id` em `NEWER_THAN_LEGACY`, `BUILDER_SCHEMA_VERSION` 21).
+    - A busca de tarefas já ignora os comentários de projeto (junta com `tasks`). O histórico do comentário não guarda `task_id`, então editar, excluir e desfazer funcionam igual.
+  - **Limitações registradas:**
+    - na **mescla** de backup, os comentários de projeto são pulados (ela só copia comentários de tarefas inseridas); a restauração completa leva tudo;
+    - a importação do Todoist não traz as notas de projeto;
+    - a aba "Atividade" leva aos Relatórios filtrados pelo projeto, em vez de mostrar a atividade dentro do modal;
+    - o comentário de projeto não tem edição (só copiar e excluir).
+  - **Interface:** `ProjectCommentsDialog`, aberto pelo balão no topo do projeto e da Entrada e por "Comentários" no menu do projeto. Imagens em miniatura e anexos abrem no visualizador (E60).
+  - **Testes:** db (projeto, Entrada, separados dos da tarefa, fora da busca, voltam com o desfazer do projeto) e 1 E2E (comentar, reabrir, excluir, Entrada com os seus).
+- [ ] Próximo: preparar a v0.15.0 (só publicar com OK); M7 das v0.8.0 a v0.14.0 (Pedro).

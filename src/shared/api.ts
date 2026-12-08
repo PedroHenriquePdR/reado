@@ -173,7 +173,10 @@ export interface UpdateCommentInput {
 }
 
 export interface CreateCommentInput {
-  taskId: string
+  /** A task's comment; leave it out for a project comment (plan E71). */
+  taskId?: string
+  /** A project comment's project; null = the Inbox's (plan E71). */
+  projectId?: string | null
   content: string
   attachments?: PickedFile[]
 }
@@ -399,6 +402,8 @@ export interface DesktopApi {
   }
   comments: {
     list: (taskId: string) => Promise<ApiResult<Comment[]>>
+    /** A project's comments; null = the Inbox's (plan E71). */
+    listForProject: (projectId: string | null) => Promise<ApiResult<Comment[]>>
     create: (input: CreateCommentInput) => Promise<ApiResult<Comment>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
     /** Edits the text (plan E19a); one undo step. */

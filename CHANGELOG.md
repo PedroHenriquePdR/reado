@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Comentários de projeto (E71)
+
+- **O balão no topo do projeto (e da Entrada) abre os comentários do projeto,** como no Todoist, com anexos. "Comentários" também está no menu do projeto.
+- **Migração do banco para o esquema 20 → 21.** Os comentários de tarefa e os anexos são preservados.
+
 ### Abrir em nova janela (E70)
 
 - **"Abrir em nova janela" (Ctrl+Shift+N)** nos menus da tarefa, do projeto, dos Relatórios e de Filtros e Etiquetas, como no Todoist.
