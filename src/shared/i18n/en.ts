@@ -381,6 +381,7 @@ export const en: Catalog = {
     dateFilter: 'Date'
   },
   quickFind: {
+    close: 'Close search',
     title: 'Search',
     input: 'Search tasks, projects and labels',
     placeholder: 'Search or type a command…',

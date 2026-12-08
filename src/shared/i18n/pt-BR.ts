@@ -382,6 +382,7 @@ export const ptBR = {
     dateFilter: 'Data'
   },
   quickFind: {
+    close: 'Fechar a busca',
     title: 'Buscar',
     input: 'Buscar tarefas, projetos e etiquetas',
     placeholder: 'Procurar ou digitar um comando…',

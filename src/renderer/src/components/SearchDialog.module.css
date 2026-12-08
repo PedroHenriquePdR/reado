@@ -5,13 +5,10 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 12vh 24px 24px;
-  background: rgba(0, 0, 0, 0.34);
+  /* As the original (plan E80): lower on the page, with no dimming behind. */
+  padding: 22vh 24px 24px;
+  background: transparent;
   animation: fadeIn 120ms ease-out;
-}
-
-html[data-theme='dark'] .overlay {
-  background: rgba(0, 0, 0, 0.55);
 }
 
 .dialog {
@@ -179,4 +176,36 @@ html[data-theme='dark'] .overlay {
   min-width: 24px;
   padding: 0 6px;
   white-space: nowrap;
+}
+
+/* Plan E80: as the original's results. */
+.location {
+  display: inline-flex;
+  max-width: 40%;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--bg-hover);
+  color: var(--text);
 }

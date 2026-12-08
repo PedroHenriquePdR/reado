@@ -2519,4 +2519,13 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 14 E2E que usam o grupo passaram a ligá-lo pelas Configurações (helper `showSidebarFiltersLabels`);
     - 1 E2E novo: sem o grupo por padrão, "Meus projetos", o menu de ajuda abre os atalhos, o projeto sem contagem e ligar o grupo.
   - **Bateria:** 3.980 de unidade e 127 de 127 E2E verdes. O teste de desempenho clicava num filtro da barra lateral e passou a ligar o grupo depois de medir a inicialização; depois disso, 2 de 2.
-- [ ] Próximo: rodada de comparação 4 (E80). M7 (Pedro).
+- [x] E80, commit `feat: busca como no Todoist (E80)`, primeira parte da rodada de comparação 4.
+  - **Conferência no original** (cópia do perfil, só digitar, fotos apagadas). Na busca do Todoist:
+    - os resultados vêm em grupos ("Projetos" e "Tarefas");
+    - o trecho que bate fica em negrito, também na descrição, que só aparece quando é ela que bate;
+    - à direita, "/ Projeto #" com a cor do projeto, e "Meus projetos" na linha do projeto;
+    - um × fecha a busca, e o fundo não escurece; a caixa fica mais baixa na tela.
+  - **Corrigido:** tudo isso na busca rápida. Os grupos "Comandos" e "Ações" e o rodapé de atalhos continuam, porque são próprios do ReaDo (decisão 25).
+  - **Testes:** 1 E2E (projeto à direita, negrito na descrição, × fecha).
+  - **Bateria:** 3.980 de unidade, 128 de 128 E2E (o teste novo falhou uma vez pelo nome do diálogo, "Buscar") e desempenho verdes.
+- [ ] Próximo: o resto da rodada 4, ou seja, o histórico de atividade e o modo Tabela. A Tabela exige trocar a visualização de um projeto na conta, e isso só com autorização do Pedro. Depois, a release v0.18.0. M7 (Pedro).

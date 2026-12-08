@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Busca como no Todoist (E80)
+
+- **Projeto da tarefa:** aparece à direita, como "/ Projeto #" com a cor dele.
+- **Descrição:** quando é ela que bate com a busca, aparece com o trecho em negrito.
+- **Fechar:** um × fecha a busca.
+- **Fundo:** não escurece mais atrás da busca.
+
 ### Barra lateral e contagem como no Todoist (E79)
 
 - **Barra lateral:**

@@ -5028,4 +5028,28 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('busca como no original: projeto à direita, descrição que bate em negrito e × para fechar (E80)', async () => {
+    const profile = createProfile()
+    const backup = new BackupBuilder()
+      .project('e80-p', 'Trabalho E80', { color: 'green' })
+      .task('e80-a', 'Planilha de horas', { project_id: 'e80-p', description: 'Fechar o mês de trabalhoE80.' })
+    const backupPath = path.join(profile, 'e80-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Buscar/ }).click()
+      const dialog = page.getByRole('dialog', { name: 'Buscar' })
+      await page.keyboard.type('trabalhoE80')
+      const row = dialog.getByRole('button', { name: /Planilha de horas/ })
+      await expect(row).toContainText('/ Trabalho E80')
+      await expect(row.locator('strong')).toHaveText('trabalhoE80')
+      await dialog.getByRole('button', { name: 'Fechar a busca' }).click()
+      await expect(dialog).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

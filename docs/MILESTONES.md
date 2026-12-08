@@ -382,7 +382,8 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 Em andamento na branch `release/v0.18.0`.
 
 - [x] Barra lateral e contagem como no Todoist (E79)
-- [ ] Rodada de comparação 4 (E80)
+- [x] Busca como no Todoist (E80, rodada de comparação 4)
+- [ ] Resto da rodada 4: atividade e modo Tabela
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
 ## v0.17.0 — Espelhamento contínuo ✅

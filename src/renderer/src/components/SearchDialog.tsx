@@ -1,6 +1,6 @@
 import { Fragment, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import clsx from 'clsx'
-import { CheckCircle2, Circle, CornerDownLeft, Filter as FilterIcon, Hash, History, ListTree, Save, Search, Tag } from 'lucide-react'
+import { CheckCircle2, Circle, CornerDownLeft, Filter as FilterIcon, Hash, History, Inbox, ListTree, Save, Search, Tag, X } from 'lucide-react'
 import { normalizeText } from '@shared/text'
 import type { Task } from '@shared/types'
 import { colorVar } from '../lib/colors'
@@ -19,7 +19,9 @@ interface Entry {
   section: string
   icon: React.ReactNode
   title: React.ReactNode
-  subtitle?: string
+  subtitle?: React.ReactNode
+  /** On the right, as the original's results (plan E80): a task's "/ Projeto #", a project's "Meus projetos". */
+  aside?: React.ReactNode
   hint?: string
   /** The query goes to the recent searches when this runs (plan E46e). */
   remember?: boolean
@@ -137,17 +139,42 @@ export function SearchDialog(): React.JSX.Element | null {
       return [...recent, ...ordered.map((command) => commandEntry(command))]
     }
 
-    const taskEntry = (item: Task, subtitle: string): Entry => ({
-      key: `task:${item.id}`,
-      section: inCompleted ? t('quickFind.completed') : t('quickFind.tasks'),
-      icon: item.isCompleted ? <CheckCircle2 size={16} /> : <Circle size={16} />,
-      title: highlight(item.content, text),
-      subtitle,
-      remember: true,
-      run: () => openTask(item.id)
-    })
-    const projectName = (item: Task): string =>
-      item.projectId ? (projects.find((project) => project.id === item.projectId)?.name ?? '') : t('completedView.inbox')
+    // As the original (plan E80): the description only when the match is in it, the project on the right.
+    const taskEntry = (item: Task, extra: string[] = []): Entry => {
+      const needle = normalizeText(text.trim())
+      const descriptionLine = item.description.split('\n').find((line) => needle && normalizeText(line).includes(needle))
+      const subtitleParts: React.ReactNode[] = []
+      if (descriptionLine && !normalizeText(item.content).includes(needle)) subtitleParts.push(highlight(descriptionLine.trim(), text))
+      for (const part of extra) subtitleParts.push(part)
+      const project = item.projectId ? projects.find((entry) => entry.id === item.projectId) : undefined
+      return {
+        key: `task:${item.id}`,
+        section: inCompleted ? t('quickFind.completed') : t('quickFind.tasks'),
+        icon: item.isCompleted ? <CheckCircle2 size={16} /> : <Circle size={16} />,
+        title: highlight(item.content, text),
+        subtitle:
+          subtitleParts.length > 0
+            ? subtitleParts.map((part, index) => (
+                <Fragment key={index}>
+                  {index > 0 ? ' · ' : null}
+                  {part}
+                </Fragment>
+              ))
+            : undefined,
+        aside: (
+          <span className={styles.location}>
+            / {project ? project.name : t('completedView.inbox')}
+            {project ? (
+              <Hash size={13} aria-hidden style={{ color: colorVar(project.color) }} />
+            ) : (
+              <Inbox size={13} aria-hidden />
+            )}
+          </span>
+        ),
+        remember: true,
+        run: () => openTask(item.id)
+      }
+    }
 
     if (inCompleted) {
       // Only by name and description, in completed tasks (plan E46d).
@@ -155,7 +182,7 @@ export function SearchDialog(): React.JSX.Element | null {
       return tasks
         .filter((item) => item.isCompleted && (normalizeText(item.content).includes(needle) || normalizeText(item.description).includes(needle)))
         .slice(0, 50)
-        .map((item) => taskEntry(item, projectName(item)))
+        .map((item) => taskEntry(item))
     }
 
     const list: Entry[] = []
@@ -163,7 +190,7 @@ export function SearchDialog(): React.JSX.Element | null {
       // The filter syntax, through the filter engine (plan E46c).
       const result = runFilter(text, { tasks: tasks.filter((item) => !item.isCompleted), projects, labels, sections, startOfWeek })
       if (result.valid) {
-        for (const item of result.tasks.slice(0, 50)) list.push(taskEntry(item, projectName(item)))
+        for (const item of result.tasks.slice(0, 50)) list.push(taskEntry(item))
         list.push({
           key: 'action:saveFilter',
           section: t('quickFind.actions'),
@@ -196,11 +223,11 @@ export function SearchDialog(): React.JSX.Element | null {
     function resultEntry(result: SearchResult): Entry {
       switch (result.type) {
         case 'task': {
-          const parts = [result.subtitle]
+          const parts: string[] = []
           if (result.commentSnippet) parts.push(`💬 ${result.commentSnippet}`)
           const due = formatDue(result.task, new Date(), timeFormat)
           if (due) parts.push(due)
-          return { ...taskEntry(result.task, parts.join(' · ')) }
+          return taskEntry(result.task, parts)
         }
         case 'project':
           return {
@@ -208,6 +235,7 @@ export function SearchDialog(): React.JSX.Element | null {
             section: t('quickFind.projects'),
             icon: <Hash size={16} style={{ color: colorVar(result.project.color) }} />,
             title: highlight(result.project.name, text),
+            aside: <span className={styles.location}>{t('sidebar.projects')}</span>,
             remember: true,
             run: () => setActiveView({ type: 'project', id: result.project.id })
           }
@@ -286,7 +314,10 @@ export function SearchDialog(): React.JSX.Element | null {
           placeholder={mode === 'commands' ? t('palette.placeholder') : t('quickFind.placeholder')}
           aria-label={mode === 'commands' ? t('palette.input') : t('quickFind.input')}
         />
-        <kbd className={styles.esc}>{mode === 'commands' ? 'Ctrl Shift P' : 'Ctrl K'}</kbd>
+        {/* As the original: an × to close, where the shortcut hint was (plan E80). */}
+        <button type="button" className={styles.close} onClick={closeSearch} aria-label={t('quickFind.close')} title={t('quickFind.close')}>
+          <X size={18} aria-hidden />
+        </button>
       </div>
 
       <div className={styles.results}>
@@ -315,7 +346,7 @@ export function SearchDialog(): React.JSX.Element | null {
                     <span className={styles.resultTitle}>{entry.title}</span>
                     {entry.subtitle ? <span className={styles.resultSubtitle}>{entry.subtitle}</span> : null}
                   </span>
-                  {entry.hint ? <kbd className={styles.enterHint}>{entry.hint}</kbd> : active ? (
+                  {entry.aside ? entry.aside : entry.hint ? <kbd className={styles.enterHint}>{entry.hint}</kbd> : active ? (
                     <span className={styles.enterHint}>
                       <CornerDownLeft size={13} />
                     </span>
