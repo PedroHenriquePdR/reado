@@ -2439,4 +2439,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Interface:** `ProjectCommentsDialog`, aberto pelo balão no topo do projeto e da Entrada e por "Comentários" no menu do projeto. Imagens em miniatura e anexos abrem no visualizador (E60).
   - **Testes:** db (projeto, Entrada, separados dos da tarefa, fora da busca, voltam com o desfazer do projeto) e 1 E2E (comentar, reabrir, excluir, Entrada com os seus).
 - [x] Preparo da release v0.15.0: versão 0.15.0, notas (`docs/release-notes-v0.15.0.md`), README, MILESTONES, matriz e screenshots. Migração v21 (esquema 21). Mesclar, criar a tag e publicar continuam só com o OK.
-- [ ] Próximo: OK do Pedro para publicar a v0.15.0; M7 das v0.8.0 a v0.15.0 (Pedro).
+- [x] Release v0.15.0 (08/12/2026), publicada a pedido do Pedro ("pode publicar quando estiver pronto") com E67 a E71 e os checksums da v0.14.0. Migração v21 (esquema 21). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.15.0 checksums`.
+- [ ] Próximo: etapas da v0.16.0 a definir com o Pedro; M7 das v0.8.0 a v0.15.0 (Pedro).
