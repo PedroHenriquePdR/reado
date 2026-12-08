@@ -384,6 +384,7 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 Em andamento na branch `release/v0.20.0`.
 
 - [x] Em breve com as medidas do Todoist (E91)
+- [x] Filtros e Etiquetas com as medidas do Todoist (E92)
 - [ ] Quadro, Filtros e Etiquetas e Configurações medidos
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 

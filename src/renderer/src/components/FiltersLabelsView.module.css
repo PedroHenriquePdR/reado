@@ -123,3 +123,66 @@
   color: var(--text-muted);
   font-size: 13px;
 }
+
+/*
+ * Plan E92: "Filtros e Etiquetas" as measured on the original: the title at
+ * y 63, group titles 14/700 at the column's edge with the arrow hanging
+ * outside, "+" with a 24 icon, rows with a 24 icon at the edge and the name
+ * 30 after it in #333, counts 12px #aaa, 30 between the groups.
+ */
+.content {
+  padding-top: 0;
+}
+
+.title {
+  margin-top: -1px;
+  margin-bottom: 10px;
+  line-height: 35px;
+}
+
+.groupHeader {
+  position: relative;
+  margin-top: 0;
+}
+
+.toggle > svg:first-child {
+  position: absolute;
+  left: -28px;
+}
+
+.add svg {
+  width: 24px;
+  height: 24px;
+}
+
+.list {
+  margin-bottom: 30px;
+}
+
+.row {
+  gap: 6px;
+  padding-left: 0;
+  color: #333333;
+}
+
+html[data-theme='dark'] .row {
+  color: var(--text);
+}
+
+.row > svg:first-child {
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+}
+
+.count {
+  color: var(--sidebar-count);
+}
+
+.title {
+  margin-top: 7px;
+}
+
+.toggle > svg:first-child {
+  color: var(--text-muted);
+}

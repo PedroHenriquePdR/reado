@@ -2728,4 +2728,15 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Antes, no ReaDo:** mês em y=124; setas de 28×28; "Hoje" em `#202020`; semana em y=164 com dias de 32 px; passados em `#6b6b6b`, demais em `#4d4d4d`; pílula de 12 px `#c53727` com raio 5 px.
   - **Depois:** mês em y=113, semana em y=150 e grupo em y=215, com as cores e a pílula do original.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
-- [ ] Próximo: medir o quadro, Filtros e Etiquetas e Configurações (v0.20.0). O REA entra depois que o Pedro reiniciar o Claude Code. M7 (Pedro).
+- [x] E92, commit `feat: Filtros e Etiquetas com as medidas do Todoist (E92)`, medido.
+  - **Medido no original** (dump apagado):
+    - título em y=63;
+    - títulos de seção em 14/700, na borda da coluna, com a seta 28 px do lado de fora, em `#666`;
+    - "+" com ícone de 24 px;
+    - linhas a cada 39 px, com ícone de 24 px na borda e o nome 30 px depois, em `#333`;
+    - contagem em 12 px `#aaa`;
+    - 30 px entre as seções.
+  - **Antes, no ReaDo:** título em y=72; seta dentro e texto da seção em x=482; ícones de 16 px em x=482; nomes em x=508, em `#202020`; "+" com ícone de 16 px.
+  - **Depois:** título em y=63, seção em y=116 (115 no original), ícone em x=460 e nome em x=490, nas cores do original.
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+- [ ] Próximo: medir o quadro (precisa de autorização para trocar a visualização de um projeto) e as Configurações (v0.20.0). O REA entra depois que o Pedro reiniciar o Claude Code. M7 (Pedro).

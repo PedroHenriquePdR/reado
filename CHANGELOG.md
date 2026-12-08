@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Filtros e Etiquetas com as medidas do Todoist (E92)
+
+- **Filtros e Etiquetas:** o título, as seções e as linhas têm as posições, os ícones e as cores medidos no Todoist.
+
 ### Em breve com as medidas do Todoist (E91)
 
 - **Em breve:** o mês, os botões "‹ Hoje ›" e a barra da semana têm as posições, os tamanhos e as cores medidos no Todoist.
