@@ -2499,7 +2499,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:** db (posição entre as vizinhas, desfazer); o E2E do E74 estendido (acima → ordem das linhas).
 - [x] Preparo da release v0.17.0: versão 0.17.0, notas, README, MILESTONES, matriz e screenshots. Migração v22 (esquema 22).
   - **O script de screenshots** falhava sem que a falha aparecesse: a v0.16.0 rodou o script sem conferir o código de saída e publicou só parte das fotos novas. Agora ele fecha o modal da Produtividade (E69) e abre as Configurações pelo menu do topo (E66). As 8 fotos foram regeneradas e conferidas.
-- [x] Release v0.17.0 publicada a pedido do Pedro (E75 a E78, migração v22). Checksums na branch `release/v0.18.0`.
+- [x] Release v0.17.0 (08/12/2026), publicada a pedido do Pedro com E75 a E78. Migração v22 (esquema 22). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.17.0 checksums` na branch `release/v0.18.0`.
 - [x] Pedido do Pedro para a v0.18.0 ("pode seguir nessa ordem"): primeiro, as diferenças pequenas da barra lateral, do projeto e do quadro e o teste do calendário; depois, a rodada de comparação 4.
 - [x] E79, commit `feat: barra lateral e contagem como no Todoist (E79)`.
   - **Conferência no original** (cópia do perfil, fotos apagadas):
