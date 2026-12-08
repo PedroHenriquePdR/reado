@@ -2440,4 +2440,8 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:** db (projeto, Entrada, separados dos da tarefa, fora da busca, voltam com o desfazer do projeto) e 1 E2E (comentar, reabrir, excluir, Entrada com os seus).
 - [x] Preparo da release v0.15.0: versão 0.15.0, notas (`docs/release-notes-v0.15.0.md`), README, MILESTONES, matriz e screenshots. Migração v21 (esquema 21). Mesclar, criar a tag e publicar continuam só com o OK.
 - [x] Release v0.15.0 (08/12/2026), publicada a pedido do Pedro ("pode publicar quando estiver pronto") com E67 a E71 e os checksums da v0.14.0. Migração v21 (esquema 21). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.15.0 checksums`.
-- [ ] Próximo: etapas da v0.16.0 a definir com o Pedro; M7 das v0.8.0 a v0.15.0 (Pedro).
+- [x] E72 (v0.16.0), commit `feat: editar comentário de projeto e a atividade dentro do quadro (E72)`. Duas limitações do E71, sem decisão nova.
+  - **Comentário de projeto editável:** o "···" ganhou "Editar comentário", com a caixa "Cancelar"/"Atualizar" do E63 (Ctrl+Enter salva, Esc desiste).
+  - **Aba "Atividade" dentro do quadro,** como no original: os eventos do projeto (ou da Entrada), pela mesma busca dos Relatórios (`activity.list` com `projectId`), com o ícone e a frase de cada evento.
+  - **Testes:** o E2E do E71 também edita o comentário e abre a aba "Atividade".
+- [ ] Próximo: o resto da v0.16.0 a definir com o Pedro (pendências: comentários de projeto na mescla de backup; sino de notificações, fora por decisão); M7 das v0.8.0 a v0.15.0 (Pedro).

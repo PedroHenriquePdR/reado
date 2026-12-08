@@ -31,6 +31,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.13.0 | Em breve, anexos e subtarefas como no Todoist | ✅ Publicada em 07/12/2026 |
 | v0.14.0 | Painel, datas, comentários e mais telas como no Todoist | ✅ Publicada em 07/12/2026 |
 | v0.15.0 | Mais detalhes como no Todoist | ✅ Publicada em 08/12/2026 |
+| v0.16.0 | Ajustes do que ficou de fora | 🚧 Em andamento |
 
 ## M1 — Fundação ✅
 
@@ -373,6 +374,15 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.16.0 — Ajustes do que ficou de fora 🚧
+
+Em andamento na branch `release/v0.16.0`.
+
+- [x] Comentário de projeto editável e a atividade dentro do quadro (E72)
+- [ ] Demais etapas a definir com o mantenedor
+- [ ] M7 da v0.16.0 no Windows
+- [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
 ## v0.15.0 — Mais detalhes como no Todoist ✅
 

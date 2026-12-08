@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Comentário de projeto editável e a atividade no quadro (E72)
+
+- O comentário de projeto pode ser editado, como o da tarefa ("···" → Editar comentário).
+- A aba "Atividade" dos comentários de projeto mostra os eventos do projeto dentro do quadro, como no Todoist.
+
 ## [0.15.0] — 2026-12-07
 
 ### Comentários de projeto (E71)
