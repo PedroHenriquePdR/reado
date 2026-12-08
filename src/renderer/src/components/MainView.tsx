@@ -1009,20 +1009,25 @@ export function MainView(): React.JSX.Element {
                 point={projectMenuPoint}
                 label={t('menus.project.label')}
                 items={[
-                  // In the original's order (plan E58).
-                  {
-                    id: 'addAbove',
-                    label: t('menus.project.addAbove'),
-                    icon: <ArrowUpToLine size={14} />,
-                    onSelect: () => setAddBeside('above')
-                  },
-                  {
-                    id: 'addBelow',
-                    label: t('menus.project.addBelow'),
-                    icon: <ArrowDownToLine size={14} />,
-                    onSelect: () => setAddBeside('below')
-                  },
-                  { id: 'separatorAdd', separator: true },
+                  // In the original's order (plans E58, E83). "Adicionar projeto
+                  // acima/abaixo" only from the sidebar, as the original's.
+                  ...(projectMenuPoint
+                    ? [
+                        {
+                          id: 'addAbove',
+                          label: t('menus.project.addAbove'),
+                          icon: <ArrowUpToLine size={14} />,
+                          onSelect: () => setAddBeside('above')
+                        },
+                        {
+                          id: 'addBelow',
+                          label: t('menus.project.addBelow'),
+                          icon: <ArrowDownToLine size={14} />,
+                          onSelect: () => setAddBeside('below')
+                        },
+                        { id: 'separatorAdd', separator: true }
+                      ]
+                    : []),
                   {
                     id: 'edit',
                     label: t('menus.project.edit'),
@@ -1041,6 +1046,23 @@ export function MainView(): React.JSX.Element {
                         isFavorite: !view.project!.isFavorite
                       })
                   },
+                  {
+                    id: 'section',
+                    label: t('menus.project.addSection'),
+                    hint: 'S',
+                    icon: <ListPlus size={14} />,
+                    onSelect: () => setAddSectionOpen(true)
+                  },
+                  ...(canAddSubproject
+                    ? [
+                        {
+                          id: 'subproject',
+                          label: t('menus.project.addSubproject'),
+                          icon: <FolderPlus size={14} />,
+                          onSelect: () => setAddSubprojectOpen(true)
+                        }
+                      ]
+                    : []),
                   { id: 'separatorLink', separator: true },
                   {
                     id: 'copyLink',
@@ -1057,23 +1079,6 @@ export function MainView(): React.JSX.Element {
                     icon: <ExternalLink size={14} />,
                     onSelect: () => void window.rea.desktop.openWindow(`project/${view.project!.id}`)
                   },
-                  { id: 'separatorStructure', separator: true },
-                  {
-                    id: 'section',
-                    label: t('menus.project.addSection'),
-                    icon: <ListPlus size={14} />,
-                    onSelect: () => setAddSectionOpen(true)
-                  },
-                  ...(canAddSubproject
-                    ? [
-                        {
-                          id: 'subproject',
-                          label: t('menus.project.addSubproject'),
-                          icon: <FolderPlus size={14} />,
-                          onSelect: () => setAddSubprojectOpen(true)
-                        }
-                      ]
-                    : []),
                   {
                     // As the original: "Ações do projeto" → "Duplicar" (plan E25c).
                     id: 'projectActions',
@@ -1088,6 +1093,7 @@ export function MainView(): React.JSX.Element {
                       }
                     ]
                   },
+                  { id: 'separatorTemplates', separator: true },
                   {
                     id: 'template',
                     label: t('menus.project.saveTemplate'),

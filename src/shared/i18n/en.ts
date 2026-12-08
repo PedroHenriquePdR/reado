@@ -577,7 +577,7 @@ export const en: Catalog = {
       linkCopied: 'Project link copied',
       applyTemplate: 'Apply a template',
       label: 'Project actions',
-      edit: 'Edit project',
+      edit: 'Edit',
       favorite: 'Add to favorites',
       unfavorite: 'Remove from favorites',
       addSection: 'Add section',
@@ -589,8 +589,8 @@ export const en: Catalog = {
       importExport: 'Import and export',
       importCsv: 'Import from CSV',
       exportCsv: 'Export as CSV',
-      archive: 'Archive project',
-      delete: 'Delete project'
+      archive: 'Archive',
+      delete: 'Delete'
     },
     label: {
       label: 'Label actions',

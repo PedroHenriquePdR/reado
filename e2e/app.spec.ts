@@ -1232,14 +1232,14 @@ test.describe('ReaDo empacotado', () => {
 
       await trigger.focus()
       await page.keyboard.press('Enter')
-      // E58: the original's order starts with "Adicionar projeto acima".
-      await expect(item('Adicionar projeto acima')).toBeFocused()
+      // E83: the top menu starts with "Editar", as the original's (add above/below only from the sidebar).
+      await expect(item('Editar')).toBeFocused()
       await page.keyboard.press('ArrowDown')
-      await expect(item('Adicionar projeto abaixo')).toBeFocused()
+      await expect(item('Adicionar aos favoritos')).toBeFocused()
       await page.keyboard.press('End')
-      await expect(item('Excluir projeto')).toBeFocused()
+      await expect(item('Excluir')).toBeFocused()
       await page.keyboard.press('s')
-      await expect(item('Salvar como template')).toBeFocused()
+      await expect(item('Salvar como modelo')).toBeFocused()
 
       // Esc closes only the menu and gives the focus back to its button.
       await page.keyboard.press('Escape')
@@ -1247,11 +1247,9 @@ test.describe('ReaDo empacotado', () => {
       await expect(trigger).toBeFocused()
       await expect(page.getByRole('heading', { name: 'Projeto Teclado' })).toBeVisible()
 
-      // Enter chooses the focused item ("e" jumps to "Editar projeto").
+      // Enter chooses the focused item.
       await page.keyboard.press('Enter')
-      await expect(item('Adicionar projeto acima')).toBeFocused()
-      await page.keyboard.press('e')
-      await expect(item('Editar projeto')).toBeFocused()
+      await expect(item('Editar')).toBeFocused()
       await page.keyboard.press('Enter')
       const dialog = page.getByRole('dialog', { name: 'Editar projeto' })
       await expect(dialog).toBeVisible()
@@ -1495,7 +1493,7 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('button', { name: /Projeto E2E/ }).first().click()
       await addTask(page, 'Tarefa do projeto E2E')
       await page.getByRole('button', { name: 'Ações do projeto' }).click()
-      await page.getByRole('menuitem', { name: 'Arquivar projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Arquivar', exact: true }).click()
       await expect(project).toBeHidden()
 
       await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
@@ -1519,7 +1517,7 @@ test.describe('ReaDo empacotado', () => {
       await addTask(page, 'Tarefa do projeto excluído')
 
       await page.getByRole('button', { name: 'Ações do projeto' }).click()
-      await page.getByRole('menuitem', { name: 'Excluir projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir', exact: true }).click()
       await page
         .getByRole('alertdialog')
         .getByRole('button', { name: 'Excluir projeto' })
@@ -1542,7 +1540,7 @@ test.describe('ReaDo empacotado', () => {
       await createProject(page, 'Projeto Renomear')
       await page.getByRole('button', { name: /Projeto Renomear/ }).first().click()
       await page.getByRole('button', { name: 'Ações do projeto' }).click()
-      await page.getByRole('menuitem', { name: 'Editar projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Editar', exact: true }).click()
 
       const dialog = page.getByRole('dialog', { name: 'Editar projeto' })
       await dialog.getByLabel('Nome').fill('Projeto Renomeado')
@@ -2025,7 +2023,7 @@ test.describe('ReaDo empacotado', () => {
 
       // Diálogo: sem pai vira projeto principal; o desfazer devolve.
       await page.getByRole('button', { name: 'Ações do projeto' }).click()
-      await page.getByRole('menuitem', { name: 'Editar projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Editar', exact: true }).click()
       const edit = page.getByRole('dialog', { name: 'Editar projeto' })
       await edit.getByLabel('Projeto pai').selectOption('')
       await edit.getByRole('button', { name: 'Salvar' }).click()
@@ -2062,7 +2060,7 @@ test.describe('ReaDo empacotado', () => {
       // Excluir o pai leva os dois subprojetos; um desfazer traz tudo.
       await sidebar.getByRole('button', { name: 'Casa E2E', exact: true }).click()
       await page.getByRole('button', { name: 'Ações do projeto' }).click()
-      await page.getByRole('menuitem', { name: 'Excluir projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir', exact: true }).click()
       const confirm = page.getByRole('alertdialog')
       await expect(confirm).toContainText('os 2 subprojetos')
       await confirm.getByRole('button', { name: 'Excluir projeto' }).click()
@@ -4389,7 +4387,7 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('button', { name: 'Origem E55', exact: true }).click()
       await addTask(page, 'Passo do modelo')
       await page.getByRole('main').getByRole('button', { name: 'Ações do projeto', exact: true }).click()
-      await page.getByRole('menuitem', { name: 'Salvar como template' }).click()
+      await page.getByRole('menuitem', { name: 'Salvar como modelo' }).click()
       await page.getByRole('dialog').getByRole('button', { name: 'Salvar template' }).click()
 
       await createProject(page, 'Destino E55')
@@ -4468,18 +4466,18 @@ test.describe('ReaDo empacotado', () => {
         await main.getByRole('button', { name: 'Ações do projeto', exact: true }).click()
       }
 
-      // The original's order starts with add above/below, edit, favorite, copy link.
-      await openMenu()
+      // From the sidebar (right click, E83), the original's menu starts with add above/below.
+      await page.getByRole('complementary').getByRole('button', { name: 'Gama E58', exact: true }).click({ button: 'right' })
       const items = await page.getByRole('menu').first().getByRole('menuitem').allTextContents()
       expect(items.slice(0, 5)).toEqual([
         'Adicionar projeto acima',
         'Adicionar projeto abaixo',
-        'Editar projeto',
+        'Editar',
         'Adicionar aos favoritos',
-        'Copiar link para o projeto'
+        'Adicionar seçãoS'
       ])
-      expect(items.indexOf('Salvar como template')).toBeLessThan(items.indexOf('Aplicar um template'))
-      expect(items.indexOf('Aplicar um template')).toBeLessThan(items.indexOf('Visualizar atividade'))
+      expect(items.indexOf('Salvar como modelo')).toBeLessThan(items.indexOf('Aplicar um modelo'))
+      expect(items.indexOf('Aplicar um modelo')).toBeLessThan(items.indexOf('Visualizar atividade'))
 
       // "Adicionar projeto acima" puts the new one between Alfa and Gama.
       await page.getByRole('menuitem', { name: 'Adicionar projeto acima' }).click()
@@ -4498,7 +4496,7 @@ test.describe('ReaDo empacotado', () => {
 
       // No saved template yet: the submenu says how to make one.
       await openMenu()
-      await page.getByRole('menuitem', { name: 'Aplicar um template' }).click()
+      await page.getByRole('menuitem', { name: 'Aplicar um modelo' }).click()
       await expect(page.getByRole('menuitem', { name: /Nenhum template salvo/ })).toBeVisible()
       await page.keyboard.press('Escape')
       await page.keyboard.press('Escape')

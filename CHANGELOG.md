@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Menus de projeto como no Todoist (E83)
+
+- **Clique direito num projeto da barra lateral:** abre o menu do projeto.
+- **Menu "···" do topo:**
+  - segue a ordem do Todoist, sem "Adicionar projeto acima/abaixo", que fica só no menu da barra lateral;
+  - os nomes ficam mais curtos ("Editar", "Arquivar", "Excluir", "Salvar como modelo").
+
 ### Adição rápida e painel como no Todoist (E82)
 
 - **Adição rápida:**

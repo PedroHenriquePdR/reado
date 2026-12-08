@@ -2577,4 +2577,27 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Código:** o único cálculo de data em UTC é o nome do arquivo de backup (`backup.ts`), que não toca o calendário.
   - **Não reproduzido:** o caso de data local atrás da UTC (São Paulo depois das 21h). Simular exige o `faketime`, que não está instalado.
   - **Conclusão:** a causa continua desconhecida e não há correção sem causa. O Playwright já guarda o trace e a foto de uma próxima falha (`retain-on-failure`). Se ela voltar, conferir o horário: se for entre 21h e 0h, a hipótese da data UTC ganha força.
-- [ ] Próximo: a release v0.19.0 (publicar só com o OK do Pedro). Publicar a v0.18.0 está em andamento. M7 (Pedro).
+- [x] Pedido do Pedro: "Mais uma rodada antes" de publicar a v0.19.0.
+- [x] E83, commit `feat: menus de projeto como no Todoist (E83)` (rodada 7, ainda por fotos).
+  - **Conferência no original** (cópia do perfil, só abrir menus, fotos apagadas; a das Configurações mostrava o e-mail da conta e foi apagada logo em seguida).
+    - **Menu "···" do topo do projeto**, em grupos:
+      - Editar, Adicionar aos favoritos, Adicionar seção (S);
+      - Copiar link, Abrir em nova janela, Ações do projeto;
+      - Salvar como modelo, Aplicar um modelo;
+      - Comentários, Visualizar atividade;
+      - extensões, Importar e exportar;
+      - Arquivar, Excluir.
+    - **Clique direito num projeto da barra lateral:** o mesmo menu, com "Adicionar projeto acima/abaixo" no topo e "Compartilhar".
+  - **Corrigido:**
+    - o clique direito na barra lateral abre o menu do projeto no ponto do clique (antes, não abria nada);
+    - "Adicionar projeto acima/abaixo" só aparece no menu aberto pela barra lateral. O E58 os tinha posto também no menu do topo;
+    - a ordem do original, com "Adicionar seção" (dica S) logo após os favoritos;
+    - os nomes curtos "Editar", "Arquivar" e "Excluir", e "modelo" no lugar de "template".
+  - **Fora:** Compartilhar e extensões (nuvem); a seção "Adição rápida" das Configurações fica para a próxima rodada, com medição.
+  - **Testes:** o E2E de teclado do menu e o do E58 (aberto pelo clique direito); os nomes curtos nos demais.
+  - **Bateria:** 4.000 de unidade, 131 de 131 E2E e desempenho verdes.
+  - **Mudança de abordagem pedida pelo Pedro** ("aumentar a fidedignidade"): as próximas rodadas medem as duas aplicações em vez de comparar fotos.
+    - **DOM e estilos calculados:** a porta de depuração do Todoist e o Playwright no ReaDo.
+    - **Código do Todoist:** lido com o MCP REA (engenharia reversa, indicado pelo Pedro), que ele instala com `npx rea-agents setup`.
+    - Nos documentos entram só estrutura e números; não se copia código.
+- [ ] Próximo: o Pedro instala o REA e reinicia; depois, a rodada 8 com medição (Configurações → Adição rápida, menus e linhas medidos). A release v0.19.0 só com OK. Publicar a v0.18.0 está em andamento. M7 (Pedro).
