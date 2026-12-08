@@ -2357,4 +2357,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - os textos fixos caíram de 12 para 11 (o "ReaDo" escrito no topo saiu), e a baseline baixou para 11;
     - depois disso: 3.950 de unidade, 120 de 120 E2E e desempenho verdes.
 - [x] Preparo da release v0.14.0: versão 0.14.0, notas (`docs/release-notes-v0.14.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
-- [ ] Próximo: OK do Pedro para publicar a v0.14.0; M7 das v0.8.0 a v0.14.0 (Pedro).
+- [x] Release v0.14.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com E61 a E66 e os checksums da v0.13.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.14.0 checksums`.
+- [ ] Próximo: etapas da v0.15.0 a definir com o Pedro (pendências: remover anexo ao editar comentário; título do Em breve que encolhe; backlog: nova janela, comentários de projeto, sino); M7 das v0.8.0 a v0.14.0 (Pedro).

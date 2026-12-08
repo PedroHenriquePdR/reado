@@ -29,7 +29,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.11.0 | Projeto e Relatórios como no Todoist; backup .zip do Todoist | ✅ Publicada em 07/12/2026 |
 | v0.12.0 | Menus do projeto e dos Relatórios como no Todoist | ✅ Publicada em 07/12/2026 |
 | v0.13.0 | Em breve, anexos e subtarefas como no Todoist | ✅ Publicada em 07/12/2026 |
-| v0.14.0 | Painel, datas, comentários e mais telas como no Todoist | 🚧 Pronta para publicar |
+| v0.14.0 | Painel, datas, comentários e mais telas como no Todoist | ✅ Publicada em 07/12/2026 |
 
 ## M1 — Fundação ✅
 
@@ -373,9 +373,9 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.14.0 — Painel, datas, comentários e mais telas como no Todoist 🚧
+## v0.14.0 — Painel, datas, comentários e mais telas como no Todoist ✅
 
-Pronta para publicar na branch `release/v0.14.0` (falta o OK). Sem migração (esquema 20). Ordem aprovada pelo mantenedor: E61 a E66.
+Publicada em 07/12/2026, a pedido do mantenedor. Sem migração (esquema 20). Ordem aprovada pelo mantenedor: E61 a E66.
 
 - [x] Coluna direita do painel como no original (E61)
 - [x] Datas nas linhas como no original (E62)
@@ -384,7 +384,7 @@ Pronta para publicar na branch `release/v0.14.0` (falta o OK). Sem migração (e
 - [x] Em breve contínuo como no original (E65)
 - [x] Topo da barra lateral como no original (E66)
 - [ ] M7 da v0.14.0 no Windows
-- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+- [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** cada item conferido com o Todoist instalado, e as diferenças que sobrarem escritas.
 
