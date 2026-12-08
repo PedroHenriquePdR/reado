@@ -2358,4 +2358,8 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - depois disso: 3.950 de unidade, 120 de 120 E2E e desempenho verdes.
 - [x] Preparo da release v0.14.0: versão 0.14.0, notas (`docs/release-notes-v0.14.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
 - [x] Release v0.14.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com E61 a E66 e os checksums da v0.13.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.14.0 checksums`.
-- [ ] Próximo: etapas da v0.15.0 a definir com o Pedro (pendências: remover anexo ao editar comentário; título do Em breve que encolhe; backlog: nova janela, comentários de projeto, sino); M7 das v0.8.0 a v0.14.0 (Pedro).
+- [x] E67 (v0.15.0), commit `feat: título pequeno na barra do topo ao rolar, como no Todoist (E67)`. Pendência do E65, sem decisão nova a tomar.
+  - **Como no original:** depois que o título grande sai da tela, a barra do topo mostra o ícone e o nome da visão, pequenos e centrados. No Em breve, o mês vem embaixo e acompanha a faixa ("Janeiro 2027"). Vale para as visões em lista.
+  - **Diferença mantida:** no original, "Dezembro 2026 ▾" e "‹ Hoje ›" também sobem para a barra do topo; no ReaDo, continuam na barra fixa da semana.
+  - **Testes:** o E2E do E65 confere o título pequeno depois de rolar.
+- [ ] Próximo: o resto da v0.15.0 a definir com o Pedro (pendência: remover anexo ao editar comentário, que mexe no histórico de desfazer; backlog: nova janela, comentários de projeto, sino); M7 das v0.8.0 a v0.14.0 (Pedro).

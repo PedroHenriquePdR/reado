@@ -280,8 +280,13 @@ export function MainView(): React.JSX.Element {
     observer.observe(sentinel)
     return () => observer.disconnect()
   })
+  // E67: past the big title, the top bar shows it small, as the original.
+  const [titleScrolled, setTitleScrolled] = useState(false)
+  useEffect(() => setTitleScrolled(false), [activeView])
   const followScroll = useCallback(
     (container: HTMLElement) => {
+      const scrolled = container.scrollTop > 64
+      setTitleScrolled((current) => (current === scrolled ? current : scrolled))
       if (activeView.type !== 'upcoming') return
       const bar = container.querySelector<HTMLElement>('[data-upcoming-bar]')
       const limit = (bar?.getBoundingClientRect().bottom ?? container.getBoundingClientRect().top) + 4
@@ -857,6 +862,25 @@ export function MainView(): React.JSX.Element {
   return (
     <div className={styles.view}>
       <header className={styles.header}>
+        {titleScrolled ? (
+          <div className={styles.compactTitle} aria-hidden="true">
+            <span className={styles.compactTitleText}>
+              <span className={styles.titleIcon} style={{ color: titleColor }}>
+                {titleIcon(activeView)}
+              </span>
+              {view.title}
+            </span>
+            {activeView.type === 'upcoming' ? (
+              <span className={styles.compactTitleSub}>
+                {capitalizeFirst(
+                  new Intl.DateTimeFormat(t.language, { month: 'long', year: 'numeric' })
+                    .format(parseDateKey(upcomingWeek))
+                    .replace(' de ', ' ')
+                )}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         <div className={styles.titleWrap}>
           <ViewHistoryArrows />
           {/* As the original: "Meus projetos /" and the parents, by the arrows (E55). */}
@@ -2244,4 +2268,8 @@ function titleIcon(view: ActiveView): React.ReactNode {
   if (view.type === 'project') return <Hash size={20} />
   if (view.type === 'label') return <Tag size={20} />
   return <Filter size={20} />
+}
+
+function capitalizeFirst(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }

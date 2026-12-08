@@ -4742,6 +4742,8 @@ test.describe('ReaDo empacotado', () => {
       // More days loaded, and the strip still in view (sticky).
       await expect.poll(() => page.locator('[data-group]').count()).toBeGreaterThan(before)
       await expect(strip).toBeInViewport()
+      // E67: the title, small, in the top bar, with the month under it.
+      await expect(page.locator('header [class*="compactTitle"]').first()).toContainText('Em breve')
       // The badge follows the day at the top of the list, not today.
       await expect(strip.locator('[data-selected]')).toHaveCount(1)
       await expect(strip.locator('[aria-current="date"]')).toHaveCount(0)
