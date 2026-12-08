@@ -407,16 +407,21 @@ try {
   await page.getByRole('menuitem', { name: 'Produtividade' }).click()
   await page.waitForTimeout(300)
   await shot('05-productivity.png')
+  // Productivity opens as a dialog (plan E69): close it before moving on.
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
 
   await nav.getByRole('button', { name: /^Em breve/ }).click()
   await chooseLayout(page, 'Calendário')
   await page.waitForTimeout(300)
   await shot('06-calendar.png')
 
-  await page.getByRole('button', { name: 'Preferências' }).click()
+  // Settings live in the top button's menu since plan E66.
+  await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
+  await page.getByRole('menuitem', { name: 'Configurações' }).click()
   // Two panes since plan E50: the Updates section from the navigation.
   await page
-    .getByRole('dialog', { name: 'Preferências' })
+    .getByRole('dialog', { name: 'Configurações' })
     .getByRole('navigation', { name: 'Seções das preferências' })
     .getByRole('button', { name: 'Atualizações', exact: true })
     .click()

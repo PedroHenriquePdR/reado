@@ -2497,4 +2497,6 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Ordem manual:** já existia (`label_order` e o arrasto na barra lateral, E18b), por isso não houve migração. A criação aceita uma posição opcional (`labelOrder`, validada no zod), e criar continua sendo um único passo de desfazer.
   - **Continua diferente:** "Mover para etiquetas compartilhadas" (nuvem).
   - **Testes:** db (posição entre as vizinhas, desfazer); o E2E do E74 estendido (acima → ordem das linhas).
-- [ ] Próximo: a release v0.17.0 (publicação autorizada pelo Pedro ao fim destas etapas). M7 (Pedro).
+- [x] Preparo da release v0.17.0: versão 0.17.0, notas, README, MILESTONES, matriz e screenshots. Migração v22 (esquema 22).
+  - **O script de screenshots** falhava sem que a falha aparecesse: a v0.16.0 rodou o script sem conferir o código de saída e publicou só parte das fotos novas. Agora ele fecha o modal da Produtividade (E69) e abre as Configurações pelo menu do topo (E66). As 8 fotos foram regeneradas e conferidas.
+- [ ] Próximo: publicar a v0.17.0; M7 das v0.8.0 a v0.17.0 (Pedro).

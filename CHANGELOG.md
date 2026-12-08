@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.17.0] — 2026-12-08
+
 ### Adicionar etiqueta acima ou abaixo (E78)
 
 - O clique direito numa etiqueta, em Filtros e Etiquetas, permite adicionar uma etiqueta nova logo acima ou logo abaixo dela.

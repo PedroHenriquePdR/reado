@@ -377,13 +377,12 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 ## v0.17.0 — Espelhamento contínuo 🚧
 
-Em andamento na branch `release/v0.17.0`.
+Pronta para publicar na branch `release/v0.17.0`. Migração v22 (esquema 22).
 
 - [x] Editar no menu das linhas de Filtros e Etiquetas (E75)
 - [x] Quadro como no Todoist (E76)
 - [x] Descrição do filtro (E77, migração v22)
 - [x] Adicionar etiqueta acima ou abaixo (E78)
-- [ ] Demais etapas a definir com o mantenedor
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
 ## v0.16.0 — Ajustes do que ficou de fora ✅
