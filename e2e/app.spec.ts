@@ -5013,6 +5013,10 @@ test.describe('ReaDo empacotado', () => {
       await createProject(page, 'Projeto E79')
       await sidebar.getByText('Projeto E79', { exact: true }).click()
       await expect(page.getByRole('heading', { level: 1, name: 'Projeto E79' })).toBeVisible()
+      // Measured on the original (E87): project names line up with the nav items.
+      const navText = await sidebar.getByText('Buscar', { exact: true }).boundingBox()
+      const projectText = await sidebar.getByText('Projeto E79', { exact: true }).boundingBox()
+      expect(Math.round(projectText?.x ?? 0)).toBe(Math.round(navText?.x ?? -1))
       await addTask(page, 'Tarefa E79')
       await expect(page.getByRole('main').getByText(/^\d+ tarefas?$/)).toHaveCount(0)
 

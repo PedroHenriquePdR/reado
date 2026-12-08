@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Barra lateral com as medidas do Todoist (E87)
+
+- **Medidas:** a barra lateral tem a fonte, as cores e os alinhamentos medidos no Todoist.
+- **"Adicionar tarefa":** vira texto vermelho com um "+" redondo, em vez de botão cheio.
+- **"Ajuda e recursos":** é a linha do rodapé.
+- **Projetos:** os nomes se alinham com os itens da navegação.
+
 ### Linha de tarefa com as medidas do Todoist (E86)
 
 - **Medidas:** a linha de tarefa tem as medidas do Todoist.

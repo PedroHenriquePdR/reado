@@ -2648,4 +2648,26 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o projeto termina na borda, e o lápis, a data, o comentário e o "···" aparecem sobre a linha do título, como no original.
   - **Testes:** o E2E do E81 confere a geometria (texto a 30 px da caixa de seleção, projeto na borda direita).
   - **Bateria:** 4.015 de unidade, 132 de 132 E2E (inclusive axe e arrasto) e desempenho verdes.
-- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA; depois, continuar as rodadas medidas (painel, barra lateral, cabeçalhos de grupo). A release v0.19.0 só com OK. M7 (Pedro).
+- [x] E87, commit `feat: barra lateral com as medidas do Todoist (E87)`, medido.
+  - **Medido no original** (dump apagado):
+    - barra de 280 px, fundo `#fcfaf8`;
+    - itens em 14 px, peso 400, `#202020`, com o texto em x=41 e um item a cada 34 px; o ativo em `#a81f00`, peso 400;
+    - títulos de grupo em 14/600 `#666`, em x=16; contagens em 12 px `#aaa`;
+    - "Adicionar tarefa" como texto 14/600 `#d33322`, com um "+" redondo vermelho e o texto em x=47;
+    - "Ajuda e recursos" como linha de 14/600 `#666` no rodapé;
+    - nomes de projeto em x=41.
+  - **Antes, no ReaDo:**
+    - itens em 13 px `#4d4d4d`, o ativo em 500 `#c53727`;
+    - títulos em 12,5/500;
+    - "Adicionar tarefa" como botão vermelho cheio, com o "Q";
+    - projetos em x=57;
+    - rodapé em 10,5 px;
+    - nome do topo em 15/700.
+  - **Depois:**
+    - os mesmos números do original, com novas variáveis de tema para o ativo, a contagem e o "Adicionar tarefa", nos temas claro e escuro;
+    - a seta do título do grupo vai para a direita, no hover;
+    - a seta dos subprojetos vai para a direita, ao lado do "···";
+    - "Local" fica à direita do rodapé.
+  - **Testes:** o E2E do E79 confere que os nomes de projeto se alinham com a navegação.
+  - **Bateria:** 4.015 de unidade, 132 de 132 E2E e desempenho verdes.
+- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA; depois, continuar as rodadas medidas (painel de detalhes e cabeçalhos de grupo). A release v0.19.0 só com OK. M7 (Pedro).

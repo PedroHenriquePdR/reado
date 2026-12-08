@@ -3,6 +3,10 @@
   --accent: #dc4c3e;
   --accent-strong: #c53727;
   --accent-text: #c53727;
+  /* Measured on the original's sidebar (plan E87). */
+  --sidebar-active-text: #a81f00;
+  --sidebar-count: #aaaaaa;
+  --sidebar-add-task: #d33322;
   --accent-solid: #c53727;
   --accent-solid-hover: #b02b20;
   --accent-contrast: #ffffff;
@@ -45,6 +49,9 @@
 
 html[data-theme='dark'] {
   color-scheme: dark;
+  --sidebar-active-text: #ff8a7a;
+  --sidebar-count: #8a8a8a;
+  --sidebar-add-task: #ff7066;
   --accent: #e8564a;
   --accent-strong: #f06a5e;
   --accent-text: #f08a80;
