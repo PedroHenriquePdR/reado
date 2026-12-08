@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getHistoryStatus, undo } from '../history'
 import { useTestDatabase } from '../testing/database'
 import { createFilter, listFilters, reorderFilters, updateFilter } from './filters'
-import { createLabel, getLabel, updateLabel } from './labels'
+import { createLabel, getLabel, listLabels, updateLabel } from './labels'
 import { createProject, updateProject } from './projects'
 
 useTestDatabase()
@@ -60,5 +60,16 @@ describe('descrição do filtro (E77)', () => {
     expect(listFilters().find((entry) => entry.id === filter.id)?.description).toBe('Só o urgente')
     undo()
     expect(listFilters().find((entry) => entry.id === filter.id)?.description).toBe('')
+  })
+})
+
+describe('etiqueta acima ou abaixo (E78)', () => {
+  it('cria na posição pedida, entre as vizinhas, e o desfazer a remove', () => {
+    const a = createLabel({ name: 'a-E78' })
+    const c = createLabel({ name: 'c-E78' })
+    createLabel({ name: 'b-E78', labelOrder: (a.labelOrder + c.labelOrder) / 2 })
+    expect(listLabels().map((label) => label.name)).toEqual(['a-E78', 'b-E78', 'c-E78'])
+    undo()
+    expect(listLabels().map((label) => label.name)).toEqual(['a-E78', 'c-E78'])
   })
 })

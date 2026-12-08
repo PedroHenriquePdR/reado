@@ -382,6 +382,7 @@ Em andamento na branch `release/v0.17.0`.
 - [x] Editar no menu das linhas de Filtros e Etiquetas (E75)
 - [x] Quadro como no Todoist (E76)
 - [x] Descrição do filtro (E77, migração v22)
+- [x] Adicionar etiqueta acima ou abaixo (E78)
 - [ ] Demais etapas a definir com o mantenedor
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 

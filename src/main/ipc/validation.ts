@@ -306,7 +306,8 @@ export const sectionUpdateSchema = z
 export const labelCreateSchema = z
   .object({
     name: nameText,
-    color: color.optional()
+    color: color.optional(),
+    labelOrder: z.number().finite().optional()
   })
   .strict()
 

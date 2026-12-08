@@ -203,7 +203,7 @@ interface AppState {
   copyLink: (url: string, copiedMessage: string) => Promise<void>
   restoreArchivedSection: (id: string) => Promise<boolean>
   reorderSections: (input: ReorderSectionsInput) => Promise<boolean>
-  createLabel: (name: string) => Promise<Label | null>
+  createLabel: (name: string, options?: { labelOrder?: number }) => Promise<Label | null>
   updateLabel: (input: UpdateLabelInput) => Promise<Label | null>
   deleteLabel: (id: string) => Promise<boolean>
   reorderLabels: (input: ReorderLabelsInput) => Promise<boolean>
@@ -1254,9 +1254,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  createLabel: async (name) => {
+  createLabel: async (name, options) => {
     try {
-      const label = await unwrap(window.rea.labels.create({ name }))
+      const label = await unwrap(
+        window.rea.labels.create(options?.labelOrder !== undefined ? { name, labelOrder: options.labelOrder } : { name })
+      )
       set((state) => ({ labels: sortLabels([...state.labels, label]) }))
       void get().refreshHistoryStatus()
       return label

@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, Droplet, ExternalLink, Link2, MoreHorizontal, Pencil, Plus, Star, Tag, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, ChevronDown, ChevronRight, Droplet, ExternalLink, Link2, MoreHorizontal, Pencil, Plus, Star, Tag, Trash2 } from 'lucide-react'
 import { useClock } from '../lib/clock'
 import { colorVar } from '../lib/colors'
 import { runFilter } from '../lib/filter'
 import { computeCounts } from '../lib/selectors'
 import { useT } from '../lib/useT'
+import { orderBetween } from '../lib/taskTree'
 import { useAppStore } from '../store/appStore'
 import { EditLabelDialog } from './EditLabelDialog'
 import { FilterDialog } from './FilterDialog'
@@ -31,6 +32,8 @@ export function FiltersLabelsView(): React.JSX.Element {
   const now = useClock()
   const [filtersOpen, setFiltersOpen] = useState(true)
   const [moreOpen, setMoreOpen] = useState(false)
+  // Where "Adicionar etiqueta acima/abaixo" puts the new label (plan E78).
+  const [insertLabel, setInsertLabel] = useState<{ id: string; position: 'above' | 'below' } | null>(null)
   const [editing, setEditing] = useState<{ kind: 'label' | 'filter'; id: string } | null>(null)
   const [rowMenu, setRowMenu] = useState<{ kind: 'label' | 'filter'; id: string; point: { x: number; y: number } } | null>(null)
   const updateLabel = useAppStore((state) => state.updateLabel)
@@ -42,7 +45,26 @@ export function FiltersLabelsView(): React.JSX.Element {
     const item = rowMenu.kind === 'label' ? labels.find((entry) => entry.id === rowMenu.id) : filters.find((entry) => entry.id === rowMenu.id)
     if (!item) return []
     const path = `${rowMenu.kind}/${item.id}`
+    const insertItems: MenuEntry[] =
+      rowMenu.kind === 'label'
+        ? [
+            {
+              id: 'addAbove',
+              label: t('filtersLabels.addLabelAbove'),
+              icon: <ArrowUpToLine size={14} />,
+              onSelect: () => setInsertLabel({ id: item.id, position: 'above' })
+            },
+            {
+              id: 'addBelow',
+              label: t('filtersLabels.addLabelBelow'),
+              icon: <ArrowDownToLine size={14} />,
+              onSelect: () => setInsertLabel({ id: item.id, position: 'below' })
+            },
+            { id: 'insertSeparator', separator: true }
+          ]
+        : []
     return [
+      ...insertItems,
       {
         id: 'edit',
         label: t('filtersLabels.editRow'),
@@ -100,6 +122,24 @@ export function FiltersLabelsView(): React.JSX.Element {
     [filters, tasks, projects, labels, sections, now, startOfWeek]
   )
   const labelCounts = useMemo(() => computeCounts(tasks, now).byLabel, [tasks, now])
+
+  const renderLabelRow = (label: (typeof labels)[number]): React.JSX.Element => (
+    <li key={label.id}>
+      <button
+        type="button"
+        className={styles.row}
+        onClick={() => setActiveView({ type: 'label', id: label.id })}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          setRowMenu({ kind: 'label', id: label.id, point: { x: event.clientX, y: event.clientY } })
+        }}
+      >
+        <Tag size={16} aria-hidden style={{ color: colorVar(label.color) }} />
+        <span className={styles.name}>{label.name}</span>
+        {labelCounts.get(label.id) ? <span className={styles.count}>{labelCounts.get(label.id)}</span> : null}
+      </button>
+    </li>
+  )
 
   return (
     <div className={styles.view}>
@@ -219,23 +259,28 @@ export function FiltersLabelsView(): React.JSX.Element {
             {labelsOpen ? (
               <ul className={styles.list}>
                 {labels.length === 0 && !addingLabel ? <li className={styles.empty}>{t('filtersLabels.noLabels')}</li> : null}
-                {labels.map((label) => (
-                  <li key={label.id}>
-                    <button
-                      type="button"
-                      className={styles.row}
-                      onClick={() => setActiveView({ type: 'label', id: label.id })}
-                      onContextMenu={(event) => {
-                        event.preventDefault()
-                        setRowMenu({ kind: 'label', id: label.id, point: { x: event.clientX, y: event.clientY } })
-                      }}
-                    >
-                      <Tag size={16} aria-hidden style={{ color: colorVar(label.color) }} />
-                      <span className={styles.name}>{label.name}</span>
-                      {labelCounts.get(label.id) ? <span className={styles.count}>{labelCounts.get(label.id)}</span> : null}
-                    </button>
-                  </li>
-                ))}
+                {labels.flatMap((label, index) => {
+                  const form = (position: 'above' | 'below'): React.JSX.Element | null =>
+                    insertLabel?.id === label.id && insertLabel.position === position ? (
+                      <li key={`insert-${position}`}>
+                        <InlineNameForm
+                          placeholder={t('sidebar.labelName')}
+                          onSubmit={async (name) => {
+                            const neighbor = position === 'above' ? labels[index - 1] : labels[index + 1]
+                            const labelOrder =
+                              position === 'above'
+                                ? orderBetween(neighbor?.labelOrder ?? null, label.labelOrder)
+                                : orderBetween(label.labelOrder, neighbor?.labelOrder ?? null)
+                            const created = await createLabel(name, { labelOrder })
+                            if (created) setInsertLabel(null)
+                            return Boolean(created)
+                          }}
+                          onCancel={() => setInsertLabel(null)}
+                        />
+                      </li>
+                    ) : null
+                  return [form('above'), renderLabelRow(label), form('below')].filter(Boolean)
+                })}
                 {addingLabel ? (
                   <li>
                     <InlineNameForm

@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Adicionar etiqueta acima ou abaixo (E78)
+
+- O clique direito numa etiqueta, em Filtros e Etiquetas, permite adicionar uma etiqueta nova logo acima ou logo abaixo dela.
+
 ### Descrição do filtro (E77)
 
 - O filtro aberto tem "Adicionar uma descrição" sob o título, como no Todoist e como nos projetos.

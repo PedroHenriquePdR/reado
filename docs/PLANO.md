@@ -2492,4 +2492,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - O componente de descrição virou genérico (projeto e filtro), com rótulos próprios para o filtro.
   - **Testes:** db (vazia, aparada, desfazer); 1 E2E (criar filtro, descrever, Ctrl+Enter).
   - **Bateria:** na primeira rodada, o teste do backup builder pegou a versão (21) e a coluna nova. O builder passou para o esquema 22, com `filters.description` fora do formato 1 (esquema 7). Depois, 3.975 de unidade, 126 de 126 E2E e desempenho verdes.
-- [ ] Próximo: ordem manual de etiquetas (E78); depois, a release v0.17.0. M7 (Pedro).
+- [x] E78, commit `feat: adicionar etiqueta acima ou abaixo (E78)`.
+  - **O que mudou:** o menu de clique direito de uma etiqueta, em Filtros e Etiquetas, ganhou "Adicionar etiqueta acima" e "Adicionar etiqueta abaixo", como no original (visto no E74). O campo de nome aparece no lugar, e a etiqueta nova fica entre as vizinhas.
+  - **Ordem manual:** já existia (`label_order` e o arrasto na barra lateral, E18b), por isso não houve migração. A criação aceita uma posição opcional (`labelOrder`, validada no zod), e criar continua sendo um único passo de desfazer.
+  - **Continua diferente:** "Mover para etiquetas compartilhadas" (nuvem).
+  - **Testes:** db (posição entre as vizinhas, desfazer); o E2E do E74 estendido (acima → ordem das linhas).
+- [ ] Próximo: a release v0.17.0 (publicação autorizada pelo Pedro ao fim destas etapas). M7 (Pedro).

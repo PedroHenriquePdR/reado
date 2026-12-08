@@ -4923,7 +4923,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('rodada de comparação 3: etiqueta sem "@", caminho de Filtros e Etiquetas e menu de contexto nas linhas (E74, E75)', async () => {
+  test('rodada de comparação 3: etiqueta sem "@", caminho de Filtros e Etiquetas e menu de contexto nas linhas (E74, E75, E78)', async () => {
     const handle = await launchApp()
     try {
       const { page, app } = handle
@@ -4953,6 +4953,17 @@ test.describe('ReaDo empacotado', () => {
       await dialog.getByRole('button', { name: 'Salvar' }).click()
       await expect(dialog).toHaveCount(0)
       await expect(main.getByText('ler E75', { exact: true })).toBeVisible()
+
+      // "Adicionar etiqueta acima" puts the new label right before it (E78).
+      await nav.getByRole('button', { name: /^Entrada/ }).click()
+      await createLabel(page, 'zz E78')
+      await nav.getByRole('button', { name: 'Filtros e Etiquetas', exact: true }).click()
+      await main.getByText('zz E78', { exact: true }).click({ button: 'right' })
+      await page.getByRole('menuitem', { name: 'Adicionar etiqueta acima' }).click()
+      await main.getByPlaceholder('Nome da etiqueta').fill('meio E78')
+      await main.getByPlaceholder('Nome da etiqueta').press('Enter')
+      const labelRows = main.getByRole('region', { name: 'Etiquetas' }).getByRole('listitem')
+      await expect(labelRows).toHaveText(['ler E75', 'meio E78', 'zz E78'])
     } finally {
       await closeApp(handle)
     }
