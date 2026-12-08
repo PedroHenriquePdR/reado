@@ -4782,4 +4782,39 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('editar comentário: a lixeira tira um anexo, "Atualizar" grava e o desfazer devolve (E68)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const filePath = path.join(handle.profile, 'remover-e68.txt')
+      writeFileSync(filePath, 'anexo para remover')
+      await app.evaluate(({ dialog }, target) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
+      }, filePath)
+      await addTask(page, 'Tarefa E68')
+      const panel = await openPanel(page, 'Tarefa E68')
+      await panel.getByRole('button', { name: 'Anexar arquivo' }).click()
+      await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Com anexo E68')
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
+      await expect(panel.getByText('remover-e68.txt', { exact: true })).toBeVisible()
+
+      await panel.locator('article').first().hover()
+      await panel.getByRole('button', { name: 'Mais ações do comentário' }).click()
+      await page.getByRole('menuitem', { name: 'Editar comentário' }).click()
+      await panel.getByRole('button', { name: 'Remover remover-e68.txt' }).click()
+      await panel.getByRole('button', { name: 'Atualizar' }).click()
+      await expect(panel.getByText('Com anexo E68', { exact: true })).toBeVisible()
+      await expect(panel.getByText('remover-e68.txt', { exact: true })).toHaveCount(0)
+
+      // Undo (Ctrl+Z with the panel closed) brings the attachment back.
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+      await page.keyboard.press('Control+z')
+      const reopened = await openPanel(page, 'Tarefa E68')
+      await expect(reopened.getByText('remover-e68.txt', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

@@ -1,3 +1,4 @@
+import type { AttachmentRowRaw } from './db/comments'
 import type { TaskSnapshot } from './db/tasks'
 import type { ProjectBundle } from './db/project-snapshots'
 import type { LabelBundle } from './db/labels'
@@ -50,6 +51,8 @@ export interface CommentHistoryPayload {
   label: string
   before: CommentRow
   after: CommentRow
+  /** Attachments the edit took out (plan E68): back on undo, out again on redo. */
+  removedAttachments?: AttachmentRowRaw[]
 }
 
 /** Rows of sections, filters, reminders or templates, before and after (plan E24). */
@@ -393,7 +396,20 @@ function isCommentRow(value: unknown): value is CommentRow {
 function normalizeComment(parsed: Record<string, unknown>): CommentHistoryPayload | null {
   if (parsed.undoable !== true || (parsed.action !== 'update' && parsed.action !== 'delete')) return null
   if (typeof parsed.label !== 'string' || !isCommentRow(parsed.before) || !isCommentRow(parsed.after)) return null
-  return { undoable: true, entity: 'comment', action: parsed.action, label: parsed.label, before: parsed.before, after: parsed.after }
+  const removed = Array.isArray(parsed.removedAttachments)
+    ? (parsed.removedAttachments.filter(
+        (row) => isRecord(row) && typeof row.id === 'string' && typeof row.file_path === 'string'
+      ) as AttachmentRowRaw[])
+    : undefined
+  return {
+    undoable: true,
+    entity: 'comment',
+    action: parsed.action,
+    label: parsed.label,
+    before: parsed.before,
+    after: parsed.after,
+    ...(removed && removed.length ? { removedAttachments: removed } : {})
+  }
 }
 
 function isRowArray(value: unknown): value is Row[] {

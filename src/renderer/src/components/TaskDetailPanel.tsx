@@ -141,6 +141,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   // Editing a comment in place (plan E19a).
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
   const [commentDraft, setCommentDraft] = useState('')
+  // Attachments marked with the bin while editing (plan E68).
+  const [removedInEdit, setRemovedInEdit] = useState<string[]>([])
   const commentEditRef = useRef<HTMLTextAreaElement>(null)
   // A comment with attachments asks before deleting (decision 12).
   const [confirmComment, setConfirmComment] = useState<Comment | null>(null)
@@ -434,7 +436,11 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   }
 
   const saveCommentEdit = async (id: string): Promise<void> => {
-    const result = await window.rea.comments.update({ id, content: commentDraft })
+    const result = await window.rea.comments.update({
+      id,
+      content: commentDraft,
+      ...(removedInEdit.length ? { removeAttachmentIds: removedInEdit } : {})
+    })
     if (result.ok) {
       setComments((current) => current.map((comment) => (comment.id === id ? result.data : comment)))
       setEditingCommentId(null)
@@ -740,6 +746,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                           onEdit={() => {
                             setEditingCommentId(comment.id)
                             setCommentDraft(comment.content)
+                            setRemovedInEdit([])
                           }}
                           onCopy={() =>
                             void window.rea.desktop.copyText(comment.content).then((result) => {
@@ -773,12 +780,24 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                           />
                           {comment.attachments.length > 0 ? (
                             <div className={styles.editAttachments}>
-                              {comment.attachments.map((attachment) => (
-                                <span key={attachment.id} className={styles.editAttachment}>
-                                  <AttachmentIcon mimeType={attachment.mimeType} />
-                                  {attachment.fileName}
-                                </span>
-                              ))}
+                              {/* As the original: each attachment with a bin (plan E68). */}
+                              {comment.attachments
+                                .filter((attachment) => !removedInEdit.includes(attachment.id))
+                                .map((attachment) => (
+                                  <span key={attachment.id} className={styles.editAttachment}>
+                                    <button
+                                      type="button"
+                                      className={styles.editAttachmentRemove}
+                                      onClick={() => setRemovedInEdit((current) => [...current, attachment.id])}
+                                      aria-label={t('taskPanel.removeFile', { name: attachment.fileName })}
+                                      title={t('taskPanel.removeFile', { name: attachment.fileName })}
+                                    >
+                                      <Trash2 size={15} aria-hidden />
+                                    </button>
+                                    <AttachmentIcon mimeType={attachment.mimeType} />
+                                    {attachment.fileName}
+                                  </span>
+                                ))}
                             </div>
                           ) : null}
                           <div className={styles.commentFooter}>
@@ -790,7 +809,10 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                               type="button"
                               className={styles.commentSubmit}
                               onClick={() => void saveCommentEdit(comment.id)}
-                              disabled={!commentDraft.trim() && comment.attachments.length === 0}
+                              disabled={
+                                !commentDraft.trim() &&
+                                comment.attachments.every((attachment) => removedInEdit.includes(attachment.id))
+                              }
                             >
                               {t('comments.update')}
                             </button>

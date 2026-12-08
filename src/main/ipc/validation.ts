@@ -210,7 +210,11 @@ export const completionsListSchema = z
   .object({ projectId: z.string().min(1).max(100).nullable().optional(), since: dateKey.optional() })
   .strict()
 
-export const commentUpdateSchema = z.object({ id, content: z.string().trim().max(LIMITS.comment) }).strict()
+export const commentUpdateSchema = z.object({
+  id,
+  content: z.string().trim().max(LIMITS.comment),
+  removeAttachmentIds: z.array(id).max(100).optional()
+}).strict()
 
 export const commentCreateSchema = z
   .object({

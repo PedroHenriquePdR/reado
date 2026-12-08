@@ -102,3 +102,45 @@ describe('busca em comentários (E19c)', () => {
     legacy.close()
   })
 })
+
+describe('remover anexo ao editar (E68)', () => {
+  it('tira o anexo na edição, num passo de desfazer; refazer tira de novo', async () => {
+    const { createTask } = await import('./tasks')
+    const { getSqlite } = await import('./database')
+    const { undo, redo } = await import('../history')
+    const task = createTask({ content: 'Com anexos E68' })
+    const comment = createComment({ taskId: task.id, content: 'veja' })
+    const insert = getSqlite().prepare(
+      'INSERT INTO attachments (id, comment_id, file_name, file_path, mime_type, size, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    )
+    insert.run('a1', comment.id, 'um.txt', '/tmp/um.txt', 'text/plain', 1, '2026-12-07T10:00:00.000Z')
+    insert.run('a2', comment.id, 'dois.txt', '/tmp/dois.txt', 'text/plain', 1, '2026-12-07T10:00:00.000Z')
+    const names = (): string[] =>
+      (getSqlite().prepare('SELECT file_name FROM attachments WHERE comment_id = ? ORDER BY file_name').all(comment.id) as Array<{
+        file_name: string
+      }>).map((row) => row.file_name)
+
+    const updated = updateComment({ id: comment.id, content: 'veja', removeAttachmentIds: ['a1'] })
+    expect(updated.attachments.map((item) => item.fileName)).toEqual(['dois.txt'])
+    expect(undo()).toMatchObject({ performed: true })
+    expect(names()).toEqual(['dois.txt', 'um.txt'])
+    redo()
+    expect(names()).toEqual(['dois.txt'])
+  })
+
+  it('não tira anexo de outro comentário e não deixa o comentário vazio', async () => {
+    const { createTask } = await import('./tasks')
+    const { getSqlite } = await import('./database')
+    const task = createTask({ content: 'Outro E68' })
+    const mine = createComment({ taskId: task.id, content: 'só o anexo' })
+    const other = createComment({ taskId: task.id, content: 'outro' })
+    const insert = getSqlite().prepare(
+      'INSERT INTO attachments (id, comment_id, file_name, file_path, mime_type, size, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    )
+    insert.run('b1', mine.id, 'so.txt', '/tmp/so.txt', 'text/plain', 1, '2026-12-07T10:00:00.000Z')
+    insert.run('b2', other.id, 'alheio.txt', '/tmp/alheio.txt', 'text/plain', 1, '2026-12-07T10:00:00.000Z')
+    expect(() => updateComment({ id: mine.id, content: '', removeAttachmentIds: ['b1'] })).toThrow('O comentário precisa de texto ou de um anexo')
+    updateComment({ id: other.id, content: 'outro editado', removeAttachmentIds: ['b1'] })
+    expect(getSqlite().prepare('SELECT COUNT(*) AS n FROM attachments WHERE id = ?').get('b1')).toEqual({ n: 1 })
+  })
+})

@@ -2379,4 +2379,13 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Diferença mantida:** no original, "Dezembro 2026 ▾" e "‹ Hoje ›" também sobem para a barra do topo; no ReaDo, continuam na barra fixa da semana.
   - **Testes:** o E2E do E65 confere o título pequeno depois de rolar.
 - [x] Escopo da v0.15.0 escolhido pelo Pedro: E68 (anexo ao editar comentário), E69 (rodada de comparação 2), E70 (abrir em nova janela) e E71 (comentários de projeto).
-- [ ] Próximo: E68; M7 das v0.8.0 a v0.14.0 (Pedro).
+- [x] E68, commit `feat: remover anexo ao editar comentário, como no Todoist (E68)`.
+  - **Como no original** (conferido no E63): na edição do comentário, cada anexo tem a lixeira; "Atualizar" grava.
+  - **Backend:**
+    - `UpdateCommentInput.removeAttachmentIds` (zod: até 100 ids). Só remove anexos do próprio comentário, e recusa deixar o comentário sem texto e sem anexo;
+    - numa transação, grava o texto, remove as linhas dos anexos e guarda essas linhas no histórico (`removedAttachments`). Desfazer as devolve, e refazer as remove de novo (`writeRemovedAttachments`). O normalizador do histórico aceita entradas antigas sem esse campo;
+    - **os arquivos ficam no disco**, para o desfazer funcionar.
+  - **Pendência registrada:** os arquivos de anexos removidos numa edição não entram na limpeza dos 30 dias (que hoje só cobre comentários excluídos).
+  - **Interface:** a lixeira em cada anexo da caixa de edição; "Atualizar" fica desligado se o comentário ficaria sem texto e sem anexo.
+  - **Testes:** db (remover, desfazer, refazer; anexo de outro comentário fica; comentário vazio recusado) e 1 E2E (anexar, editar, lixeira, "Atualizar", Ctrl+Z devolve).
+- [ ] Próximo: E69 (rodada de comparação 2); M7 das v0.8.0 a v0.14.0 (Pedro).

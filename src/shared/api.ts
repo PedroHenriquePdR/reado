@@ -168,6 +168,8 @@ export interface ArchiveTasksInput {
 export interface UpdateCommentInput {
   id: string
   content: string
+  /** Attachments taken out in the edit, as the original's bin (plan E68). */
+  removeAttachmentIds?: string[]
 }
 
 export interface CreateCommentInput {

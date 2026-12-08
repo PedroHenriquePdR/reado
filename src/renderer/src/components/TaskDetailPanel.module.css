@@ -1365,3 +1365,17 @@ html[data-theme='dark'] .backdrop {
 .headerProject[hidden] {
   display: none;
 }
+
+.editAttachmentRemove {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: var(--danger, #d1453b);
+}
+
+.editAttachmentRemove:hover {
+  background: var(--bg-active);
+}

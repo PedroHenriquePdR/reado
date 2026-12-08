@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Remover anexo ao editar comentário (E68)
+
+- Ao editar um comentário, cada anexo tem uma lixeira, como no Todoist. "Atualizar" grava, e Ctrl+Z devolve o anexo.
+
 ### Título pequeno na barra do topo ao rolar (E67)
 
 - Ao rolar uma lista, o nome da visão aparece pequeno no centro da barra do topo, como no Todoist. No Em breve, com o mês embaixo.
