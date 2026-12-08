@@ -2602,4 +2602,15 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - Nos documentos entram só estrutura e números; não se copia código.
 - [x] Release v0.18.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E79 e E80. Sem migração (esquema 22). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.18.0 checksums` na branch `release/v0.19.0`.
 - [x] MCP REA 7.0.0 instalado com o OK do Pedro: `npm i -g rea-agents@7.0.0` e `rea setup --client claude_code --yes`. O registro aponta para o caminho global fixo; a skill `reverse-engineer-anything` foi instalada; o backup da configuração está em `~/.claude.json.rea.backup`.
-- [ ] Próximo: o Pedro reinicia o Claude Code; depois, a rodada 8 com medição (Configurações → Adição rápida, menus e linhas medidos). A release v0.19.0 só com OK. Publicar a v0.18.0 está em andamento. M7 (Pedro).
+- [x] E84, commit `feat: menus com as medidas do Todoist (E84)`. É a primeira etapa medida (rodada 8).
+  - **Método:** o passo `dump:` da sonda grava, só no scratchpad, a árvore de um trecho da tela do Todoist (papéis, textos, caixas e estilos calculados), lida pela porta de depuração. O mesmo script roda no ReaDo pelo Playwright, e os números são comparados. Os arquivos com dados da conta foram apagados, e as fotos também.
+  - **Medido no menu "···" do projeto do Todoist:**
+    - menu com 282 px de largura, padding 6 px, raio 12 px, borda 1 px e sombra `0 0 8px rgba(0,0,0,.12)`;
+    - item de 32 px de altura, padding 6 px, ícone numa caixa de 24 px com desenho de 16 px, e o texto 40 px depois da borda, em 13 px, `#202020` e linha de 20 px;
+    - dica de atalho em 12 px `#666`, no formato "Ctrl ⇧ N";
+    - divisor de borda a borda, com 6 px acima e abaixo.
+  - **Antes, no ReaDo:** menu de 239 px, raio 8, padding 5; item de 30 px, fonte 12,5 px `#4d4d4d`, ícone de 14 px e dica "Ctrl+Shift+N".
+  - **Depois:** o mesmo menu medido no ReaDo dá 282×527 px, a mesma altura total do original, com item de 268×32 px, ícone em 24/16 px e o texto a 40 px, em 13 px `#202020`. Vale para todos os menus, que usam o mesmo componente.
+  - **Testes:** unidade de `menuHint`; o E2E do E64 passa a ler a dica como "Ctrl E".
+  - **Bateria:** 4.005 de unidade e desempenho verdes; E2E 130 de 131 na primeira rodada. O E64 esperava "Ctrl+E", foi corrigido e passou sozinho.
+- [ ] Próximo: E85, o "+" da adição rápida como menu de ações. Ele foi medido nas Configurações → Adição rápida do original, onde ficam na barra Projeto, Data e Responsável, e em "Mais ações" Anexo, Prioridade, Lembretes, Etiquetas, Prazo e Local, com os interruptores "Mostrar descrição de ação" e "Mostrar descrição". Responsável e Local ficam fora (nuvem). O REA entra depois que o Pedro reiniciar o Claude Code. A release v0.19.0 só com OK. M7 (Pedro).

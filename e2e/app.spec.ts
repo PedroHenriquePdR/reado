@@ -4736,7 +4736,7 @@ test.describe('ReaDo empacotado', () => {
       const names = await menu.getByRole('menuitem').evaluateAll((items) =>
         items.map((item) => item.getAttribute('aria-label') ?? item.textContent?.trim() ?? '')
       )
-      expect(names.slice(0, 2).map((name) => name.replace(/Ctrl\+E$/, ''))).toEqual(['Editar', 'Ir para projeto'])
+      expect(names.slice(0, 2).map((name) => name.replace(/Ctrl E$/, ''))).toEqual(['Editar', 'Ir para projeto'])
       expect(names.some((name) => name.startsWith('Amanhã'))).toBe(true)
       await menu.getByRole('menuitem', { name: 'Prioridade 1' }).click()
       await expect(page.locator('[data-task-id]').filter({ hasText: 'Menu E64' }).getByRole('button', { name: 'Concluir tarefa' })).toHaveAttribute('data-priority', '1')

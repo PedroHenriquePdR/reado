@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Menus com as medidas do Todoist (E84)
+
+- **Medidas:** os menus têm o tamanho, o espaçamento, a fonte, os ícones e a sombra medidos no Todoist.
+- **Atalhos:** aparecem como "Ctrl ⇧ N".
+
 ### Menus de projeto como no Todoist (E83)
 
 - **Clique direito num projeto da barra lateral:** abre o menu do projeto.
