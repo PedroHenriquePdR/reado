@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Linha de tarefa com as medidas do Todoist (E86)
+
+- **Medidas:** a linha de tarefa tem as medidas do Todoist.
+- **Alça e seta:** a alça de arrasto e a seta de recolher ficam do lado de fora, à esquerda.
+- **Texto:** o texto se alinha logo depois da caixa de seleção.
+- **Projeto e ações:** o projeto vai até a borda direita, e as ações aparecem sobre a linha do título.
+
 ### O "+" da adição rápida como no Todoist (E85)
 
 - O "+" da adição rápida abre as ações da tarefa: Descrição, Projeto, Data, Anexo, Prioridade, Lembretes, Etiquetas e Prazo.

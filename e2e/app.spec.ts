@@ -5110,6 +5110,14 @@ test.describe('ReaDo empacotado', () => {
       await expect(row).not.toContainText('segunda')
       await expect(row.getByLabel('1 de 2 subtarefas concluídas')).toHaveText('1/2')
       await expect(row).toContainText('Trabalho E81 / Começar')
+
+      // Measured on the original (E86): the text 30 after the checkbox, the project at the right edge.
+      const rowBox = await row.boundingBox()
+      const checkBox = await row.getByRole('button', { name: 'Concluir tarefa' }).boundingBox()
+      const titleBox = await row.getByText('Conferir E81', { exact: true }).boundingBox()
+      const projectBox = await row.getByText('Trabalho E81 / Começar').boundingBox()
+      expect(Math.round((titleBox?.x ?? 0) - ((checkBox?.x ?? 0) - 3))).toBe(30)
+      expect(Math.round((rowBox?.x ?? 0) + (rowBox?.width ?? 0) - ((projectBox?.x ?? 0) + (projectBox?.width ?? 0)))).toBeLessThanOrEqual(24)
     } finally {
       await closeApp(handle)
     }

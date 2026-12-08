@@ -2629,4 +2629,23 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - "Personalizar a Adição rápida": configurar quais ações ficam na barra vira uma etapa futura, se o Pedro quiser.
   - **Testes:** unidade de `dueChangeText` (a data escolhida lida pelo analisador, com e sem hora) e de `appendToken`; 1 E2E (ordem do menu, Prazo com o cursor entre as chaves, Descrição).
   - **Bateria:** 4.015 de unidade e desempenho verdes. O E2E novo falhou na primeira rodada pelo foco e, depois da correção, a suíte deu 132 de 132.
-- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA; depois, continuar as rodadas medidas (linha de tarefa, painel e barra lateral). A release v0.19.0 só com OK. M7 (Pedro).
+- [x] E86, commit `feat: linha de tarefa com as medidas do Todoist (E86)`, medido.
+  - **Medido em Hoje no original** (dump apagado):
+    - linha de 800×78 px, com padding de 8 px;
+    - alça de arrasto (24 px) e seta de recolher do lado de fora, à esquerda;
+    - caixa de seleção de 24 px, com o texto 30 px depois dela;
+    - título em 14/21 px `#202020`, descrição em 12/18 px `#666`;
+    - informações em 12/16 px, em botões com padding 2×4 px, começando 4 px antes do texto;
+    - projeto na borda direita; as ações do hover ficam sobre a linha do título.
+  - **Antes, no ReaDo:**
+    - o texto começava 67 px depois da borda, porque a alça e a seta ficavam no fluxo;
+    - título 14/18,9, descrição 12/16,2 e informações 11,5/15;
+    - o projeto terminava 120 px antes da borda, por causa das ações do hover.
+  - **Depois:**
+    - texto a 30 px da caixa de seleção;
+    - título 21, descrição 18 e informações 12/16 com padding 2×4, começando 4 px antes do texto;
+    - linha de 80 px (78 no original);
+    - o projeto termina na borda, e o lápis, a data, o comentário e o "···" aparecem sobre a linha do título, como no original.
+  - **Testes:** o E2E do E81 confere a geometria (texto a 30 px da caixa de seleção, projeto na borda direita).
+  - **Bateria:** 4.015 de unidade, 132 de 132 E2E (inclusive axe e arrasto) e desempenho verdes.
+- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA; depois, continuar as rodadas medidas (painel, barra lateral, cabeçalhos de grupo). A release v0.19.0 só com OK. M7 (Pedro).

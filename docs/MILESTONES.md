@@ -388,6 +388,7 @@ Em andamento na branch `release/v0.19.0`.
 - [x] Menus de projeto como no Todoist (E83, rodada 7)
 - [x] Menus com as medidas do Todoist (E84, rodada 8 medida)
 - [x] "+" da adição rápida como menu de ações (E85)
+- [x] Linha de tarefa com as medidas do Todoist (E86)
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
 ## v0.18.0 — Espelhamento contínuo 2 ✅
