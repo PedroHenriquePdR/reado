@@ -2526,6 +2526,10 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - à direita, "/ Projeto #" com a cor do projeto, e "Meus projetos" na linha do projeto;
     - um × fecha a busca, e o fundo não escurece; a caixa fica mais baixa na tela.
   - **Corrigido:** tudo isso na busca rápida. Os grupos "Comandos" e "Ações" e o rodapé de atalhos continuam, porque são próprios do ReaDo (decisão 25).
+  - **Relatórios, comparados também** (cópia do perfil, foto apagada):
+    - o layout já batia: dia com contagem, "Você concluiu", a pílula riscada, o projeto e a data com hora;
+    - corrigido: o "#" do projeto com a cor dele, e o check dentro da pílula da tarefa concluída. Commit `feat: relatórios com a cor do projeto e o check (E80)`;
+    - o título do original mostra a opção que ficou salva ("Minhas tarefas concluídas"), e o do ReaDo também segue a opção escolhida.
   - **Testes:** 1 E2E (projeto à direita, negrito na descrição, × fecha).
   - **Bateria:** 3.980 de unidade, 128 de 128 E2E (o teste novo falhou uma vez pelo nome do diálogo, "Buscar") e desempenho verdes.
 - [ ] Próximo: o resto da rodada 4, ou seja, o histórico de atividade e o modo Tabela. A Tabela exige trocar a visualização de um projeto na conta, e isso só com autorização do Pedro. Depois, a release v0.18.0. M7 (Pedro).

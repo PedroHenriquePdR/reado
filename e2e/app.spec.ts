@@ -5029,7 +5029,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('busca como no original: projeto à direita, descrição que bate em negrito e × para fechar (E80)', async () => {
+  test('busca como no original: projeto à direita, descrição que bate em negrito e × para fechar; check nos relatórios (E80)', async () => {
     const profile = createProfile()
     const backup = new BackupBuilder()
       .project('e80-p', 'Trabalho E80', { color: 'green' })
@@ -5048,6 +5048,12 @@ test.describe('ReaDo empacotado', () => {
       await expect(row.locator('strong')).toHaveText('trabalhoE80')
       await dialog.getByRole('button', { name: 'Fechar a busca' }).click()
       await expect(dialog).toBeHidden()
+
+      // Reports (E80): a completed task's chip starts with a check, as the original.
+      await page.getByRole('complementary').getByText('Trabalho E80', { exact: true }).click()
+      await page.getByRole('button', { name: 'Concluir tarefa' }).first().click()
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Relatórios/ }).click()
+      await expect(page.locator('[data-activity="task:completed"] [data-done] svg')).toBeVisible()
     } finally {
       await closeApp(handle)
     }

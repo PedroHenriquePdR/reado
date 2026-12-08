@@ -4,6 +4,7 @@ import { Activity, Archive, ArchiveRestore, CalendarDays, Check, CheckCircle2, C
 import { addDays, formatDateKey, parseDateKey } from '@shared/date'
 import type { ActivityEvent, ActivityEventType, ActivityKind } from '@shared/types'
 import { ACTIVITY_FILTER_GROUPS, ACTIVITY_PRESETS, activityMarkdown, groupActivityByDay, presetOf, type ActivityRange } from '../lib/activityView'
+import { colorVar } from '../lib/colors'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { Menu } from './Menu'
@@ -49,6 +50,8 @@ export function EventSentence({ item }: { item: ActivityEvent }): React.JSX.Elem
     <span className={styles.sentence}>
       {before}
       <span className={completed.chip} data-done={done || undefined}>
+        {/* As the original (plan E80): a completed task's chip starts with a check. */}
+        {done ? <CheckCircle2 size={12} aria-hidden className={styles.chipCheck} /> : null}
         {label}
       </span>
       {after}
@@ -65,6 +68,11 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
   const t = useT()
   const setActiveView = useAppStore((state) => state.setActiveView)
   const projects = useAppStore((state) => state.projects)
+  // The project's colour on its "#", as the original's report (plan E80).
+  const projectColor = (id: string): string | undefined => {
+    const project = projects.find((entry) => entry.id === id)
+    return project ? colorVar(project.color) : undefined
+  }
   const notify = useAppStore((state) => state.notify)
   const historySeq = useAppStore((state) => state.history.undoSeq)
   const [project, setProject] = useState<string>(initialProject ?? 'all')
@@ -388,7 +396,11 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
                 <EventSentence item={item} />
                 <span className={completed.project}>
                   {projectName(item.projectId)}
-                  {item.projectId === null ? <Inbox size={12} aria-hidden /> : <Hash size={12} aria-hidden />}
+                  {item.projectId === null ? (
+                    <Inbox size={12} aria-hidden />
+                  ) : (
+                    <Hash size={12} aria-hidden style={{ color: projectColor(item.projectId) }} />
+                  )}
                 </span>
                 <time className={completed.time} dateTime={item.eventDate}>
                   {eventStamp(item.eventDate)}

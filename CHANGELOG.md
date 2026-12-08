@@ -10,6 +10,7 @@ Todas as mudanças relevantes do ReaDo.
 - **Descrição:** quando é ela que bate com a busca, aparece com o trecho em negrito.
 - **Fechar:** um × fecha a busca.
 - **Fundo:** não escurece mais atrás da busca.
+- **Relatórios:** o "#" do projeto tem a cor dele, e a tarefa concluída tem um check na pílula.
 
 ### Barra lateral e contagem como no Todoist (E79)
 
