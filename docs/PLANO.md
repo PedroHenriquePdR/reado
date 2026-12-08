@@ -2544,4 +2544,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - um layout que não é a lista conta em "Mostrar: N" e marca "Layout" com o ponto.
   - **Testes:** 1 E2E (colunas, data "Hoje", "Mostrar: 1", recolher a subtarefa, "Adicionar tarefa"); o helper `setLayout` aceita "Tabela".
   - **Bateria:** 3.980 de unidade, 129 de 129 E2E e desempenho verdes. A checagem de "Mostrar: 1" entrou depois e passou rodando sozinha.
-- [ ] Próximo: a release v0.18.0 (publicar só com o OK do Pedro). M7 (Pedro).
+- [x] Preparo da release v0.18.0, autorizada pelo Pedro ("Pode publicar"): versão 0.18.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
+- [ ] Próximo: publicar a v0.18.0; M7 das v0.8.0 a v0.18.0 (Pedro).

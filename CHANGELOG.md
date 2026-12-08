@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.18.0] — 2026-12-08
+
 ### Layout Tabela (E80)
 
 - **Layout Tabela** em "Mostrar", como no Todoist:

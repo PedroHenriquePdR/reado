@@ -23,6 +23,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.18.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar a barra lateral (grupo oculto e a opção em Configurações, "Ajuda e recursos"), a busca, os relatórios e o layout Tabela | — |
 | v0.17.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar o quadro (subtarefas no cartão, "Adicionar seção"), a descrição do filtro e, em Filtros e Etiquetas, Editar e Adicionar etiqueta acima/abaixo; conferir a migração 21→22 num banco existente | — |
 | v0.16.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar editar comentário de projeto, a aba Atividade no quadro, mesclar um backup com comentários de projeto e o clique direito em Filtros e Etiquetas | — |
 | v0.15.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar a migração para o esquema 21 com um banco da v0.14.0 que tenha comentários com anexo, os comentários de projeto, abrir em nova janela (Ctrl+Shift+N) e editar comentário tirando um anexo | — |

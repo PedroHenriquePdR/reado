@@ -379,7 +379,7 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 ## v0.18.0 — Espelhamento contínuo 2 🚧
 
-Em andamento na branch `release/v0.18.0`.
+Pronta para publicar na branch `release/v0.18.0`, autorizada pelo mantenedor. Sem migração (esquema 22).
 
 - [x] Barra lateral e contagem como no Todoist (E79)
 - [x] Busca como no Todoist (E80, rodada de comparação 4)
