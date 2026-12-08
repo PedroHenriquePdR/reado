@@ -380,7 +380,7 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 ## v0.19.0 — Espelhamento contínuo 3 🚧
 
-Em andamento na branch `release/v0.19.0`.
+Pronta para publicar na branch `release/v0.19.0`, autorizada pelo mantenedor. Sem migração (esquema 22).
 
 - [x] Linha de tarefa como no Todoist (E81)
 - [x] Adição rápida e painel como no Todoist (E82, rodada 6)

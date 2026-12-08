@@ -2714,4 +2714,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - rótulos e valores alinhados em x=916, em 12 px com linhas de 28 px;
     - a sombra do original.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
-- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA (a leitura dos bundles complementa a medição); a release v0.19.0 só com OK. M7 (Pedro).
+- [x] Preparo da release v0.19.0, autorizada pelo Pedro ("Pode publicar"): versão 0.19.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
+- [ ] Próximo: publicar a v0.19.0; depois, o Pedro reinicia o Claude Code para ativar o REA. M7 (Pedro).

@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.19.0] — 2026-12-08
+
 ### Painel da tarefa com as medidas do Todoist (E90)
 
 - **Medidas:** o painel da tarefa tem as medidas do Todoist (sombra, caminho, título, descrição, subtarefas e a coluna da direita).
