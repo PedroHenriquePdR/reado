@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Painel da tarefa com as medidas do Todoist (E90)
+
+- **Medidas:** o painel da tarefa tem as medidas do Todoist (sombra, caminho, título, descrição, subtarefas e a coluna da direita).
+- **Prazo atrasado:** fica vermelho só no ícone.
+
 ### Botões extras do ReaDo como opção (E89)
 
 - **Escondidos por padrão:** desfazer, refazer, selecionar e "Adicionar tarefa" no topo da visão, e "Adiar" nas atrasadas, como no Todoist.

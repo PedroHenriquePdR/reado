@@ -392,6 +392,7 @@ Em andamento na branch `release/v0.19.0`.
 - [x] Barra lateral com as medidas do Todoist (E87)
 - [x] Cabeçalho e títulos de grupo com as medidas do Todoist (E88)
 - [x] Botões extras do ReaDo como opção (E89)
+- [x] Painel da tarefa com as medidas do Todoist (E90)
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
 ## v0.18.0 — Espelhamento contínuo 2 ✅

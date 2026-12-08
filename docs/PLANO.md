@@ -2697,4 +2697,21 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 1 E2E (escondidos por padrão e de volta pela opção);
     - os 14 E2E e o de desempenho que usam esses botões passaram a ligá-los pelas Configurações (helper `showExtraControls`).
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes. O de desempenho precisou da opção e passou em seguida.
-- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA; depois, a medição do painel de detalhes. A release v0.19.0 só com OK. M7 (Pedro).
+- [x] E90, commit `feat: painel da tarefa com as medidas do Todoist (E90)`, medido.
+  - **Medido no original**, com uma tarefa aberta e sem mudar nada (dump apagado):
+    - painel de 864×772 px, raio 12 px, sombra `0 2px 8px rgba(0,0,0,.16)`;
+    - caminho no topo em 13/600 `#666`;
+    - título em 20/600, linha de 22 px, em y=128;
+    - descrição em 14 px `#202020`, linha de 23 px, alinhada ao texto do título;
+    - "Subtarefas" em 13/600, com a contagem em 12 px; texto das subtarefas em x=367;
+    - coluna direita com rótulos em 12/600 `#666` e valores em 12/400 `#202020`, em linhas de 28 px, alinhados em x=916;
+    - prazo atrasado vermelho só no ícone.
+  - **Antes, no ReaDo:** sombra `0 18px 50px`, caminho em 400 `#4d4d4d`, título em 700 com linha de 27 px, descrição em 13 px `#4d4d4d` deslocada 21 px, subtarefas em x=341, rótulos em 12,5 px e valores em 13 px com recuo de 8 px, prazo vermelho também no texto.
+  - **Depois:** cada medida a no máximo 8 px do original.
+    - título em y=128, 20/600/22;
+    - descrição em x=340, 14/23;
+    - subtarefas em x=367;
+    - rótulos e valores alinhados em x=916, em 12 px com linhas de 28 px;
+    - a sombra do original.
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA (a leitura dos bundles complementa a medição); a release v0.19.0 só com OK. M7 (Pedro).
