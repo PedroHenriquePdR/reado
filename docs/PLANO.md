@@ -2439,4 +2439,33 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Interface:** `ProjectCommentsDialog`, aberto pelo balão no topo do projeto e da Entrada e por "Comentários" no menu do projeto. Imagens em miniatura e anexos abrem no visualizador (E60).
   - **Testes:** db (projeto, Entrada, separados dos da tarefa, fora da busca, voltam com o desfazer do projeto) e 1 E2E (comentar, reabrir, excluir, Entrada com os seus).
 - [x] Preparo da release v0.15.0: versão 0.15.0, notas (`docs/release-notes-v0.15.0.md`), README, MILESTONES, matriz e screenshots. Migração v21 (esquema 21). Mesclar, criar a tag e publicar continuam só com o OK.
-- [ ] Próximo: OK do Pedro para publicar a v0.15.0; M7 das v0.8.0 a v0.15.0 (Pedro).
+- [x] Release v0.15.0 (08/12/2026), publicada a pedido do Pedro ("pode publicar quando estiver pronto") com E67 a E71 e os checksums da v0.14.0. Migração v21 (esquema 21). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.15.0 checksums`.
+- [x] E72 (v0.16.0), commit `feat: editar comentário de projeto e a atividade dentro do quadro (E72)`. Duas limitações do E71, sem decisão nova.
+  - **Comentário de projeto editável:** o "···" ganhou "Editar comentário", com a caixa "Cancelar"/"Atualizar" do E63 (Ctrl+Enter salva, Esc desiste).
+  - **Aba "Atividade" dentro do quadro,** como no original: os eventos do projeto (ou da Entrada), pela mesma busca dos Relatórios (`activity.list` com `projectId`), com o ícone e a frase de cada evento.
+  - **Testes:** o E2E do E71 também edita o comentário e abre a aba "Atividade".
+- [x] E73, commit `fix: mesclar backup traz os comentários de projeto (E73)`. Limitação do E71, sem decisão nova.
+  - A mescla só aceitava comentários de tarefas inseridas, e os de projeto (sem tarefa) eram pulados. Agora entram quando o projeto deles está no banco (a mescla preserva os ids de projeto) e, sem projeto, como comentários da Entrada. Os de um projeto que não veio continuam pulados, e mesclar de novo não duplica (INSERT OR IGNORE).
+  - **Testes:** db (projeto presente, Entrada, projeto ausente pulado, segunda mescla sem duplicar).
+  - **Bateria:** 3.970 de unidade e desempenho verdes; E2E 123 de 124 na primeira rodada.
+    - O teste "calendário acessível" (E23d) falhou duas vezes perto da meia-noite e passou duas vezes depois. Numa sonda, o arrasto para "Sem data" funcionou e mostrou o aviso.
+    - Causa provável, registrada como falha intermitente: o teste calcula "hoje" no fuso de São Paulo, e o app no fuso da máquina; perto da meia-noite, as duas datas podem diferir.
+    - O E73 não toca na interface.
+- [x] Pedido do Pedro: "Rodada de comparação 3" antes de publicar a v0.16.0.
+- [x] E74, commit `feat: rodada de comparação 3 com o Todoist (E74)`.
+  - **Conferência no original** (cópia do perfil, só abrir e cancelar, fotos apagadas):
+    - **etiqueta aberta:** "Filtros e Etiquetas /" no topo, o título com o ícone e sem "@", "Adicionar tarefa" e, vazia, uma ilustração;
+    - **filtro aberto:** "Filtros e Etiquetas / Meus filtros /", "Adicionar uma descrição" e o grupo com a consulta;
+    - **clique direito numa etiqueta:** Adicionar acima/abaixo, Editar, Favoritos, Mover para etiquetas compartilhadas (nuvem), Copiar link, Abrir em nova janela, Excluir.
+  - **Corrigido:**
+    - o título da etiqueta sem "@";
+    - o caminho "Filtros e Etiquetas /" (e "Meus filtros /" nos filtros), que volta à visão;
+    - **menu de contexto nas linhas de Filtros e Etiquetas:** Favoritos, Copiar link, Abrir em nova janela, Excluir.
+  - **Diferenças mantidas:**
+    - "Adicionar acima/abaixo" e "Editar" no menu da linha (o ReaDo edita pelo menu do topo da etiqueta e do filtro);
+    - a descrição do filtro (pediria migração);
+    - as ilustrações (nota legal).
+  - **Testes:** o E2E do E53 com o título sem "@"; 1 E2E novo (título, caminho, menu: favoritos e copiar link).
+  - **Bateria:** o teste de unidade dos seletores esperava "@casa" e passou a esperar "casa". Com isso, 3.970 de unidade, 125 de 125 E2E e desempenho verdes.
+- [x] Preparo da release v0.16.0, autorizada pelo Pedro ("Pode publicar"): versão 0.16.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 21).
+- [ ] Próximo: publicar a v0.16.0; M7 das v0.8.0 a v0.16.0 (Pedro).

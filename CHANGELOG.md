@@ -4,6 +4,23 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.16.0] — 2026-12-08
+
+### Rodada de comparação 3 (E74)
+
+- **Etiqueta aberta:** o título vem sem "@", como no Todoist.
+- **Caminho no topo:** "Filtros e Etiquetas /" nas etiquetas, e "Filtros e Etiquetas / Meus filtros /" nos filtros.
+- **Clique direito numa etiqueta ou num filtro, em Filtros e Etiquetas,** abre o menu: favoritos, copiar link, abrir em nova janela, excluir.
+
+### Correção: mesclar backup traz os comentários de projeto (E73)
+
+- Ao mesclar um backup, os comentários de projeto (e da Entrada) agora entram junto, como os de tarefa.
+
+### Comentário de projeto editável e a atividade no quadro (E72)
+
+- O comentário de projeto pode ser editado, como o da tarefa ("···" → Editar comentário).
+- A aba "Atividade" dos comentários de projeto mostra os eventos do projeto dentro do quadro, como no Todoist.
+
 ## [0.15.0] — 2026-12-07
 
 ### Comentários de projeto (E71)

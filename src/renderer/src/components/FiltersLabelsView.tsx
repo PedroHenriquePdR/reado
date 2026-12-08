@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, Droplet, ExternalLink, Link2, MoreHorizontal, Plus, Tag } from 'lucide-react'
+import { ChevronDown, ChevronRight, Droplet, ExternalLink, Link2, MoreHorizontal, Plus, Star, Tag, Trash2 } from 'lucide-react'
 import { useClock } from '../lib/clock'
 import { colorVar } from '../lib/colors'
 import { runFilter } from '../lib/filter'
@@ -8,7 +8,7 @@ import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { FilterDialog } from './FilterDialog'
 import { InlineNameForm } from './InlineNameForm'
-import { Menu } from './Menu'
+import { Menu, type MenuEntry } from './Menu'
 import { ViewHistoryArrows } from './ViewHistoryArrows'
 import styles from './FiltersLabelsView.module.css'
 
@@ -30,6 +30,49 @@ export function FiltersLabelsView(): React.JSX.Element {
   const now = useClock()
   const [filtersOpen, setFiltersOpen] = useState(true)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [rowMenu, setRowMenu] = useState<{ kind: 'label' | 'filter'; id: string; point: { x: number; y: number } } | null>(null)
+  const updateLabel = useAppStore((state) => state.updateLabel)
+  const updateFilter = useAppStore((state) => state.updateFilter)
+  const deleteLabel = useAppStore((state) => state.deleteLabel)
+  const deleteFilter = useAppStore((state) => state.deleteFilter)
+  const rowMenuItems = (): MenuEntry[] => {
+    if (!rowMenu) return []
+    const item = rowMenu.kind === 'label' ? labels.find((entry) => entry.id === rowMenu.id) : filters.find((entry) => entry.id === rowMenu.id)
+    if (!item) return []
+    const path = `${rowMenu.kind}/${item.id}`
+    return [
+      {
+        id: 'favorite',
+        label: item.isFavorite ? t('menus.label.unfavorite') : t('menus.label.favorite'),
+        icon: <Star size={14} fill={item.isFavorite ? 'currentColor' : 'none'} />,
+        onSelect: () =>
+          void (rowMenu.kind === 'label'
+            ? updateLabel({ id: item.id, isFavorite: !item.isFavorite })
+            : updateFilter({ id: item.id, isFavorite: !item.isFavorite }))
+      },
+      {
+        id: 'link',
+        label: rowMenu.kind === 'label' ? t('filtersLabels.copyLabelLink') : t('filtersLabels.copyFilterLink'),
+        icon: <Link2 size={14} />,
+        onSelect: () => void copyLink(`reado://${path}`, t('filtersLabels.itemLinkCopied'))
+      },
+      {
+        id: 'newWindow',
+        label: t('menus.newWindow'),
+        hint: 'Ctrl+Shift+N',
+        icon: <ExternalLink size={14} />,
+        onSelect: () => void window.rea.desktop.openWindow(path)
+      },
+      { id: 'separator', separator: true },
+      {
+        id: 'delete',
+        label: rowMenu.kind === 'label' ? t('menus.label.delete') : t('menus.filter.delete'),
+        icon: <Trash2 size={14} />,
+        danger: true,
+        onSelect: () => void (rowMenu.kind === 'label' ? deleteLabel(item.id) : deleteFilter(item.id))
+      }
+    ]
+  }
   const moreRef = useRef<HTMLButtonElement>(null)
   const copyLink = useAppStore((state) => state.copyLink)
   const [labelsOpen, setLabelsOpen] = useState(true)
@@ -124,6 +167,10 @@ export function FiltersLabelsView(): React.JSX.Element {
                       type="button"
                       className={styles.row}
                       onClick={() => setActiveView({ type: 'filter', id: filter.id })}
+                      onContextMenu={(event) => {
+                        event.preventDefault()
+                        setRowMenu({ kind: 'filter', id: filter.id, point: { x: event.clientX, y: event.clientY } })
+                      }}
                     >
                       <Droplet size={16} aria-hidden style={{ color: colorVar(filter.color) }} />
                       <span className={styles.name}>{filter.name}</span>
@@ -170,6 +217,10 @@ export function FiltersLabelsView(): React.JSX.Element {
                       type="button"
                       className={styles.row}
                       onClick={() => setActiveView({ type: 'label', id: label.id })}
+                      onContextMenu={(event) => {
+                        event.preventDefault()
+                        setRowMenu({ kind: 'label', id: label.id, point: { x: event.clientX, y: event.clientY } })
+                      }}
                     >
                       <Tag size={16} aria-hidden style={{ color: colorVar(label.color) }} />
                       <span className={styles.name}>{label.name}</span>
@@ -192,6 +243,15 @@ export function FiltersLabelsView(): React.JSX.Element {
         </div>
       </div>
       <FilterDialog open={addingFilter} onCancel={() => setAddingFilter(false)} />
+      {/* A row's context menu, as the original's (plan E74). */}
+      <Menu
+        open={rowMenu !== null}
+        onClose={() => setRowMenu(null)}
+        anchorRef={moreRef}
+        point={rowMenu?.point ?? null}
+        label={rowMenu?.kind === 'filter' ? t('menus.filter.label') : t('menus.label.label')}
+        items={rowMenuItems()}
+      />
     </div>
   )
 }

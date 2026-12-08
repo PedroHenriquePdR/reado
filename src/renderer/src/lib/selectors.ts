@@ -482,7 +482,8 @@ function buildBaseViewData(
     const scoped = source.tasks.filter((task) => task.labelIds.includes(view.id))
     const open = openTasks(scoped)
     return {
-      title: label ? `@${label.name}` : uiT()('views.label'),
+      // As the original: the name, with the label icon and no "@" (plan E74).
+      title: label ? label.name : uiT()('views.label'),
       groups: grouped
         ? regroup(open, grouped, compare, source, todayKey, {})
         : open.length > 0

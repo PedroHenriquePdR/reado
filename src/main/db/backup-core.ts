@@ -555,6 +555,23 @@ export function mergeBackup(
 
         if (spec.merge === 'task-children') {
           for (const row of rows) {
+            // A project comment (plan E71/E73): no task; it comes in when its
+            // project is here (ids are kept on merge), or with neither = the Inbox's.
+            const projectComment = spec.name === 'comments' && (row.task_id === null || row.task_id === undefined)
+            if (projectComment) {
+              const projectHere =
+                row.project_id === null ||
+                row.project_id === undefined ||
+                Boolean(connection.prepare('SELECT 1 FROM projects WHERE id = ?').get(row.project_id))
+              if (!projectHere) {
+                summary.skipped += 1
+                continue
+              }
+              const inserted = writer.write(spec.name, row)
+              if (inserted) insertedComments.add(String(row.id))
+              count(spec, inserted)
+              continue
+            }
             if (!insertedTasks.has(String(row.task_id))) {
               summary.skipped += 1
               continue

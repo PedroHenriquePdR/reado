@@ -30,7 +30,8 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.12.0 | Menus do projeto e dos Relatórios como no Todoist | ✅ Publicada em 07/12/2026 |
 | v0.13.0 | Em breve, anexos e subtarefas como no Todoist | ✅ Publicada em 07/12/2026 |
 | v0.14.0 | Painel, datas, comentários e mais telas como no Todoist | ✅ Publicada em 07/12/2026 |
-| v0.15.0 | Mais detalhes como no Todoist | 🚧 Pronta para publicar |
+| v0.15.0 | Mais detalhes como no Todoist | ✅ Publicada em 08/12/2026 |
+| v0.16.0 | Ajustes do que ficou de fora | 🚧 Em andamento |
 
 ## M1 — Fundação ✅
 
@@ -374,9 +375,19 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.15.0 — Mais detalhes como no Todoist 🚧
+## v0.16.0 — Ajustes do que ficou de fora 🚧
 
-Pronta para publicar na branch `release/v0.15.0` (falta o OK). Migração v21 (esquema 21).
+Pronta para publicar na branch `release/v0.16.0`, autorizada pelo mantenedor. Sem migração (esquema 21).
+
+- [x] Comentário de projeto editável e a atividade dentro do quadro (E72)
+- [x] Mesclar backup traz os comentários de projeto (E73)
+- [x] Rodada de comparação 3 (E74)
+- [ ] M7 da v0.16.0 no Windows
+- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+
+## v0.15.0 — Mais detalhes como no Todoist ✅
+
+Publicada em 08/12/2026, a pedido do mantenedor. Migração v21 (esquema 21).
 
 - [x] Título pequeno na barra do topo ao rolar (E67)
 - [x] Remover anexo ao editar comentário (E68)
@@ -384,7 +395,7 @@ Pronta para publicar na branch `release/v0.15.0` (falta o OK). Migração v21 (e
 - [x] Abrir em nova janela (E70)
 - [x] Comentários de projeto, migração v21 (E71)
 - [ ] M7 da v0.15.0 no Windows
-- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+- [x] Release: screenshots, notas, tag e publicação
 
 ## v0.14.0 — Painel, datas, comentários e mais telas como no Todoist ✅
 

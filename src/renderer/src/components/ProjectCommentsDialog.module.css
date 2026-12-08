@@ -244,3 +244,33 @@
 .submit:disabled {
   opacity: 0.5;
 }
+
+/* "Atividade" rows and the edit box (plan E72). */
+.event {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 13.5px;
+}
+
+.event .time {
+  flex: none;
+}
+
+.editBox {
+  margin-top: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.cancel {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}

@@ -386,3 +386,23 @@ describe('banco mais novo e cópia antes de migrar (E1f)', () => {
     expect(copies[0]).toMatch(new RegExp(`^reado-v${LATEST_SCHEMA_VERSION - 1}-.+\\.db$`))
   })
 })
+
+describe('mescla com comentários de projeto (E73)', () => {
+  it('traz os do projeto que está aqui e os da Entrada; pula o de projeto que não veio', async () => {
+    const { BackupBuilder } = await import('../../shared/testing/backup-builder')
+    const { listProjectComments } = await import('./comments')
+    const payload = new BackupBuilder()
+      .project('p-e73', 'Projeto E73')
+      .comment('pc-1', '', 'do projeto', { task_id: null, project_id: 'p-e73' })
+      .comment('pc-2', '', 'da Entrada', { task_id: null, project_id: null })
+      .comment('pc-3', '', 'de projeto ausente', { task_id: null, project_id: 'p-sumiu' })
+      .build()
+    const result = mergeBackup(getSqlite(), parseBackup(JSON.stringify(payload)), memoryFiles())
+    expect(result.summary.comments).toBe(2)
+    expect(listProjectComments('p-e73').map((comment) => comment.content)).toEqual(['do projeto'])
+    expect(listProjectComments(null).map((comment) => comment.content)).toContain('da Entrada')
+    // Merging the same backup again brings nothing twice.
+    const again = mergeBackup(getSqlite(), parseBackup(JSON.stringify(payload)), memoryFiles())
+    expect(again.summary.comments).toBe(0)
+  })
+})
