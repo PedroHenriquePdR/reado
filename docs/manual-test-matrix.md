@@ -23,6 +23,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.14.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar o painel (campos com "+", Repetir no seletor de data), editar comentário ("···" → Atualizar), o menu da tarefa, a busca, o Em breve rolando e o botão "ReaDo ▾" | — |
 | v0.13.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar o Em breve (mês, ‹ Hoje ›, faixa da semana), abrir anexos de imagem, texto e PDF, e abrir subtarefas e voltar à tarefa pai | — |
 | v0.12.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar o menu do projeto (acima/abaixo, copiar link, aplicar um template) e o "···" dos Relatórios | — |
 | v0.11.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar a migração para o esquema 20 com um banco da v0.10.0, importar o backup `.zip` do Todoist, a descrição do projeto e o "Inspire-se", e os Relatórios | — |

@@ -138,6 +138,7 @@ export const ptBR = {
     empty: 'Nenhum comando encontrado.',
     actions: 'Ações',
     navigation: 'Navegação',
+    then: 'depois',
     navigate: 'navegar',
     run: 'executar',
     themeLight: 'Usar tema claro',
@@ -158,6 +159,10 @@ export const ptBR = {
     cancel: 'Arrasto cancelado. {item} voltou ao lugar.'
   },
   taskMenu: {
+    edit: 'Editar',
+    goProject: 'Ir para projeto',
+    date: 'Data',
+    content: 'Conteúdo',
     postpone: 'Adiar',
     completeForever: 'Concluir para sempre',
     label: 'Ações da tarefa',
@@ -263,7 +268,7 @@ export const ptBR = {
     searchProject: 'Digite o nome de um projeto',
     emptyProject: 'Nenhum projeto com esse nome',
     title: 'Mover tarefa',
-    search: 'Buscar projeto ou seção',
+    search: 'Digite o nome de um projeto',
     inbox: 'Entrada',
     current: 'Lugar atual',
     empty: 'Nenhum projeto ou seção com esse nome'
@@ -272,6 +277,10 @@ export const ptBR = {
     editDescription: 'Editar descrição'
   },
   comments: {
+    more: 'Mais ações do comentário',
+    copyText: 'Copiar texto',
+    textCopied: 'Texto copiado',
+    update: 'Atualizar',
     edit: 'Editar comentário',
     editLabel: 'Texto do comentário',
     edited: '(editado)',
@@ -369,8 +378,8 @@ export const ptBR = {
   quickFind: {
     title: 'Buscar',
     input: 'Buscar tarefas, projetos e etiquetas',
-    placeholder: 'Buscar ou digitar um comando…',
-    recent: 'Recentes',
+    placeholder: 'Procurar ou digitar um comando…',
+    recent: 'Visto recentemente',
     projects: 'Projetos',
     sections: 'Seções',
     labels: 'Etiquetas',
@@ -527,7 +536,7 @@ export const ptBR = {
     noDuration: 'Sem duração',
     deadlineLabel: 'Escolher o prazo',
     noDeadline: 'Sem prazo',
-    trigger: 'Vencimento: {value}',
+    trigger: 'Data: {value}',
     noDate: 'Sem data',
     label: 'Escolher data',
     inputLabel: 'Digite a data',
@@ -885,6 +894,13 @@ export const ptBR = {
     openInSystem: 'Abrir no aplicativo padrão',
     close: 'Fechar o anexo'
   },
+  profileMenu: {
+    progress: '{name} · {done}/{goal} tarefas',
+    settings: 'Configurações',
+    print: 'Imprimir',
+    whatsNew: "Novidades",
+    version: 'ReaDo {version}'
+  },
   dates: {
     today: 'Hoje',
     tomorrow: 'Amanhã',
@@ -939,6 +955,14 @@ export const ptBR = {
     invalid: 'Link do ReaDo não reconhecido.'
   },
   taskPanel: {
+    inPlace: 'em {place}',
+    cancelComment: 'Cancelar',
+    submitComment: 'Comentar',
+    priorityShort: 'P{priority}',
+    labelSearch: 'Digite uma etiqueta',
+    createLabel: 'Criar a etiqueta “{name}”',
+    projectTrigger: 'Projeto: {value}',
+    priorityTrigger: 'Prioridade: {value}',
     hideDone: 'Ocultar concluídos',
     showDone: 'Mostrar concluídos',
     openParent: 'Abrir a tarefa pai',
@@ -973,7 +997,7 @@ export const ptBR = {
     openAttachment: 'Abrir anexo',
     removeFile: 'Remover {name}',
     attachFile: 'Anexar arquivo',
-    commentPlaceholder: 'Adicionar comentário… (Enter para enviar)',
+    commentPlaceholder: 'Comentar',
     addComment: 'Adicionar comentário',
     sendComment: 'Enviar comentário',
     deleteTask: 'Excluir tarefa',
@@ -1146,6 +1170,9 @@ export const ptBR = {
     deleteDescription: 'O template “{name}” será removido. Projetos já criados não são afetados.'
   },
   taskRow: {
+    edit: 'Editar tarefa',
+    schedule: 'Agendar',
+    comment: 'Comentários da tarefa',
     select: 'Selecionar tarefa',
     deselect: 'Desmarcar tarefa',
     move: 'Mover tarefa',
@@ -1259,6 +1286,8 @@ export const ptBR = {
       updates: 'Atualizações'
     },
     general: {
+      sidebarNamePlaceholder: 'ReaDo',
+      sidebarName: 'Nome no topo da barra lateral',
       language: 'Idioma',
       languageSystem: 'Seguir o sistema',
       startPage: 'Página inicial',

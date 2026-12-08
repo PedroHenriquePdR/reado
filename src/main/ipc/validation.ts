@@ -456,6 +456,7 @@ export const settingsUpdateSchema = z
         sidebarHidden: z.array(z.enum(SIDEBAR_VIEWS)).max(SIDEBAR_VIEWS.length).optional(),
         sidebarCounts: z.boolean().optional(),
         completedSound: z.boolean().optional(),
+        sidebarName: z.string().max(40).optional(),
         backupIntervalHours: z.union([z.literal(6), z.literal(12), z.literal(24)]).optional(),
         backupKeep: z.number().int().min(1).max(365).optional(),
         startMinimized: z.boolean().optional()

@@ -985,6 +985,44 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
   - abrir subtarefas e voltar à tarefa pai do mesmo jeito.
 - T: E2E (abrir anexo, abrir subtarefa e voltar), a11y da pré-visualização.
 
+**E61 — Coluna direita do painel como no original** · v0.14.0 (ordem aprovada pelo Pedro em 07/12/2026: "pode seguir nessa ordem")
+- Conferir no Todoist instalado: cada campo (Projeto, Data, Prazo, Prioridade, Etiquetas, Lembretes) mostra só o valor em texto, ou "+" quando vazio; clicar abre o seletor do campo.
+- Trocar as caixas de seleção e os campos de formulário do ReaDo por esse formato, mantendo os seletores que já existem (data, prazo, repetição, etiquetas, lembretes).
+- T: E2E (cada campo: vazio com "+", com valor, editar), a11y.
+
+**E62 — Datas nas linhas como no original** · v0.14.0
+- Conferir no original o formato da data na linha da tarefa ("fev 23 2024", "Amanhã", dia da semana, hora) e a cor de cada caso; igualar no ReaDo.
+- T: unidade (formatos por distância e ano), E2E.
+
+**E63 — Comentar e ações ao passar o mouse como no original** · v0.14.0
+- Campo "Comentar" compacto, com avatar e clipe, como no original (e o que acontece ao clicar nele).
+- Ícones ao passar o mouse nas linhas de tarefa e de subtarefa (editar, data, comentar, "···"), como no original.
+- T: E2E, a11y.
+
+**E64 — Rodada de comparação das telas restantes** · v0.14.0
+- Hoje, Entrada, Busca, Preferências, menus de contexto da tarefa, e a barra lateral (topo com o perfil e o sino). Diferenças pequenas são corrigidas na própria etapa; as grandes viram etapas novas.
+
+**E65 — Em breve contínuo como no original** · v0.14.0 (achado na conferência do E62, 07/12/2026, fotos apagadas)
+- **Ao rolar o Em breve, o cabeçalho fica compacto e fixo:**
+  - "Em breve" pequeno no centro da barra do topo, com o mês embaixo;
+  - "‹ Hoje ›" na barra;
+  - a faixa da semana fixa logo abaixo.
+- **O selo da faixa marca o dia que está no topo da lista** (não só o dia de hoje), e o mês e a semana acompanham a rolagem.
+- **Os dias seguem sem fim** (dezembro, janeiro…), cada um vazio com "Adicionar tarefa" (⊕ vermelho); fora do ano corrente, o título traz o ano ("jan 7 2027 · Quinta-feira").
+- Hoje o ReaDo mostra 14 dias (mais a semana escolhida) e a faixa não acompanha a rolagem.
+- T: E2E (rolar e a faixa acompanhar; ‹ › rolar a lista; dias além de 14), desempenho (dias carregados aos poucos).
+
+**E66 — Topo da barra lateral como no original** · v0.14.0 (achado no E64, fotos apagadas)
+- **No original:** o botão do perfil ("Pedro ▾"), o sino de notificações e o recolher a barra.
+- **O menu do perfil:**
+  - o nome com o progresso do dia ("0/5 tarefas", que leva à Produtividade);
+  - Configurações (O depois S), Relatórios (G depois A), Imprimir (Ctrl P), Novidades, Experimentos recentes;
+  - a versão, com o "Log de mudança";
+  - Adicionar uma equipe, Sincronizar e Sair ficam fora (nuvem).
+- **No ReaDo:** o logotipo e cinco ícones (busca, comandos, tema, preferências, recolher).
+- **A decidir com o Pedro:** o ReaDo não tem usuário nem central de notificações. Proposta: um botão "ReaDo ▾" (ou com o nome que o usuário escolher) com esse menu, e sem o sino.
+- T: E2E (o menu do topo e cada item).
+
 ### Backlog sem release
 
 Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
@@ -2203,4 +2241,120 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - os ícones das subtarefas ao passar o mouse (editar, data, comentar) não foram feitos, porque a linha da subtarefa já tem o menu de contexto e o "···".
   - **Testes:** db (tipos de pré-visualização e limites) e 1 E2E (subtarefas na ordem do original, ocultar concluídas, abrir a subtarefa e voltar pelo chip, imagem e texto no visualizador, o "···" dele, Esc que fecha só o visualizador).
 - [x] Preparo da release v0.13.0: versão 0.13.0, notas (`docs/release-notes-v0.13.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
-- [ ] Próximo: OK do Pedro para publicar a v0.13.0; M7 das v0.8.0 a v0.13.0 (Pedro).
+- [x] Release v0.13.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com E59, E60 e os checksums da v0.12.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.13.0 checksums`.
+- [x] Ordem da v0.14.0 aprovada pelo Pedro: E61, E62, E63, E64.
+- [x] E61, commit `feat: coluna direita do painel como no Todoist (E61)`.
+  - **Conferência no original** (cópia do perfil, só abrir e cancelar, fotos apagadas):
+    - **Projeto:** popover com "Digite o nome de um projeto", Entrada, os projetos e as seções aninhadas, com ✓ no atual;
+    - **Data +:** o mesmo seletor de data do Adicionar tarefa, com "Hora" e **"Repetir" no rodapé**. Não há campo Repetir separado;
+    - **Prioridade:** menu com as 4 bandeiras e ✓;
+    - **Etiquetas +:** popover "Digite uma etiqueta" com a lista para marcar;
+    - **Lembretes +:** popover com o título, "Data & Hora" | "Antes da tarefa", o campo e o botão vermelho "Adicionar lembrete" ("Urgente" fica fora: alarme do celular).
+    - **Cada campo:** o rótulo em cima e o valor embaixo, como botão da largura toda (▾ ao passar o mouse); vazio, o rótulo com "+".
+  - **ReaDo:**
+    - os `<select>` de projeto, seção e prioridade e os botões de data e prazo deram lugar a esse formato;
+    - **Projeto:** o `MoveTaskDialog` ganhou `anchorRef` e abre como popover, sem título; a seção passou a ser escolhida ali, como no original;
+    - **Repetir:** saiu do painel e foi para o rodapé do `DueDatePicker` (prop `repeat`), que abre o `RecurrenceEditor`. A regra aparece no `title` e no nome acessível do campo Data, com o ícone ⟳; uma regra inválida aparece em vermelho sob a data;
+    - **Prioridade:** `Menu` com ✓;
+    - **Etiquetas:** popover com busca, lista para marcar e "Criar a etiqueta …";
+    - **Lembretes:** popover com o formulário de sempre e o botão "Adicionar lembrete". Sem o texto "Nenhum lembrete", como no original.
+    - "Vencimento: …" virou "Data: …" no nome acessível, para conter o texto visível (regra do axe). A busca do "Mover para…" passou a "Digite o nome de um projeto", como no original.
+  - **Diferença mantida:** "Urgente" nos lembretes (alarme do app de celular).
+  - **Testes:**
+    - 8 E2E antigos ajustados aos controles novos: etiquetas, data, repetição, lembretes e o texto da regra no E48;
+    - 1 E2E novo: campos vazios com "+", nenhum `<select>`, projeto pela busca, prioridade pelo menu, etiqueta marcada.
+  - Bateria: 3.945 de unidade, 116 de 116 E2E e desempenho verdes. O `check:i18n` pegou o "P" de "P{prioridade}" fora do catálogo; ele virou `taskPanel.priorityShort`, e depois disso o check:i18n, o pacote, o E61 e o axe passaram de novo.
+- [x] E62, commit `feat: datas nas linhas como no Todoist (E62)`.
+  - **Conferência no original** (fotos apagadas):
+    - datas de outro ano: "fev 23 2024", "mar 27 2025";
+    - do ano corrente: "mar 6", "fev 10" (com ⟳ quando repete);
+    - títulos dos dias: "dez 24 · Quinta-feira", e com o ano fora do ano corrente: "jan 7 2027 · Quinta-feira".
+    - **Limite da conferência:** a conta não tem tarefas futuras, e criar uma sincronizaria com a conta real. Os formatos dos próximos dias ("Amanhã" e o dia da semana) seguem a convenção do original nos títulos e no seletor de data ("Próxima semana · Seg dez 14"); ficam marcados como **inferência, não fato conferido**, para o M7 ou uma conta de teste.
+  - **ReaDo:** `formatRowDate` (novo) só nas linhas (`formatDue`):
+    - "Hoje", "Amanhã" e "Ontem";
+    - o dia da semana por extenso nos próximos 7 dias;
+    - depois o mês primeiro ("dez 20"), com o ano fora do ano corrente ("fev 23 2024").
+    - Os seletores continuam com o `formatDateLabel`.
+  - **Testes:** unidade (os casos acima). Os 116 E2E passaram sem mudança.
+- [x] E63, commit `feat: comentar, editar comentários e ações nas linhas como no Todoist (E63)`. Pedido extra do Pedro durante a etapa: "Verifique também no original a edição de comentários... no reado não estou conseguindo adequadamente".
+  - **Conferência no original** (cópia do perfil, só abrir e cancelar, fotos apagadas):
+    - **"Comentar" fechado:** avatar e uma pílula com o clipe;
+    - **"Comentar" aberto:** uma caixa com clipe, microfone, emoji e extensão, "Cancelar" e o botão vermelho "Comentar";
+    - **posição:** o campo segue os comentários e só fica preso no pé quando o conteúdo passa da altura do modal. Sem comentários, não há o título "Comentários";
+    - **ao passar o mouse num comentário:** reação (emoji) e "···". O "···" tem Editar, Copiar texto, Copiar link para comentário e Excluir;
+    - **Editar:** o comentário vira, no lugar, uma caixa igual à de comentar, com a lista de anexos (cada um com lixeira), "Cancelar" e "Atualizar";
+    - **ao passar o mouse numa linha:** a alça ⋮⋮ e, à direita, editar, data, comentar e "···";
+    - **prioridade:** é a cor do círculo de concluir (azul em P3), sem bandeira na linha;
+    - **ao rolar o painel:** o topo fica compacto, com o título e "em Projeto / Seção". Isso **não** foi feito e entra na rodada do E64.
+  - **ReaDo:**
+    - **campo de comentar:** pílula com avatar e clipe, que abre a caixa (texto, clipe, "Cancelar", "Comentar"). "c" e a ação da linha abrem a caixa direto. O campo fica no fim da coluna e preso no pé só quando ela rola; sem comentários, a seção não aparece;
+    - **comentário:** o lápis e a lixeira pequenos deram lugar ao "···" (Editar comentário, Copiar texto, Excluir comentário);
+    - **Editar:** uma caixa com o texto, os anexos, "Cancelar" e **"Atualizar"**. Ctrl+Enter também salva, e Esc desiste. Antes não havia botões, e salvar só funcionava com Ctrl+Enter, sem nada na tela dizendo isso: era a dificuldade do Pedro;
+    - **linhas:** o círculo de concluir na cor da prioridade (a bandeira saiu e virou um texto só para leitores de tela); ao passar o mouse, "Editar tarefa", "Agendar" e "Comentários da tarefa" antes do "···".
+  - **Diferenças mantidas:**
+    - reação com emoji (colaboração);
+    - microfone, emoji e extensão na caixa;
+    - "Copiar link para comentário" (o ReaDo não tem link de comentário);
+    - **remover um anexo ao editar** (a atualização de comentário não mexe em anexos; fazer isso com desfazer pede mudar o histórico). Fica como pendência para a próxima etapa sobre comentários.
+  - **Testes:**
+    - o E2E de comentários foi reescrito para o fluxo novo: "···" → Editar → "Atualizar"; Ctrl+Enter; "Cancelar"; Esc; Excluir e desfazer;
+    - dois E2E abrem a pílula antes de escrever, e três usam "Comentar" no lugar de "Enviar comentário";
+    - 1 E2E novo: cor da prioridade, ações ao passar o mouse, pílula.
+- [x] E64, commit `feat: rodada de comparação com o Todoist (E64)`.
+  - **Conferência no original** (cópia do perfil, só abrir e cancelar, fotos apagadas): Entrada vazia, Buscar, o menu do perfil, o menu de contexto da tarefa e o topo do painel ao rolar (este já visto no E63).
+  - **Corrigido:**
+    - **Painel:** ao rolar além do título, o topo mostra o círculo, o título e "em Projeto / Seção", como no original;
+    - **Lista vazia:** só o botão de "Adicionar tarefa", agora vermelho e preenchido. A linha extra de baixo some, e volta quando "a" pede uma tarefa;
+    - **Buscar:** "Procurar ou digitar um comando…", "Visto recentemente", Navegação antes de Ações, títulos sem caixa alta e atalhos "G depois I" numa linha só;
+    - **Menu da tarefa na ordem do original:**
+      - Editar (Ctrl+E) e Ir para projeto;
+      - **Data** como fila de ícones (Hoje, Amanhã, Fim de semana, Próxima semana, Sem data, ···) e **Prioridade** como fila de bandeiras, com a atual marcada. O `Menu` ganhou as entradas `heading` e `compact`, e as setas percorrem os ícones;
+      - Prazo (D), Lembretes (abre o painel nos lembretes);
+      - Concluir tarefa recorrente, Adiar, Mover para… (V), Duplicar, **Conteúdo ›** (Copiar link, Copiar como texto);
+      - Adicionar tarefa acima/abaixo, Arquivar, Excluir (Shift+Del).
+      - Recuar e Promover saíram do menu (os atalhos Ctrl+] e Ctrl+[ continuam).
+  - **Diferenças mantidas:**
+    - "Abrir em nova janela" e "Adicionar extensão…" no menu da tarefa;
+    - a ilustração da Entrada vazia (os desenhos do original não podem ser copiados, pela nota legal);
+    - o rodapé de dicas da busca.
+  - **Vira etapa:** o topo da barra lateral (E66).
+  - **Testes:**
+    - o helper `schedule` usa a fila de datas;
+    - os dois E2E de copiar link e de copiar texto passam pelo "Conteúdo";
+    - 1 E2E novo: lista vazia, busca, ordem do menu, prioridade pela bandeira.
+  - **Bateria:** 3.950 de unidade, 118 de 118 E2E e desempenho.
+    - O teste do catálogo inglês pegou um erro meu: ao corrigir o lugar da chave nova `palette.then`, apaguei a `commands.then` em inglês, que já existia. Ela foi restaurada e a unidade passou de novo.
+    - O E2E não depende dela, porque roda em pt-BR.
+- [x] Decisão do Pedro sobre o E66: "Botão com nome (Recomendado)": um botão com o nome escolhido em Preferências (padrão "ReaDo") e ▾, com o menu do original; sem o sino; os cinco ícones saem.
+- [x] E65, commit `feat: Em breve contínuo como no Todoist (E65)`.
+  - **Conferido no original** (durante o E62): ao rolar, a faixa fica fixa e acompanha o dia do topo; os dias seguem sem fim; dias vazios sem contagem.
+  - **ReaDo:**
+    - **dias sem fim:** os dias carregam em blocos de 4 semanas quando um marcador no fim da lista aparece (`IntersectionObserver`); o seletor (`upcomingUntil`) cobre até o maior entre o fim da semana escolhida e esse horizonte;
+    - **faixa fixa:** a `UpcomingWeekBar` saiu do bloco do título e ficou no nível da lista, com `position: sticky`. "Ir para o dia" desconta a altura dela;
+    - **faixa que acompanha:** ao rolar, o dia do topo vira o selo (`data-selected`) e a semana e o mês acompanham. `aria-current` continua só no dia de hoje;
+    - **dias vazios** sem o "0".
+  - **Diferença mantida:** no original, o título "Em breve" também encolhe para a barra do topo ao rolar; no ReaDo, a barra do mês e da semana fica fixa, mas o título rola junto com a lista.
+  - **Testes:**
+    - 1 E2E (mais dias ao rolar, faixa visível, selo no dia do topo, "Hoje" de volta);
+    - o E2E do E23b passou a esperar 28 grupos (hoje e 4 semanas) em vez de 15;
+    - bateria: 3.950 de unidade, 118 de 118 E2E (após o ajuste) e desempenho verde.
+- [x] E66, commit `feat: topo da barra lateral como no Todoist (E66)`.
+  - **No lugar do logotipo e dos cinco ícones:** o botão com o nome e ▾ (o ajuste novo `sidebarName`, padrão "ReaDo", em Preferências → Geral, até 40 caracteres) e, ao lado, só o recolher.
+  - **O menu, como o do perfil do original:**
+    - o nome com o progresso do dia ("ReaDo · 0/5 tarefas", com a meta diária), que leva à Produtividade;
+    - Configurações (Ctrl+,), o tema e a paleta de comandos (os dois que eram ícones no topo);
+    - Relatórios, Imprimir (Ctrl+P) e Novidades (a página da versão);
+    - a versão, desabilitada.
+  - **Ajuste novo, com o checklist de setting:** tipo, padrão, leitura do banco (texto aparado, até 40) e zod. O backup leva os settings de forma genérica.
+  - **Diferenças mantidas:** o sino (o ReaDo não tem central de notificações); Equipe, Sincronizar e Sair (nuvem); "Experimentos recentes".
+  - **Testes:**
+    - o helper `openPreferences`, o axe (Preferências e tema) e dois E2E em inglês passaram pelo menu do topo;
+    - 1 E2E novo: os itens do menu, Relatórios por ele, o nome vindo das Preferências.
+    - Na primeira rodada, dois E2E falharam e passaram na repetição; são as falhas intermitentes já registradas (arrasto de subtarefa, chip de etiqueta).
+  - **Bateria:**
+    - o `check:i18n` pegou o placeholder "ReaDo" fora do catálogo, que virou `preferences.general.sidebarNamePlaceholder`;
+    - o teste de desempenho clicava no ícone de busca do topo e passou a usar "Buscar" da navegação;
+    - os textos fixos caíram de 12 para 11 (o "ReaDo" escrito no topo saiu), e a baseline baixou para 11;
+    - depois disso: 3.950 de unidade, 120 de 120 E2E e desempenho verdes.
+- [x] Preparo da release v0.14.0: versão 0.14.0, notas (`docs/release-notes-v0.14.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
+- [ ] Próximo: OK do Pedro para publicar a v0.14.0; M7 das v0.8.0 a v0.14.0 (Pedro).

@@ -7,6 +7,7 @@ import {
   formatClock,
   formatDateLabel,
   formatDue,
+  formatRowDate,
   formatGroupTitle,
   taskDueDateKey
 } from './format'
@@ -97,5 +98,20 @@ describe('hora e vencimento', () => {
   it('amanhã com hora continua com o tom de amanhã (E39f)', () => {
     const task = { dueDate: '2026-12-05', dueDatetime: localIso(2026, 12, 5, 8, 0), isCompleted: false }
     expect(dueTone(task, TEST_NOW)).toBe('tomorrow')
+  })
+})
+
+describe('data nas linhas como no original (E62)', () => {
+  it('hoje, amanhã e ontem; o dia da semana nos próximos 7 dias; depois o mês primeiro', () => {
+    const today = '2026-12-07'
+    expect(formatRowDate('2026-12-07', today)).toBe('Hoje')
+    expect(formatRowDate('2026-12-08', today)).toBe('Amanhã')
+    expect(formatRowDate('2026-12-06', today)).toBe('Ontem')
+    expect(formatRowDate('2026-12-09', today)).toBe('Quarta-feira')
+    expect(formatRowDate('2026-12-14', today)).toBe('Segunda-feira')
+    expect(formatRowDate('2026-12-20', today)).toBe('dez 20')
+    expect(formatRowDate('2026-03-06', today)).toBe('mar 6')
+    expect(formatRowDate('2024-02-23', today)).toBe('fev 23 2024')
+    expect(formatRowDate('2027-01-07', today)).toBe('jan 7 2027')
   })
 })

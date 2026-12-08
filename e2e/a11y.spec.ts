@@ -31,9 +31,9 @@ async function seriousViolations(page: Page): Promise<string[]> {
 async function setTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
   const current = await page.evaluate(() => document.documentElement.dataset.theme)
   if (current !== theme) {
-    await page
-      .getByRole('button', { name: theme === 'dark' ? 'Usar tema escuro' : 'Usar tema claro' })
-      .click()
+    // E66: the theme is in the top button's menu.
+    await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
+    await page.getByRole('menuitem', { name: theme === 'dark' ? 'Usar tema escuro' : 'Usar tema claro' }).click()
   }
   await page.waitForFunction((value) => document.documentElement.dataset.theme === value, theme)
 }
@@ -65,7 +65,8 @@ test.describe('acessibilidade (axe)', () => {
         found['painel'] = await seriousViolations(page)
         await page.keyboard.press('Escape')
 
-        await page.getByRole('button', { name: 'Preferências' }).click()
+        await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
+        await page.getByRole('menuitem', { name: 'Configurações' }).click()
         await expect(page.getByRole('dialog', { name: 'Preferências' })).toBeVisible()
         found['preferências'] = await seriousViolations(page)
         await page.keyboard.press('Escape')
@@ -164,7 +165,8 @@ test.describe('acessibilidade (axe)', () => {
 
         // v0.9.0: the preferences in two panes (E50), every section, and the
         // shortcut recorder while recording (E27a).
-        await page.getByRole('button', { name: 'Preferências' }).click()
+        await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
+        await page.getByRole('menuitem', { name: 'Configurações' }).click()
         const preferences = page.getByRole('dialog', { name: 'Preferências' })
         const sections = preferences.getByRole('navigation', { name: 'Seções das preferências' })
         for (const section of ['Geral', 'Desktop', 'Tema', 'Barra lateral', 'Produtividade', 'Lembretes', 'Notificações', 'Backups', 'Atualizações']) {

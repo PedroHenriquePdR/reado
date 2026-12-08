@@ -1,10 +1,10 @@
 import { LIMITS, splitPastedTitle } from '@shared/limits'
 import { LimitCounter } from './LimitCounter'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { buildProjectRows, indentedName } from '@shared/project-tree'
 import clsx from 'clsx'
 import {
   Bell,
+  Copy,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -14,7 +14,6 @@ import {
   MoreHorizontal,
   Calendar,
   Check,
-  Clock,
   FileText,
   Flag,
   Hash,
@@ -23,7 +22,6 @@ import {
   Plus,
   Repeat2,
   Target,
-  Send,
   Tag,
   Pencil,
   Trash2,
@@ -49,6 +47,8 @@ import { TaskActivity } from './TaskActivity'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
 import { Menu } from './Menu'
+import { MoveTaskDialog } from './MoveTaskDialog'
+import { Popover } from './Popover'
 import { DueDatePicker } from './DueDatePicker'
 import { RecurrenceEditor } from './RecurrenceEditor'
 import { TaskComposer } from './TaskComposer'
@@ -82,7 +82,16 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const deadlineButtonRef = useRef<HTMLButtonElement | null>(null)
   const closeDeadline = useCallback(() => setDeadlineOpen(false), [])
   const [repeatOpen, setRepeatOpen] = useState(false)
-  const repeatButtonRef = useRef<HTMLButtonElement | null>(null)
+  // The project and priority fields open a popover and a menu (plan E61).
+  const projectButtonRef = useRef<HTMLButtonElement | null>(null)
+  const [projectOpen, setProjectOpen] = useState(false)
+  const priorityButtonRef = useRef<HTMLButtonElement | null>(null)
+  const labelsButtonRef = useRef<HTMLButtonElement | null>(null)
+  const remindersButtonRef = useRef<HTMLButtonElement | null>(null)
+  // A shortcut that opens the panel on labels or reminders opens their popover.
+  const [labelsOpen, setLabelsOpen] = useState(panelFocus === 'labels')
+  const [remindersOpen, setRemindersOpen] = useState(panelFocus === 'reminders')
+  const [priorityOpen, setPriorityOpen] = useState(false)
   const closeRepeat = useCallback(() => setRepeatOpen(false), [])
   const notify = useAppStore((state) => state.notify)
   const notifyUndoable = useAppStore((state) => state.notifyUndoable)
@@ -95,6 +104,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [addingSubtask, setAddingSubtask] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  // The comment box opens from the pill, or straight away from "c" (plan E63).
+  const [composerOpen, setComposerOpen] = useState(panelFocus === 'comment')
   const [subtasksCollapsed, setSubtasksCollapsed] = useState(false)
   const [hideDone, setHideDone] = useState(false)
   // The attachment opened in the in-app viewer (plan E60).
@@ -224,9 +236,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const position = visibleIds.indexOf(task.id)
   const previousId = position > 0 ? visibleIds[position - 1] : null
   const nextId = position >= 0 && position < visibleIds.length - 1 ? visibleIds[position + 1] : null
-  const projectSections = task.projectId
-    ? sections.filter((section) => section.projectId === task.projectId)
-    : []
   const nodeLabels = task.labelIds
     .map((id) => labels.find((label) => label.id === id))
     .filter((label): label is NonNullable<typeof label> => Boolean(label))
@@ -238,6 +247,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const parentTask = task.parentId ? tasks.find((item) => item.id === task.parentId) : undefined
   const parentChildCount = parentTask ? tasks.filter((item) => item.parentId === parentTask.id).length : 0
   const section = task.sectionId ? sections.find((item) => item.id === task.sectionId) : undefined
+  const projectValue = project ? (section ? `${project.name} / ${section.name}` : project.name) : t('sidebar.inbox')
   const dueDateValue = task.dueDate ?? ''
   const dueText = formatDue(task, now, timeFormat) ?? t('dueDatePicker.noDate')
   // An invalid stored rule is shown, not hidden (E8f).
@@ -306,37 +316,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       return
     }
     void save()
-  }
-
-  const applySchedule = async (dateKey: string, time: string): Promise<void> => {
-    if (!dateKey) {
-      await updateTask({
-        id: task.id,
-        dueDate: null,
-        dueDatetime: null,
-        dueString: null,
-        recurrence: null
-      })
-      return
-    }
-
-    if (time) {
-      const [hours, minutes] = time.split(':').map(Number)
-      const date = parseDateKey(dateKey)
-      date.setHours(hours, minutes, 0, 0)
-      await updateTask({
-        id: task.id,
-        dueDate: dateKey,
-        dueDatetime: date.toISOString()
-      })
-      return
-    }
-
-    await updateTask({
-      id: task.id,
-      dueDate: dateKey,
-      dueDatetime: null
-    })
   }
 
   const addLabel = async (): Promise<void> => {
@@ -489,7 +468,17 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         {/* As the original: the project, ↑ ↓ to the previous and next task,
             "···" and × (plan E54). */}
         <header className={styles.header}>
-          <span className={styles.headerProject}>
+          {/* Scrolled past the title, the top shows the task, as the original (E64). */}
+          {scrolled ? (
+            <span className={styles.headerCompact}>
+              <span className={clsx(styles.compactCircle, task.isCompleted && styles.checked)} aria-hidden />
+              <span className={styles.compactText}>
+                <span className={styles.compactTitle}>{task.content}</span>
+                <span className={styles.compactWhere}>{t('taskPanel.inPlace', { place: projectValue })}</span>
+              </span>
+            </span>
+          ) : null}
+          <span className={styles.headerProject} hidden={scrolled}>
             {project ? (
               <>
                 <Hash size={14} aria-hidden style={{ color: colorVar(project.color) }} />
@@ -566,7 +555,10 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         </header>
 
         <div className={styles.body}>
-          <div className={styles.main}>
+          <div
+            className={styles.main}
+            onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 72)}
+          >
           {parentTask ? (
             <button type="button" className={styles.parentChip} onClick={() => openTask(parentTask.id)} title={t('taskPanel.openParent')}>
               <span className={styles.parentCircle} aria-hidden />
@@ -717,18 +709,20 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 ))}
           </section>
 
+          {comments.length > 0 || commentsLoading || pendingFiles.length > 0 ? (
           <section className={styles.comments}>
-            <div className={styles.sectionTitle}>
-              <MessageSquare size={14} />
-              <span>{t('taskPanel.comments')}</span>
-              <span className={styles.sectionCount}>{comments.length}</span>
-            </div>
+            {/* As the original (plan E63): the title only with comments. */}
+            {comments.length > 0 ? (
+              <div className={styles.sectionTitle}>
+                <MessageSquare size={14} />
+                <span>{t('taskPanel.comments')}</span>
+                <span className={styles.sectionCount}>{comments.length}</span>
+              </div>
+            ) : null}
 
             {commentsLoading ? (
               <p className={styles.comingSoon}>{t('taskPanel.loadingComments')}</p>
-            ) : comments.length === 0 ? (
-              <p className={styles.comingSoon}>{t('taskPanel.noComments')}</p>
-            ) : (
+            ) : comments.length === 0 ? null : (
               <div className={styles.commentList}>
                 {comments.map((comment) => (
                   <article key={comment.id} className={styles.comment}>
@@ -740,49 +734,72 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                         <span className={styles.commentAuthor}>{t('taskPanel.you')}</span>
                         <span className={styles.commentTime}>{formatCommentTime(comment.postedAt, timeFormat)}</span>
                         {comment.edited ? <span className={styles.commentTime}>{t('comments.edited')}</span> : null}
-                        <button
-                          className={styles.commentDelete}
-                          onClick={() => {
+                        {/* As the original (plan E63): "···" with Editar, Copiar texto, Excluir. */}
+                        <CommentMenu
+                          label={t('comments.more')}
+                          onEdit={() => {
                             setEditingCommentId(comment.id)
                             setCommentDraft(comment.content)
                           }}
-                          aria-label={t('comments.edit')}
-                          title={t('comments.edit')}
-                        >
-                          <Pencil size={12} />
-                        </button>
-                        <button
-                          className={styles.commentDelete}
-                          onClick={() =>
+                          onCopy={() =>
+                            void window.rea.desktop.copyText(comment.content).then((result) => {
+                              if (result.ok) notify(t('comments.textCopied'), 'success')
+                            })
+                          }
+                          onDelete={() =>
                             comment.attachments.length > 0 ? setConfirmComment(comment) : void removeComment(comment.id)
                           }
-                          aria-label={t('taskPanel.deleteComment')}
-                          title={t('taskPanel.deleteComment')}
-                        >
-                          <Trash2 size={12} />
-                        </button>
+                        />
                       </div>
                       {editingCommentId === comment.id ? (
-                        <textarea
-                          ref={commentEditRef}
-                          className={styles.commentInput}
-                          value={commentDraft}
-                          maxLength={LIMITS.comment}
-                          autoFocus
-                          aria-label={t('comments.editLabel')}
-                          onChange={(event) => setCommentDraft(event.target.value)}
-                          onKeyDown={(event) => {
-                            // Ctrl+Enter saves, as in the original; Esc discards (onEscape).
-                            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                              event.preventDefault()
-                              void saveCommentEdit(comment.id)
-                            }
-                          }}
-                        />
+                        // As the original: the comment becomes a box like the one to comment,
+                        // with "Cancelar" and "Atualizar"; Ctrl+Enter saves, Esc gives up.
+                        <div className={styles.commentBox}>
+                          <textarea
+                            ref={commentEditRef}
+                            className={styles.commentInput}
+                            value={commentDraft}
+                            maxLength={LIMITS.comment}
+                            autoFocus
+                            aria-label={t('comments.editLabel')}
+                            placeholder={t('taskPanel.commentPlaceholder')}
+                            onChange={(event) => setCommentDraft(event.target.value)}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                                event.preventDefault()
+                                void saveCommentEdit(comment.id)
+                              }
+                            }}
+                          />
+                          {comment.attachments.length > 0 ? (
+                            <div className={styles.editAttachments}>
+                              {comment.attachments.map((attachment) => (
+                                <span key={attachment.id} className={styles.editAttachment}>
+                                  <AttachmentIcon mimeType={attachment.mimeType} />
+                                  {attachment.fileName}
+                                </span>
+                              ))}
+                            </div>
+                          ) : null}
+                          <div className={styles.commentFooter}>
+                            <span className={styles.commentSpacer} />
+                            <button type="button" className={styles.commentCancel} onClick={() => setEditingCommentId(null)}>
+                              {t('taskPanel.cancelComment')}
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.commentSubmit}
+                              onClick={() => void saveCommentEdit(comment.id)}
+                              disabled={!commentDraft.trim() && comment.attachments.length === 0}
+                            >
+                              {t('comments.update')}
+                            </button>
+                          </div>
+                        </div>
                       ) : comment.content ? (
                         <RichText text={comment.content} mode="block" className={styles.commentText} />
                       ) : null}
-                      {comment.attachments.length > 0 ? (
+                      {comment.attachments.length > 0 && editingCommentId !== comment.id ? (
                         <div className={styles.attachments}>
                           {comment.attachments.map((attachment) => {
                             // As the original: it opens inside the app (plan E60).
@@ -840,150 +857,174 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               </div>
             ) : null}
 
-            <div
-              className={styles.commentComposer}
-              onDragOver={(event) => {
-                if (event.dataTransfer.types.includes('Files')) event.preventDefault()
-              }}
-              onDrop={(event) => {
-                if (event.dataTransfer.files.length === 0) return
-                event.preventDefault()
-                void stageDropped([...event.dataTransfer.files])
-              }}
-              onPaste={(event) => {
-                if (event.clipboardData.files.length === 0) return
-                event.preventDefault()
-                void stageDropped([...event.clipboardData.files])
-              }}
-            >
-              <button
-                className={styles.attachButton}
-                onClick={() => void pickFiles()}
-                disabled={pickingFiles}
-                aria-label={t('taskPanel.attachFile')}
-                title={t('taskPanel.attachFile')}
-              >
-                <Paperclip size={15} />
-              </button>
-              <textarea
-                ref={commentInputRef}
-                className={styles.commentInput}
-                value={commentText}
-                onChange={(event) => setCommentText(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault()
-                    void submitComment()
-                  }
-                }}
-                placeholder={t('taskPanel.commentPlaceholder')}
-                rows={2}
-                aria-label={t('taskPanel.addComment')}
-              />
-              <button
-                className={styles.commentSend}
-                onClick={() => void submitComment()}
-                disabled={(!commentText.trim() && pendingFiles.length === 0) || sendingComment}
-                aria-label={t('taskPanel.sendComment')}
-                title={t('taskPanel.sendComment')}
-              >
-                <Send size={14} />
-              </button>
-            </div>
           </section>
+          ) : null}
           <TaskActivity taskId={task.id} />
+          {/* As the original (plan E63): pinned at the foot; closed, a
+              "Comentar" pill with the clip; open, a box with "Cancelar" and
+              "Comentar". */}
+          <div
+            className={styles.commentDock}
+            onDragOver={(event) => {
+              if (event.dataTransfer.types.includes('Files')) event.preventDefault()
+            }}
+            onDrop={(event) => {
+              if (event.dataTransfer.files.length === 0) return
+              event.preventDefault()
+              setComposerOpen(true)
+              void stageDropped([...event.dataTransfer.files])
+            }}
+            onPaste={(event) => {
+              if (event.clipboardData.files.length === 0) return
+              event.preventDefault()
+              void stageDropped([...event.clipboardData.files])
+            }}
+          >
+            {composerOpen ? (
+              <div className={styles.commentBox}>
+                <textarea
+                  ref={commentInputRef}
+                  className={styles.commentInput}
+                  value={commentText}
+                  autoFocus
+                  onChange={(event) => setCommentText(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.shiftKey) {
+                      event.preventDefault()
+                      void submitComment()
+                    }
+                  }}
+                  placeholder={t('taskPanel.commentPlaceholder')}
+                  rows={2}
+                  aria-label={t('taskPanel.addComment')}
+                />
+                <div className={styles.commentFooter}>
+                  <button
+                    className={styles.attachButton}
+                    onClick={() => void pickFiles()}
+                    disabled={pickingFiles}
+                    aria-label={t('taskPanel.attachFile')}
+                    title={t('taskPanel.attachFile')}
+                  >
+                    <Paperclip size={16} />
+                  </button>
+                  <span className={styles.commentSpacer} />
+                  <button
+                    type="button"
+                    className={styles.commentCancel}
+                    onClick={() => {
+                      setCommentText('')
+                      setPendingFiles([])
+                      setComposerOpen(false)
+                    }}
+                  >
+                    {t('taskPanel.cancelComment')}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.commentSubmit}
+                    onClick={() => void submitComment()}
+                    disabled={(!commentText.trim() && pendingFiles.length === 0) || sendingComment}
+                  >
+                    {t('taskPanel.submitComment')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className={styles.commentPill}>
+                <span className={styles.commentAvatar} aria-hidden>
+                  <User size={14} />
+                </span>
+                <button type="button" className={styles.commentPillButton} onClick={() => setComposerOpen(true)}>
+                  {t('taskPanel.commentPlaceholder')}
+                </button>
+                <button
+                  className={styles.attachButton}
+                  onClick={() => {
+                    setComposerOpen(true)
+                    void pickFiles()
+                  }}
+                  disabled={pickingFiles}
+                  aria-label={t('taskPanel.attachFile')}
+                  title={t('taskPanel.attachFile')}
+                >
+                  <Paperclip size={16} />
+                </button>
+              </div>
+            )}
+          </div>
           </div>
           {/* The original's right column: the fields, then when it was created. */}
           <aside className={styles.side}>
           <div className={styles.fields}>
+            {/* As the original (plan E61): the label, then the value as a
+                button (▾ on hover); an empty field is the label with "+". */}
             <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Hash size={16} />
-              </span>
               <span className={styles.fieldLabel}>{t('taskPanel.project')}</span>
-              <select
-                className={styles.select}
-                value={task.projectId ?? ''}
-                aria-label={t('taskPanel.project')}
-                onChange={(event) =>
-                  void updateTask({
-                    id: task.id,
-                    projectId: event.target.value || null,
-                    sectionId: null
-                  })
-                }
+              <button
+                ref={projectButtonRef}
+                type="button"
+                className={styles.valueButton}
+                aria-haspopup="dialog"
+                aria-expanded={projectOpen}
+                aria-label={t('taskPanel.projectTrigger', { value: projectValue })}
+                onClick={() => setProjectOpen((open) => !open)}
               >
-                <option value="">{t('sidebar.inbox')}</option>
-                {buildProjectRows(projects).map((row) => (
-                  <option key={row.node.id} value={row.node.id}>
-                    {indentedName(row.node.name, row.depth)}
-                  </option>
-                ))}
-              </select>
-              {project ? (
-                <span
-                  className={styles.projectDot}
-                  style={{ background: colorVar(project.color) }}
-                />
-              ) : null}
+                {project ? (
+                  <Hash size={15} aria-hidden style={{ color: colorVar(project.color) }} />
+                ) : (
+                  <Inbox size={15} aria-hidden />
+                )}
+                <span className={styles.valueText}>{projectValue}</span>
+                <ChevronDown size={15} aria-hidden className={styles.valueCaret} />
+              </button>
+              <MoveTaskDialog
+                open={projectOpen}
+                onClose={() => setProjectOpen(false)}
+                anchorRef={projectButtonRef}
+                current={{ projectId: task.projectId, sectionId: task.sectionId }}
+                onChoose={(target) =>
+                  void updateTask({ id: task.id, projectId: target.projectId, sectionId: target.sectionId })
+                }
+              />
             </div>
 
-            {projectSections.length > 0 ? (
-              <div className={styles.field}>
-                <span className={styles.fieldIcon}>
-                  <Clock size={16} />
-                </span>
-                <span className={styles.fieldLabel}>{t('taskPanel.section')}</span>
-                <select
-                  className={styles.select}
-                  value={task.sectionId ?? ''}
-                  aria-label={t('taskPanel.section')}
-                  onChange={(event) =>
-                    void updateTask({
-                      id: task.id,
-                      sectionId: event.target.value || null
-                    })
-                  }
-                >
-                  <option value="">{t('taskPanel.noSection')}</option>
-                  {projectSections.map((section) => (
-                    <option key={section.id} value={section.id}>
-                      {section.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
             <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Calendar size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('taskPanel.due')}</span>
-              <div className={styles.dateGroup}>
+              {dueDateValue ? (
+                <>
+                  <span className={styles.fieldLabel}>{t('taskPanel.due')}</span>
+                  <button
+                    ref={dueButtonRef}
+                    type="button"
+                    className={styles.valueButton}
+                    data-invalid={repeatInvalid || undefined}
+                    onClick={() => setDueOpen((open) => !open)}
+                    aria-haspopup="dialog"
+                    aria-expanded={dueOpen}
+                    aria-label={t('dueDatePicker.trigger', { value: task.recurrence ? `${dueText}, ${repeatText}` : dueText })}
+                    title={task.recurrence ? repeatText : undefined}
+                  >
+                    <Calendar size={15} aria-hidden />
+                    <span className={styles.valueText}>{dueText}</span>
+                    {task.recurrence ? <Repeat2 size={14} aria-hidden /> : null}
+                    <ChevronDown size={15} aria-hidden className={styles.valueCaret} />
+                  </button>
+                  {repeatInvalid ? <span className={styles.valueWarning}>{repeatText}</span> : null}
+                </>
+              ) : (
                 <button
                   ref={dueButtonRef}
                   type="button"
-                  className={styles.dueButton}
-                  data-empty={!dueDateValue}
+                  className={styles.emptyField}
                   onClick={() => setDueOpen((open) => !open)}
                   aria-haspopup="dialog"
                   aria-expanded={dueOpen}
                   aria-label={t('dueDatePicker.trigger', { value: dueText })}
                 >
-                  {dueText}
+                  <span className={styles.fieldLabel}>{t('taskPanel.due')}</span>
+                  <Plus size={16} aria-hidden />
                 </button>
-                {dueDateValue ? (
-                  <button
-                    className={styles.clearButton}
-                    onClick={() => void applySchedule('', '')}
-                    aria-label={t('dueDatePicker.clear')}
-                    title={t('dueDatePicker.clear')}
-                  >
-                    <X size={13} />
-                  </button>
-                ) : null}
-              </div>
+              )}
               <DueDatePicker
                 open={dueOpen}
                 onClose={closeDue}
@@ -993,33 +1034,13 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 startOfWeek={startOfWeek}
                 timeFormat={timeFormat}
                 duration={{ amount: task.durationAmount, unit: task.durationUnit }}
+                repeat={{ label: task.recurrence ? repeatText : t('recurrenceEditor.field'), onOpen: () => setRepeatOpen(true) }}
                 onApply={(change) => void updateTask({ id: task.id, ...change })}
               />
-            </div>
-
-            <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Repeat2 size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('recurrenceEditor.field')}</span>
-              <button
-                ref={repeatButtonRef}
-                type="button"
-                className={styles.dueButton}
-                data-empty={!task.recurrence}
-                data-invalid={repeatInvalid || undefined}
-                onClick={() => setRepeatOpen((open) => !open)}
-                aria-haspopup="dialog"
-                aria-expanded={repeatOpen}
-                aria-label={t('recurrenceEditor.trigger', { value: repeatText })}
-                title={task.recurrence ?? undefined}
-              >
-                {repeatText}
-              </button>
               <RecurrenceEditor
                 open={repeatOpen}
                 onClose={closeRepeat}
-                anchorRef={repeatButtonRef}
+                anchorRef={dueButtonRef}
                 rule={task.recurrence}
                 mode={task.recurrenceMode}
                 dueDate={task.dueDate}
@@ -1029,37 +1050,38 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             </div>
 
             <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Target size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('deadline.field')}</span>
-              <div className={styles.dateGroup}>
+              {task.deadline ? (
+                <>
+                  <span className={styles.fieldLabel}>{t('deadline.field')}</span>
+                  <button
+                    ref={deadlineButtonRef}
+                    type="button"
+                    className={styles.valueButton}
+                    data-tone={deadlineTone(task.deadline, now)}
+                    onClick={() => setDeadlineOpen((open) => !open)}
+                    aria-haspopup="dialog"
+                    aria-expanded={deadlineOpen}
+                    aria-label={t('deadline.trigger', { value: deadlineText(task.deadline, now, timeFormat) })}
+                  >
+                    <Target size={15} aria-hidden />
+                    <span className={styles.valueText}>{deadlineText(task.deadline, now, timeFormat)}</span>
+                    <ChevronDown size={15} aria-hidden className={styles.valueCaret} />
+                  </button>
+                </>
+              ) : (
                 <button
                   ref={deadlineButtonRef}
                   type="button"
-                  className={styles.dueButton}
-                  data-empty={!task.deadline}
-                  data-tone={task.deadline ? deadlineTone(task.deadline, now) : undefined}
+                  className={styles.emptyField}
                   onClick={() => setDeadlineOpen((open) => !open)}
                   aria-haspopup="dialog"
                   aria-expanded={deadlineOpen}
-                  aria-label={t('deadline.trigger', {
-                    value: task.deadline ? deadlineText(task.deadline, now, timeFormat) : t('deadline.none')
-                  })}
+                  aria-label={t('deadline.trigger', { value: t('deadline.none') })}
                 >
-                  {task.deadline ? deadlineText(task.deadline, now, timeFormat) : t('deadline.none')}
+                  <span className={styles.fieldLabel}>{t('deadline.field')}</span>
+                  <Plus size={16} aria-hidden />
                 </button>
-                {task.deadline ? (
-                  <button
-                    className={styles.clearButton}
-                    onClick={() => void updateTask({ id: task.id, deadline: null })}
-                    aria-label={t('deadline.clear')}
-                    title={t('deadline.clear')}
-                  >
-                    <X size={13} />
-                  </button>
-                ) : null}
-              </div>
+              )}
               <DueDatePicker
                 open={deadlineOpen}
                 onClose={closeDeadline}
@@ -1074,86 +1096,173 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             </div>
 
             <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Flag size={16} />
-              </span>
               <span className={styles.fieldLabel}>{t('taskPanel.priority')}</span>
-              <select
-                className={styles.select}
-                value={task.priority}
-                aria-label={t('taskPanel.priority')}
-                onChange={(event) =>
-                  void updateTask({
-                    id: task.id,
-                    priority: Number(event.target.value) as 1 | 2 | 3 | 4
-                  })
-                }
+              <button
+                ref={priorityButtonRef}
+                type="button"
+                className={styles.valueButton}
+                aria-haspopup="menu"
+                aria-expanded={priorityOpen}
+                aria-label={t('taskPanel.priorityTrigger', { value: t('taskPanel.priorityShort', { priority: task.priority }) })}
+                onClick={() => setPriorityOpen((open) => !open)}
               >
-                {([1, 2, 3, 4] as const).map((priority) => (
-                  <option key={priority} value={priority}>
-                    {t('taskMenu.priorityItem', { priority })}
-                  </option>
-                ))}
-              </select>
-              <span
-                className={styles.priorityDot}
-                style={{ color: PRIORITY_COLORS[task.priority] }}
-              >
-                <Flag size={14} fill="currentColor" />
-              </span>
+                <Flag
+                  size={15}
+                  aria-hidden
+                  style={{ color: PRIORITY_COLORS[task.priority] }}
+                  fill={task.priority < 4 ? 'currentColor' : 'none'}
+                />
+                <span className={styles.valueText}>{t('taskPanel.priorityShort', { priority: task.priority })}</span>
+                <ChevronDown size={15} aria-hidden className={styles.valueCaret} />
+              </button>
+              <Menu
+                open={priorityOpen}
+                onClose={() => setPriorityOpen(false)}
+                anchorRef={priorityButtonRef}
+                label={t('taskPanel.priority')}
+                items={([1, 2, 3, 4] as const).map((priority) => ({
+                  id: `p${priority}`,
+                  label: t('taskMenu.priorityItem', { priority }),
+                  icon: (
+                    <Flag
+                      size={14}
+                      style={{ color: PRIORITY_COLORS[priority] }}
+                      fill={priority < 4 ? 'currentColor' : 'none'}
+                    />
+                  ),
+                  checked: task.priority === priority,
+                  onSelect: () => void updateTask({ id: task.id, priority })
+                }))}
+              />
             </div>
 
             <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Tag size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('taskPanel.labels')}</span>
-              <div className={styles.labels}>
-                {nodeLabels.map((label) => (
-                  <span key={label.id} className={styles.labelChip}>
-                    <span
-                      className={styles.labelDot}
-                      style={{ background: colorVar(label.color) }}
-                    />
-                    {label.name}
-                    <button
-                      className={styles.labelRemove}
-                      onClick={() =>
-                        void updateTask({
-                          id: task.id,
-                          labelIds: task.labelIds.filter((id) => id !== label.id)
-                        })
-                      }
-                      aria-label={t('taskPanel.removeLabel', { name: label.name })}
-                    >
-                      <X size={11} />
-                    </button>
-                  </span>
-                ))}
+              {/* As the original (plan E61): "+" opens a search with the
+                  labels to tick; the task's labels show under it. */}
+              <button
+                ref={labelsButtonRef}
+                type="button"
+                className={styles.emptyField}
+                aria-haspopup="dialog"
+                aria-expanded={labelsOpen}
+                onClick={() => setLabelsOpen((open) => !open)}
+              >
+                <span className={styles.fieldLabel}>{t('taskPanel.labels')}</span>
+                <Plus size={16} aria-hidden />
+              </button>
+              {nodeLabels.length > 0 ? (
+                <div className={styles.labels}>
+                  {nodeLabels.map((label) => (
+                    <span key={label.id} className={styles.labelChip}>
+                      <span className={styles.labelDot} style={{ background: colorVar(label.color) }} />
+                      {label.name}
+                      <button
+                        className={styles.labelRemove}
+                        onClick={() =>
+                          void updateTask({
+                            id: task.id,
+                            labelIds: task.labelIds.filter((id) => id !== label.id)
+                          })
+                        }
+                        aria-label={t('taskPanel.removeLabel', { name: label.name })}
+                      >
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+              <Popover
+                open={labelsOpen}
+                onClose={() => {
+                  setLabelsOpen(false)
+                  setLabelInput('')
+                }}
+                anchorRef={labelsButtonRef}
+                label={t('taskPanel.labels')}
+                placement="bottom-end"
+                className={styles.pickerPopover}
+              >
                 <input
                   ref={labelInputRef}
-                  className={styles.labelInput}
+                  className={styles.pickerSearch}
                   value={labelInput}
                   onChange={(event) => setLabelInput(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') {
                       event.preventDefault()
-                      void addLabel()
+                      const exact = labels.find((label) => label.name.toLowerCase() === labelInput.trim().toLowerCase())
+                      if (exact) {
+                        void updateTask({
+                          id: task.id,
+                          labelIds: task.labelIds.includes(exact.id)
+                            ? task.labelIds.filter((id) => id !== exact.id)
+                            : [...task.labelIds, exact.id]
+                        })
+                        setLabelInput('')
+                      } else void addLabel()
                     }
-                    if (event.key === 'Escape') setLabelInput('')
                   }}
-                  placeholder={t('taskPanel.labelPlaceholder')}
+                  placeholder={t('taskPanel.labelSearch')}
                   aria-label={t('taskPanel.addLabel')}
                 />
-              </div>
+                <ul className={styles.pickerList}>
+                  {labels
+                    .filter((label) => label.name.toLowerCase().includes(labelInput.trim().toLowerCase()))
+                    .map((label) => (
+                      <li key={label.id}>
+                        <label className={styles.pickerOption}>
+                          <Tag size={14} aria-hidden style={{ color: colorVar(label.color) }} />
+                          <span className={styles.pickerName}>{label.name}</span>
+                          <input
+                            type="checkbox"
+                            checked={task.labelIds.includes(label.id)}
+                            onChange={(event) =>
+                              void updateTask({
+                                id: task.id,
+                                labelIds: event.target.checked
+                                  ? [...task.labelIds, label.id]
+                                  : task.labelIds.filter((id) => id !== label.id)
+                              })
+                            }
+                          />
+                        </label>
+                      </li>
+                    ))}
+                </ul>
+                {labelInput.trim() &&
+                !labels.some((label) => label.name.toLowerCase() === labelInput.trim().toLowerCase()) ? (
+                  <button type="button" className={styles.pickerCreate} onClick={() => void addLabel()}>
+                    <Plus size={14} aria-hidden />
+                    {t('taskPanel.createLabel', { name: labelInput.trim() })}
+                  </button>
+                ) : null}
+              </Popover>
             </div>
 
             <div className={styles.field}>
-              <span className={styles.fieldIcon}>
-                <Bell size={16} />
-              </span>
-              <span className={styles.fieldLabel}>{t('reminders.label')}</span>
-              <div className={styles.reminderColumn}>
+              {/* As the original (plan E61): "+" opens the reminder form in a
+                  popover; the task's reminders show under it. */}
+              <button
+                ref={remindersButtonRef}
+                type="button"
+                className={styles.emptyField}
+                aria-haspopup="dialog"
+                aria-expanded={remindersOpen}
+                onClick={() => setRemindersOpen((open) => !open)}
+              >
+                <span className={styles.fieldLabel}>{t('reminders.label')}</span>
+                <Plus size={16} aria-hidden />
+              </button>
+              <Popover
+                open={remindersOpen}
+                onClose={() => setRemindersOpen(false)}
+                anchorRef={remindersButtonRef}
+                label={t('reminders.label')}
+                placement="bottom-end"
+                className={styles.reminderPopover}
+              >
+                <h3 className={styles.reminderTitle}>{t('reminders.label')}</h3>
                 <div className={styles.reminderModes} role="group" aria-label={t('reminders.modeGroup')}>
                   {(['at', 'before'] as const).map((mode) => (
                     <button
@@ -1194,22 +1303,24 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                         ))}
                       </select>
                     )}
-                    <button
-                      className={styles.reminderAdd}
-                      onClick={() => void addReminder()}
-                      disabled={reminderMode === 'at' && !reminderAt}
-                      aria-label={t('reminders.add')}
-                      title={t('reminders.add')}
-                    >
-                      <Plus size={13} />
-                    </button>
+
                   </div>
                 )}
+                {reminderMode === 'before' && !task.dueDatetime ? null : (
+                  <button
+                    type="button"
+                    className={styles.reminderSubmit}
+                    onClick={() => void addReminder()}
+                    disabled={reminderMode === 'at' && !reminderAt}
+                  >
+                    {t('reminders.add')}
+                  </button>
+                )}
+              </Popover>
+              <div className={styles.reminderColumn}>
                 {remindersLoading ? (
                   <span className={styles.reminderEmpty}>{t('reminders.loading')}</span>
-                ) : reminders.length === 0 ? (
-                  <span className={styles.reminderEmpty}>{t('reminders.empty')}</span>
-                ) : (
+                ) : reminders.length === 0 ? null : (
                   reminders.map((reminder) => (
                     <span key={reminder.id} className={styles.reminderItem}>
                       <Bell size={12} />
@@ -1340,5 +1451,50 @@ function ProgressRing({ done, total }: { done: number; total: number }): React.J
         transform="rotate(-90 8 8)"
       />
     </svg>
+  )
+}
+
+/** A comment's "···", as the original's (plan E63). */
+function CommentMenu({
+  label,
+  onEdit,
+  onCopy,
+  onDelete
+}: {
+  label: string
+  onEdit: () => void
+  onCopy: () => void
+  onDelete: () => void
+}): React.JSX.Element {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLButtonElement>(null)
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        className={styles.commentMore}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <MoreHorizontal size={16} aria-hidden />
+      </button>
+      <Menu
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={ref}
+        label={label}
+        items={[
+          { id: 'edit', label: t('comments.edit'), icon: <Pencil size={14} />, onSelect: onEdit },
+          { id: 'copy', label: t('comments.copyText'), icon: <Copy size={14} />, onSelect: onCopy },
+          { id: 'separator', separator: true },
+          { id: 'delete', label: t('taskPanel.deleteComment'), icon: <Trash2 size={14} />, danger: true, onSelect: onDelete }
+        ]}
+      />
+    </>
   )
 }

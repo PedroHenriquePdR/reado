@@ -80,6 +80,7 @@ export function getSettings(): AppSettings {
   const sidebarHidden = parseValue<unknown>(map.get('sidebarHidden') ?? '[]', [])
   const sidebarCounts = parseValue(map.get('sidebarCounts') ?? 'true', DEFAULTS.sidebarCounts)
   const completedSound = parseValue(map.get('completedSound') ?? 'true', DEFAULTS.completedSound)
+  const sidebarName = parseValue<unknown>(map.get('sidebarName') ?? '""', '')
   const quickAddShortcut = parseValue<unknown>(map.get('quickAddShortcut') ?? '"Control+Space"', 'Control+Space')
   const showAppShortcut = parseValue<unknown>(map.get('showAppShortcut') ?? 'null', null)
   const backupIntervalHours = parseValue<unknown>(map.get('backupIntervalHours') ?? '6', 6)
@@ -136,6 +137,7 @@ export function getSettings(): AppSettings {
       : [],
     sidebarCounts: sidebarCounts !== false,
     completedSound: completedSound !== false,
+    sidebarName: typeof sidebarName === 'string' ? sidebarName.trim().slice(0, 40) : '',
     quickAddShortcut: quickAddShortcut === null ? null : acceleratorValue(quickAddShortcut) ?? DEFAULTS.quickAddShortcut,
     showAppShortcut: acceleratorValue(showAppShortcut),
     backupIntervalHours: backupIntervalHours === 12 || backupIntervalHours === 24 ? backupIntervalHours : 6,

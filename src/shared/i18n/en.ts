@@ -137,6 +137,7 @@ export const en: Catalog = {
     empty: 'No command found.',
     actions: 'Actions',
     navigation: 'Navigation',
+    then: 'then',
     navigate: 'move',
     run: 'run',
     themeLight: 'Use light theme',
@@ -157,6 +158,10 @@ export const en: Catalog = {
     cancel: 'Dragging cancelled. {item} went back.'
   },
   taskMenu: {
+    edit: 'Edit',
+    goProject: 'Go to project',
+    date: 'Date',
+    content: 'Content',
     postpone: 'Postpone',
     completeForever: 'Complete forever',
     label: 'Task actions',
@@ -262,7 +267,7 @@ export const en: Catalog = {
     searchProject: 'Type a project name',
     emptyProject: 'No project with that name',
     title: 'Move task',
-    search: 'Search project or section',
+    search: 'Type a project name',
     inbox: 'Inbox',
     current: 'Current place',
     empty: 'No project or section with that name'
@@ -271,6 +276,10 @@ export const en: Catalog = {
     editDescription: 'Edit description'
   },
   comments: {
+    more: 'More comment actions',
+    copyText: 'Copy text',
+    textCopied: 'Text copied',
+    update: 'Update',
     edit: 'Edit comment',
     editLabel: 'Comment text',
     edited: '(edited)',
@@ -369,7 +378,7 @@ export const en: Catalog = {
     title: 'Search',
     input: 'Search tasks, projects and labels',
     placeholder: 'Search or type a command…',
-    recent: 'Recent',
+    recent: 'Recently viewed',
     projects: 'Projects',
     sections: 'Sections',
     labels: 'Labels',
@@ -525,7 +534,7 @@ export const en: Catalog = {
     noDuration: 'No duration',
     deadlineLabel: 'Pick the deadline',
     noDeadline: 'No deadline',
-    trigger: 'Due date: {value}',
+    trigger: 'Date: {value}',
     noDate: 'No date',
     label: 'Pick a date',
     inputLabel: 'Type a date',
@@ -883,6 +892,13 @@ export const en: Catalog = {
     openInSystem: 'Open in the default app',
     close: 'Close the attachment'
   },
+  profileMenu: {
+    progress: '{name} · {done}/{goal} tasks',
+    settings: 'Settings',
+    print: 'Print',
+    whatsNew: "What's new",
+    version: 'ReaDo {version}'
+  },
   dates: {
     today: 'Today',
     tomorrow: 'Tomorrow',
@@ -937,6 +953,14 @@ export const en: Catalog = {
     invalid: 'ReaDo link not recognized.'
   },
   taskPanel: {
+    inPlace: 'in {place}',
+    cancelComment: 'Cancel',
+    submitComment: 'Comment',
+    priorityShort: 'P{priority}',
+    labelSearch: 'Type a label',
+    createLabel: 'Create the label “{name}”',
+    projectTrigger: 'Project: {value}',
+    priorityTrigger: 'Priority: {value}',
     hideDone: 'Hide completed',
     showDone: 'Show completed',
     openParent: 'Open the parent task',
@@ -971,7 +995,7 @@ export const en: Catalog = {
     openAttachment: 'Open attachment',
     removeFile: 'Remove {name}',
     attachFile: 'Attach file',
-    commentPlaceholder: 'Add a comment… (Enter to send)',
+    commentPlaceholder: 'Comment',
     addComment: 'Add comment',
     sendComment: 'Send comment',
     deleteTask: 'Delete task',
@@ -1144,6 +1168,9 @@ export const en: Catalog = {
     deleteDescription: 'The template “{name}” will be deleted. Projects already created are not affected.'
   },
   taskRow: {
+    edit: 'Edit task',
+    schedule: 'Schedule',
+    comment: 'Task comments',
     select: 'Select task',
     deselect: 'Deselect task',
     move: 'Move task',
@@ -1257,6 +1284,8 @@ export const en: Catalog = {
       updates: 'Updates'
     },
     general: {
+      sidebarNamePlaceholder: 'ReaDo',
+      sidebarName: 'Name at the top of the sidebar',
       language: 'Language',
       languageSystem: 'Follow the system',
       startPage: 'Home view',

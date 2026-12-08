@@ -987,3 +987,381 @@ html[data-theme='dark'] .backdrop {
   margin: 0 2px;
   color: var(--text-muted);
 }
+
+/* The right column's fields as the original's (plan E61): the label, then
+   the value as a full-width button; an empty field is the label with "+". */
+.side .field {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 8px 0;
+}
+
+.side .fieldLabel {
+  padding: 0 8px;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.valueButton,
+.emptyField {
+  display: flex;
+  width: 100%;
+  min-height: 30px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+}
+
+.valueButton:hover,
+.valueButton[aria-expanded='true'],
+.emptyField:hover,
+.emptyField[aria-expanded='true'] {
+  background: var(--accent-soft, var(--bg-hover));
+}
+
+.valueText {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.valueCaret {
+  color: var(--text-muted);
+  opacity: 0;
+}
+
+.valueButton:hover .valueCaret,
+.valueButton:focus-visible .valueCaret,
+.valueButton[aria-expanded='true'] .valueCaret {
+  opacity: 1;
+}
+
+.valueButton[data-tone='overdue'] {
+  color: var(--danger, #d1453b);
+}
+
+.valueWarning {
+  padding: 0 8px;
+  color: var(--danger, #d1453b);
+  font-size: 12px;
+}
+
+.emptyField {
+  justify-content: space-between;
+  color: var(--text-muted);
+}
+
+.emptyField .fieldLabel {
+  padding: 0;
+}
+
+.side .labels {
+  padding: 0 8px;
+}
+
+.side .reminderColumn {
+  padding: 0 8px;
+}
+
+/* Labels and reminders pickers (plan E61). */
+.pickerPopover {
+  display: flex;
+  width: 280px;
+  max-height: 320px;
+  flex-direction: column;
+  padding: 8px 0 4px;
+}
+
+.pickerSearch {
+  height: 32px;
+  margin: 0 8px 6px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.pickerList {
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+}
+
+.pickerOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pickerOption:hover {
+  background: var(--bg-hover);
+}
+
+.pickerName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pickerCreate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.pickerCreate:hover {
+  background: var(--bg-hover);
+}
+
+.reminderPopover {
+  display: flex;
+  width: 280px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.reminderTitle {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.reminderSubmit {
+  align-self: flex-end;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: var(--accent-solid, #dc4c3e);
+  color: var(--accent-contrast, #fff);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.reminderSubmit:disabled {
+  opacity: 0.5;
+}
+
+/* The comment field pinned at the foot, as the original's (plan E63). */
+.commentDock {
+  position: sticky;
+  z-index: 2;
+  bottom: -40px;
+  margin: 12px -22px -40px;
+  padding: 10px 22px 14px;
+  background: var(--bg-surface);
+}
+
+.commentPill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.commentAvatar {
+  display: flex;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--accent-solid, #dc4c3e);
+  color: var(--accent-contrast, #fff);
+}
+
+.commentPillButton {
+  flex: 1;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  text-align: left;
+}
+
+.commentPillButton:hover {
+  border-color: var(--text-faint);
+}
+
+.commentPill .attachButton {
+  margin-left: -46px;
+  border: 0;
+  background: transparent;
+}
+
+.commentBox {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+}
+
+.commentBox .commentInput {
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 14px 4px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+}
+
+.commentFooter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 10px;
+}
+
+.commentFooter .attachButton {
+  border: 0;
+  background: transparent;
+}
+
+.commentSpacer {
+  flex: 1;
+}
+
+.commentCancel {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.commentSubmit {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: var(--accent-solid, #dc4c3e);
+  color: var(--accent-contrast, #fff);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.commentSubmit:disabled {
+  opacity: 0.5;
+}
+
+/* A comment's "···" on hover, and its edit box (plan E63). */
+.commentMore {
+  display: flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  border-radius: 6px;
+  color: var(--text-muted);
+  opacity: 0;
+}
+
+.comment:hover .commentMore,
+.commentMore:focus-visible,
+.commentMore[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.commentMore:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.editAttachments {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 14px 4px;
+}
+
+.editAttachment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: 13px;
+}
+
+/* The top once the title scrolls away, as the original (plan E64). */
+.headerCompact {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+}
+
+.compactCircle {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 50%;
+}
+
+.compactCircle.checked {
+  border-color: var(--accent-solid);
+  background: var(--accent-solid);
+}
+
+.compactText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.compactTitle {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compactWhere {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headerProject[hidden] {
+  display: none;
+}

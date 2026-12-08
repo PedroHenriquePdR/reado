@@ -230,6 +230,8 @@ export interface AppSettings {
   sidebarCounts: boolean
   /** A sound when a task is completed (plan E50e; the original's "Efeitos sonoros"). */
   completedSound: boolean
+  /** The name on the sidebar's top button, as the original's profile (E66); '' = "ReaDo". */
+  sidebarName: string
   /** Global shortcuts, Electron accelerators; null = none (plan E27a). */
   quickAddShortcut: string | null
   showAppShortcut: string | null
@@ -280,6 +282,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   sidebarHidden: [],
   sidebarCounts: true,
   completedSound: true,
+  sidebarName: '',
   quickAddShortcut: 'Control+Space',
   showAppShortcut: null,
   backupIntervalHours: 6,

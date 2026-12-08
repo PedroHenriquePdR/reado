@@ -311,3 +311,49 @@
 .deadline.overdue {
   color: var(--date-overdue);
 }
+
+/* The priority is the circle's color, as the original (plan E63). */
+.checkbox[data-priority] {
+  border-color: var(--priority);
+  background: color-mix(in srgb, var(--priority) 10%, transparent);
+}
+
+.checkbox[data-priority]:hover {
+  color: var(--priority);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Edit, date and comment on hover, before "···" (plan E63). */
+.hoverActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+}
+
+.row:hover .hoverActions {
+  opacity: 1;
+}
+
+.hoverAction {
+  display: flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: var(--text-muted);
+}
+
+.hoverAction:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}

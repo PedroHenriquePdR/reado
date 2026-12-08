@@ -131,7 +131,10 @@ export function SearchDialog(): React.JSX.Element | null {
         title: item,
         run: () => setQuery(item)
       }))
-      return [...recent, ...commands.map((command) => commandEntry(command))]
+      // As the original (plan E64): what was seen, then navigation, then actions.
+      const rank = (command: PaletteCommand): number => (command.section === 'navigation' ? 0 : command.section === 'actions' ? 1 : 2)
+      const ordered = [...commands].sort((a, b) => rank(a) - rank(b))
+      return [...recent, ...ordered.map((command) => commandEntry(command))]
     }
 
     const taskEntry = (item: Task, subtitle: string): Entry => ({

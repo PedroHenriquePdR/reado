@@ -173,3 +173,21 @@
   background: var(--bg-hover);
   color: var(--text);
 }
+
+/* "Repetir" at the foot, as the original's (plan E61). */
+.repeatButton {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 10px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.repeatButton:hover {
+  background: var(--bg-hover);
+}

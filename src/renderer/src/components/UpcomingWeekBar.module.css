@@ -1,6 +1,11 @@
 /* "Em breve": the month, "‹ Hoje ›" and the week strip (plan E59). */
 .bar {
+  position: sticky;
+  z-index: 3;
+  top: 0;
   margin: 6px 0 14px;
+  padding-top: 6px;
+  background: var(--bg-surface);
 }
 
 .row {
@@ -173,4 +178,9 @@
   background: var(--accent-solid, #dc4c3e);
   color: var(--accent-contrast, #fff);
   font-weight: 700;
+}
+
+.day[data-selected] {
+  color: var(--text);
+  font-weight: 600;
 }

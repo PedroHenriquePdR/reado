@@ -417,3 +417,29 @@
   background: var(--bg-hover);
   color: var(--text);
 }
+
+/* The top button, as the original's profile button (plan E66). */
+.profileButton {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 6px 0 2px;
+  margin-right: auto;
+  border-radius: 6px;
+  color: var(--text);
+}
+
+.profileButton:hover,
+.profileButton[aria-expanded='true'] {
+  background: var(--bg-hover);
+}
+
+.profileButton .brandName {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

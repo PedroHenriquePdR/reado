@@ -8,6 +8,8 @@ import styles from './UpcomingWeekBar.module.css'
 
 interface UpcomingWeekBarProps {
   todayKey: string
+  /** The day at the top of the list: the strip's badge (plan E65). */
+  selectedDay: string
   /** First day of the week shown in the strip. */
   weekStart: string
   startOfWeek: 'monday' | 'sunday'
@@ -23,7 +25,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
  * small calendar to jump to a day), "‹ Hoje ›" a week at a time, and the
  * seven days of the week, today with a badge.
  */
-export function UpcomingWeekBar({ todayKey, weekStart, startOfWeek, onWeek, onDay }: UpcomingWeekBarProps): React.JSX.Element {
+export function UpcomingWeekBar({ todayKey, selectedDay, weekStart, startOfWeek, onWeek, onDay }: UpcomingWeekBarProps): React.JSX.Element {
   const t = useT()
   const [monthOpen, setMonthOpen] = useState(false)
   const monthRef = useRef<HTMLButtonElement>(null)
@@ -40,7 +42,7 @@ export function UpcomingWeekBar({ todayKey, weekStart, startOfWeek, onWeek, onDa
   }
 
   return (
-    <div className={styles.bar}>
+    <div className={styles.bar} data-upcoming-bar="">
       <div className={styles.row}>
         <button
           ref={monthRef}
@@ -89,6 +91,7 @@ export function UpcomingWeekBar({ todayKey, weekStart, startOfWeek, onWeek, onDa
         {days.map((day) => {
           const date = parseDateKey(day)
           const isToday = day === todayKey
+          const isSelected = day === selectedDay
           const name = capitalize(weekdayShort.format(date).replace('.', ''))
           return (
             <button
@@ -96,12 +99,13 @@ export function UpcomingWeekBar({ todayKey, weekStart, startOfWeek, onWeek, onDa
               type="button"
               className={styles.day}
               data-today={isToday || undefined}
+              data-selected={isSelected || undefined}
               disabled={day < todayKey}
               aria-current={isToday ? 'date' : undefined}
               onClick={() => onDay(day)}
             >
               {name}
-              {isToday ? <span className={styles.badge}>{date.getDate()}</span> : <span>{date.getDate()}</span>}
+              {isSelected ? <span className={styles.badge}>{date.getDate()}</span> : <span>{date.getDate()}</span>}
             </button>
           )
         })}

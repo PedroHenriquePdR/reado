@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   DndContext,
   KeyboardSensor,
@@ -41,6 +41,9 @@ import {
   Star,
   Sun,
   Tag,
+  Gift,
+  Printer,
+  TrendingUp,
 } from 'lucide-react'
 import {
   MAX_PROJECT_LEVELS,
@@ -62,6 +65,8 @@ import { useAppStore } from '../store/appStore'
 import { FilterDialog } from './FilterDialog'
 import { InlineNameForm } from './InlineNameForm'
 import { TemplateDialog } from './TemplateDialog'
+import { Menu } from './Menu'
+import { formatDateKey } from '@shared/date'
 import styles from './Sidebar.module.css'
 
 function isView(view: ActiveView, type: ActiveView['type'], id?: string): boolean {
@@ -341,19 +346,15 @@ export function Sidebar(): React.JSX.Element {
   const filters = useAppStore((state) => state.filters)
   const templates = useAppStore((state) => state.templates)
   const activeView = useAppStore((state) => state.activeView)
-  const theme = useAppStore((state) => state.settings.theme)
   const setActiveView = useAppStore((state) => state.setActiveView)
   const openQuickAdd = useAppStore((state) => state.openQuickAdd)
   const openSearch = useAppStore((state) => state.openSearch)
-  const openCommandPalette = useAppStore((state) => state.openCommandPalette)
-  const openPreferences = useAppStore((state) => state.openPreferences)
   const openShortcutsHelp = useAppStore((state) => state.openShortcutsHelp)
   const createProject = useAppStore((state) => state.createProject)
   const createLabel = useAppStore((state) => state.createLabel)
   const reorderProjects = useAppStore((state) => state.reorderProjects)
   const reorderLabels = useAppStore((state) => state.reorderLabels)
   const reorderFilters = useAppStore((state) => state.reorderFilters)
-  const updateSettings = useAppStore((state) => state.updateSettings)
   const now = useClock()
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   const t = useT()
@@ -404,8 +405,6 @@ export function Sidebar(): React.JSX.Element {
 
   const counts = useMemo(() => computeCounts(tasks, now), [tasks, now])
 
-  const resolvedTheme = useResolvedTheme(theme)
-  const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark'
   // Favorites mix projects, filters and labels, each type in its own order
   // (plan E18a).
   const favorites = useMemo(
@@ -556,46 +555,10 @@ export function Sidebar(): React.JSX.Element {
 
   return (
     <aside className={styles.sidebar} data-region="sidebar" hidden={!sidebarOpen}>
+      {/* As the original's profile button (plan E66): the name the user chose
+          and a menu; only "recolher" stays beside it. */}
       <div className={styles.brand}>
-        <div className={styles.logo} aria-hidden="true">
-          <span>✓</span>
-        </div>
-        <div className={styles.brandName}>ReaDo</div>
-        <button
-          className={styles.iconButton}
-          title={t('sidebar.searchTitle')}
-          aria-label={t('sidebar.search')}
-          aria-keyshortcuts="Control+K"
-          onClick={() => openSearch()}
-        >
-          <Search size={15} />
-        </button>
-        <button
-          className={styles.iconButton}
-          title={t('sidebar.paletteTitle')}
-          aria-label={t('sidebar.palette')}
-          aria-keyshortcuts="Control+Shift+P"
-          onClick={openCommandPalette}
-        >
-          <Command size={15} />
-        </button>
-        <button
-          className={styles.iconButton}
-          title={nextTheme === 'dark' ? t('sidebar.darkTheme') : t('sidebar.lightTheme')}
-          aria-label={nextTheme === 'dark' ? t('sidebar.darkTheme') : t('sidebar.lightTheme')}
-          onClick={() => void updateSettings({ theme: nextTheme })}
-        >
-          {resolvedTheme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-        </button>
-        <button
-          className={styles.iconButton}
-          title={t('sidebar.preferencesTitle')}
-          aria-label={t('sidebar.preferences')}
-          aria-keyshortcuts="Control+,"
-          onClick={() => openPreferences()}
-        >
-          <Settings size={15} />
-        </button>
+        <SidebarProfileMenu />
         <button
           className={styles.iconButton}
           title={t('sidebar.toggleTitle')}
@@ -892,5 +855,109 @@ export function Sidebar(): React.JSX.Element {
         onCancel={() => setSelectedTemplate(null)}
       />
     </aside>
+  )
+}
+
+/** The top button and its menu, as the original's profile menu (plan E66). */
+function SidebarProfileMenu(): React.JSX.Element {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const [version, setVersion] = useState<string | null>(null)
+  const ref = useRef<HTMLButtonElement>(null)
+  const name = useAppStore((state) => state.settings.sidebarName) || 'ReaDo'
+  const dailyGoal = useAppStore((state) => state.settings.dailyGoal)
+  const productivity = useAppStore((state) => state.productivity)
+  const loadProductivity = useAppStore((state) => state.loadProductivity)
+  const theme = useAppStore((state) => state.settings.theme)
+  const updateSettings = useAppStore((state) => state.updateSettings)
+  const openPreferences = useAppStore((state) => state.openPreferences)
+  const openCommandPalette = useAppStore((state) => state.openCommandPalette)
+  const setActiveView = useAppStore((state) => state.setActiveView)
+  const resolvedDark = useResolvedTheme(theme) === 'dark'
+  const today = formatDateKey(new Date())
+  const done = productivity?.dayCounts.find((item) => item.day === today)?.count ?? 0
+
+  useEffect(() => {
+    if (!open) return
+    void loadProductivity()
+    void window.rea.updates.status().then((result) => {
+      if (result.ok) setVersion(result.data.currentVersion)
+    })
+  }, [open, loadProductivity])
+
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        className={styles.profileButton}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className={styles.logo} aria-hidden="true">
+          <span>✓</span>
+        </span>
+        <span className={styles.brandName}>{name}</span>
+        <ChevronDown size={14} aria-hidden />
+      </button>
+      <Menu
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={ref}
+        label={name}
+        items={[
+          {
+            id: 'progress',
+            label: t('profileMenu.progress', { name, done, goal: dailyGoal }),
+            icon: <TrendingUp size={14} />,
+            onSelect: () => setActiveView({ type: 'productivity' })
+          },
+          { id: 'separator-1', separator: true },
+          {
+            id: 'settings',
+            label: t('profileMenu.settings'),
+            icon: <Settings size={14} />,
+            hint: 'Ctrl+,',
+            onSelect: () => openPreferences()
+          },
+          {
+            id: 'theme',
+            label: resolvedDark ? t('sidebar.lightTheme') : t('sidebar.darkTheme'),
+            icon: resolvedDark ? <Sun size={14} /> : <Moon size={14} />,
+            onSelect: () => void updateSettings({ theme: resolvedDark ? 'light' : 'dark' })
+          },
+          {
+            id: 'palette',
+            label: t('sidebar.palette'),
+            icon: <Command size={14} />,
+            hint: 'Ctrl+Shift+P',
+            onSelect: openCommandPalette
+          },
+          { id: 'separator-2', separator: true },
+          {
+            id: 'reports',
+            label: t('sidebar.reports'),
+            icon: <Activity size={14} />,
+            onSelect: () => setActiveView({ type: 'activity' })
+          },
+          {
+            id: 'print',
+            label: t('profileMenu.print'),
+            icon: <Printer size={14} />,
+            hint: 'Ctrl+P',
+            onSelect: () => window.print()
+          },
+          {
+            id: 'whatsNew',
+            label: t('profileMenu.whatsNew'),
+            icon: <Gift size={14} />,
+            onSelect: () => void window.rea.updates.openRelease()
+          },
+          { id: 'separator-3', separator: true },
+          { id: 'version', label: t('profileMenu.version', { version: version ?? '…' }), disabled: true }
+        ]}
+      />
+    </>
   )
 }

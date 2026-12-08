@@ -744,3 +744,20 @@
   min-height: 100%;
   flex-direction: column;
 }
+
+/* The empty view's button is the original's red one (plan E64). */
+.emptyButton {
+  border-color: var(--accent-solid, #dc4c3e);
+  background: var(--accent-solid, #dc4c3e);
+  color: var(--accent-contrast, #fff);
+}
+
+.emptyButton:hover {
+  background: var(--accent-solid-hover, var(--accent-solid, #c53727));
+  color: var(--accent-contrast, #fff);
+}
+
+/* Where more days load in "Em breve" (plan E65). */
+.upcomingMore {
+  height: 1px;
+}

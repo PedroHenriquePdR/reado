@@ -108,3 +108,20 @@ html[data-theme='dark'] .overlay {
   color: var(--text-muted);
   font-size: 12.5px;
 }
+
+/* As a popover by the task panel's project field (plan E61). */
+.popover {
+  display: flex;
+  width: 300px;
+  max-height: 360px;
+  flex-direction: column;
+  padding-top: 8px;
+}
+
+.popover .search {
+  margin: 0 8px 6px;
+}
+
+.popover .list {
+  overflow-y: auto;
+}

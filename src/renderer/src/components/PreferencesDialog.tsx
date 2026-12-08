@@ -372,6 +372,17 @@ export function PreferencesDialog(): React.JSX.Element | null {
             <div className={styles.paneBody} data-preferences-section={section}>
               {section === 'general' ? (
                 <>
+                  {/* The name on the sidebar's top button (plan E66). */}
+                  <label className={styles.row}>
+                    <span className={styles.rowLabel}>{t('preferences.general.sidebarName')}</span>
+                    <input
+                      className={styles.select}
+                      value={draft.sidebarName}
+                      maxLength={40}
+                      placeholder={t('preferences.general.sidebarNamePlaceholder')}
+                      onChange={(event) => patch({ sidebarName: event.target.value })}
+                    />
+                  </label>
                   {/* The original's first general setting (plan E27c2). */}
                   <label className={styles.row}>
                     <span className={styles.rowLabel}>{t('preferences.general.language')}</span>

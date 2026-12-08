@@ -253,11 +253,10 @@ export async function openTaskMenu(page: Page, content: string): Promise<Locator
   return menu
 }
 
-/** Task menu › Agendar › `option` (e.g. /^Amanhã/). */
+/** Task menu › the date row › `option` (e.g. /^Amanhã/), as the original (E64). */
 export async function schedule(page: Page, content: string, option: string | RegExp): Promise<void> {
   const menu = await openTaskMenu(page, content)
-  await menu.getByRole('menuitem', { name: 'Agendar' }).click()
-  await page.getByRole('menu', { name: 'Agendar' }).getByRole('menuitem', { name: option }).click()
+  await menu.getByRole('menuitem', { name: option }).click()
   await expect(menu).toBeHidden()
 }
 
@@ -289,7 +288,9 @@ export async function setLayout(page: Page, name: 'Lista' | 'Painel' | 'Calendá
  * applied at once, no Save). Returns the dialog.
  */
 export async function openPreferences(page: Page, section?: string): Promise<Locator> {
-  await page.getByRole('button', { name: 'Preferências' }).click()
+  // E66: settings live in the top button's menu, as the original.
+  await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
+  await page.getByRole('menuitem', { name: 'Configurações' }).click()
   const preferences = page.getByRole('dialog', { name: 'Preferências' })
   await expect(preferences).toBeVisible()
   if (section) {

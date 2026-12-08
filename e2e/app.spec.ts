@@ -266,7 +266,7 @@ test.describe('ReaDo empacotado', () => {
       await panel.getByRole('button', { name: 'Anexar arquivo' }).click()
       await expect(panel.getByText('nota-e2e.txt', { exact: true })).toBeVisible()
       await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Veja o anexo')
-      await panel.getByRole('button', { name: 'Enviar comentário' }).click()
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
       await expect(panel.getByText('Veja o anexo', { exact: true })).toBeVisible()
       await expect(panel.getByText('nota-e2e.txt', { exact: true })).toBeVisible()
 
@@ -370,9 +370,12 @@ test.describe('ReaDo empacotado', () => {
       await createLabel(page, 'etiqueta-existente')
 
       const panel = await openPanel(page, 'Tarefa atual')
-      const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      // E61: "Etiquetas +" opens the search, as the original.
+      await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
+      const labelInput = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-existente')
       await labelInput.press('Enter')
+      await page.keyboard.press('Escape')
       await panel.getByRole('button', { name: 'Fechar detalhes' }).click()
 
       await page.evaluate(async () => {
@@ -537,9 +540,10 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       await addTask(page, 'Consulta E2E')
       const panel = await openPanel(page, 'Consulta E2E')
-      const trigger = panel.getByRole('button', { name: /^Vencimento:/ })
+      // E61: an empty date is the label with "+"; a set one, the value.
+      const trigger = panel.getByRole('button', { name: /^Data:/ })
       const picker = page.getByRole('dialog', { name: 'Escolher data' })
-      await expect(trigger).toHaveText('Sem data')
+      await expect(trigger).toHaveText('Data')
 
       await trigger.click()
       await picker.getByLabel('Digite a data').fill('amanhã 15h')
@@ -565,7 +569,7 @@ test.describe('ReaDo empacotado', () => {
       await picker.getByLabel('Digite a data').fill('sem data')
       await expect(picker.getByText('Remove a data')).toBeVisible()
       await page.keyboard.press('Enter')
-      await expect(trigger).toHaveText('Sem data')
+      await expect(trigger).toHaveText('Data')
     } finally {
       await closeApp(handle)
     }
@@ -655,7 +659,9 @@ test.describe('ReaDo empacotado', () => {
 
       // Copiar link (E11d).
       await openTaskMenu(page, 'Menu E2E')
-      await menu.getByRole('menuitem', { name: 'Copiar link' }).click()
+      // E64: the link and the text are under "Conteúdo", as the original.
+      await menu.getByRole('menuitem', { name: 'Conteúdo' }).click()
+      await page.getByRole('menu', { name: 'Conteúdo' }).getByRole('menuitem', { name: 'Copiar link' }).click()
       const id = await row.getAttribute('data-task-id')
       await expect
         .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()))
@@ -727,9 +733,10 @@ test.describe('ReaDo empacotado', () => {
       await expect(group('today')).toContainText('Atrasada E2E')
 
       // Em breve: "Hoje" on top (E23f; no overdue left after the reschedule
-      // above) + 14 days in a row = 15 groups; add on an empty day (E23b).
+      // above) + the first 4 weeks (27 days, E65; more load on scroll) = 28
+      // groups; add on an empty day (E23b).
       await nav.getByRole('button', { name: /^Em breve/ }).click()
-      await expect(page.locator('[data-group]')).toHaveCount(15)
+      await expect(page.locator('[data-group]')).toHaveCount(28)
       const empty = group(dayKey(3))
       await empty.getByRole('button', { name: /Adicionar tarefa/ }).click()
       await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('No dia vazio E2E')
@@ -777,18 +784,27 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
-      const repeat = panel.getByRole('button', { name: /^Repetir:/ })
+      // E61: the repetition lives in the date, as the original: "Repetir"
+      // at the foot of the date picker; the date's title says the rule.
+      const due = panel.getByRole('button', { name: /^Data:/ })
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
       const editor = page.getByRole('dialog', { name: 'Repetir' })
+      const repeat = {
+        click: async (): Promise<void> => {
+          await due.click()
+          await picker.getByRole('button').last().click()
+        }
+      }
 
       // An invalid stored rule is shown as such (E8f).
       await page.getByText('Regra quebrada', { exact: true }).click()
-      await expect(repeat).toHaveText('Recorrência inválida')
+      await expect(panel.getByText('Recorrência inválida')).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()
 
       await addTask(page, 'Academia E2E')
       await page.getByText('Academia E2E', { exact: true }).click()
-      await expect(repeat).toHaveText('Não repete')
+      await expect(due).not.toHaveAttribute('title')
 
       // Weekly on Monday and Wednesday.
       await repeat.click()
@@ -801,8 +817,8 @@ test.describe('ReaDo empacotado', () => {
       await expect(editor).toContainText('Toda semana: seg, qua')
       await editor.getByRole('button', { name: 'Aplicar' }).click()
       await expect(editor).toBeHidden()
-      await expect(repeat).toHaveText('Toda semana: seg, qua')
-      await expect(panel.getByRole('button', { name: /^Vencimento:/ })).not.toHaveText('Sem data')
+      await expect(due).toHaveAttribute('title', 'Toda semana: seg, qua')
+      await expect(due).not.toHaveText('Data')
 
       // Monthly on the second Tuesday; Esc closes only the editor.
       await repeat.click()
@@ -814,7 +830,7 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Escape')
       await expect(editor).toBeHidden()
       await expect(panel).toBeVisible()
-      await expect(repeat).toHaveText('Toda semana: seg, qua')
+      await expect(due).toHaveAttribute('title', 'Toda semana: seg, qua')
 
       await repeat.click()
       await editor.getByLabel('Frequência').selectOption('monthly')
@@ -822,11 +838,11 @@ test.describe('ReaDo empacotado', () => {
       await editor.getByLabel('Qual').selectOption('2')
       await editor.getByLabel('Dia da semana').selectOption('TU')
       await editor.getByRole('button', { name: 'Aplicar' }).click()
-      await expect(repeat).toHaveText('Todo mês, na segunda terça-feira')
+      await expect(due).toHaveAttribute('title', 'Todo mês, na segunda terça-feira')
 
       await repeat.click()
       await editor.getByRole('button', { name: 'Não repetir' }).click()
-      await expect(repeat).toHaveText('Não repete')
+      await expect(due).not.toHaveAttribute('title')
     } finally {
       await closeApp(handle)
     }
@@ -1040,8 +1056,11 @@ test.describe('ReaDo empacotado', () => {
 
       await addTask(page, 'Tomar remédio E2E')
       const panel = await openPanel(page, 'Tomar remédio E2E')
-      await panel.getByLabel('Data do lembrete').fill(await minutesAgo(1))
-      await panel.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      // E61: "Lembretes +" opens the form in a popover, as the original.
+      await panel.getByRole('button', { name: 'Lembretes', exact: true }).click()
+      await page.getByLabel('Data do lembrete').fill(await minutesAgo(1))
+      await page.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      await page.keyboard.press('Escape')
       // Goes off at once (not at the next 30 s tick) and the open panel hears it.
       await expect(panel.getByText('já passou')).toBeVisible()
       expect(await shown()).toEqual(['Tomar remédio E2E | Lembrete de tarefa'])
@@ -1053,8 +1072,10 @@ test.describe('ReaDo empacotado', () => {
         }).rea
         await rea.settings.update({ patch: { notifications: false } })
       })
-      await panel.getByLabel('Data do lembrete').fill(await minutesAgo(2))
-      await panel.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      await panel.getByRole('button', { name: 'Lembretes', exact: true }).click()
+      await page.getByLabel('Data do lembrete').fill(await minutesAgo(2))
+      await page.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      await page.keyboard.press('Escape')
       await expect(panel.getByText('já passou')).toHaveCount(2)
       expect(await shown()).toHaveLength(1)
     } finally {
@@ -1578,9 +1599,12 @@ test.describe('ReaDo empacotado', () => {
       await createLabel(page, 'etiqueta-excluir')
 
       const panel = await openPanel(page, 'Tarefa com etiqueta E2E')
-      const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      // E61: "Etiquetas +" opens the search, as the original.
+      await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
+      const labelInput = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-excluir')
       await labelInput.press('Enter')
+      await page.keyboard.press('Escape')
       await expect(panel.getByText('etiqueta-excluir', { exact: true })).toBeVisible()
       await panel.getByRole('button', { name: 'Fechar detalhes' }).click()
 
@@ -1623,9 +1647,12 @@ test.describe('ReaDo empacotado', () => {
       await createLabel(page, 'etiqueta-outra')
 
       const panel = await openPanel(page, 'Tarefa vinculada E2E')
-      const labelInput = panel.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      // E61: "Etiquetas +" opens the search, as the original.
+      await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
+      const labelInput = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-vinculo')
       await labelInput.press('Enter')
+      await page.keyboard.press('Escape')
       await expect(panel.getByText('etiqueta-vinculo', { exact: true })).toBeVisible()
       await panel.getByRole('button', { name: 'Fechar detalhes' }).click()
 
@@ -2092,19 +2119,22 @@ test.describe('ReaDo empacotado', () => {
     try {
       const { page } = handle
       let panel = await openPanel(page, 'Reunião com hora E2E')
-      await panel.getByRole('button', { name: 'Antes da tarefa' }).click()
-      await expect(panel.getByRole('button', { name: 'Antes da tarefa' })).toHaveAttribute('aria-pressed', 'true')
-      await expect(panel.getByRole('combobox', { name: 'Antecedência' })).toHaveValue('30')
-      await panel.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      await panel.getByRole('button', { name: 'Lembretes', exact: true }).click()
+      await page.getByRole('button', { name: 'Antes da tarefa' }).click()
+      await expect(page.getByRole('button', { name: 'Antes da tarefa' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('combobox', { name: 'Antecedência' })).toHaveValue('30')
+      await page.getByRole('button', { name: 'Adicionar lembrete' }).click()
+      await page.keyboard.press('Escape')
       // The list item (the select has an option with the same text); its title is the real time.
       await expect(panel.locator('span[title]', { hasText: '30 min antes' })).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()
 
       panel = await openPanel(page, 'Dia inteiro E2E')
-      await panel.getByRole('button', { name: 'Antes da tarefa' }).click()
-      await expect(panel.getByText('Dê uma hora à tarefa para lembrar antes dela')).toBeVisible()
-      await expect(panel.getByRole('combobox', { name: 'Antecedência' })).toHaveCount(0)
+      await panel.getByRole('button', { name: 'Lembretes', exact: true }).click()
+      await page.getByRole('button', { name: 'Antes da tarefa' }).click()
+      await expect(page.getByText('Dê uma hora à tarefa para lembrar antes dela')).toBeVisible()
+      await expect(page.getByRole('combobox', { name: 'Antecedência' })).toHaveCount(0)
     } finally {
       await closeApp(handle)
     }
@@ -2307,7 +2337,9 @@ test.describe('ReaDo empacotado', () => {
 
       // Copy as text: title and description.
       const menu = await openTaskMenu(page, 'Pagar conta E2E')
-      await menu.getByRole('menuitem', { name: 'Copiar como texto' }).click()
+      // E64: the link and the text are under "Conteúdo", as the original.
+      await menu.getByRole('menuitem', { name: 'Conteúdo' }).click()
+      await page.getByRole('menu', { name: 'Conteúdo' }).getByRole('menuitem', { name: 'Copiar como texto' }).click()
       await expect.poll(clipboard).toBe('Pagar conta E2E\n\nBoleto no e-mail')
 
       // Shift+Ctrl+C on the focused row copies its link.
@@ -2477,32 +2509,54 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       await addTask(page, 'Tarefa com comentário E2E')
       const panel = await openPanel(page, 'Tarefa com comentário E2E')
+      // E63: the comment field opens from its "Comentar" pill, as the original.
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
       const composer = panel.getByRole('textbox', { name: 'Adicionar comentário' })
       await composer.fill('Primeira versão E2E')
       await composer.press('Enter')
       await expect(panel.getByText('Primeira versão E2E')).toBeVisible()
 
-      // Edit: Ctrl+Enter saves and marks it edited.
-      await panel.getByRole('button', { name: 'Editar comentário' }).click()
+      // E63, as the original: "···" → Editar opens a box with "Cancelar" and
+      // "Atualizar"; "Atualizar" saves and marks it edited.
+      const openCommentMenu = async (): Promise<void> => {
+        await panel.locator('article').first().hover()
+        await panel.getByRole('button', { name: 'Mais ações do comentário' }).click()
+      }
+      await openCommentMenu()
+      await page.getByRole('menuitem', { name: 'Editar comentário' }).click()
       const editor = panel.getByRole('textbox', { name: 'Texto do comentário' })
       await editor.fill('Segunda versão E2E')
-      await editor.press('Control+Enter')
+      await panel.getByRole('button', { name: 'Atualizar' }).click()
       await expect(panel.getByText('Segunda versão E2E')).toBeVisible()
       await expect(panel.getByText('(editado)')).toBeVisible()
 
-      // Esc discards only the edit; the panel stays open.
-      await panel.getByRole('button', { name: 'Editar comentário' }).click()
-      await panel.getByRole('textbox', { name: 'Texto do comentário' }).fill('Descartada E2E')
+      // Ctrl+Enter also saves.
+      await openCommentMenu()
+      await page.getByRole('menuitem', { name: 'Editar comentário' }).click()
+      await editor.fill('Terceira versão E2E')
+      await editor.press('Control+Enter')
+      await expect(panel.getByText('Terceira versão E2E')).toBeVisible()
+
+      // "Cancelar" and Esc give up the edit; the panel stays open.
+      await openCommentMenu()
+      await page.getByRole('menuitem', { name: 'Editar comentário' }).click()
+      await editor.fill('Descartada E2E')
+      await panel.locator('article').first().getByRole('button', { name: 'Cancelar', exact: true }).click()
+      await expect(panel.getByText('Descartada E2E')).toHaveCount(0)
+      await openCommentMenu()
+      await page.getByRole('menuitem', { name: 'Editar comentário' }).click()
+      await editor.fill('Descartada E2E')
       await page.keyboard.press('Escape')
       await expect(panel).toBeVisible()
-      await expect(panel.getByText('Segunda versão E2E')).toBeVisible()
+      await expect(panel.getByText('Terceira versão E2E')).toBeVisible()
       await expect(panel.getByText('Descartada E2E')).toHaveCount(0)
 
-      // Delete (no attachment: no confirmation) and undo from the toast.
-      await panel.getByRole('button', { name: 'Excluir comentário' }).click()
-      await expect(panel.getByText('Segunda versão E2E')).toBeHidden()
+      // Delete from "···" (no attachment: no confirmation) and undo from the toast.
+      await openCommentMenu()
+      await page.getByRole('menuitem', { name: 'Excluir comentário' }).click()
+      await expect(panel.getByText('Terceira versão E2E')).toBeHidden()
       await page.getByRole('button', { name: 'Desfazer: Comentário excluído' }).click()
-      await expect(panel.getByText('Segunda versão E2E')).toBeVisible()
+      await expect(panel.getByText('Terceira versão E2E')).toBeVisible()
     } finally {
       await closeApp(handle)
     }
@@ -2588,11 +2642,13 @@ test.describe('ReaDo empacotado', () => {
       await addTask(page, 'Com imagem E2E')
       const panel = await openPanel(page, 'Com imagem E2E')
       await putImage()
+      // E63: the comment field opens from its "Comentar" pill, as the original.
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
       const composer = panel.getByRole('textbox', { name: 'Adicionar comentário' })
       await composer.focus()
       await page.keyboard.press('Control+V')
       await expect(panel.getByText(/^imagem-colada-.*\.png$/)).toBeVisible()
-      await panel.getByRole('button', { name: 'Enviar comentário' }).click()
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
       await expect(panel.getByRole('button', { name: /imagem-colada-.*\.png/ })).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()
@@ -3672,7 +3728,8 @@ test.describe('ReaDo empacotado', () => {
       await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
       await expect(quickAdd).toBeHidden()
       const panel = await openPanel(page, 'Água E2E')
-      await expect(panel.getByText('A cada 3 horas')).toBeVisible()
+      // E61: the rule is the date's title, as the repetition lives in the date.
+      await expect(panel.getByRole('button', { name: /^Data:/ })).toHaveAttribute('title', 'A cada 3 horas')
     } finally {
       await closeApp(handle)
     }
@@ -4142,7 +4199,9 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /^Upcoming/ }).click()
       await expect(page.getByText(/^[A-Z][a-z]{2} \d{1,2} · Today · [A-Z][a-z]+day$/).first()).toBeVisible()
       // And back, from the button now called "Preferences".
-      await page.getByRole('button', { name: 'Preferences', exact: true }).click()
+      // E66: settings are in the top button's menu.
+      await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
+      await page.getByRole('menuitem', { name: 'Settings' }).click()
       await page.getByRole('combobox', { name: 'Language' }).selectOption('pt-BR')
       await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')
     } finally {
@@ -4192,7 +4251,9 @@ test.describe('ReaDo empacotado', () => {
       await expect(page.getByRole('dialog', { name: 'Add task' })).toBeVisible()
       await check('quick add')
       await page.keyboard.press('Escape')
-      await page.getByRole('button', { name: 'Preferences', exact: true }).click()
+      // E66: settings are in the top button's menu.
+      await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
+      await page.getByRole('menuitem', { name: 'Settings' }).click()
       const preferences = page.getByRole('dialog', { name: 'Preferences' })
       for (const section of ['General', 'Desktop', 'Theme', 'Sidebar', 'Productivity', 'Reminders', 'Notifications', 'Backups', 'Updates']) {
         await preferences.getByRole('navigation').getByRole('button', { name: section, exact: true }).click()
@@ -4530,7 +4591,7 @@ test.describe('ReaDo empacotado', () => {
       // Attachments open inside the app: the image whole, the text read.
       await panel.getByRole('button', { name: 'Anexar arquivo' }).click()
       await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Com anexos E60')
-      await panel.getByRole('button', { name: 'Enviar comentário' }).click()
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
       await panel.getByRole('button', { name: 'Abrir o anexo quadro-e60.png' }).click()
       const viewer = page.getByRole('dialog', { name: 'quadro-e60.png' })
       await expect(viewer.getByRole('img', { name: 'quadro-e60.png' })).toBeVisible()
@@ -4547,6 +4608,174 @@ test.describe('ReaDo empacotado', () => {
       await expect(textViewer.getByText('Linha um do anexo E60')).toBeVisible()
       await textViewer.getByRole('button', { name: 'Fechar o anexo' }).click()
       await expect(textViewer).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('coluna direita do painel como no original: valor ou "+", projeto, prioridade e etiquetas em popovers (E61)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Destino E61')
+      await createLabel(page, 'casa-e61')
+      await addTask(page, 'Campos E61')
+      const panel = await openPanel(page, 'Campos E61')
+      // Empty fields are the label with "+"; no select boxes left.
+      await expect(panel.getByRole('button', { name: 'Prazo: Sem prazo' })).toHaveText('Prazo')
+      for (const name of ['Etiquetas', 'Lembretes']) {
+        await expect(panel.getByRole('button', { name, exact: true })).toBeVisible()
+      }
+      await expect(panel.getByRole('button', { name: /^Data:/ })).toHaveText('Data')
+      await expect(panel.locator('aside select')).toHaveCount(0)
+
+      // Project: the search popover, as the original.
+      await panel.getByRole('button', { name: 'Projeto: Entrada' }).click()
+      await page.getByRole('combobox', { name: 'Digite o nome de um projeto' }).fill('Destino')
+      await page.keyboard.press('Enter')
+      await expect(panel.getByRole('button', { name: 'Projeto: Destino E61' })).toBeVisible()
+
+      // Priority: a menu with the four flags.
+      await panel.getByRole('button', { name: 'Prioridade: P4' }).click()
+      await page.getByRole('menuitem', { name: 'Prioridade 1' }).click()
+      await expect(panel.getByRole('button', { name: 'Prioridade: P1' })).toBeVisible()
+
+      // Labels: tick one in the list.
+      await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
+      await page.getByRole('checkbox', { name: 'casa-e61' }).check()
+      await page.keyboard.press('Escape')
+      await expect(panel.getByRole('button', { name: 'Remover etiqueta casa-e61' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('linhas e comentar como no original: prioridade na cor do círculo, ações ao passar o mouse, pílula "Comentar" (E63)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Urgente E63 p1')
+      await quickAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(quickAdd).toBeHidden()
+      const row = page.locator('[data-task-id]').filter({ hasText: 'Urgente E63' })
+      // The priority is the circle's color; still said to screen readers.
+      await expect(row.getByRole('button', { name: 'Concluir tarefa' })).toHaveAttribute('data-priority', '1')
+      await expect(row.getByRole('img', { name: 'Prioridade 1' })).toHaveCount(1)
+
+      // On hover: edit, date, comment.
+      await row.hover()
+      await row.getByRole('button', { name: 'Comentários da tarefa' }).click()
+      const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      // "c" / the comment action opens the box straight away.
+      await expect(panel.getByRole('textbox', { name: 'Adicionar comentário' })).toBeFocused()
+      await panel.getByRole('button', { name: 'Cancelar', exact: true }).click()
+      await expect(panel.getByRole('textbox', { name: 'Adicionar comentário' })).toHaveCount(0)
+      // Closed, it is the "Comentar" pill.
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
+      await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Primeiro E63')
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
+      await expect(panel.getByText('Primeiro E63', { exact: true })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+
+      await row.hover()
+      await row.getByRole('button', { name: 'Agendar' }).click()
+      await expect(page.getByRole('dialog', { name: 'Escolher data' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await row.hover()
+      await row.getByRole('button', { name: 'Editar tarefa' }).click()
+      await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toBeFocused()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('rodada de comparação: lista vazia, busca e menu da tarefa como no original (E64)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      // An empty view: only its red "Adicionar tarefa" button, no extra row.
+      await page.getByRole('navigation').getByRole('button', { name: /^Hoje/ }).click()
+      await expect(page.getByRole('main').getByRole('button', { name: 'Adicionar tarefa', exact: true })).toHaveCount(2)
+
+      // Search: "Procurar…", navigation first, shortcuts as "G depois I".
+      await page.getByRole('navigation').getByRole('button', { name: 'Buscar' }).click()
+      const search = page.getByRole('dialog', { name: 'Buscar' })
+      await expect(search.getByPlaceholder('Procurar ou digitar um comando…')).toBeVisible()
+      await expect(search.getByText('Navegação', { exact: true })).toBeVisible()
+      await expect(search.getByText('G depois I', { exact: true })).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      // The task menu in the original's order, with the date and priority rows.
+      await addTask(page, 'Menu E64')
+      const menu = await openTaskMenu(page, 'Menu E64')
+      const names = await menu.getByRole('menuitem').evaluateAll((items) =>
+        items.map((item) => item.getAttribute('aria-label') ?? item.textContent?.trim() ?? '')
+      )
+      expect(names.slice(0, 2).map((name) => name.replace(/Ctrl\+E$/, ''))).toEqual(['Editar', 'Ir para projeto'])
+      expect(names.some((name) => name.startsWith('Amanhã'))).toBe(true)
+      await menu.getByRole('menuitem', { name: 'Prioridade 1' }).click()
+      await expect(page.locator('[data-task-id]').filter({ hasText: 'Menu E64' }).getByRole('button', { name: 'Concluir tarefa' })).toHaveAttribute('data-priority', '1')
+      const again = await openTaskMenu(page, 'Menu E64')
+      await again.getByRole('menuitem', { name: 'Conteúdo' }).click()
+      await expect(page.getByRole('menu', { name: 'Conteúdo' }).getByRole('menuitem', { name: 'Copiar link' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('Em breve contínuo como no original: dias sem fim, faixa fixa que acompanha a rolagem (E65)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.getByRole('navigation').getByRole('button', { name: /^Em breve/ }).click()
+      const main = page.getByRole('main')
+      const strip = main.getByRole('group', { name: 'Dias da semana' })
+      const before = await page.locator('[data-group]').count()
+      await page.mouse.move(800, 500)
+      for (let i = 0; i < 6; i += 1) {
+        await page.mouse.wheel(0, 1200)
+        await page.waitForTimeout(150)
+      }
+      // More days loaded, and the strip still in view (sticky).
+      await expect.poll(() => page.locator('[data-group]').count()).toBeGreaterThan(before)
+      await expect(strip).toBeInViewport()
+      // The badge follows the day at the top of the list, not today.
+      await expect(strip.locator('[data-selected]')).toHaveCount(1)
+      await expect(strip.locator('[aria-current="date"]')).toHaveCount(0)
+      // "Hoje" goes back to the top.
+      await main.getByRole('group', { name: 'Navegar pelas semanas' }).getByRole('button', { name: 'Hoje' }).click()
+      await expect(strip.locator('[aria-current="date"]')).toHaveCount(1)
+      await expect(main.locator('[data-group="today"]')).toBeInViewport()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('topo da barra lateral como no original: botão com nome e o menu do perfil (E66)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const sidebar = page.getByRole('complementary')
+      const top = sidebar.getByRole('button', { name: /ReaDo/ }).first()
+      await top.click()
+      const menu = page.getByRole('menu', { name: 'ReaDo' })
+      const items = await menu.getByRole('menuitem').allTextContents()
+      expect(items[0]).toMatch(/^ReaDo · 0\/5 tarefas/)
+      for (const name of ['Configurações', 'Usar tema escuro', 'Paleta de comandos', 'Relatórios', 'Imprimir', 'Novidades']) {
+        expect(items.some((item) => item.startsWith(name))).toBe(true)
+      }
+      await expect(menu.getByRole('menuitem', { name: /^ReaDo \d/ })).toHaveAttribute('aria-disabled', 'true')
+      await page.getByRole('menuitem', { name: 'Relatórios' }).click()
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toContainText('Relatórios')
+
+      // The name comes from the preferences.
+      const preferences = await openPreferences(page, 'Geral')
+      await preferences.getByRole('textbox', { name: 'Nome no topo da barra lateral' }).fill('Casa')
+      await page.keyboard.press('Escape')
+      await expect(sidebar.getByRole('button', { name: 'Casa' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

@@ -4,6 +4,54 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.14.0] — 2026-12-07
+
+### Topo da barra lateral como no Todoist (E66)
+
+- **No topo da barra lateral fica um botão com um nome e ▾,** como o do perfil no Todoist. O nome se escolhe em Preferências → Geral; o padrão é "ReaDo".
+- **O menu desse botão traz:**
+  - o progresso do dia;
+  - Configurações, o tema, a paleta de comandos;
+  - Relatórios, Imprimir, Novidades;
+  - a versão.
+- Os ícones do topo saíram. A busca continua em "Buscar", e o recolher continua ao lado do botão.
+
+### Em breve contínuo como no Todoist (E65)
+
+- **O Em breve não para mais em 14 dias:** os dias continuam à medida que se rola, com o ano quando é outro.
+- **A barra com o mês, "‹ Hoje ›" e a faixa da semana fica fixa no topo,** e a faixa marca o dia que está no alto da lista.
+- Dias vazios não mostram mais "0".
+
+### Rodada de comparação com o Todoist (E64)
+
+- **Menu da tarefa na ordem do Todoist:** Editar e Ir para projeto no topo; a **data** e a **prioridade** como filas de ícones; Prazo, Lembretes, Mover para…, Duplicar e **Conteúdo ›** (copiar link ou texto).
+- **Buscar:** "Procurar ou digitar um comando…", com o que foi visto recentemente e a navegação primeiro, e atalhos como "G depois I".
+- **Lista vazia:** um só botão vermelho "Adicionar tarefa".
+- **Painel:** ao rolar, o topo mostra a tarefa e onde ela está.
+
+### Comentar, editar comentários e ações nas linhas como no Todoist (E63)
+
+- **Editar um comentário ficou como no Todoist:** "···" no comentário → Editar abre uma caixa com o texto, "Cancelar" e **"Atualizar"**. Antes, não havia botões, e só dava para salvar com Ctrl+Enter.
+- O "···" do comentário também tem "Copiar texto" e "Excluir comentário".
+- **"Comentar"** é uma pílula que abre a caixa com "Cancelar" e "Comentar"; sem comentários, a seção não aparece.
+- **Nas linhas,** a prioridade é a cor do círculo de concluir, como no Todoist. Ao passar o mouse aparecem "Editar tarefa", "Agendar" e "Comentários da tarefa".
+
+### Datas nas linhas como no Todoist (E62)
+
+- As tarefas mostram a data como no Todoist:
+  - "Hoje", "Amanhã", "Ontem";
+  - o dia da semana nos próximos 7 dias;
+  - depois "dez 20", com o ano quando é outro ("fev 23 2024").
+
+### Coluna direita do painel como no Todoist (E61)
+
+- Cada campo mostra **o valor**, ou **o nome com "+"** quando está vazio, como no Todoist. As caixas de seleção e os botões saíram.
+- **Projeto** abre uma busca com os projetos e as seções.
+- **Prioridade** abre um menu com as quatro bandeiras.
+- **Etiquetas** abre uma lista para marcar, com busca.
+- **Lembretes** abre o formulário num quadro, com "Adicionar lembrete".
+- **Repetir** fica no rodapé do seletor de data, como no Todoist, e a repetição aparece no campo Data com o ícone ⟳.
+
 ## [0.13.0] — 2026-12-07
 
 ### Anexos e subtarefas abrem como no Todoist (E60)

@@ -27,6 +27,15 @@ export interface MenuEntry {
   onSelect?: () => void
   /** Submenu. */
   items?: MenuEntry[]
+  /** A group's title with its shortcut, as the original's "Data T" (plan E64). */
+  heading?: boolean
+  /**
+   * An icon-only item; those in a row sit side by side, as the original's
+   * date and priority rows (plan E64). The label is its accessible name.
+   */
+  compact?: boolean
+  /** The current choice in a row (e.g. the task's priority). */
+  current?: boolean
 }
 
 interface MenuProps {
@@ -232,6 +241,35 @@ function MenuList({
         {items.map((entry, index) =>
           entry.separator ? (
             <div key={entry.id} role="separator" className={styles.divider} />
+          ) : entry.heading ? (
+            <div key={entry.id} role="presentation" className={styles.heading}>
+              <span>{entry.label}</span>
+              {entry.hint ? <span className={styles.hint}>{entry.hint}</span> : null}
+            </div>
+          ) : entry.compact ? (
+            // Consecutive compact items share one row (wrapped by CSS grid flow).
+            <button
+              key={entry.id}
+              ref={(element) => {
+                itemRefs.current[index] = element
+              }}
+              type="button"
+              role="menuitem"
+              tabIndex={index === active ? 0 : -1}
+              aria-label={entry.label}
+              title={entry.label}
+              aria-current={entry.current || undefined}
+              className={clsx(styles.compact, entry.current && styles.compactCurrent)}
+              onMouseMove={() => {
+                if (active !== index) {
+                  setActive(index)
+                  setSubmenu(null)
+                }
+              }}
+              onClick={() => choose(index)}
+            >
+              {entry.icon}
+            </button>
           ) : (
             <button
               key={entry.id}
