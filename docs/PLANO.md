@@ -2473,4 +2473,14 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - O clique direito numa etiqueta ou num filtro, em Filtros e Etiquetas, ganhou "Editar". Na etiqueta, abre o diálogo de edição de etiqueta; no filtro, abre o de filtro. O menu fica na ordem do original: Editar, favoritos, copiar link, abrir em nova janela e excluir.
   - **Continua diferente:** "Adicionar etiqueta acima/abaixo". No ReaDo, as etiquetas não têm ordem manual.
   - **Testes:** o E2E do E74 estendido (Editar → renomear → a linha mostra o nome novo).
-- [ ] Próximo: o resto da v0.17.0 a definir com o Pedro; M7 das v0.8.0 a v0.16.0 (Pedro).
+- [x] Pedido do Pedro para a v0.17.0: comparar o quadro (com autorização para trocar a visualização de um projeto no Todoist), a descrição do filtro e a ordem manual de etiquetas, e então publicar.
+- [x] E76, commit `feat: quadro como no Todoist (E76)`.
+  - **Conferência no original:** um projeto trocado para "Painel" e devolvido a "Lista" na mesma sessão, conferido depois (o "Mostrar" ficou sem contagem). Na primeira tentativa, o clique em "Lista" falhou e o projeto ficou em Painel por poucos minutos, até a sonda seguinte o devolver. Fotos apagadas.
+  - **O que o original mostra:**
+    - a coluna sem seção se chama "(Nenhuma seção)", com a contagem, e não tem caixa;
+    - no cartão, a descrição ocupa uma linha;
+    - as subtarefas aparecem como "0/2" com uma seta e ficam listadas dentro do cartão, recolhíveis;
+    - a última coluna é "Adicionar seção".
+  - **Corrigido:** tudo isso no quadro do projeto. O quadro agrupado (E34a) mantém a contagem de subtarefas abertas.
+  - **Testes:** o E2E do quadro, que agora confere "0/1", a subtarefa no cartão e o recolher, e cria uma seção pela última coluna; os nomes de coluna "(Nenhuma seção)" no E2E e no a11y.
+- [ ] Próximo: descrição do filtro (E77, migração 22) e ordem manual de etiquetas (E78); depois, a release v0.17.0. M7 (Pedro).

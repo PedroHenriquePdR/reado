@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import clsx from 'clsx'
-import { Check, ChevronLeft, ChevronRight, Flag, GripVertical, ListTree, Plus, Tag } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Flag, GripVertical, ListTree, Plus, Tag } from 'lucide-react'
 import {
   closestCorners,
   DndContext,
@@ -29,6 +29,7 @@ import { dueTone, formatDue } from '../lib/format'
 import { orderBetween } from '../lib/taskTree'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
+import { InlineNameForm } from './InlineNameForm'
 import { RichText } from './RichText'
 import { TaskComposer } from './TaskComposer'
 import { TaskMenuArea } from './TaskMenuArea'
@@ -177,6 +178,20 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
     }
     return counts
   }, [tasks])
+  // Direct subtasks per parent, done ones included, for the card's "0/2" (plan E76).
+  const childrenByParent = useMemo(() => {
+    const children = new Map<string, Task[]>()
+    for (const task of tasks) {
+      if (!task.parentId) continue
+      const list = children.get(task.parentId) ?? []
+      list.push(task)
+      children.set(task.parentId, list)
+    }
+    for (const list of children.values()) list.sort((a, b) => a.childOrder - b.childOrder)
+    return children
+  }, [tasks])
+  const createSection = useAppStore((state) => state.createSection)
+  const [addingSection, setAddingSection] = useState(false)
   const labelsById = useMemo(() => new Map(labels.map((label) => [label.id, label])), [labels])
   const labelsFor = (task: Task): Label[] =>
     task.labelIds.map((id) => labelsById.get(id)).filter((label): label is Label => Boolean(label))
@@ -259,12 +274,33 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
                     now={now}
                     timeFormat={timeFormat}
                     subtaskCount={subtaskCounts.get(task.id) ?? 0}
+                    subtasks={childrenByParent.get(task.id)}
                     labels={labelsFor(task)}
                   />
                 ))
               }
             </BoardColumnView>
           ))}
+          {/* As the original: a last column to add a section (plan E76). */}
+          <div className={styles.addSectionColumn}>
+            {addingSection ? (
+              <InlineNameForm
+                placeholder={t('board.sectionName')}
+                submitLabel={t('board.addSection')}
+                onSubmit={async (name) => {
+                  const section = await createSection({ projectId: project.id, name })
+                  if (section) setAddingSection(false)
+                  return Boolean(section)
+                }}
+                onCancel={() => setAddingSection(false)}
+              />
+            ) : (
+              <button type="button" className={styles.addSectionButton} onClick={() => setAddingSection(true)}>
+                <Plus size={16} aria-hidden />
+                {t('board.addSection')}
+              </button>
+            )}
+          </div>
         </div>
       </SortableContext>
     </DndContext>
@@ -366,15 +402,22 @@ export function BoardCard({
   now,
   timeFormat,
   subtaskCount,
+  subtasks,
   labels
 }: {
   task: Task
   now: Date
   timeFormat: '12' | '24'
   subtaskCount: number
+  /** Direct subtasks, done ones included: the card shows "done/total" and lists the open ones (plan E76). */
+  subtasks?: Task[]
   labels: Label[]
 }): React.JSX.Element {
   const t = useT()
+  const [subtasksOpen, setSubtasksOpen] = useState(true)
+  const openSubtasks = subtasks?.filter((child) => !child.isCompleted) ?? []
+  const doneSubtasks = (subtasks?.length ?? 0) - openSubtasks.length
+  const descriptionLine = task.description.split('\n').find((line) => line.trim())?.trim() ?? ''
   const openTask = useAppStore((state) => state.openTask)
   const toggleTask = useAppStore((state) => state.toggleTask)
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -431,6 +474,7 @@ export function BoardCard({
             </span>
           ) : null}
         </div>
+        {descriptionLine ? <p className={styles.cardDescription}>{descriptionLine}</p> : null}
         <div className={styles.cardMeta}>
           {due ? <span className={clsx(styles.due, styles[tone])}>{due}</span> : null}
           {labels.length > 0 ? (
@@ -439,13 +483,43 @@ export function BoardCard({
               {labels.map((label) => label.name).join(', ')}
             </span>
           ) : null}
-          {subtaskCount > 0 ? (
+          {subtasks && subtasks.length > 0 ? (
+            <button
+              type="button"
+              className={styles.subtasksToggle}
+              aria-expanded={subtasksOpen}
+              aria-label={t('board.subtasksDone', { done: doneSubtasks, total: subtasks.length })}
+              onClick={() => setSubtasksOpen((open) => !open)}
+            >
+              <ListTree size={11} aria-hidden />
+              {doneSubtasks}/{subtasks.length}
+              {subtasksOpen ? <ChevronDown size={11} aria-hidden /> : <ChevronRight size={11} aria-hidden />}
+            </button>
+          ) : !subtasks && subtaskCount > 0 ? (
             <span className={styles.subtasks} title={t('board.subtasks', { count: subtaskCount })}>
               <ListTree size={11} />
               {subtaskCount}
             </span>
           ) : null}
         </div>
+        {subtasksOpen && openSubtasks.length > 0 ? (
+          <ul className={styles.subtaskList} aria-label={t('board.subtaskList')}>
+            {openSubtasks.map((child) => (
+              <li key={child.id} className={styles.subtaskRow}>
+                <button
+                  className={styles.checkbox}
+                  onClick={() => void toggleTask(child.id, true)}
+                  aria-label={t('board.completeNamed', { name: taskDisplayContent(child.content) })}
+                >
+                  <Check size={11} strokeWidth={3} />
+                </button>
+                <button className={styles.cardContent} tabIndex={-1} onClick={() => openTask(child.id)}>
+                  <RichText text={taskDisplayContent(child.content)} mode="inline" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </article>
     </TaskMenuArea>
   )

@@ -935,8 +935,17 @@ test.describe('ReaDo empacotado', () => {
       await expect(panel.getByText('Filha E2E', { exact: true })).toBeVisible()
       await panel.getByRole('button', { name: 'Fechar detalhes' }).click()
       await expect(panel).toBeHidden()
+      // As the original (E76): "0/1" on the card and the subtask listed inside it, collapsible.
+      const subtasksToggle = column('Fazer').getByRole('button', { name: '0 de 1 subtarefas concluídas' })
+      // The last column adds a section (E76).
+      await page.getByRole('button', { name: 'Adicionar seção', exact: true }).last().click()
+      await page.getByPlaceholder('Nome da seção').fill('Revisar E76')
+      await page.getByPlaceholder('Nome da seção').press('Enter')
+      await expect(column('Revisar E76')).toBeVisible()
+      await expect(subtasksToggle).toHaveText('0/1')
+      await expect(column('Fazer').getByText('Filha E2E', { exact: true })).toBeVisible()
+      await subtasksToggle.click()
       await expect(column('Fazer').getByText('Filha E2E', { exact: true })).toBeHidden()
-      await expect(column('Fazer').getByTitle('1 subtarefa aberta')).toBeVisible()
 
       // dnd-kit needs pointer moves on the way (plan E34b): the suite's helper.
       await dragTo(
@@ -3365,7 +3374,7 @@ test.describe('ReaDo empacotado', () => {
       await setLayout(page, 'Painel')
       const column = (name: string) => page.getByRole('region', { name, exact: true })
       // "Sem seção" always first.
-      await expect(page.locator('[data-board-column]').first()).toHaveAttribute('aria-label', 'Sem seção')
+      await expect(page.locator('[data-board-column]').first()).toHaveAttribute('aria-label', '(Nenhuma seção)')
       for (const [name, content] of [['Fazer', 'Cartão A'], ['Feito', 'Cartão B']]) {
         await column(name).getByRole('button', { name: 'Adicionar tarefa', exact: true }).click()
         const input = column(name).getByRole('textbox').first()

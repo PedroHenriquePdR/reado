@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Quadro como no Todoist (E76)
+
+- **Coluna sem seção:** se chama "(Nenhuma seção)" e não tem caixa.
+- **Cartão:** mostra a primeira linha da descrição.
+- **Subtarefas:** aparecem como "0/2" e ficam listadas dentro do cartão; dá para recolher.
+- **Seções:** a última coluna é "Adicionar seção".
+
 ### Editar no menu das linhas de Filtros e Etiquetas (E75)
 
 - O clique direito numa etiqueta ou num filtro, em Filtros e Etiquetas, agora tem "Editar", como no Todoist.

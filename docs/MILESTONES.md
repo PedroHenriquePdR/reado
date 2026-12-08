@@ -380,6 +380,7 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 Em andamento na branch `release/v0.17.0`.
 
 - [x] Editar no menu das linhas de Filtros e Etiquetas (E75)
+- [x] Quadro como no Todoist (E76)
 - [ ] Demais etapas a definir com o mantenedor
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
