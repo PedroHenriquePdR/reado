@@ -33,7 +33,8 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.15.0 | Mais detalhes como no Todoist | ✅ Publicada em 08/12/2026 |
 | v0.16.0 | Ajustes do que ficou de fora | ✅ Publicada em 08/12/2026 |
 | v0.17.0 | Espelhamento contínuo | ✅ Publicada em 08/12/2026 |
-| v0.18.0 | Espelhamento contínuo 2 | 🚧 Em andamento |
+| v0.18.0 | Espelhamento contínuo 2 | ✅ Publicada em 08/12/2026 |
+| v0.19.0 | Espelhamento contínuo 3 | 🚧 Em andamento |
 
 ## M1 — Fundação ✅
 
@@ -388,14 +389,14 @@ Em andamento na branch `release/v0.19.0`.
 - [ ] Rodada 8 com medição (DOM e REA)
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
-## v0.18.0 — Espelhamento contínuo 2 🚧
+## v0.18.0 — Espelhamento contínuo 2 ✅
 
-Pronta para publicar na branch `release/v0.18.0`, autorizada pelo mantenedor. Sem migração (esquema 22).
+Publicada em 08/12/2026, a pedido do mantenedor. Sem migração (esquema 22).
 
 - [x] Barra lateral e contagem como no Todoist (E79)
 - [x] Busca como no Todoist (E80, rodada de comparação 4)
 - [x] Relatórios com a cor do projeto e o check; layout Tabela (E80)
-- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+- [x] Release: screenshots, notas, tag e publicação
 
 ## v0.17.0 — Espelhamento contínuo ✅
 

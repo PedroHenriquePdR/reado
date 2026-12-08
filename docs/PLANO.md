@@ -2600,4 +2600,6 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - **DOM e estilos calculados:** a porta de depuração do Todoist e o Playwright no ReaDo.
     - **Código do Todoist:** lido com o MCP REA (engenharia reversa, indicado pelo Pedro), que ele instala com `npx rea-agents setup`.
     - Nos documentos entram só estrutura e números; não se copia código.
-- [ ] Próximo: o Pedro instala o REA e reinicia; depois, a rodada 8 com medição (Configurações → Adição rápida, menus e linhas medidos). A release v0.19.0 só com OK. Publicar a v0.18.0 está em andamento. M7 (Pedro).
+- [x] Release v0.18.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E79 e E80. Sem migração (esquema 22). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.18.0 checksums` na branch `release/v0.19.0`.
+- [x] MCP REA 7.0.0 instalado com o OK do Pedro: `npm i -g rea-agents@7.0.0` e `rea setup --client claude_code --yes`. O registro aponta para o caminho global fixo; a skill `reverse-engineer-anything` foi instalada; o backup da configuração está em `~/.claude.json.rea.backup`.
+- [ ] Próximo: o Pedro reinicia o Claude Code; depois, a rodada 8 com medição (Configurações → Adição rápida, menus e linhas medidos). A release v0.19.0 só com OK. Publicar a v0.18.0 está em andamento. M7 (Pedro).
