@@ -226,3 +226,14 @@
   background: var(--priority-2, #eb8909);
   vertical-align: middle;
 }
+
+/* Measured on the original (plan E88): 32 high, a 24 icon 6 before the text. */
+.trigger {
+  height: 32px;
+  padding: 0 6px;
+}
+
+.trigger > svg:first-child {
+  width: 24px;
+  height: 24px;
+}

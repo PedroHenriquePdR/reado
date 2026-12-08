@@ -390,6 +390,7 @@ Em andamento na branch `release/v0.19.0`.
 - [x] "+" da adição rápida como menu de ações (E85)
 - [x] Linha de tarefa com as medidas do Todoist (E86)
 - [x] Barra lateral com as medidas do Todoist (E87)
+- [x] Cabeçalho e títulos de grupo com as medidas do Todoist (E88)
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
 ## v0.18.0 — Espelhamento contínuo 2 ✅

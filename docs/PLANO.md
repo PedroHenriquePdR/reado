@@ -2670,4 +2670,22 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - "Local" fica à direita do rodapé.
   - **Testes:** o E2E do E79 confere que os nomes de projeto se alinham com a navegação.
   - **Bateria:** 4.015 de unidade, 132 de 132 E2E e desempenho verdes.
-- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA; depois, continuar as rodadas medidas (painel de detalhes e cabeçalhos de grupo). A release v0.19.0 só com OK. M7 (Pedro).
+- [x] E88, commit `feat: cabeçalho e títulos de grupo com as medidas do Todoist (E88)`, medido.
+  - **Medido em Hoje no original** (dump apagado):
+    - setas do topo em caixas de 32 px com ícones de 24 px, a partir de x=292; a desativada em `#b2b2b2`;
+    - "Mostrar" com 32 px de altura e ícone de 24 px;
+    - título em 26/700, linha de 35 px, y=63, com ícone de 24 px 8 px antes do texto;
+    - contagem em 14 px com ícone de 16 px, em y=107;
+    - título de grupo em 14/700, com a seta 28 px fora da coluna;
+    - "Reagendar" em 13/600 `#d33322`, com 32 px de altura;
+    - nenhuma contagem no título de grupo.
+  - **Antes, no ReaDo:**
+    - setas de 28/18 px a partir de x=302;
+    - título em y=84, ícone de 20 px;
+    - contagem em 13 px;
+    - grupo em 13,5/600, com a seta dentro e o texto em x=478;
+    - "Reagendar" em 12,5 px com 26 px de altura; contagem no grupo.
+  - **Depois:** os mesmos números do original, medidos de novo no ReaDo (título em y=63, contagem em y=106, grupo com o texto no início da coluna).
+  - **Diferenças que ficam, para decisão do Pedro:** desfazer/refazer, selecionar e o botão vermelho "Adicionar tarefa" no topo, e o "Adiar" do grupo atrasado, são extras do ReaDo que o original não tem.
+  - **Bateria:** 4.015 de unidade, 132 de 132 E2E e desempenho verdes.
+- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA e decide sobre os extras do topo; depois, a medição do painel de detalhes. A release v0.19.0 só com OK. M7 (Pedro).

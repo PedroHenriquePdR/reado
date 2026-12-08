@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Cabeçalho e títulos de grupo com as medidas do Todoist (E88)
+
+- **Topo da visão:** as setas, o "Mostrar", o título e a contagem têm as medidas do Todoist.
+- **Títulos de grupo:** a seta de recolher fica do lado de fora e a contagem sai; "Reagendar" tem o tamanho do Todoist.
+
 ### Barra lateral com as medidas do Todoist (E87)
 
 - **Medidas:** a barra lateral tem a fonte, as cores e os alinhamentos medidos no Todoist.

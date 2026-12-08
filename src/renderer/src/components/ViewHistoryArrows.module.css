@@ -24,3 +24,23 @@
   opacity: 0.4;
   cursor: default;
 }
+
+/* Measured on the original (plan E88): 32 boxes, 24 icons, the disabled one #b2b2b2. */
+.arrow {
+  width: 32px;
+  height: 32px;
+}
+
+.arrow svg {
+  width: 24px;
+  height: 24px;
+}
+
+.arrow:disabled {
+  color: #b2b2b2;
+  opacity: 1;
+}
+
+html[data-theme='dark'] .arrow:disabled {
+  color: #5c5c5c;
+}
