@@ -908,6 +908,25 @@ export function MainView(): React.JSX.Element {
                 </span>
               ))}
             </nav>
+          ) : activeView.type === 'label' || activeView.type === 'filter' ? (
+            // As the original (plan E74): "Filtros e Etiquetas /" and, for a
+            // filter, "Meus filtros /".
+            <nav className={styles.breadcrumb} aria-label={t('projectView.breadcrumb')}>
+              <button
+                type="button"
+                className={styles.breadcrumbLink}
+                onClick={() => setActiveView({ type: 'filtersLabels' })}
+              >
+                {t('sidebar.filtersLabels')}
+              </button>
+              <span aria-hidden="true">/</span>
+              {activeView.type === 'filter' ? (
+                <>
+                  <span className={styles.breadcrumbRoot}>{t('filtersLabels.myFilters')}</span>
+                  <span aria-hidden="true">/</span>
+                </>
+              ) : null}
+            </nav>
           ) : null}
         </div>
         <div className={styles.headerActions}>

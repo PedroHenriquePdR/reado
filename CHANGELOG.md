@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Rodada de comparação 3 (E74)
+
+- **Etiqueta aberta:** o título vem sem "@", como no Todoist.
+- **Caminho no topo:** "Filtros e Etiquetas /" nas etiquetas, e "Filtros e Etiquetas / Meus filtros /" nos filtros.
+- **Clique direito numa etiqueta ou num filtro, em Filtros e Etiquetas,** abre o menu: favoritos, copiar link, abrir em nova janela, excluir.
+
 ### Correção: mesclar backup traz os comentários de projeto (E73)
 
 - Ao mesclar um backup, os comentários de projeto (e da Entrada) agora entram junto, como os de tarefa.

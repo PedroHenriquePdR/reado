@@ -4283,7 +4283,7 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('main').getByPlaceholder('Nome da etiqueta').press('Enter')
       await expect(labelsGroup.getByRole('button', { name: /casa E53/ })).toBeVisible()
       await labelsGroup.getByRole('button', { name: /casa E53/ }).click()
-      await expect(page.getByRole('heading', { level: 1, name: '@casa E53' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'casa E53' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }
@@ -4909,6 +4909,32 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('navigation').getByRole('button', { name: /^Entrada/ }).click()
       await page.getByRole('main').getByRole('button', { name: 'Comentários', exact: true }).click()
       await expect(page.getByRole('dialog', { name: 'Comentários de Entrada' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('rodada de comparação 3: etiqueta sem "@", caminho de Filtros e Etiquetas e menu de contexto nas linhas (E74)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await createLabel(page, 'ler E74')
+      const nav = page.getByRole('navigation')
+      await nav.getByRole('button', { name: 'Filtros e Etiquetas', exact: true }).click()
+      const main = page.getByRole('main')
+      await main.getByText('ler E74', { exact: true }).click()
+      await expect(main.getByRole('heading', { level: 1, name: 'ler E74' })).toBeVisible()
+      const path = main.getByRole('navigation', { name: 'Caminho do projeto' })
+      await expect(path).toContainText('Filtros e Etiquetas')
+      await path.getByRole('button', { name: 'Filtros e Etiquetas' }).click()
+
+      // Right click on the row: the original's menu.
+      await main.getByText('ler E74', { exact: true }).click({ button: 'right' })
+      await page.getByRole('menuitem', { name: 'Adicionar aos favoritos' }).click()
+      await expect(page.getByRole('complementary').getByText('Favoritos')).toBeVisible()
+      await main.getByText('ler E74', { exact: true }).click({ button: 'right' })
+      await page.getByRole('menuitem', { name: 'Copiar link para a etiqueta' }).click()
+      await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toMatch(/^reado:\/\/label\/[\w-]+$/)
     } finally {
       await closeApp(handle)
     }

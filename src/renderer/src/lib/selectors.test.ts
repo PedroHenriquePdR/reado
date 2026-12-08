@@ -153,7 +153,7 @@ describe('selectors', () => {
 
   it('filtra por etiqueta', () => {
     const view = buildViewData(source, { type: 'label', id: 'l1' }, NOW)
-    expect(view.title).toBe('@casa')
+    expect(view.title).toBe('casa')
     expect(view.groups[0].tasks[0].content).toBe('Com etiqueta')
   })
 })

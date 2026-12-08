@@ -2451,4 +2451,20 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - O teste "calendário acessível" (E23d) falhou duas vezes perto da meia-noite e passou duas vezes depois. Numa sonda, o arrasto para "Sem data" funcionou e mostrou o aviso.
     - Causa provável, registrada como falha intermitente: o teste calcula "hoje" no fuso de São Paulo, e o app no fuso da máquina; perto da meia-noite, as duas datas podem diferir.
     - O E73 não toca na interface.
-- [ ] Próximo: o resto da v0.16.0 a definir com o Pedro (o sino de notificações está fora por decisão); M7 das v0.8.0 a v0.15.0 (Pedro).
+- [x] Pedido do Pedro: "Rodada de comparação 3" antes de publicar a v0.16.0.
+- [x] E74, commit `feat: rodada de comparação 3 com o Todoist (E74)`.
+  - **Conferência no original** (cópia do perfil, só abrir e cancelar, fotos apagadas):
+    - **etiqueta aberta:** "Filtros e Etiquetas /" no topo, o título com o ícone e sem "@", "Adicionar tarefa" e, vazia, uma ilustração;
+    - **filtro aberto:** "Filtros e Etiquetas / Meus filtros /", "Adicionar uma descrição" e o grupo com a consulta;
+    - **clique direito numa etiqueta:** Adicionar acima/abaixo, Editar, Favoritos, Mover para etiquetas compartilhadas (nuvem), Copiar link, Abrir em nova janela, Excluir.
+  - **Corrigido:**
+    - o título da etiqueta sem "@";
+    - o caminho "Filtros e Etiquetas /" (e "Meus filtros /" nos filtros), que volta à visão;
+    - **menu de contexto nas linhas de Filtros e Etiquetas:** Favoritos, Copiar link, Abrir em nova janela, Excluir.
+  - **Diferenças mantidas:**
+    - "Adicionar acima/abaixo" e "Editar" no menu da linha (o ReaDo edita pelo menu do topo da etiqueta e do filtro);
+    - a descrição do filtro (pediria migração);
+    - as ilustrações (nota legal).
+  - **Testes:** o E2E do E53 com o título sem "@"; 1 E2E novo (título, caminho, menu: favoritos e copiar link).
+  - **Bateria:** o teste de unidade dos seletores esperava "@casa" e passou a esperar "casa". Com isso, 3.970 de unidade, 125 de 125 E2E e desempenho verdes.
+- [ ] Próximo: preparar a v0.16.0 (só publicar com OK); M7 das v0.8.0 a v0.15.0 (Pedro).
