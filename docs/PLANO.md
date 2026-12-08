@@ -2739,4 +2739,18 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Antes, no ReaDo:** título em y=72; seta dentro e texto da seção em x=482; ícones de 16 px em x=482; nomes em x=508, em `#202020`; "+" com ícone de 16 px.
   - **Depois:** título em y=63, seção em y=116 (115 no original), ícone em x=460 e nome em x=490, nas cores do original.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
-- [ ] Próximo: medir o quadro (precisa de autorização para trocar a visualização de um projeto) e as Configurações (v0.20.0). O REA entra depois que o Pedro reiniciar o Claude Code. M7 (Pedro).
+- [x] E93, commit `feat: Configurações com as medidas do Todoist (E93)`, medido.
+  - **Medido no original** (Configurações → Geral; a seção Conta, com o e-mail, não foi medida; dump apagado):
+    - diálogo de 1060×772 px com sombra `0 2px 8px`;
+    - seção ativa em `#a81f00`;
+    - títulos em 16/600 na borda do painel (x=426);
+    - rótulos em 14/700 sobre seletores de 360 px; ajuda em 12 px `#666`;
+    - ordem: Idioma e Página inicial, depois "Data & Hora" (fuso, formato da hora, formato da data, começo da semana, próxima semana, fim de semana), reconhecimento inteligente de data, efeitos sonoros e "Avançado".
+  - **Antes, no ReaDo:** diálogo de 780 px com sombra `0 18px 50px`; seção ativa em `#c53727`; título em 16/700 em x=431; rótulos em 600; seletores de 400 px; subtítulos em 500; as opções próprias do ReaDo no topo.
+  - **Depois:**
+    - os números do original;
+    - os textos "Data & Hora", "Formato da hora", "Começo da semana", "Reconhecimento inteligente de data" e "Redefinir subtarefas";
+    - "Botões extras do ReaDo" e "Nome no topo da barra lateral" no fim, em "Avançado".
+  - **Fora:** fuso horário (o ReaDo usa o do sistema), convites de projeto e Email Assist (nuvem).
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+- [ ] Próximo: medir o quadro (precisa de autorização para trocar a visualização de um projeto no Todoist). A release v0.20.0 só com OK. O REA entra depois que o Pedro reiniciar o Claude Code. M7 (Pedro).

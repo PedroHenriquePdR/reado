@@ -385,7 +385,8 @@ Em andamento na branch `release/v0.20.0`.
 
 - [x] Em breve com as medidas do Todoist (E91)
 - [x] Filtros e Etiquetas com as medidas do Todoist (E92)
-- [ ] Quadro, Filtros e Etiquetas e Configurações medidos
+- [x] Configurações com as medidas do Todoist (E93)
+- [ ] Quadro medido (precisa de autorização)
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
 ## v0.19.0 — Espelhamento contínuo 3 ✅

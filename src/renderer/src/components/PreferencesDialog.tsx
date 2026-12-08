@@ -372,24 +372,6 @@ export function PreferencesDialog(): React.JSX.Element | null {
             <div className={styles.paneBody} data-preferences-section={section}>
               {section === 'general' ? (
                 <>
-                  {/* ReaDo's own buttons, off as the original (plan E89). */}
-                  <ToggleRow
-                    label={t('preferences.general.extraControls')}
-                    hint={t('preferences.general.extraControlsHint')}
-                    checked={draft.extraControls}
-                    onChange={(checked) => patch({ extraControls: checked })}
-                  />
-                  {/* The name on the sidebar's top button (plan E66). */}
-                  <label className={styles.row}>
-                    <span className={styles.rowLabel}>{t('preferences.general.sidebarName')}</span>
-                    <input
-                      className={styles.select}
-                      value={draft.sidebarName}
-                      maxLength={40}
-                      placeholder={t('preferences.general.sidebarNamePlaceholder')}
-                      onChange={(event) => patch({ sidebarName: event.target.value })}
-                    />
-                  </label>
                   {/* The original's first general setting (plan E27c2). */}
                   <label className={styles.row}>
                     <span className={styles.rowLabel}>{t('preferences.general.language')}</span>
@@ -533,6 +515,25 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     checked={draft.resetRecurringSubtasks}
                     onChange={(checked) => patch({ resetRecurringSubtasks: checked })}
                   />
+                  {/* ReaDo's own settings, after the original's (plan E93). */}
+                  {/* ReaDo's own buttons, off as the original (plan E89). */}
+                  <ToggleRow
+                    label={t('preferences.general.extraControls')}
+                    hint={t('preferences.general.extraControlsHint')}
+                    checked={draft.extraControls}
+                    onChange={(checked) => patch({ extraControls: checked })}
+                  />
+                  {/* The name on the sidebar's top button (plan E66). */}
+                  <label className={styles.row}>
+                    <span className={styles.rowLabel}>{t('preferences.general.sidebarName')}</span>
+                    <input
+                      className={styles.select}
+                      value={draft.sidebarName}
+                      maxLength={40}
+                      placeholder={t('preferences.general.sidebarNamePlaceholder')}
+                      onChange={(event) => patch({ sidebarName: event.target.value })}
+                    />
+                  </label>
                 </>
               ) : null}
               {section === 'desktop' ? (
