@@ -35,6 +35,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.17.0 | Espelhamento contínuo | ✅ Publicada em 08/12/2026 |
 | v0.18.0 | Espelhamento contínuo 2 | ✅ Publicada em 08/12/2026 |
 | v0.19.0 | Espelhamento contínuo 3 | ✅ Publicada em 08/12/2026 |
+| v0.20.0 | Espelhamento medido | 🚧 Em andamento |
 
 ## M1 — Fundação ✅
 
@@ -377,6 +378,14 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.20.0 — Espelhamento medido 🚧
+
+Em andamento na branch `release/v0.20.0`.
+
+- [x] Em breve com as medidas do Todoist (E91)
+- [ ] Quadro, Filtros e Etiquetas e Configurações medidos
+- [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
 ## v0.19.0 — Espelhamento contínuo 3 ✅
 

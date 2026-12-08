@@ -2718,4 +2718,14 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
 - [x] Release v0.19.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E81 a E90. Sem migração (esquema 22).
   - No CI do PR, o Windows passou do limite de 5 s em dois testes de migração (11,8 s e 16,8 s, runner lento; esses testes não mudaram). Rodado de novo, o job passou.
   - Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.19.0 checksums`.
-- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA; depois, as etapas da v0.20.0 (medir Em breve, quadro, Filtros e Etiquetas e Configurações). M7 (Pedro).
+- [x] E91, commit `feat: Em breve com as medidas do Todoist (E91)`, medido. É a primeira etapa da v0.20.0.
+  - **Medido no original** (dump apagado):
+    - linha do mês em y=113;
+    - "‹ Hoje ›" com setas de 24×32 px e "Hoje" em `#666`;
+    - barra da semana com dias de 28 px de altura em y=151, os passados em `#b2b2b2` e os demais em `#666`;
+    - hoje numa pílula de 13 px `#d33322`, raio 6 px;
+    - o primeiro grupo em y=215.
+  - **Antes, no ReaDo:** mês em y=124; setas de 28×28; "Hoje" em `#202020`; semana em y=164 com dias de 32 px; passados em `#6b6b6b`, demais em `#4d4d4d`; pílula de 12 px `#c53727` com raio 5 px.
+  - **Depois:** mês em y=113, semana em y=150 e grupo em y=215, com as cores e a pílula do original.
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+- [ ] Próximo: medir o quadro, Filtros e Etiquetas e Configurações (v0.20.0). O REA entra depois que o Pedro reiniciar o Claude Code. M7 (Pedro).

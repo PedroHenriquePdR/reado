@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Em breve com as medidas do Todoist (E91)
+
+- **Em breve:** o mês, os botões "‹ Hoje ›" e a barra da semana têm as posições, os tamanhos e as cores medidos no Todoist.
+
 ## [0.19.0] — 2026-12-08
 
 ### Painel da tarefa com as medidas do Todoist (E90)

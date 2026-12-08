@@ -184,3 +184,57 @@
   color: var(--text);
   font-weight: 600;
 }
+
+/*
+ * Plan E91: "Em breve" as measured on the original: the month row at y 113,
+ * "‹ Hoje ›" 32 high with 24 wide arrows and "Hoje" #666, the week strip of
+ * 28 high days at y 151, past days #b2b2b2, the others #666, today's number
+ * in a 13px #d33322 pill with a 6 radius.
+ */
+.bar {
+  margin-top: -5px;
+}
+
+.navButton {
+  width: 24px;
+  height: 30px;
+}
+
+.today {
+  height: 30px;
+  color: var(--text-muted);
+}
+
+.strip {
+  margin-top: 8px;
+}
+
+.day {
+  height: 28px;
+  color: var(--text-muted);
+}
+
+.day:disabled {
+  color: #b2b2b2;
+}
+
+html[data-theme='dark'] .day:disabled {
+  color: #5c5c5c;
+}
+
+.badge {
+  min-width: 23px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--sidebar-add-task);
+  font-size: 13px;
+}
+
+.bar {
+  margin-top: -12px;
+  margin-bottom: 21px;
+}
+
+.bar {
+  padding-bottom: 8px;
+}
