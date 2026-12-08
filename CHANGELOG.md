@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Layout Tabela (E80)
+
+- **Layout Tabela** em "Mostrar", como no Todoist:
+  - colunas Tarefa, Data e Prazo;
+  - subtarefas recolhíveis sob a tarefa;
+  - "Adicionar tarefa" no fim.
+- **Contagem do "Mostrar":** um layout diferente da lista conta em "Mostrar: N".
+
 ### Busca como no Todoist (E80)
 
 - **Projeto da tarefa:** aparece à direita, como "/ Projeto #" com a cor dele.

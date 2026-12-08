@@ -275,7 +275,7 @@ export async function expectToast(
 }
 
 /** Picks the layout in the "Mostrar" popover (plan E45a): Lista, Painel or Calendário. */
-export async function setLayout(page: Page, name: 'Lista' | 'Painel' | 'Calendário'): Promise<void> {
+export async function setLayout(page: Page, name: 'Lista' | 'Painel' | 'Calendário' | 'Tabela'): Promise<void> {
   await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
   const box = page.getByRole('dialog', { name: 'Opções de visão' })
   await box.getByRole('button', { name, exact: true }).click()

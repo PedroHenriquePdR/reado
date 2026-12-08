@@ -2532,4 +2532,16 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o título do original mostra a opção que ficou salva ("Minhas tarefas concluídas"), e o do ReaDo também segue a opção escolhida.
   - **Testes:** 1 E2E (projeto à direita, negrito na descrição, × fecha).
   - **Bateria:** 3.980 de unidade, 128 de 128 E2E (o teste novo falhou uma vez pelo nome do diálogo, "Buscar") e desempenho verdes.
-- [ ] Próximo: o resto da rodada 4, ou seja, o histórico de atividade e o modo Tabela. A Tabela exige trocar a visualização de um projeto na conta, e isso só com autorização do Pedro. Depois, a release v0.18.0. M7 (Pedro).
+- [x] E80, terceira parte: layout Tabela, commit `feat: layout Tabela (E80)`. O Pedro autorizou trocar e voltar ("Pode trocar e voltar").
+  - **Conferência no original:**
+    - o projeto "Programação" foi trocado para Tabela e devolvido a Lista na mesma sessão; o "Mostrar" voltou sem contagem. Fotos apagadas;
+    - **na Tabela do original:** as colunas Tarefa | Data | Prazo em toda a largura, a subtarefa como "0/2" com uma seta e recuada embaixo, e "Adicionar tarefa" no fim;
+    - fora da lista, "Mostrar: 1" e um ponto laranja em "Layout" (visto também no Painel do E76).
+  - **Feito:**
+    - **layout Tabela** (`TableView`), guardado nas opções da visão como o calendário, sem migração: `LAYOUTS` e o zod ganham `table`;
+    - os grupos da visão viram linhas de título; a data e o prazo usam os formatos da lista;
+    - "Adicionar tarefa" abre a adição rápida no projeto;
+    - um layout que não é a lista conta em "Mostrar: N" e marca "Layout" com o ponto.
+  - **Testes:** 1 E2E (colunas, data "Hoje", "Mostrar: 1", recolher a subtarefa, "Adicionar tarefa"); o helper `setLayout` aceita "Tabela".
+  - **Bateria:** 3.980 de unidade, 129 de 129 E2E e desempenho verdes. A checagem de "Mostrar: 1" entrou depois e passou rodando sozinha.
+- [ ] Próximo: a release v0.18.0 (publicar só com o OK do Pedro). M7 (Pedro).

@@ -5058,4 +5058,36 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('layout Tabela como no original: Tarefa, Data e Prazo, subtarefas recolhíveis e "Adicionar tarefa" (E80)', async () => {
+    const profile = createProfile()
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+      .project('e80-t', 'Tabela E80')
+      .task('e80-t1', 'Pai E80', { project_id: 'e80-t', due_date: today })
+      .task('e80-t2', 'Filha E80', { project_id: 'e80-t', parent_id: 'e80-t1' })
+    const backupPath = path.join(profile, 'e80t-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('complementary').getByText('Tabela E80', { exact: true }).click()
+      await setLayout(page, 'Tabela')
+      const table = page.getByRole('table')
+      // A layout other than the list counts, as the original's "Mostrar: 1".
+      await expect(page.getByRole('main').getByRole('button', { name: /^Mostrar: 1/ })).toBeVisible()
+      await expect(table.getByRole('columnheader')).toHaveText(['Tarefa', 'Data', 'Prazo'])
+      await expect(table.getByRole('row', { name: /Pai E80/ })).toContainText('Hoje')
+      await page.screenshot({ path: '/tmp/claude-1000/s/524094765987/scratchpad/r-f1.png' })
+      const toggle = table.getByRole('button', { name: '0 de 1 subtarefas concluídas' })
+      await expect(table.getByText('Filha E80', { exact: true })).toBeVisible()
+      await toggle.click()
+      await expect(table.getByText('Filha E80', { exact: true })).toBeHidden()
+      await table.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(page.getByRole('dialog', { name: 'Adicionar tarefa' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

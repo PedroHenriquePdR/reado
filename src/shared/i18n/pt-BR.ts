@@ -312,6 +312,12 @@ export const ptBR = {
     taskCount: { one: '{count} tarefa', other: '{count} tarefas' },
     less: 'Mostrar menos'
   },
+  tableView: {
+    task: 'Tarefa',
+    date: 'Data',
+    deadline: 'Prazo',
+    addTask: 'Adicionar tarefa'
+  },
   board: {
     addSection: 'Adicionar seção',
     sectionName: 'Nome da seção',
@@ -748,7 +754,7 @@ export const ptBR = {
   },
   viewOptions: {
     layout: 'Layout',
-    layouts: { list: 'Lista', board: 'Painel', calendar: 'Calendário' },
+    layouts: { list: 'Lista', board: 'Painel', calendar: 'Calendário', table: 'Tabela' },
     show: 'Mostrar',
     showCount: 'Mostrar: {count}',
     completed: 'Tarefas concluídas',

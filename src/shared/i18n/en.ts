@@ -311,6 +311,12 @@ export const en: Catalog = {
     taskCount: { one: '{count} task', other: '{count} tasks' },
     less: 'Show less'
   },
+  tableView: {
+    task: 'Task',
+    date: 'Date',
+    deadline: 'Deadline',
+    addTask: 'Add task'
+  },
   board: {
     addSection: 'Add section',
     sectionName: 'Section name',
@@ -746,7 +752,7 @@ export const en: Catalog = {
   },
   viewOptions: {
     layout: 'Layout',
-    layouts: { list: 'List', board: 'Board', calendar: 'Calendar' },
+    layouts: { list: 'List', board: 'Board', calendar: 'Calendar', table: 'Table' },
     show: 'Display',
     showCount: 'Display: {count}',
     completed: 'Completed tasks',

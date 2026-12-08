@@ -383,7 +383,7 @@ Em andamento na branch `release/v0.18.0`.
 
 - [x] Barra lateral e contagem como no Todoist (E79)
 - [x] Busca como no Todoist (E80, rodada de comparação 4)
-- [ ] Resto da rodada 4: atividade e modo Tabela
+- [x] Relatórios com a cor do projeto e o check; layout Tabela (E80)
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
 ## v0.17.0 — Espelhamento contínuo ✅

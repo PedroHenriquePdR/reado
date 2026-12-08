@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { CalendarDays, ChevronDown, ChevronUp, Columns3, Flag, List, SlidersHorizontal, Tag } from 'lucide-react'
+import { CalendarDays, ChevronDown, ChevronUp, Columns3, Flag, List, SlidersHorizontal, Table2, Tag } from 'lucide-react'
 import { normalizeText } from '@shared/text'
 import type { Priority } from '@shared/types'
 import {
@@ -72,7 +72,9 @@ export function ViewOptionsButton({ viewType, options, onChange, layout, onLayou
     labelValue: useId()
   }
   const groupings = groupingsFor(viewType)
-  const count = countViewOptions(options)
+  // As the original (plan E80): a layout other than the list counts in "Mostrar: N" and marks "Layout".
+  const layoutChanged = Boolean(layout && layout !== 'list')
+  const count = countViewOptions(options) + (layoutChanged ? 1 : 0)
   const sortCount = (options.sortBy !== 'manual' ? 1 : 0) + (options.groupBy !== 'default' ? 1 : 0)
   const filter = options.filterBy
 
@@ -129,13 +131,17 @@ export function ViewOptionsButton({ viewType, options, onChange, layout, onLayou
       >
         {layout && onLayout ? (
           <section className={styles.layoutSection} aria-label={t('viewOptions.layout')}>
-            <span className={styles.layoutTitle}>{t('viewOptions.layout')}</span>
+            <span className={styles.layoutTitle}>
+              {t('viewOptions.layout')}
+              {layoutChanged ? <span className={styles.changedDot} aria-hidden /> : null}
+            </span>
             <div className={styles.layouts} role="group" aria-label={t('viewOptions.layout')}>
               {(
                 [
                   ['list', <List key="list" size={18} aria-hidden />],
                   ['board', <Columns3 key="board" size={18} aria-hidden />],
-                  ['calendar', <CalendarDays key="calendar" size={18} aria-hidden />]
+                  ['calendar', <CalendarDays key="calendar" size={18} aria-hidden />],
+                  ['table', <Table2 key="table" size={18} aria-hidden />]
                 ] as const
               ).map(([value, icon]) => (
                 <button
