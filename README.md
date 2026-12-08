@@ -220,7 +220,7 @@ npm run test:e2e
 ## Status
 
 - M1–M6 e M9 concluídos.
-- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco) e um teste da v0.7.0 pelo mantenedor, sem roteiro registrado; as v0.5.0, v0.6.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.13.0, v0.14.0, v0.15.0, v0.16.0, v0.17.0 e v0.18.0 ainda sem teste manual; roteiro completo e macOS pendentes.
+- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco) e um teste da v0.7.0 pelo mantenedor, sem roteiro registrado; teste rápido da v0.17.0 pelo mantenedor (08/12/2026); as v0.5.0, v0.6.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.13.0, v0.14.0, v0.15.0, v0.16.0 e v0.18.0 ainda sem teste manual; roteiro completo e macOS pendentes.
 - **M8:** assinatura e notarização pendentes de certificados.
 
 ## Licença

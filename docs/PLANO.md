@@ -2545,4 +2545,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:** 1 E2E (colunas, data "Hoje", "Mostrar: 1", recolher a subtarefa, "Adicionar tarefa"); o helper `setLayout` aceita "Tabela".
   - **Bateria:** 3.980 de unidade, 129 de 129 E2E e desempenho verdes. A checagem de "Mostrar: 1" entrou depois e passou rodando sozinha.
 - [x] Preparo da release v0.18.0, autorizada pelo Pedro ("Pode publicar"): versão 0.18.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
-- [ ] Próximo: publicar a v0.18.0; M7 das v0.8.0 a v0.18.0 (Pedro).
+- [x] M7 da v0.17.0 no Windows 11, informado pelo Pedro em 08/12/2026: "Teste no windows realizado com sucesso". Foi só um teste rápido, e o roteiro da matriz não foi conferido item a item. Registrado em `docs/manual-test-matrix.md`.
+- [ ] Próximo: publicar a v0.18.0 (em andamento); M7 das v0.8.0 a v0.16.0 e da v0.18.0 (Pedro).
