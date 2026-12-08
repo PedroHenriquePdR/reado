@@ -2715,4 +2715,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - a sombra do original.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
 - [x] Preparo da release v0.19.0, autorizada pelo Pedro ("Pode publicar"): versão 0.19.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
-- [ ] Próximo: publicar a v0.19.0; depois, o Pedro reinicia o Claude Code para ativar o REA. M7 (Pedro).
+- [x] Release v0.19.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E81 a E90. Sem migração (esquema 22).
+  - No CI do PR, o Windows passou do limite de 5 s em dois testes de migração (11,8 s e 16,8 s, runner lento; esses testes não mudaram). Rodado de novo, o job passou.
+  - Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.19.0 checksums`.
+- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA; depois, as etapas da v0.20.0 (medir Em breve, quadro, Filtros e Etiquetas e Configurações). M7 (Pedro).
