@@ -381,7 +381,7 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 ## v0.20.0 — Espelhamento medido 🚧
 
-Em andamento na branch `release/v0.20.0`.
+Pronta para publicar na branch `release/v0.20.0`, autorizada pelo mantenedor. Sem migração (esquema 22).
 
 - [x] Em breve com as medidas do Todoist (E91)
 - [x] Filtros e Etiquetas com as medidas do Todoist (E92)

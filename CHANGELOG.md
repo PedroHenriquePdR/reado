@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.20.0] — 2026-12-08
+
 ### Configurações com as medidas do Todoist (E93)
 
 - **Configurações:** têm o tamanho, a sombra, os títulos, os rótulos e os seletores medidos no Todoist.

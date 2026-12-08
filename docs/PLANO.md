@@ -2757,5 +2757,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
 - [ ] Próximo, depois do reinício:
   1. confirmar que o MCP REA está disponível e usá-lo nos bundles do Todoist (quadro: estrutura e medidas);
   2. pedir de novo a autorização para trocar a visualização de um projeto, se a medição do DOM do quadro ainda for necessária;
-  3. publicar a v0.20.0 (autorizada) pelo PR #22.
+  3. publicar a v0.20.0 (autorizada) pelo PR #22. O preparo (versão, notas, README, matriz e screenshots) já foi feito, no commit `chore: preparo da release v0.20.0`.
   M7 (Pedro).

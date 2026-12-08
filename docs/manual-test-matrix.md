@@ -23,6 +23,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.20.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar Em breve (mês, semana), Filtros e Etiquetas e as Configurações ("Avançado" com as opções do ReaDo) | — |
 | v0.19.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar a linha de tarefa, o "+" da adição rápida, o clique direito num projeto, a opção "Botões extras do ReaDo" e o painel da tarefa | — |
 | v0.18.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar a barra lateral (grupo oculto e a opção em Configurações, "Ajuda e recursos"), a busca, os relatórios e o layout Tabela | — |
 | v0.17.0 | Windows 11 x64 | 08/12/2026 | ✅ só teste rápido, informado pelo mantenedor ("Teste no windows realizado com sucesso"); o roteiro da linha (quadro, descrição do filtro, menu de Filtros e Etiquetas, migração 21→22) não foi conferido item a item | — |
