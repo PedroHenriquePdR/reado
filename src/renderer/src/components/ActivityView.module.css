@@ -262,3 +262,9 @@
   background: var(--bg-hover);
   color: var(--text);
 }
+
+/* Plan E80: the check before a completed task, inside its chip. */
+.chipCheck {
+  margin-right: 4px;
+  vertical-align: -1px;
+}

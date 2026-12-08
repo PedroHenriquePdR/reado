@@ -112,6 +112,7 @@ import { BoardView } from './BoardView'
 import { GroupBoardView } from './GroupBoardView'
 import { BulkActionBar } from './BulkActionBar'
 import { CalendarView } from './CalendarView'
+import { TableView } from './TableView'
 import { ConfirmDialog } from './ConfirmDialog'
 import { MoveTaskDialog } from './MoveTaskDialog'
 import { DueDatePicker } from './DueDatePicker'
@@ -663,9 +664,10 @@ export function MainView(): React.JSX.Element {
   const layout: ViewLayout = viewOptions.layout ?? (view.project?.viewStyle === 'board' ? 'board' : 'list')
   const isBoard = layout === 'board'
   const isCalendar = layout === 'calendar'
+  const isTable = layout === 'table'
   const changeLayout = (next: ViewLayout): void => {
     // A project keeps list and board in its own view_style (backups, import).
-    if (view.project && next !== 'calendar') {
+    if (view.project && next !== 'calendar' && next !== 'table') {
       if (view.project.viewStyle !== next) void updateProject({ id: view.project.id, viewStyle: next })
       changeViewOptions({ ...viewOptions, layout: undefined })
     } else {
@@ -679,7 +681,7 @@ export function MainView(): React.JSX.Element {
     if (activeView.type === 'filter') return view.groups.flatMap((group) => flattenTree(group.tasks))
     return tasks
   }, [activeView, tasks, view.groups])
-  const canSelect = !isBoard && !isCalendar
+  const canSelect = !isBoard && !isCalendar && !isTable
   const allSelectableIds = useMemo(
     () => view.groups.flatMap((group) => flattenVisible(group.tasks, collapsedSet).map((row) => row.node.id)),
     [view.groups, collapsedSet]
@@ -854,8 +856,8 @@ export function MainView(): React.JSX.Element {
       </h1>
       {view.project ? <ProjectDescription project={view.project} /> : null}
       {view.filter ? <FilterDescription filter={view.filter} /> : null}
-      {/* "Em breve" has no count line in the original (plan E59). */}
-      {view.totalOpen > 0 && activeView.type !== 'upcoming' ? (
+      {/* The original shows no count line in "Em breve" (plan E59), projects, filters or labels (E79). */}
+      {view.totalOpen > 0 && !['upcoming', 'project', 'filter', 'label'].includes(activeView.type) ? (
         <span className={styles.titleCount}>
           <CheckCircle2 size={14} aria-hidden />
           {t('mainView.taskCount', { count: view.totalOpen })}
@@ -1292,6 +1294,18 @@ export function MainView(): React.JSX.Element {
         <div className={styles.scroll}>
           {titleBlock}
           <CalendarView tasks={calendarTasks} now={now} timeFormat={timeFormat} />
+        </div>
+      ) : isTable ? (
+        <div className={styles.scroll}>
+          {titleBlock}
+          <div className={styles.tableWrap}>
+            <TableView
+              groups={view.groups}
+              now={now}
+              timeFormat={timeFormat}
+              addDefaults={view.project ? { projectId: view.project.id } : {}}
+            />
+          </div>
         </div>
       ) : (
       <DndContext

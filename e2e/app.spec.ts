@@ -25,8 +25,7 @@ import {
   runTodoistImport,
   openPreferences,
   openProductivity,
-  schedule
-} from './helpers'
+  schedule, showSidebarFiltersLabels } from './helpers'
 import {
   writeInvalidRecurrenceBackup,
   writeLegacyP1Backup,
@@ -366,6 +365,7 @@ test.describe('ReaDo empacotado', () => {
     let handle = await launchApp(profile)
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await addTask(page, 'Tarefa atual')
       await createLabel(page, 'etiqueta-existente')
 
@@ -513,6 +513,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await addTask(page, 'Revisar orçamento E2E')
 
       await page.getByRole('button', { name: 'Adicionar filtro' }).click()
@@ -855,6 +856,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       const quickAdd = async (text: string): Promise<void> => {
         await page.keyboard.press('q')
         const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
@@ -1560,6 +1562,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await createLabel(page, 'etiqueta-alfa')
       const alpha = page.getByText('etiqueta-alfa', { exact: true })
 
@@ -1607,6 +1610,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await addTask(page, 'Tarefa com etiqueta E2E')
       await createLabel(page, 'etiqueta-excluir')
 
@@ -1654,6 +1658,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await addTask(page, 'Tarefa vinculada E2E')
       await createLabel(page, 'etiqueta-vinculo')
       await createLabel(page, 'etiqueta-outra')
@@ -1944,6 +1949,7 @@ test.describe('ReaDo empacotado', () => {
     let handle = await launchApp(profile)
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       const sidebar = page.getByRole('complementary')
       const createFilter = async (name: string, query: string): Promise<void> => {
         await sidebar.getByRole('button', { name: 'Adicionar filtro' }).click()
@@ -2087,6 +2093,7 @@ test.describe('ReaDo empacotado', () => {
     let handle = await launchApp(profile)
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       // First launch after the change: one notice naming the affected filter.
       await expectToast(page, /A sintaxe de filtros mudou.*Duas listas E2E/)
 
@@ -3050,6 +3057,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       // Quick add: {amanhã} is the deadline, shown in the preview.
       await page.keyboard.press('q')
       const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
@@ -3143,6 +3151,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       const sidebar = page.getByRole('complementary')
       await sidebar.getByRole('button', { name: 'Adicionar filtro' }).click()
       const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
@@ -3415,6 +3424,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await page.keyboard.press('q')
       const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
       for (const text of ['Alta P E2E hoje p1', 'Baixa P E2E hoje p4']) {
@@ -4630,6 +4640,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await createProject(page, 'Destino E61')
       await createLabel(page, 'casa-e61')
       await addTask(page, 'Campos E61')
@@ -4927,6 +4938,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page, app } = handle
+      await showSidebarFiltersLabels(page)
       await createLabel(page, 'ler E74')
       const nav = page.getByRole('navigation')
       await nav.getByRole('button', { name: 'Filtros e Etiquetas', exact: true }).click()
@@ -4973,6 +4985,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await page.getByRole('button', { name: 'Adicionar filtro' }).first().click()
       const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
       await dialog.getByLabel('Nome').fill('Foco E77')
@@ -4986,6 +4999,93 @@ test.describe('ReaDo empacotado', () => {
       await main.getByRole('textbox', { name: 'Descrição do filtro' }).fill('Só o urgente')
       await main.getByRole('textbox', { name: 'Descrição do filtro' }).press('Control+Enter')
       await expect(main.getByRole('button', { name: 'Editar a descrição do filtro' })).toHaveText('Só o urgente')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('barra lateral como no original: sem o grupo de filtros por padrão, "Meus projetos", "Ajuda e recursos" e sem contagem no projeto (E79)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const sidebar = page.getByRole('complementary')
+      await expect(sidebar.getByRole('button', { name: 'Adicionar etiqueta', exact: true })).toHaveCount(0)
+      await expect(sidebar.getByText('Meus projetos', { exact: true })).toBeVisible()
+
+      await createProject(page, 'Projeto E79')
+      await sidebar.getByText('Projeto E79', { exact: true }).click()
+      await expect(page.getByRole('heading', { level: 1, name: 'Projeto E79' })).toBeVisible()
+      await addTask(page, 'Tarefa E79')
+      await expect(page.getByRole('main').getByText(/^\d+ tarefas?$/)).toHaveCount(0)
+
+      await sidebar.getByRole('button', { name: 'Ajuda e recursos' }).click()
+      await page.getByRole('menuitem', { name: /Atalhos do teclado/ }).click()
+      await expect(page.getByRole('dialog', { name: /Atalhos/ })).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      await showSidebarFiltersLabels(page)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('busca como no original: projeto à direita, descrição que bate em negrito e × para fechar; check nos relatórios (E80)', async () => {
+    const profile = createProfile()
+    const backup = new BackupBuilder()
+      .project('e80-p', 'Trabalho E80', { color: 'green' })
+      .task('e80-a', 'Planilha de horas', { project_id: 'e80-p', description: 'Fechar o mês de trabalhoE80.' })
+    const backupPath = path.join(profile, 'e80-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Buscar/ }).click()
+      const dialog = page.getByRole('dialog', { name: 'Buscar' })
+      await page.keyboard.type('trabalhoE80')
+      const row = dialog.getByRole('button', { name: /Planilha de horas/ })
+      await expect(row).toContainText('/ Trabalho E80')
+      await expect(row.locator('strong')).toHaveText('trabalhoE80')
+      await dialog.getByRole('button', { name: 'Fechar a busca' }).click()
+      await expect(dialog).toBeHidden()
+
+      // Reports (E80): a completed task's chip starts with a check, as the original.
+      await page.getByRole('complementary').getByText('Trabalho E80', { exact: true }).click()
+      await page.getByRole('button', { name: 'Concluir tarefa' }).first().click()
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Relatórios/ }).click()
+      await expect(page.locator('[data-activity="task:completed"] [data-done] svg')).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('layout Tabela como no original: Tarefa, Data e Prazo, subtarefas recolhíveis e "Adicionar tarefa" (E80)', async () => {
+    const profile = createProfile()
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+      .project('e80-t', 'Tabela E80')
+      .task('e80-t1', 'Pai E80', { project_id: 'e80-t', due_date: today })
+      .task('e80-t2', 'Filha E80', { project_id: 'e80-t', parent_id: 'e80-t1' })
+    const backupPath = path.join(profile, 'e80t-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('complementary').getByText('Tabela E80', { exact: true }).click()
+      await setLayout(page, 'Tabela')
+      const table = page.getByRole('table')
+      // A layout other than the list counts, as the original's "Mostrar: 1".
+      await expect(page.getByRole('main').getByRole('button', { name: /^Mostrar: 1/ })).toBeVisible()
+      await expect(table.getByRole('columnheader')).toHaveText(['Tarefa', 'Data', 'Prazo'])
+      await expect(table.getByRole('row', { name: /Pai E80/ })).toContainText('Hoje')
+      await page.screenshot({ path: '/tmp/claude-1000/s/524094765987/scratchpad/r-f1.png' })
+      const toggle = table.getByRole('button', { name: '0 de 1 subtarefas concluídas' })
+      await expect(table.getByText('Filha E80', { exact: true })).toBeVisible()
+      await toggle.click()
+      await expect(table.getByText('Filha E80', { exact: true })).toBeHidden()
+      await table.getByRole('button', { name: 'Adicionar tarefa' }).click()
+      await expect(page.getByRole('dialog', { name: 'Adicionar tarefa' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

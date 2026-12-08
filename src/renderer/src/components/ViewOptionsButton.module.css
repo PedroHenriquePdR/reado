@@ -215,3 +215,14 @@
   box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.12));
   color: var(--text);
 }
+
+/* Plan E80: the original's orange dot when the layout is not the list. */
+.changedDot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--priority-2, #eb8909);
+  vertical-align: middle;
+}

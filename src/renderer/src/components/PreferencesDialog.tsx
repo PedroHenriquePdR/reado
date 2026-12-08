@@ -621,6 +621,12 @@ export function PreferencesDialog(): React.JSX.Element | null {
                   ))}
                   <div className={styles.divider} />
                   <ToggleRow
+                    label={t('preferences.sidebar.filtersLabels')}
+                    hint={t('preferences.sidebar.filtersLabelsHint')}
+                    checked={draft.sidebarFiltersLabels}
+                    onChange={(checked) => patch({ sidebarFiltersLabels: checked })}
+                  />
+                  <ToggleRow
                     label={t('preferences.sidebar.counts')}
                     hint=""
                     checked={draft.sidebarCounts}

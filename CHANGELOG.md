@@ -4,6 +4,32 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.18.0] — 2026-12-08
+
+### Layout Tabela (E80)
+
+- **Layout Tabela** em "Mostrar", como no Todoist:
+  - colunas Tarefa, Data e Prazo;
+  - subtarefas recolhíveis sob a tarefa;
+  - "Adicionar tarefa" no fim.
+- **Contagem do "Mostrar":** um layout diferente da lista conta em "Mostrar: N".
+
+### Busca como no Todoist (E80)
+
+- **Projeto da tarefa:** aparece à direita, como "/ Projeto #" com a cor dele.
+- **Descrição:** quando é ela que bate com a busca, aparece com o trecho em negrito.
+- **Fechar:** um × fecha a busca.
+- **Fundo:** não escurece mais atrás da busca.
+- **Relatórios:** o "#" do projeto tem a cor dele, e a tarefa concluída tem um check na pílula.
+
+### Barra lateral e contagem como no Todoist (E79)
+
+- **Barra lateral:**
+  - o grupo de projetos se chama "Meus projetos";
+  - o grupo "Filtros e etiquetas" fica oculto por padrão, como no Todoist. Ele volta em Configurações → Barra lateral;
+  - o rodapé tem "Ajuda e recursos", com os atalhos do teclado, as notas da versão e a verificação de atualizações.
+- **Projeto, filtro e etiqueta:** sem a linha "N tarefas" sob o título.
+
 ## [0.17.0] — 2026-12-08
 
 ### Adicionar etiqueta acima ou abaixo (E78)

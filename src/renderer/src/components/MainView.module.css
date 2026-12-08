@@ -796,3 +796,8 @@
   color: var(--text-muted);
   font-size: 12px;
 }
+
+/* Plan E80: the table uses the full width, as the original's. */
+.tableWrap {
+  padding: 8px 40px 40px;
+}

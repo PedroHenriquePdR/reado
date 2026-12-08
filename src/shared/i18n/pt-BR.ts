@@ -312,6 +312,12 @@ export const ptBR = {
     taskCount: { one: '{count} tarefa', other: '{count} tarefas' },
     less: 'Mostrar menos'
   },
+  tableView: {
+    task: 'Tarefa',
+    date: 'Data',
+    deadline: 'Prazo',
+    addTask: 'Adicionar tarefa'
+  },
   board: {
     addSection: 'Adicionar seção',
     sectionName: 'Nome da seção',
@@ -382,6 +388,7 @@ export const ptBR = {
     dateFilter: 'Data'
   },
   quickFind: {
+    close: 'Fechar a busca',
     title: 'Buscar',
     input: 'Buscar tarefas, projetos e etiquetas',
     placeholder: 'Procurar ou digitar um comando…',
@@ -695,6 +702,10 @@ export const ptBR = {
     openTask: 'Abrir'
   },
   sidebar: {
+    helpResources: 'Ajuda e recursos',
+    keyboardShortcuts: 'Atalhos do teclado',
+    releaseNotes: 'Notas da versão',
+    checkUpdates: 'Verificar atualizações',
     filtersLabels: 'Filtros e Etiquetas',
     reports: 'Relatórios',
     archivedProjects: 'Projetos arquivados',
@@ -725,7 +736,7 @@ export const ptBR = {
     addLabel: 'Adicionar etiqueta',
     reorderLabel: 'Reordenar etiqueta',
     reorderFilter: 'Reordenar filtro',
-    projects: 'Projetos',
+    projects: 'Meus projetos',
     projectName: 'Nome do projeto',
     addProject: 'Adicionar projeto',
     reorderProject: 'Reordenar projeto',
@@ -743,7 +754,7 @@ export const ptBR = {
   },
   viewOptions: {
     layout: 'Layout',
-    layouts: { list: 'Lista', board: 'Painel', calendar: 'Calendário' },
+    layouts: { list: 'Lista', board: 'Painel', calendar: 'Calendário', table: 'Tabela' },
     show: 'Mostrar',
     showCount: 'Mostrar: {count}',
     completed: 'Tarefas concluídas',
@@ -1331,6 +1342,8 @@ export const ptBR = {
     sidebar: {
       viewHint: 'Mostrar na barra lateral.',
       show: 'Mostrar na barra lateral',
+      filtersLabels: 'Filtros e etiquetas na barra lateral',
+      filtersLabelsHint: 'O Todoist mostra filtros e etiquetas só na visão Filtros e Etiquetas e nos Favoritos. Ligue para ter o grupo também na barra lateral.',
       counts: 'Mostrar contador de tarefas',
       example: 'Exemplo:',
       samples: { work: 'Trabalho', home: 'Casa', study: 'Estudos' },

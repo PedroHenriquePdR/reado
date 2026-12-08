@@ -311,6 +311,12 @@ export const en: Catalog = {
     taskCount: { one: '{count} task', other: '{count} tasks' },
     less: 'Show less'
   },
+  tableView: {
+    task: 'Task',
+    date: 'Date',
+    deadline: 'Deadline',
+    addTask: 'Add task'
+  },
   board: {
     addSection: 'Add section',
     sectionName: 'Section name',
@@ -381,6 +387,7 @@ export const en: Catalog = {
     dateFilter: 'Date'
   },
   quickFind: {
+    close: 'Close search',
     title: 'Search',
     input: 'Search tasks, projects and labels',
     placeholder: 'Search or type a command…',
@@ -693,6 +700,10 @@ export const en: Catalog = {
     openTask: 'Open'
   },
   sidebar: {
+    helpResources: 'Help & resources',
+    keyboardShortcuts: 'Keyboard shortcuts',
+    releaseNotes: 'Release notes',
+    checkUpdates: 'Check for updates',
     filtersLabels: 'Filters & Labels',
     reports: 'Reports',
     archivedProjects: 'Archived projects',
@@ -723,7 +734,7 @@ export const en: Catalog = {
     addLabel: 'Add label',
     reorderLabel: 'Reorder label',
     reorderFilter: 'Reorder filter',
-    projects: 'Projects',
+    projects: 'My projects',
     projectName: 'Project name',
     addProject: 'Add project',
     reorderProject: 'Reorder project',
@@ -741,7 +752,7 @@ export const en: Catalog = {
   },
   viewOptions: {
     layout: 'Layout',
-    layouts: { list: 'List', board: 'Board', calendar: 'Calendar' },
+    layouts: { list: 'List', board: 'Board', calendar: 'Calendar', table: 'Table' },
     show: 'Display',
     showCount: 'Display: {count}',
     completed: 'Completed tasks',
@@ -1329,6 +1340,8 @@ export const en: Catalog = {
     sidebar: {
       viewHint: 'Show in the sidebar.',
       show: 'Show in the sidebar',
+      filtersLabels: 'Filters and labels in the sidebar',
+      filtersLabelsHint: 'Todoist shows filters and labels only in the Filters & Labels view and in Favorites. Turn on to also have the group in the sidebar.',
       counts: 'Show task count',
       example: 'Example:',
       samples: { work: 'Work', home: 'Home', study: 'Studies' },

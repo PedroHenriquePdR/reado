@@ -463,6 +463,7 @@ export const settingsUpdateSchema = z
         startPage: z.string().regex(/^(inbox|today|upcoming|(project|label|filter):[\w-]{1,100})$/).optional(),
         sidebarHidden: z.array(z.enum(SIDEBAR_VIEWS)).max(SIDEBAR_VIEWS.length).optional(),
         sidebarCounts: z.boolean().optional(),
+        sidebarFiltersLabels: z.boolean().optional(),
         completedSound: z.boolean().optional(),
         sidebarName: z.string().max(40).optional(),
         backupIntervalHours: z.union([z.literal(6), z.literal(12), z.literal(24)]).optional(),

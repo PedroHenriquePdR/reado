@@ -30,6 +30,9 @@ import {
   Hash,
   Inbox,
   Keyboard,
+  RefreshCw,
+  ExternalLink,
+  CircleHelp,
   LayoutGrid,
   LayoutTemplate,
   Moon,
@@ -385,6 +388,10 @@ export function Sidebar(): React.JSX.Element {
   // The sidebar preferences (plan E50d): fixed views hidden, counts off.
   const sidebarHidden = useAppStore((state) => state.settings.sidebarHidden)
   const sidebarCounts = useAppStore((state) => state.settings.sidebarCounts)
+  const showFiltersLabels = useAppStore((state) => state.settings.sidebarFiltersLabels)
+  const openPreferences = useAppStore((state) => state.openPreferences)
+  const helpRef = useRef<HTMLButtonElement>(null)
+  const [helpOpen, setHelpOpen] = useState(false)
   const toggleSidebar = useAppStore((state) => state.toggleSidebar)
   // Alt+P (plan E41d): the projects open with the name field.
   const listRequest = useAppStore((state) => state.listRequest)
@@ -660,6 +667,8 @@ export function Sidebar(): React.JSX.Element {
         </div>
       ) : null}
 
+      {/* Off by default, as the original (plan E79): filters and labels live in their view and in Favoritos. */}
+      {showFiltersLabels ? (
       <div className={styles.section}>
         <button
           className={styles.sectionHeader}
@@ -735,6 +744,7 @@ export function Sidebar(): React.JSX.Element {
           </div>
         ) : null}
       </div>
+      ) : null}
 
       <div className={styles.section}>
         <button
@@ -832,17 +842,44 @@ export function Sidebar(): React.JSX.Element {
         <span className={styles.localBadge} title={t('sidebar.localBadgeTitle')}>
           {t('sidebar.localBadge')}
         </span>
+        {/* As the original's footer (plan E79); its online links stay out (offline app). */}
         <button
+          ref={helpRef}
           className={styles.helpButton}
-          onClick={openShortcutsHelp}
-          aria-label={t('sidebar.shortcutsHelp')}
-          aria-keyshortcuts="?"
-          title={t('sidebar.shortcutsHelpTitle')}
+          onClick={() => setHelpOpen((open) => !open)}
+          aria-haspopup="menu"
+          aria-expanded={helpOpen}
         >
-          <Keyboard size={12} />
-          <kbd>?</kbd>
-          {t('sidebar.shortcuts')}
+          <CircleHelp size={14} aria-hidden />
+          {t('sidebar.helpResources')}
         </button>
+        <Menu
+          open={helpOpen}
+          onClose={() => setHelpOpen(false)}
+          anchorRef={helpRef}
+          label={t('sidebar.helpResources')}
+          items={[
+            {
+              id: 'shortcuts',
+              label: t('sidebar.keyboardShortcuts'),
+              hint: '?',
+              icon: <Keyboard size={14} />,
+              onSelect: openShortcutsHelp
+            },
+            {
+              id: 'releases',
+              label: t('sidebar.releaseNotes'),
+              icon: <ExternalLink size={14} />,
+              onSelect: () => void window.rea.updates.openRelease()
+            },
+            {
+              id: 'updates',
+              label: t('sidebar.checkUpdates'),
+              icon: <RefreshCw size={14} />,
+              onSelect: () => openPreferences('updates')
+            }
+          ]}
+        />
       </div>
 
       <FilterDialog

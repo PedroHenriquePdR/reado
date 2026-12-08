@@ -38,13 +38,14 @@ export interface ViewOptions {
   filterBy: ViewFilterBy
   /**
    * Layout of the view (plan E45a); absent, the view's default (a project's
-   * view_style, else the list). Not counted in "Mostrar: N".
+   * view_style, else the list). Other than the list, it counts in
+   * "Mostrar: N", as the original (plan E80).
    */
   layout?: ViewLayout
 }
 
-export type ViewLayout = 'list' | 'board' | 'calendar'
-export const LAYOUTS = ['list', 'board', 'calendar'] as const satisfies readonly ViewLayout[]
+export type ViewLayout = 'list' | 'board' | 'calendar' | 'table'
+export const LAYOUTS = ['list', 'board', 'calendar', 'table'] as const satisfies readonly ViewLayout[]
 
 export type ViewOptionsMap = Record<string, ViewOptions>
 

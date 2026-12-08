@@ -2449,7 +2449,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:** db (projeto presente, Entrada, projeto ausente pulado, segunda mescla sem duplicar).
   - **Bateria:** 3.970 de unidade e desempenho verdes; E2E 123 de 124 na primeira rodada.
     - O teste "calendário acessível" (E23d) falhou duas vezes perto da meia-noite e passou duas vezes depois. Numa sonda, o arrasto para "Sem data" funcionou e mostrou o aviso.
-    - Causa provável, registrada como falha intermitente: o teste calcula "hoje" no fuso de São Paulo, e o app no fuso da máquina; perto da meia-noite, as duas datas podem diferir.
+    - ~~Causa provável: fusos diferentes entre o teste e o app.~~ Corrigido no E79: o app dos testes também roda no fuso de São Paulo (`env.TZ` em `e2e/helpers.ts`), então essa não é a causa. A causa continua desconhecida; a falha não se repetiu nas baterias seguintes.
     - O E73 não toca na interface.
 - [x] Pedido do Pedro: "Rodada de comparação 3" antes de publicar a v0.16.0.
 - [x] E74, commit `feat: rodada de comparação 3 com o Todoist (E74)`.
@@ -2499,4 +2499,50 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:** db (posição entre as vizinhas, desfazer); o E2E do E74 estendido (acima → ordem das linhas).
 - [x] Preparo da release v0.17.0: versão 0.17.0, notas, README, MILESTONES, matriz e screenshots. Migração v22 (esquema 22).
   - **O script de screenshots** falhava sem que a falha aparecesse: a v0.16.0 rodou o script sem conferir o código de saída e publicou só parte das fotos novas. Agora ele fecha o modal da Produtividade (E69) e abre as Configurações pelo menu do topo (E66). As 8 fotos foram regeneradas e conferidas.
-- [ ] Próximo: publicar a v0.17.0; M7 das v0.8.0 a v0.17.0 (Pedro).
+- [x] Release v0.17.0 (08/12/2026), publicada a pedido do Pedro com E75 a E78. Migração v22 (esquema 22). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.17.0 checksums` na branch `release/v0.18.0`.
+- [x] Pedido do Pedro para a v0.18.0 ("pode seguir nessa ordem"): primeiro, as diferenças pequenas da barra lateral, do projeto e do quadro e o teste do calendário; depois, a rodada de comparação 4.
+- [x] E79, commit `feat: barra lateral e contagem como no Todoist (E79)`.
+  - **Conferência no original** (cópia do perfil, fotos apagadas):
+    - a linha "N tarefas" aparece em Hoje e não aparece no projeto, no filtro nem na etiqueta (E74, E76);
+    - "Ajuda e recursos" no rodapé abre um menu de links online, "Navegue pelos modelos", "Adicionar integrações" e "Atalhos do teclado ?";
+    - o grupo da barra lateral se chama "Meus projetos", e não há grupo de filtros e etiquetas.
+  - **Corrigido:**
+    - **Barra lateral:**
+      - "Meus projetos";
+      - o grupo "Filtros e etiquetas" fica oculto por padrão. Volta por Configurações → Barra lateral, que mantém o arrasto e a criação ali. Como no original, filtros e etiquetas ficam na visão própria e nos Favoritos;
+      - o rodapé troca "Atalhos" por "Ajuda e recursos", com Atalhos do teclado (?), Notas da versão e Verificar atualizações. Os links online do original ficam fora, porque o app funciona sem internet.
+    - **Projeto, filtro e etiqueta:** sem a linha "N tarefas".
+  - **Sem mudança:**
+    - **contagem da coluna do quadro:** aparece sempre; no screenshot, a coluna estava cortada na borda da janela;
+    - **teste do calendário:** a causa registrada no E73 estava errada (ver acima), e não há correção sem causa.
+  - **Testes:**
+    - 14 E2E que usam o grupo passaram a ligá-lo pelas Configurações (helper `showSidebarFiltersLabels`);
+    - 1 E2E novo: sem o grupo por padrão, "Meus projetos", o menu de ajuda abre os atalhos, o projeto sem contagem e ligar o grupo.
+  - **Bateria:** 3.980 de unidade e 127 de 127 E2E verdes. O teste de desempenho clicava num filtro da barra lateral e passou a ligar o grupo depois de medir a inicialização; depois disso, 2 de 2.
+- [x] E80, commit `feat: busca como no Todoist (E80)`, primeira parte da rodada de comparação 4.
+  - **Conferência no original** (cópia do perfil, só digitar, fotos apagadas). Na busca do Todoist:
+    - os resultados vêm em grupos ("Projetos" e "Tarefas");
+    - o trecho que bate fica em negrito, também na descrição, que só aparece quando é ela que bate;
+    - à direita, "/ Projeto #" com a cor do projeto, e "Meus projetos" na linha do projeto;
+    - um × fecha a busca, e o fundo não escurece; a caixa fica mais baixa na tela.
+  - **Corrigido:** tudo isso na busca rápida. Os grupos "Comandos" e "Ações" e o rodapé de atalhos continuam, porque são próprios do ReaDo (decisão 25).
+  - **Relatórios, comparados também** (cópia do perfil, foto apagada):
+    - o layout já batia: dia com contagem, "Você concluiu", a pílula riscada, o projeto e a data com hora;
+    - corrigido: o "#" do projeto com a cor dele, e o check dentro da pílula da tarefa concluída. Commit `feat: relatórios com a cor do projeto e o check (E80)`;
+    - o título do original mostra a opção que ficou salva ("Minhas tarefas concluídas"), e o do ReaDo também segue a opção escolhida.
+  - **Testes:** 1 E2E (projeto à direita, negrito na descrição, × fecha).
+  - **Bateria:** 3.980 de unidade, 128 de 128 E2E (o teste novo falhou uma vez pelo nome do diálogo, "Buscar") e desempenho verdes.
+- [x] E80, terceira parte: layout Tabela, commit `feat: layout Tabela (E80)`. O Pedro autorizou trocar e voltar ("Pode trocar e voltar").
+  - **Conferência no original:**
+    - o projeto "Programação" foi trocado para Tabela e devolvido a Lista na mesma sessão; o "Mostrar" voltou sem contagem. Fotos apagadas;
+    - **na Tabela do original:** as colunas Tarefa | Data | Prazo em toda a largura, a subtarefa como "0/2" com uma seta e recuada embaixo, e "Adicionar tarefa" no fim;
+    - fora da lista, "Mostrar: 1" e um ponto laranja em "Layout" (visto também no Painel do E76).
+  - **Feito:**
+    - **layout Tabela** (`TableView`), guardado nas opções da visão como o calendário, sem migração: `LAYOUTS` e o zod ganham `table`;
+    - os grupos da visão viram linhas de título; a data e o prazo usam os formatos da lista;
+    - "Adicionar tarefa" abre a adição rápida no projeto;
+    - um layout que não é a lista conta em "Mostrar: N" e marca "Layout" com o ponto.
+  - **Testes:** 1 E2E (colunas, data "Hoje", "Mostrar: 1", recolher a subtarefa, "Adicionar tarefa"); o helper `setLayout` aceita "Tabela".
+  - **Bateria:** 3.980 de unidade, 129 de 129 E2E e desempenho verdes. A checagem de "Mostrar: 1" entrou depois e passou rodando sozinha.
+- [x] Preparo da release v0.18.0, autorizada pelo Pedro ("Pode publicar"): versão 0.18.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
+- [ ] Próximo: publicar a v0.18.0; M7 das v0.8.0 a v0.18.0 (Pedro).
