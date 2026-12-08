@@ -1,5 +1,5 @@
 import { ViewHistoryArrows } from './ViewHistoryArrows'
-import { ProjectDescription } from './ProjectDescription'
+import { FilterDescription, ProjectDescription } from './ProjectDescription'
 import { UpcomingWeekBar } from './UpcomingWeekBar'
 import { weekStart } from '@shared/goals'
 import { ProjectInspire } from './ProjectInspire'
@@ -853,6 +853,7 @@ export function MainView(): React.JSX.Element {
         {view.title}
       </h1>
       {view.project ? <ProjectDescription project={view.project} /> : null}
+      {view.filter ? <FilterDescription filter={view.filter} /> : null}
       {/* "Em breve" has no count line in the original (plan E59). */}
       {view.totalOpen > 0 && activeView.type !== 'upcoming' ? (
         <span className={styles.titleCount}>

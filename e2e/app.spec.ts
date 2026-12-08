@@ -4957,4 +4957,26 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('descrição do filtro: "Adicionar uma descrição" sob o título, salva e fica (E77)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.getByRole('button', { name: 'Adicionar filtro' }).first().click()
+      const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+      await dialog.getByLabel('Nome').fill('Foco E77')
+      await dialog.getByLabel('Consulta').fill('p1')
+      await dialog.getByRole('button', { name: 'Criar filtro' }).click()
+      await expect(dialog).toBeHidden()
+      await page.getByRole('complementary').getByText('Foco E77', { exact: true }).click()
+      const main = page.getByRole('main')
+      await expect(main.getByRole('heading', { level: 1, name: 'Foco E77' })).toBeVisible()
+      await main.getByRole('button', { name: 'Adicionar uma descrição' }).click()
+      await main.getByRole('textbox', { name: 'Descrição do filtro' }).fill('Só o urgente')
+      await main.getByRole('textbox', { name: 'Descrição do filtro' }).press('Control+Enter')
+      await expect(main.getByRole('button', { name: 'Editar a descrição do filtro' })).toHaveText('Só o urgente')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

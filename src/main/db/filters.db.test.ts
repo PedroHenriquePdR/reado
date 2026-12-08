@@ -50,3 +50,15 @@ describe('filtros e etiquetas: favoritos e ordem (E18)', () => {
     expect(getLabel(label.id)?.isFavorite).toBe(false)
   })
 })
+
+describe('descrição do filtro (E77)', () => {
+  it('começa vazia, salva aparada e o desfazer volta', () => {
+    const filter = createFilter({ name: 'Foco E77', query: 'p1' })
+    expect(filter.description).toBe('')
+    const updated = updateFilter({ id: filter.id, description: '  Só o urgente  ' })
+    expect(updated.description).toBe('Só o urgente')
+    expect(listFilters().find((entry) => entry.id === filter.id)?.description).toBe('Só o urgente')
+    undo()
+    expect(listFilters().find((entry) => entry.id === filter.id)?.description).toBe('')
+  })
+})

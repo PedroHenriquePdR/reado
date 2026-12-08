@@ -12,6 +12,7 @@ function toFilter(row: typeof filters.$inferSelect): Filter {
     id: row.id,
     name: row.name,
     query: row.query,
+    description: row.description,
     color: row.color,
     filterOrder: row.filterOrder,
     isFavorite: row.isFavorite,
@@ -87,6 +88,7 @@ export function updateFilter(input: UpdateFilterInput): Filter {
   }
   if (input.color !== undefined) patch.color = input.color
   if (input.isFavorite !== undefined) patch.isFavorite = input.isFavorite
+  if (input.description !== undefined) patch.description = input.description.trim()
 
   const before = readRows('filter', [input.id])
   getDatabase().update(filters).set(patch).where(eq(filters.id, input.id)).run()

@@ -287,6 +287,7 @@ export interface UpdateFilterInput {
   query?: string
   color?: string
   isFavorite?: boolean
+  description?: string
 }
 
 export interface UpdateSettingsInput {

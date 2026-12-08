@@ -122,6 +122,8 @@ export interface Filter {
   id: string
   name: string
   query: string
+  /** Text under the filter's title (plan E77). */
+  description: string
   color: string
   filterOrder: number
   isFavorite: boolean

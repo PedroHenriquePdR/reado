@@ -817,6 +817,8 @@ export const en: Catalog = {
     saving: 'Saving…'
   },
   projectView: {
+    filterDescription: 'Filter description',
+    editFilterDescription: 'Edit the filter description',
     breadcrumb: 'Project path',
     myProjects: 'My Projects',
     description: 'Project description',

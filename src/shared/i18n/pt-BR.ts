@@ -819,6 +819,8 @@ export const ptBR = {
     saving: 'Salvando…'
   },
   projectView: {
+    filterDescription: 'Descrição do filtro',
+    editFilterDescription: 'Editar a descrição do filtro',
     breadcrumb: 'Caminho do projeto',
     myProjects: 'Meus projetos',
     description: 'Descrição do projeto',

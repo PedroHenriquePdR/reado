@@ -81,7 +81,7 @@ describe('Quick Find do original (E46)', () => {
       projects: [],
       sections: [],
       labels: [],
-      filters: [{ id: 'f1', name: 'Foco do dia', query: 'hoje', color: 'red', filterOrder: 1, isFavorite: false, createdAt: '', updatedAt: '' }]
+      filters: [{ id: 'f1', name: 'Foco do dia', query: 'hoje', description: '', color: 'red', filterOrder: 1, isFavorite: false, createdAt: '', updatedAt: '' }]
     })
     expect(results).toEqual([{ type: 'filter', filter: expect.objectContaining({ id: 'f1' }) }])
   })

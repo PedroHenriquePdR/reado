@@ -2483,4 +2483,13 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - a última coluna é "Adicionar seção".
   - **Corrigido:** tudo isso no quadro do projeto. O quadro agrupado (E34a) mantém a contagem de subtarefas abertas.
   - **Testes:** o E2E do quadro, que agora confere "0/1", a subtarefa no cartão e o recolher, e cria uma seção pela última coluna; os nomes de coluna "(Nenhuma seção)" no E2E e no a11y.
-- [ ] Próximo: descrição do filtro (E77, migração 22) e ordem manual de etiquetas (E78); depois, a release v0.17.0. M7 (Pedro).
+- [x] E77, commit `feat: descrição do filtro (E77)`, com a migração v22.
+  - **O que mudou:** o filtro aberto ganhou "Adicionar uma descrição" sob o título, como no original (visto no E74). O comportamento é o mesmo da descrição do projeto (E55): o clique edita no lugar, sair do campo ou Ctrl+Enter salva, Esc desiste, e o desfazer volta.
+  - **Migração v22:** `filters.description TEXT NOT NULL DEFAULT ''`, com o checklist de propagação:
+    - schema, types, api, zod (`LIMITS.projectDescription`) e a fábrica de testes;
+    - histórico e backup: são genéricos pelas colunas da tabela. Linhas anteriores à v22 escrevem só as colunas que têm, e a descrição fica `''`;
+    - a migração antiga comparada com o banco novo, no teste de migrações.
+  - O componente de descrição virou genérico (projeto e filtro), com rótulos próprios para o filtro.
+  - **Testes:** db (vazia, aparada, desfazer); 1 E2E (criar filtro, descrever, Ctrl+Enter).
+  - **Bateria:** na primeira rodada, o teste do backup builder pegou a versão (21) e a coluna nova. O builder passou para o esquema 22, com `filters.description` fora do formato 1 (esquema 7). Depois, 3.975 de unidade, 126 de 126 E2E e desempenho verdes.
+- [ ] Próximo: ordem manual de etiquetas (E78); depois, a release v0.17.0. M7 (Pedro).

@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Descrição do filtro (E77)
+
+- O filtro aberto tem "Adicionar uma descrição" sob o título, como no Todoist e como nos projetos.
+- O banco passa para o esquema 22.
+
 ### Quadro como no Todoist (E76)
 
 - **Coluna sem seção:** se chama "(Nenhuma seção)" e não tem caixa.

@@ -364,7 +364,8 @@ export const filterUpdateSchema = z
     name: nameText.optional(),
     query: z.string().trim().min(1).max(LIMITS.filterQuery).optional(),
     color: color.optional(),
-    isFavorite: z.boolean().optional()
+    isFavorite: z.boolean().optional(),
+    description: z.string().max(LIMITS.projectDescription).optional()
   })
   .strict()
 

@@ -78,6 +78,7 @@ export function makeFilter(
   partial: Partial<Filter> & Pick<Filter, 'id' | 'name' | 'query'>
 ): Filter {
   return {
+    description: '',
     color: 'charcoal',
     filterOrder: 1,
     isFavorite: false,
