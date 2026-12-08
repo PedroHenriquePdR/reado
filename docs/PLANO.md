@@ -2753,4 +2753,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - "Botões extras do ReaDo" e "Nome no topo da barra lateral" no fim, em "Avançado".
   - **Fora:** fuso horário (o ReaDo usa o do sistema), convites de projeto e Email Assist (nuvem).
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
-- [ ] Próximo: medir o quadro (precisa de autorização para trocar a visualização de um projeto no Todoist). A release v0.20.0 só com OK. O REA entra depois que o Pedro reiniciar o Claude Code. M7 (Pedro).
+- [x] O Pedro autorizou publicar a v0.20.0 ("Pode publicar"), com E91 a E93 e o quadro, se for medido. Sobre trocar a visualização para medir o quadro, ele respondeu que vai reiniciar o Claude Code para eu usar o MCP REA.
+- [ ] Próximo, depois do reinício:
+  1. confirmar que o MCP REA está disponível e usá-lo nos bundles do Todoist (quadro: estrutura e medidas);
+  2. pedir de novo a autorização para trocar a visualização de um projeto, se a medição do DOM do quadro ainda for necessária;
+  3. publicar a v0.20.0 (autorizada) pelo PR #22.
+  M7 (Pedro).
