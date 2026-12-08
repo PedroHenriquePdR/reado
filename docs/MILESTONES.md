@@ -380,6 +380,7 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 Em andamento na branch `release/v0.16.0`.
 
 - [x] Comentário de projeto editável e a atividade dentro do quadro (E72)
+- [x] Mesclar backup traz os comentários de projeto (E73)
 - [ ] Demais etapas a definir com o mantenedor
 - [ ] M7 da v0.16.0 no Windows
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)

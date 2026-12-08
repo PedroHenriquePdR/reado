@@ -2444,4 +2444,11 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Comentário de projeto editável:** o "···" ganhou "Editar comentário", com a caixa "Cancelar"/"Atualizar" do E63 (Ctrl+Enter salva, Esc desiste).
   - **Aba "Atividade" dentro do quadro,** como no original: os eventos do projeto (ou da Entrada), pela mesma busca dos Relatórios (`activity.list` com `projectId`), com o ícone e a frase de cada evento.
   - **Testes:** o E2E do E71 também edita o comentário e abre a aba "Atividade".
-- [ ] Próximo: o resto da v0.16.0 a definir com o Pedro (pendências: comentários de projeto na mescla de backup; sino de notificações, fora por decisão); M7 das v0.8.0 a v0.15.0 (Pedro).
+- [x] E73, commit `fix: mesclar backup traz os comentários de projeto (E73)`. Limitação do E71, sem decisão nova.
+  - A mescla só aceitava comentários de tarefas inseridas, e os de projeto (sem tarefa) eram pulados. Agora entram quando o projeto deles está no banco (a mescla preserva os ids de projeto) e, sem projeto, como comentários da Entrada. Os de um projeto que não veio continuam pulados, e mesclar de novo não duplica (INSERT OR IGNORE).
+  - **Testes:** db (projeto presente, Entrada, projeto ausente pulado, segunda mescla sem duplicar).
+  - **Bateria:** 3.970 de unidade e desempenho verdes; E2E 123 de 124 na primeira rodada.
+    - O teste "calendário acessível" (E23d) falhou duas vezes perto da meia-noite e passou duas vezes depois. Numa sonda, o arrasto para "Sem data" funcionou e mostrou o aviso.
+    - Causa provável, registrada como falha intermitente: o teste calcula "hoje" no fuso de São Paulo, e o app no fuso da máquina; perto da meia-noite, as duas datas podem diferir.
+    - O E73 não toca na interface.
+- [ ] Próximo: o resto da v0.16.0 a definir com o Pedro (o sino de notificações está fora por decisão); M7 das v0.8.0 a v0.15.0 (Pedro).

@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Correção: mesclar backup traz os comentários de projeto (E73)
+
+- Ao mesclar um backup, os comentários de projeto (e da Entrada) agora entram junto, como os de tarefa.
+
 ### Comentário de projeto editável e a atividade no quadro (E72)
 
 - O comentário de projeto pode ser editado, como o da tarefa ("···" → Editar comentário).
