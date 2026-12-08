@@ -377,6 +377,15 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
+## v0.19.0 — Espelhamento contínuo 3 🚧
+
+Em andamento na branch `release/v0.19.0`.
+
+- [x] Linha de tarefa como no Todoist (E81)
+- [ ] Rodada 6: painel de detalhes e adição rápida (E82)
+- [ ] Investigar a falha do teste do calendário
+- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+
 ## v0.18.0 — Espelhamento contínuo 2 🚧
 
 Pronta para publicar na branch `release/v0.18.0`, autorizada pelo mantenedor. Sem migração (esquema 22).

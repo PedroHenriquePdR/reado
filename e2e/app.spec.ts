@@ -5090,4 +5090,30 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('linha de tarefa como no original: descrição, data com ícone, "feitas/total" e "Projeto / Seção" à direita (E81)', async () => {
+    const profile = createProfile()
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+      .project('e81-p', 'Trabalho E81', { color: 'green' })
+      .section('e81-s', 'e81-p', 'Começar')
+      .task('e81-t', 'Conferir E81', { project_id: 'e81-p', section_id: 'e81-s', description: 'primeira linha\nsegunda', due_date: today })
+      .task('e81-a', 'Feita E81', { project_id: 'e81-p', section_id: 'e81-s', parent_id: 'e81-t', is_completed: 1, completed_at: '2026-01-01T10:00:00.000Z' })
+      .task('e81-b', 'Aberta E81', { project_id: 'e81-p', section_id: 'e81-s', parent_id: 'e81-t' })
+    const backupPath = path.join(profile, 'e81-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Hoje/ }).click()
+      const row = page.locator('[data-task-id="e81-t"]')
+      await expect(row).toContainText('primeira linha')
+      await expect(row).not.toContainText('segunda')
+      await expect(row.getByLabel('1 de 2 subtarefas concluídas')).toHaveText('1/2')
+      await expect(row).toContainText('Trabalho E81 / Começar')
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

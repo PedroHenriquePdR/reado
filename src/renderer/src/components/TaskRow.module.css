@@ -181,6 +181,7 @@
 
 .meta {
   display: flex;
+  align-self: stretch;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
@@ -233,7 +234,9 @@
 .project {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
+  /* As the original (plan E81): the project on the right of the row. */
+  margin-left: auto;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -356,4 +359,15 @@
 .hoverAction:hover {
   background: var(--bg-active);
   color: var(--text);
+}
+
+/* Plan E81: the description's first line, as the original's row. */
+.description {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

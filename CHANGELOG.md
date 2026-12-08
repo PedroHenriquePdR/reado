@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Linha de tarefa como no Todoist (E81)
+
+- **Sob o título:** aparece a primeira linha da descrição.
+- **Data:** tem o ícone de calendário.
+- **Subtarefas:** aparecem como "feitas/total", contando também as concluídas.
+- **Projeto:** fica à direita, junto com a seção, como "Projeto / Seção #".
+
 ## [0.18.0] — 2026-12-08
 
 ### Layout Tabela (E80)

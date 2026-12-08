@@ -2546,4 +2546,16 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Bateria:** 3.980 de unidade, 129 de 129 E2E e desempenho verdes. A checagem de "Mostrar: 1" entrou depois e passou rodando sozinha.
 - [x] Preparo da release v0.18.0, autorizada pelo Pedro ("Pode publicar"): versão 0.18.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
 - [x] M7 da v0.17.0 no Windows 11, informado pelo Pedro em 08/12/2026: "Teste no windows realizado com sucesso". Foi só um teste rápido, e o roteiro da matriz não foi conferido item a item. Registrado em `docs/manual-test-matrix.md`.
-- [ ] Próximo: publicar a v0.18.0 (em andamento); M7 das v0.8.0 a v0.16.0 e da v0.18.0 (Pedro).
+- [x] Pedido do Pedro para a v0.19.0 ("pode seguir nessa ordem"): a linha de tarefa (rodada 5), depois o painel de detalhes e a adição rápida (rodada 6) e, por fim, investigar a falha do teste do calendário.
+- [x] E81, commit `feat: linha de tarefa como no Todoist (E81)`.
+  - **Conferência no original** (Hoje, cópia do perfil, só hover, fotos apagadas). Na linha:
+    - a primeira linha da descrição sob o título;
+    - a data com ícone de calendário, e o ícone de recorrência ao lado;
+    - "0/5 >" das subtarefas, contando todas as diretas, inclusive as que estão fora da visão;
+    - o prazo com o alvo;
+    - à direita, "Projeto / Seção #", com o "#" na cor do projeto.
+  - **Corrigido:** tudo isso na `TaskRow`. A contagem "feitas/total" sai de `subtaskStats`, calculada uma vez por lista de tarefas (WeakMap), para não pesar nas 10 mil linhas do teste de desempenho.
+  - **Diferença mantida:** o projeto fica um pouco antes da borda direita, porque as ações do hover reservam esse espaço. No original, elas ficam por cima.
+  - **Testes:** unidade de `subtaskStats`; 1 E2E (descrição só na primeira linha, "1/2", "Projeto / Seção").
+  - **Bateria:** 3.985 de unidade, 130 de 130 E2E e desempenho verdes.
+- [ ] Próximo: rodada 6, ou seja, o painel de detalhes e a adição rápida (E82). Publicar a v0.18.0 está em andamento. M7 (Pedro).
