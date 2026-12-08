@@ -377,12 +377,11 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 ## v0.16.0 — Ajustes do que ficou de fora 🚧
 
-Em andamento na branch `release/v0.16.0`.
+Pronta para publicar na branch `release/v0.16.0`, autorizada pelo mantenedor. Sem migração (esquema 21).
 
 - [x] Comentário de projeto editável e a atividade dentro do quadro (E72)
 - [x] Mesclar backup traz os comentários de projeto (E73)
 - [x] Rodada de comparação 3 (E74)
-- [ ] Demais etapas a definir com o mantenedor
 - [ ] M7 da v0.16.0 no Windows
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 

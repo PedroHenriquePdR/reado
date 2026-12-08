@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.16.0] — 2026-12-08
+
 ### Rodada de comparação 3 (E74)
 
 - **Etiqueta aberta:** o título vem sem "@", como no Todoist.
