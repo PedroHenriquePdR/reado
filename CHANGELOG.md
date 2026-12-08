@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Editar no menu das linhas de Filtros e Etiquetas (E75)
+
+- O clique direito numa etiqueta ou num filtro, em Filtros e Etiquetas, agora tem "Editar", como no Todoist.
+
 ## [0.16.0] — 2026-12-08
 
 ### Rodada de comparação 3 (E74)

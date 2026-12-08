@@ -375,6 +375,14 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
+## v0.17.0 — Espelhamento contínuo 🚧
+
+Em andamento na branch `release/v0.17.0`.
+
+- [x] Editar no menu das linhas de Filtros e Etiquetas (E75)
+- [ ] Demais etapas a definir com o mantenedor
+- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+
 ## v0.16.0 — Ajustes do que ficou de fora ✅
 
 Publicada em 08/12/2026, a pedido do mantenedor. Sem migração (esquema 21).

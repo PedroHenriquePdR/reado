@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, Droplet, ExternalLink, Link2, MoreHorizontal, Plus, Star, Tag, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, Droplet, ExternalLink, Link2, MoreHorizontal, Pencil, Plus, Star, Tag, Trash2 } from 'lucide-react'
 import { useClock } from '../lib/clock'
 import { colorVar } from '../lib/colors'
 import { runFilter } from '../lib/filter'
 import { computeCounts } from '../lib/selectors'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
+import { EditLabelDialog } from './EditLabelDialog'
 import { FilterDialog } from './FilterDialog'
 import { InlineNameForm } from './InlineNameForm'
 import { Menu, type MenuEntry } from './Menu'
@@ -30,6 +31,7 @@ export function FiltersLabelsView(): React.JSX.Element {
   const now = useClock()
   const [filtersOpen, setFiltersOpen] = useState(true)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [editing, setEditing] = useState<{ kind: 'label' | 'filter'; id: string } | null>(null)
   const [rowMenu, setRowMenu] = useState<{ kind: 'label' | 'filter'; id: string; point: { x: number; y: number } } | null>(null)
   const updateLabel = useAppStore((state) => state.updateLabel)
   const updateFilter = useAppStore((state) => state.updateFilter)
@@ -41,6 +43,12 @@ export function FiltersLabelsView(): React.JSX.Element {
     if (!item) return []
     const path = `${rowMenu.kind}/${item.id}`
     return [
+      {
+        id: 'edit',
+        label: t('filtersLabels.editRow'),
+        icon: <Pencil size={14} />,
+        onSelect: () => setEditing({ kind: rowMenu.kind, id: item.id })
+      },
       {
         id: 'favorite',
         label: item.isFavorite ? t('menus.label.unfavorite') : t('menus.label.favorite'),
@@ -243,6 +251,17 @@ export function FiltersLabelsView(): React.JSX.Element {
         </div>
       </div>
       <FilterDialog open={addingFilter} onCancel={() => setAddingFilter(false)} />
+      {/* "Editar" from a row's menu (plan E75). */}
+      <EditLabelDialog
+        open={editing?.kind === 'label'}
+        label={editing?.kind === 'label' ? (labels.find((entry) => entry.id === editing.id) ?? null) : null}
+        onCancel={() => setEditing(null)}
+      />
+      <FilterDialog
+        open={editing?.kind === 'filter'}
+        filter={editing?.kind === 'filter' ? (filters.find((entry) => entry.id === editing.id) ?? null) : null}
+        onCancel={() => setEditing(null)}
+      />
       {/* A row's context menu, as the original's (plan E74). */}
       <Menu
         open={rowMenu !== null}

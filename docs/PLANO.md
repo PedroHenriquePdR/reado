@@ -2469,4 +2469,8 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Bateria:** o teste de unidade dos seletores esperava "@casa" e passou a esperar "casa". Com isso, 3.970 de unidade, 125 de 125 E2E e desempenho verdes.
 - [x] Preparo da release v0.16.0, autorizada pelo Pedro ("Pode publicar"): versão 0.16.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 21).
 - [x] Release v0.16.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E72 a E74 e os checksums da v0.15.0. Sem migração (esquema 21). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.16.0 checksums`.
-- [ ] Próximo: etapas da v0.17.0 a definir com o Pedro; M7 das v0.8.0 a v0.16.0 (Pedro).
+- [x] E75, commit `feat: Editar no menu das linhas de Filtros e Etiquetas (E75)`. É a primeira etapa da v0.17.0 e fecha uma diferença registrada no E74.
+  - O clique direito numa etiqueta ou num filtro, em Filtros e Etiquetas, ganhou "Editar". Na etiqueta, abre o diálogo de edição de etiqueta; no filtro, abre o de filtro. O menu fica na ordem do original: Editar, favoritos, copiar link, abrir em nova janela e excluir.
+  - **Continua diferente:** "Adicionar etiqueta acima/abaixo". No ReaDo, as etiquetas não têm ordem manual.
+  - **Testes:** o E2E do E74 estendido (Editar → renomear → a linha mostra o nome novo).
+- [ ] Próximo: o resto da v0.17.0 a definir com o Pedro; M7 das v0.8.0 a v0.16.0 (Pedro).

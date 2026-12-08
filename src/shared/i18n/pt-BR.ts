@@ -869,6 +869,7 @@ export const ptBR = {
     en: 'English'
   },
   filtersLabels: {
+    editRow: 'Editar',
     copyLabelLink: 'Copiar link para a etiqueta',
     copyFilterLink: 'Copiar link para o filtro',
     itemLinkCopied: 'Link copiado',

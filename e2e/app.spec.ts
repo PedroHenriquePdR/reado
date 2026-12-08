@@ -4914,7 +4914,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('rodada de comparação 3: etiqueta sem "@", caminho de Filtros e Etiquetas e menu de contexto nas linhas (E74)', async () => {
+  test('rodada de comparação 3: etiqueta sem "@", caminho de Filtros e Etiquetas e menu de contexto nas linhas (E74, E75)', async () => {
     const handle = await launchApp()
     try {
       const { page, app } = handle
@@ -4935,6 +4935,15 @@ test.describe('ReaDo empacotado', () => {
       await main.getByText('ler E74', { exact: true }).click({ button: 'right' })
       await page.getByRole('menuitem', { name: 'Copiar link para a etiqueta' }).click()
       await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toMatch(/^reado:\/\/label\/[\w-]+$/)
+
+      // "Editar" in the row menu opens the label's edit dialog (E75).
+      await main.getByText('ler E74', { exact: true }).click({ button: 'right' })
+      await page.getByRole('menuitem', { name: 'Editar', exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: 'Editar etiqueta' })
+      await dialog.getByLabel('Nome').fill('ler E75')
+      await dialog.getByRole('button', { name: 'Salvar' }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(main.getByText('ler E75', { exact: true })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

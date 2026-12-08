@@ -867,6 +867,7 @@ export const en: Catalog = {
     en: 'English'
   },
   filtersLabels: {
+    editRow: 'Edit',
     copyLabelLink: 'Copy link to label',
     copyFilterLink: 'Copy link to filter',
     itemLinkCopied: 'Link copied',
