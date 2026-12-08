@@ -452,6 +452,8 @@ export interface DesktopApi {
     showBackupFile: (name: string) => Promise<ApiResult<{ shown: boolean }>>
     /** Opens the folder of the app's log files (E2d). */
     openLogs: () => Promise<ApiResult<{ opened: boolean }>>
+    /** Another window of the app on a view or task, as the original's "Abrir em nova janela" (plan E70). */
+    openWindow: (target: string) => Promise<ApiResult<{ opened: boolean }>>
     exportBackup: () => Promise<ApiResult<{ path: string | null }>>
     importBackup: () => Promise<ApiResult<{ path: string | null; imported: boolean }>>
     mergeBackup: () => Promise<

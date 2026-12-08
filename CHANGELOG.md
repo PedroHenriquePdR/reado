@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Abrir em nova janela (E70)
+
+- **"Abrir em nova janela" (Ctrl+Shift+N)** nos menus da tarefa, do projeto, dos Relatórios e de Filtros e Etiquetas, como no Todoist.
+- O que muda numa janela aparece nas outras.
+
 ### Rodada de comparação 2 (E69)
 
 - **Preferências agora se chama "Configurações",** como no Todoist.

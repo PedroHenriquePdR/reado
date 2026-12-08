@@ -103,6 +103,7 @@ const api: DesktopApi = {
     listAutomaticBackups: () => invoke(IPC.backupListAutomatic),
     showBackupFile: (name: string) => invoke(IPC.backupShowFile, { name }),
     openLogs: () => invoke(IPC.desktopOpenLogs),
+    openWindow: (target: string) => invoke(IPC.desktopOpenWindow, { target }),
     exportBackup: () => invoke(IPC.backupExport),
     importBackup: () => invoke(IPC.backupImport),
     mergeBackup: () => invoke(IPC.backupMerge),

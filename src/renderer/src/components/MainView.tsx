@@ -31,6 +31,7 @@ import {
   Download,
   FileSpreadsheet,
   ArrowDownToLine,
+  ExternalLink,
   ArrowUpToLine,
   Link2,
   Copy,
@@ -1007,6 +1008,14 @@ export function MainView(): React.JSX.Element {
                     icon: <Link2 size={14} />,
                     onSelect: () =>
                       void copyLink(`reado://project/${view.project!.id}`, t('menus.project.linkCopied'))
+                  },
+                  {
+                    // As the original (plan E70).
+                    id: 'newWindow',
+                    label: t('menus.newWindow'),
+                    hint: 'Ctrl+Shift+N',
+                    icon: <ExternalLink size={14} />,
+                    onSelect: () => void window.rea.desktop.openWindow(`project/${view.project!.id}`)
                   },
                   { id: 'separatorStructure', separator: true },
                   {

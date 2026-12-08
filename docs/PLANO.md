@@ -2407,4 +2407,15 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 10 testes de unidade dos menus da aplicação e da bandeja esperavam "Preferências" e foram atualizados;
     - o de desempenho esperou para sempre: o helper lê o primeiro `h1` da página, que continua sendo o de Relatórios sob o modal. Passou a esperar o conteúdo do modal e a fechá-lo;
     - depois disso, 3.960 de unidade, 122 de 122 E2E e desempenho verdes.
-- [ ] Próximo: E70 (abrir em nova janela); M7 das v0.8.0 a v0.14.0 (Pedro).
+- [x] E70, commit `feat: abrir em nova janela, como no Todoist (E70)`.
+  - **Como no original** (visto no E58, E59 e E64): "Abrir em nova janela" (Ctrl+Shift+N) nos menus da tarefa, do projeto, dos Relatórios e de Filtros e Etiquetas.
+  - **Processo principal:**
+    - `openExtraWindow(alvo)` cria outra janela com o mesmo renderer e o alvo na query (o caminho de um deep link: `task/<id>`, `project/<id>`, `activity`, `filters-labels`…);
+    - a janela extra fecha de vez (sem bandeja) e tem a mesma segurança e o mesmo zoom da principal.
+  - **Sincronização:** o `register` do IPC passou a dar o `sender` ao handler. Depois de cada gravação, `dataChanged(sender)` manda `tasksChanged` às *outras* janelas, só quando há janela extra aberta, então com uma janela só nada muda no desempenho. Cada janela recarrega o próprio retrato.
+  - **IPC:** `desktop.openWindow(alvo)`, com o alvo validado pelo formato de deep link.
+  - **Renderer:**
+    - com `?target=…`, a janela espera o primeiro retrato e navega como um deep link (a mesma função do evento `navigate`);
+    - o comando `openNewWindow` (Ctrl+Shift+N, também na paleta) abre a tarefa aberta, ou a visão atual.
+  - **Testes:** 1 E2E (abrir a tarefa noutra janela pelo menu, concluir lá e ver sumir aqui; Ctrl+Shift+N abre o Hoje noutra janela).
+- [ ] Próximo: E71 (comentários de projeto, migração v21); M7 das v0.8.0 a v0.14.0 (Pedro).

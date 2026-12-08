@@ -107,6 +107,7 @@ export const ptBR = {
     removeDeadline: 'Remover o prazo',
     quickAddDeadline: 'Definir o prazo',
     goCompleted: 'Ir para Concluídas',
+    openNewWindow: 'Abrir em nova janela',
     goFiltersLabels: 'Ir para Filtros e Etiquetas',
     goActivity: 'Ir para Atividade',
     importTemplateCsv: 'Importar CSV como modelo',
@@ -558,6 +559,7 @@ export const ptBR = {
     clear: 'Remover vencimento'
   },
   menus: {
+    newWindow: 'Abrir em nova janela',
     project: {
       addAbove: 'Adicionar projeto acima',
       addBelow: 'Adicionar projeto abaixo',

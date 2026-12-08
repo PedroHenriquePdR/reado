@@ -4843,4 +4843,34 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('abrir em nova janela, como no original: a tarefa noutra janela, e o que muda lá aparece aqui (E70)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await addTask(page, 'Janela E70')
+      const menu = await openTaskMenu(page, 'Janela E70')
+      const opened = app.waitForEvent('window')
+      await menu.getByRole('menuitem', { name: 'Abrir em nova janela' }).click()
+      const second = await opened
+      await second.waitForLoadState('domcontentloaded')
+      const panel = second.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveValue('Janela E70')
+
+      // Completing it in the second window updates the first one.
+      await panel.getByRole('button', { name: 'Concluir tarefa' }).first().click()
+      await expect(page.getByText('Janela E70', { exact: true })).toHaveCount(0)
+      await second.close()
+
+      // Ctrl+Shift+N opens the current view in another window.
+      await page.getByRole('navigation').getByRole('button', { name: /^Hoje/ }).click()
+      const third = app.waitForEvent('window')
+      await page.keyboard.press('Control+Shift+N')
+      const window3 = await third
+      await expect(window3.getByRole('main').getByRole('heading', { level: 1 })).toContainText('Hoje')
+      await window3.close()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

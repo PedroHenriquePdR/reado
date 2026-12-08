@@ -67,6 +67,7 @@ export const IPC = {
   backupListAutomatic: 'backup:list-automatic',
   backupShowFile: 'backup:show-file',
   desktopOpenLogs: 'desktop:open-logs',
+  desktopOpenWindow: 'desktop:open-window',
   backupExport: 'backup:export',
   backupImport: 'backup:import',
   backupMerge: 'backup:merge',

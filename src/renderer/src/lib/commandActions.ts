@@ -1,3 +1,4 @@
+import type { ActiveView } from '@shared/types'
 import { startPageView } from './startPage'
 import { useAppStore } from '../store/appStore'
 import type { CommandId } from './commands'
@@ -54,6 +55,11 @@ export function runGlobalCommand(id: CommandId): boolean {
     case 'goFiltersLabels':
       state.setActiveView({ type: 'filtersLabels' })
       return true
+    case 'openNewWindow': {
+      const target = state.selectedTaskId ? `task/${state.selectedTaskId}` : windowTarget(state.activeView)
+      if (target) void window.rea.desktop.openWindow(target)
+      return true
+    }
     case 'goCompleted':
       state.setActiveView({ type: 'completed' })
       return true
@@ -119,4 +125,26 @@ export function focusSidebarOrView(): void {
     ? target.querySelector<HTMLElement>('[data-row-focus][tabindex="0"]')
     : target.querySelector<HTMLElement>('[aria-current="page"]')
   ;(preferred ?? target.querySelector<HTMLElement>('button, [href], [tabindex="0"]'))?.focus()
+}
+
+/** The deep link path of a view, for "Abrir em nova janela" (plan E70). */
+function windowTarget(view: ActiveView): string | null {
+  switch (view.type) {
+    case 'inbox':
+    case 'today':
+    case 'upcoming':
+    case 'completed':
+    case 'archive':
+      return view.type
+    case 'project':
+    case 'label':
+    case 'filter':
+      return `${view.type}/${view.id}`
+    case 'activity':
+      return view.projectId ? `activity/${view.projectId}` : 'activity'
+    case 'filtersLabels':
+      return 'filters-labels'
+    default:
+      return null
+  }
 }

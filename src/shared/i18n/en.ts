@@ -106,6 +106,7 @@ export const en: Catalog = {
     removeDeadline: 'Remove the deadline',
     quickAddDeadline: 'Set the deadline',
     goCompleted: 'Go to Completed',
+    openNewWindow: 'Open in new window',
     goFiltersLabels: 'Go to Filters & Labels',
     goActivity: 'Go to Activity',
     importTemplateCsv: 'Import CSV as template',
@@ -556,6 +557,7 @@ export const en: Catalog = {
     clear: 'Remove due date'
   },
   menus: {
+    newWindow: 'Open in new window',
     project: {
       addAbove: 'Add project above',
       addBelow: 'Add project below',

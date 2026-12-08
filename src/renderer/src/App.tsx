@@ -2,6 +2,7 @@ import { FiltersLabelsView } from './components/FiltersLabelsView'
 import { drawBadge } from './lib/badgeImage'
 import { setUiLanguage } from './lib/locale'
 import { resolveDeepLinkTarget } from './lib/deepLinkTarget'
+import { parseDeepLink } from '@shared/deeplink'
 import { useEffect, useMemo, useRef } from 'react'
 import { CheckCircle2, PanelLeft, RefreshCw } from 'lucide-react'
 import { ArchiveView } from './components/ArchiveView'
@@ -84,6 +85,16 @@ export default function App(): React.JSX.Element {
     document.documentElement.lang = t.language
   }, [t.language])
 
+  /** Resolves once the first snapshot is in the store. */
+  const waitUntilLoaded = (): Promise<void> =>
+    new Promise((resolve) => {
+      const check = (): void => {
+        if (useAppStore.getState().loaded) resolve()
+        else setTimeout(check, 30)
+      }
+      check()
+    })
+
   useEffect(() => {
     if (started.current) return
     started.current = true
@@ -92,7 +103,8 @@ export default function App(): React.JSX.Element {
 
   useEffect(() => {
     if (isQuickAddWindow) return
-    const offNavigate = window.rea.onNavigate((target) => {
+    const offNavigate = window.rea.onNavigate((target) => goTo(target))
+    function goTo(target: Parameters<Parameters<typeof window.rea.onNavigate>[0]>[0]): void {
       // A link to something deleted says so instead of failing quietly (E28b).
       const state = useAppStore.getState()
       const place = resolveDeepLinkTarget(target, {
@@ -106,7 +118,15 @@ export default function App(): React.JSX.Element {
       if (place.view) setActiveView(place.view)
       if (place.taskId) openTask(place.taskId)
       if (place.sectionId) scrollToSection(place.sectionId)
-    })
+    }
+    // A window opened with "Abrir em nova janela" starts on its target (plan E70).
+    const startTarget = new URLSearchParams(window.location.search).get('target')
+    if (startTarget) {
+      const link = parseDeepLink(`reado://${startTarget}`)
+      if (link?.kind === 'navigate') {
+        void waitUntilLoaded().then(() => goTo(link.target))
+      }
+    }
     const offHistoryMove = window.rea.onViewHistory((direction) =>
       direction === 'back' ? useAppStore.getState().goBack() : useAppStore.getState().goForward()
     )
