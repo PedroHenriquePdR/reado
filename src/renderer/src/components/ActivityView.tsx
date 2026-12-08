@@ -1,6 +1,6 @@
 import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, Archive, ArchiveRestore, CalendarDays, Check, CheckCircle2, ChevronDown, CircleArrowRight, Download, Hash, Inbox, Link2, MoreHorizontal, MinusCircle, PlusCircle, RefreshCw, TrendingUp, X, XCircle } from 'lucide-react'
+import { Activity, Archive, ArchiveRestore, CalendarDays, Check, CheckCircle2, ChevronDown, CircleArrowRight, Download, ExternalLink, Hash, Inbox, Link2, MoreHorizontal, MinusCircle, PlusCircle, RefreshCw, TrendingUp, X, XCircle } from 'lucide-react'
 import { addDays, formatDateKey, parseDateKey } from '@shared/date'
 import type { ActivityEvent, ActivityEventType, ActivityKind } from '@shared/types'
 import { ACTIVITY_FILTER_GROUPS, ACTIVITY_PRESETS, activityMarkdown, groupActivityByDay, presetOf, type ActivityRange } from '../lib/activityView'
@@ -202,6 +202,15 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
                 icon: <Link2 size={14} />,
                 onSelect: () =>
                   void copyLink(project === 'all' || project === 'inbox' ? 'reado://activity' : `reado://activity/${project}`, t('activity.linkCopied'))
+              },
+              {
+                // As the original (plan E70).
+                id: 'newWindow',
+                label: t('menus.newWindow'),
+                hint: 'Ctrl+Shift+N',
+                icon: <ExternalLink size={14} />,
+                onSelect: () =>
+                  void window.rea.desktop.openWindow(project === 'all' || project === 'inbox' ? 'activity' : `activity/${project}`)
               }
             ]}
           />

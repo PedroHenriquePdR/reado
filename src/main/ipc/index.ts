@@ -1,7 +1,7 @@
-import { app, clipboard, dialog, ipcMain } from 'electron'
+import { app, clipboard, dialog, ipcMain, type WebContents } from 'electron'
 import { join } from 'node:path'
 import { stageBytes, stagePaths } from '../attachment-staging'
-import { ZodError } from 'zod'
+import { z, ZodError } from 'zod'
 import { isAppError } from '@shared/errors'
 import { EVENTS, IPC } from '@shared/ipc'
 import { atomic } from '../db/helpers'
@@ -30,7 +30,7 @@ import {
   installUpdate,
   openLatestRelease
 } from '../updates'
-import { createComment, deleteComment, listComments, searchComments, updateComment } from '../db/comments'
+import { createComment, deleteComment, listComments, listProjectComments, searchComments, updateComment } from '../db/comments'
 import {
   openAttachment,
   previewAttachment,
@@ -155,8 +155,11 @@ export interface DesktopActions {
   pauseShortcuts: (paused: boolean) => void
   /** Start with the system: login item, or the Linux autostart file (E51f). */
   applyLoginItem: () => void
-  /** Data or settings changed: the tray menu is built again (E51g). */
-  dataChanged: () => void
+  /** Data or settings changed: the tray menu is built again (E51g), and
+   *  the other windows reload (plan E70). */
+  dataChanged: (sender?: WebContents) => void
+  /** A new window on `target` (a deep link path, plan E70). */
+  openWindow: (target: string) => void
   /** The interface language changed: menus and tray again (plan E27c2). */
   languageChanged: () => void
   /** Opens userData/logs in the file manager; '' or the error text (E2d). */
@@ -197,12 +200,12 @@ function failure(error: unknown): { ok: false; error: string; code?: string } {
 
 function register(
   channel: string,
-  handler: (payload: unknown) => unknown | Promise<unknown>
+  handler: (payload: unknown, sender: WebContents) => unknown | Promise<unknown>
 ): void {
   ipcMain.removeHandler(channel)
   ipcMain.handle(channel, async (event, payload: unknown) => {
     try {
-      const data = await handler(payload)
+      const data = await handler(payload, event.sender)
       notifyHistoryStatus(event.sender)
       return { ok: true, data }
     } catch (error) {
@@ -216,18 +219,18 @@ function register(
  * one undo step (plan E30a), so a failure in the middle leaves nothing behind.
  */
 /** Called after every write (plan E51g: the tray lists today's tasks). */
-let afterWrite: () => void = () => undefined
+let afterWrite: (sender: WebContents) => void = () => undefined
 
 function registerWrite(channel: string, handler: (payload: unknown) => unknown): void {
-  register(channel, (payload) => {
+  register(channel, (payload, sender) => {
     const result = atomic(() => handler(payload))
-    afterWrite()
+    afterWrite(sender)
     return result
   })
 }
 
 export function registerIpcHandlers(desktop: DesktopActions): void {
-  afterWrite = () => desktop.dataChanged()
+  afterWrite = (sender) => desktop.dataChanged(sender)
   register(IPC.bootstrap, () => getSnapshot(currentLocale()))
 
   registerWrite(IPC.taskCreate, (payload) => createTask(taskCreateSchema.parse(payload)))
@@ -337,6 +340,9 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     return settings
   })
 
+  register(IPC.commentsListForProject, (payload) =>
+    listProjectComments(z.object({ projectId: z.string().min(1).max(100).nullable() }).parse(payload).projectId)
+  )
   register(IPC.commentsList, (payload) =>
     listComments(taskToggleSchema.pick({ id: true }).parse(payload).id)
   )
@@ -475,6 +481,12 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     if (!file) throw new Error('backup not found')
     desktop.showBackupFile(file.path)
     return { shown: true }
+  })
+  register(IPC.desktopOpenWindow, (payload) => {
+    // A deep link path only (task/<id>, project/<id>, activity, …), plan E70.
+    const { target } = z.object({ target: z.string().regex(/^[\w-]+(\/[\w-]{1,100})?$/).max(120) }).parse(payload)
+    desktop.openWindow(target)
+    return { opened: true }
   })
   register(IPC.desktopOpenLogs, async () => {
     const error = await desktop.openLogs()

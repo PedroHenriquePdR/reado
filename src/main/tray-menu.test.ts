@@ -41,7 +41,7 @@ describe('menu da bandeja (E51g)', () => {
       'separator',
       'Favoritos',
       'separator',
-      'Preferências',
+      'Configurações',
       'Manter na bandeja',
       'separator',
       'Sair'

@@ -265,6 +265,47 @@ function navigateMain(target: DeepLinkTarget): void {
   sendToMain(EVENTS.navigate, target)
 }
 
+/**
+ * "Abrir em nova janela", as the original (plan E70): another window of the
+ * app on a view or a task, with the same database. It closes for good (no
+ * tray), and what changes in one window reloads the others.
+ */
+const extraWindows = new Set<BrowserWindow>()
+
+function openExtraWindow(target: string): void {
+  const window = new BrowserWindow({
+    width: 980,
+    height: 760,
+    minWidth: 600,
+    minHeight: 480,
+    show: false,
+    backgroundColor: '#fafafa',
+    autoHideMenuBar: false,
+    title: 'ReaDo',
+    webPreferences: {
+      preload: preloadPath(),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  })
+  extraWindows.add(window)
+  window.once('ready-to-show', () => window.show())
+  window.webContents.on('did-finish-load', () => window.webContents.setZoomLevel(getSettings().zoomLevel))
+  window.on('closed', () => extraWindows.delete(window))
+  secureWindow(window)
+  loadRenderer(window, { target })
+}
+
+/** A write in one window reloads the others, when there are others (plan E70). */
+function notifyOtherWindows(sender?: Electron.WebContents): void {
+  if (extraWindows.size === 0) return
+  for (const window of [mainWindow, ...extraWindows]) {
+    if (!window || window.isDestroyed() || window.webContents === sender) continue
+    window.webContents.send(EVENTS.tasksChanged)
+  }
+}
+
 function broadcastTasksChanged(): void {
   refreshTray()
   sendToMain(EVENTS.tasksChanged)
@@ -869,7 +910,11 @@ if (!gotTheLock) {
         installApplicationMenu()
         refreshTray()
       },
-      dataChanged: () => refreshTray(),
+      dataChanged: (sender) => {
+        refreshTray()
+        notifyOtherWindows(sender)
+      },
+      openWindow: (target) => openExtraWindow(target),
       pauseShortcuts: (paused) => {
         if (paused) globalShortcut.unregisterAll()
         else registerGlobalShortcuts()

@@ -15,6 +15,7 @@ function toComment(
   return {
     id: row.id,
     taskId: row.taskId,
+    projectId: row.projectId,
     content: row.content,
     postedAt: row.postedAt,
     updatedAt: row.updatedAt,
@@ -28,6 +29,24 @@ export function listComments(taskId: string): Comment[] {
     .select()
     .from(comments)
     .where(and(eq(comments.taskId, taskId), isNull(comments.deletedAt)))
+    .orderBy(asc(comments.postedAt))
+    .all()
+  const attachmentsByComment = listAttachmentsForComments(rows.map((row) => row.id))
+  return rows.map((row) => toComment(row, attachmentsByComment.get(row.id) ?? []))
+}
+
+/** A project's comments, or the Inbox's with null (plan E71). */
+export function listProjectComments(projectId: string | null): Comment[] {
+  const rows = getDatabase()
+    .select()
+    .from(comments)
+    .where(
+      and(
+        isNull(comments.taskId),
+        projectId ? eq(comments.projectId, projectId) : isNull(comments.projectId),
+        isNull(comments.deletedAt)
+      )
+    )
     .orderBy(asc(comments.postedAt))
     .all()
   const attachmentsByComment = listAttachmentsForComments(rows.map((row) => row.id))
@@ -50,7 +69,8 @@ export function createComment(input: CreateCommentInput): Comment {
       .insert(comments)
       .values({
         id,
-        taskId: input.taskId,
+        taskId: input.taskId ?? null,
+        projectId: input.taskId ? null : (input.projectId ?? null),
         content,
         postedAt: timestamp,
         updatedAt: timestamp,
@@ -59,7 +79,8 @@ export function createComment(input: CreateCommentInput): Comment {
       .run()
     storeAttachments(id, attachments)
     logChange(connection, 'comment', id, 'create', {
-      taskId: input.taskId,
+      taskId: input.taskId ?? null,
+      projectId: input.taskId ? null : (input.projectId ?? null),
       attachments: attachments.length
     })
   })
@@ -145,23 +166,63 @@ export function updateComment(input: UpdateCommentInput): Comment {
   const content = input.content.trim()
   const before = commentRow(input.id)
   if (before.deleted_at !== null) throw new AppError('comment.notFound', 'Comentário não encontrado')
-  const attachmentCount = listAttachmentsForComments([input.id]).get(input.id)?.length ?? 0
-  if (!content && attachmentCount === 0) throw new Error('O comentário precisa de texto ou de um anexo')
-  if (content === before.content) return getComment(input.id)
   const connection = getSqlite()
+  // Only this comment's attachments can go (plan E68).
+  const removed = (input.removeAttachmentIds ?? []).length
+    ? (connection
+        .prepare(
+          `SELECT id, comment_id, file_name, file_path, mime_type, size, created_at FROM attachments
+           WHERE comment_id = ? AND id IN (${(input.removeAttachmentIds ?? []).map(() => '?').join(', ')})`
+        )
+        .all(input.id, ...(input.removeAttachmentIds ?? [])) as AttachmentRowRaw[])
+    : []
+  const attachmentCount = (listAttachmentsForComments([input.id]).get(input.id)?.length ?? 0) - removed.length
+  if (!content && attachmentCount === 0) throw new Error('O comentário precisa de texto ou de um anexo')
+  if (content === before.content && removed.length === 0) return getComment(input.id)
   const after: CommentRow = { ...before, content, updated_at: nowIso() }
   connection.transaction(() => {
     writeCommentRow(after)
+    // The rows go; the files stay, so "Desfazer" brings them back.
+    for (const row of removed) connection.prepare('DELETE FROM attachments WHERE id = ?').run(row.id)
     logChange(connection, 'comment', input.id, 'update', {
       undoable: true,
       entity: 'comment',
       action: 'update',
       label: 'Editar comentário',
       before,
-      after
+      after,
+      ...(removed.length ? { removedAttachments: removed } : {})
     })
   })()
   return getComment(input.id)
+}
+
+/** An attachment row as stored, kept in the history of an edit (plan E68). */
+export interface AttachmentRowRaw {
+  id: string
+  comment_id: string
+  file_name: string
+  file_path: string
+  mime_type: string
+  size: number
+  created_at: string
+}
+
+/** Puts back or takes out the attachments an edit removed (plan E68). */
+export function writeRemovedAttachments(rows: AttachmentRowRaw[], present: boolean): void {
+  const connection = getSqlite()
+  for (const row of rows) {
+    if (present) {
+      connection
+        .prepare(
+          `INSERT OR REPLACE INTO attachments (id, comment_id, file_name, file_path, mime_type, size, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(row.id, row.comment_id, row.file_name, row.file_path, row.mime_type, row.size, row.created_at)
+    } else {
+      connection.prepare('DELETE FROM attachments WHERE id = ?').run(row.id)
+    }
+  }
 }
 
 function getComment(id: string): Comment {

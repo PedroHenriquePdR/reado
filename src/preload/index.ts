@@ -59,6 +59,7 @@ const api: DesktopApi = {
   },
   comments: {
     list: (taskId) => invoke(IPC.commentsList, { id: taskId }),
+    listForProject: (projectId) => invoke(IPC.commentsListForProject, { projectId }),
     create: (input) => invoke(IPC.commentsCreate, input),
     delete: (id) => invoke(IPC.commentsDelete, { id }),
     update: (input) => invoke(IPC.commentsUpdate, input)
@@ -103,6 +104,7 @@ const api: DesktopApi = {
     listAutomaticBackups: () => invoke(IPC.backupListAutomatic),
     showBackupFile: (name: string) => invoke(IPC.backupShowFile, { name }),
     openLogs: () => invoke(IPC.desktopOpenLogs),
+    openWindow: (target: string) => invoke(IPC.desktopOpenWindow, { target }),
     exportBackup: () => invoke(IPC.backupExport),
     importBackup: () => invoke(IPC.backupImport),
     mergeBackup: () => invoke(IPC.backupMerge),

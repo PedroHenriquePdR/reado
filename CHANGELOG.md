@@ -4,6 +4,31 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.15.0] — 2026-12-07
+
+### Comentários de projeto (E71)
+
+- **O balão no topo do projeto (e da Entrada) abre os comentários do projeto,** como no Todoist, com anexos. "Comentários" também está no menu do projeto.
+- **Migração do banco para o esquema 20 → 21.** Os comentários de tarefa e os anexos são preservados.
+
+### Abrir em nova janela (E70)
+
+- **"Abrir em nova janela" (Ctrl+Shift+N)** nos menus da tarefa, do projeto, dos Relatórios e de Filtros e Etiquetas, como no Todoist.
+- O que muda numa janela aparece nas outras.
+
+### Rodada de comparação 2 (E69)
+
+- **Preferências agora se chama "Configurações",** como no Todoist.
+- **A Produtividade abre num quadro sobre a tela atual,** como no Todoist, e fecha com × ou Esc.
+
+### Remover anexo ao editar comentário (E68)
+
+- Ao editar um comentário, cada anexo tem uma lixeira, como no Todoist. "Atualizar" grava, e Ctrl+Z devolve o anexo.
+
+### Título pequeno na barra do topo ao rolar (E67)
+
+- Ao rolar uma lista, o nome da visão aparece pequeno no centro da barra do topo, como no Todoist. No Em breve, com o mês embaixo.
+
 ## [0.14.0] — 2026-12-07
 
 ### Topo da barra lateral como no Todoist (E66)

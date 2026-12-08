@@ -108,14 +108,17 @@ export const comments = sqliteTable(
   'comments',
   {
     id: text('id').primaryKey(),
-    taskId: text('task_id').notNull(),
+    /** The task, or null for a project comment (plan E71). */
+    taskId: text('task_id'),
+    /** A project comment's project; null with no task = the Inbox's. */
+    projectId: text('project_id'),
     content: text('content').notNull(),
     postedAt: text('posted_at').notNull(),
     updatedAt: text('updated_at').notNull(),
     deletedAt: text('deleted_at'),
     searchText: text('search_text').notNull().default('')
   },
-  (table) => [index('comments_task_idx').on(table.taskId)]
+  (table) => [index('comments_task_idx').on(table.taskId), index('comments_project_idx').on(table.projectId)]
 )
 
 export const attachments = sqliteTable(

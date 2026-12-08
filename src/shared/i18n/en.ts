@@ -21,7 +21,7 @@ export const en: Catalog = {
     quickAdd: 'Add task',
     search: 'Search tasks, projects and labels',
     palette: 'Command palette',
-    preferences: 'Preferences',
+    preferences: 'Settings',
     help: 'Keyboard shortcuts',
     goInbox: 'Go to Inbox',
     goToday: 'Go to Today',
@@ -106,6 +106,7 @@ export const en: Catalog = {
     removeDeadline: 'Remove the deadline',
     quickAddDeadline: 'Set the deadline',
     goCompleted: 'Go to Completed',
+    openNewWindow: 'Open in new window',
     goFiltersLabels: 'Go to Filters & Labels',
     goActivity: 'Go to Activity',
     importTemplateCsv: 'Import CSV as template',
@@ -556,6 +557,7 @@ export const en: Catalog = {
     clear: 'Remove due date'
   },
   menus: {
+    newWindow: 'Open in new window',
     project: {
       addAbove: 'Add project above',
       addBelow: 'Add project below',
@@ -601,6 +603,7 @@ export const en: Catalog = {
     shownOf: '{shown} of {total}'
   },
   productivity: {
+    close: 'Close productivity',
     title: 'Productivity',
     emptyTitle: 'No completed tasks yet.',
     since: { one: '{count} task completed since {date}', other: '{count} tasks completed since {date}' },
@@ -698,8 +701,8 @@ export const en: Catalog = {
     paletteTitle: 'Command palette (Ctrl+Shift+P)',
     darkTheme: 'Use dark theme',
     lightTheme: 'Use light theme',
-    preferences: 'Preferences',
-    preferencesTitle: 'Preferences (Ctrl+,)',
+    preferences: 'Settings',
+    preferencesTitle: 'Settings (Ctrl+,)',
     addTask: 'Add task',
     addTaskTitle: 'Add task (Q)',
     mainNav: 'Main navigation',
@@ -899,6 +902,16 @@ export const en: Catalog = {
     whatsNew: "What's new",
     version: 'ReaDo {version}'
   },
+  projectComments: {
+    title: 'Comments on {name}',
+    close: 'Close the comments',
+    tabs: 'Comments and activity',
+    comments: 'Comments',
+    activity: 'Activity',
+    empty: 'Keep the discussions about a project in its comments.',
+    input: 'Project comment',
+    open: 'Comments'
+  },
   dates: {
     today: 'Today',
     tomorrow: 'Tomorrow',
@@ -908,7 +921,7 @@ export const en: Catalog = {
     boardNote: 'The board does not print. Switch the layout to List to print.'
   },
   menu: {
-    app: { preferences: 'Preferences…' },
+    app: { preferences: 'Settings…' },
     file: { title: 'File', print: 'Print…', close: 'Close window', quit: 'Quit' },
     edit: {
       title: 'Edit',
@@ -940,7 +953,7 @@ export const en: Catalog = {
     completed: 'Completed',
     favorites: 'Favorites',
     noFavorites: 'No favorites',
-    preferences: 'Preferences',
+    preferences: 'Settings',
     stayInTray: 'Keep in tray',
     quit: 'Quit'
   },
@@ -1043,14 +1056,14 @@ export const en: Catalog = {
     allShortcuts: 'See all shortcuts',
     firstTask: 'Create your first task',
     seeShortcuts: 'See shortcuts',
-    backupHint: 'Back up locally in Preferences → Backups.'
+    backupHint: 'Back up locally in Settings → Backups.'
   },
   preferencesDialog: {
     on: 'On',
     off: 'Off',
     appearance: 'Appearance',
     system: 'System',
-    title: 'Preferences',
+    title: 'Settings',
     exported: 'Backup exported',
     imported: 'Backup imported. The app was updated.',
     merged: 'Backup merged',

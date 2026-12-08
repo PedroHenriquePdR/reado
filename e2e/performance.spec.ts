@@ -222,7 +222,8 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
     await page.getByRole('heading', { level: 1 }).getByRole('button').first().click()
     const statsViewMs = await clickAndWait(
       { scope: '[role="menu"]', text: 'Produtividade' },
-      { title: 'Produtividade', text: 'Concluídas nos últimos 7 dias' }
+      // E69: a modal over Relatórios, so the page's first h1 stays Relatórios.
+      { text: 'Concluídas nos últimos 7 dias' }
     )
     const statsMs = await page.evaluate(async () => {
       const rea = (window as unknown as {
@@ -233,6 +234,8 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
       if (!result.ok) throw new Error('estatísticas falharam')
       return Math.round(performance.now() - start)
     })
+
+    await page.keyboard.press('Escape')
 
     // Complete 500 tasks at once (< 1.5 s): select one, then all, then Concluir.
     const sidebar = page.getByRole('complementary')

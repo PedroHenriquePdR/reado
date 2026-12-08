@@ -3,6 +3,7 @@ import { ProjectDescription } from './ProjectDescription'
 import { UpcomingWeekBar } from './UpcomingWeekBar'
 import { weekStart } from '@shared/goals'
 import { ProjectInspire } from './ProjectInspire'
+import { ProjectCommentsDialog } from './ProjectCommentsDialog'
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
@@ -31,6 +32,8 @@ import {
   Download,
   FileSpreadsheet,
   ArrowDownToLine,
+  MessageSquare,
+  ExternalLink,
   ArrowUpToLine,
   Link2,
   Copy,
@@ -205,6 +208,7 @@ export function MainView(): React.JSX.Element {
   const [addSubprojectOpen, setAddSubprojectOpen] = useState(false)
   const [addSectionOpen, setAddSectionOpen] = useState(false)
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
+  const [commentsOpen, setCommentsOpen] = useState(false)
   // "Adicionar projeto acima/abaixo" (plan E58).
   const [addBeside, setAddBeside] = useState<'above' | 'below' | null>(null)
   const [editFilterOpen, setEditFilterOpen] = useState(false)
@@ -280,8 +284,13 @@ export function MainView(): React.JSX.Element {
     observer.observe(sentinel)
     return () => observer.disconnect()
   })
+  // E67: past the big title, the top bar shows it small, as the original.
+  const [titleScrolled, setTitleScrolled] = useState(false)
+  useEffect(() => setTitleScrolled(false), [activeView])
   const followScroll = useCallback(
     (container: HTMLElement) => {
+      const scrolled = container.scrollTop > 64
+      setTitleScrolled((current) => (current === scrolled ? current : scrolled))
       if (activeView.type !== 'upcoming') return
       const bar = container.querySelector<HTMLElement>('[data-upcoming-bar]')
       const limit = (bar?.getBoundingClientRect().bottom ?? container.getBoundingClientRect().top) + 4
@@ -856,7 +865,29 @@ export function MainView(): React.JSX.Element {
 
   return (
     <div className={styles.view}>
+      {commentsOpen ? (
+        <ProjectCommentsDialog projectId={view.project?.id ?? null} onClose={() => setCommentsOpen(false)} />
+      ) : null}
       <header className={styles.header}>
+        {titleScrolled ? (
+          <div className={styles.compactTitle} aria-hidden="true">
+            <span className={styles.compactTitleText}>
+              <span className={styles.titleIcon} style={{ color: titleColor }}>
+                {titleIcon(activeView)}
+              </span>
+              {view.title}
+            </span>
+            {activeView.type === 'upcoming' ? (
+              <span className={styles.compactTitleSub}>
+                {capitalizeFirst(
+                  new Intl.DateTimeFormat(t.language, { month: 'long', year: 'numeric' })
+                    .format(parseDateKey(upcomingWeek))
+                    .replace(' de ', ' ')
+                )}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         <div className={styles.titleWrap}>
           <ViewHistoryArrows />
           {/* As the original: "Meus projetos /" and the parents, by the arrows (E55). */}
@@ -924,6 +955,18 @@ export function MainView(): React.JSX.Element {
               openRequest={listRequest?.action === 'toggleLayout' ? listRequest.nonce : undefined}
             />
           ) : null}
+          {/* As the original: the project's (or the Inbox's) comments (plan E71). */}
+          {view.project || activeView.type === 'inbox' ? (
+            <button
+              type="button"
+              className={styles.historyButton}
+              onClick={() => setCommentsOpen(true)}
+              aria-label={t('projectComments.open')}
+              title={t('projectComments.open')}
+            >
+              <MessageSquare size={16} aria-hidden />
+            </button>
+          ) : null}
           {view.project ? (
             <div className={styles.menuWrap}>
               <button
@@ -984,6 +1027,14 @@ export function MainView(): React.JSX.Element {
                     onSelect: () =>
                       void copyLink(`reado://project/${view.project!.id}`, t('menus.project.linkCopied'))
                   },
+                  {
+                    // As the original (plan E70).
+                    id: 'newWindow',
+                    label: t('menus.newWindow'),
+                    hint: 'Ctrl+Shift+N',
+                    icon: <ExternalLink size={14} />,
+                    onSelect: () => void window.rea.desktop.openWindow(`project/${view.project!.id}`)
+                  },
                   { id: 'separatorStructure', separator: true },
                   {
                     id: 'section',
@@ -1041,6 +1092,13 @@ export function MainView(): React.JSX.Element {
                         : [{ id: 'noTemplates', label: t('projectView.noTemplates'), disabled: true, onSelect: () => undefined }]
                   },
                   { id: 'separatorActivity', separator: true },
+                  {
+                    // As the original's "Comentários" (plan E71).
+                    id: 'comments',
+                    label: t('projectComments.comments'),
+                    icon: <MessageSquare size={14} />,
+                    onSelect: () => setCommentsOpen(true)
+                  },
                   {
                     // As the original's "Visualizar atividade" (plan E25e).
                     id: 'activity',
@@ -2244,4 +2302,8 @@ function titleIcon(view: ActiveView): React.ReactNode {
   if (view.type === 'project') return <Hash size={20} />
   if (view.type === 'label') return <Tag size={20} />
   return <Filter size={20} />
+}
+
+function capitalizeFirst(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }

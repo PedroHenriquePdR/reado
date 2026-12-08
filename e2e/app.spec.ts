@@ -498,9 +498,12 @@ test.describe('ReaDo empacotado', () => {
       const summary = page.getByText(/^1 tarefa concluída desde/)
       await expect(summary).toBeVisible()
 
+      // E69: Productivity is a modal; undo with it closed, then open it again.
+      await page.keyboard.press('Escape')
       await page.keyboard.press('Control+z')
-      await expect(summary).toBeHidden()
+      await openProductivity(page)
       await expect(page.getByText('Nenhuma tarefa concluída ainda.')).toBeVisible()
+      await expect(summary).toBeHidden()
     } finally {
       await closeApp(handle)
     }
@@ -4254,7 +4257,7 @@ test.describe('ReaDo empacotado', () => {
       // E66: settings are in the top button's menu.
       await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
       await page.getByRole('menuitem', { name: 'Settings' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferences' })
+      const preferences = page.getByRole('dialog', { name: 'Settings' })
       for (const section of ['General', 'Desktop', 'Theme', 'Sidebar', 'Productivity', 'Reminders', 'Notifications', 'Backups', 'Updates']) {
         await preferences.getByRole('navigation').getByRole('button', { name: section, exact: true }).click()
         await check(`preferences ${section}`)
@@ -4303,6 +4306,7 @@ test.describe('ReaDo empacotado', () => {
       // Productivity from the Reports menu; the archive from the Projects header.
       await openProductivity(page)
       await expect(page.getByRole('heading', { level: 1, name: 'Produtividade' })).toBeVisible()
+      await page.keyboard.press('Escape')
       await page.getByRole('button', { name: 'Projetos arquivados' }).click()
       await expect(page.getByRole('heading', { name: 'Arquivados' })).toBeVisible()
     } finally {
@@ -4742,6 +4746,8 @@ test.describe('ReaDo empacotado', () => {
       // More days loaded, and the strip still in view (sticky).
       await expect.poll(() => page.locator('[data-group]').count()).toBeGreaterThan(before)
       await expect(strip).toBeInViewport()
+      // E67: the title, small, in the top bar, with the month under it.
+      await expect(page.locator('header [class*="compactTitle"]').first()).toContainText('Em breve')
       // The badge follows the day at the top of the list, not today.
       await expect(strip.locator('[data-selected]')).toHaveCount(1)
       await expect(strip.locator('[aria-current="date"]')).toHaveCount(0)
@@ -4776,6 +4782,123 @@ test.describe('ReaDo empacotado', () => {
       await preferences.getByRole('textbox', { name: 'Nome no topo da barra lateral' }).fill('Casa')
       await page.keyboard.press('Escape')
       await expect(sidebar.getByRole('button', { name: 'Casa' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('editar comentário: a lixeira tira um anexo, "Atualizar" grava e o desfazer devolve (E68)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const filePath = path.join(handle.profile, 'remover-e68.txt')
+      writeFileSync(filePath, 'anexo para remover')
+      await app.evaluate(({ dialog }, target) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
+      }, filePath)
+      await addTask(page, 'Tarefa E68')
+      const panel = await openPanel(page, 'Tarefa E68')
+      await panel.getByRole('button', { name: 'Anexar arquivo' }).click()
+      await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Com anexo E68')
+      await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
+      await expect(panel.getByText('remover-e68.txt', { exact: true })).toBeVisible()
+
+      await panel.locator('article').first().hover()
+      await panel.getByRole('button', { name: 'Mais ações do comentário' }).click()
+      await page.getByRole('menuitem', { name: 'Editar comentário' }).click()
+      await panel.getByRole('button', { name: 'Remover remover-e68.txt' }).click()
+      await panel.getByRole('button', { name: 'Atualizar' }).click()
+      await expect(panel.getByText('Com anexo E68', { exact: true })).toBeVisible()
+      await expect(panel.getByText('remover-e68.txt', { exact: true })).toHaveCount(0)
+
+      // Undo (Ctrl+Z with the panel closed) brings the attachment back.
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+      await page.keyboard.press('Control+z')
+      const reopened = await openPanel(page, 'Tarefa E68')
+      await expect(reopened.getByText('remover-e68.txt', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('rodada de comparação 2: "Configurações" e Produtividade em modal sobre a visão (E69)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const preferences = await openPreferences(page)
+      await expect(preferences).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      // Productivity opens over the current view, which stays below it.
+      await page.getByRole('navigation').getByRole('button', { name: /^Hoje/ }).click()
+      await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
+      await page.getByRole('menuitem', { name: /tarefas/ }).click()
+      const dialog = page.getByRole('dialog', { name: 'Produtividade' })
+      await expect(dialog.getByRole('tab', { name: 'Diário' })).toBeVisible()
+      await dialog.getByRole('button', { name: 'Fechar a produtividade' }).click()
+      await expect(dialog).toBeHidden()
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toContainText('Hoje')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('abrir em nova janela, como no original: a tarefa noutra janela, e o que muda lá aparece aqui (E70)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await addTask(page, 'Janela E70')
+      const menu = await openTaskMenu(page, 'Janela E70')
+      const opened = app.waitForEvent('window')
+      await menu.getByRole('menuitem', { name: 'Abrir em nova janela' }).click()
+      const second = await opened
+      await second.waitForLoadState('domcontentloaded')
+      const panel = second.getByRole('dialog', { name: 'Detalhes da tarefa' })
+      await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveValue('Janela E70')
+
+      // Completing it in the second window updates the first one.
+      await panel.getByRole('button', { name: 'Concluir tarefa' }).first().click()
+      await expect(page.getByText('Janela E70', { exact: true })).toHaveCount(0)
+      await second.close()
+
+      // Ctrl+Shift+N opens the current view in another window.
+      await page.getByRole('navigation').getByRole('button', { name: /^Hoje/ }).click()
+      const third = app.waitForEvent('window')
+      await page.keyboard.press('Control+Shift+N')
+      const window3 = await third
+      await expect(window3.getByRole('main').getByRole('heading', { level: 1 })).toContainText('Hoje')
+      await window3.close()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('comentários de projeto, como no original: o balão no topo abre o modal, comentar e excluir (E71)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Projeto E71')
+      await page.getByRole('button', { name: 'Projeto E71', exact: true }).click()
+      await page.getByRole('main').getByRole('button', { name: 'Comentários', exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: 'Comentários de Projeto E71' })
+      await expect(dialog.getByText('Centralize as discussões sobre um projeto nos comentários.')).toBeVisible()
+      await dialog.getByRole('textbox', { name: 'Comentário do projeto' }).fill('Plano do trimestre E71')
+      await dialog.getByRole('button', { name: 'Comentar', exact: true }).click()
+      await expect(dialog.getByText('Plano do trimestre E71')).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      // Kept: they come back when the modal opens again; and the Inbox has its own.
+      await page.getByRole('main').getByRole('button', { name: 'Comentários', exact: true }).click()
+      await expect(dialog.getByText('Plano do trimestre E71')).toBeVisible()
+      await dialog.locator('li').first().hover()
+      await dialog.getByRole('button', { name: 'Mais ações do comentário' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir comentário' }).click()
+      await expect(dialog.getByText('Plano do trimestre E71')).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await page.getByRole('navigation').getByRole('button', { name: /^Entrada/ }).click()
+      await page.getByRole('main').getByRole('button', { name: 'Comentários', exact: true }).click()
+      await expect(page.getByRole('dialog', { name: 'Comentários de Entrada' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

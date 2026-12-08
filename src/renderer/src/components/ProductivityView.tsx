@@ -1,6 +1,7 @@
 import { ViewHistoryArrows } from './ViewHistoryArrows'
+import { Dialog } from './Dialog'
 import { useEffect, useId, useMemo, useState } from 'react'
-import { BarChart3, Medal, Sparkles, Trophy } from 'lucide-react'
+import { BarChart3, Medal, Sparkles, Trophy, X } from 'lucide-react'
 import { parseDateKey } from '@shared/date'
 import { KARMA_LEVELS, type Streak } from '@shared/goals'
 import { colorVar } from '../lib/colors'
@@ -17,7 +18,20 @@ type Tab = 'daily' | 'weekly' | 'karma'
  * since the first completion, then Diário, Semanal and Karma, each with its
  * goal, streak and chart, and the way to the goals' settings.
  */
-export function ProductivityView(): React.JSX.Element {
+/** Productivity as the original's modal, over the current view (plan E69). */
+export function ProductivityDialog(): React.JSX.Element | null {
+  const t = useT()
+  const open = useAppStore((state) => state.productivityOpen)
+  const close = useAppStore((state) => state.closeProductivity)
+  if (!open) return null
+  return (
+    <Dialog open onClose={close} label={t('productivity.title')} className={styles.dialog} overlayClassName={styles.backdrop}>
+      <ProductivityView onClose={close} />
+    </Dialog>
+  )
+}
+
+export function ProductivityView({ onClose }: { onClose?: () => void } = {}): React.JSX.Element {
   const tasks = useAppStore((state) => state.tasks)
   const projects = useAppStore((state) => state.projects)
   const settings = useAppStore((state) => state.settings)
@@ -73,12 +87,19 @@ export function ProductivityView(): React.JSX.Element {
     <div className={styles.view}>
       <header className={styles.header}>
         <div className={styles.titleWrap}>
-          <ViewHistoryArrows />
-          <span className={styles.titleIcon}>
-            <BarChart3 size={20} />
-          </span>
+          {onClose ? null : <ViewHistoryArrows />}
+          {onClose ? null : (
+            <span className={styles.titleIcon}>
+              <BarChart3 size={20} />
+            </span>
+          )}
           <h1 className={styles.title}>{t('productivity.title')}</h1>
         </div>
+        {onClose ? (
+          <button type="button" className={styles.close} onClick={onClose} aria-label={t('productivity.close')}>
+            <X size={18} aria-hidden />
+          </button>
+        ) : null}
       </header>
 
       <div className={styles.scroll}>

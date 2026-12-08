@@ -11,7 +11,7 @@ import {
 import { deleteLabelBundles, restoreLabelBundles } from './db/labels'
 import { deleteCompletionRows, insertCompletionRows } from './db/completions'
 import { writeReminderTimes } from './db/reminders'
-import { writeCommentRow } from './db/comments'
+import { writeCommentRow, writeRemovedAttachments } from './db/comments'
 import { writeRows } from './db/rows'
 import { recordActivity } from './db/activity-log'
 import { deriveActivity } from './activity'
@@ -114,6 +114,10 @@ function applyItem(
   const comment = planComment(payload, direction)
   if (comment) {
     writeCommentRow(comment)
+    // An edit's removed attachments come back on undo (plan E68).
+    if (payload.entity === 'comment' && payload.removedAttachments) {
+      writeRemovedAttachments(payload.removedAttachments, direction === 'undo')
+    }
     return true
   }
   // Sections, filters, reminders and templates: rows written back (plan E24).

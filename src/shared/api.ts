@@ -168,10 +168,15 @@ export interface ArchiveTasksInput {
 export interface UpdateCommentInput {
   id: string
   content: string
+  /** Attachments taken out in the edit, as the original's bin (plan E68). */
+  removeAttachmentIds?: string[]
 }
 
 export interface CreateCommentInput {
-  taskId: string
+  /** A task's comment; leave it out for a project comment (plan E71). */
+  taskId?: string
+  /** A project comment's project; null = the Inbox's (plan E71). */
+  projectId?: string | null
   content: string
   attachments?: PickedFile[]
 }
@@ -397,6 +402,8 @@ export interface DesktopApi {
   }
   comments: {
     list: (taskId: string) => Promise<ApiResult<Comment[]>>
+    /** A project's comments; null = the Inbox's (plan E71). */
+    listForProject: (projectId: string | null) => Promise<ApiResult<Comment[]>>
     create: (input: CreateCommentInput) => Promise<ApiResult<Comment>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
     /** Edits the text (plan E19a); one undo step. */
@@ -450,6 +457,8 @@ export interface DesktopApi {
     showBackupFile: (name: string) => Promise<ApiResult<{ shown: boolean }>>
     /** Opens the folder of the app's log files (E2d). */
     openLogs: () => Promise<ApiResult<{ opened: boolean }>>
+    /** Another window of the app on a view or task, as the original's "Abrir em nova janela" (plan E70). */
+    openWindow: (target: string) => Promise<ApiResult<{ opened: boolean }>>
     exportBackup: () => Promise<ApiResult<{ path: string | null }>>
     importBackup: () => Promise<ApiResult<{ path: string | null; imported: boolean }>>
     mergeBackup: () => Promise<

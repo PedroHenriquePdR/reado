@@ -1,6 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react'
 import {
   AlarmClock,
+  ExternalLink,
   Archive,
   Ban,
   CalendarArrowUp,
@@ -245,6 +246,14 @@ export function TaskMenu({
             })
         }
       ]
+    },
+    // As the original: the task in another window (plan E70).
+    {
+      id: 'newWindow',
+      label: t('menus.newWindow'),
+      hint: 'Ctrl+Shift+N',
+      icon: <ExternalLink size={14} />,
+      onSelect: () => void window.rea.desktop.openWindow(`task/${task.id}`)
     },
     ...(onAddAt
       ? [

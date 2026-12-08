@@ -127,6 +127,9 @@ interface AppState {
   archiveProject: (id: string) => Promise<boolean>
   restoreArchivedProject: (id: string) => Promise<boolean>
   setActiveView: (view: ActiveView) => void
+  /** Productivity, a modal over the view as in the original (plan E69). */
+  productivityOpen: boolean
+  closeProductivity: () => void
   /** Back and forward between views (Alt+← and Alt+→, plan E51d). */
   viewHistory: ViewHistory
   goBack: () => void
@@ -776,11 +779,20 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  setActiveView: (view) =>
+  setActiveView: (view) => {
+    // As the original (plan E69): Productivity opens over the current view.
+    if (view.type === 'productivity') {
+      set({ productivityOpen: true })
+      return
+    }
     set((state) => ({
       viewHistory: viewHistoryPush(state.viewHistory, state.activeView, view),
       ...leaveView(view)
-    })),
+    }))
+  },
+
+  productivityOpen: false,
+  closeProductivity: () => set({ productivityOpen: false }),
 
   goBack: () => {
     const step = viewHistoryBack(get().viewHistory, get().activeView)

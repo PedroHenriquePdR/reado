@@ -99,6 +99,7 @@ Migrações reservadas:
 | 18 | 0.8.0 | `activity_log` + índices por data, projeto e tipo (E25e) |
 | 19 | 0.8.0 | `external_refs` (reimportação do Todoist, E35b) |
 | 20 | 0.11.0 | `projects.description` (TEXT, `''` por padrão) (E55) |
+| 21 | 0.15.0 | `comments` reconstruída: `task_id` opcional e `project_id` novo (E71) |
 
 Settings novos sem migração (checklist de setting): `smartDateRecognition` (E20h), `autoReminderMinutes` (E21b), `resetRecurringSubtasks` (E40g), `viewOptions.viewMode`/`filterBy`/`showCompleted` (E44, E45), `dailyGoal`, `weeklyGoal`, `daysOff`, `vacationMode`, `vacationPeriods`, `karmaEnabled`, `celebrations` (E26), `quickAddShortcut`, `showAppShortcut`, intervalo e retenção do backup (E27), `dateFormat`, `nextWeekDay`, `weekendStartDay`, `startPage`, `navigation`, `completedSound` (E50), zoom, janela no topo e iniciar minimizado (E51, locais).
 
@@ -1022,6 +1023,22 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 - **No ReaDo:** o logotipo e cinco ícones (busca, comandos, tema, preferências, recolher).
 - **A decidir com o Pedro:** o ReaDo não tem usuário nem central de notificações. Proposta: um botão "ReaDo ▾" (ou com o nome que o usuário escolher) com esse menu, e sem o sino.
 - T: E2E (o menu do topo e cada item).
+
+**E68 — Remover anexo ao editar comentário, como no original** · v0.15.0 (escolha do Pedro em 07/12/2026)
+- Na edição do comentário, cada anexo com a lixeira, como no original; "Atualizar" grava o texto e tira os anexos marcados, num passo de desfazer (o arquivo só é apagado do disco pela limpeza dos 30 dias, como no comentário excluído).
+- T: db (atualizar com anexos removidos, desfazer e refazer), E2E.
+
+**E69 — Rodada de comparação 2** · v0.15.0
+- Preferências, Produtividade, Adicionar tarefa (em detalhe), quadro e Concluídas, no Todoist instalado e no ReaDo; diferenças pequenas corrigidas na etapa, as grandes viram etapas.
+
+**E70 — Abrir em nova janela, como no original** · v0.15.0
+- "Abrir em nova janela" (Ctrl+Shift+N) na tarefa, no projeto, nos Relatórios e em Filtros e Etiquetas: uma segunda janela do app com aquela visão ou tarefa, com o mesmo banco; o que muda numa janela aparece na outra.
+- T: E2E (abrir a segunda janela, mudar algo nela e ver na primeira).
+
+**E71 — Comentários de projeto, como no original** · v0.15.0
+- O ícone de balão no topo do projeto abre os comentários do projeto (com anexos), como no original.
+- **Migração v21:** tabela `project_comments` (ou `comments.project_id` com `task_id` opcional, a decidir no estudo), com o checklist de propagação completo (backup, mescla, desfazer, builder, Todoist JSON).
+- T: db, migração, E2E.
 
 ### Backlog sem release
 
@@ -2357,4 +2374,69 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - os textos fixos caíram de 12 para 11 (o "ReaDo" escrito no topo saiu), e a baseline baixou para 11;
     - depois disso: 3.950 de unidade, 120 de 120 E2E e desempenho verdes.
 - [x] Preparo da release v0.14.0: versão 0.14.0, notas (`docs/release-notes-v0.14.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
-- [ ] Próximo: OK do Pedro para publicar a v0.14.0; M7 das v0.8.0 a v0.14.0 (Pedro).
+- [x] Release v0.14.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com E61 a E66 e os checksums da v0.13.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.14.0 checksums`.
+- [x] E67 (v0.15.0), commit `feat: título pequeno na barra do topo ao rolar, como no Todoist (E67)`. Pendência do E65, sem decisão nova a tomar.
+  - **Como no original:** depois que o título grande sai da tela, a barra do topo mostra o ícone e o nome da visão, pequenos e centrados. No Em breve, o mês vem embaixo e acompanha a faixa ("Janeiro 2027"). Vale para as visões em lista.
+  - **Diferença mantida:** no original, "Dezembro 2026 ▾" e "‹ Hoje ›" também sobem para a barra do topo; no ReaDo, continuam na barra fixa da semana.
+  - **Testes:** o E2E do E65 confere o título pequeno depois de rolar.
+- [x] Escopo da v0.15.0 escolhido pelo Pedro: E68 (anexo ao editar comentário), E69 (rodada de comparação 2), E70 (abrir em nova janela) e E71 (comentários de projeto).
+- [x] E68, commit `feat: remover anexo ao editar comentário, como no Todoist (E68)`.
+  - **Como no original** (conferido no E63): na edição do comentário, cada anexo tem a lixeira; "Atualizar" grava.
+  - **Backend:**
+    - `UpdateCommentInput.removeAttachmentIds` (zod: até 100 ids). Só remove anexos do próprio comentário, e recusa deixar o comentário sem texto e sem anexo;
+    - numa transação, grava o texto, remove as linhas dos anexos e guarda essas linhas no histórico (`removedAttachments`). Desfazer as devolve, e refazer as remove de novo (`writeRemovedAttachments`). O normalizador do histórico aceita entradas antigas sem esse campo;
+    - **os arquivos ficam no disco**, para o desfazer funcionar.
+  - **Pendência registrada:** os arquivos de anexos removidos numa edição não entram na limpeza dos 30 dias (que hoje só cobre comentários excluídos).
+  - **Interface:** a lixeira em cada anexo da caixa de edição; "Atualizar" fica desligado se o comentário ficaria sem texto e sem anexo.
+  - **Testes:** db (remover, desfazer, refazer; anexo de outro comentário fica; comentário vazio recusado) e 1 E2E (anexar, editar, lixeira, "Atualizar", Ctrl+Z devolve).
+- [x] E69, commit `feat: rodada de comparação 2 com o Todoist (E69)`.
+  - **Conferência no original** (cópia do perfil, só abrir e fechar, fotos apagadas):
+    - **Configurações:** modal com "Configurações", a busca, as seções à esquerda e a seção à direita com ×;
+    - **Produtividade:** um **modal** sobre a visão, com o resumo, "Ver todas as tarefas concluídas", Diário, Semanal e Karma, o anel, a sequência e os 7 dias;
+    - **Adicionar tarefa:** a barra compacta no topo da lista (já igual desde a v0.10.0).
+    - O quadro ficou fora: trocar a visualização de um projeto no original sincroniza com a conta.
+  - **Corrigido:**
+    - **"Preferências" virou "Configurações"** ("Settings") no título, no menu da aplicação, nos comandos e na dica de backup;
+    - **Produtividade abre em modal sobre a visão atual:** `setActiveView({ type: 'productivity' })` passou a abrir o `ProductivityDialog`, sem trocar a visão de baixo. Assim, a paleta, os deep links, a bandeja e os menus abrem o modal. O conteúdo é o mesmo da visão, com × no lugar das setas.
+  - **Diferenças mantidas:** as seções Conta, Assinaturas, Integrações e Calendários (nuvem); a seção "Atualizações" (só do ReaDo); "Adição rápida" continua dentro de Desktop.
+  - **Testes:**
+    - três E2E e o axe fecham o modal antes de seguir (Esc); o axe volta para a Entrada depois dele;
+    - o E2E da recorrente concluída desfaz com o modal fechado e reabre;
+    - os testes de diálogo usam "Configurações"/"Settings";
+    - 1 E2E novo: "Configurações", Produtividade em modal, a visão de baixo mantida.
+  - **Bateria, primeira rodada:**
+    - 10 testes de unidade dos menus da aplicação e da bandeja esperavam "Preferências" e foram atualizados;
+    - o de desempenho esperou para sempre: o helper lê o primeiro `h1` da página, que continua sendo o de Relatórios sob o modal. Passou a esperar o conteúdo do modal e a fechá-lo;
+    - depois disso, 3.960 de unidade, 122 de 122 E2E e desempenho verdes.
+- [x] E70, commit `feat: abrir em nova janela, como no Todoist (E70)`.
+  - **Como no original** (visto no E58, E59 e E64): "Abrir em nova janela" (Ctrl+Shift+N) nos menus da tarefa, do projeto, dos Relatórios e de Filtros e Etiquetas.
+  - **Processo principal:**
+    - `openExtraWindow(alvo)` cria outra janela com o mesmo renderer e o alvo na query (o caminho de um deep link: `task/<id>`, `project/<id>`, `activity`, `filters-labels`…);
+    - a janela extra fecha de vez (sem bandeja) e tem a mesma segurança e o mesmo zoom da principal.
+  - **Sincronização:** o `register` do IPC passou a dar o `sender` ao handler. Depois de cada gravação, `dataChanged(sender)` manda `tasksChanged` às *outras* janelas, só quando há janela extra aberta, então com uma janela só nada muda no desempenho. Cada janela recarrega o próprio retrato.
+  - **IPC:** `desktop.openWindow(alvo)`, com o alvo validado pelo formato de deep link.
+  - **Renderer:**
+    - com `?target=…`, a janela espera o primeiro retrato e navega como um deep link (a mesma função do evento `navigate`);
+    - o comando `openNewWindow` (Ctrl+Shift+N, também na paleta) abre a tarefa aberta, ou a visão atual.
+  - **Testes:** 1 E2E (abrir a tarefa noutra janela pelo menu, concluir lá e ver sumir aqui; Ctrl+Shift+N abre o Hoje noutra janela).
+- [x] E71, commit `feat: comentários de projeto, como no Todoist (E71)`.
+  - **Conferência no original** (cópia do perfil, só abrir e fechar, foto apagada):
+    - o balão no topo da Entrada e dos projetos abre um modal, com o projeto, ×, as abas "Comentários | Atividade" e, vazio, "Centralize as discussões sobre um projeto nos comentários.";
+    - no pé, a caixa de comentar aberta, com o clipe e "Comentar";
+    - o menu do projeto tem "Comentários".
+  - **Migração v21, a primeira que reconstrói uma tabela:** `comments` passou a ter `task_id` opcional e `project_id` novo. Com os dois nulos, o comentário é da Entrada.
+    - O SQLite não tira NOT NULL com ALTER, e apagar a tabela com as chaves estrangeiras ligadas apagaria os anexos em cascata. Por isso a migração roda com elas **desligadas só nesse passo** (`FOREIGN_KEYS_OFF`, o procedimento documentado do SQLite), confere `foreign_key_check` de `comments` e `attachments` e as liga de novo.
+    - Os anexos continuam apontando para `comments` pelo nome. O teste de migração v7→21 compara todas as linhas antes e depois, inclusive um comentário com anexo.
+  - **Propagação:**
+    - schema, tipo `Comment` (`taskId` opcional e `projectId`), API, zod, preload e IPC (`comments:list-for-project`);
+    - o builder de backup (`project_id` em `NEWER_THAN_LEGACY`, `BUILDER_SCHEMA_VERSION` 21).
+    - A busca de tarefas já ignora os comentários de projeto (junta com `tasks`). O histórico do comentário não guarda `task_id`, então editar, excluir e desfazer funcionam igual.
+  - **Limitações registradas:**
+    - na **mescla** de backup, os comentários de projeto são pulados (ela só copia comentários de tarefas inseridas); a restauração completa leva tudo;
+    - a importação do Todoist não traz as notas de projeto;
+    - a aba "Atividade" leva aos Relatórios filtrados pelo projeto, em vez de mostrar a atividade dentro do modal;
+    - o comentário de projeto não tem edição (só copiar e excluir).
+  - **Interface:** `ProjectCommentsDialog`, aberto pelo balão no topo do projeto e da Entrada e por "Comentários" no menu do projeto. Imagens em miniatura e anexos abrem no visualizador (E60).
+  - **Testes:** db (projeto, Entrada, separados dos da tarefa, fora da busca, voltam com o desfazer do projeto) e 1 E2E (comentar, reabrir, excluir, Entrada com os seus).
+- [x] Preparo da release v0.15.0: versão 0.15.0, notas (`docs/release-notes-v0.15.0.md`), README, MILESTONES, matriz e screenshots. Migração v21 (esquema 21). Mesclar, criar a tag e publicar continuam só com o OK.
+- [ ] Próximo: OK do Pedro para publicar a v0.15.0; M7 das v0.8.0 a v0.15.0 (Pedro).

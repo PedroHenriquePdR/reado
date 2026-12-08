@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, Droplet, Link2, MoreHorizontal, Plus, Tag } from 'lucide-react'
+import { ChevronDown, ChevronRight, Droplet, ExternalLink, Link2, MoreHorizontal, Plus, Tag } from 'lucide-react'
 import { useClock } from '../lib/clock'
 import { colorVar } from '../lib/colors'
 import { runFilter } from '../lib/filter'
@@ -78,6 +78,14 @@ export function FiltersLabelsView(): React.JSX.Element {
               label: t('filtersLabels.copyLink'),
               icon: <Link2 size={14} />,
               onSelect: () => void copyLink('reado://filters-labels', t('filtersLabels.linkCopied'))
+            },
+            {
+              // As the original (plan E70).
+              id: 'newWindow',
+              label: t('menus.newWindow'),
+              hint: 'Ctrl+Shift+N',
+              icon: <ExternalLink size={14} />,
+              onSelect: () => void window.rea.desktop.openWindow('filters-labels')
             }
           ]}
         />

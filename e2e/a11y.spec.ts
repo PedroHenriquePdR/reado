@@ -67,7 +67,7 @@ test.describe('acessibilidade (axe)', () => {
 
         await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
         await page.getByRole('menuitem', { name: 'Configurações' }).click()
-        await expect(page.getByRole('dialog', { name: 'Preferências' })).toBeVisible()
+        await expect(page.getByRole('dialog', { name: 'Configurações' })).toBeVisible()
         found['preferências'] = await seriousViolations(page)
         await page.keyboard.press('Escape')
 
@@ -78,6 +78,10 @@ test.describe('acessibilidade (axe)', () => {
 
         await openProductivity(page)
         found['produtividade'] = await seriousViolations(page)
+        // E69: Productivity is a modal over the view, as the original.
+        await page.keyboard.press('Escape')
+        // The helper went through Relatórios; back to the Inbox.
+        await page.getByRole('navigation').getByRole('button', { name: /^Entrada/ }).click()
 
         // The board (E34a): columns as regions, the flag with a label.
         await createProject(page, 'Quadro')
@@ -151,6 +155,8 @@ test.describe('acessibilidade (axe)', () => {
         await openProductivity(page)
         await page.getByRole('tab', { name: 'Karma' }).click()
         found['produtividade (karma)'] = await seriousViolations(page)
+        // E69: Productivity is a modal over the view, as the original.
+        await page.keyboard.press('Escape')
 
         const quadro = page.getByRole('complementary').getByRole('button', { name: /^Quadro/ })
         await quadro.hover()
@@ -167,7 +173,7 @@ test.describe('acessibilidade (axe)', () => {
         // shortcut recorder while recording (E27a).
         await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
         await page.getByRole('menuitem', { name: 'Configurações' }).click()
-        const preferences = page.getByRole('dialog', { name: 'Preferências' })
+        const preferences = page.getByRole('dialog', { name: 'Configurações' })
         const sections = preferences.getByRole('navigation', { name: 'Seções das preferências' })
         for (const section of ['Geral', 'Desktop', 'Tema', 'Barra lateral', 'Produtividade', 'Lembretes', 'Notificações', 'Backups', 'Atualizações']) {
           await sections.getByRole('button', { name: section, exact: true }).click()

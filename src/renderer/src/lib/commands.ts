@@ -62,6 +62,8 @@ export const COMMANDS = [
   { id: 'redo', scope: 'global', bindings: [{ key: 'z', ctrl: true, shift: true }, { key: 'y', ctrl: true }], label: 'commands.redo', group: 'general', palette: true },
   { id: 'search', scope: 'global', bindings: [{ key: 'k', ctrl: true }, { key: 'f' }, { key: '/' }], label: 'commands.search', group: 'general', palette: true },
   { id: 'palette', scope: 'global', bindings: [{ key: 'p', ctrl: true, shift: true }], label: 'commands.palette', group: 'general' },
+  // As the original's Ctrl+Shift+N: the open task, or the view, in another window (plan E70).
+  { id: 'openNewWindow', scope: 'global', bindings: [{ key: 'n', ctrl: true, shift: true }], label: 'commands.openNewWindow', group: 'general', palette: true },
   { id: 'help', scope: 'global', bindings: [{ key: '?' }], label: 'commands.help', group: 'general', palette: true },
   { id: 'toggleSidebar', scope: 'global', bindings: [{ key: 'm' }], label: 'commands.toggleSidebar', group: 'general', palette: true },
   { id: 'focusSidebar', scope: 'global', bindings: [{ key: 'f6', shift: false }, { key: 'f6', shift: true }], label: 'commands.focusSidebar', group: 'general' },
