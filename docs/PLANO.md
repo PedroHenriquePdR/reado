@@ -2715,4 +2715,47 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - a sombra do original.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
 - [x] Preparo da release v0.19.0, autorizada pelo Pedro ("Pode publicar"): versão 0.19.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
-- [ ] Próximo: publicar a v0.19.0; depois, o Pedro reinicia o Claude Code para ativar o REA. M7 (Pedro).
+- [x] Release v0.19.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E81 a E90. Sem migração (esquema 22).
+  - No CI do PR, o Windows passou do limite de 5 s em dois testes de migração (11,8 s e 16,8 s, runner lento; esses testes não mudaram). Rodado de novo, o job passou.
+  - Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.19.0 checksums`.
+- [x] E91, commit `feat: Em breve com as medidas do Todoist (E91)`, medido. É a primeira etapa da v0.20.0.
+  - **Medido no original** (dump apagado):
+    - linha do mês em y=113;
+    - "‹ Hoje ›" com setas de 24×32 px e "Hoje" em `#666`;
+    - barra da semana com dias de 28 px de altura em y=151, os passados em `#b2b2b2` e os demais em `#666`;
+    - hoje numa pílula de 13 px `#d33322`, raio 6 px;
+    - o primeiro grupo em y=215.
+  - **Antes, no ReaDo:** mês em y=124; setas de 28×28; "Hoje" em `#202020`; semana em y=164 com dias de 32 px; passados em `#6b6b6b`, demais em `#4d4d4d`; pílula de 12 px `#c53727` com raio 5 px.
+  - **Depois:** mês em y=113, semana em y=150 e grupo em y=215, com as cores e a pílula do original.
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+- [x] E92, commit `feat: Filtros e Etiquetas com as medidas do Todoist (E92)`, medido.
+  - **Medido no original** (dump apagado):
+    - título em y=63;
+    - títulos de seção em 14/700, na borda da coluna, com a seta 28 px do lado de fora, em `#666`;
+    - "+" com ícone de 24 px;
+    - linhas a cada 39 px, com ícone de 24 px na borda e o nome 30 px depois, em `#333`;
+    - contagem em 12 px `#aaa`;
+    - 30 px entre as seções.
+  - **Antes, no ReaDo:** título em y=72; seta dentro e texto da seção em x=482; ícones de 16 px em x=482; nomes em x=508, em `#202020`; "+" com ícone de 16 px.
+  - **Depois:** título em y=63, seção em y=116 (115 no original), ícone em x=460 e nome em x=490, nas cores do original.
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+- [x] E93, commit `feat: Configurações com as medidas do Todoist (E93)`, medido.
+  - **Medido no original** (Configurações → Geral; a seção Conta, com o e-mail, não foi medida; dump apagado):
+    - diálogo de 1060×772 px com sombra `0 2px 8px`;
+    - seção ativa em `#a81f00`;
+    - títulos em 16/600 na borda do painel (x=426);
+    - rótulos em 14/700 sobre seletores de 360 px; ajuda em 12 px `#666`;
+    - ordem: Idioma e Página inicial, depois "Data & Hora" (fuso, formato da hora, formato da data, começo da semana, próxima semana, fim de semana), reconhecimento inteligente de data, efeitos sonoros e "Avançado".
+  - **Antes, no ReaDo:** diálogo de 780 px com sombra `0 18px 50px`; seção ativa em `#c53727`; título em 16/700 em x=431; rótulos em 600; seletores de 400 px; subtítulos em 500; as opções próprias do ReaDo no topo.
+  - **Depois:**
+    - os números do original;
+    - os textos "Data & Hora", "Formato da hora", "Começo da semana", "Reconhecimento inteligente de data" e "Redefinir subtarefas";
+    - "Botões extras do ReaDo" e "Nome no topo da barra lateral" no fim, em "Avançado".
+  - **Fora:** fuso horário (o ReaDo usa o do sistema), convites de projeto e Email Assist (nuvem).
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+- [x] O Pedro autorizou publicar a v0.20.0 ("Pode publicar"), com E91 a E93 e o quadro, se for medido. Sobre trocar a visualização para medir o quadro, ele respondeu que vai reiniciar o Claude Code para eu usar o MCP REA.
+- [ ] Próximo, depois do reinício:
+  1. confirmar que o MCP REA está disponível e usá-lo nos bundles do Todoist (quadro: estrutura e medidas);
+  2. pedir de novo a autorização para trocar a visualização de um projeto, se a medição do DOM do quadro ainda for necessária;
+  3. publicar a v0.20.0 (autorizada) pelo PR #22. O preparo (versão, notas, README, matriz e screenshots) já foi feito, no commit `chore: preparo da release v0.20.0`.
+  M7 (Pedro).

@@ -34,7 +34,8 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.16.0 | Ajustes do que ficou de fora | ✅ Publicada em 08/12/2026 |
 | v0.17.0 | Espelhamento contínuo | ✅ Publicada em 08/12/2026 |
 | v0.18.0 | Espelhamento contínuo 2 | ✅ Publicada em 08/12/2026 |
-| v0.19.0 | Espelhamento contínuo 3 | 🚧 Em andamento |
+| v0.19.0 | Espelhamento contínuo 3 | ✅ Publicada em 08/12/2026 |
+| v0.20.0 | Espelhamento medido | 🚧 Em andamento |
 
 ## M1 — Fundação ✅
 
@@ -378,9 +379,19 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.19.0 — Espelhamento contínuo 3 🚧
+## v0.20.0 — Espelhamento medido 🚧
 
-Pronta para publicar na branch `release/v0.19.0`, autorizada pelo mantenedor. Sem migração (esquema 22).
+Pronta para publicar na branch `release/v0.20.0`, autorizada pelo mantenedor. Sem migração (esquema 22).
+
+- [x] Em breve com as medidas do Todoist (E91)
+- [x] Filtros e Etiquetas com as medidas do Todoist (E92)
+- [x] Configurações com as medidas do Todoist (E93)
+- [ ] Quadro medido (precisa de autorização)
+- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+
+## v0.19.0 — Espelhamento contínuo 3 ✅
+
+Publicada em 08/12/2026, a pedido do mantenedor. Sem migração (esquema 22).
 
 - [x] Linha de tarefa como no Todoist (E81)
 - [x] Adição rápida e painel como no Todoist (E82, rodada 6)
@@ -393,7 +404,7 @@ Pronta para publicar na branch `release/v0.19.0`, autorizada pelo mantenedor. Se
 - [x] Cabeçalho e títulos de grupo com as medidas do Todoist (E88)
 - [x] Botões extras do ReaDo como opção (E89)
 - [x] Painel da tarefa com as medidas do Todoist (E90)
-- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+- [x] Release: screenshots, notas, tag e publicação
 
 ## v0.18.0 — Espelhamento contínuo 2 ✅
 

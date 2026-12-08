@@ -669,3 +669,61 @@ html[data-theme='dark'] .overlay {
   font-size: 14px;
   font-weight: 600;
 }
+
+/*
+ * Plan E93: the settings as measured on the original (Geral): the dialog
+ * 772 high with its shadow, the active section #a81f00, titles 16/600 at the
+ * pane's edge, labels 14/700 over 360 wide selects, hints 12px #666.
+ */
+.dialog {
+  height: min(772px, 90vh);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+
+.navItem[aria-current='page'] {
+  color: var(--sidebar-active-text);
+}
+
+.paneTitle,
+.groupTitle {
+  font-weight: 600;
+}
+
+.pane .header {
+  padding-left: 15px;
+}
+
+.paneBody {
+  padding-left: 15px;
+}
+
+.paneBody .rowLabel,
+.paneBody .toggleText > :first-child {
+  font-weight: 700;
+}
+
+.paneBody .select {
+  width: 360px;
+}
+
+.rowHint,
+.paneBody .rowHint {
+  color: var(--text-muted);
+}
+
+/* Same measures, at the specificity of the rules they replace (plan E93). */
+.paneBody .row:has(> select) .rowLabel,
+.paneBody .row:has(> input) .rowLabel,
+.paneBody .row:has(> .recorder) .rowLabel,
+.paneBody .settingTitle {
+  font-weight: 700;
+}
+
+.paneBody .row:has(> select) .select,
+.paneBody .row:has(> input) .select {
+  width: 360px;
+}
+
+.paneBody .groupTitle {
+  font-weight: 600;
+}

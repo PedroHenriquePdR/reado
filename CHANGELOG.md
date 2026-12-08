@@ -4,6 +4,22 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.20.0] — 2026-12-08
+
+### Configurações com as medidas do Todoist (E93)
+
+- **Configurações:** têm o tamanho, a sombra, os títulos, os rótulos e os seletores medidos no Todoist.
+- **Textos:** seguem os do Todoist, como "Data & Hora" e "Começo da semana".
+- **Opções próprias do ReaDo:** ficam no fim, em "Avançado".
+
+### Filtros e Etiquetas com as medidas do Todoist (E92)
+
+- **Filtros e Etiquetas:** o título, as seções e as linhas têm as posições, os ícones e as cores medidos no Todoist.
+
+### Em breve com as medidas do Todoist (E91)
+
+- **Em breve:** o mês, os botões "‹ Hoje ›" e a barra da semana têm as posições, os tamanhos e as cores medidos no Todoist.
+
 ## [0.19.0] — 2026-12-08
 
 ### Painel da tarefa com as medidas do Todoist (E90)
