@@ -695,6 +695,10 @@ export const ptBR = {
     openTask: 'Abrir'
   },
   sidebar: {
+    helpResources: 'Ajuda e recursos',
+    keyboardShortcuts: 'Atalhos do teclado',
+    releaseNotes: 'Notas da versão',
+    checkUpdates: 'Verificar atualizações',
     filtersLabels: 'Filtros e Etiquetas',
     reports: 'Relatórios',
     archivedProjects: 'Projetos arquivados',
@@ -725,7 +729,7 @@ export const ptBR = {
     addLabel: 'Adicionar etiqueta',
     reorderLabel: 'Reordenar etiqueta',
     reorderFilter: 'Reordenar filtro',
-    projects: 'Projetos',
+    projects: 'Meus projetos',
     projectName: 'Nome do projeto',
     addProject: 'Adicionar projeto',
     reorderProject: 'Reordenar projeto',
@@ -1331,6 +1335,8 @@ export const ptBR = {
     sidebar: {
       viewHint: 'Mostrar na barra lateral.',
       show: 'Mostrar na barra lateral',
+      filtersLabels: 'Filtros e etiquetas na barra lateral',
+      filtersLabelsHint: 'O Todoist mostra filtros e etiquetas só na visão Filtros e Etiquetas e nos Favoritos. Ligue para ter o grupo também na barra lateral.',
       counts: 'Mostrar contador de tarefas',
       example: 'Exemplo:',
       samples: { work: 'Trabalho', home: 'Casa', study: 'Estudos' },

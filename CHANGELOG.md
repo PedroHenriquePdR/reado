@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Barra lateral e contagem como no Todoist (E79)
+
+- **Barra lateral:**
+  - o grupo de projetos se chama "Meus projetos";
+  - o grupo "Filtros e etiquetas" fica oculto por padrão, como no Todoist. Ele volta em Configurações → Barra lateral;
+  - o rodapé tem "Ajuda e recursos", com os atalhos do teclado, as notas da versão e a verificação de atualizações.
+- **Projeto, filtro e etiqueta:** sem a linha "N tarefas" sob o título.
+
 ## [0.17.0] — 2026-12-08
 
 ### Adicionar etiqueta acima ou abaixo (E78)

@@ -854,8 +854,8 @@ export function MainView(): React.JSX.Element {
       </h1>
       {view.project ? <ProjectDescription project={view.project} /> : null}
       {view.filter ? <FilterDescription filter={view.filter} /> : null}
-      {/* "Em breve" has no count line in the original (plan E59). */}
-      {view.totalOpen > 0 && activeView.type !== 'upcoming' ? (
+      {/* The original shows no count line in "Em breve" (plan E59), projects, filters or labels (E79). */}
+      {view.totalOpen > 0 && !['upcoming', 'project', 'filter', 'label'].includes(activeView.type) ? (
         <span className={styles.titleCount}>
           <CheckCircle2 size={14} aria-hidden />
           {t('mainView.taskCount', { count: view.totalOpen })}

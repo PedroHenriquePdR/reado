@@ -32,6 +32,8 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.14.0 | Painel, datas, comentários e mais telas como no Todoist | ✅ Publicada em 07/12/2026 |
 | v0.15.0 | Mais detalhes como no Todoist | ✅ Publicada em 08/12/2026 |
 | v0.16.0 | Ajustes do que ficou de fora | ✅ Publicada em 08/12/2026 |
+| v0.17.0 | Espelhamento contínuo | ✅ Publicada em 08/12/2026 |
+| v0.18.0 | Espelhamento contínuo 2 | 🚧 Em andamento |
 
 ## M1 — Fundação ✅
 
@@ -375,15 +377,23 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.17.0 — Espelhamento contínuo 🚧
+## v0.18.0 — Espelhamento contínuo 2 🚧
 
-Pronta para publicar na branch `release/v0.17.0`. Migração v22 (esquema 22).
+Em andamento na branch `release/v0.18.0`.
+
+- [x] Barra lateral e contagem como no Todoist (E79)
+- [ ] Rodada de comparação 4 (E80)
+- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+
+## v0.17.0 — Espelhamento contínuo ✅
+
+Publicada em 08/12/2026, a pedido do mantenedor. Migração v22 (esquema 22).
 
 - [x] Editar no menu das linhas de Filtros e Etiquetas (E75)
 - [x] Quadro como no Todoist (E76)
 - [x] Descrição do filtro (E77, migração v22)
 - [x] Adicionar etiqueta acima ou abaixo (E78)
-- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+- [x] Release: screenshots, notas, tag e publicação
 
 ## v0.16.0 — Ajustes do que ficou de fora ✅
 

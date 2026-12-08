@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { rmSync } from 'node:fs'
 import path from 'node:path'
-import { closeApp, createProfile, launchApp, runBackupImport, type AppHandle } from './helpers'
+import { closeApp, createProfile, launchApp, runBackupImport, showSidebarFiltersLabels, type AppHandle } from './helpers'
 import { writePerformanceBackup } from './perf-fixture'
 
 const TASK_COUNT = 10_000
@@ -32,6 +32,8 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
     await expect(firstTask).toBeVisible()
     const startupMs = Date.now() - launchStart
     console.log(`[perf] startup ${startupMs}ms`)
+    // The sidebar's filters group is off by default since plan E79; the filter timing below uses it.
+    await showSidebarFiltersLabels(page)
 
     const renderedRows = await page.locator('[data-task-id]').count()
     const domNodes = await page.evaluate(() => document.getElementsByTagName('*').length)

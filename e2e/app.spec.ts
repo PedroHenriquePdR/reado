@@ -25,8 +25,7 @@ import {
   runTodoistImport,
   openPreferences,
   openProductivity,
-  schedule
-} from './helpers'
+  schedule, showSidebarFiltersLabels } from './helpers'
 import {
   writeInvalidRecurrenceBackup,
   writeLegacyP1Backup,
@@ -366,6 +365,7 @@ test.describe('ReaDo empacotado', () => {
     let handle = await launchApp(profile)
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await addTask(page, 'Tarefa atual')
       await createLabel(page, 'etiqueta-existente')
 
@@ -513,6 +513,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await addTask(page, 'Revisar orçamento E2E')
 
       await page.getByRole('button', { name: 'Adicionar filtro' }).click()
@@ -855,6 +856,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       const quickAdd = async (text: string): Promise<void> => {
         await page.keyboard.press('q')
         const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
@@ -1560,6 +1562,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await createLabel(page, 'etiqueta-alfa')
       const alpha = page.getByText('etiqueta-alfa', { exact: true })
 
@@ -1607,6 +1610,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await addTask(page, 'Tarefa com etiqueta E2E')
       await createLabel(page, 'etiqueta-excluir')
 
@@ -1654,6 +1658,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await addTask(page, 'Tarefa vinculada E2E')
       await createLabel(page, 'etiqueta-vinculo')
       await createLabel(page, 'etiqueta-outra')
@@ -1944,6 +1949,7 @@ test.describe('ReaDo empacotado', () => {
     let handle = await launchApp(profile)
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       const sidebar = page.getByRole('complementary')
       const createFilter = async (name: string, query: string): Promise<void> => {
         await sidebar.getByRole('button', { name: 'Adicionar filtro' }).click()
@@ -2087,6 +2093,7 @@ test.describe('ReaDo empacotado', () => {
     let handle = await launchApp(profile)
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       // First launch after the change: one notice naming the affected filter.
       await expectToast(page, /A sintaxe de filtros mudou.*Duas listas E2E/)
 
@@ -3050,6 +3057,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       // Quick add: {amanhã} is the deadline, shown in the preview.
       await page.keyboard.press('q')
       const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
@@ -3143,6 +3151,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       const sidebar = page.getByRole('complementary')
       await sidebar.getByRole('button', { name: 'Adicionar filtro' }).click()
       const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
@@ -3415,6 +3424,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await page.keyboard.press('q')
       const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
       for (const text of ['Alta P E2E hoje p1', 'Baixa P E2E hoje p4']) {
@@ -4630,6 +4640,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await createProject(page, 'Destino E61')
       await createLabel(page, 'casa-e61')
       await addTask(page, 'Campos E61')
@@ -4927,6 +4938,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page, app } = handle
+      await showSidebarFiltersLabels(page)
       await createLabel(page, 'ler E74')
       const nav = page.getByRole('navigation')
       await nav.getByRole('button', { name: 'Filtros e Etiquetas', exact: true }).click()
@@ -4973,6 +4985,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showSidebarFiltersLabels(page)
       await page.getByRole('button', { name: 'Adicionar filtro' }).first().click()
       const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
       await dialog.getByLabel('Nome').fill('Foco E77')
@@ -4986,6 +4999,31 @@ test.describe('ReaDo empacotado', () => {
       await main.getByRole('textbox', { name: 'Descrição do filtro' }).fill('Só o urgente')
       await main.getByRole('textbox', { name: 'Descrição do filtro' }).press('Control+Enter')
       await expect(main.getByRole('button', { name: 'Editar a descrição do filtro' })).toHaveText('Só o urgente')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('barra lateral como no original: sem o grupo de filtros por padrão, "Meus projetos", "Ajuda e recursos" e sem contagem no projeto (E79)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const sidebar = page.getByRole('complementary')
+      await expect(sidebar.getByRole('button', { name: 'Adicionar etiqueta', exact: true })).toHaveCount(0)
+      await expect(sidebar.getByText('Meus projetos', { exact: true })).toBeVisible()
+
+      await createProject(page, 'Projeto E79')
+      await sidebar.getByText('Projeto E79', { exact: true }).click()
+      await expect(page.getByRole('heading', { level: 1, name: 'Projeto E79' })).toBeVisible()
+      await addTask(page, 'Tarefa E79')
+      await expect(page.getByRole('main').getByText(/^\d+ tarefas?$/)).toHaveCount(0)
+
+      await sidebar.getByRole('button', { name: 'Ajuda e recursos' }).click()
+      await page.getByRole('menuitem', { name: /Atalhos do teclado/ }).click()
+      await expect(page.getByRole('dialog', { name: /Atalhos/ })).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      await showSidebarFiltersLabels(page)
     } finally {
       await closeApp(handle)
     }

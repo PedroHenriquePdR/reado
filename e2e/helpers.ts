@@ -311,3 +311,17 @@ export async function openProductivity(page: Page): Promise<void> {
   await page.getByRole('heading', { level: 1 }).getByRole('button').first().click()
   await page.getByRole('menuitem', { name: 'Produtividade' }).click()
 }
+
+/**
+ * Turns on the sidebar's "Filtros e etiquetas" group, off by default as in
+ * the original (plan E79), for tests that use it.
+ */
+export async function showSidebarFiltersLabels(page: Page): Promise<void> {
+  const preferences = await openPreferences(page, 'Barra lateral')
+  const toggle = preferences.getByRole('button', { name: 'Filtros e etiquetas na barra lateral' })
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(preferences).toBeHidden()
+  await expect(page.getByRole('complementary').getByRole('button', { name: 'Adicionar etiqueta', exact: true })).toBeVisible()
+}

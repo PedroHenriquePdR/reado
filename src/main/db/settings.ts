@@ -79,6 +79,7 @@ export function getSettings(): AppSettings {
   const startPage = parseValue<unknown>(map.get('startPage') ?? '"today"', 'today')
   const sidebarHidden = parseValue<unknown>(map.get('sidebarHidden') ?? '[]', [])
   const sidebarCounts = parseValue(map.get('sidebarCounts') ?? 'true', DEFAULTS.sidebarCounts)
+  const sidebarFiltersLabels = parseValue(map.get('sidebarFiltersLabels') ?? 'false', DEFAULTS.sidebarFiltersLabels)
   const completedSound = parseValue(map.get('completedSound') ?? 'true', DEFAULTS.completedSound)
   const sidebarName = parseValue<unknown>(map.get('sidebarName') ?? '""', '')
   const quickAddShortcut = parseValue<unknown>(map.get('quickAddShortcut') ?? '"Control+Space"', 'Control+Space')
@@ -136,6 +137,7 @@ export function getSettings(): AppSettings {
       ? SIDEBAR_VIEWS.filter((view) => sidebarHidden.includes(view))
       : [],
     sidebarCounts: sidebarCounts !== false,
+    sidebarFiltersLabels: sidebarFiltersLabels === true,
     completedSound: completedSound !== false,
     sidebarName: typeof sidebarName === 'string' ? sidebarName.trim().slice(0, 40) : '',
     quickAddShortcut: quickAddShortcut === null ? null : acceleratorValue(quickAddShortcut) ?? DEFAULTS.quickAddShortcut,

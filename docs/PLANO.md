@@ -2449,7 +2449,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:** db (projeto presente, Entrada, projeto ausente pulado, segunda mescla sem duplicar).
   - **Bateria:** 3.970 de unidade e desempenho verdes; E2E 123 de 124 na primeira rodada.
     - O teste "calendário acessível" (E23d) falhou duas vezes perto da meia-noite e passou duas vezes depois. Numa sonda, o arrasto para "Sem data" funcionou e mostrou o aviso.
-    - Causa provável, registrada como falha intermitente: o teste calcula "hoje" no fuso de São Paulo, e o app no fuso da máquina; perto da meia-noite, as duas datas podem diferir.
+    - ~~Causa provável: fusos diferentes entre o teste e o app.~~ Corrigido no E79: o app dos testes também roda no fuso de São Paulo (`env.TZ` em `e2e/helpers.ts`), então essa não é a causa. A causa continua desconhecida; a falha não se repetiu nas baterias seguintes.
     - O E73 não toca na interface.
 - [x] Pedido do Pedro: "Rodada de comparação 3" antes de publicar a v0.16.0.
 - [x] E74, commit `feat: rodada de comparação 3 com o Todoist (E74)`.
@@ -2499,4 +2499,24 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:** db (posição entre as vizinhas, desfazer); o E2E do E74 estendido (acima → ordem das linhas).
 - [x] Preparo da release v0.17.0: versão 0.17.0, notas, README, MILESTONES, matriz e screenshots. Migração v22 (esquema 22).
   - **O script de screenshots** falhava sem que a falha aparecesse: a v0.16.0 rodou o script sem conferir o código de saída e publicou só parte das fotos novas. Agora ele fecha o modal da Produtividade (E69) e abre as Configurações pelo menu do topo (E66). As 8 fotos foram regeneradas e conferidas.
-- [ ] Próximo: publicar a v0.17.0; M7 das v0.8.0 a v0.17.0 (Pedro).
+- [x] Release v0.17.0 publicada a pedido do Pedro (E75 a E78, migração v22). Checksums na branch `release/v0.18.0`.
+- [x] Pedido do Pedro para a v0.18.0 ("pode seguir nessa ordem"): primeiro, as diferenças pequenas da barra lateral, do projeto e do quadro e o teste do calendário; depois, a rodada de comparação 4.
+- [x] E79, commit `feat: barra lateral e contagem como no Todoist (E79)`.
+  - **Conferência no original** (cópia do perfil, fotos apagadas):
+    - a linha "N tarefas" aparece em Hoje e não aparece no projeto, no filtro nem na etiqueta (E74, E76);
+    - "Ajuda e recursos" no rodapé abre um menu de links online, "Navegue pelos modelos", "Adicionar integrações" e "Atalhos do teclado ?";
+    - o grupo da barra lateral se chama "Meus projetos", e não há grupo de filtros e etiquetas.
+  - **Corrigido:**
+    - **Barra lateral:**
+      - "Meus projetos";
+      - o grupo "Filtros e etiquetas" fica oculto por padrão. Volta por Configurações → Barra lateral, que mantém o arrasto e a criação ali. Como no original, filtros e etiquetas ficam na visão própria e nos Favoritos;
+      - o rodapé troca "Atalhos" por "Ajuda e recursos", com Atalhos do teclado (?), Notas da versão e Verificar atualizações. Os links online do original ficam fora, porque o app funciona sem internet.
+    - **Projeto, filtro e etiqueta:** sem a linha "N tarefas".
+  - **Sem mudança:**
+    - **contagem da coluna do quadro:** aparece sempre; no screenshot, a coluna estava cortada na borda da janela;
+    - **teste do calendário:** a causa registrada no E73 estava errada (ver acima), e não há correção sem causa.
+  - **Testes:**
+    - 14 E2E que usam o grupo passaram a ligá-lo pelas Configurações (helper `showSidebarFiltersLabels`);
+    - 1 E2E novo: sem o grupo por padrão, "Meus projetos", o menu de ajuda abre os atalhos, o projeto sem contagem e ligar o grupo.
+  - **Bateria:** 3.980 de unidade e 127 de 127 E2E verdes. O teste de desempenho clicava num filtro da barra lateral e passou a ligar o grupo depois de medir a inicialização; depois disso, 2 de 2.
+- [ ] Próximo: rodada de comparação 4 (E80). M7 (Pedro).
