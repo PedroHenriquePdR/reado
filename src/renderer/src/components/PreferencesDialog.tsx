@@ -372,6 +372,13 @@ export function PreferencesDialog(): React.JSX.Element | null {
             <div className={styles.paneBody} data-preferences-section={section}>
               {section === 'general' ? (
                 <>
+                  {/* ReaDo's own buttons, off as the original (plan E89). */}
+                  <ToggleRow
+                    label={t('preferences.general.extraControls')}
+                    hint={t('preferences.general.extraControlsHint')}
+                    checked={draft.extraControls}
+                    onChange={(checked) => patch({ extraControls: checked })}
+                  />
                   {/* The name on the sidebar's top button (plan E66). */}
                   <label className={styles.row}>
                     <span className={styles.rowLabel}>{t('preferences.general.sidebarName')}</span>

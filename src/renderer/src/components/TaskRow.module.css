@@ -181,6 +181,7 @@
 
 .meta {
   display: flex;
+  align-self: stretch;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
@@ -233,7 +234,9 @@
 .project {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
+  /* As the original (plan E81): the project on the right of the row. */
+  margin-left: auto;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -356,4 +359,93 @@
 .hoverAction:hover {
   background: var(--bg-active);
   color: var(--text);
+}
+
+/* Plan E81: the description's first line, as the original's row. */
+.description {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * Plan E86: the row as measured on the original's list. The drag handle and
+ * the collapse arrow hang outside on the left, the checkbox takes a 24 box
+ * so the text starts 30 after it, the hover actions sit over the title's
+ * line and the details run to the right edge.
+ */
+.row {
+  padding: 8px 0;
+}
+
+.dragHandle {
+  position: absolute;
+  top: 8px;
+  left: -46px;
+  width: 24px;
+  height: 24px;
+}
+
+.dragHandleSpacer,
+.collapseSpacer {
+  display: none;
+}
+
+.collapseToggle {
+  position: absolute;
+  top: 11px;
+  left: -24px;
+}
+
+.checkbox {
+  margin: 3px;
+}
+
+.contentText {
+  line-height: 21px;
+}
+
+.description {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.meta {
+  gap: 0;
+  margin-left: -4px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.meta > span {
+  padding: 2px 4px;
+  font-size: 12px;
+}
+
+.hoverActions {
+  position: absolute;
+  top: 6px;
+  right: 26px;
+  padding-left: 8px;
+  background: var(--bg-hover);
+}
+
+.rowSelected .hoverActions {
+  background: var(--accent-soft);
+}
+
+/* The "···" closes the hover actions on the right, over the title's line (plan E86). */
+.more {
+  position: absolute;
+  top: 7px;
+  right: 0;
+}
+
+.row:hover .more,
+.moreOpen {
+  background: var(--bg-hover);
 }

@@ -745,6 +745,8 @@ html[data-theme='dark'] .backdrop {
 
 .descriptionView .description {
   flex: 1;
+  /* As the original (plan E82): a short description takes only its lines. */
+  min-height: 0;
   cursor: text;
 }
 
@@ -1378,4 +1380,100 @@ html[data-theme='dark'] .backdrop {
 
 .editAttachmentRemove:hover {
   background: var(--bg-active);
+}
+
+/*
+ * Plan E90: the task panel as measured on the original: its shadow, the path
+ * 13/600 #666, the title 20/600 on a 22 line, the description 14px #202020
+ * on a 23 line under the title's text, "Subtarefas" 13/600 with a 12px
+ * count, subtasks under the title's text, the side labels 12/600 #666 and
+ * values 12/400 #202020 on 28 lines, the overdue deadline only red in its icon.
+ */
+.panel {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+
+.headerProject {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.main {
+  padding-top: 11px;
+}
+
+.content {
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.description {
+  margin-left: 28px;
+  padding-left: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 23px;
+}
+
+.subtasksToggle {
+  margin-left: 9px;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.subtasksTitle > span:not(:first-child),
+.subtasksToggle + span {
+  font-size: 12px;
+}
+
+.hideDone {
+  height: 28px;
+  font-size: 12px;
+}
+
+.subtasks :global([data-task-id]) {
+  margin-left: 26px;
+}
+
+.side {
+  padding-left: 24px;
+}
+
+.side .fieldLabel {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 28px;
+}
+
+.valueButton,
+.emptyField {
+  min-height: 28px;
+  font-size: 12px;
+}
+
+.valueButton[data-tone='overdue'] {
+  color: var(--text);
+}
+
+.valueButton[data-tone='overdue'] > svg:first-child {
+  color: var(--danger, #d1453b);
+}
+
+.side .valueButton,
+.side .emptyField {
+  padding: 0;
+  line-height: 28px;
+}
+
+.descriptionView .description,
+textarea.description {
+  margin-top: 4px;
+}
+
+/* Labels and values share the column's left edge, as measured (plan E90). */
+.side .fieldLabel,
+.side .labels,
+.side .reminderColumn {
+  padding-left: 0;
+  padding-right: 0;
 }

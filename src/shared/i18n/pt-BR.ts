@@ -351,6 +351,17 @@ export const ptBR = {
     updated: { one: '{count} tarefa atualizada', other: '{count} tarefas atualizadas' }
   },
   quickAdd: {
+    actions: 'Ações da tarefa',
+    action: {
+      description: 'Descrição',
+      project: 'Projeto',
+      date: 'Data',
+      attachment: 'Anexo',
+      priority: 'Prioridade',
+      reminders: 'Lembretes',
+      labels: 'Etiquetas',
+      deadline: 'Prazo'
+    },
     attachments: 'Anexos da nova tarefa',
     description: 'Descrição',
     descriptionPlaceholder: 'Descrição',
@@ -577,22 +588,22 @@ export const ptBR = {
       addBelow: 'Adicionar projeto abaixo',
       copyLink: 'Copiar link para o projeto',
       linkCopied: 'Link do projeto copiado',
-      applyTemplate: 'Aplicar um template',
+      applyTemplate: 'Aplicar um modelo',
       label: 'Ações do projeto',
-      edit: 'Editar projeto',
+      edit: 'Editar',
       favorite: 'Adicionar aos favoritos',
       unfavorite: 'Remover dos favoritos',
       addSection: 'Adicionar seção',
       addSubproject: 'Adicionar subprojeto',
-      saveTemplate: 'Salvar como template',
+      saveTemplate: 'Salvar como modelo',
       actions: 'Ações do projeto',
       duplicate: 'Duplicar',
       activity: 'Visualizar atividade',
       importExport: 'Importar e exportar',
       importCsv: 'Importar de CSV',
       exportCsv: 'Exportar para CSV',
-      archive: 'Arquivar projeto',
-      delete: 'Excluir projeto'
+      archive: 'Arquivar',
+      delete: 'Excluir'
     },
     label: {
       label: 'Ações da etiqueta',
@@ -1324,6 +1335,8 @@ export const ptBR = {
     },
     general: {
       sidebarNamePlaceholder: 'ReaDo',
+      extraControls: 'Botões extras do ReaDo',
+      extraControlsHint: 'Desfazer, refazer, selecionar e "Adicionar tarefa" no topo da visão, e "Adiar" nas atrasadas. O Todoist não os tem; os atalhos funcionam sempre.',
       sidebarName: 'Nome no topo da barra lateral',
       language: 'Idioma',
       languageSystem: 'Seguir o sistema',

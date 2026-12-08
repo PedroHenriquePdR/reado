@@ -350,6 +350,17 @@ export const en: Catalog = {
     updated: { one: '{count} task updated', other: '{count} tasks updated' }
   },
   quickAdd: {
+    actions: 'Task actions',
+    action: {
+      description: 'Description',
+      project: 'Project',
+      date: 'Date',
+      attachment: 'Attachment',
+      priority: 'Priority',
+      reminders: 'Reminders',
+      labels: 'Labels',
+      deadline: 'Deadline'
+    },
     attachments: 'Attachments of the new task',
     description: 'Description',
     descriptionPlaceholder: 'Description',
@@ -577,7 +588,7 @@ export const en: Catalog = {
       linkCopied: 'Project link copied',
       applyTemplate: 'Apply a template',
       label: 'Project actions',
-      edit: 'Edit project',
+      edit: 'Edit',
       favorite: 'Add to favorites',
       unfavorite: 'Remove from favorites',
       addSection: 'Add section',
@@ -589,8 +600,8 @@ export const en: Catalog = {
       importExport: 'Import and export',
       importCsv: 'Import from CSV',
       exportCsv: 'Export as CSV',
-      archive: 'Archive project',
-      delete: 'Delete project'
+      archive: 'Archive',
+      delete: 'Delete'
     },
     label: {
       label: 'Label actions',
@@ -1322,6 +1333,8 @@ export const en: Catalog = {
     },
     general: {
       sidebarNamePlaceholder: 'ReaDo',
+      extraControls: 'ReaDo extra buttons',
+      extraControlsHint: 'Undo, redo, select and "Add task" at the top of the view, and "Postpone" on overdue. Todoist has none of them; the shortcuts always work.',
       sidebarName: 'Name at the top of the sidebar',
       language: 'Language',
       languageSystem: 'Follow the system',

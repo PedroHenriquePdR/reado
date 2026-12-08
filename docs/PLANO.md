@@ -2545,4 +2545,174 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:** 1 E2E (colunas, data "Hoje", "Mostrar: 1", recolher a subtarefa, "Adicionar tarefa"); o helper `setLayout` aceita "Tabela".
   - **Bateria:** 3.980 de unidade, 129 de 129 E2E e desempenho verdes. A checagem de "Mostrar: 1" entrou depois e passou rodando sozinha.
 - [x] Preparo da release v0.18.0, autorizada pelo Pedro ("Pode publicar"): versão 0.18.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
-- [ ] Próximo: publicar a v0.18.0; M7 das v0.8.0 a v0.18.0 (Pedro).
+- [x] M7 da v0.17.0 no Windows 11, informado pelo Pedro em 08/12/2026: "Teste no windows realizado com sucesso". Foi só um teste rápido, e o roteiro da matriz não foi conferido item a item. Registrado em `docs/manual-test-matrix.md`.
+- [x] Pedido do Pedro para a v0.19.0 ("pode seguir nessa ordem"): a linha de tarefa (rodada 5), depois o painel de detalhes e a adição rápida (rodada 6) e, por fim, investigar a falha do teste do calendário.
+- [x] E81, commit `feat: linha de tarefa como no Todoist (E81)`.
+  - **Conferência no original** (Hoje, cópia do perfil, só hover, fotos apagadas). Na linha:
+    - a primeira linha da descrição sob o título;
+    - a data com ícone de calendário, e o ícone de recorrência ao lado;
+    - "0/5 >" das subtarefas, contando todas as diretas, inclusive as que estão fora da visão;
+    - o prazo com o alvo;
+    - à direita, "Projeto / Seção #", com o "#" na cor do projeto.
+  - **Corrigido:** tudo isso na `TaskRow`. A contagem "feitas/total" sai de `subtaskStats`, calculada uma vez por lista de tarefas (WeakMap), para não pesar nas 10 mil linhas do teste de desempenho.
+  - **Diferença mantida:** o projeto fica um pouco antes da borda direita, porque as ações do hover reservam esse espaço. No original, elas ficam por cima.
+  - **Testes:** unidade de `subtaskStats`; 1 E2E (descrição só na primeira linha, "1/2", "Projeto / Seção").
+  - **Bateria:** 3.985 de unidade, 130 de 130 E2E e desempenho verdes.
+- [x] E82, commit `feat: adição rápida e painel como no Todoist (E82)` (rodada 6).
+  - **Conferência no original** (cópia do perfil; uma tarefa aberta e a adição rápida com texto digitado, nada confirmado; fotos apagadas).
+    - **Painel:** caminho, setas, "···" e ×; título e descrição em texto simples; "Subtarefas" com anel e "Ocultar concluídos"; "Comentar" no rodapé; à direita, Projeto, Data, Prazo, Prioridade, Etiquetas, Lembretes e Local.
+    - **Adição rápida (9.37):** barra compacta, com as partes reconhecidas realçadas no texto e os chips do que foi detectado com ×. O "+" abre Descrição, Projeto, Data, Anexo, Prioridade, Lembretes, Etiquetas, Prazo e Local.
+  - **O ReaDo já tinha** o painel e a barra compacta nesse formato (rodadas anteriores).
+  - **Corrigido:**
+    - **realce no campo:** as partes reconhecidas ficam realçadas, como no original. Uma camada espelho atrás do campo usa `tokenRanges`, que compara o texto digitado com o título que sobra e não realça nada se eles não baterem palavra por palavra;
+    - o × no chip de data, que já desfazia a data (`keepDatesInTitle`);
+    - a descrição curta no painel ocupa só as linhas dela (sem a altura mínima).
+  - **Fora:**
+    - "Local" (lembrete por localização), "Extrair tarefas" (IA), extensões e "Personalizar a Adição rápida";
+    - o × nos outros chips, porque desfazer prioridade, projeto ou etiqueta pediria mudar o analisador.
+  - **Testes:** unidade de `tokenRanges` (3); 1 E2E (realce de "amanhã p1"; o × da data deixa só "p1").
+  - **Bateria:** 4.000 de unidade, 131 de 131 E2E e desempenho verdes.
+- [x] Investigação da falha do teste "calendário acessível" (E73), sem mudança de código.
+  - **Rodadas:** 20 de 20 sozinho; 15 de 15 com os 12 núcleos da CPU ocupados; 3 de 3 com o app num fuso em que a data local está à frente da UTC (Pacific/Kiritimati, numa cópia do teste que calcula "hoje" no fuso do app).
+  - **Código:** o único cálculo de data em UTC é o nome do arquivo de backup (`backup.ts`), que não toca o calendário.
+  - **Não reproduzido:** o caso de data local atrás da UTC (São Paulo depois das 21h). Simular exige o `faketime`, que não está instalado.
+  - **Conclusão:** a causa continua desconhecida e não há correção sem causa. O Playwright já guarda o trace e a foto de uma próxima falha (`retain-on-failure`). Se ela voltar, conferir o horário: se for entre 21h e 0h, a hipótese da data UTC ganha força.
+- [x] Pedido do Pedro: "Mais uma rodada antes" de publicar a v0.19.0.
+- [x] E83, commit `feat: menus de projeto como no Todoist (E83)` (rodada 7, ainda por fotos).
+  - **Conferência no original** (cópia do perfil, só abrir menus, fotos apagadas; a das Configurações mostrava o e-mail da conta e foi apagada logo em seguida).
+    - **Menu "···" do topo do projeto**, em grupos:
+      - Editar, Adicionar aos favoritos, Adicionar seção (S);
+      - Copiar link, Abrir em nova janela, Ações do projeto;
+      - Salvar como modelo, Aplicar um modelo;
+      - Comentários, Visualizar atividade;
+      - extensões, Importar e exportar;
+      - Arquivar, Excluir.
+    - **Clique direito num projeto da barra lateral:** o mesmo menu, com "Adicionar projeto acima/abaixo" no topo e "Compartilhar".
+  - **Corrigido:**
+    - o clique direito na barra lateral abre o menu do projeto no ponto do clique (antes, não abria nada);
+    - "Adicionar projeto acima/abaixo" só aparece no menu aberto pela barra lateral. O E58 os tinha posto também no menu do topo;
+    - a ordem do original, com "Adicionar seção" (dica S) logo após os favoritos;
+    - os nomes curtos "Editar", "Arquivar" e "Excluir", e "modelo" no lugar de "template".
+  - **Fora:** Compartilhar e extensões (nuvem); a seção "Adição rápida" das Configurações fica para a próxima rodada, com medição.
+  - **Testes:** o E2E de teclado do menu e o do E58 (aberto pelo clique direito); os nomes curtos nos demais.
+  - **Bateria:** 4.000 de unidade, 131 de 131 E2E e desempenho verdes.
+  - **Mudança de abordagem pedida pelo Pedro** ("aumentar a fidedignidade"): as próximas rodadas medem as duas aplicações em vez de comparar fotos.
+    - **DOM e estilos calculados:** a porta de depuração do Todoist e o Playwright no ReaDo.
+    - **Código do Todoist:** lido com o MCP REA (engenharia reversa, indicado pelo Pedro), que ele instala com `npx rea-agents setup`.
+    - Nos documentos entram só estrutura e números; não se copia código.
+- [x] Release v0.18.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E79 e E80. Sem migração (esquema 22). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.18.0 checksums` na branch `release/v0.19.0`.
+- [x] MCP REA 7.0.0 instalado com o OK do Pedro: `npm i -g rea-agents@7.0.0` e `rea setup --client claude_code --yes`. O registro aponta para o caminho global fixo; a skill `reverse-engineer-anything` foi instalada; o backup da configuração está em `~/.claude.json.rea.backup`.
+- [x] E84, commit `feat: menus com as medidas do Todoist (E84)`. É a primeira etapa medida (rodada 8).
+  - **Método:** o passo `dump:` da sonda grava, só no scratchpad, a árvore de um trecho da tela do Todoist (papéis, textos, caixas e estilos calculados), lida pela porta de depuração. O mesmo script roda no ReaDo pelo Playwright, e os números são comparados. Os arquivos com dados da conta foram apagados, e as fotos também.
+  - **Medido no menu "···" do projeto do Todoist:**
+    - menu com 282 px de largura, padding 6 px, raio 12 px, borda 1 px e sombra `0 0 8px rgba(0,0,0,.12)`;
+    - item de 32 px de altura, padding 6 px, ícone numa caixa de 24 px com desenho de 16 px, e o texto 40 px depois da borda, em 13 px, `#202020` e linha de 20 px;
+    - dica de atalho em 12 px `#666`, no formato "Ctrl ⇧ N";
+    - divisor de borda a borda, com 6 px acima e abaixo.
+  - **Antes, no ReaDo:** menu de 239 px, raio 8, padding 5; item de 30 px, fonte 12,5 px `#4d4d4d`, ícone de 14 px e dica "Ctrl+Shift+N".
+  - **Depois:** o mesmo menu medido no ReaDo dá 282×527 px, a mesma altura total do original, com item de 268×32 px, ícone em 24/16 px e o texto a 40 px, em 13 px `#202020`. Vale para todos os menus, que usam o mesmo componente.
+  - **Testes:** unidade de `menuHint`; o E2E do E64 passa a ler a dica como "Ctrl E".
+  - **Bateria:** 4.005 de unidade e desempenho verdes; E2E 130 de 131 na primeira rodada. O E64 esperava "Ctrl+E", foi corrigido e passou sozinho.
+- [x] E85, commit `feat: o "+" da adição rápida como no Todoist (E85)`, medido.
+  - **Medido no original** (o menu do "+" e as Configurações → Adição rápida; arquivos e fotos apagados):
+    - menu de 282 px com Extrair tarefas…, Descrição (↓), Projeto, Data, Anexo, Prioridade (!!), Lembretes (!), Etiquetas (@), Prazo ({), Local, Adicionar extensão… e Personalizar;
+    - na configuração, a barra mostra Projeto, Data e Responsável, e "Mais ações" traz Anexo, Prioridade, Lembretes, Etiquetas, Prazo e Local.
+  - **Antes:** o "+" do ReaDo era só um ícone decorativo.
+  - **Agora:** o "+" é um botão que abre o menu de ações, na ordem do original e com as mesmas dicas.
+    - Projeto, Prioridade, Lembretes, Etiquetas e Prazo escrevem o gatilho no texto (`#`, `!!`, `!`, `@`, `{}`, com o cursor entre as chaves), e os seletores que já existiam continuam valendo.
+    - Data abre o seletor de data e escreve a data no texto, em `dd/mm/aaaa hh:mm` ou na ordem da preferência de data, e o analisador a lê. Assim o texto continua sendo a única fonte da tarefa.
+    - Anexo escolhe arquivos (`attachments.pickFiles`), que entram como anexos da nova tarefa.
+    - Descrição abre o campo de descrição.
+    - Depois que o menu fecha, o foco volta ao campo, num efeito, porque o menu devolve o foco ao "+".
+  - **Fora:**
+    - Extrair tarefas (IA), Local, extensões e Responsável (nuvem);
+    - "Personalizar a Adição rápida": configurar quais ações ficam na barra vira uma etapa futura, se o Pedro quiser.
+  - **Testes:** unidade de `dueChangeText` (a data escolhida lida pelo analisador, com e sem hora) e de `appendToken`; 1 E2E (ordem do menu, Prazo com o cursor entre as chaves, Descrição).
+  - **Bateria:** 4.015 de unidade e desempenho verdes. O E2E novo falhou na primeira rodada pelo foco e, depois da correção, a suíte deu 132 de 132.
+- [x] E86, commit `feat: linha de tarefa com as medidas do Todoist (E86)`, medido.
+  - **Medido em Hoje no original** (dump apagado):
+    - linha de 800×78 px, com padding de 8 px;
+    - alça de arrasto (24 px) e seta de recolher do lado de fora, à esquerda;
+    - caixa de seleção de 24 px, com o texto 30 px depois dela;
+    - título em 14/21 px `#202020`, descrição em 12/18 px `#666`;
+    - informações em 12/16 px, em botões com padding 2×4 px, começando 4 px antes do texto;
+    - projeto na borda direita; as ações do hover ficam sobre a linha do título.
+  - **Antes, no ReaDo:**
+    - o texto começava 67 px depois da borda, porque a alça e a seta ficavam no fluxo;
+    - título 14/18,9, descrição 12/16,2 e informações 11,5/15;
+    - o projeto terminava 120 px antes da borda, por causa das ações do hover.
+  - **Depois:**
+    - texto a 30 px da caixa de seleção;
+    - título 21, descrição 18 e informações 12/16 com padding 2×4, começando 4 px antes do texto;
+    - linha de 80 px (78 no original);
+    - o projeto termina na borda, e o lápis, a data, o comentário e o "···" aparecem sobre a linha do título, como no original.
+  - **Testes:** o E2E do E81 confere a geometria (texto a 30 px da caixa de seleção, projeto na borda direita).
+  - **Bateria:** 4.015 de unidade, 132 de 132 E2E (inclusive axe e arrasto) e desempenho verdes.
+- [x] E87, commit `feat: barra lateral com as medidas do Todoist (E87)`, medido.
+  - **Medido no original** (dump apagado):
+    - barra de 280 px, fundo `#fcfaf8`;
+    - itens em 14 px, peso 400, `#202020`, com o texto em x=41 e um item a cada 34 px; o ativo em `#a81f00`, peso 400;
+    - títulos de grupo em 14/600 `#666`, em x=16; contagens em 12 px `#aaa`;
+    - "Adicionar tarefa" como texto 14/600 `#d33322`, com um "+" redondo vermelho e o texto em x=47;
+    - "Ajuda e recursos" como linha de 14/600 `#666` no rodapé;
+    - nomes de projeto em x=41.
+  - **Antes, no ReaDo:**
+    - itens em 13 px `#4d4d4d`, o ativo em 500 `#c53727`;
+    - títulos em 12,5/500;
+    - "Adicionar tarefa" como botão vermelho cheio, com o "Q";
+    - projetos em x=57;
+    - rodapé em 10,5 px;
+    - nome do topo em 15/700.
+  - **Depois:**
+    - os mesmos números do original, com novas variáveis de tema para o ativo, a contagem e o "Adicionar tarefa", nos temas claro e escuro;
+    - a seta do título do grupo vai para a direita, no hover;
+    - a seta dos subprojetos vai para a direita, ao lado do "···";
+    - "Local" fica à direita do rodapé.
+  - **Testes:** o E2E do E79 confere que os nomes de projeto se alinham com a navegação.
+  - **Bateria:** 4.015 de unidade, 132 de 132 E2E e desempenho verdes.
+- [x] E88, commit `feat: cabeçalho e títulos de grupo com as medidas do Todoist (E88)`, medido.
+  - **Medido em Hoje no original** (dump apagado):
+    - setas do topo em caixas de 32 px com ícones de 24 px, a partir de x=292; a desativada em `#b2b2b2`;
+    - "Mostrar" com 32 px de altura e ícone de 24 px;
+    - título em 26/700, linha de 35 px, y=63, com ícone de 24 px 8 px antes do texto;
+    - contagem em 14 px com ícone de 16 px, em y=107;
+    - título de grupo em 14/700, com a seta 28 px fora da coluna;
+    - "Reagendar" em 13/600 `#d33322`, com 32 px de altura;
+    - nenhuma contagem no título de grupo.
+  - **Antes, no ReaDo:**
+    - setas de 28/18 px a partir de x=302;
+    - título em y=84, ícone de 20 px;
+    - contagem em 13 px;
+    - grupo em 13,5/600, com a seta dentro e o texto em x=478;
+    - "Reagendar" em 12,5 px com 26 px de altura; contagem no grupo.
+  - **Depois:** os mesmos números do original, medidos de novo no ReaDo (título em y=63, contagem em y=106, grupo com o texto no início da coluna).
+  - **Diferenças que ficam, para decisão do Pedro:** desfazer/refazer, selecionar e o botão vermelho "Adicionar tarefa" no topo, e o "Adiar" do grupo atrasado, são extras do ReaDo que o original não tem.
+  - **Bateria:** 4.015 de unidade, 132 de 132 E2E e desempenho verdes.
+- [x] Decisão do Pedro sobre os extras do topo: "Opção nas Configurações".
+- [x] E89, commit `feat: botões extras do ReaDo como opção (E89)`.
+  - **Escondidos por padrão, como no original:** desfazer, refazer, "Selecionar tarefas" e "Adicionar tarefa" no topo da visão, e "Adiar" no grupo de atrasadas.
+  - **Opção nova:** Configurações → Geral → "Botões extras do ReaDo" (`extraControls`, guardada como chave e valor, sem migração).
+  - **Atalhos:** funcionam sempre (Ctrl+Z, Ctrl+Shift+Z, Ctrl+clique, Q), assim como o "Desfazer" do aviso.
+  - **Testes:**
+    - 1 E2E (escondidos por padrão e de volta pela opção);
+    - os 14 E2E e o de desempenho que usam esses botões passaram a ligá-los pelas Configurações (helper `showExtraControls`).
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes. O de desempenho precisou da opção e passou em seguida.
+- [x] E90, commit `feat: painel da tarefa com as medidas do Todoist (E90)`, medido.
+  - **Medido no original**, com uma tarefa aberta e sem mudar nada (dump apagado):
+    - painel de 864×772 px, raio 12 px, sombra `0 2px 8px rgba(0,0,0,.16)`;
+    - caminho no topo em 13/600 `#666`;
+    - título em 20/600, linha de 22 px, em y=128;
+    - descrição em 14 px `#202020`, linha de 23 px, alinhada ao texto do título;
+    - "Subtarefas" em 13/600, com a contagem em 12 px; texto das subtarefas em x=367;
+    - coluna direita com rótulos em 12/600 `#666` e valores em 12/400 `#202020`, em linhas de 28 px, alinhados em x=916;
+    - prazo atrasado vermelho só no ícone.
+  - **Antes, no ReaDo:** sombra `0 18px 50px`, caminho em 400 `#4d4d4d`, título em 700 com linha de 27 px, descrição em 13 px `#4d4d4d` deslocada 21 px, subtarefas em x=341, rótulos em 12,5 px e valores em 13 px com recuo de 8 px, prazo vermelho também no texto.
+  - **Depois:** cada medida a no máximo 8 px do original.
+    - título em y=128, 20/600/22;
+    - descrição em x=340, 14/23;
+    - subtarefas em x=367;
+    - rótulos e valores alinhados em x=916, em 12 px com linhas de 28 px;
+    - a sombra do original.
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+- [x] Preparo da release v0.19.0, autorizada pelo Pedro ("Pode publicar"): versão 0.19.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
+- [ ] Próximo: publicar a v0.19.0; depois, o Pedro reinicia o Claude Code para ativar o REA. M7 (Pedro).

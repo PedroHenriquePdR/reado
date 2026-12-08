@@ -23,6 +23,7 @@ import { orderNextTo } from '../lib/taskTree'
 import { deadlineText, deadlineTone } from '../lib/deadline'
 import { durationEnd, formatDuration } from '../lib/duration'
 import { useT } from '../lib/useT'
+import { subtaskStats } from '../lib/subtaskStats'
 import { useAppStore } from '../store/appStore'
 import { TaskComposer } from './TaskComposer'
 import { TaskMenu } from './TaskMenu'
@@ -73,6 +74,9 @@ export function TaskRow({
   const t = useT()
   const projects = useAppStore((state) => state.projects)
   const labels = useAppStore((state) => state.labels)
+  const sections = useAppStore((state) => state.sections)
+  // "done/total" over all direct subtasks, as the original (plan E81).
+  const stats = useAppStore((state) => subtaskStats(state.tasks).get(node.id))
   const toggleTask = useAppStore((state) => state.toggleTask)
   const openTask = useAppStore((state) => state.openTask)
   const updateTask = useAppStore((state) => state.updateTask)
@@ -252,7 +256,9 @@ export function TaskRow({
   const due = dueText && end ? `${dueText}–${formatClock(end, timeFormat)}` : dueText
   const durationBadge = !end && node.durationAmount ? formatDuration(node.durationAmount, node.durationUnit) : ''
   const tone = dueTone(node, now)
-  const hasMeta = Boolean(due) || Boolean(node.deadline) || Boolean(durationBadge) || nodeLabels.length > 0 || (showProject && project) || node.children.length > 0
+  const section = showProject && node.sectionId ? sections.find((item) => item.id === node.sectionId) : undefined
+  const descriptionLine = node.description.split('\n').find((line) => line.trim())?.trim() ?? ''
+  const hasMeta = Boolean(due) || Boolean(node.deadline) || Boolean(durationBadge) || nodeLabels.length > 0 || (showProject && project) || Boolean(stats)
 
   return (
     <div
@@ -348,12 +354,21 @@ export function TaskRow({
           }}
         >
           <RichText text={taskDisplayContent(node.content)} mode="inline" className={styles.contentText} />
+          {/* As the original (plan E81): the description's first line under the title. */}
+          {descriptionLine ? <span className={styles.description}>{descriptionLine}</span> : null}
           {hasMeta ? (
             <span className={styles.meta}>
               {due ? (
                 <span className={clsx(styles.due, styles[tone])}>
+                  <CalendarDays size={11} aria-hidden />
                   {due}
                   {node.isRecurring ? <Repeat2 size={11} className={styles.repeatIcon} /> : null}
+                </span>
+              ) : null}
+              {stats ? (
+                <span className={styles.subtasks} aria-label={t('board.subtasksDone', { done: stats.done, total: stats.total })}>
+                  <ListTree size={12} aria-hidden />
+                  {stats.done}/{stats.total}
                 </span>
               ) : null}
               {durationBadge ? (
@@ -379,15 +394,10 @@ export function TaskRow({
                 </span>
               ))}
               {showProject && project ? (
+                // On the right, "Projeto / Seção #", as the original (plan E81).
                 <span className={styles.project}>
-                  <Hash size={11} style={{ color: colorVar(project.color) }} />
-                  {project.name}
-                </span>
-              ) : null}
-              {node.children.length > 0 ? (
-                <span className={styles.subtasks}>
-                  <ListTree size={12} />
-                  {node.children.length}
+                  {section ? `${project.name} / ${section.name}` : project.name}
+                  <Hash size={11} aria-hidden style={{ color: colorVar(project.color) }} />
                 </span>
               ) : null}
             </span>

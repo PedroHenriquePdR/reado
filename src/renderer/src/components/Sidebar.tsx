@@ -203,6 +203,14 @@ function SortableProjectRow({
       <button
         className={`${styles.projectItem} ${active ? styles.projectItemActive : ''}`}
         onClick={onSelect}
+        onContextMenu={(event) => {
+          // As the original (plan E83): a right click opens the project's menu where it was clicked.
+          event.preventDefault()
+          const state = useAppStore.getState()
+          state.setActiveView({ type: 'project', id: project.id })
+          state.setProjectMenuPoint({ x: event.clientX, y: event.clientY })
+          state.requestList('projectActions')
+        }}
         aria-current={active ? 'page' : undefined}
         data-drop-target={`project:${project.id}`}
       >

@@ -235,6 +235,8 @@ export interface AppSettings {
   sidebarCounts: boolean
   /** The "Filtros e etiquetas" group in the sidebar; off as the original, which lists them only in their view (plan E79). */
   sidebarFiltersLabels: boolean
+  /** Undo/redo, select and "Adicionar tarefa" in the view's top bar and "Adiar" on overdue: ReaDo's own, off as the original (plan E89). */
+  extraControls: boolean
   /** A sound when a task is completed (plan E50e; the original's "Efeitos sonoros"). */
   completedSound: boolean
   /** The name on the sidebar's top button, as the original's profile (E66); '' = "ReaDo". */
@@ -289,6 +291,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   sidebarHidden: [],
   sidebarCounts: true,
   sidebarFiltersLabels: false,
+  extraControls: false,
   completedSound: true,
   sidebarName: '',
   quickAddShortcut: 'Control+Space',

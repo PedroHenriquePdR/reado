@@ -325,3 +325,16 @@ export async function showSidebarFiltersLabels(page: Page): Promise<void> {
   await expect(preferences).toBeHidden()
   await expect(page.getByRole('complementary').getByRole('button', { name: 'Adicionar etiqueta', exact: true })).toBeVisible()
 }
+
+/**
+ * Turns on "Botões extras do ReaDo" (undo/redo, select and "Adicionar tarefa"
+ * at the top, "Adiar" on overdue), off by default as in the original (plan E89).
+ */
+export async function showExtraControls(page: Page): Promise<void> {
+  const preferences = await openPreferences(page, 'Geral')
+  const toggle = preferences.getByRole('button', { name: 'Botões extras do ReaDo' })
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(preferences).toBeHidden()
+}

@@ -223,6 +223,7 @@ export function MainView(): React.JSX.Element {
   const [completedLimit, setCompletedLimit] = useState(COMPLETED_PAGE)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
   const projectMenuPoint = useAppStore((state) => state.projectMenuPoint)
+  const extraControls = useAppStore((state) => state.settings.extraControls)
   const setProjectMenuPoint = useAppStore((state) => state.setProjectMenuPoint)
   const closeMenu = useCallback(() => {
     setMenuOpen(false)
@@ -933,6 +934,8 @@ export function MainView(): React.JSX.Element {
           ) : null}
         </div>
         <div className={styles.headerActions}>
+          {/* ReaDo's own (plan E89): shown only with the "Botões extras do ReaDo" setting. */}
+          {extraControls ? (
           <div className={styles.historyButtons}>
             <button
               className={styles.historyButton}
@@ -967,6 +970,7 @@ export function MainView(): React.JSX.Element {
               </button>
             ) : null}
           </div>
+          ) : null}
           {listType ? (
             <ViewOptionsButton
               viewType={listType}
@@ -1009,20 +1013,25 @@ export function MainView(): React.JSX.Element {
                 point={projectMenuPoint}
                 label={t('menus.project.label')}
                 items={[
-                  // In the original's order (plan E58).
-                  {
-                    id: 'addAbove',
-                    label: t('menus.project.addAbove'),
-                    icon: <ArrowUpToLine size={14} />,
-                    onSelect: () => setAddBeside('above')
-                  },
-                  {
-                    id: 'addBelow',
-                    label: t('menus.project.addBelow'),
-                    icon: <ArrowDownToLine size={14} />,
-                    onSelect: () => setAddBeside('below')
-                  },
-                  { id: 'separatorAdd', separator: true },
+                  // In the original's order (plans E58, E83). "Adicionar projeto
+                  // acima/abaixo" only from the sidebar, as the original's.
+                  ...(projectMenuPoint
+                    ? [
+                        {
+                          id: 'addAbove',
+                          label: t('menus.project.addAbove'),
+                          icon: <ArrowUpToLine size={14} />,
+                          onSelect: () => setAddBeside('above')
+                        },
+                        {
+                          id: 'addBelow',
+                          label: t('menus.project.addBelow'),
+                          icon: <ArrowDownToLine size={14} />,
+                          onSelect: () => setAddBeside('below')
+                        },
+                        { id: 'separatorAdd', separator: true }
+                      ]
+                    : []),
                   {
                     id: 'edit',
                     label: t('menus.project.edit'),
@@ -1041,6 +1050,23 @@ export function MainView(): React.JSX.Element {
                         isFavorite: !view.project!.isFavorite
                       })
                   },
+                  {
+                    id: 'section',
+                    label: t('menus.project.addSection'),
+                    hint: 'S',
+                    icon: <ListPlus size={14} />,
+                    onSelect: () => setAddSectionOpen(true)
+                  },
+                  ...(canAddSubproject
+                    ? [
+                        {
+                          id: 'subproject',
+                          label: t('menus.project.addSubproject'),
+                          icon: <FolderPlus size={14} />,
+                          onSelect: () => setAddSubprojectOpen(true)
+                        }
+                      ]
+                    : []),
                   { id: 'separatorLink', separator: true },
                   {
                     id: 'copyLink',
@@ -1057,23 +1083,6 @@ export function MainView(): React.JSX.Element {
                     icon: <ExternalLink size={14} />,
                     onSelect: () => void window.rea.desktop.openWindow(`project/${view.project!.id}`)
                   },
-                  { id: 'separatorStructure', separator: true },
-                  {
-                    id: 'section',
-                    label: t('menus.project.addSection'),
-                    icon: <ListPlus size={14} />,
-                    onSelect: () => setAddSectionOpen(true)
-                  },
-                  ...(canAddSubproject
-                    ? [
-                        {
-                          id: 'subproject',
-                          label: t('menus.project.addSubproject'),
-                          icon: <FolderPlus size={14} />,
-                          onSelect: () => setAddSubprojectOpen(true)
-                        }
-                      ]
-                    : []),
                   {
                     // As the original: "Ações do projeto" → "Duplicar" (plan E25c).
                     id: 'projectActions',
@@ -1088,6 +1097,7 @@ export function MainView(): React.JSX.Element {
                       }
                     ]
                   },
+                  { id: 'separatorTemplates', separator: true },
                   {
                     id: 'template',
                     label: t('menus.project.saveTemplate'),
@@ -1257,14 +1267,16 @@ export function MainView(): React.JSX.Element {
               />
             </div>
           ) : null}
-          <button
-            className={styles.addButton}
-            onClick={() => openQuickAdd(defaults)}
-            title={t('mainView.addTaskTitle')}
-          >
-            <Plus size={15} strokeWidth={2.4} />
-            <span>{t('mainView.addTask')}</span>
-          </button>
+          {extraControls ? (
+            <button
+              className={styles.addButton}
+              onClick={() => openQuickAdd(defaults)}
+              title={t('mainView.addTaskTitle')}
+            >
+              <Plus size={15} strokeWidth={2.4} />
+              <span>{t('mainView.addTask')}</span>
+            </button>
+          ) : null}
         </div>
       </header>
       {view.filterWarnings && view.filterWarnings.length > 0 ? (
@@ -1673,6 +1685,7 @@ function TaskGroup({
   selectedIds,
   onToggleSelect
 }: TaskGroupProps): React.JSX.Element | null {
+  const extraControls = useAppStore((state) => state.settings.extraControls)
   const sections = useAppStore((state) => state.sections)
   const updateSection = useAppStore((state) => state.updateSection)
   const deleteSection = useAppStore((state) => state.deleteSection)
@@ -1844,15 +1857,17 @@ function TaskGroup({
               >
                 {t('reschedule.button')}
               </button>
-              {/* "Adiar" (plan E40a): each overdue task to tomorrow, or its next occurrence. */}
-              <button
-                className={styles.rescheduleButton}
-                onClick={() =>
-                  void bulkTasks({ action: 'postpone', ids: flattenTree(group.tasks).map((task) => task.id) })
-                }
-              >
-                {t('reschedule.postpone')}
-              </button>
+              {/* "Adiar" (plan E40a): each overdue task to tomorrow, or its next occurrence. ReaDo's own (E89). */}
+              {extraControls ? (
+                <button
+                  className={styles.rescheduleButton}
+                  onClick={() =>
+                    void bulkTasks({ action: 'postpone', ids: flattenTree(group.tasks).map((task) => task.id) })
+                  }
+                >
+                  {t('reschedule.postpone')}
+                </button>
+              ) : null}
               <DueDatePicker
                 open={rescheduleOpen}
                 onClose={closeReschedule}

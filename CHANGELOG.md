@@ -4,6 +4,69 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.19.0] — 2026-12-08
+
+### Painel da tarefa com as medidas do Todoist (E90)
+
+- **Medidas:** o painel da tarefa tem as medidas do Todoist (sombra, caminho, título, descrição, subtarefas e a coluna da direita).
+- **Prazo atrasado:** fica vermelho só no ícone.
+
+### Botões extras do ReaDo como opção (E89)
+
+- **Escondidos por padrão:** desfazer, refazer, selecionar e "Adicionar tarefa" no topo da visão, e "Adiar" nas atrasadas, como no Todoist.
+- **Para mostrá-los:** Configurações → Geral → "Botões extras do ReaDo".
+- **Atalhos:** funcionam sempre.
+
+### Cabeçalho e títulos de grupo com as medidas do Todoist (E88)
+
+- **Topo da visão:** as setas, o "Mostrar", o título e a contagem têm as medidas do Todoist.
+- **Títulos de grupo:** a seta de recolher fica do lado de fora e a contagem sai; "Reagendar" tem o tamanho do Todoist.
+
+### Barra lateral com as medidas do Todoist (E87)
+
+- **Medidas:** a barra lateral tem a fonte, as cores e os alinhamentos medidos no Todoist.
+- **"Adicionar tarefa":** vira texto vermelho com um "+" redondo, em vez de botão cheio.
+- **"Ajuda e recursos":** é a linha do rodapé.
+- **Projetos:** os nomes se alinham com os itens da navegação.
+
+### Linha de tarefa com as medidas do Todoist (E86)
+
+- **Medidas:** a linha de tarefa tem as medidas do Todoist.
+- **Alça e seta:** a alça de arrasto e a seta de recolher ficam do lado de fora, à esquerda.
+- **Texto:** o texto se alinha logo depois da caixa de seleção.
+- **Projeto e ações:** o projeto vai até a borda direita, e as ações aparecem sobre a linha do título.
+
+### O "+" da adição rápida como no Todoist (E85)
+
+- O "+" da adição rápida abre as ações da tarefa: Descrição, Projeto, Data, Anexo, Prioridade, Lembretes, Etiquetas e Prazo.
+- Escolher uma ação escreve o gatilho no texto (#, !!, !, @, {}), abre o seletor de data ou escolhe os arquivos a anexar.
+
+### Menus com as medidas do Todoist (E84)
+
+- **Medidas:** os menus têm o tamanho, o espaçamento, a fonte, os ícones e a sombra medidos no Todoist.
+- **Atalhos:** aparecem como "Ctrl ⇧ N".
+
+### Menus de projeto como no Todoist (E83)
+
+- **Clique direito num projeto da barra lateral:** abre o menu do projeto.
+- **Menu "···" do topo:**
+  - segue a ordem do Todoist, sem "Adicionar projeto acima/abaixo", que fica só no menu da barra lateral;
+  - os nomes ficam mais curtos ("Editar", "Arquivar", "Excluir", "Salvar como modelo").
+
+### Adição rápida e painel como no Todoist (E82)
+
+- **Adição rápida:**
+  - as partes reconhecidas (data, prioridade, etiquetas…) ficam realçadas no texto;
+  - o chip da data tem um × que desfaz a data.
+- **Painel da tarefa:** uma descrição curta ocupa só as linhas dela.
+
+### Linha de tarefa como no Todoist (E81)
+
+- **Sob o título:** aparece a primeira linha da descrição.
+- **Data:** tem o ícone de calendário.
+- **Subtarefas:** aparecem como "feitas/total", contando também as concluídas.
+- **Projeto:** fica à direita, junto com a seção, como "Projeto / Seção #".
+
 ## [0.18.0] — 2026-12-08
 
 ### Layout Tabela (E80)

@@ -1,7 +1,8 @@
+import { tokenRanges } from '@shared/quick-add-highlight'
 import { LIMITS } from '@shared/limits'
 import { LimitCounter } from './LimitCounter'
-import { useState } from 'react'
-import { ArrowUp, Paperclip, Plus, X } from 'lucide-react'
+import { useEffect, useState, useMemo, useRef } from 'react'
+import { ArrowUp, AtSign, Bell, CalendarDays, Flag, Hash, Paperclip, Plus, Target, Text, X } from 'lucide-react'
 import { useT } from '../lib/useT'
 import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
@@ -14,6 +15,9 @@ import { useTriggerPicker } from './QuickAddPicker'
 import { QuickAddPreview } from './QuickAddPreview'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
+import { DueDatePicker } from './DueDatePicker'
+import { Menu } from './Menu'
+import { appendToken, dueChangeText } from '../lib/quickAddInsert'
 import styles from './QuickAddDialog.module.css'
 
 export function QuickAddDialog(): React.JSX.Element {
@@ -68,6 +72,70 @@ export function QuickAddDialog(): React.JSX.Element {
     </span>
   )
 
+  const plusRef = useRef<HTMLButtonElement>(null)
+  const [plusOpen, setPlusOpen] = useState(false)
+  const [dateOpen, setDateOpen] = useState(false)
+  const settings = useAppStore((state) => state.settings)
+  const openQuickAdd = useAppStore((state) => state.openQuickAdd)
+  const notify = useAppStore((state) => state.notify)
+  // A trigger after the text, the caret where it should be, and the pickers that follow it (plan E85).
+  const [pendingCaret, setPendingCaret] = useState<number | null>(null)
+  const insert = (token: string, caretFromEnd = 0): void => {
+    const next = appendToken(value, token, caretFromEnd)
+    quickAdd.setValue(next.value)
+    setPendingCaret(next.caret)
+  }
+  // After the menu has closed (it gives the focus back to the "+"), the field takes it.
+  useEffect(() => {
+    if (pendingCaret === null || plusOpen || dateOpen) return
+    const input = inputRef.current
+    if (!input) return
+    input.focus()
+    input.setSelectionRange(pendingCaret, pendingCaret)
+    picker.syncCaret(pendingCaret)
+    setPendingCaret(null)
+  }, [pendingCaret, plusOpen, dateOpen, value, inputRef, picker])
+  const attach = async (): Promise<void> => {
+    const result = await window.rea.attachments.pickFiles()
+    if (!result.ok) {
+      notify(result.error)
+      return
+    }
+    if (result.data.length === 0) return
+    openQuickAdd({ ...defaults, attachments: [...(defaults.attachments ?? []), ...result.data] })
+  }
+  const plusItems = [
+    {
+      id: 'description',
+      label: t('quickAdd.action.description'),
+      hint: '↓',
+      icon: <Text size={14} />,
+      onSelect: () => {
+        if (quickAdd.description === null) quickAdd.setDescription('')
+      }
+    },
+    { id: 'project', label: t('quickAdd.action.project'), icon: <Hash size={14} />, onSelect: () => insert('#') },
+    { id: 'date', label: t('quickAdd.action.date'), icon: <CalendarDays size={14} />, onSelect: () => setDateOpen(true) },
+    { id: 'attachment', label: t('quickAdd.action.attachment'), icon: <Paperclip size={14} />, onSelect: () => void attach() },
+    { id: 'priority', label: t('quickAdd.action.priority'), hint: '!!', icon: <Flag size={14} />, onSelect: () => insert('!!') },
+    { id: 'reminders', label: t('quickAdd.action.reminders'), hint: '!', icon: <Bell size={14} />, onSelect: () => insert('!') },
+    { id: 'labels', label: t('quickAdd.action.labels'), hint: '@', icon: <AtSign size={14} />, onSelect: () => insert('@') },
+    { id: 'deadline', label: t('quickAdd.action.deadline'), hint: '{', icon: <Target size={14} />, onSelect: () => insert('{}', 1) }
+  ]
+
+  const mirrorRef = useRef<HTMLDivElement>(null)
+  const highlighted = useMemo(() => {
+    const ranges = tokenRanges(value, quickAdd.parsed.content)
+    const parts: React.ReactNode[] = []
+    let at = 0
+    for (const [start, end] of ranges) {
+      parts.push(value.slice(at, start), <mark key={start}>{value.slice(start, end)}</mark>)
+      at = end
+    }
+    parts.push(value.slice(at))
+    return parts
+  }, [value, quickAdd.parsed.content])
+
   return (
     <>
     <Dialog
@@ -84,11 +152,31 @@ export function QuickAddDialog(): React.JSX.Element {
         }}
       >
         <div className={styles.inputRow}>
-          <Plus size={18} className={styles.plus} aria-hidden />
+          {/* As the original (plan E85): the "+" opens the task's actions. */}
+          <button
+            ref={plusRef}
+            type="button"
+            className={styles.plusButton}
+            onClick={() => setPlusOpen((open) => !open)}
+            aria-label={t('quickAdd.actions')}
+            title={t('quickAdd.actions')}
+            aria-haspopup="menu"
+            aria-expanded={plusOpen}
+          >
+            <Plus size={18} aria-hidden />
+          </button>
+          {/* The recognized parts highlighted behind the text, as the original (plan E82). */}
+          <div className={styles.inputWrap}>
+          <div ref={mirrorRef} className={styles.inputMirror} aria-hidden>
+            {highlighted}
+          </div>
           <input
             ref={inputRef}
             className={styles.input}
             value={value}
+            onScroll={(event) => {
+              if (mirrorRef.current) mirrorRef.current.scrollLeft = event.currentTarget.scrollLeft
+            }}
             onChange={(event) => {
               quickAdd.setValue(event.target.value)
               picker.syncCaret(event.target.selectionStart)
@@ -103,10 +191,32 @@ export function QuickAddDialog(): React.JSX.Element {
             placeholder={t('quickAddText.placeholder')}
             aria-label={t('mainView.addTask')}
           />
+          </div>
           <LimitCounter length={value.length} limit={LIMITS.taskContent} />
           {value.trim() ? null : controls}
         </div>
         {picker.list}
+        <Menu
+          open={plusOpen}
+          onClose={() => setPlusOpen(false)}
+          anchorRef={plusRef}
+          label={t('quickAdd.actions')}
+          items={plusItems}
+        />
+        <DueDatePicker
+          open={dateOpen}
+          onClose={() => setDateOpen(false)}
+          anchorRef={plusRef}
+          due={{ dueDate: null, dueDatetime: null, dueString: null }}
+          now={now}
+          startOfWeek={settings.startOfWeek}
+          timeFormat={settings.timeFormat}
+          onApply={(change) => {
+            setDateOpen(false)
+            const text = dueChangeText(change, settings.dateFormat)
+            if (text) insert(text)
+          }}
+        />
         {paste.dialog}
         <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
         {defaults.attachments && defaults.attachments.length > 0 ? (

@@ -801,3 +801,66 @@
 .tableWrap {
   padding: 8px 40px 40px;
 }
+
+/*
+ * Plan E88: the view's header and group titles as measured on the original
+ * (Hoje): arrows in 32 boxes with 24 icons from x 12, the title 26/700 with a
+ * 35 line and a 24 icon 8 before it, the count 14px with a 16 icon, group
+ * titles 14/700 with the arrow hanging outside on the left, "Reagendar"
+ * 13/600 in a 32 high button, no count on group titles.
+ */
+.header {
+  padding: 0 27px 0 12px;
+}
+
+.viewTitle {
+  margin-top: -13px;
+}
+
+.viewTitle .title {
+  gap: 8px;
+  line-height: 35px;
+}
+
+.viewTitle .title .titleIcon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.viewTitle .titleCount {
+  gap: 4px;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.viewTitle .titleCount svg {
+  width: 16px;
+  height: 16px;
+}
+
+.groupHeaderRow {
+  position: relative;
+}
+
+.groupHeader {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.groupHeader > svg:first-child {
+  position: absolute;
+  left: -28px;
+  width: 16px;
+  height: 16px;
+}
+
+.groupCount {
+  display: none;
+}
+
+.rescheduleButton {
+  height: 32px;
+  padding: 0 13px;
+  color: var(--sidebar-add-task);
+  font-size: 13px;
+}

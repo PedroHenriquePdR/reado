@@ -13,6 +13,7 @@ import { ChevronRight } from 'lucide-react'
 import { useLayer } from '../lib/layers'
 import { moveIndex, typeaheadIndex } from '../lib/menuNavigation'
 import { computePosition, type Box, type Placement } from '../lib/popoverPosition'
+import { menuHint } from '../lib/menuHint'
 import styles from './Menu.module.css'
 
 export interface MenuEntry {
@@ -244,7 +245,7 @@ function MenuList({
           ) : entry.heading ? (
             <div key={entry.id} role="presentation" className={styles.heading}>
               <span>{entry.label}</span>
-              {entry.hint ? <span className={styles.hint}>{entry.hint}</span> : null}
+              {entry.hint ? <span className={styles.hint}>{menuHint(entry.hint)}</span> : null}
             </div>
           ) : entry.compact ? (
             // Consecutive compact items share one row (wrapped by CSS grid flow).
@@ -299,7 +300,7 @@ function MenuList({
                 </span>
               ) : null}
               <span className={styles.label}>{entry.label}</span>
-              {entry.hint ? <span className={styles.hint}>{entry.hint}</span> : null}
+              {entry.hint ? <span className={styles.hint}>{menuHint(entry.hint)}</span> : null}
               {entry.items ? (
                 <ChevronRight size={13} className={styles.chevron} aria-hidden="true" />
               ) : null}

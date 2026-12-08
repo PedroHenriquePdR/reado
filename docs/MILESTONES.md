@@ -33,7 +33,8 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.15.0 | Mais detalhes como no Todoist | ✅ Publicada em 08/12/2026 |
 | v0.16.0 | Ajustes do que ficou de fora | ✅ Publicada em 08/12/2026 |
 | v0.17.0 | Espelhamento contínuo | ✅ Publicada em 08/12/2026 |
-| v0.18.0 | Espelhamento contínuo 2 | 🚧 Em andamento |
+| v0.18.0 | Espelhamento contínuo 2 | ✅ Publicada em 08/12/2026 |
+| v0.19.0 | Espelhamento contínuo 3 | 🚧 Em andamento |
 
 ## M1 — Fundação ✅
 
@@ -377,14 +378,31 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.18.0 — Espelhamento contínuo 2 🚧
+## v0.19.0 — Espelhamento contínuo 3 🚧
 
-Pronta para publicar na branch `release/v0.18.0`, autorizada pelo mantenedor. Sem migração (esquema 22).
+Pronta para publicar na branch `release/v0.19.0`, autorizada pelo mantenedor. Sem migração (esquema 22).
+
+- [x] Linha de tarefa como no Todoist (E81)
+- [x] Adição rápida e painel como no Todoist (E82, rodada 6)
+- [x] Investigar a falha do teste do calendário (não reproduzida; causa desconhecida)
+- [x] Menus de projeto como no Todoist (E83, rodada 7)
+- [x] Menus com as medidas do Todoist (E84, rodada 8 medida)
+- [x] "+" da adição rápida como menu de ações (E85)
+- [x] Linha de tarefa com as medidas do Todoist (E86)
+- [x] Barra lateral com as medidas do Todoist (E87)
+- [x] Cabeçalho e títulos de grupo com as medidas do Todoist (E88)
+- [x] Botões extras do ReaDo como opção (E89)
+- [x] Painel da tarefa com as medidas do Todoist (E90)
+- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+
+## v0.18.0 — Espelhamento contínuo 2 ✅
+
+Publicada em 08/12/2026, a pedido do mantenedor. Sem migração (esquema 22).
 
 - [x] Barra lateral e contagem como no Todoist (E79)
 - [x] Busca como no Todoist (E80, rodada de comparação 4)
 - [x] Relatórios com a cor do projeto e o check; layout Tabela (E80)
-- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+- [x] Release: screenshots, notas, tag e publicação
 
 ## v0.17.0 — Espelhamento contínuo ✅
 

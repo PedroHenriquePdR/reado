@@ -25,7 +25,7 @@ import {
   runTodoistImport,
   openPreferences,
   openProductivity,
-  schedule, showSidebarFiltersLabels } from './helpers'
+  schedule, showExtraControls, showSidebarFiltersLabels } from './helpers'
 import {
   writeInvalidRecurrenceBackup,
   writeLegacyP1Backup,
@@ -450,6 +450,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       const content = 'Comprar café da E2E'
       await addTask(page, content)
       const task = page.getByText(content, { exact: true })
@@ -708,6 +709,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       const nav = page.getByRole('navigation', { name: 'Navegação principal' })
       // Days in the app's time zone (helpers set TZ=America/Sao_Paulo), not the
       // runner's: on CI (UTC), 21:00–24:00 in São Paulo is already tomorrow.
@@ -856,6 +858,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await showSidebarFiltersLabels(page)
       const quickAdd = async (text: string): Promise<void> => {
         await page.keyboard.press('q')
@@ -1232,14 +1235,14 @@ test.describe('ReaDo empacotado', () => {
 
       await trigger.focus()
       await page.keyboard.press('Enter')
-      // E58: the original's order starts with "Adicionar projeto acima".
-      await expect(item('Adicionar projeto acima')).toBeFocused()
+      // E83: the top menu starts with "Editar", as the original's (add above/below only from the sidebar).
+      await expect(item('Editar')).toBeFocused()
       await page.keyboard.press('ArrowDown')
-      await expect(item('Adicionar projeto abaixo')).toBeFocused()
+      await expect(item('Adicionar aos favoritos')).toBeFocused()
       await page.keyboard.press('End')
-      await expect(item('Excluir projeto')).toBeFocused()
+      await expect(item('Excluir')).toBeFocused()
       await page.keyboard.press('s')
-      await expect(item('Salvar como template')).toBeFocused()
+      await expect(item('Salvar como modelo')).toBeFocused()
 
       // Esc closes only the menu and gives the focus back to its button.
       await page.keyboard.press('Escape')
@@ -1247,11 +1250,9 @@ test.describe('ReaDo empacotado', () => {
       await expect(trigger).toBeFocused()
       await expect(page.getByRole('heading', { name: 'Projeto Teclado' })).toBeVisible()
 
-      // Enter chooses the focused item ("e" jumps to "Editar projeto").
+      // Enter chooses the focused item.
       await page.keyboard.press('Enter')
-      await expect(item('Adicionar projeto acima')).toBeFocused()
-      await page.keyboard.press('e')
-      await expect(item('Editar projeto')).toBeFocused()
+      await expect(item('Editar')).toBeFocused()
       await page.keyboard.press('Enter')
       const dialog = page.getByRole('dialog', { name: 'Editar projeto' })
       await expect(dialog).toBeVisible()
@@ -1453,6 +1454,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await addTask(page, 'Alpha reorder')
       await addTask(page, 'Beta reorder')
       const first = page.getByText('Alpha reorder', { exact: true })
@@ -1484,6 +1486,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await createProject(page, 'Projeto E2E')
       const project = page.getByText('Projeto E2E', { exact: true })
 
@@ -1495,7 +1498,7 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('button', { name: /Projeto E2E/ }).first().click()
       await addTask(page, 'Tarefa do projeto E2E')
       await page.getByRole('button', { name: 'Ações do projeto' }).click()
-      await page.getByRole('menuitem', { name: 'Arquivar projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Arquivar', exact: true }).click()
       await expect(project).toBeHidden()
 
       await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
@@ -1514,12 +1517,13 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await createProject(page, 'Projeto Excluir E2E')
       await page.getByRole('button', { name: /Projeto Excluir E2E/ }).first().click()
       await addTask(page, 'Tarefa do projeto excluído')
 
       await page.getByRole('button', { name: 'Ações do projeto' }).click()
-      await page.getByRole('menuitem', { name: 'Excluir projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir', exact: true }).click()
       await page
         .getByRole('alertdialog')
         .getByRole('button', { name: 'Excluir projeto' })
@@ -1539,10 +1543,11 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await createProject(page, 'Projeto Renomear')
       await page.getByRole('button', { name: /Projeto Renomear/ }).first().click()
       await page.getByRole('button', { name: 'Ações do projeto' }).click()
-      await page.getByRole('menuitem', { name: 'Editar projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Editar', exact: true }).click()
 
       const dialog = page.getByRole('dialog', { name: 'Editar projeto' })
       await dialog.getByLabel('Nome').fill('Projeto Renomeado')
@@ -1562,6 +1567,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await showSidebarFiltersLabels(page)
       await createLabel(page, 'etiqueta-alfa')
       const alpha = page.getByText('etiqueta-alfa', { exact: true })
@@ -1610,6 +1616,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await showSidebarFiltersLabels(page)
       await addTask(page, 'Tarefa com etiqueta E2E')
       await createLabel(page, 'etiqueta-excluir')
@@ -1658,6 +1665,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await showSidebarFiltersLabels(page)
       await addTask(page, 'Tarefa vinculada E2E')
       await createLabel(page, 'etiqueta-vinculo')
@@ -1869,6 +1877,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await createProject(page, 'Projeto Ordem A')
       await createProject(page, 'Projeto Ordem B')
       const first = page.getByText('Projeto Ordem A', { exact: true })
@@ -1998,6 +2007,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       const sidebar = page.getByRole('complementary')
       const rowOf = (name: string) =>
         sidebar.locator('[data-depth]').filter({ has: page.getByText(name, { exact: true }) })
@@ -2025,7 +2035,7 @@ test.describe('ReaDo empacotado', () => {
 
       // Diálogo: sem pai vira projeto principal; o desfazer devolve.
       await page.getByRole('button', { name: 'Ações do projeto' }).click()
-      await page.getByRole('menuitem', { name: 'Editar projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Editar', exact: true }).click()
       const edit = page.getByRole('dialog', { name: 'Editar projeto' })
       await edit.getByLabel('Projeto pai').selectOption('')
       await edit.getByRole('button', { name: 'Salvar' }).click()
@@ -2062,7 +2072,7 @@ test.describe('ReaDo empacotado', () => {
       // Excluir o pai leva os dois subprojetos; um desfazer traz tudo.
       await sidebar.getByRole('button', { name: 'Casa E2E', exact: true }).click()
       await page.getByRole('button', { name: 'Ações do projeto' }).click()
-      await page.getByRole('menuitem', { name: 'Excluir projeto' }).click()
+      await page.getByRole('menuitem', { name: 'Excluir', exact: true }).click()
       const confirm = page.getByRole('alertdialog')
       await expect(confirm).toContainText('os 2 subprojetos')
       await confirm.getByRole('button', { name: 'Excluir projeto' }).click()
@@ -2321,6 +2331,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp(profile)
     try {
       const { page } = handle
+      await showExtraControls(page)
       // Uncompletable: no checkbox, shown without "* ".
       const idea = page.locator('[data-task-id="e40-idea"]')
       await expect(idea.getByText('Ideias E2E', { exact: true })).toBeVisible()
@@ -4389,7 +4400,7 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('button', { name: 'Origem E55', exact: true }).click()
       await addTask(page, 'Passo do modelo')
       await page.getByRole('main').getByRole('button', { name: 'Ações do projeto', exact: true }).click()
-      await page.getByRole('menuitem', { name: 'Salvar como template' }).click()
+      await page.getByRole('menuitem', { name: 'Salvar como modelo' }).click()
       await page.getByRole('dialog').getByRole('button', { name: 'Salvar template' }).click()
 
       await createProject(page, 'Destino E55')
@@ -4468,18 +4479,18 @@ test.describe('ReaDo empacotado', () => {
         await main.getByRole('button', { name: 'Ações do projeto', exact: true }).click()
       }
 
-      // The original's order starts with add above/below, edit, favorite, copy link.
-      await openMenu()
+      // From the sidebar (right click, E83), the original's menu starts with add above/below.
+      await page.getByRole('complementary').getByRole('button', { name: 'Gama E58', exact: true }).click({ button: 'right' })
       const items = await page.getByRole('menu').first().getByRole('menuitem').allTextContents()
       expect(items.slice(0, 5)).toEqual([
         'Adicionar projeto acima',
         'Adicionar projeto abaixo',
-        'Editar projeto',
+        'Editar',
         'Adicionar aos favoritos',
-        'Copiar link para o projeto'
+        'Adicionar seçãoS'
       ])
-      expect(items.indexOf('Salvar como template')).toBeLessThan(items.indexOf('Aplicar um template'))
-      expect(items.indexOf('Aplicar um template')).toBeLessThan(items.indexOf('Visualizar atividade'))
+      expect(items.indexOf('Salvar como modelo')).toBeLessThan(items.indexOf('Aplicar um modelo'))
+      expect(items.indexOf('Aplicar um modelo')).toBeLessThan(items.indexOf('Visualizar atividade'))
 
       // "Adicionar projeto acima" puts the new one between Alfa and Gama.
       await page.getByRole('menuitem', { name: 'Adicionar projeto acima' }).click()
@@ -4498,7 +4509,7 @@ test.describe('ReaDo empacotado', () => {
 
       // No saved template yet: the submenu says how to make one.
       await openMenu()
-      await page.getByRole('menuitem', { name: 'Aplicar um template' }).click()
+      await page.getByRole('menuitem', { name: 'Aplicar um modelo' }).click()
       await expect(page.getByRole('menuitem', { name: /Nenhum template salvo/ })).toBeVisible()
       await page.keyboard.press('Escape')
       await page.keyboard.press('Escape')
@@ -4720,6 +4731,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       // An empty view: only its red "Adicionar tarefa" button, no extra row.
       await page.getByRole('navigation').getByRole('button', { name: /^Hoje/ }).click()
       await expect(page.getByRole('main').getByRole('button', { name: 'Adicionar tarefa', exact: true })).toHaveCount(2)
@@ -4738,7 +4750,7 @@ test.describe('ReaDo empacotado', () => {
       const names = await menu.getByRole('menuitem').evaluateAll((items) =>
         items.map((item) => item.getAttribute('aria-label') ?? item.textContent?.trim() ?? '')
       )
-      expect(names.slice(0, 2).map((name) => name.replace(/Ctrl\+E$/, ''))).toEqual(['Editar', 'Ir para projeto'])
+      expect(names.slice(0, 2).map((name) => name.replace(/Ctrl E$/, ''))).toEqual(['Editar', 'Ir para projeto'])
       expect(names.some((name) => name.startsWith('Amanhã'))).toBe(true)
       await menu.getByRole('menuitem', { name: 'Prioridade 1' }).click()
       await expect(page.locator('[data-task-id]').filter({ hasText: 'Menu E64' }).getByRole('button', { name: 'Concluir tarefa' })).toHaveAttribute('data-priority', '1')
@@ -5015,6 +5027,10 @@ test.describe('ReaDo empacotado', () => {
       await createProject(page, 'Projeto E79')
       await sidebar.getByText('Projeto E79', { exact: true }).click()
       await expect(page.getByRole('heading', { level: 1, name: 'Projeto E79' })).toBeVisible()
+      // Measured on the original (E87): project names line up with the nav items.
+      const navText = await sidebar.getByText('Buscar', { exact: true }).boundingBox()
+      const projectText = await sidebar.getByText('Projeto E79', { exact: true }).boundingBox()
+      expect(Math.round(projectText?.x ?? 0)).toBe(Math.round(navText?.x ?? -1))
       await addTask(page, 'Tarefa E79')
       await expect(page.getByRole('main').getByText(/^\d+ tarefas?$/)).toHaveCount(0)
 
@@ -5086,6 +5102,95 @@ test.describe('ReaDo empacotado', () => {
       await expect(table.getByText('Filha E80', { exact: true })).toBeHidden()
       await table.getByRole('button', { name: 'Adicionar tarefa' }).click()
       await expect(page.getByRole('dialog', { name: 'Adicionar tarefa' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('linha de tarefa como no original: descrição, data com ícone, "feitas/total" e "Projeto / Seção" à direita (E81)', async () => {
+    const profile = createProfile()
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const backup = new BackupBuilder()
+      .project('e81-p', 'Trabalho E81', { color: 'green' })
+      .section('e81-s', 'e81-p', 'Começar')
+      .task('e81-t', 'Conferir E81', { project_id: 'e81-p', section_id: 'e81-s', description: 'primeira linha\nsegunda', due_date: today })
+      .task('e81-a', 'Feita E81', { project_id: 'e81-p', section_id: 'e81-s', parent_id: 'e81-t', is_completed: 1, completed_at: '2026-01-01T10:00:00.000Z' })
+      .task('e81-b', 'Aberta E81', { project_id: 'e81-p', section_id: 'e81-s', parent_id: 'e81-t' })
+    const backupPath = path.join(profile, 'e81-backup.json')
+    writeFileSync(backupPath, backup.toJSON(), 'utf8')
+    runBackupImport(profile, backupPath)
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Hoje/ }).click()
+      const row = page.locator('[data-task-id="e81-t"]')
+      await expect(row).toContainText('primeira linha')
+      await expect(row).not.toContainText('segunda')
+      await expect(row.getByLabel('1 de 2 subtarefas concluídas')).toHaveText('1/2')
+      await expect(row).toContainText('Trabalho E81 / Começar')
+
+      // Measured on the original (E86): the text 30 after the checkbox, the project at the right edge.
+      const rowBox = await row.boundingBox()
+      const checkBox = await row.getByRole('button', { name: 'Concluir tarefa' }).boundingBox()
+      const titleBox = await row.getByText('Conferir E81', { exact: true }).boundingBox()
+      const projectBox = await row.getByText('Trabalho E81 / Começar').boundingBox()
+      expect(Math.round((titleBox?.x ?? 0) - ((checkBox?.x ?? 0) - 3))).toBe(30)
+      expect(Math.round((rowBox?.x ?? 0) + (rowBox?.width ?? 0) - ((projectBox?.x ?? 0) + (projectBox?.width ?? 0)))).toBeLessThanOrEqual(24)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('adição rápida realça as partes reconhecidas e o × do chip de data desfaz a data (E82)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await dialog.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Ligar para Ana amanhã p1')
+      await expect(dialog.locator('mark')).toHaveText(['amanhã p1'])
+      await dialog.getByRole('button', { name: /Manter/ }).click()
+      await expect(dialog.locator('mark')).toHaveText(['p1'])
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('adição rápida: o "+" abre as ações da tarefa na ordem do original e insere os gatilhos (E85)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const field = dialog.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await field.fill('Ligar')
+      await dialog.getByRole('button', { name: 'Ações da tarefa' }).click()
+      const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
+      await expect(menu.getByRole('menuitem')).toHaveText([
+        /^Descrição/, 'Projeto', 'Data', 'Anexo', /^Prioridade/, /^Lembretes/, /^Etiquetas/, /^Prazo/
+      ])
+      await menu.getByRole('menuitem', { name: /^Prazo/ }).click()
+      await expect(field).toHaveValue('Ligar {}')
+      await page.keyboard.type('sexta')
+      await expect(field).toHaveValue('Ligar {sexta}')
+      await dialog.getByRole('button', { name: 'Ações da tarefa' }).click()
+      await page.getByRole('menuitem', { name: /^Descrição/ }).click()
+      await expect(dialog.getByRole('textbox', { name: /Descrição/ })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('botões extras do ReaDo escondidos por padrão, como no original, e de volta pela opção (E89)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const main = page.getByRole('main')
+      await expect(main.getByRole('button', { name: 'Desfazer', exact: true })).toHaveCount(0)
+      await expect(main.getByRole('button', { name: 'Selecionar tarefas' })).toHaveCount(0)
+      await showExtraControls(page)
+      await expect(main.getByRole('button', { name: 'Desfazer', exact: true })).toBeVisible()
+      await expect(main.getByRole('button', { name: 'Selecionar tarefas' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }
