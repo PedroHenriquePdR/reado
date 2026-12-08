@@ -1023,6 +1023,22 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 - **A decidir com o Pedro:** o ReaDo não tem usuário nem central de notificações. Proposta: um botão "ReaDo ▾" (ou com o nome que o usuário escolher) com esse menu, e sem o sino.
 - T: E2E (o menu do topo e cada item).
 
+**E68 — Remover anexo ao editar comentário, como no original** · v0.15.0 (escolha do Pedro em 07/12/2026)
+- Na edição do comentário, cada anexo com a lixeira, como no original; "Atualizar" grava o texto e tira os anexos marcados, num passo de desfazer (o arquivo só é apagado do disco pela limpeza dos 30 dias, como no comentário excluído).
+- T: db (atualizar com anexos removidos, desfazer e refazer), E2E.
+
+**E69 — Rodada de comparação 2** · v0.15.0
+- Preferências, Produtividade, Adicionar tarefa (em detalhe), quadro e Concluídas, no Todoist instalado e no ReaDo; diferenças pequenas corrigidas na etapa, as grandes viram etapas.
+
+**E70 — Abrir em nova janela, como no original** · v0.15.0
+- "Abrir em nova janela" (Ctrl+Shift+N) na tarefa, no projeto, nos Relatórios e em Filtros e Etiquetas: uma segunda janela do app com aquela visão ou tarefa, com o mesmo banco; o que muda numa janela aparece na outra.
+- T: E2E (abrir a segunda janela, mudar algo nela e ver na primeira).
+
+**E71 — Comentários de projeto, como no original** · v0.15.0
+- O ícone de balão no topo do projeto abre os comentários do projeto (com anexos), como no original.
+- **Migração v21:** tabela `project_comments` (ou `comments.project_id` com `task_id` opcional, a decidir no estudo), com o checklist de propagação completo (backup, mescla, desfazer, builder, Todoist JSON).
+- T: db, migração, E2E.
+
 ### Backlog sem release
 
 Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
@@ -2362,4 +2378,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Como no original:** depois que o título grande sai da tela, a barra do topo mostra o ícone e o nome da visão, pequenos e centrados. No Em breve, o mês vem embaixo e acompanha a faixa ("Janeiro 2027"). Vale para as visões em lista.
   - **Diferença mantida:** no original, "Dezembro 2026 ▾" e "‹ Hoje ›" também sobem para a barra do topo; no ReaDo, continuam na barra fixa da semana.
   - **Testes:** o E2E do E65 confere o título pequeno depois de rolar.
-- [ ] Próximo: o resto da v0.15.0 a definir com o Pedro (pendência: remover anexo ao editar comentário, que mexe no histórico de desfazer; backlog: nova janela, comentários de projeto, sino); M7 das v0.8.0 a v0.14.0 (Pedro).
+- [x] Escopo da v0.15.0 escolhido pelo Pedro: E68 (anexo ao editar comentário), E69 (rodada de comparação 2), E70 (abrir em nova janela) e E71 (comentários de projeto).
+- [ ] Próximo: E68; M7 das v0.8.0 a v0.14.0 (Pedro).
