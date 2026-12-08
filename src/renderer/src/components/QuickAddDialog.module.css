@@ -38,7 +38,33 @@ html[data-theme='dark'] .overlay {
   color: var(--accent-text);
 }
 
+.inputWrap {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+}
+
+/* Plan E82: the mirror behind the field, same font and box, only the marks show. */
+.inputMirror {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: transparent;
+  font-size: 17px;
+  line-height: 52px;
+  pointer-events: none;
+  white-space: pre;
+}
+
+.inputMirror mark {
+  border-radius: 3px;
+  background: var(--accent-soft, rgba(220, 76, 62, 0.14));
+  color: transparent;
+}
+
 .input {
+  position: relative;
+  width: 100%;
   min-width: 0;
   flex: 1;
   height: 52px;

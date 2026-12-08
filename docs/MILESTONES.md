@@ -382,7 +382,7 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 Em andamento na branch `release/v0.19.0`.
 
 - [x] Linha de tarefa como no Todoist (E81)
-- [ ] Rodada 6: painel de detalhes e adição rápida (E82)
+- [x] Adição rápida e painel como no Todoist (E82, rodada 6)
 - [ ] Investigar a falha do teste do calendário
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 

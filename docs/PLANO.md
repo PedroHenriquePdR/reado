@@ -2558,4 +2558,18 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Diferença mantida:** o projeto fica um pouco antes da borda direita, porque as ações do hover reservam esse espaço. No original, elas ficam por cima.
   - **Testes:** unidade de `subtaskStats`; 1 E2E (descrição só na primeira linha, "1/2", "Projeto / Seção").
   - **Bateria:** 3.985 de unidade, 130 de 130 E2E e desempenho verdes.
-- [ ] Próximo: rodada 6, ou seja, o painel de detalhes e a adição rápida (E82). Publicar a v0.18.0 está em andamento. M7 (Pedro).
+- [x] E82, commit `feat: adição rápida e painel como no Todoist (E82)` (rodada 6).
+  - **Conferência no original** (cópia do perfil; uma tarefa aberta e a adição rápida com texto digitado, nada confirmado; fotos apagadas).
+    - **Painel:** caminho, setas, "···" e ×; título e descrição em texto simples; "Subtarefas" com anel e "Ocultar concluídos"; "Comentar" no rodapé; à direita, Projeto, Data, Prazo, Prioridade, Etiquetas, Lembretes e Local.
+    - **Adição rápida (9.37):** barra compacta, com as partes reconhecidas realçadas no texto e os chips do que foi detectado com ×. O "+" abre Descrição, Projeto, Data, Anexo, Prioridade, Lembretes, Etiquetas, Prazo e Local.
+  - **O ReaDo já tinha** o painel e a barra compacta nesse formato (rodadas anteriores).
+  - **Corrigido:**
+    - **realce no campo:** as partes reconhecidas ficam realçadas, como no original. Uma camada espelho atrás do campo usa `tokenRanges`, que compara o texto digitado com o título que sobra e não realça nada se eles não baterem palavra por palavra;
+    - o × no chip de data, que já desfazia a data (`keepDatesInTitle`);
+    - a descrição curta no painel ocupa só as linhas dela (sem a altura mínima).
+  - **Fora:**
+    - "Local" (lembrete por localização), "Extrair tarefas" (IA), extensões e "Personalizar a Adição rápida";
+    - o × nos outros chips, porque desfazer prioridade, projeto ou etiqueta pediria mudar o analisador.
+  - **Testes:** unidade de `tokenRanges` (3); 1 E2E (realce de "amanhã p1"; o × da data deixa só "p1").
+  - **Bateria:** 4.000 de unidade, 131 de 131 E2E e desempenho verdes.
+- [ ] Próximo: investigar a falha do teste do calendário (rodar várias vezes). Publicar a v0.18.0 está em andamento. M7 (Pedro).

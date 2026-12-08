@@ -1,6 +1,7 @@
+import { tokenRanges } from '@shared/quick-add-highlight'
 import { LIMITS } from '@shared/limits'
 import { LimitCounter } from './LimitCounter'
-import { useState } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { ArrowUp, Paperclip, Plus, X } from 'lucide-react'
 import { useT } from '../lib/useT'
 import { useClock } from '../lib/clock'
@@ -68,6 +69,19 @@ export function QuickAddDialog(): React.JSX.Element {
     </span>
   )
 
+  const mirrorRef = useRef<HTMLDivElement>(null)
+  const highlighted = useMemo(() => {
+    const ranges = tokenRanges(value, quickAdd.parsed.content)
+    const parts: React.ReactNode[] = []
+    let at = 0
+    for (const [start, end] of ranges) {
+      parts.push(value.slice(at, start), <mark key={start}>{value.slice(start, end)}</mark>)
+      at = end
+    }
+    parts.push(value.slice(at))
+    return parts
+  }, [value, quickAdd.parsed.content])
+
   return (
     <>
     <Dialog
@@ -85,10 +99,18 @@ export function QuickAddDialog(): React.JSX.Element {
       >
         <div className={styles.inputRow}>
           <Plus size={18} className={styles.plus} aria-hidden />
+          {/* The recognized parts highlighted behind the text, as the original (plan E82). */}
+          <div className={styles.inputWrap}>
+          <div ref={mirrorRef} className={styles.inputMirror} aria-hidden>
+            {highlighted}
+          </div>
           <input
             ref={inputRef}
             className={styles.input}
             value={value}
+            onScroll={(event) => {
+              if (mirrorRef.current) mirrorRef.current.scrollLeft = event.currentTarget.scrollLeft
+            }}
             onChange={(event) => {
               quickAdd.setValue(event.target.value)
               picker.syncCaret(event.target.selectionStart)
@@ -103,6 +125,7 @@ export function QuickAddDialog(): React.JSX.Element {
             placeholder={t('quickAddText.placeholder')}
             aria-label={t('mainView.addTask')}
           />
+          </div>
           <LimitCounter length={value.length} limit={LIMITS.taskContent} />
           {value.trim() ? null : controls}
         </div>

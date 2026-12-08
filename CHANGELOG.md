@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Adição rápida e painel como no Todoist (E82)
+
+- **Adição rápida:**
+  - as partes reconhecidas (data, prioridade, etiquetas…) ficam realçadas no texto;
+  - o chip da data tem um × que desfaz a data.
+- **Painel da tarefa:** uma descrição curta ocupa só as linhas dela.
+
 ### Linha de tarefa como no Todoist (E81)
 
 - **Sob o título:** aparece a primeira linha da descrição.

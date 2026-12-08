@@ -5116,4 +5116,19 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('adição rápida realça as partes reconhecidas e o × do chip de data desfaz a data (E82)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await dialog.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Ligar para Ana amanhã p1')
+      await expect(dialog.locator('mark')).toHaveText(['amanhã p1'])
+      await dialog.getByRole('button', { name: /Manter/ }).click()
+      await expect(dialog.locator('mark')).toHaveText(['p1'])
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })

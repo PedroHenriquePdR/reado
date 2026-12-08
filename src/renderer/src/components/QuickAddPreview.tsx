@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { AlertCircle, Bell, Calendar, Clock, Flag, Hash, Inbox, Repeat2, Tag, Target } from 'lucide-react'
+import { AlertCircle, Bell, Calendar, Clock, Flag, Hash, Inbox, Repeat2, Tag, Target, X } from 'lucide-react'
 import type { ParsedQuickAdd } from '@shared/parser'
 import type { Project } from '@shared/types'
 import { PRIORITY_COLORS } from '../lib/colors'
@@ -67,6 +67,8 @@ export function QuickAddPreview({
           >
             <Calendar size={12} aria-hidden="true" />
             {due}
+            {/* As the original (plan E82): the × undoes the recognized date. */}
+            <X size={12} aria-hidden="true" />
           </button>
         ) : (
           <span className={styles.chip}>

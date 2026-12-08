@@ -745,6 +745,8 @@ html[data-theme='dark'] .backdrop {
 
 .descriptionView .description {
   flex: 1;
+  /* As the original (plan E82): a short description takes only its lines. */
+  min-height: 0;
   cursor: text;
 }
 
