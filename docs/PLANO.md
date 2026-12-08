@@ -2572,4 +2572,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o × nos outros chips, porque desfazer prioridade, projeto ou etiqueta pediria mudar o analisador.
   - **Testes:** unidade de `tokenRanges` (3); 1 E2E (realce de "amanhã p1"; o × da data deixa só "p1").
   - **Bateria:** 4.000 de unidade, 131 de 131 E2E e desempenho verdes.
-- [ ] Próximo: investigar a falha do teste do calendário (rodar várias vezes). Publicar a v0.18.0 está em andamento. M7 (Pedro).
+- [x] Investigação da falha do teste "calendário acessível" (E73), sem mudança de código.
+  - **Rodadas:** 20 de 20 sozinho; 15 de 15 com os 12 núcleos da CPU ocupados; 3 de 3 com o app num fuso em que a data local está à frente da UTC (Pacific/Kiritimati, numa cópia do teste que calcula "hoje" no fuso do app).
+  - **Código:** o único cálculo de data em UTC é o nome do arquivo de backup (`backup.ts`), que não toca o calendário.
+  - **Não reproduzido:** o caso de data local atrás da UTC (São Paulo depois das 21h). Simular exige o `faketime`, que não está instalado.
+  - **Conclusão:** a causa continua desconhecida e não há correção sem causa. O Playwright já guarda o trace e a foto de uma próxima falha (`retain-on-failure`). Se ela voltar, conferir o horário: se for entre 21h e 0h, a hipótese da data UTC ganha força.
+- [ ] Próximo: a release v0.19.0 (publicar só com o OK do Pedro). Publicar a v0.18.0 está em andamento. M7 (Pedro).

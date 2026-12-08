@@ -383,7 +383,7 @@ Em andamento na branch `release/v0.19.0`.
 
 - [x] Linha de tarefa como no Todoist (E81)
 - [x] Adição rápida e painel como no Todoist (E82, rodada 6)
-- [ ] Investigar a falha do teste do calendário
+- [x] Investigar a falha do teste do calendário (não reproduzida; causa desconhecida)
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
 ## v0.18.0 — Espelhamento contínuo 2 🚧
