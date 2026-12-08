@@ -25,7 +25,7 @@ import {
   runTodoistImport,
   openPreferences,
   openProductivity,
-  schedule, showSidebarFiltersLabels } from './helpers'
+  schedule, showExtraControls, showSidebarFiltersLabels } from './helpers'
 import {
   writeInvalidRecurrenceBackup,
   writeLegacyP1Backup,
@@ -450,6 +450,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       const content = 'Comprar café da E2E'
       await addTask(page, content)
       const task = page.getByText(content, { exact: true })
@@ -708,6 +709,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       const nav = page.getByRole('navigation', { name: 'Navegação principal' })
       // Days in the app's time zone (helpers set TZ=America/Sao_Paulo), not the
       // runner's: on CI (UTC), 21:00–24:00 in São Paulo is already tomorrow.
@@ -856,6 +858,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await showSidebarFiltersLabels(page)
       const quickAdd = async (text: string): Promise<void> => {
         await page.keyboard.press('q')
@@ -1451,6 +1454,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await addTask(page, 'Alpha reorder')
       await addTask(page, 'Beta reorder')
       const first = page.getByText('Alpha reorder', { exact: true })
@@ -1482,6 +1486,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await createProject(page, 'Projeto E2E')
       const project = page.getByText('Projeto E2E', { exact: true })
 
@@ -1512,6 +1517,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await createProject(page, 'Projeto Excluir E2E')
       await page.getByRole('button', { name: /Projeto Excluir E2E/ }).first().click()
       await addTask(page, 'Tarefa do projeto excluído')
@@ -1537,6 +1543,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await createProject(page, 'Projeto Renomear')
       await page.getByRole('button', { name: /Projeto Renomear/ }).first().click()
       await page.getByRole('button', { name: 'Ações do projeto' }).click()
@@ -1560,6 +1567,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await showSidebarFiltersLabels(page)
       await createLabel(page, 'etiqueta-alfa')
       const alpha = page.getByText('etiqueta-alfa', { exact: true })
@@ -1608,6 +1616,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await showSidebarFiltersLabels(page)
       await addTask(page, 'Tarefa com etiqueta E2E')
       await createLabel(page, 'etiqueta-excluir')
@@ -1656,6 +1665,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await showSidebarFiltersLabels(page)
       await addTask(page, 'Tarefa vinculada E2E')
       await createLabel(page, 'etiqueta-vinculo')
@@ -1867,6 +1877,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       await createProject(page, 'Projeto Ordem A')
       await createProject(page, 'Projeto Ordem B')
       const first = page.getByText('Projeto Ordem A', { exact: true })
@@ -1996,6 +2007,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       const sidebar = page.getByRole('complementary')
       const rowOf = (name: string) =>
         sidebar.locator('[data-depth]').filter({ has: page.getByText(name, { exact: true }) })
@@ -2319,6 +2331,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp(profile)
     try {
       const { page } = handle
+      await showExtraControls(page)
       // Uncompletable: no checkbox, shown without "* ".
       const idea = page.locator('[data-task-id="e40-idea"]')
       await expect(idea.getByText('Ideias E2E', { exact: true })).toBeVisible()
@@ -4718,6 +4731,7 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      await showExtraControls(page)
       // An empty view: only its red "Adicionar tarefa" button, no extra row.
       await page.getByRole('navigation').getByRole('button', { name: /^Hoje/ }).click()
       await expect(page.getByRole('main').getByRole('button', { name: 'Adicionar tarefa', exact: true })).toHaveCount(2)
@@ -5162,6 +5176,21 @@ test.describe('ReaDo empacotado', () => {
       await dialog.getByRole('button', { name: 'Ações da tarefa' }).click()
       await page.getByRole('menuitem', { name: /^Descrição/ }).click()
       await expect(dialog.getByRole('textbox', { name: /Descrição/ })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('botões extras do ReaDo escondidos por padrão, como no original, e de volta pela opção (E89)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const main = page.getByRole('main')
+      await expect(main.getByRole('button', { name: 'Desfazer', exact: true })).toHaveCount(0)
+      await expect(main.getByRole('button', { name: 'Selecionar tarefas' })).toHaveCount(0)
+      await showExtraControls(page)
+      await expect(main.getByRole('button', { name: 'Desfazer', exact: true })).toBeVisible()
+      await expect(main.getByRole('button', { name: 'Selecionar tarefas' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

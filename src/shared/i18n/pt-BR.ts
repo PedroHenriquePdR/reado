@@ -1335,6 +1335,8 @@ export const ptBR = {
     },
     general: {
       sidebarNamePlaceholder: 'ReaDo',
+      extraControls: 'Botões extras do ReaDo',
+      extraControlsHint: 'Desfazer, refazer, selecionar e "Adicionar tarefa" no topo da visão, e "Adiar" nas atrasadas. O Todoist não os tem; os atalhos funcionam sempre.',
       sidebarName: 'Nome no topo da barra lateral',
       language: 'Idioma',
       languageSystem: 'Seguir o sistema',

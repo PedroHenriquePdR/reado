@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Botões extras do ReaDo como opção (E89)
+
+- **Escondidos por padrão:** desfazer, refazer, selecionar e "Adicionar tarefa" no topo da visão, e "Adiar" nas atrasadas, como no Todoist.
+- **Para mostrá-los:** Configurações → Geral → "Botões extras do ReaDo".
+- **Atalhos:** funcionam sempre.
+
 ### Cabeçalho e títulos de grupo com as medidas do Todoist (E88)
 
 - **Topo da visão:** as setas, o "Mostrar", o título e a contagem têm as medidas do Todoist.

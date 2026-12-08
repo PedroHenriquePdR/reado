@@ -2688,4 +2688,13 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Depois:** os mesmos números do original, medidos de novo no ReaDo (título em y=63, contagem em y=106, grupo com o texto no início da coluna).
   - **Diferenças que ficam, para decisão do Pedro:** desfazer/refazer, selecionar e o botão vermelho "Adicionar tarefa" no topo, e o "Adiar" do grupo atrasado, são extras do ReaDo que o original não tem.
   - **Bateria:** 4.015 de unidade, 132 de 132 E2E e desempenho verdes.
-- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA e decide sobre os extras do topo; depois, a medição do painel de detalhes. A release v0.19.0 só com OK. M7 (Pedro).
+- [x] Decisão do Pedro sobre os extras do topo: "Opção nas Configurações".
+- [x] E89, commit `feat: botões extras do ReaDo como opção (E89)`.
+  - **Escondidos por padrão, como no original:** desfazer, refazer, "Selecionar tarefas" e "Adicionar tarefa" no topo da visão, e "Adiar" no grupo de atrasadas.
+  - **Opção nova:** Configurações → Geral → "Botões extras do ReaDo" (`extraControls`, guardada como chave e valor, sem migração).
+  - **Atalhos:** funcionam sempre (Ctrl+Z, Ctrl+Shift+Z, Ctrl+clique, Q), assim como o "Desfazer" do aviso.
+  - **Testes:**
+    - 1 E2E (escondidos por padrão e de volta pela opção);
+    - os 14 E2E e o de desempenho que usam esses botões passaram a ligá-los pelas Configurações (helper `showExtraControls`).
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes. O de desempenho precisou da opção e passou em seguida.
+- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA; depois, a medição do painel de detalhes. A release v0.19.0 só com OK. M7 (Pedro).

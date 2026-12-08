@@ -1333,6 +1333,8 @@ export const en: Catalog = {
     },
     general: {
       sidebarNamePlaceholder: 'ReaDo',
+      extraControls: 'ReaDo extra buttons',
+      extraControlsHint: 'Undo, redo, select and "Add task" at the top of the view, and "Postpone" on overdue. Todoist has none of them; the shortcuts always work.',
       sidebarName: 'Name at the top of the sidebar',
       language: 'Language',
       languageSystem: 'Follow the system',
