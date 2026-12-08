@@ -22,7 +22,7 @@ export const ptBR = {
     quickAdd: 'Adicionar tarefa',
     search: 'Buscar tarefas, projetos e etiquetas',
     palette: 'Paleta de comandos',
-    preferences: 'Preferências',
+    preferences: 'Configurações',
     help: 'Atalhos de teclado',
     goInbox: 'Ir para Entrada',
     goToday: 'Ir para Hoje',
@@ -603,6 +603,7 @@ export const ptBR = {
     shownOf: '{shown} de {total}'
   },
   productivity: {
+    close: 'Fechar a produtividade',
     title: 'Produtividade',
     emptyTitle: 'Nenhuma tarefa concluída ainda.',
     since: { one: '{count} tarefa concluída desde {date}', other: '{count} tarefas concluídas desde {date}' },
@@ -700,8 +701,8 @@ export const ptBR = {
     paletteTitle: 'Paleta de comandos (Ctrl+Shift+P)',
     darkTheme: 'Usar tema escuro',
     lightTheme: 'Usar tema claro',
-    preferences: 'Preferências',
-    preferencesTitle: 'Preferências (Ctrl+,)',
+    preferences: 'Configurações',
+    preferencesTitle: 'Configurações (Ctrl+,)',
     addTask: 'Adicionar tarefa',
     addTaskTitle: 'Adicionar tarefa (Q)',
     mainNav: 'Navegação principal',
@@ -910,7 +911,7 @@ export const ptBR = {
     boardNote: 'O quadro não é impresso. Mude o layout para Lista para imprimir.'
   },
   menu: {
-    app: { preferences: 'Preferências…' },
+    app: { preferences: 'Configurações…' },
     file: { title: 'Arquivo', print: 'Imprimir…', close: 'Fechar janela', quit: 'Sair' },
     edit: {
       title: 'Editar',
@@ -942,7 +943,7 @@ export const ptBR = {
     completed: 'Concluídas',
     favorites: 'Favoritos',
     noFavorites: 'Nenhum favorito',
-    preferences: 'Preferências',
+    preferences: 'Configurações',
     stayInTray: 'Manter na bandeja',
     quit: 'Sair'
   },
@@ -1045,14 +1046,14 @@ export const ptBR = {
     allShortcuts: 'Ver todos os atalhos',
     firstTask: 'Criar primeira tarefa',
     seeShortcuts: 'Ver atalhos',
-    backupHint: 'Faça backup local em Preferências → Backups.'
+    backupHint: 'Faça backup local em Configurações → Backups.'
   },
   preferencesDialog: {
     on: 'Ativado',
     off: 'Desativado',
     appearance: 'Aparência',
     system: 'Sistema',
-    title: 'Preferências',
+    title: 'Configurações',
     exported: 'Backup exportado com sucesso',
     imported: 'Backup importado. O app foi atualizado.',
     merged: 'Backup mesclado',

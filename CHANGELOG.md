@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Rodada de comparação 2 (E69)
+
+- **Preferências agora se chama "Configurações",** como no Todoist.
+- **A Produtividade abre num quadro sobre a tela atual,** como no Todoist, e fecha com × ou Esc.
+
 ### Remover anexo ao editar comentário (E68)
 
 - Ao editar um comentário, cada anexo tem uma lixeira, como no Todoist. "Atualizar" grava, e Ctrl+Z devolve o anexo.

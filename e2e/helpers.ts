@@ -291,7 +291,7 @@ export async function openPreferences(page: Page, section?: string): Promise<Loc
   // E66: settings live in the top button's menu, as the original.
   await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
   await page.getByRole('menuitem', { name: 'Configurações' }).click()
-  const preferences = page.getByRole('dialog', { name: 'Preferências' })
+  const preferences = page.getByRole('dialog', { name: 'Configurações' })
   await expect(preferences).toBeVisible()
   if (section) {
     await preferences

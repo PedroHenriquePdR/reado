@@ -277,3 +277,59 @@
   font-size: 13px;
   text-decoration: underline;
 }
+
+/* As the original's modal (plan E69). */
+.backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.dialog {
+  display: flex;
+  width: min(480px, 94vw);
+  max-height: min(680px, 90vh);
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.dialog .view {
+  height: auto;
+  min-height: 0;
+}
+
+.dialog .header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dialog .title {
+  font-size: 16px;
+}
+
+.dialog .scroll {
+  overflow-y: auto;
+}
+
+.close {
+  display: flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.close:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}

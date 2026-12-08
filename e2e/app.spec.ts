@@ -498,9 +498,12 @@ test.describe('ReaDo empacotado', () => {
       const summary = page.getByText(/^1 tarefa concluída desde/)
       await expect(summary).toBeVisible()
 
+      // E69: Productivity is a modal; undo with it closed, then open it again.
+      await page.keyboard.press('Escape')
       await page.keyboard.press('Control+z')
-      await expect(summary).toBeHidden()
+      await openProductivity(page)
       await expect(page.getByText('Nenhuma tarefa concluída ainda.')).toBeVisible()
+      await expect(summary).toBeHidden()
     } finally {
       await closeApp(handle)
     }
@@ -4254,7 +4257,7 @@ test.describe('ReaDo empacotado', () => {
       // E66: settings are in the top button's menu.
       await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
       await page.getByRole('menuitem', { name: 'Settings' }).click()
-      const preferences = page.getByRole('dialog', { name: 'Preferences' })
+      const preferences = page.getByRole('dialog', { name: 'Settings' })
       for (const section of ['General', 'Desktop', 'Theme', 'Sidebar', 'Productivity', 'Reminders', 'Notifications', 'Backups', 'Updates']) {
         await preferences.getByRole('navigation').getByRole('button', { name: section, exact: true }).click()
         await check(`preferences ${section}`)
@@ -4303,6 +4306,7 @@ test.describe('ReaDo empacotado', () => {
       // Productivity from the Reports menu; the archive from the Projects header.
       await openProductivity(page)
       await expect(page.getByRole('heading', { level: 1, name: 'Produtividade' })).toBeVisible()
+      await page.keyboard.press('Escape')
       await page.getByRole('button', { name: 'Projetos arquivados' }).click()
       await expect(page.getByRole('heading', { name: 'Arquivados' })).toBeVisible()
     } finally {
@@ -4813,6 +4817,28 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Control+z')
       const reopened = await openPanel(page, 'Tarefa E68')
       await expect(reopened.getByText('remover-e68.txt', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('rodada de comparação 2: "Configurações" e Produtividade em modal sobre a visão (E69)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const preferences = await openPreferences(page)
+      await expect(preferences).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      // Productivity opens over the current view, which stays below it.
+      await page.getByRole('navigation').getByRole('button', { name: /^Hoje/ }).click()
+      await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
+      await page.getByRole('menuitem', { name: /tarefas/ }).click()
+      const dialog = page.getByRole('dialog', { name: 'Produtividade' })
+      await expect(dialog.getByRole('tab', { name: 'Diário' })).toBeVisible()
+      await dialog.getByRole('button', { name: 'Fechar a produtividade' }).click()
+      await expect(dialog).toBeHidden()
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toContainText('Hoje')
     } finally {
       await closeApp(handle)
     }

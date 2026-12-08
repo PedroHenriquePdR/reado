@@ -2388,4 +2388,23 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Pendência registrada:** os arquivos de anexos removidos numa edição não entram na limpeza dos 30 dias (que hoje só cobre comentários excluídos).
   - **Interface:** a lixeira em cada anexo da caixa de edição; "Atualizar" fica desligado se o comentário ficaria sem texto e sem anexo.
   - **Testes:** db (remover, desfazer, refazer; anexo de outro comentário fica; comentário vazio recusado) e 1 E2E (anexar, editar, lixeira, "Atualizar", Ctrl+Z devolve).
-- [ ] Próximo: E69 (rodada de comparação 2); M7 das v0.8.0 a v0.14.0 (Pedro).
+- [x] E69, commit `feat: rodada de comparação 2 com o Todoist (E69)`.
+  - **Conferência no original** (cópia do perfil, só abrir e fechar, fotos apagadas):
+    - **Configurações:** modal com "Configurações", a busca, as seções à esquerda e a seção à direita com ×;
+    - **Produtividade:** um **modal** sobre a visão, com o resumo, "Ver todas as tarefas concluídas", Diário, Semanal e Karma, o anel, a sequência e os 7 dias;
+    - **Adicionar tarefa:** a barra compacta no topo da lista (já igual desde a v0.10.0).
+    - O quadro ficou fora: trocar a visualização de um projeto no original sincroniza com a conta.
+  - **Corrigido:**
+    - **"Preferências" virou "Configurações"** ("Settings") no título, no menu da aplicação, nos comandos e na dica de backup;
+    - **Produtividade abre em modal sobre a visão atual:** `setActiveView({ type: 'productivity' })` passou a abrir o `ProductivityDialog`, sem trocar a visão de baixo. Assim, a paleta, os deep links, a bandeja e os menus abrem o modal. O conteúdo é o mesmo da visão, com × no lugar das setas.
+  - **Diferenças mantidas:** as seções Conta, Assinaturas, Integrações e Calendários (nuvem); a seção "Atualizações" (só do ReaDo); "Adição rápida" continua dentro de Desktop.
+  - **Testes:**
+    - três E2E e o axe fecham o modal antes de seguir (Esc); o axe volta para a Entrada depois dele;
+    - o E2E da recorrente concluída desfaz com o modal fechado e reabre;
+    - os testes de diálogo usam "Configurações"/"Settings";
+    - 1 E2E novo: "Configurações", Produtividade em modal, a visão de baixo mantida.
+  - **Bateria, primeira rodada:**
+    - 10 testes de unidade dos menus da aplicação e da bandeja esperavam "Preferências" e foram atualizados;
+    - o de desempenho esperou para sempre: o helper lê o primeiro `h1` da página, que continua sendo o de Relatórios sob o modal. Passou a esperar o conteúdo do modal e a fechá-lo;
+    - depois disso, 3.960 de unidade, 122 de 122 E2E e desempenho verdes.
+- [ ] Próximo: E70 (abrir em nova janela); M7 das v0.8.0 a v0.14.0 (Pedro).

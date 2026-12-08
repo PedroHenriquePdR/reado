@@ -8,7 +8,7 @@ import { ArchiveView } from './components/ArchiveView'
 import { KeyboardShortcutsDialog } from './components/KeyboardShortcutsDialog'
 import { MainView } from './components/MainView'
 import { PreferencesDialog } from './components/PreferencesDialog'
-import { ProductivityView } from './components/ProductivityView'
+import { ProductivityDialog, ProductivityView } from './components/ProductivityView'
 import { QuickAddDialog } from './components/QuickAddDialog'
 import { QuickAddWindow } from './components/QuickAddWindow'
 import { SearchDialog } from './components/SearchDialog'
@@ -204,6 +204,7 @@ export default function App(): React.JSX.Element {
             <PanelLeft size={18} />
           </button>
         ) : null}
+        <ProductivityDialog />
         {activeView.type === 'productivity' ? (
           <ProductivityView />
         ) : activeView.type === 'archive' ? (

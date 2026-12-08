@@ -45,7 +45,7 @@ describe('menu da aplicação (E51a)', () => {
   it('macOS: o menu do app vem primeiro, com Preferências em Cmd+,', () => {
     const menu = buildAppMenuTemplate({ platform: 'darwin', t, alwaysOnTop: false, appName: 'ReaDo', actions: actions() }) as Item[]
     expect(menu[0].label).toBe('ReaDo')
-    expect(find(menu[0].submenu ?? [], 'Preferências…')?.accelerator).toBe('Cmd+,')
+    expect(find(menu[0].submenu ?? [], 'Configurações…')?.accelerator).toBe('Cmd+,')
     expect(find(find(menu, 'Exibir')?.submenu ?? [], 'Voltar')?.accelerator).toBe('Cmd+[')
   })
 

@@ -380,7 +380,7 @@ Em andamento na branch `release/v0.15.0`.
 
 - [x] Título pequeno na barra do topo ao rolar (E67)
 - [x] Remover anexo ao editar comentário (E68)
-- [ ] Rodada de comparação 2 (E69)
+- [x] Rodada de comparação 2 (E69)
 - [ ] Abrir em nova janela (E70)
 - [ ] Comentários de projeto, migração v21 (E71)
 - [ ] M7 da v0.15.0 no Windows
