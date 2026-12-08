@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### O "+" da adição rápida como no Todoist (E85)
+
+- O "+" da adição rápida abre as ações da tarefa: Descrição, Projeto, Data, Anexo, Prioridade, Lembretes, Etiquetas e Prazo.
+- Escolher uma ação escreve o gatilho no texto (#, !!, !, @, {}), abre o seletor de data ou escolhe os arquivos a anexar.
+
 ### Menus com as medidas do Todoist (E84)
 
 - **Medidas:** os menus têm o tamanho, o espaçamento, a fonte, os ícones e a sombra medidos no Todoist.

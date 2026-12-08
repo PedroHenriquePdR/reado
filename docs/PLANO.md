@@ -2613,4 +2613,20 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Depois:** o mesmo menu medido no ReaDo dá 282×527 px, a mesma altura total do original, com item de 268×32 px, ícone em 24/16 px e o texto a 40 px, em 13 px `#202020`. Vale para todos os menus, que usam o mesmo componente.
   - **Testes:** unidade de `menuHint`; o E2E do E64 passa a ler a dica como "Ctrl E".
   - **Bateria:** 4.005 de unidade e desempenho verdes; E2E 130 de 131 na primeira rodada. O E64 esperava "Ctrl+E", foi corrigido e passou sozinho.
-- [ ] Próximo: E85, o "+" da adição rápida como menu de ações. Ele foi medido nas Configurações → Adição rápida do original, onde ficam na barra Projeto, Data e Responsável, e em "Mais ações" Anexo, Prioridade, Lembretes, Etiquetas, Prazo e Local, com os interruptores "Mostrar descrição de ação" e "Mostrar descrição". Responsável e Local ficam fora (nuvem). O REA entra depois que o Pedro reiniciar o Claude Code. A release v0.19.0 só com OK. M7 (Pedro).
+- [x] E85, commit `feat: o "+" da adição rápida como no Todoist (E85)`, medido.
+  - **Medido no original** (o menu do "+" e as Configurações → Adição rápida; arquivos e fotos apagados):
+    - menu de 282 px com Extrair tarefas…, Descrição (↓), Projeto, Data, Anexo, Prioridade (!!), Lembretes (!), Etiquetas (@), Prazo ({), Local, Adicionar extensão… e Personalizar;
+    - na configuração, a barra mostra Projeto, Data e Responsável, e "Mais ações" traz Anexo, Prioridade, Lembretes, Etiquetas, Prazo e Local.
+  - **Antes:** o "+" do ReaDo era só um ícone decorativo.
+  - **Agora:** o "+" é um botão que abre o menu de ações, na ordem do original e com as mesmas dicas.
+    - Projeto, Prioridade, Lembretes, Etiquetas e Prazo escrevem o gatilho no texto (`#`, `!!`, `!`, `@`, `{}`, com o cursor entre as chaves), e os seletores que já existiam continuam valendo.
+    - Data abre o seletor de data e escreve a data no texto, em `dd/mm/aaaa hh:mm` ou na ordem da preferência de data, e o analisador a lê. Assim o texto continua sendo a única fonte da tarefa.
+    - Anexo escolhe arquivos (`attachments.pickFiles`), que entram como anexos da nova tarefa.
+    - Descrição abre o campo de descrição.
+    - Depois que o menu fecha, o foco volta ao campo, num efeito, porque o menu devolve o foco ao "+".
+  - **Fora:**
+    - Extrair tarefas (IA), Local, extensões e Responsável (nuvem);
+    - "Personalizar a Adição rápida": configurar quais ações ficam na barra vira uma etapa futura, se o Pedro quiser.
+  - **Testes:** unidade de `dueChangeText` (a data escolhida lida pelo analisador, com e sem hora) e de `appendToken`; 1 E2E (ordem do menu, Prazo com o cursor entre as chaves, Descrição).
+  - **Bateria:** 4.015 de unidade e desempenho verdes. O E2E novo falhou na primeira rodada pelo foco e, depois da correção, a suíte deu 132 de 132.
+- [ ] Próximo: o Pedro reinicia o Claude Code para ativar o REA; depois, continuar as rodadas medidas (linha de tarefa, painel e barra lateral). A release v0.19.0 só com OK. M7 (Pedro).

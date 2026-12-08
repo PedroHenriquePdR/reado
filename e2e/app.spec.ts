@@ -5129,4 +5129,29 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+
+  test('adição rápida: o "+" abre as ações da tarefa na ordem do original e insere os gatilhos (E85)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const field = dialog.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await field.fill('Ligar')
+      await dialog.getByRole('button', { name: 'Ações da tarefa' }).click()
+      const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
+      await expect(menu.getByRole('menuitem')).toHaveText([
+        /^Descrição/, 'Projeto', 'Data', 'Anexo', /^Prioridade/, /^Lembretes/, /^Etiquetas/, /^Prazo/
+      ])
+      await menu.getByRole('menuitem', { name: /^Prazo/ }).click()
+      await expect(field).toHaveValue('Ligar {}')
+      await page.keyboard.type('sexta')
+      await expect(field).toHaveValue('Ligar {sexta}')
+      await dialog.getByRole('button', { name: 'Ações da tarefa' }).click()
+      await page.getByRole('menuitem', { name: /^Descrição/ }).click()
+      await expect(dialog.getByRole('textbox', { name: /Descrição/ })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
 })
