@@ -2468,4 +2468,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:** o E2E do E53 com o título sem "@"; 1 E2E novo (título, caminho, menu: favoritos e copiar link).
   - **Bateria:** o teste de unidade dos seletores esperava "@casa" e passou a esperar "casa". Com isso, 3.970 de unidade, 125 de 125 E2E e desempenho verdes.
 - [x] Preparo da release v0.16.0, autorizada pelo Pedro ("Pode publicar"): versão 0.16.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 21).
-- [ ] Próximo: publicar a v0.16.0; M7 das v0.8.0 a v0.16.0 (Pedro).
+- [x] Release v0.16.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E72 a E74 e os checksums da v0.15.0. Sem migração (esquema 21). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.16.0 checksums`.
+- [ ] Próximo: etapas da v0.17.0 a definir com o Pedro; M7 das v0.8.0 a v0.16.0 (Pedro).
