@@ -96,6 +96,7 @@ export const filters = sqliteTable('filters', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   query: text('query').notNull(),
+  description: text('description').notNull().default(''),
   color: text('color').notNull().default('charcoal'),
   filterOrder: real('filter_order').notNull().default(0),
   isFavorite: integer('is_favorite', { mode: 'boolean' }).notNull().default(false),

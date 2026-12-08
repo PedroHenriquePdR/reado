@@ -405,7 +405,7 @@ describe('opções de visão nas listas (E17)', () => {
       {
         ...baseSource,
         tasks,
-        filters: [{ id: 'f', name: 'Tudo', query: 'p4', color: 'blue', filterOrder: 1, isFavorite: false, createdAt: '', updatedAt: '' }],
+        filters: [{ id: 'f', name: 'Tudo', query: 'p4', description: '', color: 'blue', filterOrder: 1, isFavorite: false, createdAt: '', updatedAt: '' }],
         viewOptions: { ...DEFAULT_VIEW_OPTIONS, sortBy: 'manual', sortDirection: 'asc', groupBy: 'project' }
       },
       { type: 'filter', id: 'f' },
@@ -424,7 +424,7 @@ describe('opções de visão nas listas (E17)', () => {
       {
         ...baseSource,
         tasks,
-        filters: [{ id: 'f', name: 'Duas', query: 'hoje, p1', color: 'blue', filterOrder: 1, isFavorite: false, createdAt: '', updatedAt: '' }],
+        filters: [{ id: 'f', name: 'Duas', query: 'hoje, p1', description: '', color: 'blue', filterOrder: 1, isFavorite: false, createdAt: '', updatedAt: '' }],
         // A grouping option does not apply: the parts are the lists.
         viewOptions: { ...DEFAULT_VIEW_OPTIONS, sortBy: 'name', sortDirection: 'asc', groupBy: 'priority' }
       },

@@ -2468,4 +2468,35 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:** o E2E do E53 com o título sem "@"; 1 E2E novo (título, caminho, menu: favoritos e copiar link).
   - **Bateria:** o teste de unidade dos seletores esperava "@casa" e passou a esperar "casa". Com isso, 3.970 de unidade, 125 de 125 E2E e desempenho verdes.
 - [x] Preparo da release v0.16.0, autorizada pelo Pedro ("Pode publicar"): versão 0.16.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 21).
-- [ ] Próximo: publicar a v0.16.0; M7 das v0.8.0 a v0.16.0 (Pedro).
+- [x] Release v0.16.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E72 a E74 e os checksums da v0.15.0. Sem migração (esquema 21). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.16.0 checksums`.
+- [x] E75, commit `feat: Editar no menu das linhas de Filtros e Etiquetas (E75)`. É a primeira etapa da v0.17.0 e fecha uma diferença registrada no E74.
+  - O clique direito numa etiqueta ou num filtro, em Filtros e Etiquetas, ganhou "Editar". Na etiqueta, abre o diálogo de edição de etiqueta; no filtro, abre o de filtro. O menu fica na ordem do original: Editar, favoritos, copiar link, abrir em nova janela e excluir.
+  - **Continua diferente:** "Adicionar etiqueta acima/abaixo". No ReaDo, as etiquetas não têm ordem manual.
+  - **Testes:** o E2E do E74 estendido (Editar → renomear → a linha mostra o nome novo).
+- [x] Pedido do Pedro para a v0.17.0: comparar o quadro (com autorização para trocar a visualização de um projeto no Todoist), a descrição do filtro e a ordem manual de etiquetas, e então publicar.
+- [x] E76, commit `feat: quadro como no Todoist (E76)`.
+  - **Conferência no original:** um projeto trocado para "Painel" e devolvido a "Lista" na mesma sessão, conferido depois (o "Mostrar" ficou sem contagem). Na primeira tentativa, o clique em "Lista" falhou e o projeto ficou em Painel por poucos minutos, até a sonda seguinte o devolver. Fotos apagadas.
+  - **O que o original mostra:**
+    - a coluna sem seção se chama "(Nenhuma seção)", com a contagem, e não tem caixa;
+    - no cartão, a descrição ocupa uma linha;
+    - as subtarefas aparecem como "0/2" com uma seta e ficam listadas dentro do cartão, recolhíveis;
+    - a última coluna é "Adicionar seção".
+  - **Corrigido:** tudo isso no quadro do projeto. O quadro agrupado (E34a) mantém a contagem de subtarefas abertas.
+  - **Testes:** o E2E do quadro, que agora confere "0/1", a subtarefa no cartão e o recolher, e cria uma seção pela última coluna; os nomes de coluna "(Nenhuma seção)" no E2E e no a11y.
+- [x] E77, commit `feat: descrição do filtro (E77)`, com a migração v22.
+  - **O que mudou:** o filtro aberto ganhou "Adicionar uma descrição" sob o título, como no original (visto no E74). O comportamento é o mesmo da descrição do projeto (E55): o clique edita no lugar, sair do campo ou Ctrl+Enter salva, Esc desiste, e o desfazer volta.
+  - **Migração v22:** `filters.description TEXT NOT NULL DEFAULT ''`, com o checklist de propagação:
+    - schema, types, api, zod (`LIMITS.projectDescription`) e a fábrica de testes;
+    - histórico e backup: são genéricos pelas colunas da tabela. Linhas anteriores à v22 escrevem só as colunas que têm, e a descrição fica `''`;
+    - a migração antiga comparada com o banco novo, no teste de migrações.
+  - O componente de descrição virou genérico (projeto e filtro), com rótulos próprios para o filtro.
+  - **Testes:** db (vazia, aparada, desfazer); 1 E2E (criar filtro, descrever, Ctrl+Enter).
+  - **Bateria:** na primeira rodada, o teste do backup builder pegou a versão (21) e a coluna nova. O builder passou para o esquema 22, com `filters.description` fora do formato 1 (esquema 7). Depois, 3.975 de unidade, 126 de 126 E2E e desempenho verdes.
+- [x] E78, commit `feat: adicionar etiqueta acima ou abaixo (E78)`.
+  - **O que mudou:** o menu de clique direito de uma etiqueta, em Filtros e Etiquetas, ganhou "Adicionar etiqueta acima" e "Adicionar etiqueta abaixo", como no original (visto no E74). O campo de nome aparece no lugar, e a etiqueta nova fica entre as vizinhas.
+  - **Ordem manual:** já existia (`label_order` e o arrasto na barra lateral, E18b), por isso não houve migração. A criação aceita uma posição opcional (`labelOrder`, validada no zod), e criar continua sendo um único passo de desfazer.
+  - **Continua diferente:** "Mover para etiquetas compartilhadas" (nuvem).
+  - **Testes:** db (posição entre as vizinhas, desfazer); o E2E do E74 estendido (acima → ordem das linhas).
+- [x] Preparo da release v0.17.0: versão 0.17.0, notas, README, MILESTONES, matriz e screenshots. Migração v22 (esquema 22).
+  - **O script de screenshots** falhava sem que a falha aparecesse: a v0.16.0 rodou o script sem conferir o código de saída e publicou só parte das fotos novas. Agora ele fecha o modal da Produtividade (E69) e abre as Configurações pelo menu do topo (E66). As 8 fotos foram regeneradas e conferidas.
+- [ ] Próximo: publicar a v0.17.0; M7 das v0.8.0 a v0.17.0 (Pedro).

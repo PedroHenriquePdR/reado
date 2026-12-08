@@ -313,12 +313,17 @@ export const ptBR = {
     less: 'Mostrar menos'
   },
   board: {
+    addSection: 'Adicionar seção',
+    sectionName: 'Nome da seção',
+    subtasksDone: '{done} de {total} subtarefas concluídas',
+    subtaskList: 'Subtarefas',
+    completeNamed: 'Concluir “{name}”',
     moveColumn: 'Mover a coluna {name}',
     collapseColumn: 'Recolher a coluna {name}',
     expandColumn: 'Expandir a coluna {name}',
     showMore: 'Mostrar mais {count}',
-    tasks: 'Tarefas',
-    unsectioned: 'Sem seção',
+    tasks: '(Nenhuma seção)',
+    unsectioned: '(Nenhuma seção)',
     complete: 'Concluir tarefa',
     priority: 'Prioridade {priority}',
     subtasks: { one: '{count} subtarefa aberta', other: '{count} subtarefas abertas' },
@@ -814,6 +819,8 @@ export const ptBR = {
     saving: 'Salvando…'
   },
   projectView: {
+    filterDescription: 'Descrição do filtro',
+    editFilterDescription: 'Editar a descrição do filtro',
     breadcrumb: 'Caminho do projeto',
     myProjects: 'Meus projetos',
     description: 'Descrição do projeto',
@@ -869,6 +876,9 @@ export const ptBR = {
     en: 'English'
   },
   filtersLabels: {
+    addLabelAbove: 'Adicionar etiqueta acima',
+    addLabelBelow: 'Adicionar etiqueta abaixo',
+    editRow: 'Editar',
     copyLabelLink: 'Copiar link para a etiqueta',
     copyFilterLink: 'Copiar link para o filtro',
     itemLinkCopied: 'Link copiado',

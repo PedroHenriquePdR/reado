@@ -935,8 +935,17 @@ test.describe('ReaDo empacotado', () => {
       await expect(panel.getByText('Filha E2E', { exact: true })).toBeVisible()
       await panel.getByRole('button', { name: 'Fechar detalhes' }).click()
       await expect(panel).toBeHidden()
+      // As the original (E76): "0/1" on the card and the subtask listed inside it, collapsible.
+      const subtasksToggle = column('Fazer').getByRole('button', { name: '0 de 1 subtarefas concluídas' })
+      // The last column adds a section (E76).
+      await page.getByRole('button', { name: 'Adicionar seção', exact: true }).last().click()
+      await page.getByPlaceholder('Nome da seção').fill('Revisar E76')
+      await page.getByPlaceholder('Nome da seção').press('Enter')
+      await expect(column('Revisar E76')).toBeVisible()
+      await expect(subtasksToggle).toHaveText('0/1')
+      await expect(column('Fazer').getByText('Filha E2E', { exact: true })).toBeVisible()
+      await subtasksToggle.click()
       await expect(column('Fazer').getByText('Filha E2E', { exact: true })).toBeHidden()
-      await expect(column('Fazer').getByTitle('1 subtarefa aberta')).toBeVisible()
 
       // dnd-kit needs pointer moves on the way (plan E34b): the suite's helper.
       await dragTo(
@@ -3365,7 +3374,7 @@ test.describe('ReaDo empacotado', () => {
       await setLayout(page, 'Painel')
       const column = (name: string) => page.getByRole('region', { name, exact: true })
       // "Sem seção" always first.
-      await expect(page.locator('[data-board-column]').first()).toHaveAttribute('aria-label', 'Sem seção')
+      await expect(page.locator('[data-board-column]').first()).toHaveAttribute('aria-label', '(Nenhuma seção)')
       for (const [name, content] of [['Fazer', 'Cartão A'], ['Feito', 'Cartão B']]) {
         await column(name).getByRole('button', { name: 'Adicionar tarefa', exact: true }).click()
         const input = column(name).getByRole('textbox').first()
@@ -4914,7 +4923,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('rodada de comparação 3: etiqueta sem "@", caminho de Filtros e Etiquetas e menu de contexto nas linhas (E74)', async () => {
+  test('rodada de comparação 3: etiqueta sem "@", caminho de Filtros e Etiquetas e menu de contexto nas linhas (E74, E75, E78)', async () => {
     const handle = await launchApp()
     try {
       const { page, app } = handle
@@ -4935,6 +4944,48 @@ test.describe('ReaDo empacotado', () => {
       await main.getByText('ler E74', { exact: true }).click({ button: 'right' })
       await page.getByRole('menuitem', { name: 'Copiar link para a etiqueta' }).click()
       await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toMatch(/^reado:\/\/label\/[\w-]+$/)
+
+      // "Editar" in the row menu opens the label's edit dialog (E75).
+      await main.getByText('ler E74', { exact: true }).click({ button: 'right' })
+      await page.getByRole('menuitem', { name: 'Editar', exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: 'Editar etiqueta' })
+      await dialog.getByLabel('Nome').fill('ler E75')
+      await dialog.getByRole('button', { name: 'Salvar' }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(main.getByText('ler E75', { exact: true })).toBeVisible()
+
+      // "Adicionar etiqueta acima" puts the new label right before it (E78).
+      await nav.getByRole('button', { name: /^Entrada/ }).click()
+      await createLabel(page, 'zz E78')
+      await nav.getByRole('button', { name: 'Filtros e Etiquetas', exact: true }).click()
+      await main.getByText('zz E78', { exact: true }).click({ button: 'right' })
+      await page.getByRole('menuitem', { name: 'Adicionar etiqueta acima' }).click()
+      await main.getByPlaceholder('Nome da etiqueta').fill('meio E78')
+      await main.getByPlaceholder('Nome da etiqueta').press('Enter')
+      const labelRows = main.getByRole('region', { name: 'Etiquetas' }).getByRole('listitem')
+      await expect(labelRows).toHaveText(['ler E75', 'meio E78', 'zz E78'])
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('descrição do filtro: "Adicionar uma descrição" sob o título, salva e fica (E77)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.getByRole('button', { name: 'Adicionar filtro' }).first().click()
+      const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+      await dialog.getByLabel('Nome').fill('Foco E77')
+      await dialog.getByLabel('Consulta').fill('p1')
+      await dialog.getByRole('button', { name: 'Criar filtro' }).click()
+      await expect(dialog).toBeHidden()
+      await page.getByRole('complementary').getByText('Foco E77', { exact: true }).click()
+      const main = page.getByRole('main')
+      await expect(main.getByRole('heading', { level: 1, name: 'Foco E77' })).toBeVisible()
+      await main.getByRole('button', { name: 'Adicionar uma descrição' }).click()
+      await main.getByRole('textbox', { name: 'Descrição do filtro' }).fill('Só o urgente')
+      await main.getByRole('textbox', { name: 'Descrição do filtro' }).press('Control+Enter')
+      await expect(main.getByRole('button', { name: 'Editar a descrição do filtro' })).toHaveText('Só o urgente')
     } finally {
       await closeApp(handle)
     }

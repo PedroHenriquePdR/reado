@@ -248,6 +248,8 @@ export interface UpdateSectionInput {
 export interface CreateLabelInput {
   name: string
   color?: string
+  /** Position between two labels ("Adicionar etiqueta acima/abaixo", plan E78); the end when absent. */
+  labelOrder?: number
 }
 
 export interface UpdateLabelInput {
@@ -287,6 +289,7 @@ export interface UpdateFilterInput {
   query?: string
   color?: string
   isFavorite?: boolean
+  description?: string
 }
 
 export interface UpdateSettingsInput {

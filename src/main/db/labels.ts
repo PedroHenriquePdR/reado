@@ -192,7 +192,7 @@ export function createLabel(input: CreateLabelInput): Label {
   const connection = getSqlite()
   const id = newId()
   const timestamp = nowIso()
-  const order = nextOrder(connection, 'labels', 'label_order')
+  const order = input.labelOrder ?? nextOrder(connection, 'labels', 'label_order')
 
   getDatabase()
     .insert(labels)

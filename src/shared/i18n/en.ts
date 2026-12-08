@@ -312,12 +312,17 @@ export const en: Catalog = {
     less: 'Show less'
   },
   board: {
+    addSection: 'Add section',
+    sectionName: 'Section name',
+    subtasksDone: '{done} of {total} subtasks done',
+    subtaskList: 'Subtasks',
+    completeNamed: 'Complete “{name}”',
     moveColumn: 'Move the {name} column',
     collapseColumn: 'Collapse the {name} column',
     expandColumn: 'Expand the {name} column',
     showMore: 'Show {count} more',
-    tasks: 'Tasks',
-    unsectioned: 'No section',
+    tasks: '(No section)',
+    unsectioned: '(No section)',
     complete: 'Complete task',
     priority: 'Priority {priority}',
     subtasks: { one: '{count} open subtask', other: '{count} open subtasks' },
@@ -812,6 +817,8 @@ export const en: Catalog = {
     saving: 'Saving…'
   },
   projectView: {
+    filterDescription: 'Filter description',
+    editFilterDescription: 'Edit the filter description',
     breadcrumb: 'Project path',
     myProjects: 'My Projects',
     description: 'Project description',
@@ -867,6 +874,9 @@ export const en: Catalog = {
     en: 'English'
   },
   filtersLabels: {
+    addLabelAbove: 'Add label above',
+    addLabelBelow: 'Add label below',
+    editRow: 'Edit',
     copyLabelLink: 'Copy link to label',
     copyFilterLink: 'Copy link to filter',
     itemLinkCopied: 'Link copied',

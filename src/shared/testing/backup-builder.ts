@@ -16,7 +16,7 @@
  * No Node or Electron imports: the Playwright suite imports it directly.
  */
 
-export const BUILDER_SCHEMA_VERSION = 21
+export const BUILDER_SCHEMA_VERSION = 22
 export const BUILDER_LEGACY_SCHEMA_VERSION = 7
 export const BUILDER_BASE_DATE = '2026-01-01T00:00:00.000Z'
 
@@ -93,6 +93,7 @@ const DEFAULTS: Record<BackupTable, (at: string) => BackupRow> = {
     id: '',
     name: '',
     query: '',
+    description: '',
     color: 'charcoal',
     filter_order: 1,
     is_favorite: 0,
@@ -188,6 +189,7 @@ const NEWER_THAN_LEGACY: Partial<Record<BackupTable, readonly string[] | 'table'
   comments: ['search_text', 'project_id'],
   sections: ['archived_at'],
   projects: ['description'],
+  filters: ['description'],
   task_completions: 'table',
   external_refs: 'table'
 }

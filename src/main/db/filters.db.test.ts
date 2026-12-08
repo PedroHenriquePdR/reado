@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getHistoryStatus, undo } from '../history'
 import { useTestDatabase } from '../testing/database'
 import { createFilter, listFilters, reorderFilters, updateFilter } from './filters'
-import { createLabel, getLabel, updateLabel } from './labels'
+import { createLabel, getLabel, listLabels, updateLabel } from './labels'
 import { createProject, updateProject } from './projects'
 
 useTestDatabase()
@@ -48,5 +48,28 @@ describe('filtros e etiquetas: favoritos e ordem (E18)', () => {
     expect(getLabel(label.id)?.isFavorite).toBe(true)
     undo()
     expect(getLabel(label.id)?.isFavorite).toBe(false)
+  })
+})
+
+describe('descrição do filtro (E77)', () => {
+  it('começa vazia, salva aparada e o desfazer volta', () => {
+    const filter = createFilter({ name: 'Foco E77', query: 'p1' })
+    expect(filter.description).toBe('')
+    const updated = updateFilter({ id: filter.id, description: '  Só o urgente  ' })
+    expect(updated.description).toBe('Só o urgente')
+    expect(listFilters().find((entry) => entry.id === filter.id)?.description).toBe('Só o urgente')
+    undo()
+    expect(listFilters().find((entry) => entry.id === filter.id)?.description).toBe('')
+  })
+})
+
+describe('etiqueta acima ou abaixo (E78)', () => {
+  it('cria na posição pedida, entre as vizinhas, e o desfazer a remove', () => {
+    const a = createLabel({ name: 'a-E78' })
+    const c = createLabel({ name: 'c-E78' })
+    createLabel({ name: 'b-E78', labelOrder: (a.labelOrder + c.labelOrder) / 2 })
+    expect(listLabels().map((label) => label.name)).toEqual(['a-E78', 'b-E78', 'c-E78'])
+    undo()
+    expect(listLabels().map((label) => label.name)).toEqual(['a-E78', 'c-E78'])
   })
 })

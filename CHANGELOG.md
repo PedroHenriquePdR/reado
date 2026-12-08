@@ -4,6 +4,28 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.17.0] — 2026-12-08
+
+### Adicionar etiqueta acima ou abaixo (E78)
+
+- O clique direito numa etiqueta, em Filtros e Etiquetas, permite adicionar uma etiqueta nova logo acima ou logo abaixo dela.
+
+### Descrição do filtro (E77)
+
+- O filtro aberto tem "Adicionar uma descrição" sob o título, como no Todoist e como nos projetos.
+- O banco passa para o esquema 22.
+
+### Quadro como no Todoist (E76)
+
+- **Coluna sem seção:** se chama "(Nenhuma seção)" e não tem caixa.
+- **Cartão:** mostra a primeira linha da descrição.
+- **Subtarefas:** aparecem como "0/2" e ficam listadas dentro do cartão; dá para recolher.
+- **Seções:** a última coluna é "Adicionar seção".
+
+### Editar no menu das linhas de Filtros e Etiquetas (E75)
+
+- O clique direito numa etiqueta ou num filtro, em Filtros e Etiquetas, agora tem "Editar", como no Todoist.
+
 ## [0.16.0] — 2026-12-08
 
 ### Rodada de comparação 3 (E74)

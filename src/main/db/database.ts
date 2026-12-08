@@ -366,6 +366,11 @@ const migrations: Array<(connection: Database.Database) => void> = [
       CREATE INDEX IF NOT EXISTS comments_task_idx ON comments(task_id);
       CREATE INDEX IF NOT EXISTS comments_project_idx ON comments(project_id);
     `)
+  },
+  (connection) => {
+    // v22 (0.17.0): a filter's description, as the original's "Adicionar
+    // uma descrição" under the filter's title (plan E77).
+    connection.exec("ALTER TABLE filters ADD COLUMN description TEXT NOT NULL DEFAULT '';")
   }
 ]
 
