@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.15.0] — 2026-12-07
+
 ### Comentários de projeto (E71)
 
 - **O balão no topo do projeto (e da Entrada) abre os comentários do projeto,** como no Todoist, com anexos. "Comentários" também está no menu do projeto.

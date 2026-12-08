@@ -2438,4 +2438,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o comentário de projeto não tem edição (só copiar e excluir).
   - **Interface:** `ProjectCommentsDialog`, aberto pelo balão no topo do projeto e da Entrada e por "Comentários" no menu do projeto. Imagens em miniatura e anexos abrem no visualizador (E60).
   - **Testes:** db (projeto, Entrada, separados dos da tarefa, fora da busca, voltam com o desfazer do projeto) e 1 E2E (comentar, reabrir, excluir, Entrada com os seus).
-- [ ] Próximo: preparar a v0.15.0 (só publicar com OK); M7 das v0.8.0 a v0.14.0 (Pedro).
+- [x] Preparo da release v0.15.0: versão 0.15.0, notas (`docs/release-notes-v0.15.0.md`), README, MILESTONES, matriz e screenshots. Migração v21 (esquema 21). Mesclar, criar a tag e publicar continuam só com o OK.
+- [ ] Próximo: OK do Pedro para publicar a v0.15.0; M7 das v0.8.0 a v0.15.0 (Pedro).
