@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Testes da cadeia de migrações com limite explícito (E98)
+
+- Os dois testes que rodam todas as migrações ganham um limite de 30 s. No runner de Windows do CI eles passavam de 5 s.
+
 ## [0.21.0] — 2026-12-08
 
 ### Comentários com as regras do Todoist (E97)

@@ -13,6 +13,9 @@ import { backfillCompletionsFromJournal, backfillCompletionsFromTasks } from './
 import { applyMigrations, closeDatabase, getSqlite, initDatabase } from './database'
 import { bulkTasks, createTask, deleteTask, getTask, toggleTask, updateTask } from './tasks'
 
+/** The migration chain is slow on the Windows CI runner (5.6 s and more): an explicit budget (plan E98). */
+const MIGRATION_CHAIN_TIMEOUT = 30_000
+
 useTestDatabase()
 
 const temporaryFolders: string[] = []
@@ -166,6 +169,7 @@ describe('registro de conclusões (E7)', () => {
 })
 
 describe('conclusões anteriores à tabela (E7a)', () => {
+  // Runs the whole migration chain: past 5 s on the Windows CI runner (E98).
   it('a migração v10 preenche a partir das tarefas concluídas e do diário', () => {
     closeDatabase()
     const folder = mkdtempSync(join(tmpdir(), 'reado-completions-'))
@@ -212,7 +216,7 @@ describe('conclusões anteriores à tabela (E7a)', () => {
       is_recurring: 1
     })
     expect(productivityStats()).toMatchObject({ totalCompleted: 3, points: 4 + 1 + 3 })
-  })
+  }, MIGRATION_CHAIN_TIMEOUT)
 
   it('repetir o backfill não duplica conclusões gravadas depois da migração', () => {
     at(10)

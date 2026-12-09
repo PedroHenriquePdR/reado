@@ -29,6 +29,9 @@ import { createSection } from './sections'
 import { getSettings, setSetting } from './settings'
 import { createTask, getTask, listTasks } from './tasks'
 
+/** The migration chain is slow on the Windows CI runner (5.6 s and more): an explicit budget (plan E98). */
+const MIGRATION_CHAIN_TIMEOUT = 30_000
+
 useTestDatabase()
 
 const temporaryFolders: string[] = []
@@ -373,6 +376,7 @@ describe('banco mais novo e cópia antes de migrar (E1f)', () => {
     expect(() => initDatabase(path)).toThrow(NewerSchemaError)
   })
 
+  // Runs the whole migration chain: past 5 s on the Windows CI runner (E98).
   it('copia o banco antes de migrar uma versão antiga', () => {
     closeDatabase()
     const path = temporaryDatabase()
@@ -384,7 +388,7 @@ describe('banco mais novo e cópia antes de migrar (E1f)', () => {
     const copies = readdirSync(join(path, '..', 'pre-migration'))
     expect(copies).toHaveLength(1)
     expect(copies[0]).toMatch(new RegExp(`^reado-v${LATEST_SCHEMA_VERSION - 1}-.+\\.db$`))
-  })
+  }, MIGRATION_CHAIN_TIMEOUT)
 })
 
 describe('mescla com comentários de projeto (E73)', () => {

@@ -2803,4 +2803,10 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Antes, no ReaDo:** autor em 12/500 `#4d4d4d`, horário em 10,5 px, texto em 12,5 px e 11 px entre comentários, sem linha.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
 - [x] Preparo da release v0.21.0, autorizada pelo Pedro ("Pode publicar"): versão 0.21.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
-- [ ] Próximo: publicar a v0.21.0; M7 (Pedro).
+- [ ] Publicar a v0.21.0 (em andamento). O primeiro `gh run watch` saiu antes do fim do build, por falha de rede, e o script não publicou, como deve; a espera foi refeita com consulta periódica.
+- [x] E98, commit `test: limite explícito para os testes da cadeia de migrações (E98)`.
+  - **Falha:** o build da `main` depois da v0.20.0 falhou no Windows porque "copia o banco antes de migrar uma versão antiga" passou do limite de 5 s (5,6 s). Esse teste e "a migração v10 preenche…" já tinham estourado no CI da v0.19.0.
+  - **Causa:** os dois testes rodam a cadeia inteira de migrações, que cresceu (a v21 reconstrói uma tabela), e no runner do Windows ficam perto de 5 s. O app não tem defeito.
+  - **Correção:** os dois testes ganham um limite explícito de 30 s (`MIGRATION_CHAIN_TIMEOUT`).
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+- [ ] Próximo: a v0.22.0, continuando as diferenças restantes. M7 (Pedro).
