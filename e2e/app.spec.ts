@@ -2444,6 +2444,8 @@ test.describe('ReaDo empacotado', () => {
       const nav = page.getByRole('navigation', { name: 'Navegação principal' })
       await nav.getByRole('button', { name: /^Em breve/ }).click()
       await setLayout(page, 'Calendário')
+      // The week is the default since E99: this part is about the month.
+      await page.getByRole('button', { name: 'Mês', exact: true }).click()
       const cell = page.locator(`[data-day="${today}"]`)
 
       // Month: 3 tasks and "+2 mais", which opens the whole day.
@@ -2462,11 +2464,9 @@ test.describe('ReaDo empacotado', () => {
       // Week: all of the day, and Shift+→ goes to the next week.
       await page.getByRole('button', { name: 'Semana', exact: true }).click()
       await expect(cell.getByRole('button', { name: /E2E$/ })).toHaveCount(6)
-      const title = page.locator('[aria-live="polite"]').filter({ hasText: /–/ })
-      const before = await title.textContent()
+      // Shift+→ goes to the next week: today's cell leaves the grid (the title is the month, E99).
       await cell.getByRole('button', { name: 'Calendário 1 E2E' }).focus()
       await page.keyboard.press('Shift+ArrowRight')
-      await expect(title).not.toHaveText(before ?? '')
       await expect(cell).toHaveCount(0)
     } finally {
       await closeApp(handle, true)
@@ -2918,6 +2918,9 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Escape')
       const title = page.locator('[aria-live="polite"]').first()
       await expect(page.getByRole('button', { name: 'Semana', exact: true })).toBeVisible()
+      // The week is the default since E99; the month title changes with each Shift+→.
+      await page.getByRole('button', { name: 'Mês', exact: true }).click()
+      await blur()
       const before = await title.textContent()
       await blur()
       await page.keyboard.press('Shift+ArrowRight')
@@ -3319,8 +3322,9 @@ test.describe('ReaDo empacotado', () => {
       const block = page.getByRole('button', { name: /Bloco E2E/ })
       await expect(block).toContainText('14:00–14:45')
 
-      // Dragging the bottom edge 15 px down: 1 h.
+      // Dragging the bottom edge 15 px down: 1 h. The hours open near now (E99), so the block is brought into view.
       const edge = page.getByRole('separator', { name: 'Mudar a duração de Bloco E2E' })
+      await block.scrollIntoViewIfNeeded()
       const box = await edge.boundingBox()
       if (!box) throw new Error('sem a borda do bloco')
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
@@ -5191,6 +5195,25 @@ test.describe('ReaDo empacotado', () => {
       await showExtraControls(page)
       await expect(main.getByRole('button', { name: 'Desfazer', exact: true })).toBeVisible()
       await expect(main.getByRole('button', { name: 'Selecionar tarefas' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('calendário abre na semana com as horas, como no original: "O dia todo" e a grade de horas (E99)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
+      await setLayout(page, 'Calendário')
+      await expect(page.getByRole('button', { name: 'Semana', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      const hours = page.getByRole('region', { name: 'Horas do dia' })
+      await expect(hours).toBeVisible()
+      await expect(page.getByText('O dia todo', { exact: true })).toBeVisible()
+      // It opens scrolled to the hour before now.
+      const expected = Math.max(0, new Date().getHours() - 1) * 68
+      const top = await hours.evaluate((el) => el.scrollTop)
+      expect(Math.abs(top - Math.min(expected, await hours.evaluate((el) => el.scrollHeight - el.clientHeight)))).toBeLessThanOrEqual(2)
     } finally {
       await closeApp(handle)
     }

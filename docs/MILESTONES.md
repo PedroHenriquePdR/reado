@@ -380,6 +380,18 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
+## v0.22.0 — Espelhamento medido 3 🚧
+
+Em andamento na branch `release/v0.22.0`. Publicações autorizadas pelo mantenedor.
+
+- [x] Testes da cadeia de migrações com limite explícito (E98)
+- [x] Calendário em semana com horas (E99)
+- [ ] Personalizar a Adição rápida
+- [ ] Fuso horário nas Configurações
+- [ ] Rodada de comportamento
+- [ ] Falha intermitente do teste de etiqueta
+- [ ] Release: screenshots, notas, tag e publicação
+
 ## v0.21.0 — Espelhamento medido 2 🚧
 
 Pronta para publicar na branch `release/v0.21.0`, autorizada pelo mantenedor. Sem migração (esquema 22).

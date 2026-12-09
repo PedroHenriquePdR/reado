@@ -362,3 +362,149 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/*
+ * Plan E99: the week as the original's calendar layout: the month in bold
+ * and the year, a 64 gutter, "O dia todo" for tasks without a time, an hour
+ * every 68 with 12px #666 labels, timed tasks placed by their time.
+ */
+.titleYear {
+  font-weight: 400;
+}
+
+.gridBoxWeek .weekdays,
+.gridBoxWeek .rowWeek {
+  position: relative;
+  padding-left: 64px;
+}
+
+.allDayLabel {
+  position: absolute;
+  top: 4px;
+  left: 2px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.timeGrid {
+  max-height: calc(100vh - 300px);
+  min-height: 240px;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+}
+
+.timeGridInner {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px repeat(7, minmax(0, 1fr));
+}
+
+.gutter {
+  position: relative;
+}
+
+.hourLabel {
+  position: absolute;
+  right: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  transform: translateY(-8px);
+}
+
+.hourColumn {
+  position: relative;
+  border-left: 1px solid var(--border-subtle);
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 67px, var(--border-subtle) 67px, var(--border-subtle) 68px);
+  cursor: pointer;
+}
+
+.timedTask {
+  position: absolute;
+  right: 4px;
+  left: 2px;
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 2px 6px;
+  border: 0;
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.timedTitle {
+  overflow: hidden;
+  max-width: 100%;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timedTime {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.nowLine {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--sidebar-add-task);
+  pointer-events: none;
+}
+
+/* "O dia todo" is a short row, the hours take the rest; thin scrollbar, mirrored above so the columns line up (plan E99). */
+.gridBoxWeek .rowWeek {
+  min-height: 44px;
+  padding-right: 8px;
+}
+
+.gridBoxWeek .weekdays {
+  padding-right: 8px;
+}
+
+.timeGrid {
+  max-height: calc(100vh - 330px);
+}
+
+.timeGrid::-webkit-scrollbar {
+  width: 8px;
+}
+
+.timeGrid::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: var(--border);
+}
+
+.timedSlot {
+  position: absolute;
+  right: 4px;
+  left: 2px;
+}
+
+.timedSlot > * {
+  width: 100%;
+}
+
+.gridColumn {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.gridColumn > .gridBoxWeek {
+  flex: none;
+}
+
+.gridColumn > .timeGrid {
+  border-left: 1px solid var(--border);
+}

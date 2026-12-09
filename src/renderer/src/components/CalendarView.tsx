@@ -43,7 +43,8 @@ const MODE_KEY = 'reado.calendarMode'
 const FUTURE_KEY = 'reado.calendarFuture'
 
 function storedMode(): CalendarMode {
-  return globalThis.localStorage?.getItem(MODE_KEY) === 'week' ? 'week' : 'month'
+  // The week with its hours first, as the original's calendar layout (plan E99).
+  return globalThis.localStorage?.getItem(MODE_KEY) === 'month' ? 'month' : 'week'
 }
 
 /** "4 de dezembro", for labels read aloud. */
@@ -117,10 +118,11 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
   const days = weeks.flat()
   const first = days[0]
   const last = days[days.length - 1]
-  const title =
-    mode === 'week'
-      ? weekTitle(first, last)
-      : capitalize(new Intl.DateTimeFormat(intlLocale(), { month: 'long', year: 'numeric' }).format(anchorDate))
+  // As the original (plan E99): the month in bold and the year, also for a week.
+  const titleDate = mode === 'week' ? parseDateKey(first) : anchorDate
+  const titleMonth = new Intl.DateTimeFormat(intlLocale(), { month: 'long' }).format(titleDate)
+  const titleYear = String(titleDate.getFullYear())
+  const title = `${titleMonth} ${titleYear}`
 
   // Next occurrences of recurring tasks in the days shown (plan E23h).
   const future = useMemo(() => {
@@ -180,7 +182,7 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
     >
       <div className={styles.toolbar}>
         <div className={styles.monthTitle} aria-live="polite">
-          {title}
+          <strong>{titleMonth}</strong> <span className={styles.titleYear}>{titleYear}</span>
         </div>
         <div className={styles.nav}>
           <label className={styles.futureToggle}>
@@ -248,6 +250,7 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
         }}
       >
         <div className={styles.body}>
+          <div className={styles.gridColumn}>
           <div
             ref={gridRef}
             role="grid"
@@ -264,11 +267,17 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
             </div>
             {weeks.map((week) => (
               <div key={week[0]} role="row" className={clsx(styles.row, mode === 'week' && styles.rowWeek)}>
+                {mode === 'week' ? (
+                  <span className={styles.allDayLabel} aria-hidden="true">
+                    {t('calendar.allDay')}
+                  </span>
+                ) : null}
                 {week.map((key) => (
                   <CalendarDay
                     key={key}
                     dayKey={key}
-                    tasks={tasksByDay.get(key) ?? []}
+                    // In the week, timed tasks go to the hours below (plan E99).
+                    tasks={(tasksByDay.get(key) ?? []).filter((task) => mode !== 'week' || !task.dueDatetime)}
                     future={future.get(key) ?? []}
                     inMonth={mode === 'week' || parseDateKey(key).getMonth() === anchorDate.getMonth()}
                     isToday={key === todayKey}
@@ -305,23 +314,16 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
               </div>
             ))}
           </div>
+          {/* Outside the grid role, which takes only rows (plan E99). */}
+          {mode === 'week' ? (
+            <TimeGrid days={weeks[0]} tasksByDay={tasksByDay} now={now} todayKey={todayKey} timeFormat={timeFormat} />
+          ) : null}
+          </div>
           <NoDateBar tasks={undated} timeFormat={timeFormat} />
         </div>
       </DndContext>
     </div>
   )
-}
-
-function capitalize(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1)
-}
-
-/** "30 nov – 6 dez 2026". */
-function weekTitle(first: string, last: string): string {
-  const short = new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short' })
-  const clean = (date: Date): string => short.format(date).replace(' de ', ' ').replace('.', '')
-  const end = parseDateKey(last)
-  return `${clean(parseDateKey(first))} – ${clean(end)} ${end.getFullYear()}`
 }
 
 /**
@@ -458,7 +460,18 @@ function CalendarDay({
  * with a time is a block as tall as its duration, with its range; dragging
  * the bottom edge changes the duration (plan E43d).
  */
-function CalendarChip({ task, timeFormat, week = false }: { task: Task; timeFormat: '12' | '24'; week?: boolean }): React.JSX.Element {
+function CalendarChip({
+  task,
+  timeFormat,
+  week = false,
+  pxPerMinute
+}: {
+  task: Task
+  timeFormat: '12' | '24'
+  week?: boolean
+  /** In the week's hours (plan E99): the block is as tall as its duration at this scale. */
+  pxPerMinute?: number
+}): React.JSX.Element {
   const t = useT()
   const openTask = useAppStore((state) => state.openTask)
   const updateTask = useAppStore((state) => state.updateTask)
@@ -474,11 +487,12 @@ function CalendarChip({ task, timeFormat, week = false }: { task: Task; timeForm
     const base = minutes ?? 30
     const handle = event.currentTarget
     handle.setPointerCapture(event.pointerId)
-    const move = (moveEvent: PointerEvent): void => setPreview(resizedDuration(base, moveEvent.clientY - startY))
+    const scale = pxPerMinute ?? 1
+    const move = (moveEvent: PointerEvent): void => setPreview(resizedDuration(base, (moveEvent.clientY - startY) / scale))
     const up = (upEvent: PointerEvent): void => {
       handle.removeEventListener('pointermove', move)
       handle.removeEventListener('pointerup', up)
-      const next = resizedDuration(base, upEvent.clientY - startY)
+      const next = resizedDuration(base, (upEvent.clientY - startY) / scale)
       setPreview(null)
       if (next !== minutes) void updateTask({ id: task.id, durationAmount: next, durationUnit: 'minute' })
     }
@@ -498,7 +512,7 @@ function CalendarChip({ task, timeFormat, week = false }: { task: Task; timeForm
       className={clsx(styles.taskChip, isDragging && styles.chipDragging, block && styles.taskBlock)}
       style={{
         ...(transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : {}),
-        ...(block ? { height: weekBlockHeight(shown) } : {})
+        ...(block ? { height: pxPerMinute ? Math.max(shown ?? 30, 30) * pxPerMinute : weekBlockHeight(shown) } : {})
       }}
       onClick={() => openTask(task.id)}
       title={content}
@@ -523,5 +537,81 @@ function CalendarChip({ task, timeFormat, week = false }: { task: Task; timeForm
         />
       ) : null}
     </button>
+  )
+}
+
+/** One hour's height in the week, as measured on the original (plan E99). */
+const HOUR_HEIGHT = 68
+
+/**
+ * The week's hours, as the original's calendar layout (plan E99): a 64 wide
+ * gutter with the hours, a line per hour, the timed tasks placed by their
+ * time and duration (at least half an hour), a line at the current time;
+ * it opens scrolled to the hour before now. A click on an hour adds a task
+ * on that day.
+ */
+function TimeGrid({
+  days,
+  tasksByDay,
+  now,
+  todayKey,
+  timeFormat
+}: {
+  days: string[]
+  tasksByDay: Map<string, Task[]>
+  now: Date
+  todayKey: string
+  timeFormat: '12' | '24'
+}): React.JSX.Element {
+  const t = useT()
+  const openQuickAdd = useAppStore((state) => state.openQuickAdd)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const box = scrollRef.current
+    if (box) box.scrollTop = Math.max(0, now.getHours() - 1) * HOUR_HEIGHT
+    // Only when it opens: later ticks of the clock leave the scroll alone.
+  }, [])
+  const hours = Array.from({ length: 24 }, (_, hour) => hour)
+  const label = (hour: number): string => formatClock(new Date(2000, 0, 1, hour, 0), timeFormat)
+  const nowTop = (now.getHours() + now.getMinutes() / 60) * HOUR_HEIGHT
+  return (
+    // Focusable, so the keyboard can scroll the hours (axe: scrollable-region-focusable).
+    <div ref={scrollRef} className={styles.timeGrid} data-time-grid="" tabIndex={0} role="region" aria-label={t('calendar.hours')}>
+      <div className={styles.timeGridInner} style={{ height: 24 * HOUR_HEIGHT }}>
+        <div className={styles.gutter} aria-hidden="true">
+          {hours.map((hour) => (
+            <span key={hour} className={styles.hourLabel} style={{ top: hour * HOUR_HEIGHT }}>
+              {hour === 0 ? '' : label(hour)}
+            </span>
+          ))}
+        </div>
+        {days.map((key) => {
+          const timed = (tasksByDay.get(key) ?? []).filter((task) => task.dueDatetime)
+          return (
+            <div
+              key={key}
+              className={styles.hourColumn}
+              data-hour-day={key}
+              onClick={(event) => {
+                if (event.target === event.currentTarget) openQuickAdd({ dueDate: key })
+              }}
+            >
+              {timed.map((task) => {
+                const start = new Date(task.dueDatetime as string)
+                const top = (start.getHours() + start.getMinutes() / 60) * HOUR_HEIGHT
+                return (
+                  <div key={task.id} className={styles.timedSlot} style={{ top }}>
+                    <TaskMenuArea task={task}>
+                      <CalendarChip task={task} timeFormat={timeFormat} week pxPerMinute={HOUR_HEIGHT / 60} />
+                    </TaskMenuArea>
+                  </div>
+                )
+              })}
+              {key === todayKey ? <span className={styles.nowLine} style={{ top: nowTop }} aria-hidden="true" /> : null}
+            </div>
+          )
+        })}
+      </div>
+    </div>
   )
 }

@@ -2811,4 +2811,24 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Bateria:** 4.015 de unidade e desempenho verdes; E2E 132 de 133. A mensagem do commit do E98 diz "133/133" por engano meu.
     - "editar e reordenar etiqueta vinculada…" falhou uma vez: o chip "@etiqueta-vinculo-2" não apareceu na linha em 10 s. A bateria rodou junto com o download da publicação da v0.21.0.
     - Sozinho, o teste passou 3 de 3. A causa não foi comprovada; fica registrada como falha intermitente.
-- [ ] Próximo: a v0.22.0, continuando as diferenças restantes. M7 (Pedro).
+- [x] Pedido do Pedro para a v0.22.0 ("pode seguir nessa ordem"), com as publicações autorizadas: (1) layout Calendário medido; (2) "Personalizar a Adição rápida"; (3) fuso horário; (4) rodada de comportamento; (5) a falha intermitente do teste de etiqueta.
+- [x] Testes e sondas passam a rodar numa tela virtual, a pedido do Pedro, que instalou o Xvfb: `env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a …`. Sem as duas variáveis, o Electron 45 não escolhe o Wayland; o Pedro confirmou que as janelas não aparecem mais.
+- [x] E99, commit `feat: calendário em semana com horas, como no Todoist (E99)`. Item 1, autorizado pelo "pode seguir nessa ordem".
+  - **Conferência no original:**
+    - o projeto "Programação" foi trocado para Calendário e devolvido a Lista na mesma sessão; o "Mostrar" voltou sem contagem. Fotos e dados apagados;
+    - o calendário de projeto abre como **semana com grade de horas**: coluna de horas de 64 px com rótulos em 12 px `#666`, uma hora a cada 68 px, linha "O dia todo", hoje numa pílula vermelha, "dezembro 2026" (mês em negrito), "‹ Hoje ›" e "Sem data"; a grade abre rolada até perto da hora atual.
+  - **Antes, no ReaDo:** o calendário abria no mês, e a semana era só uma linha de células.
+  - **Agora:**
+    - a semana é o padrão;
+    - a linha "O dia todo" mostra só as tarefas sem hora;
+    - a grade de horas (`TimeGrid`) põe as tarefas com hora no horário e com a duração, reaproveitando o bloco do E43 (intervalo e borda de redimensionar, na escala de 68 px/h);
+    - uma linha marca a hora atual; ao abrir, a grade rola até a hora anterior;
+    - o título é o mês em negrito e o ano.
+    O mês continua disponível em "Mês".
+  - **Acessibilidade:** a grade de horas é uma região com foco (axe: `scrollable-region-focusable`) e fica fora do `role="grid"` (axe: `aria-required-children`).
+  - **Testes:**
+    - 1 E2E novo (semana por padrão, "O dia todo", rolagem até a hora anterior);
+    - E23a e E41e passam a escolher "Mês";
+    - o E43 rola até o bloco antes de arrastar a borda.
+  - **Bateria** (testes de interface na tela virtual): 4.015 de unidade, 134 de 134 E2E e desempenho verdes.
+- [ ] Próximo: o item 2, "Personalizar a Adição rápida". M7 (Pedro).

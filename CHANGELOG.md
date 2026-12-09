@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Calendário em semana com horas, como no Todoist (E99)
+
+- **Abre na semana com as horas:**
+  - "O dia todo" no alto, para as tarefas sem hora;
+  - as tarefas com hora aparecem no horário e com a duração, e a borda de baixo muda a duração;
+  - uma linha marca a hora atual, e o calendário abre perto dela.
+- **Mês:** continua disponível em "Mês".
+
 ### Testes da cadeia de migrações com limite explícito (E98)
 
 - Os dois testes que rodam todas as migrações ganham um limite de 30 s. No runner de Windows do CI eles passavam de 5 s.
