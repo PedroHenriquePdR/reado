@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Comentários com as regras do Todoist (E97)
+
+- **Comentários:** o autor, o horário e o texto têm as fontes do Todoist, com uma linha entre um comentário e outro.
+
 ### Seletor de data com as regras do Todoist (E96)
 
 - **Calendário do seletor de data:** os dias aparecem em círculos de 24 px, como no Todoist.

@@ -2797,4 +2797,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Antes, no ReaDo:** dias em quadrados arredondados de 30 px (raio 6), em 12,5 px; dias da semana em 10,5 px.
   - **Limite:** o CSS do layout Calendário só é carregado quando a tela é aberta, então lê-lo exigiria trocar a visualização na conta. O Pedro preferiu não trocar.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
-- [ ] Próximo (v0.21.0): comentários pelas regras do original. M7 (Pedro).
+- [x] E97, commit `feat: comentários com as regras do Todoist (E97)`, lido pelo DevTools.
+  - **Regras do original** (`note_*`): autor em 14/700 `#202020`, horário em 11 px `#666`, cada comentário com padding de 12 px e uma linha `#eee` entre eles.
+    - Algumas regras de `note_*` parecem servir a outros contextos, como impressão. Só usei o que é comum a elas.
+  - **Antes, no ReaDo:** autor em 12/500 `#4d4d4d`, horário em 10,5 px, texto em 12,5 px e 11 px entre comentários, sem linha.
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+- [ ] Próximo: a release v0.21.0 (E94 a E97), só com o OK do Pedro. M7 (Pedro).

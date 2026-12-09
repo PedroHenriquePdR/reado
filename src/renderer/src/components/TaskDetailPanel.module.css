@@ -1477,3 +1477,33 @@ textarea.description {
   padding-left: 0;
   padding-right: 0;
 }
+
+/*
+ * Plan E97: comments as read from the original's stylesheets: the author
+ * 14/700 #202020, the time 11px #666, the text 14px, each comment 12 high
+ * padded with a #eee line between them.
+ */
+.commentList {
+  gap: 0;
+}
+
+.comment {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.commentAuthor {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.commentMeta {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.commentText {
+  color: var(--text);
+  font-size: 14px;
+}
