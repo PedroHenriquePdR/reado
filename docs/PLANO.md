@@ -2760,3 +2760,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   3. ~~publicar a v0.20.0~~: feito, ver abaixo.
   M7 (Pedro).
 - [x] Release v0.20.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E91 a E93. Sem migração (esquema 22). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.20.0 checksums` na branch `release/v0.21.0`.
+- [x] Decisão do Pedro sobre o quadro: "Esperar o REA". Sem trocar a visualização na conta; a estrutura do quadro vai ser lida no código com o REA, depois que ele reiniciar o Claude Code.
+- [ ] Próximo (v0.21.0): com o REA ativo, ler o quadro no código do Todoist e ajustar o ReaDo. M7 (Pedro).
