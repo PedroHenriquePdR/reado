@@ -36,7 +36,8 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.18.0 | Espelhamento contínuo 2 | ✅ Publicada em 08/12/2026 |
 | v0.19.0 | Espelhamento contínuo 3 | ✅ Publicada em 08/12/2026 |
 | v0.20.0 | Espelhamento medido | ✅ Publicada em 08/12/2026 |
-| v0.21.0 | Espelhamento medido 2 | 🚧 Em andamento |
+| v0.21.0 | Espelhamento medido 2 | ✅ Publicada em 09/12/2026 |
+| v0.22.0 | Espelhamento medido 3 | 🚧 Em andamento |
 
 ## M1 — Fundação ✅
 
@@ -392,15 +393,15 @@ Em andamento na branch `release/v0.22.0`. Publicações autorizadas pelo mantene
 - [ ] Falha intermitente do teste de etiqueta
 - [ ] Release: screenshots, notas, tag e publicação
 
-## v0.21.0 — Espelhamento medido 2 🚧
+## v0.21.0 — Espelhamento medido 2 ✅
 
-Pronta para publicar na branch `release/v0.21.0`, autorizada pelo mantenedor. Sem migração (esquema 22).
+Publicada em 09/12/2026, a pedido do mantenedor. Sem migração (esquema 22).
 
 - [x] Quadro com as regras do Todoist (E94)
 - [x] Busca com as regras do Todoist (E95)
 - [x] Seletor de data com as regras do Todoist (E96)
 - [x] Comentários com as regras do Todoist (E97)
-- [ ] Release: screenshots, notas, tag e publicação (só com OK)
+- [x] Release: screenshots, notas, tag e publicação
 
 ## v0.20.0 — Espelhamento medido ✅
 
