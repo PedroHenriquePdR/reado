@@ -2808,5 +2808,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Falha:** o build da `main` depois da v0.20.0 falhou no Windows porque "copia o banco antes de migrar uma versão antiga" passou do limite de 5 s (5,6 s). Esse teste e "a migração v10 preenche…" já tinham estourado no CI da v0.19.0.
   - **Causa:** os dois testes rodam a cadeia inteira de migrações, que cresceu (a v21 reconstrói uma tabela), e no runner do Windows ficam perto de 5 s. O app não tem defeito.
   - **Correção:** os dois testes ganham um limite explícito de 30 s (`MIGRATION_CHAIN_TIMEOUT`).
-  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+  - **Bateria:** 4.015 de unidade e desempenho verdes; E2E 132 de 133. A mensagem do commit do E98 diz "133/133" por engano meu.
+    - "editar e reordenar etiqueta vinculada…" falhou uma vez: o chip "@etiqueta-vinculo-2" não apareceu na linha em 10 s. A bateria rodou junto com o download da publicação da v0.21.0.
+    - Sozinho, o teste passou 3 de 3. A causa não foi comprovada; fica registrada como falha intermitente.
 - [ ] Próximo: a v0.22.0, continuando as diferenças restantes. M7 (Pedro).
