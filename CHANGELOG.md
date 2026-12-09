@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.21.0] — 2026-12-08
+
 ### Comentários com as regras do Todoist (E97)
 
 - **Comentários:** o autor, o horário e o texto têm as fontes do Todoist, com uma linha entre um comentário e outro.

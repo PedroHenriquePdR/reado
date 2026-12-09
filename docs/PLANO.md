@@ -2802,4 +2802,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - Algumas regras de `note_*` parecem servir a outros contextos, como impressão. Só usei o que é comum a elas.
   - **Antes, no ReaDo:** autor em 12/500 `#4d4d4d`, horário em 10,5 px, texto em 12,5 px e 11 px entre comentários, sem linha.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
-- [ ] Próximo: a release v0.21.0 (E94 a E97), só com o OK do Pedro. M7 (Pedro).
+- [x] Preparo da release v0.21.0, autorizada pelo Pedro ("Pode publicar"): versão 0.21.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
+- [ ] Próximo: publicar a v0.21.0; M7 (Pedro).
