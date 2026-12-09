@@ -4,6 +4,25 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.21.0] — 2026-12-08
+
+### Comentários com as regras do Todoist (E97)
+
+- **Comentários:** o autor, o horário e o texto têm as fontes do Todoist, com uma linha entre um comentário e outro.
+
+### Seletor de data com as regras do Todoist (E96)
+
+- **Calendário do seletor de data:** os dias aparecem em círculos de 24 px, como no Todoist.
+
+### Busca com as regras do Todoist (E95)
+
+- **Busca:** as linhas de resultado têm a altura, o recuo e as fontes do Todoist.
+
+### Quadro com as regras do Todoist (E94)
+
+- **Quadro:** colunas, cartões, cabeçalhos e "Adicionar seção" têm as medidas, as bordas e as sombras do Todoist.
+- **Título da visão:** não fica mais cortado no quadro, no calendário e na tabela.
+
 ## [0.20.0] — 2026-12-08
 
 ### Configurações com as medidas do Todoist (E93)

@@ -864,3 +864,8 @@
   color: var(--sidebar-add-task);
   font-size: 13px;
 }
+
+/* Board, calendar and table (plan E94): their scroller clips a title pulled up, so it keeps its own top margin. */
+.scroll > .viewTitle {
+  margin-top: 8px;
+}
