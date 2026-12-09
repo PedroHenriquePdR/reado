@@ -2831,4 +2831,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - E23a e E41e passam a escolher "Mês";
     - o E43 rola até o bloco antes de arrastar a borda.
   - **Bateria** (testes de interface na tela virtual): 4.015 de unidade, 134 de 134 E2E e desempenho verdes.
-- [ ] Próximo: o item 2, "Personalizar a Adição rápida". M7 (Pedro).
+- [x] Preparo da release v0.22.0 (E98 e E99), autorizada pelo Pedro: versão 0.22.0, notas, README, MILESTONES, matriz e screenshots (gerados na tela virtual). Sem migração (esquema 22).
+- [ ] Próximo: publicar a v0.22.0; depois, o item 2, "Personalizar a Adição rápida". M7 (Pedro).
