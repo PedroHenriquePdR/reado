@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Busca com as regras do Todoist (E95)
+
+- **Busca:** as linhas de resultado têm a altura, o recuo e as fontes do Todoist.
+
 ### Quadro com as regras do Todoist (E94)
 
 - **Quadro:** colunas, cartões, cabeçalhos e "Adicionar seção" têm as medidas, as bordas e as sombras do Todoist.

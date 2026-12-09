@@ -2779,4 +2779,14 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Depois:** medido no ReaDo, coluna de 286 px, 8 px entre colunas, cartão de 260 px com padding e raio de 10 px, a borda e a sombra do original, cabeçalho de 44 px. No tema escuro, as bordas usam as variáveis do tema.
   - **Corrigido junto:** o título da visão subia e ficava cortado no quadro, no calendário e na tabela (regressão do E88); nesses layouts, ele mantém a margem de cima.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
-- [ ] Próximo (v0.21.0): continuar lendo as regras de CSS do original pelo DevTools nas telas restantes (busca, comentários, calendário) e conferir com o REA o que ele cobrir. M7 (Pedro).
+- [x] E95, commit `feat: busca com as regras do Todoist (E95)`, lida pelo DevTools sem digitar nada na conta.
+  - **Regras do original** (`quick_find__*` e `command_menu_overlay`):
+    - linha de 42 px (35 px com descrição);
+    - ícone numa caixa de 24 px, a 10 px da borda, e o texto 53 px depois dela;
+    - descrição em 12 px `#666`, subindo 5 px;
+    - lado direito com no máximo 35% e margem de 6 px; ícone do projeto em 16 px;
+    - fundo transparente, que já batia desde o E80.
+  - **Antes, no ReaDo:** linha de 46 px, ícone de 20 px, título em 13,5 px e descrição em 11,5 px.
+  - **Depois:** medido no ReaDo, linha de 42 px com o texto a 53 px, título em 14 px e descrição em 12 px `#666`.
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+- [ ] Próximo (v0.21.0): comentários e calendário pelas regras do original. M7 (Pedro).

@@ -209,3 +209,33 @@
   background: var(--bg-hover);
   color: var(--text);
 }
+
+/*
+ * Plan E95: Quick Find rows as read from the original's stylesheets: 42 high,
+ * a 24 icon box 10 from the edge, the text 53 from it in 14px, the
+ * description 12px #666 pulled up, the right side at most 35% with a 6 margin.
+ */
+.result {
+  min-height: 42px;
+  gap: 19px;
+  padding: 0 6px 0 10px;
+}
+
+.resultIcon {
+  width: 24px;
+  justify-content: center;
+}
+
+.resultTitle {
+  font-size: 14px;
+}
+
+.resultSubtitle {
+  margin-top: -3px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.location {
+  max-width: 35%;
+}

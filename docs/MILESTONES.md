@@ -385,7 +385,8 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 Em andamento na branch `release/v0.21.0`.
 
 - [x] Quadro com as regras do Todoist (E94)
-- [ ] Busca, comentários e calendário pelas regras do original
+- [x] Busca com as regras do Todoist (E95)
+- [ ] Comentários e calendário pelas regras do original
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
 ## v0.20.0 — Espelhamento medido ✅
