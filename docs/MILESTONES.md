@@ -386,7 +386,8 @@ Em andamento na branch `release/v0.21.0`.
 
 - [x] Quadro com as regras do Todoist (E94)
 - [x] Busca com as regras do Todoist (E95)
-- [ ] Comentários e calendário pelas regras do original
+- [x] Seletor de data com as regras do Todoist (E96)
+- [ ] Comentários pelas regras do original
 - [ ] Release: screenshots, notas, tag e publicação (só com OK)
 
 ## v0.20.0 — Espelhamento medido ✅

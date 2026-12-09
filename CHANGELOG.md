@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Seletor de data com as regras do Todoist (E96)
+
+- **Calendário do seletor de data:** os dias aparecem em círculos de 24 px, como no Todoist.
+
 ### Busca com as regras do Todoist (E95)
 
 - **Busca:** as linhas de resultado têm a altura, o recuo e as fontes do Todoist.

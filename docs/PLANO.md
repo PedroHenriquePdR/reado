@@ -2789,4 +2789,12 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Antes, no ReaDo:** linha de 46 px, ícone de 20 px, título em 13,5 px e descrição em 11,5 px.
   - **Depois:** medido no ReaDo, linha de 42 px com o texto a 53 px, título em 14 px e descrição em 12 px `#666`.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
-- [ ] Próximo (v0.21.0): comentários e calendário pelas regras do original. M7 (Pedro).
+- [x] E96, commit `feat: seletor de data com as regras do Todoist (E96)`, lido pelo DevTools.
+  - **Regras do original** (`calendar__*`):
+    - dias da semana em 12 px cinza, com linha de 16 px;
+    - dias em círculos de 24 px, com 4 px entre as semanas e 10 px nas laterais;
+    - dia escolhido em negrito no círculo vermelho; hover em `#f1f1f1`; hoje em vermelho e negrito.
+  - **Antes, no ReaDo:** dias em quadrados arredondados de 30 px (raio 6), em 12,5 px; dias da semana em 10,5 px.
+  - **Limite:** o CSS do layout Calendário só é carregado quando a tela é aberta, então lê-lo exigiria trocar a visualização na conta. O Pedro preferiu não trocar.
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+- [ ] Próximo (v0.21.0): comentários pelas regras do original. M7 (Pedro).

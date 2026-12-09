@@ -191,3 +191,42 @@
 .repeatButton:hover {
   background: var(--bg-hover);
 }
+
+/*
+ * Plan E96: the date picker's month as read from the original's stylesheets:
+ * weekdays 12px gray on 16 lines, days as 24 circles on 24 lines, 4 between
+ * weeks and 10 on the sides, the chosen one bold on the red circle, hover
+ * #f1f1f1, today red and bold.
+ */
+.grid {
+  row-gap: 4px;
+  column-gap: 0;
+  padding: 0 10px;
+}
+
+.weekday {
+  color: #808080;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.day {
+  width: 24px;
+  height: 24px;
+  justify-self: center;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 24px;
+}
+
+.day:hover {
+  background: #f1f1f1;
+}
+
+html[data-theme='dark'] .day:hover {
+  background: var(--bg-hover);
+}
+
+.day[aria-pressed='true'] {
+  font-weight: 700;
+}
