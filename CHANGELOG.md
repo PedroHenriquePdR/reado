@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Quadro com as regras do Todoist (E94)
+
+- **Quadro:** colunas, cartões, cabeçalhos e "Adicionar seção" têm as medidas, as bordas e as sombras do Todoist.
+- **Título da visão:** não fica mais cortado no quadro, no calendário e na tabela.
+
 ## [0.20.0] — 2026-12-08
 
 ### Configurações com as medidas do Todoist (E93)

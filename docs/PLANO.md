@@ -2761,4 +2761,22 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   M7 (Pedro).
 - [x] Release v0.20.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E91 a E93. Sem migração (esquema 22). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.20.0 checksums` na branch `release/v0.21.0`.
 - [x] Decisão do Pedro sobre o quadro: "Esperar o REA". Sem trocar a visualização na conta; a estrutura do quadro vai ser lida no código com o REA, depois que ele reiniciar o Claude Code.
-- [ ] Próximo (v0.21.0): com o REA ativo, ler o quadro no código do Todoist e ajustar o ReaDo. M7 (Pedro).
+- [x] Nova meta do Pedro: seguir com o REA, inspecionando pelo DevTools e pelo DOM, até o ReaDo ficar semelhante em layout e funcionalidades, fora o que depende da rede.
+- [x] E94, commit `feat: quadro com as regras do Todoist (E94)`, lido sem trocar a visualização na conta.
+  - **REA:**
+    - `list_browser_targets` achou a página do Todoist (`app.todoist.com/app/today`) na porta de depuração de uma cópia do perfil;
+    - `analyze_web_bundle` cobriu só os 5 scripts carregados depois que ele se conectou (2.175 nós). O código do quadro, carregado antes, ficou fora, e o próprio REA registra esse limite de cobertura.
+  - **DevTools:** as regras CSS do quadro foram lidas nas folhas de estilo já carregadas, que existem mesmo com outra tela aberta, e as variáveis no elemento raiz.
+    - colunas de 286 px (cartão de 260 px, lista com padding de 10 px à esquerda e 14 px à direita, borda de 1 px), 8 px entre colunas;
+    - cabeçalho de 44 px, título em 14/22, contagem em 13 px cinza;
+    - cartão com padding 10, raio 10, borda `rgba(0,0,0,.12)`, sombra `0 2px 4px rgba(0,0,0,.04)` e 10 px entre os cartões; conteúdo em 14/19, no máximo 3 linhas;
+    - no hover, borda `.2` e sombra `0 2px 8px rgba(0,0,0,.1)`;
+    - "Adicionar seção" com 260 px de largura e 44 px de altura mínima.
+  - **Antes, no ReaDo:**
+    - 14 px entre colunas;
+    - cabeçalho de 30 px, título em 12,5 px, contagem em 11 px;
+    - cartão com raio 7, padding 9/10/8 e borda da cor do tema; 6 px entre os cartões.
+  - **Depois:** medido no ReaDo, coluna de 286 px, 8 px entre colunas, cartão de 260 px com padding e raio de 10 px, a borda e a sombra do original, cabeçalho de 44 px. No tema escuro, as bordas usam as variáveis do tema.
+  - **Corrigido junto:** o título da visão subia e ficava cortado no quadro, no calendário e na tabela (regressão do E88); nesses layouts, ele mantém a margem de cima.
+  - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
+- [ ] Próximo (v0.21.0): continuar lendo as regras de CSS do original pelo DevTools nas telas restantes (busca, comentários, calendário) e conferir com o REA o que ele cobrir. M7 (Pedro).

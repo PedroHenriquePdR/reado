@@ -306,3 +306,79 @@
 .addSectionButton:hover {
   color: var(--text);
 }
+
+/*
+ * Plan E94: the board as read from the original's stylesheets over DevTools:
+ * columns 286 wide 8 apart (the list padded 10 left, 14 right), a 44 high
+ * header with the title 14/22 and the count 13px gray, cards 260 wide with
+ * 10 padding, a 10 radius, a rgba(0,0,0,.12) border, a 0 2px 4px .04 shadow
+ * and 10 between them, the content 14/19 up to 3 lines; on hover the border
+ * .2 and a 0 2px 8px .1 shadow.
+ */
+.board {
+  gap: 8px;
+}
+
+.column {
+  padding: 0 14px 9px 10px;
+  border-radius: 10px;
+}
+
+.columnHeader {
+  height: 44px;
+  padding: 0;
+}
+
+.columnTitle {
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.columnCount {
+  color: #808080;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.cards {
+  gap: 10px;
+}
+
+.card {
+  padding: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 10px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+
+.card:hover {
+  border-color: rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme='dark'] .card {
+  border-color: var(--border);
+}
+
+html[data-theme='dark'] .card:hover {
+  border-color: var(--border-strong, var(--text-faint));
+}
+
+.cardContent {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 14px;
+  line-height: 19px;
+}
+
+/* "Adicionar seção" as the original's: 260 wide, at least 44 high (plan E94). */
+.addSectionColumn {
+  width: 260px;
+  min-width: 260px;
+}
+
+.addSectionButton {
+  min-height: 44px;
+}
