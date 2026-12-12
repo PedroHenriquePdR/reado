@@ -860,8 +860,8 @@ do E99 antes de a v0.22.0 sair (C7).
 
 ### R22 — Publicação da v0.22.0 (autorizada)
 
-- [ ] **Passo 0 (portão):** U3, "Vale a autorização já dada".
-- [ ] **Passo 1: data (C9).**
+- [x] **Passo 0 (portão):** U3, "Vale a autorização já dada".
+- [x] **Passo 1: data (C9).**
   - No `CHANGELOG.md`, `## [0.22.0] — 2026-12-09` passa a ter a data de hoje no
     fuso de São Paulo (AAAA-MM-DD).
   - No `docs/MILESTONES.md`:
@@ -875,7 +875,7 @@ do E99 antes de a v0.22.0 sair (C7).
   - Na matriz manual, a linha da v0.22.0 ganha "arrastar uma tarefa com hora para
     outro dia na semana".
   - Commit `chore: data de publicação da v0.22.0`.
-- [ ] **Passo 2: enviar e esperar o CI.**
+- [x] **Passo 2: enviar e esperar o CI.**
   - Faça a conferência de privacidade (Restrições globais) e
     `git push origin release/v0.22.0`.
   - Inclua o E100 e o E100b no corpo do PR:
@@ -890,16 +890,16 @@ do E99 antes de a v0.22.0 sair (C7).
       intermitentes: `gh run rerun <id> --failed` uma vez;
     - outra falha, ou a segunda tentativa também falhou: PARE, diagnostique e relate
       ao mantenedor com a correção proposta.
-- [ ] **Passo 3: mesclar.**
+- [x] **Passo 3: mesclar.**
   `gh pr merge 24 --merge --match-head-commit "$(git rev-parse HEAD)"`.
-- [ ] **Passo 4: tag.**
+- [x] **Passo 4: tag.**
   - `git status --short` vazio: com o plano modificado, o git recusa a troca
     ("Your local changes to the following files would be overwritten by checkout").
     Por isso as caixas do R22 são marcadas só depois deste passo;
   - `git fetch origin && git switch main && git pull --ff-only`;
   - `git log -1 --format=%s` deve começar com "Merge pull request #24";
   - `git tag -a v0.22.0 -m "ReaDo v0.22.0" && git push origin v0.22.0`.
-- [ ] **Passo 5: esperar o Build da tag (C10).** Consulte a cada 60 s, em chamadas
+- [x] **Passo 5: esperar o Build da tag (C10).** Consulte a cada 60 s, em chamadas
   de menos de 9 min:
   ```bash
   gh run list --workflow build.yml --branch v0.22.0 --limit 1 --json databaseId,status,conclusion --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion)"'
@@ -908,13 +908,13 @@ do E99 antes de a v0.22.0 sair (C7).
   - **Falha no macOS por binding opcional não baixado**
     (`docs/DESENVOLVIMENTO.md:128-129`): `gh run rerun <id> --failed` uma vez.
   - **Outra falha:** PARE e relate.
-- [ ] **Passo 6: publicar.**
+- [x] **Passo 6: publicar.**
   - `scripts/publish-release.sh 0.22.0 --dry-run` lista os 11 arquivos e o
     SHA256SUMS;
   - `scripts/publish-release.sh 0.22.0`, em segundo plano. A penúltima linha traz
     `draft=false pre=false assets=12`, e a última, "Copiado para
     docs/SHA256SUMS-v0.22.0.txt…".
-- [ ] **Passo 7: conferir.**
+- [x] **Passo 7: conferir.**
   - `D=$(mktemp -d) && gh release download v0.22.0 -D "$D" && (cd "$D" && sha256sum -c SHA256SUMS-v0.22.0.txt)`
     dá 11 linhas `OK`;
   - `cmp "$D/SHA256SUMS-v0.22.0.txt" docs/SHA256SUMS-v0.22.0.txt` não imprime nada;
@@ -930,7 +930,7 @@ do E99 antes de a v0.22.0 sair (C7).
 Sem commit nosso. Depois do R22, porque a `main` já tem as correções do E42e e do
 E59, que derrubariam esses PRs.
 
-- [ ] **Passo 1: #12 (actions/setup-node 6→7).**
+- [x] **Passo 1: #12 (actions/setup-node 6→7).**
   - Anote o `headRefOid` atual (`gh pr view 12 --json headRefOid --jq .headRefOid`;
     em 11/12 era `556967a74a6b60fc94f851c3e824d92bcc45f4db`).
   - `gh pr comment 12 --body "@dependabot rebase"` e espere, por até 15 min, o
@@ -947,7 +947,7 @@ E59, que derrubariam esses PRs.
     - CI ou Build vermelho por outro motivo: não mescle e relate;
     - Build da `main` vermelho por causa do setup-node: não reverta por conta
       própria. PARE e relate antes de abrir a v0.23.0.
-- [ ] **Passo 2: #13 (@babel/parser 7→8), C11.**
+- [x] **Passo 2: #13 (@babel/parser 7→8), C11.**
   - `gh pr close 13`, e `gh pr view 13 --json state` deve dar `CLOSED`.
   - Não comente `@dependabot ignore`: a regra permanente é decisão do mantenedor.
 - Se o #12 ou o #13 já não estiver aberto (o Dependabot roda às segundas, 08:00, e
@@ -955,7 +955,7 @@ E59, que derrubariam esses PRs.
 
 ### M2 — Apagar branches e pacotes antigos (autorizado, U7)
 
-- [ ] **Passo 1: as 16 branches do GitHub,** de `release/v0.6.0` a
+- [x] **Passo 1: as 16 branches do GitHub,** de `release/v0.6.0` a
   `release/v0.21.0`. A `release/v0.22.0` fica.
   ```bash
   git fetch origin --prune
@@ -969,7 +969,7 @@ E59, que derrubariam esses PRs.
     porque a referência local some: confira antes com
     `git ls-remote --heads origin 'release/*'`.
   - Verificação: esse `ls-remote` mostra só a `release/v0.22.0` e as novas.
-- [ ] **Passo 2: os pacotes locais,** só os arquivos das versões 0.5.0 a 0.20.0:
+- [x] **Passo 2: os pacotes locais,** só os arquivos das versões 0.5.0 a 0.20.0:
   ```bash
   ls -1 release/ | grep -E '^ReaDo-0\.(5|6|7|8|9|1[0-9]|20)\.0[-.]'
   ```
@@ -1593,18 +1593,18 @@ Valores: **alto** é um bug que cria dados errados ou um recurso muito usado;
   - [x] `HourColumn` como alvo, só na grade visível, e o comentário da linha 406
   - [x] Verificação: E43, E12 e axe do calendário verdes; bateria 4.015 / 135 / 2
   - [x] Commit, CHANGELOG, notas e Progresso
-- [ ] **R22: publicação da v0.22.0**
-  - [ ] Data no CHANGELOG e nome no MILESTONES
-  - [ ] 4 checks do PR #24 verdes no SHA final
-  - [ ] Merge, tag e Build da tag com sucesso
-  - [ ] Publicação
-  - [ ] Verificação: `sha256sum -c` 11 de 11 e `cmp` vazio
-- [ ] **M1: Dependabot**
-  - [ ] #12 com rebase, CI e macOS verdes antes do merge; Build da `main` verde
-  - [ ] #13 fechado com `gh pr close 13`
-- [ ] **M2: branches e pacotes antigos**
-  - [ ] 16 branches do GitHub conferidas como mescladas e apagadas
-  - [ ] 32 pacotes (0.5.0 a 0.20.0) listados e apagados
+- [x] **R22: publicação da v0.22.0**
+  - [x] Data no CHANGELOG e nome no MILESTONES
+  - [x] 4 checks do PR #24 verdes no SHA final
+  - [x] Merge, tag e Build da tag com sucesso
+  - [x] Publicação
+  - [x] Verificação: `sha256sum -c` 11 de 11 e `cmp` vazio
+- [x] **M1: Dependabot**
+  - [x] #12 com rebase, CI e macOS verdes antes do merge; Build da `main` verde
+  - [x] #13 fechado com `gh pr close 13`
+- [x] **M2: branches e pacotes antigos**
+  - [x] 16 branches do GitHub conferidas como mescladas e apagadas
+  - [x] 32 pacotes (0.5.0 a 0.20.0) listados e apagados
 - [ ] **E101: personalizar a adição rápida**
   - [ ] `release/v0.23.0` com os checksums da v0.22.0 e PR aberto
   - [ ] Medição do original registrada; saídas apagadas
