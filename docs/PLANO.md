@@ -3,9 +3,10 @@
 ## Estado atual
 
 A última versão publicada é a **v0.24.0**, de 12/12/2026. A branch
-`release/v0.25.0` contém os checksums dessa versão e a organização do
-histórico em um PR em rascunho. A próxima etapa depende da aprovação
-do mantenedor para a **Fila proposta**.
+`release/v0.25.0` prepara a próxima versão. Em 12/12/2026 o
+mantenedor autorizou a fase de paridade até a v0.32.0.
+
+- [Plano da fase de paridade e Todolist](PLANO-PARIDADE.md)
 
 - [Plano de continuação e Todolist](PLANO-CONTINUACAO.md)
 - [Histórico da v0.3.1 à v0.24.0](historico/PROGRESSO-v0.3.1-a-v0.24.0.md)
@@ -1110,4 +1111,7 @@ Prova específica do hotfix v0.3.1:
 [Histórico da v0.3.1 à v0.24.0](historico/PROGRESSO-v0.3.1-a-v0.24.0.md)
 
 - [x] D1, commit `docs: histórico do Progresso em docs/historico (D1)`, autorizado pelo U7. No PR #27 em rascunho, 1.792 linhas das versões publicadas saíram desta seção e as mesmas 1.792 entraram no histórico. O `diff` ficou vazio. O Estado atual aponta para o histórico e o plano de continuação.
-- [ ] O próximo passo depende da aprovação da Fila proposta pelo mantenedor. A branch `release/v0.25.0` continua em rascunho, sem autorização para publicar.
+- [x] D2, commit `docs: auditoria de interface e plano de paridade (D2)`. Em 12/12/2026 o mantenedor autorizou a implementação e a publicação da v0.25.0 à v0.32.0 (U9). O PR #27 passa a preparar a v0.25.0.
+  - **Medição.** O MCP REA e a sonda na cópia do perfil mostraram o editor de lista com 800 × 89, o detalhe com cabeçalho de 48 e a busca com 650 × 450. Na v0.24.0 as medidas foram 800 × 38, 52 e 660 × 612. O plano registra tipografia, telas e larguras. Nenhuma ação foi confirmada na conta. Temporários descartados.
+  - **Linha de base.** Bateria completa no pacote da v0.24.0 com 4.080 testes de unidade e banco, 142 de 142 E2E e 2 de 2 de desempenho na tela virtual. Com 10 mil tarefas, inicialização em 921 ms e busca em 20 ms. Quadro com 2 mil cartões em 29 ms.
+- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — E108.

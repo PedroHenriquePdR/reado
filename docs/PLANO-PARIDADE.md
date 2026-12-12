@@ -1,0 +1,123 @@
+# Paridade local do ReaDo com o Todoist
+
+## Mandato
+
+Em 12/12/2026 o mantenedor autorizou a nova fase, a implementação e a
+publicação da v0.25.0 até a v0.32.0. A autorização U9 substitui a parada do
+D1 para essas etapas. O PR #27 passa a preparar a v0.25.0. A prioridade é
+reproduzir o visual, a tipografia e as interações que funcionam localmente.
+
+Continuam valendo as decisões do [PLANO](PLANO.md), U1 a U8, as restrições
+de privacidade e o roteiro R22 do [plano de continuação](PLANO-CONTINUACAO.md).
+O ReaDo mantém a identidade própria, o banco local e a operação offline.
+Conta, equipe, serviços de nuvem e cópia de código ou de ativos ficam fora.
+As tarefas administrativas do mantenedor e as ideias adiadas continuam
+separadas da fila aprovada.
+
+## Auditoria de referência
+
+Referência da v0.24.0 em Linux, na tela virtual de 1440 × 900 e em 680 × 480.
+A cópia do perfil foi aberta em modo de inspeção. O MCP REA identificou uma
+página, 1.271 nós de DOM e 1.028 de acessibilidade na leitura inicial. O
+analisador viu cinco scripts após a conexão. Essa cobertura parcial não
+permite inferir a ausência de um recurso. A sonda de estilos e a medição da
+árvore completam a leitura. A mesma sonda mediu o pacote do ReaDo com dados
+de demonstração. As grandezas abaixo são pixels de CSS. Tamanhos de texto
+usam corpo/altura de linha.
+
+| Área | Referência | ReaDo antes desta fase |
+|---|---|---|
+| Tipografia e cabeçalho | Noto Sans no Linux, título 26/35, peso 700, topo 63 | Mesma família e título 26/35, peso 700, topo 63 |
+| Navegação | 280 de largura, Buscar em y=113, linha 34, raio 6, texto 14/16, espaçamento −0,15 | 280, primeira linha em y=92, altura 33, raio 6, texto 14/19,6 |
+| Linha de tarefa | Até 800 de largura, texto 14/21, controle 24, círculo 16, ações 24, intervalo 8 | Conferir com a mesma quantidade de metadados e o mesmo tipo de visão |
+| Janela estreita | A 680 a navegação sai da área visível | Os 280 da barra continuam ocupados |
+| Criação e edição na lista | Mesma caixa 800 × 89, borda 1, raio 12, respiro 12, título 16/23, ações a 8 abaixo | Criação 800 × 38 com título 14/19,6 e botão de 26. Edição no detalhe |
+| Ações do editor | Mais 28, atalhos com 26 de área interna, controles 32, intervalo 8. O menu tem largura 282 | Só o diálogo Q trouxe a barra no E101 |
+| Adição rápida | Vazia 580 × 66, título 16/23. Descarte do rascunho 448 × 140 | Diálogo vazio 580 × 66 e título 16/23 |
+| Data na linha | Seletor de 252 × 525 no caso medido, campo de 32, linhas de 32, raio 12 | Conferir o mesmo conjunto de sugestões. Há duas perdas de informação no seletor |
+| Detalhe | 864 × 772, cabeçalho 48, propriedades 260, título 20/22 em peso 600. A 680 × 480 mede 616 × 352 | 864 × 772, cabeçalho 52. A 680 × 480 mede 616 × 442 |
+| Busca | 650 × 450, topo 202, raio 10, campo 50, itens de 42 | 660 × 612, topo 198, raio 12, campo 54 |
+| Preferências | 1060 × 772, lateral 220, corpo 840, título 16/23, controles 400 × 32 e interruptores 32 × 18 | Caixa e lateral com a mesma dimensão. Verificar o alinhamento interno por seção |
+| Quadro, menus e atalhos | Referências de E103 a E105 registradas no [histórico](historico/PROGRESSO-v0.3.1-a-v0.24.0.md) | Conferir novamente os gestos alterados e preservar a identidade dos destinos |
+| Movimento | Regras com durações de 150, 180, 200, 250 e 300 ms na lista e navegação | Conferir a propriedade de cada controle, inclusive movimento reduzido |
+
+A inspeção passou por Hoje, Em breve, criação, edição e cancelamento,
+detalhes, busca, menu do perfil, data e oito seções de Configurações.
+Nenhuma ação foi confirmada. Medir na etapa correspondente os estados que
+exigem outro contexto. Em especial, não soltar arrastes nem trocar
+preferências da conta. Os testes que gravam dados usam apenas o ReaDo.
+
+## Contratos e provas
+
+1. **Adição.** Cobrir expressões em português e inglês, ordinais,
+   intervalos, dias úteis e finais de mês. Proteger títulos que parecem
+   datas e projetos de várias palavras. Testar a prévia, a gravação e
+   o cancelamento da recorrência. O editor de lista usa a barra local
+   configurada, conserva os atalhos e a ordem das tarefas.
+2. **Calendário.** O ponteiro na grade de horas escolhe o instante local.
+   Preservar duração e dia ao rolar. Distinguir a faixa de dia todo, a
+   área sem data e os limites. Testar a grade do mês nas últimas linhas.
+3. **Fuso.** U6 fixa a hora local. Exercitar dados antigos, mudança de fuso,
+   horário de verão, recorrência, lembrete, histórico e backup. Rever o
+   desenho antes de alterar persistência. O campo de Geral permanece bloqueado.
+4. **Navegação.** Verificar foco em item, editor, diálogo e menu, movimentos
+   por teclado e ponteiro e posição depois de desfazer. A ordem da visão
+   diária não deve alterar a ordem no projeto. Conferir última página,
+   ação em lote e estado vazio.
+5. **Dados.** Preservar origem e evitar duplicação ao importar de novo.
+   Conferir JSON, CSV e cópia restaurada. Tratar anexos compartilhados,
+   histórico e falhas antes de liberar arquivos. Nunca operar em dados reais
+   nas provas.
+6. **Visual.** Comparar os dois temas e larguras, tipografia, espaçamentos,
+   ícones funcionais, bordas, foco, seleção, menus e transbordamento. Usar
+   tokens locais. Verificar o acesso à navegação na janela estreita.
+7. **Interações.** Edição e formatação devem conservar o texto e os dados
+   ao cancelar. Conferir mouse, teclado, retorno de foco, estados desabilitados
+   e transições com e sem movimento.
+8. **Auditoria final.** Comparar de novo os fluxos principais e registrar
+   diferenças remanescentes. Usar referências numéricas e dados sintéticos
+   em testes visuais repetíveis. Não versionar imagens da conta.
+
+## Execução e publicação
+
+- Um commit por E, com CHANGELOG, Progresso e a caixa deste plano.
+  Provar a falha relevante antes de corrigir. Registrar redes já verdes,
+  revisão adversarial, contraprovas e medições no Progresso.
+- Antes de cada commit de código e de preparo, executar a bateria do plano
+  de continuação nos cinco fusos, empacotar e testar na tela virtual, com
+  a mesma regra de intermitências. Documentação isolada segue C8.
+- Por versão, atualizar notas, downloads, matriz, marcos e capturas de
+  demonstração. Conferir privacidade antes do envio. Exigir CI verde no
+  commit enviado, mesclar com SHA completo, criar a tag no merge e conferir
+  Build da tag e da main nos três sistemas.
+- Simular, publicar em segundo plano e baixar a release. Conferir os 11
+  arquivos e comparar a lista SHA-256 com a local. Registrar o resultado
+  e as caixas R no commit de checksums seguinte. Após a v0.32.0, deixar
+  somente a documentação final em rascunho, sem aprovar outra versão.
+
+## Todolist
+
+- [x] **D2** — Auditoria inicial e plano da nova fase
+- [ ] **E108** — Datas, recorrências, projetos e filtros
+- [ ] **E109** — Seletor de data sem perda de recorrência nem leitura parcial
+- [ ] **E110** — Barra de ações nos editores de criação
+- [ ] **R25** — v0.25.0 — Adição de tarefas, datas e filtros
+- [ ] **E111** — Calendário com hora pela posição e destino do arrasto no mês
+- [ ] **R26** — v0.26.0 — Calendário e horários
+- [ ] **E112** — Hora local flutuante, lembretes e restauração
+- [ ] **R27** — v0.27.0 — Hora flutuante
+- [ ] **E113** — Teclado em cartões, tabela e menus
+- [ ] **E114** — Ordenação de seções e dos quadros por dia
+- [ ] **E115** — Paginação, seleção e prazo em lote
+- [ ] **R28** — v0.28.0 — Navegação e organização
+- [ ] **E116** — Comentários de projeto, layouts e estado das subtarefas
+- [ ] **E117** — Ciclo de vida dos anexos de comentários
+- [ ] **R29** — v0.29.0 — Importação e dados
+- [ ] **E118** — Barra lateral e listas nas larguras medidas
+- [ ] **E119** — Detalhes, busca, preferências e controles comuns
+- [ ] **R30** — v0.30.0 — Interface e tipografia
+- [ ] **E120** — Editar na linha e formatar texto
+- [ ] **E121** — Transições, foco e estados de interação
+- [ ] **R31** — v0.31.0 — Edição e interações
+- [ ] **E122** — Comparação final e regressão visual automatizada
+- [ ] **R32** — v0.32.0 — Verificação de paridade

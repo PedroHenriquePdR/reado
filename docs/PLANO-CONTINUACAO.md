@@ -349,6 +349,10 @@ fila para E101 a E106, o U7 para E107, M1, M2 e D1, e o C7 para o E100b.
   interface, inclusive a fonte, deve seguir o original. Usar o MCP REA nas
   inspeções do original e conferir o resultado na tela virtual. Continuam
   valendo as restrições de leitura, privacidade e escopo da Fila proposta.
+- **U9 — Nova fase (12/12/2026).** Autorizadas a auditoria, a implementação
+  e a publicação das oito versões da [fase de paridade](PLANO-PARIDADE.md).
+  O PR #27 continua como PR da v0.25.0. O D1 encerrou a fase anterior.
+  A nova Todolist fica no plano de paridade.
 - **Anteriores, em vigor:** a seção "Regras do mantenedor"; as decisões 1 a 25 do
   `docs/PLANO.md`; a ordem da fila (2, 3, 4, 5).
 
@@ -1632,7 +1636,11 @@ ficou vazio e o SHA-256 dos dois trechos é idêntico. O PLANO passou de
 
 ---
 
-## Fila proposta  (SEM autorização: pare e pergunte antes de começar)
+## Fila proposta
+
+Em 12/12/2026, U9 autorizou as etapas incorporadas ao
+[plano de paridade](PLANO-PARIDADE.md). As propostas administrativas e os
+itens adiados fora desse plano continuam pendentes.
 
 Valores: **alto** é um bug que cria dados errados ou um recurso muito usado;
 **médio** é paridade visível; **baixo** é detalhe. Esforço: P, M ou G.
