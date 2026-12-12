@@ -39,7 +39,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.21.0 | Espelhamento medido 2 | ✅ Publicada em 09/12/2026 |
 | v0.22.0 | Calendário em semana | ✅ Publicada em 11/12/2026 |
 | v0.23.0 | Adição rápida e fuso | ✅ Publicada em 12/12/2026 |
-| v0.24.0 | Quadro, atalhos e menus | 🚧 Em preparação |
+| v0.24.0 | Quadro, atalhos e menus | ✅ Publicada em 12/12/2026 |
 
 ## M1 — Fundação ✅
 
@@ -383,16 +383,16 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.24.0 — Quadro, atalhos e menus 🚧
+## v0.24.0 — Quadro, atalhos e menus ✅
 
-Em preparação, com publicação autorizada pelo mantenedor. Sem migração (esquema 22).
+Publicada em 12/12/2026, a pedido do mantenedor. Sem migração (esquema 22).
 
 - [x] Arrasto dos cartões e das colunas, paginação de 50 em 50 (E103)
 - [x] Atalhos de navegação, links de visões e ajuda do teclado (E104)
 - [x] Menus de contexto e inserção de tarefas no Painel do projeto (E105)
 - [x] Teste da reordenação de etiquetas com Desfazer (E106)
 - [x] Remoção de código, estilos e traduções sem uso (E107)
-- [ ] Gerar as capturas e as notas, criar a tag e publicar
+- [x] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.23.0 — Adição rápida e fuso ✅
 

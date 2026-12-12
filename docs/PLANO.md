@@ -1093,12 +1093,14 @@ Prova específica do hotfix v0.3.1:
 
 ---
 
+[plano-continuacao]: PLANO-CONTINUACAO.md
+
 ## Progresso da execução (atualizado a cada etapa)
 
 v0.3.1 (hotfix):
 - [x] E37d mínimo (ci.yml), E4b, E4d, E29.1, E29.2, E29.3, E27b-hotfix, E29.5/5b/6/7, docs E4a/E5, versão 0.3.1, CHANGELOG, notas — commits b89867d, 83346bd, ce5803f, c0091dd.
 - [x] PR #2 aberto; CI do PR verde (77 unit, 21 E2E); build.yml manual na branch verde nos 3 SOs (run 47470676688).
-- [x] Publicada em 05/12/2026 com OK do Pedro: PR #2 mesclado (fc0a518), tag v0.3.1, build da tag 47513867743, release com 10 arquivos + SHA256SUMS. M7 no Windows: só teste rápido (registrado em docs/manual-test-matrix.md).
+- [x] Publicada em 05/12/2026 com OK do mantenedor: PR #2 mesclado (fc0a518), tag v0.3.1, build da tag 47513867743, release com 10 arquivos + SHA256SUMS. M7 no Windows: só teste rápido (registrado em docs/manual-test-matrix.md).
 - [x] E4a: PAT revogado e `gh auth login --web` (05/12/2026); falta a revisão pós-revogação.
 
 v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
@@ -1131,19 +1133,19 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
 - [x] E21 robustez — reminder-scheduler.ts (puro) + reminder-notifications.ts (Electron); resumo >15 min e >3 simultâneos; desligado = marca; referências vivas; powerMonitor; remindersChanged → painel; arquivadas fora; shiftReminders no updateTask/lote c/ before/after no payload (corrige undo do E8i); check imediato ao criar lembrete. 21a–c (relativos/automáticos/ações) seguem p/ v0.5.0.
 - [x] E10 textos (v0.4.0) — onboarding sem a marca, selo “Local”, atalho global efetivo nas Preferências (IPC desktop:quick-add-shortcut), sem “(M8)”, fallback “Filtros em breve”, card “Últimos 7 dias”, nomes de cores, avatar sem “P”, dica da busca; README/MILESTONES. Screenshots ficam para o passo de release. lib/shortcuts.ts segue sem uso.
 - [x] E36 desempenho — montagem em fatias (60 + 80/transição), TaskChanges em move/reorder/bulk, nós estáveis + memo(SortableTask), seleção em Set, computeCounts, busca c/ useDeferredValue, formatadores fixos; fixture rico (formato 2) e orçamentos medidos dentro da página: concluir ~70 ms, visões ~30–40 ms, estatísticas < 70 ms, lote 500 ~400 ms, busca ~26 ms. Filtros: 20 × 10k ≈ 6 ms (sem cache extra). Undo segue com refresh completo (~260 ms). Perf do quadro c/ 2 mil cartões fica no E34b.
-- [x] E2 (v0.4.0) — logger.ts (logs/main.log, 1 MB × 3, console + erros), botão Registros do app, roteiro M7 em docs/manual-test-matrix.md (15 grupos, Validado em, modelo de issue), --demo-backup no script de capturas. M7 no Windows = Pedro.
+- [x] E2 (v0.4.0) — logger.ts (logs/main.log, 1 MB × 3, console + erros), botão Registros do app, roteiro M7 em docs/manual-test-matrix.md (15 grupos, Validado em, modelo de issue), --demo-backup no script de capturas. M7 no Windows = mantenedor.
 - [x] Preparo da release v0.4.0 — 14f94c1 (versão 0.4.0, docs/release-notes-v0.4.0.md, capturas, README) + 8145c9a (E37d: job Windows no ci.yml; teste do backup com path.join). Build 3 SOs verde (run 47494353952; a 1ª tentativa 47493813309 falhou no Windows pelo teste e no macOS por binding opcional não baixado — passou ao rodar de novo). CI do PR verde em Linux e Windows (47494359739).
-- [x] v0.4.0 publicada em 05/12/2026 com OK do Pedro: E2E locais 47/47 (v0.4.0) e 21/21 (v0.3.1, uma cópia de trabalho com node_modules em symlink empacota um app que não abre janela); PR #3 rebaseado para main via REST (`gh pr edit` quebra com Projects classic), mesclado (a4e3593), tag v0.4.0, build 47514679069, release Latest com 10 arquivos + SHA256SUMS (digests do GitHub conferidos). PR #4 = checksums em docs/. Script de release: `scripts/publish-release.sh`.
+- [x] v0.4.0 publicada em 05/12/2026 com OK do mantenedor: E2E locais 47/47 (v0.4.0) e 21/21 (v0.3.1, uma cópia de trabalho com node_modules em symlink empacota um app que não abre janela); PR #3 rebaseado para main via REST (`gh pr edit` quebra com Projects classic), mesclado (a4e3593), tag v0.4.0, build 47514679069, release Latest com 10 arquivos + SHA256SUMS (digests do GitHub conferidos). PR #4 = checksums em docs/. Script de release: `scripts/publish-release.sh`.
 - [x] PAT revogado e `gh auth login --web` (05/12/2026). Roteiro M7 completo no Windows segue pendente.
 - [ ] Próximo: v0.5.0 (E16, E17, E18, E22, E21a–c, E20, E19+E24c, E34b, E35b — precisa do export real do Todoist —, passe E36/a11y, M7, release).
 
 ### v0.5.0 (branch `release/v0.5.0`)
 - [x] E16 subprojetos — b325d57. @shared/project-tree (buildProjectRows, effectiveParents tolerante a ciclo/pai ausente, projectMoveProblem, parentCandidates, indentedName); main: assertProjectParent em create/update/reorder (reorder valida a árvore final antes de gravar; ReorderProjectItem.parentId), projectSubtreeIds (CTE), delete/archive em cascata num passo, restore só do co-arquivado e subprojeto com pai inativo volta à raiz; ação de histórico 'project.move' (history-payload aceita 'move'); Sidebar em árvore (recolher em localStorage 'reado.collapsedProjects', arrasto lateral com projectDrop genérico, prévia de nível durante o arraste, favoritos também na árvore) e textos no catálogo (i18n 265→229); EditProjectDialog com "Projeto pai" e modo criar; menu "Adicionar subprojeto"; breadcrumb; seletores em árvore (painel, lote, Mover para com kind/depth). E2E novo de subprojetos (12/12 estável). LIÇÕES: dnd-kit engole cliques por 50 ms após um arraste (esperar 150 ms no E2E antes de clicar); no WSLg o deslocamento horizontal do arraste não bate com os px do Playwright — testar nível pelo limite (pai recolhido), não por px exatos.
-- [x] docs PAT revogado (M10) — 3f0b651 (revogação confirmada pelo Pedro em 05/12; falta revisão pós-revogação com login).
+- [x] docs PAT revogado (M10) — 3f0b651 (revogação confirmada pelo mantenedor em 05/12; falta revisão pós-revogação com login).
 - [x] E17 opções de visão — 7ea2ef9. @shared/view-options (SortBy/GroupBy por visão, chave `project:<id>` etc., normalize, taskComparator c/ Collator pt-BR, sem data sempre por último, compareDayOrder, isManualOrder, withViewOptions); setting portátil `viewOptions` (zod, getSettings normaliza; "Restaurar padrões" mantém); MIGRAÇÃO v12 = tasks.day_order REAL (schema, mapper, upsert do undo c/ `?? null` p/ payload antigo, factories, perf-fixture); ReorderTaskItem.childOrder opcional + dayOrder; reorder detecta dayOrder; data nova (updateTask) e avanço da recorrência zeram dayOrder (só hora no mesmo dia mantém); selectors: buildTaskTree(compare), regroup (none/dueDate/priority/project/label; 1ª etiqueta), Hoje/Em breve por dayOrder; MainView: ViewOptionsButton (Popover), canDrag = manual + agrupamento padrão e nunca em etiqueta/filtro, soltar no mesmo dia renumera dayOrder 1..n; E17d: updateProject só viewStyle não loga, restoreProjectBundles não restaura view_style. Testes: 2.030 unit, 49 E2E. LIÇÃO: hora em teste de banco sempre com localIso (UTC quebra em Tóquio/Kiritimati).
 - [x] E18 etiquetas e filtros — f639aa8. Favoritar etiqueta/filtro no menu da visão (labels já undoable; filtro não); Favoritos mistos (projetos em ordem de árvore, filtros, etiquetas; ícone do tipo); filters:reorder (transação, entrada informativa não-undoable, não apaga redo) + SortableFilterRow; store ordena filtros no initialize/refresh. 2.045 unit, 50 E2E (o novo 5×/5 estável, com reinício do app).
-- [x] E39 esquema de cores — 1ba118a. Paleta oficial atual (decisão do Pedro em 05/12), valores do Todoist 9.37.0 instalado. 2.085 unit, 50 E2E, screenshots regeradas.
-- [x] Release v0.5.0 (pedido do Pedro em 05/12, escopo reduzido: E16, E17, E18, E39) — 037f5dc; main por fast-forward e tag v0.5.0; Build 47530843297 ✅; release publicada (Latest, 11 assets, 10/10 conferidos contra SHA256SUMS); docs/SHA256SUMS-v0.5.0.txt em 3d4ee84. M7 Windows da v0.5.0 não feito. Sem PR (o token da época não podia criar PRs).
+- [x] E39 esquema de cores — 1ba118a. Paleta oficial atual (decisão do mantenedor em 05/12), valores do Todoist 9.37.0 instalado. 2.085 unit, 50 E2E, screenshots regeradas.
+- [x] Release v0.5.0 (pedido do mantenedor em 05/12, escopo reduzido: E16, E17, E18, E39) — 037f5dc; main por fast-forward e tag v0.5.0; Build 47530843297 ✅; release publicada (Latest, 11 assets, 10/10 conferidos contra SHA256SUMS); docs/SHA256SUMS-v0.5.0.txt em 3d4ee84. M7 Windows da v0.5.0 não feito. Sem PR (o token da época não podia criar PRs).
 - [x] O que sobrou da v0.5.0 foi redistribuído entre a v0.6.0 e a v0.9.0 pelo estudo do Todoist (ver “Releases e ordem”).
 - [x] Pacote .deb (fora do plano, pedido do mantenedor em 05/12/2026) — d1aa6fb: alvo `deb` ao lado do AppImage, dependências do Electron (ALSA, GBM), ícones 16–512 px, CI envia `release/*.deb`. O .deb da v0.5.0 foi anexado à release depois (gerado pelo CI da main, run 47534802272, com o mesmo código da tag); SHA256SUMS da release e de docs/ atualizados.
 - [x] Documentação para continuar em outra máquina: este plano em `docs/PLANO.md`, `docs/DESENVOLVIMENTO.md`, `scripts/publish-release.sh` e `CLAUDE.md`.
@@ -1818,11 +1820,11 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - O motor trata essa forma à parte (`workdayStep`/`addWorkdays`): a série fica ancorada na data e pula N dias úteis até passar de hoje; com `every!`, conta de hoje.
   - Todo o calendário passa pelo `nextOccurrence`, então não há outro lugar que use o rrule direto.
   - **Testes:** 2 do motor e 1 do parser, × 5 fusos, vermelhos antes.
-- [x] Sonda autorizada pelo Pedro (06/12/2026): os diálogos de arquivar e de mover seção abertos no Todoist instalado, sem confirmar.
+- [x] Sonda autorizada pelo mantenedor (06/12/2026): os diálogos de arquivar e de mover seção abertos no Todoist instalado, sem confirmar.
   - **"Arquivar seção?":** uma frase ("A seção … será arquivada e suas tarefas serão concluídas") com Cancelar e Arquivar. O ReaDo passou a usar uma frase só. O sentido segue a decisão 22: as tarefas vão arquivadas junto e voltam ao desarquivar.
   - **"Mover para…":** caixa ancorada no item, com o campo "Digite o nome de um projeto" (texto adotado), "Entrada" primeiro, o cabeçalho "Meus projetos" e ✓ no projeto atual (o ReaDo já marcava).
   - **Diferença mantida:** a Caixa de entrada não recebe seção no ReaDo, porque `sections.project_id` é obrigatório.
-- [x] **Export real do Todoist conferido** (backup do Pedro em CSV, 9 projetos, lido só numa pasta temporária fora do repositório; nenhum dado dele foi gravado).
+- [x] **Export real do Todoist conferido** (backup do mantenedor em CSV, 9 projetos, lido só numa pasta temporária fora do repositório; nenhum dado dele foi gravado).
   - **PRIORITY:** 237 de 247 tarefas têm "4", que só pode ser o padrão. Isso confirma **1 = p1**. Nenhuma célula vazia: o export sempre preenche, e o vazio (p4 no ReaDo) só aparece em arquivo feito à mão. Pendência fechada.
   - **Dois defeitos do parser achados com as datas reais:**
     - "todo dia 15" e "todo dia 6º" viravam DIÁRIA. São mensais (`BYMONTHDAY`); o padrão mensal aceita "todo dia N";
@@ -2111,11 +2113,11 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - **Suposição:** o formato com outro ano ("jan 15 2027 · Sexta-feira") não foi visto no original.
   - **Testes:** unit de `format`, `locale` e `selectors` (vermelhos antes); o E2E do E23g e o de idioma, com os títulos novos.
   - **Janela rápida do original:** o link `todoist://openquickadd` foi tratado (log: "Handling application deeplink immediately"), mas a janela não aparece como página no CDP. Fotografar a tela inteira mostraria o desktop do usuário, então a comparação dela ficou sem prova.
-- [x] Comparação de telas autorizada pelo Pedro (06/12/2026: "Foto da tela inteira" e "Comparar todas as telas").
+- [x] Comparação de telas autorizada pelo mantenedor (06/12/2026: "Foto da tela inteira" e "Comparar todas as telas").
   - **Janela rápida global do original:** no pacote, `T = ["win32","darwin"].includes(process.platform)`. No Linux o original não tem janela rápida global: o `openQuickAdd` não faz nada, a bandeja não tem "Adicionar tarefa" e Preferências → Desktop só tem "Mostrar / Ocultar".
     - Por isso a comparação dela fica para o Windows (M7). A foto da tela inteira não ajudaria: esta sessão Wayland não tem ferramenta de captura.
     - O ReaDo mantém a adição rápida global no Linux (decisão do E27a), agora registrada como diferença do original nesta plataforma.
-  - **Fotos** (só navegar e abrir; apagadas depois): Relatórios, Filtros e Etiquetas, um projeto vazio e o painel de uma tarefa. As diferenças viraram as etapas E52–E56 da v0.10.0, com duas decisões do Pedro (barra lateral igual à do original; painel em modal de duas colunas).
+  - **Fotos** (só navegar e abrir; apagadas depois): Relatórios, Filtros e Etiquetas, um projeto vazio e o painel de uma tarefa. As diferenças viraram as etapas E52–E56 da v0.10.0, com duas decisões do mantenedor (barra lateral igual à do original; painel em modal de duas colunas).
 - [x] E53, commit `feat: visão Filtros e Etiquetas (E53)`. Feito antes do E52, porque o item novo da barra lateral aponta para ela.
   - `FiltersLabelsView` (tipo `filtersLabels`): título, dois grupos recolhíveis com "+" (o `FilterDialog` e o `InlineNameForm` da barra lateral) e as contagens calculadas como na barra lateral (`runFilter` e `computeCounts`).
   - `g v` (`goFiltersLabels`) também na paleta.
@@ -2152,14 +2154,14 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - 1 novo: ↑ ↓ (desabilitado na primeira tarefa), ordem dos campos e Excluir pelo "···".
     - O nome "Segunda E54" virou data no parser, o que é correto; o teste usa "Alfa"/"Beta".
   - Foto do painel conferida (screenshots refeitas).
-- [x] Preparo da release v0.10.0 a pedido do Pedro ("Quando acabar essta etapa, prepare para publicar a v.0.10", durante o E54): versão 0.10.0, notas, README, MILESTONES, matriz e screenshots. E55 e E56 passaram para a v0.11.0. Mesclar, criar a tag e publicar continuam só com o OK.
-- [x] Release v0.10.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com o pós-v0.9.0 (setas, título das visões, Adicionar tarefa compacto, títulos dos dias), E52, E53 e E54. Sem migração (esquema 19).
+- [x] Preparo da release v0.10.0 a pedido do mantenedor ("Quando acabar essta etapa, prepare para publicar a v.0.10", durante o E54): versão 0.10.0, notas, README, MILESTONES, matriz e screenshots. E55 e E56 passaram para a v0.11.0. Mesclar, criar a tag e publicar continuam só com o OK.
+- [x] Release v0.10.0 (07/12/2026), publicada a pedido do mantenedor ("Pode publicar") com o pós-v0.9.0 (setas, título das visões, Adicionar tarefa compacto, títulos dos dias), E52, E53 e E54. Sem migração (esquema 19).
   - A primeira tentativa do `publish-release.sh` falhou no download dos artefatos ("connection reset by peer"), antes de criar a release; a segunda publicou.
   - Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.10.0 checksums`.
-  - A linha do M10 saiu do README a pedido do Pedro (PR #10).
-- [x] Início da v0.11.0 a pedido do Pedro ("E55 e E56, Importar o .zip do Todoist"): branch `release/v0.11.0`, etapa nova E57.
+  - A linha do M10 saiu do README a pedido do mantenedor (PR #10).
+- [x] Início da v0.11.0 a pedido do mantenedor ("E55 e E56, Importar o .zip do Todoist"): branch `release/v0.11.0`, etapa nova E57.
 - [x] E57, commit `feat: importar o backup .zip do Todoist (E57)`.
-  - **Estrutura do backup real do Pedro (só a forma, sem conteúdo):** 9 arquivos `Nome [id].csv` na raiz, todos armazenados sem compressão, parte dos nomes sem a marca UTF-8, cabeçalho igual ao do CSV de um projeto.
+  - **Estrutura do backup real do mantenedor (só a forma, sem conteúdo):** 9 arquivos `Nome [id].csv` na raiz, todos armazenados sem compressão, parte dos nomes sem a marca UTF-8, cabeçalho igual ao do CSV de um projeto.
   - **`src/main/zip-read.ts`:** lê a pasta central do zip, aceita armazenado e deflate, recusa zip64, criptografia, tamanho declarado errado e passa dos limites (2.000 arquivos, 256 MB). Nomes sem a marca UTF-8 são lidos como UTF-8 e, se não forem, como Latin-1.
   - **`mergeTodoistCsvFiles`:** prefixa as chaves de cada arquivo, manda a Entrada para `TODOIST_INBOX` (e avisa das seções dela) e soma o que ficou de fora; `todoistBackupProjectName` tira o " [id]", inclusive na importação de um CSV solto.
   - **Botão:** "Backup (.zip), CSV ou JSON" / "Backup (.zip), CSV or JSON"; três erros novos nos catálogos.
@@ -2193,9 +2195,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Diferenças mantidas:** "Todos os espaços de trabalho" e "Todos" (pessoas) são da nuvem e da colaboração; o "···" do original ficou fora, porque o conteúdo dele não foi visto.
   - **Testes:** 1 E2E novo (chips, menus e formato do dia); o E2E da atividade (E25e) e o axe passaram sem mudança.
 - [x] Preparo da release v0.11.0: versão 0.11.0, notas (`docs/release-notes-v0.11.0.md`), README, MILESTONES, matriz e screenshots. Migração v20. Mesclar, criar a tag e publicar continuam só com o OK.
-- [x] Release v0.11.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com E57, E55, E56 e a correção de acessibilidade do calendário. Migração v20 (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.11.0 checksums`.
+- [x] Release v0.11.0 (07/12/2026), publicada a pedido do mantenedor ("Pode publicar") com E57, E55, E56 e a correção de acessibilidade do calendário. Migração v20 (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.11.0 checksums`.
 - [x] Comparação extra no Todoist instalado (07/12/2026), a pedido do objetivo de identidade: o "···" dos Relatórios tem "Copiar link" e "Abrir em nova janela"; o menu do projeto do original tem entradas que o ReaDo não tem. Registrado como proposta E58 (v0.12.0). Fotos apagadas.
-- [x] Escopo do E58 decidido pelo Pedro: "E58 sem nova janela (Recomendado)". "Abrir em nova janela" e "Comentários" de projeto ficam no backlog.
+- [x] Escopo do E58 decidido pelo mantenedor: "E58 sem nova janela (Recomendado)". "Abrir em nova janela" e "Comentários" de projeto ficam no backlog.
 - [x] E58, commit `feat: menus do projeto e dos Relatórios como no Todoist (E58)`.
   - **Menu do projeto na ordem do original:**
     - Adicionar projeto acima / abaixo;
@@ -2217,10 +2219,10 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o do "…" da barra lateral: com 15 itens, o menu desliza para caber na janela, como o do original (na foto, ele começava no topo, ao lado da linha). O teste passou a conferir que o menu cobre a altura da linha.
   - Bateria: 3.935 de unidade, 113 de 113 E2E (após os dois ajustes) e desempenho.
 - [x] Preparo da release v0.12.0: versão 0.12.0, notas (`docs/release-notes-v0.12.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
-- [x] Release v0.12.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com o E58 e os checksums da v0.11.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.12.0 checksums`.
+- [x] Release v0.12.0 (07/12/2026), publicada a pedido do mantenedor ("Pode publicar") com o E58 e os checksums da v0.11.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.12.0 checksums`.
 - [x] Rodada de comparação (07/12/2026), com a autorização "Comparar todas as telas": Em breve e Filtros e Etiquetas, no Todoist e no ReaDo com os mesmos dados de exemplo. Diferenças registradas como proposta E59 (v0.13.0). Fotos do Todoist apagadas.
-- [x] Escopo da v0.13.0 decidido pelo Pedro: "Fazer o E59 (Recomendado)"; e, a pedido dele, a etapa nova E60 (abrir anexos e subtarefas como no original).
-- [x] Pedido do Pedro durante o E59: "Preciso de um espelhamento máximo da UI e UX". Vale para todas as etapas daqui em diante: cada uma começa pela conferência no Todoist instalado, e as diferenças que sobrarem ficam escritas.
+- [x] Escopo da v0.13.0 decidido pelo mantenedor: "Fazer o E59 (Recomendado)"; e, a pedido dele, a etapa nova E60 (abrir anexos e subtarefas como no original).
+- [x] Pedido do mantenedor durante o E59: "Preciso de um espelhamento máximo da UI e UX". Vale para todas as etapas daqui em diante: cada uma começa pela conferência no Todoist instalado, e as diferenças que sobrarem ficam escritas.
 - [x] E59, commit `feat: Em breve como no Todoist (E59)`.
   - **Conferência no original** (fotos apagadas):
     - "Dezembro 2026 ▾" abre um minicalendário ("Dez 2026", "‹ ○ ›", hoje em vermelho, fins de semana mais claros, sem as semanas que já passaram);
@@ -2258,8 +2260,8 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - os ícones das subtarefas ao passar o mouse (editar, data, comentar) não foram feitos, porque a linha da subtarefa já tem o menu de contexto e o "···".
   - **Testes:** db (tipos de pré-visualização e limites) e 1 E2E (subtarefas na ordem do original, ocultar concluídas, abrir a subtarefa e voltar pelo chip, imagem e texto no visualizador, o "···" dele, Esc que fecha só o visualizador).
 - [x] Preparo da release v0.13.0: versão 0.13.0, notas (`docs/release-notes-v0.13.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
-- [x] Release v0.13.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com E59, E60 e os checksums da v0.12.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.13.0 checksums`.
-- [x] Ordem da v0.14.0 aprovada pelo Pedro: E61, E62, E63, E64.
+- [x] Release v0.13.0 (07/12/2026), publicada a pedido do mantenedor ("Pode publicar") com E59, E60 e os checksums da v0.12.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.13.0 checksums`.
+- [x] Ordem da v0.14.0 aprovada pelo mantenedor: E61, E62, E63, E64.
 - [x] E61, commit `feat: coluna direita do painel como no Todoist (E61)`.
   - **Conferência no original** (cópia do perfil, só abrir e cancelar, fotos apagadas):
     - **Projeto:** popover com "Digite o nome de um projeto", Entrada, os projetos e as seções aninhadas, com ✓ no atual;
@@ -2293,7 +2295,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - depois o mês primeiro ("dez 20"), com o ano fora do ano corrente ("fev 23 2024").
     - Os seletores continuam com o `formatDateLabel`.
   - **Testes:** unidade (os casos acima). Os 116 E2E passaram sem mudança.
-- [x] E63, commit `feat: comentar, editar comentários e ações nas linhas como no Todoist (E63)`. Pedido extra do Pedro durante a etapa: "Verifique também no original a edição de comentários... no reado não estou conseguindo adequadamente".
+- [x] E63, commit `feat: comentar, editar comentários e ações nas linhas como no Todoist (E63)`. Pedido extra do mantenedor durante a etapa: "Verifique também no original a edição de comentários... no reado não estou conseguindo adequadamente".
   - **Conferência no original** (cópia do perfil, só abrir e cancelar, fotos apagadas):
     - **"Comentar" fechado:** avatar e uma pílula com o clipe;
     - **"Comentar" aberto:** uma caixa com clipe, microfone, emoji e extensão, "Cancelar" e o botão vermelho "Comentar";
@@ -2306,7 +2308,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **ReaDo:**
     - **campo de comentar:** pílula com avatar e clipe, que abre a caixa (texto, clipe, "Cancelar", "Comentar"). "c" e a ação da linha abrem a caixa direto. O campo fica no fim da coluna e preso no pé só quando ela rola; sem comentários, a seção não aparece;
     - **comentário:** o lápis e a lixeira pequenos deram lugar ao "···" (Editar comentário, Copiar texto, Excluir comentário);
-    - **Editar:** uma caixa com o texto, os anexos, "Cancelar" e **"Atualizar"**. Ctrl+Enter também salva, e Esc desiste. Antes não havia botões, e salvar só funcionava com Ctrl+Enter, sem nada na tela dizendo isso: era a dificuldade do Pedro;
+    - **Editar:** uma caixa com o texto, os anexos, "Cancelar" e **"Atualizar"**. Ctrl+Enter também salva, e Esc desiste. Antes não havia botões, e salvar só funcionava com Ctrl+Enter, sem nada na tela dizendo isso: era a dificuldade do mantenedor;
     - **linhas:** o círculo de concluir na cor da prioridade (a bandeira saiu e virou um texto só para leitores de tela); ao passar o mouse, "Editar tarefa", "Agendar" e "Comentários da tarefa" antes do "···".
   - **Diferenças mantidas:**
     - reação com emoji (colaboração);
@@ -2342,7 +2344,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Bateria:** 3.950 de unidade, 118 de 118 E2E e desempenho.
     - O teste do catálogo inglês pegou um erro meu: ao corrigir o lugar da chave nova `palette.then`, apaguei a `commands.then` em inglês, que já existia. Ela foi restaurada e a unidade passou de novo.
     - O E2E não depende dela, porque roda em pt-BR.
-- [x] Decisão do Pedro sobre o E66: "Botão com nome (Recomendado)": um botão com o nome escolhido em Preferências (padrão "ReaDo") e ▾, com o menu do original; sem o sino; os cinco ícones saem.
+- [x] Decisão do mantenedor sobre o E66: "Botão com nome (Recomendado)": um botão com o nome escolhido em Preferências (padrão "ReaDo") e ▾, com o menu do original; sem o sino; os cinco ícones saem.
 - [x] E65, commit `feat: Em breve contínuo como no Todoist (E65)`.
   - **Conferido no original** (durante o E62): ao rolar, a faixa fica fixa e acompanha o dia do topo; os dias seguem sem fim; dias vazios sem contagem.
   - **ReaDo:**
@@ -2374,12 +2376,12 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - os textos fixos caíram de 12 para 11 (o "ReaDo" escrito no topo saiu), e a baseline baixou para 11;
     - depois disso: 3.950 de unidade, 120 de 120 E2E e desempenho verdes.
 - [x] Preparo da release v0.14.0: versão 0.14.0, notas (`docs/release-notes-v0.14.0.md`), README, MILESTONES, matriz e screenshots. Sem migração (esquema 20). Mesclar, criar a tag e publicar continuam só com o OK.
-- [x] Release v0.14.0 (07/12/2026), publicada a pedido do Pedro ("Pode publicar") com E61 a E66 e os checksums da v0.13.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.14.0 checksums`.
+- [x] Release v0.14.0 (07/12/2026), publicada a pedido do mantenedor ("Pode publicar") com E61 a E66 e os checksums da v0.13.0. Sem migração (esquema 20). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.14.0 checksums`.
 - [x] E67 (v0.15.0), commit `feat: título pequeno na barra do topo ao rolar, como no Todoist (E67)`. Pendência do E65, sem decisão nova a tomar.
   - **Como no original:** depois que o título grande sai da tela, a barra do topo mostra o ícone e o nome da visão, pequenos e centrados. No Em breve, o mês vem embaixo e acompanha a faixa ("Janeiro 2027"). Vale para as visões em lista.
   - **Diferença mantida:** no original, "Dezembro 2026 ▾" e "‹ Hoje ›" também sobem para a barra do topo; no ReaDo, continuam na barra fixa da semana.
   - **Testes:** o E2E do E65 confere o título pequeno depois de rolar.
-- [x] Escopo da v0.15.0 escolhido pelo Pedro: E68 (anexo ao editar comentário), E69 (rodada de comparação 2), E70 (abrir em nova janela) e E71 (comentários de projeto).
+- [x] Escopo da v0.15.0 escolhido pelo mantenedor: E68 (anexo ao editar comentário), E69 (rodada de comparação 2), E70 (abrir em nova janela) e E71 (comentários de projeto).
 - [x] E68, commit `feat: remover anexo ao editar comentário, como no Todoist (E68)`.
   - **Como no original** (conferido no E63): na edição do comentário, cada anexo tem a lixeira; "Atualizar" grava.
   - **Backend:**
@@ -2439,7 +2441,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Interface:** `ProjectCommentsDialog`, aberto pelo balão no topo do projeto e da Entrada e por "Comentários" no menu do projeto. Imagens em miniatura e anexos abrem no visualizador (E60).
   - **Testes:** db (projeto, Entrada, separados dos da tarefa, fora da busca, voltam com o desfazer do projeto) e 1 E2E (comentar, reabrir, excluir, Entrada com os seus).
 - [x] Preparo da release v0.15.0: versão 0.15.0, notas (`docs/release-notes-v0.15.0.md`), README, MILESTONES, matriz e screenshots. Migração v21 (esquema 21). Mesclar, criar a tag e publicar continuam só com o OK.
-- [x] Release v0.15.0 (08/12/2026), publicada a pedido do Pedro ("pode publicar quando estiver pronto") com E67 a E71 e os checksums da v0.14.0. Migração v21 (esquema 21). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.15.0 checksums`.
+- [x] Release v0.15.0 (08/12/2026), publicada a pedido do mantenedor ("pode publicar quando estiver pronto") com E67 a E71 e os checksums da v0.14.0. Migração v21 (esquema 21). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.15.0 checksums`.
 - [x] E72 (v0.16.0), commit `feat: editar comentário de projeto e a atividade dentro do quadro (E72)`. Duas limitações do E71, sem decisão nova.
   - **Comentário de projeto editável:** o "···" ganhou "Editar comentário", com a caixa "Cancelar"/"Atualizar" do E63 (Ctrl+Enter salva, Esc desiste).
   - **Aba "Atividade" dentro do quadro,** como no original: os eventos do projeto (ou da Entrada), pela mesma busca dos Relatórios (`activity.list` com `projectId`), com o ícone e a frase de cada evento.
@@ -2451,7 +2453,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - O teste "calendário acessível" (E23d) falhou duas vezes perto da meia-noite e passou duas vezes depois. Numa sonda, o arrasto para "Sem data" funcionou e mostrou o aviso.
     - ~~Causa provável: fusos diferentes entre o teste e o app.~~ Corrigido no E79: o app dos testes também roda no fuso de São Paulo (`env.TZ` em `e2e/helpers.ts`), então essa não é a causa. A causa continua desconhecida; a falha não se repetiu nas baterias seguintes.
     - O E73 não toca na interface.
-- [x] Pedido do Pedro: "Rodada de comparação 3" antes de publicar a v0.16.0.
+- [x] Pedido do mantenedor: "Rodada de comparação 3" antes de publicar a v0.16.0.
 - [x] E74, commit `feat: rodada de comparação 3 com o Todoist (E74)`.
   - **Conferência no original** (cópia do perfil, só abrir e cancelar, fotos apagadas):
     - **etiqueta aberta:** "Filtros e Etiquetas /" no topo, o título com o ícone e sem "@", "Adicionar tarefa" e, vazia, uma ilustração;
@@ -2467,13 +2469,13 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - as ilustrações (nota legal).
   - **Testes:** o E2E do E53 com o título sem "@"; 1 E2E novo (título, caminho, menu: favoritos e copiar link).
   - **Bateria:** o teste de unidade dos seletores esperava "@casa" e passou a esperar "casa". Com isso, 3.970 de unidade, 125 de 125 E2E e desempenho verdes.
-- [x] Preparo da release v0.16.0, autorizada pelo Pedro ("Pode publicar"): versão 0.16.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 21).
-- [x] Release v0.16.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E72 a E74 e os checksums da v0.15.0. Sem migração (esquema 21). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.16.0 checksums`.
+- [x] Preparo da release v0.16.0, autorizada pelo mantenedor ("Pode publicar"): versão 0.16.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 21).
+- [x] Release v0.16.0 (08/12/2026), publicada a pedido do mantenedor ("Pode publicar") com E72 a E74 e os checksums da v0.15.0. Sem migração (esquema 21). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.16.0 checksums`.
 - [x] E75, commit `feat: Editar no menu das linhas de Filtros e Etiquetas (E75)`. É a primeira etapa da v0.17.0 e fecha uma diferença registrada no E74.
   - O clique direito numa etiqueta ou num filtro, em Filtros e Etiquetas, ganhou "Editar". Na etiqueta, abre o diálogo de edição de etiqueta; no filtro, abre o de filtro. O menu fica na ordem do original: Editar, favoritos, copiar link, abrir em nova janela e excluir.
   - **Continua diferente:** "Adicionar etiqueta acima/abaixo". No ReaDo, as etiquetas não têm ordem manual.
   - **Testes:** o E2E do E74 estendido (Editar → renomear → a linha mostra o nome novo).
-- [x] Pedido do Pedro para a v0.17.0: comparar o quadro (com autorização para trocar a visualização de um projeto no Todoist), a descrição do filtro e a ordem manual de etiquetas, e então publicar.
+- [x] Pedido do mantenedor para a v0.17.0: comparar o quadro (com autorização para trocar a visualização de um projeto no Todoist), a descrição do filtro e a ordem manual de etiquetas, e então publicar.
 - [x] E76, commit `feat: quadro como no Todoist (E76)`.
   - **Conferência no original:** um projeto trocado para "Painel" e devolvido a "Lista" na mesma sessão, conferido depois (o "Mostrar" ficou sem contagem). Na primeira tentativa, o clique em "Lista" falhou e o projeto ficou em Painel por poucos minutos, até a sonda seguinte o devolver. Fotos apagadas.
   - **O que o original mostra:**
@@ -2499,8 +2501,8 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Testes:** db (posição entre as vizinhas, desfazer); o E2E do E74 estendido (acima → ordem das linhas).
 - [x] Preparo da release v0.17.0: versão 0.17.0, notas, README, MILESTONES, matriz e screenshots. Migração v22 (esquema 22).
   - **O script de screenshots** falhava sem que a falha aparecesse: a v0.16.0 rodou o script sem conferir o código de saída e publicou só parte das fotos novas. Agora ele fecha o modal da Produtividade (E69) e abre as Configurações pelo menu do topo (E66). As 8 fotos foram regeneradas e conferidas.
-- [x] Release v0.17.0 (08/12/2026), publicada a pedido do Pedro com E75 a E78. Migração v22 (esquema 22). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.17.0 checksums` na branch `release/v0.18.0`.
-- [x] Pedido do Pedro para a v0.18.0 ("pode seguir nessa ordem"): primeiro, as diferenças pequenas da barra lateral, do projeto e do quadro e o teste do calendário; depois, a rodada de comparação 4.
+- [x] Release v0.17.0 (08/12/2026), publicada a pedido do mantenedor com E75 a E78. Migração v22 (esquema 22). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.17.0 checksums` na branch `release/v0.18.0`.
+- [x] Pedido do mantenedor para a v0.18.0 ("pode seguir nessa ordem"): primeiro, as diferenças pequenas da barra lateral, do projeto e do quadro e o teste do calendário; depois, a rodada de comparação 4.
 - [x] E79, commit `feat: barra lateral e contagem como no Todoist (E79)`.
   - **Conferência no original** (cópia do perfil, fotos apagadas):
     - a linha "N tarefas" aparece em Hoje e não aparece no projeto, no filtro nem na etiqueta (E74, E76);
@@ -2532,7 +2534,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o título do original mostra a opção que ficou salva ("Minhas tarefas concluídas"), e o do ReaDo também segue a opção escolhida.
   - **Testes:** 1 E2E (projeto à direita, negrito na descrição, × fecha).
   - **Bateria:** 3.980 de unidade, 128 de 128 E2E (o teste novo falhou uma vez pelo nome do diálogo, "Buscar") e desempenho verdes.
-- [x] E80, terceira parte: layout Tabela, commit `feat: layout Tabela (E80)`. O Pedro autorizou trocar e voltar ("Pode trocar e voltar").
+- [x] E80, terceira parte: layout Tabela, commit `feat: layout Tabela (E80)`. O mantenedor autorizou trocar e voltar ("Pode trocar e voltar").
   - **Conferência no original:**
     - um projeto trocado para Tabela e devolvido a Lista na mesma sessão; o "Mostrar" voltou sem contagem. Fotos apagadas;
     - **na Tabela do original:** as colunas Tarefa | Data | Prazo em toda a largura, a subtarefa como "0/2" com uma seta e recuada embaixo, e "Adicionar tarefa" no fim;
@@ -2544,9 +2546,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - um layout que não é a lista conta em "Mostrar: N" e marca "Layout" com o ponto.
   - **Testes:** 1 E2E (colunas, data "Hoje", "Mostrar: 1", recolher a subtarefa, "Adicionar tarefa"); o helper `setLayout` aceita "Tabela".
   - **Bateria:** 3.980 de unidade, 129 de 129 E2E e desempenho verdes. A checagem de "Mostrar: 1" entrou depois e passou rodando sozinha.
-- [x] Preparo da release v0.18.0, autorizada pelo Pedro ("Pode publicar"): versão 0.18.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
-- [x] M7 da v0.17.0 no Windows 11, informado pelo Pedro em 08/12/2026: "Teste no windows realizado com sucesso". Foi só um teste rápido, e o roteiro da matriz não foi conferido item a item. Registrado em `docs/manual-test-matrix.md`.
-- [x] Pedido do Pedro para a v0.19.0 ("pode seguir nessa ordem"): a linha de tarefa (rodada 5), depois o painel de detalhes e a adição rápida (rodada 6) e, por fim, investigar a falha do teste do calendário.
+- [x] Preparo da release v0.18.0, autorizada pelo mantenedor ("Pode publicar"): versão 0.18.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
+- [x] M7 da v0.17.0 no Windows 11, informado pelo mantenedor em 08/12/2026: "Teste no windows realizado com sucesso". Foi só um teste rápido, e o roteiro da matriz não foi conferido item a item. Registrado em `docs/manual-test-matrix.md`.
+- [x] Pedido do mantenedor para a v0.19.0 ("pode seguir nessa ordem"): a linha de tarefa (rodada 5), depois o painel de detalhes e a adição rápida (rodada 6) e, por fim, investigar a falha do teste do calendário.
 - [x] E81, commit `feat: linha de tarefa como no Todoist (E81)`.
   - **Conferência no original** (Hoje, cópia do perfil, só hover, fotos apagadas). Na linha:
     - a primeira linha da descrição sob o título;
@@ -2577,7 +2579,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Código:** o único cálculo de data em UTC é o nome do arquivo de backup (`backup.ts`), que não toca o calendário.
   - **Não reproduzido:** o caso de data local atrás da UTC (São Paulo depois das 21h). Simular exige o `faketime`, que não está instalado.
   - **Conclusão:** a causa continua desconhecida e não há correção sem causa. O Playwright já guarda o trace e a foto de uma próxima falha (`retain-on-failure`). Se ela voltar, conferir o horário: se for entre 21h e 0h, a hipótese da data UTC ganha força.
-- [x] Pedido do Pedro: "Mais uma rodada antes" de publicar a v0.19.0.
+- [x] Pedido do mantenedor: "Mais uma rodada antes" de publicar a v0.19.0.
 - [x] E83, commit `feat: menus de projeto como no Todoist (E83)` (rodada 7, ainda por fotos).
   - **Conferência no original** (cópia do perfil, só abrir menus, fotos apagadas; a das Configurações mostrava o e-mail da conta e foi apagada logo em seguida).
     - **Menu "···" do topo do projeto**, em grupos:
@@ -2596,12 +2598,12 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Fora:** Compartilhar e extensões (nuvem); a seção "Adição rápida" das Configurações fica para a próxima rodada, com medição.
   - **Testes:** o E2E de teclado do menu e o do E58 (aberto pelo clique direito); os nomes curtos nos demais.
   - **Bateria:** 4.000 de unidade, 131 de 131 E2E e desempenho verdes.
-  - **Mudança de abordagem pedida pelo Pedro** ("aumentar a fidedignidade"): as próximas rodadas medem as duas aplicações em vez de comparar fotos.
+  - **Mudança de abordagem pedida pelo mantenedor** ("aumentar a fidedignidade"): as próximas rodadas medem as duas aplicações em vez de comparar fotos.
     - **DOM e estilos calculados:** a porta de depuração do Todoist e o Playwright no ReaDo.
-    - **Código do Todoist:** lido com o MCP REA (engenharia reversa, indicado pelo Pedro), que ele instala com `npx rea-agents setup`.
+    - **Código do Todoist:** lido com o MCP REA (engenharia reversa, indicado pelo mantenedor), que ele instala com `npx rea-agents setup`.
     - Nos documentos entram só estrutura e números; não se copia código.
-- [x] Release v0.18.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E79 e E80. Sem migração (esquema 22). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.18.0 checksums` na branch `release/v0.19.0`.
-- [x] MCP REA 7.0.0 instalado com o OK do Pedro: `npm i -g rea-agents@7.0.0` e `rea setup --client claude_code --yes`. O registro aponta para o caminho global fixo; a skill `reverse-engineer-anything` foi instalada; o backup da configuração está em `~/.claude.json.rea.backup`.
+- [x] Release v0.18.0 (08/12/2026), publicada a pedido do mantenedor ("Pode publicar") com E79 e E80. Sem migração (esquema 22). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.18.0 checksums` na branch `release/v0.19.0`.
+- [x] MCP REA 7.0.0 instalado com o OK do mantenedor: `npm i -g rea-agents@7.0.0` e `rea setup --client claude_code --yes`. O registro aponta para o caminho global fixo; a skill `reverse-engineer-anything` foi instalada; o backup da configuração está em `~/.claude.json.rea.backup`.
 - [x] E84, commit `feat: menus com as medidas do Todoist (E84)`. É a primeira etapa medida (rodada 8).
   - **Método:** o passo `dump:` da sonda grava, só no scratchpad, a árvore de um trecho da tela do Todoist (papéis, textos, caixas e estilos calculados), lida pela porta de depuração. O mesmo script roda no ReaDo pelo Playwright, e os números são comparados. Os arquivos com dados da conta foram apagados, e as fotos também.
   - **Medido no menu "···" do projeto do Todoist:**
@@ -2626,7 +2628,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - Depois que o menu fecha, o foco volta ao campo, num efeito, porque o menu devolve o foco ao "+".
   - **Fora:**
     - Extrair tarefas (IA), Local, extensões e Responsável (nuvem);
-    - "Personalizar a Adição rápida": configurar quais ações ficam na barra vira uma etapa futura, se o Pedro quiser.
+    - "Personalizar a Adição rápida": configurar quais ações ficam na barra vira uma etapa futura, se o mantenedor quiser.
   - **Testes:** unidade de `dueChangeText` (a data escolhida lida pelo analisador, com e sem hora) e de `appendToken`; 1 E2E (ordem do menu, Prazo com o cursor entre as chaves, Descrição).
   - **Bateria:** 4.015 de unidade e desempenho verdes. O E2E novo falhou na primeira rodada pelo foco e, depois da correção, a suíte deu 132 de 132.
 - [x] E86, commit `feat: linha de tarefa com as medidas do Todoist (E86)`, medido.
@@ -2686,9 +2688,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - grupo em 13,5/600, com a seta dentro e o texto em x=478;
     - "Reagendar" em 12,5 px com 26 px de altura; contagem no grupo.
   - **Depois:** os mesmos números do original, medidos de novo no ReaDo (título em y=63, contagem em y=106, grupo com o texto no início da coluna).
-  - **Diferenças que ficam, para decisão do Pedro:** desfazer/refazer, selecionar e o botão vermelho "Adicionar tarefa" no topo, e o "Adiar" do grupo atrasado, são extras do ReaDo que o original não tem.
+  - **Diferenças que ficam, para decisão do mantenedor:** desfazer/refazer, selecionar e o botão vermelho "Adicionar tarefa" no topo, e o "Adiar" do grupo atrasado, são extras do ReaDo que o original não tem.
   - **Bateria:** 4.015 de unidade, 132 de 132 E2E e desempenho verdes.
-- [x] Decisão do Pedro sobre os extras do topo: "Opção nas Configurações".
+- [x] Decisão do mantenedor sobre os extras do topo: "Opção nas Configurações".
 - [x] E89, commit `feat: botões extras do ReaDo como opção (E89)`.
   - **Escondidos por padrão, como no original:** desfazer, refazer, "Selecionar tarefas" e "Adicionar tarefa" no topo da visão, e "Adiar" no grupo de atrasadas.
   - **Opção nova:** Configurações → Geral → "Botões extras do ReaDo" (`extraControls`, guardada como chave e valor, sem migração).
@@ -2714,8 +2716,8 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - rótulos e valores alinhados em x=916, em 12 px com linhas de 28 px;
     - a sombra do original.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
-- [x] Preparo da release v0.19.0, autorizada pelo Pedro ("Pode publicar"): versão 0.19.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
-- [x] Release v0.19.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E81 a E90. Sem migração (esquema 22).
+- [x] Preparo da release v0.19.0, autorizada pelo mantenedor ("Pode publicar"): versão 0.19.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
+- [x] Release v0.19.0 (08/12/2026), publicada a pedido do mantenedor ("Pode publicar") com E81 a E90. Sem migração (esquema 22).
   - No CI do PR, o Windows passou do limite de 5 s em dois testes de migração (11,8 s e 16,8 s, runner lento; esses testes não mudaram). Rodado de novo, o job passou.
   - Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.19.0 checksums`.
 - [x] E91, commit `feat: Em breve com as medidas do Todoist (E91)`, medido. É a primeira etapa da v0.20.0.
@@ -2753,15 +2755,15 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - "Botões extras do ReaDo" e "Nome no topo da barra lateral" no fim, em "Avançado".
   - **Fora:** fuso horário (o ReaDo usa o do sistema), convites de projeto e Email Assist (nuvem).
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
-- [x] O Pedro autorizou publicar a v0.20.0 ("Pode publicar"), com E91 a E93 e o quadro, se for medido. Sobre trocar a visualização para medir o quadro, ele respondeu que vai reiniciar o Claude Code para eu usar o MCP REA.
+- [x] O mantenedor autorizou publicar a v0.20.0 ("Pode publicar"), com E91 a E93 e o quadro, se for medido. Sobre trocar a visualização para medir o quadro, ele respondeu que vai reiniciar o Claude Code para eu usar o MCP REA.
 - [ ] Próximo, depois do reinício:
   1. confirmar que o MCP REA está disponível e usá-lo nos bundles do Todoist (quadro: estrutura e medidas);
   2. pedir de novo a autorização para trocar a visualização de um projeto, se a medição do DOM do quadro ainda for necessária;
   3. ~~publicar a v0.20.0~~: feito, ver abaixo.
-  M7 (Pedro).
-- [x] Release v0.20.0 (08/12/2026), publicada a pedido do Pedro ("Pode publicar") com E91 a E93. Sem migração (esquema 22). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.20.0 checksums` na branch `release/v0.21.0`.
-- [x] Decisão do Pedro sobre o quadro: "Esperar o REA". Sem trocar a visualização na conta; a estrutura do quadro vai ser lida no código com o REA, depois que ele reiniciar o Claude Code.
-- [x] Nova meta do Pedro: seguir com o REA, inspecionando pelo DevTools e pelo DOM, até o ReaDo ficar semelhante em layout e funcionalidades, fora o que depende da rede.
+  M7 (mantenedor).
+- [x] Release v0.20.0 (08/12/2026), publicada a pedido do mantenedor ("Pode publicar") com E91 a E93. Sem migração (esquema 22). Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.20.0 checksums` na branch `release/v0.21.0`.
+- [x] Decisão do mantenedor sobre o quadro: "Esperar o REA". Sem trocar a visualização na conta; a estrutura do quadro vai ser lida no código com o REA, depois que ele reiniciar o Claude Code.
+- [x] Nova meta do mantenedor: seguir com o REA, inspecionando pelo DevTools e pelo DOM, até o ReaDo ficar semelhante em layout e funcionalidades, fora o que depende da rede.
 - [x] E94, commit `feat: quadro com as regras do Todoist (E94)`, lido sem trocar a visualização na conta.
   - **REA:**
     - `list_browser_targets` achou a página do Todoist (`app.todoist.com/app/today`) na porta de depuração de uma cópia do perfil;
@@ -2795,15 +2797,15 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - dias em círculos de 24 px, com 4 px entre as semanas e 10 px nas laterais;
     - dia escolhido em negrito no círculo vermelho; hover em `#f1f1f1`; hoje em vermelho e negrito.
   - **Antes, no ReaDo:** dias em quadrados arredondados de 30 px (raio 6), em 12,5 px; dias da semana em 10,5 px.
-  - **Limite:** o CSS do layout Calendário só é carregado quando a tela é aberta, então lê-lo exigiria trocar a visualização na conta. O Pedro preferiu não trocar.
+  - **Limite:** o CSS do layout Calendário só é carregado quando a tela é aberta, então lê-lo exigiria trocar a visualização na conta. O mantenedor preferiu não trocar.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
 - [x] E97, commit `feat: comentários com as regras do Todoist (E97)`, lido pelo DevTools.
   - **Regras do original** (`note_*`): autor em 14/700 `#202020`, horário em 11 px `#666`, cada comentário com padding de 12 px e uma linha `#eee` entre eles.
     - Algumas regras de `note_*` parecem servir a outros contextos, como impressão. Só usei o que é comum a elas.
   - **Antes, no ReaDo:** autor em 12/500 `#4d4d4d`, horário em 10,5 px, texto em 12,5 px e 11 px entre comentários, sem linha.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
-- [x] Preparo da release v0.21.0, autorizada pelo Pedro ("Pode publicar"): versão 0.21.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
-- [x] Release v0.21.0 (09/12/2026), publicada a pedido do Pedro ("Pode publicar") com E94 a E97. Sem migração (esquema 22). O primeiro `gh run watch` saiu antes do fim do build, e o script corretamente não publicou; a espera foi refeita com consulta periódica. Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.21.0 checksums`.
+- [x] Preparo da release v0.21.0, autorizada pelo mantenedor ("Pode publicar"): versão 0.21.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
+- [x] Release v0.21.0 (09/12/2026), publicada a pedido do mantenedor ("Pode publicar") com E94 a E97. Sem migração (esquema 22). O primeiro `gh run watch` saiu antes do fim do build, e o script corretamente não publicou; a espera foi refeita com consulta periódica. Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.21.0 checksums`.
 - [x] E98, commit `test: limite explícito para os testes da cadeia de migrações (E98)`.
   - **Falha:** o build da `main` depois da v0.20.0 falhou no Windows porque "copia o banco antes de migrar uma versão antiga" passou do limite de 5 s (5,6 s). Esse teste e "a migração v10 preenche…" já tinham estourado no CI da v0.19.0.
   - **Causa:** os dois testes rodam a cadeia inteira de migrações, que cresceu (a v21 reconstrói uma tabela), e no runner do Windows ficam perto de 5 s. O app não tem defeito.
@@ -2811,8 +2813,8 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Bateria:** 4.015 de unidade e desempenho verdes; E2E 132 de 133. A mensagem do commit do E98 diz "133/133" por engano meu.
     - "editar e reordenar etiqueta vinculada…" falhou uma vez: o chip "@etiqueta-vinculo-2" não apareceu na linha em 10 s. A bateria rodou junto com o download da publicação da v0.21.0.
     - Sozinho, o teste passou 3 de 3. A causa não foi comprovada; fica registrada como falha intermitente.
-- [x] Pedido do Pedro para a v0.22.0 ("pode seguir nessa ordem"), com as publicações autorizadas: (1) layout Calendário medido; (2) "Personalizar a Adição rápida"; (3) fuso horário; (4) rodada de comportamento; (5) a falha intermitente do teste de etiqueta.
-- [x] Testes e sondas passam a rodar numa tela virtual, a pedido do Pedro, que instalou o Xvfb: `env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a …`. Sem as duas variáveis, o Electron 45 não escolhe o Wayland; o Pedro confirmou que as janelas não aparecem mais.
+- [x] Pedido do mantenedor para a v0.22.0 ("pode seguir nessa ordem"), com as publicações autorizadas: (1) layout Calendário medido; (2) "Personalizar a Adição rápida"; (3) fuso horário; (4) rodada de comportamento; (5) a falha intermitente do teste de etiqueta.
+- [x] Testes e sondas passam a rodar numa tela virtual, a pedido do mantenedor, que instalou o Xvfb: `env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a …`. Sem as duas variáveis, o Electron 45 não escolhe o Wayland; o mantenedor confirmou que as janelas não aparecem mais.
 - [x] E99, commit `feat: calendário em semana com horas, como no Todoist (E99)`. Item 1, autorizado pelo "pode seguir nessa ordem".
   - **Conferência no original:**
     - um projeto trocado para Calendário e devolvido a Lista na mesma sessão; o "Mostrar" voltou sem contagem. Fotos e dados apagados;
@@ -2831,8 +2833,8 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - E23a e E41e passam a escolher "Mês";
     - o E43 rola até o bloco antes de arrastar a borda.
   - **Bateria** (testes de interface na tela virtual): 4.015 de unidade, 134 de 134 E2E e desempenho verdes.
-- [x] Preparo da release v0.22.0 (E98 e E99), autorizada pelo Pedro: versão 0.22.0, notas, README, MILESTONES, matriz e screenshots (gerados na tela virtual). Sem migração (esquema 22).
-- [x] D0, commit `docs: plano de continuação e sondas de medição do Todoist`. O [plano de continuação](PLANO-CONTINUACAO.md) registra U1 a U7 e a fila autorizada. As sondas ficam em `scripts/sondas/` (U2).
+- [x] Preparo da release v0.22.0 (E98 e E99), autorizada pelo mantenedor: versão 0.22.0, notas, README, MILESTONES, matriz e screenshots (gerados na tela virtual). Sem migração (esquema 22).
+- [x] D0, commit `docs: plano de continuação e sondas de medição do Todoist`. O [plano de continuação][plano-continuacao] registra U1 a U7 e a fila autorizada. As sondas ficam em `scripts/sondas/` (U2).
   - **E0** na `release/v0.22.0` em `cda0cdc`, com a `main` em `6cd9cd2`. Passaram a checagem de tipos, os 4.015 testes de unidade e banco, i18n, auditoria offline, pacote Linux, 134 de 134 E2E e 2 de 2 de desempenho na tela virtual.
   - **Sondas** com sintaxe válida, sete arquivos disponíveis para o Git e saídas ignoradas. Nenhum dado da conta nas novas linhas.
 - [x] E100, commit `test: E2E independentes do relógio (E100)`. O Playwright usa o fuso do app, por meio de `todayInAppZone()` e `dayInAppZone()`, ou lê o relógio na página. O CI e o Build de Linux fixam São Paulo nos três passos de interface e desempenho.
@@ -2886,4 +2888,5 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Estilos.** Saíram 53 classes e 92 seletores. A comparação dos 743 seletores restantes confirmou a mesma ordem e as mesmas declarações. No bloco compartilhado das Configurações, `.paneBody .rowLabel` continua em peso 700. Revisão sem pendências.
   - **Bateria.** A saída dos quatro casos em cinco fusos levou a contagem de 4.100 a 4.080 testes de unidade e banco, com paridade dos catálogos, verificação de traduções, 142 de 142 E2E e 2 de 2 de desempenho verdes na tela virtual.
 - [x] Preparo da release v0.24.0 (E103 a E107, U3 e C3), sem migração. Versão, downloads, notas, marcos e matriz atualizados. O pacote da v0.24.0 gerou as oito capturas com dados de demonstração na tela virtual. Conferidas as três que mudaram, do quadro, do calendário em semana e das atualizações. A primeira bateria foi interrompida com código 143 ao empacotar em Linux, antes dos E2E, sem causa confirmada. Reiniciada do começo sem alterações, passou com 4.080 testes de unidade e banco, 142 de 142 E2E e 2 de 2 de desempenho.
-- [ ] Próximo: R24 (ver PLANO-CONTINUACAO.md).
+- [x] R24, release v0.24.0 (12/12/2026), sem migração (esquema 22). Quatro checks verdes no PR #26. A tag aponta para o merge `c9b67c7`. Os Builds da tag e da `main` passaram em Linux, Windows e macOS. Os 12 anexos estão publicados. Na conferência da release baixada, 11 de 11 SHA-256 corretos e a lista idêntica à local. Commit `docs: publish v0.24.0 checksums` na branch `release/v0.25.0`.
+- [ ] Próximo: D1 (ver PLANO-CONTINUACAO.md).

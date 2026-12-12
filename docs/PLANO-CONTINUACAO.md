@@ -1581,14 +1581,22 @@ só testa o módulo apagado e não roda sem ele: diga isso no Progresso.
 
 ### R24 — Publicação da v0.24.0 (autorizada)
 
-- [ ] **Passo 0 (portão):** U3.
-- [ ] **Passos 1 a 7:** os do R23, com 0.24.0.
+- [x] **Passo 0 (portão):** U3.
+- [x] **Passos 1 a 7:** os do R23, com 0.24.0.
   - Nome da release: "v0.24.0 — Quadro, atalhos e menus 🚧".
   - Screenshots: o quadro mudou (`03-board.png`).
 
 ### D1 — Histórico do PLANO em `docs/historico/` (autorizado, U7)
 
 **Objetivo:** o `docs/PLANO.md` volta a caber numa leitura, sem perder nada.
+
+**Preparo do D1 na branch do rascunho.** Antes de mover o histórico, o
+commit dos checksums da v0.24.0 troca 60 menções pessoais em 59 linhas pelo
+termo "mantenedor", por privacidade. O link do D0 para este plano passa a
+usar uma referência Markdown para continuar válido na subpasta. A definição
+do endereço fica fora das linhas a comparar. Nenhum registro de etapa sai.
+As duas indicações antigas de próximo passo, já superadas, pertencem ao
+histórico. As pendências de hoje ficam no PLANO e neste documento.
 
 - [ ] **Passo 0: abrir a `release/v0.25.0`,** como o passo 0 do E101, com 0.24.0,
   mas com o PR em rascunho (C12):
@@ -1813,9 +1821,9 @@ atalhos de 26 px (medição do E101). Avaliar o uso de `quickAddBar` no
   - [x] Arquivos, classes e chaves removidos
   - [x] Verificação: bateria 4.080 / 142 / 2
   - [x] Commit, CHANGELOG e Progresso
-- [ ] **R24: publicação da v0.24.0**
-  - [ ] Preparo, CI, merge, tag, Build e publicação
-  - [ ] Verificação: 11 de 11 e `cmp` vazio
+- [x] **R24: publicação da v0.24.0**
+  - [x] Preparo, CI, merge, tag, Build e publicação
+  - [x] Verificação: 11 de 11 e `cmp` vazio
 - [ ] **D1: histórico do PLANO**
   - [ ] `release/v0.25.0` com os checksums e PR em rascunho
   - [ ] Progresso movido, "Estado atual" e `diff` vazio
