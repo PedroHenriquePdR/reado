@@ -33,6 +33,7 @@ import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DueDatePicker } from './DueDatePicker'
 import { Menu, type MenuEntry } from './Menu'
+import styles from './Menu.module.css'
 import { MoveTaskDialog } from './MoveTaskDialog'
 import { isUncompletable } from '@shared/postpone'
 import { taskAsText } from '../lib/taskText'
@@ -53,7 +54,7 @@ interface TaskMenuProps {
   anchorRef: RefObject<HTMLElement | null>
   /** Context menu: where the pointer was. */
   point?: { x: number; y: number } | null
-  /** In task lists: "Adicionar acima/abaixo" and indent/outdent. */
+  /** In a list or a project board: "Adicionar acima/abaixo". */
   onAddAt?: (position: 'above' | 'below') => void
   /**
    * The menu and the dialogs it opened are all closed: the owner unmounts
@@ -67,7 +68,7 @@ interface TaskMenuProps {
 
 /**
  * Actions of a task (plan E11), the same in lists, the board and the
- * calendar: schedule, priority, move, indent/outdent, duplicate, copy link,
+ * table and calendar: schedule, priority, move, duplicate, copy link,
  * add above/below, archive, delete.
  */
 export function TaskMenu({
@@ -87,7 +88,7 @@ export function TaskMenu({
   const t = useT()
   const now = useClock()
   const openTask = useAppStore((state) => state.openTask)
-  const setActiveView = useAppStore((state) => state.setActiveView)
+  const revealTask = useAppStore((state) => state.revealTask)
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const updateTask = useAppStore((state) => state.updateTask)
@@ -111,20 +112,10 @@ export function TaskMenu({
     if (idle) onIdle?.()
   }, [idle, onIdle])
 
+  const view = useAppStore((state) => state.activeView)
+  const extraControls = useAppStore((state) => state.settings.extraControls)
+  const inProject = view.type === 'project' && view.id === task.projectId
   const weekday = new Intl.DateTimeFormat(t.language, { weekday: 'short' })
-  const schedule: MenuEntry[] = [
-    ...QUICK_SCHEDULES.map((option) => {
-      const day = quickScheduleDate(option, now, startOfWeek, schedulePrefs)
-      return {
-        id: option,
-        label: t(QUICK_KEYS[option]),
-        hint: day ? weekday.format(parseDateKey(day)).replace('.', '') : undefined,
-        onSelect: () => void updateTask({ id: task.id, dueDate: day })
-      }
-    }),
-    { id: 'separator', separator: true },
-    { id: 'pick', label: t('taskMenu.schedulePick'), onSelect: () => setPickerOpen(true) }
-  ]
   const priorities: MenuEntry[] = ([1, 2, 3, 4] as const).map((priority) => ({
     id: `p${priority}`,
     label: t('taskMenu.priorityItem', { priority }),
@@ -149,7 +140,50 @@ export function TaskMenu({
     nextWeek: <CalendarArrowUp size={18} style={{ color: 'var(--due-next, #692ec2)' }} />,
     none: <Ban size={18} />
   }
+  const recurring = task.isRecurring && !task.isCompleted
+  const dated = Boolean(task.dueDate || task.dueDatetime)
+  const postpone: MenuEntry = {
+    id: 'postpone',
+    label: t('taskMenu.postpone'),
+    icon: <CalendarClock size={18} />,
+    onSelect: () => void bulkTasks({ action: 'postpone', ids: [task.id] })
+  }
+  // The last date action depends on the task (E105). Putting "Sem data"
+  // on a recurring task would remove its recurrence instead of postponing it.
+  const schedule: MenuEntry[] = QUICK_SCHEDULES
+    .filter((option) => option !== 'none' || (dated && !recurring))
+    .map((option) => ({ option, day: quickScheduleDate(option, now, startOfWeek, schedulePrefs) }))
+    .sort((a, b) => (a.day && b.day ? a.day.localeCompare(b.day) : 0))
+    .map(({ option, day }) => ({
+      id: option,
+      label: day ? `${t(QUICK_KEYS[option])} · ${weekday.format(parseDateKey(day)).replace('.', '')}` : t(QUICK_KEYS[option]),
+      icon: dateIcons[option],
+      onSelect: () => void updateTask({ id: task.id, dueDate: day })
+    }))
+  if (recurring) schedule.push(postpone)
+  schedule.push({
+    id: 'pick',
+    label: t('taskMenu.schedulePick'),
+    icon: <MoreHorizontal size={18} />,
+    onSelect: () => setPickerOpen(true)
+  })
+  // Today has its own order. Keep its list-only actions with ReaDo's extras.
+  const addItems: MenuEntry[] = onAddAt && (view.type !== 'today' || extraControls) ? [
+    {
+      id: 'above',
+      label: t('taskMenu.addAbove'),
+      icon: <ArrowUpToLine size={14} />,
+      onSelect: () => onAddAt('above')
+    },
+    {
+      id: 'below',
+      label: t('taskMenu.addBelow'),
+      icon: <ArrowDownToLine size={14} />,
+      onSelect: () => onAddAt('below')
+    }
+  ] : []
   const items: MenuEntry[] = [
+    ...(inProject && addItems.length > 0 ? [...addItems, { id: 'separator-3', separator: true }] : []),
     {
       id: 'edit',
       label: t('taskMenu.edit'),
@@ -157,23 +191,16 @@ export function TaskMenu({
       hint: 'Ctrl+E',
       onSelect: () => openTask(task.id, { focus: 'title' })
     },
-    {
+    ...(!inProject ? [{
       id: 'goProject',
       label: t('taskMenu.goProject'),
       icon: <FolderOpen size={14} />,
-      onSelect: () => setActiveView(task.projectId ? { type: 'project', id: task.projectId } : { type: 'inbox' })
-    },
+      hint: task.projectId ? 'Shift+G' : undefined,
+      onSelect: () => revealTask(task)
+    }] : []),
     { id: 'separator-0', separator: true },
     { id: 'dateHeading', heading: true, label: t('taskMenu.date'), hint: 'T' },
-    ...schedule
-      .filter((entry) => !entry.separator)
-      .map((entry) => ({
-        ...entry,
-        compact: true,
-        label: entry.hint ? `${entry.label} · ${entry.hint}` : entry.label,
-        icon: entry.id === 'pick' ? <MoreHorizontal size={18} /> : dateIcons[entry.id as keyof typeof dateIcons],
-        hint: undefined
-      })),
+    ...schedule.map((entry) => ({ ...entry, compact: true })),
     { id: 'priorityHeading', heading: true, label: t('taskMenu.priority'), hint: 'Y' },
     ...priorities.map((entry) => ({
       ...entry,
@@ -191,7 +218,7 @@ export function TaskMenu({
       onSelect: () => openTask(task.id, { focus: 'reminders' })
     },
     { id: 'separator-2', separator: true },
-    ...(task.isRecurring && !task.isCompleted
+    ...(recurring
       ? [
           {
             id: 'completeForever',
@@ -202,13 +229,8 @@ export function TaskMenu({
           }
         ]
       : []),
-    // "Adiar" (plan E40a): recurring to the next occurrence, others to the next day.
-    {
-      id: 'postpone',
-      label: t('taskMenu.postpone'),
-      icon: <CalendarClock size={14} />,
-      onSelect: () => void bulkTasks({ action: 'postpone', ids: [task.id] })
-    },
+    // Preserve the ReaDo-only action for non-recurring tasks with a date.
+    ...(dated && !recurring && extraControls ? [postpone] : []),
     {
       id: 'move',
       label: t('taskMenu.move'),
@@ -231,6 +253,7 @@ export function TaskMenu({
         {
           id: 'link',
           label: t('taskMenu.copyLink'),
+          hint: 'Shift+Ctrl+C',
           icon: <Link size={14} />,
           onSelect: () => void copyTaskLink(task.id)
         },
@@ -255,23 +278,7 @@ export function TaskMenu({
       icon: <ExternalLink size={14} />,
       onSelect: () => void window.rea.desktop.openWindow(`task/${task.id}`)
     },
-    ...(onAddAt
-      ? [
-          { id: 'separator-3', separator: true },
-          {
-            id: 'above',
-            label: t('taskMenu.addAbove'),
-            icon: <ArrowUpToLine size={14} />,
-            onSelect: () => onAddAt('above')
-          },
-          {
-            id: 'below',
-            label: t('taskMenu.addBelow'),
-            icon: <ArrowDownToLine size={14} />,
-            onSelect: () => onAddAt('below')
-          }
-        ]
-      : []),
+    ...(!inProject && addItems.length > 0 ? [{ id: 'separator-3', separator: true }, ...addItems] : []),
     { id: 'separator-4', separator: true },
     {
       id: 'archive',
@@ -279,11 +286,12 @@ export function TaskMenu({
       icon: <Archive size={14} />,
       onSelect: () => void archiveTasks([task.id])
     },
+    { id: 'separator-5', separator: true },
     {
       id: 'delete',
       label: t('taskMenu.delete'),
       icon: <Trash2 size={14} />,
-      hint: 'Shift+Del',
+      hint: `Shift+${t('common.delete')}`,
       danger: true,
       onSelect: () => setConfirmDelete(true)
     }
@@ -296,7 +304,8 @@ export function TaskMenu({
         onClose={onClose}
         anchorRef={anchorRef}
         point={point}
-        placement="bottom-end"
+        className={styles.taskMenu}
+        placement={point ? 'bottom-center' : 'bottom-end'}
         label={t('taskMenu.label')}
         items={items}
       />

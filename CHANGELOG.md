@@ -4,6 +4,35 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.24.0] — 2026-12-12
+
+### Código sem uso removido (E107)
+
+- Removidos quatro arquivos sem uso, o teste do módulo antigo de configurações, 53 classes de estilo e 26 chaves de tradução.
+
+### Teste de etiqueta mais estável (E106)
+
+- O teste espera a troca de posição na barra lateral antes de desfazer e confere o retorno das duas etiquetas à ordem anterior.
+
+### Menus de contexto das tarefas como no Todoist (E105)
+
+- Na Tabela, abra o menu da tarefa com clique direito, `Shift+F10` ou a tecla Menu. Esc devolve o foco à linha.
+- No Painel de um projeto, **Adicionar tarefa acima** e **Adicionar tarefa abaixo** abrem a Adição rápida na posição escolhida. A colagem de várias linhas também respeita a ordem da coluna.
+- A fileira de datas mostra **Adiar** para recorrentes e **Sem data** para tarefas comuns com data. Para encerrar a repetição, use **Concluir tarefa recorrente**.
+- Em **Botões extras do ReaDo**, você pode exibir **Adiar** em tarefas comuns com data e as opções de inserir acima ou abaixo em Hoje na visualização Lista.
+
+### Atalhos que faltavam, como no Todoist (E104)
+
+- Sem tarefa em foco, `C` abre os comentários do projeto ou da Entrada e `Ctrl+Shift+C` copia o link da visão. Em Relatórios (`G` depois `A`), o link acompanha o filtro de projeto.
+- No Em breve em lista, `Shift+←` e `Shift+→` mudam a semana. `T` e `Alt+Shift+Y` voltam a Hoje.
+- `Ctrl+Home` e `Ctrl+End` chegam às pontas da lista. **Ir para projeto** leva o foco à tarefa, mesmo depois das primeiras 200 linhas ou sob uma tarefa recolhida.
+- O menu do perfil mostra as teclas de Configurações e Relatórios. A ajuda (`?`) inclui impressão, zoom e **Manter no topo**.
+
+### Arrastar no quadro como no Todoist (E103)
+
+- O cartão acompanha o ponteiro fora da coluna e o destino fica realçado. As setas movem a coluna pela alça e Enter solta o cartão sem abrir os detalhes.
+- Em Hoje e nos outros painéis fora de projeto, **Mostrar mais** exibe os cartões de 50 em 50, inclusive além do centésimo.
+
 ## [0.23.0] — 2026-12-12
 
 ### Fuso horário nas Configurações (E102)

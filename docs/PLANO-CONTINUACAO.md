@@ -1229,8 +1229,8 @@ em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
 
 ### R23 — Publicação da v0.23.0 (autorizada)
 
-- [ ] **Passo 0 (portão):** U3.
-- [ ] **Passo 1: preparo,** no commit `chore: preparo da release v0.23.0`:
+- [x] **Passo 0 (portão):** U3.
+- [x] **Passo 1: preparo,** no commit `chore: preparo da release v0.23.0`:
   - `npm version 0.23.0 --no-git-tag-version`;
   - no CHANGELOG, "Não publicado" vira `## [0.23.0] — AAAA-MM-DD` (C9), com uma
     seção "## [Não publicado]" vazia acima;
@@ -1245,10 +1245,28 @@ em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
   - no `docs/manual-test-matrix.md`, a linha da v0.23.0, "⏳ não testado";
   - `npm run screenshots` na tela virtual, porque o diálogo Q mudou;
   - bateria completa antes do commit.
-- [ ] **Passos 2 a 7:** os do R22, com 0.23.0 e o PR da v0.23.0. No passo 4, o
+- [x] **Passos 2 a 7:** os do R22, com 0.23.0 e o PR da v0.23.0. No passo 4, o
   merge é "Merge pull request #<PR da v0.23.0>".
 
 ### E103 — Arrastar no quadro como no Todoist (item 4, parte 1) — branch `release/v0.24.0`
+
+**Medição e execução (12/12, U5, U8 e C6).** A leitura do CSS veio primeiro.
+O MCP REA e a sonda mostraram que um projeto já estava em Painel, mesmo sem
+contagem em "Mostrar". O seletor e as fotos confirmaram o mesmo estado antes e
+depois. Não houve troca nem arrasto no original. Em nova medição, confira o
+seletor antes de usar U5. A coluna mede 286 px e o cartão 260 px, com 10 px de
+espaço entre cartões. O cabeçalho mediu 56 px, o título da coluna 14/22 em
+negrito e o do cartão 14/19 em Noto Sans, a 39 px da borda. O raio mediu 12 px.
+A rotação de 2° e a sombra vêm das regras de estilo. As cores do arrasto nos
+dois temas ficam no CSS global. Para o E105, o menu do cartão tinha as duas
+ações de adicionar e "Concluir tarefa recorrente".
+
+No ReaDo, o E34a solta na parte livre e exige o fim da coluna, inclusive no
+banco para a seção das subtarefas. O E34b só exige a mudança de coluna.
+Durante a prova de teclado, uma seta para a direita moveu a coluna apenas
+11 px até um cartão dela mesma, e Enter ao soltar um cartão abriu os detalhes.
+As setas de uma coluna agora consideram só colunas. Durante o arrasto, o
+sensor recebe Enter. Os dois manipuladores que gravam a mudança seguem iguais.
 
 **Objetivo:**
 - nenhum cartão some do quadro fora de projeto: páginas de 50 com "Mostrar mais";
@@ -1262,9 +1280,9 @@ em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
 **Arquivos:** `GroupBoardView.tsx`, `BoardView.tsx`, `BoardView.module.css`,
 `e2e/app.spec.ts` e os catálogos, se surgir um texto novo.
 
-- [ ] **Passo 0: abrir a release,** como o passo 0 do E101, com 0.23.0 e
+- [x] **Passo 0: abrir a release,** como o passo 0 do E101, com 0.23.0 e
   `release/v0.24.0`. O PR lista E103 a E107.
-- [ ] **Passo 1: medir.**
+- [x] **Passo 1: medir.**
   - **No original** (U5), pela seção "Trocar a visualização" do README das sondas.
     No Todoist em português, o layout se chama **"Painel"**:
     1. leia primeiro o CSS, sem trocar nada: `css:drag` e `css:board`;
@@ -1276,7 +1294,7 @@ em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
       mantenedor na hora.
   - **No ReaDo:** `grep -n "E34a\|E34b" e2e/app.spec.ts` e anote o que cada teste
     afirma sobre onde o cartão cai.
-- [ ] **Passo 2: E2E novos.**
+- [x] **Passo 2: E2E novos.**
   - **"Mostrar mais", VERMELHO primeiro:** 101 tarefas para hoje e Hoje em Painel
     (`setLayout(page, 'Painel')`). A coluna mostra 50 cartões e "Mostrar mais";
     depois de dois cliques, 101. Hoje são 100 cartões, sem o botão.
@@ -1289,7 +1307,7 @@ em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
        `if (!overColumnId)` (`BoardView.tsx:230-239`): A1 vai para o fim.
   - **Colunas:** reordene uma coluna pela alça, com o mouse e com `Shift+Espaço`,
     setas e `Enter`. É rede: se nascer verde, registre.
-- [ ] **Passo 3: implementação.**
+- [x] **Passo 3: implementação.**
   - **`GroupBoardView`:** `CARD_PAGE = 50` com "Mostrar mais", como em
     `BoardView.tsx:52` e `:375-379`. Remova `CARD_LIMIT`. Soltar continua aplicando
     só o valor da coluna (`groupDropChange`), **sem** `tasks.move` com ordem: isso
@@ -1303,13 +1321,31 @@ em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
     `useSortable` dele registra o mesmo id de novo e, ao sair, tira o cartão original
     do dnd-kit.
   - Mantenha o arrasto por teclado e os anúncios (`dndA11y`).
-- [ ] **Passo 4: verde** dos 3 testes.
-- [ ] **Passo 5: redes e suíte inteira.** O E34a não muda: ele solta na parte livre
+- [x] **Passo 4: verde** dos 3 testes.
+- [x] **Passo 5: redes e suíte inteira.** O E34a não muda: ele solta na parte livre
   da coluna. Esperado: 4.080, **140 E2E** e desempenho verdes.
-- [ ] **Passo 6: commit.** No CHANGELOG, "### Arrastar no quadro como no Todoist
+- [x] **Passo 6: commit.** No CHANGELOG, "### Arrastar no quadro como no Todoist
   (E103)".
 
 ### E104 — Atalhos que faltavam (item 4, parte 2)
+
+**Medição e revisão do E104, 12/12.** A cópia do perfil, a sonda e o MCP REA
+confirmaram as dicas do perfil e do projeto. Na ajuda de 480 × 836 px, a 1440 × 900,
+o título do original usa Noto Sans 16/23, peso 600, e as teclas, 12/16. Ajustes de
+dimensão e fonte pela U8, sem trazer ações de conta. A ordem das teclas na dica
+de copiar o link do projeto é ⇧ Ctrl C. Saídas descartadas.
+
+A revisão ampliou o teste para a rolagem até Hoje, o projeto com 201 tarefas,
+a subtarefa recolhida, o filtro que esconde a tarefa, a troca de idioma e o
+projeto selecionado em Relatórios. Os erros reproduzidos exigiram alcançar a
+página pedida, abrir os pais sem retirar filtros, descartar pedidos sem destino
+e manter o projeto do relatório na visão ativa, sem criar um passo no histórico.
+O primeiro bloqueio de atalhos repetidos impediu o menu de um projeto aberto
+pela barra lateral a partir de Relatórios nos dois temas. O pedido com a
+posição do menu precisa ser atendido já na montagem da visão.
+Quando o botão do cabeçalho fechava esse menu, a posição lateral continuava
+ativa e W mostrava "Adicionar projeto acima". O fechamento agora limpa também a
+posição. O teste cobre a alternância.
 
 **Objetivo:** as teclas do original que o ReaDo não tem, com destino que já
 existe:
@@ -1336,9 +1372,9 @@ notificações e o menu do usuário (`docs/ESTUDO-TODOIST.md:449`).
 `UpcomingWeekBar.tsx`, `Sidebar.tsx:962-988`, `KeyboardShortcutsDialog.tsx:83-93`,
 `TaskMenu.tsx:160-165`, os catálogos, `docs/PLANO.md` e `e2e/app.spec.ts`.
 
-- [ ] **Passo 1: medir no original** (só abrir): as dicas do menu do perfil e do
+- [x] **Passo 1: medir no original** (só abrir): as dicas do menu do perfil e do
   projeto. No fim, a Limpeza do README.
-- [ ] **Passo 2: unidade, VERMELHO primeiro.** Em `commands.test.ts`, 4 casos:
+- [x] **Passo 2: unidade, VERMELHO primeiro.** Em `commands.test.ts`, 4 casos:
   - `viewComments` e `copyViewLink` existem no escopo `view`;
   - `goActivity` tem `g a`;
   - `firstTask` e `lastTask` aceitam `Ctrl+Home` e `Ctrl+End`;
@@ -1346,13 +1382,13 @@ notificações e o menu do usuário (`docs/ESTUDO-TODOIST.md:449`).
 
   O detector de conflitos não acusa nada: a mesma tecla em escopos diferentes é
   permitida, como o `d`.
-- [ ] **Passo 3: E2E novo, VERMELHO primeiro.** O teste
+- [x] **Passo 3: E2E novo, VERMELHO primeiro.** O teste
   `'atalhos do original sem tarefa em foco e no Em breve em lista (E104)'`:
   1. `c` na visão de um projeto abre os comentários do projeto;
   2. `c` no Hoje não abre diálogo nenhum;
   3. `Shift+→` no Em breve em lista muda a semana mostrada;
   4. `t` volta.
-- [ ] **Passo 4: implementação.**
+- [x] **Passo 4: implementação.**
   - `viewComments` entra em `ListRequest` e é atendido no efeito de
     `MainView.tsx:724-750`, com a condição do balão.
   - `calendarToday`, `calendarNext` e `calendarPrev` também, só no Em breve com o
@@ -1367,11 +1403,35 @@ notificações e o menu do usuário (`docs/ESTUDO-TODOIST.md:449`).
   - Em "Ir para projeto", limpe o pedido de foco quando o projeto não abrir em
     Lista (`appStore.ts:398-411`).
   - No backlog do PLANO (`:1047`), "(feito no E71; a tecla `c`, no E104)".
-- [ ] **Passo 5: verde e suíte inteira.** Esperado: 4.080 + 4 × 5 = **4.100** e
+- [x] **Passo 5: verde e suíte inteira.** Esperado: 4.080 + 4 × 5 = **4.100** e
   **141 E2E**. Depois, **commit**. No CHANGELOG, "### Atalhos que faltavam, como no
   Todoist (E104)".
 
 ### E105 — Menus de contexto das tarefas (item 4, parte 3)
+
+**Medição e execução do E105, 12/12.** A sonda e o MCP REA na cópia do
+perfil confirmaram os três casos. O clique direito usou a posição do título,
+sem gravar o título no comando. A opção da recorrente é "Concluir tarefa
+recorrente". Lembretes sem dica, "Copiar link para a tarefa" com ⇧ Ctrl C no
+submenu Conteúdo, e "Abrir em nova janela" logo depois de Conteúdo. No projeto,
+as duas ações de inserção precedem Editar. Em Hoje, o menu começa por Editar e
+"Ir para projeto" com ⇧ G. A linha de Data tem cinco ícones sem data e seis nas
+outras tarefas. O penúltimo tira a data da tarefa comum ou adia a recorrente.
+No sábado da medição, "Próxima semana" veio antes de "Fim de semana". O ReaDo
+ordena as datas pelos dias calculados com as preferências locais.
+
+Com a U8, o menu do projeto em Lista passou de 282 × 622 para 286 × 584 px e,
+na recorrente, de 282 × 654 para 286 × 616. No Painel a recorrente passou de
+282 × 577 para 286 × 616. Em Hoje, 286 × 539 e 286 × 571. Submenu de 282 × 78.
+As medidas finais conferem com o original. O ReaDo mantém "Arquivar tarefa"
+no espaço que no original leva às extensões. Os controles locais de inserir
+acima e abaixo na lista de Hoje e de adiar tarefas com data sem recorrência
+ficam em "Botões extras do ReaDo". A Entrada conserva as ações do E11.
+
+A revisão estendeu a C13 à colagem de várias linhas no mesmo diálogo. A
+posição só vale para o destino original e as linhas dividem o intervalo até
+o próximo cartão. Mantidos o contrato do histórico, a opção de desfazer em
+lote e os nomes internos da ação de encerrar a recorrência.
 
 **Objetivo:** só as diferenças com base nos registros:
 - a linha da tabela ganha o menu da tarefa (clique direito, `Shift+F10` e a tecla
@@ -1390,15 +1450,15 @@ nova janela") só muda se a medição mostrar.
 `TaskMenu.tsx:152-290`, `BoardView.tsx`, `src/renderer/src/store/appStore.ts:53-64`,
 `QuickAddDialog.tsx:47`, os catálogos e `e2e/app.spec.ts`.
 
-- [ ] **Passo 1: medir no original:** `rclick:<título> 'dump:[role="menu"]' Escape`,
+- [x] **Passo 1: medir no original:** `rclick:<título> 'dump:[role="menu"]' Escape`,
   uma tarefa por vez, em três: sem data, com data e recorrente. Se a conta não tiver
   uma delas, **não crie**: registre e use o E64. Os títulos só aparecem na linha de
   comando. No fim, a Limpeza do README.
-- [ ] **Passo 2: E2E novo, VERMELHO primeiro:**
+- [x] **Passo 2: E2E novo, VERMELHO primeiro:**
   `'tabela: menu da tarefa pelo clique direito e por Shift+F10 (E105)'`. No mesmo
   teste, num projeto em Painel, "Adicionar tarefa abaixo" no menu do cartão A1 cria
   a tarefa entre A1 e A2. Hoje a tabela não tem menu, e o cartão não tem esse item.
-- [ ] **Passo 3: implementação.**
+- [x] **Passo 3: implementação.**
   - **Tabela:** a `TaskMenuArea` é uma `<div>` e não pode embrulhar um `<tr>`.
     Extraia dela o hook `useTaskMenu(task)`, que devolve `{ areaProps, menu }`: os
     manipuladores vão no `<tr>` de cada tarefa, e o menu, dentro da primeira célula.
@@ -1410,7 +1470,7 @@ nova janela") só muda se a medição mostrar.
   - **Calendário e quadro fora de projeto:** sem "acima/abaixo", porque ali a ordem
     não é a do projeto. Se a medição mostrar esses itens, registre e leve para a Fila
     proposta.
-- [ ] **Passo 4: rótulo, só se a medição pedir.** Mudam
+- [x] **Passo 4: rótulo, só se a medição pedir.** Mudam
   `taskMenu.completeForever` (`pt-BR.ts:168`, `en.ts:167`) e
   `history.actions.task.completeForever` (`pt-BR.ts:1560`, `en.ts:1558`), para
   "Concluir tarefa recorrente" / "Complete recurring task", e o E40
@@ -1418,10 +1478,24 @@ nova janela") só muda se a medição mostrar.
   - **Não troque** `src/main/db/tasks.ts:744` nem `src/shared/history-actions.ts:102`:
     ali o texto é a chave que vira o código da ação no desfazer. Trocado num lugar só,
     o desfazer grava `legacy`.
-- [ ] **Passo 5: suíte inteira.** Esperado: 4.100 e **142 E2E**. Depois, **commit**.
+- [x] **Passo 5: suíte inteira.** Esperado: 4.100 e **142 E2E**. Depois, **commit**.
   No CHANGELOG, "### Menus de contexto das tarefas como no Todoist (E105)".
 
 ### E106 — O teste da etiqueta espera a reordenação (item 5)
+
+**Execução do E106, 12/12.** O teste original passou 20 de 20 vezes
+com os 12 núcleos ocupados. A causa da intermitência do E98 continua
+hipótese. Com o arrasto sobre a própria alça, o anúncio confirmou a soltura
+na mesma etiqueta. Desfazer reverteu a mudança de nome e a verificação do
+chip falhou. Com a espera, a mesma mutação falhou antes do clique.
+
+A comparação direta entre coordenadas tinha um falso positivo. Ocultar a
+segunda etiqueta depois de Desfazer fez o teste passar porque `y` devolve
+infinito para um elemento sem caixa. A versão final só compara posições
+finitas. A etiqueta oculta falhou na segunda espera e o arrasto para a
+própria alça falhou na primeira com diferença de −32 px. As duas mutações
+foram retiradas.
+O teste final passou 10 de 10 sem carga e 20 de 20 com carga.
 
 **Objetivo:** "editar e reordenar etiqueta vinculada e desfazer mantém o vínculo"
 (`e2e/app.spec.ts:1664`) espera a nova ordem antes de "Desfazer". Se o arrasto
@@ -1429,7 +1503,7 @@ falhar, o teste acusa o arrasto, e não o vínculo.
 
 **Arquivos:** `e2e/app.spec.ts`, `CHANGELOG.md` e `docs/PLANO.md`.
 
-- [ ] **Passo 0: reproduzir sob carga,** porque a fila pediu a causa. Ocupe os
+- [x] **Passo 0: reproduzir sob carga,** porque a fila pediu a causa. Ocupe os
   núcleos por até 10 min:
   ```bash
   for i in $(seq "$(nproc)"); do timeout 600 sh -c 'while :; do :; done' & done
@@ -1437,7 +1511,7 @@ falhar, o teste acusa o arrasto, e não o vínculo.
   e rode o teste de hoje com `--repeat-each=20`. Se falhar, guarde o trace
   (`test-results/`) e confirme nele a causa. Se não falhar, registre no Progresso que
   a causa continua hipótese e siga.
-- [ ] **Passo 1: VERMELHO por mutação.** Use temporariamente a própria alça como
+- [x] **Passo 1: VERMELHO por mutação.** Use temporariamente a própria alça como
   alvo, para o arrasto não reordenar nada:
   ```ts
   const grip = page.getByRole('button', { name: 'Reordenar etiqueta' }).first()
@@ -1446,7 +1520,7 @@ falhar, o teste acusa o arrasto, e não o vínculo.
   O teste de hoje falha no `chip('etiqueta-vinculo-2')`, o sintoma de
   `docs/PLANO.md:2812`. Não use o texto da etiqueta como alvo: o título da visão
   aberta tem o mesmo texto, e o modo estrito derruba o teste por outro motivo.
-- [ ] **Passo 2: implementação,** com os localizadores presos à barra lateral:
+- [x] **Passo 2: implementação,** com os localizadores presos à barra lateral:
   ```ts
   const sidebar = page.getByRole('complementary')
   const renamed = sidebar.getByText('etiqueta-vinculo-2', { exact: true })
@@ -1460,9 +1534,9 @@ falhar, o teste acusa o arrasto, e não o vínculo.
   ```
   Com a mutação do passo 1 ainda no lugar, o teste agora falha no primeiro
   `expect.poll`, com o diagnóstico certo. Depois, desfaça a mutação.
-- [ ] **Passo 3: verde,** 10 de 10 sem carga e 20 de 20 com a carga do passo 0:
+- [x] **Passo 3: verde,** 10 de 10 sem carga e 20 de 20 com a carga do passo 0:
   `npx playwright test -g "editar e reordenar etiqueta vinculada" --repeat-each=10`.
-- [ ] **Passo 4: suíte inteira.** Esperado: 4.100 e **142 E2E**. Depois,
+- [x] **Passo 4: suíte inteira.** Esperado: 4.100 e **142 E2E**. Depois,
   **commit**. No CHANGELOG, "### Teste de etiqueta mais estável (E106)".
 - **Parada:** se o teste voltar a falhar depois disso, copie o trace antes da
   próxima execução, porque `test-results/` é recriada a cada uma, e relate. A
@@ -1470,15 +1544,24 @@ falhar, o teste acusa o arrasto, e não o vínculo.
 
 ### E107 — Remover o código sem uso (autorizado, U7)
 
+**Reconferência do E107, 12/12.** A busca por item e a leitura das árvores de
+sintaxe dos 331 arquivos de código e teste confirmaram uma exceção. A dica de
+exclusão do E105 usa `common.delete`. A chave fica nos dois idiomas e sai da
+lista do Apêndice A. Os quatro arquivos, o teste do módulo antigo e as 53
+classes continuavam sem uso. A comparação com o commit anterior conferiu os
+743 seletores preservados, com declarações e ordem idênticas, inclusive
+`.paneBody .rowLabel` em peso 700. Saíram 92 seletores. Em cada catálogo, as
+26 chaves restantes da lista saíram e os outros 1.478 valores ficaram iguais.
+
 **Objetivo:** apagar **só** o que está no Apêndice A. O mantenedor aprovou os 4
 arquivos, as 53 classes e as 27 chaves. O `lib/settings.test.ts` sai junto porque
 só testa o módulo apagado e não roda sem ele: diga isso no Progresso.
 
-- [ ] **Passo 1: reconferir a lista.** As etapas anteriores podem ter passado a
+- [x] **Passo 1: reconferir a lista.** As etapas anteriores podem ter passado a
   usar algum item (o E101 mexe em `QuickAddDialog` e `PreferencesDialog`). Para cada
   item, rode o comando do Apêndice A. Se um passou a ser usado, tire-o da lista e
   registre.
-- [ ] **Passo 2: apagar.**
+- [x] **Passo 2: apagar.**
   - Os 4 arquivos, mais o `lib/settings.test.ts`, que só testa o módulo apagado.
     **Não confunda** com `src/main/shortcuts.ts` e `src/main/db/settings.ts`, que
     estão em uso.
@@ -1488,12 +1571,12 @@ só testa o módulo apagado e não roda sem ele: diga isso no Progresso.
     `.paneBody .toggleText > :first-child` (morto) e `.paneBody .rowLabel`, que é o
     negrito dos rótulos das Configurações. Nenhum teste pega esse erro: confira no
     `git diff` que só saíram classes da lista.
-  - As 27 chaves, nos dois catálogos.
+  - As 26 chaves que restaram após a reconferência, nos dois catálogos.
   - A menção a `lib/shortcuts.ts` em `docs/MILESTONES.md:252`.
-- [ ] **Passo 3: suíte inteira.** Esperado: 4.100 − 4 × 5 = **4.080** (o
+- [x] **Passo 3: suíte inteira.** Esperado: 4.100 − 4 × 5 = **4.080** (o
   `settings.test.ts` tem 4 casos), **142 E2E** e desempenho verdes. O
   `check:i18n` e o teste de paridade dos catálogos passam.
-- [ ] **Passo 4: commit** com os arquivos pelo nome. No CHANGELOG, "### Código sem
+- [x] **Passo 4: commit** com os arquivos pelo nome. No CHANGELOG, "### Código sem
   uso removido (E107)", numa linha.
 
 ### R24 — Publicação da v0.24.0 (autorizada)
@@ -1698,38 +1781,38 @@ atalhos de 26 px (medição do E101). Avaliar o uso de `quickAddBar` no
   - [x] E2E com o app em Tóquio
   - [x] Verificação: bateria 4.080 / 137 / 2
   - [x] Commit, nota no backlog e Progresso
-- [ ] **R23: publicação da v0.23.0**
-  - [ ] Preparo, CI, merge, tag, Build e publicação
-  - [ ] Verificação: 11 de 11 e `cmp` vazio
-- [ ] **E103: arrastar no quadro**
-  - [ ] `release/v0.24.0` aberta
-  - [ ] Medição no original, com o projeto de volta para Lista
-  - [ ] Vermelho de "Mostrar mais" e do realce; posição e colunas como rede nova
-  - [ ] "Mostrar mais", um alvo por coluna e sobreposição com `BoardCardView`
-  - [ ] Verificação: E34a, E34b e axe do quadro; bateria 4.080 / 140 / 2
-  - [ ] Commit, CHANGELOG e Progresso
-- [ ] **E104: atalhos**
-  - [ ] Medição das dicas
-  - [ ] Vermelho da unidade (4 casos) e do E2E
-  - [ ] Verificação: bateria 4.100 / 141 / 2
-  - [ ] Commit, CHANGELOG e Progresso
-- [ ] **E105: menus de contexto**
-  - [ ] Medição dos 3 menus; saídas apagadas
-  - [ ] Vermelho do E2E da tabela
-  - [ ] Implementação e redes do rótulo
-  - [ ] Verificação: bateria 4.100 / 142 / 2
-  - [ ] Commit, CHANGELOG e Progresso
-- [ ] **E106: teste da etiqueta**
-  - [ ] Reprodução sob carga, com o resultado registrado
-  - [ ] Vermelho por mutação, com o sintoma registrado
-  - [ ] Esperas da ordem; 10 de 10 sem carga e 20 de 20 com carga
-  - [ ] Verificação: bateria 4.100 / 142 / 2
-  - [ ] Commit, CHANGELOG e Progresso
-- [ ] **E107: código sem uso**
-  - [ ] Lista do Apêndice A reconferida
-  - [ ] Arquivos, classes e chaves removidos
-  - [ ] Verificação: bateria 4.080 / 142 / 2
-  - [ ] Commit, CHANGELOG e Progresso
+- [x] **R23: publicação da v0.23.0**
+  - [x] Preparo, CI, merge, tag, Build e publicação
+  - [x] Verificação: 11 de 11 e `cmp` vazio
+- [x] **E103: arrastar no quadro**
+  - [x] `release/v0.24.0` aberta
+  - [x] Medição no original, com o modo inicial preservado e conferido (já em Painel)
+  - [x] Vermelho de "Mostrar mais" e do realce; posição e colunas como rede nova
+  - [x] "Mostrar mais", um alvo por coluna e sobreposição com `BoardCardView`
+  - [x] Verificação: E34a, E34b e axe do quadro; bateria 4.080 / 140 / 2
+  - [x] Commit, CHANGELOG e Progresso
+- [x] **E104: atalhos**
+  - [x] Medição das dicas
+  - [x] Vermelho da unidade (4 casos) e do E2E
+  - [x] Verificação: bateria 4.100 / 141 / 2
+  - [x] Commit, CHANGELOG e Progresso
+- [x] **E105: menus de contexto**
+  - [x] Medição dos 3 menus; saídas apagadas
+  - [x] Vermelho do E2E da tabela
+  - [x] Implementação e redes do rótulo
+  - [x] Verificação: bateria 4.100 / 142 / 2
+  - [x] Commit, CHANGELOG e Progresso
+- [x] **E106: teste da etiqueta**
+  - [x] Reprodução sob carga, com o resultado registrado
+  - [x] Vermelho por mutação, com o sintoma registrado
+  - [x] Esperas da ordem; 10 de 10 sem carga e 20 de 20 com carga
+  - [x] Verificação: bateria 4.100 / 142 / 2
+  - [x] Commit, CHANGELOG e Progresso
+- [x] **E107: código sem uso**
+  - [x] Lista do Apêndice A reconferida
+  - [x] Arquivos, classes e chaves removidos
+  - [x] Verificação: bateria 4.080 / 142 / 2
+  - [x] Commit, CHANGELOG e Progresso
 - [ ] **R24: publicação da v0.24.0**
   - [ ] Preparo, CI, merge, tag, Build e publicação
   - [ ] Verificação: 11 de 11 e `cmp` vazio
@@ -1815,8 +1898,12 @@ grep -rnF "'K'" src e2e --include=*.ts --include=*.tsx | grep -v "src/shared/i18
 Ficam de fora os 11 tons de data (`today`, `overdue`, `future`…) de `TaskRow` e
 `BoardView`, que são usados por `styles[tone]`.
 
-**Chaves i18n (27, nos dois catálogos):**
-`common.delete`, `taskMenu.schedule`, `taskMenu.indent`, `taskMenu.outdent`,
+**Chaves i18n (26, nos dois catálogos):**
+
+O E105 passou a usar `common.delete` para a dica de exclusão. A chave foi
+retirada da lista na reconferência do E107.
+
+`taskMenu.schedule`, `taskMenu.indent`, `taskMenu.outdent`,
 `recurrenceEditor.trigger`, `deadline.clear`, `dueDatePicker.clear`,
 `viewOptions.reset`, `viewOptions.dragHint`, `taskPanel.task`,
 `taskPanel.labelPlaceholder`, `taskPanel.noComments`, `taskPanel.sendComment`,

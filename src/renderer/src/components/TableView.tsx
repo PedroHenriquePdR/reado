@@ -6,6 +6,7 @@ import { formatDue } from '../lib/format'
 import type { TaskNode, ViewGroup } from '../lib/selectors'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
+import { useTaskMenu } from './TaskMenuArea'
 import { RichText } from './RichText'
 import styles from './TableView.module.css'
 
@@ -81,12 +82,13 @@ function TableTaskRows({
   const toggleTask = useAppStore((state) => state.toggleTask)
   const allTasks = useAppStore((state) => state.tasks)
   const [open, setOpen] = useState(true)
+  const { areaProps, menu } = useTaskMenu(task)
   const total = allTasks.filter((entry) => entry.parentId === task.id).length
   const done = total - task.children.length
   const content = taskDisplayContent(task.content)
   return (
     <>
-      <tr className={styles.row} data-table-task={task.id}>
+      <tr className={styles.row} data-table-task={task.id} {...areaProps}>
         <td>
           <div className={styles.taskCell} style={{ paddingLeft: depth * 24 }}>
             {isUncompletable(task.content) ? null : (
@@ -99,7 +101,7 @@ function TableTaskRows({
                 <Check size={11} strokeWidth={3} />
               </button>
             )}
-            <button type="button" className={styles.title} onClick={() => openTask(task.id)}>
+            <button type="button" className={styles.title} data-task-title="" onClick={() => openTask(task.id)}>
               <RichText text={content} mode="inline" />
             </button>
             {total > 0 ? (
@@ -116,6 +118,7 @@ function TableTaskRows({
               </button>
             ) : null}
           </div>
+          {menu}
         </td>
         <td className={styles.dateCell}>{formatDue(task, now, timeFormat) ?? ''}</td>
         <td className={styles.dateCell}>{deadlineText(task.deadline, now, timeFormat)}</td>

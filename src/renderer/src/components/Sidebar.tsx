@@ -950,11 +950,13 @@ function SidebarProfileMenu(): React.JSX.Element {
         open={open}
         onClose={() => setOpen(false)}
         anchorRef={ref}
+        className={styles.profileMenu}
         label={name}
         items={[
           {
             id: 'progress',
             label: t('profileMenu.progress', { name, done, goal: dailyGoal }),
+            hint: `O ${t('commands.then')} P`,
             icon: <TrendingUp size={14} />,
             onSelect: () => setActiveView({ type: 'productivity' })
           },
@@ -963,7 +965,7 @@ function SidebarProfileMenu(): React.JSX.Element {
             id: 'settings',
             label: t('profileMenu.settings'),
             icon: <Settings size={14} />,
-            hint: 'Ctrl+,',
+            hint: `O ${t('commands.then')} S`,
             onSelect: () => openPreferences()
           },
           {
@@ -984,6 +986,7 @@ function SidebarProfileMenu(): React.JSX.Element {
             id: 'reports',
             label: t('sidebar.reports'),
             icon: <Activity size={14} />,
+            hint: `G ${t('commands.then')} A`,
             onSelect: () => setActiveView({ type: 'activity' })
           },
           {

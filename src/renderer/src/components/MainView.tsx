@@ -300,11 +300,14 @@ export function MainView(): React.JSX.Element {
       const top = groups.find((group) => group.getBoundingClientRect().bottom > limit)
       const id = top?.dataset.group
       const day = !id || id === 'today' || id === 'overdue' ? todayKeyForWeek : id
-      setVisibleDay((current) => (current === day ? current : day))
+      // A scroll event from Today may arrive after the next week key. Only
+      // changing the day at the top should override the user's week choice.
+      if (day === visibleDay) return
+      setVisibleDay(day)
       const week = weekStart(day, startOfWeek ?? 'monday')
       setUpcomingWeek((current) => (current === week ? current : week))
     },
-    [activeView.type, todayKeyForWeek, startOfWeek]
+    [activeView.type, todayKeyForWeek, startOfWeek, visibleDay]
   )
   const scrollToDay = useCallback((day: string) => {
     const target = day <= todayKeyForWeek ? 'today' : day
@@ -322,6 +325,20 @@ export function MainView(): React.JSX.Element {
     }
     requestAnimationFrame(attempt)
   }, [todayKeyForWeek])
+
+  // Both the week bar and the keyboard use the same lower bound and scroll target.
+  const showUpcomingDay = (day: string): void => {
+    setVisibleDay(day)
+    setUpcomingWeek(weekStart(day, startOfWeek ?? 'monday'))
+    scrollToDay(day)
+  }
+  const moveUpcomingWeek = (direction: -1 | 0 | 1): void => {
+    if (direction === 0) return showUpcomingDay(todayKeyForWeek)
+    const currentWeek = weekStart(todayKeyForWeek, startOfWeek ?? 'monday')
+    setUpcomingWeek((week) =>
+      direction < 0 && week <= currentWeek ? week : formatDateKey(addDays(parseDateKey(week), direction * 7))
+    )
+  }
 
   const view = useMemo(
     () =>
@@ -713,6 +730,7 @@ export function MainView(): React.JSX.Element {
   /** ↑/↓, J/K, Home/End move between the rows in display order (E15a). */
   // Keys a, Shift+A and Ctrl+Alt+0 (plan E41d): the first group that adds
   // tasks takes a/Shift+A; a view without one opens quick add.
+  const canComment = Boolean(view.project) || activeView.type === 'inbox'
   const listRequest = useAppStore((state) => state.listRequest)
   const addTargetIndex = view.groups.findIndex(
     (group) => isProjectView || (activeView.type === 'upcoming' && Boolean(group.dueDate))
@@ -721,9 +739,20 @@ export function MainView(): React.JSX.Element {
     listRequest && (listRequest.action === 'addBottom' || listRequest.action === 'addTop')
       ? { position: listRequest.action === 'addTop' ? ('top' as const) : ('bottom' as const), nonce: listRequest.nonce }
       : null
+  // A remount (e.g. a language change) must not replay the last shortcut.
+  // The sidebar can navigate to a project and request its menu in one click.
+  const seenRequest = useRef(projectMenuPoint && listRequest?.action === 'projectActions' ? undefined : listRequest?.nonce)
   useEffect(() => {
-    if (!listRequest) return
-    if (listRequest.action === 'toggleAll') {
+    if (!listRequest || seenRequest.current === listRequest.nonce) return
+    seenRequest.current = listRequest.nonce
+    if (activeView.type === 'upcoming' && layout === 'list') {
+      if (listRequest.action === 'calendarToday') return moveUpcomingWeek(0)
+      if (listRequest.action === 'calendarNext') return moveUpcomingWeek(1)
+      if (listRequest.action === 'calendarPrev') return moveUpcomingWeek(-1)
+    }
+    if (listRequest.action === 'viewComments') {
+      if (canComment) setCommentsOpen(true)
+    } else if (listRequest.action === 'toggleAll') {
       const parents: string[] = []
       const walk = (nodes: TaskNode[]): void => {
         for (const node of nodes) {
@@ -749,16 +778,27 @@ export function MainView(): React.JSX.Element {
     // Only a new request runs this.
   }, [listRequest?.nonce])
 
-  // Shift+G (plan E41c): the task opened in its project gets the focus.
+  // Shift+G and "Ir para projeto" reveal the task even under a collapsed
+  // parent. Respect the view's filters: never leave a pending focus behind.
   const revealTaskId = useAppStore((state) => state.revealTaskId)
   useLayoutEffect(() => {
     if (!revealTaskId) return
-    const row = document.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(revealTaskId)}"] [data-row-focus]`)
-    if (!row) return
-    row.focus()
-    row.scrollIntoView({ block: 'nearest' })
-    useAppStore.getState().clearReveal()
-  })
+    const state = useAppStore.getState()
+    if (layout !== 'list') return state.clearReveal()
+    if (allSelectableIds.includes(revealTaskId)) return
+    const parents: string[] = []
+    const find = (node: TaskNode): boolean => {
+      if (node.id === revealTaskId) return true
+      if (!node.children.some(find)) return false
+      if (collapsedSet.has(node.id)) parents.push(node.id)
+      return true
+    }
+    if (view.groups.some((group) => group.tasks.some(find)) && parents.length) {
+      state.setCollapsedMany(parents, false)
+    } else {
+      state.clearReveal()
+    }
+  }, [revealTaskId, layout, allSelectableIds, view.groups, collapsedSet])
 
   const onListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.defaultPrevented) return
@@ -791,6 +831,16 @@ export function MainView(): React.JSX.Element {
       event.preventDefault()
       bar.focus()
       return
+    }
+    // Ctrl+Home/End span pages, even while the first slices are mounting.
+    if ((event.ctrlKey || event.metaKey) && (command === 'firstTask' || command === 'lastTask')) {
+      const state = useAppStore.getState()
+      const id = command === 'firstTask' ? allSelectableIds[0] : allSelectableIds.at(-1)
+      if (id && !(command === 'lastTask' && state.completedOpen && view.completed.length)) {
+        event.preventDefault()
+        state.focusTaskRow(id)
+        return
+      }
     }
     const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-row-focus]')]
     const next = rows[nextRowIndex(command as 'nextTask', rows.indexOf(target), rows.length)]
@@ -982,7 +1032,7 @@ export function MainView(): React.JSX.Element {
             />
           ) : null}
           {/* As the original: the project's (or the Inbox's) comments (plan E71). */}
-          {view.project || activeView.type === 'inbox' ? (
+          {canComment ? (
             <button
               type="button"
               className={styles.historyButton}
@@ -998,7 +1048,7 @@ export function MainView(): React.JSX.Element {
               <button
                 ref={menuButtonRef}
                 className={styles.menuButton}
-                onClick={() => setMenuOpen((open) => !open)}
+                onClick={() => (menuOpen ? closeMenu() : setMenuOpen(true))}
                 aria-label={t('menus.project.label')}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
@@ -1071,6 +1121,7 @@ export function MainView(): React.JSX.Element {
                   {
                     id: 'copyLink',
                     label: t('menus.project.copyLink'),
+                    hint: 'Shift+Ctrl+C',
                     icon: <Link2 size={14} />,
                     onSelect: () =>
                       void copyLink(`reado://project/${view.project!.id}`, t('menus.project.linkCopied'))
@@ -1128,6 +1179,7 @@ export function MainView(): React.JSX.Element {
                     // As the original's "Comentários" (plan E71).
                     id: 'comments',
                     label: t('projectComments.comments'),
+                    hint: 'C',
                     icon: <MessageSquare size={14} />,
                     onSelect: () => setCommentsOpen(true)
                   },
@@ -1345,8 +1397,8 @@ export function MainView(): React.JSX.Element {
                 selectedDay={visibleDay}
                 weekStart={upcomingWeek}
                 startOfWeek={startOfWeek ?? 'monday'}
-                onWeek={setUpcomingWeek}
-                onDay={scrollToDay}
+                onWeek={moveUpcomingWeek}
+                onDay={showUpcomingDay}
               />
             ) : null}
             {isEmpty ? (
@@ -1746,6 +1798,21 @@ function TaskGroup({
       sectionId: group.sectionId
     }
   })
+
+  // Wait for the group's own page and E36's slices before moving focus.
+  const revealTaskId = useAppStore((state) => state.revealTaskId)
+  useLayoutEffect(() => {
+    if (!revealTaskId) return
+    const index = rows.findIndex((row) => row.node.id === revealTaskId)
+    if (index < 0) return
+    if (collapsed) setCollapsed(false)
+    if (index >= visibleCount) setVisibleCount(index + 1)
+    if (collapsed || index >= visibleCount || index >= rowLimit) return
+    const row = document.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(revealTaskId)}"] [data-row-focus]`)
+    row?.focus()
+    row?.scrollIntoView({ block: 'nearest' })
+    useAppStore.getState().clearReveal()
+  }, [revealTaskId, rows, collapsed, visibleCount, rowLimit])
 
   const visibleRows = rows.slice(0, Math.min(visibleCount, rowLimit))
   // "Mostrar mais" once this group's slice has caught up with its page.

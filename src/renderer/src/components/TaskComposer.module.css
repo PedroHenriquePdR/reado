@@ -69,22 +69,3 @@
   gap: 5px;
   padding: 6px 4px 3px 28px;
 }
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 21px;
-  padding: 0 6px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--bg-app);
-  color: var(--text-muted);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.chipNew {
-  border-color: color-mix(in srgb, var(--green) 35%, var(--border));
-  color: var(--green);
-}

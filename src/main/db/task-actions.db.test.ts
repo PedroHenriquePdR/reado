@@ -39,7 +39,7 @@ describe('Concluir para sempre (E40b)', () => {
     toggleTask({ id: task.id, completed: true, forever: true })
     expect(getTask(task.id)).toMatchObject({ isCompleted: true, dueDate: day(0) })
     expect(completions(task.id)).toBe(1)
-    undo()
+    expect(undo().action).toBe('task.completeForever')
     expect(getTask(task.id)).toMatchObject({ isCompleted: false, isRecurring: true, dueDate: day(0) })
     expect(completions(task.id)).toBe(0)
   })

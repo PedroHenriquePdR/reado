@@ -128,7 +128,7 @@ export function focusSidebarOrView(): void {
 }
 
 /** The deep link path of a view, for "Abrir em nova janela" (plan E70). */
-function windowTarget(view: ActiveView): string | null {
+export function windowTarget(view: ActiveView): string | null {
   switch (view.type) {
     case 'inbox':
     case 'today':
@@ -141,10 +141,14 @@ function windowTarget(view: ActiveView): string | null {
     case 'filter':
       return `${view.type}/${view.id}`
     case 'activity':
-      return view.projectId ? `activity/${view.projectId}` : 'activity'
+      return activityTarget(view.projectId)
     case 'filtersLabels':
       return 'filters-labels'
     default:
       return null
   }
+}
+
+export function activityTarget(projectId?: string): string {
+  return projectId && projectId !== 'inbox' ? `activity/${projectId}` : 'activity'
 }

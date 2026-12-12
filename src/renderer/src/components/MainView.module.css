@@ -129,38 +129,6 @@
   cursor: default;
 }
 
-.viewToggle {
-  display: flex;
-  height: 30px;
-  align-items: center;
-  gap: 1px;
-  margin-right: 2px;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-app);
-}
-
-.viewToggleButton {
-  display: flex;
-  width: 28px;
-  height: 24px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  color: var(--text-muted);
-}
-
-.viewToggleButton:hover {
-  color: var(--text);
-}
-
-.viewToggleButton[data-active='true'] {
-  background: var(--bg-surface);
-  color: var(--accent-text);
-  box-shadow: var(--shadow-sm);
-}
-
 .menuWrap {
   position: relative;
 }

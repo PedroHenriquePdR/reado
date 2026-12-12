@@ -36,11 +36,6 @@
   letter-spacing: -0.02em;
 }
 
-.subtitle {
-  color: var(--text-faint);
-  font-size: 11.5px;
-}
-
 .scroll {
   flex: 1;
   overflow-y: auto;

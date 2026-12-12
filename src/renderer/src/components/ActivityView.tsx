@@ -6,6 +6,7 @@ import type { ActivityEvent, ActivityEventType, ActivityKind } from '@shared/typ
 import { ACTIVITY_FILTER_GROUPS, ACTIVITY_PRESETS, activityMarkdown, groupActivityByDay, presetOf, type ActivityRange } from '../lib/activityView'
 import { colorVar } from '../lib/colors'
 import { useT } from '../lib/useT'
+import { activityTarget } from '../lib/commandActions'
 import { useAppStore } from '../store/appStore'
 import { Menu } from './Menu'
 import { Popover } from './Popover'
@@ -64,7 +65,7 @@ export function EventSentence({ item }: { item: ActivityEvent }): React.JSX.Elem
  * events by day, newest first, filters by project, action and date, a page
  * at a time, and "Exportar" to Markdown.
  */
-export function ActivityView({ projectId: initialProject }: { projectId?: string }): React.JSX.Element {
+export function ActivityView({ projectId }: { projectId?: string }): React.JSX.Element {
   const t = useT()
   const setActiveView = useAppStore((state) => state.setActiveView)
   const projects = useAppStore((state) => state.projects)
@@ -75,7 +76,8 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
   }
   const notify = useAppStore((state) => state.notify)
   const historySeq = useAppStore((state) => state.history.undoSeq)
-  const [project, setProject] = useState<string>(initialProject ?? 'all')
+  const project = projectId ?? 'all'
+  const setActivityProject = useAppStore((state) => state.setActivityProject)
   const [range, setRange] = useState<DateRange>('any')
   const [kinds, setKinds] = useState<ActivityKind[]>([])
   const [items, setItems] = useState<ActivityEvent[]>([])
@@ -92,8 +94,6 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
   const [rangeOpen, setRangeOpen] = useState(false)
   const projectRef = useRef<HTMLButtonElement>(null)
   const rangeRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => setProject(initialProject ?? 'all'), [initialProject])
 
   const query = useMemo(() => {
     const days = range === 'today' ? 0 : range === 'last7' ? 6 : range === 'last30' ? 29 : null
@@ -209,7 +209,7 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
                 label: t('activity.copyLink'),
                 icon: <Link2 size={14} />,
                 onSelect: () =>
-                  void copyLink(project === 'all' || project === 'inbox' ? 'reado://activity' : `reado://activity/${project}`, t('activity.linkCopied'))
+                  void copyLink(`reado://${activityTarget(projectId)}`, t('activity.linkCopied'))
               },
               {
                 // As the original (plan E70).
@@ -218,7 +218,7 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
                 hint: 'Ctrl+Shift+N',
                 icon: <ExternalLink size={14} />,
                 onSelect: () =>
-                  void window.rea.desktop.openWindow(project === 'all' || project === 'inbox' ? 'activity' : `activity/${project}`)
+                  void window.rea.desktop.openWindow(activityTarget(projectId))
               }
             ]}
           />
@@ -295,7 +295,7 @@ export function ActivityView({ projectId: initialProject }: { projectId?: string
             ].map((option) => ({
               ...option,
               icon: project === option.id ? <Check size={14} /> : <span style={{ width: 14 }} />,
-              onSelect: () => setProject(option.id)
+              onSelect: () => setActivityProject(option.id === 'all' ? undefined : option.id)
             }))}
           />
           <span className={styles.actionChip} data-active={kinds.length > 0 || undefined}>

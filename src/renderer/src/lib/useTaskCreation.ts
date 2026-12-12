@@ -60,13 +60,17 @@ function useInputBuilder(): (
         if (id) sectionId = id
       }
 
+      // An explicit #project or /section can move this line out of the card's column.
+      const sameColumn = projectId === (defaults.projectId ?? null) && sectionId === (defaults.sectionId ?? null)
+      const childOrder = defaults.childOrder === undefined || sameColumn ? options.childOrder : undefined
+
       return {
         content: parsed.content,
         ...(options.description?.trim() ? { description: options.description.trim() } : {}),
         projectId,
         sectionId,
         parentId: options.parentId ?? null,
-        ...(options.childOrder !== undefined ? { childOrder: options.childOrder } : {}),
+        ...(childOrder !== undefined ? { childOrder } : {}),
         priority: parsed.priority ?? defaults.priority ?? undefined,
         dueDate: parsed.dueDate ?? defaults.dueDate ?? null,
         ...(parsed.deadline ? { deadline: parsed.deadline } : {}),
@@ -124,6 +128,20 @@ export function useTasksCreation(): (
       const inputs: CreateTaskInput[] = []
       for (const parsed of parsedList) {
         if (parsed.content.trim()) inputs.push(await buildInput(parsed, defaults, options, created))
+      }
+      // "One per line" beside a card: share the gap up to the next sibling.
+      // Inputs redirected to another project or section keep their normal order.
+      const first = defaults.childOrder
+      if (first !== undefined) {
+        const positioned = inputs.filter((input) => input.childOrder !== undefined)
+        let end = first + positioned.length
+        for (const task of useAppStore.getState().tasks) {
+          if (task.isCompleted || task.parentId || task.projectId !== defaults.projectId || task.sectionId !== defaults.sectionId) continue
+          if (task.childOrder > first && task.childOrder < end) end = task.childOrder
+        }
+        positioned.forEach((input, i) => {
+          input.childOrder = first + (end - first) * i / positioned.length
+        })
       }
       return inputs.length > 0 ? createTasks(inputs) : null
     },

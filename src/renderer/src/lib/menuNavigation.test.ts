@@ -46,6 +46,9 @@ describe('posição de popover', () => {
     const anchor = { x: 500, y: 100, width: 30, height: 30 }
     expect(computePosition(anchor, size, viewport, 'bottom-end')).toEqual({ top: 134, left: 330 })
     expect(computePosition(anchor, size, viewport, 'bottom-start')).toEqual({ top: 134, left: 500 })
+    // Task menu centred on the pointer, offset by the same gap on both axes.
+    expect(computePosition({ x: 500, y: 130, width: 0, height: 0 }, size, viewport, 'bottom-center'))
+      .toEqual({ top: 134, left: 404 })
   })
 
   it('sobe quando não cabe embaixo e fica dentro da janela', () => {

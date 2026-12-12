@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { runGlobalCommand } from './commandActions'
+import { runGlobalCommand, windowTarget } from './commandActions'
+import { useT } from './useT'
 import { matchCommand } from './commands'
 import { layers } from './layers'
 import { useAppStore, type ListRequest } from '../store/appStore'
@@ -16,6 +17,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
  * are handled by the rows first; what they handle arrives here prevented.
  */
 export function useKeyboardShortcuts(): void {
+  const t = useT()
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.defaultPrevented) return
@@ -29,14 +31,28 @@ export function useKeyboardShortcuts(): void {
       else if (!command && !(event.target instanceof Element && event.target.closest('[data-task-id]'))) {
         // Keys of the view, only without a focused task (plan E41e).
         const viewCommand = matchCommand(event, 'view')
-        if (viewCommand && viewCommand !== 'pending') {
+        if (!viewCommand || viewCommand === 'pending') return
+        if (
+          (viewCommand === 'viewComments' || viewCommand === 'copyViewLink') &&
+          event.target instanceof Element &&
+          event.target.closest('[data-board-card], [data-table-task], [data-calendar-task]')
+        ) return
+
+        const state = useAppStore.getState()
+        if (viewCommand === 'copyViewLink') {
+          // Reports, Archive and Completed have deep links but no MainView.
+          const target = windowTarget(state.activeView)
+          if (!target) return
           event.preventDefault()
-          useAppStore.getState().requestList(viewCommand as ListRequest)
+          void state.copyLink(`reado://${target}`, t('commands.viewLinkCopied'))
+          return
         }
+        event.preventDefault()
+        state.requestList(viewCommand as ListRequest)
       }
     }
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [t])
 }
