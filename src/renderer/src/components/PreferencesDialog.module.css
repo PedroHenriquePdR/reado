@@ -855,3 +855,70 @@ html[data-theme='dark'] .overlay {
   pointer-events: none;
   opacity: 0.85;
 }
+
+/* General settings, measured again on the installed original (E102). */
+.paneBody[data-preferences-section='general'] {
+  padding-top: 16px;
+  padding-right: 30px;
+}
+
+.paneBody[data-preferences-section='general'] .row:has(> select) {
+  margin-bottom: 16px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 21px;
+  letter-spacing: -0.15px;
+}
+
+.paneBody[data-preferences-section='general'] .row:first-child {
+  margin-bottom: 24px;
+}
+
+.paneBody[data-preferences-section='general'] .row:has(+ .dataHint) {
+  margin-bottom: 4px;
+}
+
+.paneBody[data-preferences-section='general'] .row:has(> select) .select {
+  width: min(400px, 100%);
+  padding: 0 28px 0 10px;
+  border-radius: 6px;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 42%, var(--text-muted) 42% 64%, transparent 64%),
+    linear-gradient(-45deg, transparent 42%, var(--text-muted) 42% 64%, transparent 64%);
+  background-position: right 15px center, right 11px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  line-height: 21px;
+  letter-spacing: inherit;
+}
+
+.paneBody[data-preferences-section='general'] .dataHint {
+  margin-bottom: 16px;
+}
+
+/* Keep the read-only hint alongside the field, and wrap it in narrow windows. */
+.paneBody[data-preferences-section='general'] .row:has(> select:disabled) {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.paneBody[data-preferences-section='general'] .row:has(> select:disabled) .rowLabel {
+  flex-basis: 100%;
+}
+
+.paneBody[data-preferences-section='general'] .select:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  color: var(--text);
+}
+
+.paneBody[data-preferences-section='general'] .rowHint {
+  font-size: 12px;
+}
+
+.paneBody[data-preferences-section='general'] .groupTitle {
+  margin: 16px 0;
+  padding-top: 16px;
+  line-height: 23px;
+}

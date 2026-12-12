@@ -1353,6 +1353,8 @@ export const en: Catalog = {
       languageSystem: 'Follow the system',
       startPage: 'Home view',
       dateTime: 'Date and time',
+      timeZone: 'Time zone',
+      timeZoneHint: 'Follows the system time zone',
       dateFormat: 'Date format',
       nextWeek: 'Next week',
       nextWeekHint: 'The day tasks move to with "Next week".',

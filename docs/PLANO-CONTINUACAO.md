@@ -1164,7 +1164,7 @@ fuso do sistema, sem poder trocar.
 `PreferencesDialog.tsx:46-59` e `:415-416`, os catálogos, `e2e/app.spec.ts` e
 `docs/PLANO.md`.
 
-- [ ] **Passo 1: medir no original** (só leitura): Configurações → Geral → "Data &
+- [x] **Passo 1: medir no original** (só leitura): Configurações → Geral → "Data &
   Hora". Registre a posição da linha, o tipo de controle e o **formato** do valor,
   por exemplo "(GMT−03:00) São Paulo" ou "America/Sao_Paulo". Rode a Limpeza do
   README: as fotos e o dump mostram o fuso da conta.
@@ -1176,7 +1176,29 @@ fuso do sistema, sem poder trocar.
     UTC muda com a versão do ICU.
   - **Cidade,** se o formato medido a tiver: o último trecho do nome IANA, com `_`
     trocado por espaço ("Sao Paulo", "Tokyo"), sem tabela de traduções.
-- [ ] **Passo 2: unidade, VERMELHO primeiro.** Em `src/shared/date.test.ts`, 5
+
+**Medição do E102 (12/12, C5 e U8).** O MCP REA e a sonda confirmaram
+um combobox em primeiro lugar em Data & Hora, antes do formato da hora.
+Em 1440 × 900, rótulo a 14/21, peso 700, valor 14/21, peso 400, ambos
+em Noto Sans com espaçamento de −0,15 px. Campo em (426, 370) de 400 × 32,
+raio 6 e borda de 1. Antes do E102, o ReaDo começava pelo formato da hora,
+em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
+
+- **Formato.** Na lista aberta sem escolher nada, Tóquio aparecia como
+  `(GMT+0900) Tokyo` e Calcutá como `(GMT+0530) Kolkata`. Por isso, o
+  campo usa quatro dígitos sem os dois-pontos e o sinal de menos ASCII.
+  O título do controle preserva o IANA e o deslocamento com dois-pontos
+  e U+2212, por exemplo `Asia/Tokyo (UTC+09:00)`. A cidade vem do último
+  componente IANA, sem copiar a tabela de cidades agrupadas do original.
+- **ReaDo depois.** O controle mediu 400 × 32 em (426, 370), com a fonte
+  e o raio do original. O próximo, Formato da hora, ficou em (426, 445).
+  A dica coube ao lado do fuso e passou para baixo na janela de 680 px,
+  sem rolagem horizontal.
+- **Somente leitura.** Pelo U1, o ReaDo desabilita o seletor e associa
+  a dica à linha. A mudança não grava preferências nem altera o cálculo
+  de datas. Dados das sondas e cópias de perfil apagados após a leitura.
+
+- [x] **Passo 2: unidade, VERMELHO primeiro.** Em `src/shared/date.test.ts`, 5
   casos com o instante e o fuso explícitos:
   - São Paulo em 2026-12-11T12:00Z → −03:00;
   - Asia/Kolkata → +05:30;
@@ -1184,14 +1206,14 @@ fuso do sistema, sem poder trocar.
   - UTC → +00:00.
 
   **Vermelho:** um stub que devolve `''` falha nos 5.
-- [ ] **Passo 3: interface.** Antes do formato da hora, uma linha `styles.row` com:
+- [x] **Passo 3: interface.** Antes do formato da hora, uma linha `styles.row` com:
   - "Fuso horário";
   - `<select className={styles.select} disabled>` com uma única opção,
     `timeZoneLabel(localTimeZone(), new Date())`;
   - a dica, ligada por `aria-describedby`.
 
   `preferences.general.timeZone` entra nas `keywords` da seção `general`.
-- [ ] **Passo 4: E2E novo.** O teste
+- [x] **Passo 4: E2E novo.** O teste
   `'configurações: fuso horário do sistema, só leitura, como no original (E102)'`
   abre o app com `launchApp(undefined, { env: { TZ: 'Asia/Tokyo' } })`, abre
   `openPreferences(page, 'Geral')` e confere que
@@ -1199,9 +1221,9 @@ fuso do sistema, sem poder trocar.
   `Tokyo` e `+09:00`, no formato medido.
   - **Por que discrimina:** antes, a linha não existe; e um valor fixo
     ("America/Sao_Paulo") falharia com Tóquio.
-- [ ] **Passo 5: docs.** No backlog do PLANO (linha 1056), "Fuso fixo efetivo"
+- [x] **Passo 5: docs.** No backlog do PLANO (linha 1056), "Fuso fixo efetivo"
   ganha a nota "(diferente do item 3, feito no E102 como linha só leitura, U1)".
-- [ ] **Passo 6: suíte inteira.** Esperado: **4.080** de unidade (+ 5 × 5),
+- [x] **Passo 6: suíte inteira.** Esperado: **4.080** de unidade (+ 5 × 5),
   **137 E2E** e desempenho verdes. Depois, **commit**. No CHANGELOG, "### Fuso
   horário nas Configurações (E102)".
 
@@ -1669,13 +1691,13 @@ atalhos de 26 px (medição do E101). Avaliar o uso de `quickAddBar` no
   - [x] E2E novo; E85 com 9 itens; axe; modo estrito
   - [x] Verificação: bateria 4.055 / 136 / 2
   - [x] Commit, CHANGELOG e Progresso
-- [ ] **E102: fuso só leitura**
-  - [ ] Formato medido; dump apagado
-  - [ ] `timeZoneLabel`: vermelho e verde
-  - [ ] Linha, dica e palavra-chave da busca
-  - [ ] E2E com o app em Tóquio
-  - [ ] Verificação: bateria 4.080 / 137 / 2
-  - [ ] Commit, nota no backlog e Progresso
+- [x] **E102: fuso só leitura**
+  - [x] Formato medido; dump apagado
+  - [x] `timeZoneLabel`: vermelho e verde
+  - [x] Linha, dica e palavra-chave da busca
+  - [x] E2E com o app em Tóquio
+  - [x] Verificação: bateria 4.080 / 137 / 2
+  - [x] Commit, nota no backlog e Progresso
 - [ ] **R23: publicação da v0.23.0**
   - [ ] Preparo, CI, merge, tag, Build e publicação
   - [ ] Verificação: 11 de 11 e `cmp` vazio

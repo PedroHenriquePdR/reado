@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Fuso horário nas Configurações (E102)
+
+- Em **Geral → Data & Hora**, confira o fuso e o deslocamento do sistema. A linha é somente leitura. As datas e os lembretes continuam seguindo o relógio do sistema.
+
 ### Personalizar a Adição rápida, como no Todoist (E101)
 
 - Digite um título no diálogo aberto com Q para ver a barra de ações. A data reconhecida e o botão para desfazer ficam juntos.

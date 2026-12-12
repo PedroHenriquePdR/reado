@@ -1053,7 +1053,7 @@ Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
 - **Várias janelas** (`Ctrl+Shift+N`, `Ctrl+Alt+Shift+N`).
 - **Palavras-chave de filtro e de datas em outros idiomas** (o original tem 19; o ReaDo, pt e en).
 - **Idioma de datas separado do idioma da interface** (`dateist_lang`).
-- **Fuso fixo efetivo** — contraria a decisão 17; só se aparecer necessidade real.
+- **Fuso fixo efetivo** (diferente do item 3, feito no E102 como linha só leitura, U1) contraria a decisão 17 e depende de uma necessidade real.
 - **"3rd workday" sem recorrência** — não está documentado na ajuda do original.
 
 ## Verificação
@@ -2852,4 +2852,8 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Dados.** A barra antes ausente falhou em quatro dos cinco casos e a preferência indefinida falhou nos três de banco e backup, nos cinco fusos. `quickAddBar` distingue valor ausente de lista vazia e acompanha a restauração de backup, sem migração.
   - **Interface e revisão.** O E101 falhou sem a seção e o E85 recebeu oito itens em vez de nove. O teste novo usa Lembretes porque Prioridade já vem na barra. O seletor de Lembretes distingue a lista da navegação. O E85, a verificação em inglês e o axe incluem a nova interface. O axe detectou a diferença entre o rótulo Projeto e o destino visível. Agora o nome indica a ação e a descrição informa o valor. A revisão e as contraprovas corrigiram o projeto novo indicado no título, Esc durante o arrasto e o foco depois de mover, cancelar ou desfazer a data. Três repetições verdes e reconferência sem pendências.
   - **Bateria** com 4.055 testes de unidade e banco, 136 de 136 E2E e 2 de 2 de desempenho verdes na tela virtual.
-- [ ] Próximo: E102 (ver PLANO-CONTINUACAO.md).
+- [x] E102, commit `feat: fuso horário nas Configurações, só leitura (E102)`. O primeiro campo de Data & Hora agora mostra o fuso do sistema, sem preferência gravada nem mudança nas datas (U1, decisão 17).
+  - **Medição.** O MCP REA e a sonda confirmaram o formato compacto do original, como `(GMT+0900) Tokyo`. O título do controle conserva o IANA e `UTC+09:00`. O nome vem da última parte do IANA, sem tabela de cidades. Antes, o primeiro controle era Formato da hora, de 360 × 32. Agora o fuso mede 400 × 32 em (426, 370), com Noto Sans 14/21. O campo seguinte começa em y=445, como no original. A 680 px, a dica quebra para a linha seguinte sem rolagem horizontal.
+  - **Provas.** A função vazia falhou nos 25 testes nos cinco fusos. Passaram com o deslocamento do instante, incluindo a meia hora de Calcutá, as duas estações de Nova York e o zero de UTC. O E2E em Tóquio falhou sem o campo e passou com o valor, o seletor desabilitado, a dica acessível e a busca. A revisão pediu uma prova da primeira posição. O teste exige a linha imediatamente após o título e passou, junto com a verificação em inglês e o axe claro e escuro.
+  - **Bateria** com 4.080 testes de unidade e banco, 137 de 137 E2E e 2 de 2 de desempenho verdes na tela virtual.
+- [ ] Próximo: R23 (ver PLANO-CONTINUACAO.md).

@@ -5165,6 +5165,37 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('configurações: fuso horário do sistema, só leitura, como no original (E102)', async () => {
+    const handle = await launchApp(undefined, { env: { TZ: 'Asia/Tokyo' } })
+    try {
+      const { page } = handle
+      const settings = await openPreferences(page, 'Geral')
+      const zone = settings.getByRole('combobox', { name: 'Fuso horário', exact: true })
+      await expect(zone).toBeDisabled()
+      await expect(zone.getByRole('option')).toHaveText(['(GMT+0900) Tokyo'])
+      await expect(zone).toHaveAttribute('title', 'Asia/Tokyo (UTC+09:00)')
+      await expect(zone).toHaveAccessibleDescription('Segue o fuso do sistema')
+      const heading = settings.getByRole('heading', { name: 'Data & Hora' })
+      const timeFormat = settings.getByRole('combobox', { name: 'Formato da hora' })
+      await expect(heading.locator('+ *').getByRole('combobox', { name: 'Fuso horário' })).toBeVisible()
+      await expect(timeFormat).toBeVisible()
+      expect(await y(zone)).toBeLessThan(await y(timeFormat))
+
+      // Search also finds General by this setting, even from a different section.
+      const nav = settings.getByRole('navigation', { name: 'Seções das preferências' })
+      await nav.getByRole('button', { name: 'Tema', exact: true }).click()
+      await expect(zone).toBeHidden()
+      await nav.getByRole('textbox', { name: 'Buscar' }).fill('fuso horário')
+      await expect(nav.getByRole('button')).toHaveText(['Geral'])
+      await nav.getByRole('button', { name: 'Geral' }).click()
+      await expect(zone).toBeDisabled()
+      await page.keyboard.press('Escape')
+      await expect(settings).toBeHidden()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('adição rápida personalizada: mover uma ação para a barra e vê-la no Q (E101)', async () => {
     const handle = await launchApp()
     try {

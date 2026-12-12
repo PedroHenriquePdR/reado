@@ -1355,6 +1355,8 @@ export const ptBR = {
       languageSystem: 'Seguir o sistema',
       startPage: 'Página inicial',
       dateTime: 'Data & Hora',
+      timeZone: 'Fuso horário',
+      timeZoneHint: 'Segue o fuso do sistema',
       dateFormat: 'Formato da data',
       nextWeek: 'Próxima semana',
       nextWeekHint: 'Dia para onde vão as tarefas ao usar "Próxima semana".',
