@@ -74,6 +74,10 @@ test.describe('acessibilidade (axe)', () => {
         await page.keyboard.press('q')
         await expect(page.getByRole('dialog', { name: 'Adicionar tarefa' })).toBeVisible()
         found['adicionar'] = await seriousViolations(page)
+        const title = page.getByRole('dialog', { name: 'Adicionar tarefa' }).getByRole('textbox', { name: 'Adicionar tarefa' })
+        await title.fill('Conferir barra hoje')
+        found['barra da adição rápida'] = await seriousViolations(page)
+        await title.fill('')
         await page.keyboard.press('Escape')
 
         await openProductivity(page)
@@ -175,7 +179,7 @@ test.describe('acessibilidade (axe)', () => {
         await page.getByRole('menuitem', { name: 'Configurações' }).click()
         const preferences = page.getByRole('dialog', { name: 'Configurações' })
         const sections = preferences.getByRole('navigation', { name: 'Seções das preferências' })
-        for (const section of ['Geral', 'Desktop', 'Tema', 'Barra lateral', 'Produtividade', 'Lembretes', 'Notificações', 'Backups', 'Atualizações']) {
+        for (const section of ['Geral', 'Desktop', 'Tema', 'Barra lateral', 'Adição rápida', 'Produtividade', 'Lembretes', 'Notificações', 'Backups', 'Atualizações']) {
           await sections.getByRole('button', { name: section, exact: true }).click()
           found[`preferências: ${section}`] = await seriousViolations(page)
         }
@@ -190,6 +194,7 @@ test.describe('acessibilidade (axe)', () => {
           painel: [],
           preferências: [],
           adicionar: [],
+          'barra da adição rápida': [],
           produtividade: [],
           quadro: [],
           ajuda: [],
@@ -206,6 +211,7 @@ test.describe('acessibilidade (axe)', () => {
           'preferências: Desktop': [],
           'preferências: Tema': [],
           'preferências: Barra lateral': [],
+          'preferências: Adição rápida': [],
           'preferências: Produtividade': [],
           'preferências: Lembretes': [],
           'preferências: Notificações': [],

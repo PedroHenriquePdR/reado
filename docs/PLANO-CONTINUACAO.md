@@ -345,6 +345,10 @@ fila para E101 a E106, o U7 para E107, M1, M2 e D1, e o C7 para o E100b.
   - apagar o código morto listado no Apêndice A (E107);
   - mover o histórico do PLANO para `docs/historico/`, sem apagar nada, no fim
     (D1).
+- **U8 — Fidelidade visual (12/12/2026).** O mantenedor reforçou que a
+  interface, inclusive a fonte, deve seguir o original. Usar o MCP REA nas
+  inspeções do original e conferir o resultado na tela virtual. Continuam
+  valendo as restrições de leitura, privacidade e escopo da Fila proposta.
 - **Anteriores, em vigor:** a seção "Regras do mantenedor"; as decisões 1 a 25 do
   `docs/PLANO.md`; a ordem da fila (2, 3, 4, 5).
 
@@ -999,7 +1003,7 @@ E59, que derrubariam esses PRs.
 **Interfaces:** consome `openPreferences`, `appendToken` e `dueChangeText`; produz
 os nomes do E101 na tabela.
 
-- [ ] **Passo 0: abrir a release.**
+- [x] **Passo 0: abrir a release.**
   - `git fetch origin && git switch main && git pull --ff-only` (com o M1, a `main`
     já tem o #12);
   - `git switch -c release/v0.23.0`;
@@ -1016,7 +1020,7 @@ os nomes do E101 na tabela.
   - a conferência de privacidade, `git push -u origin release/v0.23.0` e
     `gh pr create --base main --head release/v0.23.0 --title "Release v0.23.0" --body-file <arquivo>`.
     O corpo lista o E101 e o E102 e termina com a linha de atribuição.
-- [ ] **Passo 1: medir no original** (só leitura). Nada de arrastar, ligar ou
+- [x] **Passo 1: medir no original** (só leitura). Nada de arrastar, ligar ou
   desligar opções, nem confirmar. Passo com espaço ou colchete vai entre aspas
   simples (`'click:Adição rápida'`).
   - **a. Diálogo Q vazio:** `wait1500 q wait1500 labels dump:[role="dialog"] Escape`.
@@ -1037,7 +1041,52 @@ os nomes do E101 na tabela.
   - **Parada** (vale para a, b e c): se um deles não for possível, PARE e pergunte.
     Se o d não achar a lista, vale o padrão do C4. Se a medição contrariar o C4, siga
     a medição e registre.
-- [ ] **Passo 2: unidade, VERMELHO primeiro.** Em
+
+**Medição do E101 (12/12, C4).** Em 1440 × 900, o original mostrou o Q vazio
+com 580 × 66, o "+" de 28 × 28 (ícone de 16), campo a 16/23 e dois controles
+de 32. Com um título, 580 × 97, o "+" e os atalhos na linha abaixo do campo,
+na mesma altura dos controles. Atalhos com altura 26, raio 8, ícones de 16,
+texto 13/20 e 6 de cada lado. A linha tinha destino de 81 e data de 62 mais
+22 para desfazer. Antes, o ReaDo media 580 × 64 e 580 × 108, com o "+" ao lado
+do título nos dois casos e só a prévia na segunda linha.
+
+- **Tipografia e data.** O Chromium do original usou Noto Sans a 16/23
+  no título e 13/20 nos atalhos, com espaçamento de −0,15 px nestes.
+  Na Entrada, o texto "Hoje" ocupa o lugar de "Data", com a cor da data
+  e o × de 22 × 26 à direita. A fonte dos itens das listas é 14/21,
+  também com −0,15 px. O E101 adota a ordem de fontes da plataforma
+  conferida pelo protocolo do Chromium, sem trazer arquivos de fonte.
+- **Menu.** Largura 282 e linhas de 32 nos dois apps. No original os atalhos
+  continuam no menu. Descrição, as sete ações locais e Personalizar no fim
+  resultam em nove itens no ReaDo, antes oito.
+- **Configurações.** Seção após Barra lateral. Duas listas de 300, separadas
+  por 16, com linhas de 298 × 32, intervalo de 1, botões e ícones de 24,
+  texto 14/21, títulos em negrito. Há arrasto e botões para mover, sem
+  restaurar padrão. Projeto fica na barra e pode mudar de posição. A ação
+  de remover estava desabilitada. A leitura de uma barra gravada sem Projeto
+  ou vazia mantém os dados, conforme a interface fixada.
+- **Padrão.** O MCP REA identificou 66 scripts do pacote web conferidos em
+  memória. Na ordem de fábrica, os ids locais visíveis são `project`, `date`,
+  `priority`, `attachment`. Na tela observada só os dois primeiros estavam na
+  barra entre os locais. Pelo C4 vale o padrão de fábrica. O E2E usa Lembretes
+  (gatilho `!`) e digita um título antes de verificar os botões, pois o Q
+  vazio é compacto. A barra no editor das listas vai para a Fila proposta.
+- **ReaDo depois.** Q vazio em (430, 117) com 580 × 66 e preenchido com
+  580 × 97. Campo de 546 × 23, destino em (480, 168) com 81 × 26, data em
+  (567, 168) com 62 × 26 e botão de desfazer de 22 × 26. Menu com 282 e
+  itens de 268 × 32. Fonte efetiva Noto Sans, com a mesma ordem de fontes
+  do original. Em Configurações, título em (426, 77) a 16/23 e peso 600,
+  dica em (426, 129) e lista em (426, 195) com linhas de 298 × 32. As
+  medidas coincidiram com o original. Também houve conferência no tema
+  escuro e com as sete ações em janela de 480 px, sem rolagem horizontal.
+- **Teclado.** Subir e Descer reordenam os itens da Barra. Mais ações
+  sempre segue a ordem do catálogo, conforme a interface fixada, e tem
+  o botão para mover cada item para a Barra. Durante o arrasto, uma camada
+  temporária deixa Esc chegar ao sensor sem fechar as Configurações.
+- **Privacidade.** Sem confirmar ações, mudar preferências ou arrastar no
+  original. Cópias, fotos e dumps apagados após a leitura.
+
+- [x] **Passo 2: unidade, VERMELHO primeiro.** Em
   `src/shared/quick-add-actions.test.ts`, 5 casos:
   ```ts
   it('mantém a ordem válida', …)          // ['date', 'project'] → ['date', 'project']
@@ -1050,7 +1099,7 @@ os nomes do E101 na tabela.
     hoje, sem barra: `normalizeQuickAddBar` devolve `[]` e `moreQuickAddActions`
     devolve `[...QUICK_ADD_ACTIONS]`. `npx vitest run src/shared/quick-add-actions.test.ts`
     deve falhar em 4 dos 5 casos (a barra vazia passa por coincidência).
-- [ ] **Passo 3: setting.** Siga o caminho do `extraControls`:
+- [x] **Passo 3: setting.** Siga o caminho do `extraControls`:
   - em `types.ts`: o campo e o padrão;
   - em `settings.ts`: `const quickAddBar = parseValue<unknown>(map.get('quickAddBar') ?? 'null', null)`
     e, no retorno, `quickAddBar: normalizeQuickAddBar(quickAddBar)`. A chave ausente é
@@ -1063,7 +1112,7 @@ os nomes do E101 na tabela.
     banco sem a chave dá o padrão;
   - em `backup.db.test.ts`, 1 caso: um backup com `quickAddBar` restaura a escolha,
     e um sem a chave dá o padrão.
-- [ ] **Passo 4: interface.**
+- [x] **Passo 4: interface.**
   - **Lista única:** o `plusItems` passa a ser montado a partir de
     `QUICK_ADD_ACTIONS`, e a barra e o menu o usam.
   - **Barra:** botões na ordem de `settings.quickAddBar`, com o nome acessível
@@ -1079,7 +1128,7 @@ os nomes do E101 na tabela.
     arrastar, acrescente o arrasto com o dnd-kit, sem tirar os botões. Inclua
     "Restaurar padrão", se o original tiver.
   - Corrija a nota do E50 (`docs/PLANO.md:1875`): a seção é local, não "da nuvem".
-- [ ] **Passo 5: E2E novo.** O teste
+- [x] **Passo 5: E2E novo.** O teste
   `'adição rápida personalizada: mover uma ação para a barra e vê-la no Q (E101)'`:
   1. `openPreferences(page, 'Adição rápida')`, mover "Prioridade" para a barra e
      fechar. Se "Prioridade" já estiver no padrão medido, use a primeira ação de
@@ -1089,7 +1138,7 @@ os nomes do E101 na tabela.
   4. limpar o campo e clicar em "Personalizar", no "+": abre a seção;
   5. `Escape`.
   - **Por que discrimina:** antes do E101 não existem a seção nem o botão.
-- [ ] **Passo 6: redes que mudam.**
+- [x] **Passo 6: redes que mudam.**
   - **E85** (`e2e/app.spec.ts:5174-5176`): a lista passa de 8 para 9 itens,
     `[/^Descrição/, 'Projeto', 'Data', 'Anexo', /^Prioridade/, /^Lembretes/, /^Etiquetas/, /^Prazo/, 'Personalizar']`.
     Se o passo 1b mostrar outra regra, recalcule e registre.
@@ -1101,9 +1150,9 @@ os nomes do E101 na tabela.
     sem migração (`:104`), `quickAddBar` (E101, portável).
   - **Suíte inteira:** trate cada violação do modo estrito, por exemplo dois botões
     "Data", e liste os testes alterados no Progresso.
-- [ ] **Passo 7: suíte inteira.** Esperado: 4.015 + 8 × 5 = **4.055**, **136 E2E**
+- [x] **Passo 7: suíte inteira.** Esperado: 4.015 + 8 × 5 = **4.055**, **136 E2E**
   e desempenho verdes. Se a conta diferir, registre o motivo.
-- [ ] **Passo 8: commit.** No CHANGELOG, em "Não publicado", "### Personalizar a
+- [x] **Passo 8: commit.** No CHANGELOG, em "Não publicado", "### Personalizar a
   Adição rápida, como no Todoist (E101)".
 
 ### E102 — Fuso horário nas Configurações, só leitura (item 3, U1)
@@ -1518,6 +1567,12 @@ Valores: **alto** é um bug que cria dados errados ou um recurso muito usado;
    - subtarefas recolhidas no backup (A-19);
    - apagar do disco os anexos removidos ao editar um comentário (B-11).
 
+### Adição rápida no editor das listas
+
+O editor de lista do original também mostrou o "+" de 28 px e a barra com
+atalhos de 26 px (medição do E101). Avaliar o uso de `quickAddBar` no
+`TaskComposer` nos seis lugares onde ele aparece. O E101 se limita ao Q (C4).
+
 ### Manutenção (nenhuma exige release própria)
 
 - **Electron 45.7.0 e electron-updater 6.8.12**, com a bateria completa. O 6.8.12
@@ -1605,15 +1660,15 @@ Valores: **alto** é um bug que cria dados errados ou um recurso muito usado;
 - [x] **M2: branches e pacotes antigos**
   - [x] 16 branches do GitHub conferidas como mescladas e apagadas
   - [x] 32 pacotes (0.5.0 a 0.20.0) listados e apagados
-- [ ] **E101: personalizar a adição rápida**
-  - [ ] `release/v0.23.0` com os checksums da v0.22.0 e PR aberto
-  - [ ] Medição do original registrada; saídas apagadas
-  - [ ] Unidade: vermelho (4 de 5) e verde
-  - [ ] Setting, banco e backup
-  - [ ] Barra, "+" com "Personalizar" e a seção
-  - [ ] E2E novo; E85 com 9 itens; axe; modo estrito
-  - [ ] Verificação: bateria 4.055 / 136 / 2
-  - [ ] Commit, CHANGELOG e Progresso
+- [x] **E101: personalizar a adição rápida**
+  - [x] `release/v0.23.0` com os checksums da v0.22.0 e PR aberto
+  - [x] Medição do original registrada; saídas apagadas
+  - [x] Unidade: vermelho (4 de 5) e verde
+  - [x] Setting, banco e backup
+  - [x] Barra, "+" com "Personalizar" e a seção
+  - [x] E2E novo; E85 com 9 itens; axe; modo estrito
+  - [x] Verificação: bateria 4.055 / 136 / 2
+  - [x] Commit, CHANGELOG e Progresso
 - [ ] **E102: fuso só leitura**
   - [ ] Formato medido; dump apagado
   - [ ] `timeZoneLabel`: vermelho e verde

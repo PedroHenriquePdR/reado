@@ -101,7 +101,7 @@ Migrações reservadas:
 | 20 | 0.11.0 | `projects.description` (TEXT, `''` por padrão) (E55) |
 | 21 | 0.15.0 | `comments` reconstruída: `task_id` opcional e `project_id` novo (E71) |
 
-Settings novos sem migração (checklist de setting): `smartDateRecognition` (E20h), `autoReminderMinutes` (E21b), `resetRecurringSubtasks` (E40g), `viewOptions.viewMode`/`filterBy`/`showCompleted` (E44, E45), `dailyGoal`, `weeklyGoal`, `daysOff`, `vacationMode`, `vacationPeriods`, `karmaEnabled`, `celebrations` (E26), `quickAddShortcut`, `showAppShortcut`, intervalo e retenção do backup (E27), `dateFormat`, `nextWeekDay`, `weekendStartDay`, `startPage`, `navigation`, `completedSound` (E50), zoom, janela no topo e iniciar minimizado (E51, locais).
+Settings novos sem migração (checklist de setting): `smartDateRecognition` (E20h), `autoReminderMinutes` (E21b), `resetRecurringSubtasks` (E40g), `viewOptions.viewMode`/`filterBy`/`showCompleted` (E44, E45), `dailyGoal`, `weeklyGoal`, `daysOff`, `vacationMode`, `vacationPeriods`, `karmaEnabled`, `celebrations` (E26), `quickAddShortcut`, `showAppShortcut`, intervalo e retenção do backup (E27), `dateFormat`, `nextWeekDay`, `weekendStartDay`, `startPage`, `navigation`, `completedSound` (E50), zoom, janela no topo e iniciar minimizado (E51, locais), `quickAddBar` (E101, portável).
 
 ## Releases e ordem
 
@@ -1049,7 +1049,7 @@ Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
 - **Insights do projeto** (`i`) — o conteúdo da tela não foi estudado.
 - **Tarefa de continuação** (linha especial na descrição que cria uma tarefa ao concluir) — não se sabe se está liberada para todos no original.
 - **Temas nomeados** (*não confirmado*: 7 a 10 temas, conforme a fonte) — as cores de cada tema não foram estudadas.
-- **Personalizar os botões do quick add** (quais aparecem e em que ordem).
+- **Personalizar os botões do quick add** (quais aparecem e em que ordem) (feito no E101).
 - **Várias janelas** (`Ctrl+Shift+N`, `Ctrl+Alt+Shift+N`).
 - **Palavras-chave de filtro e de datas em outros idiomas** (o original tem 19; o ReaDo, pt e en).
 - **Idioma de datas separado do idioma da interface** (`dateist_lang`).
@@ -1872,7 +1872,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - As fotos tinham dados da conta e foram apagadas depois da comparação.
   - **`PreferencesDialog`:**
     - `patch` grava na hora pelo `updateSettings`;
-    - as seções do original que cabem no ReaDo (sem Conta, Assinaturas, Adição rápida, Integrações e Calendários, que são da nuvem), mais Atualizações;
+    - as seções do original que cabem no ReaDo (sem Conta, Assinaturas, Integrações e Calendários, que são da nuvem), mais Atualizações. Adição rápida é local e entrou no E101;
     - a busca casa o nome da seção e o das preferências dela.
   - **`openPreferences(section?)`** no store: o link de metas da Produtividade abre em Produtividade.
     - Os `onClick={openPreferences}` viraram funções, para o evento do clique não virar "seção".
@@ -2847,4 +2847,9 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Bateria** com 4.015 testes de unidade e banco, 135 de 135 E2E e 2 de 2 de desempenho verdes na tela virtual.
 - [x] R22, release v0.22.0 (11/12/2026), com E98 a E100b, sem migração (esquema 22). O PR #24 passou nos quatro checks. A tag aponta para o merge `b263939` e os Builds da tag e da `main` passaram nas três plataformas. Publicados os 12 anexos. Os 11 de 11 SHA-256 conferem após baixar a release e a lista é idêntica à local. Commit `docs: publish v0.22.0 checksums` na branch `release/v0.23.0`.
 - [x] M1 e M2 (U7). O #12 atualizou `actions/setup-node` de 6 para 7. Rebase de `556967a` para `68114a2`, CI e Build das três plataformas verdes antes do merge `3943d70`, Build da `main` verde depois. O #13 ficou fechado, sem regra de exclusão. Removidas as 16 branches remotas já mescladas de v0.6.0 a v0.21.0, preservadas as locais. Os 32 pacotes locais de 0.5.0 a 0.20.0 liberaram 4.256.430.438 bytes. A pasta `release/` passou de 4,9 GiB para 868 MiB. As 16 versões seguem publicadas.
-- [ ] Próximo: E101 (ver PLANO-CONTINUACAO.md).
+- [x] E101, commit `feat: personalizar a adição rápida, como no Todoist (E101)`. O mantenedor reforçou a fidelidade da interface e da fonte (U8). A barra é do diálogo Q, com as sete ações locais e o mesmo catálogo no "+". Personalizar protege o rascunho e abre a seção depois de Barra lateral.
+  - **Original e ReaDo.** O MCP REA permitiu conferir o padrão de fábrica, na ordem Projeto, Data, Prioridade e Anexo. Projeto pode mudar de posição e permanece na barra. O Q passou de 580 × 64 vazio e 580 × 108 com título para 580 × 66 e 580 × 97, iguais ao original. Em ambos, Noto Sans no Linux, título 16/23, destino 81 × 26, data 62 × 26 e × de 22 × 26. Listas de 300 e linhas de 298 × 32. O editor da lista, que também tem "+" no original, ficou na Fila proposta (C4).
+  - **Dados.** A barra antes ausente falhou em quatro dos cinco casos e a preferência indefinida falhou nos três de banco e backup, nos cinco fusos. `quickAddBar` distingue valor ausente de lista vazia e acompanha a restauração de backup, sem migração.
+  - **Interface e revisão.** O E101 falhou sem a seção e o E85 recebeu oito itens em vez de nove. O teste novo usa Lembretes porque Prioridade já vem na barra. O seletor de Lembretes distingue a lista da navegação. O E85, a verificação em inglês e o axe incluem a nova interface. O axe detectou a diferença entre o rótulo Projeto e o destino visível. Agora o nome indica a ação e a descrição informa o valor. A revisão e as contraprovas corrigiram o projeto novo indicado no título, Esc durante o arrasto e o foco depois de mover, cancelar ou desfazer a data. Três repetições verdes e reconferência sem pendências.
+  - **Bateria** com 4.055 testes de unidade e banco, 136 de 136 E2E e 2 de 2 de desempenho verdes na tela virtual.
+- [ ] Próximo: E102 (ver PLANO-CONTINUACAO.md).

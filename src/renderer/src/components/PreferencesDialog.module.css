@@ -347,10 +347,13 @@ html[data-theme='dark'] .overlay {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 10px;
+  min-height: 32px;
+  padding: 5px 10px;
   border-radius: 6px;
   color: var(--text);
   font-size: 14px;
+  line-height: 21px;
+  letter-spacing: -0.15px;
   text-align: left;
 }
 
@@ -370,12 +373,15 @@ html[data-theme='dark'] .overlay {
 }
 
 .pane .header {
-  padding: 16px 20px;
+  height: 48px;
+  flex: none;
+  padding: 0 20px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .paneTitle {
   margin: 0;
+  line-height: 23px;
   color: var(--text);
   font-size: 16px;
   font-weight: 700;
@@ -726,4 +732,126 @@ html[data-theme='dark'] .overlay {
 
 .paneBody .groupTitle {
   font-weight: 600;
+}
+
+/* The reference uses 300px lists with a one-pixel gap and 32px rows (E101). */
+.quickSettings {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding-top: 4px;
+  font-size: 14px;
+  line-height: 21px;
+  letter-spacing: -0.15px;
+}
+
+.quickSettings p, .quickList h4 {
+  margin: 0;
+}
+
+.quickList {
+  width: min(300px, 100%);
+}
+
+.quickList h4 {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.quickList ul {
+  display: grid;
+  min-height: 34px;
+  margin: 0;
+  padding: 0;
+  gap: 1px;
+  list-style: none;
+  border: 1px solid var(--quick-add-divider);
+  border-radius: 6px;
+  background: var(--quick-add-divider);
+}
+
+.quickList ul:empty {
+  background: var(--bg-sidebar);
+}
+
+.quickRow {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-surface);
+}
+
+.quickRow:first-child {
+  border-top-left-radius: 5px;
+  border-top-right-radius: 5px;
+}
+
+.quickRow:last-child {
+  border-bottom-left-radius: 5px;
+  border-bottom-right-radius: 5px;
+}
+
+.quickGrip {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.quickGrip svg {
+  color: var(--text-muted);
+  stroke-width: 1.5;
+}
+
+.quickGrip svg:first-child {
+  padding: 3px;
+}
+
+.quickGrip svg:last-child {
+  margin-left: auto;
+}
+
+.quickRow button {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.quickRow button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.quickRow button:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.quickRow:hover, .quickRow:focus-within {
+  background: var(--bg-sidebar);
+}
+
+.quickList [data-over] {
+  background: var(--accent-soft);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.quickRow[data-dragging] {
+  position: relative;
+  z-index: 1;
+  border-radius: 6px;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  opacity: 0.85;
 }

@@ -18,6 +18,8 @@ import {
   TrendingUp
 } from 'lucide-react'
 import { SIDEBAR_VIEWS } from '@shared/types'
+import { QUICK_ADD_ACTIONS } from '@shared/quick-add-actions'
+import { QuickAddBarSettings } from './QuickAddActions'
 import { describeTodoistSummary, type TodoistImportSummary } from '@shared/todoist-import'
 import type { AppSettings, UpdateStatus } from '@shared/types'
 import { acceleratorKeys } from '../lib/accelerator'
@@ -34,7 +36,7 @@ import { RELATIVE_REMINDER_MINUTES } from '@shared/reminders'
 import { formatRelativeReminder } from '../lib/reminders'
 
 type PreferencesSection =
-  'general' | 'desktop' | 'theme' | 'sidebar' | 'productivity' | 'reminders' | 'notifications' | 'backups' | 'updates'
+  'general' | 'desktop' | 'theme' | 'sidebar' | 'quickAdd' | 'productivity' | 'reminders' | 'notifications' | 'backups' | 'updates'
 
 /** The original's sections, in its order; keywords make the search find a setting. */
 const PREFERENCES_SECTIONS: Array<{
@@ -66,6 +68,11 @@ const PREFERENCES_SECTIONS: Array<{
     id: 'sidebar',
     icon: <PanelLeft size={16} aria-hidden />,
     keywords: ['preferences.sidebar.counts']
+  },
+  {
+    id: 'quickAdd',
+    icon: <PlusCircle size={16} aria-hidden />,
+    keywords: ['quickAdd.action.customize', 'preferences.quickAdd.bar', ...QUICK_ADD_ACTIONS.map((id) => `quickAdd.action.${id}`)]
   },
   {
     id: 'productivity',
@@ -651,6 +658,9 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     ))}
                   </ul>
                 </>
+              ) : null}
+              {section === 'quickAdd' ? (
+                <QuickAddBarSettings bar={draft.quickAddBar} onChange={(quickAddBar) => patch({ quickAddBar })} />
               ) : null}
               {section === 'productivity' ? (
                 <>

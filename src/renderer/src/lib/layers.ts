@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
  * single-key shortcuts wait while a modal or popover is open (E31c).
  */
 
-export type LayerKind = 'modal' | 'popover' | 'panel'
+export type LayerKind = 'modal' | 'popover' | 'panel' | 'drag'
 
 interface Layer {
   id: number
@@ -35,10 +35,10 @@ export class LayerStack {
     if (this.layers.length !== before) this.changed()
   }
 
-  /** The Esc key: handled by the top layer; false when nothing is open. */
+  /** False passes Escape on to the document (including dnd-kit's active sensor). */
   escape(): boolean {
     const top = this.layers.at(-1)
-    if (!top) return false
+    if (!top || top.kind === 'drag') return false
     top.onEscape?.()
     return true
   }

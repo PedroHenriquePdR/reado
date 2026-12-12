@@ -41,6 +41,12 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
   --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.18);
+  --quick-add-shadow: 0 2px 8px rgba(0, 0, 0, 0.16), 0 3px 10px rgba(0, 0, 0, 0.06);
+  --quick-add-button: rgba(0, 0, 0, 0.04);
+  --quick-add-ink: #444444;
+  --quick-add-divider: #eeeeee;
+  --quick-add-mark: #fde7d8;
+  --quick-add-submit: var(--sidebar-add-task);
   --radius-sm: 5px;
   --radius-md: 8px;
   --radius-lg: 12px;
@@ -88,6 +94,12 @@ html[data-theme='dark'] {
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.55);
+  --quick-add-shadow: var(--shadow-md);
+  --quick-add-button: rgba(255, 255, 255, 0.08);
+  --quick-add-ink: var(--text-soft);
+  --quick-add-divider: var(--border);
+  --quick-add-mark: var(--accent-soft);
+  --quick-add-submit: var(--accent-solid);
 }
 
 * {
@@ -109,8 +121,9 @@ body {
   overflow: hidden;
   background: var(--bg-app);
   color: var(--text);
-  font-family: 'Ubuntu', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', system-ui,
-    sans-serif;
+  /* Prefer the platform UI face, like the reference (Noto Sans on Linux, E101). */
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', system-ui,
+    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   font-size: 13px;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;

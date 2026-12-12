@@ -27,6 +27,7 @@ import { createLabel, listLabels } from './labels'
 import { createProject } from './projects'
 import { createSection } from './sections'
 import { getSettings, setSetting } from './settings'
+import { DEFAULT_QUICK_ADD_BAR } from '@shared/quick-add-actions'
 import { createTask, getTask, listTasks } from './tasks'
 
 /** The migration chain is slow on the Windows CI runner (5.6 s and more): an explicit budget (plan E98). */
@@ -235,6 +236,17 @@ describe('exportar e importar (E1a–d)', () => {
       restoreBackup(getSqlite(), parseBackup(JSON.stringify(payload)), memoryFiles())
     ).toThrow(/ciclo/)
     expect(getTask(existing.id)?.content).toBe('Antes')
+  })
+
+  it('restaura a barra da Adição rápida e usa o padrão em um backup antigo (E101)', () => {
+    const old = exportJson()
+    setSetting('quickAddBar', ['labels', 'date'])
+    const current = exportJson()
+    setSetting('quickAddBar', ['priority'])
+    restoreBackup(getSqlite(), parseBackup(current), memoryFiles())
+    expect(getSettings().quickAddBar).toEqual(['labels', 'date'])
+    restoreBackup(getSqlite(), parseBackup(old), memoryFiles())
+    expect(getSettings().quickAddBar).toEqual(DEFAULT_QUICK_ADD_BAR)
   })
 
   it('mantém as preferências locais desta máquina (E1i)', () => {

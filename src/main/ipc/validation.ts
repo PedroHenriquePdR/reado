@@ -1,5 +1,6 @@
 import { ACCELERATOR_PATTERN } from '../shortcuts'
 import { SIDEBAR_VIEWS } from '@shared/types'
+import { QUICK_ADD_ACTIONS } from '@shared/quick-add-actions'
 import { LIMITS } from '@shared/limits'
 import type { Weekday } from '@shared/goals'
 import type { ActivityKind } from '@shared/types'
@@ -465,6 +466,7 @@ export const settingsUpdateSchema = z
         sidebarCounts: z.boolean().optional(),
         sidebarFiltersLabels: z.boolean().optional(),
         extraControls: z.boolean().optional(),
+        quickAddBar: z.array(z.enum([...QUICK_ADD_ACTIONS])).max(7).optional(),
         completedSound: z.boolean().optional(),
         sidebarName: z.string().max(40).optional(),
         backupIntervalHours: z.union([z.literal(6), z.literal(12), z.literal(24)]).optional(),

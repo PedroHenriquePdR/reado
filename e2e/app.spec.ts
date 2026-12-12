@@ -4297,7 +4297,7 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
       await page.getByRole('menuitem', { name: 'Settings' }).click()
       const preferences = page.getByRole('dialog', { name: 'Settings' })
-      for (const section of ['General', 'Desktop', 'Theme', 'Sidebar', 'Productivity', 'Reminders', 'Notifications', 'Backups', 'Updates']) {
+      for (const section of ['General', 'Desktop', 'Theme', 'Sidebar', 'Quick Add', 'Productivity', 'Reminders', 'Notifications', 'Backups', 'Updates']) {
         await preferences.getByRole('navigation').getByRole('button', { name: section, exact: true }).click()
         await check(`preferences ${section}`)
       }
@@ -5165,6 +5165,115 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('adição rápida personalizada: mover uma ação para a barra e vê-la no Q (E101)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      const settings = await openPreferences(page, 'Adição rápida')
+      const bar = settings.getByRole('list', { name: 'Barra', exact: true })
+      const action = (name: string) => settings.getByRole('button', { name, exact: true })
+      await expect(bar.getByRole('listitem')).toHaveText(['Projeto', 'Data', 'Prioridade', 'Anexo'])
+      await expect(action('Mover para mais ações – Projeto')).toBeDisabled()
+      // Keyboard focus stays on the moved row, even when its "up" button just became disabled.
+      await action('Subir – Data').press('Enter')
+      await expect(action('Descer – Data')).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(bar.getByRole('listitem')).toHaveText(['Projeto', 'Data', 'Prioridade', 'Anexo'])
+
+      const grip = (label: string) => settings.getByRole('listitem').getByText(label, { exact: true })
+      const dragOver = async (from: string, to: string) => {
+        const target = await grip(to).boundingBox()
+        if (!target) throw new Error('Ação sem posição')
+        await grip(from).hover()
+        await page.mouse.down()
+        await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 18 })
+        await expect(settings.locator('[data-dragging]')).toHaveText(from)
+        await expect(settings.locator('[data-over]')).toHaveText(to)
+      }
+      await dragOver('Data', 'Anexo')
+      await page.keyboard.press('Escape')
+      await expect(bar.locator('[data-dragging]')).toHaveCount(0)
+      await page.mouse.up()
+      await expect(bar.getByRole('listitem')).toHaveText(['Projeto', 'Data', 'Prioridade', 'Anexo'])
+      await dragOver('Projeto', 'Lembretes')
+      await page.mouse.up()
+      await expect(action('Mover para mais ações – Projeto')).toBeDisabled()
+      await dragTo(page, grip('Data'), grip('Prioridade'))
+      await expect(bar.getByRole('listitem')).toHaveText(['Projeto', 'Prioridade', 'Data', 'Anexo'])
+      await dragTo(page, grip('Data'), grip('Lembretes'))
+      await expect(bar.getByRole('listitem')).toHaveText(['Projeto', 'Prioridade', 'Anexo'])
+      await dragTo(page, grip('Data'), grip('Prioridade'))
+      await expect(bar.getByRole('listitem')).toHaveText(['Projeto', 'Data', 'Prioridade', 'Anexo'])
+
+      // Priority is in the factory bar. Reminders is the first action outside it.
+      await action('Mover para a barra – Lembretes').press('Enter')
+      await expect(action('Mover para mais ações – Lembretes')).toBeFocused()
+      await action('Subir – Lembretes').press('Enter')
+      await expect(bar.getByRole('listitem')).toHaveText(['Projeto', 'Data', 'Prioridade', 'Lembretes', 'Anexo'])
+      await page.keyboard.press('Escape')
+      await expect(settings).toBeHidden()
+
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const field = dialog.getByRole('textbox', { name: 'Adicionar tarefa' })
+      const shortcuts = dialog.getByRole('group', { name: 'Barra' })
+      await expect(field).toBeFocused()
+      await expect(field).toHaveValue('')
+      await expect(shortcuts).toBeHidden()
+      await field.fill('Ligar')
+      const project = shortcuts.getByRole('button', { name: 'Projeto', exact: true })
+      await expect(project).toHaveAccessibleDescription('Entrada')
+      await expect(shortcuts.getByRole('button')).toHaveText(['', 'Data', 'Prioridade', 'Lembretes', 'Anexo'])
+      await field.fill('Ligar hoje')
+      await expect(shortcuts.getByRole('button', { name: 'Data', exact: true })).toHaveAccessibleDescription('Hoje')
+      await shortcuts.getByRole('button', { name: /Manter .* no título/ }).click()
+      await expect(field).toHaveValue('Ligar hoje')
+      await expect(field).toBeFocused()
+      await expect(shortcuts.getByRole('button', { name: 'Data', exact: true })).toHaveText('Data')
+      await field.fill('Ligar')
+      await shortcuts.getByRole('button', { name: 'Lembretes' }).click()
+      await expect(field).toHaveValue('Ligar !')
+      const customize = async () => {
+        await dialog.getByRole('button', { name: 'Ações da tarefa' }).click()
+        await page.getByRole('menuitem', { name: 'Personalizar' }).click()
+      }
+      await customize()
+      const discard = page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })
+      await discard.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(field).toHaveValue('Ligar !')
+      await expect(field).toBeFocused()
+      await field.fill('')
+      await customize()
+      await expect(dialog).toBeHidden()
+      await expect(bar).toBeVisible()
+      await expect(action('Mover para mais ações – Lembretes')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(settings).toBeHidden()
+
+      // A description alone must not be lost when leaving for preferences.
+      await page.keyboard.press('q')
+      await field.press('ArrowDown')
+      await dialog.getByRole('textbox', { name: 'Descrição' }).fill('Rascunho')
+      await customize()
+      await discard.getByRole('button', { name: 'Descartar' }).click()
+      await expect(bar).toBeVisible()
+      await action('Mover para mais ações – Lembretes').click()
+      await expect(bar.getByRole('listitem')).toHaveText(['Projeto', 'Data', 'Prioridade', 'Anexo'])
+      await page.keyboard.press('Escape')
+      await expect(settings).toBeHidden()
+
+      await createProject(page, 'Origem E2E')
+      await page.getByText('Origem E2E', { exact: true }).click()
+      await page.keyboard.press('q')
+      await field.fill('Conferir')
+      await expect(project).toHaveAccessibleDescription('Origem E2E')
+      await field.fill('Conferir #Futuro ')
+      await expect(project).toHaveAccessibleDescription('Futuro (novo)')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('adição rápida: o "+" abre as ações da tarefa na ordem do original e insere os gatilhos (E85)', async () => {
     const handle = await launchApp()
     try {
@@ -5176,7 +5285,7 @@ test.describe('ReaDo empacotado', () => {
       await dialog.getByRole('button', { name: 'Ações da tarefa' }).click()
       const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
       await expect(menu.getByRole('menuitem')).toHaveText([
-        /^Descrição/, 'Projeto', 'Data', 'Anexo', /^Prioridade/, /^Lembretes/, /^Etiquetas/, /^Prazo/
+        /^Descrição/, 'Projeto', 'Data', 'Anexo', /^Prioridade/, /^Lembretes/, /^Etiquetas/, /^Prazo/, 'Personalizar'
       ])
       await menu.getByRole('menuitem', { name: /^Prazo/ }).click()
       await expect(field).toHaveValue('Ligar {}')

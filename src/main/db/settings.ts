@@ -1,4 +1,5 @@
 import { formatDateKey } from '@shared/date'
+import { normalizeQuickAddBar } from '@shared/quick-add-actions'
 import { toggleVacation, type VacationPeriod, type Weekday } from '@shared/goals'
 import { eq } from 'drizzle-orm'
 import { ACCELERATOR_PATTERN } from '../shortcuts'
@@ -80,6 +81,7 @@ export function getSettings(): AppSettings {
   const sidebarHidden = parseValue<unknown>(map.get('sidebarHidden') ?? '[]', [])
   const sidebarCounts = parseValue(map.get('sidebarCounts') ?? 'true', DEFAULTS.sidebarCounts)
   const sidebarFiltersLabels = parseValue(map.get('sidebarFiltersLabels') ?? 'false', DEFAULTS.sidebarFiltersLabels)
+  const quickAddBar = parseValue<unknown>(map.get('quickAddBar') ?? 'null', null)
   const extraControls = parseValue(map.get('extraControls') ?? 'false', DEFAULTS.extraControls)
   const completedSound = parseValue(map.get('completedSound') ?? 'true', DEFAULTS.completedSound)
   const sidebarName = parseValue<unknown>(map.get('sidebarName') ?? '""', '')
@@ -140,6 +142,7 @@ export function getSettings(): AppSettings {
     sidebarCounts: sidebarCounts !== false,
     sidebarFiltersLabels: sidebarFiltersLabels === true,
     extraControls: extraControls === true,
+    quickAddBar: normalizeQuickAddBar(quickAddBar),
     completedSound: completedSound !== false,
     sidebarName: typeof sidebarName === 'string' ? sidebarName.trim().slice(0, 40) : '',
     quickAddShortcut: quickAddShortcut === null ? null : acceleratorValue(quickAddShortcut) ?? DEFAULTS.quickAddShortcut,
