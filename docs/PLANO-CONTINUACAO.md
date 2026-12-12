@@ -1229,8 +1229,8 @@ em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
 
 ### R23 — Publicação da v0.23.0 (autorizada)
 
-- [ ] **Passo 0 (portão):** U3.
-- [ ] **Passo 1: preparo,** no commit `chore: preparo da release v0.23.0`:
+- [x] **Passo 0 (portão):** U3.
+- [x] **Passo 1: preparo,** no commit `chore: preparo da release v0.23.0`:
   - `npm version 0.23.0 --no-git-tag-version`;
   - no CHANGELOG, "Não publicado" vira `## [0.23.0] — AAAA-MM-DD` (C9), com uma
     seção "## [Não publicado]" vazia acima;
@@ -1245,7 +1245,7 @@ em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
   - no `docs/manual-test-matrix.md`, a linha da v0.23.0, "⏳ não testado";
   - `npm run screenshots` na tela virtual, porque o diálogo Q mudou;
   - bateria completa antes do commit.
-- [ ] **Passos 2 a 7:** os do R22, com 0.23.0 e o PR da v0.23.0. No passo 4, o
+- [x] **Passos 2 a 7:** os do R22, com 0.23.0 e o PR da v0.23.0. No passo 4, o
   merge é "Merge pull request #<PR da v0.23.0>".
 
 ### E103 — Arrastar no quadro como no Todoist (item 4, parte 1) — branch `release/v0.24.0`
@@ -1698,9 +1698,9 @@ atalhos de 26 px (medição do E101). Avaliar o uso de `quickAddBar` no
   - [x] E2E com o app em Tóquio
   - [x] Verificação: bateria 4.080 / 137 / 2
   - [x] Commit, nota no backlog e Progresso
-- [ ] **R23: publicação da v0.23.0**
-  - [ ] Preparo, CI, merge, tag, Build e publicação
-  - [ ] Verificação: 11 de 11 e `cmp` vazio
+- [x] **R23: publicação da v0.23.0**
+  - [x] Preparo, CI, merge, tag, Build e publicação
+  - [x] Verificação: 11 de 11 e `cmp` vazio
 - [ ] **E103: arrastar no quadro**
   - [ ] `release/v0.24.0` aberta
   - [ ] Medição no original, com o projeto de volta para Lista

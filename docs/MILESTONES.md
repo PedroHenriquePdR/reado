@@ -38,7 +38,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.20.0 | Espelhamento medido | ✅ Publicada em 08/12/2026 |
 | v0.21.0 | Espelhamento medido 2 | ✅ Publicada em 09/12/2026 |
 | v0.22.0 | Calendário em semana | ✅ Publicada em 11/12/2026 |
-| v0.23.0 | Adição rápida e fuso | 🚧 Em preparação |
+| v0.23.0 | Adição rápida e fuso | ✅ Publicada em 12/12/2026 |
 
 ## M1 — Fundação ✅
 
@@ -382,13 +382,13 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.23.0 — Adição rápida e fuso 🚧
+## v0.23.0 — Adição rápida e fuso ✅
 
-Em preparação, com publicação autorizada pelo mantenedor. Sem migração (esquema 22).
+Publicada em 12/12/2026, a pedido do mantenedor. Sem migração (esquema 22).
 
 - [x] Personalizar a Adição rápida pelo menu "+" e pelas Configurações (E101)
 - [x] Fuso do sistema em Geral → Data & Hora, somente leitura (E102)
-- [ ] Gerar as capturas e as notas, criar a tag e publicar
+- [x] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 A próxima versão autorizada é a v0.24.0, com quadro, atalhos, menus, teste da etiqueta e limpeza de código (C3).
 
