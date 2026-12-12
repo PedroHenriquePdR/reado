@@ -10,6 +10,7 @@ import {
   createLabel,
   createProfile,
   createProject,
+  dayInAppZone,
   dragTo,
   setLayout,
   expectToast,
@@ -25,7 +26,11 @@ import {
   runTodoistImport,
   openPreferences,
   openProductivity,
-  schedule, showExtraControls, showSidebarFiltersLabels } from './helpers'
+  schedule,
+  showExtraControls,
+  showSidebarFiltersLabels,
+  todayInAppZone
+} from './helpers'
 import {
   writeInvalidRecurrenceBackup,
   writeLegacyP1Backup,
@@ -711,14 +716,6 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       await showExtraControls(page)
       const nav = page.getByRole('navigation', { name: 'Navegação principal' })
-      // Days in the app's time zone (helpers set TZ=America/Sao_Paulo), not the
-      // runner's: on CI (UTC), 21:00–24:00 in São Paulo is already tomorrow.
-      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
-      const dayKey = (offset: number): string => {
-        const date = new Date(`${today}T12:00:00Z`)
-        date.setUTCDate(date.getUTCDate() + offset)
-        return date.toISOString().slice(0, 10)
-      }
       const group = (id: string) => page.locator(`[data-group="${id}"]`)
       const quickAdd = async (text: string): Promise<void> => {
         await page.keyboard.press('q')
@@ -743,7 +740,7 @@ test.describe('ReaDo empacotado', () => {
       // groups; add on an empty day (E23b).
       await nav.getByRole('button', { name: /^Em breve/ }).click()
       await expect(page.locator('[data-group]')).toHaveCount(28)
-      const empty = group(dayKey(3))
+      const empty = group(dayInAppZone(3))
       await empty.getByRole('button', { name: /Adicionar tarefa/ }).click()
       await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('No dia vazio E2E')
       await page.keyboard.press('Enter')
@@ -751,15 +748,15 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Escape')
 
       // Drag from tomorrow to another day reschedules it (E12b).
-      const grip = group(dayKey(1))
+      const grip = group(dayInAppZone(1))
         .locator('[data-task-id]')
         .filter({ hasText: 'Mover E2E' })
         .getByRole('button', { name: 'Mover tarefa' })
       // Day 2, not further: with "Hoje" on top (E23f), the view title (E51
       // adjustment) and the week strip (E59) above the list, later days sit in
       // the auto-scroll band at the bottom of the window during the drag.
-      await dragTo(page, grip, group(dayKey(2)))
-      await expect(group(dayKey(2))).toContainText('Mover E2E')
+      await dragTo(page, grip, group(dayInAppZone(2)))
+      await expect(group(dayInAppZone(2))).toContainText('Mover E2E')
 
       // Bulk "Data" (E12d).
       await page.getByRole('button', { name: 'Selecionar tarefas' }).click()
@@ -768,14 +765,20 @@ test.describe('ReaDo empacotado', () => {
       }
       await page.getByRole('toolbar', { name: 'Ações em lote' }).getByRole('button', { name: 'Data' }).click()
       await page.getByRole('dialog', { name: 'Escolher data' }).getByRole('button', { name: /^Amanhã/ }).click()
-      await expect(group(dayKey(1))).toContainText('Mover E2E')
-      await expect(group(dayKey(1))).toContainText('No dia vazio E2E')
+      await expect(group(dayInAppZone(1))).toContainText('Mover E2E')
+      await expect(group(dayInAppZone(1))).toContainText('No dia vazio E2E')
 
       // Calendar: drag a chip to another day (E12c).
       await setLayout(page, 'Calendário')
-      const chip = page.locator(`[data-day="${dayKey(1)}"]`).getByRole('button', { name: /Mover E2E/ })
-      await dragTo(page, chip, page.locator(`[data-day="${dayKey(2)}"]`))
-      await expect(page.locator(`[data-day="${dayKey(2)}"]`)).toContainText('Mover E2E')
+      // The week is the default since E99: tomorrow or the day after can fall outside it.
+      await page.getByRole('button', { name: 'Mês', exact: true }).click()
+      const chip = page.locator(`[data-day="${dayInAppZone(1)}"]`).getByRole('button', { name: /Mover E2E/ })
+      const target = page.locator(`[data-day="${dayInAppZone(2)}"]`)
+      // Late in a month the target is in the last rows, where dnd-kit auto-scrolls
+      // during the drag and the task lands a week later: centre it first.
+      await target.evaluate((cell) => cell.scrollIntoView({ block: 'center' }))
+      await dragTo(page, chip, target)
+      await expect(target).toContainText('Mover E2E')
     } finally {
       await closeApp(handle)
     }
@@ -2090,8 +2093,7 @@ test.describe('ReaDo empacotado', () => {
 
   test('sintaxe de filtros (E22): aviso único no upgrade e uma lista por parte da vírgula', async () => {
     const profile = createProfile()
-    // "Today" in the app's time zone (helpers set TZ=America/Sao_Paulo).
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const today = todayInAppZone()
     const backup = new BackupBuilder()
       .task('e22-today', 'Lista hoje E2E', { due_date: today })
       .task('e22-p1', 'Lista p1 E2E', { priority: 1 })
@@ -2138,8 +2140,8 @@ test.describe('ReaDo empacotado', () => {
   test('lembrete antes da tarefa: aba no painel, 30 min antes e aviso sem hora (E21a)', async () => {
     const profile = createProfile()
     const backup = new BackupBuilder()
-      .task('e21-timed', 'Reunião com hora E2E', { due_date: '2027-01-10', due_datetime: '2027-01-10T18:00:00.000Z' })
-      .task('e21-allday', 'Dia inteiro E2E', { due_date: '2027-01-11' })
+      .task('e21-timed', 'Reunião com hora E2E', { due_date: dayInAppZone(30), due_datetime: `${dayInAppZone(30)}T18:00:00.000Z` })
+      .task('e21-allday', 'Dia inteiro E2E', { due_date: dayInAppZone(31) })
     const backupPath = path.join(profile, 'e21-backup.json')
     writeFileSync(backupPath, backup.toJSON(), 'utf8')
     runBackupImport(profile, backupPath)
@@ -2319,9 +2321,9 @@ test.describe('ReaDo empacotado', () => {
 
   test('ações do original: adiar atrasada, tarefa não concluível e concluir para sempre (E40)', async () => {
     const profile = createProfile()
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const today = todayInAppZone()
     const backup = new BackupBuilder()
-      .task('e40-late', 'Atrasada E2E', { due_date: '2026-01-05' })
+      .task('e40-late', 'Atrasada E2E', { due_date: dayInAppZone(-1) })
       .task('e40-idea', '* Ideias E2E')
       .task('e40-rec', 'Recorrente E2E', { due_date: today, is_recurring: 1, recurrence: 'FREQ=DAILY' })
     const backupPath = path.join(profile, 'e40-backup.json')
@@ -2402,9 +2404,9 @@ test.describe('ReaDo empacotado', () => {
 
   test('Em breve: Atrasada e Hoje no topo, títulos "dez 5 · Amanhã · Sábado" (E23f, E23g)', async () => {
     const profile = createProfile()
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const today = todayInAppZone()
     const backup = new BackupBuilder()
-      .task('e23-late', 'Atrasada no Em breve E2E', { due_date: '2026-01-05' })
+      .task('e23-late', 'Atrasada no Em breve E2E', { due_date: dayInAppZone(-1) })
       .task('e23-today', 'Hoje no Em breve E2E', { due_date: today })
     const backupPath = path.join(profile, 'e23-backup.json')
     writeFileSync(backupPath, backup.toJSON(), 'utf8')
@@ -2416,7 +2418,7 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
       const overdue = page.getByRole('button', { name: /^Atrasada/, expanded: true })
       const todayHeader = page.getByRole('button', { name: /^[a-zç]{3} \d{1,2} · Hoje · /, expanded: true })
-      const tomorrow = page.getByRole('button', { name: /^[a-zç]{3} \d{1,2} · Amanhã · /, expanded: true })
+      const tomorrow = page.getByRole('button', { name: /^[a-zç]{3} \d{1,2}(?: \d{4})? · Amanhã · /, expanded: true })
       await expect(overdue).toBeVisible()
       await expect(todayHeader).toBeVisible()
       await expect(tomorrow).toBeVisible()
@@ -2431,7 +2433,7 @@ test.describe('ReaDo empacotado', () => {
 
   test('calendário: semana que fica salva, Shift+→, "+N mais" e "+" num dia (E23a, E23c, E23e)', async () => {
     const profile = createProfile()
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const today = todayInAppZone()
     const backup = new BackupBuilder()
     for (let index = 1; index <= 5; index += 1) backup.task(`e23-cal-${index}`, `Calendário ${index} E2E`, { due_date: today })
     const backupPath = path.join(profile, 'e23-cal-backup.json')
@@ -2486,7 +2488,7 @@ test.describe('ReaDo empacotado', () => {
 
   test('calendário acessível: grade com setas e Enter, barra "Sem data" e ocorrências futuras (E23d, E23a, E23h)', async () => {
     const profile = createProfile()
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const today = todayInAppZone()
     const backup = new BackupBuilder()
       .task('e23-dated', 'Com data E2E', { due_date: today })
       .task('e23-undated', 'Sem data E2E')
@@ -2500,6 +2502,8 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
       await setLayout(page, 'Calendário')
+      // The week is the default since E99: tomorrow or the day after can fall outside it.
+      await page.getByRole('button', { name: 'Mês', exact: true }).click()
       const grid = page.getByRole('grid')
       await expect(grid).toBeVisible()
 
@@ -2509,9 +2513,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(todayCell).toHaveAttribute('tabindex', '0')
       await todayCell.focus()
       await page.keyboard.press('ArrowRight')
-      const focusedDay = await page.evaluate(() => document.activeElement?.getAttribute('data-day'))
-      expect(focusedDay).not.toBe(today)
-      expect(focusedDay).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      await expect(grid.locator(`[data-day="${dayInAppZone(1)}"]`)).toBeFocused()
       await page.keyboard.press('Enter')
       await expect(page.getByRole('dialog', { name: 'Adicionar tarefa' })).toBeVisible()
       await page.keyboard.press('Escape')
@@ -3104,7 +3106,7 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       await page.keyboard.press('q')
       const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
-      for (const text of ['Tarde E2E {20 dez}', 'Sem prazo E2E nenhum', 'Cedo E2E {amanhã}']) {
+      for (const text of ['Tarde E2E {em 30 dias}', 'Sem prazo E2E nenhum', 'Cedo E2E {amanhã}']) {
         await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill(text)
         await page.keyboard.press('Enter')
         await expect(quickAdd).toBeHidden()
@@ -3118,6 +3120,8 @@ test.describe('ReaDo empacotado', () => {
       await box.getByLabel('Ordenar por').selectOption('deadline')
       await expect(rows).toHaveText([/Cedo E2E/, /Tarde E2E/, /Sem prazo E2E/])
       await box.getByLabel('Agrupar por').selectOption('deadline')
+      await expect(page.locator(`[data-group="deadline:${dayInAppZone(1)}"]`)).toContainText('Cedo E2E')
+      await expect(page.locator(`[data-group="deadline:${dayInAppZone(30)}"]`)).toContainText('Tarde E2E')
       await expect(page.locator('[data-group="deadline:none"]')).toContainText('Sem prazo E2E')
       await page.keyboard.press('Escape')
     } finally {
@@ -4260,7 +4264,7 @@ test.describe('ReaDo empacotado', () => {
     }
     try {
       const { page } = handle
-      await page.evaluate(async () => {
+      await page.evaluate(async (today) => {
         const rea = (window as unknown as {
           rea: {
             projects: { create: (input: unknown) => Promise<{ data: { id: string } }> }
@@ -4268,15 +4272,16 @@ test.describe('ReaDo empacotado', () => {
           }
         }).rea
         const project = (await rea.projects.create({ name: 'Work' })).data
-        await rea.tasks.create({ content: 'Write the report', projectId: project.id, priority: 1, dueDate: new Date().toISOString().slice(0, 10) })
+        await rea.tasks.create({ content: 'Write the report', projectId: project.id, priority: 1, dueDate: today })
         await rea.tasks.create({ content: 'Call the bank', projectId: null })
-      })
+      }, todayInAppZone())
       await page.reload()
       const nav = page.getByRole('navigation', { name: 'Main navigation' })
       await expect(nav).toBeVisible()
       for (const view of ['Inbox', 'Today', 'Upcoming', 'Filters & Labels', 'Reports']) {
         await nav.getByRole('button', { name: new RegExp(`^${view}`) }).click()
         await page.waitForTimeout(300)
+        if (view === 'Today') await expect(page.locator('[data-group="today"]')).toContainText('Write the report')
         await check(view)
       }
       await nav.getByRole('button', { name: /^Inbox/ }).click()
@@ -4560,7 +4565,7 @@ test.describe('ReaDo empacotado', () => {
       await strip.getByRole('button').last().click()
       const last = await strip.getByRole('button').last().textContent()
       const dayNumber = (last ?? '').replace(/\D/g, '')
-      await expect(main.locator('[data-group]').filter({ hasText: new RegExp(`^\\S+ ${dayNumber} ·`) }).first()).toBeInViewport()
+      await expect(main.locator('[data-group]').filter({ hasText: new RegExp(`^\\S+ ${dayNumber}(?: \\d{4})? ·`) }).first()).toBeInViewport()
 
       // "Hoje" comes back to this week; the month opens a calendar.
       await week.getByRole('button', { name: 'Hoje' }).click()
@@ -4569,7 +4574,8 @@ test.describe('ReaDo empacotado', () => {
       const picker = page.getByRole('dialog', { name: 'Ir para um dia' })
       await expect(picker.getByRole('grid')).toBeVisible()
       await picker.getByRole('button', { name: 'Próximo mês' }).click()
-      await picker.getByRole('gridcell').getByRole('button').first().click()
+      // The last day of next month is never in this week (its first day can be).
+      await picker.getByRole('gridcell').getByRole('button').last().click()
       await expect(picker).toBeHidden()
       await expect(strip.locator('[aria-current="date"]')).toHaveCount(0)
 
@@ -5081,7 +5087,7 @@ test.describe('ReaDo empacotado', () => {
 
   test('layout Tabela como no original: Tarefa, Data e Prazo, subtarefas recolhíveis e "Adicionar tarefa" (E80)', async () => {
     const profile = createProfile()
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const today = todayInAppZone()
     const backup = new BackupBuilder()
       .project('e80-t', 'Tabela E80')
       .task('e80-t1', 'Pai E80', { project_id: 'e80-t', due_date: today })
@@ -5099,7 +5105,6 @@ test.describe('ReaDo empacotado', () => {
       await expect(page.getByRole('main').getByRole('button', { name: /^Mostrar: 1/ })).toBeVisible()
       await expect(table.getByRole('columnheader')).toHaveText(['Tarefa', 'Data', 'Prazo'])
       await expect(table.getByRole('row', { name: /Pai E80/ })).toContainText('Hoje')
-      await page.screenshot({ path: '/tmp/claude-1000/s/524094765987/scratchpad/r-f1.png' })
       const toggle = table.getByRole('button', { name: '0 de 1 subtarefas concluídas' })
       await expect(table.getByText('Filha E80', { exact: true })).toBeVisible()
       await toggle.click()
@@ -5113,7 +5118,7 @@ test.describe('ReaDo empacotado', () => {
 
   test('linha de tarefa como no original: descrição, data com ícone, "feitas/total" e "Projeto / Seção" à direita (E81)', async () => {
     const profile = createProfile()
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const today = todayInAppZone()
     const backup = new BackupBuilder()
       .project('e81-p', 'Trabalho E81', { color: 'green' })
       .section('e81-s', 'e81-p', 'Começar')
@@ -5201,19 +5206,24 @@ test.describe('ReaDo empacotado', () => {
   })
 
   test('calendário abre na semana com as horas, como no original: "O dia todo" e a grade de horas (E99)', async () => {
-    const handle = await launchApp()
+    const handle = await launchApp(undefined, { env: { TZ: 'Pacific/Kiritimati' } })
     try {
       const { page } = handle
+      // Keep the app far from both the CI and local runner clocks to catch a mix-up.
+      const appHour = (): Promise<number> => page.evaluate(() => new Date().getHours())
+      const before = await appHour()
       await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Em breve/ }).click()
       await setLayout(page, 'Calendário')
       await expect(page.getByRole('button', { name: 'Semana', exact: true })).toHaveAttribute('aria-pressed', 'true')
       const hours = page.getByRole('region', { name: 'Horas do dia' })
       await expect(hours).toBeVisible()
       await expect(page.getByText('O dia todo', { exact: true })).toBeVisible()
-      // It opens scrolled to the hour before now.
-      const expected = Math.max(0, new Date().getHours() - 1) * 68
       const top = await hours.evaluate((el) => el.scrollTop)
-      expect(Math.abs(top - Math.min(expected, await hours.evaluate((el) => el.scrollHeight - el.clientHeight)))).toBeLessThanOrEqual(2)
+      const max = await hours.evaluate((el) => el.scrollHeight - el.clientHeight)
+      const after = await appHour()
+      const expectedFor = (hour: number): number => Math.min(Math.max(0, hour - 1) * 68, max)
+      // The hour can turn while opening the calendar.
+      expect(Math.min(Math.abs(top - expectedFor(before)), Math.abs(top - expectedFor(after)))).toBeLessThanOrEqual(2)
     } finally {
       await closeApp(handle)
     }

@@ -14,6 +14,11 @@ Todas as mudanças relevantes do ReaDo.
   - uma linha marca a hora atual, e o calendário abre perto dela.
 - **Mês:** continua disponível em "Mês".
 
+### Testes de interface independentes da data (E100)
+
+- Os testes usam a data e a hora do app. Antes, alguns falhavam em fins de
+  semana, em certas datas e no CI, que roda em outro fuso.
+
 ### Testes da cadeia de migrações com limite explícito (E98)
 
 - Os dois testes que rodam todas as migrações ganham um limite de 30 s. No runner de Windows do CI eles passavam de 5 s.
@@ -311,7 +316,7 @@ Todas as mudanças relevantes do ReaDo.
 
 ### Correção
 
-- No calendário semanal, o leitor de tela passa a ouvir também as tarefas de cada dia, e não só a data e a contagem. O defeito só aparecia no teste de acessibilidade quando o dia de amanhã caía na semana mostrada (num sábado, não cai).
+- No calendário semanal, o leitor de tela passa a ouvir também as tarefas de cada dia, e não só a data e a contagem. O defeito só aparecia no teste de acessibilidade quando o dia de amanhã caía na semana mostrada (num domingo, não cai).
 
 ## [0.10.0] — 2026-12-07
 

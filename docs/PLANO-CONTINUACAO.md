@@ -655,7 +655,7 @@ diferentes.
 
 **Interfaces:** produz `APP_TIME_ZONE`, `todayInAppZone()` e `dayInAppZone()`.
 
-- [ ] **Passo 1: helpers, sem mudar comportamento.** Em `e2e/helpers.ts`:
+- [x] **Passo 1: helpers, sem mudar comportamento.** Em `e2e/helpers.ts`:
   ```ts
   /** The app's time zone (appEnv): tests compute dates in it, never in the runner's. */
   export const APP_TIME_ZONE = process.env.TZ ?? 'America/Sao_Paulo'
@@ -676,7 +676,7 @@ diferentes.
   - No smoke em inglês (4271), `todayInAppZone()` entra como argumento do
     `page.evaluate`, no lugar de `new Date().toISOString().slice(0, 10)`.
   - Remova a linha 5102 (`page.screenshot` num caminho fixo de `/tmp`).
-- [ ] **Passo 2: E99, VERMELHO primeiro.** No teste do E99, troque só a abertura:
+- [x] **Passo 2: E99, VERMELHO primeiro.** No teste do E99, troque só a abertura:
   `launchApp(undefined, { env: { TZ: 'Pacific/Kiritimati' } })`.
   - Rode, com o comando da tela virtual:
     `npx playwright test -g "calendário abre na semana com as horas"`.
@@ -700,7 +700,7 @@ diferentes.
   - **Verde:** o mesmo comando dá `1 passed`, e com `TZ=UTC` antes do `npx`
     também. Nesse caso o runner fica em UTC, como no CI, e o app continua em
     Kiritimati.
-- [ ] **Passo 3: E12 e E23d no mês.** Depois do `setLayout(page, 'Calendário')`
+- [x] **Passo 3: E12 e E23d no mês.** Depois do `setLayout(page, 'Calendário')`
   das linhas 775 e 2502, acrescente, como o E99 fez no E23a (2447-2448):
   ```ts
   // The week is the default since E99: hoje+2 can fall outside it on a weekend.
@@ -729,7 +729,7 @@ diferentes.
   - **Se nenhum fuso estiver no fim de semana,** registre isso. O mecanismo já foi
     provado por execução em 11/12 (Contexto, item 2).
   - **Verde:** os dois passam no fuso escolhido e no padrão.
-- [ ] **Passo 4: datas fixas.**
+- [x] **Passo 4: datas fixas.**
   - **E42e** (3107): `'Tarde E2E {20 dez}'` passa a `'Tarde E2E {em 30 dias}'`.
     - **Vermelho do mecanismo:** antes, troque o `{20 dez}` por `{amanhã}`. Os
       dois prazos empatam, a ordem manual vence, e o teste falha na ordem
@@ -741,7 +741,7 @@ diferentes.
   - **E21a** (2141-2142): as datas passam a `dayInAppZone(30)` e
     `dayInAppZone(31)`, com `due_datetime` em `${dayInAppZone(30)}T18:00:00.000Z`.
     O teste continua verde; o que muda é que o lembrete volta a cair no futuro.
-- [ ] **Passo 5: CI no fuso do app (C2).** Em 3 passos, logo abaixo de
+- [x] **Passo 5: CI no fuso do app (C2).** Em 3 passos, logo abaixo de
   `shell: bash`:
   ```yaml
         shell: bash
@@ -751,16 +751,16 @@ diferentes.
   - no `ci.yml`, "E2E tests packaged app";
   - no `build.yml`, "E2E tests packaged app (Linux)" e "Performance test 10k tasks
     (Linux)".
-- [ ] **Passo 6: dia da semana nos textos.** Com a semana começando na segunda, o
+- [x] **Passo 6: dia da semana nos textos.** Com a semana começando na segunda, o
   dia em que "amanhã" sai da semana é o domingo:
   - `e2e/a11y.spec.ts:128`: "On a Saturday" → "On a Sunday";
   - `CHANGELOG.md:314`: "(num sábado, não cai)" → "(num domingo, não cai)";
   - `docs/PLANO.md:2167`: "07/12 (domingo)" → "07/12 (segunda-feira)", e "num sábado
     não cai" → "num domingo não cai". A bateria falhou na segunda, quando "amanhã"
     estava na semana mostrada, e passou no domingo, 06/12.
-- [ ] **Passo 7: suíte inteira.** Esperado: 4.015, **134 E2E** (nenhum teste
+- [x] **Passo 7: suíte inteira.** Esperado: 4.015, **134 E2E** (nenhum teste
   novo) e desempenho verdes, em qualquer dia da semana.
-- [ ] **Passo 8: docs e commit** com os arquivos pelo nome.
+- [x] **Passo 8: docs e commit** com os arquivos pelo nome.
   - Em `docs/DESENVOLVIMENTO.md`, na convenção de E2E: "Datas e horas:
     `todayInAppZone()` e `dayInAppZone()`, ou lidas na página; nunca `new Date()` do
     processo do Playwright."
@@ -772,6 +772,22 @@ diferentes.
     Antes, alguns falhavam em fins de semana, em certas datas e no CI, que roda
     em outro fuso.
   ```
+
+**Provas adicionais do E100 (11/12/2026).** O relógio do Playwright foi fixado
+temporariamente só na página do app empacotado, com perfis de teste. Em 27/12
+(domingo), o E23d perdeu a célula de hoje ao passar para a semana seguinte.
+Em 31/12, o E23f/g procurou o título de amanhã sem o ano. Em 28/12, o E59
+também ignorou o ano no título de 17/01/2027 e, corrigido o título, ainda
+selecionou um dia da mesma semana com `.first()`. Os três passaram com o mês
+no E23d, o ano opcional nos seletores e `.last()` no E59. O E40 e o E23f/g
+agora criam a atrasada para ontem, em vez de depender de uma data fixa no passado.
+Os relógios simulados foram retirados.
+
+A revisão também apontou que o teste do E23d aceitava a seta para a esquerda,
+o E42e aceitava a segunda tarefa sem prazo e o smoke em inglês aceitava a
+tarefa de hoje criada para amanhã. Os três passaram com os dados errados.
+As novas verificações do foco de amanhã, dos dois grupos de prazo e do grupo
+de hoje falharam nas três contraprovas e passaram com os dados certos.
 
 **Redes que mudam:** E99, E12, E23d, E42e, E59, E21a, o smoke em inglês, o comentário
 do axe e os 8 cálculos de "hoje". A contagem de E2E continua 134.
@@ -1557,15 +1573,15 @@ Valores: **alto** é um bug que cria dados errados ou um recurso muito usado;
     projeto
   - [x] Verificação: `node --check`, `check-ignore` vazio e privacidade vazia
   - [x] Commit, sem push
-- [ ] **E100: E2E independentes do relógio**
-  - [ ] Helpers e os 8 cálculos de "hoje"; smoke em inglês; linha 5102 removida
-  - [ ] E99: vermelho com Kiritimati, verde nos dois fusos do runner
-  - [ ] E12 em "Mês" com a célula centralizada (vermelho da 5ª linha) e E23d em "Mês"
+- [x] **E100: E2E independentes do relógio**
+  - [x] Helpers e os 8 cálculos de "hoje"; smoke em inglês; linha 5102 removida
+  - [x] E99: vermelho com Kiritimati, verde nos dois fusos do runner
+  - [x] E12 em "Mês" com a célula centralizada (vermelho da 5ª linha) e E23d em "Mês"
     (vermelho no fim de semana, se houver fuso)
-  - [ ] E42e (vermelho com `{amanhã}`), E59 `.last()` e E21a relativo
-  - [ ] `TZ` em 3 passos dos workflows; dias da semana corrigidos nos 3 textos
-  - [ ] Verificação: bateria verde, 4.015 / 134 / 2
-  - [ ] Commit, CHANGELOG e Progresso
+  - [x] E42e (vermelho com `{amanhã}`), E59 `.last()` e E21a relativo
+  - [x] `TZ` em 3 passos dos workflows; dias da semana corrigidos nos 3 textos
+  - [x] Verificação: bateria verde, 4.015 / 134 / 2
+  - [x] Commit, CHANGELOG e Progresso
 - [ ] **E100b: arrastar tarefa com hora na semana**
   - [ ] E2E novo vermelho (o bloco fica em hoje)
   - [ ] `HourColumn` como alvo, só na grade visível, e o comentário da linha 406

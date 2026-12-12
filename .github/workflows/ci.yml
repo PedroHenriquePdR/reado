@@ -53,6 +53,8 @@ jobs:
       # The whole Playwright suite, accessibility (axe) included.
       - name: E2E tests packaged app
         shell: bash
+        env:
+          TZ: America/Sao_Paulo
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb libasound2t64 libgbm1 libnss3

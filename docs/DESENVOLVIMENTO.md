@@ -98,6 +98,8 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
   `schedule`, `expectToast`, `openPreferences(page, 'Seção')`,
   `launchApp(perfil, { language: 'en' })`). Teste que deve rodar também no
   Windows leva `{ tag: '@windows' }`.
+  - Calcule datas e horas com `todayInAppZone()` e `dayInAppZone()` ou leia-as
+    na página. Nunca use `new Date()` do processo do Playwright para isso.
   - O app abre em Hoje (a página inicial), e o `launchApp` clica na Caixa de
     entrada. Use `keepStartPage: true` para ficar em Hoje.
   - `env` passa variáveis ao app, por exemplo `XDG_CONFIG_HOME` no perfil.
