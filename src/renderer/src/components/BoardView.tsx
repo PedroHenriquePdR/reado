@@ -28,7 +28,7 @@ import { isUncompletable, taskDisplayContent } from '@shared/postpone'
 import { PRIORITY_COLORS } from '../lib/colors'
 import { dndAccessibility } from '../lib/dndAccessibility'
 import { dueTone, formatDue } from '../lib/format'
-import { orderBetween } from '../lib/taskTree'
+import { orderBetween, orderNextTo } from '../lib/taskTree'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { InlineNameForm } from './InlineNameForm'
@@ -135,6 +135,7 @@ function moveCardFocus(event: React.KeyboardEvent<HTMLElement>): void {
 export function BoardView({ project, now, timeFormat }: BoardViewProps): React.JSX.Element {
   const t = useT()
   const tasks = useAppStore((state) => state.tasks)
+  const openQuickAdd = useAppStore((state) => state.openQuickAdd)
   const sections = useAppStore((state) => state.sections)
   const labels = useAppStore((state) => state.labels)
   const moveTasks = useAppStore((state) => state.moveTasks)
@@ -286,6 +287,11 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
                   <BoardCard
                     key={task.id}
                     task={task}
+                    onAddAt={(position) => openQuickAdd({
+                      projectId: project.id,
+                      sectionId: task.sectionId,
+                      childOrder: orderNextTo(tasks, task, position)
+                    })}
                     now={now}
                     timeFormat={timeFormat}
                     subtaskCount={subtaskCounts.get(task.id) ?? 0}
@@ -430,7 +436,9 @@ interface BoardCardViewProps extends BoardCardProps {
   onToggleSubtasks?: () => void
 }
 
-export function BoardCard(props: BoardCardProps): React.JSX.Element {
+export function BoardCard({ onAddAt, ...props }: BoardCardProps & {
+  onAddAt?: (position: 'above' | 'below') => void
+}): React.JSX.Element {
   const { task } = props
   const [subtasksOpen, setSubtasksOpen] = useState(true)
   const openTask = useAppStore((state) => state.openTask)
@@ -440,7 +448,7 @@ export function BoardCard(props: BoardCardProps): React.JSX.Element {
     data: { label: taskDisplayContent(task.content), card }
   })
   return (
-    <TaskMenuArea task={task}>
+    <TaskMenuArea task={task} onAddAt={onAddAt}>
       <article
         ref={setNodeRef}
         {...attributes}

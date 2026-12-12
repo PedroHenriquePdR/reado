@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Menus de contexto das tarefas como no Todoist (E105)
+
+- Na Tabela, abra o menu da tarefa com clique direito, `Shift+F10` ou a tecla Menu. Esc devolve o foco à linha.
+- No Painel de um projeto, **Adicionar tarefa acima** e **Adicionar tarefa abaixo** abrem a Adição rápida na posição escolhida. A colagem de várias linhas também respeita a ordem da coluna.
+- A fileira de datas mostra **Adiar** para recorrentes e **Sem data** para tarefas comuns com data. Para encerrar a repetição, use **Concluir tarefa recorrente**.
+- Em **Botões extras do ReaDo**, você pode exibir **Adiar** em tarefas comuns com data e as opções de inserir acima ou abaixo em Hoje na visualização Lista.
+
 ### Atalhos que faltavam, como no Todoist (E104)
 
 - Sem tarefa em foco, `C` abre os comentários do projeto ou da Entrada e `Ctrl+Shift+C` copia o link da visão. Em Relatórios (`G` depois `A`), o link acompanha o filtro de projeto.

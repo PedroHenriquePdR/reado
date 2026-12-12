@@ -8,12 +8,13 @@ export function isMenuKey(event: React.KeyboardEvent): boolean {
   return (event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu'
 }
 
-/**
- * Gives a board card or a calendar chip the task menu (plan E11g): right
- * click opens it at the pointer, Shift+F10 / Menu under the focused element.
- * The wrapper takes no room in the layout.
- */
-export function TaskMenuArea({ task, children }: { task: Task; children: ReactNode }): React.JSX.Element {
+type AddAt = (position: 'above' | 'below') => void
+
+/** Shared by cards, calendar chips and table rows, without wrapping a tr. */
+export function useTaskMenu(task: Task, onAddAt?: AddAt): {
+  areaProps: Pick<React.HTMLAttributes<HTMLElement>, 'onContextMenu' | 'onKeyDown'>
+  menu: React.JSX.Element | null
+} {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(false)
   const idle = useCallback(() => setActive(false), [])
@@ -21,37 +22,58 @@ export function TaskMenuArea({ task, children }: { task: Task; children: ReactNo
   const anchorRef = useRef<HTMLElement | null>(null)
   const close = useCallback(() => setOpen(false), [])
 
+  const show = (anchor: HTMLElement | null, position: typeof point): void => {
+    anchorRef.current = anchor
+    setPoint(position)
+    setActive(true)
+    setOpen(true)
+  }
+
+  return {
+    areaProps: {
+      onContextMenu(event) {
+        const target = event.target
+        if (!(target instanceof Element) || !event.currentTarget.contains(target)) return
+        event.preventDefault()
+        // The empty cells have no focusable element. Return to the row's title.
+        const anchor = target.closest<HTMLElement>('button, [tabindex]') ??
+          event.currentTarget.querySelector<HTMLElement>('[data-task-title]')
+        show(anchor, { x: event.clientX, y: event.clientY })
+      },
+      onKeyDown(event) {
+        if (!isMenuKey(event) || !event.currentTarget.contains(event.target as Node)) return
+        event.preventDefault()
+        show(document.activeElement instanceof HTMLElement ? document.activeElement : null, null)
+      }
+    },
+    menu: active ? (
+      <TaskMenu
+        task={task}
+        open={open}
+        onClose={close}
+        anchorRef={anchorRef}
+        point={point}
+        onAddAt={onAddAt}
+        onIdle={idle}
+      />
+    ) : null
+  }
+}
+
+export function TaskMenuArea({
+  task,
+  onAddAt,
+  children
+}: {
+  task: Task
+  onAddAt?: AddAt
+  children: ReactNode
+}): React.JSX.Element {
+  const { areaProps, menu } = useTaskMenu(task, onAddAt)
   return (
-    <div
-      className={styles.area}
-      onContextMenu={(event) => {
-        event.preventDefault()
-        const target = event.target instanceof HTMLElement ? event.target : null
-        anchorRef.current = target?.closest<HTMLElement>('button, [tabindex]') ?? target
-        setPoint({ x: event.clientX, y: event.clientY })
-        setActive(true)
-        setOpen(true)
-      }}
-      onKeyDown={(event) => {
-        if (!isMenuKey(event)) return
-        event.preventDefault()
-        anchorRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-        setPoint(null)
-        setActive(true)
-        setOpen(true)
-      }}
-    >
+    <div className={styles.area} {...areaProps}>
       {children}
-      {active ? (
-        <TaskMenu
-          task={task}
-          open={open}
-          onClose={close}
-          anchorRef={anchorRef}
-          point={point}
-          onIdle={idle}
-        />
-      ) : null}
+      {menu}
     </div>
   )
 }

@@ -1409,6 +1409,30 @@ notificações e o menu do usuário (`docs/ESTUDO-TODOIST.md:449`).
 
 ### E105 — Menus de contexto das tarefas (item 4, parte 3)
 
+**Medição e execução do E105, 12/12.** A sonda e o MCP REA na cópia do
+perfil confirmaram os três casos. O clique direito usou a posição do título,
+sem gravar o título no comando. A opção da recorrente é "Concluir tarefa
+recorrente". Lembretes sem dica, "Copiar link para a tarefa" com ⇧ Ctrl C no
+submenu Conteúdo, e "Abrir em nova janela" logo depois de Conteúdo. No projeto,
+as duas ações de inserção precedem Editar. Em Hoje, o menu começa por Editar e
+"Ir para projeto" com ⇧ G. A linha de Data tem cinco ícones sem data e seis nas
+outras tarefas. O penúltimo tira a data da tarefa comum ou adia a recorrente.
+No sábado da medição, "Próxima semana" veio antes de "Fim de semana". O ReaDo
+ordena as datas pelos dias calculados com as preferências locais.
+
+Com a U8, o menu do projeto em Lista passou de 282 × 622 para 286 × 584 px e,
+na recorrente, de 282 × 654 para 286 × 616. No Painel a recorrente passou de
+282 × 577 para 286 × 616. Em Hoje, 286 × 539 e 286 × 571. Submenu de 282 × 78.
+As medidas finais conferem com o original. O ReaDo mantém "Arquivar tarefa"
+no espaço que no original leva às extensões. Os controles locais de inserir
+acima e abaixo na lista de Hoje e de adiar tarefas com data sem recorrência
+ficam em "Botões extras do ReaDo". A Entrada conserva as ações do E11.
+
+A revisão estendeu a C13 à colagem de várias linhas no mesmo diálogo. A
+posição só vale para o destino original e as linhas dividem o intervalo até
+o próximo cartão. Mantidos o contrato do histórico, a opção de desfazer em
+lote e os nomes internos da ação de encerrar a recorrência.
+
 **Objetivo:** só as diferenças com base nos registros:
 - a linha da tabela ganha o menu da tarefa (clique direito, `Shift+F10` e a tecla
   Menu);
@@ -1426,15 +1450,15 @@ nova janela") só muda se a medição mostrar.
 `TaskMenu.tsx:152-290`, `BoardView.tsx`, `src/renderer/src/store/appStore.ts:53-64`,
 `QuickAddDialog.tsx:47`, os catálogos e `e2e/app.spec.ts`.
 
-- [ ] **Passo 1: medir no original:** `rclick:<título> 'dump:[role="menu"]' Escape`,
+- [x] **Passo 1: medir no original:** `rclick:<título> 'dump:[role="menu"]' Escape`,
   uma tarefa por vez, em três: sem data, com data e recorrente. Se a conta não tiver
   uma delas, **não crie**: registre e use o E64. Os títulos só aparecem na linha de
   comando. No fim, a Limpeza do README.
-- [ ] **Passo 2: E2E novo, VERMELHO primeiro:**
+- [x] **Passo 2: E2E novo, VERMELHO primeiro:**
   `'tabela: menu da tarefa pelo clique direito e por Shift+F10 (E105)'`. No mesmo
   teste, num projeto em Painel, "Adicionar tarefa abaixo" no menu do cartão A1 cria
   a tarefa entre A1 e A2. Hoje a tabela não tem menu, e o cartão não tem esse item.
-- [ ] **Passo 3: implementação.**
+- [x] **Passo 3: implementação.**
   - **Tabela:** a `TaskMenuArea` é uma `<div>` e não pode embrulhar um `<tr>`.
     Extraia dela o hook `useTaskMenu(task)`, que devolve `{ areaProps, menu }`: os
     manipuladores vão no `<tr>` de cada tarefa, e o menu, dentro da primeira célula.
@@ -1446,7 +1470,7 @@ nova janela") só muda se a medição mostrar.
   - **Calendário e quadro fora de projeto:** sem "acima/abaixo", porque ali a ordem
     não é a do projeto. Se a medição mostrar esses itens, registre e leve para a Fila
     proposta.
-- [ ] **Passo 4: rótulo, só se a medição pedir.** Mudam
+- [x] **Passo 4: rótulo, só se a medição pedir.** Mudam
   `taskMenu.completeForever` (`pt-BR.ts:168`, `en.ts:167`) e
   `history.actions.task.completeForever` (`pt-BR.ts:1560`, `en.ts:1558`), para
   "Concluir tarefa recorrente" / "Complete recurring task", e o E40
@@ -1454,7 +1478,7 @@ nova janela") só muda se a medição mostrar.
   - **Não troque** `src/main/db/tasks.ts:744` nem `src/shared/history-actions.ts:102`:
     ali o texto é a chave que vira o código da ação no desfazer. Trocado num lugar só,
     o desfazer grava `legacy`.
-- [ ] **Passo 5: suíte inteira.** Esperado: 4.100 e **142 E2E**. Depois, **commit**.
+- [x] **Passo 5: suíte inteira.** Esperado: 4.100 e **142 E2E**. Depois, **commit**.
   No CHANGELOG, "### Menus de contexto das tarefas como no Todoist (E105)".
 
 ### E106 — O teste da etiqueta espera a reordenação (item 5)
@@ -1749,12 +1773,12 @@ atalhos de 26 px (medição do E101). Avaliar o uso de `quickAddBar` no
   - [x] Vermelho da unidade (4 casos) e do E2E
   - [x] Verificação: bateria 4.100 / 141 / 2
   - [x] Commit, CHANGELOG e Progresso
-- [ ] **E105: menus de contexto**
-  - [ ] Medição dos 3 menus; saídas apagadas
-  - [ ] Vermelho do E2E da tabela
-  - [ ] Implementação e redes do rótulo
-  - [ ] Verificação: bateria 4.100 / 142 / 2
-  - [ ] Commit, CHANGELOG e Progresso
+- [x] **E105: menus de contexto**
+  - [x] Medição dos 3 menus; saídas apagadas
+  - [x] Vermelho do E2E da tabela
+  - [x] Implementação e redes do rótulo
+  - [x] Verificação: bateria 4.100 / 142 / 2
+  - [x] Commit, CHANGELOG e Progresso
 - [ ] **E106: teste da etiqueta**
   - [ ] Reprodução sob carga, com o resultado registrado
   - [ ] Vermelho por mutação, com o sintoma registrado

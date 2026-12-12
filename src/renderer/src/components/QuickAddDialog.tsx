@@ -39,7 +39,7 @@ export function QuickAddDialog(): React.JSX.Element {
   const picker = useTriggerPicker(quickAdd, inputRef, defaults.projectId ?? null)
   const createMany = useTasksCreation()
   const paste = usePasteLines(quickAdd, (parsedList) => {
-    void createMany(parsedList, defaults).then((tasks) => {
+    void createMany(parsedList, defaults, { childOrder: defaults.childOrder }).then((tasks) => {
       if (tasks) closeQuickAdd()
     })
   })
@@ -50,7 +50,10 @@ export function QuickAddDialog(): React.JSX.Element {
   const submit = async (): Promise<void> => {
     if (busy || !parsed.content.trim()) return
     setBusy(true)
-    const task = await createTaskFromParsed(parsed, defaults, { description: quickAdd.description ?? undefined })
+    const task = await createTaskFromParsed(parsed, defaults, {
+      description: quickAdd.description ?? undefined,
+      childOrder: defaults.childOrder
+    })
     setBusy(false)
     if (task) closeQuickAdd()
   }

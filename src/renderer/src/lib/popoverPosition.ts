@@ -11,7 +11,7 @@ export interface Box {
   height: number
 }
 
-export type Placement = 'bottom-end' | 'bottom-start' | 'right-start'
+export type Placement = 'bottom-end' | 'bottom-start' | 'bottom-center' | 'right-start'
 
 const GAP = 4
 const MARGIN = 8
@@ -32,7 +32,9 @@ export function computePosition(
       top = anchor.y + anchor.height - size.height + 5
     }
   } else {
-    left = placement === 'bottom-end' ? anchor.x + anchor.width - size.width : anchor.x
+    left = anchor.x
+    if (placement === 'bottom-end') left += anchor.width - size.width
+    if (placement === 'bottom-center') left += (anchor.width - size.width) / 2 + GAP
     top = anchor.y + anchor.height + GAP
     if (top + size.height > viewport.height - MARGIN && anchor.y - size.height - GAP >= MARGIN) {
       top = anchor.y - size.height - GAP

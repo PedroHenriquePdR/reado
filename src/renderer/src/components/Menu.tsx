@@ -117,7 +117,7 @@ export function Menu({
       anchor={() =>
         point ? { x: point.x, y: point.y, width: 0, height: 0 } : boxOf(anchorRef.current)
       }
-      placement={point ? 'bottom-start' : placement}
+      placement={point && placement !== 'bottom-center' ? 'bottom-start' : placement}
       level={0}
       onChoose={(entry) => {
         onClose()

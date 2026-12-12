@@ -51,6 +51,8 @@ import { enqueueToast, type ToastAction, type ToastMessage } from '../lib/toasts
 import { translatorFor } from '../lib/i18n'
 
 export interface QuickAddDefaults {
+  /** Position beside a card on the project board (E105). */
+  childOrder?: number
   projectId?: string | null
   sectionId?: string | null
   dueDate?: string | null
