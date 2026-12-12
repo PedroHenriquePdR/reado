@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
+  type CollisionDetection,
   DndContext,
   PointerSensor,
+  rectIntersection,
   useDraggable,
   useDroppable,
   useSensor,
@@ -55,6 +57,19 @@ const VISIBLE_PER_DAY = 3
 
 /** Drop target that removes the date (plan E23a). */
 const NO_DATE_ID = 'no-date'
+
+/** Hour columns extend beyond their scrollport. Only their visible part accepts a drop. */
+const calendarCollision: CollisionDetection = (args) => {
+  const grid = document.querySelector('[data-time-grid]')?.getBoundingClientRect()
+  const pointer = args.pointerCoordinates
+  // A block grabbed at its right edge may still overlap Sunday when dropped in "Sem data".
+  const inGrid = grid && pointer &&
+    pointer.x >= grid.left && pointer.x <= grid.right && pointer.y >= grid.top && pointer.y <= grid.bottom
+  return rectIntersection({
+    ...args,
+    droppableContainers: args.droppableContainers.filter((item) => inGrid || !String(item.id).startsWith('hour-day:'))
+  })
+}
 
 export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): React.JSX.Element {
   const t = useT()
@@ -230,6 +245,7 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
 
       <DndContext
         sensors={sensors}
+        collisionDetection={calendarCollision}
         onDragEnd={(event) => {
           const taskId = String(event.active.id)
           const task = tasks.find((item) => item.id === taskId)
@@ -403,7 +419,7 @@ function CalendarDay({
     >
       {/* The day's name comes from its content, so it includes the tasks'
           text: an aria-label alone hid them from the name (axe
-          label-content-name-mismatch, seen on a Sunday). */}
+          label-content-name-mismatch, seen on a Monday). */}
       <span className={styles.srOnly}>
         {`${spokenDate.format(date)}, ${t('calendar.taskCount', { count: tasks.length })}`}
       </span>
@@ -564,7 +580,6 @@ function TimeGrid({
   timeFormat: '12' | '24'
 }): React.JSX.Element {
   const t = useT()
-  const openQuickAdd = useAppStore((state) => state.openQuickAdd)
   const scrollRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const box = scrollRef.current
@@ -585,33 +600,56 @@ function TimeGrid({
             </span>
           ))}
         </div>
-        {days.map((key) => {
-          const timed = (tasksByDay.get(key) ?? []).filter((task) => task.dueDatetime)
-          return (
-            <div
-              key={key}
-              className={styles.hourColumn}
-              data-hour-day={key}
-              onClick={(event) => {
-                if (event.target === event.currentTarget) openQuickAdd({ dueDate: key })
-              }}
-            >
-              {timed.map((task) => {
-                const start = new Date(task.dueDatetime as string)
-                const top = (start.getHours() + start.getMinutes() / 60) * HOUR_HEIGHT
-                return (
-                  <div key={task.id} className={styles.timedSlot} style={{ top }}>
-                    <TaskMenuArea task={task}>
-                      <CalendarChip task={task} timeFormat={timeFormat} week pxPerMinute={HOUR_HEIGHT / 60} />
-                    </TaskMenuArea>
-                  </div>
-                )
-              })}
-              {key === todayKey ? <span className={styles.nowLine} style={{ top: nowTop }} aria-hidden="true" /> : null}
-            </div>
-          )
-        })}
+        {days.map((key) => (
+          <HourColumn
+            key={key}
+            dayKey={key}
+            tasks={tasksByDay.get(key) ?? []}
+            timeFormat={timeFormat}
+            nowTop={key === todayKey ? nowTop : null}
+          />
+        ))}
       </div>
+    </div>
+  )
+}
+
+/** A timed drop moves the date only, just like dropping on an all-day cell. */
+function HourColumn({
+  dayKey,
+  tasks,
+  timeFormat,
+  nowTop
+}: {
+  dayKey: string
+  tasks: Task[]
+  timeFormat: '12' | '24'
+  nowTop: number | null
+}): React.JSX.Element {
+  const openQuickAdd = useAppStore((state) => state.openQuickAdd)
+  const { setNodeRef, isOver } = useDroppable({ id: 'hour-day:' + dayKey, data: { dayKey } })
+  return (
+    <div
+      ref={setNodeRef}
+      className={clsx(styles.hourColumn, isOver && styles.dayOver)}
+      data-hour-day={dayKey}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) openQuickAdd({ dueDate: dayKey })
+      }}
+    >
+      {tasks.map((task) => {
+        if (!task.dueDatetime) return null
+        const start = new Date(task.dueDatetime)
+        const top = (start.getHours() + start.getMinutes() / 60) * HOUR_HEIGHT
+        return (
+          <div key={task.id} className={styles.timedSlot} style={{ top }}>
+            <TaskMenuArea task={task}>
+              <CalendarChip task={task} timeFormat={timeFormat} week pxPerMinute={HOUR_HEIGHT / 60} />
+            </TaskMenuArea>
+          </div>
+        )
+      })}
+      {nowTop !== null ? <span className={styles.nowLine} style={{ top: nowTop }} aria-hidden="true" /> : null}
     </div>
   )
 }

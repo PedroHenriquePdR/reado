@@ -19,6 +19,7 @@ as horas. O detalhe está no `CHANGELOG.md`.
   - as tarefas com hora aparecem no horário e com a duração, e a borda de baixo muda a duração;
   - uma linha marca a hora atual, e o calendário abre perto dela;
   - o título mostra o mês em negrito e o ano.
+- Soltar uma tarefa com hora na coluna de outro dia muda o dia e mantém a hora.
 - **Testes:** os testes da cadeia de migrações ganham um limite explícito (o CI de Windows passava de 5 s).
 
 ## Limitações conhecidas

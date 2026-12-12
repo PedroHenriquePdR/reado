@@ -14,6 +14,10 @@ Todas as mudanças relevantes do ReaDo.
   - uma linha marca a hora atual, e o calendário abre perto dela.
 - **Mês:** continua disponível em "Mês".
 
+### Arrastar tarefa com hora na semana (E100b)
+
+- Soltar uma tarefa com hora na coluna de outro dia muda o dia e mantém a hora.
+
 ### Testes de interface independentes da data (E100)
 
 - Os testes usam a data e a hora do app. Antes, alguns falhavam em fins de

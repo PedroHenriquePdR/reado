@@ -802,7 +802,7 @@ do E99 antes de a v0.22.0 sair (C7).
 `e2e/app.spec.ts`, `CHANGELOG.md`, `docs/release-notes-v0.22.0.md` e
 `docs/PLANO.md`.
 
-- [ ] **Passo 1: E2E novo, VERMELHO primeiro.** O teste
+- [x] **Passo 1: E2E novo, VERMELHO primeiro.** O teste
   `'calendário em semana: arrastar tarefa com hora para outro dia mantém a hora (E100b)'`:
   1. crie a tarefa pelo Q, com `Semana E2E hoje às 10h for 60min`, como o E43
      (`e2e/app.spec.ts:3305-3310`). A hora é a do app, em qualquer fuso;
@@ -818,7 +818,7 @@ do E99 antes de a v0.22.0 sair (C7).
   - **Vermelho:** o bloco continua na coluna de hoje, como a sonda mostrou em 11/12.
   - **Por que discrimina:** o alvo não é o dia de hoje, a posição prova a hora, e o
     item 6 prova que só a grade visível é alvo.
-- [ ] **Passo 2: implementação.**
+- [x] **Passo 2: implementação.**
   - No `TimeGrid`, cada coluna vira o componente `HourColumn`, com
     `useDroppable({ id: 'hour-day:' + dayKey, data: { dayKey } })`. Com `isOver`, ela
     ganha o realce das células (`styles.dayOver`).
@@ -840,13 +840,19 @@ do E99 antes de a v0.22.0 sair (C7).
     }
     ```
     No mês não há grade, e nada muda.
+  - **Ajuste comprovado na execução (11/12, C7).** Só limitar a altura
+    permitia que a coluna de domingo ganhasse a colisão mesmo com o ponteiro
+    3 px dentro da barra "Sem data". A tarefa de 12/12 foi para 13/12.
+    O filtro também confere os limites horizontais da grade. A tarefa passou
+    para "Sem data" nas três repetições e no domingo simulado. A classe
+    `dayOver` já dava o realce completo, sem regra de CSS nova.
   - O clique numa hora vazia (`openQuickAdd`) e o arrasto da borda de duração (E43)
     continuam iguais.
   - No comentário de `CalendarView.tsx:406`, "seen on a Sunday" → "seen on a Monday".
-- [ ] **Passo 3: verde,** e os E2E do E43, do E12, do E23d e do axe do calendário
+- [x] **Passo 3: verde,** e os E2E do E43, do E12, do E23d e do axe do calendário
   também.
-- [ ] **Passo 4: suíte inteira.** Esperado: 4.015 e **135 E2E**.
-- [ ] **Passo 5: commit.**
+- [x] **Passo 4: suíte inteira.** Esperado: 4.015 e **135 E2E**.
+- [x] **Passo 5: commit.**
   - No CHANGELOG, em `[0.22.0]`: "### Arrastar tarefa com hora na semana (E100b)",
     com "Soltar uma tarefa com hora na coluna de outro dia muda o dia e mantém a
     hora."
@@ -1582,11 +1588,11 @@ Valores: **alto** é um bug que cria dados errados ou um recurso muito usado;
   - [x] `TZ` em 3 passos dos workflows; dias da semana corrigidos nos 3 textos
   - [x] Verificação: bateria verde, 4.015 / 134 / 2
   - [x] Commit, CHANGELOG e Progresso
-- [ ] **E100b: arrastar tarefa com hora na semana**
-  - [ ] E2E novo vermelho (o bloco fica em hoje)
-  - [ ] `HourColumn` como alvo, só na grade visível, e o comentário da linha 406
-  - [ ] Verificação: E43, E12 e axe do calendário verdes; bateria 4.015 / 135 / 2
-  - [ ] Commit, CHANGELOG, notas e Progresso
+- [x] **E100b: arrastar tarefa com hora na semana**
+  - [x] E2E novo vermelho (o bloco fica em hoje)
+  - [x] `HourColumn` como alvo, só na grade visível, e o comentário da linha 406
+  - [x] Verificação: E43, E12 e axe do calendário verdes; bateria 4.015 / 135 / 2
+  - [x] Commit, CHANGELOG, notas e Progresso
 - [ ] **R22: publicação da v0.22.0**
   - [ ] Data no CHANGELOG e nome no MILESTONES
   - [ ] 4 checks do PR #24 verdes no SHA final

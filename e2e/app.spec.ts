@@ -5205,6 +5205,73 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('calendário em semana: arrastar tarefa com hora para outro dia mantém a hora (E100b)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const quickAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await quickAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Semana E2E hoje às 10h for 60min')
+      await page.keyboard.press('Enter')
+      await expect(quickAdd).toBeHidden()
+      await page.getByRole('navigation').getByRole('button', { name: /^Em breve/ }).click()
+      await setLayout(page, 'Calendário')
+
+      const column = (day: string) => page.locator(`[data-hour-day="${day}"]`)
+      const today = column(todayInAppZone())
+      // Sunday ends the week. Keep the target in the same week.
+      const targetDay = dayInAppZone((await page.evaluate(() => new Date().getDay())) === 0 ? -1 : 1)
+      const target = column(targetDay)
+      const block = page.getByRole('button', { name: /Semana E2E/ })
+      const drag = async (to: Locator, { endY, edge }: { endY?: number; edge?: boolean } = {}): Promise<void> => {
+        await block.scrollIntoViewIfNeeded()
+        const from = await block.boundingBox()
+        const dest = await to.boundingBox()
+        if (!from || !dest) throw new Error('Bloco ou coluna sem posição')
+        const startY = from.y + from.height / 2
+        const startX = edge ? from.x + from.width - 3 : from.x + from.width / 2
+        const endX = edge ? dest.x + 3 : dest.x + dest.width / 2
+        await page.mouse.move(startX, startY)
+        await page.mouse.down()
+        await page.mouse.move(endX, endY ?? startY, { steps: 20 })
+        await expect(block).toHaveAttribute('aria-pressed', 'true')
+        await page.mouse.up()
+      }
+
+      await expect(today).toContainText('Semana E2E')
+      await drag(target)
+      await expect(page.locator('[data-hour-day]').filter({ has: block })).toHaveAttribute('data-hour-day', targetDay)
+      expect(Math.abs((await y(block)) - (await y(target)) - 680)).toBeLessThanOrEqual(2)
+      await expect(block).toContainText('10:00–11:00')
+
+      // Aim at the title, above the visible grid but inside today's full rectangle.
+      const hours = page.locator('[data-time-grid]')
+      await hours.evaluate((el) => { el.scrollTop = 8 * 68 })
+      const heading = await page.getByRole('heading', { name: 'Em breve' }).boundingBox()
+      if (!heading) throw new Error('Título sem posição')
+      const titleY = heading.y + heading.height / 2
+      expect(titleY).toBeLessThan(await y(hours))
+      expect(titleY).toBeGreaterThan(await y(today))
+      await drag(today, { endY: titleY })
+      // Read back after the drop so a pending update cannot make a no-op pass.
+      const savedDay = await page.evaluate(async () => {
+        const { rea } = window as unknown as { rea: import('../src/shared/api').DesktopApi }
+        const snapshot = await rea.bootstrap()
+        if (!snapshot.ok) throw new Error(snapshot.error)
+        return snapshot.data.tasks.find((task) => task.content === 'Semana E2E')?.dueDate
+      })
+      expect(savedDay).toBe(targetDay)
+      await expect(target).toContainText('Semana E2E')
+
+      // The pointer is in "Sem data", even though the block still overlaps Sunday.
+      const undated = page.getByRole('region', { name: 'Sem data' })
+      await drag(undated, { edge: true })
+      await expect(undated).toContainText('Semana E2E')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('calendário abre na semana com as horas, como no original: "O dia todo" e a grade de horas (E99)', async () => {
     const handle = await launchApp(undefined, { env: { TZ: 'Pacific/Kiritimati' } })
     try {

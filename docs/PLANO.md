@@ -2841,4 +2841,8 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Prazos e virada do ano.** O empate com amanhã inverteu a ordem no E42e. Com 30 dias, a ordem e os dois grupos estão certos. O E21a volta a criar lembretes no futuro. Relógios temporários em 27, 28 e 31/12 reproduziram a falha do domingo, os títulos com o ano no E23f/g e no E59 e o primeiro dia do mês na mesma semana no E59. O último dia sai da semana e os títulos aceitam o ano.
   - **Revisão** com três contraprovas. O foco em ontem, a tarefa de 30 dias sem prazo e a tarefa de hoje criada para amanhã passavam despercebidos. Cada caso falhou na nova asserção e passou com os dados corretos. Reconferência sem pendências.
   - **Bateria** na tela virtual com 4.015 testes de unidade e banco, 134 de 134 E2E e 2 de 2 de desempenho verdes.
-- [ ] Próximo: E100b (ver PLANO-CONTINUACAO.md).
+- [x] E100b, commit `fix: arrastar tarefa com hora na semana muda o dia (E100b)`. Cada `HourColumn` recebe a tarefa pelo mesmo manipulador do dia. A função `calendarCollision` limita as colunas à grade visível e o realce reutiliza `dayOver`.
+  - **Regressão do E99.** Ao arrastar das 10h de 11/12 para 12/12, o bloco continuava em 11/12. Só com as colunas, soltar sobre o título regravava 11/12. O filtro vertical preservou 12/12. A revisão encontrou o caso da borda de "Sem data". A 3 px dentro da barra, o bloco ainda cobria domingo e foi para 13/12. O filtro horizontal fez a barra remover a data.
+  - **Provas.** O novo E2E passou três vezes. Com o relógio de teste em domingo, 27/12, a tarefa foi para sábado, 26/12, a 680 px, das 10h às 11h. O clique em uma hora vazia abriu a Adição rápida e a tarefa criada ficou no dia da coluna. E43, E12, E23d e axe nos dois temas passaram.
+  - **Bateria** com 4.015 testes de unidade e banco, 135 de 135 E2E e 2 de 2 de desempenho verdes na tela virtual.
+- [ ] Próximo: R22 (ver PLANO-CONTINUACAO.md).
