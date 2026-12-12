@@ -24,8 +24,7 @@
 }
 
 .columnDragOver {
-  border-color: var(--accent-text);
-  background: var(--accent-soft);
+  background: var(--board-drop);
 }
 
 .columnHeader {
@@ -38,7 +37,7 @@
 }
 
 .columnTitle {
-  flex: 1;
+  flex: 0 1 auto;
   overflow: hidden;
   color: var(--text);
   font-size: 12.5px;
@@ -80,9 +79,33 @@
 }
 
 .cardTop {
+  position: relative;
   display: flex;
+  min-height: 24px;
   align-items: flex-start;
-  gap: 7px;
+  gap: 4px;
+  padding-right: 28px;
+}
+
+.cardTop > .checkbox {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 0;
+  background: none;
+}
+
+.cardTop > .checkbox::before {
+  position: absolute;
+  inset: 4px;
+  border: 1.5px solid var(--text-faint);
+  border-radius: 50%;
+  content: '';
+}
+
+.cardTop > .checkbox:hover::before {
+  border-color: var(--accent-text);
 }
 
 .checkbox {
@@ -119,10 +142,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 7px;
-  margin-top: 5px;
-  padding-left: 23px;
+  padding: 4px 0 0 28px;
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.cardMeta:empty {
+  display: none;
 }
 
 .due {
@@ -165,25 +192,31 @@
 }
 
 .priority {
+  position: absolute;
+  top: 5px;
+  right: 6px;
   display: flex;
-  flex: none;
-  align-items: center;
-  margin-top: 1px;
 }
 
 .addCard {
   display: flex;
   width: 100%;
-  height: 31px;
+  height: 34px;
   flex: none;
   align-items: center;
-  gap: 6px;
-  margin-top: 5px;
-  padding: 0 5px;
-  border-radius: 5px;
+  gap: 8px;
+  margin-top: 1px;
+  padding-left: 13px;
+  border-radius: 6px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
   text-align: left;
+}
+
+.addCard > svg {
+  width: 17px;
+  height: 17px;
+  color: var(--sidebar-add-task);
 }
 
 .addCard:hover {
@@ -233,18 +266,25 @@
 }
 
 .cardDragging {
-  opacity: 0.5;
+  opacity: 0.3;
+}
+
+.card.cardOverlay {
+  box-shadow: var(--board-drag-shadow);
+  cursor: grabbing;
+  transform: rotate(2deg);
 }
 
 .card:focus-visible {
+  /* Keep the outline inside the scrollport at the first and last card. */
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
 /* Plan E76: as the original's board. */
 .cardDescription {
   overflow: hidden;
-  margin: 2px 0 0 24px;
+  margin: 2px 0 0 28px;
   color: var(--text-muted);
   font-size: 12px;
   text-overflow: ellipsis;
@@ -270,7 +310,7 @@
 }
 
 .subtaskList {
-  margin: 8px -10px -8px;
+  margin: 8px -10px -10px;
   padding: 0;
   list-style: none;
 }
@@ -308,10 +348,10 @@
 }
 
 /*
- * Plan E94: the board as read from the original's stylesheets over DevTools:
- * columns 286 wide 8 apart (the list padded 10 left, 14 right), a 44 high
+ * The original's board (E94, measured again with the panel open in E103):
+ * columns 286 wide 8 apart (the list padded 10 left, 14 right), a 56 high
  * header with the title 14/22 and the count 13px gray, cards 260 wide with
- * 10 padding, a 10 radius, a rgba(0,0,0,.12) border, a 0 2px 4px .04 shadow
+ * 10 padding, a 12 radius, a rgba(0,0,0,.12) border, a 0 2px 4px .04 shadow
  * and 10 between them, the content 14/19 up to 3 lines; on hover the border
  * .2 and a 0 2px 8px .1 shadow.
  */
@@ -321,16 +361,18 @@
 
 .column {
   padding: 0 14px 9px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
-.columnHeader {
-  height: 44px;
-  padding: 0;
+.column:not(.columnCollapsed) .columnHeader {
+  height: 56px;
+  gap: 4px;
+  padding: 8px 0 24px;
 }
 
 .columnTitle {
   font-size: 14px;
+  font-weight: 700;
   line-height: 22px;
 }
 
@@ -342,12 +384,19 @@
 
 .cards {
   gap: 10px;
+  margin: 0 -14px 0 -10px;
+  padding: 0 4px 0 10px;
+  scrollbar-gutter: stable;
+}
+
+.cards .card {
+  max-width: 260px;
 }
 
 .card {
   padding: 10px;
   border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
 }
 
@@ -369,6 +418,7 @@ html[data-theme='dark'] .card:hover {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+  padding-top: 2px;
   font-size: 14px;
   line-height: 19px;
 }

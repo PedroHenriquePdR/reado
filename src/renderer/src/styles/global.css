@@ -41,6 +41,8 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
   --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.18);
+  --board-drop: #eeeeee;
+  --board-drag-shadow: 0 10px 20px rgba(0, 0, 0, 0.19), 0 6px 6px rgba(0, 0, 0, 0.23);
   --quick-add-shadow: 0 2px 8px rgba(0, 0, 0, 0.16), 0 3px 10px rgba(0, 0, 0, 0.06);
   --quick-add-button: rgba(0, 0, 0, 0.04);
   --quick-add-ink: #444444;
@@ -94,6 +96,8 @@ html[data-theme='dark'] {
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.55);
+  --board-drop: #4d4d4d;
+  --board-drag-shadow: 0 10px 10px rgba(0, 0, 0, 0.1), 0 6px 3px rgba(0, 0, 0, 0.12);
   --quick-add-shadow: var(--shadow-md);
   --quick-add-button: rgba(255, 255, 255, 0.08);
   --quick-add-ink: var(--text-soft);

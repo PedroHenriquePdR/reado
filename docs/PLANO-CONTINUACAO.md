@@ -1250,6 +1250,24 @@ em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
 
 ### E103 — Arrastar no quadro como no Todoist (item 4, parte 1) — branch `release/v0.24.0`
 
+**Medição e execução (12/12, U5, U8 e C6).** A leitura do CSS veio primeiro.
+O MCP REA e a sonda mostraram que um projeto já estava em Painel, mesmo sem
+contagem em "Mostrar". O seletor e as fotos confirmaram o mesmo estado antes e
+depois. Não houve troca nem arrasto no original. Em nova medição, confira o
+seletor antes de usar U5. A coluna mede 286 px e o cartão 260 px, com 10 px de
+espaço entre cartões. O cabeçalho mediu 56 px, o título da coluna 14/22 em
+negrito e o do cartão 14/19 em Noto Sans, a 39 px da borda. O raio mediu 12 px.
+A rotação de 2° e a sombra vêm das regras de estilo. As cores do arrasto nos
+dois temas ficam no CSS global. Para o E105, o menu do cartão tinha as duas
+ações de adicionar e "Concluir tarefa recorrente".
+
+No ReaDo, o E34a solta na parte livre e exige o fim da coluna, inclusive no
+banco para a seção das subtarefas. O E34b só exige a mudança de coluna.
+Durante a prova de teclado, uma seta para a direita moveu a coluna apenas
+11 px até um cartão dela mesma, e Enter ao soltar um cartão abriu os detalhes.
+As setas de uma coluna agora consideram só colunas. Durante o arrasto, o
+sensor recebe Enter. Os dois manipuladores que gravam a mudança seguem iguais.
+
 **Objetivo:**
 - nenhum cartão some do quadro fora de projeto: páginas de 50 com "Mostrar mais";
 - o cartão arrastado aparece numa sobreposição, sem ser recortado pela coluna;
@@ -1262,9 +1280,9 @@ em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
 **Arquivos:** `GroupBoardView.tsx`, `BoardView.tsx`, `BoardView.module.css`,
 `e2e/app.spec.ts` e os catálogos, se surgir um texto novo.
 
-- [ ] **Passo 0: abrir a release,** como o passo 0 do E101, com 0.23.0 e
+- [x] **Passo 0: abrir a release,** como o passo 0 do E101, com 0.23.0 e
   `release/v0.24.0`. O PR lista E103 a E107.
-- [ ] **Passo 1: medir.**
+- [x] **Passo 1: medir.**
   - **No original** (U5), pela seção "Trocar a visualização" do README das sondas.
     No Todoist em português, o layout se chama **"Painel"**:
     1. leia primeiro o CSS, sem trocar nada: `css:drag` e `css:board`;
@@ -1276,7 +1294,7 @@ em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
       mantenedor na hora.
   - **No ReaDo:** `grep -n "E34a\|E34b" e2e/app.spec.ts` e anote o que cada teste
     afirma sobre onde o cartão cai.
-- [ ] **Passo 2: E2E novos.**
+- [x] **Passo 2: E2E novos.**
   - **"Mostrar mais", VERMELHO primeiro:** 101 tarefas para hoje e Hoje em Painel
     (`setLayout(page, 'Painel')`). A coluna mostra 50 cartões e "Mostrar mais";
     depois de dois cliques, 101. Hoje são 100 cartões, sem o botão.
@@ -1289,7 +1307,7 @@ em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
        `if (!overColumnId)` (`BoardView.tsx:230-239`): A1 vai para o fim.
   - **Colunas:** reordene uma coluna pela alça, com o mouse e com `Shift+Espaço`,
     setas e `Enter`. É rede: se nascer verde, registre.
-- [ ] **Passo 3: implementação.**
+- [x] **Passo 3: implementação.**
   - **`GroupBoardView`:** `CARD_PAGE = 50` com "Mostrar mais", como em
     `BoardView.tsx:52` e `:375-379`. Remova `CARD_LIMIT`. Soltar continua aplicando
     só o valor da coluna (`groupDropChange`), **sem** `tasks.move` com ordem: isso
@@ -1303,10 +1321,10 @@ em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
     `useSortable` dele registra o mesmo id de novo e, ao sair, tira o cartão original
     do dnd-kit.
   - Mantenha o arrasto por teclado e os anúncios (`dndA11y`).
-- [ ] **Passo 4: verde** dos 3 testes.
-- [ ] **Passo 5: redes e suíte inteira.** O E34a não muda: ele solta na parte livre
+- [x] **Passo 4: verde** dos 3 testes.
+- [x] **Passo 5: redes e suíte inteira.** O E34a não muda: ele solta na parte livre
   da coluna. Esperado: 4.080, **140 E2E** e desempenho verdes.
-- [ ] **Passo 6: commit.** No CHANGELOG, "### Arrastar no quadro como no Todoist
+- [x] **Passo 6: commit.** No CHANGELOG, "### Arrastar no quadro como no Todoist
   (E103)".
 
 ### E104 — Atalhos que faltavam (item 4, parte 2)
@@ -1701,13 +1719,13 @@ atalhos de 26 px (medição do E101). Avaliar o uso de `quickAddBar` no
 - [x] **R23: publicação da v0.23.0**
   - [x] Preparo, CI, merge, tag, Build e publicação
   - [x] Verificação: 11 de 11 e `cmp` vazio
-- [ ] **E103: arrastar no quadro**
-  - [ ] `release/v0.24.0` aberta
-  - [ ] Medição no original, com o projeto de volta para Lista
-  - [ ] Vermelho de "Mostrar mais" e do realce; posição e colunas como rede nova
-  - [ ] "Mostrar mais", um alvo por coluna e sobreposição com `BoardCardView`
-  - [ ] Verificação: E34a, E34b e axe do quadro; bateria 4.080 / 140 / 2
-  - [ ] Commit, CHANGELOG e Progresso
+- [x] **E103: arrastar no quadro**
+  - [x] `release/v0.24.0` aberta
+  - [x] Medição no original, com o modo inicial preservado e conferido (já em Painel)
+  - [x] Vermelho de "Mostrar mais" e do realce; posição e colunas como rede nova
+  - [x] "Mostrar mais", um alvo por coluna e sobreposição com `BoardCardView`
+  - [x] Verificação: E34a, E34b e axe do quadro; bateria 4.080 / 140 / 2
+  - [x] Commit, CHANGELOG e Progresso
 - [ ] **E104: atalhos**
   - [ ] Medição das dicas
   - [ ] Vermelho da unidade (4 casos) e do E2E

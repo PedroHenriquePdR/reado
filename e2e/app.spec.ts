@@ -42,6 +42,36 @@ async function y(locator: Locator): Promise<number> {
   return box?.y ?? Number.POSITIVE_INFINITY
 }
 
+function projectBoardProfile(): string {
+  const profile = createProfile()
+  const backup = new BackupBuilder()
+    .project('painel', 'Painel E2E')
+    .section('a', 'painel', 'A')
+    .section('b', 'painel', 'B')
+  for (const name of ['A1', 'A2', 'B1', 'B2', 'B3']) {
+    backup.task(name, name, { project_id: 'painel', section_id: name[0].toLowerCase() })
+  }
+  const file = path.join(profile, 'painel.json')
+  writeFileSync(file, backup.toJSON(), 'utf8')
+  runBackupImport(profile, file)
+  return profile
+}
+
+async function pickUpOnBoard(page: AppHandle['page'], target: Locator): Promise<void> {
+  await target.focus()
+  await page.keyboard.press('Shift+Space')
+  // Dnd-kit attaches the sensor's keydown on the next turn, after the initial announcement.
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  }))
+}
+
+async function openProjectBoard(page: AppHandle['page']): Promise<void> {
+  await page.getByRole('complementary').getByRole('button', { name: /^Painel E2E/ }).click()
+  await setLayout(page, 'Painel')
+  await expect(page.getByRole('article', { name: 'A1' })).toBeVisible()
+}
+
 test.describe('ReaDo empacotado', () => {
   test('primeiro uso mostra onboarding e atalhos', { tag: '@windows' }, async () => {
     const handle = await launchApp()
@@ -900,6 +930,130 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Escape')
       await expect(page.getByRole('toolbar', { name: 'Ações em lote' })).toBeHidden()
       await expect(page.getByRole('button', { name: 'Selecionar tarefa', exact: true })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('quadro fora de projeto: "Mostrar mais" depois de 50 cartões, sem sumir tarefas (E103)', async () => {
+    const profile = createProfile()
+    const backup = new BackupBuilder()
+    const today = todayInAppZone()
+    for (let index = 1; index <= 101; index++) {
+      backup.task(`hoje-${index}`, `Entrega ${index}`, { due_date: today })
+    }
+    const file = path.join(profile, 'hoje.json')
+    writeFileSync(file, backup.toJSON(), 'utf8')
+    runBackupImport(profile, file)
+    const handle = await launchApp(profile)
+    try {
+      const { page } = handle
+      await page.keyboard.press('g')
+      await page.keyboard.press('t')
+      await setLayout(page, 'Painel')
+      const column = page.locator('[data-board-column]').filter({ has: page.getByRole('article') })
+      const cards = column.getByRole('article')
+      await expect(cards).toHaveCount(50)
+      await pickUpOnBoard(page, cards.first())
+      const overlay = page.locator('[data-board-overlay]')
+      await expect(overlay).toHaveAttribute('aria-hidden', 'true')
+      await expect(overlay).toContainText('Entrega')
+      await page.keyboard.press('Escape')
+      await expect(overlay).toHaveCount(0)
+      await expect(cards).toHaveCount(50)
+      await pickUpOnBoard(page, cards.first())
+      await expect(overlay).toBeVisible()
+      await page.keyboard.press('Enter')
+      await expect(overlay).toHaveCount(0)
+      await expect(page.getByRole('dialog', { name: 'Detalhes da tarefa' })).toHaveCount(0)
+
+      await column.getByRole('button', { name: 'Mostrar mais 51', exact: true }).click()
+      await expect(cards).toHaveCount(100)
+      await column.getByRole('button', { name: 'Mostrar mais 1', exact: true }).click()
+      await expect(cards).toHaveCount(101)
+      const names = await cards.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')))
+      expect(names.sort()).toEqual(Array.from({ length: 101 }, (_, index) => `Entrega ${index + 1}`).sort())
+      await expect(column.getByRole('button', { name: /Mostrar mais/ })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('quadro: soltar o cartão na posição de outro cartão da coluna de destino (E103)', async () => {
+    const handle = await launchApp(projectBoardProfile())
+    try {
+      const { page } = handle
+      await openProjectBoard(page)
+      const b = page.getByRole('region', { name: 'B', exact: true })
+      const moveTo = async (locator: Locator): Promise<void> => {
+        const box = await locator.boundingBox()
+        if (!box) throw new Error('Alvo do arrasto sem posição')
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 20 })
+      }
+      const source = page.getByRole('article', { name: 'A1' })
+      await pickUpOnBoard(page, source)
+      await expect(page.locator('[data-board-overlay]')).toBeVisible()
+      await page.keyboard.press('ArrowRight')
+      await expect(page.locator('[aria-live]').filter({ hasText: 'A1 está sobre' })).toContainText(/A1 está sobre B/)
+      await page.keyboard.press('Escape')
+      await expect(page.locator('[data-board-overlay]')).toHaveCount(0)
+      await moveTo(source)
+      await page.mouse.down()
+      await moveTo(b.getByRole('button', { name: 'Adicionar tarefa', exact: true }))
+      await expect(b).toHaveClass(/columnDragOver/)
+      await expect(page.locator('[data-board-column][class*="columnDragOver"]')).toHaveCount(1)
+      const overlay = page.locator('[data-board-overlay]')
+      await expect(overlay).toHaveAttribute('aria-hidden', 'true')
+      await expect(overlay).toHaveAttribute('inert', '')
+      await expect(overlay).toContainText('A1')
+      await expect(page.locator('[data-board-card]')).toHaveCount(5)
+      await moveTo(b.getByRole('article', { name: 'B2' }))
+      await expect(page.locator('[aria-live]').filter({ hasText: /A1 está sobre B2/ })).toBeAttached()
+      await expect(b).toHaveClass(/columnDragOver/)
+      await expect(page.locator('[data-board-column][class*="columnDragOver"]')).toHaveCount(1)
+      await page.mouse.up()
+      await expect(overlay).toHaveCount(0)
+      await expect(b.getByRole('article')).toHaveCount(4)
+      await expect(b.getByRole('article')).toContainText(['B1', 'A1', 'B2', 'B3'])
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('quadro: reordenar coluna por mouse e por teclado (E103)', async () => {
+    const handle = await launchApp(projectBoardProfile())
+    try {
+      const { page } = handle
+      await openProjectBoard(page)
+      const grip = (name: string) => page.getByRole('button', { name: `Mover a coluna ${name}`, exact: true })
+      const order = () => page.locator('[data-board-column]').evaluateAll((cols) => cols.map((col) => col.getAttribute('aria-label')))
+      const from = await grip('A').boundingBox()
+      const to = await grip('B').boundingBox()
+      if (!from || !to) throw new Error('Alça da coluna sem posição')
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(from.x + from.width / 2 + 50, from.y + from.height / 2, { steps: 12 })
+      // The actual column must follow the pointer even before reaching the next column.
+      await expect(page.locator('[aria-live]').filter({ hasText: 'A está sobre A.' })).toBeAttached()
+      await expect.poll(async () => (await grip('A').boundingBox())?.x ?? 0).toBeCloseTo(from.x + 50, 0)
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 25 })
+      await expect(page.locator('[aria-live]').filter({ hasText: 'A está sobre B.' })).toBeAttached()
+      await page.mouse.up()
+      await expect.poll(order).toEqual(['(Nenhuma seção)', 'B', 'A'])
+
+      const moveColumn = async (name: string, target: string, key: 'ArrowLeft' | 'ArrowRight'): Promise<void> => {
+        await pickUpOnBoard(page, grip(name))
+        const live = page.locator('[aria-live]').filter({ hasText: `${name} está sobre` })
+        await expect(live).toContainText(`${name} está sobre ${name}.`)
+        await expect(page.locator('[data-board-overlay]')).toHaveCount(0)
+        await page.keyboard.press(key)
+        await expect(live).toContainText(`${name} está sobre ${target}.`)
+        await page.keyboard.press('Enter')
+      }
+      await moveColumn('A', 'B', 'ArrowLeft')
+      await expect.poll(order).toEqual(['(Nenhuma seção)', 'A', 'B'])
+      await moveColumn('A', 'B', 'ArrowRight')
+      await expect.poll(order).toEqual(['(Nenhuma seção)', 'B', 'A'])
     } finally {
       await closeApp(handle)
     }

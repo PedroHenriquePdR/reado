@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import clsx from 'clsx'
 import { closestCorners, DndContext, PointerSensor, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -8,11 +8,8 @@ import { groupDropChange } from '../lib/groupBoard'
 import type { ViewGroup } from '../lib/selectors'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
-import { BoardCard, ShiftSpaceKeyboardSensor } from './BoardView'
+import { BoardCard, BoardCardOverlay, CARD_PAGE, ShiftSpaceKeyboardSensor } from './BoardView'
 import styles from './BoardView.module.css'
-
-/** Cards a column renders (plan E34b: the progressive rendering). */
-const CARD_LIMIT = 100
 
 /**
  * A board outside a project (plan E45b): the columns are the view's groups
@@ -57,34 +54,46 @@ export function GroupBoardView({ groups, now, timeFormat }: { groups: ViewGroup[
       <div className={styles.board} data-board="" data-print-note={t('print.boardNote')}>
         {groups.map((group) => (
           <GroupColumn key={group.id} group={group}>
-            {group.tasks.slice(0, CARD_LIMIT).map((node) => (
-              <BoardCard
-                key={node.id}
-                task={node}
-                now={now}
-                timeFormat={timeFormat}
-                subtaskCount={subtaskCounts.get(node.id) ?? 0}
-                labels={labelsFor(node)}
-              />
-            ))}
+            {(visible) =>
+              visible.map((task) => (
+                <BoardCard
+                  key={task.id}
+                  task={task}
+                  now={now}
+                  timeFormat={timeFormat}
+                  subtaskCount={subtaskCounts.get(task.id) ?? 0}
+                  labels={labelsFor(task)}
+                />
+              ))
+            }
           </GroupColumn>
         ))}
       </div>
+      <BoardCardOverlay />
     </DndContext>
   )
 }
 
-function GroupColumn({ group, children }: { group: ViewGroup; children: React.ReactNode }): React.JSX.Element {
-  const { setNodeRef, isOver } = useDroppable({ id: `group:${group.id}`, data: { label: group.title } })
+function GroupColumn({ group, children }: { group: ViewGroup; children: (visible: Task[]) => React.ReactNode }): React.JSX.Element {
+  const t = useT()
+  const [limit, setLimit] = useState(CARD_PAGE)
+  const drop = useDroppable({ id: `group:${group.id}`, data: { label: group.title } })
+  const visible = group.tasks.slice(0, limit)
+  const isOver = drop.isOver || visible.some((task) => task.id === drop.over?.id)
   return (
-    <section ref={setNodeRef} aria-label={group.title || group.id} data-board-column="" className={clsx(styles.column, isOver && styles.columnDragOver)}>
+    <section ref={drop.setNodeRef} aria-label={group.title || group.id} data-board-column="" className={clsx(styles.column, isOver && styles.columnDragOver)}>
       <div className={styles.columnHeader}>
         <span className={styles.columnTitle}>{group.title}</span>
         <span className={styles.columnCount}>{group.tasks.length}</span>
       </div>
-      <SortableContext items={group.tasks.map((node) => node.id)} strategy={verticalListSortingStrategy}>
-        <div className={styles.cards}>{children}</div>
+      <SortableContext items={visible.map((node) => node.id)} strategy={verticalListSortingStrategy}>
+        <div className={styles.cards}>{children(visible)}</div>
       </SortableContext>
+      {group.tasks.length > limit ? (
+        <button type="button" className={styles.addCard} onClick={() => setLimit((value) => value + CARD_PAGE)}>
+          {t('board.showMore', { count: group.tasks.length - limit })}
+        </button>
+      ) : null}
     </section>
   )
 }

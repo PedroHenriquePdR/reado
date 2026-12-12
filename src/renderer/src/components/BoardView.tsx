@@ -4,14 +4,16 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, Flag, GripVertical, List
 import {
   closestCorners,
   DndContext,
+  DragOverlay,
   pointerWithin,
   type CollisionDetection,
   KeyboardSensor,
   PointerSensor,
-  useDroppable,
+  useDndContext,
   useSensor,
   useSensors,
   type DragEndEvent,
+  type KeyboardCoordinateGetter,
   type KeyboardSensorOptions
 } from '@dnd-kit/core'
 import {
@@ -49,7 +51,7 @@ interface BoardColumn {
 }
 
 /** Cards a column renders before "Mostrar mais" (plan E34b: 2,000 cards stay fast). */
-const CARD_PAGE = 50
+export const CARD_PAGE = 50
 const COLLAPSED_KEY = 'reado.collapsedColumns'
 
 function readCollapsed(): Record<string, string[]> {
@@ -71,7 +73,20 @@ const boardCollision: CollisionDetection = (args) => {
   if (under.length > 0) {
     return [...under].sort((a, b) => Number(String(a.id).startsWith('column')) - Number(String(b.id).startsWith('column')))
   }
+  if (!args.pointerCoordinates && String(args.active.id).startsWith('column:')) {
+    const droppableContainers = args.droppableContainers.filter(({ id }) => String(id).startsWith('column:'))
+    return closestCorners({ ...args, droppableContainers })
+  }
   return closestCorners(args)
+}
+
+// The first card starts 11 px to the right of its column. It must not consume
+// ArrowRight when the user picked up the whole section (E103).
+const boardKeyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
+  if (!String(args.active).startsWith('column:')) return sortableKeyboardCoordinates(event, args)
+  const { context } = args
+  const droppableRects = new Map([...context.droppableRects].filter(([id]) => String(id).startsWith('column:')))
+  return sortableKeyboardCoordinates(event, { ...args, context: { ...context, droppableRects } })
 }
 
 /** Shift+Space picks a card or a column up, as in the original (plan E34b, E41f). */
@@ -130,7 +145,7 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
   const dndA11y = useMemo(() => dndAccessibility(t), [t])
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(ShiftSpaceKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(ShiftSpaceKeyboardSensor, { coordinateGetter: boardKeyboardCoordinates })
   )
 
   const toggleColumn = (id: string): void => {
@@ -303,6 +318,7 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
           </div>
         </div>
       </SortableContext>
+      <BoardCardOverlay />
     </DndContext>
   )
 }
@@ -327,15 +343,16 @@ function BoardColumnView({
   const t = useT()
   const [limit, setLimit] = useState(CARD_PAGE)
   // `label`: what the screen reader announces while dragging.
-  const sortable = useSortable({ id: `column:${column.id}`, disabled: !column.sectionId, data: { label: column.title } })
-  const { setNodeRef: setDropRef, isOver } = useDroppable({ id: `column-drop:${column.id}`, data: { label: column.title } })
+  const sortable = useSortable({
+    id: `column:${column.id}`,
+    disabled: { draggable: !column.sectionId, droppable: false },
+    data: { label: column.title }
+  })
   const visible = column.tasks.slice(0, limit)
+  const isOver = sortable.isOver || visible.some((task) => task.id === sortable.over?.id)
   return (
     <section
-      ref={(node) => {
-        sortable.setNodeRef(node)
-        setDropRef(node)
-      }}
+      ref={sortable.setNodeRef}
       aria-label={column.title}
       data-board-column=""
       className={clsx(styles.column, isOver && styles.columnDragOver, collapsed && styles.columnCollapsed)}
@@ -344,6 +361,7 @@ function BoardColumnView({
       <div className={styles.columnHeader}>
         {column.sectionId ? (
           <span
+            ref={sortable.setActivatorNodeRef}
             className={styles.columnHandle}
             {...sortable.attributes}
             {...sortable.listeners}
@@ -397,14 +415,7 @@ function BoardColumnView({
   )
 }
 
-export function BoardCard({
-  task,
-  now,
-  timeFormat,
-  subtaskCount,
-  subtasks,
-  labels
-}: {
+interface BoardCardProps {
   task: Task
   now: Date
   timeFormat: '12' | '24'
@@ -412,20 +423,22 @@ export function BoardCard({
   /** Direct subtasks, done ones included: the card shows "done/total" and lists the open ones (plan E76). */
   subtasks?: Task[]
   labels: Label[]
-}): React.JSX.Element {
-  const t = useT()
+}
+
+interface BoardCardViewProps extends BoardCardProps {
+  subtasksOpen: boolean
+  onToggleSubtasks?: () => void
+}
+
+export function BoardCard(props: BoardCardProps): React.JSX.Element {
+  const { task } = props
   const [subtasksOpen, setSubtasksOpen] = useState(true)
-  const openSubtasks = subtasks?.filter((child) => !child.isCompleted) ?? []
-  const doneSubtasks = (subtasks?.length ?? 0) - openSubtasks.length
-  const descriptionLine = task.description.split('\n').find((line) => line.trim())?.trim() ?? ''
   const openTask = useAppStore((state) => state.openTask)
-  const toggleTask = useAppStore((state) => state.toggleTask)
+  const card = { ...props, subtasksOpen }
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
-    data: { label: taskDisplayContent(task.content) }
+    data: { label: taskDisplayContent(task.content), card }
   })
-  const due = formatDue(task, now, timeFormat)
-  const tone = dueTone(task, now)
   return (
     <TaskMenuArea task={task}>
       <article
@@ -437,10 +450,11 @@ export function BoardCard({
         data-board-card=""
         aria-label={taskDisplayContent(task.content)}
         className={clsx(styles.card, isDragging && styles.cardDragging)}
-        style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, transition } : undefined}
+        style={!isDragging && transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, transition } : undefined}
         onKeyDown={(event) => {
           listeners?.onKeyDown?.(event)
-          if (event.defaultPrevented) return
+          // During a drag the sensor owns Enter and the arrows.
+          if (event.defaultPrevented || isDragging) return
           if (event.key === 'Enter') {
             event.preventDefault()
             openTask(task.id)
@@ -449,78 +463,123 @@ export function BoardCard({
           moveCardFocus(event)
         }}
       >
-        <div className={styles.cardTop}>
-          {isUncompletable(task.content) ? null : (
-            <button
-              className={styles.checkbox}
-              onClick={() => void toggleTask(task.id, !task.isCompleted)}
-              aria-label={t('board.complete')}
-            >
-              <Check size={11} strokeWidth={3} />
-            </button>
-          )}
-          <button className={styles.cardContent} tabIndex={-1} onClick={() => openTask(task.id)}>
-            <RichText text={taskDisplayContent(task.content)} mode="inline" />
-          </button>
-          {task.priority < 4 ? (
-            <span
-              className={styles.priority}
-              style={{ color: PRIORITY_COLORS[task.priority] }}
-              role="img"
-              aria-label={t('board.priority', { priority: task.priority })}
-              title={t('board.priority', { priority: task.priority })}
-            >
-              <Flag size={12} fill="currentColor" />
-            </span>
-          ) : null}
-        </div>
-        {descriptionLine ? <p className={styles.cardDescription}>{descriptionLine}</p> : null}
-        <div className={styles.cardMeta}>
-          {due ? <span className={clsx(styles.due, styles[tone])}>{due}</span> : null}
-          {labels.length > 0 ? (
-            <span className={styles.labels}>
-              <Tag size={11} />
-              {labels.map((label) => label.name).join(', ')}
-            </span>
-          ) : null}
-          {subtasks && subtasks.length > 0 ? (
-            <button
-              type="button"
-              className={styles.subtasksToggle}
-              aria-expanded={subtasksOpen}
-              aria-label={t('board.subtasksDone', { done: doneSubtasks, total: subtasks.length })}
-              onClick={() => setSubtasksOpen((open) => !open)}
-            >
-              <ListTree size={11} aria-hidden />
-              {doneSubtasks}/{subtasks.length}
-              {subtasksOpen ? <ChevronDown size={11} aria-hidden /> : <ChevronRight size={11} aria-hidden />}
-            </button>
-          ) : !subtasks && subtaskCount > 0 ? (
-            <span className={styles.subtasks} title={t('board.subtasks', { count: subtaskCount })}>
-              <ListTree size={11} />
-              {subtaskCount}
-            </span>
-          ) : null}
-        </div>
-        {subtasksOpen && openSubtasks.length > 0 ? (
-          <ul className={styles.subtaskList} aria-label={t('board.subtaskList')}>
-            {openSubtasks.map((child) => (
-              <li key={child.id} className={styles.subtaskRow}>
-                <button
-                  className={styles.checkbox}
-                  onClick={() => void toggleTask(child.id, true)}
-                  aria-label={t('board.completeNamed', { name: taskDisplayContent(child.content) })}
-                >
-                  <Check size={11} strokeWidth={3} />
-                </button>
-                <button className={styles.cardContent} tabIndex={-1} onClick={() => openTask(child.id)}>
-                  <RichText text={taskDisplayContent(child.content)} mode="inline" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <BoardCardView {...card} onToggleSubtasks={() => setSubtasksOpen((open) => !open)} />
       </article>
     </TaskMenuArea>
+  )
+}
+
+/** One inert copy outside the scrollable columns. Only the original registers the id. */
+export function BoardCardOverlay(): React.JSX.Element | null {
+  const { active } = useDndContext()
+  // Even an empty DragOverlay would suppress the column's own displacement.
+  if (active && String(active.id).startsWith('column:')) return null
+  const card: BoardCardViewProps | undefined = active?.data.current?.card
+  return (
+    <DragOverlay dropAnimation={null} style={{ pointerEvents: 'none' }}>
+      {card ? (
+        // Dnd-kit measures this child. Rotate the visual inside it, not the collision rectangle.
+        <div data-board-overlay="" inert aria-hidden>
+          <div className={clsx(styles.card, styles.cardOverlay)}>
+            <BoardCardView {...card} />
+          </div>
+        </div>
+      ) : null}
+    </DragOverlay>
+  )
+}
+
+function BoardCardView({
+  task,
+  now,
+  timeFormat,
+  subtaskCount,
+  subtasks,
+  labels,
+  subtasksOpen,
+  onToggleSubtasks
+}: BoardCardViewProps): React.JSX.Element {
+  const t = useT()
+  const openSubtasks = subtasks?.filter((child) => !child.isCompleted) ?? []
+  const doneSubtasks = (subtasks?.length ?? 0) - openSubtasks.length
+  const descriptionLine = task.description.split('\n').find((line) => line.trim())?.trim() ?? ''
+  const openTask = useAppStore((state) => state.openTask)
+  const toggleTask = useAppStore((state) => state.toggleTask)
+  const due = formatDue(task, now, timeFormat)
+  const tone = dueTone(task, now)
+  return (
+    <>
+      <div className={styles.cardTop}>
+        {isUncompletable(task.content) ? null : (
+          <button
+            className={styles.checkbox}
+            onClick={() => void toggleTask(task.id, !task.isCompleted)}
+            aria-label={t('board.complete')}
+          >
+            <Check size={11} strokeWidth={3} />
+          </button>
+        )}
+        <button className={styles.cardContent} tabIndex={-1} onClick={() => openTask(task.id)}>
+          <RichText text={taskDisplayContent(task.content)} mode="inline" />
+        </button>
+        {task.priority < 4 ? (
+          <span
+            className={styles.priority}
+            style={{ color: PRIORITY_COLORS[task.priority] }}
+            role="img"
+            aria-label={t('board.priority', { priority: task.priority })}
+            title={t('board.priority', { priority: task.priority })}
+          >
+            <Flag size={12} fill="currentColor" />
+          </span>
+        ) : null}
+      </div>
+      {descriptionLine ? <p className={styles.cardDescription}>{descriptionLine}</p> : null}
+      <div className={styles.cardMeta}>
+        {due ? <span className={clsx(styles.due, styles[tone])}>{due}</span> : null}
+        {labels.length > 0 ? (
+          <span className={styles.labels}>
+            <Tag size={11} />
+            {labels.map((label) => label.name).join(', ')}
+          </span>
+        ) : null}
+        {subtasks && subtasks.length > 0 ? (
+          <button
+            type="button"
+            className={styles.subtasksToggle}
+            aria-expanded={subtasksOpen}
+            aria-label={t('board.subtasksDone', { done: doneSubtasks, total: subtasks.length })}
+            onClick={onToggleSubtasks}
+          >
+            <ListTree size={11} aria-hidden />
+            {doneSubtasks}/{subtasks.length}
+            {subtasksOpen ? <ChevronDown size={11} aria-hidden /> : <ChevronRight size={11} aria-hidden />}
+          </button>
+        ) : !subtasks && subtaskCount > 0 ? (
+          <span className={styles.subtasks} title={t('board.subtasks', { count: subtaskCount })}>
+            <ListTree size={11} />
+            {subtaskCount}
+          </span>
+        ) : null}
+      </div>
+      {subtasksOpen && openSubtasks.length > 0 ? (
+        <ul className={styles.subtaskList} aria-label={t('board.subtaskList')}>
+          {openSubtasks.map((child) => (
+            <li key={child.id} className={styles.subtaskRow}>
+              <button
+                className={styles.checkbox}
+                onClick={() => void toggleTask(child.id, true)}
+                aria-label={t('board.completeNamed', { name: taskDisplayContent(child.content) })}
+              >
+                <Check size={11} strokeWidth={3} />
+              </button>
+              <button className={styles.cardContent} tabIndex={-1} onClick={() => openTask(child.id)}>
+                <RichText text={taskDisplayContent(child.content)} mode="inline" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
   )
 }

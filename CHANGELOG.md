@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Arrastar no quadro como no Todoist (E103)
+
+- O cartão acompanha o ponteiro fora da coluna e o destino fica realçado. As setas movem a coluna pela alça e Enter solta o cartão sem abrir os detalhes.
+- Em Hoje e nos outros painéis fora de projeto, **Mostrar mais** exibe os cartões de 50 em 50, inclusive além do centésimo.
+
 ## [0.23.0] — 2026-12-12
 
 ### Fuso horário nas Configurações (E102)
