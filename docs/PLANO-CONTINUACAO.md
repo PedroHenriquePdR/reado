@@ -1598,27 +1598,33 @@ do endereço fica fora das linhas a comparar. Nenhum registro de etapa sai.
 As duas indicações antigas de próximo passo, já superadas, pertencem ao
 histórico. As pendências de hoje ficam no PLANO e neste documento.
 
-- [ ] **Passo 0: abrir a `release/v0.25.0`,** como o passo 0 do E101, com 0.24.0,
+**Conferência no PR #27.** As linhas 1.100 a 2.891 de `docs/PLANO.md` em
+`430473a` correspondem às linhas 7 a 1.798 do histórico. Saíram 1.792
+linhas do Progresso e entraram as mesmas 1.792 no novo arquivo. O `diff`
+ficou vazio e o SHA-256 dos dois trechos é idêntico. O PLANO passou de
+2.892 para 1.113 linhas e preservou as decisões, as regras e o backlog.
+
+- [x] **Passo 0: abrir a `release/v0.25.0`,** como o passo 0 do E101, com 0.24.0,
   mas com o PR em rascunho (C12):
   `gh pr create --draft --base main --head release/v0.25.0 --title "docs: histórico do PLANO e checksums da v0.24.0 (sem release aprovada)" --body-file <arquivo>`.
   O corpo diz que a branch espera a aprovação da Fila proposta. Não mescle.
-- [ ] **Passo 1: mover.** As linhas do "Progresso da execução" das versões
+- [x] **Passo 1: mover.** As linhas do "Progresso da execução" das versões
   publicadas (v0.3.1 a v0.24.0) vão, sem mudança, para
   `docs/historico/PROGRESSO-v0.3.1-a-v0.24.0.md`, com um título e uma linha de
   origem. A seção "Progresso da execução" **continua** no PLANO, com o link do
   histórico e as linhas em aberto, porque o `CLAUDE.md` manda ler e atualizar essa
   seção.
-- [ ] **Passo 2: "Estado atual".** Logo abaixo do título do PLANO, no lugar da
+- [x] **Passo 2: "Estado atual".** Logo abaixo do título do PLANO, no lugar da
   frase que o D0 pôs, uma seção `## Estado atual` com:
   - a última release, a branch em curso e o próximo passo (a Fila proposta);
   - o link para o histórico e para este plano;
   - a nota: "As referências `docs/PLANO.md:<linha>` do PLANO-CONTINUACAO valem até
     o D1; depois, estão no histórico".
-- [ ] **Passo 3: conferir que nada se perdeu.**
+- [x] **Passo 3: conferir que nada se perdeu.**
   `diff <(git show HEAD:docs/PLANO.md | sed -n '<início>,<fim>p') <(sed -n '<início>,<fim>p' docs/historico/PROGRESSO-v0.3.1-a-v0.24.0.md)`
   não deve mostrar nada nas linhas movidas. Anote quantas linhas saíram e quantas
   entraram.
-- [ ] **Passo 4: commit, conferência de privacidade, push** e relatório final ao
+- [x] **Passo 4: commit, conferência de privacidade, push** e relatório final ao
   mantenedor. Marque todas as caixas no próprio commit. Não edite o `CLAUDE.md`:
   proponha no relatório que ele aponte também para o "Estado atual" e para
   `docs/historico/`. **Pare aqui:** o próximo passo é a Fila proposta, que precisa do
@@ -1824,10 +1830,10 @@ atalhos de 26 px (medição do E101). Avaliar o uso de `quickAddBar` no
 - [x] **R24: publicação da v0.24.0**
   - [x] Preparo, CI, merge, tag, Build e publicação
   - [x] Verificação: 11 de 11 e `cmp` vazio
-- [ ] **D1: histórico do PLANO**
-  - [ ] `release/v0.25.0` com os checksums e PR em rascunho
-  - [ ] Progresso movido, "Estado atual" e `diff` vazio
-  - [ ] Commit, push e relatório final; **parar**
+- [x] **D1: histórico do PLANO**
+  - [x] `release/v0.25.0` com os checksums e PR em rascunho
+  - [x] Progresso movido, "Estado atual" e `diff` vazio
+  - [x] Commit, push e relatório final; **parar**
 
 ## Verificação final
 
