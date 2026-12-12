@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.24.0] — 2026-12-12
+
 ### Código sem uso removido (E107)
 
 - Removidos quatro arquivos sem uso, o teste do módulo antigo de configurações, 53 classes de estilo e 26 chaves de tradução.
