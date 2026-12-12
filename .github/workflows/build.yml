@@ -130,11 +130,15 @@ jobs:
       - name: E2E tests packaged app (Linux)
         if: runner.os == 'Linux'
         shell: bash
+        env:
+          TZ: America/Sao_Paulo
         run: xvfb-run -a npx playwright test
 
       - name: Performance test 10k tasks (Linux)
         if: runner.os == 'Linux'
         shell: bash
+        env:
+          TZ: America/Sao_Paulo
         run: xvfb-run -a npx playwright test --config=playwright.perf.config.ts
 
       - name: Upload Playwright failure artifacts

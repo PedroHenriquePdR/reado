@@ -291,6 +291,7 @@ export const ptBR = {
     confirmDelete: 'Excluir'
   },
   calendar: {
+    hours: 'Horas do dia',
     resizeDuration: 'Mudar a duração de {content}',
     mode: 'Modo do calendário',
     month: 'Mês',
@@ -302,7 +303,7 @@ export const ptBR = {
     today: 'Hoje',
     add: 'Adicionar tarefa neste dia',
     addOn: 'Adicionar tarefa em {date}',
-    allDay: 'Dia inteiro',
+    allDay: 'O dia todo',
     more: { one: '+{count} mais', other: '+{count} mais' },
     future: 'Ocorrências futuras',
     futureOf: 'Próxima ocorrência de “{content}”',

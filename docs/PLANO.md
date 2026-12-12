@@ -1,6 +1,6 @@
 # Plano de desenvolvimento do ReaDo
 
-> Plano de trabalho das versões v0.3.1 a v0.9.0, com as etapas (E1–E51), as regras de execução e o progresso. Foi escrito a partir da análise de 04/12/2026, revisto com o estudo do Todoist original de 05/12/2026 ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)) e atualizado a cada etapa. Para preparar o ambiente e seguir as convenções, veja [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
+> Plano de trabalho das versões v0.3.1 a v0.9.0, com as etapas (E1–E51), as regras de execução e o progresso. Foi escrito a partir da análise de 04/12/2026, revisto com o estudo do Todoist original de 05/12/2026 ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)) e atualizado a cada etapa. Para preparar o ambiente e seguir as convenções, veja [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md). **Estado atual:** ver [PLANO-CONTINUACAO.md](PLANO-CONTINUACAO.md) (11/12/2026).
 
 ## Contexto
 
@@ -2164,7 +2164,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **`mergeTodoistCsvFiles`:** prefixa as chaves de cada arquivo, manda a Entrada para `TODOIST_INBOX` (e avisa das seções dela) e soma o que ficou de fora; `todoistBackupProjectName` tira o " [id]", inclusive na importação de um CSV solto.
   - **Botão:** "Backup (.zip), CSV ou JSON" / "Backup (.zip), CSV or JSON"; três erros novos nos catálogos.
   - **Comprovação com o backup real**, num perfil descartável apagado em seguida: 8 projetos, 5 seções e 247 tarefas, sem aviso.
-  - **Correção que veio junto (a11y):** a bateria falhou no axe em 07/12 (domingo) com `label-content-name-mismatch` na célula do dia do calendário semanal. Causa, comprovada com uma sonda: o `aria-label` da célula ("8 de dezembro, 1 tarefa") não contém o texto das tarefas dentro dela. Já era assim antes, mas o teste só via quando "amanhã" caía na semana mostrada, e num sábado não cai, por isso a bateria de 06/12 passou. A data e a contagem foram para um texto oculto dentro da célula, e o nome passou a vir do conteúdo (sonda: 0 violações com 1 e com 2 tarefas). O teste do axe agora cria uma tarefa para hoje antes do calendário, então não depende mais do dia da semana.
+  - **Correção que veio junto (a11y):** a bateria falhou no axe em 07/12 (segunda-feira) com `label-content-name-mismatch` na célula do dia do calendário semanal. Causa, comprovada com uma sonda: o `aria-label` da célula ("8 de dezembro, 1 tarefa") não contém o texto das tarefas dentro dela. Já era assim antes, mas o teste só via quando "amanhã" caía na semana mostrada, e num domingo não cai, por isso a bateria de 06/12 passou. A data e a contagem foram para um texto oculto dentro da célula, e o nome passou a vir do conteúdo (sonda: 0 violações com 1 e com 2 tarefas). O teste do axe agora cria uma tarefa para hoje antes do calendário, então não depende mais do dia da semana.
   - **Testes:** fixture sintética `fixtures/todoist-backup-sample.zip` (feita pelo `zipfile` do Python, com um arquivo comprimido); 9 de unidade e db novos e 1 E2E.
 - [x] E55, commit `feat: projeto como no Todoist (E55)`.
   - **Referência:** as fotos do Todoist instalado (projeto vazio e Relatórios) foram conferidas e apagadas em seguida, como manda a regra de privacidade.
@@ -2534,7 +2534,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Bateria:** 3.980 de unidade, 128 de 128 E2E (o teste novo falhou uma vez pelo nome do diálogo, "Buscar") e desempenho verdes.
 - [x] E80, terceira parte: layout Tabela, commit `feat: layout Tabela (E80)`. O Pedro autorizou trocar e voltar ("Pode trocar e voltar").
   - **Conferência no original:**
-    - o projeto "Programação" foi trocado para Tabela e devolvido a Lista na mesma sessão; o "Mostrar" voltou sem contagem. Fotos apagadas;
+    - um projeto trocado para Tabela e devolvido a Lista na mesma sessão; o "Mostrar" voltou sem contagem. Fotos apagadas;
     - **na Tabela do original:** as colunas Tarefa | Data | Prazo em toda a largura, a subtarefa como "0/2" com uma seta e recuada embaixo, e "Adicionar tarefa" no fim;
     - fora da lista, "Mostrar: 1" e um ponto laranja em "Layout" (visto também no Painel do E76).
   - **Feito:**
@@ -2803,4 +2803,46 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Antes, no ReaDo:** autor em 12/500 `#4d4d4d`, horário em 10,5 px, texto em 12,5 px e 11 px entre comentários, sem linha.
   - **Bateria:** 4.015 de unidade, 133 de 133 E2E e desempenho verdes.
 - [x] Preparo da release v0.21.0, autorizada pelo Pedro ("Pode publicar"): versão 0.21.0, notas, README, MILESTONES, matriz e screenshots. Sem migração (esquema 22).
-- [ ] Próximo: publicar a v0.21.0; M7 (Pedro).
+- [x] Release v0.21.0 (09/12/2026), publicada a pedido do Pedro ("Pode publicar") com E94 a E97. Sem migração (esquema 22). O primeiro `gh run watch` saiu antes do fim do build, e o script corretamente não publicou; a espera foi refeita com consulta periódica. Checksums conferidos (11 de 11) e no repositório, commit `docs: publish v0.21.0 checksums`.
+- [x] E98, commit `test: limite explícito para os testes da cadeia de migrações (E98)`.
+  - **Falha:** o build da `main` depois da v0.20.0 falhou no Windows porque "copia o banco antes de migrar uma versão antiga" passou do limite de 5 s (5,6 s). Esse teste e "a migração v10 preenche…" já tinham estourado no CI da v0.19.0.
+  - **Causa:** os dois testes rodam a cadeia inteira de migrações, que cresceu (a v21 reconstrói uma tabela), e no runner do Windows ficam perto de 5 s. O app não tem defeito.
+  - **Correção:** os dois testes ganham um limite explícito de 30 s (`MIGRATION_CHAIN_TIMEOUT`).
+  - **Bateria:** 4.015 de unidade e desempenho verdes; E2E 132 de 133. A mensagem do commit do E98 diz "133/133" por engano meu.
+    - "editar e reordenar etiqueta vinculada…" falhou uma vez: o chip "@etiqueta-vinculo-2" não apareceu na linha em 10 s. A bateria rodou junto com o download da publicação da v0.21.0.
+    - Sozinho, o teste passou 3 de 3. A causa não foi comprovada; fica registrada como falha intermitente.
+- [x] Pedido do Pedro para a v0.22.0 ("pode seguir nessa ordem"), com as publicações autorizadas: (1) layout Calendário medido; (2) "Personalizar a Adição rápida"; (3) fuso horário; (4) rodada de comportamento; (5) a falha intermitente do teste de etiqueta.
+- [x] Testes e sondas passam a rodar numa tela virtual, a pedido do Pedro, que instalou o Xvfb: `env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a …`. Sem as duas variáveis, o Electron 45 não escolhe o Wayland; o Pedro confirmou que as janelas não aparecem mais.
+- [x] E99, commit `feat: calendário em semana com horas, como no Todoist (E99)`. Item 1, autorizado pelo "pode seguir nessa ordem".
+  - **Conferência no original:**
+    - um projeto trocado para Calendário e devolvido a Lista na mesma sessão; o "Mostrar" voltou sem contagem. Fotos e dados apagados;
+    - o calendário de projeto abre como **semana com grade de horas**: coluna de horas de 64 px com rótulos em 12 px `#666`, uma hora a cada 68 px, linha "O dia todo", hoje numa pílula vermelha, "dezembro 2026" (mês em negrito), "‹ Hoje ›" e "Sem data"; a grade abre rolada até perto da hora atual.
+  - **Antes, no ReaDo:** o calendário abria no mês, e a semana era só uma linha de células.
+  - **Agora:**
+    - a semana é o padrão;
+    - a linha "O dia todo" mostra só as tarefas sem hora;
+    - a grade de horas (`TimeGrid`) põe as tarefas com hora no horário e com a duração, reaproveitando o bloco do E43 (intervalo e borda de redimensionar, na escala de 68 px/h);
+    - uma linha marca a hora atual; ao abrir, a grade rola até a hora anterior;
+    - o título é o mês em negrito e o ano.
+    O mês continua disponível em "Mês".
+  - **Acessibilidade:** a grade de horas é uma região com foco (axe: `scrollable-region-focusable`) e fica fora do `role="grid"` (axe: `aria-required-children`).
+  - **Testes:**
+    - 1 E2E novo (semana por padrão, "O dia todo", rolagem até a hora anterior);
+    - E23a e E41e passam a escolher "Mês";
+    - o E43 rola até o bloco antes de arrastar a borda.
+  - **Bateria** (testes de interface na tela virtual): 4.015 de unidade, 134 de 134 E2E e desempenho verdes.
+- [x] Preparo da release v0.22.0 (E98 e E99), autorizada pelo Pedro: versão 0.22.0, notas, README, MILESTONES, matriz e screenshots (gerados na tela virtual). Sem migração (esquema 22).
+- [x] D0, commit `docs: plano de continuação e sondas de medição do Todoist`. O [plano de continuação](PLANO-CONTINUACAO.md) registra U1 a U7 e a fila autorizada. As sondas ficam em `scripts/sondas/` (U2).
+  - **E0** na `release/v0.22.0` em `cda0cdc`, com a `main` em `6cd9cd2`. Passaram a checagem de tipos, os 4.015 testes de unidade e banco, i18n, auditoria offline, pacote Linux, 134 de 134 E2E e 2 de 2 de desempenho na tela virtual.
+  - **Sondas** com sintaxe válida, sete arquivos disponíveis para o Git e saídas ignoradas. Nenhum dado da conta nas novas linhas.
+- [x] E100, commit `test: E2E independentes do relógio (E100)`. O Playwright usa o fuso do app, por meio de `todayInAppZone()` e `dayInAppZone()`, ou lê o relógio na página. O CI e o Build de Linux fixam São Paulo nos três passos de interface e desempenho.
+  - **E99** com o app em Kiritimati. O cálculo das 22h do executor contra as 15h do app errava por 219 px. A leitura da hora na página passou dentro de 2 px com o executor em São Paulo e em UTC.
+  - **E12 e E23d** em Mês. Na semana faltou a segunda no sábado e o domingo saiu da tela com a seta para a direita. Na quinta linha, o arrasto para 30/12 caiu em 06/01. Centralizar o destino fez a tarefa cair em 30/12. Os dois testes passaram em São Paulo e em Kiritimati.
+  - **Prazos e virada do ano.** O empate com amanhã inverteu a ordem no E42e. Com 30 dias, a ordem e os dois grupos estão certos. O E21a volta a criar lembretes no futuro. Relógios temporários em 27, 28 e 31/12 reproduziram a falha do domingo, os títulos com o ano no E23f/g e no E59 e o primeiro dia do mês na mesma semana no E59. O último dia sai da semana e os títulos aceitam o ano.
+  - **Revisão** com três contraprovas. O foco em ontem, a tarefa de 30 dias sem prazo e a tarefa de hoje criada para amanhã passavam despercebidos. Cada caso falhou na nova asserção e passou com os dados corretos. Reconferência sem pendências.
+  - **Bateria** na tela virtual com 4.015 testes de unidade e banco, 134 de 134 E2E e 2 de 2 de desempenho verdes.
+- [x] E100b, commit `fix: arrastar tarefa com hora na semana muda o dia (E100b)`. Cada `HourColumn` recebe a tarefa pelo mesmo manipulador do dia. A função `calendarCollision` limita as colunas à grade visível e o realce reutiliza `dayOver`.
+  - **Regressão do E99.** Ao arrastar das 10h de 11/12 para 12/12, o bloco continuava em 11/12. Só com as colunas, soltar sobre o título regravava 11/12. O filtro vertical preservou 12/12. A revisão encontrou o caso da borda de "Sem data". A 3 px dentro da barra, o bloco ainda cobria domingo e foi para 13/12. O filtro horizontal fez a barra remover a data.
+  - **Provas.** O novo E2E passou três vezes. Com o relógio de teste em domingo, 27/12, a tarefa foi para sábado, 26/12, a 680 px, das 10h às 11h. O clique em uma hora vazia abriu a Adição rápida e a tarefa criada ficou no dia da coluna. E43, E12, E23d e axe nos dois temas passaram.
+  - **Bateria** com 4.015 testes de unidade e banco, 135 de 135 E2E e 2 de 2 de desempenho verdes na tela virtual.
+- [ ] Próximo: R22 (ver PLANO-CONTINUACAO.md).

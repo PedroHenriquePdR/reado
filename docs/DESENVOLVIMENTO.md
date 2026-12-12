@@ -67,7 +67,7 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
   `LATEST_SCHEMA_VERSION = migrations.length`. Toda coluna, tabela ou setting
   nova segue o checklist de propagação do [PLANO.md](PLANO.md#regras-de-execução)
   (schema, mapper, upsert do desfazer, normalizers de payload antigo, tipos e
-  zod, fixtures, factories e teste de migração). Próxima versão livre: 20.
+  zod, fixtures, factories e teste de migração). Próxima versão livre: 23.
 - **Lógica nova em funções puras** (`src/shared/`, `src/renderer/src/lib/`): o
   Vitest roda sem DOM. A interface é provada pelo E2E.
 - **Textos de interface** nascem nos dois catálogos, `src/shared/i18n/pt-BR.ts`
@@ -98,6 +98,8 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
   `schedule`, `expectToast`, `openPreferences(page, 'Seção')`,
   `launchApp(perfil, { language: 'en' })`). Teste que deve rodar também no
   Windows leva `{ tag: '@windows' }`.
+  - Calcule datas e horas com `todayInAppZone()` e `dayInAppZone()` ou leia-as
+    na página. Nunca use `new Date()` do processo do Playwright para isso.
   - O app abre em Hoje (a página inicial), e o `launchApp` clica na Caixa de
     entrada. Use `keepStartPage: true` para ficar em Hoje.
   - `env` passa variáveis ao app, por exemplo `XDG_CONFIG_HOME` no perfil.
@@ -164,7 +166,7 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
 | `src/renderer/src/` | React: `components/`, `lib/` (lógica pura da UI), `store/` (Zustand), `styles/` |
 | `src/shared/` | lógica pura comum: datas, parser, recorrência, filtros, paleta, árvore de projetos, i18n, tipos da API |
 | `e2e/` | Playwright no app empacotado, helpers e fixtures (desempenho, mescla, backups antigos) |
-| `scripts/` | auditoria offline, catraca de i18n, capturas, publicação |
+| `scripts/` | auditoria offline, catraca de i18n, capturas, publicação e sondas de medição do Todoist (`scripts/sondas/`) |
 | `fixtures/` | amostras de importação do Todoist |
 | `build/` | ícones do app |
 | `docs/` | plano, marcos, notas de release, checksums, auditoria, desempenho, testes manuais |

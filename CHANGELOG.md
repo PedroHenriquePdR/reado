@@ -4,6 +4,29 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.22.0] — 2026-12-11
+
+### Calendário em semana com horas, como no Todoist (E99)
+
+- **Abre na semana com as horas:**
+  - "O dia todo" no alto, para as tarefas sem hora;
+  - as tarefas com hora aparecem no horário e com a duração, e a borda de baixo muda a duração;
+  - uma linha marca a hora atual, e o calendário abre perto dela.
+- **Mês:** continua disponível em "Mês".
+
+### Arrastar tarefa com hora na semana (E100b)
+
+- Soltar uma tarefa com hora na coluna de outro dia muda o dia e mantém a hora.
+
+### Testes de interface independentes da data (E100)
+
+- Os testes usam a data e a hora do app. Antes, alguns falhavam em fins de
+  semana, em certas datas e no CI, que roda em outro fuso.
+
+### Testes da cadeia de migrações com limite explícito (E98)
+
+- Os dois testes que rodam todas as migrações ganham um limite de 30 s. No runner de Windows do CI eles passavam de 5 s.
+
 ## [0.21.0] — 2026-12-08
 
 ### Comentários com as regras do Todoist (E97)
@@ -297,7 +320,7 @@ Todas as mudanças relevantes do ReaDo.
 
 ### Correção
 
-- No calendário semanal, o leitor de tela passa a ouvir também as tarefas de cada dia, e não só a data e a contagem. O defeito só aparecia no teste de acessibilidade quando o dia de amanhã caía na semana mostrada (num sábado, não cai).
+- No calendário semanal, o leitor de tela passa a ouvir também as tarefas de cada dia, e não só a data e a contagem. O defeito só aparecia no teste de acessibilidade quando o dia de amanhã caía na semana mostrada (num domingo, não cai).
 
 ## [0.10.0] — 2026-12-07
 

@@ -1,0 +1,8 @@
+# Saídas das sondas têm dados da conta do Todoist: nunca entram no repositório.
+# Elas devem ser gravadas fora dele (veja README.md); isto é só uma proteção extra.
+*.png
+*.json
+*.txt
+perfil/
+saida/
+squashfs-root/

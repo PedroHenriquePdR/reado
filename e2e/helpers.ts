@@ -4,6 +4,21 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
+/** Date calculations use the same time zone as appEnv. */
+export const APP_TIME_ZONE = process.env.TZ ?? 'America/Sao_Paulo'
+
+/** Today (YYYY-MM-DD) in the app's time zone. */
+export function todayInAppZone(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE }).format(new Date())
+}
+
+/** A day (YYYY-MM-DD) `offset` days from today in the app's time zone. */
+export function dayInAppZone(offset: number): string {
+  const date = new Date(`${todayInAppZone()}T12:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + offset)
+  return date.toISOString().slice(0, 10)
+}
+
 export interface AppHandle {
   app: ElectronApplication
   page: Page
@@ -37,7 +52,7 @@ function appEnv(language?: string): Record<string, string> {
     if (value !== undefined) env[key] = value
   }
   env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
-  env.TZ = process.env.TZ ?? 'America/Sao_Paulo'
+  env.TZ = APP_TIME_ZONE
   // Texts asserted by the suite are pt-BR regardless of the machine locale.
   env.READO_LANGUAGE = language ?? process.env.READO_LANGUAGE ?? 'pt-BR'
   return env

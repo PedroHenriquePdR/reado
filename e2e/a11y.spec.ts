@@ -125,7 +125,7 @@ test.describe('acessibilidade (axe)', () => {
         await page.keyboard.press('u')
         await setLayout(page, 'Calendário')
         await page.getByRole('button', { name: 'Semana', exact: true }).click()
-        // On a Saturday "amanhã" falls outside the week shown: a task for today
+        // On a Sunday "amanhã" falls outside the week shown: a task for today
         // keeps a chip in a day cell whatever the weekday (E57, fix).
         await page.keyboard.press('q')
         const todayAdd = page.getByRole('dialog', { name: 'Adicionar tarefa' })
