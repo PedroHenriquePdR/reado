@@ -1,6 +1,6 @@
 # Plano de desenvolvimento do ReaDo
 
-> Plano de trabalho das versões v0.3.1 a v0.9.0, com as etapas (E1–E51), as regras de execução e o progresso. Foi escrito a partir da análise de 04/12/2026, revisto com o estudo do Todoist original de 05/12/2026 ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)) e atualizado a cada etapa. Para preparar o ambiente e seguir as convenções, veja [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
+> Plano de trabalho das versões v0.3.1 a v0.9.0, com as etapas (E1–E51), as regras de execução e o progresso. Foi escrito a partir da análise de 04/12/2026, revisto com o estudo do Todoist original de 05/12/2026 ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)) e atualizado a cada etapa. Para preparar o ambiente e seguir as convenções, veja [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md). **Estado atual:** ver [PLANO-CONTINUACAO.md](PLANO-CONTINUACAO.md) (11/12/2026).
 
 ## Contexto
 
@@ -2534,7 +2534,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Bateria:** 3.980 de unidade, 128 de 128 E2E (o teste novo falhou uma vez pelo nome do diálogo, "Buscar") e desempenho verdes.
 - [x] E80, terceira parte: layout Tabela, commit `feat: layout Tabela (E80)`. O Pedro autorizou trocar e voltar ("Pode trocar e voltar").
   - **Conferência no original:**
-    - o projeto "Programação" foi trocado para Tabela e devolvido a Lista na mesma sessão; o "Mostrar" voltou sem contagem. Fotos apagadas;
+    - um projeto trocado para Tabela e devolvido a Lista na mesma sessão; o "Mostrar" voltou sem contagem. Fotos apagadas;
     - **na Tabela do original:** as colunas Tarefa | Data | Prazo em toda a largura, a subtarefa como "0/2" com uma seta e recuada embaixo, e "Adicionar tarefa" no fim;
     - fora da lista, "Mostrar: 1" e um ponto laranja em "Layout" (visto também no Painel do E76).
   - **Feito:**
@@ -2815,7 +2815,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
 - [x] Testes e sondas passam a rodar numa tela virtual, a pedido do Pedro, que instalou o Xvfb: `env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a …`. Sem as duas variáveis, o Electron 45 não escolhe o Wayland; o Pedro confirmou que as janelas não aparecem mais.
 - [x] E99, commit `feat: calendário em semana com horas, como no Todoist (E99)`. Item 1, autorizado pelo "pode seguir nessa ordem".
   - **Conferência no original:**
-    - o projeto "Programação" foi trocado para Calendário e devolvido a Lista na mesma sessão; o "Mostrar" voltou sem contagem. Fotos e dados apagados;
+    - um projeto trocado para Calendário e devolvido a Lista na mesma sessão; o "Mostrar" voltou sem contagem. Fotos e dados apagados;
     - o calendário de projeto abre como **semana com grade de horas**: coluna de horas de 64 px com rótulos em 12 px `#666`, uma hora a cada 68 px, linha "O dia todo", hoje numa pílula vermelha, "dezembro 2026" (mês em negrito), "‹ Hoje ›" e "Sem data"; a grade abre rolada até perto da hora atual.
   - **Antes, no ReaDo:** o calendário abria no mês, e a semana era só uma linha de células.
   - **Agora:**
@@ -2832,4 +2832,7 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
     - o E43 rola até o bloco antes de arrastar a borda.
   - **Bateria** (testes de interface na tela virtual): 4.015 de unidade, 134 de 134 E2E e desempenho verdes.
 - [x] Preparo da release v0.22.0 (E98 e E99), autorizada pelo Pedro: versão 0.22.0, notas, README, MILESTONES, matriz e screenshots (gerados na tela virtual). Sem migração (esquema 22).
-- [ ] Próximo: publicar a v0.22.0; depois, o item 2, "Personalizar a Adição rápida". M7 (Pedro).
+- [x] D0, commit `docs: plano de continuação e sondas de medição do Todoist`. O [plano de continuação](PLANO-CONTINUACAO.md) registra U1 a U7 e a fila autorizada. As sondas ficam em `scripts/sondas/` (U2).
+  - **E0** na `release/v0.22.0` em `cda0cdc`, com a `main` em `6cd9cd2`. Passaram a checagem de tipos, os 4.015 testes de unidade e banco, i18n, auditoria offline, pacote Linux, 134 de 134 E2E e 2 de 2 de desempenho na tela virtual.
+  - **Sondas** com sintaxe válida, sete arquivos disponíveis para o Git e saídas ignoradas. Nenhum dado da conta nas novas linhas.
+- [ ] Próximo: E100 (ver PLANO-CONTINUACAO.md).
