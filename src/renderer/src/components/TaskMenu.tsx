@@ -87,7 +87,7 @@ export function TaskMenu({
   const t = useT()
   const now = useClock()
   const openTask = useAppStore((state) => state.openTask)
-  const setActiveView = useAppStore((state) => state.setActiveView)
+  const revealTask = useAppStore((state) => state.revealTask)
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const updateTask = useAppStore((state) => state.updateTask)
@@ -161,7 +161,7 @@ export function TaskMenu({
       id: 'goProject',
       label: t('taskMenu.goProject'),
       icon: <FolderOpen size={14} />,
-      onSelect: () => setActiveView(task.projectId ? { type: 'project', id: task.projectId } : { type: 'inbox' })
+      onSelect: () => revealTask(task)
     },
     { id: 'separator-0', separator: true },
     { id: 'dateHeading', heading: true, label: t('taskMenu.date'), hint: 'T' },

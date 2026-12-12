@@ -525,6 +525,7 @@ function CalendarChip({
       ref={setNodeRef}
       {...attributes}
       {...listeners}
+      data-calendar-task={task.id}
       className={clsx(styles.taskChip, isDragging && styles.chipDragging, block && styles.taskBlock)}
       style={{
         ...(transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : {}),

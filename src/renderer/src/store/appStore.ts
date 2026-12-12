@@ -127,6 +127,7 @@ interface AppState {
   archiveProject: (id: string) => Promise<boolean>
   restoreArchivedProject: (id: string) => Promise<boolean>
   setActiveView: (view: ActiveView) => void
+  setActivityProject: (projectId?: string) => void
   /** Productivity, a modal over the view as in the original (plan E69). */
   productivityOpen: boolean
   closeProductivity: () => void
@@ -143,6 +144,7 @@ interface AppState {
   /** A task to focus once its view shows it (Shift+G, plan E41c). */
   revealTaskId: string | null
   revealTask: (task: Task) => void
+  focusTaskRow: (id: string) => void
   clearReveal: () => void
   /** The sidebar is shown (key m, plan E41d). */
   sidebarOpen: boolean
@@ -264,6 +266,7 @@ export type ListRequest =
   | 'sortPriority'
   | 'sortName'
   | 'projectActions'
+  | 'viewComments'
   | 'calendarToday'
   | 'calendarNext'
   | 'calendarPrev'
@@ -400,6 +403,7 @@ function leaveView(view: ActiveView): Partial<AppState> {
     activeView: view,
     // A request belongs to the view it was made in (plan E41).
     listRequest: null,
+    revealTaskId: null,
     selectedTaskId: null,
     searchOpen: false,
     commandOpen: false,
@@ -428,8 +432,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   revealTaskId: null,
   revealTask: (task) => {
     get().setActiveView(task.projectId ? { type: 'project', id: task.projectId } : { type: 'inbox' })
-    set({ revealTaskId: task.id })
+    get().focusTaskRow(task.id)
   },
+  focusTaskRow: (id) => set({ revealTaskId: id }),
   clearReveal: () => set({ revealTaskId: null }),
   sidebarOpen: readSidebarOpen(),
   toggleSidebar: () => {
@@ -789,6 +794,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       viewHistory: viewHistoryPush(state.viewHistory, state.activeView, view),
       ...leaveView(view)
     }))
+  },
+
+  // Changing a report filter updates its link without adding a history step.
+  setActivityProject: (projectId) => {
+    if (get().activeView.type === 'activity') set({ activeView: { type: 'activity', projectId } })
   },
 
   productivityOpen: false,

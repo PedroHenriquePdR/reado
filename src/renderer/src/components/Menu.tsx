@@ -40,6 +40,8 @@ export interface MenuEntry {
 }
 
 interface MenuProps {
+  /** Optional style for the root menu only. */
+  className?: string
   open: boolean
   /** Accessible name of the menu. */
   label: string
@@ -67,6 +69,7 @@ function boxOf(element: Element | null | undefined): Box {
  * open (lib/layers) and, like Tab, gives the focus back to the trigger.
  */
 export function Menu({
+  className,
   open,
   label,
   items,
@@ -107,6 +110,7 @@ export function Menu({
 
   return createPortal(
     <MenuList
+      className={className}
       rootId={rootId}
       label={label}
       items={items}
@@ -128,6 +132,7 @@ export function Menu({
 }
 
 interface MenuListProps {
+  className?: string
   rootId: string
   label: string
   items: MenuEntry[]
@@ -141,6 +146,7 @@ interface MenuListProps {
 }
 
 function MenuList({
+  className,
   rootId,
   label,
   items,
@@ -231,7 +237,7 @@ function MenuList({
         role="menu"
         aria-label={label}
         {...{ [ROOT_ATTRIBUTE]: rootId }}
-        className={styles.menu}
+        className={clsx(styles.menu, className)}
         style={
           position
             ? { top: position.top, left: position.left }

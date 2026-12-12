@@ -4690,6 +4690,202 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('atalhos do original sem tarefa em foco e no Em breve em lista (E104)', async () => {
+    const profile = createProfile()
+    const backup = new BackupBuilder()
+      .setting('language', 'pt-BR')
+      .project('p104', 'Projeto E104')
+      .task('a104', 'Primeira E104', { project_id: 'p104', due_date: todayInAppZone() })
+      .task('b104', 'Última E104', { project_id: 'p104' })
+      .project('tree104', 'Árvore E104')
+      .task('parent104', 'Pai E104', { project_id: 'tree104' })
+      .task('child104', 'Filha E104', { project_id: 'tree104', parent_id: 'parent104', due_date: todayInAppZone() })
+      .project('long104', 'Longo E104')
+    for (let i = 1; i <= 201; i += 1) {
+      backup.task(`fim104-${i}`, `Linha ${i}`, {
+        project_id: 'long104',
+        due_date: i === 201 ? todayInAppZone() : null
+      })
+    }
+    const file = path.join(profile, 'atalhos.json')
+    writeFileSync(file, backup.toJSON(), 'utf8')
+    runBackupImport(profile, file)
+    const handle = await launchApp(profile, { env: { READO_LANGUAGE: '' } })
+    try {
+      const { page, app } = handle
+      const sidebar = page.getByRole('complementary')
+      const main = page.getByRole('main')
+      const clipboard = () => app.evaluate(({ clipboard }) => clipboard.readText())
+      const copy = async (target: string): Promise<void> => {
+        await page.keyboard.press('Control+Shift+c')
+        await expect.poll(clipboard).toBe(`reado://${target}`)
+      }
+      const comments = async (name: string): Promise<void> => {
+        await page.keyboard.press('c')
+        const dialog = page.getByRole('dialog', { name: `Comentários de ${name}` })
+        await expect(dialog).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeHidden()
+      }
+
+      await sidebar.getByRole('button', { name: /^Projeto E104/ }).click()
+      await comments('Projeto E104')
+      await main.getByRole('button', { name: 'Ações do projeto' }).click()
+      await expect(page.getByRole('menuitem', { name: /Copiar link para o projeto/ })).toContainText('⇧ Ctrl C')
+      await expect(page.getByRole('menuitem', { name: /Comentários/ })).toHaveAccessibleName('Comentários C')
+      await page.keyboard.press('Escape')
+      await copy('project/p104')
+      await expectToast(page, 'Link copiado')
+      await sidebar.getByRole('button', { name: /^Entrada/ }).click()
+      await comments('Entrada')
+      await sidebar.getByRole('button', { name: /^Hoje/ }).click()
+      await page.keyboard.press('c')
+      await copy('today')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+
+      const menu = await openTaskMenu(page, 'Primeira E104')
+      await menu.getByRole('menuitem', { name: 'Ir para projeto' }).click()
+      const rows = main.locator('[data-row-focus]')
+      await expect(rows).toHaveCount(2)
+      await expect(rows.first()).toBeFocused()
+      await page.keyboard.press('Control+End')
+      await expect(rows.last()).toBeFocused()
+      await page.keyboard.press('Control+Home')
+      await expect(rows.first()).toBeFocused()
+      await copy('task/a104')
+
+      // A focused task must not dispatch the view shortcuts on other layouts.
+      for (const layout of ['Painel', 'Tabela', 'Calendário'] as const) {
+        await setLayout(page, layout)
+        const target = layout === 'Painel'
+          ? main.getByRole('article', { name: 'Primeira E104' })
+          : main.getByRole('button', { name: /Primeira E104/ }).first()
+        await target.focus()
+        await expect(target).toBeFocused()
+        await page.keyboard.press('Control+Shift+c')
+        await page.keyboard.press('c')
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+        expect(await clipboard()).toBe('reado://task/a104')
+      }
+
+      await sidebar.getByRole('button', { name: /^Em breve/ }).click()
+      const strip = main.getByRole('group', { name: 'Dias da semana' })
+      const today = strip.locator('[aria-current="date"]')
+      const previous = main.getByRole('button', { name: 'Semana anterior' })
+      await expect(today).toHaveCount(1)
+      const firstWeek = await strip.textContent()
+      await page.keyboard.press('Shift+ArrowRight')
+      await expect(previous).toBeEnabled()
+      await expect(today).toHaveCount(0)
+      const todayGroup = main.locator('[data-group="today"]')
+      await strip.getByRole('button').last().click()
+      await expect(todayGroup).not.toBeInViewport()
+      await page.keyboard.press('t')
+      await expect(todayGroup).toBeInViewport()
+      await expect(today).toHaveCount(1)
+      await page.keyboard.press('Shift+ArrowRight')
+      await expect(previous).toBeEnabled()
+      await page.keyboard.press('Alt+Shift+Y')
+      await expect(previous).toBeDisabled()
+      await page.keyboard.press('Shift+ArrowRight')
+      await expect(previous).toBeEnabled()
+      await page.keyboard.press('Shift+ArrowLeft')
+      await expect(previous).toBeDisabled()
+      await page.keyboard.press('Shift+ArrowLeft')
+      await expect(strip).toHaveText(firstWeek ?? '')
+      await page.keyboard.press('Shift+ArrowRight')
+      await expect(previous).toBeEnabled()
+
+      await page.keyboard.press('g')
+      await page.keyboard.press('a')
+      await expect(main.getByRole('heading', { level: 1 })).toContainText('Relatórios')
+      await copy('activity')
+      await main.getByRole('button', { name: 'Projeto: Todos os projetos' }).click()
+      await page.getByRole('menuitem', { name: 'Projeto E104' }).click()
+      await copy('activity/p104')
+      await main.getByRole('button', { name: 'Projeto: Projeto E104' }).click()
+      await page.getByRole('menuitem', { name: 'Todos os projetos' }).click()
+      await copy('activity')
+      await page.keyboard.press('?')
+      const help = page.getByRole('dialog', { name: 'Atalhos de teclado' })
+      for (const text of ['Imprimir a visão', 'Aumentar zoom', 'Diminuir zoom', 'Tamanho original', 'Manter no topo', 'Ir para Relatórios']) {
+        await expect(help.getByText(text, { exact: true })).toBeVisible()
+      }
+      await page.keyboard.press('Escape')
+
+      // From Reports, this request mounts the project and opens its menu at once.
+      await sidebar.getByRole('button', { name: /^Projeto E104/ }).hover()
+      await sidebar.getByRole('button', { name: 'Mais ações de Projeto E104' }).click()
+      const projectMenu = page.getByRole('menu', { name: 'Ações do projeto' })
+      const beside = projectMenu.getByRole('menuitem', { name: 'Adicionar projeto acima' })
+      await expect(beside).toBeVisible()
+      await main.getByRole('button', { name: 'Ações do projeto' }).click()
+      await expect(projectMenu).toBeHidden()
+      await page.keyboard.press('w')
+      await expect(projectMenu).toBeVisible()
+      await expect(beside).toHaveCount(0)
+      await page.keyboard.press('Escape')
+
+      // The last task is past the first 200 rows, even after the initial slices.
+      const first = main.locator('[data-task-id="fim104-1"] [data-row-focus]')
+      const last = main.locator('[data-task-id="fim104-201"] [data-row-focus]')
+      await sidebar.getByRole('button', { name: /^Longo E104/ }).click()
+      await first.focus()
+      await page.keyboard.press('Control+End')
+      await expect(last).toBeFocused()
+      await expect(last).toBeInViewport()
+      await page.keyboard.press('Control+Home')
+      await expect(first).toBeFocused()
+      await sidebar.getByRole('button', { name: /^Hoje/ }).click()
+      await (await openTaskMenu(page, 'Linha 201')).getByRole('menuitem', { name: 'Ir para projeto' }).click()
+      await expect(last).toBeFocused()
+      await expect(last).toBeInViewport()
+
+      await sidebar.getByRole('button', { name: /^Árvore E104/ }).click()
+      const child = main.locator('[data-task-id="child104"] [data-row-focus]')
+      await main.getByRole('button', { name: 'Recolher subtarefas' }).click()
+      await expect(child).toHaveCount(0)
+      const jumpToChild = async (): Promise<void> => {
+        await sidebar.getByRole('button', { name: /^Hoje/ }).click()
+        await (await openTaskMenu(page, 'Filha E104')).getByRole('menuitem', { name: 'Ir para projeto' }).click()
+        await expect(main.getByRole('heading', { level: 1 })).toContainText('Árvore E104')
+      }
+      await jumpToChild()
+      await expect(child).toBeFocused()
+
+      // Keep the user's filter and discard an unreachable focus request.
+      const display = page.getByRole('button', { name: /^Mostrar(: \d+)?$/ })
+      await display.click()
+      const options = page.getByRole('dialog', { name: 'Opções de visão' })
+      await options.getByLabel('Data').selectOption('none')
+      await expect(child).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await jumpToChild()
+      await expect(child).toHaveCount(0)
+      await display.click()
+      await main.evaluate((root) => {
+        root.addEventListener('focusin', (event) => {
+          if ((event.target as Element).closest('[data-task-id="child104"]')) root.dataset.focusedChild = 'yes'
+        })
+      })
+      await options.getByRole('button', { name: 'Redefinir tudo' }).click()
+      await expect(child).toBeVisible()
+      await expect(main).not.toHaveAttribute('data-focused-child', 'yes')
+      await page.keyboard.press('Escape')
+
+      // A language change remounts the view and must not repeat the last shortcut.
+      await sidebar.getByRole('button', { name: /^Entrada/ }).click()
+      await comments('Entrada')
+      const preferences = await openPreferences(page)
+      await preferences.getByRole('combobox', { name: 'Idioma' }).selectOption('en')
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+      await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible()
+      await expect(page.getByRole('dialog')).toHaveCount(1)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('Em breve como no original: mês, ‹ Hoje › e a faixa da semana, sem a linha de contagem (E59)', async () => {
     const handle = await launchApp()
     try {
@@ -4966,6 +5162,8 @@ test.describe('ReaDo empacotado', () => {
       const menu = page.getByRole('menu', { name: 'ReaDo' })
       const items = await menu.getByRole('menuitem').allTextContents()
       expect(items[0]).toMatch(/^ReaDo · 0\/5 tarefas/)
+      await expect(menu.getByRole('menuitem', { name: /Configurações/ })).toContainText('O depois S')
+      await expect(menu.getByRole('menuitem', { name: /Relatórios/ })).toContainText('G depois A')
       for (const name of ['Configurações', 'Usar tema escuro', 'Paleta de comandos', 'Relatórios', 'Imprimir', 'Novidades']) {
         expect(items.some((item) => item.startsWith(name))).toBe(true)
       }

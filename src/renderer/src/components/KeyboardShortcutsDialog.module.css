@@ -20,9 +20,9 @@ html[data-theme='dark'] .overlay {
   width: min(480px, 100%);
   flex-direction: column;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-elevated);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shortcuts-shadow);
   animation: popIn 140ms ease-out;
 }
 
@@ -31,7 +31,7 @@ html[data-theme='dark'] .overlay {
   flex: none;
   align-items: center;
   gap: 8px;
-  padding: 12px 12px 12px 16px;
+  padding: 8px 8px 8px 16px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -40,7 +40,8 @@ html[data-theme='dark'] .overlay {
   margin: 0;
   color: var(--text);
   font-size: 16px;
-  font-weight: 700;
+  line-height: 23px;
+  font-weight: 600;
 }
 
 .close {
@@ -49,7 +50,7 @@ html[data-theme='dark'] .overlay {
   height: 32px;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
+  border-radius: 6px;
   color: var(--text-muted);
 }
 
@@ -64,7 +65,7 @@ html[data-theme='dark'] .overlay {
   flex: 1;
   flex-direction: column;
   gap: 24px;
-  padding: 0 32px 24px 16px;
+  padding: 0 21px 24px 16px;
   overflow-y: auto;
 }
 
@@ -79,6 +80,7 @@ html[data-theme='dark'] .overlay {
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text);
   font-size: 14px;
+  line-height: 21px;
   font-weight: 700;
 }
 
@@ -97,14 +99,14 @@ html[data-theme='dark'] .overlay {
   flex: 1 1 auto;
   color: var(--text);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 20px;
 }
 
 .keys {
   display: flex;
-  flex: none;
-  flex-wrap: nowrap;
-  white-space: nowrap;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 52%;
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
@@ -112,13 +114,14 @@ html[data-theme='dark'] .overlay {
 
 .keys kbd {
   min-width: 16px;
-  padding: 0 4px;
+  height: 16px;
+  padding: 0 2px;
   border: 0;
-  border-radius: 3px;
-  background: var(--bg-hover);
-  color: var(--text-muted);
+  border-radius: 4px;
+  background: var(--shortcut-key-bg);
+  color: var(--shortcut-key-ink);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 16px;
   text-align: center;
 }

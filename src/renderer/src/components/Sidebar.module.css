@@ -419,6 +419,14 @@
 }
 
 /* The top button, as the original's profile button (plan E66). */
+.profileMenu {
+  width: 293px;
+}
+
+.profileMenu > [role='menuitem']:first-child {
+  height: 45px;
+}
+
 .profileButton {
   display: flex;
   min-width: 0;

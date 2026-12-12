@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Atalhos que faltavam, como no Todoist (E104)
+
+- Sem tarefa em foco, `C` abre os comentários do projeto ou da Entrada e `Ctrl+Shift+C` copia o link da visão. Em Relatórios (`G` depois `A`), o link acompanha o filtro de projeto.
+- No Em breve em lista, `Shift+←` e `Shift+→` mudam a semana. `T` e `Alt+Shift+Y` voltam a Hoje.
+- `Ctrl+Home` e `Ctrl+End` chegam às pontas da lista. **Ir para projeto** leva o foco à tarefa, mesmo depois das primeiras 200 linhas ou sob uma tarefa recolhida.
+- O menu do perfil mostra as teclas de Configurações e Relatórios. A ajuda (`?`) inclui impressão, zoom e **Manter no topo**.
+
 ### Arrastar no quadro como no Todoist (E103)
 
 - O cartão acompanha o ponteiro fora da coluna e o destino fica realçado. As setas movem a coluna pela alça e Enter solta o cartão sem abrir os detalhes.

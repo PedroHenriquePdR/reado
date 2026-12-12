@@ -13,7 +13,8 @@ interface UpcomingWeekBarProps {
   /** First day of the week shown in the strip. */
   weekStart: string
   startOfWeek: 'monday' | 'sunday'
-  onWeek: (weekStart: string) => void
+  /** Previous, today, next. */
+  onWeek: (direction: -1 | 0 | 1) => void
   /** A day chosen in the strip or the month: the list scrolls to it. */
   onDay: (day: string) => void
 }
@@ -36,11 +37,6 @@ export function UpcomingWeekBar({ todayKey, selectedDay, weekStart, startOfWeek,
   const currentWeek = startOfWeekOf(todayKey, startOfWeek)
   const label = `${capitalize(monthTitle.format(start))} ${start.getFullYear()}`
 
-  const pick = (day: string): void => {
-    onWeek(startOfWeekOf(day, startOfWeek))
-    onDay(day)
-  }
-
   return (
     <div className={styles.bar} data-upcoming-bar="">
       <div className={styles.row}>
@@ -62,17 +58,14 @@ export function UpcomingWeekBar({ todayKey, selectedDay, weekStart, startOfWeek,
             disabled={weekStart <= currentWeek}
             aria-label={t('upcoming.previousWeek')}
             title={t('upcoming.previousWeek')}
-            onClick={() => onWeek(formatDateKey(addDays(start, -7)))}
+            onClick={() => onWeek(-1)}
           >
             <ChevronLeft size={16} aria-hidden />
           </button>
           <button
             type="button"
             className={styles.today}
-            onClick={() => {
-              onWeek(currentWeek)
-              onDay(todayKey)
-            }}
+            onClick={() => onWeek(0)}
           >
             {t('dates.today')}
           </button>
@@ -81,7 +74,7 @@ export function UpcomingWeekBar({ todayKey, selectedDay, weekStart, startOfWeek,
             className={styles.navButton}
             aria-label={t('upcoming.nextWeek')}
             title={t('upcoming.nextWeek')}
-            onClick={() => onWeek(formatDateKey(addDays(start, 7)))}
+            onClick={() => onWeek(1)}
           >
             <ChevronRight size={16} aria-hidden />
           </button>
@@ -117,7 +110,7 @@ export function UpcomingWeekBar({ todayKey, selectedDay, weekStart, startOfWeek,
           startOfWeek={startOfWeek}
           onPick={(day) => {
             setMonthOpen(false)
-            pick(day)
+            onDay(day)
           }}
         />
       </Popover>

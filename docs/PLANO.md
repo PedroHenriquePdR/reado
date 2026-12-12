@@ -1044,7 +1044,7 @@ Fonte: Todoist desktop 9.37.0 instalado no Windows (`%LOCALAPPDATA%\Programs\tod
 
 Itens de baixo valor para o uso local, ou que ainda dependem de estudo:
 - **Layout de tabela** (colunas configuráveis com ordem e largura) — o maior dos layouts que faltam; recurso pago no original.
-- **Comentários de projeto** (`c` sem tarefa em foco) — `comments.task_id` é `NOT NULL`, então exige uma tabela nova (por exemplo, `project_comments`) com anexos próprios.
+- **Comentários de projeto** (feito no E71; a tecla `c`, no E104).
 - **Ícones de projeto** — exigiria um catálogo de ícones próprio (os do original não podem ser usados, pela nota legal).
 - **Insights do projeto** (`i`) — o conteúdo da tela não foi estudado.
 - **Tarefa de continuação** (linha especial na descrição que cria uma tarefa ao concluir) — não se sabe se está liberada para todos no original.
@@ -2865,4 +2865,10 @@ v0.4.0 (branch `release/v0.4.0`, um commit por etapa, PR único em rascunho):
   - **Revisão.** Com a sobreposição vazia, a alça ficou em x=607 em vez de 657. Com a rotação na caixa medida, uma seta de A1 apontou para A2. A sobreposição só aparece em cartões e só a parte interna gira. As duas contraprovas passaram nas três repetições, junto com a verificação de um único realce. E34a na parte livre, E34b por teclado, E45 por prioridade e axe nos dois temas verdes. Reconferência sem pendências.
   - **CI de abertura do PR #26.** Na instalação do Electron, três processos iniciaram o download e um encontrou um arquivo já criado antes de rodar os testes. Só o job de Linux precisou da repetição por infraestrutura. Quatro checks verdes no mesmo commit.
   - **Bateria** com 4.080 testes de unidade e banco, 140 de 140 E2E e 2 de 2 de desempenho verdes na tela virtual.
-- [ ] Próximo: E104 (ver PLANO-CONTINUACAO.md).
+- [x] E104, commit `feat: atalhos que faltavam, como no Todoist (E104)`. Item 4, parte 2. Comentários com C, link da visão com Ctrl+Shift+C, Relatórios com G depois A, atalhos da semana do Em breve, Ctrl+Home e Ctrl+End, menu com "Ir para projeto" e cinco entradas de ajuda.
+  - **Sonda e MCP REA.** Dicas da cópia do perfil conferidas sem confirmar ações, saídas apagadas. No ReaDo o menu do perfil passou de 282 para 293 px e os itens de 268 para 279 × 32 px. Menu do projeto com 282 × 527 px e dicas 12/16. Ajuda com 480 × 836 px, título em Noto Sans 16/23, peso 600 no lugar de 700 e topo em y=45 no lugar de 49. Teclas de 18 para 16 px de altura e fonte de 11,5 para 12 px. Sem estouro nas janelas de 680 e 1440 px.
+  - **Prova.** Quatro casos de unidade ausentes em cinco fusos, 20 falhas, depois 75 de 75 verdes no arquivo de comandos. O E2E não abria comentários. Na sequência rápida de Hoje e seta, o evento da rolagem sobrescreveu a nova semana 10 ms depois da seta. A faixa só acompanha mudanças reais de dia. O teste também sai da tela de Hoje e exige que a lista volte.
+  - **Revisão.** Falharam a tarefa 201 nas duas rotas de foco, a subtarefa recolhida, a redefinição de filtro que roubava o foco, a troca de idioma com dois diálogos e o link geral após escolher um projeto em Relatórios. A primeira correção do remonte deixou o menu do projeto fechado ao vir de Relatórios nos dois temas. Com o pedido da barra lateral aceito na montagem, cinco repetições verdes e 23 casos próximos, inclusive axe, passaram.
+  - **Última contraprova.** Depois de fechar pelo botão do cabeçalho, W ainda mostrava a opção lateral "Adicionar projeto acima". A posição agora é descartada. Três de três repetições verdes e revisão sem pendências.
+  - **Bateria** repetida após o ajuste com 4.100 testes de unidade e banco, 141 de 141 E2E e 2 de 2 de desempenho na tela virtual, todos verdes.
+- [ ] Próximo: E105 (ver PLANO-CONTINUACAO.md).

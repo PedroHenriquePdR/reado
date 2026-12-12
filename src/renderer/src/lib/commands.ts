@@ -55,8 +55,8 @@ export const COMMANDS = [
   { id: 'selectAll', scope: 'list', bindings: [{ key: 'a', ctrl: true }], label: 'commands.selectAll', group: 'general' },
   { id: 'previousTask', scope: 'list', bindings: [{ key: 'arrowup', shift: false }, { key: 'k' }], label: 'commands.previousTask', group: 'general' },
   { id: 'nextTask', scope: 'list', bindings: [{ key: 'arrowdown', shift: false }, { key: 'j' }], label: 'commands.nextTask', group: 'general' },
-  { id: 'firstTask', scope: 'list', bindings: [{ key: 'home' }], label: 'commands.firstTask', group: 'general' },
-  { id: 'lastTask', scope: 'list', bindings: [{ key: 'end' }], label: 'commands.lastTask', group: 'general' },
+  { id: 'firstTask', scope: 'list', bindings: [{ key: 'home' }, { key: 'home', ctrl: true }], label: 'commands.firstTask', group: 'general' },
+  { id: 'lastTask', scope: 'list', bindings: [{ key: 'end' }, { key: 'end', ctrl: true }], label: 'commands.lastTask', group: 'general' },
   { id: 'dismiss', scope: 'help', bindings: [{ key: 'escape' }], label: 'commands.dismiss', group: 'general' },
   { id: 'undo', scope: 'global', bindings: [{ key: 'z' }, { key: 'z', ctrl: true }], label: 'commands.undo', group: 'general', palette: true },
   { id: 'redo', scope: 'global', bindings: [{ key: 'z', ctrl: true, shift: true }, { key: 'y', ctrl: true }], label: 'commands.redo', group: 'general', palette: true },
@@ -68,6 +68,12 @@ export const COMMANDS = [
   { id: 'toggleSidebar', scope: 'global', bindings: [{ key: 'm' }], label: 'commands.toggleSidebar', group: 'general', palette: true },
   { id: 'focusSidebar', scope: 'global', bindings: [{ key: 'f6', shift: false }, { key: 'f6', shift: true }], label: 'commands.focusSidebar', group: 'general' },
   { id: 'toggleAll', scope: 'global', bindings: [{ key: '0', ctrl: true, alt: true }], label: 'commands.toggleAll', group: 'general', palette: true },
+  // These accelerators belong to the native menu. The renderer only documents them.
+  { id: 'print', scope: 'help', bindings: [{ key: 'p', ctrl: true }], label: 'commands.print', group: 'general' },
+  { id: 'zoomIn', scope: 'help', bindings: [{ key: '=', ctrl: true }], label: 'commands.zoomIn', group: 'general' },
+  { id: 'zoomOut', scope: 'help', bindings: [{ key: '-', ctrl: true }], label: 'commands.zoomOut', group: 'general' },
+  { id: 'zoomReset', scope: 'help', bindings: [{ key: '0', ctrl: true }], label: 'commands.zoomReset', group: 'general' },
+  { id: 'keepOnTop', scope: 'help', bindings: [{ key: 'f11', ctrl: true }], label: 'commands.keepOnTop', group: 'general' },
   // Quick add (what the field understands)
   { id: 'quickAdd', scope: 'global', bindings: [{ key: 'q' }], label: 'commands.quickAdd', group: 'quickAdd', palette: true },
   { id: 'quickAddProject', scope: 'help', bindings: [{ key: '#' }], label: 'commands.quickAddProject', group: 'quickAdd' },
@@ -94,8 +100,7 @@ export const COMMANDS = [
   { id: 'goProductivity', scope: 'global', bindings: [{ after: 'o', key: 'p' }], label: 'commands.goProductivity', group: 'navigate', palette: true },
   { id: 'preferences', scope: 'global', bindings: [{ after: 'o', key: 's' }, { key: ',', ctrl: true }], label: 'commands.preferences', group: 'navigate', palette: true },
   { id: 'goArchive', scope: 'global', bindings: [], label: 'commands.goArchive', group: 'navigate', palette: true },
-  // Activity (plan E25e): no key in the original; the palette and the project menu.
-  { id: 'goActivity', scope: 'global', bindings: [], label: 'commands.goActivity', group: 'navigate', palette: true },
+  { id: 'goActivity', scope: 'global', bindings: [{ after: 'g', key: 'a' }], label: 'commands.goActivity', group: 'navigate', palette: true },
   // Plan E49c: a CSV as a template; no key in the original.
   { id: 'importTemplateCsv', scope: 'global', bindings: [], label: 'commands.importTemplateCsv', group: 'projects', palette: true },
   // Edit task
@@ -139,6 +144,8 @@ export const COMMANDS = [
   { id: 'indentTask', scope: 'task', bindings: [{ key: ']', ctrl: true }], label: 'commands.indentTask', group: 'subtask', palette: true },
   { id: 'outdentTask', scope: 'task', bindings: [{ key: '[', ctrl: true }], label: 'commands.outdentTask', group: 'subtask', palette: true },
   // Projects
+  { id: 'viewComments', scope: 'view', bindings: [{ key: 'c' }], label: 'commands.viewComments', group: 'projects' },
+  { id: 'copyViewLink', scope: 'view', bindings: [{ key: 'c', ctrl: true, shift: true }], label: 'commands.copyViewLink', group: 'general' },
   { id: 'addProject', scope: 'global', bindings: [{ key: 'p', alt: true }], label: 'commands.addProject', group: 'projects', palette: true },
   { id: 'addSection', scope: 'view', bindings: [{ key: 's' }], label: 'commands.addSection', group: 'projects' },
   { id: 'toggleLayout', scope: 'view', bindings: [{ key: 'v', shift: true }], label: 'commands.toggleLayout', group: 'projects' },
@@ -147,7 +154,7 @@ export const COMMANDS = [
   { id: 'sortName', scope: 'view', bindings: [{ key: 'n' }], label: 'commands.sortName', group: 'projects' },
   { id: 'projectActions', scope: 'view', bindings: [{ key: 'w' }], label: 'commands.projectActions', group: 'projects' },
   // Calendar and Upcoming
-  { id: 'calendarToday', scope: 'view', bindings: [{ key: 't' }], label: 'commands.calendarToday', group: 'calendar' },
+  { id: 'calendarToday', scope: 'view', bindings: [{ key: 't' }, { key: 'y', alt: true, shift: true }], label: 'commands.calendarToday', group: 'calendar' },
   { id: 'calendarNext', scope: 'view', bindings: [{ key: 'arrowright', shift: true }], label: 'commands.calendarNext', group: 'calendar' },
   { id: 'calendarPrev', scope: 'view', bindings: [{ key: 'arrowleft', shift: true }], label: 'commands.calendarPrev', group: 'calendar' }
 ] as const satisfies readonly CommandSpec[]

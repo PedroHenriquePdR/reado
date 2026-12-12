@@ -31,7 +31,11 @@ export function KeyboardShortcutsDialog(): React.JSX.Element | null {
 
   if (!open) return null
 
-  const keyName = (key: string): string => (key === 'Shift' ? '⇧' : key === 'Delete' ? t('commands.keyDelete') : key)
+  const keyName = (key: string): string => {
+    if (key === 'Shift') return '⇧'
+    if (key === 'Delete') return t('commands.keyDelete')
+    return key === '=' ? '+' : key
+  }
   const chips = (keys: string[], then: boolean): React.JSX.Element[] =>
     keys.map((key, index) => (
       <Fragment key={index}>

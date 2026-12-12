@@ -1329,6 +1329,24 @@ sensor recebe Enter. Os dois manipuladores que gravam a mudança seguem iguais.
 
 ### E104 — Atalhos que faltavam (item 4, parte 2)
 
+**Medição e revisão do E104, 12/12.** A cópia do perfil, a sonda e o MCP REA
+confirmaram as dicas do perfil e do projeto. Na ajuda de 480 × 836 px, a 1440 × 900,
+o título do original usa Noto Sans 16/23, peso 600, e as teclas, 12/16. Ajustes de
+dimensão e fonte pela U8, sem trazer ações de conta. A ordem das teclas na dica
+de copiar o link do projeto é ⇧ Ctrl C. Saídas descartadas.
+
+A revisão ampliou o teste para a rolagem até Hoje, o projeto com 201 tarefas,
+a subtarefa recolhida, o filtro que esconde a tarefa, a troca de idioma e o
+projeto selecionado em Relatórios. Os erros reproduzidos exigiram alcançar a
+página pedida, abrir os pais sem retirar filtros, descartar pedidos sem destino
+e manter o projeto do relatório na visão ativa, sem criar um passo no histórico.
+O primeiro bloqueio de atalhos repetidos impediu o menu de um projeto aberto
+pela barra lateral a partir de Relatórios nos dois temas. O pedido com a
+posição do menu precisa ser atendido já na montagem da visão.
+Quando o botão do cabeçalho fechava esse menu, a posição lateral continuava
+ativa e W mostrava "Adicionar projeto acima". O fechamento agora limpa também a
+posição. O teste cobre a alternância.
+
 **Objetivo:** as teclas do original que o ReaDo não tem, com destino que já
 existe:
 - `c` sem tarefa em foco abre os comentários do projeto ou da Entrada, as únicas
@@ -1354,9 +1372,9 @@ notificações e o menu do usuário (`docs/ESTUDO-TODOIST.md:449`).
 `UpcomingWeekBar.tsx`, `Sidebar.tsx:962-988`, `KeyboardShortcutsDialog.tsx:83-93`,
 `TaskMenu.tsx:160-165`, os catálogos, `docs/PLANO.md` e `e2e/app.spec.ts`.
 
-- [ ] **Passo 1: medir no original** (só abrir): as dicas do menu do perfil e do
+- [x] **Passo 1: medir no original** (só abrir): as dicas do menu do perfil e do
   projeto. No fim, a Limpeza do README.
-- [ ] **Passo 2: unidade, VERMELHO primeiro.** Em `commands.test.ts`, 4 casos:
+- [x] **Passo 2: unidade, VERMELHO primeiro.** Em `commands.test.ts`, 4 casos:
   - `viewComments` e `copyViewLink` existem no escopo `view`;
   - `goActivity` tem `g a`;
   - `firstTask` e `lastTask` aceitam `Ctrl+Home` e `Ctrl+End`;
@@ -1364,13 +1382,13 @@ notificações e o menu do usuário (`docs/ESTUDO-TODOIST.md:449`).
 
   O detector de conflitos não acusa nada: a mesma tecla em escopos diferentes é
   permitida, como o `d`.
-- [ ] **Passo 3: E2E novo, VERMELHO primeiro.** O teste
+- [x] **Passo 3: E2E novo, VERMELHO primeiro.** O teste
   `'atalhos do original sem tarefa em foco e no Em breve em lista (E104)'`:
   1. `c` na visão de um projeto abre os comentários do projeto;
   2. `c` no Hoje não abre diálogo nenhum;
   3. `Shift+→` no Em breve em lista muda a semana mostrada;
   4. `t` volta.
-- [ ] **Passo 4: implementação.**
+- [x] **Passo 4: implementação.**
   - `viewComments` entra em `ListRequest` e é atendido no efeito de
     `MainView.tsx:724-750`, com a condição do balão.
   - `calendarToday`, `calendarNext` e `calendarPrev` também, só no Em breve com o
@@ -1385,7 +1403,7 @@ notificações e o menu do usuário (`docs/ESTUDO-TODOIST.md:449`).
   - Em "Ir para projeto", limpe o pedido de foco quando o projeto não abrir em
     Lista (`appStore.ts:398-411`).
   - No backlog do PLANO (`:1047`), "(feito no E71; a tecla `c`, no E104)".
-- [ ] **Passo 5: verde e suíte inteira.** Esperado: 4.080 + 4 × 5 = **4.100** e
+- [x] **Passo 5: verde e suíte inteira.** Esperado: 4.080 + 4 × 5 = **4.100** e
   **141 E2E**. Depois, **commit**. No CHANGELOG, "### Atalhos que faltavam, como no
   Todoist (E104)".
 
@@ -1726,11 +1744,11 @@ atalhos de 26 px (medição do E101). Avaliar o uso de `quickAddBar` no
   - [x] "Mostrar mais", um alvo por coluna e sobreposição com `BoardCardView`
   - [x] Verificação: E34a, E34b e axe do quadro; bateria 4.080 / 140 / 2
   - [x] Commit, CHANGELOG e Progresso
-- [ ] **E104: atalhos**
-  - [ ] Medição das dicas
-  - [ ] Vermelho da unidade (4 casos) e do E2E
-  - [ ] Verificação: bateria 4.100 / 141 / 2
-  - [ ] Commit, CHANGELOG e Progresso
+- [x] **E104: atalhos**
+  - [x] Medição das dicas
+  - [x] Vermelho da unidade (4 casos) e do E2E
+  - [x] Verificação: bateria 4.100 / 141 / 2
+  - [x] Commit, CHANGELOG e Progresso
 - [ ] **E105: menus de contexto**
   - [ ] Medição dos 3 menus; saídas apagadas
   - [ ] Vermelho do E2E da tabela

@@ -88,6 +88,37 @@ describe('registro de comandos (E15c)', () => {
     expect(matchCommand(press('t'), 'task')).toBe('scheduleTask')
   })
 
+  it('c e Ctrl+Shift+C distinguem a visão da tarefa em foco (E104)', () => {
+    expect(matchCommand(press('c'), 'view')).toBe('viewComments')
+    expect(matchCommand(press('C', { ctrl: true, shift: true }), 'view')).toBe('copyViewLink')
+    expect(matchCommand(press('c'), 'task')).toBe('commentTask')
+    expect(matchCommand(press('C', { ctrl: true, shift: true }), 'task')).toBe('copyTaskLink')
+  })
+
+  it('g a abre Relatórios sem acionar a adição de tarefa (E104)', () => {
+    const keys = new KeySequence()
+    expect(keys.match(press('g'), 'global')).toBe('pending')
+    expect(keys.match(press('a'), 'global')).toBe('goActivity')
+    expect(keys.match(press('a'), 'global')).toBe('addTaskBottom')
+  })
+
+  it('Ctrl+Home e Ctrl+End chegam às pontas da lista (E104)', () => {
+    expect(matchCommand(press('Home', { ctrl: true }), 'list')).toBe('firstTask')
+    expect(matchCommand(press('End', { ctrl: true }), 'list')).toBe('lastTask')
+    expect(matchCommand(press('Home'), 'list')).toBe('firstTask')
+    expect(matchCommand(press('End'), 'list')).toBe('lastTask')
+  })
+
+  it('Alt+Shift+Y volta a hoje e as cinco teclas do menu nativo ficam só na ajuda (E104)', () => {
+    expect(matchCommand(press('Y', { alt: true, shift: true }), 'view')).toBe('calendarToday')
+    for (const [id, key] of [['print', 'p'], ['zoomIn', '='], ['zoomOut', '-'], ['zoomReset', '0'], ['keepOnTop', 'f11']]) {
+      expect(COMMANDS.find((command) => command.id === id)).toMatchObject({
+        scope: 'help', group: 'general', bindings: [{ key, ctrl: true }]
+      })
+      expect(matchCommand(press(key, { ctrl: true }), 'global')).toBeNull()
+    }
+  })
+
   it('sequências g e o, com tempo-limite (E41c)', () => {
     const keys = new KeySequence(() => now)
     let now = 0
