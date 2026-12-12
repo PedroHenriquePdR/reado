@@ -37,7 +37,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.19.0 | Espelhamento contínuo 3 | ✅ Publicada em 08/12/2026 |
 | v0.20.0 | Espelhamento medido | ✅ Publicada em 08/12/2026 |
 | v0.21.0 | Espelhamento medido 2 | ✅ Publicada em 09/12/2026 |
-| v0.22.0 | Espelhamento medido 3 | 🚧 Em andamento |
+| v0.22.0 | Calendário em semana | 🚧 Em andamento |
 
 ## M1 — Fundação ✅
 
@@ -387,9 +387,11 @@ Pronta para publicar na branch `release/v0.22.0`, autorizada pelo mantenedor. Se
 
 - [x] Testes da cadeia de migrações com limite explícito (E98)
 - [x] Calendário em semana com horas (E99)
+- [x] Testes de interface independentes da data (E100)
+- [x] Arrastar tarefa com hora na semana (E100b)
 - [ ] Release: screenshots, notas, tag e publicação
 
-Próximas (autorizadas, uma versão por item): Personalizar a Adição rápida; fuso horário; rodada de comportamento; falha intermitente do teste de etiqueta.
+Próximas (autorizadas): v0.23.0, com a Adição rápida e o fuso; v0.24.0, com o quadro, os atalhos, os menus e o teste de etiqueta (C3).
 
 ## v0.21.0 — Espelhamento medido 2 ✅
 

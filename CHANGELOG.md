@@ -4,7 +4,7 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
-## [0.22.0] — 2026-12-09
+## [0.22.0] — 2026-12-11
 
 ### Calendário em semana com horas, como no Todoist (E99)
 

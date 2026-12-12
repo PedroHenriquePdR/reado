@@ -23,7 +23,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
-| v0.22.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar o calendário em semana (O dia todo, horas, mudar a duração pela borda) | — |
+| v0.22.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar o calendário em semana (O dia todo, horas, mudar a duração pela borda) e arrastar uma tarefa com hora para outro dia na semana | — |
 | v0.21.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar o quadro, a busca, o seletor de data e os comentários | — |
 | v0.20.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar Em breve (mês, semana), Filtros e Etiquetas e as Configurações ("Avançado" com as opções do ReaDo) | — |
 | v0.19.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar a linha de tarefa, o "+" da adição rápida, o clique direito num projeto, a opção "Botões extras do ReaDo" e o painel da tarefa | — |
