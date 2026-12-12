@@ -1483,13 +1483,27 @@ nova janela") só muda se a medição mostrar.
 
 ### E106 — O teste da etiqueta espera a reordenação (item 5)
 
+**Execução do E106, 12/12.** O teste original passou 20 de 20 vezes
+com os 12 núcleos ocupados. A causa da intermitência do E98 continua
+hipótese. Com o arrasto sobre a própria alça, o anúncio confirmou a soltura
+na mesma etiqueta. Desfazer reverteu a mudança de nome e a verificação do
+chip falhou. Com a espera, a mesma mutação falhou antes do clique.
+
+A comparação direta entre coordenadas tinha um falso positivo. Ocultar a
+segunda etiqueta depois de Desfazer fez o teste passar porque `y` devolve
+infinito para um elemento sem caixa. A versão final só compara posições
+finitas. A etiqueta oculta falhou na segunda espera e o arrasto para a
+própria alça falhou na primeira com diferença de −32 px. As duas mutações
+foram retiradas.
+O teste final passou 10 de 10 sem carga e 20 de 20 com carga.
+
 **Objetivo:** "editar e reordenar etiqueta vinculada e desfazer mantém o vínculo"
 (`e2e/app.spec.ts:1664`) espera a nova ordem antes de "Desfazer". Se o arrasto
 falhar, o teste acusa o arrasto, e não o vínculo.
 
 **Arquivos:** `e2e/app.spec.ts`, `CHANGELOG.md` e `docs/PLANO.md`.
 
-- [ ] **Passo 0: reproduzir sob carga,** porque a fila pediu a causa. Ocupe os
+- [x] **Passo 0: reproduzir sob carga,** porque a fila pediu a causa. Ocupe os
   núcleos por até 10 min:
   ```bash
   for i in $(seq "$(nproc)"); do timeout 600 sh -c 'while :; do :; done' & done
@@ -1497,7 +1511,7 @@ falhar, o teste acusa o arrasto, e não o vínculo.
   e rode o teste de hoje com `--repeat-each=20`. Se falhar, guarde o trace
   (`test-results/`) e confirme nele a causa. Se não falhar, registre no Progresso que
   a causa continua hipótese e siga.
-- [ ] **Passo 1: VERMELHO por mutação.** Use temporariamente a própria alça como
+- [x] **Passo 1: VERMELHO por mutação.** Use temporariamente a própria alça como
   alvo, para o arrasto não reordenar nada:
   ```ts
   const grip = page.getByRole('button', { name: 'Reordenar etiqueta' }).first()
@@ -1506,7 +1520,7 @@ falhar, o teste acusa o arrasto, e não o vínculo.
   O teste de hoje falha no `chip('etiqueta-vinculo-2')`, o sintoma de
   `docs/PLANO.md:2812`. Não use o texto da etiqueta como alvo: o título da visão
   aberta tem o mesmo texto, e o modo estrito derruba o teste por outro motivo.
-- [ ] **Passo 2: implementação,** com os localizadores presos à barra lateral:
+- [x] **Passo 2: implementação,** com os localizadores presos à barra lateral:
   ```ts
   const sidebar = page.getByRole('complementary')
   const renamed = sidebar.getByText('etiqueta-vinculo-2', { exact: true })
@@ -1520,9 +1534,9 @@ falhar, o teste acusa o arrasto, e não o vínculo.
   ```
   Com a mutação do passo 1 ainda no lugar, o teste agora falha no primeiro
   `expect.poll`, com o diagnóstico certo. Depois, desfaça a mutação.
-- [ ] **Passo 3: verde,** 10 de 10 sem carga e 20 de 20 com a carga do passo 0:
+- [x] **Passo 3: verde,** 10 de 10 sem carga e 20 de 20 com a carga do passo 0:
   `npx playwright test -g "editar e reordenar etiqueta vinculada" --repeat-each=10`.
-- [ ] **Passo 4: suíte inteira.** Esperado: 4.100 e **142 E2E**. Depois,
+- [x] **Passo 4: suíte inteira.** Esperado: 4.100 e **142 E2E**. Depois,
   **commit**. No CHANGELOG, "### Teste de etiqueta mais estável (E106)".
 - **Parada:** se o teste voltar a falhar depois disso, copie o trace antes da
   próxima execução, porque `test-results/` é recriada a cada uma, e relate. A
@@ -1779,12 +1793,12 @@ atalhos de 26 px (medição do E101). Avaliar o uso de `quickAddBar` no
   - [x] Implementação e redes do rótulo
   - [x] Verificação: bateria 4.100 / 142 / 2
   - [x] Commit, CHANGELOG e Progresso
-- [ ] **E106: teste da etiqueta**
-  - [ ] Reprodução sob carga, com o resultado registrado
-  - [ ] Vermelho por mutação, com o sintoma registrado
-  - [ ] Esperas da ordem; 10 de 10 sem carga e 20 de 20 com carga
-  - [ ] Verificação: bateria 4.100 / 142 / 2
-  - [ ] Commit, CHANGELOG e Progresso
+- [x] **E106: teste da etiqueta**
+  - [x] Reprodução sob carga, com o resultado registrado
+  - [x] Vermelho por mutação, com o sintoma registrado
+  - [x] Esperas da ordem; 10 de 10 sem carga e 20 de 20 com carga
+  - [x] Verificação: bateria 4.100 / 142 / 2
+  - [x] Commit, CHANGELOG e Progresso
 - [ ] **E107: código sem uso**
   - [ ] Lista do Apêndice A reconferida
   - [ ] Arquivos, classes e chaves removidos

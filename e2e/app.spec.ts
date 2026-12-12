@@ -1856,12 +1856,19 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('button', { name: 'Refazer' }).click()
       await expect(chip('etiqueta-vinculo-2')).toBeVisible()
 
-      await dragTo(
-        page,
-        page.getByRole('button', { name: 'Reordenar etiqueta' }).first(),
-        page.getByText('etiqueta-outra', { exact: true })
-      )
+      const sidebar = page.getByRole('complementary')
+      const renamed = sidebar.getByText('etiqueta-vinculo-2', { exact: true })
+      const other = sidebar.getByText('etiqueta-outra', { exact: true })
+      await dragTo(page, sidebar.getByRole('button', { name: 'Reordenar etiqueta' }).first(), other)
+      // A hidden label has no position (y returns Infinity); neither order is valid then.
+      const relativeY = async (): Promise<number> => {
+        const [a, b] = await Promise.all([y(renamed), y(other)])
+        return Number.isFinite(a) && Number.isFinite(b) ? a - b : Number.NaN
+      }
+      // Wait for the reorder: undoing too early reverts the rename instead (E98 flake).
+      await expect.poll(relativeY).toBeGreaterThan(0)
       await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
+      await expect.poll(relativeY).toBeLessThan(0)
       await expect(chip('etiqueta-vinculo-2')).toBeVisible()
       await expect(page.getByText('Tarefa vinculada E2E', { exact: true })).toBeVisible()
     } finally {

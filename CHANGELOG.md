@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Teste de etiqueta mais estável (E106)
+
+- O teste espera a troca de posição na barra lateral antes de desfazer e confere o retorno das duas etiquetas à ordem anterior.
+
 ### Menus de contexto das tarefas como no Todoist (E105)
 
 - Na Tabela, abra o menu da tarefa com clique direito, `Shift+F10` ou a tecla Menu. Esc devolve o foco à linha.
