@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.23.0] — 2026-12-12
+
 ### Fuso horário nas Configurações (E102)
 
 - Em **Geral → Data & Hora**, confira o fuso e o deslocamento do sistema. A linha é somente leitura. As datas e os lembretes continuam seguindo o relógio do sistema.
