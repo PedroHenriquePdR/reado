@@ -45,3 +45,17 @@ export function localTimeZone(): string {
     return 'UTC'
   }
 }
+
+/** UTC offset at this instant, including daylight saving and half-hour zones. */
+export function timeZoneOffset(timeZone: string, at: Date): string {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' }).formatToParts(at)
+  const offset = parts.find((part) => part.type === 'timeZoneName')?.value.replace(/^GMT/, '')
+  return offset ? offset.replace('-', '−') : '+00:00'
+}
+
+/** Compact GMT offset as measured in Settings, with the city from the IANA id. */
+export function timeZoneLabel(timeZone: string, at: Date): string {
+  const compact = timeZoneOffset(timeZone, at).replace(':', '').replace('−', '-')
+  const city = timeZone.slice(timeZone.lastIndexOf('/') + 1).replaceAll('_', ' ')
+  return `(GMT${compact}) ${city}`
+}

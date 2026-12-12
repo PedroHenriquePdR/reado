@@ -347,10 +347,13 @@ html[data-theme='dark'] .overlay {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 10px;
+  min-height: 32px;
+  padding: 5px 10px;
   border-radius: 6px;
   color: var(--text);
   font-size: 14px;
+  line-height: 21px;
+  letter-spacing: -0.15px;
   text-align: left;
 }
 
@@ -370,12 +373,15 @@ html[data-theme='dark'] .overlay {
 }
 
 .pane .header {
-  padding: 16px 20px;
+  height: 48px;
+  flex: none;
+  padding: 0 20px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .paneTitle {
   margin: 0;
+  line-height: 23px;
   color: var(--text);
   font-size: 16px;
   font-weight: 700;
@@ -726,4 +732,193 @@ html[data-theme='dark'] .overlay {
 
 .paneBody .groupTitle {
   font-weight: 600;
+}
+
+/* The reference uses 300px lists with a one-pixel gap and 32px rows (E101). */
+.quickSettings {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding-top: 4px;
+  font-size: 14px;
+  line-height: 21px;
+  letter-spacing: -0.15px;
+}
+
+.quickSettings p, .quickList h4 {
+  margin: 0;
+}
+
+.quickList {
+  width: min(300px, 100%);
+}
+
+.quickList h4 {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.quickList ul {
+  display: grid;
+  min-height: 34px;
+  margin: 0;
+  padding: 0;
+  gap: 1px;
+  list-style: none;
+  border: 1px solid var(--quick-add-divider);
+  border-radius: 6px;
+  background: var(--quick-add-divider);
+}
+
+.quickList ul:empty {
+  background: var(--bg-sidebar);
+}
+
+.quickRow {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-surface);
+}
+
+.quickRow:first-child {
+  border-top-left-radius: 5px;
+  border-top-right-radius: 5px;
+}
+
+.quickRow:last-child {
+  border-bottom-left-radius: 5px;
+  border-bottom-right-radius: 5px;
+}
+
+.quickGrip {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.quickGrip svg {
+  color: var(--text-muted);
+  stroke-width: 1.5;
+}
+
+.quickGrip svg:first-child {
+  padding: 3px;
+}
+
+.quickGrip svg:last-child {
+  margin-left: auto;
+}
+
+.quickRow button {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.quickRow button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.quickRow button:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.quickRow:hover, .quickRow:focus-within {
+  background: var(--bg-sidebar);
+}
+
+.quickList [data-over] {
+  background: var(--accent-soft);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.quickRow[data-dragging] {
+  position: relative;
+  z-index: 1;
+  border-radius: 6px;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+/* General settings, measured again on the installed original (E102). */
+.paneBody[data-preferences-section='general'] {
+  padding-top: 16px;
+  padding-right: 30px;
+}
+
+.paneBody[data-preferences-section='general'] .row:has(> select) {
+  margin-bottom: 16px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 21px;
+  letter-spacing: -0.15px;
+}
+
+.paneBody[data-preferences-section='general'] .row:first-child {
+  margin-bottom: 24px;
+}
+
+.paneBody[data-preferences-section='general'] .row:has(+ .dataHint) {
+  margin-bottom: 4px;
+}
+
+.paneBody[data-preferences-section='general'] .row:has(> select) .select {
+  width: min(400px, 100%);
+  padding: 0 28px 0 10px;
+  border-radius: 6px;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 42%, var(--text-muted) 42% 64%, transparent 64%),
+    linear-gradient(-45deg, transparent 42%, var(--text-muted) 42% 64%, transparent 64%);
+  background-position: right 15px center, right 11px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  line-height: 21px;
+  letter-spacing: inherit;
+}
+
+.paneBody[data-preferences-section='general'] .dataHint {
+  margin-bottom: 16px;
+}
+
+/* Keep the read-only hint alongside the field, and wrap it in narrow windows. */
+.paneBody[data-preferences-section='general'] .row:has(> select:disabled) {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.paneBody[data-preferences-section='general'] .row:has(> select:disabled) .rowLabel {
+  flex-basis: 100%;
+}
+
+.paneBody[data-preferences-section='general'] .select:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  color: var(--text);
+}
+
+.paneBody[data-preferences-section='general'] .rowHint {
+  font-size: 12px;
+}
+
+.paneBody[data-preferences-section='general'] .groupTitle {
+  margin: 16px 0;
+  padding-top: 16px;
+  line-height: 23px;
 }

@@ -361,7 +361,8 @@ export const ptBR = {
       priority: 'Prioridade',
       reminders: 'Lembretes',
       labels: 'Etiquetas',
-      deadline: 'Prazo'
+      deadline: 'Prazo',
+      customize: 'Personalizar'
     },
     attachments: 'Anexos da nova tarefa',
     description: 'Descrição',
@@ -1328,11 +1329,22 @@ export const ptBR = {
       desktop: 'Desktop',
       theme: 'Tema',
       sidebar: 'Barra lateral',
+      quickAdd: 'Adição rápida',
       productivity: 'Produtividade',
       reminders: 'Lembretes',
       notifications: 'Notificações',
       backups: 'Backups',
       updates: 'Atualizações'
+    },
+    quickAdd: {
+      bar: 'Barra',
+      more: 'Mais ações',
+      hint: 'Escolha as ações da barra. Arraste para mudar a ordem ou use os botões.',
+      toBar: 'Mover para a barra – {action}',
+      toMore: 'Mover para mais ações – {action}',
+      up: 'Subir – {action}',
+      down: 'Descer – {action}',
+      pinned: 'Projeto permanece na barra.'
     },
     general: {
       sidebarNamePlaceholder: 'ReaDo',
@@ -1343,6 +1355,8 @@ export const ptBR = {
       languageSystem: 'Seguir o sistema',
       startPage: 'Página inicial',
       dateTime: 'Data & Hora',
+      timeZone: 'Fuso horário',
+      timeZoneHint: 'Segue o fuso do sistema',
       dateFormat: 'Formato da data',
       nextWeek: 'Próxima semana',
       nextWeekHint: 'Dia para onde vão as tarefas ao usar "Próxima semana".',

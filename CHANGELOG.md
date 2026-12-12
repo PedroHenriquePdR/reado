@@ -4,6 +4,18 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.23.0] — 2026-12-12
+
+### Fuso horário nas Configurações (E102)
+
+- Em **Geral → Data & Hora**, confira o fuso e o deslocamento do sistema. A linha é somente leitura. As datas e os lembretes continuam seguindo o relógio do sistema.
+
+### Personalizar a Adição rápida, como no Todoist (E101)
+
+- Digite um título no diálogo aberto com Q para ver a barra de ações. A data reconhecida e o botão para desfazer ficam juntos.
+- Em **+ → Personalizar**, escolha quais ações aparecem na barra e mude a ordem por arrasto ou teclado. Projeto permanece na barra. O menu mantém todas as ações.
+- A escolha acompanha o backup. A interface usa a mesma ordem de fontes do original, com Noto Sans no Linux quando disponível.
+
 ## [0.22.0] — 2026-12-11
 
 ### Calendário em semana com horas, como no Todoist (E99)

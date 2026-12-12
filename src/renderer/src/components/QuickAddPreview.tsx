@@ -14,6 +14,9 @@ interface QuickAddPreviewProps {
   parsed: ParsedQuickAdd
   /** Where the task goes: the project typed, or the default of the view. */
   project: Pick<Project, 'name'> | undefined
+  /** The dialog's project shortcut already displays the destination. */
+  showProject?: boolean
+  showDate?: boolean
   now: Date
   timeFormat: '12' | '24'
   /** Spacing of the place it is shown in. */
@@ -30,6 +33,8 @@ interface QuickAddPreviewProps {
 export function QuickAddPreview({
   parsed,
   project,
+  showProject = true,
+  showDate = true,
   now,
   timeFormat,
   className,
@@ -40,7 +45,7 @@ export function QuickAddPreview({
   return (
     <div className={clsx(styles.preview, className)} aria-live="polite">
       {/* As the original: where the task goes comes first, the Inbox by default. */}
-      {project ? (
+      {!showProject ? null : project ? (
         <span className={styles.chip}>
           <Hash size={12} aria-hidden="true" />
           {project.name}
@@ -56,7 +61,7 @@ export function QuickAddPreview({
           {t('sidebar.inbox')}
         </span>
       )}
-      {due ? (
+      {showDate && due ? (
         onKeepDateInTitle ? (
           <button
             type="button"

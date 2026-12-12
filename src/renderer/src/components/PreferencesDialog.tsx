@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import {
   Activity,
   AlarmClock,
@@ -17,7 +17,10 @@ import {
   Settings,
   TrendingUp
 } from 'lucide-react'
+import { localTimeZone, timeZoneLabel, timeZoneOffset } from '@shared/date'
 import { SIDEBAR_VIEWS } from '@shared/types'
+import { QUICK_ADD_ACTIONS } from '@shared/quick-add-actions'
+import { QuickAddBarSettings } from './QuickAddActions'
 import { describeTodoistSummary, type TodoistImportSummary } from '@shared/todoist-import'
 import type { AppSettings, UpdateStatus } from '@shared/types'
 import { acceleratorKeys } from '../lib/accelerator'
@@ -34,7 +37,7 @@ import { RELATIVE_REMINDER_MINUTES } from '@shared/reminders'
 import { formatRelativeReminder } from '../lib/reminders'
 
 type PreferencesSection =
-  'general' | 'desktop' | 'theme' | 'sidebar' | 'productivity' | 'reminders' | 'notifications' | 'backups' | 'updates'
+  'general' | 'desktop' | 'theme' | 'sidebar' | 'quickAdd' | 'productivity' | 'reminders' | 'notifications' | 'backups' | 'updates'
 
 /** The original's sections, in its order; keywords make the search find a setting. */
 const PREFERENCES_SECTIONS: Array<{
@@ -48,6 +51,7 @@ const PREFERENCES_SECTIONS: Array<{
     keywords: [
       'preferences.general.language',
       'preferences.general.startPage',
+      'preferences.general.timeZone',
       'preferences.general.dateFormat',
       'preferences.general.nextWeek',
       'preferences.general.weekend',
@@ -66,6 +70,11 @@ const PREFERENCES_SECTIONS: Array<{
     id: 'sidebar',
     icon: <PanelLeft size={16} aria-hidden />,
     keywords: ['preferences.sidebar.counts']
+  },
+  {
+    id: 'quickAdd',
+    icon: <PlusCircle size={16} aria-hidden />,
+    keywords: ['quickAdd.action.customize', 'preferences.quickAdd.bar', ...QUICK_ADD_ACTIONS.map((id) => `quickAdd.action.${id}`)]
   },
   {
     id: 'productivity',
@@ -104,6 +113,29 @@ const SIDEBAR_ICONS: Record<(typeof SIDEBAR_VIEWS)[number], React.ReactNode> = {
   upcoming: <CalendarRange size={16} aria-hidden />,
   filtersLabels: <LayoutGrid size={16} aria-hidden />,
   reports: <Activity size={16} aria-hidden />
+}
+
+/** The system owns the time zone. No setting is persisted (plan E102). */
+function SystemTimeZone(): React.JSX.Element {
+  const t = useT()
+  const id = useId()
+  const zone = localTimeZone()
+  const now = new Date()
+  return (
+    <div className={styles.row}>
+      <label htmlFor={id} className={styles.rowLabel}>{t('preferences.general.timeZone')}</label>
+      <select
+        id={id}
+        className={styles.select}
+        disabled
+        aria-describedby={`${id}-hint`}
+        title={`${zone} (UTC${timeZoneOffset(zone, now)})`}
+      >
+        <option>{timeZoneLabel(zone, now)}</option>
+      </select>
+      <small className={styles.rowHint} id={`${id}-hint`}>{t('preferences.general.timeZoneHint')}</small>
+    </div>
+  )
 }
 
 export function PreferencesDialog(): React.JSX.Element | null {
@@ -413,6 +445,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     </select>
                   </label>
                   <h4 className={styles.groupTitle}>{t('preferences.general.dateTime')}</h4>
+                  <SystemTimeZone />
                   <label className={styles.row}>
                     <span className={styles.rowLabel}>{t('preferencesDialog.timeFormat')}</span>
                     <select
@@ -651,6 +684,9 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     ))}
                   </ul>
                 </>
+              ) : null}
+              {section === 'quickAdd' ? (
+                <QuickAddBarSettings bar={draft.quickAddBar} onChange={(quickAddBar) => patch({ quickAddBar })} />
               ) : null}
               {section === 'productivity' ? (
                 <>

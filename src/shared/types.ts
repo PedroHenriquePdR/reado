@@ -2,6 +2,7 @@ import type { VacationPeriod, Weekday } from './goals'
 import type { ViewOptionsMap } from './view-options'
 import type { Language, LanguageSetting } from './i18n'
 import type { RecurrenceMode } from './recurrence'
+import { DEFAULT_QUICK_ADD_BAR, type QuickAddAction } from './quick-add-actions'
 
 export type Priority = 1 | 2 | 3 | 4
 
@@ -237,6 +238,8 @@ export interface AppSettings {
   sidebarFiltersLabels: boolean
   /** Undo/redo, select and "Adicionar tarefa" in the view's top bar and "Adiar" on overdue: ReaDo's own, off as the original (plan E89). */
   extraControls: boolean
+  /** Ordered shortcuts in the quick add dialog (E101). Portable with the backup. */
+  quickAddBar: QuickAddAction[]
   /** A sound when a task is completed (plan E50e; the original's "Efeitos sonoros"). */
   completedSound: boolean
   /** The name on the sidebar's top button, as the original's profile (E66); '' = "ReaDo". */
@@ -292,6 +295,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   sidebarCounts: true,
   sidebarFiltersLabels: false,
   extraControls: false,
+  quickAddBar: [...DEFAULT_QUICK_ADD_BAR],
   completedSound: true,
   sidebarName: '',
   quickAddShortcut: 'Control+Space',

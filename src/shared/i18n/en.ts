@@ -360,7 +360,8 @@ export const en: Catalog = {
       priority: 'Priority',
       reminders: 'Reminders',
       labels: 'Labels',
-      deadline: 'Deadline'
+      deadline: 'Deadline',
+      customize: 'Customize'
     },
     attachments: 'Attachments of the new task',
     description: 'Description',
@@ -1326,11 +1327,22 @@ export const en: Catalog = {
       desktop: 'Desktop',
       theme: 'Theme',
       sidebar: 'Sidebar',
+      quickAdd: 'Quick Add',
       productivity: 'Productivity',
       reminders: 'Reminders',
       notifications: 'Notifications',
       backups: 'Backups',
       updates: 'Updates'
+    },
+    quickAdd: {
+      bar: 'Bar',
+      more: 'More actions',
+      hint: 'Choose the actions on the bar. Drag to reorder or use the buttons.',
+      toBar: 'Move to bar – {action}',
+      toMore: 'Move to more actions – {action}',
+      up: 'Move up – {action}',
+      down: 'Move down – {action}',
+      pinned: 'Project stays on the bar.'
     },
     general: {
       sidebarNamePlaceholder: 'ReaDo',
@@ -1341,6 +1353,8 @@ export const en: Catalog = {
       languageSystem: 'Follow the system',
       startPage: 'Home view',
       dateTime: 'Date and time',
+      timeZone: 'Time zone',
+      timeZoneHint: 'Follows the system time zone',
       dateFormat: 'Date format',
       nextWeek: 'Next week',
       nextWeekHint: 'The day tasks move to with "Next week".',

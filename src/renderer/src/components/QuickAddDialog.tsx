@@ -1,9 +1,12 @@
 import { tokenRanges } from '@shared/quick-add-highlight'
 import { LIMITS } from '@shared/limits'
 import { LimitCounter } from './LimitCounter'
-import { useEffect, useState, useMemo, useRef } from 'react'
-import { ArrowUp, AtSign, Bell, CalendarDays, Flag, Hash, Paperclip, Plus, Target, Text, X } from 'lucide-react'
+import { useEffect, useState, useMemo, useRef, useId } from 'react'
+import { ArrowUp, Inbox, Paperclip, Plus, Text, X } from 'lucide-react'
+import { QUICK_ADD_ACTIONS, type QuickAddAction } from '@shared/quick-add-actions'
+import { QUICK_ADD_ICONS } from './QuickAddActions'
 import { useT } from '../lib/useT'
+import { dueTone, formatDue } from '../lib/format'
 import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
 import { useQuickAdd } from '../lib/useQuickAdd'
@@ -26,10 +29,13 @@ export function QuickAddDialog(): React.JSX.Element {
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const now = useClock()
   const createTaskFromParsed = useTaskCreation()
+  const [confirmDiscard, setConfirmDiscard] = useState<'close' | 'customize' | null>(null)
   const inputRef = useAutoFocus<HTMLInputElement>()
 
   const quickAdd = useQuickAdd(defaults)
-  const { value, parsed, project } = quickAdd
+  const { value, parsed } = quickAdd
+  // A typed, not-yet-created project takes precedence over the current view.
+  const project = parsed.projectName && !parsed.projectId ? undefined : quickAdd.project
   const picker = useTriggerPicker(quickAdd, inputRef, defaults.projectId ?? null)
   const createMany = useTasksCreation()
   const paste = usePasteLines(quickAdd, (parsedList) => {
@@ -38,7 +44,7 @@ export function QuickAddDialog(): React.JSX.Element {
     })
   })
   const [busy, setBusy] = useState(false)
-  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const openPreferences = useAppStore((state) => state.openPreferences)
   const t = useT()
 
   const submit = async (): Promise<void> => {
@@ -49,16 +55,21 @@ export function QuickAddDialog(): React.JSX.Element {
     if (task) closeQuickAdd()
   }
 
-  // As the original: closing with text asks before throwing it away.
-  const requestClose = (): void => {
-    if (value.trim() || quickAdd.description) setConfirmDiscard(true)
+  // Both routes out of the dialog protect the current draft.
+  const leave = (destination: 'close' | 'customize'): void => {
+    if (destination === 'customize') openPreferences('quickAdd')
     else closeQuickAdd()
   }
+  const requestLeave = (destination: 'close' | 'customize'): void => {
+    if (value.trim() || quickAdd.description || defaults.attachments?.length) setConfirmDiscard(destination)
+    else leave(destination)
+  }
+  const requestClose = (): void => requestLeave('close')
 
   const controls = (
     <span className={styles.controls}>
       <button type="button" className={styles.close} onClick={requestClose} aria-label={t('common.cancel')}>
-        <X size={18} aria-hidden />
+        <X size={24} strokeWidth={1.5} aria-hidden />
       </button>
       <button
         type="submit"
@@ -67,14 +78,15 @@ export function QuickAddDialog(): React.JSX.Element {
         aria-label={t('mainView.addTask')}
         title={t('mainView.addTask')}
       >
-        <ArrowUp size={18} aria-hidden />
+        <ArrowUp size={24} aria-hidden />
       </button>
     </span>
   )
 
   const plusRef = useRef<HTMLButtonElement>(null)
   const [plusOpen, setPlusOpen] = useState(false)
-  const [dateOpen, setDateOpen] = useState(false)
+  const dateRef = useRef<HTMLButtonElement>(null)
+  const [dateOpen, setDateOpen] = useState<'menu' | 'bar' | null>(null)
   const settings = useAppStore((state) => state.settings)
   const openQuickAdd = useAppStore((state) => state.openQuickAdd)
   const notify = useAppStore((state) => state.notify)
@@ -104,24 +116,102 @@ export function QuickAddDialog(): React.JSX.Element {
     if (result.data.length === 0) return
     openQuickAdd({ ...defaults, attachments: [...(defaults.attachments ?? []), ...result.data] })
   }
+  const handlers: Record<QuickAddAction, () => void> = {
+    project: () => insert('#'),
+    date: () => setDateOpen('menu'),
+    attachment: () => void attach(),
+    priority: () => insert('!!'),
+    reminders: () => insert('!'),
+    labels: () => insert('@'),
+    deadline: () => insert('{}', 1)
+  }
+  const hints: Partial<Record<QuickAddAction, string>> = { priority: '!!', reminders: '!', labels: '@', deadline: '{' }
+  const action = (id: QuickAddAction) => {
+    const Icon = QUICK_ADD_ICONS[id]
+    return { id, label: t(`quickAdd.action.${id}`), icon: <Icon size={20} aria-hidden />, hint: hints[id], onSelect: handlers[id] }
+  }
   const plusItems = [
     {
       id: 'description',
       label: t('quickAdd.action.description'),
       hint: '↓',
-      icon: <Text size={14} />,
+      icon: <Text size={20} aria-hidden />,
       onSelect: () => {
         if (quickAdd.description === null) quickAdd.setDescription('')
       }
     },
-    { id: 'project', label: t('quickAdd.action.project'), icon: <Hash size={14} />, onSelect: () => insert('#') },
-    { id: 'date', label: t('quickAdd.action.date'), icon: <CalendarDays size={14} />, onSelect: () => setDateOpen(true) },
-    { id: 'attachment', label: t('quickAdd.action.attachment'), icon: <Paperclip size={14} />, onSelect: () => void attach() },
-    { id: 'priority', label: t('quickAdd.action.priority'), hint: '!!', icon: <Flag size={14} />, onSelect: () => insert('!!') },
-    { id: 'reminders', label: t('quickAdd.action.reminders'), hint: '!', icon: <Bell size={14} />, onSelect: () => insert('!') },
-    { id: 'labels', label: t('quickAdd.action.labels'), hint: '@', icon: <AtSign size={14} />, onSelect: () => insert('@') },
-    { id: 'deadline', label: t('quickAdd.action.deadline'), hint: '{', icon: <Target size={14} />, onSelect: () => insert('{}', 1) }
+    ...QUICK_ADD_ACTIONS.map(action),
+    { id: 'customize-separator', separator: true },
+    { id: 'customize', label: t('quickAdd.action.customize'), onSelect: () => requestLeave('customize') }
   ]
+
+  const expanded = Boolean(value.trim())
+  const plus = (
+    <button
+      ref={plusRef}
+      type="button"
+      className={styles.plusButton}
+      onClick={() => setPlusOpen((open) => !open)}
+      aria-label={t('quickAdd.actions')}
+      title={t('quickAdd.actions')}
+      aria-haspopup="menu"
+      aria-expanded={plusOpen}
+    >
+      <Plus size={16} aria-hidden />
+    </button>
+  )
+  const destination = project?.name ?? (parsed.projectName
+    ? t('quickAdd.preview.newProject', { name: parsed.projectName })
+    : t('sidebar.inbox'))
+  const keepDateInTitle = (): void => {
+    quickAdd.keepDatesInTitle()
+    inputRef.current?.focus()
+  }
+  const shortcutId = useId()
+  const due = { ...parsed, isCompleted: false }
+  const date = formatDue(due, now, timeFormat)
+  const shortcuts = settings.quickAddBar.length > 0 ? (
+    <div className={styles.shortcuts} role="group" aria-label={t('preferences.quickAdd.bar')}>
+      {settings.quickAddBar.map((id) => {
+        const item = action(id)
+        const Icon = id === 'project' && !project && !parsed.projectName ? Inbox : QUICK_ADD_ICONS[id]
+        const value = id === 'project' ? destination : id === 'date' ? date : null
+        const keep = id === 'date' && date ? t('quickAdd.preview.keepDate', { value: date }) : null
+        const descriptionId = `${shortcutId}-${id}`
+        // Project and Date have a fixed action name and a changing value. The icon
+        // button spans the value as well, which is announced as its description.
+        return (
+          <span key={id} className={styles.shortcut}>
+            <span className={styles.shortcutItem} data-tone={keep ? dueTone(due, now) : undefined}>
+              <button
+                type="button"
+                ref={id === 'date' ? dateRef : undefined}
+                onClick={id === 'date' ? () => setDateOpen('bar') : item.onSelect}
+                aria-label={item.label}
+                aria-describedby={value ? descriptionId : undefined}
+                title={item.label}
+              >
+                <Icon size={16} aria-hidden />
+                {value ? null : <span>{item.label}</span>}
+              </button>
+              {value ? <span id={descriptionId}>{value}</span> : null}
+            </span>
+            {keep ? (
+              <button
+                type="button"
+                className={styles.undoDate}
+                onClick={keepDateInTitle}
+                aria-label={keep}
+                title={keep}
+              >
+                <X size={16} aria-hidden />
+              </button>
+            ) : null}
+          </span>
+        )
+      })}
+    </div>
+  ) : null
 
   const mirrorRef = useRef<HTMLDivElement>(null)
   const highlighted = useMemo(() => {
@@ -151,20 +241,8 @@ export function QuickAddDialog(): React.JSX.Element {
           void submit()
         }}
       >
-        <div className={styles.inputRow}>
-          {/* As the original (plan E85): the "+" opens the task's actions. */}
-          <button
-            ref={plusRef}
-            type="button"
-            className={styles.plusButton}
-            onClick={() => setPlusOpen((open) => !open)}
-            aria-label={t('quickAdd.actions')}
-            title={t('quickAdd.actions')}
-            aria-haspopup="menu"
-            aria-expanded={plusOpen}
-          >
-            <Plus size={18} aria-hidden />
-          </button>
+        <div className={styles.inputRow} data-expanded={expanded || undefined}>
+          {expanded ? null : plus}
           {/* The recognized parts highlighted behind the text, as the original (plan E82). */}
           <div className={styles.inputWrap}>
           <div ref={mirrorRef} className={styles.inputMirror} aria-hidden>
@@ -193,26 +271,27 @@ export function QuickAddDialog(): React.JSX.Element {
           />
           </div>
           <LimitCounter length={value.length} limit={LIMITS.taskContent} />
-          {value.trim() ? null : controls}
+          {expanded ? null : controls}
         </div>
         {picker.list}
         <Menu
           open={plusOpen}
+          placement="bottom-start"
           onClose={() => setPlusOpen(false)}
           anchorRef={plusRef}
           label={t('quickAdd.actions')}
           items={plusItems}
         />
         <DueDatePicker
-          open={dateOpen}
-          onClose={() => setDateOpen(false)}
-          anchorRef={plusRef}
+          open={dateOpen !== null}
+          onClose={() => setDateOpen(null)}
+          anchorRef={dateOpen === 'bar' ? dateRef : plusRef}
           due={{ dueDate: null, dueDatetime: null, dueString: null }}
           now={now}
           startOfWeek={settings.startOfWeek}
           timeFormat={settings.timeFormat}
           onApply={(change) => {
-            setDateOpen(false)
+            setDateOpen(null)
             const text = dueChangeText(change, settings.dateFormat)
             if (text) insert(text)
           }}
@@ -230,33 +309,39 @@ export function QuickAddDialog(): React.JSX.Element {
           </ul>
         ) : null}
 
-        {value.trim() ? (
-          // As the original: the recognized parts as chips, then × and ↑.
+        {expanded ? (
           <div className={styles.chipsRow}>
-            <QuickAddPreview
-              parsed={parsed}
-              project={project}
-              now={now}
-              timeFormat={timeFormat}
-              className={styles.preview}
-              onKeepDateInTitle={quickAdd.keepDatesInTitle}
-            />
+            <div className={styles.actionsAndPreview}>
+              {plus}
+              {shortcuts}
+              <QuickAddPreview
+                parsed={parsed}
+                project={project}
+                showProject={!settings.quickAddBar.includes('project')}
+                showDate={!settings.quickAddBar.includes('date')}
+                now={now}
+                timeFormat={timeFormat}
+                className={styles.preview}
+                onKeepDateInTitle={keepDateInTitle}
+              />
+            </div>
             {controls}
           </div>
         ) : null}
       </form>
     </Dialog>
     <ConfirmDialog
-      open={confirmDiscard}
+      open={confirmDiscard !== null}
       title={t('quickAddText.discardTitle')}
       description={t('quickAddText.discardDescription')}
       confirmLabel={t('quickAddText.discard')}
       danger
-      onCancel={() => setConfirmDiscard(false)}
-      onConfirm={() => {
-        setConfirmDiscard(false)
-        closeQuickAdd()
+      onCancel={() => {
+        setConfirmDiscard(null)
+        // The underlying dialog is still inert until the top layer unmounts.
+        window.requestAnimationFrame(() => inputRef.current?.focus())
       }}
+      onConfirm={() => leave(confirmDiscard ?? 'close')}
     />
     </>
   )

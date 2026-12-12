@@ -345,6 +345,10 @@ fila para E101 a E106, o U7 para E107, M1, M2 e D1, e o C7 para o E100b.
   - apagar o código morto listado no Apêndice A (E107);
   - mover o histórico do PLANO para `docs/historico/`, sem apagar nada, no fim
     (D1).
+- **U8 — Fidelidade visual (12/12/2026).** O mantenedor reforçou que a
+  interface, inclusive a fonte, deve seguir o original. Usar o MCP REA nas
+  inspeções do original e conferir o resultado na tela virtual. Continuam
+  valendo as restrições de leitura, privacidade e escopo da Fila proposta.
 - **Anteriores, em vigor:** a seção "Regras do mantenedor"; as decisões 1 a 25 do
   `docs/PLANO.md`; a ordem da fila (2, 3, 4, 5).
 
@@ -860,8 +864,8 @@ do E99 antes de a v0.22.0 sair (C7).
 
 ### R22 — Publicação da v0.22.0 (autorizada)
 
-- [ ] **Passo 0 (portão):** U3, "Vale a autorização já dada".
-- [ ] **Passo 1: data (C9).**
+- [x] **Passo 0 (portão):** U3, "Vale a autorização já dada".
+- [x] **Passo 1: data (C9).**
   - No `CHANGELOG.md`, `## [0.22.0] — 2026-12-09` passa a ter a data de hoje no
     fuso de São Paulo (AAAA-MM-DD).
   - No `docs/MILESTONES.md`:
@@ -875,7 +879,7 @@ do E99 antes de a v0.22.0 sair (C7).
   - Na matriz manual, a linha da v0.22.0 ganha "arrastar uma tarefa com hora para
     outro dia na semana".
   - Commit `chore: data de publicação da v0.22.0`.
-- [ ] **Passo 2: enviar e esperar o CI.**
+- [x] **Passo 2: enviar e esperar o CI.**
   - Faça a conferência de privacidade (Restrições globais) e
     `git push origin release/v0.22.0`.
   - Inclua o E100 e o E100b no corpo do PR:
@@ -890,16 +894,16 @@ do E99 antes de a v0.22.0 sair (C7).
       intermitentes: `gh run rerun <id> --failed` uma vez;
     - outra falha, ou a segunda tentativa também falhou: PARE, diagnostique e relate
       ao mantenedor com a correção proposta.
-- [ ] **Passo 3: mesclar.**
+- [x] **Passo 3: mesclar.**
   `gh pr merge 24 --merge --match-head-commit "$(git rev-parse HEAD)"`.
-- [ ] **Passo 4: tag.**
+- [x] **Passo 4: tag.**
   - `git status --short` vazio: com o plano modificado, o git recusa a troca
     ("Your local changes to the following files would be overwritten by checkout").
     Por isso as caixas do R22 são marcadas só depois deste passo;
   - `git fetch origin && git switch main && git pull --ff-only`;
   - `git log -1 --format=%s` deve começar com "Merge pull request #24";
   - `git tag -a v0.22.0 -m "ReaDo v0.22.0" && git push origin v0.22.0`.
-- [ ] **Passo 5: esperar o Build da tag (C10).** Consulte a cada 60 s, em chamadas
+- [x] **Passo 5: esperar o Build da tag (C10).** Consulte a cada 60 s, em chamadas
   de menos de 9 min:
   ```bash
   gh run list --workflow build.yml --branch v0.22.0 --limit 1 --json databaseId,status,conclusion --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion)"'
@@ -908,13 +912,13 @@ do E99 antes de a v0.22.0 sair (C7).
   - **Falha no macOS por binding opcional não baixado**
     (`docs/DESENVOLVIMENTO.md:128-129`): `gh run rerun <id> --failed` uma vez.
   - **Outra falha:** PARE e relate.
-- [ ] **Passo 6: publicar.**
+- [x] **Passo 6: publicar.**
   - `scripts/publish-release.sh 0.22.0 --dry-run` lista os 11 arquivos e o
     SHA256SUMS;
   - `scripts/publish-release.sh 0.22.0`, em segundo plano. A penúltima linha traz
     `draft=false pre=false assets=12`, e a última, "Copiado para
     docs/SHA256SUMS-v0.22.0.txt…".
-- [ ] **Passo 7: conferir.**
+- [x] **Passo 7: conferir.**
   - `D=$(mktemp -d) && gh release download v0.22.0 -D "$D" && (cd "$D" && sha256sum -c SHA256SUMS-v0.22.0.txt)`
     dá 11 linhas `OK`;
   - `cmp "$D/SHA256SUMS-v0.22.0.txt" docs/SHA256SUMS-v0.22.0.txt` não imprime nada;
@@ -930,7 +934,7 @@ do E99 antes de a v0.22.0 sair (C7).
 Sem commit nosso. Depois do R22, porque a `main` já tem as correções do E42e e do
 E59, que derrubariam esses PRs.
 
-- [ ] **Passo 1: #12 (actions/setup-node 6→7).**
+- [x] **Passo 1: #12 (actions/setup-node 6→7).**
   - Anote o `headRefOid` atual (`gh pr view 12 --json headRefOid --jq .headRefOid`;
     em 11/12 era `556967a74a6b60fc94f851c3e824d92bcc45f4db`).
   - `gh pr comment 12 --body "@dependabot rebase"` e espere, por até 15 min, o
@@ -947,7 +951,7 @@ E59, que derrubariam esses PRs.
     - CI ou Build vermelho por outro motivo: não mescle e relate;
     - Build da `main` vermelho por causa do setup-node: não reverta por conta
       própria. PARE e relate antes de abrir a v0.23.0.
-- [ ] **Passo 2: #13 (@babel/parser 7→8), C11.**
+- [x] **Passo 2: #13 (@babel/parser 7→8), C11.**
   - `gh pr close 13`, e `gh pr view 13 --json state` deve dar `CLOSED`.
   - Não comente `@dependabot ignore`: a regra permanente é decisão do mantenedor.
 - Se o #12 ou o #13 já não estiver aberto (o Dependabot roda às segundas, 08:00, e
@@ -955,7 +959,7 @@ E59, que derrubariam esses PRs.
 
 ### M2 — Apagar branches e pacotes antigos (autorizado, U7)
 
-- [ ] **Passo 1: as 16 branches do GitHub,** de `release/v0.6.0` a
+- [x] **Passo 1: as 16 branches do GitHub,** de `release/v0.6.0` a
   `release/v0.21.0`. A `release/v0.22.0` fica.
   ```bash
   git fetch origin --prune
@@ -969,7 +973,7 @@ E59, que derrubariam esses PRs.
     porque a referência local some: confira antes com
     `git ls-remote --heads origin 'release/*'`.
   - Verificação: esse `ls-remote` mostra só a `release/v0.22.0` e as novas.
-- [ ] **Passo 2: os pacotes locais,** só os arquivos das versões 0.5.0 a 0.20.0:
+- [x] **Passo 2: os pacotes locais,** só os arquivos das versões 0.5.0 a 0.20.0:
   ```bash
   ls -1 release/ | grep -E '^ReaDo-0\.(5|6|7|8|9|1[0-9]|20)\.0[-.]'
   ```
@@ -999,7 +1003,7 @@ E59, que derrubariam esses PRs.
 **Interfaces:** consome `openPreferences`, `appendToken` e `dueChangeText`; produz
 os nomes do E101 na tabela.
 
-- [ ] **Passo 0: abrir a release.**
+- [x] **Passo 0: abrir a release.**
   - `git fetch origin && git switch main && git pull --ff-only` (com o M1, a `main`
     já tem o #12);
   - `git switch -c release/v0.23.0`;
@@ -1016,7 +1020,7 @@ os nomes do E101 na tabela.
   - a conferência de privacidade, `git push -u origin release/v0.23.0` e
     `gh pr create --base main --head release/v0.23.0 --title "Release v0.23.0" --body-file <arquivo>`.
     O corpo lista o E101 e o E102 e termina com a linha de atribuição.
-- [ ] **Passo 1: medir no original** (só leitura). Nada de arrastar, ligar ou
+- [x] **Passo 1: medir no original** (só leitura). Nada de arrastar, ligar ou
   desligar opções, nem confirmar. Passo com espaço ou colchete vai entre aspas
   simples (`'click:Adição rápida'`).
   - **a. Diálogo Q vazio:** `wait1500 q wait1500 labels dump:[role="dialog"] Escape`.
@@ -1037,7 +1041,52 @@ os nomes do E101 na tabela.
   - **Parada** (vale para a, b e c): se um deles não for possível, PARE e pergunte.
     Se o d não achar a lista, vale o padrão do C4. Se a medição contrariar o C4, siga
     a medição e registre.
-- [ ] **Passo 2: unidade, VERMELHO primeiro.** Em
+
+**Medição do E101 (12/12, C4).** Em 1440 × 900, o original mostrou o Q vazio
+com 580 × 66, o "+" de 28 × 28 (ícone de 16), campo a 16/23 e dois controles
+de 32. Com um título, 580 × 97, o "+" e os atalhos na linha abaixo do campo,
+na mesma altura dos controles. Atalhos com altura 26, raio 8, ícones de 16,
+texto 13/20 e 6 de cada lado. A linha tinha destino de 81 e data de 62 mais
+22 para desfazer. Antes, o ReaDo media 580 × 64 e 580 × 108, com o "+" ao lado
+do título nos dois casos e só a prévia na segunda linha.
+
+- **Tipografia e data.** O Chromium do original usou Noto Sans a 16/23
+  no título e 13/20 nos atalhos, com espaçamento de −0,15 px nestes.
+  Na Entrada, o texto "Hoje" ocupa o lugar de "Data", com a cor da data
+  e o × de 22 × 26 à direita. A fonte dos itens das listas é 14/21,
+  também com −0,15 px. O E101 adota a ordem de fontes da plataforma
+  conferida pelo protocolo do Chromium, sem trazer arquivos de fonte.
+- **Menu.** Largura 282 e linhas de 32 nos dois apps. No original os atalhos
+  continuam no menu. Descrição, as sete ações locais e Personalizar no fim
+  resultam em nove itens no ReaDo, antes oito.
+- **Configurações.** Seção após Barra lateral. Duas listas de 300, separadas
+  por 16, com linhas de 298 × 32, intervalo de 1, botões e ícones de 24,
+  texto 14/21, títulos em negrito. Há arrasto e botões para mover, sem
+  restaurar padrão. Projeto fica na barra e pode mudar de posição. A ação
+  de remover estava desabilitada. A leitura de uma barra gravada sem Projeto
+  ou vazia mantém os dados, conforme a interface fixada.
+- **Padrão.** O MCP REA identificou 66 scripts do pacote web conferidos em
+  memória. Na ordem de fábrica, os ids locais visíveis são `project`, `date`,
+  `priority`, `attachment`. Na tela observada só os dois primeiros estavam na
+  barra entre os locais. Pelo C4 vale o padrão de fábrica. O E2E usa Lembretes
+  (gatilho `!`) e digita um título antes de verificar os botões, pois o Q
+  vazio é compacto. A barra no editor das listas vai para a Fila proposta.
+- **ReaDo depois.** Q vazio em (430, 117) com 580 × 66 e preenchido com
+  580 × 97. Campo de 546 × 23, destino em (480, 168) com 81 × 26, data em
+  (567, 168) com 62 × 26 e botão de desfazer de 22 × 26. Menu com 282 e
+  itens de 268 × 32. Fonte efetiva Noto Sans, com a mesma ordem de fontes
+  do original. Em Configurações, título em (426, 77) a 16/23 e peso 600,
+  dica em (426, 129) e lista em (426, 195) com linhas de 298 × 32. As
+  medidas coincidiram com o original. Também houve conferência no tema
+  escuro e com as sete ações em janela de 480 px, sem rolagem horizontal.
+- **Teclado.** Subir e Descer reordenam os itens da Barra. Mais ações
+  sempre segue a ordem do catálogo, conforme a interface fixada, e tem
+  o botão para mover cada item para a Barra. Durante o arrasto, uma camada
+  temporária deixa Esc chegar ao sensor sem fechar as Configurações.
+- **Privacidade.** Sem confirmar ações, mudar preferências ou arrastar no
+  original. Cópias, fotos e dumps apagados após a leitura.
+
+- [x] **Passo 2: unidade, VERMELHO primeiro.** Em
   `src/shared/quick-add-actions.test.ts`, 5 casos:
   ```ts
   it('mantém a ordem válida', …)          // ['date', 'project'] → ['date', 'project']
@@ -1050,7 +1099,7 @@ os nomes do E101 na tabela.
     hoje, sem barra: `normalizeQuickAddBar` devolve `[]` e `moreQuickAddActions`
     devolve `[...QUICK_ADD_ACTIONS]`. `npx vitest run src/shared/quick-add-actions.test.ts`
     deve falhar em 4 dos 5 casos (a barra vazia passa por coincidência).
-- [ ] **Passo 3: setting.** Siga o caminho do `extraControls`:
+- [x] **Passo 3: setting.** Siga o caminho do `extraControls`:
   - em `types.ts`: o campo e o padrão;
   - em `settings.ts`: `const quickAddBar = parseValue<unknown>(map.get('quickAddBar') ?? 'null', null)`
     e, no retorno, `quickAddBar: normalizeQuickAddBar(quickAddBar)`. A chave ausente é
@@ -1063,7 +1112,7 @@ os nomes do E101 na tabela.
     banco sem a chave dá o padrão;
   - em `backup.db.test.ts`, 1 caso: um backup com `quickAddBar` restaura a escolha,
     e um sem a chave dá o padrão.
-- [ ] **Passo 4: interface.**
+- [x] **Passo 4: interface.**
   - **Lista única:** o `plusItems` passa a ser montado a partir de
     `QUICK_ADD_ACTIONS`, e a barra e o menu o usam.
   - **Barra:** botões na ordem de `settings.quickAddBar`, com o nome acessível
@@ -1079,7 +1128,7 @@ os nomes do E101 na tabela.
     arrastar, acrescente o arrasto com o dnd-kit, sem tirar os botões. Inclua
     "Restaurar padrão", se o original tiver.
   - Corrija a nota do E50 (`docs/PLANO.md:1875`): a seção é local, não "da nuvem".
-- [ ] **Passo 5: E2E novo.** O teste
+- [x] **Passo 5: E2E novo.** O teste
   `'adição rápida personalizada: mover uma ação para a barra e vê-la no Q (E101)'`:
   1. `openPreferences(page, 'Adição rápida')`, mover "Prioridade" para a barra e
      fechar. Se "Prioridade" já estiver no padrão medido, use a primeira ação de
@@ -1089,7 +1138,7 @@ os nomes do E101 na tabela.
   4. limpar o campo e clicar em "Personalizar", no "+": abre a seção;
   5. `Escape`.
   - **Por que discrimina:** antes do E101 não existem a seção nem o botão.
-- [ ] **Passo 6: redes que mudam.**
+- [x] **Passo 6: redes que mudam.**
   - **E85** (`e2e/app.spec.ts:5174-5176`): a lista passa de 8 para 9 itens,
     `[/^Descrição/, 'Projeto', 'Data', 'Anexo', /^Prioridade/, /^Lembretes/, /^Etiquetas/, /^Prazo/, 'Personalizar']`.
     Se o passo 1b mostrar outra regra, recalcule e registre.
@@ -1101,9 +1150,9 @@ os nomes do E101 na tabela.
     sem migração (`:104`), `quickAddBar` (E101, portável).
   - **Suíte inteira:** trate cada violação do modo estrito, por exemplo dois botões
     "Data", e liste os testes alterados no Progresso.
-- [ ] **Passo 7: suíte inteira.** Esperado: 4.015 + 8 × 5 = **4.055**, **136 E2E**
+- [x] **Passo 7: suíte inteira.** Esperado: 4.015 + 8 × 5 = **4.055**, **136 E2E**
   e desempenho verdes. Se a conta diferir, registre o motivo.
-- [ ] **Passo 8: commit.** No CHANGELOG, em "Não publicado", "### Personalizar a
+- [x] **Passo 8: commit.** No CHANGELOG, em "Não publicado", "### Personalizar a
   Adição rápida, como no Todoist (E101)".
 
 ### E102 — Fuso horário nas Configurações, só leitura (item 3, U1)
@@ -1115,7 +1164,7 @@ fuso do sistema, sem poder trocar.
 `PreferencesDialog.tsx:46-59` e `:415-416`, os catálogos, `e2e/app.spec.ts` e
 `docs/PLANO.md`.
 
-- [ ] **Passo 1: medir no original** (só leitura): Configurações → Geral → "Data &
+- [x] **Passo 1: medir no original** (só leitura): Configurações → Geral → "Data &
   Hora". Registre a posição da linha, o tipo de controle e o **formato** do valor,
   por exemplo "(GMT−03:00) São Paulo" ou "America/Sao_Paulo". Rode a Limpeza do
   README: as fotos e o dump mostram o fuso da conta.
@@ -1127,7 +1176,29 @@ fuso do sistema, sem poder trocar.
     UTC muda com a versão do ICU.
   - **Cidade,** se o formato medido a tiver: o último trecho do nome IANA, com `_`
     trocado por espaço ("Sao Paulo", "Tokyo"), sem tabela de traduções.
-- [ ] **Passo 2: unidade, VERMELHO primeiro.** Em `src/shared/date.test.ts`, 5
+
+**Medição do E102 (12/12, C5 e U8).** O MCP REA e a sonda confirmaram
+um combobox em primeiro lugar em Data & Hora, antes do formato da hora.
+Em 1440 × 900, rótulo a 14/21, peso 700, valor 14/21, peso 400, ambos
+em Noto Sans com espaçamento de −0,15 px. Campo em (426, 370) de 400 × 32,
+raio 6 e borda de 1. Antes do E102, o ReaDo começava pelo formato da hora,
+em (426, 359) com 360 × 32. A comparação inclui o CSS da seção Geral.
+
+- **Formato.** Na lista aberta sem escolher nada, Tóquio aparecia como
+  `(GMT+0900) Tokyo` e Calcutá como `(GMT+0530) Kolkata`. Por isso, o
+  campo usa quatro dígitos sem os dois-pontos e o sinal de menos ASCII.
+  O título do controle preserva o IANA e o deslocamento com dois-pontos
+  e U+2212, por exemplo `Asia/Tokyo (UTC+09:00)`. A cidade vem do último
+  componente IANA, sem copiar a tabela de cidades agrupadas do original.
+- **ReaDo depois.** O controle mediu 400 × 32 em (426, 370), com a fonte
+  e o raio do original. O próximo, Formato da hora, ficou em (426, 445).
+  A dica coube ao lado do fuso e passou para baixo na janela de 680 px,
+  sem rolagem horizontal.
+- **Somente leitura.** Pelo U1, o ReaDo desabilita o seletor e associa
+  a dica à linha. A mudança não grava preferências nem altera o cálculo
+  de datas. Dados das sondas e cópias de perfil apagados após a leitura.
+
+- [x] **Passo 2: unidade, VERMELHO primeiro.** Em `src/shared/date.test.ts`, 5
   casos com o instante e o fuso explícitos:
   - São Paulo em 2026-12-11T12:00Z → −03:00;
   - Asia/Kolkata → +05:30;
@@ -1135,14 +1206,14 @@ fuso do sistema, sem poder trocar.
   - UTC → +00:00.
 
   **Vermelho:** um stub que devolve `''` falha nos 5.
-- [ ] **Passo 3: interface.** Antes do formato da hora, uma linha `styles.row` com:
+- [x] **Passo 3: interface.** Antes do formato da hora, uma linha `styles.row` com:
   - "Fuso horário";
   - `<select className={styles.select} disabled>` com uma única opção,
     `timeZoneLabel(localTimeZone(), new Date())`;
   - a dica, ligada por `aria-describedby`.
 
   `preferences.general.timeZone` entra nas `keywords` da seção `general`.
-- [ ] **Passo 4: E2E novo.** O teste
+- [x] **Passo 4: E2E novo.** O teste
   `'configurações: fuso horário do sistema, só leitura, como no original (E102)'`
   abre o app com `launchApp(undefined, { env: { TZ: 'Asia/Tokyo' } })`, abre
   `openPreferences(page, 'Geral')` e confere que
@@ -1150,9 +1221,9 @@ fuso do sistema, sem poder trocar.
   `Tokyo` e `+09:00`, no formato medido.
   - **Por que discrimina:** antes, a linha não existe; e um valor fixo
     ("America/Sao_Paulo") falharia com Tóquio.
-- [ ] **Passo 5: docs.** No backlog do PLANO (linha 1056), "Fuso fixo efetivo"
+- [x] **Passo 5: docs.** No backlog do PLANO (linha 1056), "Fuso fixo efetivo"
   ganha a nota "(diferente do item 3, feito no E102 como linha só leitura, U1)".
-- [ ] **Passo 6: suíte inteira.** Esperado: **4.080** de unidade (+ 5 × 5),
+- [x] **Passo 6: suíte inteira.** Esperado: **4.080** de unidade (+ 5 × 5),
   **137 E2E** e desempenho verdes. Depois, **commit**. No CHANGELOG, "### Fuso
   horário nas Configurações (E102)".
 
@@ -1518,6 +1589,12 @@ Valores: **alto** é um bug que cria dados errados ou um recurso muito usado;
    - subtarefas recolhidas no backup (A-19);
    - apagar do disco os anexos removidos ao editar um comentário (B-11).
 
+### Adição rápida no editor das listas
+
+O editor de lista do original também mostrou o "+" de 28 px e a barra com
+atalhos de 26 px (medição do E101). Avaliar o uso de `quickAddBar` no
+`TaskComposer` nos seis lugares onde ele aparece. O E101 se limita ao Q (C4).
+
 ### Manutenção (nenhuma exige release própria)
 
 - **Electron 45.7.0 e electron-updater 6.8.12**, com a bateria completa. O 6.8.12
@@ -1593,34 +1670,34 @@ Valores: **alto** é um bug que cria dados errados ou um recurso muito usado;
   - [x] `HourColumn` como alvo, só na grade visível, e o comentário da linha 406
   - [x] Verificação: E43, E12 e axe do calendário verdes; bateria 4.015 / 135 / 2
   - [x] Commit, CHANGELOG, notas e Progresso
-- [ ] **R22: publicação da v0.22.0**
-  - [ ] Data no CHANGELOG e nome no MILESTONES
-  - [ ] 4 checks do PR #24 verdes no SHA final
-  - [ ] Merge, tag e Build da tag com sucesso
-  - [ ] Publicação
-  - [ ] Verificação: `sha256sum -c` 11 de 11 e `cmp` vazio
-- [ ] **M1: Dependabot**
-  - [ ] #12 com rebase, CI e macOS verdes antes do merge; Build da `main` verde
-  - [ ] #13 fechado com `gh pr close 13`
-- [ ] **M2: branches e pacotes antigos**
-  - [ ] 16 branches do GitHub conferidas como mescladas e apagadas
-  - [ ] 32 pacotes (0.5.0 a 0.20.0) listados e apagados
-- [ ] **E101: personalizar a adição rápida**
-  - [ ] `release/v0.23.0` com os checksums da v0.22.0 e PR aberto
-  - [ ] Medição do original registrada; saídas apagadas
-  - [ ] Unidade: vermelho (4 de 5) e verde
-  - [ ] Setting, banco e backup
-  - [ ] Barra, "+" com "Personalizar" e a seção
-  - [ ] E2E novo; E85 com 9 itens; axe; modo estrito
-  - [ ] Verificação: bateria 4.055 / 136 / 2
-  - [ ] Commit, CHANGELOG e Progresso
-- [ ] **E102: fuso só leitura**
-  - [ ] Formato medido; dump apagado
-  - [ ] `timeZoneLabel`: vermelho e verde
-  - [ ] Linha, dica e palavra-chave da busca
-  - [ ] E2E com o app em Tóquio
-  - [ ] Verificação: bateria 4.080 / 137 / 2
-  - [ ] Commit, nota no backlog e Progresso
+- [x] **R22: publicação da v0.22.0**
+  - [x] Data no CHANGELOG e nome no MILESTONES
+  - [x] 4 checks do PR #24 verdes no SHA final
+  - [x] Merge, tag e Build da tag com sucesso
+  - [x] Publicação
+  - [x] Verificação: `sha256sum -c` 11 de 11 e `cmp` vazio
+- [x] **M1: Dependabot**
+  - [x] #12 com rebase, CI e macOS verdes antes do merge; Build da `main` verde
+  - [x] #13 fechado com `gh pr close 13`
+- [x] **M2: branches e pacotes antigos**
+  - [x] 16 branches do GitHub conferidas como mescladas e apagadas
+  - [x] 32 pacotes (0.5.0 a 0.20.0) listados e apagados
+- [x] **E101: personalizar a adição rápida**
+  - [x] `release/v0.23.0` com os checksums da v0.22.0 e PR aberto
+  - [x] Medição do original registrada; saídas apagadas
+  - [x] Unidade: vermelho (4 de 5) e verde
+  - [x] Setting, banco e backup
+  - [x] Barra, "+" com "Personalizar" e a seção
+  - [x] E2E novo; E85 com 9 itens; axe; modo estrito
+  - [x] Verificação: bateria 4.055 / 136 / 2
+  - [x] Commit, CHANGELOG e Progresso
+- [x] **E102: fuso só leitura**
+  - [x] Formato medido; dump apagado
+  - [x] `timeZoneLabel`: vermelho e verde
+  - [x] Linha, dica e palavra-chave da busca
+  - [x] E2E com o app em Tóquio
+  - [x] Verificação: bateria 4.080 / 137 / 2
+  - [x] Commit, nota no backlog e Progresso
 - [ ] **R23: publicação da v0.23.0**
   - [ ] Preparo, CI, merge, tag, Build e publicação
   - [ ] Verificação: 11 de 11 e `cmp` vazio
