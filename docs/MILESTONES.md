@@ -250,7 +250,7 @@ Objetivo: fechar lacunas funcionais em relação ao Todoist e elevar a qualidade
   - diálogo “Atalhos de teclado” aberto por `?`, botão na sidebar e paleta de comandos;
   - grupos Global, Navegação, Histórico e Edição;
   - foco preso no modal, `Esc` fecha e devolve o foco ao elemento anterior;
-  - componentes em `KeyboardShortcutsDialog.tsx`, `shortcuts.ts` e `useFocusTrap.ts`.
+  - componentes em `KeyboardShortcutsDialog.tsx`, `commands.ts` e `useFocusTrap.ts`.
 - [x] Auditoria de acessibilidade: foco, ARIA, contraste e navegação por teclado:
   - tokens `--accent-text`, `--accent-solid` e `--accent-solid-hover` com contraste WCAG AA;
   - textos secundários ajustados para 4,5:1;

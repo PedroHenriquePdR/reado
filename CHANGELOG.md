@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Código sem uso removido (E107)
+
+- Removidos quatro arquivos sem uso, o teste do módulo antigo de configurações, 53 classes de estilo e 26 chaves de tradução.
+
 ### Teste de etiqueta mais estável (E106)
 
 - O teste espera a troca de posição na barra lateral antes de desfazer e confere o retorno das duas etiquetas à ordem anterior.

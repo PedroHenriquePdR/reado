@@ -176,13 +176,10 @@ export const ptBR = {
     completeForever: 'Concluir tarefa recorrente',
     label: 'Ações da tarefa',
     more: 'Mais ações da tarefa',
-    schedule: 'Agendar',
     schedulePick: 'Escolher data…',
     priority: 'Prioridade',
     priorityItem: 'Prioridade {priority}',
     move: 'Mover para…',
-    indent: 'Recuar',
-    outdent: 'Promover',
     duplicate: 'Duplicar',
     copyLink: 'Copiar link para a tarefa',
     copyText: 'Copiar como texto',
@@ -227,7 +224,6 @@ export const ptBR = {
   recurrenceEditor: {
     title: 'Repetir',
     field: 'Repetir',
-    trigger: 'Repetir: {value}',
     none: 'Não repete',
     invalid: 'Recorrência inválida',
     custom: 'Recorrência personalizada',
@@ -430,7 +426,6 @@ export const ptBR = {
     field: 'Prazo',
     none: 'Sem prazo',
     trigger: 'Prazo: {value}',
-    clear: 'Remover prazo',
     badge: 'Prazo: {value}'
   },
   archive: {
@@ -589,7 +584,6 @@ export const ptBR = {
     nextMonth: 'Próximo mês',
     time: 'Hora',
     removeTime: 'Sem hora',
-    clear: 'Remover vencimento'
   },
   menus: {
     newWindow: 'Abrir em nova janela',
@@ -809,8 +803,6 @@ export const ptBR = {
     direction: 'Direção',
     asc: 'Crescente',
     desc: 'Decrescente',
-    reset: 'Restaurar padrão',
-    dragHint: 'Arrastar para reordenar só funciona com ordem manual e o agrupamento padrão.',
     defaultGroup: {
       inbox: 'Nenhum',
       today: 'Atrasadas e Hoje',
@@ -1028,7 +1020,6 @@ export const ptBR = {
     next: 'Próxima tarefa',
     more: 'Mais ações',
     title: 'Detalhes da tarefa',
-    task: 'Tarefa',
     close: 'Fechar detalhes',
     reopen: 'Reabrir tarefa',
     complete: 'Concluir tarefa',
@@ -1042,14 +1033,12 @@ export const ptBR = {
     noSection: 'Sem seção',
     labels: 'Etiquetas',
     removeLabel: 'Remover etiqueta {name}',
-    labelPlaceholder: '+ etiqueta',
     addLabel: 'Adicionar etiqueta',
     subtasks: 'Subtarefas',
     addSubtaskPlaceholder: 'Adicionar subtarefa…',
     addSubtask: 'Adicionar subtarefa',
     comments: 'Comentários',
     loadingComments: 'Carregando comentários…',
-    noComments: 'Nenhum comentário ainda.',
     you: 'Você',
     deleteComment: 'Excluir comentário',
     openAttachment: 'Abrir anexo',
@@ -1057,7 +1046,6 @@ export const ptBR = {
     attachFile: 'Anexar arquivo',
     commentPlaceholder: 'Comentar',
     addComment: 'Adicionar comentário',
-    sendComment: 'Enviar comentário',
     deleteTask: 'Excluir tarefa',
     createdAt: 'Criada em {date}',
     deleteTitle: 'Excluir tarefa?',
@@ -1123,7 +1111,6 @@ export const ptBR = {
     stayInTrayHint: 'O app continua rodando e pode ser aberto pelo ícone da bandeja.',
     openAtLogin: 'Iniciar com o sistema',
     openAtLoginHint: 'Abre o ReaDo junto com o sistema operacional.',
-    theme: 'Tema',
     light: 'Claro',
     dark: 'Escuro',
     notifications: 'Notificações de lembretes',
@@ -1205,13 +1192,6 @@ export const ptBR = {
     discard: 'Descartar',
     placeholder: 'Adicionar tarefa… ex.: Revisar proposta amanhã às 15h @trabalho p1 #Projetos',
     windowPlaceholder: 'Adicionar tarefa… amanhã às 10h @trabalho p1 #Projeto',
-    example1: 'amanhã',
-    example2: 'sexta 15h',
-    example3: 'toda segunda',
-    exampleLabel: '@etiqueta',
-    exampleProject: '#Projeto',
-    enterAdds: 'adicionar',
-    escCloses: 'fechar',
     add: 'Adicionar',
     closeWindow: 'Fechar quick add'
   },
@@ -1376,17 +1356,14 @@ export const ptBR = {
       weekdays: { '1': 'Segunda-feira', '2': 'Terça-feira', '3': 'Quarta-feira', '4': 'Quinta-feira', '5': 'Sexta-feira', '6': 'Sábado', '7': 'Domingo' }
     },
     sidebar: {
-      viewHint: 'Mostrar na barra lateral.',
       show: 'Mostrar na barra lateral',
       filtersLabels: 'Filtros e etiquetas na barra lateral',
       filtersLabelsHint: 'O Todoist mostra filtros e etiquetas só na visão Filtros e Etiquetas e nos Favoritos. Ligue para ter o grupo também na barra lateral.',
       counts: 'Mostrar contador de tarefas',
       example: 'Exemplo:',
       samples: { work: 'Trabalho', home: 'Casa', study: 'Estudos' },
-      countsHint: 'O número de tarefas ao lado de cada visão.'
     },
     productivity: {
-      title: 'Produtividade',
       karma: 'Karma',
       karmaHint: 'Ganhe pontos ao concluir tarefas. Desligado, os pontos e o nível somem da tela.',
       dailyGoal: 'Tarefas diárias',
@@ -1408,9 +1385,6 @@ export const ptBR = {
     autoReminder: 'Lembrete automático',
     autoReminderOff: 'Desligado',
     globalShortcut: 'Atalho global',
-    globalShortcutHint: 'abre o Adicionar tarefa',
-    globalShortcutUnavailable:
-      'Nenhum atalho global disponível: Ctrl+Espaço e Ctrl+Shift+Espaço estão em uso por outro programa',
     logs: 'Registros do app',
     openLogs: 'Abrir pasta',
     logsHint:
@@ -1425,7 +1399,6 @@ export const ptBR = {
     add: 'Adicionar lembrete',
     remove: 'Remover lembrete',
     loading: 'Carregando…',
-    empty: 'Nenhum lembrete',
     fired: 'já passou',
     actions: {
       complete: 'Concluir',

@@ -116,11 +116,6 @@
   white-space: nowrap;
 }
 
-.completedTitle {
-  color: var(--text-faint);
-  text-decoration: line-through;
-}
-
 .resultSubtitle {
   overflow: hidden;
   color: var(--text-muted);

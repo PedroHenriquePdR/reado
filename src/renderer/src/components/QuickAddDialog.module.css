@@ -38,11 +38,6 @@ html[data-theme='dark'] .overlay {
   min-height: 23px;
 }
 
-.plus {
-  flex: none;
-  color: var(--accent-text);
-}
-
 .inputWrap {
   position: relative;
   min-width: 0;
@@ -100,96 +95,6 @@ html[data-theme='dark'] .overlay {
   padding: 0;
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 22px;
-  padding: 0 7px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--bg-app);
-  color: var(--text-muted);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.chipNew {
-  border-color: color-mix(in srgb, var(--green) 38%, var(--border));
-  color: var(--green);
-}
-
-.examples {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 6px 20px;
-  padding: 0 17px 14px 47px;
-  color: var(--text-faint);
-  font-size: 11px;
-}
-
-.examples strong {
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 17px;
-  border-top: 1px solid var(--border-subtle);
-  background: var(--bg-app);
-}
-
-.hint {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--text-faint);
-  font-size: 11px;
-}
-
-.actions {
-  display: flex;
-  gap: 8px;
-}
-
-.cancel,
-.confirm {
-  height: 31px;
-  padding: 0 12px;
-  border-radius: 6px;
-  font-size: 12.5px;
-  font-weight: 500;
-}
-
-.cancel {
-  border: 1px solid var(--border);
-  color: var(--text-soft);
-}
-
-.cancel:hover {
-  background: var(--bg-hover);
-}
-
-.confirm {
-  background: var(--accent-solid);
-  color: var(--accent-contrast);
-}
-
-.confirm:hover {
-  background: var(--accent-solid-hover);
-}
-
-.confirm:disabled {
-  background: var(--border);
-  color: var(--text-faint);
-  cursor: default;
-}
-
 /* Files opened with the ReaDo, attached to the new task (plan E19b). */
 .attachments {
   display: flex;
@@ -212,14 +117,6 @@ html[data-theme='dark'] .overlay {
 }
 
 /* The original's compact quick add: × and a round red ↑ on the right. */
-.plus {
-  box-sizing: content-box;
-  padding: 4px;
-  border-radius: 6px;
-  background: var(--bg-hover);
-  color: var(--text-muted);
-}
-
 .chipsRow {
   display: flex;
   align-items: center;

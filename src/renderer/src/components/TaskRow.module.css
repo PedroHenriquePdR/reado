@@ -248,21 +248,6 @@
   color: var(--text-faint);
 }
 
-.priorityFlag {
-  display: inline-flex;
-  width: 18px;
-  height: 20px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  margin-top: 0;
-}
-
-.prioritySpacer {
-  width: 18px;
-  flex: none;
-}
-
 .moreWrap {
   position: relative;
   flex: none;

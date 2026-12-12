@@ -1544,15 +1544,24 @@ falhar, o teste acusa o arrasto, e não o vínculo.
 
 ### E107 — Remover o código sem uso (autorizado, U7)
 
+**Reconferência do E107, 12/12.** A busca por item e a leitura das árvores de
+sintaxe dos 331 arquivos de código e teste confirmaram uma exceção. A dica de
+exclusão do E105 usa `common.delete`. A chave fica nos dois idiomas e sai da
+lista do Apêndice A. Os quatro arquivos, o teste do módulo antigo e as 53
+classes continuavam sem uso. A comparação com o commit anterior conferiu os
+743 seletores preservados, com declarações e ordem idênticas, inclusive
+`.paneBody .rowLabel` em peso 700. Saíram 92 seletores. Em cada catálogo, as
+26 chaves restantes da lista saíram e os outros 1.478 valores ficaram iguais.
+
 **Objetivo:** apagar **só** o que está no Apêndice A. O mantenedor aprovou os 4
 arquivos, as 53 classes e as 27 chaves. O `lib/settings.test.ts` sai junto porque
 só testa o módulo apagado e não roda sem ele: diga isso no Progresso.
 
-- [ ] **Passo 1: reconferir a lista.** As etapas anteriores podem ter passado a
+- [x] **Passo 1: reconferir a lista.** As etapas anteriores podem ter passado a
   usar algum item (o E101 mexe em `QuickAddDialog` e `PreferencesDialog`). Para cada
   item, rode o comando do Apêndice A. Se um passou a ser usado, tire-o da lista e
   registre.
-- [ ] **Passo 2: apagar.**
+- [x] **Passo 2: apagar.**
   - Os 4 arquivos, mais o `lib/settings.test.ts`, que só testa o módulo apagado.
     **Não confunda** com `src/main/shortcuts.ts` e `src/main/db/settings.ts`, que
     estão em uso.
@@ -1562,12 +1571,12 @@ só testa o módulo apagado e não roda sem ele: diga isso no Progresso.
     `.paneBody .toggleText > :first-child` (morto) e `.paneBody .rowLabel`, que é o
     negrito dos rótulos das Configurações. Nenhum teste pega esse erro: confira no
     `git diff` que só saíram classes da lista.
-  - As 27 chaves, nos dois catálogos.
+  - As 26 chaves que restaram após a reconferência, nos dois catálogos.
   - A menção a `lib/shortcuts.ts` em `docs/MILESTONES.md:252`.
-- [ ] **Passo 3: suíte inteira.** Esperado: 4.100 − 4 × 5 = **4.080** (o
+- [x] **Passo 3: suíte inteira.** Esperado: 4.100 − 4 × 5 = **4.080** (o
   `settings.test.ts` tem 4 casos), **142 E2E** e desempenho verdes. O
   `check:i18n` e o teste de paridade dos catálogos passam.
-- [ ] **Passo 4: commit** com os arquivos pelo nome. No CHANGELOG, "### Código sem
+- [x] **Passo 4: commit** com os arquivos pelo nome. No CHANGELOG, "### Código sem
   uso removido (E107)", numa linha.
 
 ### R24 — Publicação da v0.24.0 (autorizada)
@@ -1799,11 +1808,11 @@ atalhos de 26 px (medição do E101). Avaliar o uso de `quickAddBar` no
   - [x] Esperas da ordem; 10 de 10 sem carga e 20 de 20 com carga
   - [x] Verificação: bateria 4.100 / 142 / 2
   - [x] Commit, CHANGELOG e Progresso
-- [ ] **E107: código sem uso**
-  - [ ] Lista do Apêndice A reconferida
-  - [ ] Arquivos, classes e chaves removidos
-  - [ ] Verificação: bateria 4.080 / 142 / 2
-  - [ ] Commit, CHANGELOG e Progresso
+- [x] **E107: código sem uso**
+  - [x] Lista do Apêndice A reconferida
+  - [x] Arquivos, classes e chaves removidos
+  - [x] Verificação: bateria 4.080 / 142 / 2
+  - [x] Commit, CHANGELOG e Progresso
 - [ ] **R24: publicação da v0.24.0**
   - [ ] Preparo, CI, merge, tag, Build e publicação
   - [ ] Verificação: 11 de 11 e `cmp` vazio
@@ -1889,8 +1898,12 @@ grep -rnF "'K'" src e2e --include=*.ts --include=*.tsx | grep -v "src/shared/i18
 Ficam de fora os 11 tons de data (`today`, `overdue`, `future`…) de `TaskRow` e
 `BoardView`, que são usados por `styles[tone]`.
 
-**Chaves i18n (27, nos dois catálogos):**
-`common.delete`, `taskMenu.schedule`, `taskMenu.indent`, `taskMenu.outdent`,
+**Chaves i18n (26, nos dois catálogos):**
+
+O E105 passou a usar `common.delete` para a dica de exclusão. A chave foi
+retirada da lista na reconferência do E107.
+
+`taskMenu.schedule`, `taskMenu.indent`, `taskMenu.outdent`,
 `recurrenceEditor.trigger`, `deadline.clear`, `dueDatePicker.clear`,
 `viewOptions.reset`, `viewOptions.dragHint`, `taskPanel.task`,
 `taskPanel.labelPlaceholder`, `taskPanel.noComments`, `taskPanel.sendComment`,

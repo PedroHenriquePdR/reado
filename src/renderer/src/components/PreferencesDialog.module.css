@@ -56,21 +56,6 @@ html[data-theme='dark'] .overlay {
   color: var(--text);
 }
 
-.section {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.sectionTitle {
-  margin: 0 0 8px;
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 .row {
   display: flex;
   min-height: 40px;
@@ -107,13 +92,6 @@ html[data-theme='dark'] .overlay {
   align-items: center;
   gap: 12px;
   padding: 5px 0;
-}
-
-.toggleText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .rowHint {
@@ -167,11 +145,6 @@ html[data-theme='dark'] .overlay {
   font-size: 11px;
 }
 
-.hint {
-  color: var(--text-faint);
-  font-size: 10.5px;
-}
-
 .dataActions {
   display: flex;
   gap: 5px;
@@ -210,65 +183,6 @@ html[data-theme='dark'] .overlay {
   color: var(--text-faint);
   font-size: 10.5px;
   line-height: 1.4;
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.spacer {
-  flex: 1;
-}
-
-.reset {
-  height: 30px;
-  padding: 0 8px;
-  border-radius: 5px;
-  color: var(--text-muted);
-  font-size: 11.5px;
-}
-
-.reset:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
-.cancel,
-.confirm {
-  height: 32px;
-  padding: 0 13px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.cancel {
-  border: 1px solid var(--border);
-  color: var(--text-soft);
-}
-
-.cancel:hover {
-  background: var(--bg-hover);
-}
-
-.confirm {
-  background: var(--accent-solid);
-  color: var(--accent-contrast);
-}
-
-.confirm:hover {
-  background: var(--accent-solid-hover);
-}
-
-.confirm:disabled {
-  background: var(--border);
-  color: var(--text-faint);
-  cursor: default;
 }
 
 /* Days off (plan E26), as the original's row of weekdays. */
@@ -703,8 +617,7 @@ html[data-theme='dark'] .overlay {
   padding-left: 15px;
 }
 
-.paneBody .rowLabel,
-.paneBody .toggleText > :first-child {
+.paneBody .rowLabel {
   font-weight: 700;
 }
 
