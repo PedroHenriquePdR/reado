@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.26.0] — 2026-12-12
+
 ### Horários na semana e destino no mês (E111)
 
 - Clique na grade de horas para criar uma tarefa com o dia, o horário e o projeto escolhidos. O horário pode ser alterado na Adição rápida.
