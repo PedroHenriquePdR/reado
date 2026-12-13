@@ -369,12 +369,15 @@ export const ptBR = {
       customize: 'Personalizar'
     },
     attachments: 'Anexos da nova tarefa',
+    attachmentLimit: 'Até {count} arquivos por tarefa. Remova um anexo para adicionar outro.',
     description: 'Descrição',
     descriptionPlaceholder: 'Descrição',
     paste: {
       overflow: 'O texto passou do limite do nome; o restante foi para a descrição.',
       title: { one: 'Adicionar {count} tarefa?', other: 'Adicionar {count} tarefas?' },
       description: 'O texto colado tem várias linhas. Data, prioridade, etiquetas e projeto já escritos valem para todas.',
+      keepTogether: 'Colar como uma tarefa?',
+      withFiles: 'Para manter os anexos, as linhas serão coladas juntas no título. Você pode revisar antes de salvar.',
       oneTask: 'Uma tarefa só',
       perLine: 'Uma por linha'
     },

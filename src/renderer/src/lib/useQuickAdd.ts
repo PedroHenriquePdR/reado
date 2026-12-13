@@ -16,6 +16,7 @@ export interface QuickAddState {
   keepDatesInTitle: () => void
   selectedDue?: QuickDue
   pickedDate: boolean
+  fixedProject: boolean
   applyDue: (change: DueChange) => void
   parsed: ParsedQuickAdd
   /** Reads another text with the same context (pasted lines, plan E40f). */
@@ -29,7 +30,7 @@ export interface QuickAddState {
  * The state of one "Adicionar tarefa" field, shared by the quick add dialog,
  * the quick add window and the inline composer (they were three copies).
  */
-export function useQuickAdd(defaults: QuickAddDefaults = {}): QuickAddState {
+export function useQuickAdd(defaults: QuickAddDefaults = {}, fixedProject = false): QuickAddState {
   const projects = useAppStore((state) => state.projects)
   const sections = useAppStore((state) => state.sections)
   const smartDates = useAppStore((state) => state.settings.smartDateRecognition)
@@ -48,6 +49,7 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}): QuickAddState {
     (text: string, choice?: QuickDue, defaultDueDate?: string | null, baseDate?: string | null) =>
       parseQuickAdd(text, {
         selectedDue: choice,
+        fixedProject,
         defaultDueDate,
         baseDate,
         projects,
@@ -59,7 +61,7 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}): QuickAddState {
         weekendStartDay,
         startOfWeek
       }),
-    [projects, sections, defaults.projectId, smartDates, datesOff, dateFormat, nextWeekDay, weekendStartDay, startOfWeek]
+    [projects, sections, defaults.projectId, fixedProject, smartDates, datesOff, dateFormat, nextWeekDay, weekendStartDay, startOfWeek]
   )
   // A pasted line can carry its own schedule. Only the base title takes the picker choice.
   const detected = useMemo(() => parse(value, undefined, defaults.dueDate), [parse, value, defaults.dueDate])
@@ -91,6 +93,7 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}): QuickAddState {
       setDatesOff(true)
     },
     selectedDue,
+    fixedProject,
     pickedDate: Boolean(selectedDue || (parsed.dueDate && !parsed.dueString)),
     applyDue: (change) => setSelection({ due: applyQuickDue(parsed, change), replaces: detected.dueString }),
     parsed,

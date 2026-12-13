@@ -251,3 +251,13 @@ describe('precisão do parser (E33)', () => {
     expect(parse('Pão @"café da manhã"')).toMatchObject({ content: 'Pão', labelNames: ['café da manhã'] })
   })
 })
+
+it('conserva projeto e seção como texto no editor de uma subtarefa (E110)', () => {
+  const context = { now: NOW, fixedProject: true, defaultProjectId: 'p' }
+  expect(parseQuickAdd('Rever #Hoje amanhã', context)).toMatchObject({ content: 'Rever #Hoje', dueDate: '2026-12-05' })
+  for (const text of ['Rever /Amanhã', 'Rever №"Todo dia"', 'Rever #"Dia 1"', 'Detalhe #Novo /Nova', 'Detalhe №"Outro projeto" /Etapa']) {
+    expect(parseQuickAdd(text + ' @casa p1', context)).toMatchObject({
+      content: text, projectName: null, sectionName: null, labelNames: ['casa'], priority: 1
+    })
+  }
+})

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { lookup } from 'mime-types'
+import { LIMITS } from '@shared/limits'
 import type { PickedFile } from '@shared/api'
 
 /**
@@ -59,7 +60,7 @@ export class AttachmentStaging {
 export const attachmentStaging = new AttachmentStaging()
 
 /** At most this many files per comment, and this size per file. */
-export const STAGE_MAX_FILES = 5
+export const STAGE_MAX_FILES = LIMITS.attachments
 export const STAGE_MAX_SIZE = 50 * 1024 * 1024
 
 function picked(file: StagedFile): PickedFile {

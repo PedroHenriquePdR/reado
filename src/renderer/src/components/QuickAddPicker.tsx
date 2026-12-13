@@ -52,7 +52,8 @@ export function useTriggerPicker(
     pendingCaret.current = null
   })
 
-  const trigger = caret === null ? null : activeTrigger(state.value, caret)
+  const activeToken = caret === null ? null : activeTrigger(state.value, caret)
+  const trigger = state.fixedProject && (activeToken?.sigil === '#' || activeToken?.sigil === '/') ? null : activeToken
   const options = trigger
     ? triggerOptions(trigger, state.value.slice(0, trigger.start), { projects, sections, labels }, defaultProjectId)
     : []

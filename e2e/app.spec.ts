@@ -5794,6 +5794,424 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('arquivos externos chegam com o Q já aberto sem reativar um anexo removido (E110)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const receive = async (name: string): Promise<void> => {
+        const file = path.join(handle.profile, name)
+        writeFileSync(file, 'Demonstração')
+        await app.evaluate(({ app }, file) => {
+          Reflect.apply(app.emit, app, ['open-file', { preventDefault() {} }, file])
+        }, file)
+      }
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = dialog.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.fill('Arquivos E110')
+      await receive('primeiro.txt')
+      await expect(dialog.getByText('primeiro.txt')).toBeVisible({ timeout: 2000 })
+      await dialog.getByRole('button', { name: 'Remover primeiro.txt' }).click()
+      await receive('segundo.txt')
+      await receive('terceiro.txt')
+      await expect(dialog.getByRole('listitem')).toHaveCount(2)
+      await expect(title).toHaveValue('Arquivos E110')
+      await title.press('Enter')
+      await expect(dialog).toBeHidden()
+      const panel = await openPanel(page, 'Arquivos E110')
+      await expect(panel.getByText('segundo.txt', { exact: true })).toBeVisible()
+      await expect(panel.getByText('terceiro.txt', { exact: true })).toBeVisible()
+      await expect(panel.getByText('primeiro.txt', { exact: true })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('o menu lateral só aponta para o novo projeto após confirmar a saída do editor (E110)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await createProject(page, 'Origem E110')
+      await createProject(page, 'Destino E110')
+      const nav = page.getByRole('complementary')
+      await nav.getByRole('button', { name: /^Origem E110/ }).click()
+      await page.keyboard.press('a')
+      const title = page.getByRole('textbox', { name: 'Nova tarefa' })
+      await title.fill('Pendente E110')
+      const target = nav.getByRole('button', { name: /^Destino E110/ })
+      await target.hover()
+      await nav.getByRole('button', { name: 'Mais ações de Destino E110' }).click()
+      const discard = page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })
+      const menu = page.getByRole('menu', { name: 'Ações do projeto', includeHidden: true })
+      await expect(discard).toBeVisible()
+      await expect(menu).toHaveCount(0, { timeout: 1000 })
+      await discard.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(page.getByRole('heading', { name: 'Origem E110' })).toBeVisible()
+      await expect(menu).toHaveCount(0)
+      await expect(title).toHaveValue('Pendente E110')
+      await target.click({ button: 'right' })
+      await discard.getByRole('button', { name: 'Descartar' }).click()
+      await expect(page.getByRole('heading', { name: 'Destino E110' })).toBeVisible()
+      await expect(menu).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('mudar o agrupamento protege o anexo do editor local (E110)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const file = path.join(handle.profile, 'grupo.txt')
+      writeFileSync(file, 'Demonstração')
+      await app.evaluate(({ dialog }, path) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
+      }, file)
+      await createProject(page, 'Projeto E110')
+      await page.getByRole('complementary').getByRole('button', { name: /^Projeto E110/ }).click()
+      await addTask(page, 'Base E110')
+      await page.keyboard.press('a')
+      const form = page.locator('[data-inline-composer]')
+      const title = form.getByRole('textbox', { name: 'Nova tarefa' })
+      await title.fill('Pendente E110')
+      await form.getByRole('button', { name: 'Anexo', exact: true }).click()
+      await expect(form.getByText('grupo.txt')).toBeVisible()
+      await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+      const display = page.getByRole('dialog', { name: 'Opções de visão' })
+      await display.getByLabel('Agrupar por').selectOption('priority')
+      const discard = page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })
+      await expect(discard).toBeVisible({ timeout: 2000 })
+      await discard.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(title).toHaveValue('Pendente E110')
+      await expect(form.getByText('grupo.txt')).toBeVisible()
+      await expect(page.locator('[data-group="all"]')).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('o rascunho da lista não segue para outro projeto pela barra lateral (E110)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const file = path.join(handle.profile, 'origem.txt')
+      writeFileSync(file, 'Demonstração')
+      await app.evaluate(({ dialog }, path) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
+      }, file)
+      await createProject(page, 'Origem E110')
+      await createProject(page, 'Destino E110')
+      const nav = page.getByRole('complementary')
+      await nav.getByRole('button', { name: /^Origem E110/ }).click()
+      await page.keyboard.press('a')
+      const form = page.locator('[data-inline-composer]')
+      const title = form.getByRole('textbox', { name: 'Nova tarefa' })
+      await title.fill('Pendente E110')
+      await form.getByRole('button', { name: 'Anexo', exact: true }).click()
+      await expect(form.getByText('origem.txt')).toBeVisible()
+      const target = nav.getByRole('button', { name: /^Destino E110/ })
+      await target.click()
+      const discard = page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })
+      await expect(discard).toBeVisible({ timeout: 2000 })
+      await discard.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(page.getByRole('heading', { name: 'Origem E110' })).toBeVisible()
+      await expect(title).toHaveValue('Pendente E110')
+      await expect(form.getByText('origem.txt')).toBeVisible()
+      await target.click()
+      await discard.getByRole('button', { name: 'Descartar' }).click()
+      await expect(page.getByRole('heading', { name: 'Destino E110' })).toBeVisible()
+      await expect(form).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('a lista abre com a barra configurável, protege o rascunho e cria uma série (E110)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Base E110')
+      await page.keyboard.press('a')
+      const title = page.getByRole('textbox', { name: 'Nova tarefa' })
+      await expect(title).toBeFocused()
+      const form = page.locator('form').filter({ has: title })
+      const bar = form.getByRole('group', { name: 'Barra' })
+      const plus = form.getByRole('button', { name: 'Ações da tarefa' })
+      const send = form.getByRole('button', { name: 'Adicionar tarefa' })
+      await expect(form).toHaveCSS('height', '89px', { timeout: 2000 })
+      await expect(form).toHaveCSS('width', '800px')
+      await expect(form).toHaveCSS('border-radius', '12px')
+      await expect(title).toHaveCSS('font-size', '16px')
+      await expect(title).toHaveCSS('line-height', '23px')
+      await expect(plus).toHaveCSS('width', '28px')
+      await expect(send).toHaveCSS('height', '32px')
+      await expect(send).toBeDisabled()
+      await expect(bar.getByRole('button')).toHaveText(['', 'Data', 'Prioridade', 'Anexo'])
+      await plus.click()
+      const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
+      await expect(menu).toHaveCSS('width', '282px')
+      await menu.getByRole('menuitem', { name: 'Personalizar' }).click()
+      const settings = page.getByRole('dialog').filter({ has: page.getByRole('list', { name: 'Barra' }) })
+      await settings.getByRole('button', { name: 'Mover para a barra – Lembretes' }).click()
+      await expect(settings.getByRole('button', { name: 'Mover para mais ações – Lembretes' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(settings).toBeHidden()
+      await page.locator('body').focus()
+      await page.keyboard.press('a')
+      await expect(bar.getByRole('button', { name: 'Lembretes', exact: true })).toBeVisible()
+      await title.fill('Tarefa E110')
+      await bar.getByRole('button', { name: 'Data', exact: true }).click()
+      const text = page.getByRole('dialog', { name: 'Escolher data' }).getByLabel('Digite a data')
+      await text.fill('cada 2 dias 16h')
+      await text.press('Enter')
+      await expect(form.getByText('recorrente', { exact: true })).toBeVisible()
+      await title.press('Escape')
+      const discard = page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })
+      await discard.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(title).toBeFocused()
+      await expect(title).toHaveValue('Tarefa E110')
+      await title.press('Enter')
+      await expect(page.locator('[data-task-id]').filter({ hasText: 'Tarefa E110' })).toBeVisible()
+      await expect(title).toHaveValue('')
+      await expect(form.getByText('recorrente', { exact: true })).toHaveCount(0)
+      await expect(title).toBeFocused()
+      await title.press('Escape')
+      await expect(title).toBeHidden()
+      const panel = await openPanel(page, 'Tarefa E110')
+      await expect(panel.getByRole('button', { name: /^Data:/ })).toHaveText('Hoje 16:00')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('os anexos ficam no rascunho correto ao mudar a tarefa dos detalhes (E110)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const files = Array.from({ length: 6 }, (_, i) => {
+        const file = path.join(handle.profile, `anexo-${i}.txt`)
+        writeFileSync(file, String(i))
+        return file
+      })
+      await app.evaluate(({ dialog }, paths) => {
+        let round = 0
+        dialog.showOpenDialog = async () => ({
+          canceled: false, filePaths: round++ ? paths.slice(5) : paths.slice(0, 5)
+        })
+      }, files)
+      await addTask(page, 'Origem E110')
+      await addTask(page, 'Destino E110')
+      const panel = await openPanel(page, 'Origem E110')
+      await panel.getByRole('button', { name: 'Adicionar subtarefa' }).click()
+      const title = panel.getByRole('textbox', { name: 'Nova tarefa' })
+      const form = panel.locator('[data-inline-composer]')
+      const attach = form.getByRole('button', { name: 'Anexo', exact: true })
+      await title.fill('Rascunho E110')
+      await attach.click()
+      await expect(form.getByRole('listitem')).toHaveCount(5)
+      await panel.getByRole('button', { name: 'Próxima tarefa' }).click()
+      const discard = page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })
+      await expect(discard).toBeVisible({ timeout: 2000 })
+      await discard.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(title).toHaveValue('Rascunho E110')
+      await expect(form.getByRole('listitem')).toHaveCount(5)
+      await expect(attach).toBeDisabled()
+      await form.getByRole('button', { name: 'Remover anexo-0.txt' }).click()
+      await expect(attach).toBeEnabled()
+      await attach.click()
+      await expect(form.getByRole('listitem')).toHaveCount(5)
+      await expect(form.getByText('anexo-5.txt')).toBeVisible()
+      await panel.getByRole('button', { name: 'Próxima tarefa' }).click()
+      await discard.getByRole('button', { name: 'Descartar' }).click()
+      await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveValue('Destino E110')
+      await expect(title).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('uma subtarefa não cria outro projeto ou seção por texto nem pelo menu (E110)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Principal E110')
+      const panel = await openPanel(page, 'Principal E110')
+      await panel.getByRole('button', { name: 'Adicionar subtarefa' }).click()
+      const form = panel.locator('[data-inline-composer]')
+      await expect(form.getByRole('button', { name: 'Projeto', exact: true })).toBeDisabled({ timeout: 2000 })
+      await form.getByRole('button', { name: 'Ações da tarefa' }).click()
+      await expect(page.getByRole('menuitem', { name: 'Projeto', exact: true })).toHaveAttribute('aria-disabled', 'true')
+      await page.keyboard.press('Escape')
+      const title = form.getByRole('textbox', { name: 'Nova tarefa' })
+      await title.fill('Leitura #ProjetoNovo /Outra')
+      await title.press('Enter')
+      await expect(panel.getByText('Leitura #ProjetoNovo /Outra', { exact: true })).toBeVisible()
+      const projects = await page.evaluate(async () => {
+        const { rea } = window as unknown as { rea: import('../src/shared/api').DesktopApi }
+        const snapshot = await rea.bootstrap()
+        if (!snapshot.ok) throw new Error(snapshot.error)
+        return snapshot.data.projects.length
+      })
+      expect(projects).toBe(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('colar em projetos distintos mantém a posição de inserção da lista (E110)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await addTask(page, 'Base E110')
+      await page.keyboard.press('a')
+      const title = page.getByRole('textbox', { name: 'Nova tarefa' })
+      await title.fill('Fim E110')
+      await title.press('Control+Enter')
+      await expect(title).toHaveValue('')
+      await app.evaluate(({ clipboard }) => clipboard.writeText('Alfa E110\nOutra E110 #Fora'))
+      await title.press('Control+v')
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Uma por linha' }).click()
+      await expect(page.getByText('Alfa E110', { exact: true })).toBeVisible()
+      await title.fill('Beta E110')
+      await title.press('Enter')
+      await expect(page.locator('[data-task-id]')).toContainText(
+        ['Base E110', 'Alfa E110', 'Beta E110', 'Fim E110'], { timeout: 2500 }
+      )
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('o Painel preserva o rascunho ao cancelar a troca de coluna (E110)', async () => {
+    const handle = await launchApp(projectBoardProfile())
+    try {
+      const { page } = handle
+      await openProjectBoard(page)
+      const add = page.getByRole('main').getByRole('button', { name: 'Adicionar tarefa', exact: true })
+      await add.first().click()
+      const title = page.getByRole('textbox', { name: 'Nova tarefa' })
+      await title.fill('Rascunho E110')
+      await add.last().click()
+      const discard = page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })
+      await expect(discard).toBeVisible({ timeout: 2000 })
+      await discard.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(title).toBeFocused()
+      await expect(title).toHaveValue('Rascunho E110')
+      await add.last().click()
+      await discard.getByRole('button', { name: 'Descartar' }).click()
+      await expect(title).toHaveValue('')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('anexo e descrição ficam no editor da subtarefa e Esc preserva os detalhes (E110)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      const file = path.join(handle.profile, 'lista-e110.txt')
+      writeFileSync(file, 'Demonstração')
+      await app.evaluate(({ dialog }, target) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
+      }, file)
+      await addTask(page, 'Raiz E110')
+      const panel = await openPanel(page, 'Raiz E110')
+      const add = panel.getByRole('button', { name: 'Adicionar subtarefa' })
+      await add.click()
+      const title = panel.getByRole('textbox', { name: 'Nova tarefa' })
+      const form = panel.locator('form').filter({ has: page.getByRole('textbox', { name: 'Nova tarefa' }) })
+      await expect(form).toBeVisible()
+      await title.fill('Filha E110')
+      await form.getByRole('button', { name: 'Anexo', exact: true }).click({ timeout: 2500 })
+      await expect(form.getByText('lista-e110.txt')).toBeVisible()
+      await expect(page.getByRole('dialog', { name: 'Adicionar tarefa' })).toHaveCount(0)
+      await app.evaluate(({ clipboard }) => clipboard.writeText('Linha A\nLinha B'))
+      await title.press('Control+v')
+      const paste = page.getByRole('alertdialog', { name: 'Colar como uma tarefa?' })
+      await expect(paste.getByText(/anexos/)).toBeVisible()
+      await paste.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(title).toHaveValue('Filha E110')
+      await expect(title).toBeFocused({ timeout: 2000 })
+      await title.press('End')
+      await title.press('ArrowDown')
+      const description = form.getByRole('textbox', { name: 'Descrição', exact: true })
+      await description.fill('Texto de apoio')
+      await description.press('Escape')
+      const discard = page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })
+      await discard.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(description).toHaveValue('Texto de apoio')
+      await expect(form.getByText('lista-e110.txt')).toBeVisible()
+      await title.press('Enter')
+      await expect(title).toBeHidden()
+      await expect(panel).toBeVisible()
+      await add.click()
+      await title.fill('Outro rascunho')
+      await panel.getByText('Filha E110', { exact: true }).click()
+      await expect(discard).toBeVisible({ timeout: 2000 })
+      await discard.getByRole('button', { name: 'Descartar' }).click()
+      await expect(panel.getByText('lista-e110.txt', { exact: true })).toBeVisible()
+      await add.click()
+      await expect(title).toBeFocused()
+      await title.press('Escape')
+      await expect(title).toBeHidden()
+      await expect(panel).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('no Painel a barra cabe na coluna, e o menu de ações devolve o foco (E110)', async () => {
+    const handle = await launchApp(projectBoardProfile())
+    try {
+      const { page } = handle
+      await openProjectBoard(page)
+      await page.getByRole('main').getByRole('button', { name: 'Adicionar tarefa', exact: true }).first().click()
+      const title = page.getByRole('textbox', { name: 'Nova tarefa' })
+      await expect(title).toBeFocused()
+      const form = page.locator('form').filter({ has: title })
+      const plus = form.getByRole('button', { name: 'Ações da tarefa' })
+      await plus.click({ timeout: 2500 })
+      await expect(page.getByRole('menuitem', { name: 'Personalizar' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(plus).toBeFocused()
+      await expect(form.evaluate((el) => el.scrollWidth <= el.clientWidth)).resolves.toBe(true)
+      await title.fill('Cartão E110')
+      await form.getByRole('button', { name: 'Prioridade', exact: true }).click()
+      await expect(title).toHaveValue('Cartão E110 !!')
+      await page.keyboard.type('1')
+      await title.press('Enter')
+      await expect(title).toBeHidden()
+      await expect(page.getByRole('article', { name: 'Cartão E110' })).toBeVisible()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('a colagem no editor da lista respeita a posição do Ctrl+Enter e o Desfazer em lote (E110)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await addTask(page, 'Base E110')
+      await page.keyboard.press('a')
+      const title = page.getByRole('textbox', { name: 'Nova tarefa' })
+      await title.fill('Fim E110')
+      await title.press('Control+Enter')
+      await expect(title).toHaveValue('')
+      await app.evaluate(({ clipboard }) => clipboard.writeText('Primeira E110\nBeta E110'))
+      await title.press('Control+v')
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Uma por linha' }).click()
+      const rows = page.locator('[data-task-id]')
+      await expect(rows).toHaveCount(4)
+      await expect(rows).toContainText(['Base E110', 'Primeira E110', 'Beta E110', 'Fim E110'], { timeout: 2500 })
+      await title.press('Escape')
+      await page.keyboard.press('Control+z')
+      await expect(rows).toHaveCount(2)
+      await expect(rows).toContainText(['Base E110', 'Fim E110'])
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('uma hora isolada e o fim da série usam o dia de origem no calendário (E109)', async () => {
     const handle = await launchApp()
     try {

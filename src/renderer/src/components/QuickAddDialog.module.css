@@ -39,6 +39,7 @@ html[data-theme='dark'] .overlay {
 }
 
 .inputWrap {
+  display: flex;
   position: relative;
   min-width: 0;
   flex: 1;
@@ -107,6 +108,8 @@ html[data-theme='dark'] .overlay {
 
 .attachment {
   display: inline-flex;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 4px;
   padding: 2px 7px;
@@ -143,8 +146,11 @@ html[data-theme='dark'] .overlay {
 
 .shortcut {
   display: inline-flex;
-  height: 26px;
-  margin: 0 1px;
+  height: 28px;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
   color: var(--text-muted);
   font-size: 13px;
   line-height: 20px;
@@ -153,7 +159,8 @@ html[data-theme='dark'] .overlay {
 
 .shortcutItem {
   position: relative;
-  max-width: 176px;
+  min-width: 0;
+  max-width: min(176px, 100%);
 }
 
 .shortcutItem button, .shortcutItem > span {
@@ -198,6 +205,7 @@ html[data-theme='dark'] .overlay {
 
 .undoDate {
   display: grid;
+  flex-shrink: 0;
   width: 22px;
   place-items: center;
   border-radius: 0 8px 8px 0;
@@ -273,4 +281,23 @@ html[data-theme='dark'] .overlay {
 .plusButton:hover,
 .plusButton[aria-expanded='true'] {
   color: var(--text);
+}
+
+.shortcutItem button:disabled {
+  cursor: default;
+  color: var(--text-faint);
+}
+
+.removeFile {
+  display: grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--text-muted);
+}
+
+.removeFile:hover {
+  background: var(--quick-add-button);
 }

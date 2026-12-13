@@ -368,12 +368,15 @@ export const en: Catalog = {
       customize: 'Customize'
     },
     attachments: 'Attachments of the new task',
+    attachmentLimit: 'Up to {count} files per task. Remove an attachment to add another.',
     description: 'Description',
     descriptionPlaceholder: 'Description',
     paste: {
       overflow: 'The text went past the name limit; the rest went to the description.',
       title: { one: 'Add {count} task?', other: 'Add {count} tasks?' },
       description: 'The pasted text has several lines. Date, priority, labels and project already typed apply to all of them.',
+      keepTogether: 'Paste as one task?',
+      withFiles: 'To keep your attachments, the lines will be pasted together in the title. You can review it before saving.',
       oneTask: 'One task',
       perLine: 'One per line'
     },

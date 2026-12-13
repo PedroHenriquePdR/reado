@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Ações na criação de tarefas (E110)
+
+- A barra da Adição rápida também aparece ao criar uma tarefa na lista, no Painel ou dentro de outra tarefa. Use **+ → Personalizar** para escolher os atalhos.
+- Ao trocar de projeto, coluna ou tarefa, você pode cancelar o descarte e manter o rascunho com os anexos. Um arquivo aberto pelo sistema chega ao diálogo Q em uso.
+- As subtarefas mantêm o projeto de origem. A colagem de várias linhas preserva a posição escolhida com o teclado e permite desfazer a criação em lote.
+
 ### Data e repetição na Adição rápida (E109)
 
 - Escolha **Data** no **+** ou na barra e use **Repetir** para configurar a série. O dia, a hora e a repetição ficam na prévia sem acrescentar números ao título. O × remove uma escolha manual.

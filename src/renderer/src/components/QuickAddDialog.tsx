@@ -1,7 +1,7 @@
 import { tokenRanges } from '@shared/quick-add-highlight'
 import { LIMITS } from '@shared/limits'
 import { LimitCounter } from './LimitCounter'
-import { useEffect, useState, useMemo, useRef, useId } from 'react'
+import { useEffect, useState, useMemo, useRef, useId, useImperativeHandle, type RefObject } from 'react'
 import { ArrowUp, Inbox, Paperclip, Plus, Text, X } from 'lucide-react'
 import { QUICK_ADD_ACTIONS, type QuickAddAction } from '@shared/quick-add-actions'
 import { QUICK_ADD_ICONS } from './QuickAddActions'
@@ -11,7 +11,11 @@ import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
 import { useQuickAdd } from '../lib/useQuickAdd'
 import { useTaskCreation, useTasksCreation } from '../lib/useTaskCreation'
-import { useAppStore } from '../store/appStore'
+import { useAppStore, type QuickAddDefaults } from '../store/appStore'
+import { useInlineDraft } from '../lib/drafts'
+import { useLayer } from '../lib/layers'
+import type { Task } from '@shared/types'
+import type { PickedFile } from '@shared/api'
 import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
 import { usePasteLines } from './QuickAddPaste'
 import { useTriggerPicker } from './QuickAddPicker'
@@ -25,49 +29,116 @@ import styles from './QuickAddDialog.module.css'
 
 export function QuickAddDialog(): React.JSX.Element {
   const defaults = useAppStore((state) => state.quickAddDefaults)
-  const closeQuickAdd = useAppStore((state) => state.closeQuickAdd)
+  const close = useAppStore((state) => state.closeQuickAdd)
+  // The OS can supply additional files while the dialog is already open.
+  const updateFiles = (update: UpdateFiles): void => useAppStore.setState(({ quickAddDefaults }) => ({
+    quickAddDefaults: { ...quickAddDefaults, attachments: update(quickAddDefaults.attachments ?? []) }
+  }))
+  return <QuickAddEditor defaults={defaults} onCancel={close} onFilesChange={updateFiles} />
+}
+
+export type NextPosition = 'next' | 'below' | 'above'
+
+export type EditorGuard = RefObject<((proceed: () => void) => void) | null>
+type UpdateFiles = (files: PickedFile[]) => PickedFile[]
+type Destination = 'close' | 'customize' | (() => void)
+
+interface EditorProps {
+  guardRef?: EditorGuard
+  defaults: QuickAddDefaults
+  parentId?: string | null
+  inlineClassName?: string
+  autoFocus?: boolean
+  placeholder?: string
+  keepOpen?: boolean
+  onCreated?: (task: Task, place: NextPosition) => void
+  onFilesChange?: (update: UpdateFiles) => void
+  onCancel: () => void
+}
+
+/** One editor for Q and the six inline creation sites. Position stays with the caller. */
+export function QuickAddEditor({
+  defaults, parentId, guardRef, inlineClassName, autoFocus = true, placeholder, keepOpen, onCreated, onCancel, onFilesChange
+}: EditorProps): React.JSX.Element {
+  const inline = Boolean(inlineClassName)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const now = useClock()
   const createTaskFromParsed = useTaskCreation()
-  const [confirmDiscard, setConfirmDiscard] = useState<'close' | 'customize' | null>(null)
-  const inputRef = useAutoFocus<HTMLInputElement>()
-
-  const quickAdd = useQuickAdd(defaults)
-  const { value, parsed } = quickAdd
-  // A typed, not-yet-created project takes precedence over the current view.
-  const project = parsed.projectName && !parsed.projectId ? undefined : quickAdd.project
-  const picker = useTriggerPicker(quickAdd, inputRef, defaults.projectId ?? null)
   const createMany = useTasksCreation()
-  const paste = usePasteLines(quickAdd, (parsedList) => {
-    void createMany(parsedList, defaults, { childOrder: defaults.childOrder }).then((tasks) => {
-      if (tasks) closeQuickAdd()
-    })
-  })
+  const [confirmDiscard, setConfirmDiscard] = useState<{ destination: Destination } | null>(null)
+  const [localFiles, setLocalFiles] = useState<PickedFile[]>([])
+  const files = onFilesChange ? defaults.attachments ?? [] : localFiles
+  const setFiles = onFilesChange ?? setLocalFiles
+  const [picking, setPicking] = useState(false)
   const [busy, setBusy] = useState(false)
   const openPreferences = useAppStore((state) => state.openPreferences)
+  const inputRef = useAutoFocus<HTMLInputElement>(autoFocus)
   const t = useT()
+  const quickAdd = useQuickAdd(defaults, Boolean(parentId))
+  const { value, parsed } = quickAdd
+  const project = parsed.projectName && !parsed.projectId ? undefined : quickAdd.project
+  const picker = useTriggerPicker(quickAdd, inputRef, defaults.projectId ?? null)
 
-  const submit = async (): Promise<void> => {
+  const finish = (saved: Task[], place: NextPosition): void => {
+    // A redirected line must not decide the position in the original column.
+    const sibling = [...saved].reverse().find((task) =>
+      task.parentId === (parentId ?? null) &&
+      task.projectId === (defaults.projectId ?? null) &&
+      task.sectionId === (defaults.sectionId ?? null)
+    )
+    if (sibling) onCreated?.(sibling, place)
+    if (!keepOpen) {
+      onCancel()
+      return
+    }
+    quickAdd.reset()
+    setFiles(() => [])
+  }
+
+  const sending = useRef(false)
+  useEffect(() => {
+    if (busy) sending.current = true
+    else if (sending.current) {
+      sending.current = false
+      inputRef.current?.focus()
+    }
+  }, [busy, inputRef])
+
+  const paste = usePasteLines(quickAdd, (lines) => {
+    if (busy) return
+    setBusy(true)
+    void createMany(lines, defaults, { parentId, childOrder: defaults.childOrder }).then((tasks) => {
+      setBusy(false)
+      if (tasks?.length) finish(tasks, 'next')
+    })
+  }, files.length > 0)
+
+  const submit = async (place: NextPosition = 'next'): Promise<void> => {
     if (busy || !parsed.content.trim()) return
     setBusy(true)
-    const task = await createTaskFromParsed(parsed, defaults, {
-      description: quickAdd.description ?? undefined,
-      childOrder: defaults.childOrder
+    const task = await createTaskFromParsed(parsed, { ...defaults, attachments: files }, {
+      parentId, description: quickAdd.description ?? undefined, childOrder: defaults.childOrder
     })
     setBusy(false)
-    if (task) closeQuickAdd()
+    if (task) finish([task], place)
   }
 
-  // Both routes out of the dialog protect the current draft.
-  const leave = (destination: 'close' | 'customize'): void => {
+  const leave = (destination: Destination): void => {
+    onCancel()
     if (destination === 'customize') openPreferences('quickAdd')
-    else closeQuickAdd()
+    else if (typeof destination === 'function') destination()
   }
-  const requestLeave = (destination: 'close' | 'customize'): void => {
-    if (value.trim() || quickAdd.description || quickAdd.selectedDue?.dueDate || defaults.attachments?.length) setConfirmDiscard(destination)
+  const requestLeave = (destination: Destination): void => {
+    if (busy || picking) return
+    if (value.trim() || quickAdd.description || quickAdd.selectedDue?.dueDate || files.length) setConfirmDiscard({ destination })
     else leave(destination)
   }
+  useInlineDraft(inline, requestLeave)
+  useImperativeHandle(guardRef, () => requestLeave)
   const requestClose = (): void => requestLeave('close')
+  // Inside task details, Escape belongs to the focused editor before the parent dialog.
+  const [editing, setEditing] = useState(false)
+  useLayer(inline && editing, 'panel', requestClose)
 
   const controls = (
     <span className={styles.controls}>
@@ -91,7 +162,6 @@ export function QuickAddDialog(): React.JSX.Element {
   const dateRef = useRef<HTMLButtonElement>(null)
   const [dateOpen, setDateOpen] = useState<'menu' | 'bar' | null>(null)
   const settings = useAppStore((state) => state.settings)
-  const openQuickAdd = useAppStore((state) => state.openQuickAdd)
   const notify = useAppStore((state) => state.notify)
   // A trigger after the text, the caret where it should be, and the pickers that follow it (plan E85).
   const [pendingCaret, setPendingCaret] = useState<number | null>(null)
@@ -111,13 +181,21 @@ export function QuickAddDialog(): React.JSX.Element {
     setPendingCaret(null)
   }, [pendingCaret, plusOpen, dateOpen, value, inputRef, picker])
   const attach = async (): Promise<void> => {
+    if (picking || busy || files.length >= LIMITS.attachments) return
+    setPicking(true)
     const result = await window.rea.attachments.pickFiles()
+    setPicking(false)
     if (!result.ok) {
       notify(result.error)
       return
     }
     if (result.data.length === 0) return
-    openQuickAdd({ ...defaults, attachments: [...(defaults.attachments ?? []), ...result.data] })
+    const room = LIMITS.attachments - files.length
+    if (result.data.length > room) {
+      notify(t('quickAdd.attachmentLimit', { count: LIMITS.attachments }))
+    }
+    setFiles((current) => [...current, ...result.data].slice(0, LIMITS.attachments))
+    inputRef.current?.focus()
   }
   const handlers: Record<QuickAddAction, () => void> = {
     project: () => insert('#'),
@@ -131,7 +209,9 @@ export function QuickAddDialog(): React.JSX.Element {
   const hints: Partial<Record<QuickAddAction, string>> = { priority: '!!', reminders: '!', labels: '@', deadline: '{' }
   const action = (id: QuickAddAction) => {
     const Icon = QUICK_ADD_ICONS[id]
-    return { id, label: t(`quickAdd.action.${id}`), icon: <Icon size={20} aria-hidden />, hint: hints[id], onSelect: handlers[id] }
+    const disabled = (id === 'project' && Boolean(parentId)) ||
+      (id === 'attachment' && (picking || files.length >= LIMITS.attachments))
+    return { id, disabled, label: t(`quickAdd.action.${id}`), icon: <Icon size={20} aria-hidden />, hint: hints[id], onSelect: handlers[id] }
   }
   const plusItems = [
     {
@@ -148,7 +228,7 @@ export function QuickAddDialog(): React.JSX.Element {
     { id: 'customize', label: t('quickAdd.action.customize'), onSelect: () => requestLeave('customize') }
   ]
 
-  const expanded = Boolean(value.trim() || quickAdd.selectedDue?.dueDate)
+  const expanded = inline || Boolean(value.trim() || quickAdd.selectedDue?.dueDate)
   const plus = (
     <button
       ref={plusRef}
@@ -193,9 +273,10 @@ export function QuickAddDialog(): React.JSX.Element {
                 type="button"
                 ref={id === 'date' ? dateRef : undefined}
                 onClick={id === 'date' ? () => setDateOpen('bar') : item.onSelect}
+                disabled={item.disabled}
                 aria-label={item.label}
                 aria-describedby={value ? descriptionId : undefined}
-                title={item.label}
+                title={id === 'attachment' && item.disabled ? t('quickAdd.attachmentLimit', { count: LIMITS.attachments }) : item.label}
               >
                 <Icon size={16} aria-hidden />
                 {value ? null : <span>{item.label}</span>}
@@ -232,25 +313,27 @@ export function QuickAddDialog(): React.JSX.Element {
     return parts
   }, [value, quickAdd.parsed.content])
 
-  return (
-    <>
-    <Dialog
-      open
-      onClose={requestClose}
-      label={t('mainView.addTask')}
-      overlayClassName={styles.overlay}
-      className={styles.dialog}
+  const form = (
+    <form
+      className={inlineClassName}
+      data-inline-composer={inline || undefined}
+      inert={busy}
+      aria-busy={busy}
+      onFocusCapture={(event) => {
+        if (inline && event.currentTarget.contains(event.target)) setEditing(true)
+      }}
+      onBlurCapture={(event) => {
+        if (inline && !event.currentTarget.contains(event.relatedTarget)) setEditing(false)
+      }}
+      onSubmit={(event) => {
+        event.preventDefault()
+        void submit()
+      }}
     >
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          void submit()
-        }}
-      >
-        <div className={styles.inputRow} data-expanded={expanded || undefined}>
-          {expanded ? null : plus}
-          {/* The recognized parts highlighted behind the text, as the original (plan E82). */}
-          <div className={styles.inputWrap}>
+      <div className={styles.inputRow} data-expanded={expanded || undefined}>
+        {expanded ? null : plus}
+        {/* The recognized parts highlighted behind the text, as the original (plan E82). */}
+        <div className={styles.inputWrap}>
           <div ref={mirrorRef} className={styles.inputMirror} aria-hidden>
             {highlighted}
           </div>
@@ -267,84 +350,118 @@ export function QuickAddDialog(): React.JSX.Element {
             }}
             onKeyDown={(event) => {
               if (picker.handleKey(event)) return
+              if (inline && event.key === 'Escape') {
+                event.preventDefault()
+                requestClose()
+                return
+              }
+              if (inline && event.key === 'Enter' && (event.shiftKey || event.ctrlKey || event.metaKey)) {
+                event.preventDefault()
+                void submit(event.shiftKey ? 'below' : 'above')
+                return
+              }
               titleKeyHandler(quickAdd)(event)
             }}
             onSelect={(event) => picker.syncCaret(event.currentTarget.selectionStart)}
             onPaste={paste.onPaste}
             {...picker.inputProps}
-            placeholder={t('quickAddText.placeholder')}
-            aria-label={t('mainView.addTask')}
+            placeholder={placeholder ?? t(inline ? 'composer.placeholder' : 'quickAddText.placeholder')}
+            aria-label={t(inline ? 'composer.newTask' : 'mainView.addTask')}
           />
-          </div>
-          <LimitCounter length={value.length} limit={LIMITS.taskContent} />
-          {expanded ? null : controls}
         </div>
-        {picker.list}
-        <Menu
-          open={plusOpen}
-          placement="bottom-start"
-          onClose={() => setPlusOpen(false)}
-          anchorRef={plusRef}
-          label={t('quickAdd.actions')}
-          items={plusItems}
+        <LimitCounter length={value.length} limit={LIMITS.taskContent} />
+        {expanded ? null : controls}
+      </div>
+      {picker.list}
+      <Menu
+        open={plusOpen}
+        placement="bottom-start"
+        onClose={() => setPlusOpen(false)}
+        anchorRef={plusRef}
+        label={t('quickAdd.actions')}
+        items={plusItems}
+      />
+      {dateOpen ? (
+        <QuickAddSchedule
+          state={quickAdd}
+          anchorRef={dateOpen === 'bar' ? dateRef : plusRef}
+          now={now}
+          onClose={() => setDateOpen(null)}
+          onApplied={() => setPendingCaret(value.length)}
         />
-        {dateOpen ? (
-          <QuickAddSchedule
-            state={quickAdd}
-            anchorRef={dateOpen === 'bar' ? dateRef : plusRef}
-            now={now}
-            onClose={() => setDateOpen(null)}
-            onApplied={() => setPendingCaret(value.length)}
-          />
-        ) : null}
-        {paste.dialog}
-        <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
-        {defaults.attachments && defaults.attachments.length > 0 ? (
-          <ul className={styles.attachments} aria-label={t('quickAdd.attachments')}>
-            {defaults.attachments.map((file) => (
-              <li key={file.token} className={styles.attachment}>
-                <Paperclip size={12} aria-hidden />
-                {file.name}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+      ) : null}
+      {paste.dialog}
+      <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
+      {files.length > 0 ? (
+        <ul className={styles.attachments} aria-label={t('quickAdd.attachments')}>
+          {files.map((file) => (
+            <li key={file.token} className={styles.attachment}>
+              <Paperclip size={12} aria-hidden />
+              {file.name}
+              <button
+                type="button"
+                className={styles.removeFile}
+                aria-label={t('taskPanel.removeFile', { name: file.name })}
+                onClick={() => {
+                  setFiles((items) => items.filter((item) => item.token !== file.token))
+                  inputRef.current?.focus()
+                }}
+              >
+                <X size={14} aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
-        {expanded ? (
-          <div className={styles.chipsRow}>
-            <div className={styles.actionsAndPreview}>
-              {plus}
-              {shortcuts}
-              <QuickAddPreview
-                parsed={parsed}
-                project={project}
-                showProject={!settings.quickAddBar.includes('project')}
-                showDate={!settings.quickAddBar.includes('date')}
-                now={now}
-                timeFormat={timeFormat}
-                className={styles.preview}
-                onKeepDateInTitle={undoDate}
-                pickedDate={quickAdd.pickedDate}
-              />
-            </div>
-            {controls}
+      {expanded ? (
+        <div className={styles.chipsRow}>
+          <div className={styles.actionsAndPreview}>
+            {plus}
+            {shortcuts}
+            <QuickAddPreview
+              parsed={parsed}
+              project={project}
+              showProject={!settings.quickAddBar.includes('project')}
+              showDate={!settings.quickAddBar.includes('date')}
+              now={now}
+              timeFormat={timeFormat}
+              className={styles.preview}
+              onKeepDateInTitle={undoDate}
+              pickedDate={quickAdd.pickedDate}
+            />
           </div>
-        ) : null}
-      </form>
-    </Dialog>
-    <ConfirmDialog
-      open={confirmDiscard !== null}
-      title={t('quickAddText.discardTitle')}
-      description={t('quickAddText.discardDescription')}
-      confirmLabel={t('quickAddText.discard')}
-      danger
-      onCancel={() => {
-        setConfirmDiscard(null)
-        // The underlying dialog is still inert until the top layer unmounts.
-        window.requestAnimationFrame(() => inputRef.current?.focus())
-      }}
-      onConfirm={() => leave(confirmDiscard ?? 'close')}
-    />
+          {controls}
+        </div>
+      ) : null}
+    </form>
+  )
+  return (
+    <>
+      {inline ? form : (
+        <Dialog
+          open
+          onClose={requestClose}
+          label={t('mainView.addTask')}
+          overlayClassName={styles.overlay}
+          className={styles.dialog}
+        >
+          {form}
+        </Dialog>
+      )}
+      <ConfirmDialog
+        open={confirmDiscard !== null}
+        title={t('quickAddText.discardTitle')}
+        description={t('quickAddText.discardDescription')}
+        confirmLabel={t('quickAddText.discard')}
+        danger
+        onCancel={() => {
+          setConfirmDiscard(null)
+          // The underlying dialog is still inert until the top layer unmounts.
+          window.requestAnimationFrame(() => inputRef.current?.focus())
+        }}
+        onConfirm={() => leave(confirmDiscard?.destination ?? 'close')}
+      />
     </>
   )
 }

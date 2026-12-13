@@ -12,6 +12,8 @@ export interface QuickAddContext {
   sections?: Pick<Section, 'id' | 'projectId' | 'name'>[]
   /** The view's project: where "/Seção" looks without a "#Projeto". */
   defaultProjectId?: string | null
+  /** A subtask inherits its parent's project and section. */
+  fixedProject?: boolean
   /** A picker choice is independent of smart recognition in the title. */
   selectedDue?: QuickDue
   /** The calendar day or the current view's implicit date. */
@@ -1455,10 +1457,30 @@ function extractDuration(text: string): { rest: string; durationAmount: number |
   return { rest: rest.replace(/\s{2,}/g, ' ').trim(), durationAmount }
 }
 
+// In a subtask, #Hoje is literal text. Keep the entire name, including
+// quoted dates, out of every recognizer until the title is assembled.
+function protectDestinations(input: string): { text: string; restore: (title: string) => string } {
+  let marker = '\uE000'
+  while (input.includes(marker)) marker += '\uE001'
+  const tokens: string[] = []
+  const text = input.replace(/(^|\s)([#№/](?:"[^"]+"|[\p{L}\p{N}_-]+))/gu, (_, space: string, token: string) => {
+    tokens.push(token)
+    return space + marker
+  })
+  return {
+    text,
+    restore(title) {
+      let i = 0
+      return title.replaceAll(marker, () => tokens[i++])
+    }
+  }
+}
+
 export function parseQuickAdd(input: string, context: QuickAddContext = {}): ParsedQuickAdd {
   const now = context.now ?? new Date()
   const projects = context.projects ?? []
-  let working = input.replace(/\s{2,}/g, ' ').trim()
+  const literals = context.fixedProject ? protectDestinations(input) : null
+  let working = (literals?.text ?? input).replace(/\s{2,}/g, ' ').trim()
 
   const extractedDeadline = extractDeadline(working, now)
   working = extractedDeadline.rest
@@ -1511,7 +1533,7 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
 
   const reminders: QuickAddReminder[] = []
   const issues: QuickAddIssue[] = []
-  if (unsupportedRecurrence(input, now)) issues.push('recurrenceUnsupported')
+  if (unsupportedRecurrence(literals?.text ?? input, now)) issues.push('recurrenceUnsupported')
   for (const spec of extractedReminders.specs) {
     if (spec.kind === 'before') {
       // Only for a task with a time, as in the original.
@@ -1528,7 +1550,7 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
   }
 
   return {
-    content: cleanupContent(working),
+    content: cleanupContent(literals?.restore(working) ?? working),
     ...(context.selectedDue?.dueDate === null ? { dateCleared: true as const } : {}),
     dueDate: due.dueDate,
     dueDatetime: due.dueDatetime,

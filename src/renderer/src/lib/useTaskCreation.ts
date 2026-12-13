@@ -136,7 +136,8 @@ export function useTasksCreation(): (
         const positioned = inputs.filter((input) => input.childOrder !== undefined)
         let end = first + positioned.length
         for (const task of useAppStore.getState().tasks) {
-          if (task.isCompleted || task.parentId || task.projectId !== defaults.projectId || task.sectionId !== defaults.sectionId) continue
+          if (task.isCompleted || task.parentId !== (options.parentId ?? null)) continue
+          if (task.projectId !== (defaults.projectId ?? null) || task.sectionId !== (defaults.sectionId ?? null)) continue
           if (task.childOrder > first && task.childOrder < end) end = task.childOrder
         }
         positioned.forEach((input, i) => {

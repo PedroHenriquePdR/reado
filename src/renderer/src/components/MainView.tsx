@@ -122,7 +122,7 @@ import { FilterDialog } from './FilterDialog'
 import { Menu } from './Menu'
 import { PromptDialog } from './PromptDialog'
 import { SortableTask } from './SortableTask'
-import { TaskComposer } from './TaskComposer'
+import { TaskComposer, useComposerGuard } from './TaskComposer'
 import { TaskRow } from './TaskRow'
 import { ViewOptionsButton } from './ViewOptionsButton'
 import styles from './MainView.module.css'
@@ -1420,7 +1420,7 @@ export function MainView(): React.JSX.Element {
 
             {view.groups.map((group, groupIndex) => (
               <TaskGroup
-                key={group.id}
+                key={`${viewKey}:${group.id}`}
                 group={group}
                 rowLimit={groupLimits[groupIndex] ?? 0}
                 canDrag={canDrag}
@@ -1480,7 +1480,7 @@ export function MainView(): React.JSX.Element {
             {/* An empty view keeps only its own button, as the original (E64),
                 unless "a" asked for a task here. */}
             {!isProjectView && (!isEmpty || addRequest) ? (
-              <AddTaskFooter defaults={defaults} addRequest={addTargetIndex < 0 ? addRequest : null} />
+              <AddTaskFooter key={viewKey} defaults={defaults} addRequest={addTargetIndex < 0 ? addRequest : null} />
             ) : null}
           </div>
         </div>
@@ -1752,10 +1752,11 @@ function TaskGroup({
   const rows = draggingId ? withoutDescendants(allRows, draggingId) : allRows
   const [collapsed, setCollapsed] = useState(false)
   const [adding, setAdding] = useState<false | 'top' | 'bottom'>(false)
+  const [guardRef, leaveComposer] = useComposerGuard()
   useEffect(() => {
     if (!addRequest) return
     setCollapsed(false)
-    setAdding(addRequest.position)
+    if (adding !== addRequest.position) leaveComposer(() => setAdding(addRequest.position))
   }, [addRequest?.nonce])
   const [sectionMenuOpen, setSectionMenuOpen] = useState(false)
   const [renameOpen, setRenameOpen] = useState(false)
@@ -1905,7 +1906,7 @@ function TaskGroup({
           ) : null}
           <button
             className={styles.groupHeader}
-            onClick={() => setCollapsed((value) => !value)}
+            onClick={() => leaveComposer(() => setCollapsed((value) => !value))}
             aria-expanded={!collapsed}
           >
             {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
@@ -2025,6 +2026,7 @@ function TaskGroup({
           {adding === 'top' ? (
             // Shift+A (plan E41d): the new task goes before the first one.
             <TaskComposer
+              guardRef={guardRef}
               autoFocus
               defaults={defaults}
               keepOpen
@@ -2081,13 +2083,14 @@ function TaskGroup({
           {showAdd ? (
             adding === 'bottom' ? (
               <TaskComposer
+                guardRef={guardRef}
                 autoFocus
                 defaults={defaults}
                 keepOpen
                 onCancel={() => setAdding(false)}
               />
             ) : (
-              <button className={styles.addRow} onClick={() => setAdding('bottom')}>
+              <button className={styles.addRow} onClick={() => leaveComposer(() => setAdding('bottom'))}>
                 <Plus size={14} />
                 <span>{t('mainView.addTask')}</span>
               </button>
