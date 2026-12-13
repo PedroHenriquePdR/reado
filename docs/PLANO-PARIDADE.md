@@ -191,6 +191,31 @@ ficaria em 3,95∶1. Esses textos usam as cores locais com contraste de
 pelo menos 4,5∶1. Os ícones são locais. O espaço ao lado de Adicionar
 tarefa não oferece uma ação de nuvem.
 
+No E119, o MCP REA mediu 1.272 nós de DOM e 1.028 de acessibilidade na
+cópia. As sondas verificaram o tema claro e o escuro por emulação, sem
+mudar as preferências da conta. As comparações de conteúdo, a digitação
+na busca e a gravação de comentários usaram dados sintéticos do ReaDo.
+
+- Detalhes e Configurações reservam 64 px acima e abaixo nas alturas
+  verificadas e pelo menos 32 px em cada lado. Em 680 × 480 as duas
+  caixas medem 616 × 352. Até 750 px as propriedades da tarefa aparecem
+  entre a descrição e as subtarefas. Uma única instância mantém os campos
+  e o foco. Na janela larga, os 260 px da coluna têm rolagem própria.
+  O controle de conclusão obedece ao prefixo de tarefa não concluível
+  também no detalhe. No aviso de recorrência inválida mantemos contraste
+  mínimo de 4,5∶1. A cor antiga dava 4,36∶1 e 3,33∶1 nos dois temas.
+- Em Configurações, a largura da caixa passa por 1.060, 960 e 768 px,
+  limitada pela margem. A navegação de 220 px e o conteúdo rolam
+  separadamente. Até 660 px o botão do cabeçalho mostra a navegação
+  sobre a seção. Esc volta primeiro à seção. A busca mantém a digitação
+  mesmo se a janela cruzar o limite nos dois sentidos.
+- A busca abre a 26% da altura da janela menos 32 px, com largura máxima
+  de 650 px e até 74% da altura. O grupo de resultados cresce até 450 px
+  de caixa no tema claro e 452 px no escuro. Limpar preserva a busca
+  aberta. Esc fecha. Setas mantêm a opção visível sem tirar o foco do
+  campo e Enter considera a consulta atual. A interface informa a opção
+  ativa por meio dos papéis de caixa de combinação, lista e opção.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -259,7 +284,7 @@ tarefa não oferece uma ação de nuvem.
 - [x] **E117** — Ciclo de vida dos anexos de comentários
 - [x] **R29** — v0.29.0 — Importação e dados
 - [x] **E118** — Barra lateral e listas nas larguras medidas
-- [ ] **E119** — Detalhes, busca, preferências e controles comuns
+- [x] **E119** — Detalhes, busca, preferências e controles comuns
 - [ ] **R30** — v0.30.0 — Interface e tipografia
 - [ ] **E120** — Editar na linha e formatar texto
 - [ ] **E121** — Transições, foco e estados de interação

@@ -1,3 +1,5 @@
+/* Preferences use two independent scroll areas. A small window shows one
+   pane at a time, with the same draft on both sides of the breakpoint. */
 .overlay {
   position: fixed;
   z-index: 320;
@@ -5,50 +7,110 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: rgba(0, 0, 0, 0.32);
+  padding: min(64px, 15vh) 32px;
+  background: var(--dialog-mask);
   animation: fadeIn 120ms ease-out;
-}
-
-html[data-theme='dark'] .overlay {
-  background: rgba(0, 0, 0, 0.5);
 }
 
 .dialog {
   width: min(1060px, 100%);
-  height: min(780px, 90vh);
+  height: 100%;
   overflow: hidden;
-  padding: 0;
-  border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-lg);
+  background: var(--list-surface);
+  box-shadow: var(--dialog-shadow);
   animation: popIn 140ms ease-out;
 }
 
+@media (max-width: 1199px) {
+  .dialog {
+    max-width: 960px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .dialog {
+    max-width: 768px;
+  }
+}
+
+.layout {
+  display: grid;
+  height: 100%;
+  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+@media (max-width: 660px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.nav[hidden],
+.pane[hidden] {
+  display: none;
+}
+
+.nav,
+.pane {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.nav {
+  padding-top: 12px;
+  background: var(--bg-sidebar);
+}
+
+.nav:focus {
+  outline: none;
+}
+
+.titleRow,
 .header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 0 16px;
 }
 
-.title {
+.titleRow {
+  height: 24px;
+  flex: none;
+}
+
+.header {
+  height: 48px;
+  flex: none;
+  box-shadow: 0 1px var(--list-divider);
+  margin-bottom: 1px;
+}
+
+.title,
+.paneTitle {
+  flex: 1;
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
   color: var(--text);
   font-size: 16px;
   font-weight: 600;
+  line-height: 23px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .close {
-  display: flex;
-  width: 28px;
-  height: 28px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 5px;
-  color: var(--text-muted);
-  font-size: 20px;
-  line-height: 1;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--sidebar-icon);
 }
 
 .close:hover {
@@ -56,77 +118,249 @@ html[data-theme='dark'] .overlay {
   color: var(--text);
 }
 
+.searchBox {
+  position: relative;
+  flex: none;
+  margin: 12px;
+}
+
+.searchBox svg {
+  position: absolute;
+  top: 50%;
+  left: 7px;
+  color: var(--sidebar-icon);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px 0 32px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 21px;
+  letter-spacing: -0.15px;
+}
+
+.navItems {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 12px;
+  overflow: hidden auto;
+}
+
+.navItems::-webkit-scrollbar,
+.paneBody::-webkit-scrollbar {
+  width: 15px;
+}
+
+.navItem {
+  display: flex;
+  width: 100%;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 7px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 21px;
+  letter-spacing: -0.15px;
+  text-align: left;
+}
+
+.navItem svg {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 3px;
+  color: var(--sidebar-icon);
+  stroke-width: 1.75;
+}
+
+.navItem span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navItem:hover {
+  background: var(--bg-hover);
+}
+
+.navItem[aria-current='page'] {
+  background: var(--bg-active);
+  color: var(--sidebar-active-text);
+}
+
+.navItem[aria-current='page'] svg {
+  color: currentColor;
+}
+
+.paneBody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 16px 32px;
+  font-size: 14px;
+  line-height: 21px;
+  letter-spacing: -0.15px;
+  overflow-wrap: anywhere;
+}
+
+.groupTitle {
+  margin: 16px 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--list-divider);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 23px;
+  letter-spacing: normal;
+}
+
 .row {
   display: flex;
+  flex-wrap: wrap;
   min-height: 40px;
   align-items: center;
   gap: 8px;
-  padding: 4px 0;
+  margin-bottom: 16px;
 }
 
-.rowLabel {
-  flex: 1;
-  color: var(--text-soft);
-  font-size: 13px;
+.row:has(> select, > input, > .recorder) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.paneBody[data-preferences-section='general'] .row:first-child {
+  margin-bottom: 24px;
+}
+
+.row:has(+ .dataHint) {
+  margin-bottom: 4px;
+}
+
+.rowLabel,
+.settingTitle {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 21px;
+}
+
+.settingTitle {
+  display: block;
+}
+
+.row:not(:has(> select, > input, > .recorder)) .rowLabel {
+  flex: 1 0 140px;
 }
 
 .select {
-  width: 190px;
-  height: 31px;
-  padding: 0 7px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  outline: none;
-  background: var(--bg-input);
+  width: min(400px, 100%);
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  background: var(--list-surface);
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: normal;
+}
+
+select.select {
+  padding-right: 28px;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 42%, var(--text-muted) 42% 64%, transparent 64%),
+    linear-gradient(-45deg, transparent 42%, var(--text-muted) 42% 64%, transparent 64%);
+  background-position: right 15px center, right 11px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
 }
 
 .select:focus {
   border-color: var(--accent-text);
 }
 
-.toggleRow {
-  display: flex;
-  min-height: 50px;
-  align-items: center;
-  gap: 12px;
-  padding: 5px 0;
+.select:disabled {
+  opacity: 1;
+  cursor: not-allowed;
 }
 
-.rowHint {
-  color: var(--text-faint);
-  font-size: 10.5px;
-  line-height: 1.35;
+.row:has(> select:disabled) {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.row:has(> select:disabled) .rowLabel {
+  flex-basis: 100%;
+}
+
+.toggleRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.toggleLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toggleState {
+  color: var(--text);
+}
+
+.rowHint,
+.dataHint {
+  color: var(--sidebar-heading);
+  font-size: 12px;
+  line-height: 20px;
+  letter-spacing: normal;
+}
+
+.dataHint {
+  margin: 0 0 16px;
 }
 
 .toggle {
   display: flex;
-  width: 38px;
-  height: 22px;
+  width: 32px;
+  height: 18px;
   flex: none;
   align-items: center;
-  padding: 2px;
+  padding: 3px;
   border-radius: 999px;
-  background: var(--border);
+  background: var(--switch-off);
   transition: background 120ms ease;
 }
 
 .toggle[data-checked='true'] {
-  background: var(--accent);
+  background: var(--switch-on);
 }
 
 .toggleThumb {
-  width: 18px;
-  height: 18px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   transition: transform 120ms ease;
 }
 
 .toggle[data-checked='true'] .toggleThumb {
-  transform: translateX(16px);
+  transform: translateX(14px);
 }
 
 .kbd {
@@ -147,6 +381,7 @@ html[data-theme='dark'] .overlay {
 
 .dataActions {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
 }
 
@@ -178,13 +413,6 @@ html[data-theme='dark'] .overlay {
   white-space: nowrap;
 }
 
-.dataHint {
-  margin: 2px 0 0;
-  color: var(--text-faint);
-  font-size: 10.5px;
-  line-height: 1.4;
-}
-
 /* Days off (plan E26), as the original's row of weekdays. */
 .daysOff {
   display: flex;
@@ -211,138 +439,6 @@ html[data-theme='dark'] .overlay {
 
 .daysOff .rowHint {
   width: 100%;
-}
-
-/* The original's two panes (plan E50): sections with a search, then one section. */
-.layout {
-  display: grid;
-  height: 100%;
-  grid-template-columns: 220px 1fr;
-}
-
-.nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 18px 12px;
-  background: var(--bg-sidebar, var(--bg-hover));
-  overflow-y: auto;
-}
-
-.nav .title {
-  margin: 0 4px 10px;
-}
-
-.searchBox {
-  position: relative;
-  margin-bottom: 10px;
-}
-
-.searchBox svg {
-  position: absolute;
-  top: 50%;
-  left: 9px;
-  color: var(--text-muted);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.search {
-  width: 100%;
-  padding: 6px 10px 6px 32px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-surface);
-  color: var(--text);
-  font-size: 13px;
-}
-
-.navItem {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 32px;
-  padding: 5px 10px;
-  border-radius: 6px;
-  color: var(--text);
-  font-size: 14px;
-  line-height: 21px;
-  letter-spacing: -0.15px;
-  text-align: left;
-}
-
-.navItem:hover {
-  background: var(--bg-hover);
-}
-
-.navItem[aria-current='page'] {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
-.pane {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-
-.pane .header {
-  height: 48px;
-  flex: none;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.paneTitle {
-  margin: 0;
-  line-height: 23px;
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.paneBody {
-  overflow-y: auto;
-  padding: 12px 20px 24px;
-}
-
-.groupTitle {
-  margin: 18px 0 4px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-subtle);
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-/* As the original's settings: a bold label above a wide select, the hint below. */
-.paneBody .row:has(> select) {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 10px 0 2px;
-}
-
-.paneBody .row:has(> select) .rowLabel {
-  flex: none;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.paneBody .row:has(> select) .select {
-  width: min(400px, 100%);
-  height: 32px;
-  font-size: 14px;
-}
-
-.paneBody .dataHint {
-  font-size: 12px;
-}
-
-.paneBody .groupTitle {
-  font-weight: 500;
-  font-size: 16px;
 }
 
 /* The global shortcut field (plan E27a), as the original's "Gravar atalho". */
@@ -386,20 +482,6 @@ html[data-theme='dark'] .overlay {
 
 .recorderClear:hover {
   color: var(--text);
-}
-
-.paneBody .row:has(> .recorder) {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 10px 0 2px;
-}
-
-.paneBody .row:has(> .recorder) .rowLabel {
-  flex: none;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
 }
 
 /* The original's Backups: a text, "Criar backup" and the list. */
@@ -455,49 +537,13 @@ html[data-theme='dark'] .overlay {
   gap: 4px;
 }
 
-/* As the original's settings (plan E50): title, switch on the left with its
-   state, hint below; check boxes for the sidebar; a segmented appearance. */
-.toggleRow {
-  display: flex;
-  min-height: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 10px 0 2px;
-}
-
-.settingTitle {
-  display: block;
-  margin-top: 10px;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.toggleRow .settingTitle {
-  margin-top: 0;
-}
-
-.toggleLine {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.toggleState {
-  color: var(--text);
-  font-size: 14px;
-}
-
-.toggleRow .rowHint {
-  font-size: 12px;
-}
-
 .checkRow {
   display: flex;
+  min-height: 28px;
   align-items: center;
-  gap: 10px;
-  padding: 7px 0;
+  gap: 6px;
+  margin-top: 8px;
+  padding-left: 4px;
   color: var(--text);
   font-size: 14px;
 }
@@ -505,11 +551,19 @@ html[data-theme='dark'] .overlay {
 .checkRow input {
   width: 16px;
   height: 16px;
+  margin: 0 10px 0 0;
   accent-color: var(--accent-solid);
 }
 
+.checkRow > svg {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+}
+
 .divider {
-  margin: 14px 0 4px;
+  margin: 16px 0;
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -523,7 +577,8 @@ html[data-theme='dark'] .overlay {
 }
 
 .segment {
-  padding: 5px 12px;
+  min-height: 30px;
+  padding: 4px 12px;
   border-radius: 6px;
   color: var(--text-muted);
   font-size: 14px;
@@ -563,96 +618,12 @@ html[data-theme='dark'] .overlay {
   color: var(--text-muted);
 }
 
-/* Goals as the original: bold label over a narrow number field. */
-.paneBody .row:has(> input) {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 10px 0 2px;
-}
-
-.paneBody .row:has(> input) .rowLabel {
-  flex: none;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.paneBody .row:has(> input) > input {
-  width: min(220px, 100%);
-  height: 32px;
-  font-size: 14px;
-}
-
-.paneBody .daysOff legend {
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-/*
- * Plan E93: the settings as measured on the original (Geral): the dialog
- * 772 high with its shadow, the active section #a81f00, titles 16/600 at the
- * pane's edge, labels 14/700 over 360 wide selects, hints 12px #666.
- */
-.dialog {
-  height: min(772px, 90vh);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
-}
-
-.navItem[aria-current='page'] {
-  color: var(--sidebar-active-text);
-}
-
-.paneTitle,
-.groupTitle {
-  font-weight: 600;
-}
-
-.pane .header {
-  padding-left: 15px;
-}
-
-.paneBody {
-  padding-left: 15px;
-}
-
-.paneBody .rowLabel {
-  font-weight: 700;
-}
-
-.paneBody .select {
-  width: 360px;
-}
-
-.rowHint,
-.paneBody .rowHint {
-  color: var(--text-muted);
-}
-
-/* Same measures, at the specificity of the rules they replace (plan E93). */
-.paneBody .row:has(> select) .rowLabel,
-.paneBody .row:has(> input) .rowLabel,
-.paneBody .row:has(> .recorder) .rowLabel,
-.paneBody .settingTitle {
-  font-weight: 700;
-}
-
-.paneBody .row:has(> select) .select,
-.paneBody .row:has(> input) .select {
-  width: 360px;
-}
-
-.paneBody .groupTitle {
-  font-weight: 600;
-}
-
 /* The reference uses 300px lists with a one-pixel gap and 32px rows (E101). */
 .quickSettings {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: 16px;
-  padding-top: 4px;
   font-size: 14px;
   line-height: 21px;
   letter-spacing: -0.15px;
@@ -767,71 +738,4 @@ html[data-theme='dark'] .overlay {
   box-shadow: var(--shadow-md);
   pointer-events: none;
   opacity: 0.85;
-}
-
-/* General settings, measured again on the installed original (E102). */
-.paneBody[data-preferences-section='general'] {
-  padding-top: 16px;
-  padding-right: 30px;
-}
-
-.paneBody[data-preferences-section='general'] .row:has(> select) {
-  margin-bottom: 16px;
-  padding: 0;
-  font-size: 14px;
-  line-height: 21px;
-  letter-spacing: -0.15px;
-}
-
-.paneBody[data-preferences-section='general'] .row:first-child {
-  margin-bottom: 24px;
-}
-
-.paneBody[data-preferences-section='general'] .row:has(+ .dataHint) {
-  margin-bottom: 4px;
-}
-
-.paneBody[data-preferences-section='general'] .row:has(> select) .select {
-  width: min(400px, 100%);
-  padding: 0 28px 0 10px;
-  border-radius: 6px;
-  appearance: none;
-  background-image: linear-gradient(45deg, transparent 42%, var(--text-muted) 42% 64%, transparent 64%),
-    linear-gradient(-45deg, transparent 42%, var(--text-muted) 42% 64%, transparent 64%);
-  background-position: right 15px center, right 11px center;
-  background-size: 5px 5px;
-  background-repeat: no-repeat;
-  line-height: 21px;
-  letter-spacing: inherit;
-}
-
-.paneBody[data-preferences-section='general'] .dataHint {
-  margin-bottom: 16px;
-}
-
-/* Keep the read-only hint alongside the field, and wrap it in narrow windows. */
-.paneBody[data-preferences-section='general'] .row:has(> select:disabled) {
-  flex-flow: row wrap;
-  align-items: center;
-  gap: 6px 12px;
-}
-
-.paneBody[data-preferences-section='general'] .row:has(> select:disabled) .rowLabel {
-  flex-basis: 100%;
-}
-
-.paneBody[data-preferences-section='general'] .select:disabled {
-  opacity: 1;
-  cursor: not-allowed;
-  color: var(--text);
-}
-
-.paneBody[data-preferences-section='general'] .rowHint {
-  font-size: 12px;
-}
-
-.paneBody[data-preferences-section='general'] .groupTitle {
-  margin: 16px 0;
-  padding-top: 16px;
-  line-height: 23px;
 }

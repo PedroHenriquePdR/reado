@@ -104,7 +104,7 @@ for (const layout of ['Painel', 'Tabela'] as const) {
       const { page, item } = h
       await item(first).press('Control+Shift+p')
       const palette = page.getByRole('dialog', { name: 'Paleta de comandos' })
-      await palette.getByRole('textbox').fill('Escolher o prazo')
+      await palette.getByRole('combobox').fill('Escolher o prazo')
       await expect(palette.getByText(/Escolher o prazo/).first()).toBeVisible()
       await page.keyboard.press('Enter')
       const deadline = page.getByRole('dialog', { name: 'Escolher o prazo' })
@@ -346,7 +346,7 @@ test('E113: fechar o modal de exclusão da paleta devolve o foco à tarefa', asy
     const { item, page } = h
     await item(second).press('Control+Shift+p')
     const palette = page.getByRole('dialog', { name: 'Paleta de comandos' })
-    await palette.getByRole('textbox').fill('Excluir a tarefa')
+    await palette.getByRole('combobox').fill('Excluir a tarefa')
     await page.keyboard.press('Enter')
     const confirm = page.getByRole('alertdialog', { name: 'Excluir tarefa?' })
     await expect(confirm).toBeVisible()
@@ -405,7 +405,7 @@ test('E113: Enter imediatamente após escrever na paleta executa o comando filtr
   try {
     const { page, item } = h
     await item(first).press('Control+Shift+p')
-    const input = page.getByRole('dialog', { name: 'Paleta de comandos' }).getByRole('textbox')
+    const input = page.getByRole('dialog', { name: 'Paleta de comandos' }).getByRole('combobox')
     await expect(input).toBeFocused()
     // Deliver Enter after React's input update but before the next deferred render.
     await input.evaluate(async (field) => {

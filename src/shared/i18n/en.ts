@@ -412,6 +412,8 @@ export const en: Catalog = {
   },
   quickFind: {
     close: 'Close search',
+    clear: 'Clear search',
+    instructions: '↑ ↓ {navigate} · Enter {run} · Esc {close}.',
     title: 'Search',
     input: 'Search tasks, projects and labels',
     placeholder: 'Search or type a command…',

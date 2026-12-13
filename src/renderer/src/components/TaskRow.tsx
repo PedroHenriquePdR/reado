@@ -15,7 +15,7 @@ import {
   CalendarDays,
   MessageSquare
 } from 'lucide-react'
-import { colorVar, PRIORITY_COLORS } from '../lib/colors'
+import { colorVar } from '../lib/colors'
 import { dueTone, formatClock, formatDue } from '../lib/format'
 import type { TaskNode } from '../lib/selectors'
 import { handleTaskKey, useTaskAction, type TaskAction } from '../lib/taskKeys'
@@ -25,11 +25,12 @@ import { durationEnd, formatDuration } from '../lib/duration'
 import { useT } from '../lib/useT'
 import { subtaskStats } from '../lib/subtaskStats'
 import { useAppStore } from '../store/appStore'
+import { TaskCheck } from './TaskCheck'
 import { TaskComposer } from './TaskComposer'
 import { TaskMenu } from './TaskMenu'
 import type { DragHandleProps } from './SortableTask'
 import styles from './TaskRow.module.css'
-import { isUncompletable, taskDisplayContent } from '@shared/postpone'
+import { taskDisplayContent } from '@shared/postpone'
 import { RichText } from './RichText'
 
 interface TaskRowProps {
@@ -77,7 +78,6 @@ export function TaskRow({
   const sections = useAppStore((state) => state.sections)
   // "done/total" over all direct subtasks, as the original (plan E81).
   const stats = useAppStore((state) => subtaskStats(state.tasks).get(node.id))
-  const toggleTask = useAppStore((state) => state.toggleTask)
   const openTask = useAppStore((state) => state.openTask)
   const tabIndex = tabbable ? 0 : -1
 
@@ -213,23 +213,7 @@ export function TaskRow({
             <span className={styles.collapseSpacer} />
           )
         ) : null}
-        {/* "* Título" has no checkbox (plan E40c). */}
-        {isUncompletable(node.content) ? (
-          <span className={styles.collapseSpacer} />
-        ) : (
-          <button
-            tabIndex={tabIndex}
-            className={clsx(styles.checkbox, node.isCompleted && styles.checked)}
-            // As the original: the priority is the circle's color (plan E63).
-            data-priority={node.priority < 4 ? node.priority : undefined}
-            style={node.priority < 4 ? ({ '--priority': PRIORITY_COLORS[node.priority] } as React.CSSProperties) : undefined}
-            onClick={() => void toggleTask(node.id, !node.isCompleted)}
-            aria-label={node.isCompleted ? t('taskPanel.reopen') : t('taskPanel.complete')}
-            title={node.isRecurring ? t('taskRow.recurringHint') : undefined}
-          >
-            <Check className={styles.checkIcon} size={12} strokeWidth={3} />
-          </button>
-        )}
+        <TaskCheck task={node} className={styles.checkbox} tabIndex={tabIndex} />
 
         <button
           className={styles.content}

@@ -67,23 +67,34 @@ export function Popover({
   }, [open, onClose, anchorRef, rootId])
 
   useLayoutEffect(() => {
-    if (!open || position) return
     const box = boxRef.current
-    const rect = anchorRef.current?.getBoundingClientRect()
-    if (!box || !rect) return
-    setPosition(
-      computePosition(
+    if (!open || !box) return
+    const place = (): void => {
+      const rect = anchorRef.current?.getBoundingClientRect()
+      if (!rect) return
+      const next = computePosition(
         { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
         { width: box.offsetWidth, height: box.offsetHeight },
         { width: window.innerWidth, height: window.innerHeight },
         placement
       )
-    )
-  }, [open, position, anchorRef, placement])
+      setPosition((old) => old && old.top === next.top && old.left === next.left ? old : next)
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(box)
+    window.addEventListener('resize', place)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', place)
+    }
+  }, [open, anchorRef, placement])
 
+  // A resize must not steal focus from the current field.
+  const ready = open && position !== null
   useEffect(() => {
-    if (position) boxRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
-  }, [position])
+    if (ready) boxRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
+  }, [ready])
 
   if (!open) return null
 

@@ -1,6 +1,6 @@
-import { Fragment, useDeferredValue, useEffect, useMemo, useState } from 'react'
-import clsx from 'clsx'
-import { CheckCircle2, Circle, CornerDownLeft, Filter as FilterIcon, Hash, History, Inbox, ListTree, Save, Search, Tag, X } from 'lucide-react'
+import { Fragment, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { bindingKeys, COMMANDS } from '../lib/commands'
+import { CheckCircle2, Circle, Filter as FilterIcon, Hash, History, Inbox, ListTree, Save, Search, Tag, X } from 'lucide-react'
 import { normalizeText } from '@shared/text'
 import type { Task } from '@shared/types'
 import { colorVar } from '../lib/colors'
@@ -77,21 +77,27 @@ export function SearchDialog(): React.JSX.Element | null {
   const searchQuery = useDeferredValue(query)
   // A command can change a task. Enter must never run the previous match.
   const deferredQuery = mode === 'commands' ? query : searchQuery
-  const [activeIndex, setActiveIndex] = useState(0)
+  const [cursor, setCursor] = useState<{ key: string; keyboard: boolean } | null>(null)
+  const pendingEnter = useRef<string | null>(null)
   const [inCompleted, setInCompleted] = useState(false)
 
   // Comments live in the main process: asked after a short pause (plan E19c).
-  const [commentMatches, setCommentMatches] = useState<Map<string, string>>(new Map())
+  const [comments, setComments] = useState<{ query: string; matches: Map<string, string> } | null>(null)
+  // Do not let the previous snippets enter a new result set during the
+  // debounce, even for a single frame in which Enter could choose them.
+  const commentMatches = comments?.query === deferredQuery.trim() ? comments.matches : undefined
   useEffect(() => {
     const trimmed = deferredQuery.trim()
     if (!trimmed || mode === 'commands') {
-      setCommentMatches(new Map())
+      setComments(null)
       return
     }
     let cancelled = false
     const timer = window.setTimeout(() => {
       void window.rea.search.comments(trimmed).then((result) => {
-        if (!cancelled && result.ok) setCommentMatches(new Map(result.data.map((match) => [match.taskId, match.snippet])))
+        if (!cancelled && result.ok) {
+          setComments({ query: trimmed, matches: new Map(result.data.map(match => [match.taskId, match.snippet])) })
+        }
       })
     }, 150)
     return () => {
@@ -99,15 +105,6 @@ export function SearchDialog(): React.JSX.Element | null {
       window.clearTimeout(timer)
     }
   }, [deferredQuery, mode])
-
-  useEffect(() => {
-    setActiveIndex(0)
-  }, [query, inCompleted])
-  useEffect(() => {
-    if (searchOpen) return
-    setQuery('')
-    setInCompleted(false)
-  }, [searchOpen])
 
   const entries = useMemo<Entry[]>(() => {
     const text = deferredQuery.trim()
@@ -165,7 +162,7 @@ export function SearchDialog(): React.JSX.Element | null {
             : undefined,
         aside: (
           <span className={styles.location}>
-            / {project ? project.name : t('completedView.inbox')}
+            <span>/ {project ? project.name : t('completedView.inbox')}</span>
             {project ? (
               <Hash size={13} aria-hidden style={{ color: colorVar(project.color) }} />
             ) : (
@@ -273,12 +270,31 @@ export function SearchDialog(): React.JSX.Element | null {
     }
   }, [deferredQuery, mode, inCompleted, commands, paletteTaskId, tasks, projects, sections, labels, filters, commentMatches, startOfWeek, timeFormat, t, openTask, setActiveView, createFilter])
 
-  if (!searchOpen) return null
+  const activeIndex = cursor ? entries.findIndex(entry => entry.key === cursor.key) : query ? -1 : 0
+  const active = entries[activeIndex]
+  const resultsId = useId()
+  const results = useRef<HTMLDivElement>(null)
+  const keyboard = cursor?.keyboard ?? true
+  useLayoutEffect(() => {
+    if (results.current) results.current.scrollTop = 0
+  }, [deferredQuery, inCompleted])
+
+  useLayoutEffect(() => {
+    const list = results.current
+    if (!list || !keyboard || !cursor) return
+    const reveal = (): void => list.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' })
+    reveal()
+    const observer = new ResizeObserver(reveal)
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [activeIndex, keyboard, cursor])
 
   const choose = (entry: Entry | undefined): void => {
-    if (!entry) return
+    if (!entry || query !== deferredQuery) return
     if (entry.key.startsWith('recent:') || entry.key === 'action:completed') {
+      setCursor(null)
       entry.run()
+      inputRef.current?.focus()
       return
     }
     if (entry.remember) rememberSearch(query)
@@ -286,92 +302,133 @@ export function SearchDialog(): React.JSX.Element | null {
     entry.run()
   }
 
+  // Enter can arrive in the same frame as the last character. Wait for
+  // that exact result set instead of running a command from the old list.
+  useEffect(() => {
+    if (pendingEnter.current !== query || query !== deferredQuery) return
+    pendingEnter.current = null
+    choose(entries[0])
+  }, [query, deferredQuery, entries])
+
+  if (!searchOpen) return null
+
+  const changeQuery = (value: string): void => {
+    pendingEnter.current = null
+    setCursor(null)
+    setQuery(value)
+    if (!value.trim()) setInCompleted(false)
+  }
+  const title = mode === 'commands' ? t('commands.palette') : t('quickFind.title')
+  const shortcut = COMMANDS.find(command => command.id === (mode === 'commands' ? 'palette' : 'search'))?.bindings[0]
+  const groups: { name: string; start: number; items: Entry[] }[] = []
+  entries.forEach((entry, index) => {
+    const group = groups.at(-1)
+    if (group?.name === entry.section) group.items.push(entry)
+    else groups.push({ name: entry.section, start: index, items: [entry] })
+  })
+
   return (
     <Dialog
       open
       onClose={closeSearch}
-      label={mode === 'commands' ? t('commands.palette') : t('quickFind.title')}
+      label={title}
       overlayClassName={styles.overlay}
       className={styles.dialog}
+      initialFocusRef={inputRef}
     >
       <div className={styles.inputRow}>
-        <Search size={18} className={styles.searchIcon} />
+        <Search size={18} className={styles.searchIcon} aria-hidden />
         <input
           ref={inputRef}
           className={styles.input}
+          role="combobox"
+          aria-expanded={entries.length > 0}
+          aria-autocomplete="list"
+          aria-controls={resultsId}
+          aria-activedescendant={active ? `${resultsId}-${activeIndex}` : undefined}
+          aria-describedby={`${resultsId}-help`}
           value={query}
-          onChange={(event) => {
-            setQuery(event.target.value)
-            setActiveIndex(0)
-          }}
+          onChange={(event) => changeQuery(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'ArrowDown') {
+            if (event.nativeEvent.isComposing) return
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
               event.preventDefault()
-              setActiveIndex((index) => (entries.length === 0 ? 0 : Math.min(index + 1, entries.length - 1)))
-            } else if (event.key === 'ArrowUp') {
-              event.preventDefault()
-              setActiveIndex((index) => Math.max(index - 1, 0))
+              if (query !== deferredQuery || entries.length === 0) return
+              const index = Math.max(0, Math.min(entries.length - 1, activeIndex + (event.key === 'ArrowDown' ? 1 : -1)))
+              setCursor({ key: entries[index].key, keyboard: true })
             } else if (event.key === 'Enter') {
               event.preventDefault()
-              choose(entries[activeIndex])
+              if (query !== deferredQuery) pendingEnter.current = query
+              else choose(cursor ? active : entries[0])
             }
           }}
           placeholder={mode === 'commands' ? t('palette.placeholder') : t('quickFind.placeholder')}
           aria-label={mode === 'commands' ? t('palette.input') : t('quickFind.input')}
         />
-        {/* As the original: an × to close, where the shortcut hint was (plan E80). */}
-        <button type="button" className={styles.close} onClick={closeSearch} aria-label={t('quickFind.close')} title={t('quickFind.close')}>
-          <X size={18} aria-hidden />
-        </button>
+        {query ? (
+          <button
+            type="button"
+            className={styles.clear}
+            aria-label={t('quickFind.clear')}
+            title={t('quickFind.clear')}
+            onClick={() => {
+              changeQuery('')
+              inputRef.current?.focus()
+            }}
+          >
+            <X size={18} aria-hidden />
+          </button>
+        ) : shortcut ? (
+          <kbd className={styles.hint}>{bindingKeys(shortcut).join(' ')}</kbd>
+        ) : null}
       </div>
 
-      <div className={styles.results}>
-        {entries.length === 0 ? (
-          <div className={styles.empty}>
-            {query.trim() ? t('quickFind.empty', { query: query.trim() }) : t('palette.empty')}
-          </div>
-        ) : (
-          entries.map((entry, index) => {
-            const active = index === activeIndex
-            const startsSection = index === 0 || entries[index - 1].section !== entry.section
-            return (
-              <Fragment key={entry.key}>
-                {startsSection ? <div className={styles.groupLabel}>{entry.section}</div> : null}
-                <button
-                  className={clsx(styles.result, active && styles.resultActive)}
-                  // Only a real move: a pointer resting where the dialog opens
-                  // must not change the selection that Enter takes.
-                  onMouseMove={() => {
-                    if (index !== activeIndex) setActiveIndex(index)
+      <div id={resultsId} ref={results} className={styles.results} role="listbox" aria-label={title}>
+        {groups.map(group => (
+          <div key={group.start} className={styles.section} role="group" aria-label={group.name}>
+            {entries.length === 1 && entries[0].key === 'action:completed' ? null : (
+              <div className={styles.groupLabel} aria-hidden>{group.name}</div>
+            )}
+            {group.items.map((entry, offset) => {
+              const index = group.start + offset
+              return (
+                <div
+                  key={entry.key}
+                  id={`${resultsId}-${index}`}
+                  role="option"
+                  aria-selected={active === entry}
+                  data-keyboard={(active === entry && keyboard) || undefined}
+                  className={styles.result}
+                  onMouseDown={event => event.preventDefault()}
+                  onMouseMove={event => {
+                    // A list moving under a stationary pointer keeps the keyboard selection.
+                    if ((event.movementX || event.movementY) && (keyboard || active !== entry)) {
+                      setCursor({ key: entry.key, keyboard: false })
+                    }
                   }}
                   onClick={() => choose(entry)}
                 >
-                  <span className={styles.resultIcon}>{entry.icon}</span>
+                  <span className={styles.resultIcon} aria-hidden>{entry.icon}</span>
                   <span className={styles.resultText}>
                     <span className={styles.resultTitle}>{entry.title}</span>
                     {entry.subtitle ? <span className={styles.resultSubtitle}>{entry.subtitle}</span> : null}
                   </span>
-                  {entry.aside ? entry.aside : entry.hint ? <kbd className={styles.enterHint}>{entry.hint}</kbd> : active ? (
-                    <span className={styles.enterHint}>
-                      <CornerDownLeft size={13} />
-                    </span>
-                  ) : null}
-                </button>
-              </Fragment>
-            )
-          })
-        )}
+                  {entry.aside ?? (entry.hint ? <kbd className={styles.hint}>{entry.hint}</kbd> : null)}
+                </div>
+              )
+            })}
+          </div>
+        ))}
       </div>
-
-      <footer className={styles.footer}>
-        <span>
-          <kbd>↑</kbd> <kbd>↓</kbd> {t('palette.navigate')}
-        </span>
-        <span>
-          <kbd>Enter</kbd> {t('palette.run')}
-        </span>
-        <span className={styles.footerHint}>{t('search.hint')}</span>
-      </footer>
+      {entries.length === 0 ? (
+        <div className={styles.empty} role="status">
+          {query.trim() ? t('quickFind.empty', { query: query.trim() }) : t('palette.empty')}
+        </div>
+      ) : null}
+      <span id={`${resultsId}-help`} className={styles.instructions}>
+        {t('quickFind.instructions', { navigate: t('palette.navigate'), run: t('palette.run'), close: t('quickFind.close') })}{' '}
+        {t('search.hint')}
+      </span>
     </Dialog>
   )
 }

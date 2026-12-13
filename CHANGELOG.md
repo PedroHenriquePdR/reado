@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Detalhes, busca e Configurações (E119)
+
+- Em uma janela estreita, os campos da tarefa ficam abaixo da descrição. O título cresce ao digitar e o comentário continua à mão mesmo com muitas subtarefas. O botão de comentar uma subtarefa já abre o editor dela.
+- Na busca, as setas mantêm o resultado escolhido à vista. Enter usa a consulta atual e Limpar permite começar outra sem fechar a caixa.
+- Em Configurações, as seções e as opções têm rolagem independente. Em até 660 px de largura, use o botão da barra lateral para trocar de seção e Esc para voltar.
+
 ### Barra lateral e listas (E118)
 
 - A janela principal pode ser reduzida até 600 × 480. Com largura de até 750 px, abra a barra sobre o conteúdo pelo botão ou pela tecla M. Troque de área com F6 ou clique fora para voltar à lista.

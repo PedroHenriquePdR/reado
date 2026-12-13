@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, runBackupImport } from './helpers'
+import { closeApp, createProfile, launchApp, openPreferences, runBackupImport } from './helpers'
 
 function example(extra?: (builder: BackupBuilder) => void): string {
   const profile = createProfile()
@@ -528,6 +528,619 @@ test('E118: Hoje mostra o dia, preserva o grupo e limita a identificação de pr
       expect.soft(left).toBeGreaterThanOrEqual(pathLeft + pathWidth)
       expect.soft(left + length).toBeLessThanOrEqual((await box(view))[0])
       await view.click({ trial: true })
+    }
+  } finally {
+    await closeApp(h)
+  }
+})
+
+const searchDialog = (page: Page) => page.getByRole('dialog', { name: 'Buscar', exact: true })
+const detailsDialog = (page: Page) => page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+const titleField = (dialog: Locator) => dialog.getByRole('textbox', { name: 'Conteúdo da tarefa' })
+const transitionWidth = 750
+
+function dialogProfile(): string {
+  return example(b => {
+    b.task('detail', 'Uma tarefa para inspecionar', { priority: 1, due_date: '2040-01-10' })
+    for (let i = 1; i <= 18; i++) b.task('step' + i, 'Etapa de trabalho ' + i, { parent_id: 'detail' })
+  })
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  const dark = scheme === 'dark'
+  const surface = dark ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)'
+  const pane = dark ? 'rgb(38, 38, 38)' : 'rgb(252, 250, 248)'
+
+  test('E119: campo, rolagem, grupos e resultado da busca em ' + scheme, async () => {
+    const h = await launchApp(example())
+    try {
+      const { page } = h
+      await page.setViewportSize(wide)
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.keyboard.press('Control+k')
+      const search = searchDialog(page)
+      await expect.poll(() => box(search), { timeout: 2200 }).toEqual([395, 202, 650, dark ? 452 : 450])
+      await expect(search).toHaveCSS('background-color', surface)
+      await expect(search).toHaveCSS('border-radius', '10px')
+      const input = search.getByRole('combobox')
+      await expect(input).toBeFocused()
+      expect(await box(input)).toEqual(dark ? [424, 203, 562, 50] : [423, 202, 564, 50])
+      await expect(input).toHaveCSS('font-size', '16px')
+      await expect(search.getByText('Ctrl K', { exact: true }).first()).toBeVisible()
+      const results = search.getByRole('listbox')
+      const heading = results.getByText('Navegação', { exact: true })
+      await typeStyle(heading, 12, 20, 400)
+      const option = results.getByRole('option').first()
+      expect(await box(option)).toEqual(dark ? [396, 290, 633, 42] : [395, 289, 635, 42])
+      await input.press('ArrowDown')
+      const active = results.getByRole('option', { selected: true })
+      await expect(active).toHaveCSS('border-left-width', '2px')
+      await expect(active).toHaveCSS('background-color', dark ? 'rgb(54, 54, 54)' : 'rgb(238, 238, 238)')
+      await page.setViewportSize(narrow)
+      await expect.poll(() => box(search)).toEqual([32, 93, 616, 355])
+      const count = await results.getByRole('option').count()
+      expect(count).toBeGreaterThan(9)
+      for (let i = 0; i <= count; i++) await page.keyboard.press('ArrowDown')
+      const last = results.getByRole('option').last()
+      await expect(last).toHaveAttribute('aria-selected', 'true')
+      await expect(last).toBeInViewport({ ratio: 0.99 })
+      await expect(input).toHaveAttribute('aria-activedescendant', (await last.getAttribute('id'))!)
+      await expect(input).toBeFocused()
+      await page.keyboard.press('ArrowUp')
+      await expect(results.getByRole('option').nth(count - 2)).toHaveAttribute('aria-selected', 'true')
+      await input.fill('XYZ-nenhum-5992')
+      await expect(results.getByRole('option')).toHaveCount(1)
+      await expect.poll(async () => (await box(search))[3]).toBe(dark ? 95 : 93)
+      await button(search, 'Limpar a busca').click()
+      await expect(input).toHaveValue('')
+      await expect(input).toBeFocused()
+      await expect(results.getByRole('option').first()).toBeInViewport({ ratio: 1 })
+      await expect(results).toHaveJSProperty('scrollTop', 0)
+      await input.press('Escape')
+      await expect(search).toBeHidden()
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E119: detalhes, propriedades e comentário em ' + scheme, async () => {
+    const h = await launchApp(dialogProfile())
+    try {
+      const { page } = h
+      await page.setViewportSize(wide)
+      await page.emulateMedia({ colorScheme: scheme })
+      await row(page, 'detail').locator('[data-row-focus]').click()
+      const dialog = detailsDialog(page)
+      await expect.poll(() => box(dialog)).toEqual([288, 64, 864, 772])
+      const header = dialog.locator('header')
+      expect(await box(header)).toEqual([288, 64, 864, 48])
+      await expect(dialog).toHaveCSS('background-color', surface)
+      await expect(dialog.locator('..')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.4)')
+      for (const [x, name] of [[1000, 'Tarefa anterior'], [1032, 'Próxima tarefa'], [1072, 'Mais ações'], [1112, 'Fechar detalhes']] as const) {
+        expect(await box(button(header, name))).toEqual([x, 72, 32, 32])
+      }
+      expect(await box(button(dialog, 'Concluir tarefa').first())).toEqual([304, 128, 24, 24])
+      const title = titleField(dialog)
+      await typeStyle(title, 20, 22, 600)
+      await expect(title).toHaveCSS('letter-spacing', '-0.15px')
+      expect((await box(title)).slice(0, 2)).toEqual([339, 128])
+      const desc = dialog.getByRole('textbox', { name: 'Descrição da tarefa' })
+      expect((await box(desc)).slice(0, 2)).toEqual([339, 158])
+      await typeStyle(desc, 14, 21, 400)
+      const side = dialog.locator('aside')
+      expect(await box(side)).toEqual([892, 113, 260, 723])
+      await expect(side).toHaveCSS('background-color', pane)
+      const project = dialog.getByRole('button', { name: /^Projeto:/ })
+      expect(await box(project)).toEqual([908, 157, 228, 28])
+      await typeStyle(project, 12, 28, 400)
+      const first = dialog.locator('[data-task-id=step1]')
+      expect((await box(first)).slice(0, 2)).toEqual([340, 224])
+      expect((await box(first))[3]).toBe(43)
+      await expect(button(dialog, 'Comentar')).toBeInViewport({ ratio: 1 })
+      await page.setViewportSize({ width: transitionWidth + 1, height: 480 })
+      await expect.poll(async () => (await box(side))[2]).toBe(260)
+      await page.setViewportSize({ width: transitionWidth, height: 480 })
+      await expect.poll(async () => (await box(project))[3]).toBe(40)
+      await page.setViewportSize(narrow)
+      await expect.poll(() => box(dialog)).toEqual([32, 64, 616, 352])
+      expect((await box(title)).slice(0, 2)).toEqual([83, 128])
+      expect(await box(project)).toEqual([44, 191, 577, 40])
+      await typeStyle(project, 14, 32, 400)
+      const sub = dialog.locator('[data-task-id=step18]')
+      await sub.scrollIntoViewIfNeeded()
+      await expect(sub).toBeInViewport({ ratio: 0.99 })
+      await expect(button(dialog, 'Comentar')).toBeInViewport({ ratio: 1 })
+      await expect(button(header, 'Fechar detalhes')).toBeInViewport({ ratio: 1 })
+      await expect(project).not.toBeInViewport()
+      await project.click()
+      await expect(page.getByRole('dialog', { name: 'Mover tarefa' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(project).toBeFocused()
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E119: tamanho, navegação e controles de Configurações em ' + scheme, async () => {
+    const h = await launchApp(example())
+    try {
+      const { page } = h
+      await page.setViewportSize(wide)
+      await page.emulateMedia({ colorScheme: scheme })
+      const dialog = await openPreferences(page, 'Geral')
+      const nav = dialog.getByRole('navigation')
+      await expect.poll(() => box(dialog)).toEqual([190, 64, 1060, 772])
+      expect(await box(nav)).toEqual([190, 64, 220, 772])
+      await expect(nav).toHaveCSS('background-color', pane)
+      await expect(dialog).toHaveCSS('background-color', surface)
+      await expect(dialog.locator('..')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.4)')
+      await typeStyle(nav.getByRole('heading'), 16, 23, 600)
+      const field = nav.getByRole('textbox', { name: 'Buscar' })
+      expect(await box(field)).toEqual([202, 112, 196, 32])
+      await typeStyle(field, 14, 21, 400)
+      const general = button(nav, 'Geral')
+      expect(await box(general)).toEqual([202, 156, 196, 32])
+      await typeStyle(general, 14, 21, 400)
+      const select = dialog.locator('select').first()
+      expect(await box(select)).toEqual([426, 156, 400, 32])
+      await typeStyle(select, 13, 20, 400)
+      const timezone = dialog.locator('select:disabled').first()
+      expect(await box(timezone)).toEqual([426, 370, 400, 32])
+      const close = button(dialog, 'Fechar')
+      expect(await box(close)).toEqual([1210, 72, 32, 32])
+      const toggle = dialog.locator('button[aria-pressed]').first()
+      expect((await box(toggle)).slice(2)).toEqual([32, 18])
+      const thumb = toggle.locator('span').first()
+      expect((await box(thumb)).slice(2)).toEqual([12, 12])
+      const prior = await toggle.getAttribute('aria-pressed')
+      await toggle.click()
+      await expect(toggle).toHaveAttribute('aria-pressed', String(prior !== 'true'))
+      await expect.poll(async () => (await box(thumb))[0] - (await box(toggle))[0]).toBe(prior === 'true' ? 3 : 17)
+      await toggle.click()
+      await expect(toggle).toHaveAttribute('aria-pressed', prior!)
+      for (const [width, size] of [[1200, 1060], [1199, 960], [1001, 937], [1000, 768], [680, 616]]) {
+        await page.setViewportSize({ width, height: 480 })
+        await expect.poll(async () => (await box(dialog)).slice(1)).toEqual([64, size, 352])
+      }
+      expect((await box(select))[2]).toBe(349)
+      await expect(close).toBeInViewport({ ratio: 1 })
+      await expect(general).toBeInViewport({ ratio: 1 })
+      const last = nav.getByRole('button').last()
+      await last.click()
+      await expect(last).toBeInViewport({ ratio: 1 })
+      await expect(close).toBeInViewport({ ratio: 1 })
+      await general.click()
+      await expect(select).toBeInViewport({ ratio: 1 })
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E119: em 660 px a lista das configurações abre sobre a seção e devolve o foco', async () => {
+  const h = await launchApp(example())
+  try {
+    const { page } = h
+    const dialog = await openPreferences(page, 'Geral')
+    const nav = dialog.getByRole('navigation')
+    await page.setViewportSize({ width: 661, height: 480 })
+    await expect(nav).toBeVisible()
+    await page.setViewportSize({ width: 660, height: 480 })
+    await expect(nav).toBeHidden({ timeout: 1800 })
+    const toggle = button(dialog, 'Abrir a barra lateral')
+    await toggle.click()
+    await expect(nav).toBeFocused()
+    expect(await box(nav)).toEqual([32, 64, 596, 352])
+    await page.keyboard.press('Shift+Tab')
+    await expect(nav.getByRole('button').last()).toBeFocused({ timeout: 1700 })
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeVisible()
+    await expect(nav).toBeHidden()
+    await expect(toggle).toBeFocused()
+    await toggle.click()
+    const field = nav.getByRole('textbox')
+    await field.fill('Tema')
+    await button(nav, 'Tema').click()
+    await expect(nav).toBeHidden()
+    await expect(dialog.getByRole('heading', { name: 'Tema', exact: true })).toBeVisible()
+    await expect(toggle).toBeFocused()
+    await toggle.click()
+    await field.fill('')
+    await button(nav, 'Barra lateral').click()
+    await expect(dialog.getByRole('heading', { name: 'Barra lateral', exact: true })).toBeVisible()
+    await toggle.click()
+    await page.setViewportSize(wide)
+    await expect(nav).toBeVisible()
+    await expect(toggle).toBeHidden()
+    await expect(button(nav, 'Barra lateral')).toHaveAttribute('aria-current', 'page')
+    await expect(dialog.getByRole('heading', { name: 'Barra lateral', exact: true })).toBeVisible()
+    await page.setViewportSize({ width: 660, height: 480 })
+    await toggle.click()
+    await expect(nav).toBeFocused()
+    // Escape can arrive before the media change reaches React.
+    await page.setViewportSize(wide)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden({ timeout: 1800 })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: em janela curta todas as seções têm rolagem própria e controles acessíveis', async () => {
+  const h = await launchApp(example())
+  try {
+    const { page } = h
+    const dialog = await openPreferences(page, 'Geral')
+    await page.setViewportSize(narrow)
+    const sections = dialog.getByRole('navigation').getByRole('button')
+    const count = await sections.count()
+    expect(count).toBeGreaterThanOrEqual(10)
+    const area = dialog.locator('[data-preferences-section]')
+    const close = button(dialog, 'Fechar')
+    for (let i = 0; i < count; i++) {
+      const section = sections.nth(i)
+      await section.click()
+      await expect(section).toHaveAttribute('aria-current', 'page')
+      await expect(area).toHaveJSProperty('scrollTop', 0)
+      const info = await area.evaluate(el => [el.clientHeight, el.scrollWidth - el.clientWidth])
+      expect.soft(info, 'Seção ' + i).toEqual([303, 0])
+      if (i === 0) {
+        expect(await area.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true)
+        await area.hover()
+        await page.mouse.wheel(0, 2000)
+        await expect.poll(() => area.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+        await expect(area.locator('button, select, input').last()).toBeInViewport({ ratio: 1 })
+      } else {
+        await area.evaluate(el => { el.scrollTop = el.scrollHeight })
+      }
+      await expect(close).toBeInViewport({ ratio: 1 })
+      await expect(section).toBeInViewport({ ratio: 1 })
+    }
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: Enter na busca acompanha a consulta atual, inclusive sem aguardar a renderização anterior', async () => {
+  const h = await launchApp(dialogProfile())
+  try {
+    const { page } = h
+    await page.setViewportSize(narrow)
+    await page.keyboard.press('Control+k')
+    const find = searchDialog(page)
+    const field = find.locator('input')
+    await field.fill('Título curto')
+    await expect(find.getByText('Título curto').first()).toBeVisible()
+    await field.evaluate(async (el) => {
+      ;(el as HTMLInputElement).select()
+      document.execCommand('insertText', false, 'Texto de teste')
+      await Promise.resolve()
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    })
+    await expect(titleField(detailsDialog(page))).toHaveValue('Texto de teste', { timeout: 2500 })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: o nono resultado deve aparecer inteiro ao navegar com as setas', async () => {
+  const h = await launchApp(dialogProfile())
+  try {
+    const { page } = h
+    await page.setViewportSize(narrow)
+    await page.keyboard.press('Control+k')
+    const find = searchDialog(page)
+    const field = find.locator('input')
+    await field.fill('Etapa de trabalho')
+    await expect(find.getByText('Etapa de trabalho 9', { exact: true })).toBeAttached()
+    for (let i = 0; i < 9; i++) await field.press('ArrowDown')
+    const selected = find.getByRole('option').nth(8)
+    await expect(selected).toHaveAttribute('aria-selected', 'true')
+    await expect(selected).toBeInViewport({ ratio: 0.99, timeout: 2000 })
+    const label = await selected.innerText()
+    await field.press('Enter')
+    await expect(titleField(detailsDialog(page))).toHaveValue(label.split('\n')[0].trim())
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: um comentário da consulta anterior não intercepta o próximo comando', async () => {
+  const h = await launchApp(example(b => b.comment('note', 'x', 'Cenoura e beterraba', { search_text: 'cenoura e beterraba' })))
+  try {
+    const { page } = h
+    await page.keyboard.press('Control+k')
+    const dialog = searchDialog(page)
+    const field = dialog.getByRole('combobox')
+    await field.fill('beterraba')
+    await expect(dialog.getByRole('option', { name: /Título curto/ })).toBeVisible()
+    await field.evaluate(async el => {
+      ;(el as HTMLInputElement).select()
+      document.execCommand('insertText', false, 'Ir para Em breve')
+      await Promise.resolve()
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    })
+    await expect(page.getByRole('heading', { name: 'Em breve', level: 1 })).toBeVisible({ timeout: 2200 })
+    await expect(detailsDialog(page)).toBeHidden()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: o resultado selecionado acompanha a redução da janela', async () => {
+  const h = await launchApp(dialogProfile())
+  try {
+    const { page } = h
+    await page.setViewportSize(wide)
+    await page.keyboard.press('Control+k')
+    const dialog = searchDialog(page)
+    const field = dialog.getByRole('combobox')
+    await field.fill('Etapa de trabalho')
+    const ninth = dialog.getByRole('option').nth(8)
+    await expect(ninth).toContainText('Etapa de trabalho')
+    for (let i = 0; i < 9; i++) await field.press('ArrowDown')
+    await expect(ninth).toHaveAttribute('aria-selected', 'true')
+    await expect(ninth).toBeInViewport({ ratio: 0.99 })
+    const target = await field.getAttribute('aria-activedescendant')
+    await page.setViewportSize(narrow)
+    await expect(ninth).toBeInViewport({ ratio: 0.99, timeout: 1800 })
+    await expect(field).toHaveAttribute('aria-activedescendant', target!)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: a busca das configurações mantém a digitação em 661, 660 e 661 px', async () => {
+  const h = await launchApp(example())
+  try {
+    const { page } = h
+    const dialog = await openPreferences(page, 'Geral')
+    const nav = dialog.getByRole('navigation')
+    const field = nav.getByRole('textbox')
+    await page.setViewportSize({ width: 661, height: 480 })
+    await field.fill('fu')
+    await page.setViewportSize({ width: 660, height: 480 })
+    await expect.poll(async () => (await box(nav))[2]).toBe(596)
+    await expect(field).toBeFocused({ timeout: 1500 })
+    await page.keyboard.type('so')
+    await page.setViewportSize({ width: 661, height: 480 })
+    await expect.poll(async () => (await box(nav))[2]).toBe(220)
+    await expect(field).toBeFocused({ timeout: 1500 })
+    await page.keyboard.type(' hor')
+    await expect(field).toHaveValue('fuso hor')
+    await expect(button(nav, 'Geral')).toBeVisible()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: rascunho de comentário e foco ao alternar larguras no detalhe', async () => {
+  const h = await launchApp(dialogProfile())
+  try {
+    const { page } = h
+    await page.setViewportSize(wide)
+    await row(page, 'detail').locator('[data-row-focus]').click()
+    const dialog = detailsDialog(page)
+    const pill = button(dialog, 'Comentar')
+    await expect.poll(async () => (await box(pill)).slice(2)).toEqual([502, 30])
+    await pill.click()
+    const draft = dialog.getByRole('textbox', { name: 'Adicionar comentário' })
+    const note = 'Ainda sem enviar'
+    await draft.fill(note)
+    for (const size of [narrow, wide, { width: 600, height: 480 }]) {
+      await page.setViewportSize(size)
+      await expect(draft).toBeFocused()
+      await expect(draft).toHaveValue(note)
+      await expect(draft).toBeInViewport({ ratio: 1 })
+      await expect(button(dialog, 'Cancelar')).toBeInViewport({ ratio: 1 })
+      await expect(button(dialog, 'Comentar')).toBeInViewport({ ratio: 1 })
+    }
+    await button(dialog, 'Cancelar').click()
+    await expect(dialog.getByText(note)).toHaveCount(0)
+    await expect(draft).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: a troca de tarefa volta ao início do detalhe em janela baixa', async () => {
+  const h = await launchApp(example(b => {
+    b.task('detail', 'Uma tarefa para inspecionar')
+    for (let i = 1; i <= 18; i++) b.task('step' + i, 'Etapa de trabalho ' + i, { parent_id: 'detail' })
+    for (let i = 1; i <= 18; i++) b.task('part' + i, 'Parte ' + i, { parent_id: 'step1' })
+  }))
+  try {
+    const { page } = h
+    await page.setViewportSize(narrow)
+    await row(page, 'detail').locator('[data-row-focus]').click()
+    const dialog = detailsDialog(page)
+    const title = titleField(dialog)
+    await dialog.locator('[data-task-id=step18]').scrollIntoViewIfNeeded()
+    await expect(title).not.toBeInViewport()
+    await button(dialog, 'Próxima tarefa').click()
+    await expect(title).toHaveValue('Etapa de trabalho 1')
+    await expect(title).toBeInViewport({ ratio: 1 })
+    await dialog.locator('[data-task-id=part18]').scrollIntoViewIfNeeded()
+    await button(dialog, 'Tarefa anterior').click()
+    await expect(title).toHaveValue('Uma tarefa para inspecionar')
+    await expect(title).toBeInViewport({ ratio: 1 })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: título longo se ajusta e não corta o texto ao editar', async () => {
+  const h = await launchApp(example())
+  try {
+    const { page } = h
+    await page.setViewportSize(narrow)
+    await row(page, 'x').locator('[data-row-focus]').click()
+    const dialog = detailsDialog(page)
+    const title = titleField(dialog)
+    const value = 'Planejar a ordem de execução das partes que ainda faltam no cronograma'
+    await title.fill(value)
+    await expect.poll(async () => (await box(title))[3]).toBeGreaterThanOrEqual(44)
+    expect(await title.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+    await page.keyboard.press('Escape')
+    await expect(title).toHaveValue('Título curto')
+    await expect(title).toBeInViewport({ ratio: 1 })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: o controle de conclusão repete a prioridade e respeita tarefas não concluíveis', async () => {
+  const h = await launchApp(example(b => b.task('fixed', '* Cabeçalho fixo').task('p1', 'Prioridade alta', { priority: 1 })))
+  try {
+    const { page } = h
+    const dialog = detailsDialog(page)
+    const task = row(page, 'p1')
+    const circle = (control: Locator) => control.evaluate(el => {
+      const style = getComputedStyle(el, '::before')
+      return [style.width, style.height, style.borderWidth, style.borderColor]
+    })
+    await task.locator('[data-row-focus]').click()
+    expect.soft(await circle(button(dialog, 'Concluir tarefa'))).toEqual(await circle(button(task, 'Concluir tarefa')))
+    await button(dialog, 'Fechar detalhes').click()
+    await row(page, 'fixed').locator('[data-row-focus]').click()
+    await expect(dialog).toBeVisible()
+    await expect(button(dialog, 'Concluir tarefa')).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: o seletor de etiquetas continua acessível com o rascunho ao reduzir a janela', async () => {
+  const h = await launchApp(dialogProfile())
+  try {
+    const { page } = h
+    await page.setViewportSize(wide)
+    await row(page, 'detail').locator('[data-row-focus]').click()
+    const dialog = detailsDialog(page)
+    const labels = button(dialog, 'Etiquetas')
+    await labels.click()
+    const input = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
+    await input.fill('Amostra')
+    for (const size of [narrow, { width: 600, height: 480 }, wide]) {
+      await page.setViewportSize(size)
+      await expect(input).toBeFocused()
+      await expect(input).toHaveValue('Amostra')
+      await expect(input).toBeInViewport({ ratio: 1 })
+    }
+    await page.keyboard.press('Escape')
+    await expect(labels).toBeFocused()
+    await expect(labels).toBeInViewport({ ratio: 1 })
+    await page.setViewportSize(narrow)
+    await expect(labels).toBeInViewport({ ratio: 1 })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: comentar uma subtarefa a partir dos detalhes abre o editor da filha', async () => {
+  const h = await launchApp(dialogProfile())
+  try {
+    const { page } = h
+    await page.setViewportSize(narrow)
+    await row(page, 'detail').locator('[data-row-focus]').click()
+    const dialog = detailsDialog(page)
+    const sub = dialog.locator('[data-task-id=step1]')
+    await sub.hover()
+    await button(sub, 'Comentários da tarefa').click()
+    await expect(titleField(dialog)).toHaveValue('Etapa de trabalho 1')
+    const input = dialog.getByRole('textbox', { name: 'Adicionar comentário' })
+    await expect(input).toBeFocused()
+    await input.fill('Uma nota da filha')
+    await button(dialog, 'Comentar').click()
+    await expect(dialog.getByText('Uma nota da filha', { exact: true })).toBeVisible()
+    await button(dialog, 'Tarefa anterior').click()
+    await expect(titleField(dialog)).toHaveValue('Uma tarefa para inspecionar')
+    await expect(dialog.getByText('Uma nota da filha', { exact: true })).toHaveCount(0)
+    await expect(input).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: em 680 px as propriedades vazias ficam alinhadas com os valores', async () => {
+  const h = await launchApp(example())
+  try {
+    const { page } = h
+    await page.setViewportSize(narrow)
+    await row(page, 'x').locator('[data-row-focus]').click()
+    const dialog = detailsDialog(page)
+    const labels = dialog.locator('aside button > span:first-of-type')
+    await expect(labels).toHaveCount(6)
+    const offsets = await labels.evaluateAll(items => items.map(item => Math.round(item.getBoundingClientRect().left)))
+    expect(offsets).toEqual([82, 82, 82, 82, 82, 82])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: ao ampliar as configurações o foco continua na seção navegada ou volta à busca', async () => {
+  const h = await launchApp(example())
+  try {
+    const { page } = h
+    const dialog = await openPreferences(page, 'Geral')
+    const nav = dialog.getByRole('navigation')
+    const compact = { width: 600, height: 480 }
+    const toggle = button(dialog, 'Abrir a barra lateral')
+    await page.setViewportSize(compact)
+    await toggle.click()
+    const theme = button(nav, 'Tema')
+    await theme.focus()
+    await page.setViewportSize(narrow)
+    await expect(toggle).toBeHidden()
+    await expect.soft(theme).toBeFocused({ timeout: 1400 })
+    await page.setViewportSize(compact)
+    await toggle.click()
+    const query = nav.getByRole('textbox')
+    await query.fill('Tema')
+    await page.keyboard.press('Shift+Tab')
+    await expect(button(nav, 'Fechar a barra lateral')).toBeFocused()
+    await page.setViewportSize(narrow)
+    await expect(toggle).toBeHidden()
+    await expect(query).toBeFocused({ timeout: 1400 })
+    await expect(query).toHaveValue('Tema')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: o controle focado continua visível quando as propriedades mudam de lugar', async () => {
+  const h = await launchApp(dialogProfile())
+  try {
+    const { page } = h
+    await page.setViewportSize(wide)
+    await row(page, 'detail').locator('[data-row-focus]').click()
+    const reminders = button(detailsDialog(page), 'Lembretes')
+    await reminders.focus()
+    for (const size of [{ width: 600, height: 480 }, wide, { width: 800, height: 480 }]) {
+      await page.setViewportSize(size)
+      await expect(reminders).toBeFocused()
+      await expect(reminders).toBeInViewport({ ratio: 1, timeout: 1600 })
+    }
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E119: o aviso de recorrência inválida tem contraste legível nos dois temas', async () => {
+  const h = await launchApp(example(b => b.task('broken', 'Frequência', {
+    is_recurring: 1, recurrence: 'FREQ=QUANDO_DER', due_date: '2040-05-03'
+  })))
+  try {
+    const { page } = h
+    await page.setViewportSize(wide)
+    await row(page, 'broken').locator('[data-row-focus]').click()
+    const side = detailsDialog(page).locator('aside')
+    const warning = side.getByText('Recorrência inválida')
+    await expect(warning).toBeVisible()
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await expect(side).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(38, 38, 38)' : 'rgb(252, 250, 248)')
+      expect.soft(await contrast(warning, side)).toBeGreaterThanOrEqual(4.5)
     }
   } finally {
     await closeApp(h)
