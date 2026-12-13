@@ -216,6 +216,34 @@ na busca e a gravação de comentários usaram dados sintéticos do ReaDo.
   campo e Enter considera a consulta atual. A interface informa a opção
   ativa por meio dos papéis de caixa de combinação, lista e opção.
 
+No E120, a cópia aberta na tela virtual e o MCP REA identificaram 1.260
+nós de DOM e 1.024 de acessibilidade. A leitura dos estilos, a seleção e
+o cancelamento de rascunhos sintéticos completaram a medição. Só houve
+gravação nos perfis de demonstração do ReaDo.
+
+- Na lista, lápis, menu, Ctrl+E e Ctrl+↑/↓ usam uma caixa no lugar da
+  linha. Clique no corpo ou Enter abre os detalhes. Nos cartões, na
+  tabela e nas subtarefas do detalhe, Editar mantém o foco no título
+  do detalhe. A caixa larga mede 800 × 89, com título 16/23, respiro
+  de 12 px e raio de 12. A descrição 14/21 acrescenta 25 px. Em 600 px
+  de largura, com descrição e ações extras, chega a 473 × 146.
+- A edição conserva o título literal, incluindo o prefixo de tarefa sem
+  conclusão. Salvar aplica as mudanças da linha, inclusive os lembretes,
+  em uma transação e um passo de histórico. O banco confere o valor
+  anterior de cada campo alterado. Outra janela pode alterar campos
+  independentes. Um conflito mantém o rascunho. Se a tarefa desaparecer
+  da outra janela durante a edição do detalhe, o texto ainda pode ser
+  copiado. Anexos seguem nos comentários. Nenhuma opção de edição exige
+  conta ou rede.
+- O editor usa ProseMirror local com um esquema próprio para o Markdown
+  aceito pelo ReaDo. O banco continua no esquema 25. Os avisos de
+  licença acompanham o pacote. Títulos têm cinco comandos em 196 × 36.
+  Descrições e comentários têm dez em 336 × 36. O link abre em
+  300 × 227. Com uma seleção, Alt+F10 leva o foco à barra e as setas
+  percorrem os comandos. Tab no texto segue para o próximo controle.
+  A colagem usa texto simples da área de transferência e conserva o
+  Markdown copiado pelo editor. Só a leitura pode abrir links externos.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -286,7 +314,7 @@ na busca e a gravação de comentários usaram dados sintéticos do ReaDo.
 - [x] **E118** — Barra lateral e listas nas larguras medidas
 - [x] **E119** — Detalhes, busca, preferências e controles comuns
 - [x] **R30** — v0.30.0 — Interface e tipografia
-- [ ] **E120** — Editar na linha e formatar texto
+- [x] **E120** — Editar na linha e formatar texto
 - [ ] **E121** — Transições, foco e estados de interação
 - [ ] **R31** — v0.31.0 — Edição e interações
 - [ ] **E122** — Comparação final e regressão visual automatizada

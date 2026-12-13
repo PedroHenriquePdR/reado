@@ -962,13 +962,17 @@ export const useAppStore = create<AppState>((set, get) => ({
       set((state) => ({
         tasks: sortTasks(state.tasks.map((item) => (item.id === task.id ? task : item)))
       }))
-      if (task.labelIds.some((id) => !get().labels.some((label) => label.id === id))) {
-        void get().refresh()
+      // Moving a parent changes the whole subtree. Refresh before the
+      // editor returns focus or starts the next operation.
+      if (input.projectId !== undefined || input.sectionId !== undefined ||
+          task.labelIds.some((id) => !get().labels.some((label) => label.id === id))) {
+        await get().refresh()
       }
       void get().refreshHistoryStatus()
       return task
     } catch (error) {
       get().notify(messageOf(error))
+      if (input.expected) await get().refresh()
       return null
     }
   },

@@ -57,6 +57,11 @@
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-history": "^1.5.3",
+    "prosemirror-model": "^1.25.13",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.44.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

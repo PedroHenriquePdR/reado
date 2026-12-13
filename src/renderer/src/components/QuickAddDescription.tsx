@@ -1,4 +1,5 @@
 import { LIMITS } from '@shared/limits'
+import { RichField, type TextRange } from './RichField'
 import { LimitCounter } from './LimitCounter'
 import { useEffect, useRef } from 'react'
 import type { QuickAddState } from '../lib/useQuickAdd'
@@ -11,10 +12,9 @@ import styles from './QuickAddPreview.module.css'
  */
 export function titleKeyHandler(
   state: QuickAddState
-): (event: React.KeyboardEvent<HTMLInputElement>) => void {
-  return (event) => {
-    const input = event.currentTarget
-    if (event.key === 'ArrowDown' && input.selectionStart === input.value.length && state.description === null) {
+): (event: React.KeyboardEvent<HTMLDivElement>, selection: TextRange) => void {
+  return (event, selection) => {
+    if (event.key === 'ArrowDown' && selection.atEnd && !event.shiftKey && state.description === null) {
       event.preventDefault()
       state.setDescription('')
     }
@@ -28,11 +28,11 @@ export function QuickAddDescription({
   onSubmit
 }: {
   state: QuickAddState
-  titleRef: React.RefObject<HTMLInputElement | null>
+  titleRef: React.RefObject<HTMLDivElement | null>
   onSubmit: () => void
 }): React.JSX.Element | null {
   const t = useT()
-  const ref = useRef<HTMLTextAreaElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   const open = state.description !== null
   useEffect(() => {
     if (open) ref.current?.focus()
@@ -40,27 +40,26 @@ export function QuickAddDescription({
   if (!open) return null
   return (
     <>
-    <textarea
-      ref={ref}
-      className={styles.description}
-      value={state.description ?? ''}
-      rows={2}
-      placeholder={t('quickAdd.descriptionPlaceholder')}
-      aria-label={t('quickAdd.description')}
-      onChange={(event) => state.setDescription(event.target.value)}
-      onKeyDown={(event) => {
-        const field = event.currentTarget
-        // Enter saves (Shift+Enter: a new line); ArrowUp at the start goes back to the title.
-        if (event.key === 'Enter' && !event.shiftKey) {
-          event.preventDefault()
-          onSubmit()
-        } else if (event.key === 'ArrowUp' && field.selectionStart === 0 && field.selectionEnd === 0) {
-          event.preventDefault()
-          titleRef.current?.focus()
-        }
-      }}
-    />
-    <LimitCounter length={(state.description ?? '').length} limit={LIMITS.taskDescription} />
+      <RichField
+        blocks
+        ref={ref}
+        className={styles.description}
+        value={state.description ?? ''}
+        placeholder={t('quickAdd.descriptionPlaceholder')}
+        aria-label={t('quickAdd.description')}
+        onChange={state.setDescription}
+        onKeyDown={(event, selection) => {
+          // Enter saves (Shift+Enter: a new line); ArrowUp at the start goes back to the title.
+          if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault()
+            onSubmit()
+          } else if (event.key === 'ArrowUp' && selection.atStart && !event.shiftKey) {
+            event.preventDefault()
+            titleRef.current?.focus()
+          }
+        }}
+      />
+      <LimitCounter length={(state.description ?? '').length} limit={LIMITS.taskDescription} />
     </>
   )
 }

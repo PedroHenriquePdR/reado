@@ -197,7 +197,7 @@ test('E113: setas, J e K, início e fim percorrem as linhas visíveis da tabela'
     await page.keyboard.press('Home')
     await expect(item(first)).toBeFocused()
     await page.keyboard.press('Control+ArrowDown')
-    await expect(page.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveValue(second)
+    await expect(page.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveJSProperty('textContent', second)
   } finally {
     await closeApp(h)
   }
@@ -324,7 +324,7 @@ test('E113: Ctrl+↑ e a janela de prazo respeitam a camada que está em foco', 
     const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
     const child = panel.locator('[data-task-id="sub"] [data-row-focus]')
     await child.press('Control+ArrowUp')
-    await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveValue(second)
+    await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveJSProperty('textContent', second)
     await child.press('d')
     const deadline = page.getByRole('dialog', { name: 'Escolher o prazo' })
     await expect(deadline).toBeVisible()

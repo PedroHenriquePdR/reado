@@ -17,6 +17,7 @@ import { Sidebar } from './components/Sidebar'
 import { GoToDialog } from './components/GoToDialog'
 import { ActivityView } from './components/ActivityView'
 import { CompletedView } from './components/CompletedView'
+import { ListEdits } from './components/ListEdits'
 import { TaskDetailPanel } from './components/TaskDetailPanel'
 import { Toast } from './components/Toast'
 import { localTimeZone } from '@shared/date'
@@ -253,47 +254,49 @@ export default function App(): React.JSX.Element {
   }
 
   return (
-    // Changing the language remounts the app, so no memoized date or label
-    // stays in the previous language (plan E27c2).
-    <div className={styles.shell} key={t.language}>
-      <Sidebar />
-      {overlay ? <div className={styles.sidebarBackdrop} aria-hidden="true" onClick={toggleSidebar} /> : null}
-      <main className={styles.main} data-region="view" inert={overlay}>
-        {!sidebarOpen || compact ? (
-          <button
-            ref={opener}
-            type="button"
-            className={styles.openSidebar}
-            onClick={toggleSidebar}
-            aria-label={t('sidebar.open')}
-            title={t('sidebar.toggleTitle')}
-            aria-keyshortcuts="M"
-          >
-            <PanelLeft size={18} />
-          </button>
-        ) : null}
-        <ProductivityDialog />
-        {activeView.type === 'productivity' ? (
-          <ProductivityView />
-        ) : activeView.type === 'archive' ? (
-          <ArchiveView />
-        ) : activeView.type === 'activity' ? (
-          <ActivityView projectId={activeView.projectId} />
-        ) : activeView.type === 'completed' ? (
-          <CompletedView />
-        ) : activeView.type === 'filtersLabels' ? (
-          <FiltersLabelsView />
-        ) : (
-          <MainView />
-        )}
-      </main>
-      {selectedTaskId ? <PanelDrafts value><TaskDetailPanel /></PanelDrafts> : null}
-      {quickAddOpen ? <QuickAddDialog /> : null}
-      {searchOpen ? <SearchDialog /> : null}
-      {preferencesOpen ? <PreferencesDialog /> : null}
-      {shortcutsHelpOpen ? <KeyboardShortcutsDialog /> : null}
-      <GoToDialog />
-      <Toast />
-    </div>
+    <ListEdits>
+      {/* Refresh memoized dates and labels when the language changes (E27c2).
+          Keep the draft owner above that boundary so the text survives. */}
+      <div className={styles.shell} key={t.language}>
+        <Sidebar />
+        {overlay ? <div className={styles.sidebarBackdrop} aria-hidden="true" onClick={toggleSidebar} /> : null}
+        <main className={styles.main} tabIndex={-1} data-region="view" inert={overlay}>
+          {!sidebarOpen || compact ? (
+            <button
+              ref={opener}
+              type="button"
+              className={styles.openSidebar}
+              onClick={toggleSidebar}
+              aria-label={t('sidebar.open')}
+              title={t('sidebar.toggleTitle')}
+              aria-keyshortcuts="M"
+            >
+              <PanelLeft size={18} />
+            </button>
+          ) : null}
+          <ProductivityDialog />
+          {activeView.type === 'productivity' ? (
+            <ProductivityView />
+          ) : activeView.type === 'archive' ? (
+            <ArchiveView />
+          ) : activeView.type === 'activity' ? (
+            <ActivityView projectId={activeView.projectId} />
+          ) : activeView.type === 'completed' ? (
+            <CompletedView />
+          ) : activeView.type === 'filtersLabels' ? (
+            <FiltersLabelsView />
+          ) : (
+            <MainView />
+          )}
+        </main>
+        {selectedTaskId ? <PanelDrafts value><TaskDetailPanel /></PanelDrafts> : null}
+        {quickAddOpen ? <QuickAddDialog /> : null}
+        {searchOpen ? <SearchDialog /> : null}
+        {preferencesOpen ? <PreferencesDialog /> : null}
+        {shortcutsHelpOpen ? <KeyboardShortcutsDialog /> : null}
+        <GoToDialog />
+        <Toast />
+      </div>
+    </ListEdits>
   )
 }

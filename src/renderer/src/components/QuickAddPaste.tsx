@@ -5,6 +5,7 @@ import type { QuickAddState } from '../lib/useQuickAdd'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import type { ParsedQuickAdd } from '@shared/parser'
+import type { TextRange } from './RichField'
 import { ConfirmDialog } from './ConfirmDialog'
 
 /**
@@ -17,11 +18,11 @@ export function usePasteLines(
   state: QuickAddState,
   createMany: (parsedList: ParsedQuickAdd[]) => void,
   hasAttachments = false
-): { onPaste: (event: React.ClipboardEvent<HTMLInputElement>) => void; dialog: React.JSX.Element } {
+): { onPaste: (event: React.ClipboardEvent<HTMLDivElement>, selection: TextRange) => void; dialog: React.JSX.Element } {
   const t = useT()
   const notify = useAppStore((store) => store.notify)
   const [lines, setLines] = useState<string[] | null>(null)
-  const target = useRef<HTMLInputElement | null>(null)
+  const target = useRef<HTMLDivElement | null>(null)
   const close = (): void => {
     setLines(null)
     window.requestAnimationFrame(() => target.current?.focus())
@@ -32,17 +33,15 @@ export function usePasteLines(
   }
 
   return {
-    onPaste: (event) => {
+    onPaste: (event, { start, end }) => {
       const text = event.clipboardData.getData('text')
       const found = splitPastedLines(text)
       if (found.length < 2) {
         // Past the title's limit, the rest goes to the description, as in
         // the original (plan E47b).
-        const input = event.currentTarget
         const split = splitPastedTitle({
           value: state.value,
-          start: input.selectionStart ?? state.value.length,
-          end: input.selectionEnd ?? state.value.length,
+          start, end,
           pasted: text,
           limit: LIMITS.taskContent
         })

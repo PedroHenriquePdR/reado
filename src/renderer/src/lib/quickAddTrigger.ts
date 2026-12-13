@@ -1,3 +1,4 @@
+import { parseInline } from '@shared/markdown'
 import { extractProjects } from '@shared/parser'
 import { normalizeText } from '@shared/text'
 import type { Label, Project, Section } from '@shared/types'
@@ -32,7 +33,11 @@ export function activeTrigger(value: string, caret: number): Trigger | null {
   const query = token.slice(1)
   if (token[0] === '№' && /^\p{N}+$/u.test(query)) return null
   if (/["#№@%/]/.test(query)) return null
-  return { sigil, query, start, end: caret }
+  let formatted = false
+  parseInline(value, (from, to) => {
+    if (start >= from && start < to) formatted = true
+  })
+  return formatted ? null : { sigil, query, start, end: caret }
 }
 
 interface TriggerContext {

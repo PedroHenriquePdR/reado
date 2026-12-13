@@ -27,12 +27,13 @@ import {
   User,
   X
 } from 'lucide-react'
-import type { CreateReminderInput, PickedFile } from '@shared/api'
+import type { NewReminder, PickedFile } from '@shared/api'
+import { taskDisplayContent } from '@shared/postpone'
 import { rruleProblem } from '@shared/recurrence'
 import { describeSpec, rruleToSpec } from '@shared/recurrence-spec'
-import { formatDateKey, pad2, parseDateKey } from '@shared/date'
-import { RELATIVE_REMINDER_MINUTES } from '@shared/reminders'
-import type { Attachment, Comment, Reminder, Task } from '@shared/types'
+import { ReminderPicker } from './ReminderPicker'
+import type { Attachment, Comment, Reminder } from '@shared/types'
+import { useDetailText } from '../lib/useDetailText'
 import { useClock } from '../lib/clock'
 import { colorVar, PRIORITY_COLORS } from '../lib/colors'
 import { formatDue } from '../lib/format'
@@ -56,6 +57,7 @@ import { taskTarget } from '../lib/taskKeys'
 import { TaskRow } from './TaskRow'
 import styles from './TaskDetailPanel.module.css'
 import { RichText } from './RichText'
+import { RichField } from './RichField'
 import { AttachmentIcon, AttachmentThumbnail, AttachmentViewer, formatFileSize } from './AttachmentViewer'
 import { intlLocale } from '../lib/locale'
 
@@ -98,8 +100,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const refreshHistoryStatus = useAppStore((state) => state.refreshHistoryStatus)
 
   const task = tasks.find((item) => item.id === selectedTaskId)
-  const [content, setContent] = useState(task?.content ?? '')
-  const [description, setDescription] = useState(task?.description ?? '')
   const [labelInput, setLabelInput] = useState('')
   const [addingFor, setAddingFor] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -119,19 +119,15 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [commentsLoading, setCommentsLoading] = useState(false)
   const [sendingComment, setSendingComment] = useState(false)
   const [reminders, setReminders] = useState<Reminder[]>([])
-  const [reminderAt, setReminderAt] = useState('')
-  // "Data e hora" or "Antes da tarefa" (plan E21a).
-  const [reminderMode, setReminderMode] = useState<'at' | 'before'>('at')
-  const [beforeMinutes, setBeforeMinutes] = useState(30)
   const [remindersLoading, setRemindersLoading] = useState(false)
   const [remindersVersion, setRemindersVersion] = useState(0)
   const remindersLoadedFor = useRef<string | null>(null)
   const labelInputRef = useRef<HTMLInputElement | null>(null)
-  const commentInputRef = useRef<HTMLTextAreaElement | null>(null)
+  const commentInputRef = useRef<HTMLDivElement | null>(null)
   // The first reminder control: the "Data e hora" tab (key Shift+!, E41a).
   const reminderFocusRef = useRef<HTMLButtonElement | null>(null)
-  const titleRef = useRef<HTMLTextAreaElement | null>(null)
-  const descriptionRef = useRef<HTMLTextAreaElement | null>(null)
+  const titleRef = useRef<HTMLDivElement | null>(null)
+  const descriptionRef = useRef<HTMLDivElement | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
   const mainRef = useRef<HTMLDivElement>(null)
   const sideRef = useRef<HTMLElement>(null)
@@ -160,30 +156,30 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       taskTarget(panelFocus.subtask, subtasksRef.current)?.focus()
     }
   }, [panelFocus])
-  // Last values sent: closing right after a blur does not save twice.
-  const savedRef = useRef({ content: task?.content ?? '', description: task?.description ?? '' })
-  // Esc in a field discards it: the blur that follows must not save.
-  const discardRef = useRef(false)
   const [editingDescription, setEditingDescription] = useState(false)
+  const [failedField, setFailedField] = useState<'content' | 'description' | null>(null)
+  const { content, description, change, save, discard, recovery } = useDetailText(task, field => {
+    if (field === 'description') setEditingDescription(true)
+    setFailedField(field)
+  })
+  useLayoutEffect(() => {
+    if (!failedField) return
+    const ref = failedField === 'content' ? titleRef : descriptionRef
+    ref.current?.focus()
+    setFailedField(null)
+  }, [failedField])
   // Editing a comment in place (plan E19a).
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
   const [commentDraft, setCommentDraft] = useState('')
   // Attachments marked with the bin while editing (plan E68).
   const [removedInEdit, setRemovedInEdit] = useState<string[]>([])
-  const commentEditRef = useRef<HTMLTextAreaElement>(null)
+  const commentEditRef = useRef<HTMLDivElement>(null)
   // A comment with attachments asks before deleting (decision 12).
   const [confirmComment, setConfirmComment] = useState<Comment | null>(null)
 
   useEffect(() => {
-    if (!task) return
-    setContent(task.content)
-    setDescription(task.description)
-    savedRef.current = { content: task.content, description: task.description }
-  }, [task?.id, task?.updatedAt])
-
-  useEffect(() => {
-    if (selectedTaskId && !task) closeTask()
-  }, [selectedTaskId, task, closeTask])
+    if (selectedTaskId && !task && recovery === null) closeTask()
+  }, [selectedTaskId, task, closeTask, recovery])
 
   useEffect(() => {
     if (!task) return
@@ -221,12 +217,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     setRemindersVersion((version) => version + 1)
   }, [historySeq, task?.id])
 
-  // The composer starts from the task's due time, once per task: a reload
-  // below must not wipe what the user is typing.
-  useEffect(() => {
-    if (task) setReminderAt(defaultReminderValue(task))
-  }, [task?.id])
-
   // Reminders went off or moved in the main process (E21).
   useEffect(() => {
     if (!task) return
@@ -253,7 +243,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     }
   }, [task?.id, task?.dueDate, task?.dueDatetime, remindersVersion, notify])
 
-  if (!task) return null
+  if (!task) return recovery === null ? null : <RecoverText value={recovery} discard={discard} />
 
   const project = task.projectId
     ? projects.find((item) => item.id === task.projectId)
@@ -295,31 +285,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             .join(' · ')
         : t('recurrenceEditor.custom')
 
-  const saveContent = async (): Promise<void> => {
-    const next = content.trim()
-    if (!next) {
-      setContent(task.content)
-      return
-    }
-    if (next !== savedRef.current.content) {
-      savedRef.current.content = next
-      await updateTask({ id: task.id, content: next })
-    }
-  }
-
-  const saveDescription = async (): Promise<void> => {
-    if (description !== savedRef.current.description) {
-      savedRef.current.description = description
-      await updateTask({ id: task.id, description })
-    }
-  }
-
-  /** Closing by Esc, the X or a click outside keeps what was typed (E31b). */
-  const closePanel = (): void => {
-    void saveContent()
-    void saveDescription()
-    closeTask()
-  }
+  // The panel draft guard waits for pending saves before closing or navigating.
+  const closePanel = closeTask
 
   /** Esc in the title or description discards that edit and keeps the panel (E31a). */
   const onEscape = (): void => {
@@ -330,21 +297,11 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       return
     }
     if (active === titleRef.current || active === descriptionRef.current) {
-      discardRef.current = true
-      setContent(savedRef.current.content)
-      setDescription(savedRef.current.description)
+      discard()
       ;(active as HTMLElement).blur()
       return
     }
     closePanel()
-  }
-
-  const onFieldBlur = (save: () => Promise<void>): void => {
-    if (discardRef.current) {
-      discardRef.current = false
-      return
-    }
-    void save()
   }
 
   const addLabel = async (): Promise<void> => {
@@ -419,28 +376,16 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   }
 
 
-  const addReminder = async (): Promise<void> => {
-    let input: CreateReminderInput
-    if (reminderMode === 'before') {
-      input = { taskId: task.id, relativeMinutes: beforeMinutes }
-    } else {
-      if (!reminderAt) return
-      const date = new Date(reminderAt)
-      if (Number.isNaN(date.getTime())) {
-        notify(t('taskPanel.invalidReminderDate'))
-        return
-      }
-      input = { taskId: task.id, remindAt: date.toISOString() }
-    }
-    const result = await window.rea.reminders.create(input)
-    if (result.ok) {
-      setReminders((current) =>
-        [...current, result.data].sort((a, b) => a.remindAt.localeCompare(b.remindAt))
-      )
-      setReminderAt(defaultReminderValue(task))
-    } else {
+  const addReminder = async (input: NewReminder): Promise<boolean> => {
+    const result = await window.rea.reminders.create({ taskId: task.id, ...input })
+    if (!result.ok) {
       notify(result.error)
+      return false
     }
+    setReminders((current) =>
+      [...current, result.data].sort((a, b) => a.remindAt.localeCompare(b.remindAt))
+    )
+    return true
   }
 
   const removeReminder = async (id: string): Promise<void> => {
@@ -506,7 +451,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             <span className={styles.headerCompact}>
               <span className={clsx(styles.compactCircle, task.isCompleted && styles.checked)} aria-hidden />
               <span className={styles.compactText}>
-                <span className={styles.compactTitle}>{task.content}</span>
+                <RichText className={styles.compactTitle} text={taskDisplayContent(task.content)} mode="inline" />
                 <span className={styles.compactWhere}>{t('taskPanel.inPlace', { place: projectValue })}</span>
               </span>
             </span>
@@ -596,7 +541,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             {parentTask ? (
               <button type="button" className={styles.parentChip} onClick={() => openTask(parentTask.id)} title={t('taskPanel.openParent')}>
                 <span className={styles.parentCircle} aria-hidden />
-                <span className={styles.parentName}>{parentTask.content}</span>
+                <RichText className={styles.parentName} text={taskDisplayContent(parentTask.content)} mode="inline" />
                 <span className={styles.parentCount}>
                   <CornerDownRight size={13} aria-hidden />
                   {parentChildCount}
@@ -606,37 +551,42 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             ) : null}
             <div className={styles.titleRow}>
               <TaskCheck task={task} />
-              <textarea
+              <RichField
+                key={task.id}
                 ref={titleRef}
+                maxLength={LIMITS.taskContent}
                 className={styles.content}
                 value={content}
-                onChange={(event) => setContent(event.target.value)}
-                onPaste={(event) => {
+                onChange={content => change({ content })}
+                onPaste={(event, { start, end }) => {
                   // Past the name's limit, the rest goes to the description (E47b).
                   const split = splitPastedTitle({
                     value: content,
-                    start: event.currentTarget.selectionStart,
-                    end: event.currentTarget.selectionEnd,
+                    start, end,
                     pasted: event.clipboardData.getData('text'),
                     limit: LIMITS.taskContent
                   })
                   if (!split.overflow) return
                   event.preventDefault()
-                  setContent(split.title)
-                  const next = `${description}${split.overflow}`
-                  setDescription(next)
-                  savedRef.current.description = next
-                  void updateTask({ id: task.id, description: next })
-                  notify(t('quickAdd.paste.overflow'), 'success')
+                  const next = description + split.overflow
+                  if (next.length > LIMITS.taskDescription) {
+                    notify(t('format.limit', { count: LIMITS.taskDescription }))
+                    return
+                  }
+                  const title = split.title.trim()
+                  if (!title) return
+                  change({ content: title, description: next })
+                  void save().then(ok => {
+                    if (ok) notify(t('quickAdd.paste.overflow'), 'success')
+                  })
                 }}
-                onBlur={() => onFieldBlur(saveContent)}
+                onBlur={() => void save()}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.shiftKey) {
                     event.preventDefault()
                     event.currentTarget.blur()
                   }
                 }}
-                rows={1}
                 aria-label={t('taskPanel.content')}
               />
             </div>
@@ -666,18 +616,21 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               </div>
             ) : (
               <>
-                <textarea
+                <RichField
+                  key={task.id}
+                  blocks
                   ref={descriptionRef}
+                  maxLength={LIMITS.taskDescription}
                   className={styles.description}
                   value={description}
                   autoFocus={editingDescription}
-                  onChange={(event) => setDescription(event.target.value)}
+                  onFocus={() => setEditingDescription(true)}
+                  onChange={description => change({ description })}
                   onBlur={() => {
                     setEditingDescription(false)
-                    onFieldBlur(saveDescription)
+                    void save()
                   }}
                   placeholder={t('taskPanel.addDescription')}
-                  rows={1}
                   aria-label={t('taskPanel.description')}
                 />
                 <LimitCounter length={description.length} limit={LIMITS.taskDescription} />
@@ -994,69 +947,15 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     <span className={styles.fieldLabel}>{t('reminders.label')}</span>
                     <Plus size={16} aria-hidden />
                   </button>
-                  <Popover
+                  <ReminderPicker
+                    key={task.id}
+                    task={task}
                     open={remindersOpen}
                     onClose={() => setRemindersOpen(false)}
                     anchorRef={remindersButtonRef}
-                    label={t('reminders.label')}
-                    placement="bottom-end"
-                    className={styles.reminderPopover}
-                  >
-                    <h3 className={styles.reminderTitle}>{t('reminders.label')}</h3>
-                    <div className={styles.reminderModes} role="group" aria-label={t('reminders.modeGroup')}>
-                      {(['at', 'before'] as const).map((mode) => (
-                        <button
-                          key={mode}
-                          ref={mode === 'at' ? reminderFocusRef : undefined}
-                          type="button"
-                          className={styles.reminderMode}
-                          aria-pressed={reminderMode === mode}
-                          onClick={() => setReminderMode(mode)}
-                        >
-                          {t(mode === 'at' ? 'reminders.modeAt' : 'reminders.modeBefore')}
-                        </button>
-                      ))}
-                    </div>
-                    {reminderMode === 'before' && !task.dueDatetime ? (
-                      <span className={styles.reminderEmpty}>{t('reminders.needsTime')}</span>
-                    ) : (
-                      <div className={styles.reminderComposer}>
-                        {reminderMode === 'at' ? (
-                          <input
-                            type="datetime-local"
-                            className={styles.reminderInput}
-                            value={reminderAt}
-                            onChange={(event) => setReminderAt(event.target.value)}
-                            aria-label={t('reminders.dateLabel')}
-                          />
-                        ) : (
-                          <select
-                            className={styles.reminderInput}
-                            value={beforeMinutes}
-                            onChange={(event) => setBeforeMinutes(Number(event.target.value))}
-                            aria-label={t('reminders.before')}
-                          >
-                            {RELATIVE_REMINDER_MINUTES.map((minutes) => (
-                              <option key={minutes} value={minutes}>
-                                {formatRelativeReminder(minutes, t)}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-
-                      </div>
-                    )}
-                    {reminderMode === 'before' && !task.dueDatetime ? null : (
-                      <button
-                        type="button"
-                        className={styles.reminderSubmit}
-                        onClick={() => void addReminder()}
-                        disabled={reminderMode === 'at' && !reminderAt}
-                      >
-                        {t('reminders.add')}
-                      </button>
-                    )}
-                  </Popover>
+                    reminderFocusRef={reminderFocusRef}
+                    onAdd={addReminder}
+                  />
                   <div className={styles.reminderColumn}>
                     {remindersLoading ? (
                       <span className={styles.reminderEmpty}>{t('reminders.loading')}</span>
@@ -1194,7 +1093,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                             // As the original: the comment becomes a box like the one to comment,
                             // with "Cancelar" and "Atualizar"; Ctrl+Enter saves, Esc gives up.
                             <div className={styles.commentBox}>
-                              <textarea
+                              <RichField
+                                blocks
                                 ref={commentEditRef}
                                 className={styles.commentInput}
                                 value={commentDraft}
@@ -1202,7 +1102,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                                 autoFocus
                                 aria-label={t('comments.editLabel')}
                                 placeholder={t('taskPanel.commentPlaceholder')}
-                                onChange={(event) => setCommentDraft(event.target.value)}
+                                onChange={setCommentDraft}
                                 onKeyDown={(event) => {
                                   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                                     event.preventDefault()
@@ -1337,12 +1237,14 @@ export function TaskDetailPanel(): React.JSX.Element | null {
           >
             {composerOpen ? (
               <div className={styles.commentBox}>
-                <textarea
+                <RichField
+                  blocks
+                  maxLength={LIMITS.comment}
                   ref={commentInputRef}
                   className={styles.commentInput}
                   value={commentText}
                   autoFocus
-                  onChange={(event) => setCommentText(event.target.value)}
+                  onChange={setCommentText}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' && !event.shiftKey) {
                       event.preventDefault()
@@ -1350,7 +1252,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     }
                   }}
                   placeholder={t('taskPanel.commentPlaceholder')}
-                  rows={2}
                   aria-label={t('taskPanel.addComment')}
                 />
                 <div className={styles.commentFooter}>
@@ -1441,6 +1342,46 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   )
 }
 
+function RecoverText({ value, discard }: { value: string; discard: () => void }): React.JSX.Element {
+  const t = useT()
+  const [confirm, setConfirm] = useState(false)
+  const notify = useAppStore(state => state.notify)
+  const copy = async (): Promise<void> => {
+    const result = await window.rea.desktop.copyText(value)
+    if (result.ok) notify(t('comments.textCopied'), 'success')
+    else notify(result.error)
+  }
+  return (
+    <>
+      <Dialog open onClose={() => setConfirm(true)} label={t('taskEdit.recover')}>
+        <div className={styles.recovery}>
+          <h2>{t('taskEdit.recover')}</h2>
+          <p>{t('taskEdit.recoverHint')}</p>
+          <textarea readOnly rows={6} value={value} aria-label={t('taskEdit.recover')} />
+          <div className={styles.commentFooter}>
+            <span className={styles.commentSpacer} />
+            <button type="button" className={styles.commentCancel} onClick={() => setConfirm(true)}>
+              {t('quickAddText.discard')}
+            </button>
+            <button type="button" className={styles.commentSubmit} onClick={() => void copy()}>
+              {t('comments.copyText')}
+            </button>
+          </div>
+        </div>
+      </Dialog>
+      <ConfirmDialog
+        open={confirm}
+        title={t('taskEdit.discard')}
+        description={t('quickAddText.discardDescription')}
+        confirmLabel={t('quickAddText.discard')}
+        danger
+        onCancel={() => setConfirm(false)}
+        onConfirm={discard}
+      />
+    </>
+  )
+}
+
 function formatCreatedAt(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
@@ -1462,31 +1403,6 @@ function formatCommentTime(value: string, timeFormat: '12' | '24'): string {
     hour12: timeFormat === '12'
   }).format(date)
 }
-
-function defaultReminderValue(task: Task): string {
-  let candidate: Date | null = null
-  if (task.dueDatetime) {
-    const date = new Date(task.dueDatetime)
-    if (!Number.isNaN(date.getTime())) candidate = date
-  } else if (task.dueDate) {
-    candidate = parseDateKey(task.dueDate)
-    candidate.setHours(9, 0, 0, 0)
-  }
-
-  if (candidate && candidate.getTime() > Date.now()) {
-    return dateInputValue(candidate)
-  }
-
-  const date = new Date()
-  date.setMinutes(0, 0, 0)
-  date.setHours(date.getHours() + 1)
-  return dateInputValue(date)
-}
-
-function dateInputValue(date: Date): string {
-  return `${formatDateKey(date)}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`
-}
-
 
 /** The done/total ring by "Subtarefas", as the original's (plan E60). */
 function ProgressRing({ done, total }: { done: number; total: number }): React.JSX.Element {

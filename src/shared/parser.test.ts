@@ -289,3 +289,29 @@ describe('o horário inicial do calendário na Adição rápida (E111)', () => {
     })).toMatchObject({ dateCleared: true, dueDate: null, dueDatetime: null })
   })
 })
+
+describe('Adição rápida com formatação visual (E120)', () => {
+  for (const literal of [
+    '**Conferir amanhã às 17h p1 @teste #pasta**',
+    '_Revisar hoje e amanhã_',
+    '~~Ligar às 9h~~',
+    '`comando @contato p1 #casa`',
+    '[Ler a pauta hoje](https://example.org/pauta)'
+  ]) {
+    it('mantém literal o trecho formatado ' + literal, () => {
+      const item = parseQuickAdd(literal + ' domingo p2 @trabalho', { now: NOW })
+      expect(item.content).toBe(literal)
+      expect(item.dueDate).toBe('2026-12-06')
+      expect(item.priority).toBe(2)
+      expect(item.labelNames).toEqual(['trabalho'])
+      expect(item.projectName).toBeNull()
+      expect(item.dueDatetime).toBeNull()
+    })
+  }
+
+  it('o prefixo de tarefa sem conclusão não interrompe as regras fora do trecho', () => {
+    expect(parseQuickAdd('* **Projeto** amanhã p1', { now: NOW })).toMatchObject({
+      content: '* **Projeto**', priority: 1, dueDate: '2026-12-05'
+    })
+  })
+})

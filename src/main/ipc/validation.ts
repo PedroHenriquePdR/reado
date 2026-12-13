@@ -50,9 +50,40 @@ export const taskCreateSchema = z
 
 export const copyTextSchema = z.object({ text: z.string().max(LIMITS.copyText) }).strict()
 
+// Expectations describe the saved task, which may include legacy text and
+// even an invalid recurrence. Validation and trimming apply to new values.
+const taskEditBase = z.object({
+  content: z.string().optional(),
+  description: z.string().optional(),
+  priority: priority.optional(),
+  projectId: nullableId,
+  sectionId: nullableId,
+  parentId: nullableId,
+  dueDate: z.string().nullable().optional(),
+  dueDatetime: z.string().nullable().optional(),
+  dueString: z.string().nullable().optional(),
+  recurrence: z.string().nullable().optional(),
+  recurrenceMode: z.enum(['due', 'completion']).optional(),
+  durationAmount: z.number().int().nullable().optional(),
+  durationUnit: z.enum(['minute', 'day']).nullable().optional(),
+  deadline: z.string().nullable().optional(),
+  labelIds: z.array(id).max(LIMITS.labelsPerTask).optional()
+}).strict()
+
+const relativeMinutes = z.number().int().min(0).max(10_080)
+const reminderEdits = z.object({
+  add: z.array(z.union([
+    z.object({ remindAt: isoDatetime }).strict(),
+    z.object({ relativeMinutes }).strict()
+  ])).max(LIMITS.bulkIds),
+  remove: z.array(id).max(LIMITS.bulkIds)
+}).strict()
+
 export const taskUpdateSchema = z
   .object({
     id,
+    expected: taskEditBase.optional(),
+    reminderEdits: reminderEdits.optional(),
     content: contentText.optional(),
     description: longText.optional(),
     projectId: nullableId,
@@ -385,7 +416,7 @@ export const reminderCreateSchema = z.union([
   z
     .object({
       taskId: id,
-      relativeMinutes: z.number().int().min(0).max(10_080)
+      relativeMinutes
     })
     .strict()
 ])

@@ -16,6 +16,14 @@ const labels = [makeLabel({ id: 'l1', name: 'urgente' }), makeLabel({ id: 'l2', 
 const context = { projects, sections, labels }
 
 describe('gatilhos do Adicionar tarefa (E20a)', () => {
+  it('não abre sugestões dentro do Markdown do título (E120)', () => {
+    for (const token of ['**Exemplo #Tra**', '`dado @rua`', '[Chamada %ur](https://example.org)']) {
+      expect(activeTrigger(token, token.length)).toBeNull()
+    }
+    const outside = '**Exemplo** #Tra'
+    expect(activeTrigger(outside, outside.length)).toMatchObject({ sigil: '#', query: 'Tra' })
+  })
+
   it('acha o gatilho sob o cursor, só no início de uma palavra', () => {
     expect(activeTrigger('Pagar #Tra', 10)).toEqual({ sigil: '#', query: 'Tra', start: 6, end: 10 })
     expect(activeTrigger('Pagar @', 7)).toEqual({ sigil: '@', query: '', start: 6, end: 7 })

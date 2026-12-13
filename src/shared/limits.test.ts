@@ -32,3 +32,14 @@ describe('limites de texto (E47b)', () => {
     expect(splitPastedTitle({ value: 'ABCDE', start: 1, end: 4, pasted: 'xy', limit: 10 })).toEqual({ title: 'AxyE', overflow: '' })
   })
 })
+
+it('o excedente fica com o grafema inteiro no limite do título (E120)', () => {
+  const start = 'a'.repeat(LIMITS.taskContent - 1)
+  for (const ending of ['😀fim', 'e\u0301poca', '🇧🇷', '👩‍🔧']) {
+    const split = splitPastedTitle({
+      value: '', start: 0, end: 0, pasted: start + ending, limit: LIMITS.taskContent
+    })
+    expect(split.title.length).toBe(start.length)
+    expect(split.overflow).toBe(ending)
+  }
+})

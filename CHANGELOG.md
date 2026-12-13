@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Edição na lista e formatação (E120)
+
+- Use o lápis, Editar no menu ou Ctrl+E para editar na própria lista. Ctrl+↑ e Ctrl+↓ editam a tarefa vizinha. Salve o texto, a data, o projeto, a prioridade, as etiquetas e os lembretes de uma vez. Um único desfazer restaura a tarefa.
+- Selecione texto para aplicar negrito, itálico, riscado, código ou link. Descrições e comentários também têm títulos, citação e listas. Alt+F10 leva o foco à barra. Ctrl+K abre o link.
+- Quando outra janela muda o mesmo campo durante a edição, o rascunho fica disponível para conferência. Ao colar um título longo, o excedente passa para a descrição sem partir um emoji.
+
 ## [0.30.0] — 2026-12-13
 
 ### Detalhes, busca e Configurações (E119)

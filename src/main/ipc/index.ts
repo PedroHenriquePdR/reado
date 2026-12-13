@@ -251,7 +251,12 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   registerWrite(IPC.taskCreateMany, (payload) =>
     createTasks(taskCreateManySchema.parse(payload).inputs)
   )
-  registerWrite(IPC.taskUpdate, (payload) => updateTask(taskUpdateSchema.parse(payload)))
+  registerWrite(IPC.taskUpdate, (payload) => {
+    const edit = taskUpdateSchema.parse(payload)
+    const task = updateTask(edit)
+    if (edit.reminderEdits?.add.length) desktop.remindersEdited()
+    return task
+  })
   registerWrite(IPC.taskToggle, (payload) => toggleTask(taskToggleSchema.parse(payload)))
   registerWrite(IPC.taskDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)

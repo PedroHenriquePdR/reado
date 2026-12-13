@@ -75,6 +75,8 @@ export default defineConfig({
         '@shared': resolve('src/shared')
       }
     },
+    // UI packages are bundled into the renderer. Ship their notices too.
+    build: { license: { fileName: 'licencas.txt' } },
     plugins: [react(), contentSecurityPolicy()]
   }
 })

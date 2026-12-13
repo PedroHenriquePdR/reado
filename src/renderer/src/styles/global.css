@@ -28,6 +28,7 @@
   --bg-hover: #f2efed;
   --bg-active: #ffefe5;
   --bg-input: #ffffff;
+  --code-background: #fcfaf8;
   --border: #e5e5e5;
   --border-subtle: #f0f0f0;
   --text: #202020;
@@ -95,6 +96,7 @@ html[data-theme='dark'] {
   --bg-hover: #322f2a;
   --bg-active: #472525;
   --bg-input: #2f2f2f;
+  --code-background: #363636;
   --border: #3a3a3a;
   --border-subtle: #333333;
   --text: #ffffff;

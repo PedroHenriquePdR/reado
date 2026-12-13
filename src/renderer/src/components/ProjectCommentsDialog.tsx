@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Hash, Inbox, MessageSquare, MoreHorizontal, Paperclip, Pencil, Trash2, User, X } from 'lucide-react'
 import type { PickedFile } from '@shared/api'
 import type { ActivityEvent, Attachment, Comment } from '@shared/types'
+import { LIMITS } from '@shared/limits'
+import { RichField } from './RichField'
 import { EventIcon, EventSentence } from './ActivityView'
 import { colorVar } from '../lib/colors'
 import { useT } from '../lib/useT'
@@ -65,7 +67,7 @@ export function ProjectCommentsDialog({
     setComments((current) => current.map((comment) => (comment.id === editing.id ? result.data : comment)))
     setEditing(null)
   }
-  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const inputRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -111,7 +113,7 @@ export function ProjectCommentsDialog({
 
   const name = project?.name ?? initialName.current ?? (unavailable ? t('errors.project.notFound') : t('sidebar.inbox'))
   return (
-    <Dialog open onClose={onClose} label={t('projectComments.title', { name })} className={styles.dialog} overlayClassName={styles.backdrop} initialFocusRef={inputRef}>
+    <Dialog open onClose={onClose} onEscape={() => editing ? setEditing(null) : onClose()} label={t('projectComments.title', { name })} className={styles.dialog} overlayClassName={styles.backdrop} initialFocusRef={inputRef}>
       <header className={styles.header}>
         {project ? <Hash size={18} aria-hidden style={{ color: colorVar(project.color) }} /> : <Inbox size={18} aria-hidden />}
         <h2 className={styles.name}>{name}</h2>
@@ -178,20 +180,18 @@ export function ProjectCommentsDialog({
                   {editing?.id === comment.id ? (
                     // As the comment edit in the task panel (E63): "Cancelar" and "Atualizar".
                     <div className={styles.editBox}>
-                      <textarea
+                      <RichField
+                        blocks
+                        maxLength={LIMITS.comment}
                         className={styles.input}
                         value={editing.text}
                         autoFocus
                         aria-label={t('comments.editLabel')}
-                        onChange={(event) => setEditing({ id: comment.id, text: event.target.value })}
+                        onChange={text => setEditing({ id: comment.id, text })}
                         onKeyDown={(event) => {
                           if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                             event.preventDefault()
                             void saveEdit()
-                          } else if (event.key === 'Escape') {
-                            event.preventDefault()
-                            event.stopPropagation()
-                            setEditing(null)
                           }
                         }}
                       />
@@ -233,14 +233,15 @@ export function ProjectCommentsDialog({
         )}
       </div>
       <div className={styles.box}>
-        <textarea
+        <RichField
+          blocks
+          maxLength={LIMITS.comment}
           ref={inputRef}
           className={styles.input}
           value={text}
-          rows={2}
           placeholder={t('taskPanel.commentPlaceholder')}
           aria-label={t('projectComments.input')}
-          onChange={(event) => setText(event.target.value)}
+          onChange={setText}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault()

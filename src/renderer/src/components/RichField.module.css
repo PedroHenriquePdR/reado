@@ -1,0 +1,249 @@
+.field {
+  position: relative;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: auto;
+  user-select: text;
+  cursor: text;
+  -webkit-app-region: no-drag;
+}
+
+.field[data-empty]::before {
+  position: absolute;
+  pointer-events: none;
+  color: var(--text-faint);
+  content: attr(aria-placeholder);
+}
+
+.field mark {
+  margin: 0 -4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--quick-add-mark);
+  color: inherit;
+}
+
+.field [data-line='h1'] {
+  font-size: 1.35em;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.field [data-line='h2'] {
+  font-size: 1.2em;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.field [data-line='quote'] {
+  padding: 0 16px;
+  border-left: 3px solid var(--control-border);
+  color: var(--text-muted);
+}
+
+.field [data-line='bullet'],
+.field [data-line='ordered'] {
+  position: relative;
+  padding-left: 28px;
+}
+
+.field [data-line='ordered'] {
+  padding-left: 32px;
+}
+
+.field [data-line='bullet']::before,
+.field [data-line='ordered']::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 21px;
+  text-align: right;
+  content: '•';
+  user-select: none;
+  pointer-events: none;
+}
+
+.field [data-line='ordered']::before {
+  content: attr(data-counter);
+  width: 25px;
+}
+
+.field [data-line='literal'],
+.field code {
+  font-family: monospace;
+  font-size: 0.875em;
+  line-height: 1.6;
+  background: var(--code-background);
+}
+
+.field code {
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.field strong {
+  font-weight: 700;
+}
+
+.field[data-blocks] strong {
+  font-weight: 600;
+}
+
+.field [data-mark='link'] {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.bar {
+  display: flex;
+  position: fixed;
+  align-items: center;
+  z-index: 460;
+  height: 36px;
+  max-width: calc(100vw - 16px);
+  padding: 6px 8px;
+  gap: 4px;
+  border-radius: 6px;
+  background: #282828;
+  box-shadow: var(--shadow-sm);
+  color: #fff;
+  -webkit-app-region: no-drag;
+}
+
+html[data-theme='dark'] .bar {
+  background: #404040;
+}
+
+.bar button {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  gap: 4px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #fff;
+}
+
+.bar button:hover {
+  background: #3d3d3d;
+}
+
+html[data-theme='dark'] .bar button:hover {
+  background: #525252;
+}
+
+.bar button[aria-pressed='true'],
+html[data-theme='dark'] .bar button[aria-pressed='true'] {
+  background: #666;
+}
+
+.bar button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.bar .link {
+  width: 55px;
+  margin-left: 13px;
+}
+
+.bar .link::before {
+  position: absolute;
+  left: -9px;
+  width: 1px;
+  height: 20px;
+  background: #666;
+  content: '';
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 470;
+  -webkit-app-region: no-drag;
+}
+
+.linkBox {
+  display: flex;
+  position: fixed;
+  flex-direction: column;
+  width: min(300px, calc(100vw - 16px));
+  height: min(227px, calc(100vh - 16px));
+  padding: 16px;
+  gap: 12px;
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg), 0 0 0 1px var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  overflow: auto;
+}
+
+.linkBox label {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 21px;
+  gap: 6px;
+}
+
+.linkBox input {
+  min-width: 0;
+  width: 100%;
+  height: 32px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+  font-weight: 400;
+  letter-spacing: -0.15px;
+}
+
+.linkBox input:focus {
+  border-color: var(--text-muted);
+  outline: none;
+}
+
+.linkBox input[aria-invalid='true'] {
+  border-color: var(--date-overdue);
+}
+
+.linkActions {
+  display: flex;
+  margin-top: auto;
+  align-items: center;
+}
+
+.unlink {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  color: var(--text-muted);
+  border-radius: 6px;
+}
+
+.unlink:hover {
+  background: var(--bg-hover);
+}
+
+.accept {
+  min-width: 70px;
+  margin-left: auto;
+  padding: 0 12px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--switch-on);
+  color: var(--accent-contrast);
+  font-weight: 600;
+}
+
+.accept:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

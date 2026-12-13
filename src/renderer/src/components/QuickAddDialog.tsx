@@ -1,3 +1,4 @@
+import { placeCaret, RichField } from './RichField'
 import { tokenRanges } from '@shared/quick-add-highlight'
 import { LIMITS } from '@shared/limits'
 import { LimitCounter } from './LimitCounter'
@@ -72,7 +73,7 @@ export function QuickAddEditor({
   const [picking, setPicking] = useState(false)
   const [busy, setBusy] = useState(false)
   const openPreferences = useAppStore((state) => state.openPreferences)
-  const inputRef = useAutoFocus<HTMLInputElement>(autoFocus)
+  const inputRef = useAutoFocus<HTMLDivElement>(autoFocus)
   const t = useT()
   const quickAdd = useQuickAdd(defaults, Boolean(parentId))
   const { value, parsed } = quickAdd
@@ -176,7 +177,7 @@ export function QuickAddEditor({
     const input = inputRef.current
     if (!input) return
     input.focus()
-    input.setSelectionRange(pendingCaret, pendingCaret)
+    placeCaret(input, pendingCaret)
     picker.syncCaret(pendingCaret)
     setPendingCaret(null)
   }, [pendingCaret, plusOpen, dateOpen, value, inputRef, picker])
@@ -300,18 +301,7 @@ export function QuickAddEditor({
     </div>
   ) : null
 
-  const mirrorRef = useRef<HTMLDivElement>(null)
-  const highlighted = useMemo(() => {
-    const ranges = tokenRanges(value, quickAdd.parsed.content)
-    const parts: React.ReactNode[] = []
-    let at = 0
-    for (const [start, end] of ranges) {
-      parts.push(value.slice(at, start), <mark key={start}>{value.slice(start, end)}</mark>)
-      at = end
-    }
-    parts.push(value.slice(at))
-    return parts
-  }, [value, quickAdd.parsed.content])
+  const highlighted = useMemo(() => tokenRanges(value, parsed.content), [value, parsed.content])
 
   const form = (
     <form
@@ -332,23 +322,16 @@ export function QuickAddEditor({
     >
       <div className={styles.inputRow} data-expanded={expanded || undefined}>
         {expanded ? null : plus}
-        {/* The recognized parts highlighted behind the text, as the original (plan E82). */}
         <div className={styles.inputWrap}>
-          <div ref={mirrorRef} className={styles.inputMirror} aria-hidden>
-            {highlighted}
-          </div>
-          <input
+          <RichField
+            singleLine
             ref={inputRef}
             className={styles.input}
             value={value}
-            onScroll={(event) => {
-              if (mirrorRef.current) mirrorRef.current.scrollLeft = event.currentTarget.scrollLeft
-            }}
-            onChange={(event) => {
-              quickAdd.setValue(event.target.value)
-              picker.syncCaret(event.target.selectionStart)
-            }}
-            onKeyDown={(event) => {
+            highlights={highlighted}
+            onChange={quickAdd.setValue}
+            onCaret={picker.syncCaret}
+            onKeyDown={(event, selection) => {
               if (picker.handleKey(event)) return
               if (inline && event.key === 'Escape') {
                 event.preventDefault()
@@ -360,9 +343,13 @@ export function QuickAddEditor({
                 void submit(event.shiftKey ? 'below' : 'above')
                 return
               }
-              titleKeyHandler(quickAdd)(event)
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                void submit()
+                return
+              }
+              titleKeyHandler(quickAdd)(event, selection)
             }}
-            onSelect={(event) => picker.syncCaret(event.currentTarget.selectionStart)}
             onPaste={paste.onPaste}
             {...picker.inputProps}
             placeholder={placeholder ?? t(inline ? 'composer.placeholder' : 'quickAddText.placeholder')}

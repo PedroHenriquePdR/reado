@@ -54,7 +54,12 @@ function closing(text: string, marker: string, from: number, single: boolean): n
   return -1
 }
 
-export function parseInline(text: string): InlineNode[] {
+/** Optionally report top-level source ranges so the quick-add parser can
+ * leave explicit formatting intact. Inner marks stay inside their parent. */
+export function parseInline(
+  text: string, onFormat?: (from: number, to: number) => void,
+  autolink: boolean | ((from: number, to: number) => void) = true
+): InlineNode[] {
   const nodes: InlineNode[] = []
   let index = 0
   while (index < text.length) {
@@ -67,6 +72,7 @@ export function parseInline(text: string): InlineNode[] {
       const end = text.indexOf('`', index + 1)
       if (end > index + 1) {
         nodes.push({ type: 'code', text: text.slice(index + 1, end) })
+        onFormat?.(index, end + 1)
         index = end + 1
         continue
       }
@@ -76,6 +82,7 @@ export function parseInline(text: string): InlineNode[] {
     if (image) {
       const href = safeUrl(image[2])
       push(nodes, href ? { type: 'link', href, children: [{ type: 'text', text: image[1] || href }] } : { type: 'text', text: image[0] })
+      if (href) onFormat?.(index, index + image[0].length)
       index += image[0].length
       continue
     }
@@ -83,7 +90,8 @@ export function parseInline(text: string): InlineNode[] {
     const link = LINK.exec(rest)
     if (link) {
       const href = safeUrl(link[2])
-      push(nodes, href ? { type: 'link', href, children: parseInline(link[1]) } : { type: 'text', text: link[0] })
+      push(nodes, href ? { type: 'link', href, children: parseInline(link[1], undefined, false) } : { type: 'text', text: link[0] })
+      if (href) onFormat?.(index, index + link[0].length)
       index += link[0].length
       continue
     }
@@ -92,25 +100,31 @@ export function parseInline(text: string): InlineNode[] {
     if (double && text[index + 2] && text[index + 2] !== ' ') {
       const end = closing(text, double, index + 2, false)
       if (end !== -1) {
-        nodes.push({ type: double === '**' ? 'bold' : 'strike', children: parseInline(text.slice(index + 2, end)) })
+        nodes.push({ type: double === '**' ? 'bold' : 'strike', children: parseInline(text.slice(index + 2, end), undefined, Boolean(autolink)) })
+        onFormat?.(index, end + 2)
         index = end + 2
         continue
       }
     }
 
-    if ((char === '*' || char === '_') && atWordStart && text[index + 1] && text[index + 1] !== ' ' && text[index + 1] !== char) {
-      const end = closing(text, char, index + 1, true)
+    // An asterisk can mark part of a word. Keep snake_case and arithmetic intact.
+    const insideWord = char === '*' && /\p{L}/u.test(previous ?? '')
+    if ((char === '*' || char === '_') && previous !== char && (atWordStart || insideWord) &&
+        text[index + 1] && text[index + 1] !== ' ' && text[index + 1] !== char) {
+      const end = closing(text, char, index + 1, char === '_')
       if (end !== -1) {
-        nodes.push({ type: 'italic', children: parseInline(text.slice(index + 1, end)) })
+        nodes.push({ type: 'italic', children: parseInline(text.slice(index + 1, end), undefined, Boolean(autolink)) })
+        onFormat?.(index, end + 1)
         index = end + 1
         continue
       }
     }
 
-    if (atWordStart) {
+    if (autolink && atWordStart) {
       const auto = AUTOLINK.exec(rest)
       if (auto) {
         nodes.push({ type: 'link', href: auto[0], children: [{ type: 'text', text: auto[0] }] })
+        if (typeof autolink === 'function') autolink(index, index + auto[0].length)
         index += auto[0].length
         continue
       }

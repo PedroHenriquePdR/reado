@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { localIso } from '@shared/testing/clock'
-import { planReminderShift } from './reminder-shift'
+import { planReminderShift } from '@shared/reminders'
 
 /** Plan E21a: what a new due date does to the task's reminders. "Now" is 04/12 08:00. */
 const NOW = new Date(localIso(2026, 12, 4, 8, 0)).getTime()

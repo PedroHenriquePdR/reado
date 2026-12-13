@@ -25,6 +25,7 @@ import { durationEnd, formatDuration } from '../lib/duration'
 import { useT } from '../lib/useT'
 import { subtaskStats } from '../lib/subtaskStats'
 import { useAppStore } from '../store/appStore'
+import { useListEdit } from './ListEdits'
 import { TaskCheck } from './TaskCheck'
 import { TaskComposer } from './TaskComposer'
 import { TaskMenu } from './TaskMenu'
@@ -79,6 +80,11 @@ export function TaskRow({
   // "done/total" over all direct subtasks, as the original (plan E81).
   const stats = useAppStore((state) => subtaskStats(state.tasks).get(node.id))
   const openTask = useAppStore((state) => state.openTask)
+  const list = useListEdit(flat)
+  const edit = (): void => {
+    if (list) list.edit(node.id)
+    else openTask(node.id, { focus: 'title' })
+  }
   const tabIndex = tabbable ? 0 : -1
 
   const [menuOpen, setMenuOpen] = useState(false)
@@ -111,6 +117,7 @@ export function TaskRow({
   const onRowKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     handleTaskKey(event, node, {
       openMenu: () => openMenu(null),
+      edit: list?.edit,
       openAction,
       onToggleCollapse: node.children.length > 0 ? onToggleCollapse : undefined,
       onSelectKey
@@ -158,194 +165,199 @@ export function TaskRow({
       style={flat ? ({ '--depth': depth } as CSSProperties) : undefined}
     >
       {addingAt?.position === 'above' ? composer : null}
-      <div
-        className={clsx(
-          styles.row,
-          node.isCompleted && styles.completed,
-          selected && styles.rowSelected
-        )}
-        data-task-id={node.id}
-        onContextMenu={(event) => {
-          // Right click opens the task menu at the pointer (E11f).
-          event.preventDefault()
-          openMenu({ x: event.clientX, y: event.clientY })
-        }}
-        onKeyDown={onRowKeyDown}
-        onFocusCapture={() => onFocusRow?.(node.id)}
-      >
-        {selectionMode ? (
-          <button
-            className={clsx(styles.selectBox, selected && styles.selectBoxChecked)}
-            onClick={() => onToggleSelect?.(node.id)}
-            aria-label={selected ? t('taskRow.deselect') : t('taskRow.select')}
-            aria-pressed={selected}
-          >
-            {selected ? <Check size={11} strokeWidth={3} /> : null}
-          </button>
-        ) : dragHandleProps ? (
-          <button
-            className={styles.dragHandle}
-            {...dragHandleProps.attributes}
-            {...dragHandleProps.listeners}
-            data-drag-handle=""
-            tabIndex={tabIndex}
-            aria-label={t('taskRow.move')}
-            title={t('taskRow.move')}
-          >
-            <GripVertical size={13} />
-          </button>
-        ) : (
-          <span className={styles.dragHandleSpacer} />
-        )}
-        {flat ? (
-          node.children.length > 0 && onToggleCollapse ? (
+      {list?.id === node.id ? (
+        <div ref={list.setSlot} data-task-id={node.id} />
+      ) : (
+        <div
+          className={clsx(
+            styles.row,
+            node.isCompleted && styles.completed,
+            selected && styles.rowSelected
+          )}
+          data-task-id={node.id}
+          onContextMenu={(event) => {
+            // Right click opens the task menu at the pointer (E11f).
+            event.preventDefault()
+            openMenu({ x: event.clientX, y: event.clientY })
+          }}
+          onKeyDown={onRowKeyDown}
+          onFocusCapture={() => onFocusRow?.(node.id)}
+        >
+          {selectionMode ? (
             <button
-              className={styles.collapseToggle}
-              tabIndex={tabIndex}
-              onClick={onToggleCollapse}
-              aria-expanded={!collapsed}
-              aria-label={collapsed ? t('subtasks.expand') : t('subtasks.collapse')}
-              title={collapsed ? t('subtasks.expand') : t('subtasks.collapse')}
+              className={clsx(styles.selectBox, selected && styles.selectBoxChecked)}
+              onClick={() => onToggleSelect?.(node.id)}
+              aria-label={selected ? t('taskRow.deselect') : t('taskRow.select')}
+              aria-pressed={selected}
             >
-              {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+              {selected ? <Check size={11} strokeWidth={3} /> : null}
+            </button>
+          ) : dragHandleProps ? (
+            <button
+              className={styles.dragHandle}
+              {...dragHandleProps.attributes}
+              {...dragHandleProps.listeners}
+              data-drag-handle=""
+              tabIndex={tabIndex}
+              aria-label={t('taskRow.move')}
+              title={t('taskRow.move')}
+            >
+              <GripVertical size={13} />
             </button>
           ) : (
-            <span className={styles.collapseSpacer} />
-          )
-        ) : null}
-        <TaskCheck task={node} className={styles.checkbox} tabIndex={tabIndex} />
-
-        <button
-          className={styles.content}
-          data-row-focus=""
-          tabIndex={tabIndex}
-          onClick={(event) => {
-            // Ctrl+click and Shift+click select several, as in the original (E41b).
-            if (onSelectKey && (event.ctrlKey || event.metaKey)) onSelectKey(node.id, 'toggle')
-            else if (onSelectKey && event.shiftKey) onSelectKey(node.id, 'range')
-            else if (selectionMode) onToggleSelect?.(node.id)
-            else openTask(node.id)
-          }}
-        >
-          <RichText text={taskDisplayContent(node.content)} mode="inline" className={styles.contentText} />
-          {/* As the original (plan E81): the description's first line under the title. */}
-          {descriptionLine ? <span className={styles.description}>{descriptionLine}</span> : null}
-          {hasMeta ? (
-            <span className={styles.meta}>
-              {due ? (
-                <span className={clsx(styles.due, styles[tone])}>
-                  <CalendarDays size={11} aria-hidden />
-                  {due}
-                  {node.isRecurring ? <Repeat2 size={11} className={styles.repeatIcon} /> : null}
-                </span>
-              ) : null}
-              {stats ? (
-                <span className={styles.subtasks} aria-label={t('board.subtasksDone', { done: stats.done, total: stats.total })}>
-                  <ListTree size={12} aria-hidden />
-                  {stats.done}/{stats.total}
-                </span>
-              ) : null}
-              {durationBadge ? (
-                // A duration without a time: only the badge (plan E43b).
-                <span className={clsx(styles.due, styles.deadline)} aria-label={t('dueDatePicker.durationBadge', { value: durationBadge })}>
-                  <Clock size={11} aria-hidden />
-                  {durationBadge}
-                </span>
-              ) : null}
-              {node.deadline ? (
-                // The deadline, as in the original: a target and the day (plan E42f).
-                <span
-                  className={clsx(styles.due, styles.deadline, deadlineTone(node.deadline, now) === 'overdue' && styles.overdue)}
-                  aria-label={t('deadline.badge', { value: deadlineText(node.deadline, now, timeFormat) })}
-                >
-                  <Target size={11} aria-hidden />
-                  {deadlineText(node.deadline, now, timeFormat)}
-                </span>
-              ) : null}
-              {nodeLabels.map((label) => (
-                <span key={label.id} className={styles.label}>
-                  @{label.name}
-                </span>
-              ))}
-              {showProject && project ? (
-                // On the right, "Projeto / Seção #", as the original (plan E81).
-                <span className={styles.project}>
-                  <span className={styles.projectName}>
-                    {section ? `${project.name} / ${section.name}` : project.name}
-                  </span>
-                  <Hash size={11} aria-hidden style={{ color: colorVar(project.color) }} />
-                </span>
-              ) : null}
-            </span>
+            <span className={styles.dragHandleSpacer} />
+          )}
+          {flat ? (
+            node.children.length > 0 && onToggleCollapse ? (
+              <button
+                className={styles.collapseToggle}
+                tabIndex={tabIndex}
+                onClick={onToggleCollapse}
+                aria-expanded={!collapsed}
+                aria-label={collapsed ? t('subtasks.expand') : t('subtasks.collapse')}
+                title={collapsed ? t('subtasks.expand') : t('subtasks.collapse')}
+              >
+                {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+              </button>
+            ) : (
+              <span className={styles.collapseSpacer} />
+            )
           ) : null}
-        </button>
+          <TaskCheck task={node} className={styles.checkbox} tabIndex={tabIndex} />
 
-        {/* The priority, for screen readers: the circle shows it (E63). */}
-        {node.priority < 4 ? (
-          <span className={styles.srOnly} role="img" aria-label={t('taskMenu.priorityItem', { priority: node.priority })} />
-        ) : null}
-
-        {/* On hover, as the original (plan E63): edit, date, comment, "···". */}
-        <div className={styles.hoverActions}>
           <button
-            type="button"
-            tabIndex={-1}
-            className={styles.hoverAction}
-            onClick={() => openTask(node.id, { focus: 'title' })}
-            aria-label={t('taskRow.edit')}
-            title={t('taskRow.edit')}
-          >
-            <Pencil size={15} aria-hidden />
-          </button>
-          <button
-            type="button"
-            tabIndex={-1}
-            className={styles.hoverAction}
-            onClick={() => openAction('schedule')}
-            aria-label={t('taskRow.schedule')}
-            title={t('taskRow.schedule')}
-          >
-            <CalendarDays size={15} aria-hidden />
-          </button>
-          <button
-            type="button"
-            tabIndex={-1}
-            className={styles.hoverAction}
-            onClick={() => openTask(node.id, { focus: 'comment' })}
-            aria-label={t('taskRow.comment')}
-            title={t('taskRow.comment')}
-          >
-            <MessageSquare size={15} aria-hidden />
-          </button>
-        </div>
-
-        <div className={styles.moreWrap}>
-          <button
-            ref={moreRef}
+            className={styles.content}
+            data-row-focus=""
             tabIndex={tabIndex}
-            className={clsx(styles.more, menuOpen && styles.moreOpen)}
-            onClick={() => (menuOpen ? closeMenu() : openMenu(null))}
-            aria-label={t('taskMenu.more')}
-            aria-expanded={menuOpen}
-            aria-haspopup="menu"
+            onClick={(event) => {
+              // Ctrl+click and Shift+click select several, as in the original (E41b).
+              if (onSelectKey && (event.ctrlKey || event.metaKey)) onSelectKey(node.id, 'toggle')
+              else if (onSelectKey && event.shiftKey) onSelectKey(node.id, 'range')
+              else if (selectionMode) onToggleSelect?.(node.id)
+              else openTask(node.id)
+            }}
           >
-            <MoreHorizontal size={16} />
+            <RichText text={taskDisplayContent(node.content)} mode="inline" className={styles.contentText} />
+            {/* As the original (plan E81): the description's first line under the title. */}
+            {descriptionLine ? <RichText className={styles.description} text={descriptionLine} mode="preview" /> : null}
+            {hasMeta ? (
+              <span className={styles.meta}>
+                {due ? (
+                  <span className={clsx(styles.due, styles[tone])}>
+                    <CalendarDays size={11} aria-hidden />
+                    {due}
+                    {node.isRecurring ? <Repeat2 size={11} className={styles.repeatIcon} /> : null}
+                  </span>
+                ) : null}
+                {stats ? (
+                  <span className={styles.subtasks} aria-label={t('board.subtasksDone', { done: stats.done, total: stats.total })}>
+                    <ListTree size={12} aria-hidden />
+                    {stats.done}/{stats.total}
+                  </span>
+                ) : null}
+                {durationBadge ? (
+                  // A duration without a time: only the badge (plan E43b).
+                  <span className={clsx(styles.due, styles.deadline)} aria-label={t('dueDatePicker.durationBadge', { value: durationBadge })}>
+                    <Clock size={11} aria-hidden />
+                    {durationBadge}
+                  </span>
+                ) : null}
+                {node.deadline ? (
+                  // The deadline, as in the original: a target and the day (plan E42f).
+                  <span
+                    className={clsx(styles.due, styles.deadline, deadlineTone(node.deadline, now) === 'overdue' && styles.overdue)}
+                    aria-label={t('deadline.badge', { value: deadlineText(node.deadline, now, timeFormat) })}
+                  >
+                    <Target size={11} aria-hidden />
+                    {deadlineText(node.deadline, now, timeFormat)}
+                  </span>
+                ) : null}
+                {nodeLabels.map((label) => (
+                  <span key={label.id} className={styles.label}>
+                    @{label.name}
+                  </span>
+                ))}
+                {showProject && project ? (
+                  // On the right, "Projeto / Seção #", as the original (plan E81).
+                  <span className={styles.project}>
+                    <span className={styles.projectName}>
+                      {section ? `${project.name} / ${section.name}` : project.name}
+                    </span>
+                    <Hash size={11} aria-hidden style={{ color: colorVar(project.color) }} />
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
           </button>
-          {menuActive ? (
-            <TaskMenu
-              key={menuStart.key}
-              startWith={menuStart.action}
-              task={node}
-              open={menuOpen}
-              onClose={closeMenu}
-              anchorRef={moreRef}
-              point={menuPoint}
-              onAddAt={flat ? addAt : undefined}
-              onIdle={menuIdle}
-            />
+
+          {/* The priority, for screen readers: the circle shows it (E63). */}
+          {node.priority < 4 ? (
+            <span className={styles.srOnly} role="img" aria-label={t('taskMenu.priorityItem', { priority: node.priority })} />
           ) : null}
+
+          {/* On hover, as the original (plan E63): edit, date, comment, "···". */}
+          <div className={styles.hoverActions}>
+            <button
+              type="button"
+              tabIndex={-1}
+              className={styles.hoverAction}
+              onClick={edit}
+              aria-label={t('taskRow.edit')}
+              title={t('taskRow.edit')}
+            >
+              <Pencil size={15} aria-hidden />
+            </button>
+            <button
+              type="button"
+              tabIndex={-1}
+              className={styles.hoverAction}
+              onClick={() => openAction('schedule')}
+              aria-label={t('taskRow.schedule')}
+              title={t('taskRow.schedule')}
+            >
+              <CalendarDays size={15} aria-hidden />
+            </button>
+            <button
+              type="button"
+              tabIndex={-1}
+              className={styles.hoverAction}
+              onClick={() => openTask(node.id, { focus: 'comment' })}
+              aria-label={t('taskRow.comment')}
+              title={t('taskRow.comment')}
+            >
+              <MessageSquare size={15} aria-hidden />
+            </button>
+          </div>
+
+          <div className={styles.moreWrap}>
+            <button
+              ref={moreRef}
+              tabIndex={tabIndex}
+              className={clsx(styles.more, menuOpen && styles.moreOpen)}
+              onClick={() => (menuOpen ? closeMenu() : openMenu(null))}
+              aria-label={t('taskMenu.more')}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+            >
+              <MoreHorizontal size={16} />
+            </button>
+            {menuActive ? (
+              <TaskMenu
+                key={menuStart.key}
+                startWith={menuStart.action}
+                task={node}
+                open={menuOpen}
+                onClose={closeMenu}
+                anchorRef={moreRef}
+                point={menuPoint}
+                onEdit={edit}
+                onAddAt={flat ? addAt : undefined}
+                onIdle={menuIdle}
+              />
+            ) : null}
+          </div>
         </div>
-      </div>
+      )}
       {addingAt?.position === 'below' ? composer : null}
 
       {!flat && node.children.length > 0 ? (

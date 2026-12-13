@@ -5,6 +5,7 @@ import { useAutoFocus } from '../lib/hooks'
 import { useQuickAdd } from '../lib/useQuickAdd'
 import { useTaskCreation, useTasksCreation } from '../lib/useTaskCreation'
 import { useAppStore } from '../store/appStore'
+import { RichField } from './RichField'
 import { QuickAddDescription, titleKeyHandler } from './QuickAddDescription'
 import { usePasteLines } from './QuickAddPaste'
 import { useTriggerPicker } from './QuickAddPicker'
@@ -17,7 +18,7 @@ export function QuickAddWindow(): React.JSX.Element {
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
   const now = useClock()
   const createTaskFromParsed = useTaskCreation()
-  const inputRef = useAutoFocus<HTMLInputElement>()
+  const inputRef = useAutoFocus<HTMLDivElement>()
   const quickAdd = useQuickAdd()
   const { value, parsed } = quickAdd
   const picker = useTriggerPicker(quickAdd, inputRef)
@@ -73,25 +74,28 @@ export function QuickAddWindow(): React.JSX.Element {
       >
         <div className={styles.inputRow}>
           <Plus size={19} className={styles.plus} />
-          <input
+          <RichField
+            singleLine
             ref={inputRef}
             className={styles.input}
             value={value}
-            onChange={(event) => {
-              quickAdd.setValue(event.target.value)
-              picker.syncCaret(event.target.selectionStart)
-            }}
-            onSelect={(event) => picker.syncCaret(event.currentTarget.selectionStart)}
+            onChange={quickAdd.setValue}
+            onCaret={picker.syncCaret}
             onPaste={paste.onPaste}
             {...picker.inputProps}
-            onKeyDown={(event) => {
+            onKeyDown={(event, selection) => {
               if (picker.handleKey(event)) return
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                void submit()
+                return
+              }
               if (event.key === 'Escape') {
                 event.preventDefault()
                 close()
                 return
               }
-              titleKeyHandler(quickAdd)(event)
+              titleKeyHandler(quickAdd)(event, selection)
             }}
             placeholder={t('quickAddText.windowPlaceholder')}
             aria-label={t('mainView.addTask')}

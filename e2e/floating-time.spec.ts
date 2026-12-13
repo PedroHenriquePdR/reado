@@ -116,7 +116,7 @@ test('E112: com a janela aberta, a volta ao foco troca o fuso e preserva o rascu
     await cdp.send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Tokyo' })
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     expect((await readSchedule(page, task.id)).iso).toBe('2026-03-02T00:00:00.000Z')
-    await expect(editor).toHaveValue('Esboço em andamento')
+    await expect(editor).toHaveJSProperty('textContent', 'Esboço em andamento')
     // Change a second task to make the refresh observable even if the time looks identical.
     await page.evaluate(async () => {
       const { rea } = window as unknown as { rea: DesktopApi }
@@ -127,7 +127,7 @@ test('E112: com a janela aberta, a volta ao foco troca o fuso e preserva o rascu
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     await expect(page.locator('[data-task-id]').filter({ hasText: 'Chegou em Tóquio' })).toContainText('11:00')
     await expect(row).toContainText('09:00')
-    await expect(editor).toHaveValue('Esboço em andamento')
+    await expect(editor).toHaveJSProperty('textContent', 'Esboço em andamento')
   } finally {
     await closeApp(handle)
   }

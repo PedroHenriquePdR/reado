@@ -1218,6 +1218,33 @@ export const en: Catalog = {
     deleteTitle: 'Delete template?',
     deleteDescription: 'The template “{name}” will be deleted. Projects already created are not affected.'
   },
+  format: {
+    bar: 'Formatting',
+    limit: 'The change would exceed the limit of {count} characters.',
+    bold: 'Bold',
+    italic: 'Italic',
+    strike: 'Strikethrough',
+    h1: 'Heading 1',
+    h2: 'Heading 2',
+    quote: 'Quote',
+    code: 'Code',
+    bullet: 'Bulleted list',
+    ordered: 'Numbered list',
+    link: 'Add link',
+    unlink: 'Remove link',
+    text: 'Text',
+    address: 'Link',
+    apply: 'Apply'
+  },
+  taskEdit: {
+    recover: 'Recover draft',
+    recoverHint: 'This task is no longer available. Copy your draft before closing.',
+    save: 'Save changes',
+    discard: 'Discard changes?',
+    detached: 'This task left the list. Your draft is still open.',
+    remove: 'Remove {field}',
+    clearPriority: 'Remove priority'
+  },
   taskRow: {
     edit: 'Edit task',
     schedule: 'Schedule',
@@ -1601,6 +1628,7 @@ export const en: Catalog = {
     task: {
       uncompletable: 'This task cannot be completed (it starts with “* ”)',
       notFound: 'Task not found',
+      editConflict: 'The task changed while you were editing. Your draft was kept. Check the details before saving.',
       durationRange: 'A duration goes from 1 minute to 23 h 59',
       deadlineDay: 'A deadline is a day, with no time',
       cycle: 'A task cannot be a subtask of one of its subtasks',

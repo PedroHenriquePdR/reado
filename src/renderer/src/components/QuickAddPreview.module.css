@@ -41,15 +41,18 @@
 /* Description field of "Adicionar tarefa" (plan E20b). */
 .description {
   width: 100%;
-  margin-top: 6px;
-  resize: vertical;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-input);
+  min-height: 21px;
+  max-height: min(245px, 26vh);
+  margin-top: 4px;
+  border: 0;
   color: var(--text);
-  padding: 6px 8px;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.description:focus-visible {
+  outline: none;
 }
 
 /* Picker of #, /, @ and % (plan E20a). */

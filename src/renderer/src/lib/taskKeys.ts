@@ -22,6 +22,7 @@ export function taskTarget(id: string, scope: ParentNode = document): HTMLElemen
 }
 
 interface TaskKeys {
+  edit?: (id: string) => void
   openMenu: () => void
   openAction: (action: TaskAction) => void
   onToggleCollapse?: () => void
@@ -33,7 +34,7 @@ interface TaskKeys {
 export function handleTaskKey(
   event: React.KeyboardEvent,
   task: Task,
-  { openMenu, openAction, onToggleCollapse, onSelectKey, orderedIds }: TaskKeys
+  { openMenu, openAction, edit, onToggleCollapse, onSelectKey, orderedIds }: TaskKeys
 ): void {
   const target = event.target
   if (event.defaultPrevented || !(target instanceof HTMLElement) || !event.currentTarget.contains(target)) return
@@ -63,7 +64,8 @@ export function handleTaskKey(
     case 'openTask':
       return
     case 'editTask':
-      openTask(task.id, { focus: 'title' })
+      if (edit) edit(task.id)
+      else openTask(task.id, { focus: 'title' })
       break
     case 'commentTask':
       openTask(task.id, { focus: 'comment' })
@@ -107,12 +109,13 @@ export function handleTaskKey(
       break
     case 'editAbove':
     case 'editBelow': {
-      // The task above or below, edited in the panel (Ctrl+↑/↓, plan E41a).
+      // The task above or below, in the same layout (Ctrl+↑/↓, E41a, E120).
       const ids = orderedIds ?? [...scope.querySelectorAll<HTMLElement>(TASK_FOCUS)].map(taskIdAt)
       const index = ids.indexOf(task.id)
       if (index < 0) return
       const id = ids[command === 'editAbove' ? index - 1 : index + 1]
-      if (id) openTask(id, { focus: 'title' })
+      if (id && edit) edit(id)
+      else if (id) openTask(id, { focus: 'title' })
       break
     }
     case 'completeTask':

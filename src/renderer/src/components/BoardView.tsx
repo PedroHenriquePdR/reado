@@ -615,7 +615,7 @@ function BoardCardView({
           </span>
         ) : null}
       </div>
-      {descriptionLine ? <p className={styles.cardDescription}>{descriptionLine}</p> : null}
+      {descriptionLine ? <p className={styles.cardDescription}><RichText text={descriptionLine} mode="preview" /></p> : null}
       <div className={styles.cardMeta}>
         {due ? <span className={clsx(styles.due, styles[tone])}>{due}</span> : null}
         {labels.length > 0 ? (

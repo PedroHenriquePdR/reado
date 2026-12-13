@@ -47,6 +47,7 @@ const QUICK_KEYS = {
 } as const
 
 interface TaskMenuProps {
+  onEdit?: () => void
   task: Task
   open: boolean
   onClose: () => void
@@ -77,6 +78,7 @@ export function TaskMenu({
   onClose,
   anchorRef,
   point,
+  onEdit,
   onAddAt,
   onIdle,
   startWith
@@ -189,7 +191,7 @@ export function TaskMenu({
       label: t('taskMenu.edit'),
       icon: <Pencil size={14} />,
       hint: 'Ctrl+E',
-      onSelect: () => openTask(task.id, { focus: 'title' })
+      onSelect: onEdit ?? (() => openTask(task.id, { focus: 'title' }))
     },
     ...(!inProject ? [{
       id: 'goProject',

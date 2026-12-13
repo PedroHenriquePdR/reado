@@ -45,33 +45,14 @@ html[data-theme='dark'] .overlay {
   flex: 1;
 }
 
-/* Plan E82: the mirror behind the field, same font and box, only the marks show. */
-.inputMirror {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  color: transparent;
-  font-size: 16px;
-  line-height: 23px;
-  pointer-events: none;
-  white-space: pre;
-}
-
-.inputMirror mark {
-  display: inline-block;
-  margin: 0 -4px;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: var(--quick-add-mark);
-  color: transparent;
-}
 
 .input {
   position: relative;
   width: 100%;
   min-width: 0;
   flex: 1;
-  height: 23px;
+  min-height: 23px;
+  max-height: min(245px, 26vh);
   padding: 0;
   border: 0;
   outline: none;
@@ -79,10 +60,6 @@ html[data-theme='dark'] .overlay {
   color: var(--text);
   font-size: 16px;
   line-height: 23px;
-}
-
-.input::placeholder {
-  color: var(--text-faint);
 }
 
 .input:focus-visible {
