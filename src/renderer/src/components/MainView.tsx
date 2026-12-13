@@ -1355,7 +1355,7 @@ export function MainView(): React.JSX.Element {
           <GroupBoardView groups={view.groups} now={now} timeFormat={timeFormat} />
         </div>
       ) : isCalendar ? (
-        <div className={styles.scroll}>
+        <div className={styles.scroll} data-calendar-scroll="">
           {titleBlock}
           <CalendarView tasks={calendarTasks} now={now} timeFormat={timeFormat} />
         </div>

@@ -1,3 +1,4 @@
+import { atSameTime } from './due'
 import { nextWeekDate, weekendDate, type IsoWeekday } from './schedule'
 import * as chrono from 'chrono-node'
 import { addDays, addMonths, formatDateKey, parseDateKey, startOfDay } from './date'
@@ -18,6 +19,8 @@ export interface QuickAddContext {
   selectedDue?: QuickDue
   /** The calendar day or the current view's implicit date. */
   defaultDueDate?: string | null
+  /** A particular time selected in the calendar's week. */
+  defaultDueDatetime?: string | null
   /** Day a time alone ("às 15h") falls on; default today (plan E33). */
   baseDate?: string | null
   /**
@@ -1510,9 +1513,14 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
         })
   // "sem data" alone clears a date in the picker; in quick add it is a title.
   if (!detected.clear) working = detected.rest
-  const due = context.selectedDue ?? (detected.dueDate || !context.defaultDueDate
-    ? detected
-    : { ...detected, dueDate: context.defaultDueDate })
+  const day = detected.dueDate ?? context.defaultDueDate ?? null
+  const due = context.selectedDue ?? {
+    ...detected,
+    dueDate: day,
+    dueDatetime: detected.dueDatetime ?? (day && context.defaultDueDatetime
+      ? atSameTime(day, context.defaultDueDatetime)
+      : null)
+  }
   const project = findProject(projectName, projects)
 
   // The section lives in the target project: the one typed, or the view's.

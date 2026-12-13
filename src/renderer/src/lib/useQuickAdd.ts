@@ -51,6 +51,8 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}, fixedProject = fals
         selectedDue: choice,
         fixedProject,
         defaultDueDate,
+        // Pasted lines without a schedule inherit the whole base through mergePastedLine.
+        defaultDueDatetime: defaultDueDate ? defaults.dueDatetime : undefined,
         baseDate,
         projects,
         sections,
@@ -61,7 +63,7 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}, fixedProject = fals
         weekendStartDay,
         startOfWeek
       }),
-    [projects, sections, defaults.projectId, fixedProject, smartDates, datesOff, dateFormat, nextWeekDay, weekendStartDay, startOfWeek]
+    [projects, sections, defaults.projectId, defaults.dueDatetime, fixedProject, smartDates, datesOff, dateFormat, nextWeekDay, weekendStartDay, startOfWeek]
   )
   // A pasted line can carry its own schedule. Only the base title takes the picker choice.
   const detected = useMemo(() => parse(value, undefined, defaults.dueDate), [parse, value, defaults.dueDate])

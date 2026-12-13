@@ -2,6 +2,22 @@ import { addDays, addMonths, formatDateKey, parseDateKey } from '@shared/date'
 import { nextOccurrence } from '@shared/recurrence'
 import type { Task } from '@shared/types'
 
+/** The calendar has four 17 px slots per hour. The last one starts at 23:45. */
+export const HOUR_HEIGHT = 68
+const SLOT = 15
+
+export function gridMinute(offsetY: number): number {
+  const quarters = Math.round(offsetY / (HOUR_HEIGHT / 4))
+  return Math.max(0, Math.min(24 * 60 - SLOT, quarters * SLOT))
+}
+
+export function calendarInstant(dayKey: string, minute: number): string {
+  const date = parseDateKey(dayKey)
+  // Set the civil clock, not the elapsed time since midnight (DST).
+  date.setHours(Math.floor(minute / 60), minute % 60, 0, 0)
+  return date.toISOString()
+}
+
 /**
  * Month grid of the date picker (plan E13b): 6 weeks × 7 days, starting on
  * the configured first day of the week (0 = Sunday, 1 = Monday).

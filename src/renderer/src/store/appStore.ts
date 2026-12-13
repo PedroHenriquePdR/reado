@@ -57,6 +57,7 @@ export interface QuickAddDefaults {
   projectId?: string | null
   sectionId?: string | null
   dueDate?: string | null
+  dueDatetime?: string | null
   labelIds?: string[]
   priority?: 1 | 2 | 3 | 4
   /** Files opened with the ReaDo (plan E19b): attached to the new task. */

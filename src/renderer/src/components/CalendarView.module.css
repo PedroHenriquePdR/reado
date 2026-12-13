@@ -463,3 +463,21 @@
 .gridColumn > .timeGrid {
   border-left: 1px solid var(--border);
 }
+
+.dropTime {
+  position: absolute;
+  z-index: 6;
+  right: 2px;
+  left: 2px;
+  height: 17px;
+  padding: 0 4px;
+  border-top: 2px solid var(--accent-solid);
+  border-radius: 3px;
+  background: var(--accent-solid);
+  color: var(--accent-contrast);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 15px;
+  pointer-events: none;
+}

@@ -23,6 +23,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.26.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir clique e arrasto na semana, rolagem, duração, faixa de dia todo, Sem data e a quinta linha do mês. | — |
 | v0.25.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Testar nomes de projeto compostos, expressão de data inválida, repetição em **+ → Data**, cancelamento e personalização na lista. | — |
 | v0.24.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Testar o arrasto de cartões e colunas, os atalhos da lista e da semana, o menu da Tabela e a inserção acima e abaixo no Painel. | — |
 | v0.23.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Testar a barra do Q, a proteção do rascunho ao personalizar e o fuso somente leitura em Geral. | — |

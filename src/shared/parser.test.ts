@@ -261,3 +261,31 @@ it('conserva projeto e seção como texto no editor de uma subtarefa (E110)', ()
     })
   }
 })
+
+describe('o horário inicial do calendário na Adição rápida (E111)', () => {
+  const time = new Date(2026, 11, 8, 10, 15).toISOString()
+  const slot = { now: NOW, defaultDueDate: '2026-12-08', defaultDueDatetime: time }
+
+  it('é aplicado antes dos lembretes e também com a leitura inteligente desligada', () => {
+    expect(parseQuickAdd('Revisar !30ma', slot)).toMatchObject({
+      content: 'Revisar', dueDate: '2026-12-08', dueDatetime: time, reminders: [{ relativeMinutes: 30 }], issues: []
+    })
+    expect(parseQuickAdd('Amanhã', { ...slot, parseDates: false })).toMatchObject({ content: 'Amanhã', dueDatetime: time })
+  })
+
+  it('uma série digitada sem hora mantém o horário no dia calculado', () => {
+    expect(parseQuickAdd('Revisão toda segunda', slot)).toMatchObject({
+      dueDate: '2026-12-07', dueDatetime: new Date(2026, 11, 7, 10, 15).toISOString(), recurrence: 'FREQ=WEEKLY;BYDAY=MO'
+    })
+  })
+
+  it('uma hora digitada ou a remoção no seletor têm prioridade', () => {
+    expect(parseQuickAdd('Reunião às 13h', slot)).toMatchObject({
+      dueDate: '2026-12-08', dueDatetime: new Date(2026, 11, 8, 13).toISOString()
+    })
+    expect(parseQuickAdd('Reunião', {
+      ...slot,
+      selectedDue: { dueDate: null, dueDatetime: null, dueString: null, recurrence: null, recurrenceMode: 'due' }
+    })).toMatchObject({ dateCleared: true, dueDate: null, dueDatetime: null })
+  })
+})

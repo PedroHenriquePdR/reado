@@ -4,6 +4,14 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.26.0] — 2026-12-12
+
+### Horários na semana e destino no mês (E111)
+
+- Clique na grade de horas para criar uma tarefa com o dia, o horário e o projeto escolhidos. O horário pode ser alterado na Adição rápida.
+- Arraste o bloco para mudar o início em passos de 15 minutos. A prévia acompanha a rolagem. Mover na horizontal mantém a hora exata e a duração. Soltar em **O dia todo** tira o horário.
+- No mês, soltar perto do rodapé não troca mais a semana de destino. O calendário ignora alvos encobertos pelo cabeçalho.
+
 ## [0.25.0] — 2026-12-12
 
 ### Ações na criação de tarefas (E110)
