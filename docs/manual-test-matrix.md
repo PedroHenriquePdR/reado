@@ -23,6 +23,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.28.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir os atalhos dos cartões e da Tabela, a ordem das seções e dos dias, a seleção entre páginas e o prazo em lote. | — |
 | v0.27.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Mudar o fuso com a janela aberta e verificar os itens 12.1 e 12.2, incluindo avisos, repetição e restauração. | — |
 | v0.26.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir clique e arrasto na semana, rolagem, duração, faixa de dia todo, Sem data e a quinta linha do mês. | — |
 | v0.25.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Testar nomes de projeto compostos, expressão de data inválida, repetição em **+ → Data**, cancelamento e personalização na lista. | — |
@@ -190,6 +191,9 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | 15.1 | Arrastar tarefas na lista, no Em breve (para outro dia) e no quadro | Fica onde soltou; Ctrl+Z volta | | |
 | 15.2 | Menu da tarefa (clique direito): Agendar → Amanhã, Mover, Duplicar | Cada ação aparece na hora e desfaz num passo | | |
 | 15.3 | Selecionar várias (Espaço), Concluir em lote, Ctrl+Z | Todas voltam | | |
+| 15.4 | Na Tabela e no Painel, usar T, D e V e sair de cada ação com Esc | Data, prazo e destino abrem em sequência. O foco volta à mesma tarefa | | |
+| 15.5 | Na Lista, levar a primeira seção até o fim com Shift+Espaço, setas e Enter. Em Hoje, reordenar cartões e abrir o projeto | A seção chega ao fim. A ordem do dia independe da posição das tarefas no projeto | | |
+| 15.6 | Na Tabela, selecionar da linha 200 até a 201 com Shift+↓. Aplicar um prazo e desfazer | O prazo muda nas duas linhas. Cada tarefa conserva a data e a hora. Uma ação restaura os prazos | | |
 
 ## Modelo de issue
 
