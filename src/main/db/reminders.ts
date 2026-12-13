@@ -1,7 +1,8 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import type { CreateReminderInput } from '@shared/api'
 import { AppError } from '@shared/errors'
-import { relativeRemindAt } from '@shared/reminders'
+import { effectiveDatetime, type FloatingDue } from '@shared/floating-time'
+import { relativeRemindAt, relativeTimestamp } from '@shared/reminders'
 import type { Reminder } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { newId, nowIso } from './helpers'
@@ -16,11 +17,25 @@ export interface DueReminder {
   projectName: string | null
 }
 
-function toReminder(row: typeof reminders.$inferSelect): Reminder {
+function taskTime(taskId: string): string | null | undefined {
+  const row = getSqlite().prepare(
+    'SELECT due_date AS dueDate, due_datetime AS dueDatetime, due_local_time AS dueLocalTime FROM tasks WHERE id = ?'
+  ).get(taskId) as FloatingDue | undefined
+  return row ? effectiveDatetime(row) : undefined
+}
+
+function projectedTime(row: { remindAt: string; relativeMinutes: number | null }, due?: string | null): string | null {
+  if (row.relativeMinutes === null) return row.remindAt
+  if (!due) return null
+  const at = relativeTimestamp(Date.parse(due), row.relativeMinutes)
+  return at === null ? null : new Date(at).toISOString()
+}
+
+function toReminder(row: typeof reminders.$inferSelect, due?: string | null): Reminder {
   return {
     id: row.id,
     taskId: row.taskId,
-    remindAt: row.remindAt,
+    remindAt: projectedTime(row, due) ?? row.remindAt,
     createdAt: row.createdAt,
     firedAt: row.firedAt,
     relativeMinutes: row.relativeMinutes ?? null,
@@ -29,13 +44,15 @@ function toReminder(row: typeof reminders.$inferSelect): Reminder {
 }
 
 export function listReminders(taskId: string): Reminder[] {
+  const due = taskTime(taskId)
   return getDatabase()
     .select()
     .from(reminders)
     .where(and(eq(reminders.taskId, taskId), isNull(reminders.deletedAt)))
     .orderBy(asc(reminders.remindAt))
     .all()
-    .map(toReminder)
+    .map((row) => toReminder(row, due))
+    .sort((a, b) => a.remindAt.localeCompare(b.remindAt))
 }
 
 export function createReminder(input: CreateReminderInput): Reminder {
@@ -44,15 +61,13 @@ export function createReminder(input: CreateReminderInput): Reminder {
   let relativeMinutes: number | null = null
   if ('relativeMinutes' in input) {
     // "N min before" exists only for a task with a time, as in the original (E21a).
-    const task = connection.prepare('SELECT due_datetime AS dueDatetime FROM tasks WHERE id = ?').get(input.taskId) as
-      | { dueDatetime: string | null }
-      | undefined
-    if (!task) throw new AppError('task.notFound', 'Tarefa não encontrada')
-    if (!task.dueDatetime) {
+    const due = taskTime(input.taskId)
+    if (due === undefined) throw new AppError('task.notFound', 'Tarefa não encontrada')
+    if (!due) {
       throw new AppError('reminder.needsTime', 'Lembrete antes da tarefa só em tarefa com hora')
     }
     relativeMinutes = input.relativeMinutes
-    remindAt = new Date(relativeRemindAt(task.dueDatetime, relativeMinutes))
+    remindAt = new Date(relativeRemindAt(due, relativeMinutes))
   } else {
     remindAt = new Date(input.remindAt)
   }
@@ -85,27 +100,27 @@ export function createReminder(input: CreateReminderInput): Reminder {
  * without a time has none. Reminders set by hand are never touched, and an
  * existing automatic one keeps its minutes (the setting applies to new ones).
  */
-export function syncAutoReminder(taskId: string, minutes: number | null): void {
+export function syncAutoReminder(taskId: string, minutes: number | null): boolean {
   const connection = getSqlite()
-  const task = connection.prepare('SELECT due_datetime AS dueDatetime FROM tasks WHERE id = ?').get(taskId) as
-    | { dueDatetime: string | null }
-    | undefined
-  if (!task) return
-  if (!task.dueDatetime) {
-    connection.prepare("DELETE FROM reminders WHERE task_id = ? AND source = 'auto'").run(taskId)
-    return
+  const due = taskTime(taskId)
+  if (due === undefined) return false
+  if (!due) {
+    return connection
+      .prepare("UPDATE reminders SET deleted_at = ? WHERE task_id = ? AND source = 'auto' AND deleted_at IS NULL")
+      .run(nowIso(), taskId).changes > 0
   }
-  if (minutes === null) return
+  if (minutes === null) return false
   const existing = connection
     .prepare("SELECT 1 FROM reminders WHERE task_id = ? AND source = 'auto' AND deleted_at IS NULL")
     .get(taskId)
-  if (existing) return
+  if (existing) return false
   connection
     .prepare(
       `INSERT INTO reminders (id, task_id, remind_at, created_at, fired_at, relative_minutes, source)
        VALUES (?, ?, ?, ?, NULL, ?, 'auto')`
     )
-    .run(newId(), taskId, relativeRemindAt(task.dueDatetime, minutes), nowIso(), minutes)
+    .run(newId(), taskId, relativeRemindAt(due, minutes), nowIso(), minutes)
+  return true
 }
 
 /**
@@ -137,6 +152,10 @@ export function listDueReminders(now = new Date()): DueReminder[] {
       `SELECT r.id AS id,
               r.task_id AS taskId,
               r.remind_at AS remindAt,
+              r.relative_minutes AS relativeMinutes,
+              t.due_date AS dueDate,
+              t.due_datetime AS dueDatetime,
+              t.due_local_time AS dueLocalTime,
               t.content AS taskContent,
               p.name AS projectName
        FROM reminders r
@@ -144,17 +163,25 @@ export function listDueReminders(now = new Date()): DueReminder[] {
        LEFT JOIN projects p ON p.id = t.project_id
        WHERE r.fired_at IS NULL
          AND r.deleted_at IS NULL
-         AND r.remind_at <= ?
+         -- The stored instant alone can be late or early after a zone change.
+         AND (r.remind_at <= ? OR r.relative_minutes IS NOT NULL)
          -- "N min before" waits while the task has no time (E21a).
          AND (r.relative_minutes IS NULL OR t.due_datetime IS NOT NULL)
          AND t.deleted_at IS NULL
          AND t.archived_at IS NULL
          AND t.is_completed = 0
-         AND (p.id IS NULL OR (p.deleted_at IS NULL AND p.archived_at IS NULL))
-       ORDER BY r.remind_at`
+         AND (p.id IS NULL OR (p.deleted_at IS NULL AND p.archived_at IS NULL))`
     )
-    .all(now.toISOString()) as DueReminder[]
-  return rows
+    .all(now.toISOString()) as Array<DueReminder & FloatingDue & { relativeMinutes: number | null }>
+  const due: DueReminder[] = []
+  for (const row of rows) {
+    const remindAt = projectedTime(row, effectiveDatetime(row))
+    if (remindAt && Date.parse(remindAt) <= now.getTime()) {
+      const { id, taskId, taskContent, projectName } = row
+      due.push({ id, taskId, taskContent, projectName, remindAt })
+    }
+  }
+  return due.sort((a, b) => a.remindAt.localeCompare(b.remindAt))
 }
 
 export function markReminderFired(id: string, firedAt = nowIso()): void {
@@ -181,6 +208,8 @@ export interface ReminderTime {
   firedAt: string | null
   /** "N min before the task" (E21a); null for a reminder at a fixed time. */
   relativeMinutes?: number | null
+  /** Only present when undo must also restore the active set (E112). */
+  deletedAt?: string | null
 }
 
 export function listReminderTimes(taskId: string): ReminderTime[] {
@@ -195,5 +224,9 @@ export function listReminderTimes(taskId: string): ReminderTime[] {
 /** Writes reminder times back (a shift, its undo or its redo). */
 export function writeReminderTimes(rows: ReminderTime[]): void {
   const update = getSqlite().prepare('UPDATE reminders SET remind_at = ?, fired_at = ? WHERE id = ?')
-  for (const row of rows) update.run(row.remindAt, row.firedAt, row.id)
+  const restore = getSqlite().prepare('UPDATE reminders SET remind_at = ?, fired_at = ?, deleted_at = ? WHERE id = ?')
+  for (const row of rows) {
+    if (row.deletedAt === undefined) update.run(row.remindAt, row.firedAt, row.id)
+    else restore.run(row.remindAt, row.firedAt, row.deletedAt, row.id)
+  }
 }

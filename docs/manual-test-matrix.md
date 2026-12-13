@@ -165,7 +165,8 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
-| 12.1 | Tarefa “toda segunda às 9h”; mudar o fuso do Windows para Tóquio e depois para Nova York | Continua segunda às 09:00, e concluir avança para a próxima segunda | | |
+| 12.1 | Criar uma tarefa para toda segunda às 9h com lembrete 30 minutos antes. Com a janela aberta, mudar o fuso do Windows para Tóquio e depois para Nova York. Voltar ao app e concluir a tarefa. | Continua segunda às 09:00, com aviso às 08:30. A próxima segunda mantém esses horários mesmo na passagem pelo horário de verão. | | |
+| 12.2 | Restaurar o backup dessa tarefa em outro fuso e comparar com um aviso de data e hora fixas. | O horário da tarefa permanece local e o aviso fixo mantém o instante original. | | |
 
 ### 13. Atualizações
 

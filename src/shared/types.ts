@@ -49,7 +49,9 @@ export interface Task {
   /** Duration (plan E43): minutes from the app, days only from an import. */
   durationAmount: number | null
   durationUnit: DurationUnit | null
+  /** ISO instant of the saved wall time in the system zone (E112). */
   dueDatetime: string | null
+  /** Informational, e.g. the zone provided by an import. */
   dueTimezone: string | null
   dueString: string | null
   isRecurring: boolean

@@ -607,7 +607,7 @@ Os scripts de empacotamento usam `--publish never`; os artefatos são enviados p
 ## Decisões de arquitetura
 
 - **Local-first**: SQLite é a fonte da verdade; o renderer nunca acessa o banco diretamente.
-- **Datas**: `due_date` para datas sem hora, `due_datetime` em UTC para datas com hora; exibição no fuso local.
+- **Datas.** O dia fica em `due_date` e a hora local opcional em `due_local_time`. O banco guarda também o instante de gravação em `due_datetime`. Ao mudar o fuso, a tarefa das 9h continua às 9h e os lembretes relativos a acompanham.
 - **Recorrência**: RRULE armazenado em `tasks.recurrence`, calculado em “UTC flutuante” (o dia não muda com o fuso); concluir avança para a primeira ocorrência depois de max(vencimento, hoje), ou a partir da conclusão (`recurrence_mode`). Subtarefas reabrem e os lembretes acompanham a data.
 - **Anexos**: copiados para `userData/attachments`; o banco guarda apenas metadados e o caminho interno.
 - **Filtros**: avaliados no renderer sobre o snapshot local, com palavras em português e inglês; a consulta é compilada uma vez (cache) e os avisos são códigos traduzidos pelo catálogo.

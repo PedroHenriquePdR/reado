@@ -7,6 +7,7 @@ import {
   backfillCompletionsFromJournal,
   backfillCompletionsFromTasks
 } from './completions-backfill'
+import { storedClock, type FloatingDue } from '@shared/floating-time'
 import { normalizeText } from '@shared/text'
 import * as schema from './schema'
 
@@ -371,6 +372,18 @@ const migrations: Array<(connection: Database.Database) => void> = [
     // v22 (0.17.0): a filter's description, as the original's "Adicionar
     // uma descrição" under the filter's title (plan E77).
     connection.exec("ALTER TABLE filters ADD COLUMN description TEXT NOT NULL DEFAULT '';")
+  },
+  (connection) => {
+    // v23 (0.27.0): keep the original instant and the wall time (E112).
+    // RowWriter does this per incoming task on restore/merge, so an old
+    // backup can never backfill an unrelated task already on this machine.
+    connection.exec('ALTER TABLE tasks ADD COLUMN due_local_time TEXT')
+    const rows = connection.prepare(
+      `SELECT id, due_date AS dueDate, due_datetime AS dueDatetime, due_timezone AS dueTimezone
+       FROM tasks WHERE due_datetime IS NOT NULL`
+    ).all() as Array<FloatingDue & { id: string; dueTimezone: string | null }>
+    const set = connection.prepare('UPDATE tasks SET due_local_time = ? WHERE id = ?')
+    for (const row of rows) set.run(storedClock(row), row.id)
   }
 ]
 

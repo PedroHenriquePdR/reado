@@ -1,8 +1,51 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { localTimeZone } from '@shared/date'
+import { formatClock, resetDateFormatters } from './format'
 import { createClock, msUntilNextMinute } from './clock'
 import { enqueueToast, toastDuration, type ToastMessage } from './toasts'
 
 describe('relógio único (E32.7)', () => {
+  it('percebe a troca de fuso ao voltar ao foco no mesmo minuto (E112)', () => {
+    let zone = 'America/Sao_Paulo'
+    const clock = createClock({
+      now: () => new Date(1234),
+      zone: () => zone,
+      setTimer: () => 1,
+      clearTimer: () => {}
+    })
+    let changes = 0
+    const stop = clock.subscribe(() => changes++)
+    const before = clock.get()
+    zone = 'Asia/Tokyo'
+    clock.wake()
+    clock.wake()
+    expect(changes).toBe(1)
+    expect(clock.get()).not.toBe(before)
+    stop()
+  })
+
+  it('descarta formatadores do fuso anterior antes do aviso (E112)', () => {
+    try {
+      vi.stubEnv('TZ', 'America/Sao_Paulo')
+      const clock = createClock({
+        now: () => new Date(1234),
+        zone: localTimeZone,
+        setTimer: () => 1,
+        clearTimer: () => {}
+      })
+      let text = ''
+      const stop = clock.subscribe(() => { text = formatClock(new Date('2026-03-02T00:00:00Z'), '24') })
+      expect(formatClock(new Date('2026-03-02T12:00:00Z'), '24')).toBe('09:00')
+      vi.stubEnv('TZ', 'Asia/Tokyo')
+      clock.wake()
+      stop()
+      expect(text).toBe('09:00')
+    } finally {
+      vi.unstubAllEnvs()
+      resetDateFormatters()
+    }
+  })
+
   it('calcula quanto falta para o próximo minuto', () => {
     expect(msUntilNextMinute(new Date(2026, 11, 4, 10, 0, 30, 500))).toBe(29_500)
     expect(msUntilNextMinute(new Date(2026, 11, 4, 10, 0, 0, 0))).toBe(60_000)
