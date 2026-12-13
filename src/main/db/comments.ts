@@ -3,6 +3,7 @@ import type { CreateCommentInput, UpdateCommentInput } from '@shared/api'
 import { AppError } from '@shared/errors'
 import { normalizeText } from '@shared/text'
 import type { Comment } from '@shared/types'
+import { retainAttachment } from './attachment-retention'
 import { listAttachmentsForComments, storeAttachments } from './attachments'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nowIso } from './helpers'
@@ -203,8 +204,7 @@ export function updateComment(input: UpdateCommentInput): Comment {
   const after: CommentRow = { ...before, content, updated_at: nowIso() }
   connection.transaction(() => {
     writeCommentRow(after)
-    // The rows go; the files stay, so "Desfazer" brings them back.
-    for (const row of removed) connection.prepare('DELETE FROM attachments WHERE id = ?').run(row.id)
+    writeRemovedAttachments(removed, false)
     logChange(connection, 'comment', input.id, 'update', {
       undoable: true,
       entity: 'comment',
@@ -236,12 +236,16 @@ export function writeRemovedAttachments(rows: AttachmentRowRaw[], present: boole
     if (present) {
       connection
         .prepare(
-          `INSERT OR REPLACE INTO attachments (id, comment_id, file_name, file_path, mime_type, size, created_at)
+          `INSERT INTO attachments (id, comment_id, file_name, file_path, mime_type, size, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?)`
         )
         .run(row.id, row.comment_id, row.file_name, row.file_path, row.mime_type, row.size, row.created_at)
+      connection.prepare('DELETE FROM attachment_retention WHERE file_path = ? AND attachment_id = ?').run(row.file_path, row.id)
     } else {
-      connection.prepare('DELETE FROM attachments WHERE id = ?').run(row.id)
+      const deleted = connection.prepare('DELETE FROM attachments WHERE id = ? AND comment_id = ? AND file_path = ?')
+        .run(row.id, row.comment_id, row.file_path)
+      if (deleted.changes !== 1) throw new AppError('attachment.notFound', 'Anexo não encontrado')
+      retainAttachment(connection, row.id, row.file_path, nowIso())
     }
   }
 }

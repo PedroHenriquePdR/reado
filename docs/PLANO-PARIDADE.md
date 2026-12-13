@@ -154,6 +154,23 @@ transferência. Restaurar uma cópia antiga sem o campo deixa a árvore
 aberta. Ao desfazer a criação de um projeto, outra janela com comentários
 abertos mantém o rascunho e bloqueia o envio até o projeto voltar.
 
+No E117, o esquema 25 registra a remoção do anexo na mesma transação da
+edição. Depois de 30 dias completos, o início da interface faz a limpeza
+após a poda do histórico. Um comentário ainda recuperável, um arquivo
+compartilhado ou uma operação que pode ser desfeita ou refeita prolonga a
+retenção. Refazer uma remoção reinicia a contagem. Falhas de acesso ficam
+para outra abertura. A migração considera apenas remoções documentadas no
+histórico antigo e conta o prazo a partir da atualização. Arquivos antigos
+sem vínculo ou histórico suficiente permanecem no disco.
+
+A fila é local, sobrevive à restauração e não viaja no backup. As novas
+cópias usam destinos exclusivos. A importação rejeita conteúdo Base64
+inválido e aceita o nome da linha quando o arquivo antigo vem sem nome.
+Uma linha sem o conteúdo correspondente fica de fora. A leitura e a
+limpeza se limitam aos arquivos gerenciados na pasta privada do perfil.
+Se dois IDs coincidirem na mesclagem, o anexo importado recebe outro ID
+para preservar os dados locais e o histórico.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -219,7 +236,7 @@ abertos mantém o rascunho e bloqueia o envio até o projeto voltar.
 - [x] **E113b** — Troca de idioma independente do idioma inicial do sistema
 - [x] **R28** — v0.28.0 — Navegação e organização
 - [x] **E116** — Comentários de projeto, layouts e estado das subtarefas
-- [ ] **E117** — Ciclo de vida dos anexos de comentários
+- [x] **E117** — Ciclo de vida dos anexos de comentários
 - [ ] **R29** — v0.29.0 — Importação e dados
 - [ ] **E118** — Barra lateral e listas nas larguras medidas
 - [ ] **E119** — Detalhes, busca, preferências e controles comuns

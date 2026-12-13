@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import Database from 'better-sqlite3'
 import type { DesktopApi } from '../src/shared/api'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
 import { closeApp, createProfile, launchApp, runBackupExport, runBackupImport, runTodoistImport } from './helpers'
@@ -243,6 +243,86 @@ test('E116: desfazer o projeto mantém o rascunho no destino original até refaz
     })
     expect(inbox).toMatchObject({ ok: true, data: [] })
     await other.close()
+  } finally {
+    await closeApp(handle)
+  }
+})
+
+test('E117: o próximo início só recolhe o arquivo após o prazo e o fim do histórico', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'arquivos.json')
+  writeFileSync(file, new BackupBuilder()
+    .task('t', 'Relatório')
+    .comment('n', 't', 'Documentos')
+    .attachment('a', 'n', 'recolher.txt', 'Antigo')
+    .attachment('b', 'n', 'conservar.txt', 'Atual')
+    .toJSON())
+  runBackupImport(profile, file)
+  const directory = join(profile, 'attachments')
+  const names = () => readdirSync(directory)
+  const removed = names().find((name) => name.endsWith('-recolher.txt'))!
+  const kept = names().find((name) => name.endsWith('-conservar.txt'))!
+  expect([removed, kept]).toEqual([expect.any(String), expect.any(String)])
+  let handle = await launchApp(profile)
+  try {
+    const edited = await handle.page.evaluate(() => {
+      const { rea } = window as unknown as { rea: DesktopApi }
+      return rea.comments.update({ id: 'n', content: 'Atualizado', removeAttachmentIds: ['a'] })
+    })
+    expect(edited).toMatchObject({ ok: true, data: { attachments: [{ id: 'b' }] } })
+    await closeApp(handle, true)
+    const db = new Database(join(profile, 'reado.db'))
+    try {
+      const old = '2001-01-01T00:00:00.000Z'
+      // Simulate elapsed time only in this test profile.
+      expect(db.prepare('UPDATE attachment_retention SET removed_at = ?').run(old).changes).toBe(1)
+    } finally {
+      db.close()
+    }
+    handle = await launchApp(profile)
+    expect(readFileSync(join(directory, removed), 'utf8')).toBe('Antigo')
+    await closeApp(handle, true)
+    const history = new Database(join(profile, 'reado.db'))
+    try {
+      expect(history.prepare("UPDATE change_log SET action='history.invalid' WHERE undoable=1").run().changes).toBe(1)
+    } finally {
+      history.close()
+    }
+    handle = await launchApp(profile)
+    expect(names()).toEqual([kept])
+    expect(readFileSync(join(directory, kept), 'utf8')).toBe('Atual')
+  } finally {
+    await closeApp(handle)
+  }
+})
+
+test('E117: uma referência legada fora da pasta não entra na prévia nem no backup', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'comentario.json')
+  const external = join(profile, 'outro.txt')
+  const exported = join(profile, 'conferencia.json')
+  writeFileSync(file, new BackupBuilder()
+    .task('t', 'Local').comment('c', 't', 'Comentário')
+    .attachment('a', 'c', 'leitura.txt', 'Arquivo interno')
+    .attachment('b', 'c', 'outro.txt', 'Outra referência').toJSON())
+  runBackupImport(profile, file)
+  writeFileSync(external, 'Fora da pasta de anexos')
+  const db = new Database(join(profile, 'reado.db'))
+  try {
+    db.prepare("UPDATE attachments SET file_path = ? WHERE id = 'b'").run(external)
+  } finally {
+    db.close()
+  }
+  runBackupExport(profile, exported)
+  const handle = await launchApp(profile)
+  try {
+    const reads = await handle.page.evaluate(async () => {
+      const { rea } = window as unknown as { rea: DesktopApi }
+      return [(await rea.attachments.preview('a')).ok, (await rea.attachments.preview('b')).ok]
+    })
+    expect(reads).toEqual([true, false])
+    expect(Object.keys(JSON.parse(readFileSync(exported, 'utf8')).files)).toEqual(['a'])
+    expect(readFileSync(external, 'utf8')).toBe('Fora da pasta de anexos')
   } finally {
     await closeApp(handle)
   }

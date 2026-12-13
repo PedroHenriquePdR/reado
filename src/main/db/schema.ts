@@ -138,6 +138,12 @@ export const attachments = sqliteTable(
   (table) => [index('attachments_comment_idx').on(table.commentId)]
 )
 
+export const attachmentRetention = sqliteTable('attachment_retention', {
+  filePath: text('file_path').primaryKey(),
+  attachmentId: text('attachment_id').notNull(),
+  removedAt: text('removed_at').notNull()
+})
+
 export const templates = sqliteTable('templates', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),

@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS } from '@shared/types'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import { basename, join } from 'node:path'
 import { storedClock } from '@shared/floating-time'
@@ -7,6 +7,7 @@ import { normalizeText } from '@shared/text'
 import type { BackupMergeSummary } from '@shared/types'
 import { LATEST_SCHEMA_VERSION, runBackfillsSince } from './database'
 import { backfillProjectLayouts, storedViewOptions } from './project-layouts'
+import { managedAttachment, protectedAttachments, reservedAttachmentIds, retainAttachment } from './attachment-retention'
 import { finishCollapseMigration } from './collapsed'
 import { sanitizeAllTaskContainers, sanitizeTaskContainers } from './tasks'
 
@@ -91,6 +92,8 @@ export const TABLES: readonly TableSpec[] = [
   { name: 'task_completions', exported: true, merge: 'task-children', summary: 'completions' },
   { name: 'settings', exported: true, merge: 'skip' },
   { name: 'external_refs', exported: true, merge: 'origins' },
+  // Only local paths, retained even on a full restore (E117).
+  { name: 'attachment_retention', exported: false, merge: 'skip' },
   // Undo journal: local to this database, never exported; cleared on import.
   { name: 'change_log', exported: false, merge: 'skip' },
   // Activity (plan E25e): a local journal too, up to 100,000 rows of ids a
@@ -322,7 +325,7 @@ function assertForeignKeys(connection: Connection): void {
 export interface ExportOptions {
   appVersion: string
   /** File contents of a stored attachment, or null when it is missing. */
-  readAttachment: (storedPath: string) => Buffer | null
+  readAttachment: (storedPath: string, id: string) => Buffer | null
   now?: Date
 }
 
@@ -349,7 +352,7 @@ export function backupFingerprint(backup: Pick<BackupFile, 'tables' | 'files'>):
 /** Builds the backup payload of the whole database. */
 export function buildBackup(connection: Connection, options: ExportOptions): BackupFile {
   const tables: Record<string, Row[]> = {}
-  const files: Record<string, BackupBlob> = {}
+  const files: Record<string, BackupBlob> = Object.create(null)
 
   for (const spec of TABLES) {
     if (!spec.exported) continue
@@ -358,7 +361,7 @@ export function buildBackup(connection: Connection, options: ExportOptions): Bac
     if (spec.name === 'attachments') {
       tables.attachments = []
       for (const row of rows) {
-        const data = options.readAttachment(String(row.file_path ?? ''))
+        const data = options.readAttachment(String(row.file_path ?? ''), String(row.id))
         if (!data) continue
         tables.attachments.push({ ...row, file_path: '' })
         files[String(row.id)] = {
@@ -386,6 +389,7 @@ export function buildBackup(connection: Connection, options: ExportOptions): Bac
 
 export interface FileStore {
   attachmentsDirectory: string
+  /** Creates exclusively and cleans its own partial output on error. */
   writeFile: (path: string, data: Buffer) => void
   removeFile: (path: string) => void
 }
@@ -394,8 +398,49 @@ export interface RestoreResult {
   warnings: string[]
 }
 
-function storedAttachmentPath(directory: string, id: string, fileName: string): string {
-  return join(directory, `${id}-${safeFileName(fileName)}`)
+function storedAttachmentPath(directory: string, fileName: string): string {
+  // The backup id is an opaque key. Reusing it as a filename could also
+  // overwrite the very bytes we must preserve if the transaction fails.
+  return join(directory, `${randomUUID()}-${safeFileName(fileName)}`)
+}
+
+function attachmentFile(payload: BackupFile, row: Row): { fileName: string; bytes: Buffer } | null {
+  const id = String(row.id)
+  if (!payload.files || !Object.hasOwn(payload.files, id)) return null
+  const file = payload.files[id]
+  const raw = file?.dataBase64
+  const name = file?.fileName || row.file_name
+  if (typeof raw !== 'string' || typeof name !== 'string') {
+    throw new BackupError('backup.invalid', 'Anexo inválido no backup')
+  }
+  const encoded = raw.replace(/[ \r\n\t]/g, '')
+  const bytes = Buffer.from(encoded, 'base64')
+  // Buffer.from silently ignores invalid characters and truncated groups.
+  if (bytes.toString('base64') !== encoded) {
+    throw new BackupError('backup.invalid', 'Conteúdo de anexo inválido no backup')
+  }
+  return { fileName: name, bytes }
+}
+
+/** The database has rolled back, so a file in use needs a new, independent
+ * queue entry. Do not mask the import error if even the queue is unavailable. */
+function cleanupFailedImport(connection: Connection, files: FileStore, paths: Map<string, string>): void {
+  for (const [path, id] of paths) {
+    try {
+      files.removeFile(path)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
+      try {
+        retainAttachment(connection, id, path, new Date().toISOString())
+      } catch {
+        console.warn('[backup] could not queue an incomplete attachment')
+      }
+    }
+  }
+}
+
+function requireOwnTransaction(connection: Connection): void {
+  if (connection.inTransaction) throw new BackupError('backup.invalid', 'A importação precisa de uma transação própria')
 }
 
 /**
@@ -409,22 +454,35 @@ export function restoreBackup(
   payload: BackupFile,
   files: FileStore
 ): RestoreResult {
+  requireOwnTransaction(connection)
   const warnings: string[] = []
   const writer = new RowWriter(connection, 'INSERT', warnings)
-  const oldAttachmentPaths = (
-    connection.prepare('SELECT file_path FROM attachments').all() as Array<{ file_path: string }>
-  ).map((row) => row.file_path)
+  const obsolete = new Set<string>()
   const localSettings = connection
     .prepare(
       `SELECT key, value FROM settings WHERE key IN (${MACHINE_LOCAL_SETTINGS.map(() => '?').join(', ')})`
     )
     .all(...MACHINE_LOCAL_SETTINGS) as Array<{ key: string; value: string }>
-  const writtenPaths = new Set<string>()
+  const writtenPaths = new Map<string, string>()
 
   connection.pragma('foreign_keys = OFF')
   try {
     const run = connection.transaction(() => {
+      // Record replacements before commit. A crash or sharing violation
+      // leaves a retryable entry without invalidating a successful restore.
+      const retained = new Set(connection.prepare('SELECT file_path FROM attachment_retention').pluck().all() as string[])
+      const isProtected = protectedAttachments(files.attachmentsDirectory, retained)
+      const previous = connection.prepare('SELECT id, file_path FROM attachments').all() as Array<{
+        id: string; file_path: string
+      }>
+      const now = new Date().toISOString()
+      for (const { id, file_path: path } of previous) {
+        if (!managedAttachment(files.attachmentsDirectory, path, id) || retained.has(path)) continue
+        retainAttachment(connection, id, path, now)
+        if (!isProtected(path)) obsolete.add(path)
+      }
       for (const spec of [...TABLES].reverse()) {
+        if (spec.name === 'attachment_retention') continue
         connection.prepare(`DELETE FROM ${quoteIdentifier(spec.name)}`).run()
       }
 
@@ -432,6 +490,18 @@ export function restoreBackup(
         if (!spec.exported) continue
         for (const row of payload.tables[spec.name] ?? []) {
           if (spec.name === 'settings' && LOCAL_SETTING_KEYS.has(String(row.key))) {
+            continue
+          }
+          if (spec.name === 'attachments') {
+            const file = attachmentFile(payload, row)
+            if (!file) {
+              warnings.push('Anexo sem conteúdo no backup foi ignorado.')
+              continue
+            }
+            const path = storedAttachmentPath(files.attachmentsDirectory, file.fileName)
+            writer.write(spec.name, { ...row, file_path: path })
+            files.writeFile(path, file.bytes)
+            writtenPaths.set(path, String(row.id))
             continue
           }
           writer.write(spec.name, row)
@@ -445,24 +515,6 @@ export function restoreBackup(
       finishCollapseMigration(connection)
       backfillProjectLayouts(connection)
 
-      for (const [id, file] of Object.entries(payload.files ?? {})) {
-        const row = connection.prepare('SELECT file_name FROM attachments WHERE id = ?').get(id) as
-          | { file_name: string }
-          | undefined
-        if (!row) continue
-        const storedPath = storedAttachmentPath(
-          files.attachmentsDirectory,
-          id,
-          file.fileName || row.file_name
-        )
-        files.writeFile(storedPath, Buffer.from(file.dataBase64, 'base64'))
-        writtenPaths.add(storedPath)
-        connection.prepare('UPDATE attachments SET file_path = ? WHERE id = ?').run(storedPath, id)
-      }
-      connection
-        .prepare("DELETE FROM attachments WHERE file_path IS NULL OR file_path = ''")
-        .run()
-
       runBackfillsSince(connection, payload.schemaVersion)
       assertNoCycles(connection)
       sanitizeAllTaskContainers()
@@ -470,24 +522,19 @@ export function restoreBackup(
     })
     run()
   } catch (error) {
-    for (const path of writtenPaths) {
-      try {
-        files.removeFile(path)
-      } catch {
-        // Best effort cleanup after a failed import.
-      }
-    }
+    cleanupFailedImport(connection, files, writtenPaths)
     throw error
   } finally {
     connection.pragma('foreign_keys = ON')
   }
 
-  for (const oldPath of oldAttachmentPaths) {
-    if (!oldPath || writtenPaths.has(oldPath)) continue
+  for (const path of obsolete) {
+    if (writtenPaths.has(path)) continue
     try {
-      files.removeFile(oldPath)
+      files.removeFile(path)
+      connection.prepare('DELETE FROM attachment_retention WHERE file_path = ?').run(path)
     } catch {
-      // Best effort cleanup for files replaced by the imported backup.
+      // Retry after the retention period at startup.
     }
   }
 
@@ -513,6 +560,7 @@ export function mergeBackup(
   payload: BackupFile,
   files: FileStore
 ): MergeResult {
+  requireOwnTransaction(connection)
   const warnings: string[] = []
   const writer = new RowWriter(connection, 'INSERT OR IGNORE', warnings)
   const summary = emptySummary()
@@ -525,7 +573,7 @@ export function mergeBackup(
     ['filter', new Set<string>()], ['section', new Set<string>()], ['completion', new Set<string>()]
   ])
   const labelMap = new Map<string, string>()
-  const copiedPaths: string[] = []
+  const copiedPaths = new Map<string, string>()
 
   const count = (spec: TableSpec, inserted: boolean): void => {
     if (inserted && spec.summary) summary[spec.summary] += 1
@@ -628,22 +676,28 @@ export function mergeBackup(
           continue
         }
 
-        // attachments
+        // An edit may have reserved an id that isn't in attachments now.
+        if (!rows.length) continue
+        const reserved = reservedAttachmentIds(connection)
+        const existing = connection.prepare('SELECT 1 FROM attachments WHERE id = ?')
         for (const row of rows) {
           const id = String(row.id)
           const commentId = String(row.comment_id)
-          const file = payload.files?.[id]
           const comment = connection
             .prepare('SELECT deleted_at FROM comments WHERE id = ?')
             .get(commentId) as { deleted_at: string | null } | undefined
-          if (!file || !insertedComments.has(commentId) || !comment || comment.deleted_at) {
+          const file = insertedComments.has(commentId) && comment && !comment.deleted_at ? attachmentFile(payload, row) : null
+          if (!file) {
             summary.skipped += 1
             continue
           }
-          const storedPath = storedAttachmentPath(files.attachmentsDirectory, id, file.fileName)
-          files.writeFile(storedPath, Buffer.from(file.dataBase64, 'base64'))
-          copiedPaths.push(storedPath)
-          count(spec, writer.write('attachments', { ...row, file_path: storedPath }))
+          const path = storedAttachmentPath(files.attachmentsDirectory, file.fileName)
+          const localId = reserved.has(id) || existing.get(id) ? randomUUID() : id
+          const inserted = writer.write('attachments', { ...row, id: localId, file_path: path })
+          count(spec, inserted)
+          if (!inserted) continue
+          files.writeFile(path, file.bytes)
+          copiedPaths.set(path, localId)
         }
       }
 
@@ -654,13 +708,7 @@ export function mergeBackup(
     })
     run()
   } catch (error) {
-    for (const path of copiedPaths) {
-      try {
-        files.removeFile(path)
-      } catch {
-        // Best effort cleanup after a failed merge.
-      }
-    }
+    cleanupFailedImport(connection, files, copiedPaths)
     throw error
   } finally {
     connection.pragma('foreign_keys = ON')

@@ -7,6 +7,7 @@ import {
   backfillCompletionsFromJournal,
   backfillCompletionsFromTasks
 } from './completions-backfill'
+import { backfillRetainedAttachments } from './attachment-retention'
 import { backfillProjectLayouts } from './project-layouts'
 import { storedClock, type FloatingDue } from '@shared/floating-time'
 import { normalizeText } from '@shared/text'
@@ -407,6 +408,17 @@ const migrations: Array<(connection: Database.Database) => void> = [
       DROP TABLE external_refs;
       ALTER TABLE external_refs_v24 RENAME TO external_refs;
     `)
+  },
+  (connection) => {
+    // v25 (0.29.0): local paths retained for undo (E117).
+    connection.exec(`
+      CREATE TABLE attachment_retention (
+        file_path TEXT PRIMARY KEY NOT NULL,
+        attachment_id TEXT NOT NULL,
+        removed_at TEXT NOT NULL
+      );
+    `)
+    backfillRetainedAttachments(connection)
   }
 ]
 

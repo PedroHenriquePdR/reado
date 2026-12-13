@@ -1,6 +1,6 @@
 import { mainT } from '../i18n'
 import { app, dialog, shell } from 'electron'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, unlinkSync } from 'node:fs'
+import { constants, lstatSync, copyFileSync, existsSync, mkdirSync, readFileSync, statSync, unlinkSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { asc, eq, inArray } from 'drizzle-orm'
 import type { AttachmentPreview, PickedFile } from '@shared/api'
@@ -9,6 +9,7 @@ import { AppError } from '@shared/errors'
 import type { Attachment } from '@shared/types'
 import { attachmentStaging, stagePaths } from '../attachment-staging'
 import { getDatabase, getSqlite } from './database'
+import { collectAttachments, readableAttachment } from './attachment-retention'
 import { newId, nowIso } from './helpers'
 import { attachments } from './schema'
 
@@ -18,6 +19,7 @@ export const MAX_ATTACHMENT_SIZE = 50 * 1024 * 1024
 export function attachmentsDirectory(): string {
   const directory = join(app.getPath('userData'), 'attachments')
   mkdirSync(directory, { recursive: true })
+  if (!lstatSync(directory).isDirectory()) throw new Error('Pasta de anexos inválida')
   return directory
 }
 
@@ -81,7 +83,7 @@ export function storeAttachments(commentId: string, picked: PickedFile[]): Attac
       const id = newId()
       const fileName = sanitizeFileName(file.name || basename(sourcePath))
       const storedPath = join(directory, `${id}-${fileName}`)
-      copyFileSync(sourcePath, storedPath)
+      copyFileSync(sourcePath, storedPath, constants.COPYFILE_EXCL)
       copiedPaths.push(storedPath)
 
       const timestamp = nowIso()
@@ -142,9 +144,7 @@ export function listAttachmentsForComments(commentIds: string[]): Map<string, At
 
 
 export async function openAttachment(id: string): Promise<{ opened: boolean }> {
-  const row = getDatabase().select().from(attachments).where(eq(attachments.id, id)).get()
-  if (!row) throw new AppError('attachment.notFound', 'Anexo não encontrado')
-  if (!existsSync(row.filePath)) throw new Error('O arquivo do anexo não existe mais')
+  const row = attachmentRow(id)
   const error = await shell.openPath(row.filePath)
   if (error) throw new Error(error)
   return { opened: true }
@@ -159,7 +159,9 @@ export const PREVIEW_LIMITS = { image: 25 * 1024 * 1024, text: 2 * 1024 * 1024 }
 function attachmentRow(id: string): typeof attachments.$inferSelect {
   const row = getDatabase().select().from(attachments).where(eq(attachments.id, id)).get()
   if (!row) throw new AppError('attachment.notFound', 'Anexo não encontrado')
-  if (!existsSync(row.filePath)) throw new Error('O arquivo do anexo não existe mais')
+  if (!readableAttachment(join(app.getPath('userData'), 'attachments'), row.filePath, id)) {
+    throw new AppError('attachment.missing', 'O arquivo do anexo não foi encontrado')
+  }
   return row
 }
 
@@ -185,37 +187,17 @@ export function previewAttachment(id: string): AttachmentPreview {
 /** "Baixar": a copy of the file where the user chooses (plan E60). */
 export async function saveAttachmentAs(id: string): Promise<{ saved: boolean }> {
   const row = attachmentRow(id)
-  const result = await dialog.showSaveDialog({ defaultPath: join(app.getPath('downloads'), row.fileName) })
+  const result = await dialog.showSaveDialog({ defaultPath: join(app.getPath('downloads'), sanitizeFileName(row.fileName)) })
   if (result.canceled || !result.filePath) return { saved: false }
   copyFileSync(row.filePath, result.filePath)
   return { saved: true }
 }
 
-/** Days a deleted comment keeps its files, so "Desfazer" can bring them back (plan E19f). */
-export const DELETED_ATTACHMENT_DAYS = 30
-
-/**
- * Removes the files (and rows) of attachments whose comment was deleted more
- * than 30 days before `now`. Runs at startup. Returns how many files went.
- */
-export function purgeDeletedCommentAttachments(now = new Date()): number {
-  const cutoff = new Date(now.getTime() - DELETED_ATTACHMENT_DAYS * 86_400_000).toISOString()
-  const connection = getSqlite()
-  const rows = connection
-    .prepare(
-      `SELECT a.id AS id, a.file_path AS filePath FROM attachments a
-       JOIN comments c ON c.id = a.comment_id
-       WHERE c.deleted_at IS NOT NULL AND c.deleted_at < ?`
-    )
-    .all(cutoff) as Array<{ id: string; filePath: string }>
-  const remove = connection.prepare('DELETE FROM attachments WHERE id = ?')
-  for (const row of rows) {
-    try {
-      unlinkSync(row.filePath)
-    } catch {
-      // Already gone: the row still goes.
-    }
-    remove.run(row.id)
-  }
-  return rows.length
+/** Runs only after the history has been pruned and committed (E117). */
+export function purgeDeletedCommentAttachments(
+  now = new Date(),
+  directory = join(app.getPath('userData'), 'attachments'),
+  remove?: (path: string) => void
+): number {
+  return collectAttachments(getSqlite(), directory, now, remove)
 }

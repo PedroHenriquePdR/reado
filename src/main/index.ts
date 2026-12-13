@@ -864,8 +864,6 @@ if (!gotTheLock) {
       // Decision 7 (plan E27c2): a new installation follows the system's
       // language; an existing one keeps pt-BR, its language until now.
       if (newInstall) setSetting('language', 'system')
-      // Files of comments deleted more than 30 days ago (plan E19f).
-      purgeDeletedCommentAttachments()
     } catch (error) {
       if (error instanceof NewerSchemaError) {
         refuseNewerDatabase(error)
@@ -880,8 +878,9 @@ if (!gotTheLock) {
 
     try {
       pruneHistory()
+      purgeDeletedCommentAttachments()
     } catch (error) {
-      console.warn('[history] could not prune the undo journal:', error)
+      console.warn('[history] could not finish journal and attachment cleanup:', error)
     }
 
     enforceOfflineMode()
