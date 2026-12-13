@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.27.0] — 2026-12-13
+
 ### Hora local ao viajar e restaurar backups (E112)
 
 - Uma tarefa das 9h continua às 9h no novo fuso. O atraso e os lembretes

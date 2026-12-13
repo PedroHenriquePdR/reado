@@ -42,6 +42,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.24.0 | Quadro, atalhos e menus | ✅ Publicada em 12/12/2026 |
 | v0.25.0 | Adição de tarefas, datas e filtros | ✅ Publicada em 12/12/2026 |
 | v0.26.0 | Calendário e horários | ✅ Mesclada em 12/12/2026, publicada em 13/12/2026 |
+| v0.27.0 | Hora flutuante | 🚧 Em preparação |
 
 ## M1 — Fundação ✅
 
@@ -384,6 +385,13 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.27.0 — Hora flutuante 🚧
+
+Publicação autorizada. Migração 23 com a hora civil das tarefas.
+
+- [x] Hora local flutuante, lembretes e restauração (E112)
+- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.26.0 — Calendário e horários ✅
 
