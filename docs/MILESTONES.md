@@ -40,7 +40,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.22.0 | Calendário em semana | ✅ Publicada em 11/12/2026 |
 | v0.23.0 | Adição rápida e fuso | ✅ Publicada em 12/12/2026 |
 | v0.24.0 | Quadro, atalhos e menus | ✅ Publicada em 12/12/2026 |
-| v0.25.0 | Adição de tarefas, datas e filtros | 🚧 Em preparação |
+| v0.25.0 | Adição de tarefas, datas e filtros | ✅ Publicada em 12/12/2026 |
 
 ## M1 — Fundação ✅
 
@@ -384,14 +384,14 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.25.0 — Adição de tarefas, datas e filtros 🚧
+## v0.25.0 — Adição de tarefas, datas e filtros ✅
 
-Publicação autorizada. Sem migração (esquema 22).
+Publicada em 12/12/2026, a pedido do mantenedor. Sem migração (esquema 22).
 
 - [x] Datas, recorrências, projetos e filtros (E108)
 - [x] Seletor de data sem perda de recorrência nem leitura parcial (E109)
 - [x] Barra de ações nos editores de criação (E110)
-- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
+- [x] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.24.0 — Quadro, atalhos e menus ✅
 

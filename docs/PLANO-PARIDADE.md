@@ -107,7 +107,7 @@ o aviso localizado quando o texto é inválido. A conta não sofreu alterações
 - [x] **E108** — Datas, recorrências, projetos e filtros
 - [x] **E109** — Seletor de data sem perda de recorrência nem leitura parcial
 - [x] **E110** — Barra de ações nos editores de criação
-- [ ] **R25** — v0.25.0 — Adição de tarefas, datas e filtros
+- [x] **R25** — v0.25.0 — Adição de tarefas, datas e filtros
 - [ ] **E111** — Calendário com hora pela posição e destino do arrasto no mês
 - [ ] **R26** — v0.26.0 — Calendário e horários
 - [ ] **E112** — Hora local flutuante, lembretes e restauração

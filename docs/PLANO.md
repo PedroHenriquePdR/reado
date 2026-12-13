@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.24.0**, de 12/12/2026. A branch
-`release/v0.25.0` prepara a próxima versão. Em 12/12/2026 o
+A última versão publicada é a **v0.25.0**, de 12/12/2026. A branch
+`release/v0.26.0` prepara a próxima versão. Em 12/12/2026 o
 mantenedor autorizou a fase de paridade até a v0.32.0.
 
 - [Plano da fase de paridade e Todolist](PLANO-PARIDADE.md)
@@ -1127,4 +1127,5 @@ Prova específica do hotfix v0.3.1:
   - **Revisão.** Confirmada a transferência indevida de rascunho ao trocar de projeto. A confirmação agora antecede a navegação, o menu do destino e o reagrupamento. Anexar com o Q aberto mantém os arquivos existentes e as remoções. O teste de subtarefa falhou nos cinco fusos, inclusive ao reconhecer “Hoje” em “#Hoje”. O título agora preserva esses nomes. Contraprovas revistas e aprovadas.
   - **Bateria.** 4.345 testes de unidade e banco, 161 de 161 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 897 ms e busca em 16 ms. Quadro com 2 mil cartões em 28 ms.
 - [x] Preparo da v0.25.0, commit `chore: preparo da release v0.25.0`. Versão, notas, links e capturas com dados de demonstração na tela virtual. M7 continua pendente. Bateria completa com 4.345 testes de unidade e banco, 161 de 161 E2E e 2 de 2 de desempenho. Conferidas as três capturas que mudaram. Com 10 mil tarefas, inicialização em 954 ms e busca em 22 ms. Quadro com 2 mil cartões em 34 ms.
-- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — R25.
+- [x] R25, publicação da v0.25.0 em 12/12/2026. PR #27 com quatro verificações verdes. Merge `6c7c077`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512. O envio em paralelo do script terminou com HTTP 408. O GitHub não manteve o rascunho. Os mesmos arquivos e as mesmas notas foram enviados um a um em novo rascunho, com verificação do SHA-256 de cada anexo antes da publicação. O commit e os pacotes não mudaram.
+- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — E111.
