@@ -6,6 +6,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [0.28.0] — 2026-12-13
 
+### Teste da troca de idioma (E113b)
+
+- O teste do menu abre um perfil em português e muda para inglês, inclusive quando o sistema já está em inglês.
+
 ### Tabela, seleção e prazos em lote (E115)
 
 - A Tabela passa a mostrar 200 linhas por página. Navegue entre elas com as setas e vá até a última com `Ctrl+End`.

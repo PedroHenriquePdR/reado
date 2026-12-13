@@ -14,6 +14,12 @@ Conta, equipe, serviços de nuvem e cópia de código ou de ativos ficam fora.
 As tarefas administrativas do mantenedor e as ideias adiadas continuam
 separadas da fila aprovada.
 
+Em 13/12/2026 o mantenedor autorizou a correção do E113 e a retomada da
+fase após a falha nova do CI da v0.28.0. O E113b inicia o teste com uma
+preferência de idioma salva em um perfil de demonstração. A troca para
+inglês continua passando pelo controle real. Repetir a prova nos dois
+idiomas do sistema antes da bateria completa.
+
 ## Auditoria de referência
 
 Referência da v0.24.0 em Linux, na tela virtual de 1440 × 900 e em 680 × 480.
@@ -186,6 +192,7 @@ efetivamente mudou. A verificação dos dias válidos não depende do fuso.
 - [x] **E113** — Teclado em cartões, tabela e menus
 - [x] **E114** — Ordenação de seções e dos quadros por dia
 - [x] **E115** — Paginação, seleção e prazo em lote
+- [x] **E113b** — Troca de idioma independente do idioma inicial do sistema
 - [ ] **R28** — v0.28.0 — Navegação e organização
 - [ ] **E116** — Comentários de projeto, layouts e estado das subtarefas
 - [ ] **E117** — Ciclo de vida dos anexos de comentários

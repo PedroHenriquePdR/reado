@@ -257,7 +257,13 @@ test('E113: salvar o prazo no cartão mantém o alvo do próximo atalho', async 
 })
 
 test('E113: mudar o idioma não repete o pedido do menu', async () => {
-  const h = await launchApp(undefined, { env: { READO_LANGUAGE: '' } })
+  // Use a saved preference so the host locale can't decide the initial
+  // language. The environment override would prevent the switch to English.
+  const profile = createProfile()
+  const file = join(profile, 'idioma.json')
+  writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR').toJSON(), 'utf8')
+  runBackupImport(profile, file)
+  const h = await launchApp(profile, { env: { READO_LANGUAGE: '' } })
   try {
     const { page } = h
     await page.keyboard.press('o')
@@ -266,7 +272,8 @@ test('E113: mudar o idioma não repete o pedido do menu', async () => {
     await page.keyboard.press('Escape')
     await page.keyboard.press('Control+,')
     await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en')
-    await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.getByRole('combobox', { name: 'Language' })).toHaveValue('en')
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByRole('menu')).toHaveCount(0)

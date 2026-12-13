@@ -394,6 +394,7 @@ Publicação autorizada. Sem migração (esquema 23).
 - [x] Teclado em cartões, tabela e menus (E113)
 - [x] Ordenação de seções e dos quadros por dia (E114)
 - [x] Paginação, seleção e prazo em lote (E115)
+- [x] Troca de idioma com o sistema em inglês ou português (E113b)
 - [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.27.0 — Hora flutuante ✅
