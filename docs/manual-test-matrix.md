@@ -23,6 +23,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.30.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir os dois temas, o foco e a rolagem na lista, na busca, em detalhes e nas Configurações entre 600 e 1.440 px. | — |
 | v0.29.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir a migração dos esquemas 24 e 25, a reimportação das notas de projeto e os anexos ao desfazer. | — |
 | v0.28.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir os atalhos dos cartões e da Tabela, a ordem das seções e dos dias, a seleção entre páginas e o prazo em lote. | — |
 | v0.27.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Mudar o fuso com a janela aberta e verificar os itens 12.1 e 12.2, incluindo avisos, repetição e restauração. | — |
@@ -157,6 +158,10 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 |---|---|---|---|---|
 | 10.1 | Escala de 150% e de 200% | Texto e ícones nítidos, nada cortado | | |
 | 10.2 | Dois monitores com escalas diferentes; mover a janela entre eles | Janela se ajusta. A janela rápida abre no monitor do cursor | | |
+| 10.3 | Reduzir a janela principal a 680 × 480, usar M e F6, abrir um projeto e ampliar | A barra sobrepõe a lista na janela estreita e recupera a preferência na larga | | |
+| 10.4 | Abrir uma tarefa com várias subtarefas, começar um comentário, reduzir a 600 × 480 e ampliar | A descrição, as propriedades e as subtarefas continuam acessíveis. O comentário conserva o texto e o foco | | |
+| 10.5 | Abrir Configurações, buscar Tema, cruzar os 660 px e pressionar Esc | Na largura menor Esc volta à seção. Na maior as duas colunas têm rolagem independente | | |
+| 10.6 | Abrir a busca em ambos os temas e navegar até o último resultado com as setas | A opção ativa continua visível e Enter abre o item certo | | |
 
 ### 11. Narrador
 

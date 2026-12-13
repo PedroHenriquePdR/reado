@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.30.0] — 2026-12-13
+
 ### Detalhes, busca e Configurações (E119)
 
 - Em uma janela estreita, os campos da tarefa ficam abaixo da descrição. O título cresce ao digitar e o comentário continua à mão mesmo com muitas subtarefas. O botão de comentar uma subtarefa já abre o editor dela.
