@@ -23,6 +23,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.31.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir edição na linha, atalhos e leitor de tela na barra de formatação, foco após falha e movimento reduzido. | — |
 | v0.30.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir os dois temas, o foco e a rolagem na lista, na busca, em detalhes e nas Configurações entre 600 e 1.440 px. | — |
 | v0.29.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir a migração dos esquemas 24 e 25, a reimportação das notas de projeto e os anexos ao desfazer. | — |
 | v0.28.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir os atalhos dos cartões e da Tabela, a ordem das seções e dos dias, a seleção entre páginas e o prazo em lote. | — |
@@ -171,6 +172,10 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | 11.2 | Shift+F10 numa tarefa | Menu anunciado; Esc fecha e devolve o foco à tarefa | | |
 | 11.3 | Enter abre o detalhe; editar o título; Esc; Esc | Diálogo anunciado; o primeiro Esc descarta a edição, o segundo fecha | | |
 | 11.4 | Espaço na alça de arrastar, setas, Espaço | Arrasto pelo teclado anunciado em português | | |
+| 11.5 | Ctrl+E na lista, editar o título, acrescentar uma etiqueta e salvar. Em seguida, Ctrl+Z | O foco volta à linha. Um desfazer restaura o título e as etiquetas | | |
+| 11.6 | Selecionar parte de uma descrição, Alt+F10, setas, Enter, Ctrl+K e Esc | O Narrador anuncia cada botão e seu estado. Esc fecha a caixa de link e mantém o trecho selecionado | | |
+| 11.7 | Abrir e fechar a busca, a Adição rápida e a barra lateral com efeitos de animação ligados e desligados no Windows | Com efeitos desligados, as mudanças são imediatas. O teclado continua disponível durante a saída | | |
+| 11.8 | Editar a mesma tarefa em duas janelas e salvar versões diferentes do mesmo campo | O segundo salvamento avisa sobre o conflito. O rascunho continua disponível | | |
 
 ### 12. Fuso horário
 

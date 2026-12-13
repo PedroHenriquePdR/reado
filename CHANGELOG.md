@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.31.0] — 2026-12-13
+
 ### Movimento, teclado e envio (E121)
 
 - A Adição rápida e a busca abrem e fecham com transição. A primeira tecla ou o primeiro clique já funciona durante a saída. Configurações e a barra lateral também respeitam a preferência do sistema por movimento reduzido.
