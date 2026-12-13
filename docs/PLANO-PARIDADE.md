@@ -120,7 +120,7 @@ a 06/01. A rolagem durante o arraste passou a ser manual.
 - [x] **E110** — Barra de ações nos editores de criação
 - [x] **R25** — v0.25.0 — Adição de tarefas, datas e filtros
 - [x] **E111** — Calendário com hora pela posição e destino do arrasto no mês
-- [ ] **R26** — v0.26.0 — Calendário e horários
+- [x] **R26** — v0.26.0 — Calendário e horários
 - [ ] **E112** — Hora local flutuante, lembretes e restauração
 - [ ] **R27** — v0.27.0 — Hora flutuante
 - [ ] **E113** — Teclado em cartões, tabela e menus

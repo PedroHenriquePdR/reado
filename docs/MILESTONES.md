@@ -41,7 +41,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.23.0 | Adição rápida e fuso | ✅ Publicada em 12/12/2026 |
 | v0.24.0 | Quadro, atalhos e menus | ✅ Publicada em 12/12/2026 |
 | v0.25.0 | Adição de tarefas, datas e filtros | ✅ Publicada em 12/12/2026 |
-| v0.26.0 | Calendário e horários | 🚧 Em preparação |
+| v0.26.0 | Calendário e horários | ✅ Mesclada em 12/12/2026, publicada em 13/12/2026 |
 
 ## M1 — Fundação ✅
 
@@ -385,12 +385,12 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.26.0 — Calendário e horários 🚧
+## v0.26.0 — Calendário e horários ✅
 
-Publicação autorizada. Sem migração (esquema 22).
+Data da versão em 12/12/2026 pelo dia da mesclagem (C9). Publicada em 13/12/2026 às 00h04, a pedido do mantenedor. Sem migração (esquema 22).
 
 - [x] Calendário com hora pela posição e destino do arrasto no mês (E111)
-- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
+- [x] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.25.0 — Adição de tarefas, datas e filtros ✅
 
