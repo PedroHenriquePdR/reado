@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.29.0**, de 13/12/2026. A branch
-`release/v0.30.0` prepara a próxima versão. Em 12/12/2026 o
+A última versão publicada é a **v0.30.0**, de 13/12/2026. A branch
+`release/v0.31.0` prepara a próxima versão. Em 12/12/2026 o
 mantenedor autorizou a fase de paridade até a v0.32.0.
 
 - [Plano da fase de paridade e Todolist](PLANO-PARIDADE.md)
@@ -1183,4 +1183,5 @@ Prova específica do hotfix v0.3.1:
   - **Contraprova da bateria.** Restou uma falha entre 269 E2E. O traço mostrou Esc 6 ms após alargar Configurações. A notificação da nova largura ainda não tinha chegado. A prova imediata falhou três vezes. Consultar o limite na hora da tecla passou nos três casos de transição repetidos três vezes cada.
   - **Bateria.** 4.775 testes de unidade e banco, 269 de 269 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 936 ms e busca em 16 ms. Quadro com 2 mil cartões em 41 ms.
 - [x] Preparo da v0.30.0, commit `chore: preparo da release v0.30.0`. Versão, notas, links e capturas com dados de demonstração na tela virtual. M7 continua pendente. Bateria completa com 4.775 testes de unidade e banco, 269 de 269 E2E e 2 de 2 de desempenho. Com 10 mil tarefas, inicialização em 953 ms e busca em 11 ms. Quadro com 2 mil cartões em 43 ms.
-- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — R30.
+- [x] R30, publicação da v0.30.0 em 13/12/2026. PR #32 com quatro verificações verdes. Merge `06a71c8`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512.
+- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — E120.

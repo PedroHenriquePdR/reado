@@ -285,7 +285,7 @@ na busca e a gravação de comentários usaram dados sintéticos do ReaDo.
 - [x] **R29** — v0.29.0 — Importação e dados
 - [x] **E118** — Barra lateral e listas nas larguras medidas
 - [x] **E119** — Detalhes, busca, preferências e controles comuns
-- [ ] **R30** — v0.30.0 — Interface e tipografia
+- [x] **R30** — v0.30.0 — Interface e tipografia
 - [ ] **E120** — Editar na linha e formatar texto
 - [ ] **E121** — Transições, foco e estados de interação
 - [ ] **R31** — v0.31.0 — Edição e interações
