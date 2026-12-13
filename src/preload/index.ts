@@ -9,13 +9,14 @@ function invoke<T>(channel: string, payload?: unknown): Promise<T> {
 }
 
 const api: DesktopApi = {
-  bootstrap: () => invoke(IPC.bootstrap),
+  bootstrap: (legacyCollapsed) => invoke(IPC.bootstrap, legacyCollapsed),
   tasks: {
     create: (input) => invoke(IPC.taskCreate, input),
     createMany: (inputs) => invoke(IPC.taskCreateMany, { inputs }),
     createWithAttachments: (input, attachments) => invoke(IPC.taskCreateWithAttachments, { input, attachments }),
     update: (input) => invoke(IPC.taskUpdate, input),
     toggle: (input) => invoke(IPC.taskToggle, input),
+    collapse: (input) => invoke(IPC.taskCollapse, input),
     delete: (id) => invoke(IPC.taskDelete, { id }),
     reorder: (input) => invoke(IPC.taskReorder, input),
     move: (input) => invoke(IPC.taskMove, input),

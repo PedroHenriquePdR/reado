@@ -53,7 +53,14 @@ export function listProjectComments(projectId: string | null): Comment[] {
   return rows.map((row) => toComment(row, attachmentsByComment.get(row.id) ?? []))
 }
 
-export function createComment(input: CreateCommentInput): Comment {
+export function canCommentOnProject(id: string): boolean {
+  return Boolean(getSqlite().prepare('SELECT 1 FROM projects WHERE id = ? AND deleted_at IS NULL AND archived_at IS NULL').get(id))
+}
+
+export function createComment(input: CreateCommentInput, imported?: { postedAt: string | null }): Comment {
+  if (!input.taskId && input.projectId && !canCommentOnProject(input.projectId)) {
+    throw new AppError('project.notFound', 'Projeto não encontrado')
+  }
   const content = input.content.trim()
   const attachments = input.attachments ?? []
   if (!content && attachments.length === 0) {
@@ -62,7 +69,7 @@ export function createComment(input: CreateCommentInput): Comment {
 
   const connection = getSqlite()
   const id = newId()
-  const timestamp = nowIso()
+  const timestamp = imported?.postedAt ?? nowIso()
 
   const run = connection.transaction(() => {
     getDatabase()
@@ -78,6 +85,20 @@ export function createComment(input: CreateCommentInput): Comment {
       })
       .run()
     storeAttachments(id, attachments)
+    // Imported notes also belong to the undo step when the Inbox or
+    // an existing project receives them. Edits keep their original date.
+    if (imported) {
+      const after = commentRow(id)
+      logChange(connection, 'comment', id, 'create', {
+        undoable: true,
+        entity: 'comment',
+        action: 'create',
+        label: 'Importar do Todoist',
+        before: { ...after, deleted_at: nowIso() },
+        after
+      })
+      return
+    }
     logChange(connection, 'comment', id, 'create', {
       taskId: input.taskId ?? null,
       projectId: input.taskId ? null : (input.projectId ?? null),

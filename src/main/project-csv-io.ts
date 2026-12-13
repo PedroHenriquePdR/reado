@@ -5,6 +5,8 @@ import { dialog } from 'electron'
 import { csvFileName, projectToCsv } from '@shared/project-csv'
 import { parseTodoistCsv, type TodoistImportData, type TodoistImportSummary } from '@shared/todoist-import'
 import { AppError } from '@shared/errors'
+import { projectLayout } from '@shared/view-options'
+import { getSettings } from './db/settings'
 import { listComments } from './db/comments'
 import { getProject } from './db/projects'
 import { listSections } from './db/sections'
@@ -24,7 +26,7 @@ export async function exportProjectCsv(projectId: string, relativeDates: boolean
     if (texts.length > 0) comments.set(task.id, texts)
   }
   const csv = projectToCsv({
-    project: { name: project.name, viewStyle: project.viewStyle === 'board' ? 'board' : 'list' },
+    project: { name: project.name, viewStyle: projectLayout(project, getSettings().viewOptions) },
     sections: listSections().filter((section) => section.projectId === projectId),
     tasks,
     comments,

@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { isViewLayout } from '@shared/view-options'
 import type { Project, Section } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { nowIso } from './helpers'
@@ -35,7 +36,7 @@ export function getProjectSnapshot(id: string): ProjectSnapshot | null {
     parentId: row.parentId,
     childOrder: row.childOrder,
     isFavorite: row.isFavorite,
-    viewStyle: row.viewStyle === 'board' ? 'board' : 'list',
+    viewStyle: isViewLayout(row.viewStyle) ? row.viewStyle : 'list',
     description: row.description,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

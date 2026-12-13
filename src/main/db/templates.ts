@@ -1,6 +1,8 @@
 import type { TodoistImportData, TodoistImportTask } from '@shared/todoist-import'
 import { asc, eq } from 'drizzle-orm'
 import type { CreateProjectFromTemplateInput, CreateTemplateInput } from '@shared/api'
+import { isViewLayout, projectLayout, type ViewLayout } from '@shared/view-options'
+import { getSettings } from './settings'
 import type { Priority, Project, Task, Template } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { mutation, newId, nowIso } from './helpers'
@@ -27,6 +29,7 @@ interface TemplateSectionData {
 }
 
 interface TemplateData {
+  layout?: ViewLayout
   sections: TemplateSectionData[]
   unsectioned: TemplateTaskData[]
 }
@@ -35,6 +38,7 @@ function parseData(value: string): TemplateData {
   try {
     const parsed = JSON.parse(value) as Partial<TemplateData>
     return {
+      layout: isViewLayout(parsed.layout) ? parsed.layout : undefined,
       sections: Array.isArray(parsed.sections) ? parsed.sections : [],
       unsectioned: Array.isArray(parsed.unsectioned) ? parsed.unsectioned : []
     }
@@ -110,6 +114,7 @@ export function createTemplateFromProject(input: CreateTemplateInput): Template 
   })
 
   const data: TemplateData = {
+    layout: projectLayout(project, getSettings().viewOptions),
     sections: projectSections.map((section) => ({
       name: section.name,
       tasks: roots
@@ -163,6 +168,7 @@ export function createTemplateFromImport(name: string, data: TodoistImportData):
   })
   const roots = (children.get(null) ?? []).sort((a, b) => a.order - b.order)
   const templateData: TemplateData = {
+    layout: data.projects[0]?.viewStyle,
     sections: data.sections.map((section) => ({
       name: section.name,
       tasks: roots.filter((task) => task.sectionKey === section.key).map(toTaskData)
@@ -196,7 +202,7 @@ function applyTemplate(input: CreateProjectFromTemplateInput): Project {
   if (!row) throw new AppError('template.notFound', 'Template não encontrado')
 
   const data = parseData(row.data)
-  const project = input.projectId ? existingProject(input.projectId) : newProject(input.name, row.color)
+  const project = input.projectId ? existingProject(input.projectId) : newProject(input.name, row.color, data.layout)
 
   const createTaskData = (
     task: TemplateTaskData,
@@ -230,10 +236,10 @@ function applyTemplate(input: CreateProjectFromTemplateInput): Project {
   return project
 }
 
-function newProject(rawName: string, color: string): Project {
+function newProject(rawName: string, color: string, viewStyle?: ViewLayout): Project {
   const name = rawName.trim()
   if (!name) throw new Error('O nome do projeto é obrigatório')
-  return createProject({ name, color })
+  return createProject({ name, color, viewStyle })
 }
 
 /** An open project to receive the template (plan E55). */

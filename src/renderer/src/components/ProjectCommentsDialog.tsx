@@ -27,6 +27,8 @@ export function ProjectCommentsDialog({
   const t = useT()
   const notify = useAppStore((state) => state.notify)
   const project = useAppStore((state) => (projectId ? state.projects.find((item) => item.id === projectId) : undefined))
+  const initialName = useRef(project?.name)
+  const unavailable = projectId !== null && !project
   const [comments, setComments] = useState<Comment[]>([])
   const [loading, setLoading] = useState(true)
   const [text, setText] = useState('')
@@ -36,17 +38,25 @@ export function ProjectCommentsDialog({
   // "Atividade" inside the modal, as the original (plan E72).
   const [tab, setTab] = useState<'comments' | 'activity'>('comments')
   const [events, setEvents] = useState<ActivityEvent[] | null>(null)
+  const [revision, setRevision] = useState(0)
+  useEffect(() => window.rea.onTasksChanged(() => {
+    setEvents(null)
+    setRevision((value) => value + 1)
+  }), [])
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
   useEffect(() => {
     if (tab !== 'activity' || events) return
+    let cancelled = false
     void window.rea.activity.list({ projectId: projectId ?? 'inbox', limit: 50 }).then((result) => {
+      if (cancelled) return
       if (result.ok) setEvents(result.data.items)
       else notify(result.error)
     })
-  }, [tab, events, projectId, notify])
+    return () => { cancelled = true }
+  }, [tab, events, projectId, notify, revision])
 
   const saveEdit = async (): Promise<void> => {
-    if (!editing) return
+    if (!editing || unavailable) return
     const result = await window.rea.comments.update({ id: editing.id, content: editing.text })
     if (!result.ok) {
       notify(result.error)
@@ -68,10 +78,10 @@ export function ProjectCommentsDialog({
     return () => {
       cancelled = true
     }
-  }, [projectId, notify])
+  }, [projectId, notify, revision])
 
   const submit = async (): Promise<void> => {
-    if ((!text.trim() && pending.length === 0) || sending) return
+    if (unavailable || (!text.trim() && pending.length === 0) || sending) return
     setSending(true)
     const result = await window.rea.comments.create({ projectId, content: text, attachments: pending })
     setSending(false)
@@ -79,12 +89,13 @@ export function ProjectCommentsDialog({
       notify(result.error)
       return
     }
-    setComments((current) => [...current, result.data])
+    setComments((current) => current.some((comment) => comment.id === result.data.id) ? current : [...current, result.data])
     setText('')
     setPending([])
   }
 
   const remove = async (id: string): Promise<void> => {
+    if (unavailable) return
     const result = await window.rea.comments.delete(id)
     if (result.ok) {
       setComments((current) => current.filter((comment) => comment.id !== id))
@@ -98,7 +109,7 @@ export function ProjectCommentsDialog({
     else notify(result.error)
   }
 
-  const name = project?.name ?? t('sidebar.inbox')
+  const name = project?.name ?? initialName.current ?? (unavailable ? t('errors.project.notFound') : t('sidebar.inbox'))
   return (
     <Dialog open onClose={onClose} label={t('projectComments.title', { name })} className={styles.dialog} overlayClassName={styles.backdrop} initialFocusRef={inputRef}>
       <header className={styles.header}>
@@ -135,6 +146,8 @@ export function ProjectCommentsDialog({
               ))}
             </ul>
           )
+        ) : unavailable ? (
+          <div className={styles.empty} role="alert">{t('projectComments.unavailable')}</div>
         ) : loading ? null : comments.length === 0 ? (
           <div className={styles.empty}>
             <MessageSquare size={44} aria-hidden />
@@ -252,11 +265,11 @@ export function ProjectCommentsDialog({
           </div>
         ) : null}
         <div className={styles.footer}>
-          <button type="button" className={styles.iconButton} onClick={() => void pickFiles()} aria-label={t('taskPanel.attachFile')} title={t('taskPanel.attachFile')}>
+          <button type="button" className={styles.iconButton} disabled={unavailable} onClick={() => void pickFiles()} aria-label={t('taskPanel.attachFile')} title={t('taskPanel.attachFile')}>
             <Paperclip size={16} aria-hidden />
           </button>
           <span className={styles.spacer} />
-          <button type="button" className={styles.submit} onClick={() => void submit()} disabled={(!text.trim() && pending.length === 0) || sending}>
+          <button type="button" className={styles.submit} onClick={() => void submit()} disabled={unavailable || (!text.trim() && pending.length === 0) || sending}>
             {t('taskPanel.submitComment')}
           </button>
         </div>

@@ -1,12 +1,12 @@
 import type { VacationPeriod, Weekday } from './goals'
-import type { ViewOptionsMap } from './view-options'
+import type { ViewLayout, ViewOptionsMap } from './view-options'
 import type { Language, LanguageSetting } from './i18n'
 import type { RecurrenceMode } from './recurrence'
 import { DEFAULT_QUICK_ADD_BAR, type QuickAddAction } from './quick-add-actions'
 
 export type Priority = 1 | 2 | 3 | 4
 
-export type ProjectViewStyle = 'list' | 'board'
+export type ProjectViewStyle = ViewLayout
 
 export interface Project {
   id: string
@@ -376,6 +376,7 @@ export interface ProductivityData {
 }
 
 export interface AppSnapshot {
+  collapsedTaskIds: string[]
   projects: Project[]
   sections: Section[]
   tasks: Task[]

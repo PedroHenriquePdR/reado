@@ -8,22 +8,25 @@ import { getSqlite } from './database'
 export const ACTIVITY_RETENTION = 100_000
 
 /**
- * Writes the events of one change (plan E25e). A comment's project is its
- * task's; then the oldest rows past the retention go, by id (no count).
+ * Record a comment in the project it belongs to, directly or through its
+ * task. Soft-deleted rows keep these links for undo and redo.
  */
 export function recordActivity(connection: Database.Database, drafts: ActivityDraft[], at: string): void {
   if (drafts.length === 0) return
-  const taskProject = connection.prepare('SELECT project_id FROM tasks WHERE id = ?')
+  const target = connection.prepare(`
+    SELECT c.task_id, COALESCE(c.project_id, t.project_id) AS project_id
+    FROM comments c LEFT JOIN tasks t ON t.id = c.task_id WHERE c.id = ?
+  `)
   const insert = connection.prepare(
     `INSERT INTO activity_log (event_date, object_type, object_id, event_type, title, project_id, task_id)
      VALUES (?, ?, ?, ?, ?, ?, ?)`
   )
   for (const draft of drafts) {
-    let projectId = draft.projectId
-    if (draft.objectType === 'comment' && draft.taskId) {
-      projectId = (taskProject.get(draft.taskId) as { project_id: string | null } | undefined)?.project_id ?? null
-    }
-    insert.run(at, draft.objectType, draft.objectId, draft.eventType, draft.title, projectId, draft.taskId)
+    const origin = draft.objectType === 'comment'
+      ? target.get(draft.objectId) as { project_id: string | null; task_id: string | null } | undefined
+      : undefined
+    insert.run(at, draft.objectType, draft.objectId, draft.eventType, draft.title,
+      origin ? origin.project_id : draft.projectId, origin ? origin.task_id : draft.taskId)
   }
   connection
     .prepare('DELETE FROM activity_log WHERE id <= (SELECT MAX(id) FROM activity_log) - ?')

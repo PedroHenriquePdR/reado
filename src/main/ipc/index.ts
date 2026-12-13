@@ -5,6 +5,7 @@ import { z, ZodError } from 'zod'
 import { isAppError } from '@shared/errors'
 import { EVENTS, IPC } from '@shared/ipc'
 import { atomic } from '../db/helpers'
+import { setTasksCollapsed } from '../db/collapsed'
 import { getSnapshot } from '../db/snapshot'
 import { listCompletions, productivityStats } from '../db/completions'
 import { listPriorityReview, resetPriorities } from '../db/priority-review'
@@ -129,6 +130,8 @@ import {
   taskCreateSchema,
   taskCreateWithAttachmentsSchema,
   taskReorderSchema,
+  collapsedIdsSchema,
+  taskCollapseSchema,
   taskToggleSchema,
   taskUpdateSchema,
   templateCreateFromProjectSchema,
@@ -231,7 +234,18 @@ function registerWrite(channel: string, handler: (payload: unknown) => unknown):
 
 export function registerIpcHandlers(desktop: DesktopActions): void {
   afterWrite = (sender) => desktop.dataChanged(sender)
-  register(IPC.bootstrap, () => getSnapshot(currentLocale()))
+  let scheduled = false
+  register(IPC.bootstrap, (payload) => {
+    const legacy = collapsedIdsSchema.optional().parse(payload)
+    const snapshot = getSnapshot(currentLocale(), legacy)
+    if (!scheduled && legacy !== undefined) {
+      // Wait for the first renderer to bring the pre-v24 tree state.
+      startAutoBackup()
+      scheduled = true
+    }
+    return snapshot
+  })
+  registerWrite(IPC.taskCollapse, (payload) => setTasksCollapsed(taskCollapseSchema.parse(payload)))
 
   registerWrite(IPC.taskCreate, (payload) => createTask(taskCreateSchema.parse(payload)))
   registerWrite(IPC.taskCreateMany, (payload) =>
@@ -431,10 +445,16 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     return { done: true }
   })
 
-  register(IPC.historyUndo, (payload) =>
-    undo(historyUndoSchema.parse(payload ?? {}).expectedSeq)
-  )
-  register(IPC.historyRedo, () => redo())
+  register(IPC.historyUndo, (payload, sender) => {
+    const result = undo(historyUndoSchema.parse(payload ?? {}).expectedSeq)
+    if (result.performed) desktop.dataChanged(sender)
+    return result
+  })
+  register(IPC.historyRedo, (_, sender) => {
+    const result = redo()
+    if (result.performed) desktop.dataChanged(sender)
+    return result
+  })
   register(IPC.historyStatus, () => getHistoryStatus())
   register(IPC.productivityStats, () => productivityStats())
   register(IPC.activityList, (payload) => listActivity(activityQuerySchema.parse(payload ?? {})))
@@ -460,7 +480,11 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     restoreArchivedSection(taskToggleSchema.pick({ id: true }).parse(payload).id)
   )
 
-  register(IPC.todoistImport, () => pickAndImportTodoist())
+  register(IPC.todoistImport, async (_, sender) => {
+    const result = await pickAndImportTodoist()
+    if (result) desktop.dataChanged(sender)
+    return result
+  })
   register(IPC.desktopQuickAddShortcut, () => ({ accelerator: desktop.quickAddShortcut() }))
   register(IPC.desktopShortcuts, () => desktop.shortcuts())
   register(IPC.desktopSetShortcut, (payload) => {

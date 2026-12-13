@@ -43,11 +43,11 @@ export interface LabelHistoryPayload {
   after: LabelBundle[] | null
 }
 
-/** Edit or deletion of a comment (plan E19a, E19f/E24c): the row before and after. */
+/** Import, edit or deletion of a comment (E116, E19a, E19f/E24c): the row before and after. */
 export interface CommentHistoryPayload {
   undoable: true
   entity: 'comment'
-  action: 'update' | 'delete'
+  action: 'create' | 'update' | 'delete'
   label: string
   before: CommentRow
   after: CommentRow
@@ -398,7 +398,7 @@ function isCommentRow(value: unknown): value is CommentRow {
 }
 
 function normalizeComment(parsed: Record<string, unknown>): CommentHistoryPayload | null {
-  if (parsed.undoable !== true || (parsed.action !== 'update' && parsed.action !== 'delete')) return null
+  if (parsed.undoable !== true || (parsed.action !== 'create' && parsed.action !== 'update' && parsed.action !== 'delete')) return null
   if (typeof parsed.label !== 'string' || !isCommentRow(parsed.before) || !isCommentRow(parsed.after)) return null
   const removed = Array.isArray(parsed.removedAttachments)
     ? (parsed.removedAttachments.filter(

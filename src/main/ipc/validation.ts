@@ -76,6 +76,9 @@ export const taskUpdateSchema = z
 /** Lines pasted into "Adicionar tarefa" (plan E40f): up to 200 tasks in one step. */
 export const taskCreateManySchema = z.object({ inputs: z.array(taskCreateSchema).min(1).max(200) }).strict()
 
+export const collapsedIdsSchema = z.array(id).max(100_000)
+export const taskCollapseSchema = z.object({ ids: collapsedIdsSchema, collapsed: z.boolean() }).strict()
+
 export const taskToggleSchema = z
   .object({
     id,
@@ -268,7 +271,7 @@ export const projectCreateSchema = z
     name: nameText,
     color: color.optional(),
     parentId: nullableId,
-    viewStyle: z.enum(['list', 'board']).optional(),
+    viewStyle: z.enum(LAYOUTS).optional(),
     description: z.string().max(LIMITS.projectDescription).optional(),
     childOrder: order.optional()
   })
@@ -281,7 +284,7 @@ export const projectUpdateSchema = z
     color: color.optional(),
     parentId: nullableId,
     isFavorite: z.boolean().optional(),
-    viewStyle: z.enum(['list', 'board']).optional(),
+    viewStyle: z.enum(LAYOUTS).optional(),
     description: z.string().max(LIMITS.projectDescription).optional(),
     childOrder: order.optional()
   })

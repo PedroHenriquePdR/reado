@@ -21,7 +21,7 @@ import {
   NewerSchemaError
 } from './db/database'
 import { mergeBackupFromFile, readBackupFromFile, writeBackupToFile } from './db/backup'
-import { startAutoBackup, stopAutoBackup } from './auto-backup'
+import { stopAutoBackup } from './auto-backup'
 import { importTodoistFile } from './todoist-import'
 import { bootT, mainT } from './i18n'
 import {
@@ -299,7 +299,7 @@ function openExtraWindow(target: string): void {
 
 /** A write in one window reloads the others, when there are others (plan E70). */
 function notifyOtherWindows(sender?: Electron.WebContents): void {
-  if (extraWindows.size === 0) return
+  if (sender && extraWindows.size === 0) return
   for (const window of [mainWindow, ...extraWindows]) {
     if (!window || window.isDestroyed() || window.webContents === sender) continue
     window.webContents.send(EVENTS.tasksChanged)
@@ -308,7 +308,7 @@ function notifyOtherWindows(sender?: Electron.WebContents): void {
 
 function broadcastTasksChanged(): void {
   refreshTray()
-  sendToMain(EVENTS.tasksChanged)
+  notifyOtherWindows()
 }
 
 function quickAddPosition(): { x: number; y: number } {
@@ -928,7 +928,6 @@ if (!gotTheLock) {
     createTray()
     registerGlobalShortcuts()
     reminders = startReminders(navigateMain)
-    startAutoBackup()
     scheduleStartupUpdateCheck()
 
     if (pendingDeepLink) {

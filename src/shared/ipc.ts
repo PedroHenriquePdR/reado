@@ -4,6 +4,7 @@ export const IPC = {
   taskCreateMany: 'tasks:createMany',
   taskUpdate: 'tasks:update',
   taskToggle: 'tasks:toggle',
+  taskCollapse: 'tasks:collapse',
   taskDelete: 'tasks:delete',
   taskReorder: 'tasks:reorder',
   taskBulk: 'tasks:bulk',

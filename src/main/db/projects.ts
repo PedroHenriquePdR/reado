@@ -4,6 +4,7 @@ import type {
   ReorderProjectsInput,
   UpdateProjectInput
 } from '@shared/api'
+import { isViewLayout } from '@shared/view-options'
 import type { ArchivedProject, Project } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nextOrder, nowIso } from './helpers'
@@ -20,7 +21,7 @@ function toProject(row: typeof projects.$inferSelect): Project {
     parentId: row.parentId,
     childOrder: row.childOrder,
     isFavorite: row.isFavorite,
-    viewStyle: row.viewStyle === 'board' ? 'board' : 'list',
+    viewStyle: isViewLayout(row.viewStyle) ? row.viewStyle : 'list',
     description: row.description,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt
@@ -176,7 +177,7 @@ export function updateProject(input: UpdateProjectInput): Project {
   const onlyMoved =
     moving &&
     [input.name, input.color, input.isFavorite, input.viewStyle, input.description].every((value) => value === undefined)
-  // List or board is how the project is shown, not a change to undo (E17d):
+  // The layout is how the project is shown, not a change to undo (E17d):
   // no history entry, so it does not clear the redo stack either.
   const onlyViewStyle =
     input.viewStyle !== undefined &&

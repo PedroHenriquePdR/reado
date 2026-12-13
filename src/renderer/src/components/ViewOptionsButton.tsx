@@ -31,7 +31,7 @@ interface ViewOptionsButtonProps {
   onChange: (options: ViewOptions) => void
   /** Layout of the view and how to change it (plan E45a). */
   layout?: ViewLayout
-  onLayout?: (layout: ViewLayout) => void
+  onLayout?: (layout: ViewLayout, options?: ViewOptions) => void
   /** Shift+V opens the popover (plan E45d), as the original's "Change layout & view". */
   openRequest?: number
 }
@@ -101,9 +101,14 @@ export function ViewOptionsButton({ viewType, options, onChange: applyOptions, l
 
   // "Redefinir tudo" with a local Undo, outside the history (plan E44e, as E17d).
   const resetAll = (): void => change(() => {
-    const previous = options
-    applyOptions(DEFAULT_VIEW_OPTIONS)
-    notify(t('viewOptions.resetDone'), 'success', { label: t('common.undo'), run: () => onChange(previous) })
+    const apply = (value: ViewOptions, display?: ViewLayout): void => {
+      if (display && onLayout) onLayout(display, value)
+      else applyOptions(value)
+    }
+    apply(DEFAULT_VIEW_OPTIONS, 'list')
+    notify(t('viewOptions.resetDone'), 'success', {
+      label: t('common.undo'), run: () => change(() => apply(options, layout))
+    })
   })
 
   const visibleLabels = useMemo(() => {

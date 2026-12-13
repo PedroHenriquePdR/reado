@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { basename, extname } from 'node:path'
 import { normalizeText } from '@shared/text'
@@ -16,7 +17,7 @@ import {
   type TodoistImportTask
 } from '@shared/todoist-import'
 import { MAX_TASK_LEVELS } from '@shared/tree'
-import { createComment } from './db/comments'
+import { canCommentOnProject, createComment } from './db/comments'
 import { createFilter, updateFilter } from './db/filters'
 import { insertCompletionRows } from './db/completions'
 import { completionRow } from './db/completions-backfill'
@@ -143,6 +144,34 @@ export function applyTodoistImport(data: TodoistImportData, options: { targetPro
         projectsCreated += 1
       }
 
+      let projectComments = 0
+      const occurrences = new Map<string, number>()
+      for (const note of data.projectComments ?? []) {
+        const projectId = note.projectKey === TODOIST_INBOX ? null : projectIdByKey.get(note.projectKey)
+        if (projectId === undefined || (projectId !== null && !canCommentOnProject(projectId))) {
+          warnings.push({ code: 'projectNotes', count: 1 })
+          continue
+        }
+        let key: string
+        if (note.id) {
+          key = 'json-project-note-' + note.id
+        } else {
+          // Older files may omit ids. Preserve multiple identical notes
+          // without keeping a second copy of their text in external_refs.
+          const hash = createHash('sha256').update(JSON.stringify([note.projectKey, note.postedAt, note.content])).digest('hex')
+          const occurrence = (occurrences.get(hash) ?? 0) + 1
+          occurrences.set(hash, occurrence)
+          key = 'json-anonymous-note-' + hash + '-' + occurrence
+        }
+        if (refs?.existing('comment', key, projectId)) {
+          alreadyImported += 1
+          continue
+        }
+        const created = createComment({ projectId, content: note.content }, { postedAt: note.postedAt })
+        refs?.remember('comment', key, created.id)
+        projectComments += 1
+      }
+
       const sectionIdByKey = new Map<string, string>()
       const newSections = new Set<string>()
       for (const section of data.sections) {
@@ -266,6 +295,7 @@ export function applyTodoistImport(data: TodoistImportData, options: { targetPro
 
       return {
         projects: projectsCreated,
+        projectComments,
         sections: newSections.size,
         tasks: tasksCreated,
         labels: labelNames.size,

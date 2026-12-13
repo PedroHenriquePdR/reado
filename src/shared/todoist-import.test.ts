@@ -226,12 +226,12 @@ describe('importação completa: projetos, seções e etiquetas (E35b)', () => {
     expect(data.warnings).toContainEqual({ code: 'inboxSections', count: 1 })
   })
 
-  it('subprojetos com o pai, favorito, layout e os avisos de calendário e ícone', () => {
+  it('subprojetos com o pai, favorito, layout Calendário e o aviso de ícone', () => {
     const data = parseTodoistJson(sync())
     const byName = new Map(data.projects.map((project) => [project.name, project]))
     expect(byName.get('Casa')).toMatchObject({ parentKey: null, isFavorite: true, viewStyle: 'board' })
-    expect(byName.get('Cozinha')).toMatchObject({ parentKey: byName.get('Casa')!.key, viewStyle: 'list' })
-    expect(data.warnings).toContainEqual({ code: 'viewStyleChanged', project: 'Cozinha', style: 'calendar' })
+    expect(byName.get('Cozinha')).toMatchObject({ parentKey: byName.get('Casa')!.key, viewStyle: 'calendar' })
+    expect(data.warnings).not.toContainEqual(expect.objectContaining({ code: 'viewStyleChanged' }))
     expect(data.warnings).toContainEqual({ code: 'projectIcon', project: 'Armários' })
   })
 
@@ -272,7 +272,8 @@ describe('importação completa: concluídas, comentários e lembretes (E35b)', 
     const task = data.tasks.find((item) => item.content === 'Ativa')!
     expect(task.description).toBe('')
     expect(task.comments).toEqual(['Primeira nota', 'Segunda nota'])
-    expect(data.warnings).toContainEqual({ code: 'projectNotes', count: 1 })
+    expect(data).toMatchObject({ projectComments: [{ content: 'Nota do projeto', projectKey: data.projects[0].key }] })
+    expect(data.warnings).not.toContainEqual(expect.objectContaining({ code: 'projectNotes' }))
   })
 
   it('a concluída entra no histórico de conclusões, com a data e a prioridade', () => {

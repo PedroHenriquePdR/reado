@@ -1,10 +1,10 @@
 import { formatDateKey, parseDateKey } from './date'
-import type { Task } from './types'
+import type { ProjectViewStyle, Task } from './types'
 
 /**
  * A project as the original's CSV (plan E49a, Todoist help "Import or
  * export a project as a CSV file"): the columns in its order, a "meta" row
- * for the board layout, sections, tasks with INDENT, comments as "note"
+ * for the project layout, sections, tasks with INDENT, comments as "note"
  * rows. PRIORITY 1 is p1, as the help says. UTF-8, CRLF.
  */
 export const CSV_HEADER = [
@@ -49,7 +49,7 @@ function clock(iso: string): string {
 }
 
 export function projectToCsv(input: {
-  project: { name: string; viewStyle: 'list' | 'board' }
+  project: { name: string; viewStyle: ProjectViewStyle }
   sections: Array<{ id: string; name: string; sectionOrder: number }>
   tasks: Task[]
   /** Comment texts by task, oldest first. */

@@ -6,6 +6,8 @@ import { storedClock } from '@shared/floating-time'
 import { normalizeText } from '@shared/text'
 import type { BackupMergeSummary } from '@shared/types'
 import { LATEST_SCHEMA_VERSION, runBackfillsSince } from './database'
+import { backfillProjectLayouts, storedViewOptions } from './project-layouts'
+import { finishCollapseMigration } from './collapsed'
 import { sanitizeAllTaskContainers, sanitizeTaskContainers } from './tasks'
 
 /**
@@ -58,6 +60,8 @@ type MergeRule =
   | 'task-children'
   /** only files of comments inserted by this same merge */
   | 'attachments'
+  /** origins of records inserted by this merge */
+  | 'origins'
   /** never merged */
   | 'skip'
 
@@ -86,9 +90,7 @@ export const TABLES: readonly TableSpec[] = [
   { name: 'reminders', exported: true, merge: 'task-children', summary: 'reminders' },
   { name: 'task_completions', exported: true, merge: 'task-children', summary: 'completions' },
   { name: 'settings', exported: true, merge: 'skip' },
-  // Import origins (plan E35b): a full restore keeps the ids they point to;
-  // a merge makes new ids, so it skips them.
-  { name: 'external_refs', exported: true, merge: 'skip' },
+  { name: 'external_refs', exported: true, merge: 'origins' },
   // Undo journal: local to this database, never exported; cleared on import.
   { name: 'change_log', exported: false, merge: 'skip' },
   // Activity (plan E25e): a local journal too, up to 100,000 rows of ids a
@@ -237,6 +239,9 @@ class RowWriter {
   }
 
   write(table: string, row: Row): boolean {
+    if (table === 'tasks' && 'subtasks_collapsed' in row) {
+      row = { ...row, subtasks_collapsed: row.subtasks_collapsed === 1 ? 1 : 0 }
+    }
     if (table === 'tasks' && row.due_datetime) {
       const time = storedClock({
         dueDate: typeof row.due_date === 'string' ? row.due_date : null,
@@ -437,6 +442,8 @@ export function restoreBackup(
         'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
       )
       for (const setting of localSettings) keepLocal.run(setting.key, setting.value)
+      finishCollapseMigration(connection)
+      backfillProjectLayouts(connection)
 
       for (const [id, file] of Object.entries(payload.files ?? {})) {
         const row = connection.prepare('SELECT file_name FROM attachments WHERE id = ?').get(id) as
@@ -509,8 +516,14 @@ export function mergeBackup(
   const warnings: string[] = []
   const writer = new RowWriter(connection, 'INSERT OR IGNORE', warnings)
   const summary = emptySummary()
+  const options = storedViewOptions(payload.tables.settings?.find((row) => row.key === 'viewOptions')?.value)
   const insertedTasks = new Set<string>()
   const insertedComments = new Set<string>()
+  const originTypes = new Map([['projects', 'project'], ['tasks', 'task'], ['sections', 'section'], ['filters', 'filter']])
+  const origins = new Map([
+    ['task', insertedTasks], ['comment', insertedComments], ['project', new Set<string>()],
+    ['filter', new Set<string>()], ['section', new Set<string>()], ['completion', new Set<string>()]
+  ])
   const labelMap = new Map<string, string>()
   const copiedPaths: string[] = []
 
@@ -528,8 +541,10 @@ export function mergeBackup(
 
         if (spec.merge === 'insert') {
           for (const row of rows) {
-            const inserted = writer.write(spec.name, row)
-            if (inserted && spec.name === 'tasks') insertedTasks.add(String(row.id))
+            const layout = spec.name === 'projects' ? options['project:' + String(row.id)]?.layout : undefined
+            const inserted = writer.write(spec.name, layout ? { ...row, view_style: layout } : row)
+            const entity = originTypes.get(spec.name)
+            if (inserted && entity) origins.get(entity)?.add(String(row.id))
             count(spec, inserted)
           }
           continue
@@ -599,7 +614,16 @@ export function mergeBackup(
             }
             const inserted = writer.write(spec.name, target)
             if (inserted && spec.name === 'comments') insertedComments.add(String(row.id))
+            if (inserted && spec.name === 'task_completions') origins.get('completion')?.add(String(row.id))
             count(spec, inserted)
+          }
+          continue
+        }
+
+        if (spec.merge === 'origins') {
+          // Never assign an external identity to a pre-existing local row.
+          for (const row of rows) {
+            if (origins.get(String(row.entity))?.has(String(row.local_id))) writer.write(spec.name, row)
           }
           continue
         }
