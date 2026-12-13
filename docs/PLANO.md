@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.26.0**, de 12/12/2026. A branch
-`release/v0.27.0` prepara a próxima versão. Em 12/12/2026 o
+A última versão publicada é a **v0.27.0**, de 13/12/2026. A branch
+`release/v0.28.0` prepara a próxima versão. Em 12/12/2026 o
 mantenedor autorizou a fase de paridade até a v0.32.0.
 
 - [Plano da fase de paridade e Todolist](PLANO-PARIDADE.md)
@@ -1141,4 +1141,5 @@ Prova específica do hotfix v0.3.1:
   - **Revisão.** Mais 30 falhas confirmaram a série horária parada, o formato preso ao fuso anterior e o aviso inválido que afetava os demais. Cinco reproduziram um segundo disparo ao desfazer a inclusão de um automático. As correções passaram pela revisão. No terceiro E2E, trocar o fuso com a janela aberta mostrava 13h em vez de 11h. Agora atualiza o horário sem perder o rascunho.
   - **Bateria.** 4.450 testes de unidade e banco, 172 de 172 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 919 ms e busca em 20 ms. Quadro com 2 mil cartões em 29 ms.
 - [x] Preparo da v0.27.0, commit `chore: preparo da release v0.27.0`. Versão, notas, links e capturas com dados de demonstração na tela virtual. M7 continua pendente. Bateria completa com 4.450 testes de unidade e banco, 172 de 172 E2E e 2 de 2 de desempenho. Com 10 mil tarefas, inicialização em 907 ms e busca em 25 ms. Quadro com 2 mil cartões em 28 ms.
-- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — R27.
+- [x] R27, publicação da v0.27.0 em 13/12/2026. PR #29 com quatro verificações verdes. Merge `913558c`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512.
+- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — E113.

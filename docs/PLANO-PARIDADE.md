@@ -143,7 +143,7 @@ aplicando o deslocamento do E21. Desfazer só afeta os avisos que mudaram.
 - [x] **E111** — Calendário com hora pela posição e destino do arrasto no mês
 - [x] **R26** — v0.26.0 — Calendário e horários
 - [x] **E112** — Hora local flutuante, lembretes e restauração
-- [ ] **R27** — v0.27.0 — Hora flutuante
+- [x] **R27** — v0.27.0 — Hora flutuante
 - [ ] **E113** — Teclado em cartões, tabela e menus
 - [ ] **E114** — Ordenação de seções e dos quadros por dia
 - [ ] **E115** — Paginação, seleção e prazo em lote
