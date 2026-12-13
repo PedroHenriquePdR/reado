@@ -171,6 +171,26 @@ limpeza se limitam aos arquivos gerenciados na pasta privada do perfil.
 Se dois IDs coincidirem na mesclagem, o anexo importado recebe outro ID
 para preservar os dados locais e o histórico.
 
+No E118, a barra ocupa 280 px em janelas acima de 750 px. Até 750 px
+ela se recolhe e pode abrir por cima do conteúdo, com o foco no botão de
+fechar. Um clique fora ou a escolha de uma visão a recolhe. Esc fica com
+o menu ou o campo em uso. Ao cruzar o limite, só uma escolha explícita
+muda a preferência. O mínimo da janela principal e da restauração passa
+de 900 × 600 a 600 × 480, como na janela secundária. A 680 × 480 a
+medição vale também na janela real. F6 durante o arraste abre uma barra
+temporária, sem mudar a preferência. A soltura exige o mesmo destino
+ainda visível, inclusive quando outra janela atualiza os projetos.
+
+No Linux, a fonte efetivamente usada nas duas aplicações já era Noto Sans
+Regular, SemiBold e Bold. Mantivemos a pilha de fontes do sistema.
+Ajustamos o espaçamento, a altura das linhas, o dia no ícone de Hoje e
+os tons das superfícies. Nos textos pequenos preservamos a legibilidade.
+Usar as cores medidas nos contadores daria contrastes de 2,23∶1 e
+3,38∶1 sobre a barra e 4,05∶1 no item ativo claro. O texto da adição
+ficaria em 3,95∶1. Esses textos usam as cores locais com contraste de
+pelo menos 4,5∶1. Os ícones são locais. O espaço ao lado de Adicionar
+tarefa não oferece uma ação de nuvem.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -238,7 +258,7 @@ para preservar os dados locais e o histórico.
 - [x] **E116** — Comentários de projeto, layouts e estado das subtarefas
 - [x] **E117** — Ciclo de vida dos anexos de comentários
 - [x] **R29** — v0.29.0 — Importação e dados
-- [ ] **E118** — Barra lateral e listas nas larguras medidas
+- [x] **E118** — Barra lateral e listas nas larguras medidas
 - [ ] **E119** — Detalhes, busca, preferências e controles comuns
 - [ ] **R30** — v0.30.0 — Interface e tipografia
 - [ ] **E120** — Editar na linha e formatar texto

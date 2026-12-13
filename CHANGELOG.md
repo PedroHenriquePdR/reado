@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Barra lateral e listas (E118)
+
+- A janela principal pode ser reduzida até 600 × 480. Com largura de até 750 px, abra a barra sobre o conteúdo pelo botão ou pela tecla M. Troque de área com F6 ou clique fora para voltar à lista.
+- A lista e a barra ganharam espaçamentos, ícones e cores ajustados nos dois temas. O calendário de Hoje indica o dia do mês. Nomes longos deixam espaço para as ações, inclusive ao rolar.
+- No arraste pelo teclado, F6 revela os projetos e as setas acompanham a rolagem. Se outra janela mudar a ordem, a tarefa segue para o projeto marcado. Se ele sair da lista, a soltura é cancelada.
+
 ## [0.29.0] — 2026-12-13
 
 ### Anexos de comentários e restauração do backup (E117)

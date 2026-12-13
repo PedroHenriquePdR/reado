@@ -5633,7 +5633,8 @@ test.describe('ReaDo empacotado', () => {
       const checkBox = await row.getByRole('button', { name: 'Concluir tarefa' }).boundingBox()
       const titleBox = await row.getByText('Conferir E81', { exact: true }).boundingBox()
       const projectBox = await row.getByText('Trabalho E81 / Começar').boundingBox()
-      expect(Math.round((titleBox?.x ?? 0) - ((checkBox?.x ?? 0) - 3))).toBe(30)
+      expect(checkBox?.width).toBe(24)
+      expect(Math.round((titleBox?.x ?? 0) - (checkBox?.x ?? 0))).toBe(30)
       expect(Math.round((rowBox?.x ?? 0) + (rowBox?.width ?? 0) - ((projectBox?.x ?? 0) + (projectBox?.width ?? 0)))).toBeLessThanOrEqual(24)
     } finally {
       await closeApp(handle)

@@ -3,7 +3,7 @@
   height: 100%;
   min-width: 0;
   flex-direction: column;
-  background: var(--bg-surface);
+  background: var(--list-surface);
 }
 
 .header {
@@ -75,7 +75,6 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 5px;
 }
 
 .addButton {
@@ -105,8 +104,8 @@
 
 .historyButton {
   display: flex;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   align-items: center;
   justify-content: center;
   border-radius: 5px;
@@ -135,8 +134,8 @@
 
 .menuButton {
   display: flex;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   align-items: center;
   justify-content: center;
   border-radius: 5px;
@@ -155,9 +154,9 @@
 
 .content {
   width: 100%;
-  max-width: 860px;
+  max-width: 912px;
   margin: 0 auto;
-  padding: 20px 30px 90px;
+  padding: 20px 56px 90px;
 }
 
 .group {
@@ -217,7 +216,9 @@
 
 .groupHeaderRow {
   display: flex;
-  height: 34px;
+  height: 33px;
+  margin: 0 -16px;
+  padding: 0 16px;
   align-items: center;
   gap: 2px;
   border-bottom: 1px solid var(--border);
@@ -227,9 +228,10 @@
   display: flex;
   min-width: 0;
   flex: 1;
-  height: 33px;
+  height: 32px;
   align-items: center;
   gap: 4px;
+  line-height: 20px;
   color: var(--text);
   font-size: 13.5px;
   font-weight: 600;
@@ -300,7 +302,7 @@
 }
 
 .groupBody {
-  padding-top: 1px;
+  min-width: 0;
 }
 
 .dragPreview {
@@ -331,16 +333,29 @@
 
 .addRow {
   display: flex;
-  width: 100%;
-  height: 34px;
+  width: calc(100% - 20px);
+  height: 34.5px;
   align-items: center;
-  gap: 7px;
-  padding: 0 3px;
-  border-bottom: 1px solid transparent;
-  border-radius: 5px;
+  gap: 8px;
+  margin-left: -8px;
+  padding: 0 8px 8px;
+  border-radius: 10px;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 14px;
+  line-height: normal;
   text-align: left;
+}
+
+.addRow svg {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: var(--sidebar-add-task);
+}
+
+.addRow:hover svg {
+  background: var(--sidebar-add-task);
+  color: white;
 }
 
 .addRow:hover {
@@ -702,8 +717,8 @@
 .viewTitle {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 8px 0 18px;
+  gap: 9px;
+  margin: -13px 0 17px;
 }
 
 .viewTitle .title {
@@ -723,7 +738,7 @@
 }
 
 .scroll > .viewTitle {
-  padding: 0 30px;
+  padding: 0 40px;
 }
 
 /* An empty project: the "Inspire-se" footer goes to the bottom (plan E55). */
@@ -755,18 +770,45 @@
   position: relative;
 }
 
+/* Share the remaining space between the path, title and actions. No
+   absolute title can paint over a control, even with the extra buttons. */
+.header:has(.compactTitle) {
+  display: grid;
+  grid-template-columns: minmax(calc(var(--path-width, 90px) + var(--sidebar-toggle-width, 0px)), 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  gap: 8px;
+}
+
+.header:has(.breadcrumb):not(:has(.historyButtons)) {
+  --path-width: 190px;
+}
+
+.header .titleWrap {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.headerActions {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+
 .compactTitle {
-  position: absolute;
-  top: 50%;
-  left: 50%;
   display: flex;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  max-width: min(25vw, 380px);
   flex-direction: column;
   align-items: center;
-  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
 .compactTitleText {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -775,12 +817,20 @@
   font-weight: 700;
 }
 
-.compactTitleText .titleIcon svg {
+.compactTitleText .titleIcon [data-calendar-day] {
+  transform: scale(0.65);
+}
+
+.compactTitleText .titleIcon > svg {
   width: 15px;
   height: 15px;
 }
 
 .compactTitleSub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--text-muted);
   font-size: 12px;
 }
@@ -801,13 +851,31 @@
   padding: 0 27px 0 12px;
 }
 
-.viewTitle {
-  margin-top: -13px;
+.viewTitle:has(+ .group > .groupHeaderRow) {
+  margin-bottom: 12px;
+}
+
+.titleText {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .viewTitle .title {
   gap: 8px;
   line-height: 35px;
+  letter-spacing: 0.22px;
+}
+
+.viewTitle .titleIcon {
+  margin-left: -1px;
+  transform: translateY(2px);
+}
+
+.scroll:has(> .content)::-webkit-scrollbar {
+  width: 15px;
 }
 
 .viewTitle .title .titleIcon svg {
@@ -837,7 +905,7 @@
 
 .groupHeader > svg:first-child {
   position: absolute;
-  left: -28px;
+  left: -12px;
   width: 16px;
   height: 16px;
 }
@@ -855,5 +923,5 @@
 
 /* Board, calendar and table (plan E94): their scroller clips a title pulled up, so it keeps its own top margin. */
 .scroll > .viewTitle {
-  margin-top: 8px;
+  margin-top: 5px;
 }

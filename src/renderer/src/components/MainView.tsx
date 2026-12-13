@@ -1,3 +1,4 @@
+import { TodayIcon } from './TodayIcon'
 import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { FilterDescription, ProjectDescription } from './ProjectDescription'
 import { UpcomingWeekBar } from './UpcomingWeekBar'
@@ -5,6 +6,7 @@ import { weekStart } from '@shared/goals'
 import { ProjectInspire } from './ProjectInspire'
 import { ProjectCommentsDialog } from './ProjectCommentsDialog'
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import clsx from 'clsx'
 import {
   DndContext,
@@ -38,7 +40,6 @@ import {
   Copy,
   FolderCog,
   CircleArrowRight,
-  CalendarDays,
   CalendarRange,
   CheckCircle2,
   ChevronDown,
@@ -136,7 +137,7 @@ const TASK_PAGE_SIZE = 200
 const FIRST_ROWS = 60
 const ROW_SLICE = 80
 /** Indentation of one level, in px (TaskRow.module.css). */
-const INDENT_WIDTH = 26
+const INDENT_WIDTH = 28
 
 interface TaskDragData {
   type: 'task'
@@ -447,44 +448,59 @@ export function MainView(): React.JSX.Element {
   const keyboardDragRef = useRef(false)
   useEffect(() => {
     if (!activeTaskId || !keyboardDragRef.current) return
-    let index = -1
+    const releaseTarget = (): void => {
+      setSidebarTarget(null)
+      if (useAppStore.getState().sidebarDropOpen) useAppStore.setState({ sidebarDropOpen: false })
+    }
     const announce = (target: HTMLElement | null): void =>
       setSidebarAnnouncement(
         target ? t('dnd.sidebarOver', { target: target.textContent?.trim() ?? '' }) : t('dnd.sidebarBack')
       )
     const onKeyDown = (event: KeyboardEvent): void => {
+      const marked = sidebarTargetRef.current
+      if (event.key === 'F6' && !marked && !useAppStore.getState().sidebarOpen) {
+        // Mount the targets for this keystroke. Keep the sensor focused
+        // and the user's layout unchanged, even on a wide hidden sidebar.
+        flushSync(() => useAppStore.setState({ sidebarDropOpen: true }))
+      }
       const targets = sidebarDropTargets()
       if (event.key === 'F6') {
         event.preventDefault()
         event.stopPropagation()
-        if (index < 0 && targets.length > 0) {
-          index = 0
+        if (!marked && targets.length > 0) {
+          targets[0].scrollIntoView({ block: 'nearest' })
           setSidebarTarget(targets[0])
           announce(targets[0])
         } else {
-          index = -1
-          setSidebarTarget(null)
+          releaseTarget()
           announce(null)
         }
         return
       }
-      if (index < 0) return
+      if (!marked) return
       if (event.key === 'Escape') {
-        index = -1
-        setSidebarTarget(null)
+        releaseTarget()
         return
       }
       event.preventDefault()
       event.stopPropagation()
+      // A second window can reorder or archive the marked project.
+      // Its old index must never become a different drop destination.
+      const index = targets.indexOf(marked)
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        index = Math.min(Math.max(index + (event.key === 'ArrowDown' ? 1 : -1), 0), targets.length - 1)
-        setSidebarTarget(targets[index])
-        announce(targets[index])
+        if (index < 0) {
+          releaseTarget()
+          announce(null)
+          return
+        }
+        const next = targets[index + (event.key === 'ArrowDown' ? 1 : -1)] ?? marked
+        next.scrollIntoView({ block: 'nearest' })
+        setSidebarTarget(next)
+        announce(next)
       } else if (event.key === ' ' || event.key === 'Enter') {
-        const target = targets[index]
+        const target = index < 0 ? null : marked
         const taskId = activeTaskId
-        index = -1
-        setSidebarTarget(null)
+        releaseTarget()
         // End dnd-kit's drag without its drop, then move the task. The Escape
         // goes out after this Space event: dispatched inside it, dnd-kit
         // sometimes missed it and the drag stayed open (the E41f failures).
@@ -495,7 +511,10 @@ export function MainView(): React.JSX.Element {
       }
     }
     window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true)
+      releaseTarget()
+    }
   }, [activeTaskId])
 
   const handleDragStart = (event: DragStartEvent): void => {
@@ -1008,9 +1027,9 @@ export function MainView(): React.JSX.Element {
     <div className={styles.viewTitle}>
       <h1 className={styles.title}>
         <span className={styles.titleIcon} style={{ color: titleColor }}>
-          {titleIcon(activeView)}
+          {titleIcon(activeView, now)}
         </span>
-        {view.title}
+        <span className={styles.titleText}>{view.title}</span>
       </h1>
       {view.project ? <ProjectDescription project={view.project} /> : null}
       {view.filter ? <FilterDescription filter={view.filter} /> : null}
@@ -1034,9 +1053,9 @@ export function MainView(): React.JSX.Element {
           <div className={styles.compactTitle} aria-hidden="true">
             <span className={styles.compactTitleText}>
               <span className={styles.titleIcon} style={{ color: titleColor }}>
-                {titleIcon(activeView)}
+                {titleIcon(activeView, now)}
               </span>
-              {view.title}
+              <span className={styles.titleText}>{view.title}</span>
             </span>
             {activeView.type === 'upcoming' ? (
               <span className={styles.compactTitleSub}>
@@ -2515,9 +2534,9 @@ function titleColorFor(
   return 'var(--text-muted)'
 }
 
-function titleIcon(view: ActiveView): React.ReactNode {
+function titleIcon(view: ActiveView, now: Date): React.ReactNode {
   if (view.type === 'inbox') return <Inbox size={20} />
-  if (view.type === 'today') return <CalendarDays size={20} />
+  if (view.type === 'today') return <TodayIcon now={now} />
   if (view.type === 'upcoming') return <CalendarRange size={20} />
   if (view.type === 'project') return <Hash size={20} />
   if (view.type === 'label') return <Tag size={20} />

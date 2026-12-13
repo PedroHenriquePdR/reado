@@ -152,6 +152,9 @@ interface AppState {
   clearReveal: () => void
   /** The sidebar is shown (key m, plan E41d). */
   sidebarOpen: boolean
+  sidebarCompact: boolean
+  sidebarDropOpen: boolean
+  setSidebarCompact: (compact: boolean) => void
   toggleSidebar: () => void
   /** A request to the current list (keys a, Shift+A, Ctrl+Alt+0; plan E41d). */
   listRequest: { action: ListRequest; nonce: number } | null
@@ -281,6 +284,11 @@ export type ListRequest =
   | 'calendarToday'
   | 'calendarNext'
   | 'calendarPrev'
+
+// Expose the view before sending it a command or asking about its draft.
+function dismissSidebar(state: AppState): void {
+  if (state.sidebarCompact && state.sidebarOpen) state.toggleSidebar()
+}
 
 function readSidebarOpen(): boolean {
   try {
@@ -481,6 +489,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   focusTaskRow: (id) => set({ revealTaskId: id }),
   clearReveal: () => set({ revealTaskId: null }),
   sidebarOpen: readSidebarOpen(),
+  sidebarCompact: false,
+  sidebarDropOpen: false,
+  // Crossing the breakpoint never writes a preference. Explicit toggles
+  // keep their usual persistence, including after a choice in the drawer.
+  setSidebarCompact: (compact) => {
+    if (compact !== get().sidebarCompact) set({ sidebarCompact: compact, sidebarOpen: !compact && readSidebarOpen() })
+  },
   toggleSidebar: () => {
     const open = !get().sidebarOpen
     try {
@@ -491,7 +506,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ sidebarOpen: open })
   },
   listRequest: null,
-  requestList: (action) => set({ listRequest: { action, nonce: ++listRequestCounter } }),
+  requestList: (action) => {
+    if (action !== 'addProject' && action !== 'openResources' && action !== 'openProfile') dismissSidebar(get())
+    set({ listRequest: { action, nonce: ++listRequestCounter } })
+  },
   projectMenuPoint: null,
   setProjectMenuPoint: (point) => set({ projectMenuPoint: point }),
   goPicker: null,
@@ -782,6 +800,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   refresh: loadSnapshot,
 
   setActiveView: (view, after) => {
+    dismissSidebar(get())
     // As the original (plan E69): Productivity opens over the current view.
     if (view.type === 'productivity') {
       set({ productivityOpen: true })
@@ -808,12 +827,16 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   goBack: () => {
     const step = viewHistoryBack(get().viewHistory, get().activeView)
-    if (step) leaveDrafts(() => set({ viewHistory: step.history, ...leaveView(step.view) }))
+    if (!step) return
+    dismissSidebar(get())
+    leaveDrafts(() => set({ viewHistory: step.history, ...leaveView(step.view) }))
   },
 
   goForward: () => {
     const step = viewHistoryForward(get().viewHistory, get().activeView)
-    if (step) leaveDrafts(() => set({ viewHistory: step.history, ...leaveView(step.view) }))
+    if (!step) return
+    dismissSidebar(get())
+    leaveDrafts(() => set({ viewHistory: step.history, ...leaveView(step.view) }))
   },
 
   openTask: (id, options) =>

@@ -71,6 +71,8 @@ interface WindowState {
   maximized?: boolean
 }
 
+// Both regular window types support the compact navigation layout.
+const MIN_WINDOW_SIZE = { minWidth: 600, minHeight: 480 }
 const DEFAULT_WINDOW_STATE: WindowState = {
   width: 1240,
   height: 820
@@ -106,8 +108,8 @@ function readWindowState(): WindowState {
   try {
     const parsed = JSON.parse(raw) as Partial<WindowState>
     return {
-      width: Math.max(900, Number(parsed.width) || DEFAULT_WINDOW_STATE.width),
-      height: Math.max(600, Number(parsed.height) || DEFAULT_WINDOW_STATE.height),
+      width: Math.max(MIN_WINDOW_SIZE.minWidth, Number(parsed.width) || DEFAULT_WINDOW_STATE.width),
+      height: Math.max(MIN_WINDOW_SIZE.minHeight, Number(parsed.height) || DEFAULT_WINDOW_STATE.height),
       x: typeof parsed.x === 'number' ? parsed.x : undefined,
       y: typeof parsed.y === 'number' ? parsed.y : undefined,
       maximized: Boolean(parsed.maximized)
@@ -162,8 +164,7 @@ function createMainWindow(): BrowserWindow {
     height: state.height,
     x: state.x,
     y: state.y,
-    minWidth: 900,
-    minHeight: 600,
+    ...MIN_WINDOW_SIZE,
     show: false,
     backgroundColor: '#fafafa',
     // The menu bar shows on Linux and Windows, as the original's (plan E51a).
@@ -276,8 +277,7 @@ function openExtraWindow(target: string): void {
   const window = new BrowserWindow({
     width: 980,
     height: 760,
-    minWidth: 600,
-    minHeight: 480,
+    ...MIN_WINDOW_SIZE,
     show: false,
     backgroundColor: '#fafafa',
     autoHideMenuBar: false,

@@ -286,7 +286,9 @@ export function TaskRow({
               {showProject && project ? (
                 // On the right, "Projeto / Seção #", as the original (plan E81).
                 <span className={styles.project}>
-                  {section ? `${project.name} / ${section.name}` : project.name}
+                  <span className={styles.projectName}>
+                    {section ? `${project.name} / ${section.name}` : project.name}
+                  </span>
                   <Hash size={11} aria-hidden style={{ color: colorVar(project.color) }} />
                 </span>
               ) : null}

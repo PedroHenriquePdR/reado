@@ -3,7 +3,7 @@ import { drawBadge } from './lib/badgeImage'
 import { setUiLanguage } from './lib/locale'
 import { resolveDeepLinkTarget } from './lib/deepLinkTarget'
 import { parseDeepLink } from '@shared/deeplink'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { CheckCircle2, PanelLeft, RefreshCw } from 'lucide-react'
 import { ArchiveView } from './components/ArchiveView'
 import { KeyboardShortcutsDialog } from './components/KeyboardShortcutsDialog'
@@ -56,6 +56,30 @@ export default function App(): React.JSX.Element {
   const quickAddOpen = useAppStore((state) => state.quickAddOpen)
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
   const toggleSidebar = useAppStore((state) => state.toggleSidebar)
+  const compact = useAppStore((state) => state.sidebarCompact)
+  const overlay = compact && sidebarOpen
+  const opener = useRef<HTMLButtonElement>(null)
+  const previousOverlay = useRef(false)
+  useLayoutEffect(() => {
+    const width = window.matchMedia('(max-width: 750px)')
+    const sync = (): void => useAppStore.getState().setSidebarCompact(width.matches)
+    sync()
+    width.addEventListener('change', sync)
+    return () => width.removeEventListener('change', sync)
+  }, [])
+  useEffect(() => {
+    const restore = previousOverlay.current && !overlay
+    previousOverlay.current = overlay
+    if (!restore) return
+    // The browser blurs the newly hidden button at the next layout. Let a
+    // pending F6 or a draft confirmation take focus first.
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement === document.body || document.activeElement?.closest('aside[hidden]')) {
+        opener.current?.focus()
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [overlay])
   const searchOpen = useAppStore((state) => state.searchOpen)
   const preferencesOpen = useAppStore((state) => state.preferencesOpen)
   const shortcutsHelpOpen = useAppStore((state) => state.shortcutsHelpOpen)
@@ -233,9 +257,11 @@ export default function App(): React.JSX.Element {
     // stays in the previous language (plan E27c2).
     <div className={styles.shell} key={t.language}>
       <Sidebar />
-      <main className={styles.main} data-region="view">
-        {!sidebarOpen ? (
+      {overlay ? <div className={styles.sidebarBackdrop} aria-hidden="true" onClick={toggleSidebar} /> : null}
+      <main className={styles.main} data-region="view" inert={overlay}>
+        {!sidebarOpen || compact ? (
           <button
+            ref={opener}
             type="button"
             className={styles.openSidebar}
             onClick={toggleSidebar}

@@ -1,0 +1,20 @@
+.icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+.icon::after {
+  position: absolute;
+  top: 14px;
+  transform: translateY(-50%);
+  content: attr(data-calendar-day);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: normal;
+  line-height: 11px;
+}
