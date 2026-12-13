@@ -44,6 +44,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.26.0 | Calendário e horários | ✅ Mesclada em 12/12/2026, publicada em 13/12/2026 |
 | v0.27.0 | Hora flutuante | ✅ Publicada em 13/12/2026 |
 | v0.28.0 | Navegação e organização | ✅ Publicada em 13/12/2026 |
+| v0.29.0 | Importação e dados | 🚧 Em preparação |
 
 ## M1 — Fundação ✅
 
@@ -386,6 +387,14 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.29.0 — Importação e dados 🚧
+
+Publicação autorizada. As migrações 24 e 25 preservam as origens de importação, as subtarefas recolhidas e a fila local de anexos.
+
+- [x] Comentários de projeto, layouts e estado das subtarefas (E116)
+- [x] Ciclo de vida dos anexos de comentários (E117)
+- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.28.0 — Navegação e organização ✅
 

@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.29.0] — 2026-12-13
+
 ### Anexos de comentários e restauração do backup (E117)
 
 - Ao retirar um anexo ou excluir um comentário, o ReaDo guarda o arquivo no perfil por pelo menos 30 dias. O prazo aumenta enquanto houver outro comentário usando o arquivo ou uma ação de desfazer ou refazer que precise dele. A recuperação no app depende do histórico disponível.
