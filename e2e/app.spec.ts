@@ -1362,7 +1362,7 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Control+Shift+P')
       const palette = page.getByRole('dialog', { name: 'Paleta de comandos' })
       await expect(palette.getByText('Tarefa: Teclado B')).toBeVisible()
-      await palette.getByRole('button', { name: 'Concluir a tarefa' }).click()
+      await palette.getByRole('option', { name: 'Concluir a tarefa' }).click()
       await expect(page.getByText('Teclado B', { exact: true })).toBeHidden()
     } finally {
       await closeApp(handle)
@@ -2770,7 +2770,7 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       await page.keyboard.press('Control+k')
       const search = page.getByRole('dialog', { name: 'Buscar' })
-      await search.getByRole('textbox', { name: 'Buscar tarefas, projetos e etiquetas' }).fill('cardapio')
+      await search.getByRole('combobox', { name: 'Buscar tarefas, projetos e etiquetas' }).fill('cardapio')
       await expect(search.getByText('Reunião de equipe E2E')).toBeVisible()
       await expect(search.getByText(/combinar o cardápio/)).toBeVisible()
     } finally {
@@ -3519,7 +3519,7 @@ test.describe('ReaDo empacotado', () => {
       // A command from the same menu.
       await page.keyboard.press('Control+k')
       const find = page.getByRole('dialog', { name: 'Buscar' })
-      const input = find.getByRole('textbox', { name: 'Buscar tarefas, projetos e etiquetas' })
+      const input = find.getByRole('combobox', { name: 'Buscar tarefas, projetos e etiquetas' })
       await input.fill('ir para em breve')
       await expect(find.getByText('Comandos')).toBeVisible()
       await page.keyboard.press('Enter')
@@ -3528,15 +3528,15 @@ test.describe('ReaDo empacotado', () => {
       // The filter syntax.
       await page.keyboard.press('Control+k')
       await input.fill('#ObraQF & p1')
-      await expect(find.getByRole('button', { name: /Urgente E2E/ })).toBeVisible()
-      await expect(find.getByRole('button', { name: /Calma E2E/ })).toHaveCount(0)
-      await expect(find.getByRole('button', { name: 'Salvar como filtro' })).toBeVisible()
+      await expect(find.getByRole('option', { name: /Urgente E2E/ })).toBeVisible()
+      await expect(find.getByRole('option', { name: /Calma E2E/ })).toHaveCount(0)
+      await expect(find.getByRole('option', { name: 'Salvar como filtro' })).toBeVisible()
 
       // Completed tasks: only through "Buscar nas concluídas".
       await input.fill('velha')
-      await expect(find.getByRole('button', { name: /Velha E2E/ })).toHaveCount(0)
-      await find.getByRole('button', { name: 'Buscar nas concluídas' }).click()
-      await expect(find.getByRole('button', { name: /Velha E2E/ })).toBeVisible()
+      await expect(find.getByRole('option', { name: /Velha E2E/ })).toHaveCount(0)
+      await find.getByRole('option', { name: 'Buscar nas concluídas' }).click()
+      await expect(find.getByRole('option', { name: /Velha E2E/ })).toBeVisible()
     } finally {
       await closeApp(handle)
     }
@@ -4189,7 +4189,7 @@ test.describe('ReaDo empacotado', () => {
 
       open('reado://search?query=Link%20E2E')
       const search = page.getByRole('dialog', { name: 'Buscar' })
-      await expect(search.getByRole('textbox', { name: 'Buscar tarefas, projetos e etiquetas' })).toHaveValue('Link E2E')
+      await expect(search.getByRole('combobox', { name: 'Buscar tarefas, projetos e etiquetas' })).toHaveValue('Link E2E')
       await page.keyboard.press('Escape')
       await expect(search).toBeHidden()
 
@@ -5434,10 +5434,12 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Buscar/ }).click()
       const dialog = page.getByRole('dialog', { name: 'Buscar' })
       await page.keyboard.type('trabalhoE80')
-      const row = dialog.getByRole('button', { name: /Planilha de horas/ })
+      const row = dialog.getByRole('option', { name: /Planilha de horas/ })
       await expect(row).toContainText('/ Trabalho E80')
       await expect(row.locator('strong')).toHaveText('trabalhoE80')
-      await dialog.getByRole('button', { name: 'Fechar a busca' }).click()
+      await dialog.getByRole('button', { name: 'Limpar a busca' }).click()
+      await expect(dialog.getByRole('combobox')).toHaveValue('')
+      await page.keyboard.press('Escape')
       await expect(dialog).toBeHidden()
 
       // Reports (E80): a completed task's chip starts with a check, as the original.
@@ -5633,7 +5635,8 @@ test.describe('ReaDo empacotado', () => {
       const checkBox = await row.getByRole('button', { name: 'Concluir tarefa' }).boundingBox()
       const titleBox = await row.getByText('Conferir E81', { exact: true }).boundingBox()
       const projectBox = await row.getByText('Trabalho E81 / Começar').boundingBox()
-      expect(Math.round((titleBox?.x ?? 0) - ((checkBox?.x ?? 0) - 3))).toBe(30)
+      expect(checkBox?.width).toBe(24)
+      expect(Math.round((titleBox?.x ?? 0) - (checkBox?.x ?? 0))).toBe(30)
       expect(Math.round((rowBox?.x ?? 0) + (rowBox?.width ?? 0) - ((projectBox?.x ?? 0) + (projectBox?.width ?? 0)))).toBeLessThanOrEqual(24)
     } finally {
       await closeApp(handle)

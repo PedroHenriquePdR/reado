@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   Activity,
   AlarmClock,
@@ -15,6 +15,7 @@ import {
   PanelLeft,
   RefreshCw,
   Settings,
+  X,
   TrendingUp
 } from 'lucide-react'
 import { localTimeZone, timeZoneLabel, timeZoneOffset } from '@shared/date'
@@ -138,6 +139,8 @@ function SystemTimeZone(): React.JSX.Element {
   )
 }
 
+const SINGLE_PANE = '(max-width: 660px)'
+
 export function PreferencesDialog(): React.JSX.Element | null {
   const open = useAppStore((state) => state.preferencesOpen)
   const settings = useAppStore((state) => state.settings)
@@ -167,6 +170,46 @@ export function PreferencesDialog(): React.JSX.Element | null {
     PREFERENCES_SECTIONS.some((item) => item.id === initialSection) ? (initialSection as PreferencesSection) : 'general'
   )
   const [query, setQuery] = useState('')
+  const [compact, setCompact] = useState(() => window.matchMedia(SINGLE_PANE).matches)
+  const [showingSections, setShowingSections] = useState(false)
+  const sectionsRef = useRef<HTMLElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const closeSectionsRef = useRef<HTMLButtonElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const returning = useRef(false)
+
+  useLayoutEffect(() => {
+    const media = window.matchMedia(SINGLE_PANE)
+    const resize = (): void => {
+      // A section already chosen stays visible. Keep the search open
+      // only when the user is typing in it during the resize.
+      const focused = document.activeElement
+      if (media.matches) {
+        returning.current = !!sectionsRef.current?.contains(focused)
+        setShowingSections(returning.current && focused instanceof HTMLInputElement)
+      } else {
+        setShowingSections(false)
+        if (focused === toggleRef.current) closeRef.current?.focus()
+        if (focused === closeSectionsRef.current) {
+          const nav = sectionsRef.current
+          const target = nav?.querySelector<HTMLElement>('[aria-current]') ?? nav?.querySelector('input')
+          target?.focus()
+        }
+      }
+      setCompact(media.matches)
+    }
+    media.addEventListener('change', resize)
+    return () => media.removeEventListener('change', resize)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (compact && showingSections) {
+      if (!sectionsRef.current?.contains(document.activeElement)) sectionsRef.current?.focus()
+    } else if (compact && returning.current) {
+      toggleRef.current?.focus()
+    }
+    returning.current = showingSections
+  }, [compact, showingSections])
   const visibleSections = PREFERENCES_SECTIONS.filter((item) => {
     const needle = query.trim().toLowerCase()
     if (!needle) return true
@@ -364,13 +407,36 @@ export function PreferencesDialog(): React.JSX.Element | null {
       <Dialog
         open={open}
         onClose={closePreferences}
+        onEscape={() => {
+          // Resize notifications can arrive a frame after the new viewport.
+          if (showingSections && window.matchMedia(SINGLE_PANE).matches) setShowingSections(false)
+          else closePreferences()
+        }}
         label={t('preferencesDialog.title')}
         overlayClassName={styles.overlay}
         className={styles.dialog}
       >
         <div className={styles.layout}>
-          <nav className={styles.nav} aria-label={t('preferences.sections')}>
-            <h2 className={styles.title}>{t('preferencesDialog.title')}</h2>
+          <nav
+            ref={sectionsRef}
+            tabIndex={-1}
+            className={styles.nav}
+            aria-label={t('preferences.sections')}
+            hidden={compact && !showingSections}
+          >
+            <div className={styles.titleRow}>
+              <h2 className={styles.title}>{t('preferencesDialog.title')}</h2>
+              {compact ? (
+                <button
+                  ref={closeSectionsRef}
+                  className={styles.close}
+                  onClick={() => setShowingSections(false)}
+                  aria-label={t('sidebar.close')}
+                >
+                  <PanelLeft size={18} aria-hidden />
+                </button>
+              ) : null}
+            </div>
             <div className={styles.searchBox}>
               <Search size={15} aria-hidden />
               <input
@@ -381,27 +447,43 @@ export function PreferencesDialog(): React.JSX.Element | null {
                 aria-label={t('preferences.search')}
               />
             </div>
-            {visibleSections.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={styles.navItem}
-                aria-current={item.id === section ? 'page' : undefined}
-                onClick={() => setSection(item.id)}
-              >
-                {item.icon}
-                {t(`preferences.sectionNames.${item.id}` as never)}
-              </button>
-            ))}
+            <div className={styles.navItems}>
+              {visibleSections.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={styles.navItem}
+                  aria-current={item.id === section ? 'page' : undefined}
+                  onClick={(event) => {
+                    event.currentTarget.scrollIntoView({ block: 'nearest' })
+                    setSection(item.id)
+                    if (compact) setShowingSections(false)
+                  }}
+                >
+                  {item.icon}
+                  <span>{t(`preferences.sectionNames.${item.id}` as never)}</span>
+                </button>
+              ))}
+            </div>
           </nav>
-          <div className={styles.pane}>
+          <div className={styles.pane} hidden={compact && showingSections}>
             <div className={styles.header}>
+              {compact ? (
+                <button
+                  ref={toggleRef}
+                  className={styles.close}
+                  onClick={() => setShowingSections(true)}
+                  aria-label={t('sidebar.open')}
+                >
+                  <PanelLeft size={18} aria-hidden />
+                </button>
+              ) : null}
               <h3 className={styles.paneTitle}>{t(`preferences.sectionNames.${section}` as never)}</h3>
-              <button className={styles.close} onClick={closePreferences} aria-label={t('common.close')}>
-                ×
+              <button ref={closeRef} className={styles.close} onClick={closePreferences} aria-label={t('common.close')}>
+                <X size={20} aria-hidden />
               </button>
             </div>
-            <div className={styles.paneBody} data-preferences-section={section}>
+            <div key={section} className={styles.paneBody} data-preferences-section={section}>
               {section === 'general' ? (
                 <>
                   {/* The original's first general setting (plan E27c2). */}

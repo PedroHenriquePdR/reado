@@ -1,0 +1,52 @@
+.spacer,
+.checkbox {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--list-action);
+}
+
+/* The focus and click target is 24, the painted circle is 16. */
+.checkbox::before {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  content: '';
+}
+
+.checkbox[data-priority] {
+  color: var(--priority);
+}
+
+.checkbox[data-priority]::before {
+  border-width: 2px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.checkIcon {
+  grid-area: 1 / 1;
+  opacity: 0;
+}
+
+.checkbox:hover::before {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.checkbox:hover .checkIcon {
+  opacity: 0.7;
+}
+
+.checkbox.checked::before {
+  background: currentColor;
+}
+
+.checkbox.checked .checkIcon {
+  opacity: 1;
+  color: var(--bg-surface);
+}

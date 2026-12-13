@@ -413,6 +413,8 @@ export const ptBR = {
   },
   quickFind: {
     close: 'Fechar a busca',
+    clear: 'Limpar a busca',
+    instructions: '↑ ↓ {navigate} · Enter {run} · Esc {close}.',
     title: 'Buscar',
     input: 'Buscar tarefas, projetos e etiquetas',
     placeholder: 'Procurar ou digitar um comando…',

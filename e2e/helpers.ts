@@ -93,10 +93,12 @@ export async function launchApp(
     const inbox = page
       .getByRole('navigation', { name: MAIN_NAVIGATION[language] })
       .getByRole('button', { name: new RegExp(`^${INBOX_TITLE[language]}`) })
-    await expect(inbox).toBeVisible()
+    const showSidebar = page.getByRole('button', { name: language === 'pt-BR' ? 'Abrir a barra lateral' : 'Open the sidebar' })
+    await expect(inbox.or(showSidebar).first()).toBeVisible()
     // The app opens on Today (the original's start page, E50c); the suite
     // starts from the Inbox, as a person who clicks it.
     if (!keepStartPage) {
+      if (await showSidebar.isVisible()) await showSidebar.click()
       await inbox.click()
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
     }

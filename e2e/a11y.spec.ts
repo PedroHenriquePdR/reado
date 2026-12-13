@@ -109,7 +109,7 @@ test.describe('acessibilidade (axe)', () => {
 
         await page.keyboard.press('Control+k')
         const find = page.getByRole('dialog', { name: 'Buscar' })
-        await find.getByRole('textbox').fill('axe')
+        await find.getByRole('combobox').fill('axe')
         await expect(find.getByText('Tarefas', { exact: true })).toBeVisible()
         found['quick find'] = await seriousViolations(page)
         await page.keyboard.press('Escape')

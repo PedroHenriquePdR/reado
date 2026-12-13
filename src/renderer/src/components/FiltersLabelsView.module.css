@@ -175,10 +175,6 @@ html[data-theme='dark'] .row {
   padding: 3px;
 }
 
-.count {
-  color: var(--sidebar-count);
-}
-
 .title {
   margin-top: 7px;
 }

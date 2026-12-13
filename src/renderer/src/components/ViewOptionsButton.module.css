@@ -1,13 +1,14 @@
 /* "Mostrar", the view options of the original (plan E44). */
 .trigger {
   display: flex;
-  height: 30px;
+  height: 32px;
   align-items: center;
   gap: 6px;
   padding: 0 8px;
-  border-radius: 5px;
+  border-radius: 6px;
   color: var(--text-muted);
   font-size: 13px;
+  line-height: 32px;
   font-weight: 600;
 }
 
@@ -228,9 +229,20 @@
 }
 
 /* Measured on the original (plan E88): 32 high, a 24 icon 6 before the text. */
-.trigger {
-  height: 32px;
-  padding: 0 6px;
+@media (max-width: 750px) {
+  .trigger {
+    width: 49px;
+    justify-content: center;
+  }
+
+  .trigger > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .trigger > svg:first-child {

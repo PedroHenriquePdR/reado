@@ -123,16 +123,22 @@ export function runGlobalCommand(id: CommandId): boolean {
 export function focusSidebarOrView(): void {
   const sidebar = document.querySelector<HTMLElement>('[data-region="sidebar"]')
   const view = document.querySelector<HTMLElement>('[data-region="view"]')
-  if (!sidebar || !view) {
-    view?.querySelector<HTMLElement>('[data-row-focus][tabindex="0"], button, [tabindex="0"]')?.focus()
-    return
+  if (!sidebar || !view) return
+  const state = useAppStore.getState()
+  const toView = sidebar.contains(document.activeElement)
+  const target = toView ? view : sidebar
+  function focus(): void {
+    if (!target.isConnected || target.hidden || target.inert) return
+    const preferred = toView
+      ? target.querySelector<HTMLElement>('[data-row-focus][tabindex="0"], [data-task-focus]')
+      : target.querySelector<HTMLElement>('[aria-current="page"]')
+    const fallback = target.querySelector<HTMLElement>('button:not([disabled]), [href], [tabindex="0"]')
+    ;(preferred ?? fallback)?.focus()
   }
-  const inSidebar = sidebar.contains(document.activeElement)
-  const target = inSidebar ? view : sidebar
-  const preferred = inSidebar
-    ? target.querySelector<HTMLElement>('[data-row-focus][tabindex="0"], [data-task-focus]')
-    : target.querySelector<HTMLElement>('[aria-current="page"]')
-  ;(preferred ?? target.querySelector<HTMLElement>('button, [href], [tabindex="0"]'))?.focus()
+  if (!state.sidebarOpen || (toView && state.sidebarCompact)) {
+    state.toggleSidebar()
+    requestAnimationFrame(focus)
+  } else focus()
 }
 
 /** The deep link path of a view, for "Abrir em nova janela" (plan E70). */

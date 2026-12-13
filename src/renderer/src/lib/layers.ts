@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
  * single-key shortcuts wait while a modal or popover is open (E31c).
  */
 
-export type LayerKind = 'modal' | 'popover' | 'panel' | 'drag'
+export type LayerKind = 'modal' | 'popover' | 'panel' | 'drawer' | 'drag'
 
 interface Layer {
   id: number
@@ -38,7 +38,9 @@ export class LayerStack {
   /** False passes Escape on to the document (including dnd-kit's active sensor). */
   escape(): boolean {
     const top = this.layers.at(-1)
-    if (!top || top.kind === 'drag') return false
+    // The compact sidebar passes Escape to its own inputs. Keep the
+    // selection or draft underneath in its original stack position.
+    if (!top || top.kind === 'drag' || top.kind === 'drawer') return false
     top.onEscape?.()
     return true
   }
@@ -49,7 +51,7 @@ export class LayerStack {
     // layer covers it. Global commands never opt into this exception.
     for (let index = this.layers.length - 1; index >= 0; index -= 1) {
       const { kind } = this.layers[index]
-      if (kind !== 'panel') return !(inActiveModal && kind === 'modal')
+      if (kind !== 'panel' && kind !== 'drawer') return !(inActiveModal && kind === 'modal')
     }
     return false
   }

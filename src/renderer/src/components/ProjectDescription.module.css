@@ -4,12 +4,13 @@
 .field {
   display: block;
   width: 100%;
-  max-width: 720px;
-  margin: 2px 0 6px -4px;
-  padding: 3px 4px;
+  max-width: 100%;
+  margin-left: -4px;
+  padding: 0 4px;
   border-radius: 5px;
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 21px;
+  overflow-wrap: anywhere;
   text-align: left;
   white-space: pre-wrap;
 }
@@ -28,6 +29,7 @@
 }
 
 .field {
+  padding-block: 3px;
   border: 1px solid var(--border);
   outline: none;
   resize: vertical;

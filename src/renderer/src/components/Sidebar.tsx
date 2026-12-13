@@ -20,7 +20,6 @@ import { CSS } from '@dnd-kit/utilities'
 import {
   Activity,
   Archive,
-  CalendarDays,
   CalendarRange,
   ChevronDown,
   ChevronRight,
@@ -64,11 +63,14 @@ import { useResolvedTheme } from '../lib/hooks'
 import { computeCounts } from '../lib/selectors'
 import { projectDrop, withoutDescendants } from '../lib/taskTree'
 import { quickAddDefaults } from '../lib/viewDefaults'
+import { useFocusTrap } from '../lib/useFocusTrap'
+import { useLayer } from '../lib/layers'
 import { useAppStore } from '../store/appStore'
 import { FilterDialog } from './FilterDialog'
 import { InlineNameForm } from './InlineNameForm'
 import { TemplateDialog } from './TemplateDialog'
 import { Menu } from './Menu'
+import { TodayIcon } from './TodayIcon'
 import { formatDateKey } from '@shared/date'
 import styles from './Sidebar.module.css'
 
@@ -395,6 +397,12 @@ export function Sidebar(): React.JSX.Element {
   const [labelsOpen, setLabelsOpen] = useState(true)
   const [addingProject, setAddingProject] = useState(false)
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
+  const compact = useAppStore((state) => state.sidebarCompact)
+  const dropOpen = useAppStore((state) => state.sidebarDropOpen)
+  const container = useRef<HTMLElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  useLayer(compact && sidebarOpen, 'drawer')
+  useFocusTrap(compact && sidebarOpen, container, closeButton)
   // The sidebar preferences (plan E50d): fixed views hidden, counts off.
   const sidebarHidden = useAppStore((state) => state.settings.sidebarHidden)
   const sidebarCounts = useAppStore((state) => state.settings.sidebarCounts)
@@ -575,12 +583,19 @@ export function Sidebar(): React.JSX.Element {
   }
 
   return (
-    <aside className={styles.sidebar} data-region="sidebar" hidden={!sidebarOpen}>
+    <aside
+      ref={container}
+      className={styles.sidebar}
+      data-region="sidebar"
+      data-compact={compact || dropOpen || undefined}
+      hidden={!sidebarOpen && !dropOpen}
+    >
       {/* As the original's profile button (plan E66): the name the user chose
           and a menu; only "recolher" stays beside it. */}
       <div className={styles.brand}>
         <SidebarProfileMenu />
         <button
+          ref={closeButton}
           className={styles.iconButton}
           title={t('sidebar.toggleTitle')}
           aria-label={t('sidebar.close')}
@@ -602,256 +617,257 @@ export function Sidebar(): React.JSX.Element {
         <kbd>Q</kbd>
       </button>
 
-      <nav className={styles.nav} aria-label={t('sidebar.mainNav')}>
-        {/* As the original: Buscar opens the search (plan E52). */}
-        <NavItem icon={<Search size={16} />} label={t('sidebar.search')} active={false} onClick={() => openSearch()} />
-        {!sidebarHidden.includes('inbox') ? (
-          <NavItem
-            icon={<Inbox size={16} />}
-            label={t('sidebar.inbox')}
-            dropTarget="inbox"
-            count={sidebarCounts ? counts.inbox : undefined}
-            active={isView(activeView, 'inbox')}
-            onClick={() => setActiveView({ type: 'inbox' })}
-          />
-        ) : null}
-        {!sidebarHidden.includes('today') ? (
-          <NavItem
-            icon={<CalendarDays size={16} />}
-            label={t('sidebar.today')}
-            dropTarget="today"
-            count={sidebarCounts ? counts.today : undefined}
-            active={isView(activeView, 'today')}
-            onClick={() => setActiveView({ type: 'today' })}
-          />
-        ) : null}
-        {!sidebarHidden.includes('upcoming') ? (
-          <NavItem
-            icon={<CalendarRange size={16} />}
-            label={t('sidebar.upcoming')}
-            count={sidebarCounts ? counts.upcoming : undefined}
-            active={isView(activeView, 'upcoming')}
-            onClick={() => setActiveView({ type: 'upcoming' })}
-          />
-        ) : null}
-        {!sidebarHidden.includes('filtersLabels') ? (
-          <NavItem
-            icon={<LayoutGrid size={16} />}
-            label={t('sidebar.filtersLabels')}
-            active={isView(activeView, 'filtersLabels')}
-            onClick={() => setActiveView({ type: 'filtersLabels' })}
-          />
-        ) : null}
-        {!sidebarHidden.includes('reports') ? (
-          <NavItem
-            icon={<Activity size={16} />}
-            label={t('sidebar.reports')}
-            active={activeView.type === 'activity' && !activeView.projectId}
-            onClick={() => setActiveView({ type: 'activity' })}
-          />
-        ) : null}
-      </nav>
+      <div className={styles.scroll}>
+        <nav className={styles.nav} aria-label={t('sidebar.mainNav')}>
+          {/* As the original: Buscar opens the search (plan E52). */}
+          <NavItem icon={<Search size={16} />} label={t('sidebar.search')} active={false} onClick={() => openSearch()} />
+          {!sidebarHidden.includes('inbox') ? (
+            <NavItem
+              icon={<Inbox size={16} />}
+              label={t('sidebar.inbox')}
+              dropTarget="inbox"
+              count={sidebarCounts ? counts.inbox : undefined}
+              active={isView(activeView, 'inbox')}
+              onClick={() => setActiveView({ type: 'inbox' })}
+            />
+          ) : null}
+          {!sidebarHidden.includes('today') ? (
+            <NavItem
+              icon={<TodayIcon now={now} />}
+              label={t('sidebar.today')}
+              dropTarget="today"
+              count={sidebarCounts ? counts.today : undefined}
+              active={isView(activeView, 'today')}
+              onClick={() => setActiveView({ type: 'today' })}
+            />
+          ) : null}
+          {!sidebarHidden.includes('upcoming') ? (
+            <NavItem
+              icon={<CalendarRange size={16} />}
+              label={t('sidebar.upcoming')}
+              count={sidebarCounts ? counts.upcoming : undefined}
+              active={isView(activeView, 'upcoming')}
+              onClick={() => setActiveView({ type: 'upcoming' })}
+            />
+          ) : null}
+          {!sidebarHidden.includes('filtersLabels') ? (
+            <NavItem
+              icon={<LayoutGrid size={16} />}
+              label={t('sidebar.filtersLabels')}
+              active={isView(activeView, 'filtersLabels')}
+              onClick={() => setActiveView({ type: 'filtersLabels' })}
+            />
+          ) : null}
+          {!sidebarHidden.includes('reports') ? (
+            <NavItem
+              icon={<Activity size={16} />}
+              label={t('sidebar.reports')}
+              active={activeView.type === 'activity' && !activeView.projectId}
+              onClick={() => setActiveView({ type: 'activity' })}
+            />
+          ) : null}
+        </nav>
 
-      {favorites.length > 0 ? (
-        <div className={styles.section}>
-          <div className={styles.sectionHeaderStatic}>
-            <Star size={13} fill="currentColor" />
-            <span>{t('sidebar.favorites')}</span>
+        {favorites.length > 0 ? (
+          <div className={styles.section}>
+            <div className={styles.sectionHeaderStatic}>
+              <Star size={13} fill="currentColor" />
+              <span>{t('sidebar.favorites')}</span>
+            </div>
+            <div className={styles.sectionList}>
+              {favorites.map((item) => (
+                <button
+                  key={item.key}
+                  className={`${styles.projectItem} ${
+                    item.view.type === activeView.type &&
+                    'id' in item.view &&
+                    'id' in activeView &&
+                    item.view.id === activeView.id
+                      ? styles.projectItemActive
+                      : ''
+                  }`}
+                  onClick={() => setActiveView(item.view)}
+                >
+                  {item.icon}
+                  <span className={styles.navLabel}>{item.name}</span>
+                  {item.count > 0 ? <span className={styles.count}>{item.count}</span> : null}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className={styles.sectionList}>
-            {favorites.map((item) => (
-              <button
-                key={item.key}
-                className={`${styles.projectItem} ${
-                  item.view.type === activeView.type &&
-                  'id' in item.view &&
-                  'id' in activeView &&
-                  item.view.id === activeView.id
-                    ? styles.projectItemActive
-                    : ''
-                }`}
-                onClick={() => setActiveView(item.view)}
-              >
-                {item.icon}
-                <span className={styles.navLabel}>{item.name}</span>
-                {item.count > 0 ? <span className={styles.count}>{item.count}</span> : null}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      {/* Off by default, as the original (plan E79): filters and labels live in their view and in Favoritos. */}
-      {showFiltersLabels ? (
-      <div className={styles.section}>
-        <button
-          className={styles.sectionHeader}
-          onClick={() => setLabelsOpen((open) => !open)}
-          aria-expanded={labelsOpen}
-        >
-          {labelsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          <span>{t('sidebar.filtersAndLabels')}</span>
-        </button>
-        {labelsOpen ? (
-          <div className={styles.sectionList}>
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              accessibility={dndA11y}
-              onDragEnd={(event) => void handleFilterDragEnd(event)}
+        {/* Off by default, as the original (plan E79): filters and labels live in their view and in Favoritos. */}
+        {showFiltersLabels ? (
+          <div className={styles.section}>
+            <button
+              className={styles.sectionHeader}
+              onClick={() => setLabelsOpen((open) => !open)}
+              aria-expanded={labelsOpen}
             >
-              <SortableContext
-                items={filters.map((filter) => filter.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                {filters.map((filter) => (
-                  <SortableFilterRow
-                    key={filter.id}
-                    filter={filter}
-                    active={isView(activeView, 'filter', filter.id)}
-                    count={filterCounts.get(filter.id) ?? 0}
-                    onSelect={() => setActiveView({ type: 'filter', id: filter.id })}
-                  />
-                ))}
-              </SortableContext>
-            </DndContext>
-            <button className={styles.addRow} onClick={() => setAddingFilter(true)}>
-              <Plus size={14} />
-              <span>{t('sidebar.addFilter')}</span>
+              {labelsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              <span>{t('sidebar.filtersAndLabels')}</span>
             </button>
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              accessibility={dndA11y}
-              onDragEnd={(event) => void handleLabelDragEnd(event)}
-            >
-              <SortableContext
-                items={labels.map((label) => label.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                {labels.map((label) => (
-                  <SortableLabelRow
-                    key={label.id}
-                    label={label}
-                    active={isView(activeView, 'label', label.id)}
-                    count={counts.byLabel.get(label.id) ?? 0}
-                    onSelect={() => setActiveView({ type: 'label', id: label.id })}
+            {labelsOpen ? (
+              <div className={styles.sectionList}>
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  accessibility={dndA11y}
+                  onDragEnd={(event) => void handleFilterDragEnd(event)}
+                >
+                  <SortableContext
+                    items={filters.map((filter) => filter.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    {filters.map((filter) => (
+                      <SortableFilterRow
+                        key={filter.id}
+                        filter={filter}
+                        active={isView(activeView, 'filter', filter.id)}
+                        count={filterCounts.get(filter.id) ?? 0}
+                        onSelect={() => setActiveView({ type: 'filter', id: filter.id })}
+                      />
+                    ))}
+                  </SortableContext>
+                </DndContext>
+                <button className={styles.addRow} onClick={() => setAddingFilter(true)}>
+                  <Plus size={14} />
+                  <span>{t('sidebar.addFilter')}</span>
+                </button>
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  accessibility={dndA11y}
+                  onDragEnd={(event) => void handleLabelDragEnd(event)}
+                >
+                  <SortableContext
+                    items={labels.map((label) => label.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    {labels.map((label) => (
+                      <SortableLabelRow
+                        key={label.id}
+                        label={label}
+                        active={isView(activeView, 'label', label.id)}
+                        count={counts.byLabel.get(label.id) ?? 0}
+                        onSelect={() => setActiveView({ type: 'label', id: label.id })}
+                      />
+                    ))}
+                  </SortableContext>
+                </DndContext>
+                {addingLabel ? (
+                  <InlineNameForm
+                    placeholder={t('sidebar.labelName')}
+                    onSubmit={async (name) => {
+                      const label = await createLabel(name)
+                      return Boolean(label)
+                    }}
+                    onCancel={() => setAddingLabel(false)}
                   />
-                ))}
-              </SortableContext>
-            </DndContext>
-            {addingLabel ? (
-              <InlineNameForm
-                placeholder={t('sidebar.labelName')}
-                onSubmit={async (name) => {
-                  const label = await createLabel(name)
-                  return Boolean(label)
-                }}
-                onCancel={() => setAddingLabel(false)}
-              />
-            ) : (
-              <button className={styles.addRow} onClick={() => setAddingLabel(true)}>
-                <Plus size={14} />
-                <span>{t('sidebar.addLabel')}</span>
-              </button>
-            )}
+                ) : (
+                  <button className={styles.addRow} onClick={() => setAddingLabel(true)}>
+                    <Plus size={14} />
+                    <span>{t('sidebar.addLabel')}</span>
+                  </button>
+                )}
+              </div>
+            ) : null}
           </div>
         ) : null}
-      </div>
-      ) : null}
 
-      <div className={styles.section}>
-        <button
-          className={styles.sectionHeader}
-          onClick={() => setProjectsOpen((open) => !open)}
-          aria-expanded={projectsOpen}
-        >
-          {projectsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          <span>{t('sidebar.projects')}</span>
-        </button>
-        {/* Archived projects, out of the fixed views since plan E52. */}
-        <button
-          type="button"
-          className={styles.sectionAction}
-          onClick={() => setActiveView({ type: 'archive' })}
-          aria-label={t('sidebar.archivedProjects')}
-          title={t('sidebar.archivedProjects')}
-        >
-          <Archive size={14} aria-hidden />
-        </button>
-        {projectsOpen ? (
-          <div className={styles.sectionList}>
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              accessibility={dndA11y}
-              onDragStart={handleProjectDragStart}
-              onDragMove={handleProjectDragMove}
-              onDragCancel={() => setProjectDrag(null)}
-              onDragEnd={(event) => void handleProjectDragEnd(event)}
-            >
-              <SortableContext
-                items={visibleProjectRows.map((row) => row.node.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                {visibleProjectRows.map((row) => (
-                  <SortableProjectRow
-                    key={row.node.id}
-                    row={row}
-                    depth={
-                      projectDrag?.activeId === row.node.id && draggedDepth !== null
-                        ? draggedDepth
-                        : row.depth
-                    }
-                    active={isView(activeView, 'project', row.node.id)}
-                    count={counts.byProject.get(row.node.id) ?? 0}
-                    onSelect={() => setActiveView({ type: 'project', id: row.node.id })}
-                    onToggle={() => toggleProjectCollapsed(row.node.id)}
-                  />
-                ))}
-              </SortableContext>
-            </DndContext>
-            {addingProject ? (
-              <InlineNameForm
-                placeholder={t('sidebar.projectName')}
-                onSubmit={async (name) => {
-                  const project = await createProject({ name })
-                  return Boolean(project)
-                }}
-                onCancel={() => setAddingProject(false)}
-              />
-            ) : (
-              <button className={styles.addRow} onClick={() => setAddingProject(true)}>
-                <Plus size={14} />
-                <span>{t('sidebar.addProject')}</span>
-              </button>
-            )}
-          </div>
-        ) : null}
-      </div>
-
-      {templates.length > 0 ? (
         <div className={styles.section}>
-          <div className={styles.sectionHeaderStatic}>
-            <LayoutTemplate size={13} />
-            <span>{t('sidebar.templates')}</span>
-          </div>
-          <div className={styles.sectionList}>
-            {templates.map((template) => (
-              <button
-                key={template.id}
-                className={styles.projectItem}
-                onClick={() => setSelectedTemplate(template)}
+          <button
+            className={styles.sectionHeader}
+            onClick={() => setProjectsOpen((open) => !open)}
+            aria-expanded={projectsOpen}
+          >
+            {projectsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            <span>{t('sidebar.projects')}</span>
+          </button>
+          {/* Archived projects, out of the fixed views since plan E52. */}
+          <button
+            type="button"
+            className={styles.sectionAction}
+            onClick={() => setActiveView({ type: 'archive' })}
+            aria-label={t('sidebar.archivedProjects')}
+            title={t('sidebar.archivedProjects')}
+          >
+            <Archive size={14} aria-hidden />
+          </button>
+          {projectsOpen ? (
+            <div className={styles.sectionList}>
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                accessibility={dndA11y}
+                onDragStart={handleProjectDragStart}
+                onDragMove={handleProjectDragMove}
+                onDragCancel={() => setProjectDrag(null)}
+                onDragEnd={(event) => void handleProjectDragEnd(event)}
               >
-                <LayoutTemplate size={14} style={{ color: colorVar(template.color) }} />
-                <span className={styles.navLabel}>{template.name}</span>
-                <span className={styles.count}>{template.taskCount}</span>
-              </button>
-            ))}
-          </div>
+                <SortableContext
+                  items={visibleProjectRows.map((row) => row.node.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {visibleProjectRows.map((row) => (
+                    <SortableProjectRow
+                      key={row.node.id}
+                      row={row}
+                      depth={
+                        projectDrag?.activeId === row.node.id && draggedDepth !== null
+                          ? draggedDepth
+                          : row.depth
+                      }
+                      active={isView(activeView, 'project', row.node.id)}
+                      count={counts.byProject.get(row.node.id) ?? 0}
+                      onSelect={() => setActiveView({ type: 'project', id: row.node.id })}
+                      onToggle={() => toggleProjectCollapsed(row.node.id)}
+                    />
+                  ))}
+                </SortableContext>
+              </DndContext>
+              {addingProject ? (
+                <InlineNameForm
+                  placeholder={t('sidebar.projectName')}
+                  onSubmit={async (name) => {
+                    const project = await createProject({ name })
+                    return Boolean(project)
+                  }}
+                  onCancel={() => setAddingProject(false)}
+                />
+              ) : (
+                <button className={styles.addRow} onClick={() => setAddingProject(true)}>
+                  <Plus size={14} />
+                  <span>{t('sidebar.addProject')}</span>
+                </button>
+              )}
+            </div>
+          ) : null}
         </div>
-      ) : null}
 
+        {templates.length > 0 ? (
+          <div className={styles.section}>
+            <div className={styles.sectionHeaderStatic}>
+              <LayoutTemplate size={13} />
+              <span>{t('sidebar.templates')}</span>
+            </div>
+            <div className={styles.sectionList}>
+              {templates.map((template) => (
+                <button
+                  key={template.id}
+                  className={styles.projectItem}
+                  onClick={() => setSelectedTemplate(template)}
+                >
+                  <LayoutTemplate size={14} style={{ color: colorVar(template.color) }} />
+                  <span className={styles.navLabel}>{template.name}</span>
+                  <span className={styles.count}>{template.taskCount}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
       <div className={styles.footer}>
         <span className={styles.localBadge} title={t('sidebar.localBadgeTitle')}>
           {t('sidebar.localBadge')}

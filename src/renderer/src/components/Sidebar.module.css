@@ -1,4 +1,4 @@
-/* Hidden with the key m (plan E41d). */
+/* E118. Keep the two fixed ends visible when the project tree grows. */
 .sidebar[hidden] {
   display: none;
 }
@@ -8,551 +8,241 @@
   width: var(--sidebar-width);
   flex: none;
   flex-direction: column;
-  padding: 10px 10px 8px;
-  border-right: 1px solid var(--border);
-  background: var(--bg-sidebar);
   overflow: hidden;
+  background: var(--bg-sidebar);
+}
+
+.sidebar[data-compact] {
+  position: fixed;
+  z-index: 7;
+  inset: 0 auto 0 0;
 }
 
 .brand {
   display: flex;
-  height: 36px;
-  align-items: center;
-  gap: 8px;
-  padding: 0 6px 0 8px;
-}
-
-.logo {
-  display: flex;
-  width: 25px;
-  height: 25px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 7px;
-  background: var(--accent-solid);
-  color: var(--accent-contrast);
-  font-size: 14px;
-  font-weight: 700;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 35%, transparent);
-}
-
-.brandName {
-  flex: 1;
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.iconButton {
-  display: flex;
-  width: 28px;
-  height: 28px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 5px;
-  color: var(--text-muted);
-}
-
-.iconButton:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
-.addTaskButton {
-  display: flex;
-  height: 36px;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 2px 6px;
-  padding: 0 10px;
-  border-radius: 7px;
-  background: var(--accent-solid);
-  color: var(--accent-contrast);
-  font-size: 13px;
-  font-weight: 500;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 30%, transparent);
-  transition: background 120ms ease;
-}
-
-.addTaskButton:hover {
-  background: var(--accent-solid-hover);
-}
-
-.addTaskButton kbd {
-  height: 17px;
-  margin-left: auto;
-  border-color: transparent;
-  background: rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.nav {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.navItem {
-  display: flex;
-  width: 100%;
-  height: 33px;
-  align-items: center;
-  gap: 9px;
-  padding: 0 8px;
-  border-radius: 6px;
-  color: var(--text-soft);
-  text-align: left;
-}
-
-.navItem:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
-.navItemActive,
-.navItemActive:hover {
-  background: var(--bg-active);
-  color: var(--accent-text);
-  font-weight: 500;
-}
-
-.navItemActive .navIcon {
-  color: var(--accent-text);
-}
-
-.navIcon {
-  display: flex;
-  flex: none;
-  align-items: center;
-  color: var(--text-muted);
-}
-
-.navLabel {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.count {
-  flex: none;
-  color: var(--text-faint);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-.navItemActive .count {
-  color: var(--accent-text);
-}
-
-.section {
-  min-height: 0;
-  margin-top: 4px;
-}
-
-.sectionHeader {
-  display: flex;
-  width: 100%;
-  height: 30px;
-  align-items: center;
-  gap: 3px;
-  padding: 0 6px;
-  border-radius: 5px;
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 500;
-  text-align: left;
-}
-
-.sectionHeader:hover {
-  color: var(--text);
-}
-
-.sectionHeaderStatic {
-  display: flex;
-  height: 30px;
-  align-items: center;
-  gap: 5px;
-  padding: 0 6px;
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 500;
-}
-
-.sectionHeaderStatic svg {
-  color: var(--amber);
-}
-
-.sectionList {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  max-height: 260px;
-  overflow-y: auto;
-}
-
-.projectRow {
-  position: relative;
-  border-radius: 6px;
-}
-
-.projectItem {
-  display: flex;
-  width: 100%;
-  height: 31px;
-  align-items: center;
-  gap: 8px;
-  padding: 0 28px 0 10px;
-  border-radius: 6px;
-  color: var(--text-soft);
-  text-align: left;
-  font-size: 13px;
-}
-
-.projectDragHandle {
-  position: absolute;
-  top: 3px;
-  right: 4px;
-  display: flex;
-  width: 24px;
-  height: 25px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  color: var(--text-faint);
-  opacity: 0;
-  cursor: grab;
-  touch-action: none;
-}
-
-.projectRow:hover .projectDragHandle,
-.projectDragHandle:focus-visible {
-  opacity: 1;
-}
-
-.projectDragHandle:hover {
-  background: var(--bg-hover);
-  color: var(--text-muted);
-}
-
-.projectDragHandle:active {
-  cursor: grabbing;
-}
-
-.projectRow:hover .count {
-  opacity: 0;
-}
-
-.projectRow .count {
-  transition: opacity 90ms ease;
-}
-
-.projectItem:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
-.projectItemActive,
-.projectItemActive:hover {
-  background: var(--bg-active);
-  color: var(--accent-text);
-  font-weight: 500;
-}
-
-.projectItemActive .count {
-  color: var(--accent-text);
-}
-
-.addRow {
-  display: flex;
-  width: 100%;
-  height: 29px;
-  align-items: center;
-  gap: 7px;
-  padding: 0 9px;
-  border-radius: 5px;
-  color: var(--text-muted);
-  font-size: 12.5px;
-  text-align: left;
-}
-
-.addRow:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
-.footer {
-  display: flex;
+  flex: 0 0 58px;
   align-items: center;
   justify-content: space-between;
-  margin-top: auto;
-  padding: 9px 6px 2px;
-  border-top: 1px solid var(--border-subtle);
-  color: var(--text-faint);
-  font-size: 11px;
+  gap: 8px;
+  padding: 12px;
 }
 
-.localBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-muted);
-  font-size: 10.5px;
-}
-
+.profileButton,
+.iconButton,
+.addTaskButton,
 .helpButton {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: 4px;
-  color: var(--text-muted);
-  font-size: 10.5px;
-}
-
-.helpButton:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
-.helpButton kbd {
-  height: 16px;
-  min-width: 16px;
-  font-size: 9px;
-}
-
-/* Project tree (plan E16): indentation by depth and a slot for the
-   show/hide subprojects toggle. */
-.treeRow {
-  --depth: 0;
-}
-
-.treeRow .projectItem {
-  padding-left: calc(26px + var(--depth) * 16px);
-}
-
-.treeToggle {
-  position: absolute;
-  z-index: 1;
-  top: 6px;
-  left: calc(5px + var(--depth) * 16px);
-  display: flex;
-  width: 19px;
-  height: 19px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  color: var(--text-faint);
-}
-
-.treeToggle:hover,
-.treeToggle:focus-visible {
-  background: var(--bg-hover);
-  color: var(--text-soft);
-}
-
-/* Where a dragged task would be dropped (plan E41f). */
-.navItem[data-drop-over='true'],
-.projectItem[data-drop-over='true'] {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
-/* The project's "…" in the sidebar, as the original (plan E25c gap). */
-.projectMore {
-  position: absolute;
-  top: 3px;
-  right: 30px;
-  display: flex;
-  width: 24px;
-  height: 25px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  color: var(--text-faint);
-  opacity: 0;
-}
-
-.projectRow:hover .projectMore,
-.projectMore:focus-visible,
-.projectMore[aria-expanded='true'] {
-  opacity: 1;
-}
-
-.projectMore:hover {
-  background: var(--bg-hover);
-  color: var(--text-muted);
-}
-
-/* The count makes room for the "…" while the row is hovered. */
-.projectRow:hover .count {
-  visibility: hidden;
-}
-
-/* The archived projects button on the Projects header (plan E52). */
-.section:has(> .sectionAction) {
-  position: relative;
-}
-
-.sectionAction {
-  position: absolute;
-  top: 3px;
-  right: 8px;
-  display: flex;
-  width: 24px;
-  height: 24px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 5px;
-  color: var(--text-faint);
-}
-
-.sectionAction:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
-/* The top button, as the original's profile button (plan E66). */
-.profileMenu {
-  width: 293px;
-}
-
-.profileMenu > [role='menuitem']:first-child {
-  height: 45px;
-}
-
-.profileButton {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
   height: 32px;
-  padding: 0 6px 0 2px;
-  margin-right: auto;
+  align-items: center;
   border-radius: 6px;
-  color: var(--text);
+  color: var(--text-muted);
+  font-weight: 600;
+  line-height: 32px;
 }
 
 .profileButton:hover,
-.profileButton[aria-expanded='true'] {
+.profileButton[aria-expanded='true'],
+.iconButton:hover,
+.addTaskButton:hover,
+.helpButton:hover {
   background: var(--bg-hover);
 }
 
-.profileButton .brandName {
-  flex: 0 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/*
- * Plan E87: the sidebar as measured on the original (nav at 14px #202020,
- * the active one #a81f00 at 400, group titles 14/600 #666, counts 12px #aaa,
- * "Adicionar tarefa" as red 14/600 text with a red round plus, "Ajuda e
- * recursos" as a 14/600 row at the foot).
- */
-.brandName {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.navItem,
-.projectItem {
-  gap: 7px;
+.profileButton {
+  min-width: 0;
+  margin-left: -3px;
+  padding-left: 7px;
   color: var(--text);
+}
+
+.logo {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-solid);
+  color: var(--accent-contrast);
   font-size: 14px;
+  line-height: 1;
 }
 
-.navItemActive,
-.navItemActive:hover,
-.projectItemActive,
-.projectItemActive:hover {
-  color: var(--sidebar-active-text);
-  font-weight: 400;
+.brandName {
+  margin-left: 10px;
 }
 
-.count {
-  color: var(--sidebar-count);
-  font-size: 12px;
+.iconButton {
+  flex: 0 0 32px;
+  justify-content: center;
 }
 
-.sectionHeader {
-  font-size: 14px;
-  font-weight: 600;
+.iconButton > svg,
+.profileButton > svg,
+.helpButton > svg,
+.navIcon > svg,
+.projectItem > svg {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 3px;
+  stroke-width: 1.65;
+}
+
+.profileButton > svg {
+  padding: 5px;
 }
 
 .addTaskButton,
-.addTaskButton:hover {
-  height: 32px;
-  padding: 0 8px;
-  background: transparent;
-  color: var(--sidebar-add-task);
+.helpButton {
+  gap: 6px;
+  padding: 0 5px;
   font-size: 14px;
-  font-weight: 600;
 }
 
-.addTaskButton:hover {
-  background: var(--bg-hover);
+.addTaskButton {
+  position: relative;
+  flex: 0 0 34px;
+  margin: 8px 44px 8px 12px;
+  color: var(--sidebar-add-task);
 }
 
 .addTaskButton > svg {
   width: 24px;
   height: 24px;
   padding: 4px;
+  border: 2px solid var(--bg-sidebar);
   border-radius: 50%;
   background: var(--sidebar-add-task);
-  color: #ffffff;
+  color: var(--accent-contrast);
 }
 
 .addTaskButton kbd {
   display: none;
 }
 
-.footer {
-  border-top: 0;
+.scroll {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 16px;
+  overflow: hidden auto;
+  padding: 4px 4px 4px 12px;
+  border-top: 1px solid transparent;
+  scrollbar-gutter: stable;
 }
 
-.helpButton {
-  order: -1;
+.scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.scroll::-webkit-scrollbar-thumb {
+  border-width: 2px;
+}
+
+.scroll:not(:hover, :focus-within)::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+
+.nav,
+.section,
+.sectionList {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.navItem,
+.projectItem {
+  display: flex;
+  width: 100%;
+  height: 34px;
+  align-items: center;
+  padding: 5px 2px 5px 5px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+}
+
+.navItem:hover,
+.projectItem:hover,
+.addRow:hover,
+.sectionHeader:hover {
+  background: var(--bg-hover);
+}
+
+.navIcon {
+  display: flex;
+  flex: none;
+  color: var(--sidebar-icon);
+}
+
+.navItemActive,
+.navItemActive:hover,
+.projectItemActive,
+.projectItemActive:hover {
+  background: var(--bg-active);
+  color: var(--sidebar-active-text);
+}
+
+.navItemActive .navIcon {
+  color: inherit;
+}
+
+.navLabel,
+.brandName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navLabel {
+  min-width: 0;
   flex: 1;
-  height: 32px;
-  gap: 8px;
-  padding: 0 8px;
-  color: var(--text-muted);
+  padding: 3px 0 3px 5px;
+  line-height: 16px;
+  letter-spacing: -0.15px;
+}
+
+.count {
+  min-width: 24px;
+  flex: none;
+  color: var(--text-faint);
+  font-size: 12px;
+  line-height: 24px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.navItemActive .count,
+.projectItemActive .count {
+  color: var(--sidebar-count-active);
+}
+
+.section {
+  position: relative;
+}
+
+.sectionHeader,
+.sectionHeaderStatic {
+  display: flex;
+  width: 100%;
+  height: 36px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  border-radius: 6px;
+  color: var(--sidebar-heading);
   font-size: 14px;
   font-weight: 600;
+  letter-spacing: -0.15px;
+  line-height: 21px;
+  text-align: left;
 }
 
-.helpButton > svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* Plan E87: project names line up with the nav (x 41); the subproject arrow moves right. */
-.treeRow .projectItem {
-  padding-left: calc(8px + var(--depth) * 16px);
-}
-
-.treeToggle {
-  right: 56px;
-  left: auto;
-}
-
-.addTaskButton,
-.addTaskButton:hover {
-  gap: 7px;
-  padding: 0 4px;
-}
-
-/* The group title's arrow on the right, on hover, as the original's. */
 .sectionHeader > svg:first-child {
   order: 2;
   margin-left: auto;
@@ -564,12 +254,133 @@
   opacity: 1;
 }
 
-.projectItem > svg:first-child {
-  width: 16px;
-  height: 16px;
+.sectionHeaderStatic svg {
+  color: var(--orange);
 }
 
-.addTaskButton,
-.addTaskButton:hover {
-  box-shadow: none;
+.projectRow {
+  position: relative;
+  border-radius: 6px;
+}
+
+/* Nesting uses the project drag projection's increment. */
+.treeRow .projectItem {
+  padding-left: calc(5px + var(--depth, 0) * 16px);
+}
+
+.projectRow:has(.treeToggle) .navLabel {
+  margin-right: 56px;
+}
+
+.projectRow:is(:hover, :focus-within) .navLabel {
+  margin-right: 52px;
+}
+
+.projectRow:is(:hover, :focus-within):has(.treeToggle) .navLabel {
+  margin-right: 80px;
+}
+
+.projectRow:is(:hover, :focus-within) .count {
+  display: none;
+}
+
+.sectionAction,
+.projectDragHandle,
+.treeToggle,
+.projectMore {
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  right: 0;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--sidebar-icon);
+}
+
+.sectionAction {
+  top: 4px;
+  right: 24px;
+}
+
+.projectMore,
+.projectDragHandle {
+  opacity: 0;
+}
+
+.projectDragHandle {
+  right: 28px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.projectDragHandle:active {
+  cursor: grabbing;
+}
+
+.treeToggle {
+  right: 56px;
+}
+
+.projectRow:is(:hover, :focus-within) :is(.projectDragHandle, .projectMore),
+.projectMore[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.sectionAction:hover,
+.projectDragHandle:hover,
+.treeToggle:hover,
+.projectMore:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.addRow {
+  display: flex;
+  width: 100%;
+  height: 34px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 9px;
+  border-radius: 6px;
+  color: var(--sidebar-heading);
+  font-size: 14px;
+}
+
+.navItem[data-drop-over='true'],
+.projectItem[data-drop-over='true'] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.footer {
+  display: flex;
+  flex: 0 0 49px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1px 12px 0;
+}
+
+.localBadge {
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+}
+
+.helpButton {
+  order: -1;
+  flex: 1;
+  color: var(--sidebar-icon);
+}
+
+.profileMenu {
+  width: 293px;
+}
+
+.profileMenu > [role='menuitem']:first-child {
+  height: 45px;
 }
