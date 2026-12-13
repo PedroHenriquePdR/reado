@@ -7,9 +7,11 @@ import {
   Flag,
   FolderInput,
   Tag,
+  Target,
   Trash2,
   X
 } from 'lucide-react'
+import { LIMITS } from '@shared/limits'
 import type { BulkTaskAction } from '@shared/api'
 import { useClock } from '../lib/clock'
 import { useT } from '../lib/useT'
@@ -38,6 +40,9 @@ export function BulkActionBar({
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [moveOpen, setMoveOpen] = useState(false)
   const [labelsOpen, setLabelsOpen] = useState(false)
+  const [deadlineOpen, setDeadlineOpen] = useState(false)
+  const deadlineRef = useRef<HTMLButtonElement | null>(null)
+  const closeDeadline = useCallback(() => setDeadlineOpen(false), [])
   const [dateOpen, setDateOpen] = useState(false)
   const dateRef = useRef<HTMLButtonElement | null>(null)
   const closeDate = useCallback(() => setDateOpen(false), [])
@@ -49,8 +54,21 @@ export function BulkActionBar({
   const selected = new Set(selectedIds)
   const selectedTasks = tasks.filter((task) => selected.has(task.id))
   if (selectedIds.length === 0) return null
+  if (selectedIds.length > LIMITS.bulkIds) {
+    return (
+      <div className={styles.bar} role="toolbar" aria-label={t('bulk.actions')} data-bulk-bar="">
+        <span className={styles.count}>{t('bulk.selected', { count: selectedIds.length })}</span>
+        <span role="alert">{t('bulk.limit', { count: LIMITS.bulkIds.toLocaleString(t.language) })}</span>
+        <button className={styles.close} onClick={onExit} aria-label={t('bulk.exit')}>
+          <X size={15} />
+        </button>
+      </div>
+    )
+  }
 
   const allCompleted = selectedTasks.every((task) => task.isCompleted)
+  const firstDeadline = selectedTasks[0]?.deadline ?? null
+  const deadline = selectedTasks.every((task) => task.deadline === firstDeadline) ? firstDeadline : null
 
   const execute = async (input: BulkTaskAction): Promise<boolean> => {
     setBusy(true)
@@ -131,6 +149,17 @@ export function BulkActionBar({
           <CalendarDays size={15} />
           {t('reschedule.bulk')}
         </button>
+        <button
+          ref={deadlineRef}
+          className={styles.action}
+          onClick={() => setDeadlineOpen((open) => !open)}
+          disabled={busy}
+          aria-haspopup="dialog"
+          aria-expanded={deadlineOpen}
+        >
+          <Target size={15} />
+          {t('deadline.field')}
+        </button>
         <button className={styles.action} onClick={() => setMoveOpen(true)} disabled={busy}>
           <FolderInput size={15} />
           {t('bulk.move')}
@@ -169,6 +198,20 @@ export function BulkActionBar({
           // Only the day: each task keeps its own time (E12d).
           if (change.dueDate === undefined) return
           void execute({ action: 'schedule', ids: selectedIds, dueDate: change.dueDate })
+        }}
+      />
+      <DueDatePicker
+        open={deadlineOpen}
+        dayOnly
+        scheduleDays
+        onClose={closeDeadline}
+        anchorRef={deadlineRef}
+        due={{ dueDate: deadline, dueDatetime: null, dueString: null }}
+        now={now}
+        startOfWeek={startOfWeek}
+        timeFormat={timeFormat}
+        onApply={(change) => {
+          if (change.dueDate !== undefined) void execute({ action: 'deadline', ids: selectedIds, deadline: change.dueDate })
         }}
       />
       <BulkMoveDialog

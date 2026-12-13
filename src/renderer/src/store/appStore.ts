@@ -1023,6 +1023,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   bulkTasks: async (input) => {
     try {
       const result = await unwrap(window.rea.tasks.bulk(input))
+      if (input.action === 'deadline' && result.count === 0) return true
       set((state) => ({ tasks: mergeTaskChanges(state.tasks, result, sortTasks) }))
       // Recurring completions advance and log what "Concluídas" shows: those
       // still need the full reload, as in toggleTask.

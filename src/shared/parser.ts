@@ -1580,11 +1580,12 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
 
 export function parsePickerDue(
   text: string,
-  options: { now?: Date; baseDate?: string | null; prefs?: DatePrefs; dateOnly?: boolean }
+  options: { now?: Date; baseDate?: string | null; prefs?: DatePrefs; dateOnly?: boolean; deadline?: boolean }
 ): ParsedDue | null {
-  const parsed = parseDue(text, options)
+  const clearDeadline = options.deadline && /^no\s+deadline$/i.test(text.trim())
+  const parsed = parseDue(clearDeadline ? 'no date' : text, options)
   if (parsed.clear) return parsed
   if (!parsed.dueDate || parsed.rest || parsed.ambiguous) return null
-  if (options.dateOnly && (parsed.dueDatetime || parsed.recurrence)) return null
+  if ((options.dateOnly || options.deadline) && (parsed.dueDatetime || parsed.recurrence)) return null
   return parsed
 }

@@ -578,6 +578,7 @@ export const en: Catalog = {
     notUnderstood: 'That date was not understood',
     afterEnd: 'This date is after the end of the series',
     clears: 'Removes the date',
+    clearsDeadline: 'Removes the deadline',
     repeats: 'repeats',
     quick: {
       today: 'Today',
@@ -1177,6 +1178,7 @@ export const en: Catalog = {
     actions: 'Bulk actions',
     selected: { one: '{count} selected', other: '{count} selected' },
     selectAll: 'Select all',
+    limit: 'Select up to {count} tasks at a time.',
     reopen: 'Reopen',
     complete: 'Complete',
     move: 'Move',
@@ -1557,6 +1559,7 @@ export const en: Catalog = {
         archive: { one: 'Archive task', other: 'Archive tasks' },
         restore: { one: 'Restore task', other: 'Restore tasks' },
         schedule: { one: 'Reschedule task', other: 'Reschedule tasks' },
+        deadline: { one: 'Change deadline', other: 'Change deadlines' },
         postpone: { one: 'Postpone task', other: 'Postpone tasks' },
         completeForever: { one: 'Complete recurring task', other: 'Complete recurring task' },
         priority: { one: 'Change priority', other: 'Change priorities' },

@@ -112,6 +112,18 @@ O teclado percorre os cartões carregados pela posição em cada coluna.
 O ponteiro no espaço entre cartões usa o ponto de inserção. Fora das
 colunas, o arraste é cancelado.
 
+No E115, o orçamento da Tabela é de 200 linhas por página, somadas as
+seções. A seleção de todas abrange as páginas seguintes. Na Lista e na
+Tabela, grupos recolhidos e descendentes ocultos ficam de fora. No Painel,
+a seleção segue as colunas e os cartões já abertos, inclusive as
+subtarefas à vista. Nos projetos, filtrar impede o arraste de cartões
+entre irmãos ocultos. O aviso de limite aparece antes de enviar uma
+seleção acima do teto já existente de 10.000 itens ao IPC.
+
+O prazo em lote usa o seletor de dia. Cada tarefa conserva a data,
+a hora e a recorrência. Só entram no histórico as tarefas cujo prazo
+efetivamente mudou. A verificação dos dias válidos não depende do fuso.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -173,7 +185,7 @@ colunas, o arraste é cancelado.
 - [x] **R27** — v0.27.0 — Hora flutuante
 - [x] **E113** — Teclado em cartões, tabela e menus
 - [x] **E114** — Ordenação de seções e dos quadros por dia
-- [ ] **E115** — Paginação, seleção e prazo em lote
+- [x] **E115** — Paginação, seleção e prazo em lote
 - [ ] **R28** — v0.28.0 — Navegação e organização
 - [ ] **E116** — Comentários de projeto, layouts e estado das subtarefas
 - [ ] **E117** — Ciclo de vida dos anexos de comentários

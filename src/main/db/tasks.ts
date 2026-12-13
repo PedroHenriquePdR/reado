@@ -71,7 +71,11 @@ function toTask(row: typeof tasks.$inferSelect, labelIds: string[]): Task {
 /** A deadline is a day (AAAA-MM-DD); with a time it is refused, as in the original (plan E42a). */
 function checkedDeadline(value: string | null | undefined): string | null {
   if (value === undefined || value === null) return null
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new AppError('task.deadlineDay', 'O prazo é um dia, sem hora')
+  // Check the civil date in UTC so a local clock transition cannot affect it.
+  const midnight = new Date(`${value}T00:00:00.000Z`)
+  if (!Number.isFinite(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== value) {
+    throw new AppError('task.deadlineDay', 'O prazo é um dia, sem hora')
+  }
   return value
 }
 
@@ -1128,6 +1132,8 @@ function bulkActionCode(input: BulkTaskAction): string {
       return 'task.priority'
     case 'schedule':
       return 'task.schedule'
+    case 'deadline':
+      return 'task.deadline'
     case 'labels':
       return 'task.labels'
     case 'archive':
@@ -1139,8 +1145,18 @@ function bulkActionCode(input: BulkTaskAction): string {
 
 /** Applies one action to many tasks as a single transaction and undo step. */
 export function bulkTasks(input: BulkTaskAction): TaskChanges {
+  // Repeating a deadline must preserve the redo stack. Only selected
+  // active rows with an actual change enter the transaction and its count.
+  if (input.action === 'deadline') {
+    const deadline = checkedDeadline(input.deadline)
+    const ids = activeTasksByIds([...new Set(input.ids)])
+      .filter((task) => task.deadline !== deadline)
+      .map((task) => task.id)
+    if (ids.length === 0) return { count: 0, tasks: [], removedIds: [] }
+    input = { action: 'deadline', ids, deadline }
+  }
   // Subtasks are touched too (moved, deleted, archived, completed with the parent).
-  const touched = withDescendants(input.ids)
+  const touched = input.action === 'deadline' ? input.ids : withDescendants(input.ids)
   const result = mutation(bulkActionCode(input), () => applyBulk(input), { count: input.ids.length })
   return taskChanges(touched, result.count)
 }
@@ -1170,6 +1186,12 @@ function applyBulk(input: BulkTaskAction): { count: number } {
 
       if (input.action === 'priority') {
         updateTask({ id, priority: input.priority })
+        count += 1
+        continue
+      }
+
+      if (input.action === 'deadline') {
+        updateTask({ id, deadline: input.deadline })
         count += 1
         continue
       }

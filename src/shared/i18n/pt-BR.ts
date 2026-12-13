@@ -580,6 +580,7 @@ export const ptBR = {
     notUnderstood: 'Não entendi essa data',
     afterEnd: 'Essa data fica depois do fim da repetição',
     clears: 'Remove a data',
+    clearsDeadline: 'Remove o prazo',
     repeats: 'repete',
     quick: {
       today: 'Hoje',
@@ -1179,6 +1180,7 @@ export const ptBR = {
     actions: 'Ações em lote',
     selected: { one: '{count} selecionada', other: '{count} selecionadas' },
     selectAll: 'Selecionar tudo',
+    limit: 'Selecione até {count} tarefas por vez.',
     reopen: 'Reabrir',
     complete: 'Concluir',
     move: 'Mover',
@@ -1559,6 +1561,7 @@ export const ptBR = {
         restore: { one: 'Restaurar tarefa', other: 'Restaurar tarefas' },
         priority: { one: 'Alterar prioridade', other: 'Alterar prioridades' },
         schedule: { one: 'Reagendar tarefa', other: 'Reagendar tarefas' },
+        deadline: { one: 'Alterar prazo', other: 'Alterar prazos' },
         postpone: { one: 'Adiar tarefa', other: 'Adiar tarefas' },
         completeForever: { one: 'Concluir tarefa recorrente', other: 'Concluir tarefa recorrente' },
         priorityReview: { one: 'Revisar prioridade P1', other: 'Revisar prioridades P1' },

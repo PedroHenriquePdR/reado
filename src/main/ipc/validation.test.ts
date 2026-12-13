@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { groupingsFor, SORTS } from '@shared/view-options'
 import {
+  bulkTaskSchema,
   commentCreateSchema,
   commentUpdateSchema,
   filterCreateSchema,
@@ -119,5 +120,19 @@ describe('limites da decisão 23 (E47b)', () => {
 
   it('copiar como texto aceita o nome e a descrição inteiros', () => {
     expect(copyTextSchema.safeParse({ text: 'x'.repeat(2_000 + 1 + 20_000) }).success).toBe(true)
+  })
+})
+
+describe('prazo em lote (E115)', () => {
+  it('exige uma data civil ou a retirada explícita do prazo', () => {
+    const input = { action: 'deadline', ids: ['t1', 't2'] }
+    for (const deadline of ['2028-02-29', null]) {
+      expect(bulkTaskSchema.safeParse({ ...input, deadline }).success).toBe(true)
+    }
+    for (const deadline of ['2026-02-29', '2027-04-31', '2026-12-18T08:30:00Z', '', undefined]) {
+      expect(bulkTaskSchema.safeParse({ ...input, deadline }).success).toBe(false)
+    }
+    expect(bulkTaskSchema.safeParse({ ...input, deadline: null, dueDate: null }).success).toBe(false)
+    expect(bulkTaskSchema.safeParse({ ...input, deadline: null, ids: [] }).success).toBe(false)
   })
 })

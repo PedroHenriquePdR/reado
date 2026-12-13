@@ -63,6 +63,7 @@ import {
 } from 'lucide-react'
 import { MAX_TASK_LEVELS } from '@shared/tree'
 import {
+  hasViewFilter,
   isManualOrder,
   normalizeViewOptions,
   viewOptionsKey,
@@ -113,6 +114,7 @@ import { BoardView } from './BoardView'
 import { GroupBoardView } from './GroupBoardView'
 import { BulkActionBar } from './BulkActionBar'
 import { CalendarView } from './CalendarView'
+import { TaskSelection, useBoardOrder } from './TaskSelection'
 import { TableView } from './TableView'
 import { ConfirmDialog } from './ConfirmDialog'
 import { MoveTaskDialog } from './MoveTaskDialog'
@@ -734,10 +736,37 @@ export function MainView(): React.JSX.Element {
     if (activeView.type === 'filter') return view.groups.flatMap((group) => flattenTree(group.tasks))
     return tasks
   }, [activeView, tasks, view.groups])
-  const canSelect = !isBoard && !isCalendar && !isTable
+  const canSelect = !isCalendar
+  const boardRef = useRef<HTMLDivElement>(null)
+  const boardIds = useBoardOrder(boardRef, isBoard)
+  const filteredProjectIds = useMemo(
+    () => isBoard && view.project && hasViewFilter(viewOptions.filterBy)
+      ? new Set(view.groups.flatMap((group) => flattenTree(group.tasks).map((task) => task.id)))
+      : undefined,
+    [isBoard, view.project, view.groups, viewOptions.filterBy]
+  )
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
+  useLayoutEffect(() => setFolded(new Set()), [viewKey, viewOptions.groupBy, layout])
+  const setFold = useCallback((id: string, closed: boolean) => {
+    setFolded((current) => {
+      if (current.has(id) === closed) return current
+      const next = new Set(current)
+      if (closed) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }, [])
+  const visibleGroups = useMemo(
+    () => isBoard || isCalendar ? [] : view.groups.map((group) => ({
+      id: group.id, title: group.title, rows: flattenVisible(group.tasks, collapsedSet)
+    })),
+    [view.groups, collapsedSet, isBoard, isCalendar]
+  )
   const allSelectableIds = useMemo(
-    () => view.groups.flatMap((group) => flattenVisible(group.tasks, collapsedSet).map((row) => row.node.id)),
-    [view.groups, collapsedSet]
+    () => isBoard ? boardIds : visibleGroups.flatMap((group) =>
+      !isTable && folded.has(group.id) ? [] : group.rows.map((row) => row.node.id)
+    ),
+    [isBoard, isTable, boardIds, visibleGroups, folded]
   )
   // One Tab stop for the whole list: the last focused row, else the first.
   const tabbableId =
@@ -820,13 +849,14 @@ export function MainView(): React.JSX.Element {
     if (!revealTaskId) return
     const state = useAppStore.getState()
     if (layout === 'board') return
-    if (layout === 'calendar' || (layout === 'table' && allSelectableIds.includes(revealTaskId))) {
+    if (layout === 'calendar') {
       const item = taskTarget(revealTaskId)
       item?.focus()
       item?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
       return state.clearReveal()
     }
-    if (allSelectableIds.includes(revealTaskId)) return
+    // The group can reveal its own folded rows, even outside the selection.
+    if (visibleGroups.some((group) => group.rows.some((row) => row.node.id === revealTaskId))) return
     const parents: string[] = []
     const find = (node: TaskNode): boolean => {
       if (node.id === revealTaskId) return true
@@ -839,7 +869,7 @@ export function MainView(): React.JSX.Element {
     } else {
       state.clearReveal()
     }
-  }, [revealTaskId, layout, allSelectableIds, view.project, view.groups, collapsedSet])
+  }, [revealTaskId, layout, visibleGroups, view.groups, collapsedSet])
 
   const onListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.defaultPrevented || layers.blocksShortcuts()) return
@@ -847,7 +877,7 @@ export function MainView(): React.JSX.Element {
     if (!(target instanceof HTMLElement) || !target.matches(TASK_FOCUS)) return
     const command = matchCommand(event, 'list')
     if (!command || command === 'pending') return
-    if (!canSelect && ['extendDown', 'extendUp', 'selectAll', 'focusBulkBar'].includes(command)) return
+    if (!canSelect) return
     const focusedId = taskIdAt(target)
     if (command === 'extendDown' || command === 'extendUp') {
       if (!focusedId) return
@@ -857,6 +887,7 @@ export function MainView(): React.JSX.Element {
       setSelectedIds(result.selected)
       selectionAnchorRef.current = result.focus
       const row = taskTarget(result.focus)
+      if (!row) useAppStore.getState().focusTaskRow(result.focus)
       row?.focus()
       row?.scrollIntoView({ block: 'nearest' })
       return
@@ -865,17 +896,29 @@ export function MainView(): React.JSX.Element {
       event.preventDefault()
       setSelectionMode(true)
       setSelectedIds(allSelectableIds)
+      selectionAnchorRef.current = focusedId ?? null
       return
     }
     if (command === 'focusBulkBar') {
       const bar = document.querySelector<HTMLElement>('[role="toolbar"][data-bulk-bar] button')
       if (!bar) return
       event.preventDefault()
+      selectionAnchorRef.current = focusedId ?? null
       bar.focus()
       return
     }
+    // At a table page boundary the adjacent row has no DOM target yet.
+    if (isTable && focusedId && (command === 'nextTask' || command === 'previousTask')) {
+      const index = nextRowIndex(command, allSelectableIds.indexOf(focusedId), allSelectableIds.length)
+      const id = allSelectableIds[index]
+      if (id) {
+        event.preventDefault()
+        useAppStore.getState().focusTaskRow(id)
+        return
+      }
+    }
     // Ctrl+Home/End span pages, even while the first slices are mounting.
-    if (layout === 'list' && (event.ctrlKey || event.metaKey) && (command === 'firstTask' || command === 'lastTask')) {
+    if (!isBoard && (event.ctrlKey || event.metaKey) && (command === 'firstTask' || command === 'lastTask')) {
       const state = useAppStore.getState()
       const id = command === 'firstTask' ? allSelectableIds[0] : allSelectableIds.at(-1)
       if (id && !(command === 'lastTask' && state.completedOpen && view.completed.length)) {
@@ -883,6 +926,11 @@ export function MainView(): React.JSX.Element {
         state.focusTaskRow(id)
         return
       }
+    }
+    // A plain arrow on a root card stays in its column, even at the edge.
+    if (isBoard && target.hasAttribute('data-board-card') && event.key.startsWith('Arrow')) {
+      event.preventDefault()
+      return
     }
     const rows = [...event.currentTarget.querySelectorAll<HTMLElement>(TASK_FOCUS)]
     const next = rows[nextRowIndex(command as 'nextTask', rows.indexOf(target), rows.length)]
@@ -892,22 +940,29 @@ export function MainView(): React.JSX.Element {
     next.scrollIntoView({ block: 'nearest' })
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setSelectionMode(false)
     setSelectedIds([])
-  }, [activeView])
+    selectionAnchorRef.current = null
+  }, [activeView, layout])
 
-  // Drop selected tasks that are gone: one Set, and the same array when
-  // nothing changed (a new one re-rendered every row on each change, E36a).
-  useEffect(() => {
+  // A fold, a filter or a removal must never leave an invisible target
+  // behind for the next bulk operation. Unloaded table pages still count.
+  useLayoutEffect(() => {
     setSelectedIds((current) => {
       if (current.length === 0) return current
-      const ids = new Set(tasks.map((task) => task.id))
+      const ids = new Set(allSelectableIds)
       const kept = current.filter((id) => ids.has(id))
       return kept.length === current.length ? current : kept
     })
-  }, [tasks])
+  }, [allSelectableIds])
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
+  const selection = useMemo(() => ({
+    active: selectionMode,
+    ids: selectedSet,
+    order: allSelectableIds,
+    select: selectByKey
+  }), [selectionMode, selectedSet, allSelectableIds, selectByKey])
 
   const toggleSelected = useCallback((id: string): void => {
     setSelectedIds((current) =>
@@ -916,6 +971,11 @@ export function MainView(): React.JSX.Element {
   }, [])
 
   const exitSelection = (): void => {
+    const id = selectionAnchorRef.current ?? selectedIds.at(-1)
+    if (id) window.requestAnimationFrame(() => {
+      if (document.activeElement === document.body) taskTarget(id)?.focus()
+    })
+    selectionAnchorRef.current = null
     setSelectedIds([])
     setSelectionMode(false)
   }
@@ -1385,22 +1445,22 @@ export function MainView(): React.JSX.Element {
         </div>
       ) : null}
 
-      {isBoard && view.project ? (
-        <div className={styles.scroll}>
+      {isBoard ? (
+        <div className={styles.scroll} ref={boardRef} onKeyDown={onListKeyDown}>
           {titleBlock}
-          <BoardView project={view.project} now={now} timeFormat={timeFormat} />
-        </div>
-      ) : isBoard ? (
-        // Outside a project the columns are the view's groups (plan E45b).
-        <div className={styles.scroll}>
-          {titleBlock}
-          <GroupBoardView
-            key={viewKey}
-            groups={view.groups}
-            now={now}
-            timeFormat={timeFormat}
-            orderByDay={canDrag && (activeView.type === 'today' || activeView.type === 'upcoming')}
-          />
+          <TaskSelection value={selection}>
+            {view.project ? (
+              <BoardView project={view.project} now={now} timeFormat={timeFormat} filteredIds={filteredProjectIds} />
+            ) : (
+              <GroupBoardView
+                key={viewKey}
+                groups={view.groups}
+                now={now}
+                timeFormat={timeFormat}
+                orderByDay={canDrag && (activeView.type === 'today' || activeView.type === 'upcoming')}
+              />
+            )}
+          </TaskSelection>
         </div>
       ) : isCalendar ? (
         <div className={styles.scroll} data-calendar-scroll="">
@@ -1411,12 +1471,16 @@ export function MainView(): React.JSX.Element {
         <div className={styles.scroll}>
           {titleBlock}
           <div className={styles.tableWrap} onKeyDown={onListKeyDown}>
-            <TableView
-              groups={view.groups}
-              now={now}
-              timeFormat={timeFormat}
-              addDefaults={view.project ? { projectId: view.project.id } : {}}
-            />
+            <TaskSelection value={selection}>
+              <TableView
+                key={viewKey}
+                groups={visibleGroups}
+                pageSize={TASK_PAGE_SIZE}
+                now={now}
+                timeFormat={timeFormat}
+                addDefaults={view.project ? { projectId: view.project.id } : {}}
+              />
+            </TaskSelection>
           </div>
         </div>
       ) : (
@@ -1473,6 +1537,8 @@ export function MainView(): React.JSX.Element {
                 key={`${viewKey}:${group.id}`}
                 group={group}
                 position={groupIndex}
+                collapsed={folded.has(group.id)}
+                setCollapsed={(closed) => setFold(group.id, closed)}
                 rowLimit={groupLimits[groupIndex] ?? 0}
                 canDrag={canDrag}
                 canNest={canNest}
@@ -1691,12 +1757,14 @@ export function MainView(): React.JSX.Element {
           />
         </>
       ) : null}
-      <BulkActionBar
-        selectedIds={selectedIds}
-        allIds={allSelectableIds}
-        onSelectAll={() => setSelectedIds(allSelectableIds)}
-        onExit={exitSelection}
-      />
+      {selectedIds.length > 0 ? (
+        <BulkActionBar
+          selectedIds={selectedIds}
+          allIds={allSelectableIds}
+          onSelectAll={() => setSelectedIds(allSelectableIds)}
+          onExit={exitSelection}
+        />
+      ) : null}
 
       {view.filter ? (
         <>
@@ -1749,6 +1817,8 @@ interface TaskGroupProps {
   rowLimit: number
   group: ViewGroup
   position: number
+  collapsed: boolean
+  setCollapsed: (closed: boolean) => void
   /** Manual order with the view's own grouping (E17a); off in labels/filters. */
   canDrag: boolean
   /** Projects and the Inbox: subtasks can be dragged and nested. */
@@ -1774,6 +1844,8 @@ function TaskGroup({
   rowLimit,
   group,
   position,
+  collapsed,
+  setCollapsed,
   canDrag,
   canNest,
   draggingId,
@@ -1802,7 +1874,6 @@ function TaskGroup({
     [group.tasks, collapsedSet]
   )
   const rows = draggingId ? withoutDescendants(allRows, draggingId) : allRows
-  const [collapsed, setCollapsed] = useState(false)
   const [adding, setAdding] = useState<false | 'top' | 'bottom'>(false)
   const [guardRef, leaveComposer] = useComposerGuard()
   useEffect(() => {
@@ -1930,7 +2001,7 @@ function TaskGroup({
           ) : null}
           <button
             className={styles.groupHeader}
-            onClick={() => leaveComposer(() => setCollapsed((value) => !value))}
+            onClick={() => leaveComposer(() => setCollapsed(!collapsed))}
             aria-expanded={!collapsed}
           >
             {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}

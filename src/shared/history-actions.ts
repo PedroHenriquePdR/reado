@@ -19,6 +19,7 @@ export const HISTORY_ACTION_CODES = [
   'task.restore',
   'task.priority',
   'task.schedule',
+  'task.deadline',
   'task.postpone',
   'comment.update',
   'comment.delete',

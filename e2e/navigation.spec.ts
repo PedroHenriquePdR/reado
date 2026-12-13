@@ -658,3 +658,354 @@ test('E114: trocar de projeto durante o arraste cancela a seção e libera as te
     await closeApp(h)
   }
 })
+
+async function longTable(count = 405) {
+  const profile = createProfile()
+  const file = join(profile, 'tabela.json')
+  const backup = new BackupBuilder().project('p', 'Projeto tabela')
+    .section('s1', 'p', 'Parte um').section('s2', 'p', 'Parte dois')
+  for (let i = 1; i <= count; i++) {
+    backup.task('r' + i, 'Linha ' + i, { project_id: 'p', section_id: i < 150 ? 's1' : 's2', child_order: i })
+  }
+  writeFileSync(file, backup.toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  await h.page.getByRole('complementary').getByRole('button', { name: /^Projeto tabela/ }).click()
+  await setLayout(h.page, 'Tabela')
+  const line = (index: number) => h.page.getByRole('button', { name: 'Linha ' + index, exact: true })
+  return { ...h, line }
+}
+
+test('E115: a Tabela limita o total, carrega páginas e mantém as duas seções e a última linha', async () => {
+  const h = await longTable()
+  try {
+    const { page, line } = h
+    const rows = page.locator('[data-table-task]')
+    const more = page.getByRole('button', { name: /Mostrar mais tarefas/ })
+    await expect(rows).toHaveCount(200)
+    await expect(more).toContainText('200 de 405')
+    await expect(page.getByRole('table')).toContainText('Parte dois')
+    await expect(line(200)).toBeVisible()
+    await expect(line(201)).toHaveCount(0)
+    await more.click()
+    await expect(rows).toHaveCount(400)
+    await more.click()
+    await expect(rows).toHaveCount(405)
+    await expect(more).toBeHidden()
+    await expect(line(405)).toBeVisible()
+    await expect(page.getByRole('table').getByRole('button', { name: 'Adicionar tarefa' })).toHaveCount(1)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E115: Shift+↓, Ctrl+End, Ctrl+Home e Ctrl+A atravessam páginas da Tabela', async () => {
+  const h = await longTable()
+  try {
+    const { page, line } = h
+    const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+    await line(200).press('Shift+ArrowDown')
+    await expect(line(201)).toBeFocused()
+    await expect(bar).toContainText('2 selecionadas')
+    await page.keyboard.press('Escape')
+    await line(201).press('Control+End')
+    await expect(line(405)).toBeFocused()
+    await page.keyboard.press('Control+Home')
+    await expect(line(1)).toBeFocused()
+    await setLayout(page, 'Lista')
+    await setLayout(page, 'Tabela')
+    await expect(page.locator('[data-table-task]')).toHaveCount(200)
+    await line(1).press('Control+a')
+    await expect(bar).toContainText('405 selecionadas')
+    await page.keyboard.press('Escape')
+    await line(200).press('j')
+    await expect(line(201)).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const layout of ['Painel', 'Tabela'] as const) {
+  test(`E115: seleção e prazo em lote com desfazer em ${layout}`, async () => {
+    const h = await setup(layout)
+    try {
+      const { page, item } = h
+      const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+      await item(first).press('x')
+      await expect(bar).toContainText('1 selecionada')
+      await item(second).press('Space')
+      await expect(bar).toContainText('2 selecionadas')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await page.keyboard.press(',')
+      await expect(bar.getByRole('button').first()).toBeFocused()
+      await bar.getByRole('button', { name: 'Prazo', exact: true }).click()
+      const deadline = page.getByRole('dialog', { name: 'Escolher o prazo' })
+      const input = deadline.getByRole('textbox', { name: 'Digite a data' })
+      await input.fill('amanhã às 9h')
+      await input.press('Enter')
+      await expect(input).toHaveAttribute('aria-invalid', 'true')
+      await expect(deadline).toBeVisible()
+      await input.fill('amanhã')
+      await input.press('Enter')
+      await expect(bar).toBeHidden()
+      for (const id of ['a', 'b']) {
+        expect(await saved(page, id)).toMatchObject({ deadline: dayInAppZone(1), dueDate: todayInAppZone() })
+      }
+      expect((await saved(page, 'sub'))?.deadline).toBeNull()
+      expect((await saved(page, 'c'))?.deadline).toBeNull()
+      await page.keyboard.press('z')
+      for (const id of ['a', 'b']) await expect.poll(async () => (await saved(page, id))?.deadline).toBeNull()
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test(`E115: a seleção acompanha apenas os itens abertos em ${layout}`, async () => {
+    const h = await setup(layout)
+    try {
+      const { page, item } = h
+      const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+      await item(first).press('Control+a')
+      await expect(bar).toContainText('4 selecionadas')
+      await item(second).press('Shift+e')
+      await expect(bar).toContainText('3 selecionadas')
+      await expect(page.getByText('Subtarefa visível', { exact: true })).toBeHidden()
+      await page.keyboard.press('Escape')
+      await item(first).press('Control+a')
+      await expect(bar).toContainText('3 selecionadas')
+      await page.keyboard.press('Escape')
+      const title = (name: string) => page.getByRole('button', { name, exact: true })
+      await title(first).click({ modifiers: ['Control'] })
+      await title(last).click({ modifiers: ['Shift'] })
+      await expect(bar).toContainText('3 selecionadas')
+      await expect(page.getByRole('button', { name: 'Desmarcar tarefa', exact: true })).toHaveCount(3)
+      await setLayout(page, 'Lista')
+      await expect(bar).toBeHidden()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E115: a lista permite remover prazos diferentes sem alterar a data', async () => {
+  const h = await setup('Tabela')
+  try {
+    const { page } = h
+    await setLayout(page, 'Lista')
+    const row = (id: string) => page.locator('[data-task-id="' + id + '"] [data-row-focus]')
+    await row('a').press('d')
+    const picker = page.getByRole('dialog', { name: 'Escolher o prazo' })
+    const field = picker.getByRole('textbox').first()
+    await field.fill('amanhã')
+    await field.press('Enter')
+    await expect(picker).toBeHidden()
+    await row('a').press('x')
+    await row('b').press('x')
+    const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+    await bar.getByRole('button', { name: 'Prazo', exact: true }).click()
+    await picker.getByRole('button', { name: 'Sem prazo' }).click()
+    await expect(bar).toBeHidden()
+    expect(await saved(page, 'a')).toMatchObject({ deadline: null, dueDate: todayInAppZone() })
+    await page.keyboard.press('z')
+    await expect.poll(async () => (await saved(page, 'a'))?.deadline).toBe(dayInAppZone(1))
+    expect((await saved(page, 'b'))?.deadline).toBeNull()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E115: o Painel exclui uma coluna recolhida da seleção e sai pelo teclado', async () => {
+  const h = await setup('Painel')
+  try {
+    const { page, item } = h
+    const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+    await item(first).press('x')
+    await expect(bar).toBeVisible()
+    await page.getByRole('button', { name: 'Recolher a coluna Seção única' }).click()
+    await expect(bar).toBeHidden()
+    await page.getByRole('button', { name: 'Expandir a coluna Seção única' }).click()
+    await expect(bar).toBeHidden()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: 'Selecionar tarefa', exact: true })).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E115: o último comando de prazo continua acessível em janela estreita', async () => {
+  const h = await setup('Tabela')
+  try {
+    const { page, item } = h
+    await page.setViewportSize({ width: 680, height: 480 })
+    expect(await page.evaluate(() => innerWidth)).toBe(680)
+    await item(second).press('x')
+    const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+    await expect(bar).toContainText('1 selecionada')
+    await expect.poll(() => bar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await expect(bar.getByRole('button', { name: 'Sair da seleção' })).toBeInViewport()
+    await bar.getByRole('button', { name: 'Prazo' }).click()
+    const picker = page.getByRole('dialog', { name: 'Escolher o prazo' })
+    await expect(picker).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(bar.getByRole('button', { name: 'Prazo' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(bar).toBeHidden()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E115: uma seção recolhida na Lista fica fora da seleção e do prazo', async () => {
+  const h = await orderedProject()
+  try {
+    const { page, section } = h
+    const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+    const b = section('B').locator('[data-row-focus]')
+    await b.press('Control+a')
+    await expect(bar).toContainText('4 selecionadas')
+    await section('A').getByRole('button', { name: /^Fase A/ }).click()
+    await expect(bar).toContainText('3 selecionadas')
+    await page.keyboard.press('Escape')
+    await b.press('Control+a')
+    await expect(bar).toContainText('3 selecionadas')
+    await bar.getByRole('button', { name: 'Prazo' }).click()
+    const field = page.getByRole('dialog', { name: 'Escolher o prazo' }).getByRole('textbox').first()
+    await field.fill('amanhã')
+    await field.press('Enter')
+    await expect(bar).toBeHidden()
+    expect((await saved(page, 'tA'))?.deadline).toBeNull()
+    expect((await saved(page, 'tB'))?.deadline).toBe(dayInAppZone(1))
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E115: o filtro do Painel de projeto limita os cartões e as subtarefas selecionáveis', async () => {
+  const h = await setup('Painel')
+  try {
+    const { item, page } = h
+    await item(second).press('1')
+    await expect.poll(async () => (await saved(page, 'b'))?.priority).toBe(1)
+    await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+    const box = page.getByRole('dialog', { name: 'Opções de visão' })
+    const filter = box.getByRole('button', { name: /^Filtro/ })
+    if ((await filter.getAttribute('aria-expanded')) === 'false') await filter.click()
+    await box.getByRole('button', { name: /^Prioridade/ }).click()
+    await box.getByRole('checkbox', { name: 'Prioridade 1', exact: true }).check()
+    await page.keyboard.press('Escape')
+    await expect(box).toBeHidden()
+    await expect(page.getByRole('article')).toHaveCount(1)
+    await expect(page.getByText('Subtarefa visível', { exact: true })).toBeHidden()
+    await item(second).press('Control+a')
+    const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+    await expect(bar).toContainText('1 selecionada')
+    await bar.getByRole('button', { name: 'Prazo' }).click()
+    const field = page.getByRole('dialog', { name: 'Escolher o prazo' }).getByRole('textbox').first()
+    await field.fill('amanhã')
+    await field.press('Enter')
+    await expect(bar).toBeHidden()
+    expect((await saved(page, 'b'))?.deadline).toBe(dayInAppZone(1))
+    for (const id of ['a', 'c', 'sub']) expect((await saved(page, id))?.deadline).toBeNull()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E115: Ctrl+clique, vírgula e Esc voltam ao cartão para o próximo atalho', async () => {
+  const h = await setup('Painel')
+  try {
+    const { item, page } = h
+    await item(second).getByRole('button', { name: second, exact: true }).click({ modifiers: ['Control'] })
+    const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+    await expect(bar).toBeVisible()
+    await expect(item(second)).toBeFocused()
+    await page.keyboard.press(',')
+    await expect(bar.getByRole('button').first()).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(bar).toBeHidden()
+    await expect(item(second)).toBeFocused()
+    await page.keyboard.press('x')
+    await bar.getByRole('button', { name: 'Prazo' }).click()
+    const field = page.getByRole('dialog', { name: 'Escolher o prazo' }).getByRole('textbox').first()
+    await field.fill('amanhã')
+    await field.press('Enter')
+    await expect(bar).toBeHidden()
+    await expect(item(second)).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E115: Shift+Espaço não altera a seleção onde não há arraste', async () => {
+  const h = await setup('Tabela')
+  try {
+    const { item, page } = h
+    await item(first).press('x')
+    const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+    await expect(bar).toContainText('1 selecionada')
+    await item(last).press('Shift+Space')
+    await expect(bar).toContainText('1 selecionada')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E115: no Painel a seta vertical para na borda da coluna', async () => {
+  const h = await orderedProject()
+  try {
+    const { page } = h
+    await setLayout(page, 'Painel')
+    const a = page.getByRole('article', { name: 'Passo A' })
+    await a.press('ArrowDown')
+    await expect(a).toBeFocused()
+    await a.press('ArrowRight')
+    const b = page.getByRole('article', { name: 'Passo B' })
+    await expect(b).toBeFocused()
+    await b.press('ArrowUp')
+    await expect(b).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E115: digitar sem prazo informa o campo correto e aceita o comando em inglês', async () => {
+  const h = await setup('Tabela')
+  try {
+    const { item, page } = h
+    await item(first).press('x')
+    const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+    await bar.getByRole('button', { name: 'Prazo' }).click()
+    const picker = page.getByRole('dialog', { name: 'Escolher o prazo' })
+    const input = picker.getByRole('textbox').first()
+    await input.fill('sem prazo')
+    await expect(picker).toContainText('Remove o prazo')
+    await input.fill('No deadline')
+    await expect(picker).toContainText('Remove o prazo')
+    await input.press('Enter')
+    await expect(bar).toBeHidden()
+    expect((await saved(page, 'a'))?.dueDate).toBe(todayInAppZone())
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E115: a Tabela mostra o limite antes de tentar alterar mais de dez mil tarefas', async () => {
+  const h = await longTable(10_001)
+  try {
+    const { page, line } = h
+    await expect(page.locator('[data-table-task]')).toHaveCount(200)
+    await line(1).press('Control+a')
+    const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+    await expect(bar).toContainText('10001 selecionadas')
+    await expect(bar.getByRole('alert')).toContainText('10.000')
+    await expect(bar.getByRole('button', { name: 'Prazo' })).toHaveCount(0)
+    await line(1).press('x')
+    await expect(bar.getByRole('button', { name: 'Prazo' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(bar).toBeHidden()
+  } finally {
+    await closeApp(h)
+  }
+})

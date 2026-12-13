@@ -74,6 +74,15 @@
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
 }
 
+.card[data-selected='true'],
+.subtaskRow[data-selected='true'] {
+  background: var(--accent-soft);
+}
+
+.card[data-selected='true'] .subtaskRow[data-selected='false'] {
+  background: var(--bg-surface);
+}
+
 .card:active {
   cursor: grabbing;
 }

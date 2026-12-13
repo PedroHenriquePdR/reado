@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Tabela, seleção e prazos em lote (E115)
+
+- A Tabela passa a mostrar 200 linhas por página. Navegue entre elas com as setas e vá até a última com `Ctrl+End`.
+- Selecione com `X`, Espaço, `Ctrl+clique` ou `Shift+clique` também no Painel e na Tabela. Itens ocultos por filtro ou recolhimento saem da seleção.
+- Use **Prazo** na barra de ações para definir um dia ou retirar o prazo de várias tarefas. As datas e os horários de execução são preservados. O histórico só registra mudanças efetivas.
+
 ### Ordenação na Lista e no Painel (E114)
 
 - Arraste uma seção até a última posição. Pelo teclado, use `Shift+Espaço` na alça, mova com as setas e solte com Espaço ou Enter. Esc cancela.

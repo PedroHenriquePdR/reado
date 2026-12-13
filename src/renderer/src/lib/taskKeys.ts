@@ -26,13 +26,14 @@ interface TaskKeys {
   openAction: (action: TaskAction) => void
   onToggleCollapse?: () => void
   onSelectKey?: (id: string) => void
+  orderedIds?: string[]
 }
 
 /** One command set for the focused list row, board card and table title. */
 export function handleTaskKey(
   event: React.KeyboardEvent,
   task: Task,
-  { openMenu, openAction, onToggleCollapse, onSelectKey }: TaskKeys
+  { openMenu, openAction, onToggleCollapse, onSelectKey, orderedIds }: TaskKeys
 ): void {
   const target = event.target
   if (event.defaultPrevented || !(target instanceof HTMLElement) || !event.currentTarget.contains(target)) return
@@ -94,7 +95,9 @@ export function handleTaskKey(
       const handle = target
         .closest('[data-task-id]')
         ?.querySelector<HTMLElement>('[data-drag-handle]')
-      if (!handle) return
+      // Without a handle, consume Shift+Space so the button does not
+      // synthesize a selection click on keyup.
+      if (!handle) break
       handle.focus()
       handle.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }))
       break
@@ -105,10 +108,10 @@ export function handleTaskKey(
     case 'editAbove':
     case 'editBelow': {
       // The task above or below, edited in the panel (Ctrl+↑/↓, plan E41a).
-      const rows = [...scope.querySelectorAll<HTMLElement>(TASK_FOCUS)]
-      const index = rows.indexOf(target)
-      const next = rows[command === 'editAbove' ? index - 1 : index + 1]
-      const id = next && taskIdAt(next)
+      const ids = orderedIds ?? [...scope.querySelectorAll<HTMLElement>(TASK_FOCUS)].map(taskIdAt)
+      const index = ids.indexOf(task.id)
+      if (index < 0) return
+      const id = ids[command === 'editAbove' ? index - 1 : index + 1]
       if (id) openTask(id, { focus: 'title' })
       break
     }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useState } from 'react'
+import { useContext, useLayoutEffect, useMemo, useState } from 'react'
 import clsx from 'clsx'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Flag, GripVertical, ListTree, Plus, Tag } from 'lucide-react'
 import {
@@ -39,11 +39,13 @@ import { RichText } from './RichText'
 import { TaskComposer, useComposerGuard } from './TaskComposer'
 import type { EditorGuard } from './QuickAddDialog'
 import { taskTarget } from '../lib/taskKeys'
+import { TaskSelection, useTaskSelection } from './TaskSelection'
 import { TaskMenuArea, useTaskMenu } from './TaskMenuArea'
 import styles from './BoardView.module.css'
 
 interface BoardViewProps {
   project: Project
+  filteredIds?: ReadonlySet<string>
   now: Date
   timeFormat: '12' | '24'
 }
@@ -163,7 +165,7 @@ export function useBoardReveal(columns: { tasks: Task[] }[], tasks: Task[]) {
   return { rootId: rootId ?? undefined, revealId }
 }
 
-export function BoardView({ project, now, timeFormat }: BoardViewProps): React.JSX.Element {
+export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewProps): React.JSX.Element {
   const t = useT()
   const tasks = useAppStore((state) => state.tasks)
   const openQuickAdd = useAppStore((state) => state.openQuickAdd)
@@ -201,7 +203,9 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
 
   const columns = useMemo<BoardColumn[]>(() => {
     const projectTasks = tasks
-      .filter((task) => task.projectId === project.id && !task.isCompleted && !task.parentId)
+      .filter((task) => task.projectId === project.id && !task.isCompleted &&
+        (!filteredIds || filteredIds.has(task.id)) &&
+        (!task.parentId || (filteredIds && !filteredIds.has(task.parentId))))
       .sort((a, b) => a.childOrder - b.childOrder)
     if (projectSections.length === 0) {
       return [{ id: 'all', title: t('board.tasks'), sectionId: null, tasks: projectTasks }]
@@ -216,7 +220,7 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
         tasks: projectTasks.filter((task) => task.sectionId === section.id)
       }))
     ]
-  }, [tasks, project.id, projectSections, t])
+  }, [tasks, project.id, projectSections, t, filteredIds])
 
   const { rootId, revealId } = useBoardReveal(columns, tasks)
 
@@ -224,14 +228,14 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
   const childrenByParent = useMemo(() => {
     const children = new Map<string, Task[]>()
     for (const task of tasks) {
-      if (!task.parentId) continue
+      if (!task.parentId || (filteredIds && !filteredIds.has(task.id))) continue
       const list = children.get(task.parentId) ?? []
       list.push(task)
       children.set(task.parentId, list)
     }
     for (const list of children.values()) list.sort((a, b) => a.childOrder - b.childOrder)
     return children
-  }, [tasks])
+  }, [tasks, filteredIds])
   const createSection = useAppStore((state) => state.createSection)
   const [addingSection, setAddingSection] = useState(false)
   const labelsById = useMemo(() => new Map(labels.map((label) => [label.id, label])), [labels])
@@ -257,6 +261,8 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
       return
     }
 
+    // Do not reorder among hidden siblings or reparent a filtered child.
+    if (filteredIds) return
     // A card: dropped on a card (that place) or on a column (its end).
     const columnOf = (id: string): string | null =>
       id.startsWith('column:') ? id.slice('column:'.length) : id.startsWith('column-drop:') ? id.slice('column-drop:'.length) : null
@@ -320,7 +326,8 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
                     key={task.id}
                     task={task}
                     focusId={task.id === rootId ? revealId : null}
-                    onAddAt={(position) => openQuickAdd({
+                    canDrag={!filteredIds}
+                    onAddAt={filteredIds ? undefined : (position) => openQuickAdd({
                       projectId: project.id,
                       sectionId: task.sectionId,
                       childOrder: orderNextTo(tasks, task, position)
@@ -478,11 +485,13 @@ interface BoardCardViewProps extends BoardCardProps {
   onToggleSubtasks?: () => void
 }
 
-export function BoardCard({ onAddAt, focusId, ...props }: BoardCardProps & {
+export function BoardCard({ onAddAt, focusId, canDrag = true, ...props }: BoardCardProps & {
+  canDrag?: boolean
   focusId?: string | null
   onAddAt?: (position: 'above' | 'below') => void
 }): React.JSX.Element {
   const { task } = props
+  const selection = useContext(TaskSelection)
   const [subtasksOpen, setSubtasksOpen] = useState(true)
   const openTask = useAppStore((state) => state.openTask)
   useLayoutEffect(() => {
@@ -494,26 +503,29 @@ export function BoardCard({ onAddAt, focusId, ...props }: BoardCardProps & {
     useAppStore.getState().clearReveal()
   }, [focusId, task.id, subtasksOpen])
   const card = { ...props, subtasksOpen }
+  const draggable = canDrag && !selection?.active
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
+    disabled: !draggable,
     data: { label: taskDisplayContent(task.content), card }
   })
   return (
     <TaskMenuArea task={task} onAddAt={onAddAt} keys={{ toggleSubtasks: () => setSubtasksOpen((open) => !open) }}>
       <article
         ref={setNodeRef}
-        {...attributes}
-        {...listeners}
+        {...(draggable ? attributes : {})}
+        {...(draggable ? listeners : {})}
         role="article"
         tabIndex={0}
         data-board-card=""
+        data-selected={selection?.ids.has(task.id)}
         data-task-focus={task.id}
         aria-label={taskDisplayContent(task.content)}
         className={clsx(styles.card, isDragging && styles.cardDragging)}
         style={!isDragging && transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, transition } : undefined}
         onKeyDown={(event) => {
           if (event.target !== event.currentTarget) return
-          listeners?.onKeyDown?.(event)
+          if (draggable) listeners?.onKeyDown?.(event)
           // During a drag the document sensor owns Enter and the arrows.
           if (isDragging) {
             if (!['Enter', 'Escape', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
@@ -524,7 +536,8 @@ export function BoardCard({ onAddAt, focusId, ...props }: BoardCardProps & {
           if (event.defaultPrevented) return
           if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.altKey) {
             event.preventDefault()
-            openTask(task.id)
+            if (selection?.active) selection.select(task.id)
+            else openTask(task.id)
             return
           }
           moveCardFocus(event)
@@ -570,13 +583,14 @@ function BoardCardView({
   const openSubtasks = subtasks?.filter((child) => !child.isCompleted) ?? []
   const stats = useAppStore((state) => subtaskStats(state.tasks).get(task.id))
   const descriptionLine = task.description.split('\n').find((line) => line.trim())?.trim() ?? ''
-  const openTask = useAppStore((state) => state.openTask)
+  const selection = useTaskSelection(task.id)
   const toggleTask = useAppStore((state) => state.toggleTask)
   const due = formatDue(task, now, timeFormat)
   const tone = dueTone(task, now)
   return (
     <>
       <div className={styles.cardTop}>
+        {selection.control}
         {isUncompletable(task.content) ? null : (
           <button
             className={styles.checkbox}
@@ -586,7 +600,7 @@ function BoardCardView({
             <Check size={11} strokeWidth={3} />
           </button>
         )}
-        <button className={styles.cardContent} tabIndex={-1} onClick={() => openTask(task.id)}>
+        <button className={styles.cardContent} tabIndex={-1} onClick={selection.open}>
           <RichText text={taskDisplayContent(task.content)} mode="inline" />
         </button>
         {task.priority < 4 ? (
@@ -639,11 +653,12 @@ function BoardCardView({
 
 function BoardSubtask({ task, interactive }: { task: Task; interactive: boolean }): React.JSX.Element {
   const t = useT()
-  const openTask = useAppStore((state) => state.openTask)
+  const selection = useTaskSelection(task.id)
   const toggleTask = useAppStore((state) => state.toggleTask)
   const { areaProps, menu } = useTaskMenu(task, undefined, interactive ? {} : undefined)
   return (
-    <li className={styles.subtaskRow} {...(interactive ? areaProps : {})}>
+    <li className={styles.subtaskRow} data-selected={selection.selected} {...(interactive ? areaProps : {})}>
+      {selection.control}
       {isUncompletable(task.content) ? null : (
         <button
           className={styles.checkbox}
@@ -657,7 +672,7 @@ function BoardSubtask({ task, interactive }: { task: Task; interactive: boolean 
         className={styles.cardContent}
         data-task-focus={interactive ? task.id : undefined}
         tabIndex={interactive ? 0 : -1}
-        onClick={() => openTask(task.id)}
+        onClick={selection.open}
       >
         <RichText text={taskDisplayContent(task.content)} mode="inline" />
       </button>

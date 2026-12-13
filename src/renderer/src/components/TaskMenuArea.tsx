@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useRef, useState, type ReactNode } from 'react'
 import type { Task } from '@shared/types'
 import { handleTaskKey, taskTarget, useTaskAction, type TaskAction } from '../lib/taskKeys'
+import { TaskSelection } from './TaskSelection'
 import { TaskMenu } from './TaskMenu'
 import styles from './TaskMenuArea.module.css'
 
@@ -18,6 +19,7 @@ export function useTaskMenu(task: Task, onAddAt?: AddAt, keys?: TaskKeys): {
   areaProps: Pick<React.HTMLAttributes<HTMLElement>, 'onContextMenu' | 'onKeyDown'>
   menu: React.JSX.Element | null
 } {
+  const selection = useContext(TaskSelection)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(false)
   const [start, setStart] = useState<{ action?: TaskAction; key: number }>({ key: 0 })
@@ -63,7 +65,9 @@ export function useTaskMenu(task: Task, onAddAt?: AddAt, keys?: TaskKeys): {
           handleTaskKey(event, task, {
             openMenu: () => show(event.target as HTMLElement, null),
             openAction,
-            onToggleCollapse: keys.toggleSubtasks
+            onToggleCollapse: keys.toggleSubtasks,
+            onSelectKey: selection?.select,
+            orderedIds: selection?.order
           })
           return
         }
