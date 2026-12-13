@@ -10,7 +10,7 @@ import {
 import { parseDue } from '@shared/parser'
 import { isUncompletable } from '@shared/postpone'
 import { projectDescendantIds } from '@shared/project-tree'
-import { normalizeText } from '@shared/text'
+import { knownNamePrefix, normalizeText } from '@shared/text'
 import type { Label, Project, Section, Task } from '@shared/types'
 
 /**
@@ -348,7 +348,17 @@ function classifyWord(text: string): Term {
   return { kind: 'text', text }
 }
 
-function tokenize(query: string, now: Date): Token[] {
+function readName(query: string, start: number, sigil: NameSigil, context?: CompileContext): { value: string; end: number } {
+  if (context && !QUOTES.has(query[start])) {
+    const names = sigil === '@' ? context.labels : sigil === '/' ? context.sections ?? [] : context.projects
+    const raw = query.slice(start).split(/[&|!()\\"]/u, 1)[0]
+    const known = knownNamePrefix(raw, names)
+    if (known) return { value: known.replace(/\s+/gu, ' '), end: start + known.length }
+  }
+  return readValue(query, start, false)
+}
+
+function tokenize(query: string, now: Date, context?: CompileContext): Token[] {
   const tokens: Token[] = []
   let index = 0
   const push = (term: Term, end: number): void => {
@@ -403,7 +413,8 @@ function tokenize(query: string, now: Date): Token[] {
         continue
       }
       const multiWord = DATE_PREFIXES[colon.meaning] !== undefined
-      const value = readValue(query, colon.valueStart, multiWord)
+      const name = colon.meaning === 'label' ? '@' : colon.meaning === 'project' || colon.meaning === 'projectTree' ? '#' : null
+      const value = name ? readName(query, colon.valueStart, name, context) : readValue(query, colon.valueStart, multiWord)
       if (value.value) {
         push(colonTerm(colon.meaning, value.value, query.slice(index, value.end)), value.end)
         continue
@@ -415,10 +426,10 @@ function tokenize(query: string, now: Date): Token[] {
         ? char
         : char === '%'
           ? '@'
-          : null
+          : char === '№' ? '#' : null
     if (sigil) {
       const start = index + (rest.startsWith('##') ? 2 : 1)
-      const value = readValue(query, start, false)
+      const value = readName(query, start, sigil, context)
       if (value.value) {
         push({ kind: 'name', sigil, value: value.value, raw: query.slice(index, value.end) }, value.end)
         continue
@@ -517,10 +528,10 @@ class FilterParser {
 }
 
 /** The parsed parts of a query (one per comma). */
-function parseQuery(query: string, now = new Date()): Array<{ query: string; root: FilterNode }> {
+function parseQuery(query: string, now = new Date(), context?: CompileContext): Array<{ query: string; root: FilterNode }> {
   return splitParts(query).map((part) => ({
     query: part.trim(),
-    root: new FilterParser(tokenize(part, now)).parse()
+    root: new FilterParser(tokenize(part, now, context)).parse()
   }))
 }
 
@@ -877,7 +888,7 @@ function compile(query: string, context: CompileContext): CompiledFilter {
     warnings: [],
     now
   }
-  const parts = parseQuery(query, now).map((part) => ({
+  const parts = parseQuery(query, now, context).map((part) => ({
     query: part.query,
     match: compileNode(part.root, compiler)
   }))
@@ -971,12 +982,12 @@ export interface FilterDefaults {
  */
 export function filterDefaults(
   query: string,
-  context: Pick<FilterContext, 'labels' | 'projects'>,
+  context: CompileContext,
   now = new Date()
 ): FilterDefaults {
   let root: FilterNode
   try {
-    root = parseQuery(query, now)[0].root
+    root = parseQuery(query, now, context)[0].root
   } catch {
     return {}
   }

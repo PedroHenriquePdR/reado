@@ -587,7 +587,7 @@ export function Sidebar(): React.JSX.Element {
 
       <button
         className={styles.addTaskButton}
-        onClick={() => openQuickAdd(quickAddDefaults(activeView, { filters, labels, projects }))}
+        onClick={() => openQuickAdd(quickAddDefaults(activeView, { filters, labels, projects, sections }))}
         title={t('sidebar.addTaskTitle')}
         aria-keyshortcuts="Q"
       >

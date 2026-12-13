@@ -165,10 +165,11 @@ describe('CSV: DATE pelo parser do Adicionar tarefa (E35a)', () => {
   })
 
   it('repetição ou data que o parser não lê viram aviso', () => {
-    const repeat = first('every 3rd friday')
+    expect(first('every 3rd friday').tasks[0]).toMatchObject({ dueDate: '2026-12-18', recurrence: 'FREQ=MONTHLY;BYDAY=3FR' })
+    const repeat = first('every blue moon')
     expect(repeat.tasks[0].recurrence).toBeNull()
     expect(repeat.warnings).toEqual([
-      { code: 'recurrenceNotRecognized', task: 'Tarefa', text: 'every 3rd friday' }
+      { code: 'recurrenceNotRecognized', task: 'Tarefa', text: 'every blue moon' }
     ])
     const date = first('quando der')
     expect(date.tasks[0]).toMatchObject({ dueDate: null, recurrence: null })

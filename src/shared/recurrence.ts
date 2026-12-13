@@ -119,7 +119,7 @@ function withCount(rule: string, count: number): string {
 const WORKDAY_STEP = /^FREQ=DAILY;INTERVAL=(\d{1,3});BYDAY=MO,TU,WE,TH,FR$/i
 
 function workdayStep(rule: string): number | null {
-  const match = WORKDAY_STEP.exec(rule.replace(/;COUNT=\d+/i, '').trim())
+  const match = WORKDAY_STEP.exec(rule.replace(/;(?:COUNT=\d+|UNTIL=[^;]+)/gi, '').trim())
   return match ? Number(match[1]) : null
 }
 
@@ -128,9 +128,24 @@ function isWorkday(parts: Pick<Parts, 'year' | 'month' | 'day'>): boolean {
   return weekday !== 0 && weekday !== 6
 }
 
+/** Weekdays strictly after the anchor, through the local day of completion. */
+function elapsedWorkdays(anchor: Parts, today: Parts): number {
+  const start = floating({ ...anchor, hour: 0, minute: 0 })
+  const days = Math.max(0, (floating(today).getTime() - start.getTime()) / 86_400_000)
+  let result = 5 * Math.floor(days / 7)
+  for (let day = 1; day <= days % 7; day += 1) {
+    const weekday = (start.getUTCDay() + day) % 7
+    if (weekday !== 0 && weekday !== 6) result += 1
+  }
+  return result
+}
+
 function addWorkdays(key: string, count: number): string {
   const date = new Date(`${key}T00:00:00Z`)
-  let left = count
+  // Keep the final weekday in the loop, including when starting on a weekend.
+  const weeks = Math.floor((count - 1) / 5)
+  date.setUTCDate(date.getUTCDate() + weeks * 7)
+  let left = count - weeks * 5
   while (left > 0) {
     date.setUTCDate(date.getUTCDate() + 1)
     if (isWorkday({ year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() })) left -= 1
@@ -184,17 +199,17 @@ export function nextOccurrence(input: DueState & {
   // date (completion mode: today), and the next one is after today.
   const step = workdayStep(input.rrule)
   if (step && step > 1) {
-    const todayKey = keyOf(today)
-    let key = mode === 'completion' ? todayKey : keyOf(due)
-    for (let guard = 0; guard < 4_000 && key <= todayKey; guard += 1) key = addWorkdays(key, step)
-    if (mode !== 'completion' && key <= keyOf(due)) key = addWorkdays(keyOf(due), step)
+    const advances = Math.floor(elapsedWorkdays(anchor, today) / step) + 1
+    const count = options.count == null ? null : options.count - advances
+    if (count !== null && count <= 0) return null
+    const key = addWorkdays(keyOf(anchor), step * advances)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return null
     const parts = keyParts(key)
-    const count = options.count ?? null
-    if (count !== null && count <= 1) return null
+    if (options.until && floating({ ...parts, hour: due.hour, minute: due.minute }) > options.until) return null
     return {
       dueDate: key,
       dueDatetime: hasTime ? toLocalIso({ ...parts, hour: due.hour, minute: due.minute }) : null,
-      rrule: count !== null ? withCount(input.rrule, count - 1) : input.rrule
+      rrule: count !== null ? withCount(input.rrule, count) : input.rrule
     }
   }
 
@@ -270,7 +285,12 @@ export function firstOccurrenceOnOrAfter(input: {
     hour: input.time?.hour ?? 0,
     minute: input.time?.minute ?? 0
   }
-  const rule = new RRule({ ...options, dtstart: floating(start) })
+  // An interval in workdays starts on the next working day. Applying the
+  // calendar interval before BYDAY would make Saturday + 3 start on Tuesday.
+  const firstDay = workdayStep(input.rrule) && !isWorkday(start)
+    ? { ...start, ...keyParts(addWorkdays(keyOf(start), 1)) }
+    : start
+  const rule = new RRule({ ...options, dtstart: floating(firstDay) })
   const first = rule.after(floating(today), true)
   if (!first) return null
   const parts = fromFloating(first)

@@ -197,3 +197,24 @@ describe('de N em N dias úteis (E48b)', () => {
     expect(nextOccurrence({ dueDate: '2026-12-01', dueDatetime: null, rrule: rule, mode: 'completion', now: new Date(2026, 11, 11, 10) })?.dueDate).toBe('2026-12-16')
   })
 })
+
+describe('dias úteis com limites (E108)', () => {
+  const friday = { dueDate: '2026-12-04', dueDatetime: null, now: TEST_NOW }
+  const rule = 'FREQ=DAILY;INTERVAL=3;BYDAY=MO,TU,WE,TH,FR'
+  it('aplica o intervalo de dias úteis antes de verificar o limite', () => {
+    expect(nextOccurrence({ ...friday, rrule: rule + ';UNTIL=20261209T235959Z' })?.dueDate).toBe('2026-12-09')
+    expect(nextOccurrence({ ...friday, rrule: rule + ';UNTIL=20261208T235959Z' })).toBeNull()
+  })
+  it('desconta as ocorrências vencidas de uma série finita', () => {
+    const late = { ...friday, now: new Date(2026, 11, 9, 12) }
+    expect(nextOccurrence({ ...late, rrule: rule + ';COUNT=2' })).toBeNull()
+    expect(nextOccurrence({ ...late, rrule: rule + ';COUNT=3' })).toMatchObject({
+      dueDate: '2026-12-14', rrule: rule + ';COUNT=1'
+    })
+  })
+})
+
+it('inicia uma série em dias úteis no primeiro dia válido (E108)', () => {
+  expect(firstOccurrenceOnOrAfter({ rrule: 'FREQ=DAILY;INTERVAL=3;BYDAY=MO,TU,WE,TH,FR', now: localDate(2026, 12, 12) })?.dueDate)
+    .toBe('2026-12-14')
+})

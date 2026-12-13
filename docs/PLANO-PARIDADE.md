@@ -98,7 +98,7 @@ preferências da conta. Os testes que gravam dados usam apenas o ReaDo.
 ## Todolist
 
 - [x] **D2** — Auditoria inicial e plano da nova fase
-- [ ] **E108** — Datas, recorrências, projetos e filtros
+- [x] **E108** — Datas, recorrências, projetos e filtros
 - [ ] **E109** — Seletor de data sem perda de recorrência nem leitura parcial
 - [ ] **E110** — Barra de ações nos editores de criação
 - [ ] **R25** — v0.25.0 — Adição de tarefas, datas e filtros

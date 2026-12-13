@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createTranslator } from '@shared/i18n'
 import { localIso, TEST_NOW as NOW } from '@shared/testing/clock'
-import { makeLabel, makeProject, makeTask as task } from '@shared/testing/factories'
+import { makeLabel, makeProject, makeSection, makeTask as task } from '@shared/testing/factories'
 import type { Label, Task } from '@shared/types'
 import { compileFilter, filterDefaults, formatFilterIssue, runFilter, validateFilter } from './filter'
 
@@ -293,5 +293,37 @@ describe('filtros: tarefa criada na visão do filtro (E32.5)', () => {
     expect(filterDefaults('#Trabalho | #"Meu Projeto"', context, NOW)).toEqual({})
     expect(filterDefaults('!@urgente', context, NOW)).toEqual({})
     expect(filterDefaults('hoje & (p1', context, NOW)).toEqual({})
+  })
+})
+
+describe('nomes compostos no filtro (E108)', () => {
+  it('usa o nome conhecido mais longo e preserva operadores e critérios seguintes', () => {
+    const more = [...projects, makeProject({ id: 'short', name: 'Meu' }), makeProject({ id: 'long', name: 'Meu Projeto Novo' })]
+    const data = { projects: more, tasks: [
+      ...tasks,
+      task({ id: 't7', projectId: 'p2', content: 'Outro', priority: 1 }),
+      task({ id: 't8', projectId: 'long', content: 'Outro', priority: 3 })
+    ] }
+    expect(ids('#Meu Projeto p3', data)).toEqual(['t3'])
+    expect(ids('#Meu Projeto Novo p3', data)).toEqual(['t8'])
+    expect(ids('##Meu Projeto & !p1')).toEqual(['t3'])
+    expect(ids('p:Meu Projeto | @cafe da manha')).toEqual(['t2', 't3'])
+    expect(ids('№Meu Projeto')).toEqual(['t3'])
+    expect(ids('#Trabalho p1')).toEqual(['t1'])
+    expect(ids('#Trabalho p2')).toEqual([])
+    expect(ids('#"Meu Projeto" & Ler')).toEqual(['t3'])
+    expect(ids('#Meu Projeto extra')).toEqual([])
+    expect(filterDefaults('#Meu Projeto @café da manhã', context, NOW)).toEqual({ projectId: 'p2', labelIds: ['l3'] })
+  })
+  it('reconhece seções com espaços sem absorver o filtro seguinte', () => {
+    const sections = [makeSection({ id: 's', name: 'Em curso', projectId: 'p1' })]
+    const data = { ...context, sections, tasks: [
+      task({ id: 'a', projectId: 'p1', content: 'Etapa', sectionId: 's', priority: 2 }),
+      task({ id: 'b', projectId: 'p1', content: 'Etapa', priority: 2 }),
+      task({ id: 'c', projectId: 'p1', content: 'Etapa', sectionId: 's', priority: 3 })
+    ] }
+    expect(runFilter('/Em curso p2', data).tasks.map((t) => t.id)).toEqual(['a'])
+    const view = { ...context, sections: [makeSection({ id: 'h', projectId: 'p1', name: 'Para hoje' })] }
+    expect(filterDefaults('/Para hoje p2', view, NOW)).toEqual({ priority: 2 })
   })
 })

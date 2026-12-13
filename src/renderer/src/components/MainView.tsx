@@ -652,7 +652,7 @@ export function MainView(): React.JSX.Element {
     await reorderTasks({ items })
   }
 
-  const defaults = quickAddDefaults(activeView, { filters, labels, projects })
+  const defaults = quickAddDefaults(activeView, { filters, labels, projects, sections })
   const hasTasks = view.groups.some((group) => group.tasks.length > 0)
   const isEmpty = !hasTasks && view.completed.length === 0
   const isFirstRun =

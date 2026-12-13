@@ -64,7 +64,7 @@ export function useTriggerPicker(
 
   const choose = (option: TriggerOption): void => {
     if (!trigger) return
-    const next = applyTriggerChoice(state.value, trigger, option.name)
+    const next = applyTriggerChoice(state.value, trigger, option.name, projects)
     state.setValue(next.value)
     setCaret(next.caret)
     setActive(0)

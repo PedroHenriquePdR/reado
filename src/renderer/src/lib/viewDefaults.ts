@@ -1,5 +1,5 @@
 import { formatDateKey } from '@shared/date'
-import type { ActiveView, Filter, Label, Project } from '@shared/types'
+import type { ActiveView, Filter, Label, Project, Section } from '@shared/types'
 import type { QuickAddDefaults } from '../store/appStore'
 import { filterDefaults } from './filter'
 
@@ -8,6 +8,7 @@ export interface DefaultsContext {
   filters: Filter[]
   labels: Label[]
   projects: Project[]
+  sections: Section[]
 }
 
 export function quickAddDefaults(view: ActiveView, context?: DefaultsContext): QuickAddDefaults {

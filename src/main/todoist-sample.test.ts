@@ -60,10 +60,8 @@ describe('JSON da Sync API (E35a)', () => {
       recurrence: 'FREQ=DAILY',
       dueString: 'every day'
     })
-    expect(task('Clube do livro')).toMatchObject({ dueDate: '2026-12-18', recurrence: null })
-    expect(data.warnings).toEqual([
-      { code: 'recurrenceNotRecognized', task: 'Clube do livro', text: 'every 3rd friday' }
-    ])
+    expect(task('Clube do livro')).toMatchObject({ dueDate: '2026-12-18', recurrence: 'FREQ=MONTHLY;BYDAY=3FR' })
+    expect(data.warnings).toEqual([])
   })
 
   it('lista da API REST e JSON inválido', () => {
@@ -91,8 +89,8 @@ describe('JSON da Sync API (E35a)', () => {
       '2 itens excluídos ignorados',
       '3 itens arquivados ignorados'
     ])
-    expect(describeTodoistWarning(data.warnings[0], t)).toBe(
-      '“Clube do livro”: repetição “every 3rd friday” não reconhecida; a tarefa entrou sem repetir'
+    expect(describeTodoistWarning({ code: 'recurrenceNotRecognized', task: 'Clube do livro', text: 'every blue moon' }, t)).toBe(
+      '“Clube do livro”: repetição “every blue moon” não reconhecida; a tarefa entrou sem repetir'
     )
   })
 })

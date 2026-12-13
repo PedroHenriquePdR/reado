@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Datas, recorrências e filtros com nomes compostos (E108)
+
+- A Adição rápida e a importação entendem expressões como `cada 2 dias`, `toda 3ª sexta`, `todo 25 de dezembro`, `every 15th` e `every 2 weeks`. Os intervalos em dias úteis respeitam o início e o fim da série.
+- Use `#` ou `№` para selecionar um projeto. Os filtros aceitam nomes conhecidos com espaços. Se um nome for o início de outro, use aspas para indicar qual procurar.
+
 ## [0.24.0] — 2026-12-12
 
 ### Código sem uso removido (E107)

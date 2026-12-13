@@ -121,7 +121,7 @@ export function searchAll(query: string, source: SearchSource, limit = 12): Sear
  */
 export function looksLikeFilterQuery(query: string): boolean {
   const text = query.trim()
-  return /^[#@%/!*(]/.test(text) || /\s[&|]\s|[&|]/.test(text)
+  return /^№(?="|[\p{N}_-]*\p{L})/u.test(text) || /^[#@%/!*(]/.test(text) || /\s[&|]\s|[&|]/.test(text)
 }
 
 const RECENT_KEY = 'reado.recentSearches'

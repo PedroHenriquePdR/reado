@@ -1184,9 +1184,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(report.getByText('1 tarefa concluída não importada')).toBeVisible()
       await expect(report.getByText('2 itens excluídos ignorados')).toBeVisible()
       await expect(report.getByText('3 itens arquivados ignorados')).toBeVisible()
-      await expect(
-        report.getByText('“Clube do livro”: repetição “every 3rd friday” não reconhecida; a tarefa entrou sem repetir')
-      ).toBeVisible()
+      await expect(report.getByText(/repetição .* não reconhecida/)).toHaveCount(0)
       await report.getByRole('button', { name: 'Fechar' }).click()
       await expect(report).toBeHidden()
       await preferences.getByRole('button', { name: 'Fechar' }).click()
