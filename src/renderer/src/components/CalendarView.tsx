@@ -3,7 +3,7 @@ import {
   type CollisionDetection,
   DndContext,
   PointerSensor,
-  rectIntersection,
+  useDndContext,
   useDraggable,
   useDroppable,
   useSensor,
@@ -15,7 +15,10 @@ import { formatDateKey, parseDateKey } from '@shared/date'
 import { taskDisplayContent } from '@shared/postpone'
 import type { Task } from '@shared/types'
 import {
+  calendarInstant,
   futureOccurrences,
+  gridMinute,
+  HOUR_HEIGHT,
   monthGrid,
   shiftDay,
   shiftMonth,
@@ -26,6 +29,7 @@ import { PRIORITY_COLORS } from '../lib/colors'
 import { formatClock, taskDueDateKey } from '../lib/format'
 import { useT } from '../lib/useT'
 import { durationEnd, resizedDuration, weekBlockHeight } from '../lib/duration'
+import { quickAddDefaults } from '../lib/viewDefaults'
 import { useAppStore } from '../store/appStore'
 import { TaskMenuArea } from './TaskMenuArea'
 import styles from './CalendarView.module.css'
@@ -58,16 +62,39 @@ const VISIBLE_PER_DAY = 3
 /** Drop target that removes the date (plan E23a). */
 const NO_DATE_ID = 'no-date'
 
-/** Hour columns extend beyond their scrollport. Only their visible part accepts a drop. */
+/** Only the pointer chooses the destination. The grabbed block's top sets its start time. */
 const calendarCollision: CollisionDetection = (args) => {
-  const grid = document.querySelector('[data-time-grid]')?.getBoundingClientRect()
   const pointer = args.pointerCoordinates
-  // A block grabbed at its right edge may still overlap Sunday when dropped in "Sem data".
-  const inGrid = grid && pointer &&
-    pointer.x >= grid.left && pointer.x <= grid.right && pointer.y >= grid.top && pointer.y <= grid.bottom
-  return rectIntersection({
-    ...args,
-    droppableContainers: args.droppableContainers.filter((item) => inGrid || !String(item.id).startsWith('hour-day:'))
+  if (!pointer) return []
+  // Rectangles in the scrollport can extend under the fixed header.
+  // The right and bottom edges belong to the next column and row.
+  const contains = (rect?: Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>): boolean => Boolean(
+    rect && pointer.x >= rect.left && pointer.x < rect.right && pointer.y >= rect.top && pointer.y < rect.bottom
+  )
+  if (!contains(document.querySelector('[data-calendar-scroll]')?.getBoundingClientRect())) return []
+  const inGrid = contains(document.querySelector('[data-time-grid]')?.getBoundingClientRect())
+  for (const { id, data } of args.droppableContainers) {
+    const rect = args.droppableRects.get(id)
+    if (!rect || !contains(rect)) continue
+    const dayKey = data.current?.dayKey
+    if (!String(id).startsWith('hour-day:')) return [{ id, data: { dayKey } }]
+    if (!inGrid) continue
+    const original = args.active.data.current?.startMinute
+    const timed = typeof original === 'number'
+    const y = (timed ? args.collisionRect.top : pointer.y) - rect.top
+    // A horizontal move of a 10:07 task must not quietly reschedule it to 10:00.
+    const minute = timed && Math.abs(y - original * HOUR_HEIGHT / 60) < 1 ? original : gridMinute(y)
+    return [{ id, data: { dayKey, minute } }]
+  }
+  return []
+}
+
+function addOn(day: string, minute?: number): void {
+  const state = useAppStore.getState()
+  state.openQuickAdd({
+    ...quickAddDefaults(state.activeView, state),
+    dueDate: day,
+    ...(minute === undefined ? {} : { dueDatetime: calendarInstant(day, minute) })
   })
 }
 
@@ -75,7 +102,6 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
   const t = useT()
   const updateTask = useAppStore((state) => state.updateTask)
   const notify = useAppStore((state) => state.notify)
-  const openQuickAdd = useAppStore((state) => state.openQuickAdd)
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   // A few pixels before dragging, so a click still opens the task.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
@@ -86,6 +112,7 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
   const [focusDay, setFocusDay] = useState(todayKey)
   const [showFuture, setShowFutureState] = useState(() => globalThis.localStorage?.getItem(FUTURE_KEY) === '1')
   const gridRef = useRef<HTMLDivElement>(null)
+  const dragged = useRef(false)
   // The cell to focus after the next render: applied right after React
   // writes the grid (a requestAnimationFrame came after the next key).
   const pendingFocus = useRef<string | null>(null)
@@ -189,6 +216,12 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
   return (
     <div
       className={styles.calendar}
+      // Two quick drags can outlive the sensor's click suppression. Never open
+      // a task (or Q) on pointer release. Keyboard clicks remain independent.
+      onPointerDownCapture={() => { dragged.current = false }}
+      onClickCapture={(event) => {
+        if (dragged.current && event.detail > 0) event.stopPropagation()
+      }}
       onKeyDown={(event) => {
         if (!event.shiftKey || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
         event.preventDefault()
@@ -245,24 +278,36 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
 
       <DndContext
         sensors={sensors}
+        // Near the bottom edge, auto-scroll replaced the cell under a stationary pointer.
+        // Wheel and trackpad scrolling still update the measured drop rectangles.
+        autoScroll={false}
         collisionDetection={calendarCollision}
+        onDragStart={() => { dragged.current = true }}
         onDragEnd={(event) => {
+          const target = event.collisions?.[0]
+          if (!target) return
           const taskId = String(event.active.id)
           const task = tasks.find((item) => item.id === taskId)
           if (!task) return
-          // On "Sem data": the task loses its date (plan E23a).
-          if (event.over?.id === NO_DATE_ID) {
+          if (target.id === NO_DATE_ID) {
             if (taskDueDateKey(task) === null) return
             void updateTask({ id: taskId, dueDate: null, dueDatetime: null }).then((updated) => {
               if (updated) notify(t('calendar.dateRemoved', { content: taskDisplayContent(task.content) }), 'success')
             })
             return
           }
-          // Dropping a task on another day reschedules it, keeping the time
-          // (E12c). With the keyboard, the task menu has "Agendar".
-          const dayKey = event.over?.data.current?.dayKey as string | undefined
-          if (!dayKey || taskDueDateKey(task) === dayKey) return
-          void updateTask({ id: taskId, dueDate: dayKey })
+          const dayKey = target.data?.dayKey as string | undefined
+          if (!dayKey) return
+          const sameDay = taskDueDateKey(task) === dayKey
+          // A day in the month keeps the clock. Only the all-day strip removes it.
+          if (mode === 'month') {
+            if (!sameDay) void updateTask({ id: taskId, dueDate: dayKey })
+            return
+          }
+          const minute = target.data?.minute
+          const dueDatetime = typeof minute === 'number' ? calendarInstant(dayKey, minute) : null
+          if (sameDay && task.dueDatetime === dueDatetime) return
+          void updateTask({ id: taskId, dueDate: dayKey, dueDatetime })
         }}
       >
         <div className={styles.body}>
@@ -315,7 +360,7 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
                       if (event.key === 'Enter') {
                         // Enter on a day: add a task on it (the "+" of the mouse).
                         event.preventDefault()
-                        openQuickAdd({ dueDate: key })
+                        addOn(key)
                       } else if (step !== 0) {
                         event.preventDefault()
                         focusCell(shiftDay(key, step))
@@ -389,7 +434,6 @@ function CalendarDay({
   onKey
 }: CalendarDayProps): React.JSX.Element {
   const t = useT()
-  const openQuickAdd = useAppStore((state) => state.openQuickAdd)
   const { setNodeRef, isOver } = useDroppable({ id: `day:${dayKey}`, data: { dayKey } })
   const [expanded, setExpanded] = useState(false)
   const date = parseDateKey(dayKey)
@@ -431,7 +475,7 @@ function CalendarDay({
           type="button"
           tabIndex={-1}
           className={styles.dayAdd}
-          onClick={() => openQuickAdd({ dueDate: dayKey })}
+          onClick={() => addOn(dayKey)}
           aria-label={t('calendar.addOn', { date: spokenDate.format(date) })}
           title={t('calendar.add')}
         >
@@ -505,19 +549,25 @@ function CalendarChip({
     handle.setPointerCapture(event.pointerId)
     const scale = pxPerMinute ?? 1
     const move = (moveEvent: PointerEvent): void => setPreview(resizedDuration(base, (moveEvent.clientY - startY) / scale))
-    const up = (upEvent: PointerEvent): void => {
+    const stop = (): void => {
       handle.removeEventListener('pointermove', move)
       handle.removeEventListener('pointerup', up)
-      const next = resizedDuration(base, (upEvent.clientY - startY) / scale)
+      handle.removeEventListener('pointercancel', stop)
       setPreview(null)
+    }
+    const up = (upEvent: PointerEvent): void => {
+      stop()
+      const next = resizedDuration(base, (upEvent.clientY - startY) / scale)
       if (next !== minutes) void updateTask({ id: task.id, durationAmount: next, durationUnit: 'minute' })
     }
     handle.addEventListener('pointermove', move)
     handle.addEventListener('pointerup', up)
+    handle.addEventListener('pointercancel', stop)
   }
+  const start = block && task.dueDatetime ? new Date(task.dueDatetime) : null
   const { setNodeRef, listeners, attributes, transform, isDragging } = useDraggable({
     id: task.id,
-    data: { label: task.content }
+    data: { label: task.content, startMinute: start ? start.getHours() * 60 + start.getMinutes() : null }
   })
   const content = taskDisplayContent(task.content)
   return (
@@ -548,6 +598,7 @@ function CalendarChip({
         <span
           className={styles.resizeHandle}
           onPointerDown={onResizeStart}
+          onClick={(event) => event.stopPropagation()}
           role="separator"
           aria-orientation="horizontal"
           aria-label={t('calendar.resizeDuration', { content })}
@@ -557,15 +608,12 @@ function CalendarChip({
   )
 }
 
-/** One hour's height in the week, as measured on the original (plan E99). */
-const HOUR_HEIGHT = 68
-
 /**
  * The week's hours, as the original's calendar layout (plan E99): a 64 wide
  * gutter with the hours, a line per hour, the timed tasks placed by their
  * time and duration (at least half an hour), a line at the current time;
  * it opens scrolled to the hour before now. A click on an hour adds a task
- * on that day.
+ * at that time, rounded to the closest quarter of an hour.
  */
 function TimeGrid({
   days,
@@ -615,7 +663,7 @@ function TimeGrid({
   )
 }
 
-/** A timed drop moves the date only, just like dropping on an all-day cell. */
+/** The preview and the mutation consume the same measured drop time. */
 function HourColumn({
   dayKey,
   tasks,
@@ -627,15 +675,20 @@ function HourColumn({
   timeFormat: '12' | '24'
   nowTop: number | null
 }): React.JSX.Element {
-  const openQuickAdd = useAppStore((state) => state.openQuickAdd)
-  const { setNodeRef, isOver } = useDroppable({ id: 'hour-day:' + dayKey, data: { dayKey } })
+  const id = 'hour-day:' + dayKey
+  const { setNodeRef, isOver } = useDroppable({ id, data: { dayKey } })
+  const { collisions } = useDndContext()
+  const target = collisions?.[0]
+  const minute = target?.id === id ? target.data?.minute : undefined
   return (
     <div
       ref={setNodeRef}
       className={clsx(styles.hourColumn, isOver && styles.dayOver)}
       data-hour-day={dayKey}
       onClick={(event) => {
-        if (event.target === event.currentTarget) openQuickAdd({ dueDate: dayKey })
+        if (event.target !== event.currentTarget) return
+        const y = event.clientY - event.currentTarget.getBoundingClientRect().top
+        addOn(dayKey, gridMinute(y))
       }}
     >
       {tasks.map((task) => {
@@ -650,6 +703,11 @@ function HourColumn({
           </div>
         )
       })}
+      {typeof minute === 'number' ? (
+        <span className={styles.dropTime} data-drop-time="" style={{ top: minute * HOUR_HEIGHT / 60 }} aria-hidden="true">
+          {formatClock(new Date(calendarInstant(dayKey, minute)), timeFormat)}
+        </span>
+      ) : null}
       {nowTop !== null ? <span className={styles.nowLine} style={{ top: nowTop }} aria-hidden="true" /> : null}
     </div>
   )

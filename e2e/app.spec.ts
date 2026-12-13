@@ -804,8 +804,7 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('button', { name: 'Mês', exact: true }).click()
       const chip = page.locator(`[data-day="${dayInAppZone(1)}"]`).getByRole('button', { name: /Mover E2E/ })
       const target = page.locator(`[data-day="${dayInAppZone(2)}"]`)
-      // Late in a month the target is in the last rows, where dnd-kit auto-scrolls
-      // during the drag and the task lands a week later: centre it first.
+      // Keep both cells in the viewport even in a short window at the end of the month.
       await target.evaluate((cell) => cell.scrollIntoView({ block: 'center' }))
       await dragTo(page, chip, target)
       await expect(target).toContainText('Mover E2E')
@@ -3502,6 +3501,7 @@ test.describe('ReaDo empacotado', () => {
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 15, { steps: 5 })
       await page.mouse.up()
       await expect(block).toContainText('14:00–15:00')
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 1500 })
     } finally {
       await closeApp(handle)
     }
@@ -6497,7 +6497,7 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
-  test('calendário em semana: arrastar tarefa com hora para outro dia mantém a hora (E100b)', async () => {
+  test('calendário em semana: arrastar na horizontal para outro dia mantém a hora (E100b)', async () => {
     const handle = await launchApp()
     try {
       const { page } = handle

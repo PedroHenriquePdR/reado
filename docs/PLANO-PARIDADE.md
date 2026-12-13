@@ -53,6 +53,17 @@ a data aberta no Q. A sonda mostrou campo 230 × 32 em corpo 14, linhas
 49 à área de texto. O Q passou de 580 × 66 a 580 × 97. O ReaDo preserva
 o aviso localizado quando o texto é inválido. A conta não sofreu alterações.
 
+No E111, em 12/12/2026 no fuso de São Paulo, o MCP REA contou 1.334 nós
+de DOM e 1.100 de acessibilidade em Em breve, aberto em Lista. A leitura
+em memória de 82 scripts e 38 folhas de estilo da cópia confirmou a escala
+do E99, com 68 px por hora, quatro unidades de 17 px e conversão pelo
+quarto de hora mais próximo. Nenhuma preferência foi alterada e nenhum
+arraste foi feito no original. A cópia foi removida. Para o ReaDo ficou
+definido que o último início sugerido é 23h45, a faixa de dia todo retira
+a hora e arrastar na horizontal preserva até horários fora da grade.
+Os testes confirmaram que a rolagem automática levava o alvo de 30/12
+a 06/01. A rolagem durante o arraste passou a ser manual.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -108,7 +119,7 @@ o aviso localizado quando o texto é inválido. A conta não sofreu alterações
 - [x] **E109** — Seletor de data sem perda de recorrência nem leitura parcial
 - [x] **E110** — Barra de ações nos editores de criação
 - [x] **R25** — v0.25.0 — Adição de tarefas, datas e filtros
-- [ ] **E111** — Calendário com hora pela posição e destino do arrasto no mês
+- [x] **E111** — Calendário com hora pela posição e destino do arrasto no mês
 - [ ] **R26** — v0.26.0 — Calendário e horários
 - [ ] **E112** — Hora local flutuante, lembretes e restauração
 - [ ] **R27** — v0.27.0 — Hora flutuante
