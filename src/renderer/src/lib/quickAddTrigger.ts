@@ -1,3 +1,4 @@
+import { extractProjects } from '@shared/parser'
 import { normalizeText } from '@shared/text'
 import type { Label, Project, Section } from '@shared/types'
 
@@ -24,12 +25,13 @@ export function activeTrigger(value: string, caret: number): Trigger | null {
   let start = caret
   while (start > 0 && !/\s/.test(value[start - 1])) start -= 1
   const token = value.slice(start, caret)
-  const sigil = token[0]
+  const sigil = token[0] === '№' ? '#' : token[0]
   if (sigil !== '#' && sigil !== '/' && sigil !== '@' && sigil !== '%') return null
   // The cursor must be at the end of the token (typing it).
   if (caret < value.length && !/\s/.test(value[caret])) return null
   const query = token.slice(1)
-  if (/["#@%/]/.test(query)) return null
+  if (token[0] === '№' && /^\p{N}+$/u.test(query)) return null
+  if (/["#№@%/]/.test(query)) return null
   return { sigil, query, start, end: caret }
 }
 
@@ -41,10 +43,9 @@ interface TriggerContext {
 
 /** The project typed before the trigger ("#Trabalho /Re…"), by name. */
 function projectBefore(before: string, projects: Project[]): Project | undefined {
-  const matches = [...before.matchAll(/(?:^|\s)#(?:"([^"]+)"|([^\s"]+))/gu)]
-  const last = matches.at(-1)
-  if (!last) return undefined
-  const name = normalizeText(last[1] ?? last[2])
+  const { projectName } = extractProjects(before, projects)
+  if (!projectName) return undefined
+  const name = normalizeText(projectName)
   return projects.find((project) => normalizeText(project.name) === name)
 }
 
@@ -80,10 +81,17 @@ export function triggerOptions(
 }
 
 /** The text with the chosen name in place of the token, and where the cursor goes. */
-export function applyTriggerChoice(value: string, trigger: Trigger, name: string): { value: string; caret: number } {
+export function applyTriggerChoice(
+  value: string,
+  trigger: Trigger,
+  name: string,
+  projects: readonly Pick<Project, 'name'>[] = []
+): { value: string; caret: number } {
   // "%" is "@" for the parser too; write the usual form.
   const sigil = trigger.sigil === '%' ? '@' : trigger.sigil
-  const token = /\s/.test(name) ? `${sigil}"${name}"` : `${sigil}${name}`
+  const prefix = normalizeText(name) + ' '
+  const ambiguous = sigil === '#' && projects.some((project) => normalizeText(project.name).startsWith(prefix))
+  const token = ambiguous || /\s/.test(name) ? `${sigil}"${name}"` : `${sigil}${name}`
   const after = value.slice(trigger.end)
   const spacer = after.startsWith(' ') ? '' : ' '
   const next = `${value.slice(0, trigger.start)}${token}${spacer}${after}`

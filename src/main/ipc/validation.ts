@@ -203,7 +203,7 @@ export const stageImageSchema = z
   .strict()
 
 export const taskCreateWithAttachmentsSchema = z
-  .object({ input: taskCreateSchema, attachments: z.array(pickedFileSchema).min(1).max(5) })
+  .object({ input: taskCreateSchema, attachments: z.array(pickedFileSchema).min(1).max(LIMITS.attachments) })
   .strict()
 
 /** The "Concluídas" view (plan E44f). */
@@ -224,7 +224,7 @@ export const commentCreateSchema = z
     projectId: nullableId,
     // 15 000 characters, as in the original (plan E19e, decision 23).
     content: z.string().trim().max(LIMITS.comment),
-    attachments: z.array(pickedFileSchema).max(5).optional()
+    attachments: z.array(pickedFileSchema).max(LIMITS.attachments).optional()
   })
   .strict()
   .refine((value) => value.content.length > 0 || (value.attachments?.length ?? 0) > 0, {

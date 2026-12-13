@@ -36,6 +36,7 @@ export function mergePastedLine(line: ParsedQuickAdd, base: ParsedQuickAdd): Par
   const ownProject = line.projectId !== null || line.projectName !== null
   return {
     ...line,
+    ...(!ownDate && base.dateCleared ? { dateCleared: true as const } : {}),
     dueDate: ownDate ? line.dueDate : base.dueDate,
     dueDatetime: ownDate ? line.dueDatetime : base.dueDatetime,
     dueString: ownDate ? line.dueString : base.dueString,

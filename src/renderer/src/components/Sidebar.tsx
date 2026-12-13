@@ -166,6 +166,14 @@ function SortableProjectRow({
 }: SortableProjectRowProps): React.JSX.Element {
   const t = useT()
   const project = row.node
+  const openProjectMenu = (x: number, y: number): void => {
+    const state = useAppStore.getState()
+    // A draft may delay or cancel the switch. Never target the old project.
+    state.setActiveView({ type: 'project', id: project.id }, () => {
+      state.setProjectMenuPoint({ x, y })
+      state.requestList('projectActions')
+    })
+  }
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: project.id,
     data: { label: project.name }
@@ -206,10 +214,7 @@ function SortableProjectRow({
         onContextMenu={(event) => {
           // As the original (plan E83): a right click opens the project's menu where it was clicked.
           event.preventDefault()
-          const state = useAppStore.getState()
-          state.setActiveView({ type: 'project', id: project.id })
-          state.setProjectMenuPoint({ x: event.clientX, y: event.clientY })
-          state.requestList('projectActions')
+          openProjectMenu(event.clientX, event.clientY)
         }}
         aria-current={active ? 'page' : undefined}
         data-drop-target={`project:${project.id}`}
@@ -226,10 +231,7 @@ function SortableProjectRow({
         onClick={(event) => {
           // As the original: the project's menu, next to its row (plan E25c gap).
           const rect = event.currentTarget.getBoundingClientRect()
-          const state = useAppStore.getState()
-          state.setActiveView({ type: 'project', id: project.id })
-          state.setProjectMenuPoint({ x: rect.left, y: rect.bottom })
-          state.requestList('projectActions')
+          openProjectMenu(rect.left, rect.bottom)
         }}
       >
         <MoreHorizontal size={14} />
@@ -587,7 +589,7 @@ export function Sidebar(): React.JSX.Element {
 
       <button
         className={styles.addTaskButton}
-        onClick={() => openQuickAdd(quickAddDefaults(activeView, { filters, labels, projects }))}
+        onClick={() => openQuickAdd(quickAddDefaults(activeView, { filters, labels, projects, sections }))}
         title={t('sidebar.addTaskTitle')}
         aria-keyshortcuts="Q"
       >

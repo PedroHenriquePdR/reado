@@ -33,7 +33,8 @@ import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { InlineNameForm } from './InlineNameForm'
 import { RichText } from './RichText'
-import { TaskComposer } from './TaskComposer'
+import { TaskComposer, useComposerGuard } from './TaskComposer'
+import type { EditorGuard } from './QuickAddDialog'
 import { TaskMenuArea } from './TaskMenuArea'
 import styles from './BoardView.module.css'
 
@@ -140,6 +141,7 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
   const labels = useAppStore((state) => state.labels)
   const moveTasks = useAppStore((state) => state.moveTasks)
   const reorderSections = useAppStore((state) => state.reorderSections)
+  const [guardRef, leaveComposer] = useComposerGuard()
   const [addingIn, setAddingIn] = useState<string | null>(null)
   const [collapsedMap, setCollapsedMap] = useState(readCollapsed)
   const collapsed = new Set(collapsedMap[project.id] ?? [])
@@ -274,12 +276,19 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
         <div className={styles.board} data-board="" data-print-note={t('print.boardNote')}>
           {columns.map((column) => (
             <BoardColumnView
-              key={column.id}
+              key={`${project.id}:${column.id}`}
+              guardRef={guardRef}
               column={column}
               collapsed={collapsed.has(column.id)}
-              onToggle={() => toggleColumn(column.id)}
+              onToggle={() => {
+                if (addingIn === column.id) leaveComposer(() => toggleColumn(column.id))
+                else toggleColumn(column.id)
+              }}
               adding={addingIn === column.id}
-              onAdd={(open) => setAddingIn(open ? column.id : null)}
+              onAdd={(open) => {
+                if (open) leaveComposer(() => setAddingIn(column.id))
+                else setAddingIn(null)
+              }}
               project={project}
             >
               {(visible) =>
@@ -330,6 +339,7 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
 }
 
 function BoardColumnView({
+  guardRef,
   column,
   collapsed,
   onToggle,
@@ -338,6 +348,7 @@ function BoardColumnView({
   project,
   children
 }: {
+  guardRef: EditorGuard
   column: BoardColumn
   collapsed: boolean
   onToggle: () => void
@@ -403,6 +414,7 @@ function BoardColumnView({
           ) : null}
           {adding ? (
             <TaskComposer
+              guardRef={guardRef}
               autoFocus
               defaults={{ projectId: project.id, sectionId: column.sectionId }}
               placeholder={t('board.addPlaceholder')}

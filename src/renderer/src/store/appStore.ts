@@ -1,4 +1,5 @@
 import { EMPTY_VIEW_HISTORY, viewHistoryBack, viewHistoryForward, viewHistoryPush, type ViewHistory } from '../lib/viewHistory'
+import { leaveDrafts } from '../lib/drafts'
 import { playCompleteSound } from '../lib/sound'
 import { startPageView } from '../lib/startPage'
 import { goalReached } from '../lib/productivity'
@@ -128,7 +129,7 @@ interface AppState {
   restoreArchivedTasks: (ids: string[]) => Promise<boolean>
   archiveProject: (id: string) => Promise<boolean>
   restoreArchivedProject: (id: string) => Promise<boolean>
-  setActiveView: (view: ActiveView) => void
+  setActiveView: (view: ActiveView, after?: () => void) => void
   setActivityProject: (projectId?: string) => void
   /** Productivity, a modal over the view as in the original (plan E69). */
   productivityOpen: boolean
@@ -433,8 +434,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   panelFocus: null,
   revealTaskId: null,
   revealTask: (task) => {
-    get().setActiveView(task.projectId ? { type: 'project', id: task.projectId } : { type: 'inbox' })
-    get().focusTaskRow(task.id)
+    const view: ActiveView = task.projectId ? { type: 'project', id: task.projectId } : { type: 'inbox' }
+    get().setActiveView(view, () => get().focusTaskRow(task.id))
   },
   focusTaskRow: (id) => set({ revealTaskId: id }),
   clearReveal: () => set({ revealTaskId: null }),
@@ -786,16 +787,21 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  setActiveView: (view) => {
+  setActiveView: (view, after) => {
     // As the original (plan E69): Productivity opens over the current view.
     if (view.type === 'productivity') {
       set({ productivityOpen: true })
+      after?.()
       return
     }
-    set((state) => ({
-      viewHistory: viewHistoryPush(state.viewHistory, state.activeView, view),
-      ...leaveView(view)
-    }))
+    const sameView = JSON.stringify(view) === JSON.stringify(get().activeView)
+    leaveDrafts(() => {
+      set((state) => ({
+        viewHistory: viewHistoryPush(state.viewHistory, state.activeView, view),
+        ...leaveView(view)
+      }))
+      after?.()
+    }, sameView ? 'panel' : 'view')
   },
 
   // Changing a report filter updates its link without adding a history step.
@@ -808,25 +814,25 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   goBack: () => {
     const step = viewHistoryBack(get().viewHistory, get().activeView)
-    if (step) set({ viewHistory: step.history, ...leaveView(step.view) })
+    if (step) leaveDrafts(() => set({ viewHistory: step.history, ...leaveView(step.view) }))
   },
 
   goForward: () => {
     const step = viewHistoryForward(get().viewHistory, get().activeView)
-    if (step) set({ viewHistory: step.history, ...leaveView(step.view) })
+    if (step) leaveDrafts(() => set({ viewHistory: step.history, ...leaveView(step.view) }))
   },
 
   openTask: (id, options) =>
-    set({
+    leaveDrafts(() => set({
       panelFocus: options?.focus ?? null,
       selectedTaskId: id,
       searchOpen: false,
       commandOpen: false,
       preferencesOpen: false,
       shortcutsHelpOpen: false
-    }),
+    }), 'panel'),
 
-  closeTask: () => set({ selectedTaskId: null }),
+  closeTask: () => leaveDrafts(() => set({ selectedTaskId: null }), 'panel'),
 
   openQuickAdd: (defaults = {}) =>
     set({

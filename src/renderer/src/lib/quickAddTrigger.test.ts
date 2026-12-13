@@ -77,3 +77,26 @@ describe('gatilhos do Adicionar tarefa (E20a)', () => {
     })
   })
 })
+
+it('aceita № no seletor de projetos e na seção seguinte (E108)', () => {
+  const trigger = activeTrigger('Ler №Tra', 8)
+  expect(trigger).toEqual({ sigil: '#', query: 'Tra', start: 4, end: 8 })
+  const section = { sigil: '/' as const, query: 'Re', start: 0, end: 3 }
+  expect(triggerOptions(section, 'Ler №Trabalho ', context)).toEqual(triggerOptions(section, 'Ler #Trabalho ', context))
+})
+
+it('procura a seção no mesmo projeto composto que o parser escolheu (E108)', () => {
+  const projects = [makeProject({ id: 'a', name: 'Casa' }), makeProject({ id: 'b', name: 'Casa Nova' })]
+  const sections = [makeSection({ id: 'r', projectId: 'b', name: 'Reforma' })]
+  const token = { sigil: '/' as const, query: '', start: 0, end: 1 }
+  expect(triggerOptions(token, 'Ler #Casa Nova ', { projects, sections, labels: [] })).toEqual([
+    { kind: 'existing', name: 'Reforma' }
+  ])
+})
+
+it('respeita a escolha antes de um nome que pode ser continuação de projeto (E108)', () => {
+  const trigger = activeTrigger('#Ca Nova tarefa', 3)!
+  const names = [{ name: 'Casa' }, { name: 'Casa Nova' }]
+  expect(applyTriggerChoice('#Ca Nova tarefa', trigger, 'Casa', names)).toEqual({ value: '#"Casa" Nova tarefa', caret: 8 })
+  expect(activeTrigger('Lote №42', 8)).toBeNull()
+})

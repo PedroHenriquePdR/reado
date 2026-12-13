@@ -20,6 +20,8 @@ import { CompletedView } from './components/CompletedView'
 import { TaskDetailPanel } from './components/TaskDetailPanel'
 import { Toast } from './components/Toast'
 import { useClock } from './lib/clock'
+import { LIMITS } from '@shared/limits'
+import { PanelDrafts } from './lib/drafts'
 import { installLayerKeys } from './lib/layers'
 import { countToday } from './lib/selectors'
 import { useKeyboardShortcuts } from './lib/useKeyboardShortcuts'
@@ -115,9 +117,12 @@ export default function App(): React.JSX.Element {
         state.notify(t('deepLink.notFound'))
         return
       }
-      if (place.view) setActiveView(place.view)
+      if (place.view) {
+        setActiveView(place.view, () => {
+          if (place.sectionId) scrollToSection(place.sectionId)
+        })
+      }
       if (place.taskId) openTask(place.taskId)
-      if (place.sectionId) scrollToSection(place.sectionId)
     }
     // A window opened with "Abrir em nova janela" starts on its target (plan E70).
     const startTarget = new URLSearchParams(window.location.search).get('target')
@@ -136,7 +141,15 @@ export default function App(): React.JSX.Element {
     const offInvalid = window.rea.onDeepLinkInvalid(() => useAppStore.getState().notify(t('deepLink.invalid')))
     const offPreferences = window.rea.onOpenPreferences(() => openPreferences())
     // A file opened with the ReaDo: quick add with it attached (plan E19b).
-    const offFiles = window.rea.onOpenFiles((files) => useAppStore.getState().openQuickAdd({ attachments: files }))
+    const offFiles = window.rea.onOpenFiles((files) => {
+      const state = useAppStore.getState()
+      const defaults = state.quickAddOpen ? state.quickAddDefaults : {}
+      const attachments = [...(defaults.attachments ?? []), ...files]
+      if (attachments.length > LIMITS.attachments) {
+        state.notify(t('quickAdd.attachmentLimit', { count: LIMITS.attachments }))
+      }
+      state.openQuickAdd({ ...defaults, attachments: attachments.slice(0, LIMITS.attachments) })
+    })
     const offTasksChanged = window.rea.onTasksChanged(() => {
       void refresh()
     })
@@ -239,7 +252,7 @@ export default function App(): React.JSX.Element {
           <MainView />
         )}
       </main>
-      {selectedTaskId ? <TaskDetailPanel /> : null}
+      {selectedTaskId ? <PanelDrafts value><TaskDetailPanel /></PanelDrafts> : null}
       {quickAddOpen ? <QuickAddDialog /> : null}
       {searchOpen ? <SearchDialog /> : null}
       {preferencesOpen ? <PreferencesDialog /> : null}

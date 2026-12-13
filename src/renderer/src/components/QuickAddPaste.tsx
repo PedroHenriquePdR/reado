@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { LIMITS, splitPastedTitle } from '@shared/limits'
 import { mergePastedLine, splitPastedLines } from '../lib/taskText'
 import type { QuickAddState } from '../lib/useQuickAdd'
@@ -15,11 +15,21 @@ import { ConfirmDialog } from './ConfirmDialog'
  */
 export function usePasteLines(
   state: QuickAddState,
-  createMany: (parsedList: ParsedQuickAdd[]) => void
+  createMany: (parsedList: ParsedQuickAdd[]) => void,
+  hasAttachments = false
 ): { onPaste: (event: React.ClipboardEvent<HTMLInputElement>) => void; dialog: React.JSX.Element } {
   const t = useT()
   const notify = useAppStore((store) => store.notify)
   const [lines, setLines] = useState<string[] | null>(null)
+  const target = useRef<HTMLInputElement | null>(null)
+  const close = (): void => {
+    setLines(null)
+    window.requestAnimationFrame(() => target.current?.focus())
+  }
+  const keepTogether = (): void => {
+    if (lines) state.setValue(`${state.value.trimEnd()} ${lines.join(' ')}`.trimStart())
+    close()
+  }
 
   return {
     onPaste: (event) => {
@@ -44,23 +54,31 @@ export function usePasteLines(
         return
       }
       event.preventDefault()
+      target.current = event.currentTarget
       setLines(found)
     },
-    dialog: (
+    // Bulk creation cannot consume a picked file. Keep the draft intact on cancel.
+    dialog: hasAttachments ? (
+      <ConfirmDialog
+        open={lines !== null}
+        title={t('quickAdd.paste.keepTogether')}
+        description={t('quickAdd.paste.withFiles')}
+        confirmLabel={t('quickAdd.paste.oneTask')}
+        onCancel={close}
+        onConfirm={keepTogether}
+      />
+    ) : (
       <ConfirmDialog
         open={lines !== null}
         title={t('quickAdd.paste.title', { count: lines?.length ?? 0 })}
         description={t('quickAdd.paste.description')}
         confirmLabel={t('quickAdd.paste.perLine')}
         secondaryLabel={t('quickAdd.paste.oneTask')}
-        onCancel={() => setLines(null)}
-        onSecondary={() => {
-          if (lines) state.setValue(`${state.value.trimEnd()} ${lines.join(' ')}`.trimStart())
-          setLines(null)
-        }}
+        onCancel={close}
+        onSecondary={keepTogether}
         onConfirm={() => {
           if (lines) createMany(lines.map((line) => mergePastedLine(state.parseText(line), state.parsed)))
-          setLines(null)
+          close()
         }}
       />
     )

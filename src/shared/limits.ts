@@ -15,6 +15,7 @@ export const LIMITS = {
   comment: 15_000,
   /** The original: 100 (was 50 here). */
   labelsPerTask: 100,
+  attachments: 5,
   /** "Copiar como texto": a name and its description. */
   copyText: 25_000
 } as const

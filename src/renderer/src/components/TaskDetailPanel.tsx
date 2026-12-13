@@ -101,7 +101,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [content, setContent] = useState(task?.content ?? '')
   const [description, setDescription] = useState(task?.description ?? '')
   const [labelInput, setLabelInput] = useState('')
-  const [addingSubtask, setAddingSubtask] = useState(false)
+  const [addingFor, setAddingFor] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -693,17 +693,18 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               : openChildren.map((child) => (
                   <TaskRow key={child.id} node={child} now={now} timeFormat={timeFormat} showProject={false} />
                 ))}
-            {addingSubtask ? (
+            {addingFor === task.id ? (
               <TaskComposer
+                key={task.id}
                 autoFocus
                 defaults={{ projectId: task.projectId, sectionId: task.sectionId }}
                 parentId={task.id}
                 placeholder={t('taskPanel.addSubtaskPlaceholder')}
                 keepOpen={false}
-                onCancel={() => setAddingSubtask(false)}
+                onCancel={() => setAddingFor(null)}
               />
             ) : (
-              <button className={styles.addSubtask} onClick={() => setAddingSubtask(true)}>
+              <button className={styles.addSubtask} onClick={() => setAddingFor(task.id)}>
                 <Plus size={14} />
                 {t('taskPanel.addSubtask')}
               </button>
@@ -1051,12 +1052,18 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 open={dueOpen}
                 onClose={closeDue}
                 anchorRef={dueButtonRef}
-                due={{ dueDate: task.dueDate, dueDatetime: task.dueDatetime, dueString: task.dueString }}
+                due={task}
                 now={now}
                 startOfWeek={startOfWeek}
                 timeFormat={timeFormat}
                 duration={{ amount: task.durationAmount, unit: task.durationUnit }}
-                repeat={{ label: task.recurrence ? repeatText : t('recurrenceEditor.field'), onOpen: () => setRepeatOpen(true) }}
+                repeat={{
+                  label: task.recurrence ? repeatText : t('recurrenceEditor.field'),
+                  onOpen: () => {
+                    closeDue()
+                    setRepeatOpen(true)
+                  }
+                }}
                 onApply={(change) => void updateTask({ id: task.id, ...change })}
               />
               <RecurrenceEditor

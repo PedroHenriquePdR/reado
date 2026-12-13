@@ -4,6 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, unlinkSync
 import { basename, join } from 'node:path'
 import { asc, eq, inArray } from 'drizzle-orm'
 import type { AttachmentPreview, PickedFile } from '@shared/api'
+import { LIMITS } from '@shared/limits'
 import { AppError } from '@shared/errors'
 import type { Attachment } from '@shared/types'
 import { attachmentStaging, stagePaths } from '../attachment-staging'
@@ -11,7 +12,7 @@ import { getDatabase, getSqlite } from './database'
 import { newId, nowIso } from './helpers'
 import { attachments } from './schema'
 
-export const MAX_ATTACHMENT_FILES = 5
+export const MAX_ATTACHMENT_FILES = LIMITS.attachments
 export const MAX_ATTACHMENT_SIZE = 50 * 1024 * 1024
 
 export function attachmentsDirectory(): string {

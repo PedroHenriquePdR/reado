@@ -2,7 +2,7 @@ import { nextWeekDate, weekendDate, type IsoWeekday } from './schedule'
 import * as chrono from 'chrono-node'
 import { addDays, addMonths, formatDateKey, parseDateKey, startOfDay } from './date'
 import { firstOccurrenceOnOrAfter, monthlyDayRule } from './recurrence'
-import { normalizeText as normalize } from './text'
+import { knownNamePrefix, normalizeText as normalize } from './text'
 import type { Priority, Project, Section } from './types'
 
 export interface QuickAddContext {
@@ -12,6 +12,12 @@ export interface QuickAddContext {
   sections?: Pick<Section, 'id' | 'projectId' | 'name'>[]
   /** The view's project: where "/Seção" looks without a "#Projeto". */
   defaultProjectId?: string | null
+  /** A subtask inherits its parent's project and section. */
+  fixedProject?: boolean
+  /** A picker choice is independent of smart recognition in the title. */
+  selectedDue?: QuickDue
+  /** The calendar day or the current view's implicit date. */
+  defaultDueDate?: string | null
   /** Day a time alone ("às 15h") falls on; default today (plan E33). */
   baseDate?: string | null
   /**
@@ -29,7 +35,11 @@ export interface QuickAddContext {
 type DatePrefs = Pick<QuickAddContext, 'dateFormat' | 'nextWeekDay' | 'weekendStartDay' | 'startOfWeek'>
 
 /** Due date found in a text (plan E13b), and what is left of the text. */
+export type QuickDue = Omit<ParsedDue, 'rest' | 'clear' | 'ambiguous'>
+
 export interface ParsedDue {
+  /** Multiple independent date/time expressions cannot be saved as a single date. */
+  ambiguous?: true
   dueDate: string | null
   dueDatetime: string | null
   /** The pieces of text that made the date ("amanhã, 15h"). */
@@ -53,6 +63,8 @@ export type QuickAddReminder = { relativeMinutes: number } | { remindAt: string 
 export type QuickAddIssue = 'reminderNeedsTime' | 'recurrenceUnsupported'
 
 export interface ParsedQuickAdd {
+  /** Suppress the view's implicit date after an explicit removal. */
+  dateCleared?: true
   content: string
   dueDate: string | null
   dueDatetime: string | null
@@ -371,6 +383,26 @@ function nextBusinessDay(now: Date): Date {
   return result
 }
 
+function intervalRule(interval: number, unit: string): string {
+  const name = normalize(unit)
+  const freq = /^(dia|day)/.test(name) ? 'DAILY' : /^(semana|week)/.test(name) ? 'WEEKLY' : /^(mes|month)/.test(name) ? 'MONTHLY' : 'YEARLY'
+  return interval > 1 ? `FREQ=${freq};INTERVAL=${interval}` : `FREQ=${freq}`
+}
+
+/** Keep the same day if it exists, otherwise use the end of the target month. */
+function offsetMonths(now: Date, amount: number): Date {
+  const end = new Date(now.getFullYear(), now.getMonth() + amount + 1, 0)
+  end.setDate(Math.min(now.getDate(), end.getDate()))
+  return end
+}
+
+const DAY_ORDINAL = '(?:1st|2nd|3rd|(?:[4-9]|1[0-9]|20|2[4-9]|30)th|21st|22nd|23rd|31st)'
+
+function firstDue(rrule: string, now: Date): { rrule: string; dueDate: Date } | null {
+  const first = firstOccurrenceOnOrAfter({ rrule, now })
+  return first ? { rrule, dueDate: parseDateKey(first.dueDate) } : null
+}
+
 /** Detects recurring expressions and returns an RRULE plus the first due date. */
 export function detectRecurrence(text: string, now = new Date()): RecurrenceMatch | null {
   const patterns: Array<{
@@ -380,13 +412,14 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
       dueDate: Date
       mode?: 'due' | 'completion'
       time?: { hours: number; minutes: number }
-    }
+    } | null
   }> = [
     {
       // "a cada 3 horas", "every 2 hours", "a cada hora": from now (plan E48b).
       regex: words('a\\s+cada!?\\s+(?:(\\d{1,3})\\s+)?horas?|every!?\\s+(?:(\\d{1,3})\\s+)?hours?'),
       build: (match) => {
-        const interval = Math.max(1, Number(match[1] ?? match[2] ?? 1))
+        const interval = Number(match[1] ?? match[2] ?? 1)
+        if (!interval) return null
         return {
           rrule: interval > 1 ? `FREQ=HOURLY;INTERVAL=${interval}` : 'FREQ=HOURLY',
           dueDate: startOfDay(now),
@@ -397,9 +430,10 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
     {
       // "a cada 3 dias úteis", "every 3 workdays": every N working days
       // from today (Todoist help: "every 3 workday"); plan E48b.
-      regex: words('a\\s+cada!?\\s+(\\d{1,3})\\s+dias\\s+[uú]teis|every!?\\s+(\\d{1,3})\\s+(?:workdays?|working\\s+days|business\\s+days)'),
+      regex: words('(?:a\\s+)?cada!?\\s+(\\d{1,3})\\s+dias\\s+[uú]teis|every!?\\s+(\\d{1,3})\\s+(?:workdays?|working\\s+days|business\\s+days)'),
       build: (match) => {
-        const interval = Math.max(1, Number(match[1] ?? match[2]))
+        const interval = Number(match[1] ?? match[2])
+        if (!interval) return null
         const day = startOfDay(now)
         return {
           // Every 1 working day is the plain working-days rule.
@@ -450,12 +484,42 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
       }
     },
     {
+      regex: words(`tod[oa]\\s+(?:dia\\s+)?(\\d{1,2})\\s+de\\s+(${MONTH_NAMES})`),
+      build: (match) => {
+        const day = Number(match[1])
+        const month = monthIndex(match[2])
+        if (!dayOfMonthDate(day, month, null, now)) return null
+        return firstDue(`FREQ=YEARLY;BYMONTH=${month + 1};BYMONTHDAY=${day}`, now)
+      }
+    },
+    {
+      regex: words(
+        `tod[oa]\\s+(?:a\\s+|o\\s+)?([1-5][ªº°]|primeir[oa]|segund[oa]|terceir[oa]|quart[oa]|quint[oa]|[uú]ltim[oa])\\s+(${WEEKDAY_NAMES})(?:-feira)?` +
+          `|every!?\\s+(1st|2nd|3rd|4th|5th|first|second|third|fourth|fifth|last)\\s+(${EN_WEEKDAYS})`
+      ),
+      build: (match) => {
+        const position = ordinal(match[1] ?? match[3])
+        const code = WEEKDAY_CODES[normalize(match[2] ?? match[4])]
+        return position && code ? firstDue(`FREQ=MONTHLY;BYDAY=${position}${code}`, now) : null
+      }
+    },
+    {
+      regex: words(`every!?\\s+(${DAY_ORDINAL})\\s+(day|week|month|year)`),
+      build: (match) => ({ rrule: intervalRule(parseInt(match[1], 10), match[2]), dueDate: startOfDay(now) })
+    },
+    {
+      // "every 10th chapter" is prose. A standalone ordinal can precede a clock or a series bound.
+      regex: words(`every!?\\s+(${DAY_ORDINAL})(?=\\s*(?:$|[,.:;!?]|(?:at\\s+)?\\d|(?:start(?:ing)?|until|ending|for)\\b))`),
+      build: (match) => firstDue(monthlyDayRule(parseInt(match[1], 10)), now)
+    },
+    {
       // "todo mês dia 15" and, as the original exports it, "todo dia 15" /
       // "todo dia 6º" (every month on that day, not every day).
       regex: words('(?:(?:todo|todos|todas)\\s+(?:os\\s+)?(?:mês|mes)\\s+(?:no\\s+)?dia|todo\\s+dia)\\s+(\\d{1,2})[ºª°]?'),
       build: (match) => {
         // Days 29–31 fall back to the month's last day (E8e); the first due
         // date comes from the same rule ("dia 31" in December is the 31st).
+        if (Number(match[1]) < 1 || Number(match[1]) > 31) return null
         const rrule = monthlyDayRule(Number(match[1]))
         const first = firstOccurrenceOnOrAfter({ rrule, now })
         return {
@@ -467,7 +531,7 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
     {
       // "toda terça", "todas as segundas e quartas", "todos os sábados"
       regex: words(
-        `(?:toda|todo|todas|todos)\\s+(?:as\\s+|os\\s+)?${WEEKDAY_ITEM}(?:(?:\\s*,\\s*|\\s+e\\s+)(?:as\\s+|os\\s+|a\\s+|o\\s+)?${WEEKDAY_ITEM})*`
+        `(?:toda|todo|todas|todos|(?:a\\s+)?cada!?)\\s+(?:as\\s+|os\\s+)?${WEEKDAY_ITEM}(?:(?:\\s*,\\s*|\\s+e\\s+)(?:as\\s+|os\\s+|a\\s+|o\\s+)?${WEEKDAY_ITEM})*`
       ),
       build: (match) => weeklyOn(weekdayCodes(match[0]), now)
     },
@@ -477,33 +541,24 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
       build: (match) => weeklyOn(weekdayCodes(match[0]), now)
     },
     {
-      // "a cada 2 semanas", "a cada mês", "de 3 em 3 dias". "Viagem de 2
-      // semanas" is a length, not a recurrence (plan E33).
-      regex: words(
-        'a\\s+cada!?\\s+(?:(\\d{1,3})\\s+)?(dias?|semanas?|meses|m[eê]s|anos?)|de\\s+(\\d{1,3})\\s+em\\s+\\3\\s+(dias|semanas|meses|anos)'
-      ),
-      build: (match) => {
-        const interval = Math.max(1, Number(match[1] ?? match[3] ?? 1))
-        const unit = normalize(match[2] ?? match[4])
-        const freq = unit.startsWith('dia')
-          ? 'DAILY'
-          : unit.startsWith('semana')
-            ? 'WEEKLY'
-            : unit.startsWith('mes')
-              ? 'MONTHLY'
-              : 'YEARLY'
-        return {
-          rrule: interval > 1 ? `FREQ=${freq};INTERVAL=${interval}` : `FREQ=${freq}`,
-          dueDate: startOfDay(now)
-        }
-      }
-    },
-    {
-      regex: words('todos?\\s+(?:os\\s+)?dias?\\s+(?:[uú]til|[uú]teis)|dias?\\s+(?:[uú]til|[uú]teis)'),
+      regex: words('every!?\\s+(?:workday|weekday|working\\s+day|business\\s+day)|(?:a\\s+)?cada!?\\s+dia\\s+[uú]til|todos?\\s+(?:os\\s+)?dias?\\s+(?:[uú]til|[uú]teis)|dias?\\s+(?:[uú]til|[uú]teis)'),
       build: () => ({
         rrule: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
         dueDate: nextBusinessDay(now)
       })
+    },
+    {
+      // Keep the introducer: "viagem de 2 semanas" is a duration.
+      regex: words(
+        '(?:a\\s+)?cada!?\\s+(?:(\\d{1,3})\\s+)?(dias?|semanas?|meses|m[eê]s|anos?)' +
+          '|de\\s+(\\d{1,3})\\s+em\\s+\\3\\s+(dias|semanas|meses|anos)' +
+          '|every!?\\s+(\\d{1,3})\\s+(days?|weeks?|months?|years?)'
+      ),
+      build: (match) => {
+        const interval = Number(match[1] ?? match[3] ?? match[5] ?? 1)
+        if (!interval) return null
+        return { rrule: intervalRule(interval, match[2] ?? match[4] ?? match[6]), dueDate: startOfDay(now) }
+      }
     },
     {
       regex: words('todos\\s+os\\s+dias|todo\\s+dia|diariamente|every!?\\s+day|daily'),
@@ -527,17 +582,10 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
         'depois\\s+de\\s+(\\d{1,3})\\s+(dias?|semanas?|meses|m[eê]s|anos?)|after\\s+(\\d{1,3})\\s+(days?|weeks?|months?|years?)'
       ),
       build: (match) => {
-        const interval = Math.max(1, Number(match[1] ?? match[3]))
-        const unit = normalize(match[2] ?? match[4])
-        const freq = /^(dia|day)/.test(unit)
-          ? 'DAILY'
-          : /^(semana|week)/.test(unit)
-            ? 'WEEKLY'
-            : /^(mes|month)/.test(unit)
-              ? 'MONTHLY'
-              : 'YEARLY'
+        const interval = Number(match[1] ?? match[3])
+        if (!interval) return null
         return {
-          rrule: interval > 1 ? `FREQ=${freq};INTERVAL=${interval}` : `FREQ=${freq}`,
+          rrule: intervalRule(interval, match[2] ?? match[4]),
           dueDate: startOfDay(now),
           mode: 'completion' as const
         }
@@ -549,6 +597,8 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
     const match = text.match(pattern.regex)
     if (!match || match.index === undefined) continue
     const built = pattern.build(match)
+    // A rejected full match (e.g. February 31) must not fall back to a shorter rule.
+    if (!built) return null
     return {
       rrule: built.rrule,
       dueDate: formatDateKey(built.dueDate),
@@ -563,7 +613,24 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
   return null
 }
 
-function splitTokens(text: string): {
+/** One project parser for completion, section suggestions and the saved task. */
+export function extractProjects(text: string, projects: Pick<Project, 'name'>[]): { content: string; projectName: string | null } {
+  let projectName: string | null = null
+  let content = ''
+  let offset = 0
+  const pattern = /(^|\s)[#№](?:"([^"]+)"|(?=[\p{N}_-]*\p{L})([\p{L}\p{N}_-]+))/gu
+  for (let hit = pattern.exec(text); hit; hit = pattern.exec(text)) {
+    const start = hit.index + hit[1].length
+    const name = hit[2]?.trim() ?? knownNamePrefix(text.slice(start + 1), projects) ?? hit[3]
+    if (!projectName) projectName = hit[2] ? name : name.replace(/\s+/gu, ' ')
+    content += text.slice(offset, start)
+    offset = hit[2] ? pattern.lastIndex : start + 1 + name.length
+    pattern.lastIndex = offset
+  }
+  return { content: content + text.slice(offset), projectName }
+}
+
+function splitTokens(text: string, projects: Pick<Project, 'name'>[]): {
   content: string
   projectName: string | null
   sectionName: string | null
@@ -571,22 +638,11 @@ function splitTokens(text: string): {
   labelNames: string[]
   priority: Priority | null
 } {
-  let content = text
-  let projectName: string | null = null
+  const { projectName, content: rest } = extractProjects(text, projects)
+  let content = rest
   let sectionName: string | null = null
   let sectionToken: string | null = null
   const labelNames: string[] = []
-
-  // #"Meu projeto" and @"café da manhã" take names with spaces (E33).
-  content = content.replace(/(^|\s)#"([^"]+)"/gu, (_full, space: string, name: string) => {
-    if (!projectName) projectName = name.trim()
-    return space
-  })
-  // A project name has a letter: "#42" stays in the text.
-  content = content.replace(/(^|\s)#(?=[\p{N}_-]*\p{L})([\p{L}\p{N}_-]+)/gu, (_full, space: string, name: string) => {
-    if (!projectName) projectName = name
-    return space
-  })
 
   // "/Seção" and /"Seção com espaço" (plan E20a): at the start of a word and
   // with a letter, so "27/1" and URLs stay in the text.
@@ -720,8 +776,11 @@ function extractTime(text: string): { rest: string; match: TimeMatch | null } {
     for (const match of text.matchAll(candidate.regex)) {
       if (match.index === undefined || !candidate.accept(match)) continue
       let hours = Number(match[candidate.hour])
-      const minutes = Number(candidate.minutes.map((group) => match[group]).find(Boolean) ?? 0)
+      const captured = candidate.minutes.map((group) => match[group]).filter(Boolean)
+      if (captured.length > 1) continue
+      const minutes = Number(captured[0] ?? 0)
       if (candidate.meridiem !== undefined) {
+        if (hours < 1 || hours > 12) continue
         const suffix = (match[candidate.meridiem] ?? '').toLowerCase()
         if (suffix === 'pm' && hours < 12) hours += 12
         if (suffix === 'am' && hours === 12) hours = 0
@@ -814,20 +873,12 @@ function extractRelativeDate(
       build: () => parseDateKey(nextWeekDate(now, prefs.nextWeekDay, prefs.startOfWeek))
     },
     {
-      regex: words('pr[oó]ximo\\s+m[eê]s|m[eê]s\\s+que\\s+vem'),
-      build: () => {
-        const date = startOfDay(now)
-        date.setMonth(date.getMonth() + 1)
-        return date
-      }
+      regex: words('pr[oó]ximo\\s+m[eê]s|m[eê]s\\s+que\\s+vem|next\\s+month'),
+      build: () => offsetMonths(now, 1)
     },
     {
-      regex: words('pr[oó]ximo\\s+ano|ano\\s+que\\s+vem'),
-      build: () => {
-        const date = startOfDay(now)
-        date.setFullYear(date.getFullYear() + 1)
-        return date
-      }
+      regex: words('pr[oó]ximo\\s+ano|ano\\s+que\\s+vem|next\\s+year'),
+      build: () => offsetMonths(now, 12)
     },
     {
       // The weekend day of the preferences (plan E50b; Saturday by default).
@@ -849,20 +900,16 @@ function extractRelativeDate(
     }
   }
 
-  const regex = words('(?:em|daqui\\s+a|dentro\\s+de)\\s+(\\d{1,3})\\s+(dias?|semanas?|meses|m[eê]s|anos?)')
+  const regex = words('(?:em|daqui\\s+a|dentro\\s+de|in)\\s+(\\d{1,3})\\s+(dias?|days?|semanas?|weeks?|meses|m[eê]s|months?|anos?|years?)')
   const result = regex.exec(text)
   if (!result || result.index === undefined) return { rest: text, match: null }
 
   const amount = Number(result[1])
   const unit = normalize(result[2])
   let date = startOfDay(now)
-  if (unit.startsWith('dia')) date = addDays(date, amount)
-  else if (unit.startsWith('semana')) date = addDays(date, amount * 7)
-  else if (unit.startsWith('mes')) {
-    date = new Date(date.getFullYear(), date.getMonth() + amount, date.getDate())
-  } else {
-    date = new Date(date.getFullYear() + amount, date.getMonth(), date.getDate())
-  }
+  if (/^(dia|day)/.test(unit)) date = addDays(date, amount)
+  else if (/^(semana|week)/.test(unit)) date = addDays(date, amount * 7)
+  else date = offsetMonths(date, /^(mes|month)/.test(unit) ? amount : amount * 12)
 
   return {
     rest: stripDateSpan(text, result.index, result[0].length),
@@ -936,7 +983,8 @@ function extractDayOfMonth(
   now: Date
 ): { rest: string; match: DateMatch | null } {
   const regex = words(
-    `(?:(?:no|o)\\s+)?dia\\s+(\\d{1,2})(?:\\s+de\\s+(${MONTH_NAMES})(?:\\s+de\\s+(\\d{4}))?)?`,
+    `(?:(?:no|o)\\s+)?dia\\s+(\\d{1,2})(?:\\s+de\\s+(${MONTH_NAMES})(?:\\s+de\\s+(\\d{4}))?)?` +
+      `|(?:on\\s+)?the\\s+(${DAY_ORDINAL})(?=\\s*(?:$|[,.:;!?]|(?:at\\s+)?\\d))`,
     'giu'
   )
   for (const result of text.matchAll(regex)) {
@@ -944,7 +992,7 @@ function extractDayOfMonth(
     // "dia 2 da viagem" counts the days of something, not the calendar.
     if (!result[2] && /^\s+(?:da|do|das|dos)\s/i.test(text.slice(result.index + result[0].length))) continue
     const date = dayOfMonthDate(
-      Number(result[1]),
+      parseInt(result[1] ?? result[4], 10),
       result[2] ? MONTH_INDEX[normalize(result[2])] : null,
       result[3] ? Number(result[3]) : null,
       now
@@ -982,13 +1030,15 @@ function isRealDate(result: chrono.ParsedResult): boolean {
  * picker (plan E13b).
  */
 /** A date written in full at the start of `text` ("31 dez", "jan 6"): its key and length. */
-function leadingDate(text: string, now: Date): { dateKey: string; length: number } | null {
-  const parts = text.split(/(\s+)/)
+function leadingDate(text: string, now: Date, prefs?: DatePrefs): { dateKey: string; length: number } | null {
+  // A bound is one short date, never a second recurrence or a free-form title.
+  const parts = text.split(/(\s+)/, 19)
   for (let count = parts.length; count > 0; count -= 1) {
     const candidate = parts.slice(0, count).join('').trim()
     if (!candidate) continue
-    const parsed = parseDue(candidate, { now })
-    if (parsed.dueDate && parsed.rest === '' && parsed.recurrence === null && !parsed.dueDatetime) {
+    if (detectRecurrence(candidate, now)) continue
+    const parsed = parsePickerDue(candidate, { now, prefs, dateOnly: true })
+    if (parsed?.dueDate) {
       return { dateKey: parsed.dueDate, length: parts.slice(0, count).join('').length }
     }
   }
@@ -996,7 +1046,7 @@ function leadingDate(text: string, now: Date): { dateKey: string; length: number
 }
 
 const UNTIL_WORDS = words('at[ée]|until|ending|terminando\\s+em')
-const STARTING_WORDS = words('a\\s+partir\\s+de|come[çc]ando(?:\\s+em)?|starting(?:\\s+on)?')
+const STARTING_WORDS = words('a\\s+partir\\s+de|come[çc]ando(?:\\s+(?:em|a\\s+partir\\s+de))?|iniciando(?:\\s+em)?|start(?:ing)?(?:\\s+on)?')
 const COUNT_WORDS = words('(?:por|for)\\s+(\\d{1,3})\\s+(?:vezes|times)')
 const LENGTH_WORDS = words(
   '(?:por|durante|for)\\s+(\\d{1,3})\\s+(dias?|days?|semanas?|weeks?|meses|m[eê]s|months?|anos?|years?)'
@@ -1014,21 +1064,23 @@ function untilRule(dateKey: string): string {
 function extractRecurrenceBounds(
   text: string,
   recurrence: RecurrenceMatch,
-  now: Date
-): { rest: string; rrule: string; dueDate: string; text: string } {
+  now: Date,
+  prefs?: DatePrefs
+): { rest: string; rrule: string; dueDate: string; text: string; invalid: boolean } {
+  let invalid = false
   let rest = text
   let rrule = recurrence.rrule
   let dueDate = recurrence.dueDate
   const pieces: string[] = []
 
   const count = rest.match(COUNT_WORDS)
-  if (count?.index !== undefined) {
+  if (count?.index !== undefined && Number(count[1]) > 0) {
     rrule = `${rrule};COUNT=${Number(count[1])}`
     pieces.push(count[0])
     rest = stripSpan(rest, count.index, count[0].length)
   } else {
     const length = rest.match(LENGTH_WORDS)
-    if (length?.index !== undefined) {
+    if (length?.index !== undefined && Number(length[1]) > 0) {
       const amount = Number(length[1])
       const unit = normalize(length[2])
       const end = startOfDay(now)
@@ -1049,6 +1101,7 @@ function extractRecurrenceBounds(
       (dateKey: string) => {
         const first = firstOccurrenceOnOrAfter({ rrule, now: parseDateKey(dateKey) })
         if (first) dueDate = first.dueDate
+        else invalid = true
       }
     ]
   ] as const) {
@@ -1056,7 +1109,7 @@ function extractRecurrenceBounds(
     if (match?.index === undefined) continue
     const after = rest.slice(match.index + match[0].length)
     const spaces = after.length - after.trimStart().length
-    const date = leadingDate(after.trimStart(), now)
+    const date = leadingDate(after.trimStart(), now, prefs)
     if (!date) continue
     apply(date.dateKey)
     const span = match[0].length + spaces + date.length
@@ -1064,7 +1117,10 @@ function extractRecurrenceBounds(
     rest = stripSpan(rest, match.index, span)
   }
 
-  return { rest, rrule, dueDate, text: pieces.join(' ') }
+  const end = /;UNTIL=(\d{8})/.exec(rrule)?.[1]
+  if (end && end < dueDate.replace(/-/g, '')) invalid = true
+  if ((rrule.match(/;(?:COUNT|UNTIL)=/g)?.length ?? 0) > 1) invalid = true
+  return { rest, rrule, dueDate, text: pieces.join(' '), invalid }
 }
 
 export function parseDue(
@@ -1087,12 +1143,14 @@ export function parseDue(
 
   const recurrence = detectRecurrence(working, now)
   let recurrenceText: string | null = null
+  let invalidBounds = false
   if (recurrence) {
     recurrenceText = recurrence.text
     working = stripSpan(working, recurrence.index, recurrence.text.length)
     // "até 31 dez", "a partir de 4 jan", "por 5 vezes": only with a
     // recurrence, and before the dates, so they do not become the due date.
-    const bounds = extractRecurrenceBounds(working, recurrence, now)
+    const bounds = extractRecurrenceBounds(working, recurrence, now, options.prefs)
+    invalidBounds = bounds.invalid
     working = bounds.rest
     recurrence.rrule = bounds.rrule
     recurrence.dueDate = bounds.dueDate
@@ -1217,7 +1275,14 @@ export function parseDue(
       .filter(Boolean)
       .join(', ') || null
 
+  const dates = [recurrence, extractedRelativeDateTime.match, extractedExtra.match, extractedNumeric.match,
+    extractedNamed.match, extractedRelative.match, extractedWeekday.match, extractedDay.match, chronoResult]
+  const clocks = [extractedRelativeDateTime.match, time, chronoTime]
+  const ambiguous = invalidBounds || Boolean(chronoResult?.end) ||
+    dates.filter(Boolean).length > 1 || clocks.filter(Boolean).length > 1
+
   return {
+    ...(ambiguous ? { ambiguous: true as const } : {}),
     dueDate,
     dueDatetime,
     dueString,
@@ -1392,10 +1457,30 @@ function extractDuration(text: string): { rest: string; durationAmount: number |
   return { rest: rest.replace(/\s{2,}/g, ' ').trim(), durationAmount }
 }
 
+// In a subtask, #Hoje is literal text. Keep the entire name, including
+// quoted dates, out of every recognizer until the title is assembled.
+function protectDestinations(input: string): { text: string; restore: (title: string) => string } {
+  let marker = '\uE000'
+  while (input.includes(marker)) marker += '\uE001'
+  const tokens: string[] = []
+  const text = input.replace(/(^|\s)([#№/](?:"[^"]+"|[\p{L}\p{N}_-]+))/gu, (_, space: string, token: string) => {
+    tokens.push(token)
+    return space + marker
+  })
+  return {
+    text,
+    restore(title) {
+      let i = 0
+      return title.replaceAll(marker, () => tokens[i++])
+    }
+  }
+}
+
 export function parseQuickAdd(input: string, context: QuickAddContext = {}): ParsedQuickAdd {
   const now = context.now ?? new Date()
   const projects = context.projects ?? []
-  let working = input.replace(/\s{2,}/g, ' ').trim()
+  const literals = context.fixedProject ? protectDestinations(input) : null
+  let working = (literals?.text ?? input).replace(/\s{2,}/g, ' ').trim()
 
   const extractedDeadline = extractDeadline(working, now)
   working = extractedDeadline.rest
@@ -1407,15 +1492,15 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
   const extractedDuration = extractDuration(working)
   working = extractedDuration.rest
 
-  const { content: withoutTokens, projectName, sectionName, sectionToken, labelNames, priority } = splitTokens(working)
+  const { content: withoutTokens, projectName, sectionName, sectionToken, labelNames, priority } = splitTokens(working, projects)
   working = withoutTokens
 
-  const due: ParsedDue =
+  const detected: ParsedDue =
     context.parseDates === false
       ? { dueDate: null, dueDatetime: null, dueString: null, recurrence: null, recurrenceMode: 'due', rest: working, clear: false }
       : parseDue(working, {
           now,
-          baseDate: context.baseDate,
+          baseDate: context.baseDate ?? context.defaultDueDate,
           prefs: {
             dateFormat: context.dateFormat,
             nextWeekDay: context.nextWeekDay,
@@ -1424,7 +1509,10 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
           }
         })
   // "sem data" alone clears a date in the picker; in quick add it is a title.
-  if (!due.clear) working = due.rest
+  if (!detected.clear) working = detected.rest
+  const due = context.selectedDue ?? (detected.dueDate || !context.defaultDueDate
+    ? detected
+    : { ...detected, dueDate: context.defaultDueDate })
   const project = findProject(projectName, projects)
 
   // The section lives in the target project: the one typed, or the view's.
@@ -1445,7 +1533,7 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
 
   const reminders: QuickAddReminder[] = []
   const issues: QuickAddIssue[] = []
-  if (unsupportedRecurrence(input, now)) issues.push('recurrenceUnsupported')
+  if (unsupportedRecurrence(literals?.text ?? input, now)) issues.push('recurrenceUnsupported')
   for (const spec of extractedReminders.specs) {
     if (spec.kind === 'before') {
       // Only for a task with a time, as in the original.
@@ -1462,7 +1550,8 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
   }
 
   return {
-    content: cleanupContent(working),
+    content: cleanupContent(literals?.restore(working) ?? working),
+    ...(context.selectedDue?.dueDate === null ? { dateCleared: true as const } : {}),
     dueDate: due.dueDate,
     dueDatetime: due.dueDatetime,
     dueString: due.dueString,
@@ -1479,4 +1568,15 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
     deadline: extractedDeadline.deadline,
     durationAmount: extractedDuration.durationAmount
   }
+}
+
+export function parsePickerDue(
+  text: string,
+  options: { now?: Date; baseDate?: string | null; prefs?: DatePrefs; dateOnly?: boolean }
+): ParsedDue | null {
+  const parsed = parseDue(text, options)
+  if (parsed.clear) return parsed
+  if (!parsed.dueDate || parsed.rest || parsed.ambiguous) return null
+  if (options.dateOnly && (parsed.dueDatetime || parsed.recurrence)) return null
+  return parsed
 }

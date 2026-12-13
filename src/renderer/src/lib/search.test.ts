@@ -121,3 +121,8 @@ describe('busca em 10 mil tarefas (E46, perf)', () => {
     expect(best).toBeLessThan(50)
   })
 })
+
+it('pesquisa pelo nome de projeto com № (E108)', () => {
+  expect(looksLikeFilterQuery('№Meu Projeto p1')).toBe(true)
+  expect(looksLikeFilterQuery('№42')).toBe(false)
+})

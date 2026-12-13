@@ -22,6 +22,7 @@ import { PRIORITY_COLORS } from '../lib/colors'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { Popover } from './Popover'
+import { hasInlineDrafts, leaveDrafts } from '../lib/drafts'
 import styles from './ViewOptionsButton.module.css'
 
 interface ViewOptionsButtonProps {
@@ -41,7 +42,7 @@ interface ViewOptionsButtonProps {
  * added, priority, label), with "Redefinir tudo". The button counts what
  * differs from the default ("Mostrar: 2"); an orange dot marks a sort.
  */
-export function ViewOptionsButton({ viewType, options, onChange, layout, onLayout, openRequest }: ViewOptionsButtonProps): React.JSX.Element {
+export function ViewOptionsButton({ viewType, options, onChange: applyOptions, layout, onLayout, openRequest }: ViewOptionsButtonProps): React.JSX.Element {
   const t = useT()
   const labels = useAppStore((state) => state.labels)
   const notify = useAppStore((state) => state.notify)
@@ -78,6 +79,15 @@ export function ViewOptionsButton({ viewType, options, onChange, layout, onLayou
   const sortCount = (options.sortBy !== 'manual' ? 1 : 0) + (options.groupBy !== 'default' ? 1 : 0)
   const filter = options.filterBy
 
+  // Regrouping and filtering can unmount the editor along with its row.
+  const change = (apply: () => void): void => {
+    if (hasInlineDrafts()) {
+      setOpen(false)
+      setPicking(null)
+    }
+    leaveDrafts(apply)
+  }
+  const onChange = (next: ViewOptions): void => change(() => applyOptions(next))
   const setFilter = (patch: Partial<ViewFilterBy>): void => {
     const next: ViewFilterBy = { ...filter, ...patch }
     for (const key of Object.keys(next) as Array<keyof ViewFilterBy>) {
@@ -90,11 +100,11 @@ export function ViewOptionsButton({ viewType, options, onChange, layout, onLayou
     list?.includes(value) ? list.filter((item) => item !== value) : [...(list ?? []), value]
 
   // "Redefinir tudo" with a local Undo, outside the history (plan E44e, as E17d).
-  const resetAll = (): void => {
+  const resetAll = (): void => change(() => {
     const previous = options
-    onChange(DEFAULT_VIEW_OPTIONS)
+    applyOptions(DEFAULT_VIEW_OPTIONS)
     notify(t('viewOptions.resetDone'), 'success', { label: t('common.undo'), run: () => onChange(previous) })
-  }
+  })
 
   const visibleLabels = useMemo(() => {
     const needle = normalizeText(labelQuery.trim())
@@ -149,7 +159,7 @@ export function ViewOptionsButton({ viewType, options, onChange, layout, onLayou
                   type="button"
                   className={styles.layoutTile}
                   aria-pressed={layout === value}
-                  onClick={() => onLayout(value)}
+                  onClick={() => { if (value !== layout) change(() => onLayout(value)) }}
                 >
                   {icon}
                   <span>{t(`viewOptions.layouts.${value}`)}</span>
