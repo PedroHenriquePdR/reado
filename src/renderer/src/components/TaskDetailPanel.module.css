@@ -33,7 +33,6 @@
   justify-content: center;
   padding: min(64px, 15vh) 32px;
   background: var(--dialog-mask);
-  animation: fadeIn 120ms ease-out;
 }
 
 .panel {
@@ -47,7 +46,6 @@
   border-radius: 12px;
   background: var(--detail-surface);
   box-shadow: var(--dialog-shadow);
-  animation: popIn 140ms ease-out;
 }
 
 .header {

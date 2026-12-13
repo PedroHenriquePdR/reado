@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useSubmission } from '../lib/useSubmission'
+import { useEffect } from 'react'
 import { ArrowUp, Plus, X } from 'lucide-react'
 import { useClock } from '../lib/clock'
 import { useAutoFocus } from '../lib/hooks'
@@ -23,36 +24,38 @@ export function QuickAddWindow(): React.JSX.Element {
   const { value, parsed } = quickAdd
   const picker = useTriggerPicker(quickAdd, inputRef)
   const createMany = useTasksCreation()
-  const paste = usePasteLines(quickAdd, (parsedList) => {
-    void createMany(parsedList).then((tasks) => {
-      if (tasks) {
-        quickAdd.reset()
-        void window.rea.desktop.quickAddDone()
-      }
-    })
+  const { run, busy, locked } = useSubmission(null, inputRef)
+  const finish = (): void => {
+    quickAdd.reset()
+    void window.rea.desktop.quickAddDone()
+  }
+  const paste = usePasteLines(quickAdd, parsedList => {
+    void run(() => createMany(parsedList), finish)
   })
   // The window has no view behind it: only the project typed counts.
   const project = parsed.projectId ? quickAdd.project : undefined
-  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     document.body.classList.add('quick-add-window')
     return () => document.body.classList.remove('quick-add-window')
   }, [])
 
+  useEffect(() => {
+    const focusEmptyWindow = (): void => {
+      if (!busy && document.activeElement === document.body) inputRef.current?.focus()
+    }
+    window.addEventListener('focus', focusEmptyWindow)
+    return () => window.removeEventListener('focus', focusEmptyWindow)
+  }, [busy, inputRef])
+
   const close = (): void => {
-    void window.rea.desktop.hideQuickAdd()
+    if (!locked()) void window.rea.desktop.hideQuickAdd()
   }
 
-  const submit = async (): Promise<void> => {
-    if (busy || !parsed.content.trim()) return
-    setBusy(true)
-    const task = await createTaskFromParsed(parsed, {}, { description: quickAdd.description ?? undefined })
-    setBusy(false)
-    if (task) {
-      quickAdd.reset()
-      void window.rea.desktop.quickAddDone()
-    }
+  const valid = Boolean(parsed.content.trim())
+  const submit = (): void => {
+    if (!valid) return
+    void run(() => createTaskFromParsed(parsed, {}, { description: quickAdd.description ?? undefined }), finish)
   }
 
   return (
@@ -60,13 +63,15 @@ export function QuickAddWindow(): React.JSX.Element {
       <div className={styles.dragBar}>
         <span className={styles.brand}>ReaDo</span>
         <span className={styles.hint}>Quick add</span>
-        <button className={styles.close} onClick={close} aria-label={t('quickAddText.closeWindow')}>
+        <button className={styles.close} disabled={busy} onClick={close} aria-label={t('quickAddText.closeWindow')}>
           <X size={13} />
         </button>
       </div>
 
       <form
         className={styles.card}
+        inert={busy}
+        aria-busy={busy}
         onSubmit={(event) => {
           event.preventDefault()
           void submit()
@@ -126,7 +131,7 @@ export function QuickAddWindow(): React.JSX.Element {
           <button
             type="submit"
             className={styles.submit}
-            disabled={busy || !parsed.content.trim()}
+            disabled={busy || !valid}
             aria-label={t('mainView.addTask')}
             title={t('mainView.addTask')}
           >

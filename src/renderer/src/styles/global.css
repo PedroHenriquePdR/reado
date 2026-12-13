@@ -63,6 +63,14 @@
   --quick-add-divider: #eeeeee;
   --quick-add-mark: #fde7d8;
   --quick-add-submit: var(--sidebar-add-task);
+  --quick-add-submit-hover: #c3392c;
+  --quick-add-hover: rgba(0, 0, 0, 0.07);
+  --quick-add-hover-ink: #1a1a1a;
+  --quick-add-focus: #dceaff;
+  --sidebar-add-hover: #c3392c;
+  --sidebar-button-hover: rgba(0, 0, 0, 0.04);
+  --ease-ui: cubic-bezier(0.4, 0, 0.2, 1);
+  --control-transition: color 300ms var(--ease-ui), background-color 300ms var(--ease-ui);
   --radius-sm: 5px;
   --radius-md: 8px;
   --radius-lg: 12px;
@@ -129,7 +137,13 @@ html[data-theme='dark'] {
   --quick-add-ink: var(--text-soft);
   --quick-add-divider: var(--border);
   --quick-add-mark: var(--accent-soft);
-  --quick-add-submit: var(--accent-solid);
+  --quick-add-submit: #d04348;
+  --quick-add-submit-hover: #e36564;
+  --quick-add-hover: rgba(255, 255, 255, 0.14);
+  --quick-add-hover-ink: #ffffff;
+  --quick-add-focus: #2a4c80;
+  --sidebar-add-hover: #ff8378;
+  --sidebar-button-hover: rgba(255, 255, 255, 0.1);
 }
 
 * {
@@ -266,14 +280,60 @@ kbd {
   }
 }
 
+/* Quick find and quick add enter about the center of the viewport. */
+@keyframes overlayIn {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes overlayOut {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.6); }
+}
+
+[data-motion='zoom'] {
+  animation: overlayIn 100ms cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+[data-motion='fade'] {
+  animation: fadeIn 200ms var(--ease-ui);
+}
+
+/* Capture only the closing surface, never the list underneath it. */
+:root {
+  view-transition-name: none;
+}
+
+[data-motion='zoom'][data-leaving] {
+  view-transition-name: closing-layer;
+  pointer-events: none;
+}
+
+::view-transition,
+::view-transition-group(closing-layer),
+::view-transition-image-pair(closing-layer) {
+  pointer-events: none;
+  animation: none;
+}
+
+::view-transition-old(closing-layer) {
+  pointer-events: none;
+  animation: overlayOut 200ms cubic-bezier(0.165, 0.84, 0.44, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(closing-layer) {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
   }
 }
 

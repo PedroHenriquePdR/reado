@@ -1,6 +1,7 @@
 import { useRef, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { isCovered, useLayer } from '../lib/layers'
+import { finishEntry } from '../lib/overlayMotion'
 import { useFocusTrap } from '../lib/useFocusTrap'
 import styles from './Dialog.module.css'
 
@@ -16,6 +17,7 @@ interface DialogProps {
   /** Box of the dialog (size, padding, look). */
   className?: string
   overlayClassName?: string
+  motion?: 'zoom' | 'fade'
   /** Clicking outside closes (default); off for dialogs with typed content. */
   closeOnOverlay?: boolean
   /** Makes the box a <form> (Enter submits). */
@@ -41,6 +43,7 @@ export function Dialog({
   role = 'dialog',
   className,
   overlayClassName,
+  motion,
   closeOnOverlay = true,
   onSubmit,
   initialFocusRef,
@@ -69,6 +72,10 @@ export function Dialog({
   return createPortal(
     <div
       className={overlayClassName ?? styles.overlay}
+      data-motion={motion}
+      data-modal-id={motion === 'zoom' ? layerId : undefined}
+      onClickCapture={motion === 'zoom' ? event => finishEntry(event.currentTarget) : undefined}
+      onKeyDownCapture={motion === 'zoom' ? event => finishEntry(event.currentTarget) : undefined}
       onMouseDown={closeOnOverlay ? onClose : undefined}
       inert={covered}
     >

@@ -26,6 +26,7 @@ import { LIMITS } from '@shared/limits'
 import { PanelDrafts } from './lib/drafts'
 import { installLayerKeys } from './lib/layers'
 import { countToday } from './lib/selectors'
+import { settleOverlay } from './lib/overlayMotion'
 import { useKeyboardShortcuts } from './lib/useKeyboardShortcuts'
 import { useT } from './lib/useT'
 import { useAppStore } from './store/appStore'
@@ -115,7 +116,7 @@ export default function App(): React.JSX.Element {
   // (plan E27c2); set before the children render.
   setUiLanguage(t.language)
 
-  useKeyboardShortcuts()
+  useKeyboardShortcuts(!isQuickAddWindow)
 
   useEffect(() => {
     document.documentElement.lang = t.language
@@ -170,12 +171,19 @@ export default function App(): React.JSX.Element {
       direction === 'back' ? useAppStore.getState().goBack() : useAppStore.getState().goForward()
     )
     const offShortcutsHelp = window.rea.onOpenShortcutsHelp(() => useAppStore.getState().openShortcutsHelp())
-    const offSearch = window.rea.onOpenSearch((query) => useAppStore.getState().openSearch(query))
-    const offQuickAdd = window.rea.onOpenQuickAdd((prefill) => useAppStore.getState().openQuickAdd(prefill))
+    const offSearch = window.rea.onOpenSearch((query) => {
+      settleOverlay()
+      useAppStore.getState().openSearch(query)
+    })
+    const offQuickAdd = window.rea.onOpenQuickAdd((prefill) => {
+      settleOverlay()
+      useAppStore.getState().openQuickAdd(prefill)
+    })
     const offInvalid = window.rea.onDeepLinkInvalid(() => useAppStore.getState().notify(t('deepLink.invalid')))
     const offPreferences = window.rea.onOpenPreferences(() => openPreferences())
     // A file opened with the ReaDo: quick add with it attached (plan E19b).
     const offFiles = window.rea.onOpenFiles((files) => {
+      settleOverlay()
       const state = useAppStore.getState()
       const defaults = state.quickAddOpen ? state.quickAddDefaults : {}
       const attachments = [...(defaults.attachments ?? []), ...files]

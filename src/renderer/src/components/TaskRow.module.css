@@ -261,6 +261,10 @@
   --row-bg: var(--accent-soft);
 }
 
+.more {
+  transition: var(--control-transition);
+}
+
 .collapseToggle:hover,
 .dragHandle:hover,
 .hoverAction:hover,
@@ -268,6 +272,10 @@
 .moreOpen {
   background: var(--bg-hover);
   color: var(--text);
+}
+
+.hoverAction:hover {
+  background: var(--list-divider);
 }
 
 .children {

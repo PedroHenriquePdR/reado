@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Movimento, teclado e envio (E121)
+
+- A Adição rápida e a busca abrem e fecham com transição. A primeira tecla ou o primeiro clique já funciona durante a saída. Configurações e a barra lateral também respeitam a preferência do sistema por movimento reduzido.
+- Adicionar várias vezes com Enter durante o mesmo envio não duplica tarefas ou comentários. Uma falha preserva o texto e devolve o foco ao editor se ele ainda estiver em uso.
+- Ao voltar à tarefa na mesma janela, recupere um comentário cujo envio falhou enquanto outra tarefa estava aberta. É possível colar imagens em sequência e cancelar a preparação sem misturar anexos de comentários diferentes.
+
 ### Edição na lista e formatação (E120)
 
 - Use o lápis, Editar no menu ou Ctrl+E para editar na própria lista. Ctrl+↑ e Ctrl+↓ editam a tarefa vizinha. Salve o texto, a data, o projeto, a prioridade, as etiquetas e os lembretes de uma vez. Um único desfazer restaura a tarefa.

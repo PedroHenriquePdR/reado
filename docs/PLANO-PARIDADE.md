@@ -244,6 +244,31 @@ gravação nos perfis de demonstração do ReaDo.
   A colagem usa texto simples da área de transferência e conserva o
   Markdown copiado pelo editor. Só a leitura pode abrir links externos.
 
+No E121, o MCP REA confirmou a página com 1.260 nós de DOM e 1.024
+de acessibilidade. A sonda leu quadros e tempos de animação nos dois
+temas. Os testes inspecionam as animações que o Chromium executa.
+Uma declaração no CSS sem quadros associados não produz o efeito.
+
+- Q e Busca entram em 100 ms e saem em 200 ms. Escala de 60% a 100%
+  com mudança de opacidade e origem no centro da janela. A curva usa
+  `cubic-bezier(0.165, 0.84, 0.44, 1)`. Uma saída
+  simples usa a captura transitória da camada pelo Chromium. A próxima
+  ação tem precedência sobre o efeito. Salvar, navegar, executar um
+  comando e confirmar descarte continuam imediatos.
+- Configurações aparece em 200 ms sem mudar de tamanho. A lateral se
+  desloca em 300 ms. Detalhe, menus e passagem do ponteiro nas linhas
+  respondem de imediato. Com movimento reduzido o ReaDo dispensa também
+  as transições de cor. Mantivemos o contraste de pelo menos 4,5∶1 em
+  Adicionar tarefa e a indicação de envio indisponível sem título.
+- Durante o envio de tarefa ou comentário, Enter não repete o envio, nem
+  Ctrl+Z altera o rascunho ou o histórico da lista. Em caso de falha
+  no envio de um comentário após mudança de tarefa, a janela conserva
+  o texto e os anexos pendentes até a volta à tarefa. Essa recuperação
+  é só em memória e termina ao encerrar a janela. O botão Cancelar
+  descarta as imagens ainda em preparação naquele comentário.
+  Imagens coladas com o mesmo nome e tamanho mantêm identidades
+  distintas. Se uma delas falhar, as demais continuam na ordem de entrada.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -315,7 +340,7 @@ gravação nos perfis de demonstração do ReaDo.
 - [x] **E119** — Detalhes, busca, preferências e controles comuns
 - [x] **R30** — v0.30.0 — Interface e tipografia
 - [x] **E120** — Editar na linha e formatar texto
-- [ ] **E121** — Transições, foco e estados de interação
+- [x] **E121** — Transições, foco e estados de interação
 - [ ] **R31** — v0.31.0 — Edição e interações
 - [ ] **E122** — Comparação final e regressão visual automatizada
 - [ ] **R32** — v0.32.0 — Verificação de paridade

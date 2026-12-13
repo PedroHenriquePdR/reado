@@ -353,7 +353,8 @@ function createQuickAddWindow(): BrowserWindow {
   window.on('blur', () => {
     if (!window.webContents.isDevToolsOpened()) {
       setTimeout(() => {
-        if (quickAddWindow && !quickAddWindow.isDestroyed()) quickAddWindow.hide()
+        // A quick reopen before the timeout must not hide the new draft.
+        if (!window.isDestroyed() && !window.isFocused()) window.hide()
       }, 150)
     }
   })

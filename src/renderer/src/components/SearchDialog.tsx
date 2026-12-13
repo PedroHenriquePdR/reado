@@ -11,6 +11,7 @@ import { looksLikeFilterQuery, recentSearches, rememberSearch, searchAll, type S
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { usePaletteCommands, type PaletteCommand } from './CommandPalette'
+import { dismissOverlay } from '../lib/overlayMotion'
 import { Dialog } from './Dialog'
 import styles from './SearchDialog.module.css'
 
@@ -330,7 +331,11 @@ export function SearchDialog(): React.JSX.Element | null {
   return (
     <Dialog
       open
-      onClose={closeSearch}
+      motion="zoom"
+      onClose={() => {
+        pendingEnter.current = null
+        dismissOverlay(inputRef, closeSearch)
+      }}
       label={title}
       overlayClassName={styles.overlay}
       className={styles.dialog}
