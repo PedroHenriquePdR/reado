@@ -90,6 +90,7 @@
 }
 
 .openSidebar {
+  transition: var(--control-transition);
   position: absolute;
   z-index: 5;
   top: 13px;

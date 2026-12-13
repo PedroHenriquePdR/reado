@@ -1,3 +1,4 @@
+import { placeCaret, RichField } from './RichField'
 import { tokenRanges } from '@shared/quick-add-highlight'
 import { LIMITS } from '@shared/limits'
 import { LimitCounter } from './LimitCounter'
@@ -8,6 +9,7 @@ import { QUICK_ADD_ICONS } from './QuickAddActions'
 import { useT } from '../lib/useT'
 import { dueTone, formatDue } from '../lib/format'
 import { useClock } from '../lib/clock'
+import { useSubmission } from '../lib/useSubmission'
 import { useAutoFocus } from '../lib/hooks'
 import { useQuickAdd } from '../lib/useQuickAdd'
 import { useTaskCreation, useTasksCreation } from '../lib/useTaskCreation'
@@ -21,6 +23,7 @@ import { usePasteLines } from './QuickAddPaste'
 import { useTriggerPicker } from './QuickAddPicker'
 import { QuickAddPreview } from './QuickAddPreview'
 import { ConfirmDialog } from './ConfirmDialog'
+import { dismissOverlay } from '../lib/overlayMotion'
 import { Dialog } from './Dialog'
 import { QuickAddSchedule } from './QuickAddSchedule'
 import { Menu } from './Menu'
@@ -70,9 +73,9 @@ export function QuickAddEditor({
   const files = onFilesChange ? defaults.attachments ?? [] : localFiles
   const setFiles = onFilesChange ?? setLocalFiles
   const [picking, setPicking] = useState(false)
-  const [busy, setBusy] = useState(false)
   const openPreferences = useAppStore((state) => state.openPreferences)
-  const inputRef = useAutoFocus<HTMLInputElement>(autoFocus)
+  const inputRef = useAutoFocus<HTMLDivElement>(autoFocus)
+  const { run, busy, locked } = useSubmission(parentId, inputRef)
   const t = useT()
   const quickAdd = useQuickAdd(defaults, Boolean(parentId))
   const { value, parsed } = quickAdd
@@ -87,6 +90,17 @@ export function QuickAddEditor({
       task.sectionId === (defaults.sectionId ?? null)
     )
     if (sibling) onCreated?.(sibling, place)
+    if (onFilesChange) {
+      // A file received from the OS during IPC wasn't sent with this task.
+      const state = useAppStore.getState()
+      const sent = new Set(files.map(file => file.token))
+      const next = state.quickAddDefaults.attachments?.filter(file => !sent.has(file.token))
+      if (next?.length) {
+        quickAdd.reset()
+        state.openQuickAdd({ attachments: next })
+        return
+      }
+    }
     if (!keepOpen) {
       onCancel()
       return
@@ -95,32 +109,19 @@ export function QuickAddEditor({
     setFiles(() => [])
   }
 
-  const sending = useRef(false)
-  useEffect(() => {
-    if (busy) sending.current = true
-    else if (sending.current) {
-      sending.current = false
-      inputRef.current?.focus()
-    }
-  }, [busy, inputRef])
-
-  const paste = usePasteLines(quickAdd, (lines) => {
-    if (busy) return
-    setBusy(true)
-    void createMany(lines, defaults, { parentId, childOrder: defaults.childOrder }).then((tasks) => {
-      setBusy(false)
-      if (tasks?.length) finish(tasks, 'next')
+  const paste = usePasteLines(quickAdd, lines => {
+    if (busy || picking) return
+    void run(() => createMany(lines, defaults, { parentId, childOrder: defaults.childOrder }), tasks => {
+      if (tasks.length) finish(tasks, 'next')
     })
   }, files.length > 0)
 
-  const submit = async (place: NextPosition = 'next'): Promise<void> => {
-    if (busy || !parsed.content.trim()) return
-    setBusy(true)
-    const task = await createTaskFromParsed(parsed, { ...defaults, attachments: files }, {
+  const valid = Boolean(parsed.content.trim()) && !picking && !busy
+  const submit = (place: NextPosition = 'next'): void => {
+    if (!valid) return
+    void run(() => createTaskFromParsed(parsed, { ...defaults, attachments: files }, {
       parentId, description: quickAdd.description ?? undefined, childOrder: defaults.childOrder
-    })
-    setBusy(false)
-    if (task) finish([task], place)
+    }), task => finish([task], place))
   }
 
   const leave = (destination: Destination): void => {
@@ -129,8 +130,11 @@ export function QuickAddEditor({
     else if (typeof destination === 'function') destination()
   }
   const requestLeave = (destination: Destination): void => {
-    if (busy || picking) return
+    // The store can publish the task before React clears its title.
+    // Keep this render blocked even after the IPC ticket was released.
+    if (busy || locked() || picking) return
     if (value.trim() || quickAdd.description || quickAdd.selectedDue?.dueDate || files.length) setConfirmDiscard({ destination })
+    else if (!inline && destination === 'close') dismissOverlay(inputRef, onCancel)
     else leave(destination)
   }
   useInlineDraft(inline, requestLeave)
@@ -148,7 +152,7 @@ export function QuickAddEditor({
       <button
         type="submit"
         className={styles.send}
-        disabled={busy || !parsed.content.trim()}
+        disabled={!valid}
         aria-label={t('mainView.addTask')}
         title={t('mainView.addTask')}
       >
@@ -176,7 +180,7 @@ export function QuickAddEditor({
     const input = inputRef.current
     if (!input) return
     input.focus()
-    input.setSelectionRange(pendingCaret, pendingCaret)
+    placeCaret(input, pendingCaret)
     picker.syncCaret(pendingCaret)
     setPendingCaret(null)
   }, [pendingCaret, plusOpen, dateOpen, value, inputRef, picker])
@@ -300,18 +304,7 @@ export function QuickAddEditor({
     </div>
   ) : null
 
-  const mirrorRef = useRef<HTMLDivElement>(null)
-  const highlighted = useMemo(() => {
-    const ranges = tokenRanges(value, quickAdd.parsed.content)
-    const parts: React.ReactNode[] = []
-    let at = 0
-    for (const [start, end] of ranges) {
-      parts.push(value.slice(at, start), <mark key={start}>{value.slice(start, end)}</mark>)
-      at = end
-    }
-    parts.push(value.slice(at))
-    return parts
-  }, [value, quickAdd.parsed.content])
+  const highlighted = useMemo(() => tokenRanges(value, parsed.content), [value, parsed.content])
 
   const form = (
     <form
@@ -332,23 +325,16 @@ export function QuickAddEditor({
     >
       <div className={styles.inputRow} data-expanded={expanded || undefined}>
         {expanded ? null : plus}
-        {/* The recognized parts highlighted behind the text, as the original (plan E82). */}
         <div className={styles.inputWrap}>
-          <div ref={mirrorRef} className={styles.inputMirror} aria-hidden>
-            {highlighted}
-          </div>
-          <input
+          <RichField
+            singleLine
             ref={inputRef}
             className={styles.input}
             value={value}
-            onScroll={(event) => {
-              if (mirrorRef.current) mirrorRef.current.scrollLeft = event.currentTarget.scrollLeft
-            }}
-            onChange={(event) => {
-              quickAdd.setValue(event.target.value)
-              picker.syncCaret(event.target.selectionStart)
-            }}
-            onKeyDown={(event) => {
+            highlights={highlighted}
+            onChange={quickAdd.setValue}
+            onCaret={picker.syncCaret}
+            onKeyDown={(event, selection) => {
               if (picker.handleKey(event)) return
               if (inline && event.key === 'Escape') {
                 event.preventDefault()
@@ -360,9 +346,13 @@ export function QuickAddEditor({
                 void submit(event.shiftKey ? 'below' : 'above')
                 return
               }
-              titleKeyHandler(quickAdd)(event)
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                void submit()
+                return
+              }
+              titleKeyHandler(quickAdd)(event, selection)
             }}
-            onSelect={(event) => picker.syncCaret(event.currentTarget.selectionStart)}
             onPaste={paste.onPaste}
             {...picker.inputProps}
             placeholder={placeholder ?? t(inline ? 'composer.placeholder' : 'quickAddText.placeholder')}
@@ -441,8 +431,10 @@ export function QuickAddEditor({
       {inline ? form : (
         <Dialog
           open
+          motion="zoom"
           onClose={requestClose}
           label={t('mainView.addTask')}
+          initialFocusRef={inputRef}
           overlayClassName={styles.overlay}
           className={styles.dialog}
         >

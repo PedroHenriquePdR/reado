@@ -9,7 +9,6 @@
   justify-content: center;
   padding: min(64px, 15vh) 32px;
   background: var(--dialog-mask);
-  animation: fadeIn 120ms ease-out;
 }
 
 .dialog {
@@ -19,7 +18,7 @@
   border-radius: 12px;
   background: var(--list-surface);
   box-shadow: var(--dialog-shadow);
-  animation: popIn 140ms ease-out;
+  transition: width 200ms ease-in-out;
 }
 
 @media (max-width: 1199px) {

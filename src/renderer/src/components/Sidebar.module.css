@@ -1,11 +1,23 @@
 /* E118. Keep the two fixed ends visible when the project tree grows. */
+/* Closing immediately withdraws the sidebar from focus and hit testing.
+   Keep its layout until the edge has slid out of the viewport. */
 .sidebar[hidden] {
-  display: none;
+  display: flex;
+  margin-left: calc(-1 * var(--sidebar-width));
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition-delay: 0s, 0s, 300ms;
+}
+
+.sidebar[data-dropping] {
+  transition: none;
 }
 
 .sidebar {
   display: flex;
   width: var(--sidebar-width);
+  transition: margin-left 300ms var(--ease-ui), opacity 300ms var(--ease-ui), visibility 0s;
   flex: none;
   flex-direction: column;
   overflow: hidden;
@@ -38,6 +50,12 @@
   color: var(--text-muted);
   font-weight: 600;
   line-height: 32px;
+}
+
+.profileButton,
+.iconButton,
+.addTaskButton {
+  transition: var(--control-transition);
 }
 
 .profileButton:hover,
@@ -106,6 +124,11 @@
   flex: 0 0 34px;
   margin: 8px 44px 8px 12px;
   color: var(--sidebar-add-task);
+}
+
+.addTaskButton:hover {
+  background-color: var(--sidebar-button-hover);
+  color: var(--sidebar-add-hover);
 }
 
 .addTaskButton > svg {

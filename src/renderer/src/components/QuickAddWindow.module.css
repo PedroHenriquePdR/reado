@@ -76,16 +76,13 @@
 .input {
   min-width: 0;
   flex: 1;
-  height: 52px;
+  height: 23px;
+  line-height: 23px;
   border: 0;
   outline: none;
   background: transparent;
   color: var(--text);
   font-size: 16px;
-}
-
-.input::placeholder {
-  color: var(--text-faint);
 }
 
 .input:focus-visible {

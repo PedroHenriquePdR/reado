@@ -194,7 +194,7 @@ test('E116: importar, desfazer e refazer notas com o diálogo aberto em outra ja
       }, direction)
       expect(result).toMatchObject({ ok: true, data: { performed: true } })
       await expect(comment).toHaveCount(direction === 'undo' ? 0 : 1)
-      await expect(input).toHaveValue('Rascunho local')
+      await expect(input).toHaveJSProperty('textContent', 'Rascunho local')
     }
     await other.close()
   } finally {
@@ -232,7 +232,7 @@ test('E116: desfazer o projeto mantém o rascunho no destino original até refaz
     await expect(send).toBeDisabled()
     await expect(other.getByRole('dialog', { name: 'Comentários de Destino fixo' })).toBeVisible()
     await input.press('Enter')
-    await expect(input).toHaveValue('Somente no projeto')
+    await expect(input).toHaveJSProperty('textContent', 'Somente no projeto')
     await action('redo')
     await expect(send).toBeEnabled()
     await send.click()

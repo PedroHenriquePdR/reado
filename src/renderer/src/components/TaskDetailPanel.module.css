@@ -1,3 +1,28 @@
+.recovery {
+  display: grid;
+  gap: 12px;
+}
+
+.recovery h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.recovery p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.recovery textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
 /* E119. Keep the same DOM and drafts on both sides of the breakpoint. */
 .backdrop {
   position: fixed;
@@ -8,7 +33,6 @@
   justify-content: center;
   padding: min(64px, 15vh) 32px;
   background: var(--dialog-mask);
-  animation: fadeIn 120ms ease-out;
 }
 
 .panel {
@@ -22,7 +46,6 @@
   border-radius: 12px;
   background: var(--detail-surface);
   box-shadow: var(--dialog-shadow);
-  animation: popIn 140ms ease-out;
 }
 
 .header {
@@ -127,7 +150,7 @@
 .content {
   min-height: 22px;
   max-height: 120px;
-  /* Keep the descenders inside the textarea at 20/22. */
+  /* Leave room for the descenders at 20/22. */
   padding-bottom: 2px;
   font-size: 20px;
   font-weight: 600;
@@ -136,7 +159,7 @@
 }
 
 .descriptionView,
-textarea.description {
+.description[role="textbox"] {
   width: calc(100% - 35px);
   margin: 6px 0 0 35px;
 }
@@ -147,7 +170,7 @@ textarea.description {
   line-height: 21px;
 }
 
-textarea.description {
+.description[role="textbox"] {
   max-height: min(280px, 24vh);
 }
 
@@ -168,7 +191,7 @@ textarea.description {
 }
 
 .content:focus-visible,
-textarea.description:focus-visible {
+.description[role="textbox"]:focus-visible {
   outline: 1px solid var(--control-border);
   outline-offset: 2px;
 }
@@ -882,8 +905,8 @@ textarea.description:focus-visible {
   resize: vertical;
   background: var(--bg-input);
   color: var(--text);
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: 14px;
+  line-height: 21px;
 }
 
 .commentInput:focus {

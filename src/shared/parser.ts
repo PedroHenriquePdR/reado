@@ -1,3 +1,4 @@
+import { parseInline } from './markdown'
 import { atSameTime } from './due'
 import { nextWeekDate, weekendDate, type IsoWeekday } from './schedule'
 import * as chrono from 'chrono-node'
@@ -1479,11 +1480,37 @@ function protectDestinations(input: string): { text: string; restore: (title: st
   }
 }
 
+// Do not take a date, priority, project, etc. out of a formatted title.
+// Quoted names are already handled as a whole by splitTokens.
+function protectFormatting(input: string): { text: string; restore: (title: string) => string } | null {
+  if (!/[*_`~\[]/.test(input)) return null
+  const quoted = Array.from(input.matchAll(/(?:^|\s)[#№/@]"[^"]*"/g))
+  let marker = '\uE002'
+  while (input.includes(marker)) marker += '\uE003'
+  const fields: string[] = []
+  let at = 0
+  let text = ''
+  parseInline(input, (from, to) => {
+    if (quoted.some(match => from >= match.index && from < match.index + match[0].length)) return
+    text += input.slice(at, from) + marker + fields.length + marker
+    fields.push(input.slice(from, to))
+    at = to
+  })
+  if (!fields.length) return null
+  const pattern = new RegExp(marker + '(\\d+)' + marker, 'g')
+  return {
+    text: text + input.slice(at),
+    restore: title => title.replace(pattern, (_, index: string) => fields[Number(index)])
+  }
+}
+
 export function parseQuickAdd(input: string, context: QuickAddContext = {}): ParsedQuickAdd {
   const now = context.now ?? new Date()
   const projects = context.projects ?? []
-  const literals = context.fixedProject ? protectDestinations(input) : null
-  let working = (literals?.text ?? input).replace(/\s{2,}/g, ' ').trim()
+  const formatted = protectFormatting(input)
+  const raw = formatted?.text ?? input
+  const literals = context.fixedProject ? protectDestinations(raw) : null
+  let working = (literals?.text ?? raw).replace(/\s{2,}/g, ' ').trim()
 
   const extractedDeadline = extractDeadline(working, now)
   working = extractedDeadline.rest
@@ -1541,7 +1568,7 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
 
   const reminders: QuickAddReminder[] = []
   const issues: QuickAddIssue[] = []
-  if (unsupportedRecurrence(literals?.text ?? input, now)) issues.push('recurrenceUnsupported')
+  if (unsupportedRecurrence(literals?.text ?? raw, now)) issues.push('recurrenceUnsupported')
   for (const spec of extractedReminders.specs) {
     if (spec.kind === 'before') {
       // Only for a task with a time, as in the original.
@@ -1557,8 +1584,9 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
     }
   }
 
+  const content = cleanupContent(literals?.restore(working) ?? working)
   return {
-    content: cleanupContent(literals?.restore(working) ?? working),
+    content: formatted?.restore(content) ?? content,
     ...(context.selectedDue?.dueDate === null ? { dateCleared: true as const } : {}),
     dueDate: due.dueDate,
     dueDatetime: due.dueDatetime,

@@ -589,6 +589,8 @@ export function Sidebar(): React.JSX.Element {
       data-region="sidebar"
       data-compact={compact || dropOpen || undefined}
       hidden={!sidebarOpen && !dropOpen}
+      inert={!sidebarOpen && !dropOpen}
+      data-dropping={dropOpen || undefined}
     >
       {/* As the original's profile button (plan E66): the name the user chose
           and a menu; only "recolher" stays beside it. */}

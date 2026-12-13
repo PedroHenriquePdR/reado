@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
-import type { CreateReminderInput } from '@shared/api'
+import type { CreateReminderInput, ReminderEdits } from '@shared/api'
 import { AppError } from '@shared/errors'
 import { effectiveDatetime, type FloatingDue } from '@shared/floating-time'
 import { relativeRemindAt, relativeTimestamp } from '@shared/reminders'
@@ -56,7 +56,15 @@ export function listReminders(taskId: string): Reminder[] {
 }
 
 export function createReminder(input: CreateReminderInput): Reminder {
+  const reminder = insertReminder(input)
   const connection = getSqlite()
+  // A standalone addition owns its undo step. A task edit owns all of
+  // its reminder changes together with the edited task (E120).
+  logRows('reminder', reminder.id, 'create', 'reminder.create', [], readRows('reminder', [reminder.id], connection), connection)
+  return reminder
+}
+
+function insertReminder(input: CreateReminderInput): Reminder {
   let remindAt: Date
   let relativeMinutes: number | null = null
   if ('relativeMinutes' in input) {
@@ -87,8 +95,6 @@ export function createReminder(input: CreateReminderInput): Reminder {
     })
     .run()
 
-  // Undoable (plan E24): undo removes the new reminder.
-  logRows('reminder', id, 'create', 'reminder.create', [], readRows('reminder', [id], connection), connection)
   const row = getDatabase().select().from(reminders).where(eq(reminders.id, id)).get()
   if (!row) throw new Error('Falha ao criar o lembrete')
   return toReminder(row)
@@ -219,6 +225,20 @@ export function listReminderTimes(taskId: string): ReminderTime[] {
        FROM reminders WHERE task_id = ? AND deleted_at IS NULL ORDER BY remind_at`
     )
     .all(taskId) as ReminderTime[]
+}
+
+/** Called within updateTask's transaction, after the date and automatic reminder changed. */
+export function applyReminderEdits(taskId: string, edits: ReminderEdits, before: ReminderTime[]): void {
+  const active = new Set(before.map(row => row.id))
+  const remove = getSqlite().prepare(
+    'UPDATE reminders SET deleted_at = ? WHERE id = ? AND task_id = ? AND deleted_at IS NULL'
+  )
+  for (const id of edits.remove) {
+    // Removing the time can already have removed the automatic reminder.
+    if (!active.delete(id)) throw new AppError('task.editConflict', 'Os lembretes mudaram durante a edição')
+    remove.run(nowIso(), id, taskId)
+  }
+  for (const reminder of edits.add) insertReminder({ ...reminder, taskId })
 }
 
 /** Writes reminder times back (a shift, its undo or its redo). */

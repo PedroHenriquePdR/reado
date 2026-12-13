@@ -406,6 +406,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
     <>
       <Dialog
         open={open}
+        motion="fade"
         onClose={closePreferences}
         onEscape={() => {
           // Resize notifications can arrive a frame after the new viewport.

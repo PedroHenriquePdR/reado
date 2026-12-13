@@ -60,8 +60,24 @@ export interface CreateTaskInput {
   childOrder?: number
 }
 
+/** Only compare fields touched by this edit, so another window can update the rest. */
+export type TaskEditBase = Partial<Pick<Task,
+  'content' | 'description' | 'priority' | 'projectId' | 'sectionId' | 'parentId' |
+  'dueDate' | 'dueDatetime' | 'dueString' | 'recurrence' | 'recurrenceMode' |
+  'durationAmount' | 'durationUnit' | 'deadline' | 'labelIds'
+>>
+
+export type NewReminder = { remindAt: string } | { relativeMinutes: number }
+
+export interface ReminderEdits {
+  add: NewReminder[]
+  remove: string[]
+}
+
 export interface UpdateTaskInput {
   id: string
+  expected?: TaskEditBase
+  reminderEdits?: ReminderEdits
   content?: string
   description?: string
   projectId?: string | null

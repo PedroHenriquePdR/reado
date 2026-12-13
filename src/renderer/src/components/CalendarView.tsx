@@ -12,6 +12,7 @@ import {
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { formatDateKey, parseDateKey } from '@shared/date'
+import { RichText } from './RichText'
 import { taskDisplayContent } from '@shared/postpone'
 import type { Task } from '@shared/types'
 import {
@@ -508,7 +509,7 @@ function CalendarDay({
       )}
       {future.map((task) => (
         <span key={`future:${task.id}`} className={styles.futureChip} title={t('calendar.futureOf', { content: task.content })}>
-          {taskDisplayContent(task.content)}
+          <RichText text={taskDisplayContent(task.content)} mode="inline" />
         </span>
       ))}
     </div>
@@ -587,7 +588,7 @@ function CalendarChip({
       {task.priority < 4 ? (
         <span className={styles.priorityDot} style={{ background: PRIORITY_COLORS[task.priority] }} />
       ) : null}
-      <span className={styles.taskTitle}>{content}</span>
+      <RichText className={styles.taskTitle} text={content} mode="inline" />
       {task.dueDatetime ? (
         <span className={styles.taskTime}>
           {formatClock(new Date(task.dueDatetime), timeFormat)}

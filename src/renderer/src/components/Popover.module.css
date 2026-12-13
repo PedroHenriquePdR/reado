@@ -9,5 +9,4 @@
   border-radius: 10px;
   background: var(--bg-elevated);
   box-shadow: var(--shadow-md);
-  animation: popIn 110ms ease-out;
 }

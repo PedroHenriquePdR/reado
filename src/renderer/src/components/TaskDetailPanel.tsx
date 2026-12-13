@@ -27,12 +27,17 @@ import {
   User,
   X
 } from 'lucide-react'
-import type { CreateReminderInput, PickedFile } from '@shared/api'
+import type { ApiResult, NewReminder, PickedFile } from '@shared/api'
+import { taskDisplayContent } from '@shared/postpone'
 import { rruleProblem } from '@shared/recurrence'
 import { describeSpec, rruleToSpec } from '@shared/recurrence-spec'
-import { formatDateKey, pad2, parseDateKey } from '@shared/date'
-import { RELATIVE_REMINDER_MINUTES } from '@shared/reminders'
-import type { Attachment, Comment, Reminder, Task } from '@shared/types'
+import { ReminderPicker } from './ReminderPicker'
+import type { Attachment, Comment, Reminder } from '@shared/types'
+import { useInlineDraft } from '../lib/drafts'
+import { useCommentFiles } from '../lib/useCommentFiles'
+import { useComments } from '../lib/useComments'
+import { useSubmission } from '../lib/useSubmission'
+import { useDetailText } from '../lib/useDetailText'
 import { useClock } from '../lib/clock'
 import { colorVar, PRIORITY_COLORS } from '../lib/colors'
 import { formatDue } from '../lib/format'
@@ -56,8 +61,19 @@ import { taskTarget } from '../lib/taskKeys'
 import { TaskRow } from './TaskRow'
 import styles from './TaskDetailPanel.module.css'
 import { RichText } from './RichText'
+import { RichField } from './RichField'
 import { AttachmentIcon, AttachmentThumbnail, AttachmentViewer, formatFileSize } from './AttachmentViewer'
 import { intlLocale } from '../lib/locale'
+
+interface CommentAttempt {
+  text: string
+  files: PickedFile[]
+  response: Promise<ApiResult<Comment>> | null
+}
+
+// A window can visit another task before the IPC reply. Keep only pending
+// requests and failures that have not yet returned to their own editor.
+const commentAttempts = new Map<string, CommentAttempt>()
 
 export function TaskDetailPanel(): React.JSX.Element | null {
   const selectedTaskId = useAppStore((state) => state.selectedTaskId)
@@ -98,8 +114,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const refreshHistoryStatus = useAppStore((state) => state.refreshHistoryStatus)
 
   const task = tasks.find((item) => item.id === selectedTaskId)
-  const [content, setContent] = useState(task?.content ?? '')
-  const [description, setDescription] = useState(task?.description ?? '')
   const [labelInput, setLabelInput] = useState('')
   const [addingFor, setAddingFor] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -112,26 +126,20 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   // The attachment opened in the in-app viewer (plan E60).
   const [viewing, setViewing] = useState<Attachment | null>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
-  const [comments, setComments] = useState<Comment[]>([])
+  const historySeq = useAppStore((state) => state.history.undoSeq)
+  const { comments, loading: commentsLoading, change: changeComments } = useComments('task', task?.id, historySeq)
   const [commentText, setCommentText] = useState('')
   const [pendingFiles, setPendingFiles] = useState<PickedFile[]>([])
-  const [pickingFiles, setPickingFiles] = useState(false)
-  const [commentsLoading, setCommentsLoading] = useState(false)
-  const [sendingComment, setSendingComment] = useState(false)
   const [reminders, setReminders] = useState<Reminder[]>([])
-  const [reminderAt, setReminderAt] = useState('')
-  // "Data e hora" or "Antes da tarefa" (plan E21a).
-  const [reminderMode, setReminderMode] = useState<'at' | 'before'>('at')
-  const [beforeMinutes, setBeforeMinutes] = useState(30)
   const [remindersLoading, setRemindersLoading] = useState(false)
   const [remindersVersion, setRemindersVersion] = useState(0)
   const remindersLoadedFor = useRef<string | null>(null)
   const labelInputRef = useRef<HTMLInputElement | null>(null)
-  const commentInputRef = useRef<HTMLTextAreaElement | null>(null)
+  const commentInputRef = useRef<HTMLDivElement | null>(null)
   // The first reminder control: the "Data e hora" tab (key Shift+!, E41a).
   const reminderFocusRef = useRef<HTMLButtonElement | null>(null)
-  const titleRef = useRef<HTMLTextAreaElement | null>(null)
-  const descriptionRef = useRef<HTMLTextAreaElement | null>(null)
+  const titleRef = useRef<HTMLDivElement | null>(null)
+  const descriptionRef = useRef<HTMLDivElement | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
   const mainRef = useRef<HTMLDivElement>(null)
   const sideRef = useRef<HTMLElement>(null)
@@ -160,71 +168,65 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       taskTarget(panelFocus.subtask, subtasksRef.current)?.focus()
     }
   }, [panelFocus])
-  // Last values sent: closing right after a blur does not save twice.
-  const savedRef = useRef({ content: task?.content ?? '', description: task?.description ?? '' })
-  // Esc in a field discards it: the blur that follows must not save.
-  const discardRef = useRef(false)
   const [editingDescription, setEditingDescription] = useState(false)
+  const [failedField, setFailedField] = useState<'content' | 'description' | null>(null)
+  const { content, description, change, save, discard, recovery } = useDetailText(task, field => {
+    if (field === 'description') setEditingDescription(true)
+    setFailedField(field)
+  })
+  useLayoutEffect(() => {
+    if (!failedField) return
+    const ref = failedField === 'content' ? titleRef : descriptionRef
+    ref.current?.focus()
+    setFailedField(null)
+  }, [failedField])
   // Editing a comment in place (plan E19a).
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
   const [commentDraft, setCommentDraft] = useState('')
   // Attachments marked with the bin while editing (plan E68).
   const [removedInEdit, setRemovedInEdit] = useState<string[]>([])
-  const commentEditRef = useRef<HTMLTextAreaElement>(null)
+  const commentEditRef = useRef<HTMLDivElement>(null)
+  const posting = useSubmission(task?.id, commentInputRef)
+  const editing = useSubmission(task?.id, commentEditRef)
+  const picking = useCommentFiles(task?.id, commentInputRef, posting.locked, pendingFiles, setPendingFiles)
+  const switchingBlocked = editing.busy || picking.busy
+  useInlineDraft(Boolean(task) && switchingBlocked, () => { /* wait for the active editor */ })
+
+  const watchPost = (id: string, attempt: CommentAttempt): void => {
+    const response = attempt.response
+    if (!response) {
+      commentAttempts.delete(id)
+      return
+    }
+    void posting.run(() => response, result => {
+      if (!result.ok) {
+        if (commentAttempts.get(id) === attempt) commentAttempts.delete(id)
+        return
+      }
+      const comment = result.data
+      changeComments(current => current.some(item => item.id === comment.id) ? current : [...current, comment])
+      setCommentText('')
+      setPendingFiles([])
+    })
+  }
   // A comment with attachments asks before deleting (decision 12).
   const [confirmComment, setConfirmComment] = useState<Comment | null>(null)
 
   useEffect(() => {
-    if (!task) return
-    setContent(task.content)
-    setDescription(task.description)
-    savedRef.current = { content: task.content, description: task.description }
-  }, [task?.id, task?.updatedAt])
+    if (selectedTaskId && !task && recovery === null) closeTask()
+  }, [selectedTaskId, task, closeTask, recovery])
 
-  useEffect(() => {
-    if (selectedTaskId && !task) closeTask()
-  }, [selectedTaskId, task, closeTask])
-
-  useEffect(() => {
-    if (!task) return
-    let cancelled = false
-    setCommentsLoading(true)
-    setCommentText('')
-    setPendingFiles([])
-    void window.rea.comments.list(task.id).then((result) => {
-      if (cancelled) return
-      setCommentsLoading(false)
-      if (result.ok) setComments(result.data)
-      else notify(result.error)
-    })
-    return () => {
-      cancelled = true
+  useLayoutEffect(() => {
+    setEditingCommentId(null)
+    setConfirmComment(null)
+    setCommentDraft('')
+    const attempt = task && commentAttempts.get(task.id)
+    setCommentText(attempt?.text ?? '')
+    setPendingFiles(attempt?.files ?? [])
+    if (task && attempt) {
+      setComposerOpen(true)
+      watchPost(task.id, attempt)
     }
-  }, [task?.id, notify])
-
-  // Undo/redo can bring a comment back or take an edit away (plan E19f):
-  // reload the list quietly when the history moves, keeping the composer.
-  const historySeq = useAppStore((state) => state.history.undoSeq)
-  const historyLoadedFor = useRef<number | null | undefined>(undefined)
-  useEffect(() => {
-    if (!task) return
-    if (historyLoadedFor.current === undefined) {
-      historyLoadedFor.current = historySeq
-      return
-    }
-    if (historyLoadedFor.current === historySeq) return
-    historyLoadedFor.current = historySeq
-    void window.rea.comments.list(task.id).then((result) => {
-      if (result.ok) setComments(result.data)
-    })
-    // Reminders too: deleting one is undoable (plan E24).
-    setRemindersVersion((version) => version + 1)
-  }, [historySeq, task?.id])
-
-  // The composer starts from the task's due time, once per task: a reload
-  // below must not wipe what the user is typing.
-  useEffect(() => {
-    if (task) setReminderAt(defaultReminderValue(task))
   }, [task?.id])
 
   // Reminders went off or moved in the main process (E21).
@@ -251,9 +253,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     return () => {
       cancelled = true
     }
-  }, [task?.id, task?.dueDate, task?.dueDatetime, remindersVersion, notify])
+  }, [task?.id, task?.dueDate, task?.dueDatetime, remindersVersion, historySeq, notify])
 
-  if (!task) return null
+  if (!task) return recovery === null ? null : <RecoverText value={recovery} discard={discard} />
 
   const project = task.projectId
     ? projects.find((item) => item.id === task.projectId)
@@ -295,56 +297,26 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             .join(' · ')
         : t('recurrenceEditor.custom')
 
-  const saveContent = async (): Promise<void> => {
-    const next = content.trim()
-    if (!next) {
-      setContent(task.content)
-      return
-    }
-    if (next !== savedRef.current.content) {
-      savedRef.current.content = next
-      await updateTask({ id: task.id, content: next })
-    }
-  }
-
-  const saveDescription = async (): Promise<void> => {
-    if (description !== savedRef.current.description) {
-      savedRef.current.description = description
-      await updateTask({ id: task.id, description })
-    }
-  }
-
-  /** Closing by Esc, the X or a click outside keeps what was typed (E31b). */
+  // The panel draft guard waits for pending saves before closing or navigating.
   const closePanel = (): void => {
-    void saveContent()
-    void saveDescription()
-    closeTask()
+    if (!posting.locked() && !editing.locked() && !picking.locked()) closeTask()
   }
 
   /** Esc in the title or description discards that edit and keeps the panel (E31a). */
   const onEscape = (): void => {
     const active = document.activeElement
+    if (editing.locked()) return
     if (editingCommentId !== null && active === commentEditRef.current) {
       // Esc discards only the comment edit (plan E19a).
       setEditingCommentId(null)
       return
     }
     if (active === titleRef.current || active === descriptionRef.current) {
-      discardRef.current = true
-      setContent(savedRef.current.content)
-      setDescription(savedRef.current.description)
+      discard()
       ;(active as HTMLElement).blur()
       return
     }
     closePanel()
-  }
-
-  const onFieldBlur = (save: () => Promise<void>): void => {
-    if (discardRef.current) {
-      discardRef.current = false
-      return
-    }
-    void save()
   }
 
   const addLabel = async (): Promise<void> => {
@@ -358,89 +330,36 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     })
   }
 
-  const pickFiles = async (): Promise<void> => {
-    if (pickingFiles) return
-    setPickingFiles(true)
-    const result = await window.rea.attachments.pickFiles()
-    setPickingFiles(false)
+  const canPost = !posting.busy && !picking.busy && Boolean(commentText.trim() || pendingFiles.length)
+  const submitComment = (): void => {
+    if (!canPost || posting.locked() || picking.locked()) return
+    const id = task.id
+    const attempt: CommentAttempt = { text: commentText, files: pendingFiles, response: null }
+    commentAttempts.set(id, attempt)
+    attempt.response = window.rea.comments.create({
+      taskId: id, content: commentText.trim(),
+      attachments: pendingFiles.length > 0 ? pendingFiles : undefined
+    }).catch((): ApiResult<Comment> => ({ ok: false, error: t('errors.generic') })).then(result => {
+      if (result.ok) commentAttempts.delete(id)
+      else {
+        attempt.response = null
+        notify(result.error)
+      }
+      return result
+    })
+    watchPost(id, attempt)
+  }
+
+  const addReminder = async (input: NewReminder): Promise<boolean> => {
+    const result = await window.rea.reminders.create({ taskId: task.id, ...input })
     if (!result.ok) {
       notify(result.error)
-      return
+      return false
     }
-    addPending(result.data)
-  }
-
-  const addPending = (files: PickedFile[]): void => {
-    setPendingFiles((current) => {
-      // Picking the same file twice gives a new token: dedupe by name + size.
-      const byFile = new Map(current.map((file) => [`${file.name}|${file.size}`, file]))
-      for (const file of files) byFile.set(`${file.name}|${file.size}`, file)
-      return [...byFile.values()].slice(0, 5)
-    })
-  }
-
-  /**
-   * Files dropped on the composer, or pasted into it (plan E19b): files on
-   * disk go by path (taken by the preload), pasted images by their bytes.
-   */
-  const stageDropped = async (files: File[]): Promise<void> => {
-    if (files.length === 0) return
-    const onDisk = await window.rea.attachments.stageFiles(files)
-    const staged: PickedFile[] = onDisk.ok ? [...onDisk.data] : []
-    if (!onDisk.ok) notify(onDisk.error)
-    // An image copied from another app has no file on disk: send its bytes.
-    if (staged.length === 0) {
-      for (const file of files.filter((item) => item.type.startsWith('image/')).slice(0, 5)) {
-        const image = await window.rea.attachments.stageImage(file)
-        if (image.ok && image.data) staged.push(image.data)
-        else if (!image.ok) notify(image.error)
-      }
-    }
-    addPending(staged)
-  }
-
-  const submitComment = async (): Promise<void> => {
-    const content = commentText.trim()
-    if ((!content && pendingFiles.length === 0) || sendingComment) return
-    setSendingComment(true)
-    const result = await window.rea.comments.create({
-      taskId: task.id,
-      content,
-      attachments: pendingFiles.length > 0 ? pendingFiles : undefined
-    })
-    setSendingComment(false)
-    if (result.ok) {
-      setComments((current) => [...current, result.data])
-      setCommentText('')
-      setPendingFiles([])
-    } else {
-      notify(result.error)
-    }
-  }
-
-
-  const addReminder = async (): Promise<void> => {
-    let input: CreateReminderInput
-    if (reminderMode === 'before') {
-      input = { taskId: task.id, relativeMinutes: beforeMinutes }
-    } else {
-      if (!reminderAt) return
-      const date = new Date(reminderAt)
-      if (Number.isNaN(date.getTime())) {
-        notify(t('taskPanel.invalidReminderDate'))
-        return
-      }
-      input = { taskId: task.id, remindAt: date.toISOString() }
-    }
-    const result = await window.rea.reminders.create(input)
-    if (result.ok) {
-      setReminders((current) =>
-        [...current, result.data].sort((a, b) => a.remindAt.localeCompare(b.remindAt))
-      )
-      setReminderAt(defaultReminderValue(task))
-    } else {
-      notify(result.error)
-    }
+    setReminders((current) =>
+      [...current, result.data].sort((a, b) => a.remindAt.localeCompare(b.remindAt))
+    )
+    return true
   }
 
   const removeReminder = async (id: string): Promise<void> => {
@@ -454,7 +373,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const removeComment = async (id: string): Promise<void> => {
     const result = await window.rea.comments.delete(id)
     if (result.ok) {
-      setComments((current) => current.filter((comment) => comment.id !== id))
+      changeComments((current) => current.filter((comment) => comment.id !== id))
       // Undoable (plan E19f/E24c): the toast brings the comment back.
       void notifyUndoable(t('comments.deleted'))
     } else {
@@ -462,19 +381,21 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     }
   }
 
-  const saveCommentEdit = async (id: string): Promise<void> => {
-    const result = await window.rea.comments.update({
-      id,
+  const canUpdate = (comment: Comment): boolean => !editing.busy && Boolean(
+    commentDraft.trim() || comment.attachments.some(item => !removedInEdit.includes(item.id))
+  )
+
+  const saveCommentEdit = (comment: Comment): void => {
+    if (editingCommentId !== comment.id || !canUpdate(comment)) return
+    void editing.invoke(() => window.rea.comments.update({
+      id: comment.id,
       content: commentDraft,
       ...(removedInEdit.length ? { removeAttachmentIds: removedInEdit } : {})
-    })
-    if (result.ok) {
-      setComments((current) => current.map((comment) => (comment.id === id ? result.data : comment)))
+    }), updated => {
+      changeComments(current => current.map(item => item.id === comment.id ? updated : item))
       setEditingCommentId(null)
       void refreshHistoryStatus()
-    } else {
-      notify(result.error)
-    }
+    })
   }
 
   return (
@@ -506,7 +427,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             <span className={styles.headerCompact}>
               <span className={clsx(styles.compactCircle, task.isCompleted && styles.checked)} aria-hidden />
               <span className={styles.compactText}>
-                <span className={styles.compactTitle}>{task.content}</span>
+                <RichText className={styles.compactTitle} text={taskDisplayContent(task.content)} mode="inline" />
                 <span className={styles.compactWhere}>{t('taskPanel.inPlace', { place: projectValue })}</span>
               </span>
             </span>
@@ -536,7 +457,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
           <button
             className={styles.headerIcon}
             onClick={() => previousId && openTask(previousId)}
-            disabled={!previousId}
+            disabled={!previousId || switchingBlocked}
             aria-label={t('taskPanel.previous')}
             title={t('taskPanel.previous')}
           >
@@ -545,7 +466,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
           <button
             className={styles.headerIcon}
             onClick={() => nextId && openTask(nextId)}
-            disabled={!nextId}
+            disabled={!nextId || switchingBlocked}
             aria-label={t('taskPanel.next')}
             title={t('taskPanel.next')}
           >
@@ -581,6 +502,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             ref={closeButtonRef}
             className={styles.closeButton}
             onClick={closePanel}
+            disabled={posting.busy || switchingBlocked}
             aria-label={t('taskPanel.close')}
           >
             <X size={24} />
@@ -596,7 +518,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             {parentTask ? (
               <button type="button" className={styles.parentChip} onClick={() => openTask(parentTask.id)} title={t('taskPanel.openParent')}>
                 <span className={styles.parentCircle} aria-hidden />
-                <span className={styles.parentName}>{parentTask.content}</span>
+                <RichText className={styles.parentName} text={taskDisplayContent(parentTask.content)} mode="inline" />
                 <span className={styles.parentCount}>
                   <CornerDownRight size={13} aria-hidden />
                   {parentChildCount}
@@ -606,37 +528,42 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             ) : null}
             <div className={styles.titleRow}>
               <TaskCheck task={task} />
-              <textarea
+              <RichField
+                key={task.id}
                 ref={titleRef}
+                maxLength={LIMITS.taskContent}
                 className={styles.content}
                 value={content}
-                onChange={(event) => setContent(event.target.value)}
-                onPaste={(event) => {
+                onChange={content => change({ content })}
+                onPaste={(event, { start, end }) => {
                   // Past the name's limit, the rest goes to the description (E47b).
                   const split = splitPastedTitle({
                     value: content,
-                    start: event.currentTarget.selectionStart,
-                    end: event.currentTarget.selectionEnd,
+                    start, end,
                     pasted: event.clipboardData.getData('text'),
                     limit: LIMITS.taskContent
                   })
                   if (!split.overflow) return
                   event.preventDefault()
-                  setContent(split.title)
-                  const next = `${description}${split.overflow}`
-                  setDescription(next)
-                  savedRef.current.description = next
-                  void updateTask({ id: task.id, description: next })
-                  notify(t('quickAdd.paste.overflow'), 'success')
+                  const next = description + split.overflow
+                  if (next.length > LIMITS.taskDescription) {
+                    notify(t('format.limit', { count: LIMITS.taskDescription }))
+                    return
+                  }
+                  const title = split.title.trim()
+                  if (!title) return
+                  change({ content: title, description: next })
+                  void save().then(ok => {
+                    if (ok) notify(t('quickAdd.paste.overflow'), 'success')
+                  })
                 }}
-                onBlur={() => onFieldBlur(saveContent)}
+                onBlur={() => void save()}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.shiftKey) {
                     event.preventDefault()
                     event.currentTarget.blur()
                   }
                 }}
-                rows={1}
                 aria-label={t('taskPanel.content')}
               />
             </div>
@@ -666,18 +593,21 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               </div>
             ) : (
               <>
-                <textarea
+                <RichField
+                  key={task.id}
+                  blocks
                   ref={descriptionRef}
+                  maxLength={LIMITS.taskDescription}
                   className={styles.description}
                   value={description}
                   autoFocus={editingDescription}
-                  onChange={(event) => setDescription(event.target.value)}
+                  onFocus={() => setEditingDescription(true)}
+                  onChange={description => change({ description })}
                   onBlur={() => {
                     setEditingDescription(false)
-                    onFieldBlur(saveDescription)
+                    void save()
                   }}
                   placeholder={t('taskPanel.addDescription')}
-                  rows={1}
                   aria-label={t('taskPanel.description')}
                 />
                 <LimitCounter length={description.length} limit={LIMITS.taskDescription} />
@@ -994,69 +924,15 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     <span className={styles.fieldLabel}>{t('reminders.label')}</span>
                     <Plus size={16} aria-hidden />
                   </button>
-                  <Popover
+                  <ReminderPicker
+                    key={task.id}
+                    task={task}
                     open={remindersOpen}
                     onClose={() => setRemindersOpen(false)}
                     anchorRef={remindersButtonRef}
-                    label={t('reminders.label')}
-                    placement="bottom-end"
-                    className={styles.reminderPopover}
-                  >
-                    <h3 className={styles.reminderTitle}>{t('reminders.label')}</h3>
-                    <div className={styles.reminderModes} role="group" aria-label={t('reminders.modeGroup')}>
-                      {(['at', 'before'] as const).map((mode) => (
-                        <button
-                          key={mode}
-                          ref={mode === 'at' ? reminderFocusRef : undefined}
-                          type="button"
-                          className={styles.reminderMode}
-                          aria-pressed={reminderMode === mode}
-                          onClick={() => setReminderMode(mode)}
-                        >
-                          {t(mode === 'at' ? 'reminders.modeAt' : 'reminders.modeBefore')}
-                        </button>
-                      ))}
-                    </div>
-                    {reminderMode === 'before' && !task.dueDatetime ? (
-                      <span className={styles.reminderEmpty}>{t('reminders.needsTime')}</span>
-                    ) : (
-                      <div className={styles.reminderComposer}>
-                        {reminderMode === 'at' ? (
-                          <input
-                            type="datetime-local"
-                            className={styles.reminderInput}
-                            value={reminderAt}
-                            onChange={(event) => setReminderAt(event.target.value)}
-                            aria-label={t('reminders.dateLabel')}
-                          />
-                        ) : (
-                          <select
-                            className={styles.reminderInput}
-                            value={beforeMinutes}
-                            onChange={(event) => setBeforeMinutes(Number(event.target.value))}
-                            aria-label={t('reminders.before')}
-                          >
-                            {RELATIVE_REMINDER_MINUTES.map((minutes) => (
-                              <option key={minutes} value={minutes}>
-                                {formatRelativeReminder(minutes, t)}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-
-                      </div>
-                    )}
-                    {reminderMode === 'before' && !task.dueDatetime ? null : (
-                      <button
-                        type="button"
-                        className={styles.reminderSubmit}
-                        onClick={() => void addReminder()}
-                        disabled={reminderMode === 'at' && !reminderAt}
-                      >
-                        {t('reminders.add')}
-                      </button>
-                    )}
-                  </Popover>
+                    reminderFocusRef={reminderFocusRef}
+                    onAdd={addReminder}
+                  />
                   <div className={styles.reminderColumn}>
                     {remindersLoading ? (
                       <span className={styles.reminderEmpty}>{t('reminders.loading')}</span>
@@ -1168,7 +1044,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                           <User size={13} />
                         </span>
                         <div className={styles.commentBody}>
-                          <div className={styles.commentMeta}>
+                          <div className={styles.commentMeta} inert={editing.busy}>
                             <span className={styles.commentAuthor}>{t('taskPanel.you')}</span>
                             <span className={styles.commentTime}>{formatCommentTime(comment.postedAt, timeFormat)}</span>
                             {comment.edited ? <span className={styles.commentTime}>{t('comments.edited')}</span> : null}
@@ -1193,8 +1069,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                           {editingCommentId === comment.id ? (
                             // As the original: the comment becomes a box like the one to comment,
                             // with "Cancelar" and "Atualizar"; Ctrl+Enter saves, Esc gives up.
-                            <div className={styles.commentBox}>
-                              <textarea
+                            <div className={styles.commentBox} aria-busy={editing.busy} inert={editing.busy}>
+                              <RichField
+                                blocks
                                 ref={commentEditRef}
                                 className={styles.commentInput}
                                 value={commentDraft}
@@ -1202,11 +1079,11 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                                 autoFocus
                                 aria-label={t('comments.editLabel')}
                                 placeholder={t('taskPanel.commentPlaceholder')}
-                                onChange={(event) => setCommentDraft(event.target.value)}
+                                onChange={setCommentDraft}
                                 onKeyDown={(event) => {
                                   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                                     event.preventDefault()
-                                    void saveCommentEdit(comment.id)
+                                    saveCommentEdit(comment)
                                   }
                                 }}
                               />
@@ -1240,11 +1117,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                                 <button
                                   type="button"
                                   className={styles.commentSubmit}
-                                  onClick={() => void saveCommentEdit(comment.id)}
-                                  disabled={
-                                    !commentDraft.trim() &&
-                                    comment.attachments.every((attachment) => removedInEdit.includes(attachment.id))
-                                  }
+                                  onClick={() => saveCommentEdit(comment)}
+                                  disabled={!canUpdate(comment)}
                                 >
                                   {t('comments.update')}
                                 </button>
@@ -1291,7 +1165,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 )}
 
                 {pendingFiles.length > 0 ? (
-                  <div className={styles.pendingFiles}>
+                  <div className={styles.pendingFiles} inert={posting.busy}>
                     {pendingFiles.map((file) => (
                       <span key={file.token} className={styles.pendingFile}>
                         <FileText size={12} />
@@ -1320,6 +1194,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               "Comentar". */}
           <div
             className={styles.commentDock}
+            aria-busy={posting.busy}
+            inert={posting.busy}
             onDragOver={(event) => {
               if (event.dataTransfer.types.includes('Files')) event.preventDefault()
             }}
@@ -1327,22 +1203,24 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               if (event.dataTransfer.files.length === 0) return
               event.preventDefault()
               setComposerOpen(true)
-              void stageDropped([...event.dataTransfer.files])
+              picking.stage([...event.dataTransfer.files])
             }}
             onPaste={(event) => {
               if (event.clipboardData.files.length === 0) return
               event.preventDefault()
-              void stageDropped([...event.clipboardData.files])
+              picking.stage([...event.clipboardData.files])
             }}
           >
             {composerOpen ? (
               <div className={styles.commentBox}>
-                <textarea
+                <RichField
+                  blocks
+                  maxLength={LIMITS.comment}
                   ref={commentInputRef}
                   className={styles.commentInput}
                   value={commentText}
                   autoFocus
-                  onChange={(event) => setCommentText(event.target.value)}
+                  onChange={setCommentText}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' && !event.shiftKey) {
                       event.preventDefault()
@@ -1350,14 +1228,13 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     }
                   }}
                   placeholder={t('taskPanel.commentPlaceholder')}
-                  rows={2}
                   aria-label={t('taskPanel.addComment')}
                 />
                 <div className={styles.commentFooter}>
                   <button
                     className={styles.attachButton}
-                    onClick={() => void pickFiles()}
-                    disabled={pickingFiles}
+                    onClick={() => picking.stage()}
+                    disabled={picking.busy}
                     aria-label={t('taskPanel.attachFile')}
                     title={t('taskPanel.attachFile')}
                   >
@@ -1368,6 +1245,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     type="button"
                     className={styles.commentCancel}
                     onClick={() => {
+                      picking.cancel()
                       setCommentText('')
                       setPendingFiles([])
                       setComposerOpen(false)
@@ -1379,7 +1257,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     type="button"
                     className={styles.commentSubmit}
                     onClick={() => void submitComment()}
-                    disabled={(!commentText.trim() && pendingFiles.length === 0) || sendingComment}
+                    disabled={!canPost}
                   >
                     {t('taskPanel.submitComment')}
                   </button>
@@ -1397,9 +1275,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   className={styles.attachButton}
                   onClick={() => {
                     setComposerOpen(true)
-                    void pickFiles()
+                    picking.stage()
                   }}
-                  disabled={pickingFiles}
+                  disabled={picking.busy}
                   aria-label={t('taskPanel.attachFile')}
                   title={t('taskPanel.attachFile')}
                 >
@@ -1441,6 +1319,46 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   )
 }
 
+function RecoverText({ value, discard }: { value: string; discard: () => void }): React.JSX.Element {
+  const t = useT()
+  const [confirm, setConfirm] = useState(false)
+  const notify = useAppStore(state => state.notify)
+  const copy = async (): Promise<void> => {
+    const result = await window.rea.desktop.copyText(value)
+    if (result.ok) notify(t('comments.textCopied'), 'success')
+    else notify(result.error)
+  }
+  return (
+    <>
+      <Dialog open onClose={() => setConfirm(true)} label={t('taskEdit.recover')}>
+        <div className={styles.recovery}>
+          <h2>{t('taskEdit.recover')}</h2>
+          <p>{t('taskEdit.recoverHint')}</p>
+          <textarea readOnly rows={6} value={value} aria-label={t('taskEdit.recover')} />
+          <div className={styles.commentFooter}>
+            <span className={styles.commentSpacer} />
+            <button type="button" className={styles.commentCancel} onClick={() => setConfirm(true)}>
+              {t('quickAddText.discard')}
+            </button>
+            <button type="button" className={styles.commentSubmit} onClick={() => void copy()}>
+              {t('comments.copyText')}
+            </button>
+          </div>
+        </div>
+      </Dialog>
+      <ConfirmDialog
+        open={confirm}
+        title={t('taskEdit.discard')}
+        description={t('quickAddText.discardDescription')}
+        confirmLabel={t('quickAddText.discard')}
+        danger
+        onCancel={() => setConfirm(false)}
+        onConfirm={discard}
+      />
+    </>
+  )
+}
+
 function formatCreatedAt(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
@@ -1462,31 +1380,6 @@ function formatCommentTime(value: string, timeFormat: '12' | '24'): string {
     hour12: timeFormat === '12'
   }).format(date)
 }
-
-function defaultReminderValue(task: Task): string {
-  let candidate: Date | null = null
-  if (task.dueDatetime) {
-    const date = new Date(task.dueDatetime)
-    if (!Number.isNaN(date.getTime())) candidate = date
-  } else if (task.dueDate) {
-    candidate = parseDateKey(task.dueDate)
-    candidate.setHours(9, 0, 0, 0)
-  }
-
-  if (candidate && candidate.getTime() > Date.now()) {
-    return dateInputValue(candidate)
-  }
-
-  const date = new Date()
-  date.setMinutes(0, 0, 0)
-  date.setHours(date.getHours() + 1)
-  return dateInputValue(date)
-}
-
-function dateInputValue(date: Date): string {
-  return `${formatDateKey(date)}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`
-}
-
 
 /** The done/total ring by "Subtarefas", as the original's (plan E60). */
 function ProgressRing({ done, total }: { done: number; total: number }): React.JSX.Element {

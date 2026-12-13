@@ -44,5 +44,9 @@ export function splitPastedTitle(input: {
 }): { title: string; overflow: string } {
   const result = input.value.slice(0, input.start) + input.pasted + input.value.slice(input.end)
   if (result.length <= input.limit) return { title: result, overflow: '' }
-  return { title: result.slice(0, input.limit), overflow: result.slice(input.limit) }
+  // Keep a user-perceived character intact even at a UTF-16 boundary
+  // inside a surrogate pair, an accent or a joined emoji.
+  const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(result)
+  const cut = segments.containing(input.limit)?.index ?? input.limit
+  return { title: result.slice(0, cut), overflow: result.slice(cut) }
 }

@@ -55,8 +55,10 @@ export function useTaskMenu(task: Task, onAddAt?: AddAt, keys?: TaskKeys): {
         if (event.defaultPrevented || !(target instanceof Element) || !event.currentTarget.contains(target)) return
         event.preventDefault()
         // The empty cells have no focusable element. Return to the row's title.
-        const anchor = target.closest<HTMLElement>('button, [tabindex]') ??
-          event.currentTarget.querySelector<HTMLElement>('[data-task-title]')
+        // The main region is focusable too, but it is outside the row.
+        const control = target.closest<HTMLElement>('button, [tabindex]')
+        const anchor = control && event.currentTarget.contains(control)
+          ? control : event.currentTarget.querySelector<HTMLElement>('[data-task-title]')
         show(anchor, { x: event.clientX, y: event.clientY })
       },
       onKeyDown(event) {

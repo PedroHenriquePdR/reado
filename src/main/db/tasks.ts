@@ -23,11 +23,12 @@ import {
 } from './completions'
 import { ensureLabel, findLabelByName } from './labels'
 import { assertParent, descendantIds, endOrder, propagateContainer } from './task-tree'
-import { listReminderTimes, syncAutoReminder, writeReminderTimes, type ReminderTime } from './reminders'
+import { applyReminderEdits, listReminderTimes, syncAutoReminder, writeReminderTimes, type ReminderTime } from './reminders'
 import { getSettings } from './settings'
 import { createComment } from './comments'
 import { isUncompletable, postponeDate } from '@shared/postpone'
-import { planReminderShift, reminderChanges } from '../reminder-shift'
+import { planReminderShift } from '@shared/reminders'
+import { reminderChanges } from '../reminder-shift'
 import { sections } from './schema'
 import { taskLabels, tasks } from './schema'
 import { AppError, isAppError } from '@shared/errors'
@@ -525,6 +526,34 @@ export function createTaskWithAttachments(input: CreateTaskInput, attachments: P
   })
 }
 
+/** Check the renderer's original values against the same local view (E120). */
+function checkTaskEdit(input: UpdateTaskInput, current: Task, before: TaskSnapshot | null): void {
+  const connection = getSqlite()
+  const conflict = (): never => {
+    throw new AppError('task.editConflict', 'A tarefa mudou durante a edição')
+  }
+  if (!before || before.archivedAt || before.deletedAt) conflict()
+  const expected = input.expected ?? {}
+  for (const key of Object.keys(expected) as (keyof typeof expected)[]) {
+    if (key === 'labelIds') {
+      const ids = new Set(expected.labelIds)
+      if (current.labelIds.length !== ids.size || current.labelIds.some(id => !ids.has(id))) conflict()
+    } else if (current[key] !== expected[key]) conflict()
+  }
+  const project = input.projectId === undefined ? current.projectId : input.projectId
+  const section = input.sectionId === undefined ? current.sectionId : input.sectionId
+  if (project && !connection.prepare(
+    'SELECT 1 FROM projects WHERE id = ? AND archived_at IS NULL AND deleted_at IS NULL'
+  ).get(project)) conflict()
+  if (section && !connection.prepare(
+    'SELECT 1 FROM sections WHERE id = ? AND project_id = ? AND archived_at IS NULL AND deleted_at IS NULL'
+  ).get(section, project)) conflict()
+  if (input.labelIds) {
+    const active = connection.prepare('SELECT 1 FROM labels WHERE id = ? AND deleted_at IS NULL')
+    if (input.labelIds.some(id => !active.get(id))) conflict()
+  }
+}
+
 export function updateTask(input: UpdateTaskInput): Task {
   const current = getTask(input.id)
   if (!current) throw new AppError('task.notFound', 'Tarefa não encontrada')
@@ -616,25 +645,30 @@ export function updateTask(input: UpdateTaskInput): Task {
   if (input.recurrenceMode !== undefined) patch.recurrenceMode = input.recurrenceMode
 
   const shouldReplaceLabels = input.labelIds !== undefined || input.labelNames !== undefined
-  const labelIds = shouldReplaceLabels ? resolveLabelIds(input) : []
+  if (input.expected || input.reminderEdits) checkTaskEdit(input, current, before)
 
   // When the task changes project/section, its subtasks go along (E14);
   // the undo step then holds the whole subtree.
   const familyBefore = containerChanged ? collectTaskSnapshots(input.id) : null
   const run = connection.transaction(() => {
+    const originalReminders = input.reminderEdits ? listReminderTimes(input.id) : null
     db.update(tasks).set(patch).where(eq(tasks.id, input.id)).run()
-    if (shouldReplaceLabels) replaceTaskLabels(input.id, labelIds)
+    if (shouldReplaceLabels) replaceTaskLabels(input.id, resolveLabelIds(input))
     if (containerChanged) {
       const moved = getTask(input.id)
       if (moved) propagateContainer(input.id, moved.projectId, moved.sectionId, patch.updatedAt ?? nowIso())
     }
     // A new date takes the reminders along (E21).
-    const reminderShift = touchesDue
+    let reminderShift = touchesDue
       ? shiftReminders(input.id, current, {
           dueDate: patch.dueDate ?? null,
           dueDatetime: patch.dueDatetime ?? null
         }, getSettings().autoReminderMinutes)
       : null
+    if (input.reminderEdits && originalReminders) {
+      applyReminderEdits(input.id, input.reminderEdits, originalReminders)
+      reminderShift = reminderChanges(originalReminders, listReminderTimes(input.id), nowIso())
+    }
     const after = familyBefore ? collectTaskSnapshots(input.id) : getTaskSnapshot(input.id)
     logChange(connection, 'task', input.id, 'update', {
       undoable: true,

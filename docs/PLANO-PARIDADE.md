@@ -216,6 +216,65 @@ na busca e a gravação de comentários usaram dados sintéticos do ReaDo.
   campo e Enter considera a consulta atual. A interface informa a opção
   ativa por meio dos papéis de caixa de combinação, lista e opção.
 
+No E120, a cópia aberta na tela virtual e o MCP REA identificaram 1.260
+nós de DOM e 1.024 de acessibilidade. A leitura dos estilos, a seleção e
+o cancelamento de rascunhos sintéticos completaram a medição. Só houve
+gravação nos perfis de demonstração do ReaDo.
+
+- Na lista, lápis, menu, Ctrl+E e Ctrl+↑/↓ usam uma caixa no lugar da
+  linha. Clique no corpo ou Enter abre os detalhes. Nos cartões, na
+  tabela e nas subtarefas do detalhe, Editar mantém o foco no título
+  do detalhe. A caixa larga mede 800 × 89, com título 16/23, respiro
+  de 12 px e raio de 12. A descrição 14/21 acrescenta 25 px. Em 600 px
+  de largura, com descrição e ações extras, chega a 473 × 146.
+- A edição conserva o título literal, incluindo o prefixo de tarefa sem
+  conclusão. Salvar aplica as mudanças da linha, inclusive os lembretes,
+  em uma transação e um passo de histórico. O banco confere o valor
+  anterior de cada campo alterado. Outra janela pode alterar campos
+  independentes. Um conflito mantém o rascunho. Se a tarefa desaparecer
+  da outra janela durante a edição do detalhe, o texto ainda pode ser
+  copiado. Anexos seguem nos comentários. Nenhuma opção de edição exige
+  conta ou rede.
+- O editor usa ProseMirror local com um esquema próprio para o Markdown
+  aceito pelo ReaDo. O banco continua no esquema 25. Os avisos de
+  licença acompanham o pacote. Títulos têm cinco comandos em 196 × 36.
+  Descrições e comentários têm dez em 336 × 36. O link abre em
+  300 × 227. Com uma seleção, Alt+F10 leva o foco à barra e as setas
+  percorrem os comandos. Tab no texto segue para o próximo controle.
+  A colagem usa texto simples da área de transferência e conserva o
+  Markdown copiado pelo editor. Só a leitura pode abrir links externos.
+
+No E121, o MCP REA confirmou a página com 1.260 nós de DOM e 1.024
+de acessibilidade. A sonda leu quadros e tempos de animação nos dois
+temas. Os testes inspecionam as animações que o Chromium executa.
+Uma declaração no CSS sem quadros associados não produz o efeito.
+
+- Q e Busca entram em 100 ms e saem em 200 ms. Escala de 60% a 100%
+  com mudança de opacidade e origem no centro da janela. A curva usa
+  `cubic-bezier(0.165, 0.84, 0.44, 1)`. Uma saída
+  simples usa a captura transitória da camada pelo Chromium. A próxima
+  ação tem precedência sobre o efeito. Salvar, navegar, executar um
+  comando e confirmar descarte continuam imediatos.
+- Configurações aparece em 200 ms sem mudar de tamanho. A lateral se
+  desloca em 300 ms. Detalhe, menus e passagem do ponteiro nas linhas
+  respondem de imediato. Com movimento reduzido o ReaDo dispensa também
+  as transições de cor. Mantivemos o contraste de pelo menos 4,5∶1 em
+  Adicionar tarefa e a indicação de envio indisponível sem título.
+- Durante o envio de tarefa ou comentário, Enter não repete o envio, nem
+  Ctrl+Z altera o rascunho ou o histórico da lista. Em caso de falha
+  no envio de um comentário após mudança de tarefa, a janela conserva
+  o texto e os anexos pendentes até a volta à tarefa. Essa recuperação
+  é só em memória e termina ao encerrar a janela. O botão Cancelar
+  descarta as imagens ainda em preparação naquele comentário.
+  Imagens coladas com o mesmo nome e tamanho mantêm identidades
+  distintas. Se uma delas falhar, as demais continuam na ordem de entrada.
+
+O E121b cobre um intervalo confirmado no E24a durante a repetição da
+bateria de preparo da v0.31.0. O banco já expôs a tarefa, mas o campo
+ainda mostra o título anterior. Esc e Enter devem esperar o fim dessa
+atualização para que o título salvo não gere confirmação de descarte
+nem uma segunda tarefa. A prova usa um projeto de demonstração.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -285,9 +344,10 @@ na busca e a gravação de comentários usaram dados sintéticos do ReaDo.
 - [x] **R29** — v0.29.0 — Importação e dados
 - [x] **E118** — Barra lateral e listas nas larguras medidas
 - [x] **E119** — Detalhes, busca, preferências e controles comuns
-- [ ] **R30** — v0.30.0 — Interface e tipografia
-- [ ] **E120** — Editar na linha e formatar texto
-- [ ] **E121** — Transições, foco e estados de interação
+- [x] **R30** — v0.30.0 — Interface e tipografia
+- [x] **E120** — Editar na linha e formatar texto
+- [x] **E121** — Transições, foco e estados de interação
+- [x] **E121b** — Impedir descarte ou envio repetido enquanto o título é limpo
 - [ ] **R31** — v0.31.0 — Edição e interações
 - [ ] **E122** — Comparação final e regressão visual automatizada
 - [ ] **R32** — v0.32.0 — Verificação de paridade

@@ -4,6 +4,24 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.31.0] — 2026-12-13
+
+### Confirmação da tarefa na lista (E121b)
+
+- Ao adicionar uma tarefa na lista, Esc e Enter já não repetem a ação sobre o título que acabou de ser salvo. A confirmação de descarte continua disponível para um rascunho novo.
+
+### Movimento, teclado e envio (E121)
+
+- A Adição rápida e a busca abrem e fecham com transição. A primeira tecla ou o primeiro clique já funciona durante a saída. Configurações e a barra lateral também respeitam a preferência do sistema por movimento reduzido.
+- Adicionar várias vezes com Enter durante o mesmo envio não duplica tarefas ou comentários. Uma falha preserva o texto e devolve o foco ao editor se ele ainda estiver em uso.
+- Ao voltar à tarefa na mesma janela, recupere um comentário cujo envio falhou enquanto outra tarefa estava aberta. É possível colar imagens em sequência e cancelar a preparação sem misturar anexos de comentários diferentes.
+
+### Edição na lista e formatação (E120)
+
+- Use o lápis, Editar no menu ou Ctrl+E para editar na própria lista. Ctrl+↑ e Ctrl+↓ editam a tarefa vizinha. Salve o texto, a data, o projeto, a prioridade, as etiquetas e os lembretes de uma vez. Um único desfazer restaura a tarefa.
+- Selecione texto para aplicar negrito, itálico, riscado, código ou link. Descrições e comentários também têm títulos, citação e listas. Alt+F10 leva o foco à barra. Ctrl+K abre o link.
+- Quando outra janela muda o mesmo campo durante a edição, o rascunho fica disponível para conferência. Ao colar um título longo, o excedente passa para a descrição sem partir um emoji.
+
 ## [0.30.0] — 2026-12-13
 
 ### Detalhes, busca e Configurações (E119)

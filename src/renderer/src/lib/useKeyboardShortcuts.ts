@@ -16,11 +16,18 @@ export function isTypingTarget(target: EventTarget | null): boolean {
  * Global shortcuts from the command registry (plan E15c). Task and list keys
  * are handled by the rows first; what they handle arrives here prevented.
  */
-export function useKeyboardShortcuts(): void {
+export function useKeyboardShortcuts(enabled = true): void {
   const t = useT()
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.defaultPrevented) return
+      // The focused editor became inert. Chromium's native undo may
+      // still act on its text selection even when the body owns the key.
+      if (event.target === document.body && document.querySelector('[aria-busy="true"][inert]')) {
+        if ((event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)) event.preventDefault()
+        return
+      }
+      if (!enabled) return
       // A dialog or menu owns the keyboard (Esc goes through lib/layers).
       if (layers.blocksShortcuts()) return
       if (isTypingTarget(event.target)) return
@@ -54,5 +61,5 @@ export function useKeyboardShortcuts(): void {
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [t])
+  }, [enabled, t])
 }

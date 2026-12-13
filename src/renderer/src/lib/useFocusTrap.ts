@@ -20,7 +20,7 @@ export function useFocusTrap(
     const previous = document.activeElement as HTMLElement | null
     const focusables = (): HTMLElement[] =>
       Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-        (element) => !element.hasAttribute('disabled') && element.offsetParent !== null
+        (element) => !element.hasAttribute('disabled') && !element.closest('[inert]') && element.offsetParent !== null
       )
 
     const first = initialFocusRef?.current ?? focusables()[0]

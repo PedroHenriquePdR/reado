@@ -1,0 +1,1096 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { DesktopApi } from '../src/shared/api'
+import { IPC } from '../src/shared/ipc'
+import { BackupBuilder } from '../src/shared/testing/backup-builder'
+import { closeApp, createProfile, launchApp, openPreferences, runBackupImport, runCliStatus, type AppHandle } from './helpers'
+
+function fixture(): string {
+  const profile = createProfile()
+  const file = join(profile, 'interacoes.json')
+  writeFileSync(file, new BackupBuilder()
+    .setting('language', 'pt-BR')
+    .project('p', 'Interações')
+    .task('x', 'Primeira', { child_order: 1 })
+    .task('y', 'Segunda', { child_order: 2 })
+    .toJSON())
+  runBackupImport(profile, file)
+  return profile
+}
+
+const button = (root: Page | Locator, name: string) => root.getByRole('button', { name, exact: true })
+const dialog = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true })
+const item = (page: Page, id = 'x') => page.locator('main [data-task-id="' + id + '"] [data-row-focus]')
+const q = (page: Page) => dialog(page, 'Adicionar tarefa')
+const title = (root: Page | Locator) => root.getByRole('textbox', { name: 'Adicionar tarefa', exact: true })
+const details = (page: Page) => dialog(page, 'Detalhes da tarefa')
+const find = (page: Page) => dialog(page, 'Buscar')
+const side = (page: Page) => page.getByRole('complementary')
+const openSide = (page: Page) => button(page, 'Abrir a barra lateral')
+const closeSide = (page: Page) => button(page, 'Fechar a barra lateral')
+const box = (l: Locator) => l.evaluate(el => {
+  const { x, y, width, height } = el.getBoundingClientRect()
+  return [x, y, width, height].map(Math.round)
+})
+
+// Inspect actual keyframes. No screenshots of the reference or wall-clock thresholds.
+interface EffectInfo {
+  width: number
+  height: number
+  duration: number
+  from: string
+  to: string
+  opacity: string
+  easing: string
+}
+
+type Traced = Window & { motionLog?: EffectInfo[] }
+
+const traceMotion = async (page: Page) => {
+  await page.evaluate(() => {
+    const state = window as Traced
+    state.motionLog = []
+    const seen = new WeakSet<Animation>()
+    const record = () => {
+      for (const anim of document.getAnimations()) {
+        const effect = anim.effect
+        if (seen.has(anim) || !(effect instanceof KeyframeEffect) || !effect.target) continue
+        seen.add(anim)
+        const timing = effect.getTiming()
+        const frames = effect.getKeyframes()
+        const first = frames[0]
+        const last = frames.at(-1)
+        if (!first || !last || !timing.duration || Number(timing.duration) < 1) continue
+        const el = effect.target as HTMLElement
+        state.motionLog!.push({
+          width: el.offsetWidth, height: el.offsetHeight, duration: Number(timing.duration),
+          from: String(first.transform ?? ''), to: String(last.transform ?? ''),
+          opacity: String(first.opacity ?? '') + '>' + String(last.opacity ?? ''),
+          easing: first.easing === 'linear' ? timing.easing ?? '' : first.easing
+        })
+      }
+    }
+    window.addEventListener('animationstart', record, true)
+    window.addEventListener('transitionrun', record, true)
+    const frame = () => {
+      record()
+      requestAnimationFrame(frame)
+    }
+    frame()
+  })
+}
+
+const effects = (page: Page) => page.evaluate(() => (window as Traced).motionLog ?? [])
+const nextPaint = (page: Page) => page.evaluate(() => new Promise<void>(resolve => {
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+}))
+
+for (const modal of ['Adição rápida', 'Busca']) {
+  test('E121: entrada, saída e foco na ' + modal, async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await traceMotion(page)
+      const quick = modal === 'Adição rápida'
+      const layer = quick ? q(page) : find(page)
+      const field = quick ? title(layer) : layer.getByRole('combobox')
+      await item(page).focus()
+      await page.keyboard.press(quick ? 'q' : 'Control+k')
+      await expect(field).toBeFocused()
+      const zoom = 'cubic-bezier(0.165, 0.84, 0.44, 1)'
+      await expect.poll(() => effects(page), { timeout: 1400 }).toContainEqual(expect.objectContaining({
+        width: 1440, height: 900, duration: 100, from: 'scale(0.6)', to: 'scale(1)', opacity: '0>1', easing: zoom
+      }))
+      await page.keyboard.press('Escape')
+      await expect(layer).toHaveCount(0)
+      await expect(item(page)).toBeFocused()
+      await expect.poll(() => effects(page), { timeout: 1400 }).toContainEqual(expect.objectContaining({
+        duration: 200, from: 'scale(1)', to: 'scale(0.6)', opacity: '1>0', easing: zoom
+      }))
+      await expect(page.locator('#root')).not.toHaveAttribute('inert', '')
+      await page.mouse.click(...await item(page).evaluate(el => {
+        const b = el.getBoundingClientRect()
+        return [b.x + 55, b.y + 8] as [number, number]
+      }))
+      await expect(details(page)).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E121: o detalhe e o menu são imediatos, Configurações aparece sem escala', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await traceMotion(page)
+    await item(page).click({ button: 'right' })
+    await expect(page.getByRole('menu', { name: 'Ações da tarefa' })).toBeVisible()
+    await nextPaint(page)
+    await page.keyboard.press('Escape')
+    await item(page).click()
+    await expect(details(page)).toBeVisible()
+    await nextPaint(page)
+    expect((await effects(page)).filter(x => x.opacity === '0>1' || x.from.includes('scale'))).toEqual([])
+    await button(details(page), 'Fechar detalhes').click()
+    const prefs = await openPreferences(page, 'Geral')
+    await expect(prefs).toBeVisible()
+    await expect.poll(() => effects(page), { timeout: 1800 }).toContainEqual(expect.objectContaining({
+      duration: 200, opacity: '0>1', from: '', to: '', easing: 'cubic-bezier(0.4, 0, 0.2, 1)'
+    }))
+    expect((await effects(page)).some(x => x.from.includes('scale'))).toBe(false)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E121: foco e ponteiro na barra de ações e na lateral em ' + theme, async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'no-preference' })
+      const add = side(page).getByRole('button', { name: /^Adicionar tarefa/ })
+      await expect(add).toHaveCSS('transition-duration', '0.3s, 0.3s', { timeout: 1200 })
+      await expect(add).toHaveCSS('transition-property', 'color, background-color')
+      await add.hover()
+      const bg = theme === 'light' ? 'rgba(0, 0, 0, 0.04)' : 'rgba(255, 255, 255, 0.1)'
+      await expect(add).toHaveCSS('background-color', bg)
+      await add.click()
+      const field = title(q(page))
+      await expect(field).toBeFocused()
+      const submit = button(q(page), 'Adicionar tarefa')
+      await expect(submit).toBeDisabled()
+      await field.fill('Comandos disponíveis')
+      await field.press('Tab')
+      const plus = button(q(page), 'Ações da tarefa')
+      await expect(plus).toBeFocused()
+      const outer = theme === 'light' ? '220, 234, 255' : '42, 76, 128'
+      await expect(plus).toHaveCSS('box-shadow', 'rgb(31, 96, 194) 0px 0px 0px 1px, rgb(' + outer + ') 0px 0px 0px 4px')
+      await expect(plus).toHaveCSS('transition-duration', '0.3s, 0.3s')
+      await submit.hover()
+      await expect(submit).toHaveCSS('background-color', theme === 'light' ? 'rgb(195, 57, 44)' : 'rgb(227, 101, 100)')
+      await expect(submit).toBeEnabled()
+      await submit.click()
+      await expect(q(page)).toHaveCount(0)
+      await expect(page.getByText('Comandos disponíveis', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E121: lateral entra e sai em 300 ms sem reter o teclado nem mudar a preferência', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 751, height: 600 })
+    const menu = side(page)
+    await expect(menu).toBeVisible()
+    await expect(menu).toHaveCSS('transition-property', /margin-left/, { timeout: 1250 })
+    await expect(menu).toHaveCSS('transition-duration', /^0\.3s/)
+    await page.setViewportSize({ width: 750, height: 600 })
+    await expect(menu).toHaveCount(0)
+    await openSide(page).click()
+    await expect(closeSide(page)).toBeFocused()
+    await expect.poll(() => box(menu)).toEqual([0, 0, 280, 600])
+    await page.keyboard.press('Escape')
+    await expect(closeSide(page)).toBeFocused()
+    await page.keyboard.press('m')
+    await expect(openSide(page)).toBeFocused()
+    await page.keyboard.press('m')
+    await page.keyboard.press('m')
+    await expect(menu).toHaveCount(0)
+    await expect(openSide(page)).toBeFocused()
+    await page.keyboard.press('m')
+    await expect(closeSide(page)).toBeFocused()
+    await page.setViewportSize({ width: 751, height: 600 })
+    await expect.poll(() => box(menu)).toEqual([0, 0, 280, 600])
+    await expect(page.getByRole('main')).not.toHaveAttribute('inert', '')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: movimento reduzido conserva o foco sem deslocamento nem espera', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await traceMotion(page)
+    await page.setViewportSize({ width: 680, height: 480 })
+    await openSide(page).click()
+    await expect(closeSide(page)).toBeFocused()
+    expect(await box(side(page))).toEqual([0, 0, 280, 480])
+    await page.keyboard.press('Escape')
+    await expect(closeSide(page)).toBeFocused()
+    await page.keyboard.press('m')
+    await expect(openSide(page)).toBeFocused()
+    for (const key of ['q', 'Control+k']) {
+      await page.keyboard.press(key)
+      const modal = key === 'q' ? q(page) : find(page)
+      await expect(modal).toBeVisible()
+      await nextPaint(page)
+      await page.keyboard.press('Escape')
+      await expect(modal).toHaveCount(0)
+    }
+    await nextPaint(page)
+    expect(await effects(page)).toEqual([])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: Esc seguido de tecla de atalho não leva a seleção nem fecha a nova caixa', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await page.keyboard.press('q')
+    await expect(title(q(page))).toBeFocused()
+    for (const key of ['q', 'Control+k', 'Control+k', 'q']) {
+      await page.keyboard.press('Escape')
+      await page.keyboard.press(key)
+      const field = key === 'q' ? title(q(page)) : find(page).getByRole('combobox')
+      await expect(field).toBeFocused({ timeout: 1550 })
+      await expect(page.getByRole('dialog')).toHaveCount(1)
+    }
+    await title(q(page)).press('ArrowDown')
+    await expect(q(page).getByRole('textbox', { name: 'Descrição' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(q(page)).toHaveCount(0)
+    await page.keyboard.press('Control+k')
+    const field = find(page).getByRole('combobox')
+    await field.fill('Ir para Em breve')
+    await field.press('Enter')
+    await expect(page.getByRole('heading', { name: 'Em breve', level: 1 })).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: abrir ações de Q no primeiro quadro posiciona o menu na âncora final', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.keyboard.press('q')
+    const add = button(q(page), 'Ações da tarefa')
+    await add.evaluate(el => (el as HTMLElement).click())
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
+    await expect.poll(() => box(q(page))).toEqual([430, 117, 580, 66])
+    const [x, y, , height] = await box(add)
+    expect((await box(menu)).slice(0, 2)).toEqual([x, y + height + 4])
+    await page.keyboard.press('Escape')
+    await expect(add).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(q(page)).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+// Hold only this synthetic window's first request. A real handler handles
+// the retry or creates the record whose success reaches the old composer.
+async function hold(h: AppHandle, page: Page, channel: string) {
+  const win = await h.app.browserWindow(page)
+  const latch = await win.evaluateHandle((target, name) => {
+    const ipc = target.webContents.ipc
+    let count = 0
+    let send!: (data: unknown) => void
+    const reply = new Promise(resolve => { send = resolve })
+    ipc.handle(name, () => {
+      count += 1
+      return reply
+    })
+    let released = false
+    const release = () => {
+      if (!released) ipc.removeHandler(name)
+      released = true
+    }
+    return {
+      count: () => count,
+      release,
+      reply: (value: unknown) => {
+        release()
+        send(value)
+      }
+    }
+  }, channel)
+  const count = () => latch.evaluate(gate => gate.count())
+  return {
+    count,
+    release: () => latch.evaluate(gate => { gate.release() }),
+    request: () => expect.poll(count, { timeout: 1900 }).toBe(1),
+    reply: (data: unknown = { ok: false, error: 'Resposta de demonstração' }) =>
+      latch.evaluate((gate, value) => gate.reply(value), data)
+  }
+}
+
+const snapshot = (page: Page) => page.evaluate(async () => {
+  const state = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
+  if (!state.ok) throw new Error(state.error)
+  return state.data.tasks.map(task => task.content)
+})
+
+const globalAdd = async (h: AppHandle) => {
+  const opened = h.app.waitForEvent('window')
+  runCliStatus(h.profile, ['reado://quick-add'])
+  const page = await opened
+  await expect(title(page)).toBeFocused()
+  return page
+}
+
+for (const bulk of [false, true]) {
+  test('E121: janela global espera a gravação ' + (bulk ? 'do lote' : 'simples') + ' e recupera o foco no erro', async () => {
+    const h = await launchApp(fixture())
+    try {
+      const page = await globalAdd(h)
+      const field = title(page)
+      const gate = await hold(h, page, bulk ? IPC.taskCreateMany : IPC.taskCreate)
+      const submit = button(page, 'Adicionar tarefa')
+      await field.fill('Conferir revisão')
+      const send = async () => {
+        if (!bulk) return field.press('Enter')
+        await h.app.evaluate(({ clipboard }) => clipboard.writeText('Livro A\nLivro B'))
+        await field.press('Control+v')
+        await button(page, 'Uma por linha').click()
+      }
+      await send()
+      await gate.request()
+      await expect(page.locator('form')).toHaveAttribute('aria-busy', 'true', { timeout: 1500 })
+      await expect(page.locator('form')).toHaveAttribute('inert', '')
+      await expect(page.locator('button[type="submit"]')).toBeDisabled()
+      await page.keyboard.press('Enter')
+      await page.keyboard.type('extra')
+      await page.keyboard.press('Escape')
+      const win = await h.app.browserWindow(page)
+      expect(await win.evaluate(target => target.isVisible())).toBe(true)
+      expect(await gate.count()).toBe(1)
+      await gate.reply()
+      await expect(field).toBeFocused()
+      await expect(field).toHaveText('Conferir revisão')
+      await expect(submit).toBeEnabled()
+      await send()
+      await expect.poll(() => win.evaluate(target => target.isVisible())).toBe(false)
+      const tasks = await snapshot(h.page)
+      if (bulk) {
+        expect(tasks.filter(text => /Livro [AB]/.test(text))).toHaveLength(2)
+      } else expect(tasks.filter(text => text === 'Conferir revisão')).toHaveLength(1)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E121: Q bloqueia o segundo Enter, permite repetir após falha e não duplica a tarefa', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskCreate)
+    await page.keyboard.press('q')
+    const field = title(q(page))
+    await field.fill('Apenas uma')
+    await field.evaluate(el => {
+      for (let i = 0; i < 2; i++) {
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }))
+      }
+    })
+    await gate.request()
+    await expect(q(page).locator('form')).toHaveAttribute('aria-busy', 'true')
+    await page.keyboard.press('Escape')
+    await expect(q(page)).toBeVisible()
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+    expect(await gate.count()).toBe(1)
+    await gate.reply()
+    await expect(field).toBeFocused()
+    await expect(field).toHaveText('Apenas uma')
+    await field.press('Enter')
+    await expect(q(page)).toHaveCount(0)
+    expect((await snapshot(page)).filter(t => t === 'Apenas uma')).toHaveLength(1)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: arquivo recebido pelo sistema durante a gravação de Q inicia outra adição', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskCreate)
+    await page.keyboard.press('q')
+    const field = title(q(page))
+    await field.fill('Primeiro envio')
+    await field.press('Enter')
+    await gate.request()
+    const file = join(h.profile, 'depois.txt')
+    writeFileSync(file, 'Arquivo sintético enviado enquanto se grava')
+    await h.app.evaluate(({ app }, path) => {
+      Reflect.apply(app.emit, app, ['open-file', { preventDefault() {} }, path])
+    }, file)
+    await gate.release()
+    const saved = await page.evaluate(async () =>
+      (window as unknown as { rea: DesktopApi }).rea.tasks.create({ content: 'Primeiro envio' }))
+    expect(saved.ok).toBe(true)
+    await gate.reply(saved)
+    await expect(field).toBeFocused({ timeout: 2100 })
+    await expect(field).toHaveText('')
+    await expect(q(page).getByText('depois.txt')).toBeVisible()
+    await field.fill('Segundo envio')
+    await field.press('Enter')
+    await expect(q(page)).toHaveCount(0)
+    const result = await page.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const state = await api.bootstrap()
+      if (!state.ok) throw new Error(state.error)
+      const next = state.data.tasks.find(t => t.content === 'Segundo envio')
+      if (!next) throw new Error('Segunda tarefa ausente')
+      const notes = await api.comments.list(next.id)
+      if (!notes.ok) throw new Error(notes.error)
+      return notes.data.flatMap(note => note.attachments.map(a => a.fileName))
+    })
+    expect(result).toEqual(['depois.txt'])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+async function comment(h: AppHandle, project: boolean) {
+  const { page } = h
+  if (project) {
+    await side(page).getByRole('button', { name: /^Interações/ }).first().click()
+    await button(page.getByRole('main'), 'Comentários').click()
+  } else {
+    await item(page).click()
+    await button(details(page), 'Comentar').click()
+  }
+  const root = project ? dialog(page, 'Comentários de Interações') : details(page)
+  const field = root.getByRole('textbox', { name: project ? 'Comentário do projeto' : 'Adicionar comentário' })
+  await expect(field).toBeVisible()
+  return { root, field }
+}
+
+for (const project of [false, true]) {
+  const target = project ? 'projeto' : 'item da lista'
+
+  test('E121: envio de comentário no ' + target + ' aguarda o resultado e preserva o texto no erro', async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      const gate = await hold(h, page, IPC.commentsCreate)
+      const { root, field } = await comment(h, project)
+      const post = button(root, 'Comentar')
+      await field.fill('Primeira versão')
+      await field.press('Control+Enter')
+      await gate.request()
+      await expect(root.locator('[aria-busy="true"][inert]')).toHaveCount(1, { timeout: 1350 })
+      await page.keyboard.press('Control+Enter')
+      await page.keyboard.type('Texto indevido')
+      expect(await gate.count()).toBe(1)
+      await gate.reply()
+      await expect(field).toBeFocused()
+      await expect(field).toHaveText('Primeira versão')
+      await post.click()
+      await expect(root.getByText('Primeira versão', { exact: true })).toHaveCount(1)
+      await expect(root.locator(project ? 'li' : 'article').filter({ hasText: 'Primeira versão' })).toHaveCount(1)
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E121: comentário do ' + target + ' obedece ao botão Atualizar desabilitado também por teclado', async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      const { root, field } = await comment(h, project)
+      await field.fill('Versão inicial')
+      await button(root, 'Comentar').click()
+      await root.locator(project ? 'li' : 'article').filter({ hasText: 'Versão inicial' }).first().hover()
+      await button(root, 'Mais ações do comentário').click()
+      await page.getByRole('menuitem', { name: 'Editar comentário' }).click()
+      const edit = root.getByRole('textbox', { name: 'Texto do comentário' })
+      const gate = await hold(h, page, IPC.commentsUpdate)
+      await edit.fill('')
+      const save = button(root, 'Atualizar')
+      await expect(save).toBeDisabled()
+      await edit.press('Control+Enter')
+      await nextPaint(page)
+      expect(await gate.count()).toBe(0)
+      await edit.fill('Versão revista')
+      await edit.press('Control+Enter')
+      await gate.request()
+      await expect(root.locator('[aria-busy="true"][inert]')).toHaveCount(1, { timeout: 1400 })
+      await page.keyboard.press('Control+Enter')
+      expect(await gate.count()).toBe(1)
+      await gate.reply()
+      await expect(edit).toBeFocused()
+      await expect(edit).toHaveText('Versão revista')
+      await save.click()
+      await expect(edit).toHaveCount(0)
+      await expect(root.getByText('Versão revista', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E121: resposta de comentário da primeira tarefa não modifica a segunda', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.commentsCreate)
+    const { root, field } = await comment(h, false)
+    await field.fill('Comentário A')
+    await field.press('Enter')
+    await gate.request()
+    await button(root, 'Próxima tarefa').click()
+    await expect(root.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveText('Segunda')
+    if (!await field.isVisible()) await button(root, 'Comentar').click()
+    await field.fill('Rascunho B')
+    await gate.release()
+    const result = await page.evaluate(async () =>
+      (window as unknown as { rea: DesktopApi }).rea.comments.create({ taskId: 'x', content: 'Comentário A' }))
+    expect(result.ok).toBe(true)
+    await gate.reply(result)
+    await nextPaint(page)
+    await expect(field).toBeVisible()
+    await expect(field).toHaveText('Rascunho B')
+    await expect(root.getByText('Comentário A')).toHaveCount(0)
+    await field.press('Enter')
+    await expect(root.locator('article').filter({ hasText: 'Rascunho B' })).toHaveCount(1)
+    const texts = await page.evaluate(async () => Promise.all(['x', 'y'].map(async id => {
+      const notes = await (window as unknown as { rea: DesktopApi }).rea.comments.list(id)
+      if (!notes.ok) throw new Error(notes.error)
+      return notes.data.map(note => note.content)
+    })))
+    expect(texts).toEqual([['Comentário A'], ['Rascunho B']])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: uma perda de foco antiga não esconde a janela global já reaberta', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const page = await globalAdd(h)
+    const field = title(page)
+    await field.fill('A recuperar')
+    const win = await h.app.browserWindow(page)
+    // Emulate a blur that returns immediately. The 150 ms timer from the
+    // original event must observe the current focus, not just the old event.
+    const visible = await win.evaluate(async target => {
+      Reflect.apply(target.emit, target, ['blur'])
+      target.show()
+      target.focus()
+      await new Promise(resolve => setTimeout(resolve, 250))
+      return [target.isVisible(), target.isFocused()]
+    })
+    expect(visible).toEqual([true, true])
+    await expect(field).toHaveText('A recuperar')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+async function holdCapture(page: Page) {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: (commit: () => void) => {
+        let finish!: () => void
+        const finished = new Promise<void>(resolve => { finish = resolve })
+        const complete = () => {
+          commit()
+          finish()
+        }
+        document.addEventListener('test-release', complete, { once: true })
+        return { finished, ready: Promise.resolve(), skipTransition: finish }
+      }
+    })
+  })
+}
+
+test('E121: arquivo recebido durante a saída de Q sobrevive à captura atrasada', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await holdCapture(page)
+    await page.keyboard.press('q')
+    const field = title(q(page))
+    await expect(field).toBeFocused()
+    await page.keyboard.press('Escape')
+    const file = join(h.profile, 'nova-entrada.txt')
+    writeFileSync(file, 'A chegada deve iniciar outra adição')
+    await h.app.evaluate(({ app }, path) => {
+      Reflect.apply(app.emit, app, ['open-file', { preventDefault() {} }, path])
+    }, file)
+    await expect(page.getByText('nova-entrada.txt', { exact: true })).toBeVisible()
+    await page.evaluate(() => document.dispatchEvent(new Event('test-release')))
+    await nextPaint(page)
+    await expect(field).toBeFocused({ timeout: 1600 })
+    await expect(q(page).getByText('nova-entrada.txt', { exact: true })).toBeVisible()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const context of ['janela global', 'edição na lista', 'criação na lista'] as const) {
+  test('E121: as teclas enquanto se grava não desfazem ações em ' + context, async () => {
+    const h = await launchApp(fixture())
+    try {
+      await h.page.evaluate(async () => {
+        const saved = await (window as unknown as { rea: DesktopApi }).rea.tasks.create({ content: 'Manter no histórico' })
+        if (!saved.ok) throw new Error(saved.error)
+      })
+      const page = context === 'janela global' ? await globalAdd(h) : h.page
+      const edit = context === 'edição na lista'
+      const gate = await hold(h, page, edit ? IPC.taskUpdate : IPC.taskCreate)
+      const history = await hold(h, page, IPC.historyUndo)
+      if (edit) await item(page).press('Control+e')
+      if (context === 'criação na lista') await page.keyboard.press('a')
+      const field = context === 'janela global' ? title(page) :
+        page.locator('main [contenteditable="true"]').first()
+      await field.fill('Envio em andamento')
+      await field.press('Enter')
+      await gate.request()
+      await expect(page.locator('form[aria-busy="true"]')).toHaveCount(1)
+      await nextPaint(page)
+      await page.keyboard.press('z')
+      await page.keyboard.press('Control+z')
+      await nextPaint(page)
+      expect(await history.count()).toBe(0)
+      await gate.reply()
+      await expect(field).toBeFocused()
+      await expect(field).toHaveText('Envio em andamento')
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E121: a janela global recebe foco na segunda abertura após um envio', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const page = await globalAdd(h)
+    const win = await h.app.browserWindow(page)
+    const field = title(page)
+    await field.fill('Primeira adição global')
+    await field.press('Enter')
+    await expect.poll(() => win.evaluate(target => target.isVisible())).toBe(false)
+    runCliStatus(h.profile, ['reado://quick-add'])
+    await expect.poll(() => win.evaluate(target => target.isVisible())).toBe(true)
+    await expect(field).toBeFocused({ timeout: 1650 })
+    await page.keyboard.type('Segunda')
+    await expect(field).toHaveText('Segunda')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const project of [true, false]) {
+  test('E121: falha após tentativa de fechar o comentário de ' + (project ? 'projeto' : 'tarefa'), async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      const { root, field } = await comment(h, project)
+      const gate = await hold(h, page, IPC.commentsCreate)
+      await field.fill('Manter esta edição')
+      await field.press('Enter')
+      await gate.request()
+      if (project) await page.mouse.click(14, 120)
+      else await page.keyboard.press('Escape')
+      await expect(root).toBeVisible({ timeout: 1250 })
+      await gate.reply()
+      await expect(field).toBeFocused()
+      await expect(field).toHaveText('Manter esta edição')
+      await field.press('Enter')
+      await expect(root.locator(project ? 'li' : 'article').filter({ hasText: 'Manter esta edição' })).toHaveCount(1)
+      await expect(field).toBeFocused({ timeout: 1350 })
+      await page.keyboard.type('Novo')
+      await expect(field).toHaveText('Novo')
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E121: uma falha tardia devolve o comentário à tarefa de origem para nova tentativa', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const { root, field } = await comment(h, false)
+    const gate = await hold(h, page, IPC.commentsCreate)
+    await field.fill('Tentativa A')
+    await field.press('Enter')
+    await gate.request()
+    await button(root, 'Próxima tarefa').click()
+    const task = root.getByRole('textbox', { name: 'Conteúdo da tarefa' })
+    await expect(task).toHaveText('Segunda')
+    if (!await field.isVisible()) await button(root, 'Comentar').click()
+    await field.fill('Texto de B')
+    await gate.reply()
+    await expect(page.getByText('Resposta de demonstração', { exact: true })).toBeVisible({ timeout: 1650 })
+    await expect(field).toHaveText('Texto de B')
+    await field.press('Enter')
+    await expect(root.locator('article').filter({ hasText: 'Texto de B' })).toHaveCount(1)
+    await button(root, 'Fechar detalhes').click()
+    await item(page).click()
+    await expect(task).toHaveText('Primeira')
+    await expect(button(root, 'Comentar')).toBeEnabled()
+    await expect(field).toHaveText('Tentativa A')
+    await field.press('Enter')
+    await expect(root.locator('article').filter({ hasText: 'Tentativa A' })).toHaveCount(1)
+    await expect(root).not.toContainText('Texto de B')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: cancelar o comentário durante a preparação não anexa a imagem ao próximo', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const { root, field } = await comment(h, false)
+    const gate = await hold(h, page, IPC.attachmentsStageImage)
+    await field.evaluate(el => {
+      const data = new DataTransfer()
+      data.items.add(new File(['teste'], 'comentario.png', { type: 'image/png' }))
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+    })
+    await gate.request()
+    await button(root, 'Cancelar').click()
+    await button(root, 'Comentar').click()
+    await field.fill('Comentário sem imagem')
+    await gate.reply({ ok: true, data: { name: 'comentario.png', mimeType: 'image/png', size: 5 } })
+    await nextPaint(page)
+    await expect(root.getByText('comentario.png')).toHaveCount(0, { timeout: 1350 })
+    await expect(field).toHaveText('Comentário sem imagem')
+    await field.press('Enter')
+    await expect(root.locator('article')).toHaveCount(1)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: voltar à tarefa durante o envio retoma a mesma tentativa', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const { root, field } = await comment(h, false)
+    const gate = await hold(h, page, IPC.commentsCreate)
+    await field.fill('Ida e volta')
+    await field.press('Enter')
+    await gate.request()
+    const task = root.getByRole('textbox', { name: 'Conteúdo da tarefa' })
+    await button(root, 'Próxima tarefa').click()
+    await expect(task).toHaveText('Segunda')
+    await button(root, 'Tarefa anterior').click()
+    await expect(task).toHaveText('Primeira')
+    await expect(root.locator('[aria-busy="true"][inert]')).toHaveCount(1)
+    await expect(root.locator('[inert] [contenteditable="true"]')).toHaveText('Ida e volta')
+    await page.keyboard.press('Control+Enter')
+    expect(await gate.count()).toBe(1)
+    await gate.reply()
+    await expect(root.locator('[aria-busy="true"][inert]')).toHaveCount(0)
+    await expect(button(root, 'Comentar')).toBeEnabled()
+    await expect(field).toHaveText('Ida e volta')
+    await field.press('Enter')
+    await expect(root.locator('article').filter({ hasText: 'Ida e volta' })).toHaveCount(1)
+    await expect(field).toHaveText('')
+    await button(root, 'Próxima tarefa').click()
+    await expect(task).toHaveText('Segunda')
+    await button(root, 'Tarefa anterior').click()
+    await expect(root.locator('article').filter({ hasText: 'Ida e volta' })).toHaveCount(1)
+    await expect(root.locator('[aria-busy="true"][inert]')).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: fechar sem captura ou com erro devolve o foco e não bloqueia a próxima tecla', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    for (const fails of [false, true]) {
+      await page.evaluate(throws => {
+        Object.defineProperty(document, 'startViewTransition', {
+          configurable: true,
+          value: throws ? () => { throw new Error('Captura indisponível') } : undefined
+        })
+      }, fails)
+      await item(page).focus()
+      await page.keyboard.press('q')
+      await expect(title(q(page))).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(item(page)).toBeFocused()
+      await page.keyboard.press('Control+k')
+      await expect(find(page).getByRole('combobox')).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(item(page)).toBeFocused()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: resposta de criação na lista respeita o foco já movido a outra tarefa', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskCreate)
+    await page.keyboard.press('a')
+    const field = page.locator('main [contenteditable="true"]').first()
+    await field.fill('Outra posição')
+    await field.press('Enter')
+    await gate.request()
+    const row = item(page, 'y')
+    await row.focus()
+    await expect(row).toBeFocused()
+    await gate.reply()
+    await expect(page.locator('form[aria-busy="true"]')).toHaveCount(0)
+    await nextPaint(page)
+    await expect(row).toBeFocused({ timeout: 1250 })
+    await expect(field).toHaveText('Outra posição')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: o primeiro clique na lista funciona mesmo com a captura de saída pendente', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const [x, y] = await box(item(page))
+    await holdCapture(page)
+    await page.keyboard.press('q')
+    await expect(title(q(page))).toBeFocused()
+    await page.keyboard.press('Escape')
+    await page.mouse.click(x + 55, y + 8)
+    await page.evaluate(() => document.dispatchEvent(new Event('test-release')))
+    await expect(details(page)).toBeVisible({ timeout: 1600 })
+    await expect(details(page).getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveText('Primeira')
+    await expect(q(page)).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: Esc no mesmo evento que Atualizar não descarta a correção em curso', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const { root, field } = await comment(h, false)
+    await field.fill('Para editar')
+    await field.press('Enter')
+    await root.locator('article').filter({ hasText: 'Para editar' }).hover()
+    await button(root, 'Mais ações do comentário').click()
+    await page.getByRole('menuitem', { name: 'Editar comentário' }).click()
+    const edit = root.getByRole('textbox', { name: 'Texto do comentário' })
+    const gate = await hold(h, page, IPC.commentsUpdate)
+    await edit.fill('Correção pendente')
+    await edit.evaluate(el => {
+      for (const key of ['Enter', 'Escape']) el.dispatchEvent(new KeyboardEvent('keydown', {
+        key, code: key, ctrlKey: key === 'Enter', bubbles: true, cancelable: true
+      }))
+    })
+    await gate.request()
+    await gate.reply()
+    await expect(button(root, 'Atualizar')).toBeEnabled()
+    await expect(edit).toHaveText('Correção pendente', { timeout: 1550 })
+    await edit.press('Control+Enter')
+    await expect(root.locator('article').filter({ hasText: 'Correção pendente' })).toHaveCount(1)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: duas imagens coladas durante a preparação conservam a ordem', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const { root, field } = await comment(h, false)
+    const paste = (name: string) => field.evaluate((el, name) => {
+      const data = new DataTransfer()
+      data.items.add(new File(['teste'], name, { type: 'image/png' }))
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+    }, name)
+    const gate = await hold(h, page, IPC.attachmentsStageImage)
+    await paste('inicial.png')
+    await gate.request()
+    await paste('outra.png')
+    await nextPaint(page)
+    expect(await gate.count()).toBe(1)
+    await gate.release()
+    const second = await hold(h, page, IPC.attachmentsStageImage)
+    await gate.reply({ ok: true, data: { name: 'inicial.png', mimeType: 'image/png', size: 5 } })
+    await second.request()
+    await second.reply({ ok: true, data: { name: 'outra.png', mimeType: 'image/png', size: 5 } })
+    await expect(root.getByText(/^(inicial|outra)\.png$/)).toHaveText(['inicial.png', 'outra.png'])
+    await expect(button(root, 'Comentar')).toBeEnabled()
+    await button(root, 'Cancelar').click()
+    await expect(root.getByText(/^(inicial|outra)\.png$/)).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: lista atrasada ao voltar à tarefa não apaga a nova resposta', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const { root, field } = await comment(h, false)
+    const gate = await hold(h, page, IPC.commentsCreate)
+    await field.fill('Confirmação durante a leitura')
+    await field.press('Enter')
+    await gate.request()
+    await button(root, 'Próxima tarefa').click()
+    const task = root.getByRole('textbox', { name: 'Conteúdo da tarefa' })
+    await expect(task).toHaveText('Segunda')
+    await nextPaint(page)
+    const listing = await hold(h, page, IPC.commentsList)
+    await button(root, 'Tarefa anterior').click()
+    await expect(task).toHaveText('Primeira')
+    await listing.request()
+    await gate.release()
+    const result = await page.evaluate(async () =>
+      (window as unknown as { rea: DesktopApi }).rea.comments.create({ taskId: 'x', content: 'Confirmação durante a leitura' }))
+    expect(result.ok).toBe(true)
+    await gate.reply(result)
+    await expect(root.locator('[aria-busy="true"][inert]')).toHaveCount(0)
+    await listing.reply({ ok: true, data: [] })
+    await nextPaint(page)
+    await expect(root.locator('article').filter({ hasText: 'Confirmação durante a leitura' })).toHaveCount(1, { timeout: 1850 })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E121: releitura atrasada do projeto conserva comentários antigos e novos', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const first = await page.evaluate(async () =>
+      (window as unknown as { rea: DesktopApi }).rea.comments.create({ projectId: 'p', content: 'Já gravado' }))
+    expect(first.ok).toBe(true)
+    const listing = await hold(h, page, IPC.commentsListForProject)
+    const { root, field } = await comment(h, true)
+    await listing.request()
+    await field.fill('Nova resposta')
+    await field.press('Enter')
+    await expect(field).toHaveText('')
+    await listing.reply({ ok: true, data: first.ok ? [first.data] : [] })
+    await nextPaint(page)
+    await expect(root.locator('li').filter({ hasText: 'Já gravado' })).toHaveCount(1)
+    await expect(root.locator('li').filter({ hasText: 'Nova resposta' })).toHaveCount(1, { timeout: 1700 })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const rejected of [false, true]) {
+  test('E121: imagens com ' + (rejected ? 'falha entre duas válidas' : 'mesmo nome e tamanho') + ' chegam na ordem ao envio', async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      const { root, field } = await comment(h, false)
+      const win = await h.app.browserWindow(page)
+      const sent = await win.evaluateHandle((target, options) => {
+        const ipc = target.webContents.ipc
+        const tokens: string[] = []
+        let number = 0
+        ipc.handle(options.stage, () => {
+          number++
+          if (options.rejected && number === 2) throw new Error('Imagem inválida')
+          return {
+            ok: true,
+            data: {
+              token: 'entrada-' + number, name: options.rejected ? number + '.png' : 'imagem-colada.png',
+              mimeType: 'image/png', size: 8
+            }
+          }
+        })
+        ipc.handle(options.create, (_event: unknown, input: { attachments: { token: string }[] }) => {
+          tokens.push(...input.attachments.map(file => file.token))
+          return { ok: false, error: 'Interrupção de demonstração' }
+        })
+        return { tokens: () => tokens }
+      }, { rejected, stage: IPC.attachmentsStageImage, create: IPC.commentsCreate })
+      await field.evaluate((el, count) => {
+        const data = new DataTransfer()
+        for (let i = 1; i <= count; i++) {
+          data.items.add(new File(['cartão' + i], 'imagem.png', { type: 'image/png' }))
+        }
+        el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+      }, rejected ? 3 : 2)
+      await expect(root.getByText(/^(1|3|imagem-colada)\.png$/)).toHaveCount(2, { timeout: 1600 })
+      await button(root, 'Comentar').click()
+      await expect.poll(() => sent.evaluate(info => info.tokens())).toEqual(['entrada-1', rejected ? 'entrada-3' : 'entrada-2'])
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+for (const key of ['Escape', 'Enter']) {
+  test('E121b: ' + key + ' no momento em que a tarefa aparece não age sobre o título anterior', async () => {
+    const profile = createProfile()
+    const file = join(profile, 'gravar.json')
+    writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR').project('p', 'Projeto da linha')
+      .section('s', 'p', 'Amostras').toJSON())
+    runBackupImport(profile, file)
+    const h = await launchApp(profile)
+    try {
+      const { page } = h
+      await side(page).getByRole('button', { name: /^Projeto da linha/ }).first().click()
+      const section = page.locator('[data-group]').filter({ hasText: 'Amostras' })
+      await section.getByRole('button', { name: 'Adicionar tarefa' }).click({ timeout: 2400 })
+      const field = page.getByRole('textbox', { name: 'Nova tarefa' })
+      await field.fill('Linha confirmada')
+      await field.evaluate((el, key) => {
+        const observer = new MutationObserver(() => {
+          if (!Array.from(document.querySelectorAll('main [data-task-id]')).some(item =>
+            item.textContent?.includes('Linha confirmada'))) return
+          observer.disconnect()
+          // The store has exposed the row. Let the IPC continuation finish
+          // in the same turn, before the next paint of the empty composer.
+          void (async () => {
+            for (let turn = 0; turn < 3; turn++) await Promise.resolve()
+            const form = el.closest('form')
+            document.documentElement.dataset.beforeReset = form?.ariaBusy + '/' + el.textContent
+            el.dispatchEvent(new KeyboardEvent('keydown', {
+              key, code: key,
+              bubbles: true, cancelable: true
+            }))
+          })()
+        })
+        observer.observe(document.body, { childList: true, subtree: true })
+      }, key)
+      await field.press('Enter')
+      await expect(page.locator('html')).toHaveAttribute('data-before-reset', 'true/Linha confirmada', { timeout: 2000 })
+      await nextPaint(page)
+      expect((await snapshot(page)).filter(title => title === 'Linha confirmada')).toHaveLength(1)
+      await expect(page.locator('main [data-task-id]').filter({ hasText: 'Linha confirmada' })).toHaveCount(1)
+      await expect(page.getByRole('alertdialog')).toHaveCount(0, { timeout: 1400 })
+      await expect(page.locator('#root')).not.toHaveAttribute('inert', '')
+      await expect(field).toHaveText('')
+      await field.press('Escape')
+      await expect(field).toHaveCount(0)
+      const actions = button(section, 'Ações da seção')
+      await actions.click()
+      await expect(page.getByRole('menuitem', { name: 'Excluir seção' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await section.getByRole('button', { name: 'Adicionar tarefa' }).click({ timeout: 2400 })
+      await field.fill('Outro rascunho')
+      await field.press('Escape')
+      await expect(page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}

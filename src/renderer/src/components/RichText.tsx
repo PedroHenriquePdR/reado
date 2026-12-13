@@ -5,6 +5,7 @@ import styles from './RichText.module.css'
 /**
  * Markdown as React elements (plan E19d); never HTML. Modes:
  * - `inline`: one line (task title), without <a>: the row is a button;
+ * - `preview`: first visible line of a description, without a block wrapper;
  * - `block`: description and comments, with links (opened outside by the
  *   main process: http, https and mailto only);
  * - `plain`: the text as it is.
@@ -15,10 +16,16 @@ export function RichText({
   className
 }: {
   text: string
-  mode: 'inline' | 'block' | 'plain'
+  mode: 'inline' | 'block' | 'plain' | 'preview'
   className?: string
 }): React.JSX.Element {
   if (mode === 'plain') return <span className={className}>{text}</span>
+  if (mode === 'preview') {
+    const first = parseBlocks(text)[0]
+    if (!first || first.type === 'codeBlock') return <span className={className}>{first?.text || text}</span>
+    const nodes = first.type === 'list' ? first.items[0] : first.children
+    return <span className={className}>{renderInline(nodes, false)}</span>
+  }
   if (mode === 'inline') return <span className={className}>{renderInline(parseInline(text), false)}</span>
   return (
     <div className={className ?? styles.block}>

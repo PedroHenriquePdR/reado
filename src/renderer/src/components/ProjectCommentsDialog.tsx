@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Hash, Inbox, MessageSquare, MoreHorizontal, Paperclip, Pencil, Trash2, User, X } from 'lucide-react'
 import type { PickedFile } from '@shared/api'
 import type { ActivityEvent, Attachment, Comment } from '@shared/types'
+import { LIMITS } from '@shared/limits'
+import { RichField } from './RichField'
 import { EventIcon, EventSentence } from './ActivityView'
 import { colorVar } from '../lib/colors'
+import { useComments } from '../lib/useComments'
+import { useSubmission } from '../lib/useSubmission'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { AttachmentIcon, AttachmentThumbnail, AttachmentViewer } from './AttachmentViewer'
@@ -29,16 +33,14 @@ export function ProjectCommentsDialog({
   const project = useAppStore((state) => (projectId ? state.projects.find((item) => item.id === projectId) : undefined))
   const initialName = useRef(project?.name)
   const unavailable = projectId !== null && !project
-  const [comments, setComments] = useState<Comment[]>([])
-  const [loading, setLoading] = useState(true)
   const [text, setText] = useState('')
   const [pending, setPending] = useState<PickedFile[]>([])
-  const [sending, setSending] = useState(false)
   const [viewing, setViewing] = useState<Attachment | null>(null)
   // "Atividade" inside the modal, as the original (plan E72).
   const [tab, setTab] = useState<'comments' | 'activity'>('comments')
   const [events, setEvents] = useState<ActivityEvent[] | null>(null)
   const [revision, setRevision] = useState(0)
+  const { comments, loading, change: changeComments } = useComments('project', projectId, revision)
   useEffect(() => window.rea.onTasksChanged(() => {
     setEvents(null)
     setRevision((value) => value + 1)
@@ -55,67 +57,65 @@ export function ProjectCommentsDialog({
     return () => { cancelled = true }
   }, [tab, events, projectId, notify, revision])
 
-  const saveEdit = async (): Promise<void> => {
-    if (!editing || unavailable) return
-    const result = await window.rea.comments.update({ id: editing.id, content: editing.text })
-    if (!result.ok) {
-      notify(result.error)
-      return
-    }
-    setComments((current) => current.map((comment) => (comment.id === editing.id ? result.data : comment)))
-    setEditing(null)
-  }
-  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const inputRef = useRef<HTMLDivElement>(null)
+  const editRef = useRef<HTMLDivElement>(null)
+  const posting = useSubmission(projectId, inputRef)
+  const updating = useSubmission(projectId, editRef)
+  const picking = useSubmission(projectId, inputRef)
 
-  useEffect(() => {
-    let cancelled = false
-    void window.rea.comments.listForProject(projectId).then((result) => {
-      if (cancelled) return
-      setLoading(false)
-      if (result.ok) setComments(result.data)
-      else notify(result.error)
+  const canUpdate = (comment: Comment): boolean => !unavailable && !updating.busy &&
+    editing?.id === comment.id && Boolean(editing.text.trim() || comment.attachments.length)
+  const saveEdit = (comment: Comment): void => {
+    if (!editing || !canUpdate(comment)) return
+    void updating.invoke(() => window.rea.comments.update({ id: editing.id, content: editing.text }), updated => {
+      changeComments(current => current.map(item => item.id === updated.id ? updated : item))
+      setEditing(null)
     })
-    return () => {
-      cancelled = true
-    }
-  }, [projectId, notify, revision])
+  }
 
-  const submit = async (): Promise<void> => {
-    if (unavailable || (!text.trim() && pending.length === 0) || sending) return
-    setSending(true)
-    const result = await window.rea.comments.create({ projectId, content: text, attachments: pending })
-    setSending(false)
-    if (!result.ok) {
-      notify(result.error)
-      return
-    }
-    setComments((current) => current.some((comment) => comment.id === result.data.id) ? current : [...current, result.data])
-    setText('')
-    setPending([])
+  const canPost = !unavailable && !posting.busy && !picking.busy && Boolean(text.trim() || pending.length)
+  const submit = (): void => {
+    if (!canPost || picking.locked()) return
+    void posting.invoke(() => window.rea.comments.create({ projectId, content: text, attachments: pending }), comment => {
+      changeComments(current => current.some(item => item.id === comment.id) ? current : [...current, comment])
+      setText('')
+      setPending([])
+    })
   }
 
   const remove = async (id: string): Promise<void> => {
     if (unavailable) return
     const result = await window.rea.comments.delete(id)
     if (result.ok) {
-      setComments((current) => current.filter((comment) => comment.id !== id))
+      changeComments((current) => current.filter((comment) => comment.id !== id))
       notify(t('comments.deleted'), 'success')
     } else notify(result.error)
   }
 
-  const pickFiles = async (): Promise<void> => {
-    const result = await window.rea.attachments.pickFiles()
-    if (result.ok) setPending((current) => [...current, ...result.data])
-    else notify(result.error)
+  const pickFiles = (): void => {
+    if (unavailable || posting.locked()) return
+    void picking.invoke(() => window.rea.attachments.pickFiles(), files => {
+      setPending(current => [...current, ...files])
+    })
+  }
+
+  const pendingAction = (): boolean => updating.locked() || posting.locked() || picking.locked()
+  const close = (): void => {
+    if (!pendingAction()) onClose()
+  }
+  const onEscape = (): void => {
+    if (pendingAction()) return
+    if (editing) setEditing(null)
+    else onClose()
   }
 
   const name = project?.name ?? initialName.current ?? (unavailable ? t('errors.project.notFound') : t('sidebar.inbox'))
   return (
-    <Dialog open onClose={onClose} label={t('projectComments.title', { name })} className={styles.dialog} overlayClassName={styles.backdrop} initialFocusRef={inputRef}>
+    <Dialog open onClose={close} onEscape={onEscape} label={t('projectComments.title', { name })} className={styles.dialog} overlayClassName={styles.backdrop} initialFocusRef={inputRef}>
       <header className={styles.header}>
         {project ? <Hash size={18} aria-hidden style={{ color: colorVar(project.color) }} /> : <Inbox size={18} aria-hidden />}
         <h2 className={styles.name}>{name}</h2>
-        <button type="button" className={styles.iconButton} onClick={onClose} aria-label={t('projectComments.close')}>
+        <button type="button" className={styles.iconButton} onClick={close} disabled={updating.busy || posting.busy || picking.busy} aria-label={t('projectComments.close')}>
           <X size={18} aria-hidden />
         </button>
       </header>
@@ -161,7 +161,7 @@ export function ProjectCommentsDialog({
                   <User size={13} />
                 </span>
                 <div className={styles.commentBody}>
-                  <div className={styles.meta}>
+                  <div className={styles.meta} inert={updating.busy}>
                     <span className={styles.author}>{t('taskPanel.you')}</span>
                     <span className={styles.time}>{new Date(comment.postedAt).toLocaleString(t.language, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
                     <CommentActions
@@ -177,21 +177,20 @@ export function ProjectCommentsDialog({
                   </div>
                   {editing?.id === comment.id ? (
                     // As the comment edit in the task panel (E63): "Cancelar" and "Atualizar".
-                    <div className={styles.editBox}>
-                      <textarea
+                    <div className={styles.editBox} aria-busy={updating.busy} inert={updating.busy}>
+                      <RichField
+                        blocks
+                        ref={editRef}
+                        maxLength={LIMITS.comment}
                         className={styles.input}
                         value={editing.text}
                         autoFocus
                         aria-label={t('comments.editLabel')}
-                        onChange={(event) => setEditing({ id: comment.id, text: event.target.value })}
+                        onChange={text => setEditing({ id: comment.id, text })}
                         onKeyDown={(event) => {
                           if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                             event.preventDefault()
-                            void saveEdit()
-                          } else if (event.key === 'Escape') {
-                            event.preventDefault()
-                            event.stopPropagation()
-                            setEditing(null)
+                            saveEdit(comment)
                           }
                         }}
                       />
@@ -203,8 +202,8 @@ export function ProjectCommentsDialog({
                         <button
                           type="button"
                           className={styles.submit}
-                          onClick={() => void saveEdit()}
-                          disabled={!editing.text.trim() && comment.attachments.length === 0}
+                          onClick={() => saveEdit(comment)}
+                          disabled={!canUpdate(comment)}
                         >
                           {t('comments.update')}
                         </button>
@@ -232,15 +231,16 @@ export function ProjectCommentsDialog({
           </ul>
         )}
       </div>
-      <div className={styles.box}>
-        <textarea
+      <div className={styles.box} aria-busy={posting.busy} inert={posting.busy}>
+        <RichField
+          blocks
+          maxLength={LIMITS.comment}
           ref={inputRef}
           className={styles.input}
           value={text}
-          rows={2}
           placeholder={t('taskPanel.commentPlaceholder')}
           aria-label={t('projectComments.input')}
-          onChange={(event) => setText(event.target.value)}
+          onChange={setText}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault()
@@ -265,11 +265,11 @@ export function ProjectCommentsDialog({
           </div>
         ) : null}
         <div className={styles.footer}>
-          <button type="button" className={styles.iconButton} disabled={unavailable} onClick={() => void pickFiles()} aria-label={t('taskPanel.attachFile')} title={t('taskPanel.attachFile')}>
+          <button type="button" className={styles.iconButton} disabled={unavailable || picking.busy} onClick={pickFiles} aria-label={t('taskPanel.attachFile')} title={t('taskPanel.attachFile')}>
             <Paperclip size={16} aria-hidden />
           </button>
           <span className={styles.spacer} />
-          <button type="button" className={styles.submit} onClick={() => void submit()} disabled={unavailable || (!text.trim() && pending.length === 0) || sending}>
+          <button type="button" className={styles.submit} onClick={() => void submit()} disabled={!canPost}>
             {t('taskPanel.submitComment')}
           </button>
         </div>

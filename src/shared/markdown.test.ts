@@ -43,6 +43,11 @@ describe('Markdown de linha (título da tarefa)', () => {
     expect(parseInline('snake_case_ fim')).toEqual([{ type: 'text', text: 'snake_case_ fim' }])
   })
 
+  it('o primeiro asterisco no fechamento do negrito não encerra itálico (E120)', () => {
+    expect(parseInline('**texto*')).toEqual([{ type: 'text', text: '**texto*' }])
+    expect(parseInline('**texto**')[0].type).toBe('bold')
+  })
+
   it('só http, https e mailto', () => {
     expect(safeUrl('https://ex.com')).toBe('https://ex.com')
     expect(safeUrl('mailto:a@b.com')).toBe('mailto:a@b.com')

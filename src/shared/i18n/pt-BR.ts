@@ -1220,6 +1220,33 @@ export const ptBR = {
     deleteTitle: 'Excluir template?',
     deleteDescription: 'O template “{name}” será removido. Projetos já criados não são afetados.'
   },
+  format: {
+    bar: 'Formatação',
+    limit: 'A alteração passaria do limite de {count} caracteres.',
+    bold: 'Negrito',
+    italic: 'Itálico',
+    strike: 'Riscar',
+    h1: 'Título 1',
+    h2: 'Título 2',
+    quote: 'Citação',
+    code: 'Código',
+    bullet: 'Lista com marcadores',
+    ordered: 'Lista numerada',
+    link: 'Adicionar link',
+    unlink: 'Remover link',
+    text: 'Texto',
+    address: 'Link',
+    apply: 'Aplicar'
+  },
+  taskEdit: {
+    recover: 'Recuperar rascunho',
+    recoverHint: 'A tarefa não está mais disponível. Copie o rascunho antes de fechar.',
+    save: 'Salvar alterações',
+    discard: 'Descartar alterações?',
+    detached: 'A tarefa saiu da lista. O rascunho continua aberto.',
+    remove: 'Remover {field}',
+    clearPriority: 'Remover prioridade'
+  },
   taskRow: {
     edit: 'Editar tarefa',
     schedule: 'Agendar',
@@ -1609,6 +1636,7 @@ export const ptBR = {
     task: {
       uncompletable: 'Esta tarefa não pode ser concluída (começa com “* ”)',
       notFound: 'Tarefa não encontrada',
+      editConflict: 'A tarefa mudou durante a edição. Seu rascunho foi mantido. Confira os dados antes de salvar.',
       durationRange: 'A duração vai de 1 minuto a 23 h 59',
       deadlineDay: 'O prazo é um dia, sem hora',
       cycle: 'Uma tarefa não pode ser subtarefa de uma das suas subtarefas',

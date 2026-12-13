@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { Hash, Plus, Rows3, Tag } from 'lucide-react'
+import { placeCaret } from './RichField'
 import { useLayer } from '../lib/layers'
 import { activeTrigger, applyTriggerChoice, triggerOptions, type TriggerOption } from '../lib/quickAddTrigger'
 import type { QuickAddState } from '../lib/useQuickAdd'
@@ -20,7 +21,7 @@ export interface TriggerPicker {
   /** Call with the field's cursor after every change, click or selection. */
   syncCaret: (caret: number | null) => void
   /** Arrows, Enter and Tab while the list is open; true when used. */
-  handleKey: (event: React.KeyboardEvent<HTMLInputElement>) => boolean
+  handleKey: (event: React.KeyboardEvent<HTMLDivElement>) => boolean
   list: React.JSX.Element | null
 }
 
@@ -31,7 +32,7 @@ export interface TriggerPicker {
  */
 export function useTriggerPicker(
   state: QuickAddState,
-  inputRef: React.RefObject<HTMLInputElement | null>,
+  inputRef: React.RefObject<HTMLDivElement | null>,
   defaultProjectId: string | null = null
 ): TriggerPicker {
   const t = useT()
@@ -48,7 +49,7 @@ export function useTriggerPicker(
   const pendingCaret = useRef<number | null>(null)
   useLayoutEffect(() => {
     if (pendingCaret.current === null) return
-    inputRef.current?.setSelectionRange(pendingCaret.current, pendingCaret.current)
+    placeCaret(inputRef.current, pendingCaret.current)
     pendingCaret.current = null
   })
 
