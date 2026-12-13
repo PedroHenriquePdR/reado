@@ -30,6 +30,7 @@ export function QuickAddWindow(): React.JSX.Element {
     void window.rea.desktop.quickAddDone()
   }
   const paste = usePasteLines(quickAdd, parsedList => {
+    if (busy) return
     void run(() => createMany(parsedList), finish)
   })
   // The window has no view behind it: only the project typed counts.
@@ -49,10 +50,10 @@ export function QuickAddWindow(): React.JSX.Element {
   }, [busy, inputRef])
 
   const close = (): void => {
-    if (!locked()) void window.rea.desktop.hideQuickAdd()
+    if (!busy && !locked()) void window.rea.desktop.hideQuickAdd()
   }
 
-  const valid = Boolean(parsed.content.trim())
+  const valid = Boolean(parsed.content.trim()) && !busy
   const submit = (): void => {
     if (!valid) return
     void run(() => createTaskFromParsed(parsed, {}, { description: quickAdd.description ?? undefined }), finish)
@@ -131,7 +132,7 @@ export function QuickAddWindow(): React.JSX.Element {
           <button
             type="submit"
             className={styles.submit}
-            disabled={busy || !valid}
+            disabled={!valid}
             aria-label={t('mainView.addTask')}
             title={t('mainView.addTask')}
           >

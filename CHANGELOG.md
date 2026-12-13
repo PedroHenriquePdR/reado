@@ -6,6 +6,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [0.31.0] — 2026-12-13
 
+### Confirmação da tarefa na lista (E121b)
+
+- Ao adicionar uma tarefa na lista, Esc e Enter já não repetem a ação sobre o título que acabou de ser salvo. A confirmação de descarte continua disponível para um rascunho novo.
+
 ### Movimento, teclado e envio (E121)
 
 - A Adição rápida e a busca abrem e fecham com transição. A primeira tecla ou o primeiro clique já funciona durante a saída. Configurações e a barra lateral também respeitam a preferência do sistema por movimento reduzido.

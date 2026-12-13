@@ -1036,3 +1036,61 @@ for (const rejected of [false, true]) {
     }
   })
 }
+
+for (const key of ['Escape', 'Enter']) {
+  test('E121b: ' + key + ' no momento em que a tarefa aparece não age sobre o título anterior', async () => {
+    const profile = createProfile()
+    const file = join(profile, 'gravar.json')
+    writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR').project('p', 'Projeto da linha')
+      .section('s', 'p', 'Amostras').toJSON())
+    runBackupImport(profile, file)
+    const h = await launchApp(profile)
+    try {
+      const { page } = h
+      await side(page).getByRole('button', { name: /^Projeto da linha/ }).first().click()
+      const section = page.locator('[data-group]').filter({ hasText: 'Amostras' })
+      await section.getByRole('button', { name: 'Adicionar tarefa' }).click({ timeout: 2400 })
+      const field = page.getByRole('textbox', { name: 'Nova tarefa' })
+      await field.fill('Linha confirmada')
+      await field.evaluate((el, key) => {
+        const observer = new MutationObserver(() => {
+          if (!Array.from(document.querySelectorAll('main [data-task-id]')).some(item =>
+            item.textContent?.includes('Linha confirmada'))) return
+          observer.disconnect()
+          // The store has exposed the row. Let the IPC continuation finish
+          // in the same turn, before the next paint of the empty composer.
+          void (async () => {
+            for (let turn = 0; turn < 3; turn++) await Promise.resolve()
+            const form = el.closest('form')
+            document.documentElement.dataset.beforeReset = form?.ariaBusy + '/' + el.textContent
+            el.dispatchEvent(new KeyboardEvent('keydown', {
+              key, code: key,
+              bubbles: true, cancelable: true
+            }))
+          })()
+        })
+        observer.observe(document.body, { childList: true, subtree: true })
+      }, key)
+      await field.press('Enter')
+      await expect(page.locator('html')).toHaveAttribute('data-before-reset', 'true/Linha confirmada', { timeout: 2000 })
+      await nextPaint(page)
+      expect((await snapshot(page)).filter(title => title === 'Linha confirmada')).toHaveLength(1)
+      await expect(page.locator('main [data-task-id]').filter({ hasText: 'Linha confirmada' })).toHaveCount(1)
+      await expect(page.getByRole('alertdialog')).toHaveCount(0, { timeout: 1400 })
+      await expect(page.locator('#root')).not.toHaveAttribute('inert', '')
+      await expect(field).toHaveText('')
+      await field.press('Escape')
+      await expect(field).toHaveCount(0)
+      const actions = button(section, 'Ações da seção')
+      await actions.click()
+      await expect(page.getByRole('menuitem', { name: 'Excluir seção' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await section.getByRole('button', { name: 'Adicionar tarefa' }).click({ timeout: 2400 })
+      await field.fill('Outro rascunho')
+      await field.press('Escape')
+      await expect(page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}

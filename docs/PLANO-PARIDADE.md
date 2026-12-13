@@ -269,6 +269,12 @@ Uma declaração no CSS sem quadros associados não produz o efeito.
   Imagens coladas com o mesmo nome e tamanho mantêm identidades
   distintas. Se uma delas falhar, as demais continuam na ordem de entrada.
 
+O E121b cobre um intervalo confirmado no E24a durante a repetição da
+bateria de preparo da v0.31.0. O banco já expôs a tarefa, mas o campo
+ainda mostra o título anterior. Esc e Enter devem esperar o fim dessa
+atualização para que o título salvo não gere confirmação de descarte
+nem uma segunda tarefa. A prova usa um projeto de demonstração.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -341,6 +347,7 @@ Uma declaração no CSS sem quadros associados não produz o efeito.
 - [x] **R30** — v0.30.0 — Interface e tipografia
 - [x] **E120** — Editar na linha e formatar texto
 - [x] **E121** — Transições, foco e estados de interação
+- [x] **E121b** — Impedir descarte ou envio repetido enquanto o título é limpo
 - [ ] **R31** — v0.31.0 — Edição e interações
 - [ ] **E122** — Comparação final e regressão visual automatizada
 - [ ] **R32** — v0.32.0 — Verificação de paridade

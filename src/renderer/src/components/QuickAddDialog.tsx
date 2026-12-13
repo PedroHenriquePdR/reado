@@ -110,13 +110,13 @@ export function QuickAddEditor({
   }
 
   const paste = usePasteLines(quickAdd, lines => {
-    if (picking) return
+    if (busy || picking) return
     void run(() => createMany(lines, defaults, { parentId, childOrder: defaults.childOrder }), tasks => {
       if (tasks.length) finish(tasks, 'next')
     })
   }, files.length > 0)
 
-  const valid = Boolean(parsed.content.trim()) && !picking
+  const valid = Boolean(parsed.content.trim()) && !picking && !busy
   const submit = (place: NextPosition = 'next'): void => {
     if (!valid) return
     void run(() => createTaskFromParsed(parsed, { ...defaults, attachments: files }, {
@@ -130,7 +130,9 @@ export function QuickAddEditor({
     else if (typeof destination === 'function') destination()
   }
   const requestLeave = (destination: Destination): void => {
-    if (locked() || picking) return
+    // The store can publish the task before React clears its title.
+    // Keep this render blocked even after the IPC ticket was released.
+    if (busy || locked() || picking) return
     if (value.trim() || quickAdd.description || quickAdd.selectedDue?.dueDate || files.length) setConfirmDiscard({ destination })
     else if (!inline && destination === 'close') dismissOverlay(inputRef, onCancel)
     else leave(destination)
@@ -150,7 +152,7 @@ export function QuickAddEditor({
       <button
         type="submit"
         className={styles.send}
-        disabled={busy || !valid}
+        disabled={!valid}
         aria-label={t('mainView.addTask')}
         title={t('mainView.addTask')}
       >

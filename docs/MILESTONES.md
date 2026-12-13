@@ -396,6 +396,7 @@ Publicação autorizada. Sem migração (esquema 25).
 
 - [x] Editar na linha e formatar texto (E120)
 - [x] Transições, foco e estados de interação (E121)
+- [x] Impedir descarte ou envio repetido enquanto o título é limpo (E121b)
 - [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.30.0 — Interface e tipografia ✅
