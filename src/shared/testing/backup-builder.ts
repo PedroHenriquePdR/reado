@@ -16,7 +16,7 @@
  * No Node or Electron imports: the Playwright suite imports it directly.
  */
 
-export const BUILDER_SCHEMA_VERSION = 23
+export const BUILDER_SCHEMA_VERSION = 25
 export const BUILDER_LEGACY_SCHEMA_VERSION = 7
 export const BUILDER_BASE_DATE = '2026-01-01T00:00:00.000Z'
 
@@ -127,6 +127,7 @@ const DEFAULTS: Record<BackupTable, (at: string) => BackupRow> = {
     recurrence: null,
     child_order: 1,
     is_completed: 0,
+    subtasks_collapsed: 0,
     completed_at: null,
     created_at: at,
     updated_at: at,
@@ -185,7 +186,7 @@ const DEFAULTS: Record<BackupTable, (at: string) => BackupRow> = {
 
 /** What schema 7 did not have yet (legacy backups leave it out). */
 const NEWER_THAN_LEGACY: Partial<Record<BackupTable, readonly string[] | 'table'>> = {
-  tasks: ['recurrence_mode', 'day_order', 'deadline', 'duration_amount', 'duration_unit', 'due_local_time'],
+  tasks: ['recurrence_mode', 'day_order', 'deadline', 'duration_amount', 'duration_unit', 'due_local_time', 'subtasks_collapsed'],
   reminders: ['relative_minutes', 'source', 'deleted_at'],
   comments: ['search_text', 'project_id'],
   sections: ['archived_at'],
@@ -223,7 +224,7 @@ export interface BuildOptions {
 
 export class BackupBuilder {
   private readonly tables = new Map<BackupTable, BackupRow[]>()
-  private readonly files: BuiltBackup['files'] = {}
+  private readonly files: BuiltBackup['files'] = Object.create(null)
   private readonly at: string
 
   /** `at` fills every created/updated timestamp left out. */

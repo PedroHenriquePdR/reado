@@ -47,6 +47,15 @@ export interface ViewOptions {
 export type ViewLayout = 'list' | 'board' | 'calendar' | 'table'
 export const LAYOUTS = ['list', 'board', 'calendar', 'table'] as const satisfies readonly ViewLayout[]
 
+export function isViewLayout(value: unknown): value is ViewLayout {
+  return LAYOUTS.includes(value as ViewLayout)
+}
+
+/** Older installations stored Calendar and Table as view overrides. */
+export function projectLayout(project: { id: string; viewStyle: ViewLayout }, options: ViewOptionsMap): ViewLayout {
+  return options['project:' + project.id]?.layout ?? project.viewStyle
+}
+
 export type ViewOptionsMap = Record<string, ViewOptions>
 
 export type ListViewType = 'inbox' | 'today' | 'upcoming' | 'project' | 'label' | 'filter'

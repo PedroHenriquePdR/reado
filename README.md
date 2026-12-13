@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.28.0">
+  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.29.0">
     <img src="https://img.shields.io/github/v/release/PedroHenriquePdR/reado?label=release&color=dc4c3e" alt="Release" />
   </a>
   <a href="https://github.com/PedroHenriquePdR/reado/actions/workflows/build.yml">
@@ -24,18 +24,18 @@
   <img src="docs/screenshots/01-inbox.png" width="900" alt="Caixa de entrada do ReaDo" />
 </p>
 
-## Download — v0.28.0
+## Download — v0.29.0
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.28.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.28.0/ReaDo-0.28.0-x64.exe) |
-| macOS arm64 | [`ReaDo-0.28.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.28.0/ReaDo-0.28.0-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.28.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.28.0/ReaDo-0.28.0-x86_64.AppImage) |
-| Ubuntu/Debian amd64 | [`ReaDo-0.28.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.28.0/ReaDo-0.28.0-amd64.deb) |
+| Windows x64 | [`ReaDo-0.29.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.29.0/ReaDo-0.29.0-x64.exe) |
+| macOS arm64 | [`ReaDo-0.29.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.29.0/ReaDo-0.29.0-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.29.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.29.0/ReaDo-0.29.0-x86_64.AppImage) |
+| Ubuntu/Debian amd64 | [`ReaDo-0.29.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.29.0/ReaDo-0.29.0-amd64.deb) |
 
-[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.28.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.28.0/SHA256SUMS-v0.28.0.txt) · [Changelog](CHANGELOG.md)
+[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.29.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.29.0/SHA256SUMS-v0.29.0.txt) · [Changelog](CHANGELOG.md)
 
-No Ubuntu, instale o `.deb` com `sudo apt install ./ReaDo-0.28.0-amd64.deb`: o ReaDo aparece no menu de aplicativos e as dependências vêm junto.
+No Ubuntu, instale o `.deb` com `sudo apt install ./ReaDo-0.29.0-amd64.deb`: o ReaDo aparece no menu de aplicativos e as dependências vêm junto.
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
@@ -109,9 +109,11 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 ### Dados
 
 - SQLite local com migrações versionadas.
-- Backup JSON com anexos em base64.
+- O backup JSON guarda anexos em base64 e as subtarefas recolhidas. Ao atualizar da v0.28.0 ou anterior, abra a interface uma vez antes de exportar pela linha de comando.
+- Anexos retirados na edição ou exclusão de comentários ficam pelo menos 30 dias no perfil. A limpeza aguarda o fim do histórico que permite recuperá-los.
 - Importação, restauração e **mesclagem incremental** de backups.
-- Importação do Todoist: o backup `.zip` inteiro de uma vez, ou um CSV ou JSON, atômica, com relatório do que ficou de fora.
+- Importe arquivos ZIP, CSV ou JSON do Todoist. O relatório indica o que ficou de fora. Ao criar um projeto, o ReaDo reconhece Lista, Painel, Calendário e Tabela.
+- As notas de projeto do JSON entram como comentários. Uma nova importação do mesmo JSON preserva o texto local. Anexos externos não são baixados.
 - Backup automático local a cada 6 horas, 12 horas ou uma vez por dia (padrão: 6 horas), mantendo as cópias mais recentes (padrão: 30). Pula quando nada mudou; "Fazer backup agora" e a lista ficam em Preferências → Backups.
 
 ### Atualizações
@@ -200,6 +202,7 @@ npm run test:e2e
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.29.0](docs/release-notes-v0.29.0.md)
 - [Notas da v0.28.0](docs/release-notes-v0.28.0.md)
 - [Notas da v0.27.0](docs/release-notes-v0.27.0.md)
 - [Notas da v0.26.0](docs/release-notes-v0.26.0.md)
@@ -231,7 +234,7 @@ npm run test:e2e
 ## Status
 
 - M1–M6 e M9 concluídos.
-- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco) e um teste da v0.7.0 pelo mantenedor, sem roteiro registrado; teste rápido da v0.17.0 pelo mantenedor (08/12/2026); as v0.5.0, v0.6.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.13.0, v0.14.0, v0.15.0, v0.16.0, v0.18.0, v0.19.0, v0.20.0, v0.21.0, v0.22.0, v0.23.0, v0.24.0, v0.25.0, v0.26.0, v0.27.0 e v0.28.0 ainda sem teste manual; roteiro completo e macOS pendentes.
+- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco) e um teste da v0.7.0 pelo mantenedor, sem roteiro registrado; teste rápido da v0.17.0 pelo mantenedor (08/12/2026); as v0.5.0, v0.6.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.13.0, v0.14.0, v0.15.0, v0.16.0, v0.18.0, v0.19.0, v0.20.0, v0.21.0, v0.22.0, v0.23.0, v0.24.0, v0.25.0, v0.26.0, v0.27.0, v0.28.0 e v0.29.0 ainda sem teste manual; roteiro completo e macOS pendentes.
 - **M8:** assinatura e notarização pendentes de certificados.
 
 ## Licença

@@ -4,6 +4,19 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.29.0] — 2026-12-13
+
+### Anexos de comentários e restauração do backup (E117)
+
+- Ao retirar um anexo ou excluir um comentário, o ReaDo guarda o arquivo no perfil por pelo menos 30 dias. O prazo aumenta enquanto houver outro comentário usando o arquivo ou uma ação de desfazer ou refazer que precise dele. A recuperação no app depende do histórico disponível.
+- Restaurar ou mesclar uma cópia usa arquivos novos. Uma falha preserva os anexos anteriores, mesmo que os identificadores coincidam. Conteúdo Base64 inválido interrompe a operação. Referências fora da pasta privada ficam fora da prévia e da exportação.
+
+### Comentários, layouts e subtarefas no backup (E116)
+
+- Importe as notas de projeto do JSON do Todoist como comentários. Ao reimportar o mesmo arquivo, o ReaDo mantém as edições locais. O relatório informa os anexos externos e as notas sem destino ou texto válido.
+- Calendário e Tabela acompanham os novos projetos importados e a exportação CSV. Inserir tarefas num projeto existente preserva a visualização local.
+- O backup guarda as subtarefas recolhidas. Depois da atualização, abra o app uma vez antes de exportar pela linha de comando para transferir o estado antigo. A migração para o esquema 24 inclui as preferências dos projetos arquivados.
+
 ## [0.28.0] — 2026-12-13
 
 ### Teste da troca de idioma (E113b)

@@ -61,9 +61,10 @@ describe('hora flutuante (E112)', () => {
       insert.run('b', 'Sem hora', monday, null, zone, raw, raw)
       insert.run('c', 'Fuso inválido', monday, raw, 'Unknown/Nowhere', raw, raw)
       insert.run('d', 'Dia incompatível', '2026-03-01', raw, 'UTC', raw, raw)
-      applyMigrations(db, ':memory:')
-      applyMigrations(db, ':memory:')
+      applyMigrations(db, ':memory:', 23)
       expect(db.pragma('user_version', { simple: true })).toBe(23)
+      applyMigrations(db, ':memory:')
+      applyMigrations(db, ':memory:')
       const fallback = new Date(raw).toTimeString().slice(0, 8) + '.000'
       expect(db.prepare('SELECT due_datetime, due_local_time FROM tasks ORDER BY id').all()).toEqual([
         { due_datetime: instant, due_local_time: '09:00:45.123' },

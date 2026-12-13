@@ -21,7 +21,7 @@ import {
   NewerSchemaError
 } from './db/database'
 import { mergeBackupFromFile, readBackupFromFile, writeBackupToFile } from './db/backup'
-import { startAutoBackup, stopAutoBackup } from './auto-backup'
+import { stopAutoBackup } from './auto-backup'
 import { importTodoistFile } from './todoist-import'
 import { bootT, mainT } from './i18n'
 import {
@@ -299,7 +299,7 @@ function openExtraWindow(target: string): void {
 
 /** A write in one window reloads the others, when there are others (plan E70). */
 function notifyOtherWindows(sender?: Electron.WebContents): void {
-  if (extraWindows.size === 0) return
+  if (sender && extraWindows.size === 0) return
   for (const window of [mainWindow, ...extraWindows]) {
     if (!window || window.isDestroyed() || window.webContents === sender) continue
     window.webContents.send(EVENTS.tasksChanged)
@@ -308,7 +308,7 @@ function notifyOtherWindows(sender?: Electron.WebContents): void {
 
 function broadcastTasksChanged(): void {
   refreshTray()
-  sendToMain(EVENTS.tasksChanged)
+  notifyOtherWindows()
 }
 
 function quickAddPosition(): { x: number; y: number } {
@@ -864,8 +864,6 @@ if (!gotTheLock) {
       // Decision 7 (plan E27c2): a new installation follows the system's
       // language; an existing one keeps pt-BR, its language until now.
       if (newInstall) setSetting('language', 'system')
-      // Files of comments deleted more than 30 days ago (plan E19f).
-      purgeDeletedCommentAttachments()
     } catch (error) {
       if (error instanceof NewerSchemaError) {
         refuseNewerDatabase(error)
@@ -880,8 +878,9 @@ if (!gotTheLock) {
 
     try {
       pruneHistory()
+      purgeDeletedCommentAttachments()
     } catch (error) {
-      console.warn('[history] could not prune the undo journal:', error)
+      console.warn('[history] could not finish journal and attachment cleanup:', error)
     }
 
     enforceOfflineMode()
@@ -928,7 +927,6 @@ if (!gotTheLock) {
     createTray()
     registerGlobalShortcuts()
     reminders = startReminders(navigateMain)
-    startAutoBackup()
     scheduleStartupUpdateCheck()
 
     if (pendingDeepLink) {

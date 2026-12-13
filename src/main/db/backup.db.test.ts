@@ -1,6 +1,10 @@
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, linkSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
+import { BackupBuilder } from '@shared/testing/backup-builder'
+import { collectAttachments, managedAttachment } from './attachment-retention'
+import { listComments, updateComment } from './comments'
+import { redo, undo } from '../history'
 import Database from 'better-sqlite3'
 import { afterAll, describe, expect, it } from 'vitest'
 import { useTestDatabase } from '../testing/database'
@@ -44,7 +48,7 @@ function memoryFiles(): FileStore & { files: Map<string, Buffer> } {
   const files = new Map<string, Buffer>()
   return {
     files,
-    attachmentsDirectory: '/attachments',
+    attachmentsDirectory: resolve('/attachments'),
     writeFile: (path, data) => files.set(path, data),
     removeFile: (path) => files.delete(path)
   }
@@ -122,8 +126,11 @@ describe('exportar e importar (E1a–d)', () => {
       priority: 2,
       labelIds: [label.id]
     })
-    // join: the restore builds the path with the platform separator (\ on Windows).
-    expect([...files.files.keys()]).toEqual([join('/attachments', `a-${task.id}-nota.txt`)])
+    expect(files.files.size).toBe(1)
+    const [path] = files.files.keys()
+    expect(dirname(path)).toBe(files.attachmentsDirectory)
+    expect(path).toMatch(/[0-9a-f-]{36}-nota\.txt$/)
+    expect(files.files.get(path)?.toString()).toBe('anexo')
   })
 
   it('lê backup do formato 1 com booleanos e linhas de colunas diferentes', () => {
@@ -405,7 +412,6 @@ describe('banco mais novo e cópia antes de migrar (E1f)', () => {
 
 describe('mescla com comentários de projeto (E73)', () => {
   it('traz os do projeto que está aqui e os da Entrada; pula o de projeto que não veio', async () => {
-    const { BackupBuilder } = await import('../../shared/testing/backup-builder')
     const { listProjectComments } = await import('./comments')
     const payload = new BackupBuilder()
       .project('p-e73', 'Projeto E73')
@@ -420,5 +426,243 @@ describe('mescla com comentários de projeto (E73)', () => {
     // Merging the same backup again brings nothing twice.
     const again = mergeBackup(getSqlite(), parseBackup(JSON.stringify(payload)), memoryFiles())
     expect(again.summary.comments).toBe(0)
+  })
+})
+
+describe('arquivos locais e restauração (E117)', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'reado-retention-'))
+  temporaryFolders.push(folder)
+
+  it('a pasta na grafia anterior só vale se apontar para o mesmo diretório', () => {
+    const path = join(folder, 'arquivo-nota.txt')
+    const other = join(dirname(folder), basename(folder).toUpperCase())
+    expect(managedAttachment(folder, path, 'arquivo')).toBe(true)
+    expect(managedAttachment(other, path, 'arquivo')).toBe(existsSync(other))
+  })
+
+  const sample = (id = 'arquivo') => parseBackup(new BackupBuilder()
+    .task('t', 'Anexo')
+    .comment('n', 't', 'Texto')
+    .attachment(id, 'n', 'nota.txt', 'conteúdo')
+    .toJSON())
+  const paths = () => getSqlite().prepare('SELECT file_path FROM attachments').pluck().all() as string[]
+
+  it('não usa caminho recebido nem cria caminho a partir do ID no backup', () => {
+    const files = memoryFiles()
+    const payload = sample('../fora')
+    const missing = { ...payload.tables.attachments[0], id: 'ausente', file_path: '/outro/caminho.txt' }
+    payload.tables.attachments.push(missing)
+    restoreBackup(getSqlite(), payload, files)
+    expect(paths()).toHaveLength(1)
+    const destination = paths()[0]
+    expect(dirname(destination)).toBe(files.attachmentsDirectory)
+    expect(files.files.get(destination)?.toString()).toBe('conteúdo')
+    expect(exportJson()).not.toContain(missing.file_path)
+  })
+
+  it('uma restauração que falha não substitui nem apaga bytes anteriores do mesmo ID', () => {
+    const files = memoryFiles()
+    restoreBackup(getSqlite(), sample(), files)
+    const path = paths()[0]
+    const payload = sample()
+    payload.files!.arquivo.dataBase64 = Buffer.from('diferente').toString('base64')
+    payload.tables.tasks[0].parent_id = 'não existe'
+    expect(() => restoreBackup(getSqlite(), payload, files)).toThrow(BackupError)
+    expect(paths()).toEqual([path])
+    expect([...files.files.keys()]).toEqual([path])
+    expect(files.files.get(path)?.toString()).toBe('conteúdo')
+  })
+
+  it('não apaga a cópia anterior se a chamada estiver numa transação externa', () => {
+    const db = getSqlite()
+    const files = memoryFiles()
+    restoreBackup(db, sample(), files)
+    const previous = paths()[0]
+    for (const apply of [restoreBackup, mergeBackup]) {
+      expect(() => db.transaction(() => {
+        apply(db, sample(), files)
+        throw new Error('Falha simulada após importar')
+      })()).toThrow()
+      expect(paths()).toEqual([previous])
+      expect([...files.files.keys()]).toEqual([previous])
+      expect(files.files.get(previous)?.toString()).toBe('conteúdo')
+    }
+  })
+
+  it('a cópia mantém mesmo uma chave herdada do protótipo como ID de anexo', () => {
+    const files = memoryFiles()
+    const payload = sample()
+    payload.tables.attachments[0].id = '__proto__'
+    payload.files = { ['__proto__']: payload.files!.arquivo }
+    restoreBackup(getSqlite(), payload, files)
+    expect(paths()).toHaveLength(1)
+    const exported = parseBackup(exportJson())
+    expect(Object.keys(exported.files!)).toEqual(['__proto__'])
+    restoreBackup(getSqlite(), exported, files)
+    expect(files.files.size).toBe(1)
+    expect(files.files.get(paths()[0])?.toString()).toBe('anexo')
+  })
+
+  it('usa o nome da linha antiga quando o arquivo só traz o conteúdo', () => {
+    const files = memoryFiles()
+    restoreBackup(getSqlite(), sample(), files)
+    const legacy = sample()
+    Reflect.deleteProperty(legacy.files!.arquivo, 'fileName')
+    restoreBackup(getSqlite(), legacy, files)
+    expect(paths()).toHaveLength(1)
+    expect(paths()[0]).toMatch(/-nota\.txt$/)
+    expect(files.files.get(paths()[0])?.toString()).toBe('conteúdo')
+  })
+
+  it('conteúdo inválido aborta a substituição e a mesclagem, mas arquivo vazio é válido', () => {
+    const files = memoryFiles()
+    restoreBackup(getSqlite(), sample(), files)
+    const original = paths()[0]
+    for (const data of ['%%%%', 'YWJj====', 'Y\u0000Q==', 'YWJjZ']) {
+      const payload = parseBackup(new BackupBuilder().task('t2', 'Outra')
+        .comment('c2', 't2', 'Outro texto').attachment('b', 'c2', 'outro.txt', 'novo').toJSON())
+      payload.files!.b.dataBase64 = data
+      for (const apply of [restoreBackup, mergeBackup]) {
+        expect(() => apply(getSqlite(), payload, files)).toThrow(BackupError)
+        expect(paths()).toEqual([original])
+        expect([...files.files.keys()]).toEqual([original])
+        expect(files.files.get(original)?.toString()).toBe('conteúdo')
+      }
+    }
+    const empty = sample()
+    empty.files!.arquivo.dataBase64 = ''
+    restoreBackup(getSqlite(), empty, files)
+    expect(files.files.get(paths()[0])?.length).toBe(0)
+  })
+
+  it('uma restauração mantém a retenção mesmo quando varia a caixa do caminho', () => {
+    const db = getSqlite()
+    const files = memoryFiles()
+    restoreBackup(db, sample(), files)
+    const original = paths()[0]
+    db.prepare('INSERT INTO attachment_retention VALUES (?, ?, ?)').run(
+      original.toUpperCase(), 'outra', new Date().toISOString()
+    )
+    restoreBackup(db, sample(), files)
+    expect(files.files.get(original)?.toString()).toBe('conteúdo')
+    expect(db.prepare('SELECT count(*) FROM attachment_retention').pluck().get()).toBe(2)
+  })
+
+  it('a pendência é atômica se falhar a limpeza após substituir o backup', () => {
+    const db = getSqlite()
+    const files = memoryFiles()
+    restoreBackup(db, sample(), files)
+    const original = paths()[0]
+    let queued: unknown
+    files.removeFile = () => {
+      queued = db.prepare('SELECT file_path FROM attachment_retention').pluck().get()
+      throw Object.assign(new Error('Ocupado'), { code: 'EPERM' })
+    }
+    restoreBackup(db, sample(), files)
+    expect(paths()[0]).not.toBe(original)
+    expect(queued).toBe(original)
+    expect(db.prepare('SELECT file_path FROM attachment_retention').pluck().get()).toBe(original)
+    expect(files.files.get(original)?.toString()).toBe('conteúdo')
+  })
+
+  it('a restauração registra também o segundo nome de um arquivo protegido', () => {
+    const db = getSqlite()
+    const files = memoryFiles()
+    files.attachmentsDirectory = folder
+    files.writeFile = (path, data) => writeFileSync(path, data, { flag: 'wx' })
+    const task = createTask({ content: 'Antigo' })
+    addCommentWithAttachment(task.id)
+    const first = join(folder, 'arquivo-primeiro.txt')
+    const second = join(folder, 'segundo-outro.txt')
+    writeFileSync(first, 'manter')
+    linkSync(first, second)
+    db.prepare('UPDATE attachments SET id = ?, file_path = ?').run('segundo', second)
+    db.prepare('INSERT INTO attachment_retention VALUES (?, ?, ?)').run(first, 'arquivo', new Date().toISOString())
+    restoreBackup(db, parseBackup(new BackupBuilder().toJSON()), files)
+    expect(db.prepare('SELECT file_path FROM attachment_retention').pluck().all().sort()).toEqual([first, second].sort())
+    expect(readFileSync(first, 'utf8')).toBe('manter')
+    expect(readFileSync(second, 'utf8')).toBe('manter')
+    expect(collectAttachments(db, folder, new Date(Date.now() + 31 * 86_400_000))).toBe(2)
+  })
+
+  it('uma falha de remoção após o rollback conserva o erro e deixa uma pendência', () => {
+    const files = memoryFiles()
+    const db = getSqlite()
+    restoreBackup(db, sample(), files)
+    const original = paths()[0]
+    const payload = parseBackup(new BackupBuilder().task('outro', 'Outra', { parent_id: 'outro' })
+      .comment('c2', 'outro', 'Outro texto').attachment('b', 'c2', 'outro.txt', 'novo').toJSON())
+    files.removeFile = () => { throw Object.assign(new Error('Ocupado'), { code: 'EBUSY' }) }
+    for (const apply of [restoreBackup, mergeBackup]) {
+      expect(() => apply(db, payload, files)).toThrow(/ciclo/)
+      expect(paths()).toEqual([original])
+      expect(files.files.get(original)?.toString()).toBe('conteúdo')
+      const waiting = db.prepare('SELECT file_path FROM attachment_retention').pluck().all()
+      const copies = [...files.files.keys()].filter((path) => path !== original)
+      expect(copies.length).toBeGreaterThan(0)
+      expect(waiting.sort()).toEqual(copies.sort())
+    }
+  })
+
+  it('a mesclagem com o mesmo ID reserva os bytes necessários para desfazer', () => {
+    const files = memoryFiles()
+    restoreBackup(getSqlite(), sample(), files)
+    const original = paths()[0]
+    updateComment({ id: 'n', content: 'Sem arquivo', removeAttachmentIds: ['arquivo'] })
+    const another = parseBackup(new BackupBuilder().task('p', 'Importada')
+      .comment('x', 'p', 'Outro texto').attachment('arquivo', 'x', 'nota.txt', 'novo').toJSON())
+    const merged = mergeBackup(getSqlite(), another, files)
+    expect(merged.summary.attachments).toBe(1)
+    const independent = paths()[0]
+    expect(independent).not.toBe(original)
+    expect(files.files.get(independent)?.toString()).toBe('novo')
+    expect(files.files.get(original)?.toString()).toBe('conteúdo')
+    expect(undo().performed).toBe(true)
+    expect(paths().sort()).toEqual([original, independent].sort())
+    expect(listComments('p')[0].attachments[0].id).not.toBe('arquivo')
+    expect(listComments('t')[0].attachments[0].id).toBe('arquivo')
+    expect(redo().performed).toBe(true)
+    expect(paths()).toEqual([independent])
+    expect(files.files.get(independent)?.toString()).toBe('novo')
+    expect(mergeBackup(getSqlite(), another, files).summary.attachments).toBe(0)
+    expect(files.files.size).toBe(2)
+  })
+
+  it('a mesclagem não cria arquivo solto se o registro for ignorado ou houver falha posterior', () => {
+    const files = memoryFiles()
+    const withError = sample()
+    withError.tables.tasks[0].parent_id = 't'
+    expect(() => mergeBackup(getSqlite(), withError, files)).toThrow(BackupError)
+    expect(files.files.size).toBe(0)
+    const invalid = sample()
+    invalid.tables.attachments[0].file_name = null
+    expect(mergeBackup(getSqlite(), invalid, files).summary.attachments).toBe(0)
+    expect(paths()).toEqual([])
+    expect(files.files.size).toBe(0)
+  })
+
+  it('a restauração não toma como sua uma localização antiga externa', () => {
+    const files = memoryFiles()
+    const task = createTask({ content: 'Anterior' })
+    addCommentWithAttachment(task.id)
+    const original = paths()[0]
+    files.files.set(original, Buffer.from('intacto'))
+    restoreBackup(getSqlite(), sample(), files)
+    expect(files.files.get(original)?.toString()).toBe('intacto')
+  })
+
+  it('a fila de remoção não é portátil e sobrevive à restauração local', () => {
+    const files = memoryFiles()
+    restoreBackup(getSqlite(), sample(), files)
+    const original = paths()[0]
+    updateComment({ id: 'n', content: 'Sem arquivo', removeAttachmentIds: ['arquivo'] })
+    const exported = JSON.parse(exportJson()) as BackupFile
+    expect(exported.tables.attachment_retention).toBeUndefined()
+    expect(exported.tables.attachments).toEqual([])
+    const next = sample()
+    next.tables.attachment_retention = [{ file_path: '/externo/falso', removed_at: '2001-01-01' }]
+    restoreBackup(getSqlite(), next, files)
+    expect(paths()[0]).not.toBe(original)
+    expect(getSqlite().prepare('SELECT file_path FROM attachment_retention').pluck().all()).toEqual([original])
   })
 })

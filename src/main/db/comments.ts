@@ -3,6 +3,7 @@ import type { CreateCommentInput, UpdateCommentInput } from '@shared/api'
 import { AppError } from '@shared/errors'
 import { normalizeText } from '@shared/text'
 import type { Comment } from '@shared/types'
+import { retainAttachment } from './attachment-retention'
 import { listAttachmentsForComments, storeAttachments } from './attachments'
 import { getDatabase, getSqlite } from './database'
 import { logChange, newId, nowIso } from './helpers'
@@ -53,7 +54,14 @@ export function listProjectComments(projectId: string | null): Comment[] {
   return rows.map((row) => toComment(row, attachmentsByComment.get(row.id) ?? []))
 }
 
-export function createComment(input: CreateCommentInput): Comment {
+export function canCommentOnProject(id: string): boolean {
+  return Boolean(getSqlite().prepare('SELECT 1 FROM projects WHERE id = ? AND deleted_at IS NULL AND archived_at IS NULL').get(id))
+}
+
+export function createComment(input: CreateCommentInput, imported?: { postedAt: string | null }): Comment {
+  if (!input.taskId && input.projectId && !canCommentOnProject(input.projectId)) {
+    throw new AppError('project.notFound', 'Projeto não encontrado')
+  }
   const content = input.content.trim()
   const attachments = input.attachments ?? []
   if (!content && attachments.length === 0) {
@@ -62,7 +70,7 @@ export function createComment(input: CreateCommentInput): Comment {
 
   const connection = getSqlite()
   const id = newId()
-  const timestamp = nowIso()
+  const timestamp = imported?.postedAt ?? nowIso()
 
   const run = connection.transaction(() => {
     getDatabase()
@@ -78,6 +86,20 @@ export function createComment(input: CreateCommentInput): Comment {
       })
       .run()
     storeAttachments(id, attachments)
+    // Imported notes also belong to the undo step when the Inbox or
+    // an existing project receives them. Edits keep their original date.
+    if (imported) {
+      const after = commentRow(id)
+      logChange(connection, 'comment', id, 'create', {
+        undoable: true,
+        entity: 'comment',
+        action: 'create',
+        label: 'Importar do Todoist',
+        before: { ...after, deleted_at: nowIso() },
+        after
+      })
+      return
+    }
     logChange(connection, 'comment', id, 'create', {
       taskId: input.taskId ?? null,
       projectId: input.taskId ? null : (input.projectId ?? null),
@@ -182,8 +204,7 @@ export function updateComment(input: UpdateCommentInput): Comment {
   const after: CommentRow = { ...before, content, updated_at: nowIso() }
   connection.transaction(() => {
     writeCommentRow(after)
-    // The rows go; the files stay, so "Desfazer" brings them back.
-    for (const row of removed) connection.prepare('DELETE FROM attachments WHERE id = ?').run(row.id)
+    writeRemovedAttachments(removed, false)
     logChange(connection, 'comment', input.id, 'update', {
       undoable: true,
       entity: 'comment',
@@ -215,12 +236,16 @@ export function writeRemovedAttachments(rows: AttachmentRowRaw[], present: boole
     if (present) {
       connection
         .prepare(
-          `INSERT OR REPLACE INTO attachments (id, comment_id, file_name, file_path, mime_type, size, created_at)
+          `INSERT INTO attachments (id, comment_id, file_name, file_path, mime_type, size, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?)`
         )
         .run(row.id, row.comment_id, row.file_name, row.file_path, row.mime_type, row.size, row.created_at)
+      connection.prepare('DELETE FROM attachment_retention WHERE file_path = ? AND attachment_id = ?').run(row.file_path, row.id)
     } else {
-      connection.prepare('DELETE FROM attachments WHERE id = ?').run(row.id)
+      const deleted = connection.prepare('DELETE FROM attachments WHERE id = ? AND comment_id = ? AND file_path = ?')
+        .run(row.id, row.comment_id, row.file_path)
+      if (deleted.changes !== 1) throw new AppError('attachment.notFound', 'Anexo não encontrado')
+      retainAttachment(connection, row.id, row.file_path, nowIso())
     }
   }
 }

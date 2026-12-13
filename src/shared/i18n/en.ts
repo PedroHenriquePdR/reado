@@ -955,6 +955,7 @@ export const en: Catalog = {
     comments: 'Comments',
     activity: 'Activity',
     empty: 'Keep the discussions about a project in its comments.',
+    unavailable: 'This project is unavailable. You can send the draft when the project returns.',
     input: 'Project comment',
     open: 'Comments'
   },
@@ -1448,6 +1449,7 @@ export const en: Catalog = {
       tasks: { one: '{count} task', other: '{count} tasks' },
       labels: { one: '{count} label', other: '{count} labels' },
       completions: { one: '{count} completed task in the history', other: '{count} completed tasks in the history' },
+      projectComments: { one: '{count} project comment', other: '{count} project comments' },
       alreadyImported: { one: '{count} item already imported before', other: '{count} items already imported before' }
     },
     skipped: {
@@ -1474,8 +1476,12 @@ export const en: Catalog = {
       projectTooDeep: '“{project}”: subproject deeper than 3 levels, placed at the 3rd level',
       viewStyleChanged: '“{project}”: the “{style}” layout does not exist in ReaDo; the project came in as a list',
       projectNotes: {
-        one: '{count} project comment not imported: ReaDo has no project comments',
-        other: '{count} project comments not imported: ReaDo has no project comments'
+        one: '{count} project comment without a destination or valid text was skipped',
+        other: '{count} project comments without a destination or valid text were skipped'
+      },
+      projectAttachments: {
+        one: '{count} project comment attachment was not downloaded',
+        other: '{count} project comment attachments were not downloaded'
       },
       locationReminders: {
         one: '{count} location reminder not imported',
@@ -1612,7 +1618,7 @@ export const en: Catalog = {
       empty: 'The file is empty',
       noContentColumn: 'The CSV has no CONTENT column',
       invalidJson: 'The file is not valid JSON',
-      noTasks: 'The JSON has no tasks (items or tasks)',
+      noTasks: 'The JSON contains no tasks or valid project comments',
       invalidZip: 'The file is not a .zip ReaDo can read',
       zipTooLarge: 'The .zip is too large to import',
       zipWithoutCsv: 'The .zip has no Todoist CSV file'

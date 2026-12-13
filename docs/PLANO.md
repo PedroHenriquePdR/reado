@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.27.0**, de 13/12/2026. A branch
-`release/v0.28.0` prepara a próxima versão. Em 12/12/2026 o
+A última versão publicada é a **v0.28.0**, de 13/12/2026. A branch
+`release/v0.29.0` prepara a próxima versão. Em 12/12/2026 o
 mantenedor autorizou a fase de paridade até a v0.32.0.
 
 - [Plano da fase de paridade e Todolist](PLANO-PARIDADE.md)
@@ -115,6 +115,8 @@ Migrações reservadas:
 | 21 | 0.15.0 | `comments` reconstruída: `task_id` opcional e `project_id` novo (E71) |
 | 22 | 0.17.0 | `filters.description` (TEXT, vazio por padrão) (E77) |
 | 23 | 0.27.0 | `tasks.due_local_time` (TEXT opcional, hora civil com milissegundos) (E112) |
+| 24 | 0.29.0 | `tasks.subtasks_collapsed`, layouts anteriores e vínculos históricos em `external_refs` (E116) |
+| 25 | 0.29.0 | `attachment_retention` guarda localmente os caminhos e a data da remoção (E117) |
 
 Settings novos sem migração (checklist de setting): `smartDateRecognition` (E20h), `autoReminderMinutes` (E21b), `resetRecurringSubtasks` (E40g), `viewOptions.viewMode`/`filterBy`/`showCompleted` (E44, E45), `dailyGoal`, `weeklyGoal`, `daysOff`, `vacationMode`, `vacationPeriods`, `karmaEnabled`, `celebrations` (E26), `quickAddShortcut`, `showAppShortcut`, intervalo e retenção do backup (E27), `dateFormat`, `nextWeekDay`, `weekendStartDay`, `startPage`, `navigation`, `completedSound` (E50), zoom, janela no topo e iniciar minimizado (E51, locais), `quickAddBar` (E101, portável).
 
@@ -1158,4 +1160,16 @@ Prova específica do hotfix v0.3.1:
 - [x] E113b, commit `test: fixa o idioma inicial na prova de troca pelo menu (E113b)`. Nos dois trabalhos Linux do PR #30, a inicialização leu inglês do sistema e esperava português. Os dois trabalhos Windows passaram. Parada e retomada autorizada em 13/12.
   - **Prova.** O pacote reproduziu a falha com o sistema em inglês e passou em português. Depois de preparar o perfil com a preferência em português, foram 3 de 3 em cada idioma. A revisão confirmou a troca pelo controle real, o idioma do documento e o menu fechado ao sair.
   - **Bateria.** 4.510 testes de unidade e banco, 219 de 219 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. A tela virtual usou o ambiente em inglês. Com 10 mil tarefas, inicialização em 923 ms e busca em 17 ms. Quadro com 2 mil cartões em 41 ms.
-- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — R28.
+- [x] R28, publicação da v0.28.0 em 13/12/2026. PR #30 com quatro verificações verdes. Merge `65475f7`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512. A aprovação veio após o E113b, que corrigiu o teste de troca de idioma com o sistema em inglês.
+- [x] E116, commit `feat: importa notas e layouts e leva subtarefas recolhidas no backup (E116)`. O esquema 24 guarda o recolhimento em cada tarefa e conserva vínculos de origem ao reimportar. As notas de projeto entram com a data e o destino do JSON. Calendário e Tabela acompanham JSON, CSV, ZIP e modelos. Dados de demonstração em todas as provas.
+  - **Antes.** 65 falhas de importação e layout nos cinco fusos e 35 de estado, concorrência e esquema. Nos quatro primeiros E2E o aplicativo abria Lista, perdia o recolhimento na restauração e deixava a segunda janela desatualizada.
+  - **Revisão.** Reproduzidas 55 falhas nos cinco fusos, inclusive troca de árvore por leitura tardia, perda de layout antigo, nota na atividade da Entrada e nota sem ID duplicada em outro fuso. No pacote, “Redefinir tudo” deixava “Mostrar: 1”, notas novas não chegavam à outra janela e o envio ficava ativo após desfazer a criação do projeto. As correções mantêm o rascunho no destino inicial e permitem enviá-lo quando o projeto volta. A revisão reconferiu as contraprovas.
+  - **Redes e verificação.** A migração do perfil anterior e a impressão digital do backup variando só o recolhimento nasceram verdes. Passaram 480 testes focados e 14 E2E. A primeira bateria expôs uma asserção antiga do E112 que esperava o esquema 23 após todas as migrações. Agora ela confere o 23 no passo correspondente e os horários no esquema final. Os 80 testes de fuso passaram isolados.
+  - **Bateria.** 4.650 testes de unidade e banco, 227 de 227 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 961 ms e busca em 32 ms. Quadro com 2 mil cartões em 41 ms.
+- [x] E117, commit `fix: protege os anexos e recolhe arquivos removidos após a retenção (E117)`. O esquema 25 agenda a limpeza na edição. Aguarda 30 dias, a poda do histórico e o fim das outras referências. A fila fica na máquina, fora do backup e do resumo de mesclagem. A migração recupera as remoções ainda registradas e deixa em paz arquivos sem vínculo conhecido.
+  - **Antes.** O pacote mantinha os dois arquivos depois de vencer o prazo e podar a edição. A exclusão completa, por sua vez, perdia os bytes após 31 dias com a ação de desfazer ainda válida. Uma restauração abortada podia apagar o arquivo anterior de mesmo ID. Um caminho externo legado permitia leitura pela prévia. A primeira migração que exercitou o histórico de um banco antigo expôs uma escrita enquanto o iterador ainda estava aberto.
+  - **Revisão.** Reproduzidas e corrigidas as falhas com nomes alternativos, transação externa, arquivo ocupado após reversão, nome só na linha antiga, chave especial, conteúdo inválido e prazo ao refazer a exclusão. A revisão independente reconferiu as correções. A cópia nova usa um caminho exclusivo. A limpeza só tenta apagar arquivos conhecidos da pasta privada, após o commit. Uma falha de acesso deixa a pendência.
+  - **Redes e verificação.** Desfazer e descartar o refazer já conservava os bytes. A poda real de 500 ações e a separação entre pastas de caixa distinta ficaram cobertas com arquivos de demonstração. Passaram os 285 casos focados e os 16 E2E de anexos e backup. O reinício conserva o arquivo enquanto há histórico e passa de dois arquivos para um quando a pendência vence.
+  - **Bateria.** 4.775 testes de unidade e banco, 229 de 229 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 931 ms e busca em 24 ms. Quadro com 2 mil cartões em 46 ms.
+- [x] Preparo da v0.29.0, commit `chore: preparo da release v0.29.0`. Versão, notas, links e capturas com dados de demonstração na tela virtual. M7 continua pendente. Bateria completa com 4.775 testes de unidade e banco, 229 de 229 E2E e 2 de 2 de desempenho. Um encerramento local por sinal 15 durante o Vitest, sem falha de teste indicada, levou à repetição integral da bateria antes do commit. Com 10 mil tarefas, inicialização em 956 ms e busca em 27 ms. Quadro com 2 mil cartões em 41 ms.
+- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — R29.

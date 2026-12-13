@@ -1,8 +1,10 @@
 import { mainT } from '../i18n'
 import { app, dialog } from 'electron'
 import {
-  existsSync,
+  closeSync,
+  lstatSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
   renameSync,
@@ -11,8 +13,10 @@ import {
   writeFileSync
 } from 'node:fs'
 import { join } from 'node:path'
+import { AppError } from '@shared/errors'
 import type { BackupMergeSummary } from '@shared/types'
 import { attachmentsDirectory } from './attachments'
+import { readableAttachment } from './attachment-retention'
 import {
   buildBackup,
   mergeBackup as mergeBackupPayload,
@@ -36,11 +40,29 @@ function backupFileName(): string {
   return `ReaDo-backup-${new Date().toISOString().slice(0, 10)}.json`
 }
 
+function writeAttachment(path: string, data: Buffer): void {
+  const descriptor = openSync(path, 'wx')
+  try {
+    try {
+      writeFileSync(descriptor, data)
+    } finally {
+      closeSync(descriptor)
+    }
+  } catch (error) {
+    // Only an exclusively created file can reach this branch.
+    try { unlinkSync(path) } catch { /* Leave the original error intact. */ }
+    throw error
+  }
+}
+
 function fileStore(): FileStore {
   return {
     attachmentsDirectory: attachmentsDirectory(),
-    writeFile: (path, data) => writeFileSync(path, data),
-    removeFile: (path) => unlinkSync(path)
+    writeFile: writeAttachment,
+    removeFile: (path) => {
+      if (!lstatSync(path).isFile()) throw new AppError('attachment.missing', 'Anexo indisponível')
+      unlinkSync(path)
+    }
   }
 }
 
@@ -55,8 +77,8 @@ function writeFileAtomically(path: string, content: string): void {
 export function buildCurrentBackup(): BackupFile {
   return buildBackup(getSqlite(), {
     appVersion: app.getVersion(),
-    readAttachment: (storedPath) =>
-      storedPath && existsSync(storedPath) ? readFileSync(storedPath) : null
+    readAttachment: (path, id) =>
+      readableAttachment(join(app.getPath('userData'), 'attachments'), path, id) ? readFileSync(path) : null
   })
 }
 

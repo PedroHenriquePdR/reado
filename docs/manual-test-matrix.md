@@ -23,6 +23,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.29.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir a migração dos esquemas 24 e 25, a reimportação das notas de projeto e os anexos ao desfazer. | — |
 | v0.28.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir os atalhos dos cartões e da Tabela, a ordem das seções e dos dias, a seleção entre páginas e o prazo em lote. | — |
 | v0.27.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Mudar o fuso com a janela aberta e verificar os itens 12.1 e 12.2, incluindo avisos, repetição e restauração. | — |
 | v0.26.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir clique e arrasto na semana, rolagem, duração, faixa de dia todo, Sem data e a quinta linha do mês. | — |
@@ -146,6 +147,9 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | 9.2 | Exportar para uma pasta sincronizada pelo OneDrive e importar de volta | Mesmos dados | | |
 | 9.3 | Anexar `relatório final.pdf` num comentário e abrir pelo app | Arquivo abre no programa padrão | | |
 | 9.4 | Pasta do backup automático com acento | Backup criado ao iniciar | | |
+| 9.5 | Atualizar um perfil de demonstração da v0.28.0 com subtarefas recolhidas. Abrir a janela, exportar, expandir e restaurar o backup | As subtarefas voltam recolhidas e a tarefa principal abre nas duas janelas | | |
+| 9.6 | Em perfil de demonstração, importar um JSON com projeto em Tabela e nota de projeto. Editar o comentário e reimportar | O projeto abre em Tabela. Há uma só cópia do comentário, com a edição local | | |
+| 9.7 | Remover um de dois anexos de um comentário de teste. Fechar o app, abrir, desfazer, refazer e desfazer de novo | Os dois arquivos abrem com o conteúdo original. A ação altera apenas o anexo escolhido | | |
 
 ### 10. Telas de alta densidade e vários monitores
 

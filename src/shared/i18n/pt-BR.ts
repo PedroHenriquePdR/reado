@@ -957,6 +957,7 @@ export const ptBR = {
     comments: 'Comentários',
     activity: 'Atividade',
     empty: 'Centralize as discussões sobre um projeto nos comentários.',
+    unavailable: 'O projeto não está disponível. Você poderá enviar o rascunho quando o projeto voltar.',
     input: 'Comentário do projeto',
     open: 'Comentários'
   },
@@ -1451,6 +1452,7 @@ export const ptBR = {
       tasks: { one: '{count} tarefa', other: '{count} tarefas' },
       labels: { one: '{count} etiqueta', other: '{count} etiquetas' },
       completions: { one: '{count} tarefa concluída no histórico', other: '{count} tarefas concluídas no histórico' },
+      projectComments: { one: '{count} comentário de projeto', other: '{count} comentários de projeto' },
       alreadyImported: { one: '{count} item já importado antes', other: '{count} itens já importados antes' }
     },
     skipped: {
@@ -1480,8 +1482,12 @@ export const ptBR = {
       projectTooDeep: '“{project}”: subprojeto além de 3 níveis, colocado no 3º nível',
       viewStyleChanged: '“{project}”: o layout “{style}” não existe no ReaDo; o projeto entrou como lista',
       projectNotes: {
-        one: '{count} comentário de projeto não importado: o ReaDo não tem comentários de projeto',
-        other: '{count} comentários de projeto não importados: o ReaDo não tem comentários de projeto'
+        one: '{count} comentário de projeto sem destino ou sem texto válido ficou de fora',
+        other: '{count} comentários de projeto sem destino ou sem texto válido ficaram de fora'
+      },
+      projectAttachments: {
+        one: '{count} anexo de comentário de projeto não foi baixado',
+        other: '{count} anexos de comentários de projeto não foram baixados'
       },
       locationReminders: {
         one: '{count} lembrete por local não importado',
@@ -1623,7 +1629,7 @@ export const ptBR = {
       empty: 'O arquivo está vazio',
       noContentColumn: 'O CSV não tem a coluna CONTENT',
       invalidJson: 'O arquivo não é um JSON válido',
-      noTasks: 'O JSON não tem tarefas (items ou tasks)',
+      noTasks: 'O JSON não tem tarefas nem comentários de projeto válidos',
       invalidZip: 'O arquivo não é um .zip que o ReaDo consiga ler',
       zipTooLarge: 'O .zip é grande demais para importar',
       zipWithoutCsv: 'O .zip não tem nenhum arquivo CSV do Todoist'

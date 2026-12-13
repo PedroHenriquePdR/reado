@@ -247,6 +247,10 @@ export interface RowActionRequest {
 
 let rowActionNonce = 0
 
+// Discard replies that predate another snapshot or an optimistic toggle.
+let collapseRequest = 0
+let requestNumber = 0
+let acceptedSnapshot = 0
 const COLLAPSED_KEY = 'reado.collapsedTasks'
 const SIDEBAR_KEY = 'reado.sidebarOpen'
 
@@ -286,28 +290,15 @@ function readSidebarOpen(): boolean {
   }
 }
 
-function readCollapsed(): string[] {
+function legacyCollapsed(): string[] {
   try {
     const value = JSON.parse(globalThis.localStorage?.getItem(COLLAPSED_KEY) ?? '[]') as unknown
-    return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+    if (!Array.isArray(value)) return []
+    return value.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 100)
+      .slice(0, 100_000)
   } catch {
     return []
   }
-}
-
-function writeCollapsed(ids: string[]): void {
-  try {
-    globalThis.localStorage?.setItem(COLLAPSED_KEY, JSON.stringify(ids))
-  } catch {
-    // Not critical: the tree just opens expanded next time.
-  }
-}
-
-/** Drops ids of tasks that no longer exist (and saves when that changed). */
-function keepCollapsed(ids: string[], tasks: Task[]): string[] {
-  const kept = pruneCollapsed(ids, tasks)
-  if (kept.length !== ids.length) writeCollapsed(kept)
-  return kept.length === ids.length ? ids : kept
 }
 
 /** The history part of a status or result (the store keeps only that). */
@@ -420,6 +411,52 @@ function leaveView(view: ActiveView): Partial<AppState> {
   }
 }
 
+/** The first successful load applies startup preferences, even if another
+ * window asked us to refresh before initialize() finished. A failed call
+ * never disqualifies another successful snapshot. */
+async function loadSnapshot(): Promise<void> {
+  const request = ++requestNumber
+  const before = useAppStore.getState()
+  try {
+    if (!window.rea) throw new Error('A API do aplicativo não está disponível')
+    const migrate = !before.loaded || before.error !== null
+    const snapshot: AppSnapshot = await unwrap(window.rea.bootstrap(migrate ? legacyCollapsed() : undefined))
+    if (request < acceptedSnapshot) return
+    acceptedSnapshot = request
+    const current = useAppStore.getState()
+    const first = !current.loaded || current.error !== null
+    const applyTree = request > collapseRequest
+    if (applyTree) collapseRequest = request
+    useAppStore.setState({
+      loaded: true,
+      error: null,
+      projects: sortProjects(snapshot.projects),
+      sections: sortSections(snapshot.sections),
+      tasks: sortTasks(snapshot.tasks),
+      labels: sortLabels(snapshot.labels),
+      filters: sortFilters(snapshot.filters),
+      templates: snapshot.templates,
+      settings: snapshot.settings,
+      locale: snapshot.locale,
+      recurringCompletedToday: snapshot.recurringCompletedToday,
+      collapsedTaskIds: pruneCollapsed(applyTree ? snapshot.collapsedTaskIds : current.collapsedTaskIds, snapshot.tasks),
+      ...(first ? { activeView: startPageView(snapshot.settings.startPage, snapshot.projects, snapshot.labels, snapshot.filters) } : {})
+    })
+    void current.refreshHistoryStatus()
+    if (first) {
+      const changed = takeFilterSyntaxNotice(snapshot.filters, globalThis.localStorage)
+      if (changed.length) {
+        current.notify(currentT()('filters.syntaxNotice', { count: changed.length, names: changed.join(', ') }), 'success')
+      }
+    }
+  } catch (error) {
+    if (request < acceptedSnapshot) return
+    const current = useAppStore.getState()
+    if (!current.loaded || current.error !== null) useAppStore.setState({ loaded: true, error: messageOf(error) })
+    else current.notify(messageOf(error))
+  }
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   loaded: false,
   error: null,
@@ -459,17 +496,25 @@ export const useAppStore = create<AppState>((set, get) => ({
   setProjectMenuPoint: (point) => set({ projectMenuPoint: point }),
   goPicker: null,
   setGoPicker: (picker) => set({ goPicker: picker }),
-  setCollapsedMany: (ids, collapsed) => {
+  setCollapsedMany: async (ids, collapsed) => {
+    if (!ids.length) return
     const current = new Set(get().collapsedTaskIds)
     for (const id of ids) {
       if (collapsed) current.add(id)
       else current.delete(id)
     }
-    const next = [...current]
-    writeCollapsed(next)
-    set({ collapsedTaskIds: next })
+    const request = ++requestNumber
+    collapseRequest = request
+    set({ collapsedTaskIds: [...current] })
+    try {
+      const saved = await unwrap(window.rea.tasks.collapse({ ids, collapsed }))
+      if (request === collapseRequest) set({ collapsedTaskIds: pruneCollapsed(saved, get().tasks) })
+    } catch (error) {
+      get().notify(messageOf(error))
+      await get().refresh()
+    }
   },
-  collapsedTaskIds: readCollapsed(),
+  collapsedTaskIds: [],
   productivity: null,
   history: { canUndo: false, canRedo: false, undoSeq: null },
   archiveSnapshot: { tasks: [], projects: [], sections: [] },
@@ -487,37 +532,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   completedOpen: false,
   toasts: [],
 
-  initialize: async () => {
-    try {
-      if (!window.rea) throw new Error('A API do aplicativo não está disponível')
-      const snapshot: AppSnapshot = await unwrap(window.rea.bootstrap())
-      set({
-        loaded: true,
-        error: null,
-        projects: sortProjects(snapshot.projects),
-        sections: sortSections(snapshot.sections),
-        tasks: sortTasks(snapshot.tasks),
-        labels: sortLabels(snapshot.labels),
-        filters: sortFilters(snapshot.filters),
-        templates: snapshot.templates,
-        settings: snapshot.settings,
-        locale: snapshot.locale,
-        recurringCompletedToday: snapshot.recurringCompletedToday,
-        collapsedTaskIds: keepCollapsed(get().collapsedTaskIds, snapshot.tasks),
-        // The "Página inicial" preference (plan E50c; Today by default).
-        activeView: startPageView(snapshot.settings.startPage, snapshot.projects, snapshot.labels, snapshot.filters)
-      })
-      void get().refreshHistoryStatus()
-      // Once per installation: saved filters whose query reads differently
-      // since the syntax of the original app (plan E22, decision 6).
-      const changed = takeFilterSyntaxNotice(snapshot.filters, globalThis.localStorage)
-      if (changed.length > 0) {
-        get().notify(currentT()('filters.syntaxNotice', { count: changed.length, names: changed.join(', ') }), 'success')
-      }
-    } catch (error) {
-      set({ loaded: true, error: messageOf(error) })
-    }
-  },
+  initialize: loadSnapshot,
 
   resetPriorities: async (ids) => {
     try {
@@ -538,10 +553,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   toggleCollapsed: (id) => {
-    const current = get().collapsedTaskIds
-    const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
-    writeCollapsed(next)
-    set({ collapsedTaskIds: next })
+    get().setCollapsedMany([id], !get().collapsedTaskIds.includes(id))
   },
 
   moveTasks: async (input) => {
@@ -767,29 +779,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  refresh: async () => {
-    try {
-      if (!window.rea) return
-      const snapshot: AppSnapshot = await unwrap(window.rea.bootstrap())
-      set({
-        loaded: true,
-        error: null,
-        projects: sortProjects(snapshot.projects),
-        sections: sortSections(snapshot.sections),
-        tasks: sortTasks(snapshot.tasks),
-        labels: sortLabels(snapshot.labels),
-        filters: sortFilters(snapshot.filters),
-        templates: snapshot.templates,
-        settings: snapshot.settings,
-        locale: snapshot.locale,
-        recurringCompletedToday: snapshot.recurringCompletedToday,
-        collapsedTaskIds: keepCollapsed(get().collapsedTaskIds, snapshot.tasks)
-      })
-      void get().refreshHistoryStatus()
-    } catch (error) {
-      get().notify(messageOf(error))
-    }
-  },
+  refresh: loadSnapshot,
 
   setActiveView: (view, after) => {
     // As the original (plan E69): Productivity opens over the current view.
@@ -1422,19 +1412,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       const project = await unwrap(window.rea.templates.createProject(input))
       // The template creates sections, tasks and labels in one main-process
       // transaction; refresh the snapshot so the renderer sees them.
-      const snapshot = await unwrap(window.rea.bootstrap())
-      set({
-        projects: sortProjects(snapshot.projects),
-        sections: sortSections(snapshot.sections),
-        tasks: sortTasks(snapshot.tasks),
-        labels: sortLabels(snapshot.labels),
-        filters: sortFilters(snapshot.filters),
-        templates: snapshot.templates,
-        settings: snapshot.settings,
-        locale: snapshot.locale,
-        recurringCompletedToday: snapshot.recurringCompletedToday,
-        activeView: { type: 'project', id: project.id }
-      })
+      await get().refresh()
+      if (get().projects.some((item) => item.id === project.id)) {
+        set({ activeView: { type: 'project', id: project.id } })
+      }
       return project
     } catch (error) {
       get().notify(messageOf(error))

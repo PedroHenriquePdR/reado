@@ -7,6 +7,8 @@ import {
   backfillCompletionsFromJournal,
   backfillCompletionsFromTasks
 } from './completions-backfill'
+import { backfillRetainedAttachments } from './attachment-retention'
+import { backfillProjectLayouts } from './project-layouts'
 import { storedClock, type FloatingDue } from '@shared/floating-time'
 import { normalizeText } from '@shared/text'
 import * as schema from './schema'
@@ -384,6 +386,39 @@ const migrations: Array<(connection: Database.Database) => void> = [
     ).all() as Array<FloatingDue & { id: string; dueTimezone: string | null }>
     const set = connection.prepare('UPDATE tasks SET due_local_time = ? WHERE id = ?')
     for (const row of rows) set.run(storedClock(row), row.id)
+  },
+  (connection) => {
+    // v24 (0.29.0): carry the collapsed tree with each task. The first
+    // renderer transfers the old localStorage value, if present.
+    connection.exec('ALTER TABLE tasks ADD COLUMN subtasks_collapsed INTEGER NOT NULL DEFAULT 0')
+    backfillProjectLayouts(connection)
+    // Reimporting a deleted record must not forget the
+    // previous mapping. Undo may make that earlier row live again.
+    connection.exec(`
+      CREATE TABLE external_refs_v24 (
+        source TEXT NOT NULL,
+        entity TEXT NOT NULL,
+        external_id TEXT NOT NULL,
+        local_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (source, entity, external_id, local_id)
+      );
+      INSERT INTO external_refs_v24 (source, entity, external_id, local_id, created_at)
+        SELECT source, entity, external_id, local_id, created_at FROM external_refs;
+      DROP TABLE external_refs;
+      ALTER TABLE external_refs_v24 RENAME TO external_refs;
+    `)
+  },
+  (connection) => {
+    // v25 (0.29.0): local paths retained for undo (E117).
+    connection.exec(`
+      CREATE TABLE attachment_retention (
+        file_path TEXT PRIMARY KEY NOT NULL,
+        attachment_id TEXT NOT NULL,
+        removed_at TEXT NOT NULL
+      );
+    `)
+    backfillRetainedAttachments(connection)
   }
 ]
 

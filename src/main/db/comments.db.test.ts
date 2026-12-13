@@ -1,8 +1,10 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { linkSync, symlinkSync, mkdirSync, readFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Database from 'better-sqlite3'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+import { atomic, HISTORY_KEEP_UNDO, pruneHistory } from './helpers'
 import { redo, undo } from '../history'
 import { useTestDatabase } from '../testing/database'
 import { purgeDeletedCommentAttachments } from './attachments'
@@ -18,7 +20,7 @@ afterAll(() => rmSync(folder, { recursive: true, force: true }))
 /** A comment with an attachment whose file really exists on disk. */
 function commentWithFile(taskId: string): { commentId: string; filePath: string } {
   const comment = createComment({ taskId, content: 'Com anexo' })
-  const filePath = join(folder, `${comment.id}.txt`)
+  const filePath = join(folder, `${randomUUID()}-nota.txt`)
   writeFileSync(filePath, 'anexo')
   getSqlite()
     .prepare(
@@ -65,9 +67,13 @@ describe('excluir comentário com Desfazer (E19f, E24c)', () => {
     deleteComment(commentId)
 
     const day = 86_400_000
-    expect(purgeDeletedCommentAttachments(new Date(Date.now() + 29 * day))).toBe(0)
+    expect(purgeDeletedCommentAttachments(new Date(Date.now() + 29 * day), folder)).toBe(0)
     expect(existsSync(filePath)).toBe(true)
-    expect(purgeDeletedCommentAttachments(new Date(Date.now() + 31 * day))).toBe(1)
+    expect(purgeDeletedCommentAttachments(new Date(Date.now() + 31 * day), folder)).toBe(0)
+    expect(existsSync(filePath)).toBe(true)
+    getSqlite().exec("UPDATE change_log SET action = 'history.invalid' WHERE undoable = 1")
+    pruneHistory()
+    expect(purgeDeletedCommentAttachments(new Date(Date.now() + 31 * day), folder)).toBe(1)
     expect(existsSync(filePath)).toBe(false)
     expect(getSqlite().prepare('SELECT COUNT(*) AS n FROM attachments WHERE comment_id = ?').get(commentId)).toEqual({ n: 0 })
   })
@@ -165,5 +171,217 @@ describe('comentários de projeto (E71)', () => {
     deleteProject(project.id)
     undo()
     expect(listProjectComments(project.id).map((comment) => comment.content)).toEqual(['do projeto'])
+  })
+})
+
+/** E117 only exercises the disposable attachment directory of this test. */
+describe('retenção dos anexos removidos (E117)', () => {
+  const later = (days: number) => new Date(Date.now() + days * 86_400_000)
+  const expireHistory = () => {
+    getSqlite().exec("UPDATE change_log SET action = 'history.invalid' WHERE undoable = 1")
+    pruneHistory()
+  }
+  function detach(commentId: string) {
+    return updateComment({ id: commentId, content: 'Sem anexo', removeAttachmentIds: ['a-' + commentId] })
+  }
+
+  it('aguarda o prazo e o fim do histórico, mesmo em lote, após desfazer e refazer', () => {
+    const task = createTask({ content: 'Origem' })
+    const { filePath, commentId } = commentWithFile(task.id)
+    atomic(() => {
+      detach(commentId)
+      createTask({ content: 'Outra operação' })
+    })
+    expect(listComments(task.id)[0].attachments).toEqual([])
+    expect(purgeDeletedCommentAttachments(later(40), folder)).toBe(0)
+    expect(undo().performed).toBe(true)
+    expect(listComments(task.id)[0].attachments).toHaveLength(1)
+    expect(readFileSync(filePath, 'utf8')).toBe('anexo')
+    expect(purgeDeletedCommentAttachments(later(40), folder)).toBe(0)
+    expect(redo().performed).toBe(true)
+    expect(listComments(task.id)[0].attachments).toEqual([])
+    expect(purgeDeletedCommentAttachments(later(40), folder)).toBe(0)
+    expect(existsSync(filePath)).toBe(true)
+    expireHistory()
+    expect(purgeDeletedCommentAttachments(later(29), folder)).toBe(0)
+    expect(purgeDeletedCommentAttachments(later(31), folder)).toBe(1)
+    expect(existsSync(filePath)).toBe(false)
+    expect(purgeDeletedCommentAttachments(later(35), folder)).toBe(0)
+  })
+
+  it('desfazer e descartar refazer conserva os bytes do anexo que voltou', () => {
+    const task = createTask({ content: 'Desfazer' })
+    const { filePath, commentId } = commentWithFile(task.id)
+    detach(commentId)
+    undo()
+    createTask({ content: 'Remove refazer' })
+    pruneHistory()
+    expect(redo().performed).toBe(false)
+    purgeDeletedCommentAttachments(later(60), folder)
+    expect(readFileSync(filePath, 'utf8')).toBe('anexo')
+    expect(listComments(task.id)[0].attachments).toHaveLength(1)
+  })
+
+  it('não apaga por uma edição nem por um comentário excluído enquanto outro usa o arquivo', () => {
+    const task = createTask({ content: 'Compartilhado' })
+    const { filePath, commentId } = commentWithFile(task.id)
+    const db = getSqlite()
+    const shared = createComment({ taskId: task.id, content: 'Segundo' })
+    const live = createComment({ taskId: task.id, content: 'Terceiro' })
+    const add = db.prepare(`INSERT INTO attachments (id, comment_id, file_name, file_path, mime_type, size, created_at)
+      SELECT ?, ?, file_name, file_path, mime_type, size, created_at FROM attachments WHERE comment_id = ?`)
+    add.run('a-' + shared.id, shared.id, commentId)
+    add.run('a-' + live.id, live.id, commentId)
+    detach(commentId)
+    deleteComment(shared.id)
+    expireHistory()
+    expect(purgeDeletedCommentAttachments(later(31), folder)).toBe(0)
+    expect(readFileSync(filePath, 'utf8')).toBe('anexo')
+    detach(live.id)
+    expireHistory()
+    expect(purgeDeletedCommentAttachments(later(31), folder)).toBe(1)
+    expect(existsSync(filePath)).toBe(false)
+  })
+
+  it('falha de acesso é repetível e arquivo já ausente encerra a pendência', () => {
+    const task = createTask({ content: 'Falha' })
+    const { filePath, commentId } = commentWithFile(task.id)
+    detach(commentId)
+    expireHistory()
+    const denied = vi.fn(() => { throw Object.assign(new Error('Indisponível'), { code: 'EACCES' }) })
+    expect(purgeDeletedCommentAttachments(later(31), folder, denied)).toBe(0)
+    expect(denied).toHaveBeenCalledWith(filePath)
+    expect(existsSync(filePath)).toBe(true)
+    expect(purgeDeletedCommentAttachments(later(31), folder)).toBe(1)
+    expect(existsSync(filePath)).toBe(false)
+    const other = commentWithFile(task.id)
+    detach(other.commentId)
+    expireHistory()
+    const missing = vi.fn(() => { throw Object.assign(new Error('Ausente'), { code: 'ENOENT' }) })
+    expect(purgeDeletedCommentAttachments(later(31), folder, missing)).toBe(0)
+    expect(missing).toHaveBeenCalledOnce()
+    expect(getSqlite().prepare('SELECT COUNT(*) FROM attachment_retention').pluck().get()).toBe(0)
+  })
+
+  it('a edição revertida não agenda limpeza e nunca há remoção numa transação aberta', () => {
+    const task = createTask({ content: 'Falha transacional' })
+    const { filePath, commentId } = commentWithFile(task.id)
+    expect(() => atomic(() => {
+      detach(commentId)
+      throw new Error('Simulada')
+    })).toThrow('Simulada')
+    expect(listComments(task.id)[0].attachments).toHaveLength(1)
+    expect(getSqlite().prepare('SELECT COUNT(*) FROM attachment_retention').pluck().get()).toBe(0)
+    detach(commentId)
+    expireHistory()
+    atomic(() => expect(purgeDeletedCommentAttachments(later(32), folder)).toBe(0))
+    expect(readFileSync(filePath, 'utf8')).toBe('anexo')
+    expect(purgeDeletedCommentAttachments(later(32), folder)).toBe(1)
+  })
+
+  it('a v25 só recupera arquivos com remoção conhecida no histórico anterior', () => {
+    const task = createTask({ content: 'Antiga' })
+    const detached = commentWithFile(task.id)
+    const present = commentWithFile(task.id)
+    atomic(() => {
+      detach(detached.commentId)
+      createTask({ content: 'Outra alteração' })
+    })
+    detach(present.commentId)
+    expect(undo().performed).toBe(true)
+    const db = getSqlite()
+    const legacy = new Database(':memory:')
+    try {
+      applyMigrations(legacy, ':memory:', 24)
+      for (const table of ['tasks', 'comments', 'attachments', 'change_log']) {
+        const rows = db.prepare('SELECT * FROM ' + table).all() as Record<string, string>[]
+        const columns = Object.keys(rows[0])
+        const insert = legacy.prepare('INSERT INTO ' + table + ' (' + columns.join(',') +
+          ') VALUES (' + columns.map(() => '?').join(',') + ')')
+        for (const row of rows) insert.run(...columns.map((key) => row[key]))
+      }
+      legacy.exec("UPDATE change_log SET created_at='2000-01-01T00:00:00.000Z'")
+      const start = new Date().toISOString()
+      applyMigrations(legacy, ':memory:')
+      const rows = legacy.prepare('SELECT * FROM attachment_retention').all() as { removed_at: string }[]
+      expect(rows).toEqual([{
+        attachment_id: 'a-' + detached.commentId,
+        file_path: detached.filePath,
+        removed_at: expect.any(String)
+      }])
+      expect(rows[0].removed_at >= start).toBe(true)
+      expect(readFileSync(present.filePath, 'utf8')).toBe('anexo')
+    } finally {
+      legacy.close()
+    }
+  })
+
+  it('a poda real de 500 ações não recolhe o arquivo dentro da transação', () => {
+    const task = createTask({ content: 'Poda' })
+    const { filePath, commentId } = commentWithFile(task.id)
+    detach(commentId)
+    const other = createComment({ taskId: task.id, content: 'Outro' })
+    const db = getSqlite()
+    db.transaction(() => {
+      for (let step = 0; step < HISTORY_KEEP_UNDO; step++) {
+        updateComment({ id: other.id, content: 'Revisão ' + step })
+      }
+      pruneHistory()
+      expect(db.prepare('SELECT 1 FROM change_log WHERE undoable = 1 AND entity_id = ?').get(commentId)).toBeUndefined()
+      expect(readFileSync(filePath, 'utf8')).toBe('anexo')
+    })()
+    expect(purgeDeletedCommentAttachments(later(15), folder)).toBe(0)
+    expect(purgeDeletedCommentAttachments(later(31), folder)).toBe(1)
+    expect(existsSync(filePath)).toBe(false)
+  })
+
+  it('refazer uma exclusão completa reinicia os trinta dias', () => {
+    const task = createTask({ content: 'Excluir' })
+    const { filePath, commentId } = commentWithFile(task.id)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      deleteComment(commentId)
+      expect(undo().performed).toBe(true)
+      vi.setSystemTime(later(42))
+      expect(redo().performed).toBe(true)
+      expireHistory()
+      expect(purgeDeletedCommentAttachments(later(29), folder)).toBe(0)
+      expect(readFileSync(filePath, 'utf8')).toBe('anexo')
+      expect(purgeDeletedCommentAttachments(later(31), folder)).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('protege a referência ativa que usa outro nome para o arquivo', () => {
+    const task = createTask({ content: 'Compartilhado' })
+    const { filePath, commentId } = commentWithFile(task.id)
+    const db = getSqlite()
+    const other = createComment({ taskId: task.id, content: 'Outro' })
+    const alias = join(folder, randomUUID() + '-alias.txt')
+    if (process.platform === 'win32') linkSync(filePath, alias)
+    else symlinkSync(filePath, alias)
+    db.prepare(`INSERT INTO attachments (id, comment_id, file_name, file_path, mime_type, size, created_at)
+      SELECT ?, ?, file_name, ?, mime_type, size, created_at FROM attachments WHERE comment_id = ?`)
+      .run('a-' + other.id, other.id, alias, commentId)
+    detach(commentId)
+    expireHistory()
+    expect(purgeDeletedCommentAttachments(later(40), folder)).toBe(0)
+    expect(readFileSync(alias, 'utf8')).toBe('anexo')
+    expect(readFileSync(filePath, 'utf8')).toBe('anexo')
+  })
+
+  it('ignora o caminho fora da pasta de anexos e deixa em paz arquivos sem dono conhecido', () => {
+    const task = createTask({ content: 'Outro caminho' })
+    const { filePath, commentId } = commentWithFile(task.id)
+    const directory = join(folder, 'privado')
+    mkdirSync(directory)
+    const extra = join(directory, 'sem-referencia.txt')
+    writeFileSync(extra, 'manter')
+    deleteComment(commentId)
+    expireHistory()
+    expect(purgeDeletedCommentAttachments(later(31), directory)).toBe(0)
+    expect(readFileSync(filePath, 'utf8')).toBe('anexo')
+    expect(readFileSync(extra, 'utf8')).toBe('manter')
   })
 })

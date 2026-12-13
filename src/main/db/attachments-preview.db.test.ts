@@ -1,22 +1,24 @@
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { useTestDatabase } from '../testing/database'
-import { PREVIEW_LIMITS, previewAttachment } from './attachments'
+import { attachmentsDirectory, PREVIEW_LIMITS, previewAttachment } from './attachments'
 import { createComment } from './comments'
 import { getSqlite } from './database'
 import { createTask } from './tasks'
+
+const profile = mkdtempSync(join(tmpdir(), 'reado-preview-'))
+vi.mock('electron', () => ({ app: { getPath: () => profile } }))
 
 useTestDatabase()
 
 function attach(name: string, mimeType: string, bytes: Buffer): string {
   const task = createTask({ content: 'Com anexo' })
   const comment = createComment({ taskId: task.id, content: 'veja' })
-  const dir = mkdtempSync(join(tmpdir(), 'reado-preview-'))
-  const path = join(dir, name)
-  writeFileSync(path, bytes)
   const id = `a-${name}`
+  const path = join(attachmentsDirectory(), `${id}-${name}`)
+  writeFileSync(path, bytes)
   getSqlite()
     .prepare('INSERT INTO attachments (id, comment_id, file_name, file_path, mime_type, size, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .run(id, comment.id, name, path, mimeType, bytes.length, new Date().toISOString())

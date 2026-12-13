@@ -213,7 +213,8 @@ export function MainView(): React.JSX.Element {
   const [addSubprojectOpen, setAddSubprojectOpen] = useState(false)
   const [addSectionOpen, setAddSectionOpen] = useState(false)
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
-  const [commentsOpen, setCommentsOpen] = useState(false)
+  // Pin the destination while drafting. Another window can remove it.
+  const [commentTarget, setCommentTarget] = useState<string | null>()
   // "Adicionar projeto acima/abaixo" (plan E58).
   const [addBeside, setAddBeside] = useState<'above' | 'below' | null>(null)
   const [editFilterOpen, setEditFilterOpen] = useState(false)
@@ -252,6 +253,7 @@ export function MainView(): React.JSX.Element {
     (options: ViewOptions) => {
       if (!optionsKey) return
       // Entries of projects, labels and filters that no longer exist go away.
+      const { projects, labels, filters, settings } = useAppStore.getState()
       const live = new Set([
         'inbox',
         'today',
@@ -261,11 +263,11 @@ export function MainView(): React.JSX.Element {
         ...filters.map((item) => `filter:${item.id}`)
       ])
       const kept = Object.fromEntries(
-        Object.entries(viewOptionsMap).filter(([key]) => live.has(key))
+        Object.entries(settings.viewOptions).filter(([key]) => live.has(key))
       )
       void updateSettings({ viewOptions: withViewOptions(kept, optionsKey, options) })
     },
-    [optionsKey, viewOptionsMap, projects, labels, filters, updateSettings]
+    [optionsKey, updateSettings]
   )
 
   // "Em breve": the week in the strip above the list (plan E59).
@@ -706,7 +708,7 @@ export function MainView(): React.JSX.Element {
     return () => window.removeEventListener('paste', onPaste)
   }, [activeView, pasteFilesAsTasks])
   // Layout per view (plan E45a): the saved one, else a project's view_style, else the list.
-  const layout: ViewLayout = viewOptions.layout ?? (view.project?.viewStyle === 'board' ? 'board' : 'list')
+  const layout: ViewLayout = viewOptions.layout ?? view.project?.viewStyle ?? 'list'
   const isBoard = layout === 'board'
   const isCalendar = layout === 'calendar'
   const isTable = layout === 'table'
@@ -720,13 +722,16 @@ export function MainView(): React.JSX.Element {
     sectionKeyTarget.current = null
     setDraggedSection(null)
   }, [draggedSection, layout, view.project?.id])
-  const changeLayout = (next: ViewLayout): void => {
-    // A project keeps list and board in its own view_style (backups, import).
-    if (view.project && next !== 'calendar' && next !== 'table') {
-      if (view.project.viewStyle !== next) void updateProject({ id: view.project.id, viewStyle: next })
-      changeViewOptions({ ...viewOptions, layout: undefined })
+  const changeLayout = (next: ViewLayout, options = viewOptions): void => {
+    // A project keeps every layout in view_style. Clear any older override.
+    if (view.project) {
+      // The reset toast may call back after a new layout has been saved.
+      const project = useAppStore.getState().projects.find((item) => item.id === view.project?.id)
+      if (!project) return
+      if (project.viewStyle !== next) void updateProject({ id: project.id, viewStyle: next })
+      changeViewOptions({ ...options, layout: undefined })
     } else {
-      changeViewOptions({ ...viewOptions, layout: next })
+      changeViewOptions({ ...options, layout: next === 'list' ? undefined : next })
     }
   }
   // Tasks the calendar shows: the view's own (plan E45c).
@@ -815,7 +820,7 @@ export function MainView(): React.JSX.Element {
       if (listRequest.action === 'calendarPrev') return moveUpcomingWeek(-1)
     }
     if (listRequest.action === 'viewComments') {
-      if (canComment) setCommentsOpen(true)
+      if (canComment) setCommentTarget(view.project?.id ?? null)
     } else if (listRequest.action === 'toggleAll') {
       const parents: string[] = []
       const walk = (nodes: TaskNode[]): void => {
@@ -1021,8 +1026,8 @@ export function MainView(): React.JSX.Element {
 
   return (
     <div className={styles.view}>
-      {commentsOpen ? (
-        <ProjectCommentsDialog projectId={view.project?.id ?? null} onClose={() => setCommentsOpen(false)} />
+      {commentTarget !== undefined ? (
+        <ProjectCommentsDialog projectId={commentTarget} onClose={() => setCommentTarget(undefined)} />
       ) : null}
       <header className={styles.header}>
         {titleScrolled ? (
@@ -1138,7 +1143,7 @@ export function MainView(): React.JSX.Element {
             <button
               type="button"
               className={styles.historyButton}
-              onClick={() => setCommentsOpen(true)}
+              onClick={() => setCommentTarget(view.project?.id ?? null)}
               aria-label={t('projectComments.open')}
               title={t('projectComments.open')}
             >
@@ -1283,7 +1288,7 @@ export function MainView(): React.JSX.Element {
                     label: t('projectComments.comments'),
                     hint: 'C',
                     icon: <MessageSquare size={14} />,
-                    onSelect: () => setCommentsOpen(true)
+                    onSelect: () => setCommentTarget(view.project?.id ?? null)
                   },
                   {
                     // As the original's "Visualizar atividade" (plan E25e).

@@ -5,6 +5,14 @@ import type { Translator } from './i18n'
 import { parseDue } from './parser'
 import { DEFAULT_COLOR, OFFICIAL_COLORS, canonicalColor, isColorName, type OfficialColor } from './palette'
 import type { Priority } from './types'
+import { isViewLayout, type ViewLayout } from './view-options'
+
+function importedLayout(style: string, project: string, warnings: TodoistWarning[]): ViewLayout {
+  const value = style.trim().toLowerCase()
+  if (isViewLayout(value)) return value
+  warnings.push({ code: 'viewStyleChanged', project, style })
+  return 'list'
+}
 
 export interface TodoistImportProject {
   key: string
@@ -14,8 +22,7 @@ export interface TodoistImportProject {
   /** The parent project being imported (plan E35b); null at the top. */
   parentKey?: string | null
   isFavorite?: boolean
-  /** Calendar and table come as a list, with a warning. */
-  viewStyle?: 'list' | 'board'
+  viewStyle?: ViewLayout
   /** The project's description (plan E55). */
   description?: string
 }
@@ -121,11 +128,20 @@ export type TodoistWarning =
   | { code: 'viewStyleChanged'; project: string; style: string }
   | { code: 'projectIcon'; project: string }
   | { code: 'projectNotes'; count: number }
+  | { code: 'projectAttachments'; count: number }
   | { code: 'locationReminders'; count: number }
   | { code: 'reminderNeedsTime'; count: number }
   | { code: 'filterUnsupported'; filter: string; token: string }
 
+export interface TodoistProjectComment {
+  id: string | null
+  projectKey: string
+  content: string
+  postedAt: string | null
+}
+
 export interface TodoistImportData {
+  projectComments?: TodoistProjectComment[]
   source: 'csv' | 'json'
   projects: TodoistImportProject[]
   sections: TodoistImportSection[]
@@ -141,6 +157,7 @@ export interface TodoistImportData {
 }
 
 export interface TodoistImportSummary {
+  projectComments?: number
   projects: number
   sections: number
   tasks: number
@@ -365,7 +382,7 @@ export function parseTodoistCsv(
   const dateIndex = index('DATE')
   // Newer exports carry the deadline as AAAA-MM-DD (plan E42a).
   const deadlineIndex = index('DEADLINE')
-  let viewStyle: 'list' | 'board' = 'list'
+  let viewStyle: ViewLayout = 'list'
   const durationIndex = index('DURATION')
   const durationUnitIndex = index('DURATION_UNIT')
 
@@ -408,8 +425,8 @@ export function parseTodoistCsv(
     }
 
     if (type === 'meta') {
-      // "view_style=board": the template's layout (plan E49).
-      if (/view_style\s*=\s*board/i.test(content)) viewStyle = 'board'
+      const style = /^view_style\s*=\s*(.*)$/i.exec(content)?.[1]?.trim()
+      if (style) viewStyle = importedLayout(style, project.name, warnings)
       continue
     }
 
@@ -502,7 +519,6 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
   const warnings: TodoistWarning[] = []
   const skipped: TodoistSkipped = { ...NOTHING_SKIPPED }
   const rawItems = records(data.items).length > 0 ? records(data.items) : records(data.tasks)
-  if (rawItems.length === 0) throw new AppError('todoist.noTasks', 'O JSON não tem tarefas (items ou tasks)')
 
   // Containers left out, and why: their tasks are left out for the same reason.
   const leftOut = new Map<string, 'deleted' | 'archived'>()
@@ -528,7 +544,6 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
     const key = `json-project-${external}`
     const name = String(item.name ?? `Projeto ${index + 1}`).trim() || `Projeto ${index + 1}`
     const style = typeof item.view_style === 'string' ? item.view_style : 'list'
-    if (style !== 'list' && style !== 'board') warnings.push({ code: 'viewStyleChanged', project: name, style })
     if (typeof item.icon === 'string' && item.icon) warnings.push({ code: 'projectIcon', project: name })
     projects.push({
       key,
@@ -537,7 +552,7 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
       order: Number(item.child_order ?? item.order ?? index + 1) || index + 1,
       parentKey: null,
       isFavorite: isTrue(item.is_favorite),
-      viewStyle: style === 'board' ? 'board' : 'list',
+      viewStyle: importedLayout(style, name, warnings),
       description: typeof item.description === 'string' ? item.description.slice(0, LIMITS.projectDescription) : ''
     })
     projectByExternal.set(external, key)
@@ -635,7 +650,36 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
     else continue
     remindersByItem.set(itemId, list)
   }
-  const projectNotes = records(data.project_notes).filter((note) => !isTrue(note.is_deleted)).length
+  const projectComments: TodoistProjectComment[] = []
+  let missedNotes = 0
+  let attachments = 0
+  for (const note of records(data.project_notes)) {
+    if (isTrue(note.is_deleted)) continue
+    // Never put an orphan on the first project or in the Inbox. Files
+    // linked from the export aren't local attachments and stay offline.
+    const target = String(note.project_id ?? '').trim()
+    const projectKey = target ? projectByExternal.get(target) : null
+    const content = typeof note.content === 'string' ? note.content.trim() : ''
+    if (note.file_attachment || note.attachment) attachments += 1
+    if (!projectKey || !content || content.length > LIMITS.comment) {
+      missedNotes += 1
+      continue
+    }
+    // A timestamp without a suffix denotes UTC here. Parsing it as local
+    // time would give anonymous notes a new identity on another machine.
+    const raw = typeof note.posted_at === 'string' ? note.posted_at.trim() : ''
+    const stamp = /^(\d{4}-\d\d-\d\d)(?:[T ](\d\d:\d\d(?::\d\d(?:\.\d+)?)?)(Z|[+-]\d\d:?\d\d)?)?$/i.exec(raw)
+    const posted = stamp ? Date.parse(stamp[1] + 'T' + (stamp[2] ?? '00:00') + (stamp[3] ?? 'Z')) : NaN
+    projectComments.push({
+      id: typeof note.id === 'string' || typeof note.id === 'number' ? String(note.id).trim() || null : null,
+      projectKey,
+      content,
+      postedAt: Number.isFinite(posted) ? new Date(posted).toISOString() : null
+    })
+  }
+  if (rawItems.length === 0 && projectComments.length === 0) {
+    throw new AppError('todoist.noTasks', 'O JSON não tem tarefas nem comentários de projeto válidos')
+  }
 
   const notesByItem = new Map<string, string[]>()
   for (const note of records(data.notes)) {
@@ -739,9 +783,10 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
     task.parentKey = parent ? (keyByExternal.get(parent) ?? null) : null
   }
 
-  if (tasks.length === 0) warnings.push({ code: 'noTasks' })
+  if (tasks.length === 0 && !projectComments.length) warnings.push({ code: 'noTasks' })
   if (inboxSections > 0) warnings.push({ code: 'inboxSections', count: inboxSections })
-  if (projectNotes > 0) warnings.push({ code: 'projectNotes', count: projectNotes })
+  if (missedNotes) warnings.push({ code: 'projectNotes', count: missedNotes })
+  if (attachments) warnings.push({ code: 'projectAttachments', count: attachments })
 
   // Filters as they are: ReaDo reads the original's syntax (plan E22).
   const filters: TodoistImportFilter[] = []
@@ -764,7 +809,7 @@ export function parseTodoistJson(text: string, now: Date = new Date()): TodoistI
   filters.sort((a, b) => a.order - b.order)
   if (locationReminders > 0) warnings.push({ code: 'locationReminders', count: locationReminders })
 
-  return { source: 'json', projects, sections, labels, filters, tasks, completions, skipped, warnings }
+  return { source: 'json', projects, sections, labels, filters, tasks, completions, projectComments, skipped, warnings }
 }
 
 /** "3 projetos, 2 seções, 40 tarefas, 5 etiquetas" (zero sections/labels left out). */
@@ -775,6 +820,7 @@ export function describeTodoistSummary(summary: TodoistImportSummary, t: Transla
     t('todoistImport.summary.tasks', { count: summary.tasks }),
     summary.labels > 0 ? t('todoistImport.summary.labels', { count: summary.labels }) : null,
     summary.completions ? t('todoistImport.summary.completions', { count: summary.completions }) : null,
+    summary.projectComments ? t('todoistImport.summary.projectComments', { count: summary.projectComments }) : null,
     summary.alreadyImported ? t('todoistImport.summary.alreadyImported', { count: summary.alreadyImported }) : null
   ]
     .filter(Boolean)
@@ -817,6 +863,8 @@ export function describeTodoistWarning(warning: TodoistWarning, t: Translator): 
       return t('todoistImport.warnings.viewStyleChanged', { project: warning.project, style: warning.style })
     case 'projectIcon':
       return t('todoistImport.warnings.projectIcon', { project: warning.project })
+    case 'projectAttachments':
+      return t('todoistImport.warnings.projectAttachments', { count: warning.count })
     case 'projectNotes':
       return t('todoistImport.warnings.projectNotes', { count: warning.count })
     case 'locationReminders':

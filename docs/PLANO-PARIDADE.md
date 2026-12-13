@@ -130,6 +130,47 @@ O prazo em lote usa o seletor de dia. Cada tarefa conserva a data,
 a hora e a recorrência. Só entram no histórico as tarefas cujo prazo
 efetivamente mudou. A verificação dos dias válidos não depende do fuso.
 
+No E116, o esquema 24 guarda `tasks.subtasks_collapsed` e mantém as
+referências de origem anteriores para permitir desfazer uma reimportação.
+O texto das notas de projeto do JSON entra como comentário no projeto
+indicado ou na Entrada explícita. Anexos externos não são baixados.
+Notas fora do limite de texto ou sem destino válido geram aviso. O ID
+externo identifica a nota. Sem ele, contam projeto, data, texto e número
+da ocorrência entre cópias iguais. Uma data de comentário sem fuso vale
+como UTC. Uma mudança no texto sem ID pode identificar outra nota.
+
+Os quatro layouts cabem na coluna de texto já existente do projeto.
+A migração e a restauração gravam também a escolha antiga de Calendário
+ou Tabela. CSV, ZIP e modelos transferem o layout para projetos novos.
+Ao inserir tarefas em um projeto existente, a escolha local prevalece.
+A mesclagem mantém o ID das tarefas inseridas e só traz o vínculo de
+origem dos itens novos. A repetição do mesmo JSON pode assim reutilizá-los.
+O CSV não tem identidade estável para deduplicação.
+
+A primeira abertura da interface transfere o recolhimento salvo no perfil
+antigo. Acione a interface uma vez antes de exportar por linha de comando
+na atualização da v0.28.0 ou anterior. O backup automático aguarda essa
+transferência. Restaurar uma cópia antiga sem o campo deixa a árvore
+aberta. Ao desfazer a criação de um projeto, outra janela com comentários
+abertos mantém o rascunho e bloqueia o envio até o projeto voltar.
+
+No E117, o esquema 25 registra a remoção do anexo na mesma transação da
+edição. Depois de 30 dias completos, o início da interface faz a limpeza
+após a poda do histórico. Um comentário ainda recuperável, um arquivo
+compartilhado ou uma operação que pode ser desfeita ou refeita prolonga a
+retenção. Refazer uma remoção reinicia a contagem. Falhas de acesso ficam
+para outra abertura. A migração considera apenas remoções documentadas no
+histórico antigo e conta o prazo a partir da atualização. Arquivos antigos
+sem vínculo ou histórico suficiente permanecem no disco.
+
+A fila é local, sobrevive à restauração e não viaja no backup. As novas
+cópias usam destinos exclusivos. A importação rejeita conteúdo Base64
+inválido e aceita o nome da linha quando o arquivo antigo vem sem nome.
+Uma linha sem o conteúdo correspondente fica de fora. A leitura e a
+limpeza se limitam aos arquivos gerenciados na pasta privada do perfil.
+Se dois IDs coincidirem na mesclagem, o anexo importado recebe outro ID
+para preservar os dados locais e o histórico.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -193,9 +234,9 @@ efetivamente mudou. A verificação dos dias válidos não depende do fuso.
 - [x] **E114** — Ordenação de seções e dos quadros por dia
 - [x] **E115** — Paginação, seleção e prazo em lote
 - [x] **E113b** — Troca de idioma independente do idioma inicial do sistema
-- [ ] **R28** — v0.28.0 — Navegação e organização
-- [ ] **E116** — Comentários de projeto, layouts e estado das subtarefas
-- [ ] **E117** — Ciclo de vida dos anexos de comentários
+- [x] **R28** — v0.28.0 — Navegação e organização
+- [x] **E116** — Comentários de projeto, layouts e estado das subtarefas
+- [x] **E117** — Ciclo de vida dos anexos de comentários
 - [ ] **R29** — v0.29.0 — Importação e dados
 - [ ] **E118** — Barra lateral e listas nas larguras medidas
 - [ ] **E119** — Detalhes, busca, preferências e controles comuns

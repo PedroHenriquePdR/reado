@@ -113,7 +113,8 @@ function applyItem(
   // A comment edit or deletion writes its row back (plan E19, E24c).
   const comment = planComment(payload, direction)
   if (comment) {
-    writeCommentRow(comment)
+    // Restoring the deleted state starts a fresh file retention period.
+    writeCommentRow(comment.deleted_at === null ? comment : { ...comment, deleted_at: nowIso() })
     // An edit's removed attachments come back on undo (plan E68).
     if (payload.entity === 'comment' && payload.removedAttachments) {
       writeRemovedAttachments(payload.removedAttachments, direction === 'undo')

@@ -70,7 +70,11 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
   zod, fixtures, factories e teste de migração). A migração 23 acrescentou a hora civil
   da tarefa. O IPC recebe e devolve o instante ISO correspondente no fuso
   local. O histórico e o backup conservam também o instante bruto.
-  A próxima versão livre é a 24.
+  A migração 24 guarda as subtarefas recolhidas e mantém os vínculos de
+  origem. A 25 registra localmente os anexos retirados de comentários.
+  A tabela `attachment_retention` contém caminhos privados e fica fora do
+  backup. Ela sobrevive à restauração. A limpeza só roda depois do commit
+  da poda do histórico. A próxima versão livre é a 26.
 - **Lógica nova em funções puras** (`src/shared/`, `src/renderer/src/lib/`): o
   Vitest roda sem DOM. A interface é provada pelo E2E.
 - **Textos de interface** nascem nos dois catálogos, `src/shared/i18n/pt-BR.ts`

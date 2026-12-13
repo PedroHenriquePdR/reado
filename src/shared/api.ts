@@ -350,7 +350,7 @@ export interface HistoryResult extends HistoryStatus {
 }
 
 export interface DesktopApi {
-  bootstrap: () => Promise<ApiResult<AppSnapshot>>
+  bootstrap: (legacyCollapsed?: string[]) => Promise<ApiResult<AppSnapshot>>
   tasks: {
     create: (input: CreateTaskInput) => Promise<ApiResult<Task>>
     /** Several tasks in one undo step (plan E40f). */
@@ -358,6 +358,7 @@ export interface DesktopApi {
     /** A task with files attached in a comment, in one undo step (plan E19b). */
     createWithAttachments: (input: CreateTaskInput, attachments: PickedFile[]) => Promise<ApiResult<Task>>
     update: (input: UpdateTaskInput) => Promise<ApiResult<Task>>
+    collapse: (input: { ids: string[]; collapsed: boolean }) => Promise<ApiResult<string[]>>
     toggle: (input: ToggleTaskInput) => Promise<ApiResult<Task>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
     reorder: (input: ReorderTasksInput) => Promise<ApiResult<TaskChanges>>
