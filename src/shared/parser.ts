@@ -12,6 +12,10 @@ export interface QuickAddContext {
   sections?: Pick<Section, 'id' | 'projectId' | 'name'>[]
   /** The view's project: where "/Seção" looks without a "#Projeto". */
   defaultProjectId?: string | null
+  /** A picker choice is independent of smart recognition in the title. */
+  selectedDue?: QuickDue
+  /** The calendar day or the current view's implicit date. */
+  defaultDueDate?: string | null
   /** Day a time alone ("às 15h") falls on; default today (plan E33). */
   baseDate?: string | null
   /**
@@ -29,7 +33,11 @@ export interface QuickAddContext {
 type DatePrefs = Pick<QuickAddContext, 'dateFormat' | 'nextWeekDay' | 'weekendStartDay' | 'startOfWeek'>
 
 /** Due date found in a text (plan E13b), and what is left of the text. */
+export type QuickDue = Omit<ParsedDue, 'rest' | 'clear' | 'ambiguous'>
+
 export interface ParsedDue {
+  /** Multiple independent date/time expressions cannot be saved as a single date. */
+  ambiguous?: true
   dueDate: string | null
   dueDatetime: string | null
   /** The pieces of text that made the date ("amanhã, 15h"). */
@@ -53,6 +61,8 @@ export type QuickAddReminder = { relativeMinutes: number } | { remindAt: string 
 export type QuickAddIssue = 'reminderNeedsTime' | 'recurrenceUnsupported'
 
 export interface ParsedQuickAdd {
+  /** Suppress the view's implicit date after an explicit removal. */
+  dateCleared?: true
   content: string
   dueDate: string | null
   dueDatetime: string | null
@@ -764,8 +774,11 @@ function extractTime(text: string): { rest: string; match: TimeMatch | null } {
     for (const match of text.matchAll(candidate.regex)) {
       if (match.index === undefined || !candidate.accept(match)) continue
       let hours = Number(match[candidate.hour])
-      const minutes = Number(candidate.minutes.map((group) => match[group]).find(Boolean) ?? 0)
+      const captured = candidate.minutes.map((group) => match[group]).filter(Boolean)
+      if (captured.length > 1) continue
+      const minutes = Number(captured[0] ?? 0)
       if (candidate.meridiem !== undefined) {
+        if (hours < 1 || hours > 12) continue
         const suffix = (match[candidate.meridiem] ?? '').toLowerCase()
         if (suffix === 'pm' && hours < 12) hours += 12
         if (suffix === 'am' && hours === 12) hours = 0
@@ -1015,13 +1028,15 @@ function isRealDate(result: chrono.ParsedResult): boolean {
  * picker (plan E13b).
  */
 /** A date written in full at the start of `text` ("31 dez", "jan 6"): its key and length. */
-function leadingDate(text: string, now: Date): { dateKey: string; length: number } | null {
-  const parts = text.split(/(\s+)/)
+function leadingDate(text: string, now: Date, prefs?: DatePrefs): { dateKey: string; length: number } | null {
+  // A bound is one short date, never a second recurrence or a free-form title.
+  const parts = text.split(/(\s+)/, 19)
   for (let count = parts.length; count > 0; count -= 1) {
     const candidate = parts.slice(0, count).join('').trim()
     if (!candidate) continue
-    const parsed = parseDue(candidate, { now })
-    if (parsed.dueDate && parsed.rest === '' && parsed.recurrence === null && !parsed.dueDatetime) {
+    if (detectRecurrence(candidate, now)) continue
+    const parsed = parsePickerDue(candidate, { now, prefs, dateOnly: true })
+    if (parsed?.dueDate) {
       return { dateKey: parsed.dueDate, length: parts.slice(0, count).join('').length }
     }
   }
@@ -1047,21 +1062,23 @@ function untilRule(dateKey: string): string {
 function extractRecurrenceBounds(
   text: string,
   recurrence: RecurrenceMatch,
-  now: Date
-): { rest: string; rrule: string; dueDate: string; text: string } {
+  now: Date,
+  prefs?: DatePrefs
+): { rest: string; rrule: string; dueDate: string; text: string; invalid: boolean } {
+  let invalid = false
   let rest = text
   let rrule = recurrence.rrule
   let dueDate = recurrence.dueDate
   const pieces: string[] = []
 
   const count = rest.match(COUNT_WORDS)
-  if (count?.index !== undefined) {
+  if (count?.index !== undefined && Number(count[1]) > 0) {
     rrule = `${rrule};COUNT=${Number(count[1])}`
     pieces.push(count[0])
     rest = stripSpan(rest, count.index, count[0].length)
   } else {
     const length = rest.match(LENGTH_WORDS)
-    if (length?.index !== undefined) {
+    if (length?.index !== undefined && Number(length[1]) > 0) {
       const amount = Number(length[1])
       const unit = normalize(length[2])
       const end = startOfDay(now)
@@ -1082,6 +1099,7 @@ function extractRecurrenceBounds(
       (dateKey: string) => {
         const first = firstOccurrenceOnOrAfter({ rrule, now: parseDateKey(dateKey) })
         if (first) dueDate = first.dueDate
+        else invalid = true
       }
     ]
   ] as const) {
@@ -1089,7 +1107,7 @@ function extractRecurrenceBounds(
     if (match?.index === undefined) continue
     const after = rest.slice(match.index + match[0].length)
     const spaces = after.length - after.trimStart().length
-    const date = leadingDate(after.trimStart(), now)
+    const date = leadingDate(after.trimStart(), now, prefs)
     if (!date) continue
     apply(date.dateKey)
     const span = match[0].length + spaces + date.length
@@ -1097,7 +1115,10 @@ function extractRecurrenceBounds(
     rest = stripSpan(rest, match.index, span)
   }
 
-  return { rest, rrule, dueDate, text: pieces.join(' ') }
+  const end = /;UNTIL=(\d{8})/.exec(rrule)?.[1]
+  if (end && end < dueDate.replace(/-/g, '')) invalid = true
+  if ((rrule.match(/;(?:COUNT|UNTIL)=/g)?.length ?? 0) > 1) invalid = true
+  return { rest, rrule, dueDate, text: pieces.join(' '), invalid }
 }
 
 export function parseDue(
@@ -1120,12 +1141,14 @@ export function parseDue(
 
   const recurrence = detectRecurrence(working, now)
   let recurrenceText: string | null = null
+  let invalidBounds = false
   if (recurrence) {
     recurrenceText = recurrence.text
     working = stripSpan(working, recurrence.index, recurrence.text.length)
     // "até 31 dez", "a partir de 4 jan", "por 5 vezes": only with a
     // recurrence, and before the dates, so they do not become the due date.
-    const bounds = extractRecurrenceBounds(working, recurrence, now)
+    const bounds = extractRecurrenceBounds(working, recurrence, now, options.prefs)
+    invalidBounds = bounds.invalid
     working = bounds.rest
     recurrence.rrule = bounds.rrule
     recurrence.dueDate = bounds.dueDate
@@ -1250,7 +1273,14 @@ export function parseDue(
       .filter(Boolean)
       .join(', ') || null
 
+  const dates = [recurrence, extractedRelativeDateTime.match, extractedExtra.match, extractedNumeric.match,
+    extractedNamed.match, extractedRelative.match, extractedWeekday.match, extractedDay.match, chronoResult]
+  const clocks = [extractedRelativeDateTime.match, time, chronoTime]
+  const ambiguous = invalidBounds || Boolean(chronoResult?.end) ||
+    dates.filter(Boolean).length > 1 || clocks.filter(Boolean).length > 1
+
   return {
+    ...(ambiguous ? { ambiguous: true as const } : {}),
     dueDate,
     dueDatetime,
     dueString,
@@ -1443,12 +1473,12 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
   const { content: withoutTokens, projectName, sectionName, sectionToken, labelNames, priority } = splitTokens(working, projects)
   working = withoutTokens
 
-  const due: ParsedDue =
+  const detected: ParsedDue =
     context.parseDates === false
       ? { dueDate: null, dueDatetime: null, dueString: null, recurrence: null, recurrenceMode: 'due', rest: working, clear: false }
       : parseDue(working, {
           now,
-          baseDate: context.baseDate,
+          baseDate: context.baseDate ?? context.defaultDueDate,
           prefs: {
             dateFormat: context.dateFormat,
             nextWeekDay: context.nextWeekDay,
@@ -1457,7 +1487,10 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
           }
         })
   // "sem data" alone clears a date in the picker; in quick add it is a title.
-  if (!due.clear) working = due.rest
+  if (!detected.clear) working = detected.rest
+  const due = context.selectedDue ?? (detected.dueDate || !context.defaultDueDate
+    ? detected
+    : { ...detected, dueDate: context.defaultDueDate })
   const project = findProject(projectName, projects)
 
   // The section lives in the target project: the one typed, or the view's.
@@ -1496,6 +1529,7 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
 
   return {
     content: cleanupContent(working),
+    ...(context.selectedDue?.dueDate === null ? { dateCleared: true as const } : {}),
     dueDate: due.dueDate,
     dueDatetime: due.dueDatetime,
     dueString: due.dueString,
@@ -1512,4 +1546,15 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
     deadline: extractedDeadline.deadline,
     durationAmount: extractedDuration.durationAmount
   }
+}
+
+export function parsePickerDue(
+  text: string,
+  options: { now?: Date; baseDate?: string | null; prefs?: DatePrefs; dateOnly?: boolean }
+): ParsedDue | null {
+  const parsed = parseDue(text, options)
+  if (parsed.clear) return parsed
+  if (!parsed.dueDate || parsed.rest || parsed.ambiguous) return null
+  if (options.dateOnly && (parsed.dueDatetime || parsed.recurrence)) return null
+  return parsed
 }

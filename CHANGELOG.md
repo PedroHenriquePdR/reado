@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Data e repetição na Adição rápida (E109)
+
+- Escolha **Data** no **+** ou na barra e use **Repetir** para configurar a série. O dia, a hora e a repetição ficam na prévia sem acrescentar números ao título. O × remove uma escolha manual.
+- O seletor mantém o texto aberto para correção se não entender a expressão inteira ou se as datas forem incompatíveis. Uma hora sem dia usa a data de origem do calendário.
+- A caixa de data segue as medidas do Todoist, com 252 px de largura e sugestões de 32 px.
+
 ### Datas, recorrências e filtros com nomes compostos (E108)
 
 - A Adição rápida e a importação entendem expressões como `cada 2 dias`, `toda 3ª sexta`, `todo 25 de dezembro`, `every 15th` e `every 2 weeks`. Os intervalos em dias úteis respeitam o início e o fim da série.

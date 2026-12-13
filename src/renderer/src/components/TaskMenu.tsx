@@ -332,7 +332,7 @@ export function TaskMenu({
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         anchorRef={anchorRef}
-        due={{ dueDate: task.dueDate, dueDatetime: task.dueDatetime, dueString: task.dueString }}
+        due={task}
         now={now}
         startOfWeek={startOfWeek}
         timeFormat={timeFormat}

@@ -62,7 +62,11 @@ export function RecurrenceEditor({
   const patch = (change: Partial<RecurrenceSpec>): void => setSpec((current) => ({ ...current, ...change }))
   const setMonthly = (monthly: MonthlyRule): void => patch({ monthly })
   const generated = specToRRule(spec)
-  const preview = useMemo(() => previewDates(generated, null, now), [generated, now])
+  const endBeforeStart = spec.end.kind === 'until' && spec.end.until < (dueDate ?? todayKey)
+  const preview = useMemo(
+    () => endBeforeStart ? [] : previewDates(generated, dueDate, now),
+    [endBeforeStart, generated, dueDate, now]
+  )
   const dayFormat = new Intl.DateTimeFormat(t.language, { weekday: 'short', day: 'numeric', month: 'short' })
   const weekdayName = (day: Weekday, style: 'short' | 'long'): string =>
     new Intl.DateTimeFormat(t.language, { weekday: style })
@@ -280,13 +284,13 @@ export function RecurrenceEditor({
 
       <div className={styles.summary} aria-live="polite">
         <strong>{describeSpec(spec, t)}</strong>
-        {preview.length > 0 ? (
+        {preview.length === 0 ? <span role="alert">{t('recurrenceEditor.invalid')}</span> : (
           <span>
             {t('recurrenceEditor.next', {
               dates: preview.map((day) => dayFormat.format(parseDateKey(day)).replace('.', '')).join(' · ')
             })}
           </span>
-        ) : null}
+        )}
       </div>
 
       <div className={styles.actions}>
@@ -299,7 +303,7 @@ export function RecurrenceEditor({
         <button type="button" className={styles.cancel} onClick={onClose}>
           {t('common.cancel')}
         </button>
-        <button type="button" className={styles.confirm} onClick={() => apply(generated)}>
+        <button type="button" className={styles.confirm} disabled={preview.length === 0} onClick={() => apply(generated)}>
           {t('recurrenceEditor.apply')}
         </button>
       </div>

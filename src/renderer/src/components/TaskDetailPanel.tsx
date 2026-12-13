@@ -1051,12 +1051,18 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 open={dueOpen}
                 onClose={closeDue}
                 anchorRef={dueButtonRef}
-                due={{ dueDate: task.dueDate, dueDatetime: task.dueDatetime, dueString: task.dueString }}
+                due={task}
                 now={now}
                 startOfWeek={startOfWeek}
                 timeFormat={timeFormat}
                 duration={{ amount: task.durationAmount, unit: task.durationUnit }}
-                repeat={{ label: task.recurrence ? repeatText : t('recurrenceEditor.field'), onOpen: () => setRepeatOpen(true) }}
+                repeat={{
+                  label: task.recurrence ? repeatText : t('recurrenceEditor.field'),
+                  onOpen: () => {
+                    closeDue()
+                    setRepeatOpen(true)
+                  }
+                }}
                 onApply={(change) => void updateTask({ id: task.id, ...change })}
               />
               <RecurrenceEditor

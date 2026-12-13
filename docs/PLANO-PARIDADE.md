@@ -34,7 +34,7 @@ usam corpo/altura de linha.
 | Criação e edição na lista | Mesma caixa 800 × 89, borda 1, raio 12, respiro 12, título 16/23, ações a 8 abaixo | Criação 800 × 38 com título 14/19,6 e botão de 26. Edição no detalhe |
 | Ações do editor | Mais 28, atalhos com 26 de área interna, controles 32, intervalo 8. O menu tem largura 282 | Só o diálogo Q trouxe a barra no E101 |
 | Adição rápida | Vazia 580 × 66, título 16/23. Descarte do rascunho 448 × 140 | Diálogo vazio 580 × 66 e título 16/23 |
-| Data na linha | Seletor de 252 × 525 no caso medido, campo de 32, linhas de 32, raio 12 | Conferir o mesmo conjunto de sugestões. Há duas perdas de informação no seletor |
+| Data na linha e no Q | Seletor de 252 × 525 com quatro sugestões, campo e linhas de 32, raio 12 | Largura 286 e duas perdas de informação no seletor. O E109 confere a nova caixa de 252 × 525 |
 | Detalhe | 864 × 772, cabeçalho 48, propriedades 260, título 20/22 em peso 600. A 680 × 480 mede 616 × 352 | 864 × 772, cabeçalho 52. A 680 × 480 mede 616 × 442 |
 | Busca | 650 × 450, topo 202, raio 10, campo 50, itens de 42 | 660 × 612, topo 198, raio 12, campo 54 |
 | Preferências | 1060 × 772, lateral 220, corpo 840, título 16/23, controles 400 × 32 e interruptores 32 × 18 | Caixa e lateral com a mesma dimensão. Verificar o alinhamento interno por seção |
@@ -46,6 +46,12 @@ detalhes, busca, menu do perfil, data e oito seções de Configurações.
 Nenhuma ação foi confirmada. Medir na etapa correspondente os estados que
 exigem outro contexto. Em especial, não soltar arrastes nem trocar
 preferências da conta. Os testes que gravam dados usam apenas o ReaDo.
+
+No E109 o MCP REA contou 2.377 nós de DOM e 2.160 de acessibilidade com
+a data aberta no Q. A sonda mostrou campo 230 × 32 em corpo 14, linhas
+250 × 32 em 13/24 e duas ações de 226 × 32. A prévia completa acrescentou
+49 à área de texto. O Q passou de 580 × 66 a 580 × 97. O ReaDo preserva
+o aviso localizado quando o texto é inválido. A conta não sofreu alterações.
 
 ## Contratos e provas
 
@@ -99,7 +105,7 @@ preferências da conta. Os testes que gravam dados usam apenas o ReaDo.
 
 - [x] **D2** — Auditoria inicial e plano da nova fase
 - [x] **E108** — Datas, recorrências, projetos e filtros
-- [ ] **E109** — Seletor de data sem perda de recorrência nem leitura parcial
+- [x] **E109** — Seletor de data sem perda de recorrência nem leitura parcial
 - [ ] **E110** — Barra de ações nos editores de criação
 - [ ] **R25** — v0.25.0 — Adição de tarefas, datas e filtros
 - [ ] **E111** — Calendário com hora pela posição e destino do arrasto no mês

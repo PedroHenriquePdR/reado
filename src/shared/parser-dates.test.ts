@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseQuickAdd } from './parser'
+import { parsePickerDue, parseQuickAdd } from './parser'
 
 // Monday 2026-12-07, 10:00 local.
 const now = new Date(2026, 11, 7, 10, 0)
@@ -55,5 +55,42 @@ describe('formas de data que faltavam (E48a)', () => {
     expect(due('Remédio às 8h')).toEqual({ content: 'Remédio', date: '2026-12-08', time: '08:00' })
     expect(due('Remédio às 18h')).toEqual({ content: 'Remédio', date: '2026-12-07', time: '18:00' })
     expect(due('Remédio hoje às 8h')).toEqual({ content: 'Remédio', date: '2026-12-07', time: '08:00' })
+  })
+})
+
+describe('seletor de data com leitura inteira (E109)', () => {
+  const now = new Date(2026, 11, 7, 10)
+  it.each([
+    'amanhã 15:30h45', 'amanhã 13pm', 'amanhã 0am', 'amanhã texto', 'amanhã 15/12/2027', 'amanhã 9h 14h', 'toda segunda exceto amanhã',
+    'amanhã every day', 'every day for 0 times', 'todo dia até 10 dez a partir de 15 dez',
+    'every day for 3 times until Dec 31', 'depois', '31/02/2027'
+  ])('recusa %s sem alteração parcial', (text) => {
+    expect(parsePickerDue(text, { now })).toBeNull()
+  })
+
+  it('aceita o comando inteiro, inclusive uma data com hora e a remoção', () => {
+    for (const text of ['amanhã 15h30', 'amanhã 3:30pm']) {
+      expect(parsePickerDue(text, { now })?.dueDatetime).toBe(new Date(2026, 11, 8, 15, 30).toISOString())
+    }
+    expect(parsePickerDue('amanhã às 15h', { now })).toMatchObject({
+      dueDate: '2026-12-08', dueDatetime: new Date(2026, 11, 8, 15).toISOString(), recurrence: null
+    })
+    expect(parsePickerDue('sem data', { now })).toMatchObject({ clear: true, dueDate: null })
+    expect(parsePickerDue('toda segunda 9h', { now })).toMatchObject({
+      dueDate: '2026-12-07', recurrence: 'FREQ=WEEKLY;BYDAY=MO'
+    })
+  })
+
+  it('aplica a ordem numérica das preferências ao início e fim da série', () => {
+    const prefs = { dateFormat: 'mdy' as const }
+    expect(parsePickerDue('every! day starting 01/02/2027 until 02/04/2027', { now, prefs })).toMatchObject({
+      dueDate: '2027-01-02', recurrence: 'FREQ=DAILY;UNTIL=20270204T235959Z', recurrenceMode: 'completion'
+    })
+  })
+
+  it('não trunca uma hora ou uma recorrência nos destinos que só guardam o dia', () => {
+    expect(parsePickerDue('amanhã 11h', { now, dateOnly: true })).toBeNull()
+    expect(parsePickerDue('toda segunda', { now, dateOnly: true })).toBeNull()
+    expect(parsePickerDue('amanhã', { now, dateOnly: true })?.dueDate).toBe('2026-12-08')
   })
 })

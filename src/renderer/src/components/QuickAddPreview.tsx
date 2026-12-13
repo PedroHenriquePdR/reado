@@ -17,6 +17,7 @@ interface QuickAddPreviewProps {
   /** The dialog's project shortcut already displays the destination. */
   showProject?: boolean
   showDate?: boolean
+  pickedDate?: boolean
   now: Date
   timeFormat: '12' | '24'
   /** Spacing of the place it is shown in. */
@@ -35,6 +36,7 @@ export function QuickAddPreview({
   project,
   showProject = true,
   showDate = true,
+  pickedDate = false,
   now,
   timeFormat,
   className,
@@ -67,8 +69,8 @@ export function QuickAddPreview({
             type="button"
             className={clsx(styles.chip, styles.chipButton)}
             onClick={onKeepDateInTitle}
-            aria-label={t('quickAdd.preview.keepDate', { value: due })}
-            title={t('quickAdd.preview.keepDate', { value: due })}
+            aria-label={pickedDate ? t('quickAdd.preview.removeDate') : t('quickAdd.preview.keepDate', { value: due })}
+            title={pickedDate ? t('quickAdd.preview.removeDate') : t('quickAdd.preview.keepDate', { value: due })}
           >
             <Calendar size={12} aria-hidden="true" />
             {due}

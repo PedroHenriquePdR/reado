@@ -382,6 +382,7 @@ export const ptBR = {
     preview: {
       section: '/{name}',
       newSection: '/{name} (nova)',
+      removeDate: 'Remover data',
       keepDate: 'Manter “{value}” no título',
       recurring: 'recorrente',
       priority: 'P{priority}',
@@ -571,6 +572,7 @@ export const ptBR = {
     inputLabel: 'Digite a data',
     placeholder: 'amanhã 15h, toda segunda, dia 10…',
     notUnderstood: 'Não entendi essa data',
+    afterEnd: 'Essa data fica depois do fim da repetição',
     clears: 'Remove a data',
     repeats: 'repete',
     quick: {

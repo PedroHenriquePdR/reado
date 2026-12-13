@@ -158,6 +158,7 @@ export function BulkActionBar({
 
       <DueDatePicker
         open={dateOpen}
+        scheduleDays
         onClose={closeDate}
         anchorRef={dateRef}
         due={{ dueDate: null, dueDatetime: null, dueString: null }}

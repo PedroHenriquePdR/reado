@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
-import { parseQuickAdd, type ParsedQuickAdd } from '@shared/parser'
+import { parseQuickAdd, type ParsedQuickAdd, type QuickDue } from '@shared/parser'
+import type { DueChange } from '../components/DueDatePicker'
+import { applyQuickDue } from './quickAddInsert'
 import type { Project } from '@shared/types'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 
@@ -12,6 +14,9 @@ export interface QuickAddState {
   /** The date was given back to the title for this task (plan E20h). */
   datesOff: boolean
   keepDatesInTitle: () => void
+  selectedDue?: QuickDue
+  pickedDate: boolean
+  applyDue: (change: DueChange) => void
   parsed: ParsedQuickAdd
   /** Reads another text with the same context (pasted lines, plan E40f). */
   parseText: (text: string) => ParsedQuickAdd
@@ -37,10 +42,14 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}): QuickAddState {
   const [value, setRawValue] = useState(defaults.content ?? '')
   const [description, setDescription] = useState<string | null>(defaults.description ?? null)
   const [datesOff, setDatesOff] = useState(false)
+  const [selection, setSelection] = useState<{ due: QuickDue; replaces: string | null }>()
 
-  const parseText = useCallback(
-    (text: string) =>
+  const parse = useCallback(
+    (text: string, choice?: QuickDue, defaultDueDate?: string | null, baseDate?: string | null) =>
       parseQuickAdd(text, {
+        selectedDue: choice,
+        defaultDueDate,
+        baseDate,
         projects,
         sections,
         defaultProjectId: defaults.projectId ?? null,
@@ -52,7 +61,15 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}): QuickAddState {
       }),
     [projects, sections, defaults.projectId, smartDates, datesOff, dateFormat, nextWeekDay, weekendStartDay, startOfWeek]
   )
-  const parsed = useMemo(() => parseText(value), [parseText, value])
+  // A pasted line can carry its own schedule. Only the base title takes the picker choice.
+  const detected = useMemo(() => parse(value, undefined, defaults.dueDate), [parse, value, defaults.dueDate])
+  // An expression typed later takes precedence only while it is a date. For
+  // example, the intermediate "2h" in "2h de leitura" must not erase a series.
+  const selectedDue = !detected.dueString || detected.dueString === selection?.replaces ? selection?.due : undefined
+  const parsed = useMemo(
+    () => selectedDue ? parse(value, selectedDue, defaults.dueDate) : detected,
+    [detected, parse, value, selectedDue, defaults.dueDate]
+  )
   const project = parsed.projectId
     ? projects.find((item) => item.id === parsed.projectId)
     : defaults.projectId
@@ -69,13 +86,20 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}): QuickAddState {
     description,
     setDescription,
     datesOff,
-    keepDatesInTitle: () => setDatesOff(true),
+    keepDatesInTitle: () => {
+      setSelection(undefined)
+      setDatesOff(true)
+    },
+    selectedDue,
+    pickedDate: Boolean(selectedDue || (parsed.dueDate && !parsed.dueString)),
+    applyDue: (change) => setSelection({ due: applyQuickDue(parsed, change), replaces: detected.dueString }),
     parsed,
-    parseText,
+    parseText: (text) => parse(text, undefined, undefined, parsed.dueDate),
     project,
     reset: () => {
       setRawValue('')
       setDescription(null)
+      setSelection(undefined)
       setDatesOff(false)
     }
   }

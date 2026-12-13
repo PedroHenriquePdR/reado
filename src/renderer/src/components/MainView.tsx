@@ -1937,6 +1937,7 @@ function TaskGroup({
               ) : null}
               <DueDatePicker
                 open={rescheduleOpen}
+                scheduleDays
                 onClose={closeReschedule}
                 anchorRef={rescheduleRef}
                 due={{ dueDate: null, dueDatetime: null, dueString: null }}

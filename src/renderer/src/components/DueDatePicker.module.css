@@ -1,112 +1,132 @@
-.picker {
-  width: 286px;
-}
-
-.text {
-  width: 100%;
-  height: 32px;
-  padding: 0 9px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-input);
-  color: var(--text);
+.picker.picker {
+  width: 252px;
+  padding: 4px 0 12px;
+  border-radius: 12px;
   font-size: 13px;
 }
 
+.text {
+  display: block;
+  width: calc(100% - 20px);
+  height: 32px;
+  margin: 0 8px 0 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+}
+
 .text:focus {
-  border-color: var(--accent);
   outline: none;
 }
 
-.preview {
-  min-height: 18px;
-  margin: 5px 2px 0;
-  color: var(--text-muted);
-  font-size: 12px;
+.text:focus-visible {
+  box-shadow: inset 0 -1px var(--accent);
+}
+
+.preview:not(:empty) {
+  display: flex;
+  align-items: center;
+  min-height: 49px;
+  padding: 4px 12px 0;
+  color: var(--text);
+  line-height: 20px;
+}
+
+.text[aria-invalid] + .preview {
+  color: var(--accent-text);
 }
 
 .quick {
   display: flex;
   flex-direction: column;
-  margin: 6px 0;
+  margin: 4px 0;
   padding: 4px 0;
-  border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
+  border-block: 1px solid var(--border-subtle);
 }
 
 .quickButton {
   display: flex;
-  height: 28px;
+  height: 32px;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 6px;
-  border-radius: 5px;
-  color: var(--text-soft);
-  font-size: 12.5px;
+  gap: 8px;
+  padding: 4px 16px 4px 12px;
+  border-radius: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 24px;
 }
 
 .quickButton:hover,
-.quickButton:focus-visible {
+.quickButton:focus-visible,
+.monthButton:hover,
+.removeTime:hover,
+.repeatButton:hover {
   background: var(--bg-hover);
-  color: var(--text);
 }
 
 .quickHint {
+  margin-left: auto;
   color: var(--text-faint);
-  font-size: 11.5px;
 }
 
 .monthHeader {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin: 4px 2px;
+  gap: 8px;
+  height: 32px;
+  padding: 4px 12px;
 }
 
 .monthTitle {
   flex: 1;
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
-  text-transform: capitalize;
 }
 
 .monthButton {
-  display: flex;
-  width: 26px;
-  height: 26px;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
   border-radius: 5px;
   color: var(--text-muted);
 }
 
-.monthButton:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
 .grid {
   display: grid;
-  gap: 2px;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 3px;
+  padding: 0 10px;
 }
 
 .weekday {
+  height: 18px;
   color: var(--text-faint);
-  font-size: 10.5px;
+  font-size: 12px;
+  line-height: 16px;
   text-align: center;
   text-transform: lowercase;
 }
 
+/* A 24px circle (E96) inside a full-width 28px day target (E109). */
 .day {
-  height: 30px;
-  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  height: 28px;
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 13px;
+  line-height: 24px;
 }
 
-.day:hover {
+.day span {
+  width: 24px;
+  border-radius: 50%;
+}
+
+.day:hover span {
   background: var(--bg-hover);
 }
 
@@ -124,9 +144,10 @@
   font-weight: 700;
 }
 
-.day[aria-pressed='true'] {
+.day[aria-pressed='true'] span {
   background: var(--accent-solid);
   color: var(--accent-contrast);
+  font-weight: 700;
 }
 
 .timeRow[hidden] {
@@ -136,97 +157,65 @@
 .timeRow {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-top: 8px;
-  padding-top: 8px;
+  margin-top: 4px;
+  padding: 12px 12px 0;
   border-top: 1px solid var(--border-subtle);
 }
 
 .timeLabel {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .time {
-  height: 28px;
+  flex: 1;
+  min-width: 88px;
+  height: 32px;
   padding: 0 6px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg-input);
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .removeTime {
-  height: 28px;
-  padding: 0 8px;
+  display: grid;
+  height: 32px;
+  width: 32px;
+  place-items: center;
   border-radius: 6px;
   color: var(--text-muted);
-  font-size: 12px;
 }
 
-.removeTime:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
-/* "Repetir" at the foot, as the original's (plan E61). */
 .repeatButton {
   display: flex;
-  height: 32px;
+  width: calc(100% - 24px);
+  min-height: 32px;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin: 8px 10px 10px;
+  margin: 12px 12px 0;
+  padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
   color: var(--text);
   font-size: 13px;
 }
 
-.repeatButton:hover {
-  background: var(--bg-hover);
+.repeatButton span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-/*
- * Plan E96: the date picker's month as read from the original's stylesheets:
- * weekdays 12px gray on 16 lines, days as 24 circles on 24 lines, 4 between
- * weeks and 10 on the sides, the chosen one bold on the red circle, hover
- * #f1f1f1, today red and bold.
- */
-.grid {
-  row-gap: 4px;
-  column-gap: 0;
-  padding: 0 10px;
-}
-
-.weekday {
-  color: #808080;
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.day {
-  width: 24px;
-  height: 24px;
-  justify-self: center;
-  border-radius: 12px;
-  font-size: 13px;
-  line-height: 24px;
-}
-
-.day:hover {
-  background: #f1f1f1;
-}
-
-html[data-theme='dark'] .day:hover {
-  background: var(--bg-hover);
-}
-
-.day[aria-pressed='true'] {
-  font-weight: 700;
+.repeatButton svg {
+  flex-shrink: 0;
 }

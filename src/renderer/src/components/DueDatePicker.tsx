@@ -1,9 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import clsx from 'clsx'
-import { ChevronLeft, ChevronRight, Repeat2 } from 'lucide-react'
+import { Ban, CalendarArrowUp, CalendarCheck, ChevronLeft, ChevronRight, Repeat2, Sofa, Sun, X } from 'lucide-react'
 import { formatDateKey, parseDateKey } from '@shared/date'
 import type { DueFields, DuePatch } from '@shared/due'
-import { parseDue } from '@shared/parser'
+import { parsePickerDue } from '@shared/parser'
+import type { RecurrenceMode } from '@shared/recurrence'
 import { QUICK_SCHEDULES, quickScheduleDate } from '@shared/schedule'
 import { monthGrid, shiftDay, shiftMonth, weekdayNames } from '../lib/calendarGrid'
 import { formatDue } from '../lib/format'
@@ -17,6 +18,7 @@ import { DURATION_CHOICES, formatDuration } from '../lib/duration'
 /** A due change from the picker; `recurrence` only when typed text replaces it. */
 export type DueChange = DuePatch & {
   recurrence?: string | null
+  recurrenceMode?: RecurrenceMode
   /** Plan E43b: minutes; null removes the duration. */
   durationAmount?: number | null
   durationUnit?: DurationUnit | null
@@ -26,7 +28,7 @@ interface DueDatePickerProps {
   open: boolean
   onClose: () => void
   anchorRef: RefObject<HTMLElement | null>
-  due: DueFields
+  due: DueFields & { recurrence?: string | null }
   now: Date
   startOfWeek: 'monday' | 'sunday'
   timeFormat: '12' | '24'
@@ -36,6 +38,8 @@ interface DueDatePickerProps {
    * labels speak of the deadline.
    */
   dayOnly?: boolean
+  /** A bulk move changes only the day, retaining the time of each task. */
+  scheduleDays?: boolean
   /** The task's duration, shown next to the time (plan E43b). */
   duration?: { amount: number | null; unit: DurationUnit | null }
   /**
@@ -44,6 +48,14 @@ interface DueDatePickerProps {
    */
   repeat?: { label: string; onOpen: () => void }
 }
+
+const SCHEDULE_ICONS = {
+  today: [CalendarCheck, 'var(--due-today, #058527)'],
+  tomorrow: [Sun, 'var(--due-tomorrow, #eb8909)'],
+  weekend: [Sofa, 'var(--due-week, #246fe0)'],
+  nextWeek: [CalendarArrowUp, 'var(--due-next, #692ec2)'],
+  none: [Ban, 'var(--text-muted)']
+} as const
 
 const QUICK_LABELS = {
   today: 'dueDatePicker.quick.today',
@@ -76,6 +88,7 @@ export function DueDatePicker({
   timeFormat,
   onApply,
   dayOnly = false,
+  scheduleDays = false,
   repeat,
   duration
 }: DueDatePickerProps): React.JSX.Element | null {
@@ -83,10 +96,13 @@ export function DueDatePicker({
   const nextWeekDay = useAppStore((state) => state.settings.nextWeekDay)
   const weekendStartDay = useAppStore((state) => state.settings.weekendStartDay)
   const schedulePrefs = { nextWeekDay, weekendStartDay }
+  const dateFormat = useAppStore((state) => state.settings.dateFormat)
+  const dateOnly = dayOnly || scheduleDays
   const t = useT()
   const previewId = useId()
   const todayKey = formatDateKey(now)
   const [text, setText] = useState('')
+  const [pastEnd, setPastEnd] = useState(false)
   const [focusDay, setFocusDay] = useState(due.dueDate ?? todayKey)
   const [time, setTime] = useState(timeValue(due.dueDatetime))
   const gridRef = useRef<HTMLDivElement | null>(null)
@@ -95,13 +111,17 @@ export function DueDatePicker({
   useEffect(() => {
     if (!open) return
     setText('')
+    setPastEnd(false)
     setFocusDay(due.dueDate ?? todayKey)
     setTime(timeValue(due.dueDatetime))
   }, [open, due.dueDate, due.dueDatetime, todayKey])
 
   const parsed = useMemo(
-    () => (text.trim() ? parseDue(text, { now, baseDate: due.dueDate }) : null),
-    [text, now, due.dueDate]
+    () => text.trim() ? parsePickerDue(text, {
+      now, baseDate: due.dueDate, dateOnly,
+      prefs: { dateFormat, nextWeekDay, weekendStartDay, startOfWeek }
+    }) : null,
+    [text, now, due.dueDate, dateOnly, dateFormat, nextWeekDay, weekendStartDay, startOfWeek]
   )
   const shown = parseDateKey(focusDay)
   const weeks = useMemo(
@@ -111,6 +131,13 @@ export function DueDatePicker({
   const weekdays = useMemo(() => weekdayNames(weekStartsOn, t.language), [weekStartsOn, t.language])
 
   const apply = (change: DueChange): void => {
+    // A day change keeps the series, but cannot move it beyond its last day.
+    const end = change.recurrence === undefined && due.recurrence
+      ? /(?:^|;)UNTIL=(\d{8})/i.exec(due.recurrence)?.[1] : null
+    if (end && change.dueDate && change.dueDate.replace(/-/g, '') > end) {
+      setPastEnd(true)
+      return
+    }
     onApply(change)
     onClose()
   }
@@ -118,16 +145,16 @@ export function DueDatePicker({
   const applyText = (): void => {
     if (!parsed) return
     if (parsed.clear) {
-      apply({ dueDate: null })
-    } else if (dayOnly && parsed.dueDate) {
-      // A deadline keeps only the day of what was typed.
+      apply(dateOnly ? { dueDate: null } : { dueDate: null, recurrence: null, recurrenceMode: 'due' })
+    } else if (dateOnly && parsed.dueDate) {
       apply({ dueDate: parsed.dueDate })
     } else if (parsed.dueDate) {
       apply({
         dueDate: parsed.dueDate,
         dueDatetime: parsed.dueDatetime,
         dueString: text.trim(),
-        recurrence: parsed.recurrence
+        recurrence: parsed.recurrence,
+        recurrenceMode: parsed.recurrenceMode
       })
     }
   }
@@ -152,16 +179,17 @@ export function DueDatePicker({
   /** A day from the grid or a quick option; a time edited meanwhile goes with it. */
   const applyDay = (dayKey: string | null): void => {
     if (!dayKey) {
-      apply({ dueDate: null })
-    } else if (!dayOnly && time !== timeValue(due.dueDatetime)) {
+      apply(dateOnly ? { dueDate: null } : { dueDate: null, recurrence: null, recurrenceMode: 'due' })
+    } else if (!dateOnly && time !== timeValue(due.dueDatetime)) {
       apply({ dueDate: dayKey, dueDatetime: time ? atTime(dayKey, time) : null })
     } else {
       apply({ dueDate: dayKey })
     }
   }
 
+  const invalid = Boolean(text.trim()) && !parsed
   const preview = !parsed
-    ? null
+    ? invalid ? t('dueDatePicker.notUnderstood') : null
     : parsed.clear
       ? t('dueDatePicker.clears')
       : parsed.dueDate
@@ -218,7 +246,10 @@ export function DueDatePicker({
       <input
         className={styles.text}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          setPastEnd(false)
+          setText(event.target.value)
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
             event.preventDefault()
@@ -228,14 +259,18 @@ export function DueDatePicker({
         placeholder={t('dueDatePicker.placeholder')}
         aria-label={t('dueDatePicker.inputLabel')}
         aria-describedby={previewId}
+        aria-invalid={invalid || undefined}
         spellCheck={false}
       />
       <div id={previewId} className={styles.preview} aria-live="polite">
-        {preview}
+        {pastEnd ? t('dueDatePicker.afterEnd') : preview}
       </div>
 
       <div className={styles.quick}>
         {QUICK_SCHEDULES.map((option) => {
+          if (option === 'none' && !due.dueDate && !scheduleDays) return null
+          if (option === 'today' && due.dueDate === todayKey) return null
+          const [Icon, color] = SCHEDULE_ICONS[option]
           const day = quickScheduleDate(option, now, startOfWeek, schedulePrefs)
           return (
             <button
@@ -244,6 +279,7 @@ export function DueDatePicker({
               className={styles.quickButton}
               onClick={() => applyDay(day)}
             >
+              <Icon size={20} strokeWidth={1.5} color={color} aria-hidden />
               <span>{t(dayOnly && option === 'none' ? 'dueDatePicker.noDeadline' : QUICK_LABELS[option])}</span>
               {day ? (
                 <span className={styles.quickHint}>
@@ -297,14 +333,13 @@ export function DueDatePicker({
               aria-pressed={day === due.dueDate}
               onClick={() => applyDay(day)}
             >
-              {date.getDate()}
+              <span>{date.getDate()}</span>
             </button>
           )
         })}
       </div>
 
-      {/* A deadline has no time (plan E42a). */}
-      <div className={styles.timeRow} hidden={dayOnly}>
+      <div className={styles.timeRow} hidden={dateOnly}>
         <label className={styles.timeLabel}>
           {t('dueDatePicker.time')}
           <input
@@ -321,8 +356,14 @@ export function DueDatePicker({
           />
         </label>
         {due.dueDatetime ? (
-          <button type="button" className={styles.removeTime} onClick={() => applyTime('')}>
-            {t('dueDatePicker.removeTime')}
+          <button
+            type="button"
+            className={styles.removeTime}
+            aria-label={t('dueDatePicker.removeTime')}
+            title={t('dueDatePicker.removeTime')}
+            onClick={() => applyTime('')}
+          >
+            <X size={16} aria-hidden />
           </button>
         ) : null}
         {duration ? (
@@ -349,17 +390,15 @@ export function DueDatePicker({
           </label>
         ) : null}
       </div>
-      {repeat && !dayOnly ? (
+      {repeat && !dateOnly ? (
         <button
           type="button"
           className={styles.repeatButton}
-          onClick={() => {
-            onClose()
-            repeat.onOpen()
-          }}
+          title={repeat.label}
+          onClick={repeat.onOpen}
         >
           <Repeat2 size={14} aria-hidden />
-          {repeat.label}
+          <span>{repeat.label}</span>
         </button>
       ) : null}
     </Popover>

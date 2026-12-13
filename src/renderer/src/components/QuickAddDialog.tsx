@@ -18,9 +18,9 @@ import { useTriggerPicker } from './QuickAddPicker'
 import { QuickAddPreview } from './QuickAddPreview'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
-import { DueDatePicker } from './DueDatePicker'
+import { QuickAddSchedule } from './QuickAddSchedule'
 import { Menu } from './Menu'
-import { appendToken, dueChangeText } from '../lib/quickAddInsert'
+import { appendToken } from '../lib/quickAddInsert'
 import styles from './QuickAddDialog.module.css'
 
 export function QuickAddDialog(): React.JSX.Element {
@@ -64,7 +64,7 @@ export function QuickAddDialog(): React.JSX.Element {
     else closeQuickAdd()
   }
   const requestLeave = (destination: 'close' | 'customize'): void => {
-    if (value.trim() || quickAdd.description || defaults.attachments?.length) setConfirmDiscard(destination)
+    if (value.trim() || quickAdd.description || quickAdd.selectedDue?.dueDate || defaults.attachments?.length) setConfirmDiscard(destination)
     else leave(destination)
   }
   const requestClose = (): void => requestLeave('close')
@@ -148,7 +148,7 @@ export function QuickAddDialog(): React.JSX.Element {
     { id: 'customize', label: t('quickAdd.action.customize'), onSelect: () => requestLeave('customize') }
   ]
 
-  const expanded = Boolean(value.trim())
+  const expanded = Boolean(value.trim() || quickAdd.selectedDue?.dueDate)
   const plus = (
     <button
       ref={plusRef}
@@ -166,8 +166,9 @@ export function QuickAddDialog(): React.JSX.Element {
   const destination = project?.name ?? (parsed.projectName
     ? t('quickAdd.preview.newProject', { name: parsed.projectName })
     : t('sidebar.inbox'))
-  const keepDateInTitle = (): void => {
-    quickAdd.keepDatesInTitle()
+  const undoDate = (): void => {
+    if (quickAdd.pickedDate) quickAdd.applyDue({ dueDate: null })
+    else quickAdd.keepDatesInTitle()
     inputRef.current?.focus()
   }
   const shortcutId = useId()
@@ -179,7 +180,9 @@ export function QuickAddDialog(): React.JSX.Element {
         const item = action(id)
         const Icon = id === 'project' && !project && !parsed.projectName ? Inbox : QUICK_ADD_ICONS[id]
         const value = id === 'project' ? destination : id === 'date' ? date : null
-        const keep = id === 'date' && date ? t('quickAdd.preview.keepDate', { value: date }) : null
+        const keep = id === 'date' && date
+          ? quickAdd.pickedDate ? t('quickAdd.preview.removeDate') : t('quickAdd.preview.keepDate', { value: date })
+          : null
         const descriptionId = `${shortcutId}-${id}`
         // Project and Date have a fixed action name and a changing value. The icon
         // button spans the value as well, which is announced as its description.
@@ -203,7 +206,7 @@ export function QuickAddDialog(): React.JSX.Element {
               <button
                 type="button"
                 className={styles.undoDate}
-                onClick={keepDateInTitle}
+                onClick={undoDate}
                 aria-label={keep}
                 title={keep}
               >
@@ -285,20 +288,15 @@ export function QuickAddDialog(): React.JSX.Element {
           label={t('quickAdd.actions')}
           items={plusItems}
         />
-        <DueDatePicker
-          open={dateOpen !== null}
-          onClose={() => setDateOpen(null)}
-          anchorRef={dateOpen === 'bar' ? dateRef : plusRef}
-          due={{ dueDate: null, dueDatetime: null, dueString: null }}
-          now={now}
-          startOfWeek={settings.startOfWeek}
-          timeFormat={settings.timeFormat}
-          onApply={(change) => {
-            setDateOpen(null)
-            const text = dueChangeText(change, settings.dateFormat)
-            if (text) insert(text)
-          }}
-        />
+        {dateOpen ? (
+          <QuickAddSchedule
+            state={quickAdd}
+            anchorRef={dateOpen === 'bar' ? dateRef : plusRef}
+            now={now}
+            onClose={() => setDateOpen(null)}
+            onApplied={() => setPendingCaret(value.length)}
+          />
+        ) : null}
         {paste.dialog}
         <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
         {defaults.attachments && defaults.attachments.length > 0 ? (
@@ -325,7 +323,8 @@ export function QuickAddDialog(): React.JSX.Element {
                 now={now}
                 timeFormat={timeFormat}
                 className={styles.preview}
-                onKeepDateInTitle={keepDateInTitle}
+                onKeepDateInTitle={undoDate}
+                pickedDate={quickAdd.pickedDate}
               />
             </div>
             {controls}

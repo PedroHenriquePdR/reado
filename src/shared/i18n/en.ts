@@ -381,6 +381,7 @@ export const en: Catalog = {
     preview: {
       section: '/{name}',
       newSection: '/{name} (new)',
+      removeDate: 'Remove date',
       keepDate: 'Keep “{value}” in the title',
       recurring: 'recurring',
       priority: 'P{priority}',
@@ -569,6 +570,7 @@ export const en: Catalog = {
     inputLabel: 'Type a date',
     placeholder: 'tomorrow 3pm, every monday, the 10th…',
     notUnderstood: 'That date was not understood',
+    afterEnd: 'This date is after the end of the series',
     clears: 'Removes the date',
     repeats: 'repeats',
     quick: {

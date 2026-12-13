@@ -5794,6 +5794,251 @@ test.describe('ReaDo empacotado', () => {
     }
   })
 
+  test('uma hora isolada e o fim da série usam o dia de origem no calendário (E109)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.getByRole('navigation').getByRole('button', { name: /^Em breve/ }).click()
+      await setLayout(page, 'Calendário')
+      await page.getByRole('button', { name: 'Mês', exact: true }).click()
+      const grid = page.getByRole('grid')
+      await grid.locator('[aria-current=date]').focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(grid.locator(`[data-day="${dayInAppZone(1)}"]`)).toBeFocused()
+      await page.keyboard.press('Enter')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = dialog.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.fill('Hora E109')
+      const date = dialog.getByRole('button', { name: 'Data', exact: true })
+      await date.click()
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
+      const time = picker.locator('input[type=time]')
+      await time.fill('14:30')
+      await time.press('Enter')
+      await expect(date).toHaveAccessibleDescription('Amanhã 14:30', { timeout: 2000 })
+      await date.click()
+      await picker.getByRole('button', { name: 'Repetir', exact: true }).click()
+      const repeat = page.getByRole('dialog', { name: 'Repetir', exact: true })
+      await repeat.locator('input[type=date]').fill(todayInAppZone())
+      await expect(repeat.getByRole('button', { name: 'Aplicar' })).toBeDisabled()
+      await repeat.getByRole('button', { name: 'Cancelar' }).click()
+      await title.press('Enter')
+      await expect(dialog).toBeHidden()
+      await expect(grid.locator(`[data-day="${dayInAppZone(1)}"]`)).toContainText('Hora E109')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('o dia respeita o fim da série e serve de base às horas coladas (E109)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page, app } = handle
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = dialog.getByRole('textbox', { name: 'Adicionar tarefa' })
+      const date = dialog.getByRole('button', { name: 'Data', exact: true })
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
+      const text = picker.getByLabel('Digite a data')
+      await dialog.getByRole('button', { name: 'Ações da tarefa' }).click()
+      await page.getByRole('menuitem', { name: 'Data', exact: true }).click()
+      await text.fill('todo dia até hoje')
+      await text.press('Enter')
+      await date.click()
+      await picker.getByRole('button', { name: /^Amanhã/ }).click()
+      await expect(picker.getByText('Essa data fica depois do fim da repetição')).toBeVisible({ timeout: 2000 })
+      await text.fill('em 3 dias 14h')
+      await text.press('Enter')
+      await expect(title).toBeFocused()
+      await app.evaluate(({ clipboard }) => clipboard.writeText('Ler E109 12h\nEstudar E109'))
+      await title.press('Control+v')
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Uma por linha' }).click()
+      await expect(dialog).toBeHidden()
+      const saved = await page.evaluate(async () => {
+        const { rea } = window as unknown as { rea: import('../src/shared/api').DesktopApi }
+        const snapshot = await rea.bootstrap()
+        if (!snapshot.ok) throw new Error(snapshot.error)
+        return snapshot.data.tasks.map((task) => [task.content, task.dueDate, new Date(task.dueDatetime ?? '').getHours()])
+      })
+      expect(saved).toEqual(expect.arrayContaining([
+        ['Ler E109', dayInAppZone(3), 12], ['Estudar E109', dayInAppZone(3), 14]
+      ]))
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('reconhece datas digitadas após remover a escolha da barra (E109)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = dialog.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.fill('Ler')
+      const date = dialog.getByRole('button', { name: 'Data', exact: true })
+      await date.click()
+      await page.getByRole('dialog', { name: 'Escolher data' }).getByRole('button', { name: /^Hoje/ }).click()
+      await dialog.getByRole('button', { name: 'Remover data', exact: true }).click()
+      await title.fill('Ler amanhã')
+      await expect(date).toHaveAccessibleDescription('Amanhã', { timeout: 2000 })
+      await dialog.getByRole('button', { name: /^Manter/ }).click()
+      await expect(title).toHaveValue('Ler amanhã')
+      await expect(date).toHaveText('Data')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('editor de repetição na Adição rápida usa a data selecionada e permite voltar (E109)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = dialog.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.fill('Série E109 amanhã 15h')
+      const date = dialog.getByRole('button', { name: 'Data', exact: true })
+      await date.click()
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
+      await picker.getByRole('button', { name: 'Repetir', exact: true }).click({ timeout: 3000 })
+      const repeat = page.getByRole('dialog', { name: 'Repetir', exact: true })
+      await repeat.getByRole('checkbox', { name: 'Repetir a partir da conclusão' }).check()
+      await repeat.getByRole('button', { name: 'Aplicar' }).click()
+      await expect(title).toBeFocused()
+      await expect(date).toHaveAccessibleDescription('Amanhã 15:00')
+      await expect(dialog.getByText('recorrente', { exact: true })).toBeVisible()
+      await date.click()
+      await picker.getByRole('button', { name: /a partir da conclusão/ }).click()
+      await repeat.getByRole('button', { name: 'Não repetir' }).click()
+      await expect(date).toHaveAccessibleDescription('Amanhã 15:00')
+      await expect(dialog.getByText('recorrente', { exact: true })).toHaveCount(0)
+      await title.press('Escape')
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Descartar' }).click()
+      await expect(page.getByText('Série E109', { exact: true })).toHaveCount(0)
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('seletor no + mantém repetição, modo e hora antes do título e ao trocar o dia (E109)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = dialog.getByRole('textbox', { name: 'Adicionar tarefa' })
+      const date = dialog.getByRole('button', { name: 'Data', exact: true })
+      await dialog.getByRole('button', { name: 'Ações da tarefa' }).click()
+      await page.getByRole('menuitem', { name: 'Data', exact: true }).click()
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
+      const input = picker.getByLabel('Digite a data')
+      await input.fill('every! 2 weeks 14:30')
+      await expect(picker.getByText(/repete/)).toBeVisible()
+      await input.press('Enter')
+      await expect(picker).toBeHidden()
+      await expect(dialog.getByText('recorrente', { exact: true })).toBeVisible({ timeout: 2500 })
+      await expect(title).toHaveValue('')
+      await expect(title).toBeFocused()
+      await title.pressSequentially('2h de leitura')
+      await expect(dialog.getByText('recorrente', { exact: true })).toBeVisible({ timeout: 2000 })
+      await title.fill('')
+      await title.press('Escape')
+      const discard = page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })
+      await discard.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(title).toBeFocused()
+      await title.fill('Revisar E109')
+      await date.click()
+      await expect(picker.locator('input[type=time]')).toHaveValue('14:30')
+      await expect(picker).toHaveCSS('height', '525px')
+      await picker.getByRole('button', { name: /^Amanhã/ }).click()
+      await expect(date).toHaveAccessibleDescription('Amanhã 14:30')
+      await title.press('Enter')
+      await expect(dialog).toBeHidden()
+      const saved = () => page.evaluate(async () => {
+        const { rea } = window as unknown as { rea: import('../src/shared/api').DesktopApi }
+        const snapshot = await rea.bootstrap()
+        if (!snapshot.ok) throw new Error(snapshot.error)
+        const task = snapshot.data.tasks.find((task) => task.content === 'Revisar E109')
+        if (!task) return null
+        const time = new Date(task.dueDatetime ?? '')
+        return [task.dueDate, time.getHours(), time.getMinutes(), task.recurrence, task.recurrenceMode]
+      })
+      await expect.poll(saved).toEqual([dayInAppZone(1), 14, 30, 'FREQ=WEEKLY;INTERVAL=2', 'completion'])
+      await page.keyboard.press('Control+z')
+      await expect.poll(saved).toBeNull()
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('seletor bloqueia data parcial e combinações impossíveis antes de gravar (E109)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await addTask(page, 'Consulta E109')
+      const panel = await openPanel(page, 'Consulta E109')
+      const date = panel.getByRole('button', { name: /^Data:/ })
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
+      const input = picker.getByLabel('Digite a data')
+      await date.click()
+      await expect(picker).toHaveCSS('width', '252px')
+      await expect(input).toHaveCSS('height', '32px')
+      await expect(input).toHaveCSS('font-size', '14px')
+      await expect(picker.getByRole('button', { name: /^Amanhã/ })).toHaveCSS('height', '32px')
+      for (const text of ['amanhã texto', 'amanhã 15/12/2027', 'toda segunda exceto amanhã']) {
+        await input.fill(text)
+        await input.press('Enter')
+        await expect(picker).toBeVisible({ timeout: 2500 })
+        await expect(input).toHaveAttribute('aria-invalid', 'true')
+        await expect(picker.getByText('Não entendi essa data')).toBeVisible()
+        await expect(date).toHaveText('Data')
+      }
+      await input.fill('amanhã 15h')
+      await input.press('Enter')
+      await expect(date).toHaveText('Amanhã 15:00')
+      await date.click()
+      await input.fill('every! 3 days 9h')
+      await input.press('Enter')
+      await expect(picker).toBeHidden()
+      await expect.poll(() => page.evaluate(async () => {
+        const { rea } = window as unknown as { rea: import('../src/shared/api').DesktopApi }
+        const snapshot = await rea.bootstrap()
+        if (!snapshot.ok) throw new Error(snapshot.error)
+        const task = snapshot.data.tasks.find((task) => task.content === 'Consulta E109')
+        return [task?.recurrence, task?.recurrenceMode]
+      })).toEqual(['FREQ=DAILY;INTERVAL=3', 'completion'])
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
+  test('o × da data escolhida permite criar sem a data padrão de Hoje (E109)', async () => {
+    const handle = await launchApp()
+    try {
+      const { page } = handle
+      await page.getByRole('navigation').getByRole('button', { name: /^Hoje/ }).click()
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const title = dialog.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.fill('Avulsa E109')
+      await dialog.getByRole('button', { name: 'Data', exact: true }).click()
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
+      await picker.getByLabel('Digite a data').fill('toda segunda')
+      await picker.getByLabel('Digite a data').press('Enter')
+      await dialog.getByRole('button', { name: 'Remover data', exact: true }).click({ timeout: 2500 })
+      await expect(dialog.getByText('recorrente', { exact: true })).toHaveCount(0)
+      await expect(title).toHaveValue('Avulsa E109')
+      await title.press('Enter')
+      await expect(dialog).toBeHidden()
+      await page.getByRole('navigation').getByRole('button', { name: /^Entrada/ }).click()
+      const panel = await openPanel(page, 'Avulsa E109')
+      await expect(panel.getByRole('button', { name: /^Data:/ })).toHaveText('Data')
+    } finally {
+      await closeApp(handle)
+    }
+  })
+
   test('adição rápida: o "+" abre as ações da tarefa na ordem do original e insere os gatilhos (E85)', async () => {
     const handle = await launchApp()
     try {

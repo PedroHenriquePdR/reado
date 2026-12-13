@@ -72,7 +72,7 @@ function useInputBuilder(): (
         parentId: options.parentId ?? null,
         ...(childOrder !== undefined ? { childOrder } : {}),
         priority: parsed.priority ?? defaults.priority ?? undefined,
-        dueDate: parsed.dueDate ?? defaults.dueDate ?? null,
+        dueDate: parsed.dateCleared ? null : parsed.dueDate ?? defaults.dueDate ?? null,
         ...(parsed.deadline ? { deadline: parsed.deadline } : {}),
         ...(parsed.durationAmount ? { durationAmount: parsed.durationAmount, durationUnit: 'minute' as const } : {}),
         dueDatetime: parsed.dueDatetime,
