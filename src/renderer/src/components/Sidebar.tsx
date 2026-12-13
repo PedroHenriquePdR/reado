@@ -406,6 +406,10 @@ export function Sidebar(): React.JSX.Element {
   // Alt+P (plan E41d): the projects open with the name field.
   const listRequest = useAppStore((state) => state.listRequest)
   useEffect(() => {
+    if (listRequest?.action === 'openResources') {
+      setHelpOpen(true)
+      useAppStore.setState({ listRequest: null })
+    }
     if (listRequest?.action !== 'addProject') return
     setProjectsOpen(true)
     setAddingProject(true)
@@ -909,6 +913,13 @@ export function Sidebar(): React.JSX.Element {
 function SidebarProfileMenu(): React.JSX.Element {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const request = useAppStore((state) => state.listRequest)
+  useEffect(() => {
+    if (request?.action === 'openProfile') {
+      setOpen(true)
+      useAppStore.setState({ listRequest: null })
+    }
+  }, [request])
   const [version, setVersion] = useState<string | null>(null)
   const ref = useRef<HTMLButtonElement>(null)
   const name = useAppStore((state) => state.settings.sidebarName) || 'ReaDo'

@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Atalhos no Painel e na Tabela (E113)
+
+- Com uma tarefa em foco, use as teclas da lista também nos cartões e na Tabela. Por exemplo, `C` abre o comentário, `D` escolhe o prazo e `1` a `4` mudam a prioridade. Na Tabela, use as setas ou `J` e `K` para percorrer as linhas.
+- Use `O` e depois `T` para abrir Tema, `O H` para Ajuda e recursos e `O U` para o menu superior.
+- O Painel informa o progresso das subtarefas concluídas mesmo quando só as abertas estão à vista.
+
 ## [0.27.0] — 2026-12-13
 
 ### Hora local ao viajar e restaurar backups (E112)

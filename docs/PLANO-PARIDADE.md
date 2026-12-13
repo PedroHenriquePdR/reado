@@ -85,6 +85,19 @@ Lembretes relativos e automáticos acompanham a hora da tarefa. Na troca de
 fuso, os absolutos e os adiamentos mantêm o instante. Reagendar continua
 aplicando o deslocamento do E21. Desfazer só afeta os avisos que mudaram.
 
+No E113, com 1440 × 900, o MCP REA contou 1.260 nós de DOM e 1.024
+de acessibilidade. O depois U abriu o menu do perfil com foco no primeiro
+item. A largura de 293, a primeira linha de 45, as demais de 32, o raio
+de 12 e o texto de 13 já coincidiam com os do ReaDo. O depois T abriu
+Tema, com busca em foco, caixa de 1060 × 772 e título 16/23 em peso 600.
+
+O depois H não abriu menu nem diálogo na janela observada. Pelo botão,
+Ajuda e recursos mediu 282 de largura, itens de 268 × 32 e raio de 6.
+O ReaDo usa esse destino local para o atalho conforme a fila aprovada.
+A quantidade de itens e a altura dos dois menus são menores no ReaDo
+porque não há conta nem serviços online. A sonda temporária usou dados
+de demonstração. A cópia de inspeção e as saídas foram descartadas.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -144,7 +157,7 @@ aplicando o deslocamento do E21. Desfazer só afeta os avisos que mudaram.
 - [x] **R26** — v0.26.0 — Calendário e horários
 - [x] **E112** — Hora local flutuante, lembretes e restauração
 - [x] **R27** — v0.27.0 — Hora flutuante
-- [ ] **E113** — Teclado em cartões, tabela e menus
+- [x] **E113** — Teclado em cartões, tabela e menus
 - [ ] **E114** — Ordenação de seções e dos quadros por dia
 - [ ] **E115** — Paginação, seleção e prazo em lote
 - [ ] **R28** — v0.28.0 — Navegação e organização

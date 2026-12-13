@@ -1,14 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import clsx from 'clsx'
 import { closestCorners, DndContext, PointerSensor, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Label, Task } from '@shared/types'
 import { dndAccessibility } from '../lib/dndAccessibility'
 import { groupDropChange } from '../lib/groupBoard'
-import type { ViewGroup } from '../lib/selectors'
+import type { TaskNode, ViewGroup } from '../lib/selectors'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
-import { BoardCard, BoardCardOverlay, CARD_PAGE, ShiftSpaceKeyboardSensor } from './BoardView'
+import { BoardCard, BoardCardOverlay, CARD_PAGE, ShiftSpaceKeyboardSensor, useBoardReveal } from './BoardView'
 import styles from './BoardView.module.css'
 
 /**
@@ -27,11 +27,7 @@ export function GroupBoardView({ groups, now, timeFormat }: { groups: ViewGroup[
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(ShiftSpaceKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
-  const subtaskCounts = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const task of tasks) if (task.parentId && !task.isCompleted) counts.set(task.parentId, (counts.get(task.parentId) ?? 0) + 1)
-    return counts
-  }, [tasks])
+  const { rootId, revealId } = useBoardReveal(groups, tasks)
   const labelsById = useMemo(() => new Map(labels.map((label) => [label.id, label])), [labels])
   const labelsFor = (task: Task): Label[] => task.labelIds.map((id) => labelsById.get(id)).filter((label): label is Label => Boolean(label))
 
@@ -53,7 +49,7 @@ export function GroupBoardView({ groups, now, timeFormat }: { groups: ViewGroup[
     <DndContext sensors={sensors} collisionDetection={closestCorners} accessibility={dndA11y} onDragEnd={(event) => void onDragEnd(event)}>
       <div className={styles.board} data-board="" data-print-note={t('print.boardNote')}>
         {groups.map((group) => (
-          <GroupColumn key={group.id} group={group}>
+          <GroupColumn key={group.id} group={group} showId={rootId}>
             {(visible) =>
               visible.map((task) => (
                 <BoardCard
@@ -61,7 +57,8 @@ export function GroupBoardView({ groups, now, timeFormat }: { groups: ViewGroup[
                   task={task}
                   now={now}
                   timeFormat={timeFormat}
-                  subtaskCount={subtaskCounts.get(task.id) ?? 0}
+                  focusId={task.id === rootId ? revealId : null}
+                  subtasks={task.children.length ? task.children : undefined}
                   labels={labelsFor(task)}
                 />
               ))
@@ -74,10 +71,15 @@ export function GroupBoardView({ groups, now, timeFormat }: { groups: ViewGroup[
   )
 }
 
-function GroupColumn({ group, children }: { group: ViewGroup; children: (visible: Task[]) => React.ReactNode }): React.JSX.Element {
+function GroupColumn({ group, children, showId }: { group: ViewGroup; showId?: string; children: (visible: TaskNode[]) => React.ReactNode }): React.JSX.Element {
   const t = useT()
   const [limit, setLimit] = useState(CARD_PAGE)
   const drop = useDroppable({ id: `group:${group.id}`, data: { label: group.title } })
+  useLayoutEffect(() => {
+    if (!showId) return
+    const index = group.tasks.findIndex((item) => item.id === showId)
+    if (index >= limit) setLimit((Math.floor(index / CARD_PAGE) + 1) * CARD_PAGE)
+  }, [showId, group, limit])
   const visible = group.tasks.slice(0, limit)
   const isOver = drop.isOver || visible.some((task) => task.id === drop.over?.id)
   return (

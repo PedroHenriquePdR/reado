@@ -318,7 +318,10 @@ export function TaskMenu({
         startOfWeek={startOfWeek}
         timeFormat={timeFormat}
         dayOnly
-        onApply={(change) => void updateTask({ id: task.id, deadline: change.dueDate ?? null })}
+        onApply={(change) => {
+          anchorRef.current?.focus()
+          void updateTask({ id: task.id, deadline: change.dueDate ?? null })
+        }}
       />
       <Menu
         open={priorityOpen}
@@ -336,7 +339,10 @@ export function TaskMenu({
         now={now}
         startOfWeek={startOfWeek}
         timeFormat={timeFormat}
-        onApply={(change) => void updateTask({ id: task.id, ...change })}
+        onApply={(change) => {
+          anchorRef.current?.focus()
+          void updateTask({ id: task.id, ...change })
+        }}
       />
       <MoveTaskDialog
         open={moveOpen}

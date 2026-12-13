@@ -48,7 +48,8 @@ export function useFocusTrap(
       // After React re-renders: the dialog under this one may still be inert
       // during this cleanup (lib/layers), and an inert element takes no focus.
       window.setTimeout(() => {
-        if (previous?.isConnected) previous.focus()
+        // A new menu or popover may already own focus, e.g. from the palette.
+        if (previous?.isConnected && document.activeElement === document.body) previous.focus()
       }, 0)
     }
   }, [active, containerRef, initialFocusRef])

@@ -1,9 +1,10 @@
-import { Fragment, useState } from 'react'
+import { Fragment } from 'react'
 import { Check, ChevronDown, ChevronRight, ListTree, Plus } from 'lucide-react'
 import { isUncompletable, taskDisplayContent } from '@shared/postpone'
 import { deadlineText } from '../lib/deadline'
 import { formatDue } from '../lib/format'
 import type { TaskNode, ViewGroup } from '../lib/selectors'
+import { subtaskStats } from '../lib/subtaskStats'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { useTaskMenu } from './TaskMenuArea'
@@ -80,11 +81,13 @@ function TableTaskRows({
   const t = useT()
   const openTask = useAppStore((state) => state.openTask)
   const toggleTask = useAppStore((state) => state.toggleTask)
-  const allTasks = useAppStore((state) => state.tasks)
-  const [open, setOpen] = useState(true)
-  const { areaProps, menu } = useTaskMenu(task)
-  const total = allTasks.filter((entry) => entry.parentId === task.id).length
-  const done = total - task.children.length
+  const stats = useAppStore((state) => subtaskStats(state.tasks).get(task.id))
+  const { done, total } = stats ?? { done: 0, total: 0 }
+  const open = useAppStore((state) => !state.collapsedTaskIds.includes(task.id))
+  const toggleSubtasks = (): void => {
+    if (task.children.length) useAppStore.getState().toggleCollapsed(task.id)
+  }
+  const { areaProps, menu } = useTaskMenu(task, undefined, { toggleSubtasks })
   const content = taskDisplayContent(task.content)
   return (
     <>
@@ -101,7 +104,7 @@ function TableTaskRows({
                 <Check size={11} strokeWidth={3} />
               </button>
             )}
-            <button type="button" className={styles.title} data-task-title="" onClick={() => openTask(task.id)}>
+            <button type="button" className={styles.title} data-task-title="" data-task-focus={task.id} onClick={() => openTask(task.id)}>
               <RichText text={content} mode="inline" />
             </button>
             {total > 0 ? (
@@ -110,7 +113,7 @@ function TableTaskRows({
                 className={styles.subtasks}
                 aria-expanded={open}
                 aria-label={t('board.subtasksDone', { done, total })}
-                onClick={() => setOpen((value) => !value)}
+                onClick={toggleSubtasks}
               >
                 <ListTree size={11} aria-hidden />
                 {done}/{total}

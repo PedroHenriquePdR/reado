@@ -78,8 +78,9 @@ import {
   projectDescendantIds,
   projectLevel
 } from '@shared/project-tree'
+import { TASK_FOCUS, taskIdAt, taskTarget } from '../lib/taskKeys'
 import { matchCommand, nextRowIndex } from '../lib/commands'
-import { useLayer } from '../lib/layers'
+import { layers, useLayer } from '../lib/layers'
 import type { ActiveView, CompletionRecord } from '@shared/types'
 import { colorVar } from '../lib/colors'
 import { formatFilterIssue } from '../lib/filter'
@@ -784,7 +785,13 @@ export function MainView(): React.JSX.Element {
   useLayoutEffect(() => {
     if (!revealTaskId) return
     const state = useAppStore.getState()
-    if (layout !== 'list') return state.clearReveal()
+    if (layout === 'board') return
+    if (layout === 'calendar' || (layout === 'table' && allSelectableIds.includes(revealTaskId))) {
+      const item = taskTarget(revealTaskId)
+      item?.focus()
+      item?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      return state.clearReveal()
+    }
     if (allSelectableIds.includes(revealTaskId)) return
     const parents: string[] = []
     const find = (node: TaskNode): boolean => {
@@ -798,15 +805,16 @@ export function MainView(): React.JSX.Element {
     } else {
       state.clearReveal()
     }
-  }, [revealTaskId, layout, allSelectableIds, view.groups, collapsedSet])
+  }, [revealTaskId, layout, allSelectableIds, view.project, view.groups, collapsedSet])
 
   const onListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-    if (event.defaultPrevented) return
+    if (event.defaultPrevented || layers.blocksShortcuts()) return
     const target = event.target
-    if (!(target instanceof HTMLElement) || !target.hasAttribute('data-row-focus')) return
+    if (!(target instanceof HTMLElement) || !target.matches(TASK_FOCUS)) return
     const command = matchCommand(event, 'list')
     if (!command || command === 'pending') return
-    const focusedId = target.closest<HTMLElement>('[data-task-id]')?.dataset.taskId
+    if (!canSelect && ['extendDown', 'extendUp', 'selectAll', 'focusBulkBar'].includes(command)) return
+    const focusedId = taskIdAt(target)
     if (command === 'extendDown' || command === 'extendUp') {
       if (!focusedId) return
       event.preventDefault()
@@ -814,7 +822,7 @@ export function MainView(): React.JSX.Element {
       const result = extendSelection(allSelectableIds, selectedIds, focusedId, command === 'extendDown' ? 1 : -1)
       setSelectedIds(result.selected)
       selectionAnchorRef.current = result.focus
-      const row = event.currentTarget.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(result.focus)}"] [data-row-focus]`)
+      const row = taskTarget(result.focus)
       row?.focus()
       row?.scrollIntoView({ block: 'nearest' })
       return
@@ -833,7 +841,7 @@ export function MainView(): React.JSX.Element {
       return
     }
     // Ctrl+Home/End span pages, even while the first slices are mounting.
-    if ((event.ctrlKey || event.metaKey) && (command === 'firstTask' || command === 'lastTask')) {
+    if (layout === 'list' && (event.ctrlKey || event.metaKey) && (command === 'firstTask' || command === 'lastTask')) {
       const state = useAppStore.getState()
       const id = command === 'firstTask' ? allSelectableIds[0] : allSelectableIds.at(-1)
       if (id && !(command === 'lastTask' && state.completedOpen && view.completed.length)) {
@@ -842,7 +850,7 @@ export function MainView(): React.JSX.Element {
         return
       }
     }
-    const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-row-focus]')]
+    const rows = [...event.currentTarget.querySelectorAll<HTMLElement>(TASK_FOCUS)]
     const next = rows[nextRowIndex(command as 'nextTask', rows.indexOf(target), rows.length)]
     if (!next) return
     event.preventDefault()
@@ -1362,7 +1370,7 @@ export function MainView(): React.JSX.Element {
       ) : isTable ? (
         <div className={styles.scroll}>
           {titleBlock}
-          <div className={styles.tableWrap}>
+          <div className={styles.tableWrap} onKeyDown={onListKeyDown}>
             <TableView
               groups={view.groups}
               now={now}
