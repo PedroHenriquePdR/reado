@@ -193,7 +193,7 @@ efetivamente mudou. A verificação dos dias válidos não depende do fuso.
 - [x] **E114** — Ordenação de seções e dos quadros por dia
 - [x] **E115** — Paginação, seleção e prazo em lote
 - [x] **E113b** — Troca de idioma independente do idioma inicial do sistema
-- [ ] **R28** — v0.28.0 — Navegação e organização
+- [x] **R28** — v0.28.0 — Navegação e organização
 - [ ] **E116** — Comentários de projeto, layouts e estado das subtarefas
 - [ ] **E117** — Ciclo de vida dos anexos de comentários
 - [ ] **R29** — v0.29.0 — Importação e dados

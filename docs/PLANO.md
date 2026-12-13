@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.27.0**, de 13/12/2026. A branch
-`release/v0.28.0` prepara a próxima versão. Em 12/12/2026 o
+A última versão publicada é a **v0.28.0**, de 13/12/2026. A branch
+`release/v0.29.0` prepara a próxima versão. Em 12/12/2026 o
 mantenedor autorizou a fase de paridade até a v0.32.0.
 
 - [Plano da fase de paridade e Todolist](PLANO-PARIDADE.md)
@@ -1158,4 +1158,5 @@ Prova específica do hotfix v0.3.1:
 - [x] E113b, commit `test: fixa o idioma inicial na prova de troca pelo menu (E113b)`. Nos dois trabalhos Linux do PR #30, a inicialização leu inglês do sistema e esperava português. Os dois trabalhos Windows passaram. Parada e retomada autorizada em 13/12.
   - **Prova.** O pacote reproduziu a falha com o sistema em inglês e passou em português. Depois de preparar o perfil com a preferência em português, foram 3 de 3 em cada idioma. A revisão confirmou a troca pelo controle real, o idioma do documento e o menu fechado ao sair.
   - **Bateria.** 4.510 testes de unidade e banco, 219 de 219 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. A tela virtual usou o ambiente em inglês. Com 10 mil tarefas, inicialização em 923 ms e busca em 17 ms. Quadro com 2 mil cartões em 41 ms.
-- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — R28.
+- [x] R28, publicação da v0.28.0 em 13/12/2026. PR #30 com quatro verificações verdes. Merge `65475f7`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512. A aprovação veio após o E113b, que corrigiu o teste de troca de idioma com o sistema em inglês.
+- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — E116.
