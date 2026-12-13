@@ -237,7 +237,7 @@ para preservar os dados locais e o histórico.
 - [x] **R28** — v0.28.0 — Navegação e organização
 - [x] **E116** — Comentários de projeto, layouts e estado das subtarefas
 - [x] **E117** — Ciclo de vida dos anexos de comentários
-- [ ] **R29** — v0.29.0 — Importação e dados
+- [x] **R29** — v0.29.0 — Importação e dados
 - [ ] **E118** — Barra lateral e listas nas larguras medidas
 - [ ] **E119** — Detalhes, busca, preferências e controles comuns
 - [ ] **R30** — v0.30.0 — Interface e tipografia
