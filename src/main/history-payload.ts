@@ -117,7 +117,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isTaskSnapshotArray(value: unknown): value is TaskSnapshot[] {
   return (
     Array.isArray(value) &&
-    value.every((entry) => isRecord(entry) && typeof entry.id === 'string')
+    value.every((entry) =>
+      isRecord(entry) && typeof entry.id === 'string' &&
+      (entry.dueLocalTime == null || typeof entry.dueLocalTime === 'string')
+    )
   )
 }
 
@@ -186,7 +189,8 @@ function isReminderTimeArray(value: unknown): value is ReminderTime[] {
         isRecord(row) &&
         typeof row.id === 'string' &&
         typeof row.remindAt === 'string' &&
-        (row.firedAt === null || typeof row.firedAt === 'string')
+        (row.firedAt === null || typeof row.firedAt === 'string') &&
+        (row.deletedAt == null || typeof row.deletedAt === 'string')
     )
   )
 }

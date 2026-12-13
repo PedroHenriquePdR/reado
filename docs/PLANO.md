@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.25.0**, de 12/12/2026. A branch
-`release/v0.26.0` prepara a próxima versão. Em 12/12/2026 o
+A última versão publicada é a **v0.26.0**, de 12/12/2026. A branch
+`release/v0.27.0` prepara a próxima versão. Em 12/12/2026 o
 mantenedor autorizou a fase de paridade até a v0.32.0.
 
 - [Plano da fase de paridade e Todolist](PLANO-PARIDADE.md)
@@ -113,6 +113,8 @@ Migrações reservadas:
 | 19 | 0.8.0 | `external_refs` (reimportação do Todoist, E35b) |
 | 20 | 0.11.0 | `projects.description` (TEXT, `''` por padrão) (E55) |
 | 21 | 0.15.0 | `comments` reconstruída: `task_id` opcional e `project_id` novo (E71) |
+| 22 | 0.17.0 | `filters.description` (TEXT, vazio por padrão) (E77) |
+| 23 | 0.27.0 | `tasks.due_local_time` (TEXT opcional, hora civil com milissegundos) (E112) |
 
 Settings novos sem migração (checklist de setting): `smartDateRecognition` (E20h), `autoReminderMinutes` (E21b), `resetRecurringSubtasks` (E40g), `viewOptions.viewMode`/`filterBy`/`showCompleted` (E44, E45), `dailyGoal`, `weeklyGoal`, `daysOff`, `vacationMode`, `vacationPeriods`, `karmaEnabled`, `celebrations` (E26), `quickAddShortcut`, `showAppShortcut`, intervalo e retenção do backup (E27), `dateFormat`, `nextWeekDay`, `weekendStartDay`, `startPage`, `navigation`, `completedSound` (E50), zoom, janela no topo e iniciar minimizado (E51, locais), `quickAddBar` (E101, portável).
 
@@ -1133,4 +1135,10 @@ Prova específica do hotfix v0.3.1:
   - **Revisão.** Outros três E2E reproduziram a perda de data ao soltar sobre o cabeçalho, o salto de 15 para 14 na divisa das células e a perda de sete minutos em um movimento horizontal. A área visível e os limites das células agora determinam o alvo. Dois arrastes seguidos e o redimensionamento pela borda também podiam abrir o detalhe no fim do gesto. Novas asserções confirmaram o erro e a correção. Os 14 testes focados passaram e a repetição dos nove cenários de arraste e criação deu 27 de 27.
   - **Bateria.** 4.360 testes de unidade e banco, 169 de 169 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 909 ms e busca em 20 ms. Quadro com 2 mil cartões em 28 ms.
 - [x] Preparo da v0.26.0, commit `chore: preparo da release v0.26.0`. Versão, notas, links e capturas com dados de demonstração na tela virtual. M7 continua pendente. Bateria completa com 4.360 testes de unidade e banco, 169 de 169 E2E e 2 de 2 de desempenho. Conferidas as capturas do calendário e das atualizações. Com 10 mil tarefas, inicialização em 923 ms e busca em 18 ms. Quadro com 2 mil cartões em 29 ms.
-- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — R26.
+- [x] R26, mesclagem da v0.26.0 em 12/12/2026 (C9) e publicação em 13/12/2026 às 00h04 de São Paulo. PR #28 com quatro verificações verdes. Merge `3e3576c`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512.
+- [x] E112, commit `feat: conserva a hora local das tarefas e dos lembretes ao trocar de fuso (E112)`. A migração 23 acrescenta a hora civil e mantém o instante gravado. A revisão anterior à implementação distinguiu o fuso informativo da importação da hora efetiva. O histórico usa os valores brutos e a interface recebe o instante correspondente ao dia e à hora locais. A mesclagem só calcula a hora das tarefas recebidas. O formato 1 das capturas continua exercitando a entrada antiga.
+  - **Prova.** A primeira rodada teve 48 falhas nos cinco fusos. Na v0.26.0 os dois E2E mostraram o instante de São Paulo em Tóquio e Kiritimati. A tarefa das 9h passou de 21h a 9h em Tóquio. Em Nova York as segundas de 02 e 09/03/2026 ficaram às 14h e 13h UTC, ambas às 9h locais. Conferidos atraso, aviso único às 8h30, absoluto, adiamento, duplicação, histórico e backups 22 e 23 com colisão. O teste de restauração passou também no perfil vazio.
+  - **Revisão.** Mais 30 falhas confirmaram a série horária parada, o formato preso ao fuso anterior e o aviso inválido que afetava os demais. Cinco reproduziram um segundo disparo ao desfazer a inclusão de um automático. As correções passaram pela revisão. No terceiro E2E, trocar o fuso com a janela aberta mostrava 13h em vez de 11h. Agora atualiza o horário sem perder o rascunho.
+  - **Bateria.** 4.450 testes de unidade e banco, 172 de 172 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 919 ms e busca em 20 ms. Quadro com 2 mil cartões em 29 ms.
+- [x] Preparo da v0.27.0, commit `chore: preparo da release v0.27.0`. Versão, notas, links e capturas com dados de demonstração na tela virtual. M7 continua pendente. Bateria completa com 4.450 testes de unidade e banco, 172 de 172 E2E e 2 de 2 de desempenho. Com 10 mil tarefas, inicialização em 907 ms e busca em 25 ms. Quadro com 2 mil cartões em 28 ms.
+- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — R27.

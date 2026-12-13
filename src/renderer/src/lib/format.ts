@@ -20,6 +20,11 @@ interface Formatters {
 }
 const cache = new Map<string, Formatters>()
 
+/** Intl instances remember the system zone from when they were built. */
+export function resetDateFormatters(): void {
+  cache.clear()
+}
+
 function formatters(): Formatters {
   const locale = intlLocale()
   let found = cache.get(locale)

@@ -2,6 +2,7 @@ import { DEFAULT_SETTINGS } from '@shared/types'
 import { createHash } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import { basename, join } from 'node:path'
+import { storedClock } from '@shared/floating-time'
 import { normalizeText } from '@shared/text'
 import type { BackupMergeSummary } from '@shared/types'
 import { LATEST_SCHEMA_VERSION, runBackfillsSince } from './database'
@@ -236,6 +237,15 @@ class RowWriter {
   }
 
   write(table: string, row: Row): boolean {
+    if (table === 'tasks' && row.due_datetime) {
+      const time = storedClock({
+        dueDate: typeof row.due_date === 'string' ? row.due_date : null,
+        dueDatetime: typeof row.due_datetime === 'string' ? row.due_datetime : null,
+        dueLocalTime: typeof row.due_local_time === 'string' ? row.due_local_time : null,
+        dueTimezone: typeof row.due_timezone === 'string' ? row.due_timezone : null
+      })
+      row = { ...row, due_local_time: time }
+    }
     const allowed = this.columnsOf(table)
     const keys: string[] = []
     for (const key of Object.keys(row)) {

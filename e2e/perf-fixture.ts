@@ -146,6 +146,7 @@ export function writePerformanceBackup(
       section_id: section,
       parent_id: childOf ? childOf.id : null,
       due_date: dayKey(due),
+      due_local_time: withTime ? `${pad(9 + (local % 10), 2)}:00:00.000` : null,
       due_datetime: withTime
         ? new Date(due.getFullYear(), due.getMonth(), due.getDate(), 9 + (local % 10), 0).toISOString()
         : null,

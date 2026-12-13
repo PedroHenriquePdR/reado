@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react'
+import { localTimeZone } from '@shared/date'
+import { resetDateFormatters } from './format'
 
 /**
  * One clock for the whole renderer (plan E32.7): a single timer aligned to
@@ -14,6 +16,7 @@ const minuteOf = (date: Date): number => Math.floor(date.getTime() / 60_000)
 
 export interface ClockDeps {
   now: () => Date
+  zone?: () => string
   setTimer: (run: () => void, ms: number) => unknown
   clearTimer: (handle: unknown) => void
 }
@@ -27,12 +30,16 @@ export interface Clock {
 
 export function createClock(deps: ClockDeps): Clock {
   let current = deps.now()
+  let zone = deps.zone?.()
   const listeners = new Set<() => void>()
   let handle: unknown = null
 
   const refresh = (): void => {
     const next = deps.now()
-    if (minuteOf(next) === minuteOf(current)) return
+    const nextZone = deps.zone?.()
+    if (minuteOf(next) === minuteOf(current) && zone === nextZone) return
+    if (zone !== nextZone) resetDateFormatters()
+    zone = nextZone
     current = next
     for (const listener of listeners) listener()
   }
@@ -70,6 +77,7 @@ function sharedClock(): Clock {
   if (!shared) {
     const clock = createClock({
       now: () => new Date(),
+      zone: localTimeZone,
       setTimer: (run, ms) => window.setTimeout(run, ms),
       clearTimer: (handle) => window.clearTimeout(handle as number)
     })

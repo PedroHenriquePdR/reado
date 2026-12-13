@@ -49,6 +49,7 @@ export const tasks = sqliteTable(
     durationAmount: integer('duration_amount'),
     durationUnit: text('duration_unit'),
     dueDatetime: text('due_datetime'),
+    dueLocalTime: text('due_local_time'),
     dueTimezone: text('due_timezone'),
     dueString: text('due_string'),
     isRecurring: integer('is_recurring', { mode: 'boolean' }).notNull().default(false),

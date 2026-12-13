@@ -9,6 +9,7 @@ import type {
   UpdateTaskInput,
   PickedFile
 } from '@shared/api'
+import { effectiveDatetime, localClock, storedClock } from '@shared/floating-time'
 import { normalizeDuePatch } from '@shared/due'
 import { formatDateKey, localTimeZone } from '@shared/date'
 import { firstOccurrenceOnOrAfter, nextOccurrence } from '@shared/recurrence'
@@ -26,12 +27,14 @@ import { listReminderTimes, syncAutoReminder, writeReminderTimes, type ReminderT
 import { getSettings } from './settings'
 import { createComment } from './comments'
 import { isUncompletable, postponeDate } from '@shared/postpone'
-import { planReminderShift } from '../reminder-shift'
+import { planReminderShift, reminderChanges } from '../reminder-shift'
 import { sections } from './schema'
 import { taskLabels, tasks } from './schema'
 import { AppError, isAppError } from '@shared/errors'
 
 export interface TaskSnapshot extends Task {
+  /** Raw instant and civil time. Older log entries only have the instant. */
+  dueLocalTime?: string | null
   deletedAt: string | null
   archivedAt: string | null
 }
@@ -49,7 +52,7 @@ function toTask(row: typeof tasks.$inferSelect, labelIds: string[]): Task {
     deadline: row.deadline ?? null,
     durationAmount: row.durationAmount ?? null,
     durationUnit: row.durationUnit === 'minute' || row.durationUnit === 'day' ? row.durationUnit : null,
-    dueDatetime: row.dueDatetime,
+    dueDatetime: effectiveDatetime(row),
     dueTimezone: row.dueTimezone,
     dueString: row.dueString,
     isRecurring: row.isRecurring,
@@ -95,6 +98,8 @@ export function getTaskSnapshot(id: string): TaskSnapshot | null {
       row,
       links.map((link) => link.labelId)
     ),
+    dueDatetime: row.dueDatetime,
+    dueLocalTime: row.dueLocalTime,
     deletedAt: row.deletedAt,
     archivedAt: row.archivedAt
   }
@@ -139,10 +144,10 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
         .prepare(
           `INSERT INTO tasks (
              id, content, description, project_id, section_id, parent_id, priority,
-             due_date, due_datetime, due_timezone, due_string, is_recurring,
+             due_date, due_datetime, due_local_time, due_timezone, due_string, is_recurring,
              recurrence, recurrence_mode, child_order, day_order, is_completed, completed_at,
              created_at, updated_at, deleted_at, archived_at, deadline, duration_amount, duration_unit
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET
              content = excluded.content,
              description = excluded.description,
@@ -152,6 +157,7 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
              priority = excluded.priority,
              due_date = excluded.due_date,
              due_datetime = excluded.due_datetime,
+             due_local_time = excluded.due_local_time,
              due_timezone = excluded.due_timezone,
              due_string = excluded.due_string,
              is_recurring = excluded.is_recurring,
@@ -179,6 +185,7 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
           snapshot.priority,
           snapshot.dueDate,
           snapshot.dueDatetime,
+          storedClock(snapshot),
           snapshot.dueTimezone,
           snapshot.dueString,
           snapshot.isRecurring ? 1 : 0,
@@ -462,6 +469,7 @@ export function createTask(input: CreateTaskInput): Task {
         deadline: checkedDeadline(input.deadline),
         ...checkedDuration(input.durationAmount, input.durationUnit),
         dueDatetime,
+        dueLocalTime: localClock(dueDatetime),
         dueTimezone: dueDate ? (input.dueTimezone ?? localTimeZone()) : null,
         dayOrder: input.dayOrder ?? null,
         dueString: input.dueString ?? null,
@@ -579,7 +587,13 @@ export function updateTask(input: UpdateTaskInput): Task {
     const recurrence = input.recurrence !== undefined ? input.recurrence : input.dueDate === null ? null : current.recurrence
 
     patch.dueDate = due.dueDate
-    patch.dueDatetime = due.dueDatetime
+    // Carry the saved clock across a skipped DST hour, even if Date had
+    // normalized it to the next valid time on the previous day.
+    const keepClock = input.dueDatetime === undefined || input.dueDatetime === current.dueDatetime
+    patch.dueLocalTime = due.dueDatetime && keepClock && before?.dueLocalTime
+      ? before.dueLocalTime
+      : localClock(due.dueDatetime)
+    patch.dueDatetime = effectiveDatetime({ ...due, dueLocalTime: patch.dueLocalTime })
     patch.dueTimezone = due.dueDate ? localTimeZone() : null
     patch.dueString = due.dueString
     patch.recurrence = recurrence
@@ -615,9 +629,8 @@ export function updateTask(input: UpdateTaskInput): Task {
       ? shiftReminders(input.id, current, {
           dueDate: patch.dueDate ?? null,
           dueDatetime: patch.dueDatetime ?? null
-        })
+        }, getSettings().autoReminderMinutes)
       : null
-    if (touchesDue) syncAutoReminder(input.id, getSettings().autoReminderMinutes)
     const after = familyBefore ? collectTaskSnapshots(input.id) : getTaskSnapshot(input.id)
     logChange(connection, 'task', input.id, 'update', {
       undoable: true,
@@ -643,13 +656,16 @@ export function updateTask(input: UpdateTaskInput): Task {
 function shiftReminders(
   taskId: string,
   from: { dueDate: string | null; dueDatetime: string | null },
-  to: { dueDate: string | null; dueDatetime: string | null }
+  to: { dueDate: string | null; dueDatetime: string | null },
+  autoMinutes?: number | null
 ): { before: ReminderTime[]; after: ReminderTime[] } | null {
   const before = listReminderTimes(taskId)
-  const after = planReminderShift(before, from, to, Date.now())
-  if (!after) return null
-  writeReminderTimes(after)
-  return { before, after }
+  const changed = from.dueDate !== to.dueDate || from.dueDatetime !== to.dueDatetime
+  const shifted = changed ? planReminderShift(before, from, to, Date.now()) : null
+  if (shifted) writeReminderTimes(shifted)
+  const sync = autoMinutes !== undefined && syncAutoReminder(taskId, autoMinutes)
+  const after = sync ? listReminderTimes(taskId) : shifted
+  return after ? reminderChanges(before, after, nowIso()) : null
 }
 
 export function toggleTask(input: ToggleTaskInput): Task {
@@ -680,11 +696,16 @@ export function toggleTask(input: ToggleTaskInput): Task {
       now: new Date()
     })
     if (next) {
+      const dueLocalTime = /FREQ=HOURLY/i.test(current.recurrence)
+        ? localClock(next.dueDatetime)
+        : before?.dueLocalTime ?? localClock(next.dueDatetime)
+      next.dueDatetime = effectiveDatetime({ ...next, dueLocalTime })
       const family = collectTaskSnapshots(input.id)
       db.update(tasks)
         .set({
           dueDate: next.dueDate,
           dueDatetime: next.dueDatetime,
+          dueLocalTime,
           dueTimezone: localTimeZone(),
           recurrence: next.rrule,
           dayOrder: null,
@@ -932,6 +953,7 @@ export function insertTaskCopies(
         durationAmount: snapshot.durationAmount,
         durationUnit: snapshot.durationUnit,
         dueDatetime: snapshot.dueDatetime,
+        dueLocalTime: storedClock(snapshot),
         dueTimezone: snapshot.dueTimezone,
         dueString: snapshot.dueString,
         isRecurring: snapshot.isRecurring,

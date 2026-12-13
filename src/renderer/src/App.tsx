@@ -19,6 +19,7 @@ import { ActivityView } from './components/ActivityView'
 import { CompletedView } from './components/CompletedView'
 import { TaskDetailPanel } from './components/TaskDetailPanel'
 import { Toast } from './components/Toast'
+import { localTimeZone } from '@shared/date'
 import { useClock } from './lib/clock'
 import { LIMITS } from '@shared/limits'
 import { PanelDrafts } from './lib/drafts'
@@ -71,6 +72,14 @@ export default function App(): React.JSX.Element {
     []
   )
   const now = useClock()
+  // A focus event after travel can arrive in the very same UTC minute.
+  const zone = useMemo(() => localTimeZone(), [now])
+  const previousZone = useRef(zone)
+  useEffect(() => {
+    if (zone === previousZone.current) return
+    previousZone.current = zone
+    void refresh()
+  }, [zone, refresh])
   const badgeCount = useMemo(
     () => (isQuickAddWindow ? 0 : countToday(tasks, now)),
     [isQuickAddWindow, tasks, now]

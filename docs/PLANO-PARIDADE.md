@@ -64,6 +64,27 @@ a hora e arrastar na horizontal preserva até horários fora da grade.
 Os testes confirmaram que a rolagem automática levava o alvo de 30/12
 a 06/01. A rolagem durante o arraste passou a ser manual.
 
+No E112 a revisão de desenho recomendou guardar somente a hora civil nova
+(`tasks.due_local_time` no esquema 23). O instante original permanece no
+banco e no histórico. As consultas entregam o instante correspondente ao
+dia e à hora no fuso da máquina. As entradas do IPC continuam em ISO. Uma
+importação nova já fornece o instante convertido e guarda o fuso da fonte
+apenas como informação, conforme a decisão 17. O fuso de Geral continua
+somente leitura.
+
+Para os dados anteriores ao esquema 23 vale a hora no fuso registrado se
+ele for reconhecido e der o mesmo dia. Sem essa pista vale a hora exibida
+na máquina que faz a migração ou restauração. A hora original de um dado
+antigo sem origem confiável pode ser irrecuperável. Se uma hora civil já
+salva não existir na data de destino, o relógio avança pela duração da
+lacuna. A data seguinte recupera a hora. Na criação ou importação inicial
+dentro da lacuna vale a hora válida já ajustada pelo sistema. Na hora repetida vale o instante gravado se compatível. Senão vale
+a primeira ocorrência. Séries por hora avançam o próprio relógio.
+
+Lembretes relativos e automáticos acompanham a hora da tarefa. Na troca de
+fuso, os absolutos e os adiamentos mantêm o instante. Reagendar continua
+aplicando o deslocamento do E21. Desfazer só afeta os avisos que mudaram.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -120,8 +141,8 @@ a 06/01. A rolagem durante o arraste passou a ser manual.
 - [x] **E110** — Barra de ações nos editores de criação
 - [x] **R25** — v0.25.0 — Adição de tarefas, datas e filtros
 - [x] **E111** — Calendário com hora pela posição e destino do arrasto no mês
-- [ ] **R26** — v0.26.0 — Calendário e horários
-- [ ] **E112** — Hora local flutuante, lembretes e restauração
+- [x] **R26** — v0.26.0 — Calendário e horários
+- [x] **E112** — Hora local flutuante, lembretes e restauração
 - [ ] **R27** — v0.27.0 — Hora flutuante
 - [ ] **E113** — Teclado em cartões, tabela e menus
 - [ ] **E114** — Ordenação de seções e dos quadros por dia

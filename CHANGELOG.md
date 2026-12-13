@@ -4,6 +4,17 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.27.0] — 2026-12-13
+
+### Hora local ao viajar e restaurar backups (E112)
+
+- Uma tarefa das 9h continua às 9h no novo fuso. O atraso e os lembretes
+  relativos acompanham a hora local, inclusive ao avançar uma repetição.
+- Desfazer a retirada da hora recupera o lembrete automático original e
+  preserva os avisos que já dispararam.
+- O esquema 23 registra a hora civil. As notas da versão explicam como
+  conferir dados antigos quando não há informação confiável sobre a origem.
+
 ## [0.26.0] — 2026-12-12
 
 ### Horários na semana e destino no mês (E111)

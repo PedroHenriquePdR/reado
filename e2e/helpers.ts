@@ -134,9 +134,9 @@ export function runTodoistImport(profile: string, fixture: string): void {
   })
 }
 
-export function runBackupExport(profile: string, backupPath: string): void {
+export function runBackupExport(profile: string, backupPath: string, zone = APP_TIME_ZONE): void {
   execFileSync(packagedExecutable(), [...appArgs(profile), `--export-backup=${backupPath}`], {
-    env: appEnv(),
+    env: { ...appEnv(), TZ: zone },
     timeout: 120_000,
     stdio: 'pipe'
   })
@@ -152,9 +152,9 @@ export function runCliStatus(profile: string, args: string[]): number {
   return result.status ?? -1
 }
 
-export function runBackupImport(profile: string, backupPath: string): void {
+export function runBackupImport(profile: string, backupPath: string, zone = APP_TIME_ZONE): void {
   execFileSync(packagedExecutable(), [...appArgs(profile), `--import-backup=${backupPath}`], {
-    env: appEnv(),
+    env: { ...appEnv(), TZ: zone },
     timeout: 120_000,
     stdio: 'pipe'
   })

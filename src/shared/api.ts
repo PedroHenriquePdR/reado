@@ -49,6 +49,7 @@ export interface CreateTaskInput {
   /** Plan E43: minutes, 1–1,439 (null removes it). */
   durationAmount?: number | null
   durationUnit?: DurationUnit | null
+  /** ISO instant in the current zone. The main process stores its local time. */
   dueDatetime?: string | null
   dueString?: string | null
   recurrence?: string | null
@@ -73,6 +74,7 @@ export interface UpdateTaskInput {
   /** Plan E43: minutes, 1–1,439 (null removes it). */
   durationAmount?: number | null
   durationUnit?: DurationUnit | null
+  /** ISO instant in the current zone. The main process stores its local time. */
   dueDatetime?: string | null
   dueString?: string | null
   recurrence?: string | null
