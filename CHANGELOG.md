@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.25.0] — 2026-12-12
+
 ### Ações na criação de tarefas (E110)
 
 - A barra da Adição rápida também aparece ao criar uma tarefa na lista, no Painel ou dentro de outra tarefa. Use **+ → Personalizar** para escolher os atalhos.
