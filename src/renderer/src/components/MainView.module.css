@@ -165,13 +165,33 @@
   border-radius: 6px;
 }
 
-.groupDropTarget {
-  outline: 2px solid var(--accent-soft);
-  outline-offset: 2px;
+.sectionBefore,
+.sectionAfter {
+  position: relative;
+}
+
+.sectionBefore::before,
+.sectionAfter::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  content: '';
+  pointer-events: none;
+}
+
+.sectionBefore::before {
+  top: -6px;
+}
+
+.sectionAfter::after {
+  bottom: -6px;
 }
 
 .sectionDragHandle {
   display: flex;
+  touch-action: none;
   width: 18px;
   height: 24px;
   flex: none;

@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, pickUpOnBoard, runBackupImport, setLayout, todayInAppZone } from './helpers'
+import { closeApp, createProfile, dayInAppZone, dragTo, launchApp, pickUpOnBoard, runBackupImport, setLayout, todayInAppZone } from './helpers'
 
 async function setup(layout: 'Painel' | 'Tabela', today = false) {
   const profile = createProfile()
@@ -409,6 +409,251 @@ test('E113: Enter imediatamente após escrever na paleta executa o comando filtr
     await expect(page.getByRole('dialog', { name: 'Mover tarefa' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(item(first)).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+async function orderedProject() {
+  const profile = createProfile()
+  const file = join(profile, 'ordem.json')
+  const backup = new BackupBuilder().project('p', 'Projeto ordem').project('q', 'Outro projeto')
+    .section('f', 'q', 'Outra seção')
+    .task('loose', 'Tarefa inicial', { project_id: 'p', child_order: 1 })
+  for (const [index, suffix] of ['A', 'B', 'C'].entries()) {
+    backup.section('s' + suffix, 'p', 'Fase ' + suffix, { section_order: index + 1 })
+    backup.task('t' + suffix, 'Passo ' + suffix, { project_id: 'p', section_id: 's' + suffix, child_order: index + 1 })
+  }
+  writeFileSync(file, backup.toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  const { page } = h
+  await page.getByRole('complementary').getByRole('button', { name: /^Projeto ordem/ }).click()
+  const section = (suffix: string) => page.locator('[data-section-id="s' + suffix + '"]')
+  const handle = (suffix: string) => section(suffix).getByRole('button', { name: /Reordenar seção/ })
+  const order = () => page.locator('[data-section-id]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-section-id')))
+  return { ...h, section, handle, order }
+}
+
+test('E114: a seção chega ao fim com o mouse e volta com uma ação de desfazer', async () => {
+  const h = await orderedProject()
+  try {
+    const { page, section, handle, order } = h
+    await expect.poll(order).toEqual(['sA', 'sB', 'sC'])
+    await dragTo(page, handle('A'), handle('C'))
+    await expect.poll(order).toEqual(['sB', 'sC', 'sA'])
+    await expect(section('A')).toContainText('Passo A')
+    await expect(page.locator('[data-group]').first()).toContainText('Tarefa inicial')
+    await page.keyboard.press('z')
+    await expect.poll(order).toEqual(['sA', 'sB', 'sC'])
+    expect((await saved(page, 'tA'))?.sectionId).toBe('sA')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E114: teclado move seção recolhida nas duas direções e permite cancelar', async () => {
+  const h = await orderedProject()
+  try {
+    const { page, handle, section, order } = h
+    await section('B').getByRole('button', { name: /^Fase B/ }).first().click()
+    await expect(section('B').getByText('Passo B')).toBeHidden()
+    const move = async (keys: string[], lastKey: string) => {
+      await pickUpOnBoard(page, handle('B'))
+      const live = page.locator('[aria-live]').filter({ hasText: 'Fase B está sobre' })
+      await expect(live).toContainText('Fase B está sobre Fase B.')
+      for (const key of keys) await page.keyboard.press(key)
+      await expect(live).toContainText(keys.length === 2 ? 'Fase B está sobre Fase A.' : 'Fase B está sobre Fase C.')
+      await page.keyboard.press(lastKey)
+      await expect(handle('B')).toBeFocused()
+    }
+    await move(['ArrowDown'], 'Escape')
+    await expect.poll(order).toEqual(['sA', 'sB', 'sC'])
+    await move(['ArrowDown'], 'Enter')
+    await expect.poll(order).toEqual(['sA', 'sC', 'sB'])
+    await move(['ArrowUp', 'ArrowUp'], 'Space')
+    await expect.poll(order).toEqual(['sB', 'sA', 'sC'])
+    await expect(section('B').getByText('Passo B')).toBeHidden()
+    await page.keyboard.press('z')
+    await expect.poll(order).toEqual(['sA', 'sC', 'sB'])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const view of ['Hoje', 'Em breve'] as const) {
+  test(`E114: reordenar no Painel de ${view} preserva a ordem do projeto e desfaz de uma vez`, async () => {
+    const h = await setup('Painel', true)
+    try {
+      const { item, page } = h
+      const side = page.getByRole('complementary')
+      if (view === 'Em breve') {
+        await side.getByRole('button', { name: /^Em breve/ }).click()
+        await setLayout(page, 'Painel')
+      }
+      const cards = page.getByRole('article')
+      await expect(cards).toContainText([first, second, last])
+      if (view === 'Hoje') await dragTo(page, item(first), item(last))
+      else {
+        await pickUpOnBoard(page, item(first))
+        await page.keyboard.press('ArrowDown')
+        await expect(page.locator('[aria-live]').filter({ hasText: first + ' está sobre' })).toContainText(second)
+        await page.keyboard.press('ArrowDown')
+        await expect(page.locator('[aria-live]').filter({ hasText: first + ' está sobre' })).toContainText(last)
+        await page.keyboard.press('Space')
+      }
+      await expect(cards).toContainText([second, last, first])
+      const changed = await saved(page, 'a')
+      expect(changed).toMatchObject({ dayOrder: 3, childOrder: 1, sectionId: 's', dueDate: todayInAppZone() })
+      expect((await saved(page, 'sub'))?.dayOrder).toBeNull()
+      await side.getByRole('button', { name: /^Projeto teclas/ }).click()
+      await expect(page.locator('[data-task-id] [data-row-focus]')).toContainText([first, second, 'Subtarefa visível', last])
+      await side.getByRole('button', { name: new RegExp('^' + view) }).click()
+      await expect(cards).toContainText([second, last, first])
+      await page.keyboard.press('z')
+      await expect(cards).toContainText([first, second, last])
+      expect((await saved(page, 'a'))?.dayOrder).toBeNull()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E114: ordenar por nome no Painel não grava ordem do dia', async () => {
+  const h = await setup('Painel', true)
+  try {
+    const { item, page } = h
+    await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+    const box = page.getByRole('dialog', { name: 'Opções de visão' })
+    await box.getByLabel('Ordenar por').selectOption('name')
+    await page.keyboard.press('Escape')
+    await expect(box).toBeHidden()
+    await dragTo(page, item(first), item(last))
+    expect((await saved(page, 'a'))?.dayOrder).toBeNull()
+    await expect(page.getByRole('article')).toContainText([first, second, last])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E114: soltar em outro dia vazio continua mudando só a data', async () => {
+  const h = await setup('Painel', true)
+  try {
+    const { page, item } = h
+    await page.getByRole('complementary').getByRole('button', { name: /^Em breve/ }).click()
+    await setLayout(page, 'Painel')
+    const tomorrow = page.locator('[data-board-column]').nth(1)
+    await expect(tomorrow.getByRole('article')).toHaveCount(0)
+    await dragTo(page, item(first), tomorrow)
+    await expect(tomorrow.getByRole('article')).toContainText(first)
+    expect(await saved(page, 'a')).toMatchObject({ dayOrder: null, childOrder: 1, dueDate: dayInAppZone(1) })
+    await page.keyboard.press('z')
+    await expect(tomorrow.getByRole('article')).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E114: soltar fora das colunas cancela sem criar histórico de ordem', async () => {
+  const h = await setup('Painel', true)
+  try {
+    const { page, item } = h
+    await dragTo(page, item(last), page.getByRole('heading', { name: 'Hoje', level: 1 }))
+    expect((await saved(page, 'c'))?.dayOrder).toBeNull()
+    await expect(page.getByRole('article')).toContainText([first, second, last])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E114: soltar no espaço entre cartões insere naquela posição', async () => {
+  const h = await setup('Painel', true)
+  try {
+    const { page, item } = h
+    const a = await item(first).boundingBox()
+    const b = await item(second).boundingBox()
+    const c = await item(last).boundingBox()
+    if (!a || !b || !c) throw new Error('Cartão invisível')
+    const x = a.x + a.width / 2
+    await page.mouse.move(x, c.y + 12)
+    await page.mouse.down()
+    await page.mouse.move(x, (a.y + a.height + b.y) / 2, { steps: 20 })
+    await expect(page.locator('[data-board-overlay]')).toBeVisible()
+    await page.mouse.up()
+    await expect(page.getByRole('article')).toContainText([first, last, second])
+    expect((await saved(page, 'c'))?.dayOrder).toBe(2)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E114: setas horizontais respeitam primeira coluna e dias vazios', async () => {
+  const h = await setup('Painel', true)
+  try {
+    const { page, item } = h
+    await page.getByRole('complementary').getByRole('button', { name: /^Em breve/ }).click()
+    await setLayout(page, 'Painel')
+    const drop = async (arrow: string) => {
+      await pickUpOnBoard(page, item(second))
+      const overlay = page.locator('[data-board-overlay]')
+      await expect(overlay).toBeVisible()
+      await page.keyboard.press(arrow)
+      await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+      await page.keyboard.press('Space')
+      await expect(overlay).toBeHidden()
+    }
+    await drop('ArrowLeft')
+    expect(await saved(page, 'b')).toMatchObject({ dueDate: todayInAppZone(), dayOrder: null })
+    await drop('ArrowRight')
+    await expect.poll(async () => (await saved(page, 'b'))?.dueDate).toBe(dayInAppZone(1))
+    await drop('ArrowLeft')
+    await expect.poll(async () => (await saved(page, 'b'))?.dueDate).toBe(todayInAppZone())
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E114: uma seta não pula o cartão alto entre dois pequenos', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'alturas.json')
+  const fields = { due_date: todayInAppZone() }
+  const backup = new BackupBuilder()
+    .task('a', first, { ...fields, child_order: 1 })
+    .task('b', second, { ...fields, child_order: 2 })
+    .task('c', last, { ...fields, child_order: 3 })
+  for (let i = 1; i <= 12; i++) backup.task('s' + i, 'Parte ' + i, { ...fields, parent_id: 'b', child_order: i })
+  writeFileSync(file, backup.toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  try {
+    const { page } = h
+    await page.getByRole('complementary').getByRole('button', { name: /^Hoje/ }).click()
+    await setLayout(page, 'Painel')
+    await pickUpOnBoard(page, page.getByRole('article', { name: first }))
+    await page.keyboard.press('ArrowDown')
+    await expect(page.locator('[aria-live]').filter({ hasText: first + ' está sobre' })).toContainText(second)
+    await page.keyboard.press('Space')
+    await expect(page.getByRole('article')).toContainText([second, first, last])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E114: trocar de projeto durante o arraste cancela a seção e libera as teclas', async () => {
+  const h = await orderedProject()
+  try {
+    const { page, handle, order } = h
+    await pickUpOnBoard(page, handle('B'))
+    const side = page.getByRole('complementary')
+    await side.getByRole('button', { name: /^Outro projeto/ }).click()
+    await expect.poll(order).toEqual(['f'])
+    await page.getByRole('heading', { level: 1, name: 'Outro projeto' }).click()
+    await page.keyboard.press('Space')
+    await page.keyboard.press('q')
+    await expect(page.getByRole('dialog', { name: 'Adicionar tarefa' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await side.getByRole('button', { name: /^Projeto ordem/ }).click()
+    await expect.poll(order).toEqual(['sA', 'sB', 'sC'])
   } finally {
     await closeApp(h)
   }

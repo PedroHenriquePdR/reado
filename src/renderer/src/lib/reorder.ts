@@ -32,3 +32,20 @@ export function childOrderForDrop(
   if (candidate <= previous.childOrder || candidate >= next.childOrder) return null
   return candidate
 }
+
+/** Use the destination's original slot. Removing the source first would
+ * make the final position unreachable for a downward move (E114). */
+export function orderAfterDrop(ids: string[], active: string, over: string | null): string[] | null {
+  const from = ids.indexOf(active)
+  const to = over === null ? ids.length - 1 : ids.indexOf(over)
+  if (from < 0 || to < 0 || from === to) return null
+  const result = [...ids]
+  result.splice(to, 0, ...result.splice(from, 1))
+  return result
+}
+
+/** A day owns its order, independently of section, parent and project. */
+export function dayOrderForDrop(roots: { id: string }[], active: string, over: string | null) {
+  const ids = orderAfterDrop(roots.map((task) => task.id), active, over)
+  return ids && { items: ids.map((id, index) => ({ id, dayOrder: index + 1 })) }
+}

@@ -1086,7 +1086,7 @@ export const ptBR = {
     deleteLabelTitle: 'Excluir etiqueta?',
     deleteLabelDescription: 'A etiqueta “{name}” será removida de todas as tarefas. As tarefas não serão excluídas.',
     deleteLabel: 'Excluir etiqueta',
-    reorderSection: 'Reordenar seção',
+    reorderSection: 'Reordenar seção {name}',
     dragToReorder: 'Arrastar para reordenar',
     showMore: 'Mostrar mais tarefas',
     showMoreCount: '{shown} de {total}',

@@ -11,7 +11,7 @@ import {
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
-  closestCenter,
+  useDraggable,
   useDroppable,
   useSensor,
   useSensors,
@@ -21,7 +21,6 @@ import {
 } from '@dnd-kit/core'
 import {
   SortableContext,
-  sortableKeyboardCoordinates,
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
 import {
@@ -94,7 +93,8 @@ import {
   type TaskNode,
   type ViewGroup
 } from '../lib/selectors'
-import { childOrderForDrop } from '../lib/reorder'
+import { childOrderForDrop, dayOrderForDrop, orderAfterDrop } from '../lib/reorder'
+import { listCollision, listKeyboardCoordinates } from '../lib/listDrag'
 import {
   flattenVisible,
   groupRowLimits,
@@ -176,6 +176,7 @@ export function MainView(): React.JSX.Element {
   const updateFilter = useAppStore((state) => state.updateFilter)
   const updateLabel = useAppStore((state) => state.updateLabel)
   const createSection = useAppStore((state) => state.createSection)
+  const reorderSections = useAppStore((state) => state.reorderSections)
   const reorderTasks = useAppStore((state) => state.reorderTasks)
   const moveTasks = useAppStore((state) => state.moveTasks)
   const updateTask = useAppStore((state) => state.updateTask)
@@ -217,6 +218,9 @@ export function MainView(): React.JSX.Element {
   const [confirmDeleteFilter, setConfirmDeleteFilter] = useState(false)
   const [editLabelOpen, setEditLabelOpen] = useState(false)
   const [confirmDeleteLabel, setConfirmDeleteLabel] = useState(false)
+  const [draggedSection, setDraggedSection] = useState<{ name: string; projectId: string } | null>(null)
+  const sectionKeyTarget = useRef<string | null>(null)
+  useLayer(draggedSection !== null, 'drag')
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -232,7 +236,7 @@ export function MainView(): React.JSX.Element {
   }, [setProjectMenuPoint])
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(KeyboardSensor, { coordinateGetter: listKeyboardCoordinates(sectionKeyTarget) })
   )
 
   // Sort and group options of this view (plan E17a).
@@ -491,19 +495,44 @@ export function MainView(): React.JSX.Element {
   }, [activeTaskId])
 
   const handleDragStart = (event: DragStartEvent): void => {
+    if (event.active.data.current?.type === 'section') {
+      const { label, projectId } = event.active.data.current
+      sectionKeyTarget.current = event.activatorEvent instanceof KeyboardEvent ? String(event.active.id) : null
+      setDraggedSection({ name: label, projectId })
+      return
+    }
     setActiveTaskId(String(event.active.id))
     keyboardDragRef.current = event.activatorEvent instanceof KeyboardEvent
     setSidebarTarget(null)
   }
 
   const handleDragMove = (event: DragMoveEvent): void => {
+    if (event.active.data.current?.type === 'section') return
     const start = event.activatorEvent
     if (!(start instanceof PointerEvent || start instanceof MouseEvent)) return
     setSidebarTarget(sidebarDropTargetAt(start.clientX + event.delta.x, start.clientY + event.delta.y))
   }
 
   const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
+    const source = event.active.data.current
+    const keyTarget = sectionKeyTarget.current
+    sectionKeyTarget.current = null
+    setDraggedSection(null)
     setActiveTaskId(null)
+    if (source?.type === 'section') {
+      if (!view.project || view.project.id !== source.projectId) return
+      const over = event.over?.data.current
+      const destination = keyTarget ? keyTarget.slice('section:'.length) : over?.type === 'section' ? over.sectionId : null
+      if (!destination) return
+      const sections = view.groups.flatMap((group) => group.sectionId ? [group.sectionId] : [])
+      const next = orderAfterDrop(sections, source.sectionId, destination)
+      if (next) await reorderSections({ items: next.map((id, index) => ({ id, sectionOrder: index + 1 })) })
+      return
+    }
+    if (source?.type !== 'task') {
+      setSidebarTarget(null)
+      return
+    }
     // With the mouse, the final position decides: the last move may not have
     // been handled yet when the button is released (seen under load).
     const start = event.activatorEvent
@@ -537,13 +566,8 @@ export function MainView(): React.JSX.Element {
     // Hoje and Em breve: a drop inside a day sets the order of that day and
     // leaves the project order alone (plan E17b).
     if ((activeView.type === 'today' || activeView.type === 'upcoming') && sourceGroup.id === targetGroup.id) {
-      if (active.id === over.id) return
-      const activeId = String(active.id)
-      const ids = targetGroup.tasks.map((task) => task.id).filter((id) => id !== activeId)
-      const overIndex =
-        overData.type === 'task' ? targetGroup.tasks.findIndex((task) => task.id === overData.taskId) : -1
-      ids.splice(overIndex < 0 ? ids.length : Math.min(overIndex, ids.length), 0, activeId)
-      await reorderTasks({ items: ids.map((id, order) => ({ id, dayOrder: order + 1 })) })
+      const order = dayOrderForDrop(targetGroup.tasks, String(active.id), overData.type === 'task' ? overData.taskId : null)
+      if (order) await reorderTasks(order)
       return
     }
 
@@ -684,6 +708,16 @@ export function MainView(): React.JSX.Element {
   const isBoard = layout === 'board'
   const isCalendar = layout === 'calendar'
   const isTable = layout === 'table'
+  // A view change can unmount the active section before the sensor receives
+  // its last key. Cancel the sensor and release its keyboard layer together.
+  useLayoutEffect(() => {
+    if (!draggedSection || (layout === 'list' && view.project?.id === draggedSection.projectId)) return
+    if (sectionKeyTarget.current) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
+    }
+    sectionKeyTarget.current = null
+    setDraggedSection(null)
+  }, [draggedSection, layout, view.project?.id])
   const changeLayout = (next: ViewLayout): void => {
     // A project keeps list and board in its own view_style (backups, import).
     if (view.project && next !== 'calendar' && next !== 'table') {
@@ -1360,7 +1394,13 @@ export function MainView(): React.JSX.Element {
         // Outside a project the columns are the view's groups (plan E45b).
         <div className={styles.scroll}>
           {titleBlock}
-          <GroupBoardView groups={view.groups} now={now} timeFormat={timeFormat} />
+          <GroupBoardView
+            key={viewKey}
+            groups={view.groups}
+            now={now}
+            timeFormat={timeFormat}
+            orderByDay={canDrag && (activeView.type === 'today' || activeView.type === 'upcoming')}
+          />
         </div>
       ) : isCalendar ? (
         <div className={styles.scroll} data-calendar-scroll="">
@@ -1382,12 +1422,14 @@ export function MainView(): React.JSX.Element {
       ) : (
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCenter}
+        collisionDetection={listCollision(sectionKeyTarget)}
         accessibility={dndA11y}
         onDragStart={handleDragStart}
         onDragMove={handleDragMove}
         onDragEnd={(event) => void handleDragEnd(event)}
         onDragCancel={() => {
+          sectionKeyTarget.current = null
+          setDraggedSection(null)
           setActiveTaskId(null)
           setSidebarTarget(null)
         }}
@@ -1430,6 +1472,7 @@ export function MainView(): React.JSX.Element {
               <TaskGroup
                 key={`${viewKey}:${group.id}`}
                 group={group}
+                position={groupIndex}
                 rowLimit={groupLimits[groupIndex] ?? 0}
                 canDrag={canDrag}
                 canNest={canNest}
@@ -1496,10 +1539,10 @@ export function MainView(): React.JSX.Element {
           {sidebarAnnouncement}
         </div>
         <DragOverlay dropAnimation={null}>
-          {activeTask ? (
+          {activeTask || draggedSection ? (
             <div className={styles.dragPreview}>
               <GripVertical size={14} />
-              <span>{activeTask.content}</span>
+              <span>{activeTask?.content ?? draggedSection?.name}</span>
             </div>
           ) : null}
         </DragOverlay>
@@ -1705,6 +1748,7 @@ interface TaskGroupProps {
   /** Rows of this group mounted so far (the view mounts in slices, E36). */
   rowLimit: number
   group: ViewGroup
+  position: number
   /** Manual order with the view's own grouping (E17a); off in labels/filters. */
   canDrag: boolean
   /** Projects and the Inbox: subtasks can be dragged and nested. */
@@ -1729,6 +1773,7 @@ interface TaskGroupProps {
 function TaskGroup({
   rowLimit,
   group,
+  position,
   canDrag,
   canNest,
   draggingId,
@@ -1749,7 +1794,6 @@ function TaskGroup({
   const sections = useAppStore((state) => state.sections)
   const updateSection = useAppStore((state) => state.updateSection)
   const deleteSection = useAppStore((state) => state.deleteSection)
-  const reorderSections = useAppStore((state) => state.reorderSections)
   const collapsedTaskIds = useAppStore((state) => state.collapsedTaskIds)
   const toggleCollapsed = useAppStore((state) => state.toggleCollapsed)
   const collapsedSet = useMemo(() => new Set(collapsedTaskIds), [collapsedTaskIds])
@@ -1780,7 +1824,6 @@ function TaskGroup({
   const sectionTaskCount = useAppStore((state) =>
     group.sectionId ? state.tasks.filter((task) => task.sectionId === group.sectionId && !task.isCompleted).length : 0
   )
-  const [sectionDragOver, setSectionDragOver] = useState(false)
   const [visibleCount, setVisibleCount] = useState(TASK_PAGE_SIZE)
   const previousTaskCount = useRef(rows.length)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
@@ -1796,6 +1839,16 @@ function TaskGroup({
   const section = group.sectionId
     ? sections.find((item) => item.id === group.sectionId)
     : undefined
+
+  const sectionTarget = {
+    id: `section:${group.id}`,
+    disabled: !section,
+    data: { type: 'section', sectionId: section?.id, projectId: group.projectId, label: group.title, position }
+  }
+  const sectionDrag = useDraggable(sectionTarget)
+  const sectionDrop = useDroppable(sectionTarget)
+  const landing = sectionDrop.isOver && !sectionDrag.isDragging && section
+  const after = landing && position > sectionDrop.active?.data.current?.position
 
   const { setNodeRef: setDropRef } = useDroppable({
     id: `group:${group.id}`,
@@ -1854,59 +1907,22 @@ function TaskGroup({
 
   const count = flattenTree(group.tasks).length
 
-  const handleSectionDrop = async (
-    event: React.DragEvent<HTMLElement>
-  ): Promise<void> => {
-    event.preventDefault()
-    setSectionDragOver(false)
-    if (!section || !group.projectId) return
-
-    const sourceId = event.dataTransfer.getData('application/x-reado-section')
-    if (!sourceId || sourceId === section.id) return
-
-    const projectSections = sections
-      .filter((item) => item.projectId === group.projectId)
-      .sort((a, b) => a.sectionOrder - b.sectionOrder)
-    const ids = projectSections.map((item) => item.id).filter((id) => id !== sourceId)
-    const targetIndex = ids.indexOf(section.id)
-    if (targetIndex < 0) return
-    ids.splice(targetIndex, 0, sourceId)
-
-    await reorderSections({
-      items: ids.map((id, index) => ({ id, sectionOrder: index }))
-    })
-  }
-
   return (
     <section
-      className={clsx(styles.group, sectionDragOver && section && styles.groupDropTarget)}
+      ref={section ? sectionDrop.setNodeRef : undefined}
+      className={clsx(styles.group, landing && (after ? styles.sectionAfter : styles.sectionBefore))}
       data-group={group.id}
       data-section-id={section?.id}
-      onDragOver={(event) => {
-        if (!section) return
-        if (!Array.from(event.dataTransfer.types).includes('application/x-reado-section')) return
-        event.preventDefault()
-        event.dataTransfer.dropEffect = 'move'
-        setSectionDragOver(true)
-      }}
-      onDragLeave={(event) => {
-        if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget as Node)) return
-        setSectionDragOver(false)
-      }}
-      onDrop={(event) => void handleSectionDrop(event)}
     >
       {group.title ? (
-        <div className={styles.groupHeaderRow}>
+        <div ref={section ? sectionDrag.setNodeRef : undefined} className={styles.groupHeaderRow}>
           {section ? (
             <button
+              ref={sectionDrag.setActivatorNodeRef}
               className={styles.sectionDragHandle}
-              draggable
-              onDragStart={(event) => {
-                event.dataTransfer.setData('application/x-reado-section', section.id)
-                event.dataTransfer.effectAllowed = 'move'
-              }}
-              onDragEnd={() => setSectionDragOver(false)}
-              aria-label={t('mainView.reorderSection')}
+              {...sectionDrag.attributes}
+              {...sectionDrag.listeners}
+              aria-label={t('mainView.reorderSection', { name: section.name })}
               title={t('mainView.dragToReorder')}
             >
               <GripVertical size={13} />

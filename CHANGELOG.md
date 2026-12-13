@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Ordenação na Lista e no Painel (E114)
+
+- Arraste uma seção até a última posição. Pelo teclado, use `Shift+Espaço` na alça, mova com as setas e solte com Espaço ou Enter. Esc cancela.
+- Em Hoje e Em breve, reordene os cartões do mesmo dia sem mudar a sequência no projeto. A ordem manual vale com o agrupamento padrão e sem filtros. Uma ação de desfazer recupera a sequência anterior.
+
 ### Atalhos no Painel e na Tabela (E113)
 
 - Com uma tarefa em foco, use as teclas da lista também nos cartões e na Tabela. Por exemplo, `C` abre o comentário, `D` escolhe o prazo e `1` a `4` mudam a prioridade. Na Tabela, use as setas ou `J` e `K` para percorrer as linhas.

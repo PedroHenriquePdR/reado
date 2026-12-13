@@ -98,6 +98,20 @@ A quantidade de itens e a altura dos dois menus são menores no ReaDo
 porque não há conta nem serviços online. A sonda temporária usou dados
 de demonstração. A cópia de inspeção e as saídas foram descartadas.
 
+No E114, o MCP REA contou 1.272 nós de DOM e 1.028 de acessibilidade.
+Os dois menus inspecionados, em Hoje e Em breve no modo Lista, não
+ofereceram adição acima ou abaixo. A leitura em memória de 48 scripts
+não confirmou essas opções no calendário nem no Painel fora de projeto.
+Nessas telas o ReaDo mantém a decisão do E105. A cópia foi descartada
+sem arrastar ou mudar as preferências.
+
+O Painel de Hoje e o de Em breve aplicam a ordem do dia na coluna em
+modo manual, com o agrupamento padrão e sem filtro. A ordenação do
+projeto continua independente. Ao mudar de coluna vale a regra do E45b.
+O teclado percorre os cartões carregados pela posição em cada coluna.
+O ponteiro no espaço entre cartões usa o ponto de inserção. Fora das
+colunas, o arraste é cancelado.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -158,7 +172,7 @@ de demonstração. A cópia de inspeção e as saídas foram descartadas.
 - [x] **E112** — Hora local flutuante, lembretes e restauração
 - [x] **R27** — v0.27.0 — Hora flutuante
 - [x] **E113** — Teclado em cartões, tabela e menus
-- [ ] **E114** — Ordenação de seções e dos quadros por dia
+- [x] **E114** — Ordenação de seções e dos quadros por dia
 - [ ] **E115** — Paginação, seleção e prazo em lote
 - [ ] **R28** — v0.28.0 — Navegação e organização
 - [ ] **E116** — Comentários de projeto, layouts e estado das subtarefas

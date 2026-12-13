@@ -1084,7 +1084,7 @@ export const en: Catalog = {
     deleteLabelTitle: 'Delete label?',
     deleteLabelDescription: 'The label “{name}” will be removed from all tasks. The tasks will not be deleted.',
     deleteLabel: 'Delete label',
-    reorderSection: 'Reorder section',
+    reorderSection: 'Reorder section {name}',
     dragToReorder: 'Drag to reorder',
     showMore: 'Show more tasks',
     showMoreCount: '{shown} of {total}',

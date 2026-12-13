@@ -28,6 +28,7 @@ import { isUncompletable, taskDisplayContent } from '@shared/postpone'
 import { PRIORITY_COLORS } from '../lib/colors'
 import { dndAccessibility } from '../lib/dndAccessibility'
 import { dueTone, formatDue } from '../lib/format'
+import { orderAfterDrop } from '../lib/reorder'
 import { orderBetween, orderNextTo } from '../lib/taskTree'
 import { useLayer } from '../lib/layers'
 import { subtaskStats } from '../lib/subtaskStats'
@@ -246,14 +247,12 @@ export function BoardView({ project, now, timeFormat }: BoardViewProps): React.J
     // A column moved: the sections' new order (plan E34b).
     if (activeId.startsWith('column:')) {
       const ids = projectSections.map((section) => section.id)
-      const from = ids.indexOf(activeId.slice('column:'.length))
       const overColumn = overId.startsWith('column:') || overId.startsWith('column-drop:')
         ? overId.slice(overId.indexOf(':') + 1)
         : columns.find((column) => column.tasks.some((task) => task.id === overId))?.sectionId
-      const to = overColumn ? ids.indexOf(overColumn) : -1
-      if (from < 0 || to < 0 || from === to) return
-      const next = [...ids]
-      next.splice(to, 0, ...next.splice(from, 1))
+      if (!overColumn) return
+      const next = orderAfterDrop(ids, activeId.slice('column:'.length), overColumn)
+      if (!next) return
       await reorderSections({ items: next.map((id, index) => ({ id, sectionOrder: index + 1 })) })
       return
     }
