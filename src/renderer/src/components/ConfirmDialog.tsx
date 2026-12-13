@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { useT } from '../lib/useT'
 import { Dialog } from './Dialog'
@@ -34,6 +34,7 @@ export function ConfirmDialog({
   extra
 }: ConfirmDialogProps): React.JSX.Element | null {
   const t = useT()
+  const cancel = useRef<HTMLButtonElement>(null)
   const titleId = useId()
   const descriptionId = useId()
 
@@ -42,6 +43,7 @@ export function ConfirmDialog({
       open={open}
       onClose={onCancel}
       role="alertdialog"
+      initialFocusRef={cancel}
       labelledBy={titleId}
       describedBy={description ? descriptionId : undefined}
       overlayClassName={styles.overlay}
@@ -64,7 +66,7 @@ export function ConfirmDialog({
       ) : null}
       <div className={styles.actions}>
         {extra ? <div className={styles.extra}>{extra}</div> : null}
-        <button className={styles.cancel} onClick={onCancel} autoFocus>
+        <button ref={cancel} className={styles.cancel} onClick={onCancel}>
           {cancelLabel ?? t('common.cancel')}
         </button>
         {secondaryLabel && onSecondary ? (

@@ -52,6 +52,7 @@ import { Popover } from './Popover'
 import { DueDatePicker } from './DueDatePicker'
 import { RecurrenceEditor } from './RecurrenceEditor'
 import { TaskComposer } from './TaskComposer'
+import { taskTarget } from '../lib/taskKeys'
 import { TaskRow } from './TaskRow'
 import styles from './TaskDetailPanel.module.css'
 import { RichText } from './RichText'
@@ -133,6 +134,12 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const titleRef = useRef<HTMLTextAreaElement | null>(null)
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
+  const subtasksRef = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (panelFocus && typeof panelFocus === 'object' && subtasksRef.current) {
+      taskTarget(panelFocus.subtask, subtasksRef.current)?.focus()
+    }
+  }, [panelFocus])
   // Last values sent: closing right after a blur does not save twice.
   const savedRef = useRef({ content: task?.content ?? '', description: task?.description ?? '' })
   // Esc in a field discards it: the blur that follows must not save.
@@ -662,7 +669,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             </>
           )}
 
-          <section className={styles.subtasks}>
+          <section ref={subtasksRef} className={styles.subtasks}>
             {/* As the original (plan E60): the title only with subtasks, the
                 done/total ring, "Ocultar concluídos"; the open ones, then
                 "Adicionar subtarefa", then the done ones. */}

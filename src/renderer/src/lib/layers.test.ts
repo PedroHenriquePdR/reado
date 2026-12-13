@@ -28,6 +28,17 @@ describe('pilha de camadas (E31)', () => {
     expect(stack.blocksShortcuts()).toBe(false)
   })
 
+  it('a tarefa do modal recebe atalhos só enquanto nada mais estiver sobre ele', () => {
+    const stack = new LayerStack()
+    stack.push('modal')
+    expect(stack.blocksShortcuts(true)).toBe(false)
+    const menu = stack.push('popover')
+    expect(stack.blocksShortcuts(true)).toBe(true)
+    stack.remove(menu)
+    stack.push('drag')
+    expect(stack.blocksShortcuts(true)).toBe(true)
+  })
+
   it('o modal de cima é o único que não fica inerte', () => {
     const stack = new LayerStack()
     const lower = stack.push('modal')

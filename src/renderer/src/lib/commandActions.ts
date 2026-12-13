@@ -20,6 +20,14 @@ export function runGlobalCommand(id: CommandId): boolean {
     case 'palette':
       state.openCommandPalette()
       return true
+    case 'openTheme':
+      state.openPreferences('theme')
+      return true
+    case 'openResources':
+    case 'openProfile':
+      if (!state.sidebarOpen) state.toggleSidebar()
+      state.requestList(id)
+      return true
     case 'preferences':
       state.openPreferences()
       return true
@@ -122,7 +130,7 @@ export function focusSidebarOrView(): void {
   const inSidebar = sidebar.contains(document.activeElement)
   const target = inSidebar ? view : sidebar
   const preferred = inSidebar
-    ? target.querySelector<HTMLElement>('[data-row-focus][tabindex="0"]')
+    ? target.querySelector<HTMLElement>('[data-row-focus][tabindex="0"], [data-task-focus]')
     : target.querySelector<HTMLElement>('[aria-current="page"]')
   ;(preferred ?? target.querySelector<HTMLElement>('button, [href], [tabindex="0"]'))?.focus()
 }

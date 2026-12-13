@@ -20,6 +20,13 @@ const press = (key: string, modifiers: Partial<{ ctrl: boolean; shift: boolean; 
 })
 
 describe('registro de comandos (E15c)', () => {
+  it.each([['t', 'openTheme'], ['h', 'openResources'], ['u', 'openProfile']])('O depois %s tem destino local (E113)', (key, id) => {
+    const seq = new KeySequence()
+    expect(seq.match(press('o'), 'global')).toBe('pending')
+    expect(seq.match(press(key), 'task')).toBeNull()
+    expect(seq.match(press(key), 'global')).toBe(id)
+  })
+
   it('nenhuma tecla repetida em escopos que valem ao mesmo tempo', () => {
     expect(findConflicts()).toEqual([])
   })

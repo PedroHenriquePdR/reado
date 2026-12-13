@@ -11,7 +11,7 @@ import {
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
-  closestCenter,
+  useDraggable,
   useDroppable,
   useSensor,
   useSensors,
@@ -21,7 +21,6 @@ import {
 } from '@dnd-kit/core'
 import {
   SortableContext,
-  sortableKeyboardCoordinates,
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
 import {
@@ -64,6 +63,7 @@ import {
 } from 'lucide-react'
 import { MAX_TASK_LEVELS } from '@shared/tree'
 import {
+  hasViewFilter,
   isManualOrder,
   normalizeViewOptions,
   viewOptionsKey,
@@ -78,8 +78,9 @@ import {
   projectDescendantIds,
   projectLevel
 } from '@shared/project-tree'
+import { TASK_FOCUS, taskIdAt, taskTarget } from '../lib/taskKeys'
 import { matchCommand, nextRowIndex } from '../lib/commands'
-import { useLayer } from '../lib/layers'
+import { layers, useLayer } from '../lib/layers'
 import type { ActiveView, CompletionRecord } from '@shared/types'
 import { colorVar } from '../lib/colors'
 import { formatFilterIssue } from '../lib/filter'
@@ -93,7 +94,8 @@ import {
   type TaskNode,
   type ViewGroup
 } from '../lib/selectors'
-import { childOrderForDrop } from '../lib/reorder'
+import { childOrderForDrop, dayOrderForDrop, orderAfterDrop } from '../lib/reorder'
+import { listCollision, listKeyboardCoordinates } from '../lib/listDrag'
 import {
   flattenVisible,
   groupRowLimits,
@@ -112,6 +114,7 @@ import { BoardView } from './BoardView'
 import { GroupBoardView } from './GroupBoardView'
 import { BulkActionBar } from './BulkActionBar'
 import { CalendarView } from './CalendarView'
+import { TaskSelection, useBoardOrder } from './TaskSelection'
 import { TableView } from './TableView'
 import { ConfirmDialog } from './ConfirmDialog'
 import { MoveTaskDialog } from './MoveTaskDialog'
@@ -175,6 +178,7 @@ export function MainView(): React.JSX.Element {
   const updateFilter = useAppStore((state) => state.updateFilter)
   const updateLabel = useAppStore((state) => state.updateLabel)
   const createSection = useAppStore((state) => state.createSection)
+  const reorderSections = useAppStore((state) => state.reorderSections)
   const reorderTasks = useAppStore((state) => state.reorderTasks)
   const moveTasks = useAppStore((state) => state.moveTasks)
   const updateTask = useAppStore((state) => state.updateTask)
@@ -216,6 +220,9 @@ export function MainView(): React.JSX.Element {
   const [confirmDeleteFilter, setConfirmDeleteFilter] = useState(false)
   const [editLabelOpen, setEditLabelOpen] = useState(false)
   const [confirmDeleteLabel, setConfirmDeleteLabel] = useState(false)
+  const [draggedSection, setDraggedSection] = useState<{ name: string; projectId: string } | null>(null)
+  const sectionKeyTarget = useRef<string | null>(null)
+  useLayer(draggedSection !== null, 'drag')
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -231,7 +238,7 @@ export function MainView(): React.JSX.Element {
   }, [setProjectMenuPoint])
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(KeyboardSensor, { coordinateGetter: listKeyboardCoordinates(sectionKeyTarget) })
   )
 
   // Sort and group options of this view (plan E17a).
@@ -490,19 +497,44 @@ export function MainView(): React.JSX.Element {
   }, [activeTaskId])
 
   const handleDragStart = (event: DragStartEvent): void => {
+    if (event.active.data.current?.type === 'section') {
+      const { label, projectId } = event.active.data.current
+      sectionKeyTarget.current = event.activatorEvent instanceof KeyboardEvent ? String(event.active.id) : null
+      setDraggedSection({ name: label, projectId })
+      return
+    }
     setActiveTaskId(String(event.active.id))
     keyboardDragRef.current = event.activatorEvent instanceof KeyboardEvent
     setSidebarTarget(null)
   }
 
   const handleDragMove = (event: DragMoveEvent): void => {
+    if (event.active.data.current?.type === 'section') return
     const start = event.activatorEvent
     if (!(start instanceof PointerEvent || start instanceof MouseEvent)) return
     setSidebarTarget(sidebarDropTargetAt(start.clientX + event.delta.x, start.clientY + event.delta.y))
   }
 
   const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
+    const source = event.active.data.current
+    const keyTarget = sectionKeyTarget.current
+    sectionKeyTarget.current = null
+    setDraggedSection(null)
     setActiveTaskId(null)
+    if (source?.type === 'section') {
+      if (!view.project || view.project.id !== source.projectId) return
+      const over = event.over?.data.current
+      const destination = keyTarget ? keyTarget.slice('section:'.length) : over?.type === 'section' ? over.sectionId : null
+      if (!destination) return
+      const sections = view.groups.flatMap((group) => group.sectionId ? [group.sectionId] : [])
+      const next = orderAfterDrop(sections, source.sectionId, destination)
+      if (next) await reorderSections({ items: next.map((id, index) => ({ id, sectionOrder: index + 1 })) })
+      return
+    }
+    if (source?.type !== 'task') {
+      setSidebarTarget(null)
+      return
+    }
     // With the mouse, the final position decides: the last move may not have
     // been handled yet when the button is released (seen under load).
     const start = event.activatorEvent
@@ -536,13 +568,8 @@ export function MainView(): React.JSX.Element {
     // Hoje and Em breve: a drop inside a day sets the order of that day and
     // leaves the project order alone (plan E17b).
     if ((activeView.type === 'today' || activeView.type === 'upcoming') && sourceGroup.id === targetGroup.id) {
-      if (active.id === over.id) return
-      const activeId = String(active.id)
-      const ids = targetGroup.tasks.map((task) => task.id).filter((id) => id !== activeId)
-      const overIndex =
-        overData.type === 'task' ? targetGroup.tasks.findIndex((task) => task.id === overData.taskId) : -1
-      ids.splice(overIndex < 0 ? ids.length : Math.min(overIndex, ids.length), 0, activeId)
-      await reorderTasks({ items: ids.map((id, order) => ({ id, dayOrder: order + 1 })) })
+      const order = dayOrderForDrop(targetGroup.tasks, String(active.id), overData.type === 'task' ? overData.taskId : null)
+      if (order) await reorderTasks(order)
       return
     }
 
@@ -683,6 +710,16 @@ export function MainView(): React.JSX.Element {
   const isBoard = layout === 'board'
   const isCalendar = layout === 'calendar'
   const isTable = layout === 'table'
+  // A view change can unmount the active section before the sensor receives
+  // its last key. Cancel the sensor and release its keyboard layer together.
+  useLayoutEffect(() => {
+    if (!draggedSection || (layout === 'list' && view.project?.id === draggedSection.projectId)) return
+    if (sectionKeyTarget.current) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
+    }
+    sectionKeyTarget.current = null
+    setDraggedSection(null)
+  }, [draggedSection, layout, view.project?.id])
   const changeLayout = (next: ViewLayout): void => {
     // A project keeps list and board in its own view_style (backups, import).
     if (view.project && next !== 'calendar' && next !== 'table') {
@@ -699,10 +736,37 @@ export function MainView(): React.JSX.Element {
     if (activeView.type === 'filter') return view.groups.flatMap((group) => flattenTree(group.tasks))
     return tasks
   }, [activeView, tasks, view.groups])
-  const canSelect = !isBoard && !isCalendar && !isTable
+  const canSelect = !isCalendar
+  const boardRef = useRef<HTMLDivElement>(null)
+  const boardIds = useBoardOrder(boardRef, isBoard)
+  const filteredProjectIds = useMemo(
+    () => isBoard && view.project && hasViewFilter(viewOptions.filterBy)
+      ? new Set(view.groups.flatMap((group) => flattenTree(group.tasks).map((task) => task.id)))
+      : undefined,
+    [isBoard, view.project, view.groups, viewOptions.filterBy]
+  )
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
+  useLayoutEffect(() => setFolded(new Set()), [viewKey, viewOptions.groupBy, layout])
+  const setFold = useCallback((id: string, closed: boolean) => {
+    setFolded((current) => {
+      if (current.has(id) === closed) return current
+      const next = new Set(current)
+      if (closed) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }, [])
+  const visibleGroups = useMemo(
+    () => isBoard || isCalendar ? [] : view.groups.map((group) => ({
+      id: group.id, title: group.title, rows: flattenVisible(group.tasks, collapsedSet)
+    })),
+    [view.groups, collapsedSet, isBoard, isCalendar]
+  )
   const allSelectableIds = useMemo(
-    () => view.groups.flatMap((group) => flattenVisible(group.tasks, collapsedSet).map((row) => row.node.id)),
-    [view.groups, collapsedSet]
+    () => isBoard ? boardIds : visibleGroups.flatMap((group) =>
+      !isTable && folded.has(group.id) ? [] : group.rows.map((row) => row.node.id)
+    ),
+    [isBoard, isTable, boardIds, visibleGroups, folded]
   )
   // One Tab stop for the whole list: the last focused row, else the first.
   const tabbableId =
@@ -784,8 +848,15 @@ export function MainView(): React.JSX.Element {
   useLayoutEffect(() => {
     if (!revealTaskId) return
     const state = useAppStore.getState()
-    if (layout !== 'list') return state.clearReveal()
-    if (allSelectableIds.includes(revealTaskId)) return
+    if (layout === 'board') return
+    if (layout === 'calendar') {
+      const item = taskTarget(revealTaskId)
+      item?.focus()
+      item?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      return state.clearReveal()
+    }
+    // The group can reveal its own folded rows, even outside the selection.
+    if (visibleGroups.some((group) => group.rows.some((row) => row.node.id === revealTaskId))) return
     const parents: string[] = []
     const find = (node: TaskNode): boolean => {
       if (node.id === revealTaskId) return true
@@ -798,15 +869,16 @@ export function MainView(): React.JSX.Element {
     } else {
       state.clearReveal()
     }
-  }, [revealTaskId, layout, allSelectableIds, view.groups, collapsedSet])
+  }, [revealTaskId, layout, visibleGroups, view.groups, collapsedSet])
 
   const onListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-    if (event.defaultPrevented) return
+    if (event.defaultPrevented || layers.blocksShortcuts()) return
     const target = event.target
-    if (!(target instanceof HTMLElement) || !target.hasAttribute('data-row-focus')) return
+    if (!(target instanceof HTMLElement) || !target.matches(TASK_FOCUS)) return
     const command = matchCommand(event, 'list')
     if (!command || command === 'pending') return
-    const focusedId = target.closest<HTMLElement>('[data-task-id]')?.dataset.taskId
+    if (!canSelect) return
+    const focusedId = taskIdAt(target)
     if (command === 'extendDown' || command === 'extendUp') {
       if (!focusedId) return
       event.preventDefault()
@@ -814,7 +886,8 @@ export function MainView(): React.JSX.Element {
       const result = extendSelection(allSelectableIds, selectedIds, focusedId, command === 'extendDown' ? 1 : -1)
       setSelectedIds(result.selected)
       selectionAnchorRef.current = result.focus
-      const row = event.currentTarget.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(result.focus)}"] [data-row-focus]`)
+      const row = taskTarget(result.focus)
+      if (!row) useAppStore.getState().focusTaskRow(result.focus)
       row?.focus()
       row?.scrollIntoView({ block: 'nearest' })
       return
@@ -823,17 +896,29 @@ export function MainView(): React.JSX.Element {
       event.preventDefault()
       setSelectionMode(true)
       setSelectedIds(allSelectableIds)
+      selectionAnchorRef.current = focusedId ?? null
       return
     }
     if (command === 'focusBulkBar') {
       const bar = document.querySelector<HTMLElement>('[role="toolbar"][data-bulk-bar] button')
       if (!bar) return
       event.preventDefault()
+      selectionAnchorRef.current = focusedId ?? null
       bar.focus()
       return
     }
+    // At a table page boundary the adjacent row has no DOM target yet.
+    if (isTable && focusedId && (command === 'nextTask' || command === 'previousTask')) {
+      const index = nextRowIndex(command, allSelectableIds.indexOf(focusedId), allSelectableIds.length)
+      const id = allSelectableIds[index]
+      if (id) {
+        event.preventDefault()
+        useAppStore.getState().focusTaskRow(id)
+        return
+      }
+    }
     // Ctrl+Home/End span pages, even while the first slices are mounting.
-    if ((event.ctrlKey || event.metaKey) && (command === 'firstTask' || command === 'lastTask')) {
+    if (!isBoard && (event.ctrlKey || event.metaKey) && (command === 'firstTask' || command === 'lastTask')) {
       const state = useAppStore.getState()
       const id = command === 'firstTask' ? allSelectableIds[0] : allSelectableIds.at(-1)
       if (id && !(command === 'lastTask' && state.completedOpen && view.completed.length)) {
@@ -842,7 +927,12 @@ export function MainView(): React.JSX.Element {
         return
       }
     }
-    const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-row-focus]')]
+    // A plain arrow on a root card stays in its column, even at the edge.
+    if (isBoard && target.hasAttribute('data-board-card') && event.key.startsWith('Arrow')) {
+      event.preventDefault()
+      return
+    }
+    const rows = [...event.currentTarget.querySelectorAll<HTMLElement>(TASK_FOCUS)]
     const next = rows[nextRowIndex(command as 'nextTask', rows.indexOf(target), rows.length)]
     if (!next) return
     event.preventDefault()
@@ -850,22 +940,29 @@ export function MainView(): React.JSX.Element {
     next.scrollIntoView({ block: 'nearest' })
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setSelectionMode(false)
     setSelectedIds([])
-  }, [activeView])
+    selectionAnchorRef.current = null
+  }, [activeView, layout])
 
-  // Drop selected tasks that are gone: one Set, and the same array when
-  // nothing changed (a new one re-rendered every row on each change, E36a).
-  useEffect(() => {
+  // A fold, a filter or a removal must never leave an invisible target
+  // behind for the next bulk operation. Unloaded table pages still count.
+  useLayoutEffect(() => {
     setSelectedIds((current) => {
       if (current.length === 0) return current
-      const ids = new Set(tasks.map((task) => task.id))
+      const ids = new Set(allSelectableIds)
       const kept = current.filter((id) => ids.has(id))
       return kept.length === current.length ? current : kept
     })
-  }, [tasks])
+  }, [allSelectableIds])
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
+  const selection = useMemo(() => ({
+    active: selectionMode,
+    ids: selectedSet,
+    order: allSelectableIds,
+    select: selectByKey
+  }), [selectionMode, selectedSet, allSelectableIds, selectByKey])
 
   const toggleSelected = useCallback((id: string): void => {
     setSelectedIds((current) =>
@@ -874,6 +971,11 @@ export function MainView(): React.JSX.Element {
   }, [])
 
   const exitSelection = (): void => {
+    const id = selectionAnchorRef.current ?? selectedIds.at(-1)
+    if (id) window.requestAnimationFrame(() => {
+      if (document.activeElement === document.body) taskTarget(id)?.focus()
+    })
+    selectionAnchorRef.current = null
     setSelectedIds([])
     setSelectionMode(false)
   }
@@ -1343,16 +1445,22 @@ export function MainView(): React.JSX.Element {
         </div>
       ) : null}
 
-      {isBoard && view.project ? (
-        <div className={styles.scroll}>
+      {isBoard ? (
+        <div className={styles.scroll} ref={boardRef} onKeyDown={onListKeyDown}>
           {titleBlock}
-          <BoardView project={view.project} now={now} timeFormat={timeFormat} />
-        </div>
-      ) : isBoard ? (
-        // Outside a project the columns are the view's groups (plan E45b).
-        <div className={styles.scroll}>
-          {titleBlock}
-          <GroupBoardView groups={view.groups} now={now} timeFormat={timeFormat} />
+          <TaskSelection value={selection}>
+            {view.project ? (
+              <BoardView project={view.project} now={now} timeFormat={timeFormat} filteredIds={filteredProjectIds} />
+            ) : (
+              <GroupBoardView
+                key={viewKey}
+                groups={view.groups}
+                now={now}
+                timeFormat={timeFormat}
+                orderByDay={canDrag && (activeView.type === 'today' || activeView.type === 'upcoming')}
+              />
+            )}
+          </TaskSelection>
         </div>
       ) : isCalendar ? (
         <div className={styles.scroll} data-calendar-scroll="">
@@ -1362,24 +1470,30 @@ export function MainView(): React.JSX.Element {
       ) : isTable ? (
         <div className={styles.scroll}>
           {titleBlock}
-          <div className={styles.tableWrap}>
-            <TableView
-              groups={view.groups}
-              now={now}
-              timeFormat={timeFormat}
-              addDefaults={view.project ? { projectId: view.project.id } : {}}
-            />
+          <div className={styles.tableWrap} onKeyDown={onListKeyDown}>
+            <TaskSelection value={selection}>
+              <TableView
+                key={viewKey}
+                groups={visibleGroups}
+                pageSize={TASK_PAGE_SIZE}
+                now={now}
+                timeFormat={timeFormat}
+                addDefaults={view.project ? { projectId: view.project.id } : {}}
+              />
+            </TaskSelection>
           </div>
         </div>
       ) : (
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCenter}
+        collisionDetection={listCollision(sectionKeyTarget)}
         accessibility={dndA11y}
         onDragStart={handleDragStart}
         onDragMove={handleDragMove}
         onDragEnd={(event) => void handleDragEnd(event)}
         onDragCancel={() => {
+          sectionKeyTarget.current = null
+          setDraggedSection(null)
           setActiveTaskId(null)
           setSidebarTarget(null)
         }}
@@ -1422,6 +1536,9 @@ export function MainView(): React.JSX.Element {
               <TaskGroup
                 key={`${viewKey}:${group.id}`}
                 group={group}
+                position={groupIndex}
+                collapsed={folded.has(group.id)}
+                setCollapsed={(closed) => setFold(group.id, closed)}
                 rowLimit={groupLimits[groupIndex] ?? 0}
                 canDrag={canDrag}
                 canNest={canNest}
@@ -1488,10 +1605,10 @@ export function MainView(): React.JSX.Element {
           {sidebarAnnouncement}
         </div>
         <DragOverlay dropAnimation={null}>
-          {activeTask ? (
+          {activeTask || draggedSection ? (
             <div className={styles.dragPreview}>
               <GripVertical size={14} />
-              <span>{activeTask.content}</span>
+              <span>{activeTask?.content ?? draggedSection?.name}</span>
             </div>
           ) : null}
         </DragOverlay>
@@ -1640,12 +1757,14 @@ export function MainView(): React.JSX.Element {
           />
         </>
       ) : null}
-      <BulkActionBar
-        selectedIds={selectedIds}
-        allIds={allSelectableIds}
-        onSelectAll={() => setSelectedIds(allSelectableIds)}
-        onExit={exitSelection}
-      />
+      {selectedIds.length > 0 ? (
+        <BulkActionBar
+          selectedIds={selectedIds}
+          allIds={allSelectableIds}
+          onSelectAll={() => setSelectedIds(allSelectableIds)}
+          onExit={exitSelection}
+        />
+      ) : null}
 
       {view.filter ? (
         <>
@@ -1697,6 +1816,9 @@ interface TaskGroupProps {
   /** Rows of this group mounted so far (the view mounts in slices, E36). */
   rowLimit: number
   group: ViewGroup
+  position: number
+  collapsed: boolean
+  setCollapsed: (closed: boolean) => void
   /** Manual order with the view's own grouping (E17a); off in labels/filters. */
   canDrag: boolean
   /** Projects and the Inbox: subtasks can be dragged and nested. */
@@ -1721,6 +1843,9 @@ interface TaskGroupProps {
 function TaskGroup({
   rowLimit,
   group,
+  position,
+  collapsed,
+  setCollapsed,
   canDrag,
   canNest,
   draggingId,
@@ -1741,7 +1866,6 @@ function TaskGroup({
   const sections = useAppStore((state) => state.sections)
   const updateSection = useAppStore((state) => state.updateSection)
   const deleteSection = useAppStore((state) => state.deleteSection)
-  const reorderSections = useAppStore((state) => state.reorderSections)
   const collapsedTaskIds = useAppStore((state) => state.collapsedTaskIds)
   const toggleCollapsed = useAppStore((state) => state.toggleCollapsed)
   const collapsedSet = useMemo(() => new Set(collapsedTaskIds), [collapsedTaskIds])
@@ -1750,7 +1874,6 @@ function TaskGroup({
     [group.tasks, collapsedSet]
   )
   const rows = draggingId ? withoutDescendants(allRows, draggingId) : allRows
-  const [collapsed, setCollapsed] = useState(false)
   const [adding, setAdding] = useState<false | 'top' | 'bottom'>(false)
   const [guardRef, leaveComposer] = useComposerGuard()
   useEffect(() => {
@@ -1772,7 +1895,6 @@ function TaskGroup({
   const sectionTaskCount = useAppStore((state) =>
     group.sectionId ? state.tasks.filter((task) => task.sectionId === group.sectionId && !task.isCompleted).length : 0
   )
-  const [sectionDragOver, setSectionDragOver] = useState(false)
   const [visibleCount, setVisibleCount] = useState(TASK_PAGE_SIZE)
   const previousTaskCount = useRef(rows.length)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
@@ -1788,6 +1910,16 @@ function TaskGroup({
   const section = group.sectionId
     ? sections.find((item) => item.id === group.sectionId)
     : undefined
+
+  const sectionTarget = {
+    id: `section:${group.id}`,
+    disabled: !section,
+    data: { type: 'section', sectionId: section?.id, projectId: group.projectId, label: group.title, position }
+  }
+  const sectionDrag = useDraggable(sectionTarget)
+  const sectionDrop = useDroppable(sectionTarget)
+  const landing = sectionDrop.isOver && !sectionDrag.isDragging && section
+  const after = landing && position > sectionDrop.active?.data.current?.position
 
   const { setNodeRef: setDropRef } = useDroppable({
     id: `group:${group.id}`,
@@ -1846,59 +1978,22 @@ function TaskGroup({
 
   const count = flattenTree(group.tasks).length
 
-  const handleSectionDrop = async (
-    event: React.DragEvent<HTMLElement>
-  ): Promise<void> => {
-    event.preventDefault()
-    setSectionDragOver(false)
-    if (!section || !group.projectId) return
-
-    const sourceId = event.dataTransfer.getData('application/x-reado-section')
-    if (!sourceId || sourceId === section.id) return
-
-    const projectSections = sections
-      .filter((item) => item.projectId === group.projectId)
-      .sort((a, b) => a.sectionOrder - b.sectionOrder)
-    const ids = projectSections.map((item) => item.id).filter((id) => id !== sourceId)
-    const targetIndex = ids.indexOf(section.id)
-    if (targetIndex < 0) return
-    ids.splice(targetIndex, 0, sourceId)
-
-    await reorderSections({
-      items: ids.map((id, index) => ({ id, sectionOrder: index }))
-    })
-  }
-
   return (
     <section
-      className={clsx(styles.group, sectionDragOver && section && styles.groupDropTarget)}
+      ref={section ? sectionDrop.setNodeRef : undefined}
+      className={clsx(styles.group, landing && (after ? styles.sectionAfter : styles.sectionBefore))}
       data-group={group.id}
       data-section-id={section?.id}
-      onDragOver={(event) => {
-        if (!section) return
-        if (!Array.from(event.dataTransfer.types).includes('application/x-reado-section')) return
-        event.preventDefault()
-        event.dataTransfer.dropEffect = 'move'
-        setSectionDragOver(true)
-      }}
-      onDragLeave={(event) => {
-        if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget as Node)) return
-        setSectionDragOver(false)
-      }}
-      onDrop={(event) => void handleSectionDrop(event)}
     >
       {group.title ? (
-        <div className={styles.groupHeaderRow}>
+        <div ref={section ? sectionDrag.setNodeRef : undefined} className={styles.groupHeaderRow}>
           {section ? (
             <button
+              ref={sectionDrag.setActivatorNodeRef}
               className={styles.sectionDragHandle}
-              draggable
-              onDragStart={(event) => {
-                event.dataTransfer.setData('application/x-reado-section', section.id)
-                event.dataTransfer.effectAllowed = 'move'
-              }}
-              onDragEnd={() => setSectionDragOver(false)}
-              aria-label={t('mainView.reorderSection')}
+              {...sectionDrag.attributes}
+              {...sectionDrag.listeners}
+              aria-label={t('mainView.reorderSection', { name: section.name })}
               title={t('mainView.dragToReorder')}
             >
               <GripVertical size={13} />
@@ -1906,7 +2001,7 @@ function TaskGroup({
           ) : null}
           <button
             className={styles.groupHeader}
-            onClick={() => leaveComposer(() => setCollapsed((value) => !value))}
+            onClick={() => leaveComposer(() => setCollapsed(!collapsed))}
             aria-expanded={!collapsed}
           >
             {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}

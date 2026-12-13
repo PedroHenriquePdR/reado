@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { childOrderForDrop } from './reorder'
+import { childOrderForDrop, dayOrderForDrop, orderAfterDrop } from './reorder'
 
 const tasks = [
   { id: 'a', childOrder: 1 },
@@ -34,5 +34,30 @@ describe('ordem fracionária de tarefas', () => {
       { id: 'b', childOrder: 1.0000000000000002 }
     ]
     expect(childOrderForDrop(tight, 'c', 'b')).toBeNull()
+  })
+})
+
+describe('ordem manual de uma coluna ou de seções (E114)', () => {
+  const ids = tasks.map((task) => task.id)
+
+  it('usa a posição do destino antes de remover a origem', () => {
+    expect(orderAfterDrop(ids, 'a', 'c')).toEqual(['b', 'c', 'a'])
+    expect(orderAfterDrop(ids, 'b', 'a')).toEqual(['b', 'a', 'c'])
+    expect(orderAfterDrop(ids, 'b', null)).toEqual(['a', 'c', 'b'])
+    expect(ids).toEqual(['a', 'b', 'c'])
+  })
+
+  it('ignora origem ou alvo fora do conjunto e queda sem mudança', () => {
+    expect(orderAfterDrop(ids, 'x', 'c')).toBeNull()
+    expect(orderAfterDrop(ids, 'b', 'x')).toBeNull()
+    expect(orderAfterDrop(ids, 'c', null)).toBeNull()
+    expect(orderAfterDrop(ids, 'b', 'b')).toBeNull()
+  })
+
+  it('ordem do dia contém apenas as raízes, sem campos do projeto', () => {
+    expect(dayOrderForDrop(tasks, 'b', 'c')).toEqual({
+      items: [{ id: 'a', dayOrder: 1 }, { id: 'c', dayOrder: 2 }, { id: 'b', dayOrder: 3 }]
+    })
+    expect(dayOrderForDrop(tasks, 'c', null)).toBeNull()
   })
 })

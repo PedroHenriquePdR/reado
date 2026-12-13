@@ -4,6 +4,29 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.28.0] — 2026-12-13
+
+### Teste da troca de idioma (E113b)
+
+- O teste do menu abre um perfil em português e muda para inglês, inclusive quando o sistema já está em inglês.
+
+### Tabela, seleção e prazos em lote (E115)
+
+- A Tabela passa a mostrar 200 linhas por página. Navegue entre elas com as setas e vá até a última com `Ctrl+End`.
+- Selecione com `X`, Espaço, `Ctrl+clique` ou `Shift+clique` também no Painel e na Tabela. Itens ocultos por filtro ou recolhimento saem da seleção.
+- Use **Prazo** na barra de ações para definir um dia ou retirar o prazo de várias tarefas. As datas e os horários de execução são preservados. O histórico só registra mudanças efetivas.
+
+### Ordenação na Lista e no Painel (E114)
+
+- Arraste uma seção até a última posição. Pelo teclado, use `Shift+Espaço` na alça, mova com as setas e solte com Espaço ou Enter. Esc cancela.
+- Em Hoje e Em breve, reordene os cartões do mesmo dia sem mudar a sequência no projeto. A ordem manual vale com o agrupamento padrão e sem filtros. Uma ação de desfazer recupera a sequência anterior.
+
+### Atalhos no Painel e na Tabela (E113)
+
+- Com uma tarefa em foco, use as teclas da lista também nos cartões e na Tabela. Por exemplo, `C` abre o comentário, `D` escolhe o prazo e `1` a `4` mudam a prioridade. Na Tabela, use as setas ou `J` e `K` para percorrer as linhas.
+- Use `O` e depois `T` para abrir Tema, `O H` para Ajuda e recursos e `O U` para o menu superior.
+- O Painel informa o progresso das subtarefas concluídas mesmo quando só as abertas estão à vista.
+
 ## [0.27.0] — 2026-12-13
 
 ### Hora local ao viajar e restaurar backups (E112)

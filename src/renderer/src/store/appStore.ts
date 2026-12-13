@@ -252,17 +252,20 @@ const SIDEBAR_KEY = 'reado.sidebarOpen'
 
 /** The task row that has the focus, if any. */
 function focusedTaskId(): string | null {
-  return (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-task-id]')?.dataset.taskId ?? null
+  const target = document.activeElement as HTMLElement | null
+  return target?.dataset?.taskFocus ?? target?.closest<HTMLElement>('[data-task-id]')?.dataset.taskId ?? null
 }
 // Grows for the whole session: a request is never mistaken for an older one.
 let listRequestCounter = 0
 
-export type PanelFocus = 'title' | 'labels' | 'comment' | 'reminders'
+export type PanelFocus = 'title' | 'labels' | 'comment' | 'reminders' | { subtask: string }
 export type ListRequest =
   | 'addBottom'
   | 'addTop'
   | 'toggleAll'
   | 'addProject'
+  | 'openResources'
+  | 'openProfile'
   // Keys of the view (plan E41e): project and calendar.
   | 'addSection'
   | 'toggleLayout'
@@ -1020,6 +1023,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   bulkTasks: async (input) => {
     try {
       const result = await unwrap(window.rea.tasks.bulk(input))
+      if (input.action === 'deadline' && result.count === 0) return true
       set((state) => ({ tasks: mergeTaskChanges(state.tasks, result, sortTasks) }))
       // Recurring completions advance and log what "Concluídas" shows: those
       // still need the full reload, as in toggleTask.

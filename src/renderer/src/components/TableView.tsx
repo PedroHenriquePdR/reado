@@ -1,13 +1,17 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, ListTree, Plus } from 'lucide-react'
 import { isUncompletable, taskDisplayContent } from '@shared/postpone'
 import { deadlineText } from '../lib/deadline'
 import { formatDue } from '../lib/format'
-import type { TaskNode, ViewGroup } from '../lib/selectors'
+import { taskTarget } from '../lib/taskKeys'
+import { groupRowLimits, type FlatRow } from '../lib/taskTree'
+import { subtaskStats } from '../lib/subtaskStats'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
+import { useTaskSelection } from './TaskSelection'
 import { useTaskMenu } from './TaskMenuArea'
 import { RichText } from './RichText'
+import listStyles from './MainView.module.css'
 import styles from './TableView.module.css'
 
 /**
@@ -17,11 +21,13 @@ import styles from './TableView.module.css'
  */
 export function TableView({
   groups,
+  pageSize,
   now,
   timeFormat,
   addDefaults
 }: {
-  groups: ViewGroup[]
+  groups: { id: string; title: string; rows: FlatRow[] }[]
+  pageSize: number
   now: Date
   timeFormat: '12' | '24'
   addDefaults: { projectId?: string | null }
@@ -29,6 +35,31 @@ export function TableView({
   const t = useT()
   const openQuickAdd = useAppStore((state) => state.openQuickAdd)
   const showGroupTitles = groups.length > 1
+  const [limit, setLimit] = useState(pageSize)
+  const counts = useMemo(() => groups.map((group) => group.rows.length), [groups])
+  const total = counts.reduce((sum, n) => sum + n, 0)
+  const limits = groupRowLimits(counts, limit)
+  const revealId = useAppStore((state) => state.revealTaskId)
+  useLayoutEffect(() => {
+    if (!revealId) return
+    let offset = 0
+    for (const group of groups) {
+      const index = group.rows.findIndex((row) => row.node.id === revealId)
+      if (index < 0) {
+        offset += group.rows.length
+        continue
+      }
+      if (offset + index >= limit) {
+        setLimit((Math.floor((offset + index) / pageSize) + 1) * pageSize)
+        return
+      }
+      const target = taskTarget(revealId)
+      target?.focus()
+      target?.scrollIntoView({ block: 'nearest' })
+      useAppStore.getState().clearReveal()
+      return
+    }
+  }, [revealId, groups, limit, pageSize])
   return (
     <table className={styles.table}>
       <thead>
@@ -39,7 +70,7 @@ export function TableView({
         </tr>
       </thead>
       <tbody>
-        {groups.map((group) => (
+        {groups.map((group, index) => limits[index] > 0 && (
           <Fragment key={group.id}>
             {showGroupTitles ? (
               <tr className={styles.groupRow}>
@@ -48,11 +79,23 @@ export function TableView({
                 </th>
               </tr>
             ) : null}
-            {group.tasks.map((task) => (
-              <TableTaskRows key={task.id} task={task} depth={0} now={now} timeFormat={timeFormat} />
+            {group.rows.slice(0, limits[index]).map((row) => (
+              <TableTaskRow key={row.node.id} row={row} now={now} timeFormat={timeFormat} />
             ))}
           </Fragment>
         ))}
+        {limit < total ? (
+          <tr>
+            <td colSpan={3}>
+              <div className={listStyles.loadMoreWrap}>
+                <button className={listStyles.loadMore} type="button" onClick={() => setLimit((n) => n + pageSize)}>
+                  {t('mainView.showMore')}
+                  <span>{t('mainView.showMoreCount', { shown: limit, total })}</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        ) : null}
         <tr>
           <td colSpan={3}>
             <button type="button" className={styles.add} onClick={() => openQuickAdd(addDefaults)}>
@@ -66,68 +109,64 @@ export function TableView({
   )
 }
 
-function TableTaskRows({
-  task,
-  depth,
+function TableTaskRow({
+  row,
   now,
   timeFormat
 }: {
-  task: TaskNode
-  depth: number
+  row: FlatRow
   now: Date
   timeFormat: '12' | '24'
 }): React.JSX.Element {
   const t = useT()
-  const openTask = useAppStore((state) => state.openTask)
+  const { node: task, depth, collapsed } = row
+  const selection = useTaskSelection(task.id)
   const toggleTask = useAppStore((state) => state.toggleTask)
-  const allTasks = useAppStore((state) => state.tasks)
-  const [open, setOpen] = useState(true)
-  const { areaProps, menu } = useTaskMenu(task)
-  const total = allTasks.filter((entry) => entry.parentId === task.id).length
-  const done = total - task.children.length
+  const stats = useAppStore((state) => subtaskStats(state.tasks).get(task.id))
+  const { done, total } = stats ?? { done: 0, total: 0 }
+  const open = !collapsed
+  const toggleSubtasks = (): void => {
+    if (task.children.length) useAppStore.getState().toggleCollapsed(task.id)
+  }
+  const { areaProps, menu } = useTaskMenu(task, undefined, { toggleSubtasks })
   const content = taskDisplayContent(task.content)
   return (
-    <>
-      <tr className={styles.row} data-table-task={task.id} {...areaProps}>
-        <td>
-          <div className={styles.taskCell} style={{ paddingLeft: depth * 24 }}>
-            {isUncompletable(task.content) ? null : (
-              <button
-                type="button"
-                className={styles.checkbox}
-                onClick={() => void toggleTask(task.id, !task.isCompleted)}
-                aria-label={t('board.completeNamed', { name: content })}
-              >
-                <Check size={11} strokeWidth={3} />
-              </button>
-            )}
-            <button type="button" className={styles.title} data-task-title="" onClick={() => openTask(task.id)}>
-              <RichText text={content} mode="inline" />
+    <tr className={styles.row} data-table-task={task.id} data-selected={selection.selected} {...areaProps}>
+      <td>
+        <div className={styles.taskCell} style={{ paddingLeft: depth * 24 }}>
+          {selection.control}
+          {isUncompletable(task.content) ? null : (
+            <button
+              type="button"
+              className={styles.checkbox}
+              onClick={() => void toggleTask(task.id, !task.isCompleted)}
+              aria-label={t('board.completeNamed', { name: content })}
+            >
+              <Check size={11} strokeWidth={3} />
             </button>
-            {total > 0 ? (
-              <button
-                type="button"
-                className={styles.subtasks}
-                aria-expanded={open}
-                aria-label={t('board.subtasksDone', { done, total })}
-                onClick={() => setOpen((value) => !value)}
-              >
-                <ListTree size={11} aria-hidden />
-                {done}/{total}
-                {open ? <ChevronDown size={11} aria-hidden /> : <ChevronRight size={11} aria-hidden />}
-              </button>
-            ) : null}
-          </div>
-          {menu}
-        </td>
-        <td className={styles.dateCell}>{formatDue(task, now, timeFormat) ?? ''}</td>
-        <td className={styles.dateCell}>{deadlineText(task.deadline, now, timeFormat)}</td>
-      </tr>
-      {open
-        ? task.children.map((child) => (
-            <TableTaskRows key={child.id} task={child} depth={depth + 1} now={now} timeFormat={timeFormat} />
-          ))
-        : null}
-    </>
+          )}
+          <button type="button" className={styles.title} data-task-title="" data-task-focus={task.id} onClick={selection.open}>
+            <RichText text={content} mode="inline" />
+          </button>
+          {total > 0 ? (
+            <button
+              type="button"
+              className={styles.subtasks}
+              aria-expanded={open}
+              disabled={!row.hasChildren}
+              aria-label={t('board.subtasksDone', { done, total })}
+              onClick={toggleSubtasks}
+            >
+              <ListTree size={11} aria-hidden />
+              {done}/{total}
+              {open ? <ChevronDown size={11} aria-hidden /> : <ChevronRight size={11} aria-hidden />}
+            </button>
+          ) : null}
+        </div>
+        {menu}
+      </td>
+      <td className={styles.dateCell}>{formatDue(task, now, timeFormat) ?? ''}</td>
+      <td className={styles.dateCell}>{deadlineText(task.deadline, now, timeFormat)}</td>
+    </tr>
   )
 }

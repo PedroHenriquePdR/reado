@@ -118,10 +118,10 @@ export function DueDatePicker({
 
   const parsed = useMemo(
     () => text.trim() ? parsePickerDue(text, {
-      now, baseDate: due.dueDate, dateOnly,
+      now, baseDate: due.dueDate, dateOnly, deadline: dayOnly,
       prefs: { dateFormat, nextWeekDay, weekendStartDay, startOfWeek }
     }) : null,
-    [text, now, due.dueDate, dateOnly, dateFormat, nextWeekDay, weekendStartDay, startOfWeek]
+    [text, now, due.dueDate, dateOnly, dayOnly, dateFormat, nextWeekDay, weekendStartDay, startOfWeek]
   )
   const shown = parseDateKey(focusDay)
   const weeks = useMemo(
@@ -191,7 +191,7 @@ export function DueDatePicker({
   const preview = !parsed
     ? invalid ? t('dueDatePicker.notUnderstood') : null
     : parsed.clear
-      ? t('dueDatePicker.clears')
+      ? t(dayOnly ? 'dueDatePicker.clearsDeadline' : 'dueDatePicker.clears')
       : parsed.dueDate
         ? [
             formatDue({ ...parsed, isCompleted: false }, now, timeFormat),

@@ -94,3 +94,10 @@ describe('seletor de data com leitura inteira (E109)', () => {
     expect(parsePickerDue('amanhã', { now, dateOnly: true })?.dueDate).toBe('2026-12-08')
   })
 })
+
+it('a expressão em inglês para retirar o prazo só vale no seletor de prazo (E115)', () => {
+  for (const text of ['No deadline', ' no  deadline ', 'SEM PRAZO']) {
+    expect(parsePickerDue(text, { deadline: true, dateOnly: true })).toMatchObject({ clear: true })
+  }
+  expect(parsePickerDue('No deadline', { dateOnly: true })).toBeNull()
+})

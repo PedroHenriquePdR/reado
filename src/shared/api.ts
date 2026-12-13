@@ -158,6 +158,7 @@ export type BulkTaskAction =
   | { action: 'priority'; ids: string[]; priority: Priority }
   /** New day for each task, keeping its time (plan E12); null removes the date. */
   | { action: 'schedule'; ids: string[]; dueDate: string | null }
+  | { action: 'deadline'; ids: string[]; deadline: string | null }
   | { action: 'labels'; ids: string[]; addLabelIds: string[]; removeLabelIds: string[] }
   | { action: 'archive'; ids: string[] }
   /** "Adiar" (plan E40a): each task to its own next day, keeping its time. */

@@ -44,8 +44,14 @@ export class LayerStack {
   }
 
   /** Single-key shortcuts and Ctrl+Z/Y are off while a modal or popover is open. */
-  blocksShortcuts(): boolean {
-    return this.layers.some((layer) => layer.kind !== 'panel')
+  blocksShortcuts(inActiveModal = false): boolean {
+    // A task inside the top modal still owns its local keys until another
+    // layer covers it. Global commands never opt into this exception.
+    for (let index = this.layers.length - 1; index >= 0; index -= 1) {
+      const { kind } = this.layers[index]
+      if (kind !== 'panel') return !(inActiveModal && kind === 'modal')
+    }
+    return false
   }
 
   /** Id of the highest modal (lower modals become inert). */

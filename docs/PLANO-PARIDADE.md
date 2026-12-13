@@ -14,6 +14,12 @@ Conta, equipe, serviços de nuvem e cópia de código ou de ativos ficam fora.
 As tarefas administrativas do mantenedor e as ideias adiadas continuam
 separadas da fila aprovada.
 
+Em 13/12/2026 o mantenedor autorizou a correção do E113 e a retomada da
+fase após a falha nova do CI da v0.28.0. O E113b inicia o teste com uma
+preferência de idioma salva em um perfil de demonstração. A troca para
+inglês continua passando pelo controle real. Repetir a prova nos dois
+idiomas do sistema antes da bateria completa.
+
 ## Auditoria de referência
 
 Referência da v0.24.0 em Linux, na tela virtual de 1440 × 900 e em 680 × 480.
@@ -85,6 +91,45 @@ Lembretes relativos e automáticos acompanham a hora da tarefa. Na troca de
 fuso, os absolutos e os adiamentos mantêm o instante. Reagendar continua
 aplicando o deslocamento do E21. Desfazer só afeta os avisos que mudaram.
 
+No E113, com 1440 × 900, o MCP REA contou 1.260 nós de DOM e 1.024
+de acessibilidade. O depois U abriu o menu do perfil com foco no primeiro
+item. A largura de 293, a primeira linha de 45, as demais de 32, o raio
+de 12 e o texto de 13 já coincidiam com os do ReaDo. O depois T abriu
+Tema, com busca em foco, caixa de 1060 × 772 e título 16/23 em peso 600.
+
+O depois H não abriu menu nem diálogo na janela observada. Pelo botão,
+Ajuda e recursos mediu 282 de largura, itens de 268 × 32 e raio de 6.
+O ReaDo usa esse destino local para o atalho conforme a fila aprovada.
+A quantidade de itens e a altura dos dois menus são menores no ReaDo
+porque não há conta nem serviços online. A sonda temporária usou dados
+de demonstração. A cópia de inspeção e as saídas foram descartadas.
+
+No E114, o MCP REA contou 1.272 nós de DOM e 1.028 de acessibilidade.
+Os dois menus inspecionados, em Hoje e Em breve no modo Lista, não
+ofereceram adição acima ou abaixo. A leitura em memória de 48 scripts
+não confirmou essas opções no calendário nem no Painel fora de projeto.
+Nessas telas o ReaDo mantém a decisão do E105. A cópia foi descartada
+sem arrastar ou mudar as preferências.
+
+O Painel de Hoje e o de Em breve aplicam a ordem do dia na coluna em
+modo manual, com o agrupamento padrão e sem filtro. A ordenação do
+projeto continua independente. Ao mudar de coluna vale a regra do E45b.
+O teclado percorre os cartões carregados pela posição em cada coluna.
+O ponteiro no espaço entre cartões usa o ponto de inserção. Fora das
+colunas, o arraste é cancelado.
+
+No E115, o orçamento da Tabela é de 200 linhas por página, somadas as
+seções. A seleção de todas abrange as páginas seguintes. Na Lista e na
+Tabela, grupos recolhidos e descendentes ocultos ficam de fora. No Painel,
+a seleção segue as colunas e os cartões já abertos, inclusive as
+subtarefas à vista. Nos projetos, filtrar impede o arraste de cartões
+entre irmãos ocultos. O aviso de limite aparece antes de enviar uma
+seleção acima do teto já existente de 10.000 itens ao IPC.
+
+O prazo em lote usa o seletor de dia. Cada tarefa conserva a data,
+a hora e a recorrência. Só entram no histórico as tarefas cujo prazo
+efetivamente mudou. A verificação dos dias válidos não depende do fuso.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -143,10 +188,11 @@ aplicando o deslocamento do E21. Desfazer só afeta os avisos que mudaram.
 - [x] **E111** — Calendário com hora pela posição e destino do arrasto no mês
 - [x] **R26** — v0.26.0 — Calendário e horários
 - [x] **E112** — Hora local flutuante, lembretes e restauração
-- [ ] **R27** — v0.27.0 — Hora flutuante
-- [ ] **E113** — Teclado em cartões, tabela e menus
-- [ ] **E114** — Ordenação de seções e dos quadros por dia
-- [ ] **E115** — Paginação, seleção e prazo em lote
+- [x] **R27** — v0.27.0 — Hora flutuante
+- [x] **E113** — Teclado em cartões, tabela e menus
+- [x] **E114** — Ordenação de seções e dos quadros por dia
+- [x] **E115** — Paginação, seleção e prazo em lote
+- [x] **E113b** — Troca de idioma independente do idioma inicial do sistema
 - [ ] **R28** — v0.28.0 — Navegação e organização
 - [ ] **E116** — Comentários de projeto, layouts e estado das subtarefas
 - [ ] **E117** — Ciclo de vida dos anexos de comentários

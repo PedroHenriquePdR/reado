@@ -21,7 +21,7 @@ const isoDatetime = z.iso.datetime({ offset: true })
 const recurrenceRule = z
   .string()
   .refine((value) => rruleProblem(value) === null, { message: 'Regra de recorrência inválida' })
-const idList = z.array(id).min(1).max(10_000)
+const idList = z.array(id).min(1).max(LIMITS.bulkIds)
 const priority = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])
 const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const nullableId = z.string().min(1).max(100).nullable().optional()
@@ -138,6 +138,7 @@ export const bulkTaskSchema = z.discriminatedUnion('action', [
       dueDate: dateKey.nullable()
     })
     .strict(),
+  z.object({ action: z.literal('deadline'), ids: idList, deadline: z.iso.date().nullable() }).strict(),
   z.object({ action: z.literal('postpone'), ids: idList }).strict(),
   z
     .object({

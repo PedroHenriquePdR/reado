@@ -2,6 +2,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: 14px;
 }
 
@@ -15,13 +16,17 @@
 }
 
 .dateColumn {
-  width: 140px;
+  width: min(140px, 24%);
 }
 
 .row td {
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
+}
+
+.row[data-selected='true'] td {
+  background: var(--accent-soft);
 }
 
 .groupRow th {
@@ -87,6 +92,7 @@
 }
 
 .dateCell {
+  overflow-wrap: anywhere;
   color: var(--text-muted);
   font-size: 13px;
 }

@@ -188,6 +188,15 @@ export function runBackupMerge(profile: string, backupPath: string): void {
   )
 }
 
+export async function pickUpOnBoard(page: AppHandle['page'], target: Locator): Promise<void> {
+  await target.focus()
+  await page.keyboard.press('Shift+Space')
+  // Dnd-kit attaches the sensor's keydown on the next turn, after the initial announcement.
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  }))
+}
+
 export async function addTask(page: Page, content: string): Promise<void> {
   await page.keyboard.press('q')
   const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })

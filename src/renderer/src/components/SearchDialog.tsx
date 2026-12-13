@@ -74,7 +74,9 @@ export function SearchDialog(): React.JSX.Element | null {
   const initialQuery = useAppStore((state) => state.searchInitialQuery)
   const [query, setQuery] = useState(initialQuery)
   // The input answers every key; results over 10 000 tasks follow at a lower priority (E36g).
-  const deferredQuery = useDeferredValue(query)
+  const searchQuery = useDeferredValue(query)
+  // A command can change a task. Enter must never run the previous match.
+  const deferredQuery = mode === 'commands' ? query : searchQuery
   const [activeIndex, setActiveIndex] = useState(0)
   const [inCompleted, setInCompleted] = useState(false)
 
@@ -298,7 +300,10 @@ export function SearchDialog(): React.JSX.Element | null {
           ref={inputRef}
           className={styles.input}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setActiveIndex(0)
+          }}
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown') {
               event.preventDefault()

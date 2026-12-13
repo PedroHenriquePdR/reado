@@ -17,6 +17,7 @@ import {
   fixturePath,
   launchApp,
   openPanel,
+  pickUpOnBoard,
   openTaskMenu,
   runBackupExport,
   runBackupImport,
@@ -55,15 +56,6 @@ function projectBoardProfile(): string {
   writeFileSync(file, backup.toJSON(), 'utf8')
   runBackupImport(profile, file)
   return profile
-}
-
-async function pickUpOnBoard(page: AppHandle['page'], target: Locator): Promise<void> {
-  await target.focus()
-  await page.keyboard.press('Shift+Space')
-  // Dnd-kit attaches the sensor's keydown on the next turn, after the initial announcement.
-  await page.evaluate(() => new Promise<void>((resolve) => {
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-  }))
 }
 
 async function openProjectBoard(page: AppHandle['page']): Promise<void> {
@@ -4771,11 +4763,20 @@ test.describe('ReaDo empacotado', () => {
         await setLayout(page, layout)
         const target = layout === 'Painel'
           ? main.getByRole('article', { name: 'Primeira E104' })
-          : main.getByRole('button', { name: /Primeira E104/ }).first()
+          : layout === 'Tabela'
+            ? main.getByRole('button', { name: 'Primeira E104', exact: true })
+            : main.getByRole('button', { name: /Primeira E104/ }).first()
         await target.focus()
         await expect(target).toBeFocused()
         await page.keyboard.press('Control+Shift+c')
         await page.keyboard.press('c')
+        if (layout !== 'Calendário') {
+          const taskDialog = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+          await expect(taskDialog.getByRole('textbox', { name: 'Adicionar comentário' })).toBeFocused()
+          await expect(page.getByRole('dialog', { name: /Comentários de/ })).toHaveCount(0)
+          await page.keyboard.press('Escape')
+          await page.keyboard.press('Escape')
+        }
         await expect(page.getByRole('dialog')).toHaveCount(0)
         expect(await clipboard()).toBe('reado://task/a104')
       }

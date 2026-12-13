@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useRef, useState, type CSSProperties } from 'react'
 import clsx from 'clsx'
 import {
   Check,
@@ -18,7 +18,7 @@ import {
 import { colorVar, PRIORITY_COLORS } from '../lib/colors'
 import { dueTone, formatClock, formatDue } from '../lib/format'
 import type { TaskNode } from '../lib/selectors'
-import { matchCommand } from '../lib/commands'
+import { handleTaskKey, useTaskAction, type TaskAction } from '../lib/taskKeys'
 import { orderNextTo } from '../lib/taskTree'
 import { deadlineText, deadlineTone } from '../lib/deadline'
 import { durationEnd, formatDuration } from '../lib/duration'
@@ -79,12 +79,6 @@ export function TaskRow({
   const stats = useAppStore((state) => subtaskStats(state.tasks).get(node.id))
   const toggleTask = useAppStore((state) => state.toggleTask)
   const openTask = useAppStore((state) => state.openTask)
-  const updateTask = useAppStore((state) => state.updateTask)
-  const indentTask = useAppStore((state) => state.indentTask)
-  const outdentTask = useAppStore((state) => state.outdentTask)
-  const rowAction = useAppStore((state) =>
-    state.rowAction?.taskId === node.id ? state.rowAction : null
-  )
   const tabIndex = tabbable ? 0 : -1
 
   const [menuOpen, setMenuOpen] = useState(false)
@@ -92,7 +86,7 @@ export function TaskRow({
   const [menuActive, setMenuActive] = useState(false)
   const menuIdle = useCallback(() => setMenuActive(false), [])
   // Which dialog the menu opens straight on (D, M, Delete); the key remounts it.
-  const [menuStart, setMenuStart] = useState<{ action?: 'schedule' | 'move' | 'delete' | 'priority' | 'deadline'; key: number }>({ key: 0 })
+  const [menuStart, setMenuStart] = useState<{ action?: TaskAction; key: number }>({ key: 0 })
   // Context menu at the pointer; null opens it under the "more" button.
   const [menuPoint, setMenuPoint] = useState<{ x: number; y: number } | null>(null)
   const [addingAt, setAddingAt] = useState<{ position: 'above' | 'below'; order: number } | null>(
@@ -106,125 +100,21 @@ export function TaskRow({
     setMenuActive(true)
     setMenuOpen(true)
   }
-  const openAction = (action: 'schedule' | 'move' | 'delete' | 'priority' | 'deadline'): void => {
+  const openAction = (action: TaskAction): void => {
     setMenuPoint(null)
     setMenuStart((current) => ({ action, key: current.key + 1 }))
     setMenuOpen(false)
     setMenuActive(true)
   }
-  useEffect(() => {
-    if (rowAction) openAction(rowAction.action)
-    // Each palette request has its own nonce.
-  }, [rowAction?.nonce])
+  useTaskAction(node.id, openAction)
 
-  /** Keys of the focused row (decision 16, plan E15b). */
   const onRowKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-    if (event.defaultPrevented) return
-    const command = matchCommand(event, 'task')
-    if (!command || command === 'pending') return
-    if (command === 'taskMenu') {
-      event.preventDefault()
-      openMenu(null)
-      return
-    }
-    // The other keys belong to the row's main button (not the checkbox,
-    // the drag handle during a keyboard drag, or a text field).
-    if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute('data-row-focus')) return
-    const refocus = (): void => {
-      window.requestAnimationFrame(() =>
-        document
-          .querySelector<HTMLElement>(`[data-task-id="${CSS.escape(node.id)}"] [data-row-focus]`)
-          ?.focus()
-      )
-    }
-    switch (command) {
-      case 'openTask':
-        return
-      case 'editTask':
-        openTask(node.id, { focus: 'title' })
-        break
-      case 'commentTask':
-        openTask(node.id, { focus: 'comment' })
-        break
-      case 'changeLabels':
-        openTask(node.id, { focus: 'labels' })
-        break
-      case 'reminders':
-        openTask(node.id, { focus: 'reminders' })
-        break
-      case 'changePriority':
-        openAction('priority')
-        break
-      case 'setDeadline':
-        openAction('deadline')
-        break
-      case 'removeDeadline':
-        if (node.deadline) void updateTask({ id: node.id, deadline: null })
-        break
-      case 'removeDate':
-        if (node.dueDate) void updateTask({ id: node.id, dueDate: null })
-        break
-      case 'openInProject':
-        useAppStore.getState().revealTask(node)
-        break
-      case 'pickUp': {
-        // Shift+Space picks the task up (plan E41f): the drag handle starts
-        // a keyboard drag; arrows move it, Space drops it, Esc puts it back.
-        const handle = (event.target as HTMLElement)
-          .closest('[data-task-id]')
-          ?.querySelector<HTMLElement>('[data-drag-handle]')
-        if (!handle) return
-        handle.focus()
-        handle.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }))
-        break
-      }
-      case 'toggleSubtasks':
-        if (node.children.length > 0) onToggleCollapse?.()
-        break
-      case 'editAbove':
-      case 'editBelow': {
-        // The task above or below, edited in the panel (Ctrl+↑/↓, plan E41a).
-        const rows = [...document.querySelectorAll<HTMLElement>('[data-task-id] [data-row-focus]')]
-        const index = rows.indexOf(event.target)
-        const next = rows[command === 'editAbove' ? index - 1 : index + 1]
-        const id = next?.closest<HTMLElement>('[data-task-id]')?.dataset.taskId
-        if (id) openTask(id, { focus: 'title' })
-        break
-      }
-      case 'completeTask':
-        if (!isUncompletable(node.content)) void toggleTask(node.id, !node.isCompleted)
-        break
-      case 'priority1':
-      case 'priority2':
-      case 'priority3':
-      case 'priority4':
-        void updateTask({ id: node.id, priority: Number(command.slice(-1)) as 1 | 2 | 3 | 4 })
-        break
-      case 'scheduleTask':
-        openAction('schedule')
-        break
-      case 'moveTask':
-        openAction('move')
-        break
-      case 'deleteTask':
-        openAction('delete')
-        break
-      case 'selectTask':
-        onSelectKey?.(node.id)
-        break
-      case 'indentTask':
-        void indentTask(node.id).then(refocus)
-        break
-      case 'outdentTask':
-        void outdentTask(node.id).then(refocus)
-        break
-      case 'copyTaskLink':
-        void useAppStore.getState().copyTaskLink(node.id)
-        break
-      default:
-        return
-    }
-    event.preventDefault()
+    handleTaskKey(event, node, {
+      openMenu: () => openMenu(null),
+      openAction,
+      onToggleCollapse: node.children.length > 0 ? onToggleCollapse : undefined,
+      onSelectKey
+    })
   }
   const addAt = (position: 'above' | 'below'): void => {
     const tasks = useAppStore.getState().tasks
