@@ -47,7 +47,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.29.0 | Importação e dados | ✅ Publicada em 13/12/2026 |
 | v0.30.0 | Interface e tipografia | ✅ Publicada em 13/12/2026 |
 | v0.31.0 | Edição e interações | ✅ Publicada em 13/12/2026 |
-| v0.32.0 | Verificação de paridade | 🚧 Em preparação |
+| v0.32.0 | Verificação de paridade | ✅ Publicada em 14/12/2026 |
 
 ## M1 — Fundação ✅
 
@@ -391,13 +391,13 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.32.0 — Verificação de paridade 🚧
+## v0.32.0 — Verificação de paridade ✅
 
-Publicação autorizada. Sem migração (esquema 25).
+Publicada em 14/12/2026, a pedido do mantenedor. Sem migração (esquema 25).
 
 - [x] Comparação final e regressão visual automatizada (E122)
 - [x] Aguardar a liberação da Adição rápida antes de repetir Enter (E121c)
-- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
+- [x] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.31.0 — Edição e interações ✅
 
