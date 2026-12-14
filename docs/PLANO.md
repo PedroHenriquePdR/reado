@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.32.0**, de 14/12/2026. A branch
-`release/v0.33.0` prepara a próxima versão. Em 14/12/2026 o
+A última versão publicada é a **v0.33.0**, de 14/12/2026. A branch
+`release/v0.34.0` prepara a próxima versão. Em 14/12/2026 o
 mantenedor autorizou a fase de refinamento até a v0.37.0.
 
 - [Plano de refinamento e Todolist](PLANO-REFINAMENTO.md)
@@ -1240,4 +1240,5 @@ Prova específica do hotfix v0.3.1:
   - **Subtarefas.** A primeira bateria teve 407 de 408 E2E. No E60, a busca por texto encontrou a linha criada e o rascunho ainda montado. Reproduzi o erro em duas das três execuções isoladas. Para os quatro títulos do E34a, E60 e E110, a sonda viu uma linha e o editor com o mesmo texto e `aria-busy=true`, com uma única ocorrência salva. Os três testes agora esperam a desmontagem e exigem exatamente um título visível entre as subtarefas. Passaram 9 de 9. Duas contraprovas falharam como esperado ao duplicar a linha no DOM e ao salvar duas subtarefas de mesmo título em um perfil de demonstração. Reconferência independente e nova bateria.
   - **Bateria.** 5.195 testes de unidade e banco, 408 de 408 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 3229 ms e busca em 25 ms. Quadro com 2 mil cartões em 44 ms.
 - [x] Preparo da v0.33.0, commit `chore: preparo da release v0.33.0`. Versão, notas, links e capturas com dados de demonstração na tela virtual. M7 continua pendente. Bateria completa com 5.195 testes de unidade e banco, 408 de 408 E2E e 2 de 2 de desempenho. Oito capturas conferidas. O calendário será revisto no E132 devido ao primeiro horário parcialmente encoberto na captura da semana. Com 10 mil tarefas, inicialização em 1230 ms e busca em 23 ms. Quadro com 2 mil cartões em 45 ms.
-- [ ] Próxima etapa em [PLANO-REFINAMENTO.md](PLANO-REFINAMENTO.md) — R33.
+- [x] R33, publicação da v0.33.0 em 14/12/2026. PR #40 com quatro verificações verdes. Merge `7ff83f6`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512. O recebimento em blocos conferiu os três SHA-256 de origem e os 11 arquivos coincidiram byte a byte com a simulação. O método ficou registrado no plano de refinamento.
+- [ ] Próxima etapa em [PLANO-REFINAMENTO.md](PLANO-REFINAMENTO.md) — E127.
