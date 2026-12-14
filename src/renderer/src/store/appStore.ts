@@ -254,6 +254,9 @@ let rowActionNonce = 0
 let collapseRequest = 0
 let requestNumber = 0
 let acceptedSnapshot = 0
+// Both writes and snapshots return all preferences. A successful write
+// supersedes older settings without invalidating a pending list of tasks.
+let acceptedSettings = 0
 const COLLAPSED_KEY = 'reado.collapsedTasks'
 const SIDEBAR_KEY = 'reado.sidebarOpen'
 
@@ -433,6 +436,8 @@ async function loadSnapshot(): Promise<void> {
     acceptedSnapshot = request
     const current = useAppStore.getState()
     const first = !current.loaded || current.error !== null
+    const settings = request > acceptedSettings ? snapshot.settings : current.settings
+    acceptedSettings = Math.max(request, acceptedSettings)
     const applyTree = request > collapseRequest
     if (applyTree) collapseRequest = request
     useAppStore.setState({
@@ -444,11 +449,11 @@ async function loadSnapshot(): Promise<void> {
       labels: sortLabels(snapshot.labels),
       filters: sortFilters(snapshot.filters),
       templates: snapshot.templates,
-      settings: snapshot.settings,
+      settings,
       locale: snapshot.locale,
       recurringCompletedToday: snapshot.recurringCompletedToday,
       collapsedTaskIds: pruneCollapsed(applyTree ? snapshot.collapsedTaskIds : current.collapsedTaskIds, snapshot.tasks),
-      ...(first ? { activeView: startPageView(snapshot.settings.startPage, snapshot.projects, snapshot.labels, snapshot.filters) } : {})
+      ...(first ? { activeView: startPageView(settings.startPage, snapshot.projects, snapshot.labels, snapshot.filters) } : {})
     })
     void current.refreshHistoryStatus()
     if (first) {
@@ -1465,8 +1470,11 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   updateSettings: async (patch) => {
+    const request = ++requestNumber
     try {
       const settings = await unwrap(window.rea.settings.update({ patch }))
+      if (request < acceptedSettings) return
+      acceptedSettings = request
       set({ settings })
     } catch (error) {
       get().notify(messageOf(error))

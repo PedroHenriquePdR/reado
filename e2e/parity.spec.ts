@@ -386,7 +386,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const [icon, tile, disabled] = await pixels(h, [454, 143, 14, 14], [451, 143, 2, 3], [967, 140])
       await expect(plus).toHaveCSS('color', dark ? 'rgb(228, 228, 228)' : 'rgb(68, 68, 68)')
       solid(tile, dark ? [68, 68, 68] : [242, 240, 238])
-      // The plus is a 1.33px stroke, so even the center can be antialiased.
+      // The plus has a thin stroke, so even the center can be antialiased.
       expect(icon.filter(([r]) => dark ? r > 145 : r < 160).length).toBeGreaterThan(9)
       const red = dark ? [208, 67, 72] : [211, 51, 34]
       solid(disabled, red)
@@ -957,3 +957,110 @@ test('E122: a faixa Sem data troca tarefas com a grade de horas sem cortar a pr�
     await closeApp(h)
   }
 })
+
+// A 24 px SVG can still paint a tiny or oversized glyph. Measure the ink
+// in the compositor output, allowing a pixel for antialiasing at the edge.
+type Glyph = [name: string, area: Locator, width: number, height: number, left?: number]
+async function checkGlyphs(h: AppHandle, glyphs: Glyph[]) {
+  const patches: Patch[] = []
+  for (const [, area, , , left] of glyphs) {
+    const [x, y, w, size] = await box(area)
+    patches.push([Math.round(x + (left ?? w / 2 - 12)), Math.round(y + size / 2 - 12), 24, 24])
+  }
+  const regions = await pixels(h, ...patches)
+  for (const [index, patch] of regions.entries()) {
+    const [name, , width, height] = glyphs[index]
+    if (name === 'Adicionar') {
+      // The disk alone has the right bounds even if the plus disappears.
+      const white = (x: number, y: number) => patch[24 * y + x].every(channel => channel > 128)
+      for (const i of [8, 15]) {
+        expect.soft(white(11, i) || white(12, i), 'traço vertical').toBe(true)
+        expect.soft(white(i, 11) || white(i, 12), 'traço horizontal').toBe(true)
+      }
+    }
+    const background = patch[0]
+    const ink = patch.flatMap((pixel, k) => pixel.some((channel, i) =>
+      Math.abs(channel - background[i]) >= 32) ? [k] : [])
+    expect.soft(ink.length, name).toBeGreaterThan(12)
+    if (!ink.length) continue
+    const xs = ink.map(k => k % 24)
+    const ys = ink.map(k => Math.floor(k / 24))
+    const extent = (values: number[]) => Math.max(...values) - Math.min(...values) + 1
+    const offset = (values: number[]) => (Math.max(...values) + Math.min(...values) - 23) / 2
+    const label = name + ' (' + extent(xs) + ' × ' + extent(ys) + ')'
+    expect.soft(Math.abs(extent(xs) - width), label).toBeLessThanOrEqual(1)
+    expect.soft(Math.abs(extent(ys) - height), label).toBeLessThanOrEqual(1)
+    expect.soft(Math.abs(offset(xs)), label).toBeLessThanOrEqual(1)
+    expect.soft(Math.abs(offset(ys)), label).toBeLessThanOrEqual(1)
+  }
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test('E128: tamanho do desenho e contraste na navegação em ' + scheme, async () => {
+    const h = await sample(scheme)
+    try {
+      const { page } = h
+      const icon = (name: RegExp) => side(page, name).locator('svg').first()
+      const main = page.getByRole('main')
+      const heading = main.getByRole('heading', { level: 1 })
+      const show = main.getByRole('button', { name: /^Mostrar(: \d+)?$/ })
+      await page.mouse.move(710, 580)
+      await checkGlyphs(h, [
+        ['Recolher', side(page, /^Fechar a barra lateral/), 17, 15],
+        ['Adicionar', side(page, /^Adicionar tarefa/), 17, 17, 5],
+        ['Buscar', side(page, /^Buscar/), 17, 17, 5],
+        ['Entrada', side(page, /^Entrada/), 16, 16, 5],
+        ['Hoje', side(page, /^Hoje/), 16, 16, 5],
+        ['Em breve', side(page, /^Em breve/), 16, 16, 5],
+        ['Filtros', side(page, /^Filtros e Etiquetas/), 15, 15, 5],
+        ['Mostrar', show.locator('svg').first(), 16, 16],
+        ['Título', heading.locator('svg').first(), 16, 16]
+      ])
+      await side(page, /^Hoje/).click()
+      await page.mouse.move(700, 48)
+      const accent = scheme === 'dark' ? 'rgb(222, 76, 74)' : 'rgb(220, 76, 62)'
+      await expect.soft(icon(/^Hoje/)).toHaveCSS('color', accent, { timeout: 1200 })
+      await expect.soft(heading.locator('svg').first()).toHaveCSS('color', accent, { timeout: 1200 })
+      await checkGlyphs(h, [['Título de Hoje', heading.locator('svg').first(), 16, 16]])
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E128: ações da linha, Adição rápida e Busca em ' + scheme, async () => {
+    const h = await sample(scheme)
+    try {
+      const { page } = h
+      const row = page.locator('main [data-task-id="b1"]')
+      await row.getByText('Atividade 1', { exact: true }).hover()
+      await checkGlyphs(h, [
+        ['Mover', row.locator('[data-drag-handle]'), 9, 14],
+        ['Editar', button(row, 'Editar tarefa'), 16, 16],
+        ['Agendar', button(row, 'Agendar'), 16, 16],
+        ['Comentários', button(row, 'Comentários da tarefa'), 18, 17],
+        ['Mais', button(row, 'Mais ações da tarefa'), 17, 5]
+      ])
+      await page.mouse.move(653, 550)
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog')
+      const cancel = button(dialog, 'Cancelar')
+      await expect.poll(() => box(dialog)).toEqual([430, 117, 580, 66])
+      await checkGlyphs(h, [
+        ['Cancelar', cancel, 13, 13],
+        ['Enviar', button(dialog, 'Adicionar tarefa'), 16, 14]
+      ])
+      await expect.soft(cancel).toHaveCSS('color', scheme === 'dark' ? 'rgb(209, 209, 209)' : 'rgb(128, 128, 128)', { timeout: 1200 })
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+      await page.keyboard.press('Control+k')
+      const magnifier = dialog.locator('svg').first()
+      await expect.poll(() => box(dialog)).toEqual([395, 202, 650, scheme === 'dark' ? 452 : 450])
+      await checkGlyphs(h, [['Lupa', magnifier, 17, 17]])
+      await expect.soft(magnifier).toHaveCSS('color', scheme === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(32, 32, 32)', { timeout: 1200 })
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}

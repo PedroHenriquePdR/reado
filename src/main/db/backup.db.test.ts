@@ -256,6 +256,29 @@ describe('exportar e importar (E1a–d)', () => {
     expect(getSettings().quickAddBar).toEqual(DEFAULT_QUICK_ADD_BAR)
   })
 
+  it('restaura a paleta, mantendo a escolha local ao mesclar (E127)', () => {
+    setSetting('themePalette', 'raspberry')
+    setSetting('theme', 'dark')
+    const source = parseBackup(exportJson())
+    setSetting('themePalette', 'tangerine')
+    setSetting('theme', 'light')
+    mergeBackup(getSqlite(), source, memoryFiles())
+    expect(getSettings()).toMatchObject({ themePalette: 'tangerine', theme: 'light' })
+    restoreBackup(getSqlite(), source, memoryFiles())
+    expect(getSettings()).toMatchObject({ themePalette: 'raspberry', theme: 'dark' })
+  })
+
+  it('restaura um backup antigo ou com paleta desconhecida usando o padrão (E127)', () => {
+    const source = JSON.parse(exportJson()) as BackupFile
+    source.tables.settings = [{ key: 'theme', value: '"light"' }]
+    for (const extra of [[], [{ key: 'themePalette', value: '"inexistente"' }]]) {
+      source.tables.settings.push(...extra)
+      setSetting('themePalette', 'lavender')
+      restoreBackup(getSqlite(), parseBackup(JSON.stringify(source)), memoryFiles())
+      expect(getSettings()).toMatchObject({ themePalette: 'reado', theme: 'light' })
+    }
+  })
+
   it('mantém as preferências locais desta máquina (E1i)', () => {
     setSetting('theme', 'light')
     setSetting('backupFolder', '/meu/backup')

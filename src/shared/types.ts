@@ -190,10 +190,16 @@ export interface BackupMergeSummary {
   skipped: number
 }
 
+export const THEME_PALETTES = [
+  'reado', 'moonstone', 'tangerine', 'kale', 'blueberry', 'lavender', 'raspberry'
+] as const
+export type ThemePalette = (typeof THEME_PALETTES)[number]
+
 export interface AppSettings {
   /** Interface language; 'system' follows the OS (selector shown from v0.6.0). */
   language: LanguageSetting
   theme: 'light' | 'dark' | 'system'
+  themePalette: ThemePalette
   timeFormat: '12' | '24'
   startOfWeek: 'monday' | 'sunday'
   stayInTray: boolean
@@ -267,6 +273,7 @@ export type SidebarView = (typeof SIDEBAR_VIEWS)[number]
 export const DEFAULT_SETTINGS: AppSettings = {
   language: 'pt-BR',
   theme: 'system',
+  themePalette: 'reado',
   timeFormat: '24',
   startOfWeek: 'monday',
   stayInTray: true,

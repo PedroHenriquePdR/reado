@@ -1107,6 +1107,18 @@ export const en: Catalog = {
     on: 'On',
     off: 'Off',
     appearance: 'Appearance',
+    themeHint: 'Choose an appearance for ReaDo and a color for your buttons and sidebar.',
+    themeLocal: 'Saved on this device',
+    themes: 'Your themes',
+    palettes: {
+      reado: 'ReaDo',
+      moonstone: 'Moonstone',
+      tangerine: 'Tangerine',
+      kale: 'Kale',
+      blueberry: 'Blueberry',
+      lavender: 'Lavender',
+      raspberry: 'Raspberry'
+    },
     system: 'System',
     title: 'Settings',
     exported: 'Backup exported',

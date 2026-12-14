@@ -1,4 +1,5 @@
 import { TodayIcon } from './TodayIcon'
+import { calendarIcon, inboxIcon } from './iconGeometry'
 import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { FilterDescription, ProjectDescription } from './ProjectDescription'
 import { UpcomingWeekBar } from './UpcomingWeekBar'
@@ -2544,7 +2545,7 @@ function titleColorFor(
 ): string {
   // As in the original's default theme: built-in views use the accent (E39e).
   if (view.type === 'inbox' || view.type === 'today' || view.type === 'upcoming') {
-    return 'var(--accent)'
+    return 'var(--view-icon)'
   }
   if (view.type === 'project') return colorVar(projectColor)
   if (view.type === 'label') return colorVar(labelColor)
@@ -2553,9 +2554,9 @@ function titleColorFor(
 }
 
 function titleIcon(view: ActiveView, now: Date): React.ReactNode {
-  if (view.type === 'inbox') return <Inbox size={20} />
+  if (view.type === 'inbox') return <Inbox {...inboxIcon} />
   if (view.type === 'today') return <TodayIcon now={now} />
-  if (view.type === 'upcoming') return <CalendarRange size={20} />
+  if (view.type === 'upcoming') return <CalendarRange {...calendarIcon} />
   if (view.type === 'project') return <Hash size={20} />
   if (view.type === 'label') return <Tag size={20} />
   return <Filter size={20} />

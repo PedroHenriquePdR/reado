@@ -295,7 +295,7 @@
 
 .valueWarning {
   padding: 0 8px;
-  color: var(--accent-text);
+  color: var(--danger-text);
   font-size: 12px;
 }
 

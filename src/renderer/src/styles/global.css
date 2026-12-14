@@ -3,6 +3,9 @@
   --accent: #dc4c3e;
   --accent-strong: #c53727;
   --accent-text: #c53727;
+  --danger-text: #c53727;
+  --danger-soft: #ffefe5;
+  --danger-solid: #d1453b;
   /* Navigation and list surfaces measured in both themes (E118). */
   --dialog-mask: rgba(0, 0, 0, 0.4);
   --dialog-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
@@ -10,6 +13,8 @@
   --switch-on: #d33322;
   --switch-off: #b3b3b3;
   --sidebar-icon: #666666;
+  --view-icon: #dc4c3e;
+  --action-icon: #808080;
   --sidebar-heading: #666666;
   --list-divider: #eeeeee;
   --list-action: #808080;
@@ -99,6 +104,8 @@ html[data-theme='dark'] {
   --switch-on: #d04348;
   --switch-off: #555555;
   --sidebar-icon: #d1d1d1;
+  --view-icon: #de4c4a;
+  --action-icon: #d1d1d1;
   --sidebar-heading: #cccccc;
   --sidebar-active-text: #f07f75;
   --sidebar-count-active: var(--red);
@@ -120,6 +127,9 @@ html[data-theme='dark'] {
   --accent: #e8564a;
   --accent-strong: #f06a5e;
   --accent-text: #f08a80;
+  --danger-text: #f08a80;
+  --danger-soft: #3a2926;
+  --danger-solid: #cf4134;
   --accent-solid: #cf4134;
   --accent-solid-hover: #b83226;
   --accent-contrast: #ffffff;

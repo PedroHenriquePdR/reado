@@ -1109,6 +1109,18 @@ export const ptBR = {
     on: 'Ativado',
     off: 'Desativado',
     appearance: 'Aparência',
+    themeHint: 'Escolha a aparência e as cores que o ReaDo usa nos botões e na barra lateral.',
+    themeLocal: 'Preferência salva neste dispositivo',
+    themes: 'Seus temas',
+    palettes: {
+      reado: 'ReaDo',
+      moonstone: 'Pedra da lua',
+      tangerine: 'Tangerina',
+      kale: 'Kale',
+      blueberry: 'Mirtilo',
+      lavender: 'Lavanda',
+      raspberry: 'Framboesa'
+    },
     system: 'Sistema',
     title: 'Configurações',
     exported: 'Backup exportado com sucesso',

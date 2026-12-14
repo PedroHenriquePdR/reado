@@ -56,6 +56,7 @@ export default function App(): React.JSX.Element {
   const error = useAppStore((state) => state.error)
   const initialize = useAppStore((state) => state.initialize)
   const theme = useAppStore((state) => state.settings.theme)
+  const themePalette = useAppStore((state) => state.settings.themePalette)
   const activeView = useAppStore((state) => state.activeView)
   const quickAddOpen = useAppStore((state) => state.quickAddOpen)
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
@@ -197,9 +198,6 @@ export default function App(): React.JSX.Element {
       }
       state.openQuickAdd({ ...defaults, attachments: attachments.slice(0, LIMITS.attachments) })
     })
-    const offTasksChanged = window.rea.onTasksChanged(() => {
-      void refresh()
-    })
     const offHistory = window.rea.onHistoryChanged((status) => setHistoryStatus(status))
     return () => {
       offNavigate()
@@ -210,18 +208,20 @@ export default function App(): React.JSX.Element {
       offInvalid()
       offPreferences()
       offFiles()
-      offTasksChanged()
       offHistory()
     }
-  }, [isQuickAddWindow, openTask, setActiveView, openPreferences, refresh, setHistoryStatus, t])
+  }, [isQuickAddWindow, openTask, setActiveView, openPreferences, setHistoryStatus, t])
+
+  useEffect(() => window.rea.onTasksChanged(() => { void refresh() }), [refresh])
 
   useEffect(() => {
     if (isQuickAddWindow) return
     void window.rea.desktop.setBadge(badgeCount, drawBadge(badgeCount))
   }, [badgeCount, isQuickAddWindow])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement
+    root.dataset.palette = themePalette
     const media = window.matchMedia('(prefers-color-scheme: dark)')
 
     const apply = (): void => {
@@ -233,7 +233,7 @@ export default function App(): React.JSX.Element {
     if (theme !== 'system') return
     media.addEventListener('change', apply)
     return () => media.removeEventListener('change', apply)
-  }, [theme])
+  }, [theme, themePalette])
 
   if (isQuickAddWindow) {
     if (!loaded || error) return <div className={styles.quickAddPlaceholder} />

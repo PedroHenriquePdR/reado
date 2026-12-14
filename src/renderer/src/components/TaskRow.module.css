@@ -68,10 +68,15 @@
 
 .dragHandle {
   top: 7px;
+  color: var(--sidebar-icon);
   left: -32px;
   opacity: 0;
   cursor: grab;
   touch-action: none;
+}
+
+.hoverAction {
+  color: var(--action-icon);
 }
 
 .dragHandle:active {
@@ -267,7 +272,7 @@
 }
 
 .more {
-  color: var(--text-muted);
+  color: var(--sidebar-icon);
   opacity: 0;
 }
 

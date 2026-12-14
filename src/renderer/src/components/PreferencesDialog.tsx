@@ -19,8 +19,9 @@ import {
   TrendingUp
 } from 'lucide-react'
 import { localTimeZone, timeZoneLabel, timeZoneOffset } from '@shared/date'
-import { SIDEBAR_VIEWS } from '@shared/types'
+import { SIDEBAR_VIEWS, THEME_PALETTES } from '@shared/types'
 import { QUICK_ADD_ACTIONS } from '@shared/quick-add-actions'
+import { ThemeSettings } from './ThemeSettings'
 import { QuickAddBarSettings } from './QuickAddActions'
 import { describeTodoistSummary, type TodoistImportSummary } from '@shared/todoist-import'
 import type { AppSettings, UpdateStatus } from '@shared/types'
@@ -66,7 +67,15 @@ const PREFERENCES_SECTIONS: Array<{
     icon: <Monitor size={16} aria-hidden />,
     keywords: ['preferences.globalShortcut']
   },
-  { id: 'theme', icon: <Palette size={16} aria-hidden />, keywords: [] },
+  {
+    id: 'theme',
+    icon: <Palette size={16} aria-hidden />,
+    keywords: [
+      'preferencesDialog.appearance', 'preferencesDialog.themes',
+      'preferencesDialog.light', 'preferencesDialog.dark', 'preferencesDialog.system',
+      ...THEME_PALETTES.map(id => `preferencesDialog.palettes.${id}`)
+    ]
+  },
   {
     id: 'sidebar',
     icon: <PanelLeft size={16} aria-hidden />,
@@ -697,31 +706,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
                   />
                 </>
               ) : null}
-              {section === 'theme' ? (
-                <>
-                  {/* As the original: "Aparência" with Claro, Escuro and Sistema. */}
-                  <span className={styles.settingTitle} id="preferences-appearance">
-                    {t('preferencesDialog.appearance')}
-                  </span>
-                  <div className={styles.segmented} role="group" aria-labelledby="preferences-appearance">
-                    {(['light', 'dark', 'system'] as const).map((theme) => (
-                      <button
-                        key={theme}
-                        type="button"
-                        className={styles.segment}
-                        aria-pressed={draft.theme === theme}
-                        onClick={() => patch({ theme })}
-                      >
-                        {theme === 'light'
-                          ? t('preferencesDialog.light')
-                          : theme === 'dark'
-                            ? t('preferencesDialog.dark')
-                            : t('preferencesDialog.system')}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              ) : null}
+              {section === 'theme' ? <ThemeSettings /> : null}
               {section === 'sidebar' ? (
                 <>
                   {/* As the original: check boxes with the views' icons. */}

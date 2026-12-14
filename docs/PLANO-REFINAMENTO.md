@@ -184,6 +184,30 @@ os cinco fusos e os mesmos limites de desempenho. O CI continua com
 `npm test` sem opções. A medição de volume no E133 também deve conferir
 o custo da busca do E46.
 
+### Transferência dos artefatos no R33
+
+O comando `gh run download` da simulação recebeu 684 MB do Build da
+tag em 2 h 18 min, perto de 82 kB/s. A segunda transferência usou o
+mesmo Build do GitHub e terminou em menos de sete minutos. A leitura
+usou até cinco conexões, em blocos de 2 MiB. Antes de extrair cada ZIP
+recebido em memória, conferi a origem, o SHA do merge, o tamanho e o SHA-256
+do artefato informado pelo GitHub. Depois validei as 11 entradas esperadas
+e comparei cada uma byte a byte com a cópia da simulação.
+
+Para essa condição de rede, executar o roteiro de publicação em memória
+substituindo apenas o recebimento por essa leitura por blocos. No R33,
+a pasta da publicação já continha a segunda cópia. Nas próximas versões,
+fazer duas leituras independentes e conferir os resumos de cada ZIP.
+Manter o restante de C10, incluindo a simulação, o envio em segundo
+plano e a conferência dos anexos públicos. Comparar também os dois
+arquivos de notas e as listas de SHA-256 antes de iniciar o envio.
+O script em disco e a configuração da máquina permanecem iguais.
+
+Na v0.33.0, a leitura interna do instalador de Windows x64, do ZIP de
+macOS arm64 e dos dois pacotes Linux x64 confirmou a versão, o módulo
+SQLite nativo e a integridade de 10.075 entradas do ASAR em cada um.
+A conferência de instalação em Windows e macOS reais continua no M7.
+
 ## Entregas e provas
 
 1. **v0.33.0.** Reproduzir a tentativa de instalação do Electron no
@@ -225,9 +249,9 @@ regras permanentes no GitHub.
 - [x] **E124** — Ações de linha, foco e alinhamento de Filtros e Etiquetas
 - [x] **E125** — Formulários de filtros e etiquetas nas janelas pequenas
 - [x] **E126** — Geometria das telas, menus e diálogos em seis larguras
-- [ ] **R33** — v0.33.0 — Auditoria visual e controles de filtros
-- [ ] **E127** — Sete paletas locais com aparência clara, escura e do sistema
-- [ ] **E128** — Ícones, tipografia, bordas e contraste dos controles comuns
+- [x] **R33** — v0.33.0 — Auditoria visual e controles de filtros
+- [x] **E127** — Sete paletas locais com aparência clara, escura e do sistema
+- [x] **E128** — Ícones, tipografia, bordas e contraste dos controles comuns
 - [ ] **R34** — v0.34.0 — Temas e acabamento visual
 - [ ] **E129** — Duplicar tarefas em lote com hierarquia e desfazer
 - [ ] **E130** — Menus, foco, seleção e arraste por teclado e ponteiro

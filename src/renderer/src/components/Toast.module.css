@@ -12,6 +12,10 @@
   transform: translateX(-50%);
 }
 
+.stack:has(> [role='alert']) {
+  z-index: 430;
+}
+
 .toast {
   display: flex;
   max-width: 100%;
@@ -43,6 +47,10 @@
 
 .toast[data-kind='error'] {
   border-color: color-mix(in srgb, var(--red) 35%, var(--border));
+}
+
+.toast[data-kind='error'] .icon {
+  color: var(--danger-text);
 }
 
 .icon {

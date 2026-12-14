@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, openPreferences, runBackupImport } from './helpers'
+import { closeApp, createProfile, launchApp, openPreferences, runBackupImport, setLayout } from './helpers'
 
 function example(extra?: (builder: BackupBuilder) => void): string {
   const profile = createProfile()
@@ -33,7 +33,7 @@ const box = (locator: Locator) => locator.evaluate((element) => {
   return [x, y, width, height].map(Math.round)
 })
 
-async function contrast(text: Locator, background: Locator): Promise<number> {
+async function contrast(text: Locator, background: Locator, pseudo?: string): Promise<number> {
   function luminance(color: string): number {
     const [r, g, b] = (color.match(/\d+/g) ?? []).slice(0, 3).map(channel => {
       const s = Number(channel) / 255
@@ -41,7 +41,7 @@ async function contrast(text: Locator, background: Locator): Promise<number> {
     })
     return r * 0.2126 + g * 0.7152 + b * 0.0722
   }
-  const fg = luminance(await text.evaluate(el => getComputedStyle(el).color))
+  const fg = luminance(await text.evaluate((el, selector) => getComputedStyle(el, selector).color, pseudo))
   const bg = luminance(await background.evaluate(el => getComputedStyle(el).backgroundColor))
   return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
 }
@@ -87,7 +87,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(button(side, 'Ajuda e recursos')).toBeInViewport({ ratio: 1 })
       const count = inbox.getByText(/^\d+$/)
       expect.soft(await contrast(count, inbox)).toBeGreaterThanOrEqual(4.5)
+      const date = today.locator('[data-calendar-day]')
+      expect.soft(await contrast(date, side, '::after')).toBeGreaterThanOrEqual(4.5)
       await today.click()
+      await page.mouse.move(710, 580)
+      const main = page.getByRole('main')
+      const headingDate = main.getByRole('heading', { level: 1 }).locator('[data-calendar-day]')
+      await expect(headingDate).toBeVisible()
+      expect.soft(await contrast(date, today, '::after')).toBeGreaterThanOrEqual(4.5)
+      expect.soft(await contrast(headingDate, main, '::after')).toBeGreaterThanOrEqual(4.5)
       expect.soft(await contrast(count, side)).toBeGreaterThanOrEqual(4.5)
     } finally {
       await closeApp(h)
@@ -1154,6 +1162,249 @@ test('E119: o aviso de recorrência inválida tem contraste legível nos dois te
       await expect(side).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(38, 38, 38)' : 'rgb(252, 250, 248)')
       expect.soft(await contrast(warning, side)).toBeGreaterThanOrEqual(4.5)
     }
+  } finally {
+    await closeApp(h)
+  }
+})
+
+const palettes = [
+  ['reado', 'ReaDo', '#fcfaf8', '#262626'],
+  ['moonstone', 'Pedra da lua', '#f8f9fc', '#262626'],
+  ['tangerine', 'Tangerina', '#fcf9f8', '#272624'],
+  ['kale', 'Kale', '#f9faf8', '#262623'],
+  ['blueberry', 'Mirtilo', '#f8fafc', '#252627'],
+  ['lavender', 'Lavanda', '#f9f9fc', '#262627'],
+  ['raspberry', 'Framboesa', '#fbf9f9', '#282525']
+] as const
+
+const rgb = (hex: string) => 'rgb(' + hex.slice(1).match(/../g)!.map(pair => parseInt(pair, 16)).join(', ') + ')'
+
+for (const mode of ['light', 'dark'] as const) {
+  test('E127: dimensões, seleção e foco das amostras no tema ' + mode, async () => {
+    const h = await launchApp(example())
+    try {
+      const { page } = h
+      await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
+      await page.setViewportSize(wide)
+      const prefs = await openPreferences(page, 'Tema')
+      const modes = prefs.getByRole('radiogroup', { name: 'Aparência' })
+      await expect(modes.getByRole('radio')).toHaveCount(3)
+      await expect(modes.getByRole('radio', { name: 'Sistema' })).toBeChecked()
+      const grid = prefs.getByRole('radiogroup', { name: 'Seus temas' })
+      const samples = grid.getByRole('radio')
+      await expect(samples).toHaveCount(7)
+      await expect(samples.first()).toBeChecked()
+      for (const [width, height, columns, left, top] of [
+        [600, 480, 2, 48, 310], [680, 480, 1, 268, 310], [751, 550, 2, 268, 310],
+        [1024, 768, 3, 268, 289], [1440, 900, 3, 426, 289], [1920, 1080, 3, 666, 289]
+      ]) {
+        await page.setViewportSize({ width, height })
+        await expect.poll(() => samples.evaluateAll(els => els.map(el => {
+          const { x, y, width, height } = el.getBoundingClientRect()
+          return [x, y, width, height].map(Math.round)
+        }))).toEqual(palettes.map((_, i) => [left + 216 * (i % columns), top + 100 * Math.floor(i / columns), 200, 84]))
+        const [x, y, w, h] = await box(modes)
+        expect([x, y, h]).toEqual([left, top - 73, 36])
+        expect(w).toBeLessThanOrEqual(300)
+        await typeStyle(modes.getByRole('radio').first(), 14, 22, 600)
+        expect(await grid.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+      }
+      for (const [i, [, name]] of palettes.entries()) {
+        const sample = samples.nth(i)
+        await expect(sample).toHaveAccessibleName(name)
+        await expect(sample).toHaveCSS('border-radius', '12px')
+        await typeStyle(sample.getByText(name, { exact: true }), 12, 20, 700)
+        const mini = sample.locator('[aria-hidden="true"]').first()
+        expect((await box(mini)).slice(2)).toEqual([44, 82])
+        expect(await mini.locator(':scope > *').evaluateAll(els => els.map(el => {
+          const { width, height } = el.getBoundingClientRect()
+          return [width, height]
+        }))).toEqual(Array(4).fill([36, 8]))
+      }
+      await page.setViewportSize(narrow)
+      const system = modes.getByRole('radio', { name: 'Sistema' })
+      await system.focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(modes.getByRole('radio', { name: 'Claro' })).toBeChecked()
+      await page.keyboard.press('ArrowLeft')
+      await expect(system).toBeChecked()
+      await page.keyboard.press('Tab')
+      await expect(samples.first()).toBeFocused()
+      await page.keyboard.press('ArrowRight')
+      await expect(samples.nth(1)).toBeFocused()
+      await expect(samples.nth(1)).toBeChecked()
+      await page.keyboard.press('Tab')
+      await expect(prefs.getByRole('navigation').getByRole('textbox', { name: 'Buscar' })).toBeFocused()
+      await page.keyboard.press('Shift+Tab')
+      await expect(samples.nth(1)).toBeFocused()
+      await page.keyboard.press('End')
+      await expect(samples.last()).toBeChecked()
+      await expect(samples.last()).toBeFocused()
+      await expect(samples.last()).toBeInViewport({ ratio: 1 })
+      await expect(samples.last()).toHaveCSS('outline-style', 'solid')
+      await page.keyboard.press('ArrowDown')
+      await expect(samples.first()).toBeChecked()
+      await page.keyboard.press('ArrowLeft')
+      await expect(samples.last()).toBeChecked()
+      await page.keyboard.press('Home')
+      await expect(samples.first()).toBeChecked()
+      await expect(samples.first()).toBeInViewport({ ratio: 1 })
+      await page.keyboard.press('Escape')
+      await expect(prefs).toBeHidden()
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E127: sete cores com texto legível e datas estáveis no tema ' + mode, async () => {
+    const h = await launchApp(example())
+    try {
+      const { page } = h
+      await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
+      await page.setViewportSize(wide)
+      const root = page.locator('html')
+      const side = sidebar(page)
+      const inbox = side.getByRole('button', { name: /^Entrada/ })
+      const add = side.getByRole('button', { name: /^Adicionar tarefa/ })
+      const activeColors = new Set<string>()
+      const semantic = () => root.evaluate(el => {
+        const c = getComputedStyle(el)
+        return ['--date-today', '--date-overdue', '--priority-1', '--priority-2', '--priority-3', '--priority-4']
+          .map(key => c.getPropertyValue(key))
+      })
+      const baseline = await semantic()
+      for (const [id, name, light, dark] of palettes) {
+        const prefs = await openPreferences(page, 'Tema')
+        const choice = prefs.getByRole('radio', { name, exact: true })
+        await choice.click()
+        await expect(choice).toBeChecked()
+        await expect(prefs.getByRole('radiogroup', { name: 'Seus temas' }).getByRole('radio', { checked: true })).toHaveCount(1)
+        await expect(root).toHaveAttribute('data-palette', id)
+        const title = choice.getByText(name, { exact: true })
+        expect(await contrast(title, choice), name).toBeGreaterThanOrEqual(4.5)
+        await expect(root).toHaveAttribute('data-theme', mode)
+        await expect(prefs.getByRole('radio', { name: 'Sistema' })).toBeChecked()
+        await page.keyboard.press('Escape')
+        await expect(prefs).toBeHidden()
+        await page.mouse.move(1050, 850)
+        await expect(side).toHaveCSS('background-color', rgb(mode === 'dark' ? dark : light))
+        expect(await contrast(inbox, inbox), name).toBeGreaterThanOrEqual(4.5)
+        expect(await contrast(inbox.getByText(/^\d+$/), inbox), name).toBeGreaterThanOrEqual(4.5)
+        expect(await contrast(add, side), name).toBeGreaterThanOrEqual(4.5)
+        const plus = add.locator('svg').first()
+        expect.soft(await contrast(plus, plus), name).toBeGreaterThanOrEqual(3)
+        activeColors.add(await inbox.evaluate(el => getComputedStyle(el).backgroundColor))
+        expect(await semantic()).toEqual(baseline)
+        await add.click()
+        const quick = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+        await quick.getByRole('textbox', { name: 'Adicionar tarefa', exact: true }).fill('Verificar cor')
+        const submit = button(quick, 'Adicionar tarefa')
+        await expect(submit).toBeEnabled()
+        await page.mouse.move(1000, 850)
+        expect(await contrast(submit, submit), name).toBeGreaterThanOrEqual(3)
+        await quick.getByRole('textbox', { name: 'Adicionar tarefa', exact: true }).fill('')
+        await page.keyboard.press('Escape')
+        await expect(quick).toBeHidden()
+      }
+      expect(activeColors.size).toBe(7)
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E127: a cor de perigo independe da paleta e o botão continua legível em ' + mode, async () => {
+    const h = await launchApp(example())
+    try {
+      const { page } = h
+      await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
+      const colors = new Set<string>()
+      for (const name of ['ReaDo', 'Kale', 'Mirtilo']) {
+        const prefs = await openPreferences(page, 'Tema')
+        const sample = prefs.getByRole('radio', { name, exact: true })
+        await sample.click()
+        await expect(sample).toBeChecked()
+        await page.keyboard.press('Escape')
+        await expect(prefs).toBeHidden()
+        await row(page, 'x').locator('[data-row-focus]').click({ button: 'right' })
+        const entry = page.getByRole('menuitem', { name: 'Excluir tarefa' })
+        await expect(entry).toBeVisible()
+        colors.add(await entry.evaluate(el => getComputedStyle(el).color))
+        await entry.click()
+        const confirm = page.getByRole('alertdialog', { name: 'Excluir tarefa?' })
+        const action = button(confirm, 'Excluir')
+        await expect(action).toBeVisible()
+        expect.soft(await contrast(action, action), name).toBeGreaterThanOrEqual(4.5)
+        await button(confirm, 'Cancelar').click()
+        await expect(confirm).toBeHidden()
+      }
+      expect(colors.size).toBe(1)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E127: paleta e modo seguem independentes no reinício e na outra janela', async () => {
+  const profile = example(backup => backup.setting('language', 'pt-BR'))
+  let h = await launchApp(profile)
+  try {
+    const { page, app } = h
+    await page.setViewportSize(wide)
+    await row(page, 'x').locator('[data-row-focus]').click({ button: 'right' })
+    const opened = app.waitForEvent('window')
+    await page.getByRole('menuitem', { name: 'Abrir em nova janela' }).click()
+    const other = await opened
+    await expect(other.getByRole('dialog', { name: 'Detalhes da tarefa' })).toBeVisible()
+    const prefs = await openPreferences(page, 'Tema')
+    await prefs.getByRole('radio', { name: 'Lavanda' }).click()
+    await prefs.getByRole('radio', { name: 'Escuro', exact: true }).click()
+    for (const window of [page, other]) {
+      await expect(window.locator('html')).toHaveAttribute('data-palette', 'lavender')
+      await expect(window.locator('html')).toHaveAttribute('data-theme', 'dark')
+    }
+    await expect(other.getByRole('dialog', { name: 'Detalhes da tarefa' })).toBeVisible()
+    await closeApp(h, true)
+    h = await launchApp(profile)
+    const root = h.page.locator('html')
+    await h.page.emulateMedia({ colorScheme: 'light' })
+    await expect(root).toHaveAttribute('data-palette', 'lavender')
+    await expect(root).toHaveAttribute('data-theme', 'dark')
+    const settings = await openPreferences(h.page, 'Tema')
+    await expect(settings.getByRole('radio', { name: 'Lavanda' })).toBeChecked()
+    await settings.getByRole('radio', { name: 'Sistema' }).click()
+    await expect(root).toHaveAttribute('data-theme', 'light')
+    await h.page.emulateMedia({ colorScheme: 'dark' })
+    await expect(root).toHaveAttribute('data-theme', 'dark')
+    await expect(settings.getByRole('radio', { name: 'Lavanda' })).toBeChecked()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E127: Tangerina preserva a leitura do texto, da chave e do foco na data', async () => {
+  const h = await launchApp(example(b => b.setting('theme', 'light').setting('themePalette', 'tangerine')))
+  try {
+    const { page } = h
+    const ink = 'rgb(143, 88, 0)'
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'tangerine')
+    await setLayout(page, 'Tabela')
+    const add = button(page.getByRole('table'), 'Adicionar tarefa')
+    await add.hover()
+    await expect.soft(add).toHaveCSS('color', ink, { timeout: 1500 })
+    await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+    const toggle = page.getByRole('dialog', { name: 'Opções de visão' }).getByRole('switch')
+    await toggle.check()
+    await expect.soft(toggle).toHaveCSS('background-color', ink, { timeout: 1500 })
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('q')
+    await button(page.getByRole('dialog', { name: 'Adicionar tarefa' }), 'Ações da tarefa').click()
+    await page.getByRole('menuitem', { name: 'Data', exact: true }).click()
+    const day = page.getByRole('dialog', { name: 'Escolher data' }).locator('[data-day][tabindex="0"]')
+    await day.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(day).toBeFocused()
+    await expect(day).toHaveCSS('outline-style', 'solid')
+    await expect.soft(day).toHaveCSS('outline-color', ink, { timeout: 1500 })
   } finally {
     await closeApp(h)
   }

@@ -98,7 +98,6 @@
 .iconButton > svg,
 .profileButton > svg,
 .helpButton > svg,
-.navIcon > svg,
 .projectItem > svg {
   box-sizing: border-box;
   width: 24px;
@@ -108,8 +107,12 @@
   stroke-width: 1.65;
 }
 
+.iconButton > svg {
+  padding: 3px 1.5px;
+}
+
 .profileButton > svg {
-  padding: 5px;
+  color: var(--sidebar-icon);
 }
 
 .addTaskButton,
@@ -134,10 +137,9 @@
 .addTaskButton > svg {
   width: 24px;
   height: 24px;
-  padding: 4px;
-  border: 2px solid var(--bg-sidebar);
-  border-radius: 50%;
-  background: var(--sidebar-add-task);
+  padding: 5px;
+  clip-path: circle(8.5px);
+  background: var(--sidebar-add-symbol, var(--sidebar-add-task));
   color: var(--accent-contrast);
 }
 
@@ -212,7 +214,8 @@
 }
 
 .navItemActive .navIcon {
-  color: inherit;
+  --calendar-day: var(--sidebar-active-text);
+  color: var(--view-icon);
 }
 
 .navLabel,

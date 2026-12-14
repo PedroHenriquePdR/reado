@@ -147,7 +147,7 @@ export function QuickAddEditor({
   const controls = (
     <span className={styles.controls}>
       <button type="button" className={styles.close} onClick={requestClose} aria-label={t('common.cancel')}>
-        <X size={24} strokeWidth={1.5} aria-hidden />
+        <X size={24} viewBox="-1 -1 26 26" strokeWidth={1.5} aria-hidden />
       </button>
       <button
         type="submit"
@@ -156,7 +156,7 @@ export function QuickAddEditor({
         aria-label={t('mainView.addTask')}
         title={t('mainView.addTask')}
       >
-        <ArrowUp size={24} aria-hidden />
+        <ArrowUp size={24} viewBox="0 -2 24 28" preserveAspectRatio="none" aria-hidden />
       </button>
     </span>
   )
@@ -244,7 +244,7 @@ export function QuickAddEditor({
       aria-haspopup="menu"
       aria-expanded={plusOpen}
     >
-      <Plus size={16} aria-hidden />
+      <Plus size={16} viewBox="-1 -1 26 26" aria-hidden />
     </button>
   )
   const destination = project?.name ?? (parsed.projectName

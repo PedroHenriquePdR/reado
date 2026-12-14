@@ -35,7 +35,7 @@
 }
 
 .text[aria-invalid] + .preview {
-  color: var(--accent-text);
+  color: var(--danger-text);
 }
 
 .quick {

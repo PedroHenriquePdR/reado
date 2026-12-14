@@ -342,7 +342,7 @@ export function SearchDialog(): React.JSX.Element | null {
       initialFocusRef={inputRef}
     >
       <div className={styles.inputRow}>
-        <Search size={18} className={styles.searchIcon} aria-hidden />
+        <Search size={24} viewBox="-2 -2 28 28" strokeWidth={1.6} className={styles.searchIcon} aria-hidden />
         <input
           ref={inputRef}
           className={styles.input}

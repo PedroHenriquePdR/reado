@@ -27,6 +27,7 @@ import { subtaskStats } from '../lib/subtaskStats'
 import { useAppStore } from '../store/appStore'
 import { useListEdit } from './ListEdits'
 import { TaskCheck } from './TaskCheck'
+import { calendarIcon } from './iconGeometry'
 import { TaskComposer } from './TaskComposer'
 import { TaskMenu } from './TaskMenu'
 import type { DragHandleProps } from './SortableTask'
@@ -206,7 +207,7 @@ export function TaskRow({
               aria-label={t('taskRow.move')}
               title={t('taskRow.move')}
             >
-              <GripVertical size={13} />
+              <GripVertical size={24} viewBox="-1.5 -3 27 30" preserveAspectRatio="none" strokeWidth={1.5} />
             </button>
           ) : (
             <span className={styles.dragHandleSpacer} />
@@ -309,7 +310,7 @@ export function TaskRow({
               aria-label={t('taskRow.edit')}
               title={t('taskRow.edit')}
             >
-              <Pencil size={15} aria-hidden />
+              <Pencil size={18} strokeWidth={1.3} aria-hidden />
             </button>
             <button
               type="button"
@@ -319,7 +320,7 @@ export function TaskRow({
               aria-label={t('taskRow.schedule')}
               title={t('taskRow.schedule')}
             >
-              <CalendarDays size={15} aria-hidden />
+              <CalendarDays {...calendarIcon} aria-hidden />
             </button>
             <button
               type="button"
@@ -329,7 +330,7 @@ export function TaskRow({
               aria-label={t('taskRow.comment')}
               title={t('taskRow.comment')}
             >
-              <MessageSquare size={15} aria-hidden />
+              <MessageSquare size={20} strokeWidth={1.4} aria-hidden />
             </button>
           </div>
 
@@ -343,7 +344,7 @@ export function TaskRow({
               aria-expanded={menuOpen}
               aria-haspopup="menu"
             >
-              <MoreHorizontal size={16} />
+              <MoreHorizontal size={22} strokeWidth={3} />
             </button>
             {menuActive ? (
               <TaskMenu
