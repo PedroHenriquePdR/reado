@@ -442,4 +442,4 @@ em Linux não substituem a validação manual no Windows e no macOS.
 - [x] **R31** — v0.31.0 — Edição e interações
 - [x] **E122** — Comparação final e regressão visual automatizada
 - [x] **E121c** — Aguardar a liberação da Adição rápida antes de repetir Enter
-- [ ] **R32** — v0.32.0 — Verificação de paridade
+- [x] **R32** — v0.32.0 — Verificação de paridade
