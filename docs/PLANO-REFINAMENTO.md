@@ -1,0 +1,190 @@
+# Refinamento do ReaDo da v0.33.0 à v0.37.0
+
+## Autorização e critérios
+
+Em 14/12/2026 o mantenedor autorizou a implementação das cinco versões,
+a atualização dos PRs e a mesclagem e publicação no GitHub (U11).
+O PR #38 leva à main os checksums do trabalho anterior. Os PRs de
+dependências #35 e #36 precisam passar pelo CI sobre a base atualizada,
+pelo Build nos três sistemas e pelas verificações locais. Conferir a
+troca de versão principal do analisador de traduções separadamente.
+Nenhuma regra permanente do Dependabot foi solicitada.
+
+Esta é a lista viva da fase. Aplicam-se as decisões do [PLANO](PLANO.md),
+as regras de execução e privacidade do [plano de continuação](PLANO-CONTINUACAO.md)
+e os contratos locais do [plano de paridade](PLANO-PARIDADE.md).
+Inspecionar o original pelo MCP REA, sempre em cópia na tela virtual.
+Não confirmar operações, soltar cartões ou salvar preferências da conta.
+Não guardar imagens, textos ou dados da conta no repositório. As ações
+de gravação, inclusive as provas de concorrência e de desfazer, usam
+perfis sintéticos do ReaDo.
+
+Cada E gera um commit na branch da versão. Registrar no Progresso a
+falha inicial ou a prova de proteção que já passava, as medições,
+a revisão independente dos comportamentos, as contraprovas e a bateria.
+Marcar a caixa somente depois da prova. Executar tipos, Vitest em
+cinco fusos, traduções, auditoria offline, pacote Linux, E2E e desempenho
+em tela virtual antes de cada commit de código ou de preparo. C8 continua
+valendo para documentação isolada.
+
+O PR da versão exige os quatro checks verdes no SHA publicado. Mesclar
+com conferência do SHA, criar a tag anotada e esperar os Builds da main
+e da tag nos três sistemas por consultas periódicas. O dia do merge em
+São Paulo é a data da versão. Simular e publicar com os artefatos da tag,
+baixar de novo, conferir os 11 arquivos, comparar a lista local e verificar
+os manifestos. Manter as regras de parada do R22. Registrar cada R no
+commit seguinte de checksums. Após a v0.37.0, entregar os checksums por
+PR de documentação, mesclar com o CI verde e conferir a main. Não iniciar
+outra versão.
+
+## D3 — Medições de referência de 14/12/2026
+
+Em Linux, tela virtual de 1440 × 900 e áreas de conteúdo simuladas no
+Chromium. O MCP REA observou os estados abaixo. São recortes da página
+aberta, sujeitos a conteúdo dinâmico e carregamento tardio. Os códigos
+são prefixos das identificações das leituras. As medidas vieram de
+estilos calculados e caixas de elementos da mesma página. Todas as
+dimensões deste plano estão em pixels de CSS.
+
+| Leitura | DOM | Acessibilidade | Referência |
+|---|---:|---:|---|
+| Adição rápida | 1.352 | 970 | `020afe35afaa` |
+| Tema | 1.601 | 1.181 | `fada11558a7d` |
+| Filtros e Etiquetas | 720 | 500 | `691ff262a128` |
+| Calendário do seletor de data | 2.380 | 2.156 | `ea3b881cd6db` |
+
+As quatro leituras tinham um script observado após a conexão, sete
+limitações e uma lacuna em cada resumo. Uma inspeção parcial não prova
+ausência de comportamento. A medição usa a cópia do perfil e a emulação
+da preferência de cor do navegador. Os controles de aparência da conta
+ficaram como estavam. Nenhum conteúdo de tarefa foi registrado.
+
+### Matriz de referência
+
+A matriz contempla dois temas nas seis áreas abaixo. Entrada, Hoje, Em
+breve, Filtros e Etiquetas, Adição rápida, Busca, Detalhes, Tema, novo
+filtro, edição de etiqueta e Atalhos somam 132 combinações. A posição
+vertical de um diálogo em transição só vale depois da estabilização.
+Para a lista, distinguir conteúdo com rolagem e sem rolagem. O título em
+Hoje com rolagem começa 7,5 px antes do da Entrada sem rolagem quando a
+coluna está centralizada.
+
+| Área | Linha em Hoje | Q vazio | Busca clara | Detalhes | Configurações | Colunas de paletas |
+|---|---|---|---|---|---|---:|
+| 600 × 480 | 473 | 536 × 66 | 536 × 355 | 536 × 352 | 536 × 352 | 2 |
+| 680 × 480 | 553 | 580 × 66 | 616 × 355 | 616 × 352 | 616 × 352 | 1 |
+| 751 × 550 | 344 | 580 × 66 | 650 × 407 | 687 × 422 | 687 × 422 | 2 |
+| 1024 × 768 | 617 | 580 × 66 | 650 × 450 | 864 × 640 | 960 × 640 | 3 |
+| 1440 × 900 | 800 | 580 × 66 | 650 × 450 | 864 × 772 | 1060 × 772 | 3 |
+| 1920 × 1080 | 800 | 580 × 66 | 650 × 450 | 864 × 952 | 1060 × 940 | 3 |
+
+- A Busca escura cresce até 452 px. Atalhos mede 480 px de largura e
+  deixa 32 px nas margens superior, direita e inferior. O perfil tem
+  293 px de largura e primeira linha de 45. A altura varia conforme os
+  recursos da conta.
+- Em 1440 × 900, oito seções comuns de Preferências têm o mesmo título
+  16/23 e início em x = 426. A seção Calendários também foi aberta.
+  Desktop e Atualizações têm conteúdo local. Em breve mantém sete dias
+  em y = 151 e o cabeçalho do grupo em y = 208.
+- Filtros e Etiquetas tem cabeçalho de grupo de 33 px e linhas de 39.
+  Texto 14/24 a 30 px do início, ícone de 24. Ao passar o ponteiro,
+  surgem três botões de 28 px separados por 4 px, com ícones de 24.
+  O menu do filtro mede 282 × 296 e oferece inserção acima e abaixo,
+  edição, favorito, duplicação, link, janela e exclusão.
+- Novo filtro mede 480 × 544 e editar etiqueta mede 480 × 317. Ambos
+  começam a 13% da altura. Cabeçalho de 48, rodapé de 64 e margens
+  internas de 16. A altura máxima é de 74% da janela. Com 480 de
+  altura, o formulário do filtro rolou por dentro. A referência tem
+  opções que dependem da conta. Preservar a prévia e os avisos locais.
+- Tema apresenta sete amostras de 200 × 84, raio 12, borda de 1,
+  intervalo de 16, miniatura lateral de 44 e título 12/20 em peso 700.
+  Os tons são os das amostras. Não foi selecionada outra cor na conta.
+  Conservar o contraste dos textos e a identidade do ReaDo.
+- O Painel, a semana e o editor usam ainda as medições E103, E111 e
+  E118 a E122. A referência de Tabela continua funcional. As telas
+  exclusivas do ReaDo exigem provas locais. Uma largura emulada não
+  substitui o M7 em sistema real.
+
+### Comparação do pacote da v0.32.0
+
+As mesmas 132 combinações usaram tarefas, filtros e etiquetas de
+demonstração no aplicativo empacotado. A primeira leitura com 205 ms
+de espera ainda pegou o deslocamento da lateral em 751 px. Na segunda
+leitura, com movimento reduzido, a região de tarefas começou em x = 280
+e a linha mediu 344 px. Os testes permanentes devem esperar a geometria
+final, sem temporizador fixo.
+
+| Alvo | ReaDo antes da correção | Medida de referência | Etapa |
+|---|---|---|---|
+| Filtros e Etiquetas em 680 | Título em x = 30. Linha de 610 com duas etiquetas | Título em x = 55 com rolagem. Linha de 553 | E124 |
+| Primeiro filtro em 1440 | y = 144,6 e um botão para abrir | y = 141 e três ações diretas ao passar o ponteiro | E124 |
+| Filtro em 600 × 480 | 520 × 558 em y = −39. O envio termina em y = 498 | 480 × 355 com rolagem interna | E125 |
+| Filtro em 1440 × 900 | 520 × 558 em y = 171 | 480 × 544 em y = 117 | E125 |
+| Etiqueta em 1440 × 900 | 430 × 276 em y = 312 | 480 × 317 em y = 117 | E125 |
+| Adição rápida em 600 × 480 | 552 × 66 em x = 24 | 536 × 66 em x = 32 | E126 |
+| Configurações em 1920 × 1080 | 1060 × 952 | 1060 × 940 | E126 |
+| Tema | Três modos de aparência | Três modos e sete paletas | E127 |
+| Seleção | Duplicação de uma tarefa | Comando também no menu do lote | E129 |
+| Menu do filtro | Edição, favorito, link, janela e exclusão | Também inserção acima e abaixo e duplicação | E131 |
+
+O formulário de filtro ultrapassava os dois limites verticais da tela.
+As dimensões de Busca, Detalhes e Atalhos coincidiram nas 36 combinações, com tolerância de 1 px. A referência usa um seletor de cor compacto. A prova deve alcançar os
+campos, as mensagens e o botão final inclusive com o teclado. Manter
+a marca local no lugar do avatar da conta. O comando de mover uma
+etiqueta para uma equipe não tem destino no banco local.
+
+## Entregas e provas
+
+1. **v0.33.0.** Reproduzir a tentativa de instalação do Electron no
+   Vitest e isolar essa dependência no ambiente de teste. Manter o
+   SQLite real e usar o Electron real no pacote. Medir o pacote com o
+   mesmo conjunto de larguras. Corrigir primeiro as diferenças visíveis
+   em Filtros e Etiquetas. Provar os estados com ponteiro e teclado,
+   o destino dos comandos, a rolagem e o foco. Cobrir o que já coincide
+   com testes de proteção.
+2. **v0.34.0.** Separar a paleta da escolha de claro, escuro ou sistema.
+   Conferir configuração antiga, valores inválidos, reinício, backup e
+   janelas secundárias. Usar miniaturas próprias e cores medidas.
+   Rever dimensões, alinhamento, traço e contraste dos ícones e textos
+   de uso diário. Não copiar ativos.
+3. **v0.35.0.** Duplicação em lote em transação única. Aplicar a
+   decisão 10 sobre dados copiados. Verificar seleção de pai e filho,
+   ordem, desfazer, refazer, recusa e falha parcial. Exercitar menus,
+   foco e arraste em área vazia, entre colunas e com teclado. Não
+   executar uma duplicação nem soltar um cartão na referência.
+4. **v0.36.0.** Conferir busca com texto e consultas, a criação em
+   posições específicas e a duplicação de filtro. Rever recorrências,
+   datas de limite, navegação do calendário e os números de
+   produtividade. Usar o calendário local e os cinco fusos.
+5. **v0.37.0.** Medir o custo real com tarefas em volume antes de
+   otimizar. Conferir instalação, migração, atualização e recuperação
+   em falhas com dados de demonstração. Rodar a matriz final nos dois
+   temas. Registrar limitações que dependem de máquina, assinatura ou
+   conta. M7, M8 e M10 permanecem com o mantenedor.
+
+As medições de cada etapa especificam os ajustes. Na dúvida, preservar
+as decisões de privacidade, reversibilidade e operação offline. Fora
+desta fase ficam os serviços de nuvem, a assinatura comercial e novas
+regras permanentes no GitHub.
+
+## Todolist
+
+- [x] **D3** — Auditoria em seis larguras e abertura da fase
+- [ ] **E123** — Testes de unidade e banco sem instalação simultânea do Electron
+- [ ] **E124** — Ações de linha, foco e alinhamento de Filtros e Etiquetas
+- [ ] **E125** — Formulários de filtros e etiquetas nas janelas pequenas
+- [ ] **E126** — Geometria das telas, menus e diálogos em seis larguras
+- [ ] **R33** — v0.33.0 — Auditoria visual e controles de filtros
+- [ ] **E127** — Sete paletas locais com aparência clara, escura e do sistema
+- [ ] **E128** — Ícones, tipografia, bordas e contraste dos controles comuns
+- [ ] **R34** — v0.34.0 — Temas e acabamento visual
+- [ ] **E129** — Duplicar tarefas em lote com hierarquia e desfazer
+- [ ] **E130** — Menus, foco, seleção e arraste por teclado e ponteiro
+- [ ] **R35** — v0.35.0 — Seleção e interações
+- [ ] **E131** — Busca, organização e duplicação de filtros
+- [ ] **E132** — Recorrências, calendário e produtividade nos limites de data
+- [ ] **R36** — v0.36.0 — Busca e planejamento
+- [ ] **E133** — Desempenho da lista e das operações em volume
+- [ ] **E134** — Estabilidade da instalação e das atualizações
+- [ ] **E135** — Conferência final do pacote, da interface e dos fluxos locais
+- [ ] **R37** — v0.37.0 — Desempenho e distribuição

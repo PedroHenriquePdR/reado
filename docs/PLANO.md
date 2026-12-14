@@ -2,8 +2,11 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.32.0**, de 14/12/2026. A fase de
-paridade autorizada foi encerrada. Os últimos checksums estão em um PR de documentação.
+A última versão publicada é a **v0.32.0**, de 14/12/2026. A branch
+`release/v0.33.0` prepara a próxima versão. Em 14/12/2026 o
+mantenedor autorizou a fase de refinamento até a v0.37.0.
+
+- [Plano de refinamento e Todolist](PLANO-REFINAMENTO.md)
 
 - [Plano da fase de paridade e Todolist](PLANO-PARIDADE.md)
 
@@ -1211,3 +1214,8 @@ Prova específica do hotfix v0.3.1:
   - **Correção e revisão independente.** O teste confere o estado de `aria-busy`, a propriedade `inert` e o botão antes e depois da resposta. Depois confere foco e rascunho e usa o teclado sem forçar o foco. Ao retirar o foco logo antes da tecla em uma contraprova, pressionar pelo seletor o restaurou e mascarou a falha. Pelo teclado a prova falhou. Retirada a simulação, passaram 22 de 22 tentativas com atraso e 15 de 15 sem atraso, com uma chamada interceptada para dois Enter e uma tarefa persistida após a nova tentativa. Reconferência sem pendência.
   - **Bateria.** 5.155 testes de unidade e banco, 384 de 384 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 976 ms e busca em 26 ms. Quadro com 2 mil cartões em 42 ms.
 - [x] R32, publicação da v0.32.0 em 14/12/2026. PR #37 com quatro verificações verdes. Merge `80ffc51`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512. O PR #34 preparou a versão em 13/12. Após o E121c, somente a tag anotada `v0.32.0` mudou, no clone e no origin, de `3fe5000` para `80ffc51` (U10). O E121 passou de primeira nas duas execuções Linux do PR #37 e nos dois novos Builds. A publicação usou os artefatos do novo Build da tag, `49281357577`. Os 12 anexos públicos também são idênticos, byte a byte, aos arquivos da simulação.
+- [x] D3, commit `docs: auditoria em seis larguras e plano de refinamento (D3)`. O mantenedor autorizou o refinamento até a v0.37.0 em 14/12/2026 (U11). Mesclado o PR #38 em `4d8d05a`. O primeiro Build Windows da main tentou instalar o Electron três vezes no Vitest e encontrou um arquivo existente. A repetição exclusiva do job passou. A correção permanente entra no E123.
+  - **Referência.** MCP REA e sondas na cópia em tela virtual. Conferidas 132 combinações nas duas aplicações. Em 600 × 480 o formulário de filtro começou em y = −39 e o fim do botão ficou 18 px abaixo da janela. Em 1920 × 1080, Configurações teve 12 px de altura a mais. O plano registra a matriz, os controles de linha e as sete opções de cor. Nenhuma alteração na conta. Cópia e spec temporário removidos.
+  - **Base da v0.32.0.** 5.155 testes de unidade e banco, 384 de 384 E2E e 2 de 2 de desempenho. Com 10 mil tarefas, inicialização em 1021 ms e busca em 31 ms. Quadro com 2 mil cartões em 43 ms.
+  - **Dependências.** O PR #35 atualizou a fonte Ubuntu para 5.3.1 e o Lucide para 1.90.0. CI em Linux e Windows e Build nas três plataformas verdes na base atualizada. Bateria local completa com 5.155 testes de unidade e banco, 384 de 384 E2E e 2 de 2 de desempenho. Merge `d0b6b15`.
+- [ ] Próxima etapa em [PLANO-REFINAMENTO.md](PLANO-REFINAMENTO.md) — E123.
