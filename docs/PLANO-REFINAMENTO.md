@@ -37,6 +37,24 @@ commit seguinte de checksums. Após a v0.37.0, entregar os checksums por
 PR de documentação, mesclar com o CI verde e conferir a main. Não iniciar
 outra versão.
 
+### Base de ferramentas da v0.33.0
+
+- O PR #39 levou o E123 à main em `fee0aaa` antes da atualização do
+  PR #36. A execução anterior do Windows tinha carregado o instalador do
+  Electron em paralelo. Com o isolamento, os dois jobs Windows do CI e
+  os três jobs do Build da main passaram de primeira.
+- O Dependabot atualizou o #36 depois da mesclagem do #35. O último
+  teste do #36 incluiu a main com o E123. CI em dois sistemas, Build em
+  três e bateria local completa aprovados. Merge `8db0800`.
+- O analisador de traduções passou de 7.29.17 para 8.1.7. A contagem
+  por arquivo coincidiu em 191 fontes, com dez textos fixos. Cinco
+  controles com JSX, atributos, números e tradução deram os mesmos
+  resultados. O lock ainda traz a versão 7.29.19 para quatro dependências
+  indiretas. Não foi criada uma regra para ignorar o Babel 8.
+- O pacote Linux usa o Electron 45.7.0. Playwright 1.66.0, Vite 8.4.2 e
+  tipos do Node 26.6.12 passaram com o Node 22.23.4 já instalado. O
+  `npm audit` das dependências de execução não registrou vulnerabilidades.
+
 ## D3 — Medições de referência de 14/12/2026
 
 Em Linux, tela virtual de 1440 × 900 e áreas de conteúdo simuladas no
@@ -133,6 +151,39 @@ campos, as mensagens e o botão final inclusive com o teclado. Manter
 a marca local no lugar do avatar da conta. O comando de mover uma
 etiqueta para uma equipe não tem destino no banco local.
 
+### Estabilidade da medição de 751 px
+
+Antecipei no E125 a espera da geometria final do E118, prevista no E126.
+A prova de Hoje falhou em duas das três repetições isoladas. Em uma
+amostra da animação, o caminho terminava em x=419 e o título começava
+em x=427. Após 51 ms, as posições eram x=459 e x=468. Comparar 427 com
+459 deu uma sobreposição que não existia no mesmo quadro. O teste agora
+espera a posição final da região e lê título, caminho e ações na mesma
+avaliação do DOM. As cinco repetições passaram. Um deslocamento de 22 px
+só na contraprova provocou a falha esperada, com x=468 antes de x=481,41.
+Não alterei a interface para resolver essa falha de medição.
+
+### Leitura das subtarefas no E126
+
+Ao conferir os estados intermediários do painel, a prova do E60 viu
+uma linha e um editor em fechamento com o mesmo título. A espera agora
+distingue a linha gravada do texto em edição. O E34a e o E110 usavam a
+mesma leitura. Uma sonda no pacote confirmou a sobreposição nos quatro
+títulos. Uma duplicação no DOM e outra gravada no banco de demonstração
+ainda dispararam o erro de contagem. A interface de subtarefas ficou
+inalterada.
+
+### Carga local na bateria
+
+No E125, com 12 processadores lógicos e carga média acima de 14, a
+busca do E46 passou de 50 ms em duas baterias. As três repetições
+isoladas após cada falha passaram. A suíte inteira passou com o Vitest
+limitado a cinco processos locais simultâneos (`npm test -- --maxWorkers=5`).
+Usar esse limite na máquina sob carga, mantendo os mesmos testes,
+os cinco fusos e os mesmos limites de desempenho. O CI continua com
+`npm test` sem opções. A medição de volume no E133 também deve conferir
+o custo da busca do E46.
+
 ## Entregas e provas
 
 1. **v0.33.0.** Reproduzir a tentativa de instalação do Electron no
@@ -171,9 +222,9 @@ regras permanentes no GitHub.
 
 - [x] **D3** — Auditoria em seis larguras e abertura da fase
 - [x] **E123** — Testes de unidade e banco sem instalação simultânea do Electron
-- [ ] **E124** — Ações de linha, foco e alinhamento de Filtros e Etiquetas
-- [ ] **E125** — Formulários de filtros e etiquetas nas janelas pequenas
-- [ ] **E126** — Geometria das telas, menus e diálogos em seis larguras
+- [x] **E124** — Ações de linha, foco e alinhamento de Filtros e Etiquetas
+- [x] **E125** — Formulários de filtros e etiquetas nas janelas pequenas
+- [x] **E126** — Geometria das telas, menus e diálogos em seis larguras
 - [ ] **R33** — v0.33.0 — Auditoria visual e controles de filtros
 - [ ] **E127** — Sete paletas locais com aparência clara, escura e do sistema
 - [ ] **E128** — Ícones, tipografia, bordas e contraste dos controles comuns

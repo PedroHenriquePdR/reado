@@ -10,99 +10,133 @@
   flex: none;
   align-items: center;
   justify-content: space-between;
-  padding: 0 22px;
+  padding: 0 12px;
 }
 
-/* "···" on the right of the top bar, as the original (plan E59). */
-.more {
-  display: flex;
-  width: 30px;
-  height: 30px;
-  align-items: center;
-  justify-content: center;
+.more,
+.add,
+.actions button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
   border-radius: 6px;
-  color: var(--text-muted);
+  color: var(--sidebar-icon);
 }
 
-.more:hover,
-.more[aria-expanded='true'] {
-  background: var(--bg-hover);
+.more {
+  width: 32px;
+  height: 32px;
+}
+
+.more:is(:hover, [aria-expanded='true']),
+.add:hover,
+.actions button:is(:hover, :focus-visible, [aria-expanded='true']) {
+  background: var(--sidebar-button-hover);
   color: var(--text);
 }
 
 .scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 
+.scroll::-webkit-scrollbar {
+  width: 15px;
+}
+
 .content {
-  max-width: 860px;
+  width: 100%;
+  max-width: 912px;
   margin: 0 auto;
-  padding: 8px 30px 90px;
+  padding: 7px 56px 90px;
 }
 
 .title {
-  margin: 8px 0 18px;
+  margin: 0 0 10px -1px;
   color: var(--text);
   font-size: 26px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.22px;
+  line-height: 35px;
 }
 
 .groupHeader {
+  position: relative;
   display: flex;
+  height: 33px;
   align-items: center;
   justify-content: space-between;
-  margin-top: 6px;
-  border-bottom: 1px solid var(--border-subtle);
+  margin: 0 -16px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--list-divider);
 }
 
 .toggle {
   display: flex;
+  height: 32px;
   align-items: center;
   gap: 6px;
-  padding: 8px 0;
   color: var(--text);
   font-size: 14px;
   font-weight: 700;
+  line-height: 20px;
 }
 
-.add {
-  display: flex;
-  width: 28px;
-  height: 28px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  color: var(--text-muted);
+.toggle > svg:first-child {
+  position: absolute;
+  left: -12px;
+  color: var(--sidebar-icon);
 }
 
-.add:hover {
-  background: var(--bg-hover);
-  color: var(--text);
+.filterBadge {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg-active);
+  color: var(--accent-text);
+}
+
+.add svg {
+  width: 24px;
+  height: 24px;
+  padding: 3px;
 }
 
 .list {
-  margin: 0 0 22px;
+  margin: 0 0 30px;
   padding: 0;
   list-style: none;
 }
 
 .row {
+  position: relative;
+  border-bottom: 1px solid var(--list-divider);
+}
+
+.open {
   display: flex;
   width: 100%;
-  min-height: 39px;
+  height: 38px;
   align-items: center;
-  gap: 10px;
-  padding: 0 4px 0 22px;
-  border-bottom: 1px solid var(--border-subtle);
-  color: var(--text);
+  gap: 6px;
+  color: #333333;
   font-size: 14px;
+  line-height: 24px;
   text-align: left;
 }
 
-.row:hover {
-  background: var(--bg-hover);
+html[data-theme='dark'] .open {
+  color: var(--text);
+}
+
+.open svg,
+.actions svg {
+  flex: none;
+  padding: 3px;
 }
 
 .name {
@@ -118,67 +152,35 @@
   font-size: 12px;
 }
 
+.actions {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Keep the actions in the tab order. Focus must reveal the next control
+   even when no pointer has entered the row. */
+.row:is(:hover, :focus-within, [data-menu-open]) .actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.row:is(:hover, :focus-within, [data-menu-open]) .open {
+  padding-right: 98px;
+}
+
+.row:is(:hover, :focus-within, [data-menu-open]) .count {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .empty {
-  padding: 10px 22px;
+  padding: 10px 30px;
   color: var(--text-muted);
   font-size: 13px;
-}
-
-/*
- * Plan E92: "Filtros e Etiquetas" as measured on the original: the title at
- * y 63, group titles 14/700 at the column's edge with the arrow hanging
- * outside, "+" with a 24 icon, rows with a 24 icon at the edge and the name
- * 30 after it in #333, counts 12px #aaa, 30 between the groups.
- */
-.content {
-  padding-top: 0;
-}
-
-.title {
-  margin-top: -1px;
-  margin-bottom: 10px;
-  line-height: 35px;
-}
-
-.groupHeader {
-  position: relative;
-  margin-top: 0;
-}
-
-.toggle > svg:first-child {
-  position: absolute;
-  left: -28px;
-}
-
-.add svg {
-  width: 24px;
-  height: 24px;
-}
-
-.list {
-  margin-bottom: 30px;
-}
-
-.row {
-  gap: 6px;
-  padding-left: 0;
-  color: #333333;
-}
-
-html[data-theme='dark'] .row {
-  color: var(--text);
-}
-
-.row > svg:first-child {
-  width: 24px;
-  height: 24px;
-  padding: 3px;
-}
-
-.title {
-  margin-top: 7px;
-}
-
-.toggle > svg:first-child {
-  color: var(--text-muted);
 }

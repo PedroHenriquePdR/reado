@@ -16,6 +16,27 @@ import {
 } from './validation'
 
 describe('validação do IPC (E30b)', () => {
+  it('o favorito opcional de um filtro novo deve ser booleano (E125)', () => {
+    const filter = { name: 'Leitura', query: 'p3' }
+    for (const isFavorite of [true, false]) {
+      expect(filterCreateSchema.parse({ ...filter, isFavorite })).toEqual({ ...filter, isFavorite })
+    }
+    expect(filterCreateSchema.safeParse({ ...filter, isFavorite: 'false' }).success).toBe(false)
+    expect(filterCreateSchema.safeParse({ ...filter, isFavorite: 1 }).success).toBe(false)
+    expect(filterCreateSchema.safeParse({ ...filter, isFavorite: null }).success).toBe(false)
+  })
+
+  it('confere a base completa do editor sem reescrever a cor de um backup antigo (E125)', () => {
+    const base = { name: 'Teste', color: 'purple', isFavorite: false }
+    const patch = { id: 'x', name: 'Novo' }
+    expect(labelUpdateSchema.parse({ ...patch, expected: base }).expected).toEqual(base)
+    const filter = { ...base, query: 'hoje' }
+    expect(filterUpdateSchema.parse({ ...patch, expected: filter }).expected).toEqual(filter)
+    expect(labelUpdateSchema.safeParse({ ...patch, expected: filter }).success).toBe(false)
+    expect(filterUpdateSchema.safeParse({ ...patch, expected: base }).success).toBe(false)
+    expect(filterUpdateSchema.safeParse({ ...patch, expected: { ...filter, id: 'x' } }).success).toBe(false)
+  })
+
   it('aceita data/hora ISO de toISOString e recusa texto livre', () => {
     const iso = new Date(2026, 11, 4, 14, 30).toISOString()
     expect(taskCreateSchema.safeParse({ content: 'x', dueDatetime: iso }).success).toBe(true)

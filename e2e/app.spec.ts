@@ -38,6 +38,15 @@ import {
   writeMergeBackup
 } from './merge-fixture'
 
+// The row can appear while the disabled editor still has the same text.
+// Check the saved row only after the one-shot composer has closed.
+async function expectSavedSubtask(panel: Locator, name: string): Promise<void> {
+  await expect(panel.locator('[data-inline-composer]')).toHaveCount(0)
+  const title = panel.locator('[data-task-id]').getByText(name, { exact: true })
+  await expect(title).toHaveCount(1)
+  await expect(title).toBeVisible()
+}
+
 async function y(locator: Locator): Promise<number> {
   const box = await locator.boundingBox()
   return box?.y ?? Number.POSITIVE_INFINITY
@@ -1085,7 +1094,7 @@ test.describe('ReaDo empacotado', () => {
       const subtaskInput = panel.locator('[aria-placeholder="Adicionar subtarefa…"]')
       await subtaskInput.fill('Filha E2E')
       await subtaskInput.press('Enter')
-      await expect(panel.getByText('Filha E2E', { exact: true })).toBeVisible()
+      await expectSavedSubtask(panel, 'Filha E2E')
       await panel.getByRole('button', { name: 'Fechar detalhes' }).click()
       await expect(panel).toBeHidden()
       // As the original (E76): "0/1" on the card and the subtask listed inside it, collapsible.
@@ -4977,7 +4986,7 @@ test.describe('ReaDo empacotado', () => {
         await panel.getByRole('button', { name: 'Adicionar subtarefa' }).click()
         await panel.getByRole('textbox', { name: /Nova tarefa|subtarefa/ }).fill(name)
         await page.keyboard.press('Enter')
-        await expect(panel.getByText(name, { exact: true })).toBeVisible()
+        await expectSavedSubtask(panel, name)
       }
       await panel.locator('[data-task-id]').filter({ hasText: 'Filha feita E60' }).getByRole('button', { name: 'Concluir tarefa' }).click()
       await expect(panel.getByText('1/2', { exact: true })).toBeVisible()
@@ -6052,7 +6061,7 @@ test.describe('ReaDo empacotado', () => {
       const title = form.getByRole('textbox', { name: 'Nova tarefa' })
       await title.fill('Leitura #ProjetoNovo /Outra')
       await title.press('Enter')
-      await expect(panel.getByText('Leitura #ProjetoNovo /Outra', { exact: true })).toBeVisible()
+      await expectSavedSubtask(panel, 'Leitura #ProjetoNovo /Outra')
       const projects = await page.evaluate(async () => {
         const { rea } = window as unknown as { rea: import('../src/shared/api').DesktopApi }
         const snapshot = await rea.bootstrap()

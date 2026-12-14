@@ -23,6 +23,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.33.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir o acesso por Tab e Shift+F10, a prévia e o salvamento em janelas pequenas, a disputa de edição entre duas janelas, as margens da Adição rápida e o limite de altura de Configurações em escalas de 100% e 150%. | — |
 | v0.32.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir o foco, a leitura da barra de seleção e das subtarefas, a navegação em Em breve, a leitura de horários no Calendário e as cores nos dois temas em escala de 100% e 150%. | — |
 | v0.31.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir edição na linha, atalhos e leitor de tela na barra de formatação, foco após falha e movimento reduzido. | — |
 | v0.30.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir os dois temas, o foco e a rolagem na lista, na busca, em detalhes e nas Configurações entre 600 e 1.440 px. | — |

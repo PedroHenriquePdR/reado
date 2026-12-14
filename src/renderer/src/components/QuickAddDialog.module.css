@@ -6,7 +6,7 @@
   align-items: flex-start;
   justify-content: center;
   /* As the original: no dimming; the card sits at the top of the list. */
-  padding: 13vh 24px 24px;
+  padding: 13vh 32px 24px;
   background: transparent;
 }
 

@@ -1,0 +1,643 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { DesktopApi } from '../src/shared/api'
+import { BackupBuilder } from '../src/shared/testing/backup-builder'
+import { closeApp, createProfile, launchApp, openPanel, openPreferences, runBackupImport, todayInAppZone } from './helpers'
+
+const box = (item: Locator) => item.evaluate((element) => {
+  const { x, y, width, height } = element.getBoundingClientRect()
+  return [x, y, width, height].map(Math.round)
+})
+
+const painted = (item: Locator) => item.evaluate((element) => element.checkVisibility({ checkOpacity: true }))
+
+const reachable = (item: Locator) => item.evaluate((element) => {
+  const { left, top, width, height, right, bottom } = element.getBoundingClientRect()
+  return width > 0 && height > 0 && left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight &&
+    element.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+})
+
+function button(root: Locator | Page, name: string): Locator {
+  return root.getByRole('button', { name, exact: true })
+}
+
+async function resize(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height })
+  const left = width <= 750 ? 0 : 280
+  await expect.poll(async () => (await box(page.locator('main[data-region="view"]'))).slice(0, 3))
+    .toEqual([left, 0, width - left])
+}
+
+async function filtersPage(theme: 'light' | 'dark', extra = 0) {
+  const profile = createProfile()
+  const file = join(profile, 'local.json')
+  const backup = new BackupBuilder().setting('language', 'pt-BR')
+    .label('l1', 'Oficina').label('l2', 'Leitura')
+    .filter('f1', 'Perto', 'hoje').filter('f2', 'Outra semana', 'amanhã')
+    .task('t', 'Conferência').taskLabel('t', 'l1')
+  for (let i = 0; i < extra; i++) backup.label('extra' + i, 'Categoria ' + i)
+  writeFileSync(file, backup.toJSON())
+  runBackupImport(profile, file)
+  const handle = await launchApp(profile, { env: { READO_LANGUAGE: '' } })
+  const page = handle.page
+  try {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+    await resize(page, 1440, 900)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await button(page.getByRole('complementary'), 'Filtros e Etiquetas').click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Filtros e Etiquetas' })).toBeVisible()
+    return handle
+  } catch (error) {
+    await closeApp(handle)
+    throw error
+  }
+}
+
+function row(page: Page, name: string) {
+  return page.getByRole('main').getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E124: Filtros e Etiquetas acompanha a largura disponível em ' + theme, async () => {
+    const h = await filtersPage(theme)
+    try {
+      const { page } = h
+      const main = page.getByRole('main')
+      const item = row(page, 'Perto')
+      const heading = main.getByRole('heading', { level: 1 })
+      const toggle = button(main, 'Meus filtros')
+      const add = button(main, 'Adicionar filtro')
+      for (const [width, height, left, lineWidth] of [
+        [600, 480, 56, 488], [680, 480, 56, 568], [751, 550, 336, 359],
+        [1024, 768, 336, 632], [1440, 900, 460, 800], [1920, 1080, 700, 800]
+      ]) {
+        await resize(page, width, height)
+        expect.soft(await box(item)).toEqual([left, 141, lineWidth, 39])
+        expect.soft((await box(heading)).slice(0, 2)).toEqual([left - 1, 63])
+        expect.soft(await box(add)).toEqual([left + lineWidth - 28, 110, 28, 28])
+        expect.soft((await box(toggle.locator('svg').first()))[0]).toBe(left - 28)
+        expect.soft((await box(row(page, 'Leitura')))[1]).toBe(321)
+        expect(await reachable(add)).toBe(true)
+      }
+      await toggle.click()
+      await expect(item).toBeHidden()
+      await expect(row(page, 'Leitura')).toBeVisible()
+      await toggle.click()
+      await expect(item).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E124: três ações na linha do filtro e da etiqueta em ' + theme, async () => {
+    const h = await filtersPage(theme, 12)
+    try {
+      const { page } = h
+      await resize(page, 680, 480)
+      const first = row(page, 'Perto')
+      expect(await box(first)).toEqual([56, 141, 553, 39])
+      for (const [label, edit, more] of [
+        ['Perto', 'Editar filtro', 'Ações do filtro'], ['Oficina', 'Editar etiqueta', 'Ações da etiqueta']
+      ]) {
+        const item = row(page, label)
+        const favorite = button(item, 'Adicionar aos favoritos')
+        const pencil = button(item, edit)
+        const menu = button(item, more)
+        await page.mouse.move(20, 20)
+        expect(await item.getByRole('button').count()).toBe(4)
+        expect(await painted(pencil)).toBe(false)
+        expect(await reachable(pencil)).toBe(false)
+        await item.hover()
+        await expect(item.getByRole('button')).toHaveCount(4)
+        const [, y] = await box(item)
+        for (const [index, control] of [favorite, pencil, menu].entries()) {
+          expect(await box(control)).toEqual([517 + 32 * index, y + 5, 28, 28])
+          expect(await painted(control)).toBe(true)
+          expect(await reachable(control)).toBe(true)
+          await expect(control).toHaveAccessibleDescription(label)
+        }
+        await favorite.click()
+        await expect(button(item, 'Remover dos favoritos')).toBeVisible()
+        await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Filtros e Etiquetas')
+        await pencil.click()
+        const dialog = page.getByRole('dialog', { name: edit })
+        await expect(dialog.getByRole('textbox').first()).toHaveValue(label)
+        await page.keyboard.press('Escape')
+        await expect(pencil).toBeFocused()
+        await menu.click()
+        await expect(page.getByRole('menu', { name: more })).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(menu).toBeFocused()
+        await menu.click()
+        await menu.click()
+        await expect(page.getByRole('menu')).toHaveCount(0)
+        await button(item, 'Remover dos favoritos').click()
+        await expect(favorite).toBeVisible()
+      }
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E124: o teclado revela as ações e Esc devolve o foco à linha correta', async () => {
+  const h = await filtersPage('light')
+  try {
+    const { page } = h
+    for (const [label, edit, more] of [
+      ['Outra semana', 'Editar filtro', 'Ações do filtro'], ['Leitura', 'Editar etiqueta', 'Ações da etiqueta']
+    ]) {
+      const item = row(page, label)
+      const open = button(item, label)
+      const favorite = button(item, 'Adicionar aos favoritos')
+      const menu = button(item, more)
+      await page.mouse.move(22, 20)
+      await open.focus()
+      await page.keyboard.press('Tab')
+      await expect(favorite).toBeFocused()
+      expect(await painted(favorite)).toBe(true)
+      expect(await reachable(favorite)).toBe(true)
+      await page.keyboard.press('Tab')
+      await expect(button(item, edit)).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(menu).toBeFocused()
+      await page.keyboard.press('Shift+Tab')
+      await expect(button(item, edit)).toBeFocused()
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('menuitem', { name: 'Editar', exact: true })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(menu).toBeFocused()
+      await open.press('Shift+F10')
+      await expect(page.getByRole('menu', { name: more })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(open).toBeFocused()
+      await open.click({ button: 'right' })
+      await page.getByRole('menuitem', { name: 'Editar', exact: true }).click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(open).toBeFocused()
+    }
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E124: um filtro removido por outra janela fecha o menu e mantém o teclado na lista', async () => {
+  const h = await filtersPage('light')
+  try {
+    const { page, app } = h
+    const opened = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opened
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    const item = row(page, 'Perto')
+    await button(item, 'Perto').click({ button: 'right' })
+    await expect(page.getByRole('menuitem', { name: 'Editar', exact: true })).toBeVisible()
+    await other.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const result = await api.filters.delete('f1')
+      if (!result.ok) throw new Error(result.error)
+    })
+    await expect(item).toHaveCount(0)
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(button(page.getByRole('main'), 'Meus filtros')).toBeFocused()
+    await expect(row(page, 'Outra semana')).toBeVisible()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E124: exclusão por teclado volta ao grupo correspondente', async () => {
+  const h = await filtersPage('light')
+  try {
+    const { page } = h
+    await page.mouse.move(12, 12)
+    for (const [label, group] of [['Outra semana', 'Meus filtros'], ['Leitura', 'Etiquetas']]) {
+      const item = row(page, label)
+      await button(item, label).press('Shift+F10')
+      const menu = page.getByRole('menu')
+      await expect(menu.getByRole('menuitem').first()).toBeFocused()
+      await page.keyboard.press('End')
+      await expect(menu.getByRole('menuitem').last()).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(item).toHaveCount(0)
+      await expect(button(page.getByRole('main'), group)).toBeFocused({ timeout: 2400 })
+    }
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E124: o menu de contexto também funciona nas ações da linha', async () => {
+  const h = await filtersPage('dark')
+  try {
+    const { page } = h
+    const item = row(page, 'Oficina')
+    await item.hover()
+    for (const action of ['Editar etiqueta', 'Adicionar aos favoritos', 'Ações da etiqueta']) {
+      const control = button(item, action)
+      await control.locator('svg').click({ button: 'right' })
+      await expect(page.getByRole('menu')).toBeVisible({ timeout: 2400 })
+      await page.keyboard.press('Escape')
+      await expect(control).toBeFocused()
+      await page.mouse.move(14, 14)
+      await page.keyboard.press('Shift+F10')
+      await expect(page.getByRole('menu')).toBeVisible({ timeout: 2400 })
+      await page.keyboard.press('Escape')
+      await expect(control).toBeFocused()
+      await item.hover()
+    }
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E124: o segundo clique direito reposiciona o menu sem perder o alvo', async () => {
+  const h = await filtersPage('light')
+  try {
+    const { page } = h
+    const open = button(row(page, 'Perto'), 'Perto')
+    await open.click({ button: 'right', position: { x: 30, y: 12 } })
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
+    const [initialX] = await box(menu)
+    await open.click({ button: 'right', position: { x: 410, y: 12 } })
+    await expect.poll(async () => (await box(menu))[0], { timeout: 2400 }).toBe(initialX + 380)
+    await expect(menu.getByRole('menuitem').first()).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(open).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E124: clicar na ação que ancorou o menu fecha o menu antes de agir', async () => {
+  const h = await filtersPage('light')
+  try {
+    const { page } = h
+    const item = row(page, 'Perto')
+    const menu = page.getByRole('menu')
+    for (const action of ['Adicionar aos favoritos', 'Editar filtro']) {
+      const trigger = button(item, action)
+      await trigger.press('Shift+F10')
+      await expect(menu).toBeVisible()
+      await trigger.click()
+      if (action === 'Editar filtro') {
+        await expect(page.getByRole('dialog', { name: action })).toBeVisible()
+      } else {
+        await expect(button(item, 'Remover dos favoritos')).toBeVisible()
+      }
+      await expect.soft(page.locator('[role="menu"]')).toHaveCount(0, { timeout: 1200 })
+      await page.keyboard.press('Escape')
+    }
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(button(item, 'Editar filtro')).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E125: campos, cor, favorito e envio ao alcance em ' + theme, async () => {
+    const h = await filtersPage(theme)
+    try {
+      const { page } = h
+      const main = page.getByRole('main')
+      for (const kind of ['filter', 'label'] as const) {
+        const filter = kind === 'filter'
+        const submit = filter ? 'Criar filtro' : 'Salvar'
+        const trigger = filter ? button(main, 'Adicionar filtro') : button(row(page, 'Leitura'), 'Editar etiqueta')
+        if (!filter) await row(page, 'Leitura').hover()
+        await trigger.click()
+        const dialog = page.getByRole('dialog', { name: filter ? 'Novo filtro' : 'Editar etiqueta' })
+        const field = dialog.getByRole('textbox', { name: 'Nome' })
+        const color = dialog.getByRole('combobox', { name: 'Cor' })
+        const favorite = dialog.getByRole('switch', { name: 'Adicionar aos favoritos' })
+        const send = button(dialog, submit)
+        await expect(field).toBeFocused()
+        for (const [width, height] of [[600, 480], [1440, 900], [751, 550], [1024, 768], [1920, 1080], [680, 480]]) {
+          await resize(page, width, height)
+          const left = Math.round((width - 480) / 2)
+          const top = Math.round(height * 0.13)
+          const size = filter ? Math.min(544, Math.round(height * 0.74)) : 317
+          await expect.poll(() => box(dialog)).toEqual([left, top, 480, size])
+          expect(await box(dialog.locator('header'))).toEqual([left, top, 480, 48])
+          expect(await box(dialog.locator('footer'))).toEqual([left, Math.round(height * 0.13 + (filter ? Math.min(544, height * 0.74) : 317)) - 64, 480, 64])
+          expect(await reachable(send)).toBe(true)
+          expect(await reachable(button(dialog, 'Fechar'))).toBe(true)
+          if (height === 900) {
+            expect(await box(color)).toEqual([left + 16, top + (filter ? 319 : 167), 448, 32])
+          }
+        }
+        const name = filter ? 'Com prazo' : 'Leituras'
+        await field.fill(name)
+        if (filter) {
+          const query = dialog.getByRole('textbox', { name: 'Consulta' })
+          await query.fill('(')
+          await expect(send).toBeDisabled()
+          await query.fill('sem data | @ausente')
+          await expect(dialog.getByText('A etiqueta @ausente não existe')).toBeVisible()
+          await expect(dialog.getByText('1 tarefa em aberto corresponde')).toBeVisible()
+          await query.press('Tab')
+        } else {
+          await field.press('Tab')
+        }
+        await expect(color).toBeFocused()
+        await expect(color.getByRole('option')).toHaveCount(20)
+        await color.press('Home')
+        await expect(color).toHaveValue('berry_red')
+        await color.press('Tab')
+        await expect(favorite).toBeFocused()
+        await favorite.press('Space')
+        await expect(favorite).toBeChecked()
+        expect(await reachable(favorite)).toBe(true)
+        expect(await reachable(send)).toBe(true)
+        await send.click()
+        await expect(dialog).toBeHidden()
+        const edited = row(page, name)
+        await expect(filter ? trigger : button(edited, 'Editar etiqueta')).toBeFocused()
+        await edited.hover()
+        await expect(button(edited, 'Remover dos favoritos')).toBeVisible()
+        await button(edited, filter ? 'Editar filtro' : 'Editar etiqueta').click()
+        const current = page.getByRole('dialog')
+        await expect(current.getByRole('combobox')).toHaveValue('berry_red')
+        await expect(current.getByRole('switch')).toBeChecked()
+        await current.getByRole('switch').uncheck()
+        await button(current, 'Cancelar').click()
+        await expect(button(edited, 'Remover dos favoritos')).toBeVisible()
+        await resize(page, 1440, 900)
+      }
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E125: outra janela não apaga a edição nem a transforma em criação', async () => {
+  const h = await filtersPage('light')
+  try {
+    const { app, page } = h
+    const opened = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opened
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    const item = row(page, 'Perto')
+    await item.hover()
+    await button(item, 'Editar filtro').click()
+    const dialog = page.getByRole('dialog', { name: 'Editar filtro' })
+    const name = dialog.getByRole('textbox', { name: 'Nome' })
+    await name.fill('Preservar')
+    await other.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const saved = await api.labels.update({ id: 'l2', name: 'Mudou' })
+      if (!saved.ok) throw new Error(saved.error)
+    })
+    await expect(page.locator('main').getByText('Mudou')).toHaveCount(1)
+    await expect(name).toHaveValue('Preservar')
+    await other.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const saved = await api.filters.delete('f1')
+      if (!saved.ok) throw new Error(saved.error)
+    })
+    await expect(dialog.getByRole('alert')).toBeVisible()
+    await expect(name).toHaveValue('Preservar')
+    await expect(button(dialog, 'Salvar filtro')).toBeDisabled()
+    await name.press('Enter')
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(button(page.getByRole('main'), 'Meus filtros')).toBeFocused({ timeout: 2500 })
+    await expect(row(page, 'Preservar')).toHaveCount(0)
+    await expect(row(page, 'Perto')).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E125: mudar o idioma na outra janela conserva a edição e a identidade do filtro', async () => {
+  const h = await filtersPage('light')
+  try {
+    const { page, app } = h
+    const opened = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opened
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    const item = row(page, 'Perto')
+    await item.hover()
+    await button(item, 'Editar filtro').click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('textbox', { name: 'Nome' }).fill('Manter')
+    await dialog.getByRole('textbox', { name: 'Consulta' }).fill('p1')
+    await other.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const saved = await api.settings.update({ patch: { language: 'en' } })
+      if (!saved.ok) throw new Error(saved.error)
+    })
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(dialog).toHaveAccessibleName('Edit filter', { timeout: 2500 })
+    await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Manter')
+    await expect(dialog.getByRole('textbox').last()).toHaveValue('p1')
+    await button(dialog, 'Save filter').click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByRole('main')).toBeFocused({ timeout: 2500 })
+    await expect(row(page, 'Manter')).toHaveCount(1)
+    await expect(row(page, 'Perto')).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E125: após trocar idioma, Esc fecha primeiro o filtro aberto pela lateral compacta', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'lateral.json')
+  writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR').setting('sidebarFiltersLabels', true).toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile, { env: { READO_LANGUAGE: '' } })
+  try {
+    const { page, app } = h
+    const opened = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opened
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    await resize(page, 680, 480)
+    await button(page, 'Abrir a barra lateral').click()
+    const sidebar = page.getByRole('complementary')
+    await button(sidebar, 'Adicionar filtro').click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('textbox', { name: 'Nome' }).fill('Ver padrões')
+    await other.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const saved = await api.settings.update({ patch: { language: 'en' } })
+      if (!saved.ok) throw new Error(saved.error)
+    })
+    await expect(dialog).toHaveAccessibleName('New filter')
+    await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Ver padrões')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden({ timeout: 2300 })
+    await expect(button(sidebar, 'Close the sidebar')).toBeFocused({ timeout: 2300 })
+    await page.keyboard.press('Escape')
+    // E118 keeps the compact sidebar open on Escape. M closes it.
+    await expect(button(sidebar, 'Close the sidebar')).toBeFocused()
+    await page.keyboard.press('m')
+    await expect(button(page, 'Open the sidebar')).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+// The filter screens above use the same dimensions. Exercise these
+// against the packaged app too, including the 750 px sidebar breakpoint.
+const sizes = [
+  [600, 480, 473], [680, 480, 553], [751, 550, 344],
+  [1024, 768, 617], [1440, 900, 800], [1920, 1080, 800]
+] as const
+
+async function matrixProfile(theme: 'light' | 'dark') {
+  const profile = createProfile()
+  const file = join(profile, 'telas.json')
+  const data = new BackupBuilder().setting('language', 'pt-BR')
+    .setting('quickAddBar', ['project', 'date', 'attachment', 'priority', 'reminders', 'labels', 'deadline'])
+  const day = todayInAppZone()
+  for (let i = 1; i <= 21; i++) {
+    data.task('t' + i, 'Compromisso local ' + i, { due_date: day })
+    data.project('p' + i, 'Oficina ' + i)
+  }
+  writeFileSync(file, data.toJSON())
+  runBackupImport(profile, file)
+  const handle = await launchApp(profile)
+  try {
+    const { page } = handle
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+    await resize(page, 1440, 900)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    return handle
+  } catch (error) {
+    await closeApp(handle)
+    throw error
+  }
+}
+
+const sideButton = (page: Page, name: RegExp) =>
+  page.getByRole('complementary').getByRole('button', { name }).first()
+
+async function dismiss(page: Page, item: Locator): Promise<void> {
+  await page.keyboard.press('Escape')
+  await expect(item).toBeHidden()
+  await resize(page, 1440, 900)
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E126: margens do Q e limite de Configurações em ' + theme, async () => {
+    const h = await matrixProfile(theme)
+    try {
+      const { page } = h
+      await page.keyboard.press('q')
+      const q = page.getByRole('dialog')
+      for (const [width, height] of sizes) {
+        await resize(page, width, height)
+        const w = Math.min(width - 64, 580)
+        await expect.configure({ soft: true }).poll(() => box(q), { timeout: 2500 }).toEqual([
+          Math.round((width - w) / 2), Math.round(0.13 * height), w, 66
+        ])
+      }
+      await resize(page, 600, 480)
+      const title = q.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.fill('Oficina da semana')
+      const actions = q.getByRole('group', { name: 'Barra' }).getByRole('button')
+      await expect(actions).toHaveCount(7)
+      for (const control of [...await actions.all(), button(q, 'Adicionar tarefa')]) {
+        expect(await reachable(control)).toBe(true)
+      }
+      expect(await q.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+      await title.fill('')
+      await dismiss(page, q)
+
+      const prefs = await openPreferences(page, 'Tema')
+      for (const [width, height] of sizes) {
+        await resize(page, width, height)
+        const w = Math.min(width - 64, 1060)
+        await expect.configure({ soft: true }).poll(() => box(prefs), { timeout: 2500 }).toEqual([
+          Math.round((width - w) / 2), 64, w, Math.min(940, height - 128)
+        ])
+        await expect(prefs.getByRole('heading', { name: 'Tema', exact: true })).toBeVisible()
+      }
+      await dismiss(page, prefs)
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E126: Entrada, Hoje, Em breve e menu do perfil em ' + theme, async () => {
+    const h = await matrixProfile(theme)
+    try {
+      const { page } = h
+      await sideButton(page, /ReaDo/).click()
+      const profile = page.getByRole('menu', { name: 'ReaDo', exact: true })
+      expect((await box(profile))[2]).toBe(293)
+      expect((await box(profile.getByRole('menuitem').first()))[3]).toBe(45)
+      await dismiss(page, profile)
+
+      for (const [view, top] of [['Entrada', 145], ['Hoje', 173], ['Em breve', 241]] as const) {
+        await sideButton(page, new RegExp('^' + view)).click()
+        await expect(page.getByRole('heading', { name: view, level: 1 })).toBeVisible()
+        const task = page.locator('main [data-task-id]').first()
+        for (const [width, height, w] of sizes) {
+          await resize(page, width, height)
+          const left = width > 750 ? 280 : 0
+          const x = Math.round(left + (width - left - w - 15) / 2)
+          await expect.poll(() => box(task)).toEqual([x, top, w, 59])
+          expect(await reachable(task)).toBe(true)
+          if (view === 'Em breve') {
+            const days = page.getByRole('group', { name: 'Dias da semana' })
+            expect((await box(days)).slice(0, 3)).toEqual([x, 151, w])
+            await expect(days.getByRole('button')).toHaveCount(7)
+          }
+        }
+        await resize(page, 1440, 900)
+      }
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E126: Buscar, Detalhes e Atalhos em ' + theme, async () => {
+    const h = await matrixProfile(theme)
+    try {
+      const { page } = h
+      await sideButton(page, /^Hoje/).click()
+      const dialog = page.getByRole('dialog')
+      await page.keyboard.press('Control+k')
+      for (const [width, height] of sizes) {
+        await resize(page, width, height)
+        const w = Math.min(650, width - 64)
+        const limit = theme === 'dark' ? 452 : 450
+        await expect.poll(() => box(dialog)).toEqual([
+          Math.round((width - w) / 2), Math.round(0.26 * height - 32), w, Math.min(limit, Math.round(height * 0.74))
+        ])
+      }
+      await dismiss(page, dialog)
+
+      const detail = await openPanel(page, 'Compromisso local 1')
+      for (const [width, height] of sizes) {
+        await resize(page, width, height)
+        const w = Math.min(864, width - 64)
+        await expect.poll(() => box(detail)).toEqual([Math.round((width - w) / 2), 64, w, height - 128])
+      }
+      await dismiss(page, detail)
+
+      await page.keyboard.press('?')
+      for (const [width, height] of sizes) {
+        await resize(page, width, height)
+        await expect.poll(() => box(dialog)).toEqual([width - 512, 32, 480, height - 64])
+      }
+      await dismiss(page, dialog)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}

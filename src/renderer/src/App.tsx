@@ -17,11 +17,13 @@ import { Sidebar } from './components/Sidebar'
 import { GoToDialog } from './components/GoToDialog'
 import { ActivityView } from './components/ActivityView'
 import { CompletedView } from './components/CompletedView'
+import { SavedItemEditor } from './components/SavedItemEditor'
 import { ListEdits } from './components/ListEdits'
 import { TaskDetailPanel } from './components/TaskDetailPanel'
 import { Toast } from './components/Toast'
 import { localTimeZone } from '@shared/date'
 import { useClock } from './lib/clock'
+import { useLayer } from './lib/layers'
 import { LIMITS } from '@shared/limits'
 import { PanelDrafts } from './lib/drafts'
 import { installLayerKeys } from './lib/layers'
@@ -97,6 +99,9 @@ export default function App(): React.JSX.Element {
     () => new URLSearchParams(window.location.search).get('window') === 'quick-add',
     []
   )
+  // Register the compact sidebar above the language key as well. Remounting
+  // its translated contents must not put it on top of an existing modal.
+  useLayer(loaded && !error && !isQuickAddWindow && overlay, 'drawer')
   const now = useClock()
   // A focus event after travel can arrive in the very same UTC minute.
   const zone = useMemo(() => localTimeZone(), [now])
@@ -262,7 +267,7 @@ export default function App(): React.JSX.Element {
   }
 
   return (
-    <ListEdits>
+    <SavedItemEditor><ListEdits>
       {/* Refresh memoized dates and labels when the language changes (E27c2).
           Keep the draft owner above that boundary so the text survives. */}
       <div className={styles.shell} key={t.language}>
@@ -305,6 +310,6 @@ export default function App(): React.JSX.Element {
         <GoToDialog />
         <Toast />
       </div>
-    </ListEdits>
+    </ListEdits></SavedItemEditor>
   )
 }

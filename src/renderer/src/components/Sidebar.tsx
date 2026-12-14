@@ -64,9 +64,8 @@ import { computeCounts } from '../lib/selectors'
 import { projectDrop, withoutDescendants } from '../lib/taskTree'
 import { quickAddDefaults } from '../lib/viewDefaults'
 import { useFocusTrap } from '../lib/useFocusTrap'
-import { useLayer } from '../lib/layers'
 import { useAppStore } from '../store/appStore'
-import { FilterDialog } from './FilterDialog'
+import { useSavedItemEditor } from './SavedItemEditor'
 import { InlineNameForm } from './InlineNameForm'
 import { TemplateDialog } from './TemplateDialog'
 import { Menu } from './Menu'
@@ -401,7 +400,6 @@ export function Sidebar(): React.JSX.Element {
   const dropOpen = useAppStore((state) => state.sidebarDropOpen)
   const container = useRef<HTMLElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
-  useLayer(compact && sidebarOpen, 'drawer')
   useFocusTrap(compact && sidebarOpen, container, closeButton)
   // The sidebar preferences (plan E50d): fixed views hidden, counts off.
   const sidebarHidden = useAppStore((state) => state.settings.sidebarHidden)
@@ -423,7 +421,7 @@ export function Sidebar(): React.JSX.Element {
     setAddingProject(true)
   }, [listRequest])
   const [addingLabel, setAddingLabel] = useState(false)
-  const [addingFilter, setAddingFilter] = useState(false)
+  const editSavedItem = useSavedItemEditor()
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null)
   const [collapsedProjects, toggleProjectCollapsed] = useCollapsedProjects(projects)
   const [projectDrag, setProjectDrag] = useState<{
@@ -733,7 +731,7 @@ export function Sidebar(): React.JSX.Element {
                     ))}
                   </SortableContext>
                 </DndContext>
-                <button className={styles.addRow} onClick={() => setAddingFilter(true)}>
+                <button className={styles.addRow} onClick={() => editSavedItem('new-filter')}>
                   <Plus size={14} />
                   <span>{t('sidebar.addFilter')}</span>
                 </button>
@@ -914,10 +912,6 @@ export function Sidebar(): React.JSX.Element {
         />
       </div>
 
-      <FilterDialog
-        open={addingFilter}
-        onCancel={() => setAddingFilter(false)}
-      />
       <TemplateDialog
         open={Boolean(selectedTemplate)}
         template={selectedTemplate}

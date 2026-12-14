@@ -273,6 +273,7 @@ export interface CreateLabelInput {
 
 export interface UpdateLabelInput {
   id: string
+  expected?: Pick<Label, 'name' | 'color' | 'isFavorite'>
   name?: string
   color?: string
   isFavorite?: boolean
@@ -291,6 +292,7 @@ export interface CreateFilterInput {
   name: string
   query: string
   color?: string
+  isFavorite?: boolean
 }
 
 export interface ReorderFilterItem {
@@ -304,6 +306,7 @@ export interface ReorderFiltersInput {
 
 export interface UpdateFilterInput {
   id: string
+  expected?: Pick<Filter, 'name' | 'query' | 'color' | 'isFavorite'>
   name?: string
   query?: string
   color?: string

@@ -1,6 +1,10 @@
 # Milestones do ReaDo
 
-Documento de acompanhamento do projeto. Atualizado em **06/12/2026** — M1–M6 e M9 concluídos; M7/M8 pendentes; M10 em andamento; v0.3.1, v0.4.0, v0.5.0 e v0.6.0 publicadas em 05/12/2026, e as v0.7.0, v0.8.0 e v0.9.0 em 06/12/2026; estudo do Todoist original concluído ([ESTUDO-TODOIST.md](ESTUDO-TODOIST.md)).
+M1 a M6 e M9 foram concluídos. Permanecem em aberto a validação manual
+(M7), a assinatura de código (M8) e a revisão de segurança (M10).
+A [fase de refinamento](PLANO-REFINAMENTO.md) reúne as medições de
+interface e as entregas da v0.33.0 à v0.37.0. A tabela abaixo indica
+o estado de cada versão.
 
 O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e publicação, em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
 
@@ -48,6 +52,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.30.0 | Interface e tipografia | ✅ Publicada em 13/12/2026 |
 | v0.31.0 | Edição e interações | ✅ Publicada em 13/12/2026 |
 | v0.32.0 | Verificação de paridade | ✅ Publicada em 14/12/2026 |
+| v0.33.0 | Auditoria visual e controles de filtros | 🚧 Em preparação |
 
 ## M1 — Fundação ✅
 
@@ -390,6 +395,16 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.33.0 — Auditoria visual e controles de filtros 🚧
+
+Publicação autorizada. Sem migração (esquema 25).
+
+- [x] Testes de unidade e banco sem instalação simultânea do Electron (E123)
+- [x] Ações de linha, foco e alinhamento de Filtros e Etiquetas (E124)
+- [x] Formulários de filtros e etiquetas nas janelas pequenas (E125)
+- [x] Geometria das telas, menus e diálogos em seis larguras (E126)
+- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.32.0 — Verificação de paridade ✅
 

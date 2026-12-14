@@ -4,6 +4,24 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.33.0] — 2026-12-14
+
+### Tamanho dos diálogos (E126)
+
+- Em janelas pequenas, a Adição rápida deixa uma margem de 32 px de cada lado. As sete ações cabem em duas linhas quando necessário.
+- Em telas altas, Configurações mantém 64 px acima do diálogo e limita a altura a 940 px.
+
+### Formulários de filtros e etiquetas (E125)
+
+- Os comandos para salvar e cancelar ficam visíveis também em janelas pequenas. Escolha a cor e o favorito no próprio formulário. A prévia local do filtro inclui avisos e exemplos.
+- Se outra janela mudar o item, o editor mantém o rascunho e impede que uma gravação desatualizada sobrescreva os dados. A edição também sobrevive à troca de idioma.
+
+### Filtros e etiquetas (E124)
+
+- Passe o ponteiro pela linha ou use Tab para favoritar, editar e abrir as ações de um filtro ou etiqueta. Shift+F10 também abre o menu. Esc devolve o foco ao controle usado.
+- Os grupos e as linhas acompanham a largura da janela. Ações permanecem acessíveis por teclado após exclusão e mudanças em outra janela.
+- Base atualizada para Electron 45.7.0, com as novas versões das ferramentas de desenvolvimento.
+
 ### Testes de banco (E123)
 
 - Os testes com SQLite passam a rodar sem disparar instalações simultâneas do Electron. As provas de interface continuam usando o aplicativo empacotado.

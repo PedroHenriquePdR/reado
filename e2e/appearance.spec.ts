@@ -523,10 +523,22 @@ test('E118: Hoje mostra o dia, preserva o grupo e limita a identificação de pr
         await openSide(page).click()
       }
       await expect(sidebar(page)).toBeVisible({ visible: width > 750 })
-      const [left, , length] = await box(small)
-      const [pathLeft, , pathWidth] = await box(path)
-      expect.soft(left).toBeGreaterThanOrEqual(pathLeft + pathWidth)
-      expect.soft(left + length).toBeLessThanOrEqual((await box(view))[0])
+      // The drawer takes 300 ms to slide into place. Its visibility alone
+      // does not mean the content or the breadcrumb has stopped moving.
+      const x = width > 750 ? 280 : 0
+      await expect.poll(async () => (await box(page.getByRole('main'))).slice(0, 3))
+        .toEqual([x, 0, width - x])
+      const bounds = await small.evaluate((title, { nav, control }) => {
+        const rect = title.getBoundingClientRect()
+        return {
+          left: rect.left,
+          right: rect.right,
+          pathEnd: nav.getBoundingClientRect().right,
+          actionStart: control.getBoundingClientRect().left
+        }
+      }, { nav: await path.elementHandle(), control: await view.elementHandle() })
+      expect.soft(bounds.left).toBeGreaterThanOrEqual(bounds.pathEnd)
+      expect.soft(bounds.right).toBeLessThanOrEqual(bounds.actionStart)
       await view.click({ trial: true })
     }
   } finally {

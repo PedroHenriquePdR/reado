@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.32.0">
+  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.33.0">
     <img src="https://img.shields.io/github/v/release/PedroHenriquePdR/reado?label=release&color=dc4c3e" alt="Release" />
   </a>
   <a href="https://github.com/PedroHenriquePdR/reado/actions/workflows/build.yml">
@@ -24,18 +24,18 @@
   <img src="docs/screenshots/01-inbox.png" width="900" alt="Caixa de entrada do ReaDo" />
 </p>
 
-## Download — v0.32.0
+## Download — v0.33.0
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.32.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.32.0/ReaDo-0.32.0-x64.exe) |
-| macOS arm64 | [`ReaDo-0.32.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.32.0/ReaDo-0.32.0-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.32.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.32.0/ReaDo-0.32.0-x86_64.AppImage) |
-| Ubuntu/Debian amd64 | [`ReaDo-0.32.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.32.0/ReaDo-0.32.0-amd64.deb) |
+| Windows x64 | [`ReaDo-0.33.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.33.0/ReaDo-0.33.0-x64.exe) |
+| macOS arm64 | [`ReaDo-0.33.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.33.0/ReaDo-0.33.0-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.33.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.33.0/ReaDo-0.33.0-x86_64.AppImage) |
+| Ubuntu/Debian amd64 | [`ReaDo-0.33.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.33.0/ReaDo-0.33.0-amd64.deb) |
 
-[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.32.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.32.0/SHA256SUMS-v0.32.0.txt) · [Changelog](CHANGELOG.md)
+[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.33.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.33.0/SHA256SUMS-v0.33.0.txt) · [Changelog](CHANGELOG.md)
 
-No Ubuntu, instale o `.deb` com `sudo apt install ./ReaDo-0.32.0-amd64.deb`: o ReaDo aparece no menu de aplicativos e as dependências vêm junto.
+No Ubuntu, instale o `.deb` com `sudo apt install ./ReaDo-0.33.0-amd64.deb`: o ReaDo aparece no menu de aplicativos e as dependências vêm junto.
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
@@ -175,7 +175,7 @@ Desde a v0.3.1, uma atualização baixada só é instalada quando você clica em
 
 ## Desenvolvimento
 
-Pré-requisitos: Node.js 24+, npm 11+ e ferramentas de build do `better-sqlite3`. O passo a passo para uma máquina nova, as convenções e o roteiro de publicação estão em [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md); o plano das próximas versões, em [docs/PLANO.md](docs/PLANO.md).
+O ambiente recomendado usa Node.js 24.11 ou superior, npm 11+ e ferramentas de build do `better-sqlite3`. O passo a passo para uma máquina nova, as convenções e o roteiro de publicação estão em [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md); o plano das próximas versões, em [docs/PLANO.md](docs/PLANO.md).
 
 ```bash
 npm ci
@@ -202,12 +202,14 @@ npm run test:e2e
 ## Documentação
 
 - [Plano de desenvolvimento](docs/PLANO.md)
+- [Refinamento da v0.33.0 à v0.37.0](docs/PLANO-REFINAMENTO.md)
 - [Desenvolvimento: ambiente, convenções e publicação](docs/DESENVOLVIMENTO.md)
 - [Milestones e roadmap](docs/MILESTONES.md)
 - [Performance com 10 mil tarefas](docs/performance.md)
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.33.0](docs/release-notes-v0.33.0.md)
 - [Notas da v0.32.0](docs/release-notes-v0.32.0.md)
 - [Notas da v0.31.0](docs/release-notes-v0.31.0.md)
 - [Notas da v0.30.0](docs/release-notes-v0.30.0.md)
@@ -243,7 +245,7 @@ npm run test:e2e
 ## Status
 
 - M1–M6 e M9 concluídos.
-- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco) e um teste da v0.7.0 pelo mantenedor, sem roteiro registrado; teste rápido da v0.17.0 pelo mantenedor (08/12/2026); as v0.5.0, v0.6.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.13.0, v0.14.0, v0.15.0, v0.16.0, v0.18.0, v0.19.0, v0.20.0, v0.21.0, v0.22.0, v0.23.0, v0.24.0, v0.25.0, v0.26.0, v0.27.0, v0.28.0, v0.29.0, v0.30.0, v0.31.0 e v0.32.0 ainda sem teste manual; roteiro completo e macOS pendentes.
+- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco) e um teste da v0.7.0 pelo mantenedor, sem roteiro registrado; teste rápido da v0.17.0 pelo mantenedor (08/12/2026); as v0.5.0, v0.6.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.13.0, v0.14.0, v0.15.0, v0.16.0, v0.18.0, v0.19.0, v0.20.0, v0.21.0, v0.22.0, v0.23.0, v0.24.0, v0.25.0, v0.26.0, v0.27.0, v0.28.0, v0.29.0, v0.30.0, v0.31.0, v0.32.0 e v0.33.0 ainda sem teste manual; roteiro completo e macOS pendentes.
 - **M8:** assinatura e notarização pendentes de certificados.
 
 ## Licença

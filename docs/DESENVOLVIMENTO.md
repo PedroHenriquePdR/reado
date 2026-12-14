@@ -9,8 +9,11 @@ conhecidas e o roteiro de publicação. O plano das próximas versões está em
 Tudo o que o projeto precisa está no GitHub: código, testes, fixtures, scripts,
 ícones, CI e documentação. Nada do repositório depende de arquivo local.
 
-1. **Ferramentas:** Git, Node.js 24 (a versão do CI) com npm 11+ e o
+1. **Ferramentas:** Git, Node.js 24.11 ou posterior da série 24 com npm 11+ e o
    [GitHub CLI](https://cli.github.com/) (`gh`), que só é necessário para PRs e releases.
+   O CI usa a série 24. O analisador de traduções do `@babel/parser` 8.1.7
+   exige `^22.18.0 || >=24.11.0`. O Node.js 22.23.4 também passou pela
+   bateria local de desenvolvimento.
 2. **Clonar:**
    ```bash
    git clone git@github.com:PedroHenriquePdR/reado.git   # SSH (chave cadastrada no GitHub)
