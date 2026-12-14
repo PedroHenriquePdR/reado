@@ -1229,3 +1229,41 @@ for (const key of ['Escape', 'Enter']) {
     }
   })
 }
+
+test('E124: excluir aguarda a resposta sem desviar o foco após uma recusa ou mudança de linha', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'filtros.json')
+  writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR')
+    .filter('a', 'Próximo', 'p1').filter('b', 'Depois', 'p2').toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  try {
+    const { page } = h
+    await button(side(page), 'Filtros e Etiquetas').click()
+    const main = page.getByRole('main')
+    const now = button(main, 'Próximo')
+    const next = button(main, 'Depois')
+    for (const reject of [true, false]) {
+      const gate = await hold(h, page, IPC.filterDelete)
+      await now.press('Shift+F10')
+      await page.getByRole('menuitem').last().click()
+      await gate.request()
+      await expect(now).toBeFocused()
+      if (reject) {
+        await gate.reply()
+        await expect(page.getByText('Resposta de demonstração', { exact: true })).toBeVisible()
+        await expect(now).toBeFocused()
+      } else {
+        await next.focus()
+        await gate.release()
+        const result = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.filters.delete('a'))
+        expect(result.ok).toBe(true)
+        await gate.reply(result)
+        await expect(now).toHaveCount(0)
+        await expect(next).toBeFocused()
+      }
+    }
+  } finally {
+    await closeApp(h)
+  }
+})

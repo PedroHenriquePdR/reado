@@ -37,6 +37,24 @@ commit seguinte de checksums. Após a v0.37.0, entregar os checksums por
 PR de documentação, mesclar com o CI verde e conferir a main. Não iniciar
 outra versão.
 
+### Base de ferramentas da v0.33.0
+
+- O PR #39 levou o E123 à main em `fee0aaa` antes da atualização do
+  PR #36. A execução anterior do Windows tinha carregado o instalador do
+  Electron em paralelo. Com o isolamento, os dois jobs Windows do CI e
+  os três jobs do Build da main passaram de primeira.
+- O Dependabot atualizou o #36 depois da mesclagem do #35. O último
+  teste do #36 incluiu a main com o E123. CI em dois sistemas, Build em
+  três e bateria local completa aprovados. Merge `8db0800`.
+- O analisador de traduções passou de 7.29.17 para 8.1.7. A contagem
+  por arquivo coincidiu em 191 fontes, com dez textos fixos. Cinco
+  controles com JSX, atributos, números e tradução deram os mesmos
+  resultados. O lock ainda traz a versão 7.29.19 para quatro dependências
+  indiretas. Não foi criada uma regra para ignorar o Babel 8.
+- O pacote Linux usa o Electron 45.7.0. Playwright 1.66.0, Vite 8.4.2 e
+  tipos do Node 26.6.12 passaram com o Node 22.23.4 já instalado. O
+  `npm audit` das dependências de execução não registrou vulnerabilidades.
+
 ## D3 — Medições de referência de 14/12/2026
 
 Em Linux, tela virtual de 1440 × 900 e áreas de conteúdo simuladas no
@@ -171,7 +189,7 @@ regras permanentes no GitHub.
 
 - [x] **D3** — Auditoria em seis larguras e abertura da fase
 - [x] **E123** — Testes de unidade e banco sem instalação simultânea do Electron
-- [ ] **E124** — Ações de linha, foco e alinhamento de Filtros e Etiquetas
+- [x] **E124** — Ações de linha, foco e alinhamento de Filtros e Etiquetas
 - [ ] **E125** — Formulários de filtros e etiquetas nas janelas pequenas
 - [ ] **E126** — Geometria das telas, menus e diálogos em seis larguras
 - [ ] **R33** — v0.33.0 — Auditoria visual e controles de filtros

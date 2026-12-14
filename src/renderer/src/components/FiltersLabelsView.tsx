@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react'
-import { ArrowDownToLine, ArrowUpToLine, ChevronDown, ChevronRight, Droplet, ExternalLink, Link2, MoreHorizontal, Pencil, Plus, Star, Tag, Trash2 } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import type { Filter, Label } from '@shared/types'
+import { ArrowDownToLine, ArrowUpToLine, ChevronDown, ChevronRight, Droplet, ExternalLink, Link2, ListFilter, MoreHorizontal, Pencil, Plus, Star, Tag, Trash2 } from 'lucide-react'
 import { useClock } from '../lib/clock'
 import { colorVar } from '../lib/colors'
 import { runFilter } from '../lib/filter'
@@ -13,6 +14,91 @@ import { InlineNameForm } from './InlineNameForm'
 import { Menu, type MenuEntry } from './Menu'
 import { ViewHistoryArrows } from './ViewHistoryArrows'
 import styles from './FiltersLabelsView.module.css'
+
+type RowKind = 'label' | 'filter'
+type RowTarget = { kind: RowKind; id: string }
+type Point = { x: number; y: number }
+
+function SavedRow({ kind, item, count, menuOpen, groupRef, onOpen, onFavorite, onEdit, onMenu }: {
+  kind: RowKind
+  item: Label | Filter
+  count: number
+  menuOpen: boolean
+  groupRef: RefObject<HTMLButtonElement | null>
+  onOpen: () => void
+  onFavorite: () => void
+  onEdit: () => void
+  onMenu: (anchor: HTMLButtonElement, point: Point | null) => void
+}): React.JSX.Element {
+  const t = useT()
+  const rowRef = useRef<HTMLLIElement>(null)
+  // A deletion can finish after the user has moved on. Restore focus only
+  // when the outgoing row still owns it, before React detaches that row.
+  useLayoutEffect(() => {
+    const row = rowRef.current
+    return () => {
+      if (row?.contains(document.activeElement)) groupRef.current?.focus()
+    }
+  }, [groupRef])
+
+  const nameId = useId()
+  const countId = useId()
+  const Icon = kind === 'filter' ? Droplet : Tag
+  const favorite = item.isFavorite ? t('menus.label.unfavorite') : t('menus.label.favorite')
+  const edit = kind === 'filter' ? t('menus.filter.edit') : t('menus.label.edit')
+  const menu = kind === 'filter' ? t('menus.filter.label') : t('menus.label.label')
+  return (
+    <li
+      ref={rowRef}
+      className={styles.row}
+      data-menu-open={menuOpen || undefined}
+      onContextMenu={(event) => {
+        if (event.defaultPrevented || !(event.target instanceof Element)) return
+        event.preventDefault()
+        const anchor = event.target.closest('button') ?? event.currentTarget.querySelector('button')
+        if (anchor) onMenu(anchor, { x: event.clientX, y: event.clientY })
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return
+        if (!(event.target instanceof HTMLButtonElement)) return
+        event.preventDefault()
+        event.stopPropagation()
+        onMenu(event.target, null)
+      }}
+    >
+      <button
+        type="button"
+        className={styles.open}
+        aria-labelledby={nameId}
+        aria-describedby={count ? countId : undefined}
+        onClick={onOpen}
+      >
+        <Icon size={24} aria-hidden style={{ color: colorVar(item.color) }} />
+        <span id={nameId} className={styles.name}>{item.name}</span>
+        {count > 0 ? <span className={styles.count} id={countId}>{count}</span> : null}
+      </button>
+      <div className={styles.actions}>
+        <button type="button" aria-label={favorite} aria-describedby={nameId} title={favorite} onClick={onFavorite}>
+          <Star size={24} aria-hidden fill={item.isFavorite ? 'currentColor' : 'none'} />
+        </button>
+        <button type="button" aria-label={edit} aria-describedby={nameId} title={edit} onClick={onEdit}>
+          <Pencil size={24} aria-hidden />
+        </button>
+        <button
+          type="button"
+          aria-label={menu}
+          aria-describedby={nameId}
+          title={t('filtersLabels.more')}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          onClick={(event) => onMenu(event.currentTarget, null)}
+        >
+          <MoreHorizontal size={24} aria-hidden />
+        </button>
+      </div>
+    </li>
+  )
+}
 
 /**
  * "Filtros e Etiquetas" as the original (plan E53, g v): the saved filters
@@ -34,12 +120,18 @@ export function FiltersLabelsView(): React.JSX.Element {
   const [moreOpen, setMoreOpen] = useState(false)
   // Where "Adicionar etiqueta acima/abaixo" puts the new label (plan E78).
   const [insertLabel, setInsertLabel] = useState<{ id: string; position: 'above' | 'below' } | null>(null)
-  const [editing, setEditing] = useState<{ kind: 'label' | 'filter'; id: string } | null>(null)
-  const [rowMenu, setRowMenu] = useState<{ kind: 'label' | 'filter'; id: string; point: { x: number; y: number } } | null>(null)
+  const [editing, setEditing] = useState<RowTarget | null>(null)
+  const [rowMenu, setRowMenu] = useState<(RowTarget & { point: Point | null; key: number }) | null>(null)
+  const rowAnchor = useRef<HTMLButtonElement>(null)
   const updateLabel = useAppStore((state) => state.updateLabel)
   const updateFilter = useAppStore((state) => state.updateFilter)
   const deleteLabel = useAppStore((state) => state.deleteLabel)
   const deleteFilter = useAppStore((state) => state.deleteFilter)
+  const toggleFavorite = (kind: RowKind, item: Label | Filter): void => {
+    const patch = { id: item.id, isFavorite: !item.isFavorite }
+    if (kind === 'label') void updateLabel(patch)
+    else void updateFilter(patch)
+  }
   const rowMenuItems = (): MenuEntry[] => {
     if (!rowMenu) return []
     const item = rowMenu.kind === 'label' ? labels.find((entry) => entry.id === rowMenu.id) : filters.find((entry) => entry.id === rowMenu.id)
@@ -75,10 +167,7 @@ export function FiltersLabelsView(): React.JSX.Element {
         id: 'favorite',
         label: item.isFavorite ? t('menus.label.unfavorite') : t('menus.label.favorite'),
         icon: <Star size={14} fill={item.isFavorite ? 'currentColor' : 'none'} />,
-        onSelect: () =>
-          void (rowMenu.kind === 'label'
-            ? updateLabel({ id: item.id, isFavorite: !item.isFavorite })
-            : updateFilter({ id: item.id, isFavorite: !item.isFavorite }))
+        onSelect: () => toggleFavorite(rowMenu.kind, item)
       },
       {
         id: 'link',
@@ -121,25 +210,49 @@ export function FiltersLabelsView(): React.JSX.Element {
       ),
     [filters, tasks, projects, labels, sections, now, startOfWeek]
   )
+  const filterToggle = useRef<HTMLButtonElement>(null)
+  const labelToggle = useRef<HTMLButtonElement>(null)
+  const items = rowMenuItems()
+  useEffect(() => {
+    if (!rowMenu || items.length > 0) return
+    setRowMenu(null)
+    const toggle = rowMenu.kind === 'filter' ? filterToggle : labelToggle
+    toggle.current?.focus()
+  }, [rowMenu, items.length])
+
   const labelCounts = useMemo(() => computeCounts(tasks, now).byLabel, [tasks, now])
 
-  const renderLabelRow = (label: (typeof labels)[number]): React.JSX.Element => (
-    <li key={label.id}>
-      <button
-        type="button"
-        className={styles.row}
-        onClick={() => setActiveView({ type: 'label', id: label.id })}
-        onContextMenu={(event) => {
-          event.preventDefault()
-          setRowMenu({ kind: 'label', id: label.id, point: { x: event.clientX, y: event.clientY } })
+  const renderRow = (kind: RowKind, item: Label | Filter): React.JSX.Element => {
+    const { id } = item
+    const open = rowMenu?.kind === kind && rowMenu.id === id
+    return (
+      <SavedRow
+        key={id}
+        kind={kind}
+        item={item}
+        count={(kind === 'label' ? labelCounts : filterCounts).get(id) ?? 0}
+        menuOpen={open}
+        groupRef={kind === 'label' ? labelToggle : filterToggle}
+        onOpen={() => setActiveView({ type: kind, id })}
+        onFavorite={() => {
+          setRowMenu(null)
+          toggleFavorite(kind, item)
         }}
-      >
-        <Tag size={16} aria-hidden style={{ color: colorVar(label.color) }} />
-        <span className={styles.name}>{label.name}</span>
-        {labelCounts.get(label.id) ? <span className={styles.count}>{labelCounts.get(label.id)}</span> : null}
-      </button>
-    </li>
-  )
+        onEdit={() => {
+          setRowMenu(null)
+          setEditing({ kind, id })
+        }}
+        onMenu={(anchor, point) => {
+          if (open && !point && rowAnchor.current === anchor) {
+            setRowMenu(null)
+            return
+          }
+          rowAnchor.current = anchor
+          setRowMenu((previous) => ({ kind, id, point, key: (previous?.key ?? 0) + 1 }))
+        }}
+      />
+    )
+  }
 
   return (
     <div className={styles.view}>
@@ -190,10 +303,12 @@ export function FiltersLabelsView(): React.JSX.Element {
               <button
                 type="button"
                 className={styles.toggle}
+                ref={filterToggle}
                 aria-expanded={filtersOpen}
                 onClick={() => setFiltersOpen((open) => !open)}
               >
                 {filtersOpen ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
+                <span className={styles.filterBadge}><ListFilter size={16} aria-hidden /></span>
                 <span id="filters-labels-filters">{t('filtersLabels.myFilters')}</span>
               </button>
               <button
@@ -209,25 +324,7 @@ export function FiltersLabelsView(): React.JSX.Element {
             {filtersOpen ? (
               <ul className={styles.list}>
                 {filters.length === 0 ? <li className={styles.empty}>{t('filtersLabels.noFilters')}</li> : null}
-                {filters.map((filter) => (
-                  <li key={filter.id}>
-                    <button
-                      type="button"
-                      className={styles.row}
-                      onClick={() => setActiveView({ type: 'filter', id: filter.id })}
-                      onContextMenu={(event) => {
-                        event.preventDefault()
-                        setRowMenu({ kind: 'filter', id: filter.id, point: { x: event.clientX, y: event.clientY } })
-                      }}
-                    >
-                      <Droplet size={16} aria-hidden style={{ color: colorVar(filter.color) }} />
-                      <span className={styles.name}>{filter.name}</span>
-                      {filterCounts.get(filter.id) ? (
-                        <span className={styles.count}>{filterCounts.get(filter.id)}</span>
-                      ) : null}
-                    </button>
-                  </li>
-                ))}
+                {filters.map((filter) => renderRow('filter', filter))}
               </ul>
             ) : null}
           </section>
@@ -237,6 +334,7 @@ export function FiltersLabelsView(): React.JSX.Element {
               <button
                 type="button"
                 className={styles.toggle}
+                ref={labelToggle}
                 aria-expanded={labelsOpen}
                 onClick={() => setLabelsOpen((open) => !open)}
               >
@@ -279,7 +377,7 @@ export function FiltersLabelsView(): React.JSX.Element {
                         />
                       </li>
                     ) : null
-                  return [form('above'), renderLabelRow(label), form('below')].filter(Boolean)
+                  return [form('above'), renderRow('label', label), form('below')].filter(Boolean)
                 })}
                 {addingLabel ? (
                   <li>
@@ -309,12 +407,13 @@ export function FiltersLabelsView(): React.JSX.Element {
       />
       {/* A row's context menu, as the original's (plan E74). */}
       <Menu
-        open={rowMenu !== null}
+        key={rowMenu?.key}
+        open={items.length > 0}
         onClose={() => setRowMenu(null)}
-        anchorRef={moreRef}
+        anchorRef={rowAnchor}
         point={rowMenu?.point ?? null}
         label={rowMenu?.kind === 'filter' ? t('menus.filter.label') : t('menus.label.label')}
-        items={rowMenuItems()}
+        items={items}
       />
     </div>
   )

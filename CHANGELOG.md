@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Filtros e etiquetas (E124)
+
+- Passe o ponteiro pela linha ou use Tab para favoritar, editar e abrir as ações de um filtro ou etiqueta. Shift+F10 também abre o menu. Esc devolve o foco ao controle usado.
+- Os grupos e as linhas acompanham a largura da janela. Ações permanecem acessíveis por teclado após exclusão e mudanças em outra janela.
+- Base atualizada para Electron 45.7.0, com as novas versões das ferramentas de desenvolvimento.
+
 ### Testes de banco (E123)
 
 - Os testes com SQLite passam a rodar sem disparar instalações simultâneas do Electron. As provas de interface continuam usando o aplicativo empacotado.

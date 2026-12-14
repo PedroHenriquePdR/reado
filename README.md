@@ -175,7 +175,7 @@ Desde a v0.3.1, uma atualização baixada só é instalada quando você clica em
 
 ## Desenvolvimento
 
-Pré-requisitos: Node.js 24+, npm 11+ e ferramentas de build do `better-sqlite3`. O passo a passo para uma máquina nova, as convenções e o roteiro de publicação estão em [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md); o plano das próximas versões, em [docs/PLANO.md](docs/PLANO.md).
+O ambiente recomendado usa Node.js 24.11 ou superior, npm 11+ e ferramentas de build do `better-sqlite3`. O passo a passo para uma máquina nova, as convenções e o roteiro de publicação estão em [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md); o plano das próximas versões, em [docs/PLANO.md](docs/PLANO.md).
 
 ```bash
 npm ci
