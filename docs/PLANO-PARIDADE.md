@@ -275,6 +275,83 @@ ainda mostra o título anterior. Esc e Enter devem esperar o fim dessa
 atualização para que o título salvo não gere confirmação de descarte
 nem uma segunda tarefa. A prova usa um projeto de demonstração.
 
+### E122 — Conferência final do visual e da navegação
+
+Em 13/12/2026, em duas leituras da cópia na tela virtual, o MCP REA
+encontrou uma página, 1.260 nós no DOM, 1.024 na árvore de acessibilidade
+e cinco scripts. A sonda conferiu o tema claro e o escuro sem salvar
+preferências. Não houve confirmação de ações nem arrastes na referência.
+A pasta temporária foi removida. A Tabela e a grade de horas não estavam
+ativas na cópia. A prova da Tabela é funcional e a da grade reutiliza as
+medidas de E99 e E111.
+
+As medidas abaixo são em pixels de CSS, com uma tarefa selecionada na
+barra e Noto Sans no Linux. O teste em 751 × 480 mantém os 280 px da
+barra lateral. Em 680 × 480 a barra lateral fica recolhida.
+
+| Controle | Antes, na v0.31.0 | Depois, no E122 |
+|---|---|---|
+| Barra em 1440 × 900 | 951 × 46 em (385, 832) | 650 × 56 em (535, 832) |
+| Barra em 680 × 480 | 360 × 112 em (300, 346) | 350 × 56 em (165, 412) |
+| Controles de seleção | Na Tabela e nas subtarefas do Painel se sobrepunham em (254, 11) | O centro de cada quadrado recebe o clique dentro da tarefa correspondente |
+| Larguras dos títulos na Tabela em 751 × 480, do segundo ao quinto nível | 6, 0, 0 e 3 | 102, 96, 90 e 128, com quatro recuos distintos |
+| Primeiro cartão da Entrada em 1440 × 900 | 260 de largura em (313, 218) | 260 em (321, 190), com raio 12, intervalo 10 e texto em 14/19 |
+| Em breve | Faixa fixa de 83 px. Setas levavam o foco para trás da faixa ou do lote | Dias em y=151. Na rolagem, 29 px em y=56 e título de 33 px em y=85. A linha fica inteira abaixo deles |
+| Adição rápida | O botão de ações escuro tinha 8% de branco. O título usava o espaçamento normal | 14% de branco e 24% ao passar o ponteiro. No tema escuro a entrada e o título da tarefa usam 0,091 px de espaçamento |
+
+Na semana do calendário a largura de 751 px expôs uma falha permanente
+e outra da medição. Com 280 px de navegação, o dia tinha cerca de 20 px
+e a tarefa de dia inteiro, 8. O nome da tarefa com duração tinha largura
+zero. Até 620 px de área principal, Sem data fica em uma faixa acima da
+grade. Na mesma janela o dia passou para 54 px, a tarefa de dia inteiro
+para 49 e o botão de adicionar de 12 para 18. A faixa aceita arrastes
+nos dois sentidos. Acima de 620 px de área principal,
+a coluna fica à direita. Em ambos os casos o calendário mantém a hora
+com 68 px e a escolha por intervalos de 17 px. A comparação dos dias com
+as colunas de horas agora espera a barra lateral se ajustar à janela.
+A sonda viu a visão principal ainda com 400 px durante a mudança para
+680 px. A diferença transitória de 3 px desapareceu sem aumentar a
+tolerância de 1 px.
+
+Em DejaVu Sans, o intervalo de 10h15 a 11h em formato de 12 horas ocupa
+95 px. Com prioridade alta o título sumia até em 1440 px. Agora ele
+ocupa 99 px nessa janela e 39 px em 751 px. O teste mede caractere por
+caractere. Quando a faixa inteira não cabe, o início continua visível
+com AM ou PM. O intervalo completo permanece no nome acessível e na dica.
+A disposição compacta do calendário é uma adaptação local.
+
+O Chromium confirmou o uso de Noto Sans nos pesos 400, 600 e 700 nesta máquina.
+O teste compara os glifos usados com uma amostra independente da pilha
+de fontes do sistema. Com DejaVu Sans, a contagem aumentou a barra de
+350 para 362 px. Os controles continuaram centrados e inteiros.
+
+A suíte compara pequenas regiões das capturas do ReaDo em memória, com
+tolerância de uma unidade por canal. Usa perfis sintéticos. Confere o
+anel, a seleção, o fundo entre os ícones, a seta de envio, os cartões,
+a máscara de 40% de Detalhes e Configurações e o fundo transparente da
+busca. Ocultar o ícone sem mudar sua caixa, deslocar o botão em 3 px
+e trocar a fonte por monoespaçada exercitam as próprias verificações.
+O teste de clique consulta o elemento sob o ponteiro. Assim detecta
+também um controle coberto que ainda tem foco.
+
+Em janela de 680 × 480, após onze setas para baixo e nove para cima,
+a linha atingiu y=118, no fim da faixa fixa. Após oito Shift+↓ ficou
+entre y=295 e 354, acima da barra em y=412. O menu Mais ações mediu
+282 × 261 nas duas larguras. Na menor, o seletor de prazo ficou de y=8
+a y=420 e um novo clique em Mais ações trocou o seletor pelo menu.
+
+**Diferenças remanescentes.** Permanecem a identidade e os ícones do
+ReaDo, as fontes da plataforma, os quadrados de seleção e as operações
+locais do lote. A vírgula leva o foco ao botão Data. A barra agrupa
+as operações secundárias em Mais ações. A referência também oferece duplicação em
+lote. O ReaDo mantém a duplicação individual. A posição horizontal dos
+comandos da semana no cabeçalho depende dos botões locais disponíveis.
+O vermelho de Excluir medido teve contraste de 4,22∶1 em repouso e
+3,11∶1 ao passar o ponteiro. O ReaDo usa 4,71∶1 e 5,07∶1. A seta do Q
+vazio conserva a cor medida e continua desabilitada até haver um título
+válido. Recursos de conta e nuvem seguem fora do escopo. As medições
+em Linux não substituem a validação manual no Windows e no macOS.
+
 ## Contratos e provas
 
 1. **Adição.** Cobrir expressões em português e inglês, ordinais,
@@ -349,5 +426,5 @@ nem uma segunda tarefa. A prova usa um projeto de demonstração.
 - [x] **E121** — Transições, foco e estados de interação
 - [x] **E121b** — Impedir descarte ou envio repetido enquanto o título é limpo
 - [x] **R31** — v0.31.0 — Edição e interações
-- [ ] **E122** — Comparação final e regressão visual automatizada
+- [x] **E122** — Comparação final e regressão visual automatizada
 - [ ] **R32** — v0.32.0 — Verificação de paridade

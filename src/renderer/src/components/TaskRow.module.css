@@ -15,12 +15,33 @@
   align-items: flex-start;
   padding: 8px 22px 8px 27px;
   border-bottom: 1px solid var(--list-divider);
+  isolation: isolate;
+}
+
+/* The focus ring encloses the whole row, including the completion circle,
+   without altering the measured divider or the drag hit area. */
+.rowSelected::before,
+.row:has(> .content:focus-visible)::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 -8px;
+  border-radius: 10px;
+  background: var(--row-fill, var(--task-highlight));
+  content: '';
+  pointer-events: none;
+}
+
+.row:has(> .content:focus-visible)::before {
+  box-shadow: inset 0 0 0 1px var(--task-focus);
 }
 
 .rowSelected {
-  background: var(--accent-soft);
-  border-radius: 10px;
-  box-shadow: 8px 0 var(--accent-soft), -8px 0 var(--accent-soft);
+  --row-fill: var(--task-selected);
+}
+
+.content:focus-visible {
+  outline: 1px solid transparent;
+  outline-offset: -1px;
 }
 
 .dragHandle,
@@ -39,7 +60,7 @@
 
 .dragHandle,
 .collapseToggle,
-.selectBox,
+.row > .selectBox,
 .checkbox {
   position: absolute;
   top: 8px;
@@ -70,28 +91,31 @@
   display: none;
 }
 
-.selectBox {
+.row > .selectBox {
   left: -26px;
+  margin-top: 3px;
+}
+
+.selectBox {
   width: 18px;
   height: 18px;
-  margin-top: 3px;
   border: 1px solid var(--text-faint);
   border-radius: 4px;
   color: transparent;
 }
 
-.row:has(.collapseToggle) .selectBox {
+.row:has(.collapseToggle) > .selectBox {
   left: -50px;
 }
 
 .selectBox:hover {
-  border-color: var(--accent-text);
+  border-color: var(--task-focus);
 }
 
 .selectBoxChecked {
-  border-color: var(--accent-text);
-  background: var(--accent-solid);
-  color: var(--accent-contrast);
+  border-color: var(--task-focus);
+  background: var(--task-focus);
+  color: var(--list-surface);
 }
 
 .checkbox {
@@ -117,6 +141,7 @@
   color: var(--text);
   font-size: 14px;
   line-height: 21px;
+  letter-spacing: var(--task-tracking);
   overflow-wrap: anywhere;
 }
 
@@ -257,10 +282,6 @@
   pointer-events: auto;
 }
 
-.rowSelected .hoverActions {
-  --row-bg: var(--accent-soft);
-}
-
 .more {
   transition: var(--control-transition);
 }
@@ -296,4 +317,8 @@
 .wrapper:not([data-flat]) .hoverActions {
   right: 32px;
   --row-bg: var(--detail-surface, var(--bg-elevated));
+}
+
+.wrapper .row.rowSelected .hoverActions {
+  --row-bg: var(--task-selected-surface);
 }

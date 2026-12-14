@@ -59,6 +59,7 @@ html[data-theme='dark'] .overlay {
   color: var(--text);
   font-size: 16px;
   line-height: 23px;
+  letter-spacing: var(--task-tracking);
 }
 
 .input:focus-visible {
@@ -250,8 +251,13 @@ html[data-theme='dark'] .overlay {
 }
 
 .send:disabled {
-  opacity: 0.55;
   cursor: default;
+}
+
+/* The empty Q keeps the red button. It cannot submit an empty title. */
+[aria-busy='true'] .send:disabled,
+.chipsRow .send:disabled {
+  opacity: 0.55;
 }
 
 /* Plan E85: the "+" is a button, as the original's. */

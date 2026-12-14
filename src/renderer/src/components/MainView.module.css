@@ -1,4 +1,5 @@
 .view {
+  container-type: inline-size;
   display: flex;
   height: 100%;
   min-width: 0;
@@ -147,9 +148,58 @@
   color: var(--text);
 }
 
+.view[data-bulk-active] {
+  /* 56px toolbar, 12px from the bottom, 8px between it and the target. */
+  --bulk-space: 76px;
+}
+
 .scroll {
   flex: 1;
   overflow-y: auto;
+  scroll-padding-bottom: var(--bulk-space, 0px);
+}
+
+.upcomingScroll {
+  /* Jumping to a day reserves just the strip. A control inside a day
+     also needs room for that day's own sticky heading. */
+  scroll-padding-top: 29px;
+}
+
+.upcomingScroll .groupHeaderRow {
+  position: sticky;
+  z-index: 2;
+  top: 29px;
+  background: var(--list-surface);
+}
+
+/* Task controls extend beyond the heading on both sides. Mask the gutters
+   too, so a covered selector or context button cannot be clicked. */
+.upcomingScroll .groupHeaderRow::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 -40px;
+  background: var(--list-surface);
+  content: '';
+}
+
+.upcomingScroll .groupBody :is(button, input, [contenteditable]) {
+  scroll-margin-top: 33px;
+}
+
+.upcomingScroll .groupBody [data-row-focus] {
+  /* The ring surrounds the whole row, 8px above the title. */
+  scroll-margin-top: 41px;
+}
+
+.scroll.boardScroll {
+  display: flex;
+  flex-direction: column;
+  scroll-padding-bottom: 0;
+}
+
+.boardScroll > .viewTitle {
+  flex: none;
+  margin-bottom: 7px;
 }
 
 .content {
@@ -826,18 +876,60 @@
   height: 15px;
 }
 
+/* Reserve places in the header for the original controls. CSS anchors
+   avoid duplicating the buttons or losing focus when the title shrinks. */
 .compactTitleSub {
+  anchor-name: --upcoming-month;
+  width: 119px;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-muted);
-  font-size: 12px;
+  height: 16px;
+}
+
+.compactTitle:has(.compactTitleSub) {
+  gap: 3px;
+  padding-bottom: 4px;
+}
+
+.compactTitle:has(.compactTitleSub) .compactTitleText {
+  height: 23px;
+  font-size: 16px;
+  line-height: 23px;
+}
+
+.weekSlot {
+  anchor-name: --upcoming-week;
+  width: 105px;
+  height: 32px;
+  margin-right: 8px;
+}
+
+@container (max-width: 700px) {
+  .header:has(.weekSlot) {
+    --path-width: 72px;
+  }
+
+  .headerActions:has(.weekSlot) .addButton,
+  .headerActions:has(.weekSlot) > button[aria-haspopup='dialog'] {
+    width: 32px;
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .headerActions:has(.weekSlot) .addButton > span,
+  .headerActions:has(.weekSlot) > button[aria-haspopup='dialog'] > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
 }
 
 /* Plan E80: the table uses the full width, as the original's. */
 .tableWrap {
-  padding: 8px 40px 40px;
+  container-type: inline-size;
+  padding: 8px 40px max(40px, var(--bulk-space, 0px));
 }
 
 /*

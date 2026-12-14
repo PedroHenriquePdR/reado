@@ -298,10 +298,9 @@ export function MainView(): React.JSX.Element {
   })
   // E67: past the big title, the top bar shows it small, as the original.
   const [titleScrolled, setTitleScrolled] = useState(false)
-  useEffect(() => setTitleScrolled(false), [activeView])
   const followScroll = useCallback(
     (container: HTMLElement) => {
-      const scrolled = container.scrollTop > 64
+      const scrolled = container.scrollTop > (activeView.type === 'upcoming' ? 50 : 64)
       setTitleScrolled((current) => (current === scrolled ? current : scrolled))
       if (activeView.type !== 'upcoming') return
       const bar = container.querySelector<HTMLElement>('[data-upcoming-bar]')
@@ -327,10 +326,6 @@ export function MainView(): React.JSX.Element {
       const element = document.querySelector<HTMLElement>(`[data-region="view"] [data-group="${target}"]`)
       if (element) {
         element.scrollIntoView({ block: 'start' })
-        // The sticky week bar (E65) covers the top: the day goes just under it.
-        const bar = document.querySelector<HTMLElement>('[data-region="view"] [data-upcoming-bar]')
-        const scroller = element.closest<HTMLElement>(`.${styles.scroll}`)
-        if (bar && scroller) scroller.scrollTop -= bar.offsetHeight + 8
       } else if (tries++ < 30) requestAnimationFrame(attempt)
     }
     requestAnimationFrame(attempt)
@@ -728,6 +723,8 @@ export function MainView(): React.JSX.Element {
   }, [activeView, pasteFilesAsTasks])
   // Layout per view (plan E45a): the saved one, else a project's view_style, else the list.
   const layout: ViewLayout = viewOptions.layout ?? view.project?.viewStyle ?? 'list'
+  useLayoutEffect(() => setTitleScrolled(false), [activeView, layout])
+  const upcomingList = activeView.type === 'upcoming' && layout === 'list'
   const isBoard = layout === 'board'
   const isCalendar = layout === 'calendar'
   const isTable = layout === 'table'
@@ -799,8 +796,12 @@ export function MainView(): React.JSX.Element {
       : (allSelectableIds[0] ?? null)
   // The last task toggled: where a Shift+click range starts (plan E41b).
   const selectionAnchorRef = useRef<string | null>(null)
+  const selectionReturnRef = useRef<{ id: string; order: string[] } | null>(null)
+  const activeBatchRef = useRef<string[] | null>(null)
   const selectByKey = useCallback(
     (id: string, mode: 'toggle' | 'range' = 'toggle'): void => {
+      // Deselecting the last row is a user action, unlike automatic pruning.
+      activeBatchRef.current = null
       setSelectionMode(true)
       if (mode === 'range') {
         // Read the anchor now: the updater runs later, after it moves to `id`.
@@ -919,16 +920,17 @@ export function MainView(): React.JSX.Element {
     if (command === 'selectAll') {
       event.preventDefault()
       setSelectionMode(true)
-      setSelectedIds(allSelectableIds)
+      setSelectedIds([...allSelectableIds])
       selectionAnchorRef.current = focusedId ?? null
       return
     }
     if (command === 'focusBulkBar') {
-      const bar = document.querySelector<HTMLElement>('[role="toolbar"][data-bulk-bar] button')
-      if (!bar) return
+      const bar = document.querySelector<HTMLElement>('[role="toolbar"][data-bulk-bar]')
+      const action = bar?.querySelector<HTMLElement>('[data-bulk-primary]') ?? bar?.querySelector('button')
+      if (!action) return
       event.preventDefault()
       selectionAnchorRef.current = focusedId ?? null
-      bar.focus()
+      action.focus()
       return
     }
     // At a table page boundary the adjacent row has no DOM target yet.
@@ -968,6 +970,7 @@ export function MainView(): React.JSX.Element {
     setSelectionMode(false)
     setSelectedIds([])
     selectionAnchorRef.current = null
+    selectionReturnRef.current = null
   }, [activeView, layout])
 
   // A fold, a filter or a removal must never leave an invisible target
@@ -988,17 +991,52 @@ export function MainView(): React.JSX.Element {
     select: selectByKey
   }), [selectionMode, selectedSet, allSelectableIds, selectByKey])
 
-  const toggleSelected = useCallback((id: string): void => {
-    setSelectedIds((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
-    )
-  }, [])
+  const showBulkBar = selectedIds.length > 0
+  // X or the first Shift+arrow can mount a toolbar over the item the browser
+  // just scrolled to. Account for the new space before the next paint.
+  useLayoutEffect(() => {
+    const target = document.activeElement
+    if (showBulkBar && target?.matches(TASK_FOCUS)) {
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+  }, [showBulkBar])
+
+  // React can commit the removal after the next animation frame. Wait for
+  // that commit before returning focus, and respect another open dialog.
+  useLayoutEffect(() => {
+    if (selectionMode) {
+      // A removal may prune the whole batch before its save resolves.
+      if (selectedIds.length) activeBatchRef.current = selectedIds
+      return
+    }
+    activeBatchRef.current = null
+    const origin = selectionReturnRef.current
+    selectionReturnRef.current = null
+    if (!origin || document.activeElement !== document.body) return
+    const region = document.querySelector<HTMLElement>('[data-region="view"]')
+    if (!region || region.inert) return
+    let row = taskTarget(origin.id, region)
+    if (!row) {
+      // The batch can remove the row and its descendants. Prefer the next
+      // surviving row in the original order, then the previous one.
+      const rows = [...region.querySelectorAll<HTMLElement>(TASK_FOCUS)]
+      const remaining = new Map(rows.map(item => [taskIdAt(item), item]))
+      const index = origin.order.indexOf(origin.id)
+      const adjacent = origin.order.slice(index + 1).find(id => remaining.has(id))
+        ?? origin.order.slice(0, index).reverse().find(id => remaining.has(id))
+      row = remaining.get(adjacent) ?? rows[0] ?? null
+    }
+    const target = row ?? region
+    target.focus()
+    if (row) row.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [selectionMode, selectedIds])
 
   const exitSelection = (): void => {
+    // A slow save may outlive its batch, even across two selections of
+    // exactly the same tasks. Each explicit selection owns a fresh array.
+    if (selectedIds.length && activeBatchRef.current !== selectedIds) return
     const id = selectionAnchorRef.current ?? selectedIds.at(-1)
-    if (id) window.requestAnimationFrame(() => {
-      if (document.activeElement === document.body) taskTarget(id)?.focus()
-    })
+    selectionReturnRef.current = id ? { id, order: allSelectableIds } : null
     selectionAnchorRef.current = null
     setSelectedIds([])
     setSelectionMode(false)
@@ -1044,7 +1082,7 @@ export function MainView(): React.JSX.Element {
   )
 
   return (
-    <div className={styles.view}>
+    <div className={styles.view} data-bulk-active={showBulkBar || undefined}>
       {commentTarget !== undefined ? (
         <ProjectCommentsDialog projectId={commentTarget} onClose={() => setCommentTarget(undefined)} />
       ) : null}
@@ -1058,13 +1096,7 @@ export function MainView(): React.JSX.Element {
               <span className={styles.titleText}>{view.title}</span>
             </span>
             {activeView.type === 'upcoming' ? (
-              <span className={styles.compactTitleSub}>
-                {capitalizeFirst(
-                  new Intl.DateTimeFormat(t.language, { month: 'long', year: 'numeric' })
-                    .format(parseDateKey(upcomingWeek))
-                    .replace(' de ', ' ')
-                )}
-              </span>
+              <span className={styles.compactTitleSub} />
             ) : null}
           </div>
         ) : null}
@@ -1110,6 +1142,7 @@ export function MainView(): React.JSX.Element {
           ) : null}
         </div>
         <div className={styles.headerActions}>
+          {titleScrolled && upcomingList ? <span className={styles.weekSlot} aria-hidden /> : null}
           {/* ReaDo's own (plan E89): shown only with the "Botões extras do ReaDo" setting. */}
           {extraControls ? (
           <div className={styles.historyButtons}>
@@ -1470,7 +1503,7 @@ export function MainView(): React.JSX.Element {
       ) : null}
 
       {isBoard ? (
-        <div className={styles.scroll} ref={boardRef} onKeyDown={onListKeyDown}>
+        <div className={clsx(styles.scroll, styles.boardScroll)} ref={boardRef} onKeyDown={onListKeyDown}>
           {titleBlock}
           <TaskSelection value={selection}>
             {view.project ? (
@@ -1522,7 +1555,7 @@ export function MainView(): React.JSX.Element {
           setSidebarTarget(null)
         }}
       >
-        <div className={styles.scroll} onScroll={(event) => followScroll(event.currentTarget)}>
+        <div className={clsx(styles.scroll, upcomingList && styles.upcomingScroll)} onScroll={(event) => followScroll(event.currentTarget)}>
           <div
             className={clsx(styles.content, view.project && !hasTasks && styles.contentFill)}
             onKeyDown={onListKeyDown}
@@ -1531,6 +1564,7 @@ export function MainView(): React.JSX.Element {
             {/* Sticky over the list as it scrolls, as the original (E59, E65). */}
             {activeView.type === 'upcoming' ? (
               <UpcomingWeekBar
+                compact={titleScrolled}
                 todayKey={todayKeyForWeek}
                 selectedDay={visibleDay}
                 weekStart={upcomingWeek}
@@ -1585,7 +1619,7 @@ export function MainView(): React.JSX.Element {
                 addRequest={groupIndex === addTargetIndex ? addRequest : null}
                 selectionMode={selectionMode}
                 selectedIds={selectedSet}
-                onToggleSelect={toggleSelected}
+                onToggleSelect={selectByKey}
                 tabbableId={tabbableId}
                 onFocusRow={setFocusedTaskId}
                 onSelectKey={selectByKey}
@@ -1605,7 +1639,7 @@ export function MainView(): React.JSX.Element {
                 onShowMore={() => setCompletedLimit((limit) => limit + COMPLETED_PAGE)}
                 selectionMode={selectionMode}
                 selectedIds={selectedSet}
-                onToggleSelect={toggleSelected}
+                onToggleSelect={selectByKey}
                 tasks={view.completed}
                 recurring={view.completedRecurring ?? []}
                 now={now}
@@ -1781,11 +1815,11 @@ export function MainView(): React.JSX.Element {
           />
         </>
       ) : null}
-      {selectedIds.length > 0 ? (
+      {showBulkBar ? (
         <BulkActionBar
           selectedIds={selectedIds}
           allIds={allSelectableIds}
-          onSelectAll={() => setSelectedIds(allSelectableIds)}
+          onSelectAll={() => setSelectedIds([...allSelectableIds])}
           onExit={exitSelection}
         />
       ) : null}
@@ -2541,8 +2575,4 @@ function titleIcon(view: ActiveView, now: Date): React.ReactNode {
   if (view.type === 'project') return <Hash size={20} />
   if (view.type === 'label') return <Tag size={20} />
   return <Filter size={20} />
-}
-
-function capitalizeFirst(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1)
 }

@@ -7,6 +7,7 @@ import { Popover } from './Popover'
 import styles from './UpcomingWeekBar.module.css'
 
 interface UpcomingWeekBarProps {
+  compact: boolean
   todayKey: string
   /** The day at the top of the list: the strip's badge (plan E65). */
   selectedDay: string
@@ -26,7 +27,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
  * small calendar to jump to a day), "‹ Hoje ›" a week at a time, and the
  * seven days of the week, today with a badge.
  */
-export function UpcomingWeekBar({ todayKey, selectedDay, weekStart, startOfWeek, onWeek, onDay }: UpcomingWeekBarProps): React.JSX.Element {
+export function UpcomingWeekBar({ compact, todayKey, selectedDay, weekStart, startOfWeek, onWeek, onDay }: UpcomingWeekBarProps): React.JSX.Element {
   const t = useT()
   const [monthOpen, setMonthOpen] = useState(false)
   const monthRef = useRef<HTMLButtonElement>(null)
@@ -35,11 +36,11 @@ export function UpcomingWeekBar({ todayKey, selectedDay, weekStart, startOfWeek,
   const monthTitle = new Intl.DateTimeFormat(t.language, { month: 'long' })
   const weekdayShort = new Intl.DateTimeFormat(t.language, { weekday: 'short' })
   const currentWeek = startOfWeekOf(todayKey, startOfWeek)
-  const label = `${capitalize(monthTitle.format(start))} ${start.getFullYear()}`
+  const monthName = capitalize(monthTitle.format(start))
 
   return (
-    <div className={styles.bar} data-upcoming-bar="">
-      <div className={styles.row}>
+    <>
+      <div className={styles.row} data-compact={compact || undefined}>
         <button
           ref={monthRef}
           type="button"
@@ -48,7 +49,7 @@ export function UpcomingWeekBar({ todayKey, selectedDay, weekStart, startOfWeek,
           aria-expanded={monthOpen}
           onClick={() => setMonthOpen((open) => !open)}
         >
-          {label}
+          <span>{monthName} <span>{start.getFullYear()}</span></span>
           <ChevronDown size={16} aria-hidden />
         </button>
         <div className={styles.nav} role="group" aria-label={t('upcoming.weekNav')}>
@@ -80,7 +81,7 @@ export function UpcomingWeekBar({ todayKey, selectedDay, weekStart, startOfWeek,
           </button>
         </div>
       </div>
-      <div className={styles.strip} role="group" aria-label={t('upcoming.week')}>
+      <div className={styles.strip} data-upcoming-bar="" role="group" aria-label={t('upcoming.week')}>
         {days.map((day) => {
           const date = parseDateKey(day)
           const isToday = day === todayKey
@@ -114,7 +115,7 @@ export function UpcomingWeekBar({ todayKey, selectedDay, weekStart, startOfWeek,
           }}
         />
       </Popover>
-    </div>
+    </>
   )
 }
 

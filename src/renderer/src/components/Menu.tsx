@@ -206,6 +206,12 @@ function MenuList({
     } else if (key === 'Enter' || key === ' ') {
       handled()
       choose(active)
+    } else if ((key === 'ArrowLeft' || key === 'ArrowRight') && items[active]?.compact) {
+      const next = active + (key === 'ArrowRight' ? 1 : -1)
+      if (items[next]?.compact && !items[next].disabled) {
+        handled()
+        setActive(next)
+      }
     } else if (key === 'ArrowRight') {
       if (items[active]?.items) {
         handled()

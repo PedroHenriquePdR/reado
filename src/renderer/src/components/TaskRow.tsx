@@ -18,7 +18,7 @@ import {
 import { colorVar } from '../lib/colors'
 import { dueTone, formatClock, formatDue } from '../lib/format'
 import type { TaskNode } from '../lib/selectors'
-import { handleTaskKey, useTaskAction, type TaskAction } from '../lib/taskKeys'
+import { handleTaskKey, taskTarget, useTaskAction, type TaskAction } from '../lib/taskKeys'
 import { orderNextTo } from '../lib/taskTree'
 import { deadlineText, deadlineTone } from '../lib/deadline'
 import { durationEnd, formatDuration } from '../lib/duration'
@@ -186,7 +186,11 @@ export function TaskRow({
           {selectionMode ? (
             <button
               className={clsx(styles.selectBox, selected && styles.selectBoxChecked)}
-              onClick={() => onToggleSelect?.(node.id)}
+              onClick={(event) => {
+                taskTarget(node.id)?.focus()
+                if (event.shiftKey && onSelectKey) onSelectKey(node.id, 'range')
+                else onToggleSelect?.(node.id)
+              }}
               aria-label={selected ? t('taskRow.deselect') : t('taskRow.select')}
               aria-pressed={selected}
             >

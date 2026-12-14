@@ -1,8 +1,9 @@
 .board {
   display: flex;
-  height: 100%;
-  gap: 14px;
-  padding: 18px 22px 40px;
+  flex: 1 0 170px;
+  gap: 8px;
+  padding: 0 30px max(8px, var(--bulk-space, 0px));
+  scroll-padding-inline: 10px;
   overflow-x: auto;
   align-items: flex-start;
 }
@@ -11,12 +12,12 @@
   display: flex;
   width: 286px;
   min-width: 286px;
-  max-height: calc(100vh - 140px);
+  max-height: 100%;
   flex-direction: column;
-  padding: 9px;
+  padding: 0 14px 9px 10px;
   /* As the original (plan E76): the column has no box; the cards stand on the page. */
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   background: transparent;
   transition:
     border-color 100ms ease,
@@ -56,31 +57,45 @@
   display: flex;
   min-height: 4px;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
+  margin: 0 -14px 0 -10px;
   overflow-y: auto;
-  padding-bottom: 4px;
+  padding: 0 4px 0 10px;
+  scrollbar-gutter: stable;
 }
 
 .card {
-  padding: 9px 10px 8px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-sm);
+  padding: 10px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  background: var(--card-surface);
+  box-shadow: var(--card-shadow);
   cursor: grab;
 }
 
 .card:hover {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-color: var(--card-hover-border);
+  box-shadow: var(--card-hover-shadow);
+}
+
+.card:focus-visible {
+  border-color: var(--task-focus);
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  background: var(--task-highlight);
 }
 
 .card[data-selected='true'],
 .subtaskRow[data-selected='true'] {
-  background: var(--accent-soft);
+  background: var(--task-selected);
 }
 
-.card[data-selected='true'] .subtaskRow[data-selected='false'] {
-  background: var(--bg-surface);
+.card[data-selected='true'] .subtaskRow {
+  background: var(--card-surface);
+}
+
+.card[data-selected='true'] .subtaskRow[data-selected='true'] {
+  background: transparent;
 }
 
 .card:active {
@@ -94,6 +109,19 @@
   align-items: flex-start;
   gap: 4px;
   padding-right: 28px;
+}
+
+.cardTop:has(> [aria-pressed]) {
+  padding-right: 0;
+}
+
+.cardTop > [aria-pressed] {
+  margin: 3px 2px 0 4px;
+}
+
+.cardTop:has(> [aria-pressed]) .priority {
+  position: static;
+  margin-top: 5px;
 }
 
 .cardTop > .checkbox {
@@ -137,11 +165,17 @@
 }
 
 .cardContent {
+  display: -webkit-box;
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  padding-bottom: 2px;
   color: var(--text);
-  font-size: 13px;
-  line-height: 1.35;
+  font-size: 14px;
+  line-height: 19px;
+  letter-spacing: var(--task-tracking);
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -283,12 +317,6 @@
   transform: rotate(2deg);
 }
 
-.card:focus-visible {
-  /* Keep the outline inside the scrollport at the first and last card. */
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
 /* Plan E76: as the original's board. */
 .cardDescription {
   overflow: hidden;
@@ -325,6 +353,10 @@
   margin: 8px -10px -10px;
   padding: 0;
   list-style: none;
+}
+
+.subtaskRow:last-child {
+  border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
 }
 
 .subtaskRow {
@@ -367,15 +399,6 @@
  * and 10 between them, the content 14/19 up to 3 lines; on hover the border
  * .2 and a 0 2px 8px .1 shadow.
  */
-.board {
-  gap: 8px;
-}
-
-.column {
-  padding: 0 14px 9px 10px;
-  border-radius: var(--radius-lg);
-}
-
 .column:not(.columnCollapsed) .columnHeader {
   height: 56px;
   gap: 4px;
@@ -394,45 +417,8 @@
   line-height: 18px;
 }
 
-.cards {
-  gap: 10px;
-  margin: 0 -14px 0 -10px;
-  padding: 0 4px 0 10px;
-  scrollbar-gutter: stable;
-}
-
 .cards .card {
   max-width: 260px;
-}
-
-.card {
-  padding: 10px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
-}
-
-.card:hover {
-  border-color: rgba(0, 0, 0, 0.2);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-html[data-theme='dark'] .card {
-  border-color: var(--border);
-}
-
-html[data-theme='dark'] .card:hover {
-  border-color: var(--border-strong, var(--text-faint));
-}
-
-.cardContent {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  padding-top: 2px;
-  font-size: 14px;
-  line-height: 19px;
 }
 
 /* "Adicionar seção" as the original's: 260 wide, at least 44 high (plan E94). */
