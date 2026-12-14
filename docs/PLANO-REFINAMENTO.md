@@ -170,7 +170,7 @@ regras permanentes no GitHub.
 ## Todolist
 
 - [x] **D3** — Auditoria em seis larguras e abertura da fase
-- [ ] **E123** — Testes de unidade e banco sem instalação simultânea do Electron
+- [x] **E123** — Testes de unidade e banco sem instalação simultânea do Electron
 - [ ] **E124** — Ações de linha, foco e alinhamento de Filtros e Etiquetas
 - [ ] **E125** — Formulários de filtros e etiquetas nas janelas pequenas
 - [ ] **E126** — Geometria das telas, menus e diálogos em seis larguras

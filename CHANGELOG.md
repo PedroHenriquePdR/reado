@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Testes de banco (E123)
+
+- Os testes com SQLite passam a rodar sem disparar instalações simultâneas do Electron. As provas de interface continuam usando o aplicativo empacotado.
+
 ## [0.32.0] — 2026-12-14
 
 ### Teste da Adição rápida (E121c)

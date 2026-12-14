@@ -1,10 +1,11 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
-const alias = {
-  '@shared': resolve('src/shared'),
-  '@renderer': resolve('src/renderer/src')
-}
+const alias = [
+  { find: '@shared', replacement: resolve('src/shared') },
+  { find: '@renderer', replacement: resolve('src/renderer/src') },
+  { find: /^electron$/, replacement: resolve('src/main/testing/electron.ts') }
+]
 
 /**
  * Every unit test runs in several time zones. Dates are the main source of
