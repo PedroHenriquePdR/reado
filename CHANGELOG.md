@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.33.0] — 2026-12-14
+
 ### Tamanho dos diálogos (E126)
 
 - Em janelas pequenas, a Adição rápida deixa uma margem de 32 px de cada lado. As sete ações cabem em duas linhas quando necessário.
