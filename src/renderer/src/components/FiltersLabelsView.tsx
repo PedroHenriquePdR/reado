@@ -8,8 +8,7 @@ import { computeCounts } from '../lib/selectors'
 import { useT } from '../lib/useT'
 import { orderBetween } from '../lib/taskTree'
 import { useAppStore } from '../store/appStore'
-import { EditLabelDialog } from './EditLabelDialog'
-import { FilterDialog } from './FilterDialog'
+import { useSavedItemEditor } from './SavedItemEditor'
 import { InlineNameForm } from './InlineNameForm'
 import { Menu, type MenuEntry } from './Menu'
 import { ViewHistoryArrows } from './ViewHistoryArrows'
@@ -120,7 +119,11 @@ export function FiltersLabelsView(): React.JSX.Element {
   const [moreOpen, setMoreOpen] = useState(false)
   // Where "Adicionar etiqueta acima/abaixo" puts the new label (plan E78).
   const [insertLabel, setInsertLabel] = useState<{ id: string; position: 'above' | 'below' } | null>(null)
-  const [editing, setEditing] = useState<RowTarget | null>(null)
+  const editSavedItem = useSavedItemEditor()
+  const filterToggle = useRef<HTMLButtonElement>(null)
+  const labelToggle = useRef<HTMLButtonElement>(null)
+  const edit = (item: Label | Filter): void =>
+    editSavedItem(item, 'query' in item ? filterToggle.current : labelToggle.current)
   const [rowMenu, setRowMenu] = useState<(RowTarget & { point: Point | null; key: number }) | null>(null)
   const rowAnchor = useRef<HTMLButtonElement>(null)
   const updateLabel = useAppStore((state) => state.updateLabel)
@@ -161,7 +164,7 @@ export function FiltersLabelsView(): React.JSX.Element {
         id: 'edit',
         label: t('filtersLabels.editRow'),
         icon: <Pencil size={14} />,
-        onSelect: () => setEditing({ kind: rowMenu.kind, id: item.id })
+        onSelect: () => edit(item)
       },
       {
         id: 'favorite',
@@ -195,7 +198,6 @@ export function FiltersLabelsView(): React.JSX.Element {
   const moreRef = useRef<HTMLButtonElement>(null)
   const copyLink = useAppStore((state) => state.copyLink)
   const [labelsOpen, setLabelsOpen] = useState(true)
-  const [addingFilter, setAddingFilter] = useState(false)
   const [addingLabel, setAddingLabel] = useState(false)
 
   const filterCounts = useMemo(
@@ -210,8 +212,6 @@ export function FiltersLabelsView(): React.JSX.Element {
       ),
     [filters, tasks, projects, labels, sections, now, startOfWeek]
   )
-  const filterToggle = useRef<HTMLButtonElement>(null)
-  const labelToggle = useRef<HTMLButtonElement>(null)
   const items = rowMenuItems()
   useEffect(() => {
     if (!rowMenu || items.length > 0) return
@@ -240,7 +240,7 @@ export function FiltersLabelsView(): React.JSX.Element {
         }}
         onEdit={() => {
           setRowMenu(null)
-          setEditing({ kind, id })
+          edit(item)
         }}
         onMenu={(anchor, point) => {
           if (open && !point && rowAnchor.current === anchor) {
@@ -314,7 +314,7 @@ export function FiltersLabelsView(): React.JSX.Element {
               <button
                 type="button"
                 className={styles.add}
-                onClick={() => setAddingFilter(true)}
+                onClick={() => editSavedItem('new-filter', filterToggle.current)}
                 aria-label={t('sidebar.addFilter')}
                 title={t('sidebar.addFilter')}
               >
@@ -393,18 +393,6 @@ export function FiltersLabelsView(): React.JSX.Element {
           </section>
         </div>
       </div>
-      <FilterDialog open={addingFilter} onCancel={() => setAddingFilter(false)} />
-      {/* "Editar" from a row's menu (plan E75). */}
-      <EditLabelDialog
-        open={editing?.kind === 'label'}
-        label={editing?.kind === 'label' ? (labels.find((entry) => entry.id === editing.id) ?? null) : null}
-        onCancel={() => setEditing(null)}
-      />
-      <FilterDialog
-        open={editing?.kind === 'filter'}
-        filter={editing?.kind === 'filter' ? (filters.find((entry) => entry.id === editing.id) ?? null) : null}
-        onCancel={() => setEditing(null)}
-      />
       {/* A row's context menu, as the original's (plan E74). */}
       <Menu
         key={rowMenu?.key}

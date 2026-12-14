@@ -39,7 +39,7 @@ async function filtersPage(theme: 'light' | 'dark', extra = 0) {
   for (let i = 0; i < extra; i++) backup.label('extra' + i, 'Categoria ' + i)
   writeFileSync(file, backup.toJSON())
   runBackupImport(profile, file)
-  const handle = await launchApp(profile)
+  const handle = await launchApp(profile, { env: { READO_LANGUAGE: '' } })
   const page = handle.page
   try {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
@@ -295,6 +295,196 @@ test('E124: clicar na ação que ancorou o menu fecha o menu antes de agir', asy
     }
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(button(item, 'Editar filtro')).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E125: campos, cor, favorito e envio ao alcance em ' + theme, async () => {
+    const h = await filtersPage(theme)
+    try {
+      const { page } = h
+      const main = page.getByRole('main')
+      for (const kind of ['filter', 'label'] as const) {
+        const filter = kind === 'filter'
+        const submit = filter ? 'Criar filtro' : 'Salvar'
+        const trigger = filter ? button(main, 'Adicionar filtro') : button(row(page, 'Leitura'), 'Editar etiqueta')
+        if (!filter) await row(page, 'Leitura').hover()
+        await trigger.click()
+        const dialog = page.getByRole('dialog', { name: filter ? 'Novo filtro' : 'Editar etiqueta' })
+        const field = dialog.getByRole('textbox', { name: 'Nome' })
+        const color = dialog.getByRole('combobox', { name: 'Cor' })
+        const favorite = dialog.getByRole('switch', { name: 'Adicionar aos favoritos' })
+        const send = button(dialog, submit)
+        await expect(field).toBeFocused()
+        for (const [width, height] of [[600, 480], [1440, 900], [751, 550], [1024, 768], [1920, 1080], [680, 480]]) {
+          await resize(page, width, height)
+          const left = Math.round((width - 480) / 2)
+          const top = Math.round(height * 0.13)
+          const size = filter ? Math.min(544, Math.round(height * 0.74)) : 317
+          await expect.poll(() => box(dialog)).toEqual([left, top, 480, size])
+          expect(await box(dialog.locator('header'))).toEqual([left, top, 480, 48])
+          expect(await box(dialog.locator('footer'))).toEqual([left, Math.round(height * 0.13 + (filter ? Math.min(544, height * 0.74) : 317)) - 64, 480, 64])
+          expect(await reachable(send)).toBe(true)
+          expect(await reachable(button(dialog, 'Fechar'))).toBe(true)
+          if (height === 900) {
+            expect(await box(color)).toEqual([left + 16, top + (filter ? 319 : 167), 448, 32])
+          }
+        }
+        const name = filter ? 'Com prazo' : 'Leituras'
+        await field.fill(name)
+        if (filter) {
+          const query = dialog.getByRole('textbox', { name: 'Consulta' })
+          await query.fill('(')
+          await expect(send).toBeDisabled()
+          await query.fill('sem data | @ausente')
+          await expect(dialog.getByText('A etiqueta @ausente não existe')).toBeVisible()
+          await expect(dialog.getByText('1 tarefa em aberto corresponde')).toBeVisible()
+          await query.press('Tab')
+        } else {
+          await field.press('Tab')
+        }
+        await expect(color).toBeFocused()
+        await expect(color.getByRole('option')).toHaveCount(20)
+        await color.press('Home')
+        await expect(color).toHaveValue('berry_red')
+        await color.press('Tab')
+        await expect(favorite).toBeFocused()
+        await favorite.press('Space')
+        await expect(favorite).toBeChecked()
+        expect(await reachable(favorite)).toBe(true)
+        expect(await reachable(send)).toBe(true)
+        await send.click()
+        await expect(dialog).toBeHidden()
+        const edited = row(page, name)
+        await expect(filter ? trigger : button(edited, 'Editar etiqueta')).toBeFocused()
+        await edited.hover()
+        await expect(button(edited, 'Remover dos favoritos')).toBeVisible()
+        await button(edited, filter ? 'Editar filtro' : 'Editar etiqueta').click()
+        const current = page.getByRole('dialog')
+        await expect(current.getByRole('combobox')).toHaveValue('berry_red')
+        await expect(current.getByRole('switch')).toBeChecked()
+        await current.getByRole('switch').uncheck()
+        await button(current, 'Cancelar').click()
+        await expect(button(edited, 'Remover dos favoritos')).toBeVisible()
+        await resize(page, 1440, 900)
+      }
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E125: outra janela não apaga a edição nem a transforma em criação', async () => {
+  const h = await filtersPage('light')
+  try {
+    const { app, page } = h
+    const opened = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opened
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    const item = row(page, 'Perto')
+    await item.hover()
+    await button(item, 'Editar filtro').click()
+    const dialog = page.getByRole('dialog', { name: 'Editar filtro' })
+    const name = dialog.getByRole('textbox', { name: 'Nome' })
+    await name.fill('Preservar')
+    await other.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const saved = await api.labels.update({ id: 'l2', name: 'Mudou' })
+      if (!saved.ok) throw new Error(saved.error)
+    })
+    await expect(page.locator('main').getByText('Mudou')).toHaveCount(1)
+    await expect(name).toHaveValue('Preservar')
+    await other.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const saved = await api.filters.delete('f1')
+      if (!saved.ok) throw new Error(saved.error)
+    })
+    await expect(dialog.getByRole('alert')).toBeVisible()
+    await expect(name).toHaveValue('Preservar')
+    await expect(button(dialog, 'Salvar filtro')).toBeDisabled()
+    await name.press('Enter')
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(button(page.getByRole('main'), 'Meus filtros')).toBeFocused({ timeout: 2500 })
+    await expect(row(page, 'Preservar')).toHaveCount(0)
+    await expect(row(page, 'Perto')).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E125: mudar o idioma na outra janela conserva a edição e a identidade do filtro', async () => {
+  const h = await filtersPage('light')
+  try {
+    const { page, app } = h
+    const opened = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opened
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    const item = row(page, 'Perto')
+    await item.hover()
+    await button(item, 'Editar filtro').click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('textbox', { name: 'Nome' }).fill('Manter')
+    await dialog.getByRole('textbox', { name: 'Consulta' }).fill('p1')
+    await other.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const saved = await api.settings.update({ patch: { language: 'en' } })
+      if (!saved.ok) throw new Error(saved.error)
+    })
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(dialog).toHaveAccessibleName('Edit filter', { timeout: 2500 })
+    await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Manter')
+    await expect(dialog.getByRole('textbox').last()).toHaveValue('p1')
+    await button(dialog, 'Save filter').click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByRole('main')).toBeFocused({ timeout: 2500 })
+    await expect(row(page, 'Manter')).toHaveCount(1)
+    await expect(row(page, 'Perto')).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E125: após trocar idioma, Esc fecha primeiro o filtro aberto pela lateral compacta', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'lateral.json')
+  writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR').setting('sidebarFiltersLabels', true).toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile, { env: { READO_LANGUAGE: '' } })
+  try {
+    const { page, app } = h
+    const opened = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opened
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    await resize(page, 680, 480)
+    await button(page, 'Abrir a barra lateral').click()
+    const sidebar = page.getByRole('complementary')
+    await button(sidebar, 'Adicionar filtro').click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('textbox', { name: 'Nome' }).fill('Ver padrões')
+    await other.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const saved = await api.settings.update({ patch: { language: 'en' } })
+      if (!saved.ok) throw new Error(saved.error)
+    })
+    await expect(dialog).toHaveAccessibleName('New filter')
+    await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Ver padrões')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden({ timeout: 2300 })
+    await expect(button(sidebar, 'Close the sidebar')).toBeFocused({ timeout: 2300 })
+    await page.keyboard.press('Escape')
+    // E118 keeps the compact sidebar open on Escape. M closes it.
+    await expect(button(sidebar, 'Close the sidebar')).toBeFocused()
+    await page.keyboard.press('m')
+    await expect(button(page, 'Open the sidebar')).toBeFocused()
   } finally {
     await closeApp(h)
   }

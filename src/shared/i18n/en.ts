@@ -1622,6 +1622,7 @@ export const en: Catalog = {
     }
   },
   errors: {
+    savedItem: { editConflict: 'This item changed in another window. Copy your changes before closing.' },
     generic: 'The operation could not be completed',
     validation: { invalid: 'Invalid data.' },
     reminder: { needsTime: 'A reminder before the task needs a task with a time' },

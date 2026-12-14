@@ -1317,6 +1317,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       void get().refreshHistoryStatus()
       return label
     } catch (error) {
+      if (input.expected) await get().refresh()
       get().notify(messageOf(error))
       return null
     }
@@ -1389,6 +1390,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       }))
       return filter
     } catch (error) {
+      if (input.expected) await get().refresh()
       get().notify(messageOf(error))
       return null
     }

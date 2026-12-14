@@ -224,6 +224,11 @@ export function createLabel(input: CreateLabelInput): Label {
 export function updateLabel(input: UpdateLabelInput): Label {
   const current = getLabel(input.id)
   if (!current) throw new AppError('label.notFound', 'Etiqueta não encontrada')
+  const { expected } = input
+  if (expected && (expected.name !== current.name || expected.color !== current.color ||
+      expected.isFavorite !== current.isFavorite)) {
+    throw new AppError('savedItem.editConflict', 'O item mudou durante a edição')
+  }
   const beforeSnapshot = getLabelSnapshot(input.id)
   const before = beforeSnapshot
     ? { label: beforeSnapshot, taskIds: [] }

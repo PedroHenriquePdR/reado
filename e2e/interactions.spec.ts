@@ -1267,3 +1267,93 @@ test('E124: excluir aguarda a resposta sem desviar o foco após uma recusa ou mu
     await closeApp(h)
   }
 })
+
+test('E125: o filtro aguarda a gravação e restaura o foco se a chamada falha', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await button(side(page), 'Filtros e Etiquetas').click()
+    await button(page.getByRole('main'), 'Adicionar filtro').click()
+    const form = dialog(page, 'Novo filtro')
+    const field = form.getByRole('textbox', { name: 'Nome' })
+    await field.fill('Acompanhar')
+    await form.getByRole('textbox', { name: 'Consulta' }).fill('hoje')
+    const gate = await hold(h, page, IPC.filterCreate)
+    await field.press('Enter')
+    await gate.request()
+    await expect(button(form, 'Criar filtro')).toHaveCount(0)
+    await expect(button(form, 'Cancelar')).toBeDisabled()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Escape')
+    await page.mouse.click(4, 4)
+    await expect(form).toBeVisible()
+    expect(await gate.count()).toBe(1)
+    await gate.reply()
+    await expect(button(form, 'Criar filtro')).toBeEnabled()
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue('Acompanhar')
+    await page.keyboard.press('Enter')
+    await expect(form).toBeHidden()
+    await expect(button(page.getByRole('main'), 'Acompanhar')).toHaveCount(1)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E125: a janela com notificação atrasada não sobrescreve uma etiqueta', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'etiquetas.json')
+  writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR').label('l', 'Leitura').toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  try {
+    const { page, app } = h
+    const opened = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opened
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    await button(side(page), 'Filtros e Etiquetas').click()
+    const main = page.getByRole('main')
+    await button(main, 'Leitura').click()
+    const edit = async () => {
+      await button(main, 'Ações da etiqueta').click()
+      await page.getByRole('menuitem', { name: 'Editar etiqueta' }).click()
+    }
+    await edit()
+    const form = dialog(page, 'Editar etiqueta')
+    const field = form.getByRole('textbox', { name: 'Nome' })
+    await field.fill('Rascunho')
+    const old = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.bootstrap())
+    const gate = await hold(h, page, IPC.bootstrap)
+    await other.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const saved = await api.labels.update({ id: 'l', name: 'Outra janela' })
+      if (!saved.ok) throw new Error(saved.error)
+    })
+    await gate.request()
+    await gate.release()
+    await expect(button(form, 'Salvar')).toBeEnabled()
+    await button(form, 'Salvar').click()
+    await expect(form.getByRole('alert')).toBeVisible()
+    await gate.reply(old)
+    await expect(field).toHaveValue('Rascunho')
+    await expect(button(form, 'Salvar')).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText('Outra janela')
+    await edit()
+    await field.fill('Cópia do nome')
+    await other.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.labels.delete('l')
+      if (!result.ok) throw new Error(result.error)
+    })
+    await expect(form.getByRole('alert')).toBeVisible()
+    await expect(field).toHaveValue('Cópia do nome')
+    await expect(button(form, 'Salvar')).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await expect(form).toBeHidden()
+    await expect(main).toBeFocused({ timeout: 2500 })
+  } finally {
+    await closeApp(h)
+  }
+})

@@ -59,7 +59,7 @@ export function createFilter(input: CreateFilterInput): Filter {
       query,
       color: input.color ?? 'charcoal',
       filterOrder: order,
-      isFavorite: false,
+      isFavorite: input.isFavorite ?? false,
       createdAt: timestamp,
       updatedAt: timestamp
     })
@@ -74,6 +74,11 @@ export function createFilter(input: CreateFilterInput): Filter {
 export function updateFilter(input: UpdateFilterInput): Filter {
   const current = getFilter(input.id)
   if (!current) throw new AppError('filter.notFound', 'Filtro não encontrado')
+  const { expected } = input
+  if (expected && (expected.name !== current.name || expected.color !== current.color ||
+      expected.isFavorite !== current.isFavorite || expected.query !== current.query)) {
+    throw new AppError('savedItem.editConflict', 'O item mudou durante a edição')
+  }
 
   const patch: Partial<typeof filters.$inferInsert> = { updatedAt: nowIso() }
   if (input.name !== undefined) {

@@ -1631,6 +1631,7 @@ export const ptBR = {
     }
   },
   errors: {
+    savedItem: { editConflict: 'O item mudou em outra janela. Copie suas alterações antes de fechar.' },
     generic: 'Não foi possível concluir a operação',
     validation: { invalid: 'Dados inválidos.' },
     task: {

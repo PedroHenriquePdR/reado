@@ -347,9 +347,18 @@ export const labelCreateSchema = z
   })
   .strict()
 
+// Compare original values exactly, including older color aliases. A baseline
+// is never written. Only the new field values undergo normalization.
+const savedItemBase = z.object({
+  name: z.string(),
+  color: z.string(),
+  isFavorite: z.boolean()
+}).strict()
+
 export const labelUpdateSchema = z
   .object({
     id,
+    expected: savedItemBase.optional(),
     name: nameText.optional(),
     color: color.optional(),
     isFavorite: z.boolean().optional()
@@ -375,7 +384,8 @@ export const filterCreateSchema = z
   .object({
     name: nameText,
     query: z.string().trim().min(1).max(LIMITS.filterQuery),
-    color: color.optional()
+    color: color.optional(),
+    isFavorite: z.boolean().optional()
   })
   .strict()
 
@@ -398,6 +408,7 @@ export const filterReorderSchema = z
 export const filterUpdateSchema = z
   .object({
     id,
+    expected: savedItemBase.extend({ query: z.string() }).optional(),
     name: nameText.optional(),
     query: z.string().trim().min(1).max(LIMITS.filterQuery).optional(),
     color: color.optional(),

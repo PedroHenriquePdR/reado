@@ -120,9 +120,8 @@ import { TableView } from './TableView'
 import { ConfirmDialog } from './ConfirmDialog'
 import { MoveTaskDialog } from './MoveTaskDialog'
 import { DueDatePicker } from './DueDatePicker'
-import { EditLabelDialog } from './EditLabelDialog'
 import { EditProjectDialog } from './EditProjectDialog'
-import { FilterDialog } from './FilterDialog'
+import { useSavedItemEditor } from './SavedItemEditor'
 import { Menu } from './Menu'
 import { PromptDialog } from './PromptDialog'
 import { SortableTask } from './SortableTask'
@@ -218,9 +217,8 @@ export function MainView(): React.JSX.Element {
   const [commentTarget, setCommentTarget] = useState<string | null>()
   // "Adicionar projeto acima/abaixo" (plan E58).
   const [addBeside, setAddBeside] = useState<'above' | 'below' | null>(null)
-  const [editFilterOpen, setEditFilterOpen] = useState(false)
+  const editSavedItem = useSavedItemEditor()
   const [confirmDeleteFilter, setConfirmDeleteFilter] = useState(false)
-  const [editLabelOpen, setEditLabelOpen] = useState(false)
   const [confirmDeleteLabel, setConfirmDeleteLabel] = useState(false)
   const [draggedSection, setDraggedSection] = useState<{ name: string; projectId: string } | null>(null)
   const sectionKeyTarget = useRef<string | null>(null)
@@ -1410,7 +1408,7 @@ export function MainView(): React.JSX.Element {
                     id: 'edit',
                     label: t('menus.label.edit'),
                     icon: <Pencil size={14} />,
-                    onSelect: () => setEditLabelOpen(true)
+                    onSelect: () => editSavedItem(view.label!)
                   },
                   {
                     id: 'favorite',
@@ -1455,7 +1453,7 @@ export function MainView(): React.JSX.Element {
                     id: 'edit',
                     label: t('menus.filter.edit'),
                     icon: <Pencil size={14} />,
-                    onSelect: () => setEditFilterOpen(true)
+                    onSelect: () => editSavedItem(view.filter!)
                   },
                   {
                     id: 'favorite',
@@ -1825,46 +1823,32 @@ export function MainView(): React.JSX.Element {
       ) : null}
 
       {view.filter ? (
-        <>
-          <FilterDialog
-            open={editFilterOpen}
-            filter={view.filter}
-            onCancel={() => setEditFilterOpen(false)}
-          />
-          <ConfirmDialog
-            open={confirmDeleteFilter}
-            title={t('mainView.deleteFilterTitle')}
-            description={t('mainView.deleteFilterDescription', { name: view.filter.name })}
-            confirmLabel={t('mainView.deleteFilter')}
-            danger
-            onCancel={() => setConfirmDeleteFilter(false)}
-            onConfirm={async () => {
-              setConfirmDeleteFilter(false)
-              await deleteFilter(view.filter!.id)
-            }}
-          />
-        </>
+        <ConfirmDialog
+          open={confirmDeleteFilter}
+          title={t('mainView.deleteFilterTitle')}
+          description={t('mainView.deleteFilterDescription', { name: view.filter.name })}
+          confirmLabel={t('mainView.deleteFilter')}
+          danger
+          onCancel={() => setConfirmDeleteFilter(false)}
+          onConfirm={async () => {
+            setConfirmDeleteFilter(false)
+            await deleteFilter(view.filter!.id)
+          }}
+        />
       ) : null}
       {view.label ? (
-        <>
-          <EditLabelDialog
-            open={editLabelOpen}
-            label={view.label}
-            onCancel={() => setEditLabelOpen(false)}
-          />
-          <ConfirmDialog
-            open={confirmDeleteLabel}
-            title={t('mainView.deleteLabelTitle')}
-            description={t('mainView.deleteLabelDescription', { name: view.label.name })}
-            confirmLabel={t('mainView.deleteLabel')}
-            danger
-            onCancel={() => setConfirmDeleteLabel(false)}
-            onConfirm={async () => {
-              setConfirmDeleteLabel(false)
-              await deleteLabel(view.label!.id)
-            }}
-          />
-        </>
+        <ConfirmDialog
+          open={confirmDeleteLabel}
+          title={t('mainView.deleteLabelTitle')}
+          description={t('mainView.deleteLabelDescription', { name: view.label.name })}
+          confirmLabel={t('mainView.deleteLabel')}
+          danger
+          onCancel={() => setConfirmDeleteLabel(false)}
+          onConfirm={async () => {
+            setConfirmDeleteLabel(false)
+            await deleteLabel(view.label!.id)
+          }}
+        />
       ) : null}
     </div>
   )

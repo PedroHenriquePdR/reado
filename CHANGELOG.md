@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Formulários de filtros e etiquetas (E125)
+
+- Os comandos para salvar e cancelar ficam visíveis também em janelas pequenas. Escolha a cor e o favorito no próprio formulário. A prévia local do filtro inclui avisos e exemplos.
+- Se outra janela mudar o item, o editor mantém o rascunho e impede que uma gravação desatualizada sobrescreva os dados. A edição também sobrevive à troca de idioma.
+
 ### Filtros e etiquetas (E124)
 
 - Passe o ponteiro pela linha ou use Tab para favoritar, editar e abrir as ações de um filtro ou etiqueta. Shift+F10 também abre o menu. Esc devolve o foco ao controle usado.

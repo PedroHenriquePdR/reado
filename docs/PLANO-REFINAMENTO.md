@@ -151,6 +151,18 @@ campos, as mensagens e o botão final inclusive com o teclado. Manter
 a marca local no lugar do avatar da conta. O comando de mover uma
 etiqueta para uma equipe não tem destino no banco local.
 
+### Estabilidade da medição de 751 px
+
+Antecipei no E125 a espera da geometria final do E118, prevista no E126.
+A prova de Hoje falhou em duas das três repetições isoladas. Em uma
+amostra da animação, o caminho terminava em x=419 e o título começava
+em x=427. Após 51 ms, as posições eram x=459 e x=468. Comparar 427 com
+459 deu uma sobreposição que não existia no mesmo quadro. O teste agora
+espera a posição final da região e lê título, caminho e ações na mesma
+avaliação do DOM. As cinco repetições passaram. Um deslocamento de 22 px
+só na contraprova provocou a falha esperada, com x=468 antes de x=481,41.
+Não alterei a interface para resolver essa falha de medição.
+
 ## Entregas e provas
 
 1. **v0.33.0.** Reproduzir a tentativa de instalação do Electron no
@@ -190,7 +202,7 @@ regras permanentes no GitHub.
 - [x] **D3** — Auditoria em seis larguras e abertura da fase
 - [x] **E123** — Testes de unidade e banco sem instalação simultânea do Electron
 - [x] **E124** — Ações de linha, foco e alinhamento de Filtros e Etiquetas
-- [ ] **E125** — Formulários de filtros e etiquetas nas janelas pequenas
+- [x] **E125** — Formulários de filtros e etiquetas nas janelas pequenas
 - [ ] **E126** — Geometria das telas, menus e diálogos em seis larguras
 - [ ] **R33** — v0.33.0 — Auditoria visual e controles de filtros
 - [ ] **E127** — Sete paletas locais com aparência clara, escura e do sistema
