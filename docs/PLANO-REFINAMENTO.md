@@ -163,6 +163,27 @@ avaliação do DOM. As cinco repetições passaram. Um deslocamento de 22 px
 só na contraprova provocou a falha esperada, com x=468 antes de x=481,41.
 Não alterei a interface para resolver essa falha de medição.
 
+### Leitura das subtarefas no E126
+
+Ao conferir os estados intermediários do painel, a prova do E60 viu
+uma linha e um editor em fechamento com o mesmo título. A espera agora
+distingue a linha gravada do texto em edição. O E34a e o E110 usavam a
+mesma leitura. Uma sonda no pacote confirmou a sobreposição nos quatro
+títulos. Uma duplicação no DOM e outra gravada no banco de demonstração
+ainda dispararam o erro de contagem. A interface de subtarefas ficou
+inalterada.
+
+### Carga local na bateria
+
+No E125, com 12 processadores lógicos e carga média acima de 14, a
+busca do E46 passou de 50 ms em duas baterias. As três repetições
+isoladas após cada falha passaram. A suíte inteira passou com o Vitest
+limitado a cinco processos locais simultâneos (`npm test -- --maxWorkers=5`).
+Usar esse limite na máquina sob carga, mantendo os mesmos testes,
+os cinco fusos e os mesmos limites de desempenho. O CI continua com
+`npm test` sem opções. A medição de volume no E133 também deve conferir
+o custo da busca do E46.
+
 ## Entregas e provas
 
 1. **v0.33.0.** Reproduzir a tentativa de instalação do Electron no
@@ -203,7 +224,7 @@ regras permanentes no GitHub.
 - [x] **E123** — Testes de unidade e banco sem instalação simultânea do Electron
 - [x] **E124** — Ações de linha, foco e alinhamento de Filtros e Etiquetas
 - [x] **E125** — Formulários de filtros e etiquetas nas janelas pequenas
-- [ ] **E126** — Geometria das telas, menus e diálogos em seis larguras
+- [x] **E126** — Geometria das telas, menus e diálogos em seis larguras
 - [ ] **R33** — v0.33.0 — Auditoria visual e controles de filtros
 - [ ] **E127** — Sete paletas locais com aparência clara, escura e do sistema
 - [ ] **E128** — Ícones, tipografia, bordas e contraste dos controles comuns

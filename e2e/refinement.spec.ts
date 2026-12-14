@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, runBackupImport } from './helpers'
+import { closeApp, createProfile, launchApp, openPanel, openPreferences, runBackupImport, todayInAppZone } from './helpers'
 
 const box = (item: Locator) => item.evaluate((element) => {
   const { x, y, width, height } = element.getBoundingClientRect()
@@ -489,3 +489,155 @@ test('E125: após trocar idioma, Esc fecha primeiro o filtro aberto pela lateral
     await closeApp(h)
   }
 })
+
+// The filter screens above use the same dimensions. Exercise these
+// against the packaged app too, including the 750 px sidebar breakpoint.
+const sizes = [
+  [600, 480, 473], [680, 480, 553], [751, 550, 344],
+  [1024, 768, 617], [1440, 900, 800], [1920, 1080, 800]
+] as const
+
+async function matrixProfile(theme: 'light' | 'dark') {
+  const profile = createProfile()
+  const file = join(profile, 'telas.json')
+  const data = new BackupBuilder().setting('language', 'pt-BR')
+    .setting('quickAddBar', ['project', 'date', 'attachment', 'priority', 'reminders', 'labels', 'deadline'])
+  const day = todayInAppZone()
+  for (let i = 1; i <= 21; i++) {
+    data.task('t' + i, 'Compromisso local ' + i, { due_date: day })
+    data.project('p' + i, 'Oficina ' + i)
+  }
+  writeFileSync(file, data.toJSON())
+  runBackupImport(profile, file)
+  const handle = await launchApp(profile)
+  try {
+    const { page } = handle
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+    await resize(page, 1440, 900)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    return handle
+  } catch (error) {
+    await closeApp(handle)
+    throw error
+  }
+}
+
+const sideButton = (page: Page, name: RegExp) =>
+  page.getByRole('complementary').getByRole('button', { name }).first()
+
+async function dismiss(page: Page, item: Locator): Promise<void> {
+  await page.keyboard.press('Escape')
+  await expect(item).toBeHidden()
+  await resize(page, 1440, 900)
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E126: margens do Q e limite de Configurações em ' + theme, async () => {
+    const h = await matrixProfile(theme)
+    try {
+      const { page } = h
+      await page.keyboard.press('q')
+      const q = page.getByRole('dialog')
+      for (const [width, height] of sizes) {
+        await resize(page, width, height)
+        const w = Math.min(width - 64, 580)
+        await expect.configure({ soft: true }).poll(() => box(q), { timeout: 2500 }).toEqual([
+          Math.round((width - w) / 2), Math.round(0.13 * height), w, 66
+        ])
+      }
+      await resize(page, 600, 480)
+      const title = q.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.fill('Oficina da semana')
+      const actions = q.getByRole('group', { name: 'Barra' }).getByRole('button')
+      await expect(actions).toHaveCount(7)
+      for (const control of [...await actions.all(), button(q, 'Adicionar tarefa')]) {
+        expect(await reachable(control)).toBe(true)
+      }
+      expect(await q.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+      await title.fill('')
+      await dismiss(page, q)
+
+      const prefs = await openPreferences(page, 'Tema')
+      for (const [width, height] of sizes) {
+        await resize(page, width, height)
+        const w = Math.min(width - 64, 1060)
+        await expect.configure({ soft: true }).poll(() => box(prefs), { timeout: 2500 }).toEqual([
+          Math.round((width - w) / 2), 64, w, Math.min(940, height - 128)
+        ])
+        await expect(prefs.getByRole('heading', { name: 'Tema', exact: true })).toBeVisible()
+      }
+      await dismiss(page, prefs)
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E126: Entrada, Hoje, Em breve e menu do perfil em ' + theme, async () => {
+    const h = await matrixProfile(theme)
+    try {
+      const { page } = h
+      await sideButton(page, /ReaDo/).click()
+      const profile = page.getByRole('menu', { name: 'ReaDo', exact: true })
+      expect((await box(profile))[2]).toBe(293)
+      expect((await box(profile.getByRole('menuitem').first()))[3]).toBe(45)
+      await dismiss(page, profile)
+
+      for (const [view, top] of [['Entrada', 145], ['Hoje', 173], ['Em breve', 241]] as const) {
+        await sideButton(page, new RegExp('^' + view)).click()
+        await expect(page.getByRole('heading', { name: view, level: 1 })).toBeVisible()
+        const task = page.locator('main [data-task-id]').first()
+        for (const [width, height, w] of sizes) {
+          await resize(page, width, height)
+          const left = width > 750 ? 280 : 0
+          const x = Math.round(left + (width - left - w - 15) / 2)
+          await expect.poll(() => box(task)).toEqual([x, top, w, 59])
+          expect(await reachable(task)).toBe(true)
+          if (view === 'Em breve') {
+            const days = page.getByRole('group', { name: 'Dias da semana' })
+            expect((await box(days)).slice(0, 3)).toEqual([x, 151, w])
+            await expect(days.getByRole('button')).toHaveCount(7)
+          }
+        }
+        await resize(page, 1440, 900)
+      }
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E126: Buscar, Detalhes e Atalhos em ' + theme, async () => {
+    const h = await matrixProfile(theme)
+    try {
+      const { page } = h
+      await sideButton(page, /^Hoje/).click()
+      const dialog = page.getByRole('dialog')
+      await page.keyboard.press('Control+k')
+      for (const [width, height] of sizes) {
+        await resize(page, width, height)
+        const w = Math.min(650, width - 64)
+        const limit = theme === 'dark' ? 452 : 450
+        await expect.poll(() => box(dialog)).toEqual([
+          Math.round((width - w) / 2), Math.round(0.26 * height - 32), w, Math.min(limit, Math.round(height * 0.74))
+        ])
+      }
+      await dismiss(page, dialog)
+
+      const detail = await openPanel(page, 'Compromisso local 1')
+      for (const [width, height] of sizes) {
+        await resize(page, width, height)
+        const w = Math.min(864, width - 64)
+        await expect.poll(() => box(detail)).toEqual([Math.round((width - w) / 2), 64, w, height - 128])
+      }
+      await dismiss(page, detail)
+
+      await page.keyboard.press('?')
+      for (const [width, height] of sizes) {
+        await resize(page, width, height)
+        await expect.poll(() => box(dialog)).toEqual([width - 512, 32, 480, height - 64])
+      }
+      await dismiss(page, dialog)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}

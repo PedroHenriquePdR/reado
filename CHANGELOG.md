@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Tamanho dos diálogos (E126)
+
+- Em janelas pequenas, a Adição rápida deixa uma margem de 32 px de cada lado. As sete ações cabem em duas linhas quando necessário.
+- Em telas altas, Configurações mantém 64 px acima do diálogo e limita a altura a 940 px.
+
 ### Formulários de filtros e etiquetas (E125)
 
 - Os comandos para salvar e cancelar ficam visíveis também em janelas pequenas. Escolha a cor e o favorito no próprio formulário. A prévia local do filtro inclui avisos e exemplos.
