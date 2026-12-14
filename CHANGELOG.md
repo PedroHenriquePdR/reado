@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Ícones e contraste (E128)
+
+- Os ícones da barra lateral, dos títulos, da Busca e da Adição rápida ficaram mais alinhados. O número de Hoje permanece legível na visão ativa.
+- Os controles de mover, editar, agendar e comentar uma tarefa ganharam desenhos maiores, mantendo as áreas de clique.
+
 ### Paletas de cores (E127)
 
 - Em Configurações, abra Tema e escolha uma das sete paletas. É possível manter a mesma cor ao alternar entre Claro, Escuro e Sistema.

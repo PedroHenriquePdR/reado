@@ -13,6 +13,8 @@
   --switch-on: #d33322;
   --switch-off: #b3b3b3;
   --sidebar-icon: #666666;
+  --view-icon: #dc4c3e;
+  --action-icon: #808080;
   --sidebar-heading: #666666;
   --list-divider: #eeeeee;
   --list-action: #808080;
@@ -102,6 +104,8 @@ html[data-theme='dark'] {
   --switch-on: #d04348;
   --switch-off: #555555;
   --sidebar-icon: #d1d1d1;
+  --view-icon: #de4c4a;
+  --action-icon: #d1d1d1;
   --sidebar-heading: #cccccc;
   --sidebar-active-text: #f07f75;
   --sidebar-count-active: var(--red);

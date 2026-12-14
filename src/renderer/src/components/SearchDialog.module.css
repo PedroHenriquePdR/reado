@@ -43,8 +43,7 @@ html[data-theme='dark'] .dialog {
   height: 24px;
   flex: none;
   margin-right: -4px;
-  padding: 2px;
-  color: var(--sidebar-icon);
+  color: var(--text);
 }
 
 .input {
@@ -157,6 +156,12 @@ html[data-theme='dark'] .dialog {
   flex: none;
   place-items: center;
   color: var(--sidebar-icon);
+}
+
+.resultIcon > svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.6;
 }
 
 .resultText {

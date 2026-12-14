@@ -57,6 +57,7 @@ export function themePaletteStyles(): string {
       --sidebar-add-symbol: ${solid};
       --sidebar-add-hover: ${ink};
       --sidebar-active-text: ${ink};
+      --view-icon: ${ink};
       --sidebar-count-active: ${ink};
       --quick-add-submit: ${solid};
       --quick-add-submit-hover: ${solidHover};

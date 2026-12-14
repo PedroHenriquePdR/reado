@@ -30,7 +30,7 @@ export function TaskCheck({ task, className, tabIndex }: TaskCheckProps): React.
       aria-label={task.isCompleted ? t('taskPanel.reopen') : t('taskPanel.complete')}
       title={task.isRecurring ? t('taskRow.recurringHint') : undefined}
     >
-      <Check className={styles.checkIcon} size={12} strokeWidth={3} />
+      <Check className={styles.checkIcon} size={9} strokeWidth={3} />
     </button>
   )
 }

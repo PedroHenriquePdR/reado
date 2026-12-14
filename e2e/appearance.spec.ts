@@ -33,7 +33,7 @@ const box = (locator: Locator) => locator.evaluate((element) => {
   return [x, y, width, height].map(Math.round)
 })
 
-async function contrast(text: Locator, background: Locator): Promise<number> {
+async function contrast(text: Locator, background: Locator, pseudo?: string): Promise<number> {
   function luminance(color: string): number {
     const [r, g, b] = (color.match(/\d+/g) ?? []).slice(0, 3).map(channel => {
       const s = Number(channel) / 255
@@ -41,7 +41,7 @@ async function contrast(text: Locator, background: Locator): Promise<number> {
     })
     return r * 0.2126 + g * 0.7152 + b * 0.0722
   }
-  const fg = luminance(await text.evaluate(el => getComputedStyle(el).color))
+  const fg = luminance(await text.evaluate((el, selector) => getComputedStyle(el, selector).color, pseudo))
   const bg = luminance(await background.evaluate(el => getComputedStyle(el).backgroundColor))
   return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
 }
@@ -87,7 +87,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(button(side, 'Ajuda e recursos')).toBeInViewport({ ratio: 1 })
       const count = inbox.getByText(/^\d+$/)
       expect.soft(await contrast(count, inbox)).toBeGreaterThanOrEqual(4.5)
+      const date = today.locator('[data-calendar-day]')
+      expect.soft(await contrast(date, side, '::after')).toBeGreaterThanOrEqual(4.5)
       await today.click()
+      await page.mouse.move(710, 580)
+      const main = page.getByRole('main')
+      const headingDate = main.getByRole('heading', { level: 1 }).locator('[data-calendar-day]')
+      await expect(headingDate).toBeVisible()
+      expect.soft(await contrast(date, today, '::after')).toBeGreaterThanOrEqual(4.5)
+      expect.soft(await contrast(headingDate, main, '::after')).toBeGreaterThanOrEqual(4.5)
       expect.soft(await contrast(count, side)).toBeGreaterThanOrEqual(4.5)
     } finally {
       await closeApp(h)

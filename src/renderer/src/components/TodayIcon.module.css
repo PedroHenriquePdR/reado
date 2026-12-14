@@ -13,6 +13,7 @@
   top: 14px;
   transform: translateY(-50%);
   content: attr(data-calendar-day);
+  color: var(--calendar-day, currentColor);
   font-size: 8px;
   font-weight: 800;
   letter-spacing: normal;

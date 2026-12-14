@@ -251,7 +251,7 @@ regras permanentes no GitHub.
 - [x] **E126** — Geometria das telas, menus e diálogos em seis larguras
 - [x] **R33** — v0.33.0 — Auditoria visual e controles de filtros
 - [x] **E127** — Sete paletas locais com aparência clara, escura e do sistema
-- [ ] **E128** — Ícones, tipografia, bordas e contraste dos controles comuns
+- [x] **E128** — Ícones, tipografia, bordas e contraste dos controles comuns
 - [ ] **R34** — v0.34.0 — Temas e acabamento visual
 - [ ] **E129** — Duplicar tarefas em lote com hierarquia e desfazer
 - [ ] **E130** — Menus, foco, seleção e arraste por teclado e ponteiro

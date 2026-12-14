@@ -49,6 +49,7 @@
 }
 
 .titleIcon {
+  --calendar-day: var(--accent-text);
   display: flex;
   flex: none;
   align-items: center;
@@ -984,6 +985,7 @@
 .viewTitle .titleCount svg {
   width: 16px;
   height: 16px;
+  padding: 1px;
 }
 
 .groupHeaderRow {
@@ -997,6 +999,7 @@
 
 .groupHeader > svg:first-child {
   position: absolute;
+  color: var(--sidebar-icon);
   left: -12px;
   width: 16px;
   height: 16px;
