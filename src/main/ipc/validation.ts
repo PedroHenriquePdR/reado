@@ -1,5 +1,5 @@
 import { ACCELERATOR_PATTERN } from '../shortcuts'
-import { SIDEBAR_VIEWS } from '@shared/types'
+import { SIDEBAR_VIEWS, THEME_PALETTES } from '@shared/types'
 import { QUICK_ADD_ACTIONS } from '@shared/quick-add-actions'
 import { LIMITS } from '@shared/limits'
 import type { Weekday } from '@shared/goals'
@@ -454,6 +454,7 @@ export const settingsUpdateSchema = z
       .object({
         language: z.enum(['system', 'pt-BR', 'en']).optional(),
         theme: z.enum(['light', 'dark', 'system']).optional(),
+        themePalette: z.enum(THEME_PALETTES).optional(),
         timeFormat: z.enum(['12', '24']).optional(),
         startOfWeek: z.enum(['monday', 'sunday']).optional(),
         stayInTray: z.boolean().optional(),

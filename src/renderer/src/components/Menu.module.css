@@ -90,13 +90,13 @@
 /* Red made for text (4.5:1 on the menu): --red alone fell short in the
    light theme (axe, v0.8.0 pass). */
 .danger {
-  color: var(--accent-text);
+  color: var(--danger-text);
 }
 
 .danger:hover,
 .danger:focus-visible {
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--danger-soft);
+  color: var(--danger-text);
 }
 
 /* A group's title and icon rows, as the original's task menu (plan E64). */

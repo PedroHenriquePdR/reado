@@ -566,30 +566,6 @@ select.select {
   border-top: 1px solid var(--border-subtle);
 }
 
-.segmented {
-  display: inline-flex;
-  gap: 2px;
-  margin-top: 8px;
-  padding: 3px;
-  border-radius: 8px;
-  background: var(--bg-hover);
-}
-
-.segment {
-  min-height: 30px;
-  padding: 4px 12px;
-  border-radius: 6px;
-  color: var(--text-muted);
-  font-size: 14px;
-}
-
-.segment[aria-pressed='true'] {
-  background: var(--bg-elevated);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-  color: var(--text);
-  font-weight: 600;
-}
-
 .countExample {
   width: min(220px, 100%);
   margin: 6px 0 0;

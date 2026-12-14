@@ -3,6 +3,9 @@
   --accent: #dc4c3e;
   --accent-strong: #c53727;
   --accent-text: #c53727;
+  --danger-text: #c53727;
+  --danger-soft: #ffefe5;
+  --danger-solid: #d1453b;
   /* Navigation and list surfaces measured in both themes (E118). */
   --dialog-mask: rgba(0, 0, 0, 0.4);
   --dialog-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
@@ -120,6 +123,9 @@ html[data-theme='dark'] {
   --accent: #e8564a;
   --accent-strong: #f06a5e;
   --accent-text: #f08a80;
+  --danger-text: #f08a80;
+  --danger-soft: #3a2926;
+  --danger-solid: #cf4134;
   --accent-solid: #cf4134;
   --accent-solid-hover: #b83226;
   --accent-contrast: #ffffff;

@@ -207,7 +207,7 @@
 
 .preview[data-error='true'],
 .conflict {
-  color: var(--accent-text);
+  color: var(--danger-text);
 }
 
 .conflict {

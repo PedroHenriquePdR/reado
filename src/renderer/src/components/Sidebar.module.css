@@ -137,7 +137,7 @@
   padding: 4px;
   border: 2px solid var(--bg-sidebar);
   border-radius: 50%;
-  background: var(--sidebar-add-task);
+  background: var(--sidebar-add-symbol, var(--sidebar-add-task));
   color: var(--accent-contrast);
 }
 

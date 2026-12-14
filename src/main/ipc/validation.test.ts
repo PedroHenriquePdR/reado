@@ -16,6 +16,16 @@ import {
 } from './validation'
 
 describe('validação do IPC (E30b)', () => {
+  it('aceita só as sete paletas locais e recusa uma alteração mista inválida (E127)', () => {
+    for (const themePalette of ['reado', 'moonstone', 'tangerine', 'kale', 'blueberry', 'lavender', 'raspberry']) {
+      const patch = { themePalette, theme: 'dark' }
+      expect(settingsUpdateSchema.parse({ patch })).toEqual({ patch })
+    }
+    for (const themePalette of ['__proto__', 'red', 'dark', 'moonstone ', ['reado'], null, true, 1, {}]) {
+      expect(settingsUpdateSchema.safeParse({ patch: { theme: 'light', themePalette } }).success).toBe(false)
+    }
+  })
+
   it('o favorito opcional de um filtro novo deve ser booleano (E125)', () => {
     const filter = { name: 'Leitura', query: 'p3' }
     for (const isFavorite of [true, false]) {

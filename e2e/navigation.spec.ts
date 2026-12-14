@@ -211,7 +211,7 @@ test('E113: as sequências O funcionam no cartão, na tabela e com a lateral fec
     await item(first).press('o')
     await page.keyboard.press('t')
     const dialog = page.getByRole('dialog', { name: 'Configurações' })
-    await expect(dialog.getByRole('button', { name: 'Escuro', exact: true })).toBeVisible()
+    await expect(dialog.getByRole('radio', { name: 'Escuro', exact: true })).toBeVisible()
     const search = dialog.getByRole('textbox', { name: 'Buscar' })
     await expect(search).toBeFocused()
     await search.pressSequentially('oh')

@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Paletas de cores (E127)
+
+- Em Configurações, abra Tema e escolha uma das sete paletas. É possível manter a mesma cor ao alternar entre Claro, Escuro e Sistema.
+- A cor fica salva no dispositivo e acompanha as outras janelas, inclusive a de adição global. As cores de prioridade, de datas e dos avisos de exclusão continuam independentes da paleta.
+
 ## [0.33.0] — 2026-12-14
 
 ### Tamanho dos diálogos (E126)

@@ -44,8 +44,8 @@ html[data-theme='dark'] .overlay {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--danger-soft);
+  color: var(--danger-text);
 }
 
 .description {
@@ -91,7 +91,7 @@ html[data-theme='dark'] .overlay {
 }
 
 .confirmDanger {
-  background: var(--red);
+  background: var(--danger-solid);
   color: var(--accent-contrast);
 }
 

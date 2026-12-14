@@ -1357,3 +1357,72 @@ test('E125: a janela com notificação atrasada não sobrescreve uma etiqueta', 
     await closeApp(h)
   }
 })
+
+test('E127: uma paleta recusada mantém a cor gravada e o aviso acessível', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const prefs = await openPreferences(page, 'Tema')
+    await page.setViewportSize({ width: 680, height: 480 })
+    const chosen = prefs.getByRole('radio', { name: 'ReaDo' })
+    const other = prefs.getByRole('radio', { name: 'Tangerina' })
+    const gate = await hold(h, page, IPC.settingsUpdate)
+    await other.click()
+    await gate.request()
+    await expect(chosen).toBeChecked()
+    await expect(other).not.toBeChecked()
+    await gate.reply()
+    const warning = page.getByRole('alert').filter({ hasText: 'Resposta de demonstração' })
+    await expect(warning).toBeVisible()
+    await expect.poll(() => warning.evaluate(el => {
+      const r = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+    })).toBe(true)
+    await expect(chosen).toBeChecked()
+    await expect(other).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(other).toBeChecked()
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'tangerine')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E127: a janela global oculta recebe o tema e preserva o rascunho sem uma janela extra', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const global = await globalAdd(h)
+    const field = title(global)
+    await field.fill('Preparar sessão')
+    await field.press('End')
+    await field.press('ArrowDown')
+    const notes = global.getByRole('textbox', { name: 'Descrição', exact: true })
+    await notes.fill('Manter enquanto a janela estiver oculta')
+    const submit = button(global, 'Adicionar tarefa')
+    const color = () => submit.evaluate(el => getComputedStyle(el).backgroundColor)
+    await button(global, 'Cancelar').click()
+    const win = await h.app.browserWindow(global)
+    await expect.poll(() => win.evaluate(target => target.isVisible())).toBe(false)
+    const prefs = await openPreferences(h.page, 'Tema')
+    await prefs.getByRole('radio', { name: 'Escuro', exact: true }).click()
+    await expect(global.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await expect.poll(color).toBe('rgb(207, 65, 52)')
+    await prefs.getByRole('radio', { name: 'Mirtilo' }).click()
+    await expect(global.locator('html')).toHaveAttribute('data-palette', 'blueberry')
+    await expect.poll(color).toBe('rgb(41, 119, 183)')
+    runCliStatus(h.profile, ['reado://quick-add'])
+    await expect.poll(() => win.evaluate(target => target.isVisible())).toBe(true)
+    await expect(field).toHaveText('Preparar sessão')
+    await expect(notes).toHaveText('Manter enquanto a janela estiver oculta')
+    await expect(submit).toBeEnabled()
+    const loaded = await global.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
+      if (!result.ok) throw new Error(result.error)
+      return result.data.settings.themePalette
+    })
+    expect(loaded).toBe('blueberry')
+    expect(await snapshot(h.page)).not.toContain('Preparar sessão')
+  } finally {
+    await closeApp(h)
+  }
+})

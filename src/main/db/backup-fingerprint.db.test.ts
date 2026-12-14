@@ -12,6 +12,17 @@ const build = (now: string) =>
 
 /** Plan E27b: an automatic backup is skipped when nothing changed. */
 describe('impressão digital do backup (E27b)', () => {
+  it('só distingue uma paleta diferente do padrão (E127)', () => {
+    const fingerprint = () => backupFingerprint(build('2026-12-14T12:00:00Z'))
+    const initial = fingerprint()
+    updateSettings({ themePalette: 'reado' })
+    expect(fingerprint()).toBe(initial)
+    updateSettings({ themePalette: 'kale' })
+    expect(fingerprint()).not.toBe(initial)
+    updateSettings({ themePalette: 'reado' })
+    expect(fingerprint()).toBe(initial)
+  })
+
   it('a hora do backup não conta; uma tarefa nova conta', () => {
     const first = backupFingerprint(build('2026-12-06T10:00:00Z'))
     expect(backupFingerprint(build('2026-12-06T16:00:00Z'))).toBe(first)

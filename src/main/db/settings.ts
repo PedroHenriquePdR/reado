@@ -3,7 +3,7 @@ import { normalizeQuickAddBar } from '@shared/quick-add-actions'
 import { toggleVacation, type VacationPeriod, type Weekday } from '@shared/goals'
 import { eq } from 'drizzle-orm'
 import { ACCELERATOR_PATTERN } from '../shortcuts'
-import { DEFAULT_SETTINGS, SIDEBAR_VIEWS, type AppSettings } from '@shared/types'
+import { DEFAULT_SETTINGS, SIDEBAR_VIEWS, THEME_PALETTES, type AppSettings } from '@shared/types'
 import { normalizeViewOptionsMap } from '@shared/view-options'
 import { getDatabase, getSqlite } from './database'
 import { settings } from './schema'
@@ -39,6 +39,7 @@ export function getSettings(): AppSettings {
 
   const language = parseValue(map.get('language') ?? '"pt-BR"', DEFAULTS.language)
   const theme = parseValue(map.get('theme') ?? '"system"', DEFAULTS.theme)
+  const palette = parseValue<unknown>(map.get('themePalette') ?? 'null', null)
   const timeFormat = parseValue(map.get('timeFormat') ?? '"24"', DEFAULTS.timeFormat)
   const startOfWeek = parseValue(map.get('startOfWeek') ?? '"monday"', DEFAULTS.startOfWeek)
   const stayInTray = parseValue(map.get('stayInTray') ?? 'true', DEFAULTS.stayInTray)
@@ -96,6 +97,7 @@ export function getSettings(): AppSettings {
   return {
     language: language === 'system' || language === 'en' ? language : 'pt-BR',
     theme: theme === 'light' || theme === 'dark' ? theme : 'system',
+    themePalette: THEME_PALETTES.find(name => name === palette) ?? DEFAULTS.themePalette,
     timeFormat: timeFormat === '12' ? '12' : '24',
     startOfWeek: startOfWeek === 'sunday' ? 'sunday' : 'monday',
     stayInTray: Boolean(stayInTray),
