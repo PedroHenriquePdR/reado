@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.30.0**, de 13/12/2026. A branch
-`release/v0.31.0` prepara a próxima versão. Em 12/12/2026 o
+A última versão publicada é a **v0.31.0**, de 13/12/2026. A branch
+`release/v0.32.0` prepara a próxima versão. Em 12/12/2026 o
 mantenedor autorizou a fase de paridade até a v0.32.0.
 
 - [Plano da fase de paridade e Todolist](PLANO-PARIDADE.md)
@@ -1199,4 +1199,5 @@ Prova específica do hotfix v0.3.1:
   - **Reprodução e revisão independente.** No intervalo entre exibir a nova tarefa e limpar o título, Esc abria a confirmação de descarte e Enter gravava uma segunda tarefa. Três vermelhos de cada caso com observador de mutações e leitura do banco. A trava imediata agora se combina ao estado do formulário até o fim da atualização. Mantida a fila independente de imagens. Três rodadas de 12 casos verdes, incluindo o E24a sem mudança. Confirmados um registro no banco, ausência de descarte do texto salvo, menu disponível e confirmação de um rascunho novo.
   - **Contraprova de desempenho.** Na primeira bateria da correção, a busca com 10 mil tarefas no Vitest levou 62,7 ms no UTC, acima de 50 ms. O arquivo isolado passou três vezes com 55 testes por execução. Mantidos os limites e repetida a bateria desde a verificação de tipos.
   - **Bateria.** 5.155 testes de unidade e banco, 343 de 343 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 1364 ms e busca em 31 ms. Quadro com 2 mil cartões em 83 ms.
-- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — R31.
+- [x] R31, publicação da v0.31.0 em 13/12/2026. PR #33 com quatro verificações verdes. Merge `63b8482`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512.
+- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — E122.
