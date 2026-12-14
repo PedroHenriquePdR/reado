@@ -23,6 +23,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.32.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir o foco, a leitura da barra de seleção e das subtarefas, a navegação em Em breve, a leitura de horários no Calendário e as cores nos dois temas em escala de 100% e 150%. | — |
 | v0.31.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir edição na linha, atalhos e leitor de tela na barra de formatação, foco após falha e movimento reduzido. | — |
 | v0.30.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir os dois temas, o foco e a rolagem na lista, na busca, em detalhes e nas Configurações entre 600 e 1.440 px. | — |
 | v0.29.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação. Conferir a migração dos esquemas 24 e 25, a reimportação das notas de projeto e os anexos ao desfazer. | — |
@@ -204,10 +205,15 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 |---|---|---|---|---|
 | 15.1 | Arrastar tarefas na lista, no Em breve (para outro dia) e no quadro | Fica onde soltou; Ctrl+Z volta | | |
 | 15.2 | Menu da tarefa (clique direito): Agendar → Amanhã, Mover, Duplicar | Cada ação aparece na hora e desfaz num passo | | |
-| 15.3 | Selecionar várias (Espaço), Concluir em lote, Ctrl+Z | Todas voltam | | |
+| 15.3 | Selecionar várias com Espaço. Usar Mais ações → Concluir e Ctrl+Z | Todas voltam | | |
 | 15.4 | Na Tabela e no Painel, usar T, D e V e sair de cada ação com Esc | Data, prazo e destino abrem em sequência. O foco volta à mesma tarefa | | |
 | 15.5 | Na Lista, levar a primeira seção até o fim com Shift+Espaço, setas e Enter. Em Hoje, reordenar cartões e abrir o projeto | A seção chega ao fim. A ordem do dia independe da posição das tarefas no projeto | | |
-| 15.6 | Na Tabela, selecionar da linha 200 até a 201 com Shift+↓. Aplicar um prazo e desfazer | O prazo muda nas duas linhas. Cada tarefa conserva a data e a hora. Uma ação restaura os prazos | | |
+| 15.6 | Na Tabela, selecionar da linha 200 até a 201 com Shift+↓. Usar Mais ações → Prazo, aplicar e desfazer | O prazo muda nas duas linhas. Cada tarefa conserva a data e a hora. Uma ação restaura os prazos | | |
+| 15.7 | Com 751 × 480 e depois 680 × 480, usar X na Tabela e no Painel. Marcar outra tarefa e uma subtarefa pelos quadrados | A contagem chega a três. Os nomes e as datas continuam legíveis. A vírgula leva ao botão Data e Esc devolve o foco | | |
+| 15.8 | Na visão Em breve, com doze tarefas no mesmo dia, descer e subir com as setas, depois selecionar com Shift+↓. Abrir o mês pelo cabeçalho e cancelar | A linha em foco fica inteira entre o dia e a barra. O mês e a semana continuam acessíveis | | |
+| 15.9 | Nos temas claro e escuro, testar a leitura da barra compacta pelo Narrador. Abrir Mais ações → Prazo e voltar pelo mesmo botão | O leitor identifica cada ação. Só uma janela fica aberta. Esc retorna ao botão e depois à tarefa | | |
+| 15.10 | Em um perfil de demonstração com duas tarefas, selecionar a primeira e excluir pela barra. Repetir com a última | O foco passa à segunda tarefa e depois à área principal vazia | | |
+| 15.11 | Em 751 × 480, no Calendário semanal, arrastar uma tarefa de Sem data para 10h15 e de volta. Conferir também uma tarefa P1 de 45 min no relógio de 12 horas | A prévia e o início exibem AM ou PM sem corte. O título e o intervalo completo são lidos pelo Narrador. O retorno a Sem data remove a hora | | |
 
 ## Modelo de issue
 

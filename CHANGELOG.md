@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.32.0] — 2026-12-13
+
 ### Seleção, teclado e aparência (E122)
 
 - A barra de seleção acompanha o espaço disponível. A tecla de vírgula leva o foco ao botão Data. O menu Mais ações reúne prioridade, prazo, conclusão, adiamento, arquivamento e seleção de tudo.
