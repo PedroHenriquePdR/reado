@@ -53,6 +53,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.31.0 | Edição e interações | ✅ Publicada em 13/12/2026 |
 | v0.32.0 | Verificação de paridade | ✅ Publicada em 14/12/2026 |
 | v0.33.0 | Auditoria visual e controles de filtros | ✅ Publicada em 14/12/2026 |
+| v0.34.0 | Temas e acabamento visual | 🚧 Em preparação |
 
 ## M1 — Fundação ✅
 
@@ -395,6 +396,14 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.34.0 — Temas e acabamento visual 🚧
+
+Publicação autorizada. Sem migração (esquema 25).
+
+- [x] Sete paletas locais com aparência clara, escura e do sistema (E127)
+- [x] Ícones, tipografia, bordas e contraste dos controles comuns (E128)
+- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.33.0 — Auditoria visual e controles de filtros ✅
 

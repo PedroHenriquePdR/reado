@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.34.0] — 2026-12-14
+
 ### Ícones e contraste (E128)
 
 - Os ícones da barra lateral, dos títulos, da Busca e da Adição rápida ficaram mais alinhados. O número de Hoje permanece legível na visão ativa.
