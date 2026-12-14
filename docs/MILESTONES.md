@@ -396,6 +396,7 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 Publicação autorizada. Sem migração (esquema 25).
 
 - [x] Comparação final e regressão visual automatizada (E122)
+- [x] Aguardar a liberação da Adição rápida antes de repetir Enter (E121c)
 - [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.31.0 — Edição e interações ✅
