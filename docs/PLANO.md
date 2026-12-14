@@ -2,9 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.31.0**, de 13/12/2026. A branch
-`release/v0.32.0` prepara a próxima versão. Em 12/12/2026 o
-mantenedor autorizou a fase de paridade até a v0.32.0.
+A última versão publicada é a **v0.32.0**, de 14/12/2026. A fase de
+paridade autorizada foi encerrada. Os últimos checksums estão em um PR de documentação.
 
 - [Plano da fase de paridade e Todolist](PLANO-PARIDADE.md)
 
@@ -1207,4 +1206,8 @@ Prova específica do hotfix v0.3.1:
   - **Contraprova de redimensionamento.** Em uma de 142 execuções, a medição do centro da barra ainda incluiu os 280 px da lateral. O teste passou a aguardar a posição e a largura reais da visão, sem espera fixa. Dez repetições verdes. Passaram os 34 testes visuais com DejaVu Sans e os 71 casos de calendário, seleção e teclado em duas rodadas completas. A revisão reconferiu a proteção do início e a prova exige também o fim à vista em 1380, 1381 e 1440 px.
   - **Bateria.** 5.155 testes de unidade e banco, 384 de 384 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 1331 ms e busca em 20 ms. Quadro com 2 mil cartões em 51 ms.
 - [x] Preparo da v0.32.0, commit `chore: preparo da release v0.32.0`. Versão, notas, links e capturas com dados de demonstração na tela virtual. M7 continua pendente. Bateria completa com 5.155 testes de unidade e banco, 384 de 384 E2E e 2 de 2 de desempenho. Conferidas as capturas que mudaram, do Painel, da semana no Calendário e das atualizações. Com 10 mil tarefas, inicialização em 1057 ms e busca em 14 ms. Quadro com 2 mil cartões em 41 ms.
-- [ ] Próxima etapa em [PLANO-PARIDADE.md](PLANO-PARIDADE.md) — R32.
+- [x] E121c, commit `test: aguardar a liberação da Adição rápida antes de repetir Enter (E121c)`. Correção de teste autorizada em 14/12/2026 (U10), sem alteração no aplicativo. No primeiro Build da tag, em `3fe5000`, o E121 falhou duas vezes no Linux, com 383 de 384 testes aprovados. O Build da main passou no mesmo commit.
+  - **Reprodução.** O rastreamento registrou Enter cerca de 4 e 5 ms após a liberação da resposta simulada. O Chromium ainda podia informar o foco anterior enquanto o formulário estava bloqueado. Em sonda com erro atrasado em 90 ms, houve três falhas em 22 tentativas. Em uma delas, Enter chegou aos 43 ms e a liberação aos 121 ms. O Q continuou aberto, sem gravação.
+  - **Correção e revisão independente.** O teste confere o estado de `aria-busy`, a propriedade `inert` e o botão antes e depois da resposta. Depois confere foco e rascunho e usa o teclado sem forçar o foco. Ao retirar o foco logo antes da tecla em uma contraprova, pressionar pelo seletor o restaurou e mascarou a falha. Pelo teclado a prova falhou. Retirada a simulação, passaram 22 de 22 tentativas com atraso e 15 de 15 sem atraso, com uma chamada interceptada para dois Enter e uma tarefa persistida após a nova tentativa. Reconferência sem pendência.
+  - **Bateria.** 5.155 testes de unidade e banco, 384 de 384 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 976 ms e busca em 26 ms. Quadro com 2 mil cartões em 42 ms.
+- [x] R32, publicação da v0.32.0 em 14/12/2026. PR #37 com quatro verificações verdes. Merge `80ffc51`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512. O PR #34 preparou a versão em 13/12. Após o E121c, somente a tag anotada `v0.32.0` mudou, no clone e no origin, de `3fe5000` para `80ffc51` (U10). O E121 passou de primeira nas duas execuções Linux do PR #37 e nos dois novos Builds. A publicação usou os artefatos do novo Build da tag, `49281357577`. Os 12 anexos públicos também são idênticos, byte a byte, aos arquivos da simulação.

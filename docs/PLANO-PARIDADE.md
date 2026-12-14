@@ -20,6 +20,20 @@ preferência de idioma salva em um perfil de demonstração. A troca para
 inglês continua passando pelo controle real. Repetir a prova nos dois
 idiomas do sistema antes da bateria completa.
 
+**U10 — Correção do E121 antes da publicação.** O PR #34 passou nos
+quatro testes de CI e foi mesclado em 13/12/2026. No mesmo commit
+`3fe5000`, o Build da main passou. Na tag, passaram Windows e macOS,
+mas no Linux o teste de nova tentativa da Adição rápida falhou nas duas
+execuções do Playwright. A publicação foi suspensa.
+
+Em 14/12/2026 o mantenedor autorizou o E121c em novo PR, nova bateria
+completa e novo CI. Somente depois da mesclagem, mover exclusivamente
+`refs/tags/v0.32.0` local e no origin de `3fe5000` para esse novo merge.
+Conferir antes que a tag continua igual nos dois lugares e que a versão
+ainda não foi publicada. Aplicar a data do novo merge pelo C9. Exigir os
+novos Builds verdes da main e da tag nos três sistemas antes de simular,
+publicar e conferir os arquivos. A correção se limita ao teste.
+
 ## Auditoria de referência
 
 Referência da v0.24.0 em Linux, na tela virtual de 1440 × 900 e em 680 × 480.
@@ -427,4 +441,5 @@ em Linux não substituem a validação manual no Windows e no macOS.
 - [x] **E121b** — Impedir descarte ou envio repetido enquanto o título é limpo
 - [x] **R31** — v0.31.0 — Edição e interações
 - [x] **E122** — Comparação final e regressão visual automatizada
-- [ ] **R32** — v0.32.0 — Verificação de paridade
+- [x] **E121c** — Aguardar a liberação da Adição rápida antes de repetir Enter
+- [x] **R32** — v0.32.0 — Verificação de paridade

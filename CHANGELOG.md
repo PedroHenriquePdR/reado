@@ -4,7 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
-## [0.32.0] — 2026-12-13
+## [0.32.0] — 2026-12-14
+
+### Teste da Adição rápida (E121c)
+
+- Depois de simular uma falha ao salvar, o teste espera o formulário voltar a aceitar entrada e confere o foco e o texto antes de repetir Enter. O funcionamento do aplicativo permanece igual.
 
 ### Seleção, teclado e aparência (E122)
 

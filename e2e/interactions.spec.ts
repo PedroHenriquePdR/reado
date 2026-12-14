@@ -517,7 +517,10 @@ test('E121: Q bloqueia o segundo Enter, permite repetir após falha e não dupli
     const { page } = h
     const gate = await hold(h, page, IPC.taskCreate)
     await page.keyboard.press('q')
-    const field = title(q(page))
+    const dialog = q(page)
+    const field = title(dialog)
+    const form = dialog.locator('form')
+    const submit = form.locator('button[type="submit"]')
     await field.fill('Apenas uma')
     await field.evaluate(el => {
       for (let i = 0; i < 2; i++) {
@@ -525,16 +528,23 @@ test('E121: Q bloqueia o segundo Enter, permite repetir após falha e não dupli
       }
     })
     await gate.request()
-    await expect(q(page).locator('form')).toHaveAttribute('aria-busy', 'true')
+    await expect(form).toHaveAttribute('aria-busy', 'true')
+    await expect(form).toHaveJSProperty('inert', true)
+    await expect(submit).toBeDisabled()
     await page.keyboard.press('Escape')
-    await expect(q(page)).toBeVisible()
+    await expect(dialog).toBeVisible()
     await expect(page.getByRole('alertdialog')).toHaveCount(0)
     expect(await gate.count()).toBe(1)
     await gate.reply()
+    // Chromium can still report the old focus while the form is inert.
+    // Wait for the renderer to consume the error before checking focus.
+    await expect(form).toHaveAttribute('aria-busy', 'false')
+    await expect(form).toHaveJSProperty('inert', false)
+    await expect(submit).toBeEnabled()
     await expect(field).toBeFocused()
     await expect(field).toHaveText('Apenas uma')
-    await field.press('Enter')
-    await expect(q(page)).toHaveCount(0)
+    await page.keyboard.press('Enter')
+    await expect(dialog).toHaveCount(0)
     expect((await snapshot(page)).filter(t => t === 'Apenas uma')).toHaveLength(1)
   } finally {
     await closeApp(h)
