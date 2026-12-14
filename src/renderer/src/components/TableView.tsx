@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useMemo, useState } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Check, ChevronDown, ChevronRight, ListTree, Plus } from 'lucide-react'
 import { isUncompletable, taskDisplayContent } from '@shared/postpone'
 import { deadlineText } from '../lib/deadline'
@@ -133,7 +133,7 @@ function TableTaskRow({
   return (
     <tr className={styles.row} data-table-task={task.id} data-selected={selection.selected} {...areaProps}>
       <td>
-        <div className={styles.taskCell} style={{ paddingLeft: depth * 24 }}>
+        <div className={styles.taskCell} style={{ '--depth': depth } as CSSProperties}>
           {selection.control}
           {isUncompletable(task.content) ? null : (
             <button
@@ -145,7 +145,7 @@ function TableTaskRow({
               <Check size={11} strokeWidth={3} />
             </button>
           )}
-          <button type="button" className={styles.title} data-task-title="" data-task-focus={task.id} onClick={selection.open}>
+          <button type="button" className={styles.title} title={content} data-task-title="" data-task-focus={task.id} onClick={selection.open}>
             <RichText text={content} mode="inline" />
           </button>
           {total > 0 ? (
@@ -158,7 +158,7 @@ function TableTaskRow({
               onClick={toggleSubtasks}
             >
               <ListTree size={11} aria-hidden />
-              {done}/{total}
+              <span>{done}/{total}</span>
               {open ? <ChevronDown size={11} aria-hidden /> : <ChevronRight size={11} aria-hidden />}
             </button>
           ) : null}

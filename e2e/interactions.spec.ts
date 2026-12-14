@@ -336,6 +336,131 @@ const snapshot = (page: Page) => page.evaluate(async () => {
   return state.data.tasks.map(task => task.content)
 })
 
+test('E122: a barra devolve o foco a Mais ações se a prioridade em lote falhar', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskBulk)
+    await item(page).press('x')
+    const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+    const more = button(bar, 'Mais ações')
+    const choose = async () => {
+      await more.click()
+      await page.getByRole('menuitem', { name: 'Prioridade 2' }).click()
+    }
+    await choose()
+    await gate.request()
+    await expect(more).toBeDisabled()
+    await gate.reply()
+    await expect(more).toBeEnabled()
+    await expect(more).toBeFocused({ timeout: 1900 })
+    await expect(bar).toContainText('1 selecionada')
+    await choose()
+    await expect(bar).toBeHidden()
+    await expect(item(page)).toBeFocused()
+    await expect(item(page).locator('..').getByRole('img', { name: 'Prioridade 2' })).toHaveCount(1)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E122: falha de exclusão devolve o foco ao botão sem perder a seleção', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskBulk)
+    await item(page).press('x')
+    const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+    const remove = button(bar, 'Excluir')
+    await remove.click()
+    await button(page.getByRole('alertdialog'), 'Excluir').click()
+    await gate.request()
+    await expect(remove).toBeDisabled()
+    await expect(page.getByRole('alertdialog')).toBeHidden()
+    // A slow reply arrives after the dialog tried to focus the disabled trigger.
+    await nextPaint(page)
+    await gate.reply()
+    await expect(remove).toBeEnabled()
+    await expect(remove).toBeFocused({ timeout: 1800 })
+    await expect(bar).toContainText('1 selecionada')
+    expect(await snapshot(page)).toEqual(['Primeira', 'Segunda'])
+    await page.keyboard.press('Escape')
+    await expect(item(page)).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E122: depois de excluir o lote o foco vai para a tarefa vizinha ou para a visão vazia', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const remove = async (id: string) => {
+      await item(page, id).press('x')
+      const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+      await button(bar, 'Excluir').click()
+      await button(page.getByRole('alertdialog'), 'Excluir').click()
+      await expect(item(page, id)).toHaveCount(0)
+      await expect(bar).toBeHidden()
+      await expect(button(page, 'Selecionar tarefa')).toHaveCount(0)
+    }
+    await remove('x')
+    await expect(item(page, 'y')).toBeFocused({ timeout: 1900 })
+    expect(await snapshot(page)).toEqual(['Segunda'])
+    await remove('y')
+    await expect(page.getByRole('main')).toBeFocused({ timeout: 1900 })
+    expect(await snapshot(page)).toEqual([])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const after of ['trocar a seleção', 'esvaziar a próxima seleção', 'desmarcar a última tarefa']) {
+  test('E122: a resposta do primeiro lote não encerra o modo após ' + after, async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      const gate = await hold(h, page, IPC.taskBulk)
+      const bar = page.getByRole('toolbar', { name: 'Ações em lote' })
+      const more = button(bar, 'Mais ações')
+      await item(page).press('x')
+      await more.click()
+      // The first operation leaves the task at its existing priority.
+      await page.getByRole('menuitem', { name: 'Prioridade 4' }).click()
+      await gate.request()
+      await expect(more).toBeDisabled()
+      const same = after === 'desmarcar a última tarefa'
+      const empty = after !== 'trocar a seleção'
+      const next = item(page, same ? 'x' : 'y')
+      if (!same) {
+        await page.keyboard.press('Escape')
+        await expect(bar).toBeHidden()
+        await next.press('x')
+        await expect(bar).toContainText('1 selecionada')
+      }
+      const unchecked = button(page, 'Selecionar tarefa')
+      if (empty) {
+        if (same) await button(page, 'Desmarcar tarefa').click()
+        else await next.press('x')
+        await expect(unchecked).toHaveCount(2)
+        await expect(bar).toBeHidden()
+      }
+      await gate.reply({ ok: true, data: { count: 1, tasks: [], removedIds: [] } })
+      await expect(page.getByText('1 tarefa atualizada', { exact: true })).toBeVisible()
+      if (empty) {
+        await expect(unchecked).toHaveCount(2, { timeout: 1900 })
+        await expect(bar).toBeHidden()
+      } else {
+        await expect(button(next.locator('..'), 'Desmarcar tarefa')).toBeVisible({ timeout: 1900 })
+        await expect(bar).toContainText('1 selecionada')
+      }
+      await expect(next).toBeFocused()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
 const globalAdd = async (h: AppHandle) => {
   const opened = h.app.waitForEvent('window')
   runCliStatus(h.profile, ['reado://quick-add'])

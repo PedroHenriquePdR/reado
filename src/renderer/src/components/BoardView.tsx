@@ -590,7 +590,6 @@ function BoardCardView({
   return (
     <>
       <div className={styles.cardTop}>
-        {selection.control}
         {isUncompletable(task.content) ? null : (
           <button
             className={styles.checkbox}
@@ -614,6 +613,7 @@ function BoardCardView({
             <Flag size={12} fill="currentColor" />
           </span>
         ) : null}
+        {selection.control}
       </div>
       {descriptionLine ? <p className={styles.cardDescription}><RichText text={descriptionLine} mode="preview" /></p> : null}
       <div className={styles.cardMeta}>

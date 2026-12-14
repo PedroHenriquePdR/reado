@@ -25,6 +25,7 @@ export type DueChange = DuePatch & {
 }
 
 interface DueDatePickerProps {
+  className?: string
   open: boolean
   onClose: () => void
   anchorRef: RefObject<HTMLElement | null>
@@ -79,6 +80,7 @@ function timeValue(dueDatetime: string | null): string {
  * recurrence; typed text replaces the whole due date.
  */
 export function DueDatePicker({
+  className,
   open,
   onClose,
   anchorRef,
@@ -241,7 +243,7 @@ export function DueDatePicker({
       onClose={onClose}
       anchorRef={anchorRef}
       label={t(dayOnly ? 'dueDatePicker.deadlineLabel' : 'dueDatePicker.label')}
-      className={styles.picker}
+      className={clsx(styles.picker, className)}
     >
       <input
         className={styles.text}

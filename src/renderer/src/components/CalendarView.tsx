@@ -571,6 +571,8 @@ function CalendarChip({
     data: { label: task.content, startMinute: start ? start.getHours() * 60 + start.getMinutes() : null }
   })
   const content = taskDisplayContent(task.content)
+  const time = task.dueDatetime ? formatClock(new Date(task.dueDatetime), timeFormat) : null
+  const rangeEnd = end ? '–' + formatClock(end, timeFormat) : ''
   return (
     <button
       ref={setNodeRef}
@@ -583,16 +585,15 @@ function CalendarChip({
         ...(block ? { height: pxPerMinute ? Math.max(shown ?? 30, 30) * pxPerMinute : weekBlockHeight(shown) } : {})
       }}
       onClick={() => openTask(task.id)}
-      title={content}
+      title={time ? content + ' · ' + time + rangeEnd : content}
     >
       {task.priority < 4 ? (
         <span className={styles.priorityDot} style={{ background: PRIORITY_COLORS[task.priority] }} />
       ) : null}
       <RichText className={styles.taskTitle} text={content} mode="inline" />
-      {task.dueDatetime ? (
+      {time ? (
         <span className={styles.taskTime}>
-          {formatClock(new Date(task.dueDatetime), timeFormat)}
-          {end ? `–${formatClock(end, timeFormat)}` : ''}
+          {time}{rangeEnd && <span>{rangeEnd}</span>}
         </span>
       ) : null}
       {block ? (

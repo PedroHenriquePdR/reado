@@ -3006,7 +3006,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(bar).toContainText(/2 selecionada/)
       await expect(button('Sel B E2E')).toBeFocused()
       await page.keyboard.press(',')
-      await expect(bar.getByRole('button').first()).toBeFocused()
+      await expect(bar.getByRole('button', { name: 'Data', exact: true })).toBeFocused()
 
       await button('Sel B E2E').focus()
       await page.keyboard.press('Control+a')

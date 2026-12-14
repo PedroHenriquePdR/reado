@@ -4,6 +4,17 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.32.0] — 2026-12-13
+
+### Seleção, teclado e aparência (E122)
+
+- A barra de seleção acompanha o espaço disponível. A tecla de vírgula leva o foco ao botão Data. O menu Mais ações reúne prioridade, prazo, conclusão, adiamento, arquivamento e seleção de tudo.
+- Corrigidos os seletores sobrepostos da Tabela e do Painel e os títulos de subtarefas que ficavam sem espaço na Tabela.
+- Se a exclusão ou a mudança de prioridade em lote falhar, o foco volta ao botão para outra tentativa. A resposta de uma seleção anterior já não fecha uma seleção nova.
+- Na visão Em breve, o mês e os controles da semana acompanham a rolagem. A faixa dos dias e a barra de seleção deixam a linha em foco visível.
+- No Calendário, quando sobra pouco espaço, Sem data fica acima dos dias. O título e o horário de início continuam visíveis. Passe o ponteiro sobre a tarefa para ler o intervalo inteiro.
+- Ajustados os cartões, o realce da seleção, o contorno de foco e a Adição rápida nos dois temas. Os testes do pacote conferem a fonte efetiva, as cores e os cliques com dados de demonstração.
+
 ## [0.31.0] — 2026-12-13
 
 ### Confirmação da tarefa na lista (E121b)

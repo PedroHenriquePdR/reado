@@ -1,120 +1,119 @@
-.bar {
-  position: fixed;
-  z-index: 80;
-  bottom: 22px;
-  left: calc(50% + (var(--sidebar-width) / 2));
+/* The dock follows the available content, even with the sidebar hidden.
+   Only the toolbar takes pointer events. */
+.dock {
+  position: absolute;
+  z-index: 4;
+  inset-inline: 0;
+  bottom: 12px;
   display: flex;
-  width: max-content;
-  max-width: calc(100vw - var(--sidebar-width) - 40px);
-  max-height: calc(100vh - 64px);
-  flex-wrap: wrap;
-  overflow-y: auto;
+  justify-content: center;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.bar {
+  display: flex;
+  width: 650px;
+  max-width: calc(100% - 24px);
   align-items: center;
-  gap: 3px;
-  padding: 7px 8px 7px 12px;
-  border: 1px solid var(--border);
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
   border-radius: 10px;
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-lg);
-  transform: translateX(-50%);
-  animation: popIn 120ms ease-out;
-}
-
-.count {
-  margin-right: 5px;
-  color: var(--text);
-  font-size: 12px;
+  background: var(--bulk-bg);
+  color: var(--bulk-ink);
+  font-size: 13px;
   font-weight: 600;
+  line-height: 32px;
+  pointer-events: auto;
+}
+
+/* Leave 8px above the picker and a 4px gap above the 32px button,
+   which sits 56px from the bottom. Both triggers stay reachable. */
+.bulkPicker.bulkPicker {
+  max-height: calc(100vh - 68px);
+}
+
+.moreMenu [role='separator'] {
+  margin-bottom: 12px;
+}
+
+.bar button {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  padding-right: 5px;
+  border-radius: 6px;
   white-space: nowrap;
 }
 
-.textButton {
-  height: 26px;
-  padding: 0 6px;
-  border-radius: 4px;
-  color: var(--accent-text);
-  font-size: 11.5px;
-  white-space: nowrap;
+.bar button:enabled:hover {
+  background: var(--bulk-hover);
 }
 
-.textButton:hover {
-  background: var(--accent-soft);
+.bar button:focus-visible {
+  outline-color: var(--bulk-ink);
+}
+
+.bar button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.bar .clear {
+  min-width: 134px;
+  flex: none;
+  padding: 0 9px 0 7px;
 }
 
 .divider {
   width: 1px;
-  height: 22px;
-  margin: 0 4px;
-  background: var(--border-subtle);
+  height: 24px;
+  flex: none;
+  background: var(--bulk-divider);
 }
 
-.action {
-  display: flex;
-  height: 30px;
-  align-items: center;
-  gap: 4px;
-  padding: 0 7px;
-  border-radius: 5px;
-  color: var(--text-soft);
-  font-size: 11.5px;
-  white-space: nowrap;
-}
-
-.action:hover:not(:disabled) {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
-.action:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-
+/* Keep at least 4.5:1 against both toolbar backgrounds. */
 .danger {
-  color: var(--red);
+  color: var(--bulk-delete);
 }
 
-.danger:hover:not(:disabled) {
-  background: var(--accent-soft);
-  color: var(--red);
+.danger:hover {
+  color: var(--bulk-delete-hover);
 }
 
-.priorityControl {
-  display: flex;
-  height: 30px;
-  align-items: center;
-  gap: 3px;
-  padding: 0 5px;
-  border-radius: 5px;
-  color: var(--text-soft);
+.bar .more {
+  width: 32px;
+  flex: none;
+  padding: 0;
 }
 
-.priorityControl:hover {
-  background: var(--bg-hover);
+.bar.limit {
+  width: auto;
+  line-height: 18px;
 }
 
-.prioritySelect {
-  max-width: 92px;
-  height: 26px;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--text-soft);
-  font-size: 11.5px;
-}
+@container (max-width: 750px) {
+  .bar {
+    width: max-content;
+    min-width: 350px;
+    padding-inline: 6px;
+  }
 
-.close {
-  display: flex;
-  width: 27px;
-  height: 27px;
-  align-items: center;
-  justify-content: center;
-  margin-left: 3px;
-  border-radius: 5px;
-  color: var(--text-muted);
-}
+  .bar button:not(.clear) {
+    width: 32px;
+    flex: none;
+    padding: 0;
+  }
 
-.close:hover {
-  background: var(--bg-hover);
-  color: var(--text);
+  .bar button.more {
+    width: 26px;
+  }
+
+  .caption {
+    display: none;
+  }
 }

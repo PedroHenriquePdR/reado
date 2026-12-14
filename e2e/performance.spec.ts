@@ -248,10 +248,14 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
     await page.getByRole('button', { name: 'Selecionar tarefas' }).click()
     await page.locator('[data-task-id]').first().getByRole('button', { name: 'Selecionar tarefa', exact: true }).click()
     const bulkBar = page.getByRole('toolbar', { name: 'Ações em lote' })
-    await bulkBar.getByRole('button', { name: 'Selecionar tudo' }).click()
+    const more = bulkBar.getByRole('button', { name: 'Mais ações' })
+    await more.click()
+    await page.getByRole('menuitem', { name: 'Selecionar tudo' }).click()
     await expect(bulkBar.getByText('500 selecionadas')).toBeVisible()
+    await more.click()
+    await expect(page.getByRole('menuitem', { name: 'Concluir', exact: true })).toBeVisible()
     const bulkMs = await clickAndWait(
-      { scope: '[role="toolbar"][aria-label="Ações em lote"]', text: 'Concluir' },
+      { scope: '[role="menu"][aria-label="Ações em lote"]', text: 'Concluir' },
       { gone: '[data-task-id] button[aria-label="Concluir tarefa"]' }
     )
 

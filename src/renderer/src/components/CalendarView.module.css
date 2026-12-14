@@ -146,10 +146,36 @@
   white-space: nowrap;
 }
 
+/* Let the range drop below the title as a unit. If only the start fits,
+   wrap the end to a hidden line, keeping it in the name and tooltip. */
+.taskChip:has(.taskTime) {
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 0 2px;
+  padding: 1px;
+}
+
+.taskChip:has(.taskTime) .taskTitle {
+  flex-basis: 32px;
+}
+
 .taskTime {
+  display: flex;
   flex: none;
   color: var(--text-faint);
   font-size: 9.5px;
+  max-width: 100%;
+  height: 12px;
+  flex-wrap: wrap;
+  align-content: start;
+  row-gap: 4px;
+  overflow: hidden;
+  line-height: 12px;
+  white-space: nowrap;
+}
+
+.taskTime > span {
+  flex: none;
 }
 
 .moreTasks {
@@ -393,10 +419,11 @@
 
 .hourLabel {
   position: absolute;
-  right: 8px;
+  right: 4px;
   color: var(--text-muted);
   font-size: 12px;
   line-height: 16px;
+  white-space: nowrap;
   transform: translateY(-8px);
 }
 
@@ -480,4 +507,104 @@
   font-variant-numeric: tabular-nums;
   line-height: 15px;
   pointer-events: none;
+}
+
+/* Let the toolbar wrap and share the available space with undated tasks. */
+@container (max-width: 870px) {
+  .calendar {
+    padding-inline: 12px;
+  }
+
+  .toolbar,
+  .nav {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .toolbar {
+    column-gap: 12px;
+  }
+
+  .modes,
+  .monthTitle {
+    flex: none;
+  }
+
+  .body {
+    gap: 8px;
+  }
+
+  .noDate {
+    width: clamp(76px, 30cqi - 65px, 190px);
+    padding: 6px;
+    overflow-wrap: anywhere;
+  }
+
+  .weekday {
+    padding: 4px 1px;
+    text-align: center;
+  }
+
+  .day,
+  .moreTasks {
+    padding-inline: 2px;
+  }
+
+  .allDayLabel {
+    width: 60px;
+  }
+
+  .timedSlot,
+  .dropTime {
+    right: 1px;
+    left: 1px;
+  }
+
+  .dropTime {
+    padding-inline: 0;
+    font-size: 9.5px;
+    font-weight: 400;
+    text-align: center;
+    white-space: nowrap;
+  }
+}
+
+/* At the narrowest breakpoint a 12-hour clock needs the full column.
+   Keep the undated tasks in a short strip instead of reducing each day. */
+@container (max-width: 620px) {
+  .calendar {
+    padding-inline: 6px;
+  }
+
+  .body {
+    flex-direction: column;
+  }
+
+  .gridColumn {
+    flex: auto;
+  }
+
+  .noDate {
+    width: 100%;
+    min-height: 42px;
+    flex-direction: row;
+    order: -1;
+    align-items: center;
+    gap: 10px;
+    padding-block: 4px;
+  }
+
+  .noDateTitle {
+    flex: none;
+    margin: 0;
+  }
+
+  .noDateHint {
+    margin: 0;
+  }
+
+  .noDate .taskChip {
+    width: 150px;
+    flex: none;
+  }
 }

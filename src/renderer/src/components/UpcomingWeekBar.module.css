@@ -1,29 +1,36 @@
-/* "Em breve": the month, "‹ Hoje ›" and the week strip (plan E59). */
-.bar {
-  position: sticky;
-  z-index: 3;
-  top: 0;
-  margin: 6px 0 14px;
-  padding-top: 6px;
-  background: var(--bg-surface);
-}
-
+/* E122. The row stays in flow when the month and week actions move into
+   the top bar. The same controls keep focus across the scroll boundary. */
 .row {
   display: flex;
+  height: 32px;
   align-items: center;
   justify-content: space-between;
+  margin: -8px 4.5px 12px 0;
 }
 
 .month {
   display: inline-flex;
+  height: 28px;
   align-items: center;
   gap: 4px;
-  padding: 3px 4px;
-  margin-left: -4px;
+  padding: 0 8px;
+  margin-left: -8px;
   border-radius: 6px;
-  color: var(--text);
+  color: var(--text-muted);
   font-size: 14px;
   font-weight: 600;
+  line-height: 21px;
+}
+
+.month > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.month > span > span {
+  font-weight: 400;
 }
 
 .month:hover,
@@ -33,19 +40,22 @@
 
 .nav {
   display: inline-flex;
+  width: 105px;
+  height: 32px;
   align-items: center;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 6px;
 }
 
 .navButton {
   display: flex;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 30px;
+  flex: none;
   align-items: center;
   justify-content: center;
   border-radius: 5px;
-  color: var(--text-soft);
+  color: var(--text-muted);
 }
 
 .navButton:hover:not(:disabled) {
@@ -54,44 +64,90 @@
 }
 
 .navButton:disabled {
-  opacity: 0.35;
+  color: var(--text-faint);
   cursor: default;
 }
 
 .today {
-  height: 28px;
-  padding: 0 10px;
-  border-right: 1px solid var(--border);
-  border-left: 1px solid var(--border);
-  color: var(--text);
+  height: 30px;
+  flex: 1;
+  border-right: 1px solid var(--control-border);
+  border-left: 1px solid var(--control-border);
+  color: var(--text-muted);
   font-size: 13px;
   font-weight: 600;
+  line-height: 30px;
 }
 
 .today:hover {
   background: var(--bg-hover);
 }
 
+.row[data-compact] .month,
+.row[data-compact] .nav {
+  position: fixed;
+  top: anchor(top);
+  left: anchor(left);
+  z-index: 3;
+}
+
+.row[data-compact] .month {
+  position-anchor: --upcoming-month;
+  width: anchor-size(width);
+  height: 16px;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.row[data-compact] .month svg {
+  width: 12px;
+  flex: none;
+}
+
+.row[data-compact] .nav {
+  position-anchor: --upcoming-week;
+}
+
 .strip {
+  position: sticky;
+  z-index: 3;
+  top: 0;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  margin-top: 12px;
-  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--list-divider);
+}
+
+/* Cover the full width of the day headings, including their side controls. */
+.strip::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 -56px -1px;
+  border-bottom: 1px solid var(--list-divider);
+  background: var(--list-surface);
+  content: '';
 }
 
 .day {
   display: inline-flex;
-  height: 32px;
+  height: 28px;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  border-radius: 6px 6px 0 0;
-  color: var(--text-soft);
+  border-radius: 6px;
+  color: var(--text-muted);
   font-size: 13px;
+  line-height: 20px;
+  letter-spacing: -0.15px;
 }
 
 .day:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--quick-add-button);
+  color: var(--quick-add-hover-ink);
 }
 
 .day:disabled {
@@ -99,22 +155,23 @@
   cursor: default;
 }
 
-.day[data-today] {
+.day[data-today],
+.day[data-selected] {
   color: var(--text);
   font-weight: 600;
 }
 
 .badge {
   display: inline-flex;
-  min-width: 20px;
+  min-width: 23px;
   height: 20px;
   align-items: center;
   justify-content: center;
   padding: 0 5px;
-  border-radius: 5px;
-  background: var(--accent-solid, #dc4c3e);
-  color: var(--accent-contrast, #fff);
-  font-size: 12px;
+  border-radius: 6px;
+  background: var(--switch-on);
+  color: var(--accent-contrast);
+  font-size: 13px;
 }
 
 .mini {
@@ -178,63 +235,4 @@
   background: var(--accent-solid, #dc4c3e);
   color: var(--accent-contrast, #fff);
   font-weight: 700;
-}
-
-.day[data-selected] {
-  color: var(--text);
-  font-weight: 600;
-}
-
-/*
- * Plan E91: "Em breve" as measured on the original: the month row at y 113,
- * "‹ Hoje ›" 32 high with 24 wide arrows and "Hoje" #666, the week strip of
- * 28 high days at y 151, past days #b2b2b2, the others #666, today's number
- * in a 13px #d33322 pill with a 6 radius.
- */
-.bar {
-  margin-top: -5px;
-}
-
-.navButton {
-  width: 24px;
-  height: 30px;
-}
-
-.today {
-  height: 30px;
-  color: var(--text-muted);
-}
-
-.strip {
-  margin-top: 8px;
-}
-
-.day {
-  height: 28px;
-  color: var(--text-muted);
-}
-
-.day:disabled {
-  color: #b2b2b2;
-}
-
-html[data-theme='dark'] .day:disabled {
-  color: #5c5c5c;
-}
-
-.badge {
-  min-width: 23px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--sidebar-add-task);
-  font-size: 13px;
-}
-
-.bar {
-  margin-top: -12px;
-  margin-bottom: 21px;
-}
-
-.bar {
-  padding-bottom: 8px;
 }

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   CalendarClock,
   Archive,
@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   Flag,
   FolderInput,
+  ListChecks,
+  MoreHorizontal,
   Tag,
   Target,
   Trash2,
@@ -14,12 +16,16 @@ import {
 import { LIMITS } from '@shared/limits'
 import type { BulkTaskAction } from '@shared/api'
 import { useClock } from '../lib/clock'
+import { PRIORITY_COLORS } from '../lib/colors'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { BulkLabelsDialog, BulkMoveDialog } from './BulkDialogs'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DueDatePicker } from './DueDatePicker'
+import { Menu, type MenuEntry } from './Menu'
 import styles from './BulkActionBar.module.css'
+
+type BulkPanel = 'more' | 'date' | 'deadline' | 'move' | 'labels' | 'delete'
 
 interface BulkActionBarProps {
   selectedIds: string[]
@@ -37,15 +43,25 @@ export function BulkActionBar({
   const tasks = useAppStore((state) => state.tasks)
   const bulkTasks = useAppStore((state) => state.bulkTasks)
   const [busy, setBusy] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  const [moveOpen, setMoveOpen] = useState(false)
-  const [labelsOpen, setLabelsOpen] = useState(false)
-  const [deadlineOpen, setDeadlineOpen] = useState(false)
-  const deadlineRef = useRef<HTMLButtonElement | null>(null)
-  const closeDeadline = useCallback(() => setDeadlineOpen(false), [])
-  const [dateOpen, setDateOpen] = useState(false)
-  const dateRef = useRef<HTMLButtonElement | null>(null)
-  const closeDate = useCallback(() => setDateOpen(false), [])
+  const [panel, setPanel] = useState<BulkPanel | null>(null)
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const dateRef = useRef<HTMLButtonElement>(null)
+  const clearRef = useRef<HTMLButtonElement>(null)
+  const deleteRef = useRef<HTMLButtonElement>(null)
+  const retryRef = useRef<HTMLButtonElement | null>(null)
+  const countId = useId()
+  const closePanel = useCallback(() => setPanel(null), [])
+  const overLimit = selectedIds.length > LIMITS.bulkIds
+
+  // Selecting everything from the menu can remove its trigger. During
+  // a write, disabling that trigger also causes Chromium to blur it.
+  useLayoutEffect(() => {
+    if (busy) return
+    const target = overLimit ? clearRef.current : retryRef.current
+    if (document.activeElement === document.body) target?.focus()
+    retryRef.current = null
+  }, [overLimit, busy])
+
   const now = useClock()
   const t = useT()
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
@@ -54,14 +70,28 @@ export function BulkActionBar({
   const selected = new Set(selectedIds)
   const selectedTasks = tasks.filter((task) => selected.has(task.id))
   if (selectedIds.length === 0) return null
-  if (selectedIds.length > LIMITS.bulkIds) {
+
+  const clear = (
+    <button
+      type="button"
+      ref={clearRef}
+      className={styles.clear}
+      onClick={onExit}
+      aria-label={t('bulk.exit')}
+      aria-describedby={countId}
+      title={t('bulk.exit')}
+    >
+      <X size={24} aria-hidden />
+      <span id={countId} aria-live="polite">{t('bulk.selected', { count: selectedIds.length })}</span>
+    </button>
+  )
+  if (overLimit) {
     return (
-      <div className={styles.bar} role="toolbar" aria-label={t('bulk.actions')} data-bulk-bar="">
-        <span className={styles.count}>{t('bulk.selected', { count: selectedIds.length })}</span>
-        <span role="alert">{t('bulk.limit', { count: LIMITS.bulkIds.toLocaleString(t.language) })}</span>
-        <button className={styles.close} onClick={onExit} aria-label={t('bulk.exit')}>
-          <X size={15} />
-        </button>
+      <div className={styles.dock}>
+        <div className={`${styles.bar} ${styles.limit}`} role="toolbar" aria-label={t('bulk.actions')} data-bulk-bar="">
+          {clear}
+          <span role="alert">{t('bulk.limit', { count: LIMITS.bulkIds.toLocaleString(t.language) })}</span>
+        </div>
       </div>
     )
   }
@@ -71,124 +101,142 @@ export function BulkActionBar({
   const deadline = selectedTasks.every((task) => task.deadline === firstDeadline) ? firstDeadline : null
 
   const execute = async (input: BulkTaskAction): Promise<boolean> => {
+    if (busy) return false
     setBusy(true)
     const success = await bulkTasks(input)
-    setBusy(false)
     if (success) onExit()
+    else if (input.action === 'schedule') retryRef.current = dateRef.current
+    else if (input.action === 'delete') retryRef.current = deleteRef.current
+    else if (panel === 'more' || panel === 'deadline') retryRef.current = moreRef.current
+    setBusy(false)
     return success
+  }
+
+  const actions: MenuEntry[] = [
+    { id: 'priorities', label: t('taskPanel.priority'), heading: true },
+    ...([1, 2, 3, 4] as const).map((priority) => ({
+      id: 'p' + priority,
+      label: t('taskMenu.priorityItem', { priority }),
+      icon: <Flag size={18} fill={priority < 4 ? 'currentColor' : 'none'} style={{ color: PRIORITY_COLORS[priority] }} />,
+      compact: true,
+      current: selectedTasks.every(task => task.priority === priority),
+      onSelect: () => void execute({ action: 'priority', ids: selectedIds, priority })
+    })),
+    { id: 'separator', separator: true },
+    {
+      id: 'deadline',
+      label: t('deadline.field'),
+      icon: <Target size={18} />,
+      onSelect: () => setPanel('deadline')
+    },
+    {
+      id: 'complete',
+      label: allCompleted ? t('bulk.reopen') : t('bulk.complete'),
+      icon: <CheckCircle2 size={18} />,
+      onSelect: () => void execute({ action: 'complete', ids: selectedIds, completed: !allCompleted })
+    },
+    {
+      id: 'postpone',
+      label: t('reschedule.postpone'),
+      icon: <CalendarClock size={18} />,
+      onSelect: () => void execute({ action: 'postpone', ids: selectedIds })
+    },
+    {
+      id: 'archive',
+      label: t('bulk.archive'),
+      icon: <Archive size={18} />,
+      onSelect: () => void execute({ action: 'archive', ids: selectedIds })
+    }
+  ]
+  if (selectedIds.length < allIds.length) {
+    actions.push({ id: 'all', label: t('bulk.selectAll'), icon: <ListChecks size={18} />, onSelect: onSelectAll })
   }
 
   return (
     <>
-      <div className={styles.bar} role="toolbar" aria-label={t('bulk.actions')} data-bulk-bar="">
-        <span className={styles.count}>{t('bulk.selected', { count: selectedIds.length })}</span>
-        {selectedIds.length < allIds.length ? (
-          <button className={styles.textButton} onClick={onSelectAll}>
-            {t('bulk.selectAll')}
-          </button>
-        ) : null}
-        <span className={styles.divider} />
-        <button
-          className={styles.action}
-          onClick={() =>
-            void execute({
-              action: 'complete',
-              ids: selectedIds,
-              completed: !allCompleted
-            })
-          }
-          disabled={busy}
-        >
-          <CheckCircle2 size={15} />
-          {allCompleted ? t('bulk.reopen') : t('bulk.complete')}
-        </button>
-        <button
-          className={styles.action}
-          onClick={() => void execute({ action: 'postpone', ids: selectedIds })}
-          disabled={busy}
-        >
-          <CalendarClock size={15} />
-          {t('reschedule.postpone')}
-        </button>
-        <label className={styles.priorityControl}>
-          <Flag size={15} />
-          <select
-            className={styles.prioritySelect}
-            value=""
-            onChange={(event) => {
-              if (!event.target.value) return
-              void execute({
-                action: 'priority',
-                ids: selectedIds,
-                priority: Number(event.target.value) as 1 | 2 | 3 | 4
-              })
-            }}
+      <div className={styles.dock}>
+        <div className={styles.bar} role="toolbar" aria-label={t('bulk.actions')} data-bulk-bar="">
+          {clear}
+          <span className={styles.divider} />
+          <button
+            type="button"
+            ref={dateRef}
+            data-bulk-primary=""
+            onClick={() => setPanel((current) => current === 'date' ? null : 'date')}
             disabled={busy}
-            aria-label={t('taskPanel.priority')}
+            aria-label={t('reschedule.bulk')}
+            title={t('reschedule.bulk')}
+            aria-haspopup="dialog"
+            aria-expanded={panel === 'date'}
           >
-            <option value="">{t('taskPanel.priority')}</option>
-            {([1, 2, 3, 4] as const).map((priority) => (
-              <option key={priority} value={priority}>
-                {t('taskMenu.priorityItem', { priority })}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className={styles.action} onClick={() => setLabelsOpen(true)} disabled={busy}>
-          <Tag size={15} />
-          {t('taskPanel.labels')}
-        </button>
-        <button
-          ref={dateRef}
-          className={styles.action}
-          onClick={() => setDateOpen((open) => !open)}
-          disabled={busy}
-          aria-haspopup="dialog"
-          aria-expanded={dateOpen}
-        >
-          <CalendarDays size={15} />
-          {t('reschedule.bulk')}
-        </button>
-        <button
-          ref={deadlineRef}
-          className={styles.action}
-          onClick={() => setDeadlineOpen((open) => !open)}
-          disabled={busy}
-          aria-haspopup="dialog"
-          aria-expanded={deadlineOpen}
-        >
-          <Target size={15} />
-          {t('deadline.field')}
-        </button>
-        <button className={styles.action} onClick={() => setMoveOpen(true)} disabled={busy}>
-          <FolderInput size={15} />
-          {t('bulk.move')}
-        </button>
-        <button
-          className={styles.action}
-          onClick={() => void execute({ action: 'archive', ids: selectedIds })}
-          disabled={busy}
-        >
-          <Archive size={15} />
-          {t('bulk.archive')}
-        </button>
-        <button
-          className={`${styles.action} ${styles.danger}`}
-          onClick={() => setConfirmDelete(true)}
-          disabled={busy}
-        >
-          <Trash2 size={15} />
-          {t('bulk.delete')}
-        </button>
-        <button className={styles.close} onClick={onExit} aria-label={t('bulk.exit')}>
-          <X size={15} />
-        </button>
+            <CalendarDays size={24} strokeWidth={1.5} aria-hidden />
+            <span className={styles.caption}>{t('reschedule.bulk')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPanel('move')}
+            disabled={busy}
+            aria-label={t('taskMenu.move')}
+            title={t('taskMenu.move')}
+            aria-haspopup="dialog"
+          >
+            <FolderInput size={24} strokeWidth={1.5} aria-hidden />
+            <span className={styles.caption}>{t('taskMenu.move')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPanel('labels')}
+            disabled={busy}
+            aria-label={t('taskPanel.labels')}
+            title={t('taskPanel.labels')}
+            aria-haspopup="dialog"
+          >
+            <Tag size={24} strokeWidth={1.5} aria-hidden />
+            <span className={styles.caption}>{t('taskPanel.labels')}</span>
+          </button>
+          <button
+            type="button"
+            ref={deleteRef}
+            className={styles.danger}
+            onClick={() => setPanel('delete')}
+            disabled={busy}
+            aria-label={t('bulk.delete')}
+            title={t('bulk.delete')}
+            aria-haspopup="dialog"
+          >
+            <Trash2 size={24} strokeWidth={1.5} aria-hidden />
+            <span className={styles.caption}>{t('bulk.delete')}</span>
+          </button>
+          <button
+            type="button"
+            className={styles.more}
+            ref={moreRef}
+            onClick={() => setPanel((current) => current === 'more' ? null : 'more')}
+            disabled={busy}
+            aria-label={t('taskPanel.more')}
+            title={t('taskPanel.more')}
+            aria-haspopup="menu"
+            aria-expanded={panel === 'more'}
+          >
+            <MoreHorizontal size={24} aria-hidden />
+          </button>
+        </div>
       </div>
 
+      <Menu
+        className={styles.moreMenu}
+        open={panel === 'more'}
+        label={t('bulk.actions')}
+        anchorRef={moreRef}
+        placement="bottom-center"
+        items={actions}
+        onClose={closePanel}
+      />
       <DueDatePicker
-        open={dateOpen}
+        open={panel === 'date'}
+        className={styles.bulkPicker}
         scheduleDays
-        onClose={closeDate}
+        onClose={closePanel}
         anchorRef={dateRef}
         due={{ dueDate: null, dueDatetime: null, dueString: null }}
         now={now}
@@ -201,11 +249,12 @@ export function BulkActionBar({
         }}
       />
       <DueDatePicker
-        open={deadlineOpen}
+        open={panel === 'deadline'}
         dayOnly
+        className={styles.bulkPicker}
         scheduleDays
-        onClose={closeDeadline}
-        anchorRef={deadlineRef}
+        onClose={closePanel}
+        anchorRef={moreRef}
         due={{ dueDate: deadline, dueDatetime: null, dueString: null }}
         now={now}
         startOfWeek={startOfWeek}
@@ -215,8 +264,8 @@ export function BulkActionBar({
         }}
       />
       <BulkMoveDialog
-        open={moveOpen}
-        onCancel={() => setMoveOpen(false)}
+        open={panel === 'move'}
+        onCancel={closePanel}
         onApply={async (projectId, sectionId) => {
           const success = await execute({
             action: 'move',
@@ -224,13 +273,13 @@ export function BulkActionBar({
             projectId,
             sectionId
           })
-          if (success) setMoveOpen(false)
+          if (success) closePanel()
         }}
       />
       <BulkLabelsDialog
-        open={labelsOpen}
+        open={panel === 'labels'}
         tasks={selectedTasks}
-        onCancel={() => setLabelsOpen(false)}
+        onCancel={closePanel}
         onApply={async (addLabelIds, removeLabelIds) => {
           const success = await execute({
             action: 'labels',
@@ -238,18 +287,18 @@ export function BulkActionBar({
             addLabelIds,
             removeLabelIds
           })
-          if (success) setLabelsOpen(false)
+          if (success) closePanel()
         }}
       />
       <ConfirmDialog
-        open={confirmDelete}
+        open={panel === 'delete'}
         title={t('bulk.deleteTitle', { count: selectedIds.length })}
         description={t('bulk.deleteDescription')}
         confirmLabel={t('bulk.delete')}
         danger
-        onCancel={() => setConfirmDelete(false)}
+        onCancel={closePanel}
         onConfirm={async () => {
-          setConfirmDelete(false)
+          closePanel()
           await execute({ action: 'delete', ids: selectedIds })
         }}
       />

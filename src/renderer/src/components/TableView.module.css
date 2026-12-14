@@ -16,7 +16,9 @@
 }
 
 .dateColumn {
-  width: min(140px, 24%);
+  /* Resolve against the wrapper. A percentage inside min() can make
+     fixed table layout split all three columns equally. */
+  width: min(140px, 23cqw);
 }
 
 .row td {
@@ -26,7 +28,7 @@
 }
 
 .row[data-selected='true'] td {
-  background: var(--accent-soft);
+  background: var(--task-selected);
 }
 
 .groupRow th {
@@ -38,10 +40,15 @@
 }
 
 .taskCell {
+  /* Share the available indent between the four subtask levels. Reserve
+     space for selection, completion, progress and a readable title. */
+  --reserved: 230px;
   display: flex;
+  padding-left: calc(var(--depth) * clamp(0px, (100% - var(--reserved)) / 4, 24px));
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   min-width: 0;
+  padding-right: 5px;
 }
 
 .checkbox {
@@ -64,7 +71,9 @@
 }
 
 .title {
+  min-width: 0;
   overflow: hidden;
+  letter-spacing: var(--task-tracking);
   padding: 0;
   border: 0;
   background: none;
@@ -89,6 +98,31 @@
   font: inherit;
   font-size: 11px;
   cursor: pointer;
+}
+
+.subtasks > span {
+  overflow: hidden;
+  max-width: 56px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container (max-width: 520px) {
+  .taskCell {
+    --reserved: 181px;
+  }
+
+  .subtasks {
+    padding-inline: 3px;
+  }
+
+  .subtasks > svg:first-child {
+    display: none;
+  }
+
+  .subtasks > span {
+    max-width: 28px;
+  }
 }
 
 .dateCell {
