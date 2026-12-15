@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.36.0] — 2026-12-15
+
 ### Recorrências, calendário e produtividade (E132)
 
 - Séries por hora respeitam o fim da repetição e os horários que passaram. Adiar leva a tarefa e os lembretes ao próximo horário sem registrar uma conclusão.
