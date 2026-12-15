@@ -293,3 +293,216 @@ test('a divisa exata entre colunas pertence ao novo dia (E111)', async () => {
     await closeApp(handle)
   }
 })
+
+async function setLocalClock(page: Page, year: number, month: number, day: number, hour: number) {
+  const instant = await page.evaluate(([y, m, d, h]) => new Date(y, m - 1, d, h, 30).getTime(), [year, month, day, hour])
+  await page.clock.setFixedTime(instant)
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+}
+
+test('E132: a primeira hora aparece inteira, inclusive nas extremidades do dia', async () => {
+  const h = await launchApp()
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await setLocalClock(page, 2026, 12, 2, 11)
+    await calendar(page)
+    const hours = page.locator('[data-time-grid]')
+    const month = page.getByRole('button', { name: 'Mês', exact: true })
+    const week = page.getByRole('button', { name: 'Semana', exact: true })
+    for (const hour of [11, 0, 1, 2, 14, 19, 23]) {
+      await setLocalClock(page, 2026, 12, 2, hour)
+      await month.click()
+      await week.click()
+      await expect(hours).toBeVisible()
+      const result = await hours.evaluate(el => {
+        const top = el.getBoundingClientRect().top + el.clientTop
+        const first = [...el.querySelectorAll('span')].find(n => n.textContent?.includes(':') &&
+          n.getBoundingClientRect().bottom > top)
+        if (!first) throw new Error('Sem rótulo de horário')
+        return { offset: first.getBoundingClientRect().top - top, label: first.textContent,
+          scroll: el.scrollTop, max: el.scrollHeight - el.clientHeight, height: el.scrollHeight }
+      })
+      expect(result.height).toBe(24 * 68)
+      expect(result.offset, result.label ?? '').toBeGreaterThanOrEqual(0)
+      expect(result.offset).toBeLessThan(68)
+      expect(result.scroll).toBe(Math.min(result.max, Math.max(0, (hour - 1) * 68 - 8)))
+      await hours.evaluate(el => { el.scrollTop = 185 })
+      await setLocalClock(page, 2026, 12, 2, (hour + 1) % 24)
+      expect(await hours.evaluate(el => el.scrollTop)).toBe(185)
+    }
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E132: PageDown muda o mês mesmo quando o destino já está na grade', async () => {
+  const h = await launchApp()
+  try {
+    const { page } = h
+    await setLocalClock(page, 2026, 12, 2, 10)
+    await calendar(page)
+    await page.getByRole('button', { name: 'Mês', exact: true }).click()
+    const cell = (date: string) => page.locator('[role="gridcell"][data-day="' + date + '"]')
+    const title = page.locator('main [aria-live="polite"]').filter({ has: page.locator('strong') })
+    const december = cell('2026-12-02')
+    const january = cell('2027-01-02')
+    await expect(january).toBeAttached()
+    await december.press('PageDown')
+    await expect(january).toBeFocused()
+    await expect(title).toHaveText(/janeiro\s*2027/i, { timeout: 1800 })
+    await page.keyboard.press('PageUp')
+    await expect(december).toBeFocused()
+    await expect(title).toHaveText(/dezembro\s*2026/i)
+    await cell('2026-12-31').press('ArrowRight')
+    await expect(cell('2027-01-01')).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect(cell('2026-12-31')).toBeFocused()
+    await expect(page.locator('[role="gridcell"][tabindex="0"]')).toHaveCount(1)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+async function openPicker(page: Page) {
+  await page.getByRole('navigation').getByRole('button', { name: /^Hoje/ }).click()
+  await page.keyboard.press('q')
+  const q = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+  await q.getByRole('button', { name: 'Ações da tarefa' }).click()
+  await page.getByRole('menuitem', { name: 'Data', exact: true }).click()
+  const picker = page.getByRole('dialog', { name: 'Escolher data' })
+  await expect(picker.locator('input').first()).toBeFocused()
+  return picker
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E132: navegar pelo seletor e voltar ao mês atual sem escolher outra data em ' + theme, async () => {
+    const h = await launchApp()
+    try {
+      const { page } = h
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await setLocalClock(page, 2028, 1, 31, 10)
+      const picker = await openPicker(page)
+      const current = picker.getByRole('button', { name: 'Voltar ao mês atual' })
+      const prev = picker.getByRole('button', { name: 'Mês anterior' })
+      const next = picker.getByRole('button', { name: 'Próximo mês' })
+      const day = (date: string) => picker.locator('[data-day="' + date + '"]')
+      const jan31 = day('2028-01-31')
+      await expect(jan31).toHaveAttribute('aria-pressed', 'true')
+      await expect(current).toBeDisabled({ timeout: 1800 })
+      expect(await box(picker)).toMatchObject({ width: 252, height: 525 })
+      for (const control of [prev, current, next]) expect(await box(control)).toMatchObject({ width: 24, height: 24 })
+      expect((await box(next)).x - (await box(prev)).x).toBe(60)
+      await expect(picker.locator('[data-day]')).toHaveCount(42)
+      expect((await box(day('2028-01-17'))).y - (await box(day('2028-01-10'))).y).toBe(32)
+      expect(await box(jan31)).toMatchObject({ height: 28 })
+      expect(await box(jan31.locator('span'))).toMatchObject({ width: 24, height: 24 })
+      await next.click()
+      const leap = day('2028-02-29')
+      await expect(leap).toHaveAttribute('tabindex', '0')
+      await expect(current).toBeEnabled()
+      await current.click()
+      await expect(jan31).toBeFocused()
+      await expect(current).toBeDisabled()
+      await prev.click()
+      await expect(day('2027-12-31')).toHaveAttribute('tabindex', '0')
+      await current.click()
+      await expect(jan31).toHaveAttribute('aria-pressed', 'true')
+      await page.setViewportSize({ width: 680, height: 480 })
+      await expect.poll(async () => (await box(picker)).height).toBe(416)
+      await page.keyboard.press('PageDown')
+      await expect(leap).toBeFocused()
+      await expect(leap).toBeInViewport({ ratio: 1 })
+      await page.keyboard.press('ArrowRight')
+      await expect(day('2028-03-01')).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(leap).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(picker).toBeHidden()
+      await expect(page.getByRole('dialog', { name: 'Adicionar tarefa' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('[data-task-id]')).toHaveCount(0)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E132: ao tentar ultrapassar a série com a lista rolada, o aviso e o campo voltam à vista', async () => {
+  const h = await launchApp()
+  try {
+    const { page } = h
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 680, height: 480 })
+    await setLocalClock(page, 2026, 12, 1, 11)
+    await page.keyboard.press('q')
+    const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+    const picker = page.getByRole('dialog', { name: 'Escolher data' })
+    await dialog.getByRole('button', { name: 'Ações da tarefa' }).click()
+    await page.getByRole('menuitem', { name: 'Data', exact: true }).click()
+    const field = picker.getByLabel('Digite a data')
+    await field.fill('todo dia até hoje')
+    await field.press('Enter')
+    await expect(picker).toBeHidden()
+    await dialog.getByRole('button', { name: 'Data', exact: true }).click()
+    const last = picker.locator('[data-day="2026-12-31"]')
+    await picker.evaluate(el => { el.scrollTop = el.scrollHeight })
+    await expect(last).toBeInViewport()
+    await expect(field).not.toBeInViewport()
+    await last.click()
+    const warning = picker.getByText('Essa data fica depois do fim da repetição')
+    await expect(warning).toBeInViewport({ ratio: 1, timeout: 1800 })
+    await expect(field).toBeFocused()
+    await expect(field).toHaveAttribute('aria-invalid', 'true')
+    await expect(field).toHaveAccessibleDescription('Essa data fica depois do fim da repetição')
+    await field.fill('amanhã')
+    await expect(warning).toHaveCount(0)
+    await expect(field).not.toHaveAttribute('aria-invalid', 'true')
+    await field.press('Escape')
+    await expect(picker).toBeHidden()
+    await expect(dialog).toBeVisible()
+    await expect(page.locator('[data-task-id]')).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E132: o fim da rolagem mantém íntegro o rótulo superior e deixa alcançar 23h45', async () => {
+  const h = await launchApp()
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 1440, height: 739 })
+    await setLocalClock(page, 2026, 12, 2, 23)
+    await calendar(page)
+    const grid = page.locator('[data-time-grid]')
+    for (const height of [739, 875, 735, 743, 900]) {
+      await page.getByRole('button', { name: 'Mês', exact: true }).click()
+      await page.setViewportSize({ width: 1440, height })
+      await page.getByRole('button', { name: 'Semana', exact: true }).click()
+      const result = await grid.evaluate(el => {
+        const top = el.getBoundingClientRect().top + el.clientTop
+        const first = [...el.querySelectorAll('span')].find(n => n.textContent?.includes(':') &&
+          n.getBoundingClientRect().bottom > top)
+        if (!first) throw new Error('Falta o horário')
+        return { offset: first.getBoundingClientRect().top - top, remaining: el.scrollHeight - el.clientHeight - el.scrollTop }
+      })
+      expect(result.offset, String(height)).toBeGreaterThanOrEqual(0)
+      expect(result.remaining).toBeLessThan(16)
+      await grid.evaluate(el => { el.scrollTop = el.scrollHeight })
+      const column = page.locator('[data-hour-day]').nth(2)
+      const rect = await box(column)
+      await page.mouse.click(rect.x + rect.width / 2, rect.y + 24 * 68 - 3)
+      const add = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      // The collapsed composer reveals the date chip when given a title.
+      const title = add.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await title.fill('Fim do dia')
+      await expect(add).toContainText('23:45', { timeout: 1800 })
+      await title.fill('')
+      await page.keyboard.press('Escape')
+      await expect(add).toBeHidden()
+    }
+  } finally {
+    await closeApp(h)
+  }
+})

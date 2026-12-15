@@ -1,4 +1,5 @@
 import { addDays, formatDateKey, parseDateKey, startOfDay } from './date'
+import { AppError } from './errors'
 import { taskDueDateKey } from './due'
 import { nextOccurrence } from './recurrence'
 import type { Task } from './types'
@@ -7,12 +8,12 @@ import type { Task } from './types'
  * "Adiar" (plan E40a), as in the original: a recurring task goes to its next
  * occurrence after today; any other goes to tomorrow when it is due today,
  * overdue or has no date, and one day later when it is in the future. The
- * time stays (the caller only changes the day).
+ * time stays except when the next occurrence is set by the hour.
  */
-export function postponeDate(
-  task: Pick<Task, 'dueDate' | 'dueDatetime' | 'isRecurring' | 'recurrence' | 'recurrenceMode'>,
+export function postponeDue(
+  task: Pick<Task, 'dueDate' | 'dueDatetime' | 'dueLocalTime' | 'isRecurring' | 'recurrence' | 'recurrenceMode'>,
   now: Date
-): string {
+): { dueDate: string; dueDatetime?: string } {
   const today = formatDateKey(startOfDay(now))
   const tomorrow = formatDateKey(addDays(startOfDay(now), 1))
   const due = taskDueDateKey(task)
@@ -23,12 +24,17 @@ export function postponeDate(
       mode: 'due',
       dueDate: due,
       dueDatetime: task.dueDatetime,
+      dueLocalTime: task.dueLocalTime,
       now
     })
-    if (next?.dueDate) return next.dueDate
+    if (!next) throw new AppError('task.noNext', 'A série não tem uma próxima ocorrência')
+    // Postponing never records a completion or consumes its count.
+    if (/FREQ=HOURLY/i.test(task.recurrence) && next.dueDatetime) {
+      return { dueDate: next.dueDate, dueDatetime: next.dueDatetime }
+    }
+    return { dueDate: next.dueDate }
   }
-  if (!due || due <= today) return tomorrow
-  return formatDateKey(addDays(parseDateKey(due), 1))
+  return { dueDate: !due || due <= today ? tomorrow : formatDateKey(addDays(parseDateKey(due), 1)) }
 }
 
 /** Tasks starting with "* " cannot be completed (plan E40c, as in the original). */

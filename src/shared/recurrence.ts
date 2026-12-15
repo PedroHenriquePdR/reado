@@ -1,5 +1,6 @@
 import { RRule, type Options } from 'rrule'
 import { pad2 } from './date'
+import { effectiveDatetime, storedClock } from './floating-time'
 
 /**
  * Recurrence engine (plan E8). Pure: every function takes `now` explicitly.
@@ -18,6 +19,23 @@ export type RecurrenceMode = 'due' | 'completion'
 const ALLOWED_FREQUENCIES = new Set([RRule.HOURLY, RRule.DAILY, RRule.WEEKLY, RRule.MONTHLY, RRule.YEARLY])
 const FORBIDDEN_PARTS = ['DTSTART', 'BYHOUR', 'BYMINUTE', 'BYSECOND', 'TZID']
 
+/** A day without a time includes the whole final day in the local calendar. */
+function ruleOptions(text: string): Partial<Options> {
+  const options = RRule.parseString(text.replace(/(UNTIL=\d{8})(?=;|$)/i, '$1T235959Z'))
+  // The editor also serializes an inclusive day as T235959Z.
+  if (/UNTIL=\d{8}(?:T235959Z?)?(?=;|$)/i.test(text)) options.until?.setUTCMilliseconds(999)
+  return options
+}
+
+function validUntil(raw: string): boolean {
+  const parts = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})Z?)?$/i.exec(raw)
+  if (!parts) return false
+  const [, y, m, d, h = '00', min = '00', sec = '00'] = parts
+  const stamp = `${y}-${m}-${d}T${h}:${min}:${sec}.000Z`
+  const date = new Date(stamp)
+  return Number.isFinite(date.getTime()) && date.toISOString() === stamp
+}
+
 /**
  * Null when `rule` is a recurrence the app can advance: parseable, with a
  * daily/weekly/monthly/yearly FREQ, INTERVAL 1–999 and no time-of-day or
@@ -33,9 +51,25 @@ export function rruleProblem(rule: string): string | null {
       return `A regra de recorrência não pode conter ${part}`
     }
   }
+  // The library merges multi-line inputs. We persist just one RRULE
+  // and rewrite its count in place when a task is completed.
+  const body = upper.replace(/^RRULE:/, '')
+  if (/[:\r\n]/.test(body)) return 'Regra de recorrência inválida'
+  const fields = body.split(';')
+  const counts = fields.filter(field => field.startsWith('COUNT=')).map(field => field.slice(6))
+  if (counts.length > 1 || counts.some(value => !/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < 1)) {
+    return 'A quantidade de ocorrências deve ser um inteiro positivo'
+  }
+  const ends = fields.filter(field => field.startsWith('UNTIL=')).map(field => field.slice(6))
+  if (ends.length > 1 || ends.some(value => !validUntil(value))) {
+    return 'A data final da repetição é inválida'
+  }
   let options: Partial<Options>
   try {
-    options = RRule.parseString(text)
+    options = ruleOptions(text)
+    // Parsing accepts invalid positions and weekdays that would throw
+    // only when opening the calendar or completing the task.
+    if (fields.some(field => field.startsWith('BY'))) new RRule(options)
   } catch {
     return 'Regra de recorrência inválida'
   }
@@ -111,6 +145,51 @@ function toLocalIso(parts: Parts): string {
   return new Date(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute).toISOString()
 }
 
+function asInstant(date: Date): Date {
+  const parts = fromFloating(date)
+  return new Date(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute,
+    date.getUTCSeconds(), date.getUTCMilliseconds())
+}
+
+/** Count each effective occurrence once. A spring gap can map two
+ * slots to one instant. A repeated hour never adds an extra slot.
+ * Compare elapsed time in day-sized blocks, stopping at the limit
+ * without constructing the individual dates of a long overdue series. */
+function hourlyCount(origin: Date, slots: number, step: number, limit: number): number {
+  const block = Math.max(1, Math.floor(86_400_000 / step))
+  let total = 1
+  let previous = asInstant(origin).getTime()
+  for (let first = 1; first < slots && total < limit; first += block) {
+    const size = Math.min(slots - first, block)
+    const last = new Date(origin.getTime() + (first + size - 1) * step)
+    const end = asInstant(last).getTime()
+    total += Math.min(size, Math.max(0, Math.ceil((end - previous) / step)))
+    previous = end
+  }
+  return total
+}
+
+/** During a clock change, a missing hour can be normalized beyond UNTIL. */
+function laterThan(until: Date | null | undefined, instant: string | null): boolean {
+  if (!until || !instant) return false
+  const date = new Date(instant)
+  return floating(localParts(date), date.getSeconds(), date.getMilliseconds()) > until
+}
+
+/** The picker can retain the existing rule when only the day or time changes. */
+export function pastRecurrenceEnd(rule: string, due: DueState): boolean {
+  if (!due.dueDate || !/UNTIL=/i.test(rule)) return false
+  try {
+    const until = ruleOptions(rule.trim()).until
+    if (!until) return false
+    return due.dueDatetime ? laterThan(until, effectiveDatetime(due))
+      : floating({ ...keyParts(due.dueDate), hour: 0, minute: 0 }) > until
+  } catch {
+    // Invalid legacy rules can still be removed in the editor.
+    return false
+  }
+}
+
 function withCount(rule: string, count: number): string {
   return rule.replace(/COUNT=\d+/i, `COUNT=${count}`)
 }
@@ -156,6 +235,7 @@ function addWorkdays(key: string, count: number): string {
 export interface DueState {
   dueDate: string | null
   dueDatetime: string | null
+  dueLocalTime?: string | null
 }
 
 export interface NextDue {
@@ -182,17 +262,25 @@ export function nextOccurrence(input: DueState & {
 }): NextDue | null {
   if (rruleProblem(input.rrule)) return null
   const mode = input.mode ?? 'due'
-  const options = RRule.parseString(input.rrule)
+  const options = ruleOptions(input.rrule.trim())
   const today = { ...localParts(input.now), hour: 0, minute: 0 }
 
-  const hasTime = Boolean(input.dueDatetime)
   const dueInstant = input.dueDatetime ? new Date(input.dueDatetime) : null
+  const hasTime = Boolean(dueInstant && Number.isFinite(dueInstant.getTime()))
   const due: Parts =
     dueInstant && !Number.isNaN(dueInstant.getTime())
       ? localParts(dueInstant)
       : input.dueDate
         ? { ...keyParts(input.dueDate), hour: 0, minute: 0 }
         : today
+  // A daily or slower series returns to its saved time after a spring
+  // gap. Use the original clock before comparing the next day to UNTIL.
+  const clock = options.freq === RRule.HOURLY ? null : storedClock(input)
+  if (clock) {
+    due.hour = Number(clock.slice(0, 2))
+    due.minute = Number(clock.slice(3, 5))
+  }
+  const atClock = (day: string): string | null => clock ? new Date(`${day}T${clock}`).toISOString() : null
   const anchor = mode === 'completion' ? { ...today, hour: due.hour, minute: due.minute } : due
 
   // Every N working days (plan E48b): the series stays anchored at its
@@ -204,11 +292,12 @@ export function nextOccurrence(input: DueState & {
     if (count !== null && count <= 0) return null
     const key = addWorkdays(keyOf(anchor), step * advances)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return null
-    const parts = keyParts(key)
-    if (options.until && floating({ ...parts, hour: due.hour, minute: due.minute }) > options.until) return null
+    const parts = { ...keyParts(key), hour: due.hour, minute: due.minute }
+    const dueDatetime = atClock(key)
+    if (options.until && (floating(parts) > options.until || laterThan(options.until, dueDatetime))) return null
     return {
       dueDate: key,
-      dueDatetime: hasTime ? toLocalIso({ ...parts, hour: due.hour, minute: due.minute }) : null,
+      dueDatetime,
       rrule: count !== null ? withCount(input.rrule, count) : input.rrule
     }
   }
@@ -217,23 +306,68 @@ export function nextOccurrence(input: DueState & {
   // with every!; the next one is in the future and keeps its own time.
   if (options.freq === RRule.HOURLY) {
     const nowParts = localParts(input.now)
-    const start = mode === 'completion' || !hasTime ? nowParts : due
-    const rule = new RRule({ ...options, count: null, dtstart: floating(start) })
-    const base = mode === 'completion' ? nowParts : [floating(due), floating(nowParts)].sort((a, b) => a.getTime() - b.getTime())[1]
-    const next = rule.after(base instanceof Date ? base : floating(base), false)
-    if (!next) return null
-    const parts = fromFloating(next)
+    // With no time, use the current clock. Keep a future due day when
+    // a rule was entered on a date-only task or its time was removed.
+    const start = mode === 'completion' ? nowParts : hasTime ? due
+      : keyOf(due) > keyOf(today) ? { ...due, hour: nowParts.hour, minute: nowParts.minute } : nowParts
+    const exact = mode === 'due' && hasTime ? dueInstant : null
+    const origin = floating(start, exact?.getSeconds(), exact?.getMilliseconds())
+    const now = floating(nowParts, input.now.getSeconds(), input.now.getMilliseconds())
+    const base = new Date(Math.max(origin.getTime(), now.getTime()))
+    // During a spring gap the prior clock slot can still be in the future.
+    const pending = (date: Date | null): date is Date =>
+      Boolean(date && date > origin && date <= now && asInstant(date) > input.now)
     const count = options.count ?? null
     if (count !== null && count <= 1) return null
+
+    let next: Date
+    let used = 1
+    if (Object.keys(options).every(key => ['freq', 'interval', 'count', 'until'].includes(key))) {
+      // Civil clock, even across a change of UTC offset. Jump over a long
+      // overdue series without materializing one date for every hour.
+      const hours = (options.interval ?? 1) * 3_600_000
+      used = Math.floor((base.getTime() - origin.getTime()) / hours) + 1
+      if (used > 1 && pending(new Date(origin.getTime() + (used - 1) * hours))) used -= 1
+      next = new Date(origin.getTime() + used * hours)
+      if ((options.until && next > options.until) || next.getUTCFullYear() > 9999) return null
+      if (count !== null && used > 1) used = hourlyCount(origin, used, hours, count)
+    } else {
+      // Imported rules may skip whole weekdays or months.
+      const rule = new RRule({ ...options, count: null, dtstart: origin })
+      const prior = rule.before(base, true)
+      const date = pending(prior) ? prior : rule.after(base, false)
+      if (!date) return null
+      next = date
+      if (count !== null && mode === 'due') {
+        const seen = new Set([asInstant(origin).getTime()])
+        rule.between(origin, date, false, value => {
+          seen.add(asInstant(value).getTime())
+          return seen.size < count
+        })
+        used = seen.size
+      }
+    }
+    if (count !== null && used >= count) return null
+    const parts = fromFloating(next)
+    let instant = asInstant(next)
+    if (laterThan(options.until, instant.toISOString())) return null
+    if (instant <= input.now) {
+      // During the repeated hour Date picks the first instance, which
+      // can already be in the past. Keep the same clock with the new offset.
+      const offset = input.now.getTimezoneOffset() - instant.getTimezoneOffset()
+      const later = new Date(instant.getTime() + offset * 60_000)
+      if (later <= input.now || floating(localParts(later), later.getSeconds(), later.getMilliseconds()).getTime() !== next.getTime()) return null
+      instant = later
+    }
     return {
       dueDate: keyOf(parts),
-      dueDatetime: toLocalIso(parts),
-      rrule: count !== null ? withCount(input.rrule, count - 1) : input.rrule
+      dueDatetime: instant.toISOString(),
+      rrule: count !== null ? withCount(input.rrule, count - used) : input.rrule
     }
   }
 
   const count = options.count ?? null
-  if (mode === 'completion' && count !== null && count <= 1) return null
+  if (count !== null && count <= 1) return null
   const rule = new RRule({
     ...options,
     // In completion mode COUNT counts completions, not occurrences from today.
@@ -252,19 +386,18 @@ export function nextOccurrence(input: DueState & {
     if (mode === 'completion') {
       rrule = withCount(input.rrule, count - 1)
     } else {
-      // Occurrences from the current due date up to `next`; what is left of
-      // the series starts at `next`.
-      const index = rule.all((date) => date.getTime() <= next.getTime()).length - 1
-      rrule = withCount(input.rrule, count - index)
+      // The occurrence completed now counts even after its due date
+      // was moved off the weekday(s) in the rule.
+      const used = 1 + rule.between(floating(anchor), next, false).length
+      if (used >= count) return null
+      rrule = withCount(input.rrule, count - used)
     }
   }
 
   const parts = fromFloating(next)
-  return {
-    dueDate: keyOf(parts),
-    dueDatetime: hasTime ? toLocalIso({ ...parts, hour: due.hour, minute: due.minute }) : null,
-    rrule
-  }
+  const dueDatetime = atClock(keyOf(parts))
+  if (laterThan(options.until, dueDatetime)) return null
+  return { dueDate: keyOf(parts), dueDatetime, rrule }
 }
 
 /**
@@ -278,7 +411,7 @@ export function firstOccurrenceOnOrAfter(input: {
   time?: { hour: number; minute: number } | null
 }): { dueDate: string; dueDatetime: string | null } | null {
   if (rruleProblem(input.rrule)) return null
-  const options = RRule.parseString(input.rrule)
+  const options = ruleOptions(input.rrule.trim())
   const today = { ...localParts(input.now), hour: 0, minute: 0 }
   const start = {
     ...today,
@@ -294,8 +427,7 @@ export function firstOccurrenceOnOrAfter(input: {
   const first = rule.after(floating(today), true)
   if (!first) return null
   const parts = fromFloating(first)
-  return {
-    dueDate: keyOf(parts),
-    dueDatetime: input.time ? toLocalIso({ ...parts, hour: start.hour, minute: start.minute }) : null
-  }
+  const dueDatetime = input.time ? toLocalIso({ ...parts, hour: start.hour, minute: start.minute }) : null
+  if (laterThan(options.until, dueDatetime)) return null
+  return { dueDate: keyOf(parts), dueDatetime }
 }

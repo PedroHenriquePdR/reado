@@ -51,6 +51,8 @@ export interface Task {
   durationUnit: DurationUnit | null
   /** ISO instant of the saved wall time in the system zone (E112). */
   dueDatetime: string | null
+  /** Preserve the wall clock even on a day when it had to be advanced (E112). */
+  dueLocalTime?: string | null
   /** Informational, e.g. the zone provided by an import. */
   dueTimezone: string | null
   dueString: string | null

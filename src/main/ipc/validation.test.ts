@@ -5,6 +5,7 @@ import {
   commentCreateSchema,
   commentUpdateSchema,
   filterCreateSchema,
+  filterDuplicateSchema,
   filterUpdateSchema,
   labelUpdateSchema,
   projectCreateSchema,
@@ -16,6 +17,19 @@ import {
 } from './validation'
 
 describe('validação do IPC (E30b)', () => {
+  it('valida a referência da inserção e não aceita dados da cópia enviados pelo renderer (E131)', () => {
+    const data = { name: 'Viagem', query: 'p1' }
+    const anchor = { id: 'f', position: 'above', expectedOrder: 2 }
+    expect(filterCreateSchema.parse({ ...data, placement: anchor })).toEqual({ ...data, placement: anchor })
+    for (const patch of [{ position: 'last' }, { id: '' }, { name: 'A' }, { expectedOrder: null }, { expectedOrder: Infinity }]) {
+      expect(filterCreateSchema.safeParse({ ...data, placement: { ...anchor, ...patch } }).success).toBe(false)
+    }
+    expect(filterDuplicateSchema.parse({ id: 'f' })).toEqual({ id: 'f' })
+    for (const payload of [{ id: '' }, { id: 7 }, { id: 'f', name: 'A' }, { id: 'f', query: 'p1' }]) {
+      expect(filterDuplicateSchema.safeParse(payload).success).toBe(false)
+    }
+  })
+
   it('valida os limites da duplicação em lote sem admitir alterações extras (E129)', () => {
     const action = 'duplicate'
     const ids = Array.from({ length: 10_000 }, (_, i) => String(i))
@@ -175,4 +189,21 @@ describe('prazo em lote (E115)', () => {
     expect(bulkTaskSchema.safeParse({ ...input, deadline: null, dueDate: null }).success).toBe(false)
     expect(bulkTaskSchema.safeParse({ ...input, deadline: null, ids: [] }).success).toBe(false)
   })
+})
+
+it('recusa contagem e fim inválidos antes de gravar uma recorrência (E132)', () => {
+  const base = { content: 'Agendar', dueDate: '2026-01-01' }
+  for (const end of ['COUNT=+2', 'COUNT=2;COUNT=3', 'UNTIL=20260230T235959Z']) {
+    const recurrence = 'FREQ=HOURLY;' + end
+    expect(taskCreateSchema.safeParse({ ...base, recurrence }).success).toBe(false)
+    expect(taskUpdateSchema.safeParse({ id: 't', recurrence }).success).toBe(false)
+  }
+})
+
+it('E132: nenhuma linha extra ou parte inválida passa na gravação da regra', () => {
+  for (const recurrence of ['FREQ=HOURLY\nCOUNT=+2', 'FREQ=DAILY\r\nUNTIL=20260230', 'EXRULE:FREQ=DAILY',
+    'FREQ=HOURLY;BYSETPOS=0', 'FREQ=HOURLY;BYDAY=XX']) {
+    expect(taskCreateSchema.safeParse({ content: 'Teste', recurrence }).success, recurrence).toBe(false)
+    expect(taskUpdateSchema.safeParse({ id: 't', recurrence }).success, recurrence).toBe(false)
+  }
 })

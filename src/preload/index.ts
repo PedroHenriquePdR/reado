@@ -51,6 +51,7 @@ const api: DesktopApi = {
   },
   filters: {
     create: (input) => invoke(IPC.filterCreate, input),
+    duplicate: (id) => invoke(IPC.filterDuplicate, { id }),
     update: (input) => invoke(IPC.filterUpdate, input),
     delete: (id) => invoke(IPC.filterDelete, { id }),
     reorder: (input) => invoke(IPC.filterReorder, input)

@@ -2,7 +2,7 @@ import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { Dialog } from './Dialog'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { BarChart3, Medal, Sparkles, Trophy, X } from 'lucide-react'
-import { parseDateKey } from '@shared/date'
+import { formatDateKey, parseDateKey } from '@shared/date'
 import { KARMA_LEVELS, type Streak } from '@shared/goals'
 import { colorVar } from '../lib/colors'
 import { useClock } from '../lib/clock'
@@ -44,10 +44,11 @@ export function ProductivityView({ onClose }: { onClose?: () => void } = {}): Re
   const [tab, setTab] = useState<Tab>('daily')
   const tabsId = useId()
 
-  // The completions log lives in the database: reload when tasks change.
+  // Keep the date cut-off in sync even if this window stays open overnight.
+  const today = formatDateKey(now)
   useEffect(() => {
     void loadProductivity()
-  }, [tasks, loadProductivity])
+  }, [tasks, today, loadProductivity])
   useEffect(() => {
     if (!settings.karmaEnabled && tab === 'karma') setTab('daily')
   }, [settings.karmaEnabled, tab])
@@ -115,7 +116,7 @@ export function ProductivityView({ onClose }: { onClose?: () => void } = {}): Re
           </p>
 
           <div className={styles.tabs} role="tablist" aria-label={t('productivity.title')}>
-            {tabs.map((value) => (
+            {tabs.map((value, index) => (
               <button
                 key={value}
                 type="button"
@@ -124,6 +125,17 @@ export function ProductivityView({ onClose }: { onClose?: () => void } = {}): Re
                 aria-selected={tab === value}
                 aria-controls={`${tabsId}-panel`}
                 className={styles.tab}
+                tabIndex={tab === value ? 0 : -1}
+                onKeyDown={event => {
+                  const { key } = event
+                  const target = key === 'Home' ? 0 : key === 'End' ? tabs.length - 1
+                    : key === 'ArrowRight' ? (index + 1) % tabs.length
+                    : key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : -1
+                  if (target < 0) return
+                  event.preventDefault()
+                  setTab(tabs[target])
+                  document.getElementById(`${tabsId}-${tabs[target]}`)?.focus()
+                }}
                 onClick={() => setTab(value)}
               >
                 {t(`productivity.tabs.${value}` as never)}
@@ -191,7 +203,7 @@ export function ProductivityView({ onClose }: { onClose?: () => void } = {}): Re
                           key: week.start,
                           label: `${dayMonth.format(parseDateKey(week.start)).replace('.', '')} - ${dayMonth.format(parseDateKey(week.end)).replace('.', '')}`,
                           count: week.count,
-                          parts: [{ color: 'var(--accent)', count: week.count }]
+                          parts: week.byProject.map((part) => ({ color: projectColor(part.projectId), count: part.count }))
                         }))
                   }
                 />

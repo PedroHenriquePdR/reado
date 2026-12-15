@@ -292,6 +292,7 @@ export interface ReorderLabelsInput {
 }
 
 export interface CreateFilterInput {
+  placement?: { id: string; position: 'above' | 'below'; expectedOrder: number }
   name: string
   query: string
   color?: string
@@ -381,7 +382,7 @@ export interface DesktopApi {
     createWithAttachments: (input: CreateTaskInput, attachments: PickedFile[]) => Promise<ApiResult<Task>>
     update: (input: UpdateTaskInput) => Promise<ApiResult<Task>>
     collapse: (input: { ids: string[]; collapsed: boolean }) => Promise<ApiResult<string[]>>
-    toggle: (input: ToggleTaskInput) => Promise<ApiResult<Task>>
+    toggle: (input: ToggleTaskInput) => Promise<ApiResult<Task & { undoSeq: number | null }>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
     reorder: (input: ReorderTasksInput) => Promise<ApiResult<TaskChanges>>
     move: (input: MoveTasksInput) => Promise<ApiResult<TaskChanges>>
@@ -421,6 +422,7 @@ export interface DesktopApi {
     reorder: (input: ReorderLabelsInput) => Promise<ApiResult<Label[]>>
   }
   filters: {
+    duplicate: (id: string) => Promise<ApiResult<Filter>>
     create: (input: CreateFilterInput) => Promise<ApiResult<Filter>>
     update: (input: UpdateFilterInput) => Promise<ApiResult<Filter>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>

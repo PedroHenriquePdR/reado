@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, openPanel, openPreferences, runBackupImport, todayInAppZone } from './helpers'
+import { closeApp, createProfile, launchApp, openPanel, openPreferences, openProductivity, renderedFonts, runBackupImport, todayInAppZone } from './helpers'
 
 const box = (item: Locator) => item.evaluate((element) => {
   const { x, y, width, height } = element.getBoundingClientRect()
@@ -636,6 +636,363 @@ for (const theme of ['light', 'dark'] as const) {
         await expect.poll(() => box(dialog)).toEqual([width - 512, 32, 480, height - 64])
       }
       await dismiss(page, dialog)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+const currentFilters = (page: Page) => page.evaluate(async () => {
+  const state = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
+  if (!state.ok) throw new Error(state.error)
+  return state.data.filters
+})
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E131: menu de filtro, inserção em duas posições e cancelamento em ' + theme, async () => {
+    const h = await filtersPage(theme)
+    try {
+      const { page } = h
+      const initial = await currentFilters(page)
+      const source = button(row(page, 'Perto'), 'Perto')
+      const menu = page.getByRole('menu', { name: 'Ações do filtro' })
+      const choices = menu.getByRole('menuitem')
+      await source.press('Shift+F10')
+      await expect(choices).toHaveCount(8, { timeout: 2200 })
+      const labels = ['Adicionar filtro acima', 'Adicionar filtro abaixo', 'Editar', 'Adicionar aos favoritos',
+        'Duplicar', 'Copiar link para o filtro', 'Abrir em nova janela', 'Excluir filtro']
+      expect((await box(menu)).slice(2)).toEqual([282, 296])
+      const [x, y] = await box(menu)
+      for (const [i, label] of labels.entries()) {
+        const entry = choices.nth(i)
+        await expect(entry).toHaveAccessibleName(new RegExp('^' + label))
+        const offset = 7 + i * 32 + (i > 1 ? 13 : 0) + (i === 7 ? 13 : 0)
+        expect(await box(entry)).toEqual([x + 7, y + offset, 268, 32])
+        expect(await reachable(entry)).toBe(true)
+      }
+      await expect(choices.first()).toBeFocused()
+      await page.keyboard.press('Enter')
+      const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+      await expect.poll(() => box(dialog)).toEqual([480, 117, 480, 544])
+      const field = dialog.getByRole('textbox', { name: 'Nome' })
+      const query = dialog.getByRole('textbox', { name: 'Consulta' })
+      await expect(field).toBeFocused()
+      await expect(field).toHaveValue('')
+      await expect(query).toHaveValue('')
+      await page.keyboard.press('Escape')
+      await expect(source).toBeFocused()
+      expect(await currentFilters(page)).toEqual(initial)
+      await resize(page, 680, 480)
+      for (const [i, name] of ['Antes', 'Depois'].entries()) {
+        await source.click({ button: 'right' })
+        const entry = menu.getByRole('menuitem', { name: labels[i], exact: true })
+        await expect(entry).toBeInViewport({ ratio: 1 })
+        await entry.click()
+        await field.fill(name)
+        await query.fill('p1')
+        await button(dialog, 'Criar filtro').click()
+        await expect(dialog).toBeHidden()
+        await expect(source).toBeFocused()
+      }
+      const names = ['Antes', 'Perto', 'Depois', 'Outra semana']
+      expect((await currentFilters(page)).map(f => f.name)).toEqual(names)
+      const top = await Promise.all(names.map(async name => (await box(row(page, name)))[1]))
+      expect(top).toEqual([0, 1, 2, 3].map(i => top[0] + 39 * i))
+      await page.keyboard.press('Control+z')
+      await expect(row(page, 'Depois')).toHaveCount(0)
+      await expect(row(page, 'Antes')).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E131: duplicar cria uma linha após o filtro sem repetir o favorito', async () => {
+  const h = await filtersPage('light')
+  try {
+    const { page } = h
+    const source = row(page, 'Perto')
+    await source.hover()
+    await button(source, 'Adicionar aos favoritos').click()
+    await expect(button(source, 'Remover dos favoritos')).toBeVisible()
+    const more = button(source, 'Ações do filtro')
+    await more.click()
+    const copy = page.getByRole('menuitem', { name: 'Duplicar', exact: true })
+    await expect(copy).toBeVisible({ timeout: 2000 })
+    await page.keyboard.press('d')
+    await expect(copy).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(more).toBeFocused()
+    const created = row(page, 'Cópia de Perto')
+    await expect(created).toHaveCount(1)
+    expect((await box(created))[1]).toBe((await box(source))[1] + 39)
+    const after = await currentFilters(page)
+    expect(after.map(f => [f.name, f.isFavorite, f.query])).toEqual([
+      ['Perto', true, 'hoje'], ['Cópia de Perto', false, 'hoje'], ['Outra semana', false, 'amanhã']
+    ])
+    await page.keyboard.press('Control+z')
+    await expect(created).toHaveCount(0)
+    expect((await currentFilters(page)).map(f => f.id)).toEqual([after[0].id, after[2].id])
+    await page.keyboard.press('Control+Shift+z')
+    await expect(created).toHaveCount(1)
+    expect((await currentFilters(page)).map(f => f.id)).toEqual(after.map(f => f.id))
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E131: uma referência movida enquanto a inclusão está aberta mantém o rascunho', async () => {
+  const h = await filtersPage('light')
+  try {
+    const { app, page } = h
+    const opening = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opening
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    const source = button(row(page, 'Perto'), 'Perto')
+    await source.press('Shift+F10')
+    await page.getByRole('menuitem', { name: 'Adicionar filtro abaixo' }).click({ timeout: 2000 })
+    const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+    const name = dialog.getByRole('textbox', { name: 'Nome' })
+    const query = dialog.getByRole('textbox', { name: 'Consulta' })
+    await name.fill('Um novo lugar')
+    await query.fill('p2')
+    await other.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const moved = await api.filters.reorder({ items: [{ id: 'f1', filterOrder: 8 }] })
+      if (!moved.ok) throw new Error(moved.error)
+    })
+    await expect(dialog.getByRole('alert')).toBeVisible()
+    await expect(name).toHaveValue('Um novo lugar')
+    await expect(query).toHaveValue('p2')
+    await expect(button(dialog, 'Criar filtro')).toBeDisabled()
+    await name.press('Enter')
+    await expect(dialog).toBeVisible()
+    expect((await currentFilters(page)).map(f => f.name)).toEqual(['Outra semana', 'Perto'])
+    await page.keyboard.press('Escape')
+    await expect(source).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+// Compare the actual font with a sample independent of the app's CSS.
+// Keep the original numbers with Noto and the same spacing with other faces.
+async function checkProductivityTabs(page: Page, list: Locator, font: string) {
+  const tabs = list.getByRole('tab')
+  await expect(tabs).toHaveCount(3)
+  await expect(list).toHaveCSS('border-width', '2px')
+  const widths: number[] = []
+  const faces = new Set<string>()
+  for (const tab of await tabs.all()) {
+    const width = await tab.evaluate(async (el, family) => {
+      const sample = document.createElement('span')
+      sample.id = 'productivity-font'
+      sample.textContent = el.textContent
+      sample.style.cssText = 'position:fixed;top:0;left:0;font-size:14px;font-weight:600;letter-spacing:normal'
+      sample.style.fontFamily = family || '-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",system-ui,sans-serif'
+      document.body.append(sample)
+      await document.fonts.ready
+      const range = document.createRange()
+      range.selectNodeContents(sample)
+      return range.getBoundingClientRect().width
+    }, font)
+    widths.push(width)
+    const sample = page.locator('#productivity-font')
+    const expected = await renderedFonts(page, sample)
+    await sample.evaluate(el => el.remove())
+    expect(expected.length).toBeGreaterThan(0)
+    expect(await renderedFonts(page, tab)).toEqual(expected)
+    for (const face of expected) faces.add(face)
+    await expect(tab).toHaveCSS('font-size', '14px')
+    await expect(tab).toHaveCSS('font-weight', '600')
+    await expect(tab).toHaveCSS('line-height', '22px')
+    await expect(tab).toHaveCSS('padding', '4px 12px')
+    await expect(tab).toHaveCSS('border-width', '1px')
+  }
+  // Read text and boxes in one layout, before any rounding.
+  const { dialogCenter, strip, buttons } = await list.evaluate(el => {
+    const dialog = el.closest('[role="dialog"]')!.getBoundingClientRect()
+    const { x, y, width, height, right, bottom } = el.getBoundingClientRect()
+    const buttons = Array.from(el.querySelectorAll('[role="tab"]'), tab => {
+      const range = document.createRange()
+      range.selectNodeContents(tab)
+      const text = range.getBoundingClientRect()
+      const box = tab.getBoundingClientRect()
+      return {
+        left: box.left, right: box.right, width: box.width, height: box.height,
+        top: box.top, bottom: box.bottom,
+        textWidth: text.width, start: text.left - box.left, end: box.right - text.right
+      }
+    })
+    return { dialogCenter: dialog.x + dialog.width / 2, strip: { x, y, width, height, right, bottom }, buttons }
+  })
+  console.log('[E132b]', [...faces].join(', '), 'x', strip.x, 'largura', strip.width)
+  expect(strip.x + strip.width / 2).toBeCloseTo(dialogCenter, 1)
+  expect(Math.abs(Math.round(strip.y) - 241)).toBeLessThanOrEqual(1)
+  expect(strip.height).toBe(36)
+  expect(buttons[0].left - strip.x).toBe(2)
+  expect(strip.right - buttons[2].right).toBe(2)
+  for (const [i, tab] of buttons.entries()) {
+    if (i) expect(tab.left - buttons[i - 1].right).toBe(1)
+    expect(tab.height).toBe(32)
+    expect(tab.top - strip.y).toBe(2)
+    expect(strip.bottom - tab.bottom).toBe(2)
+    expect(tab.textWidth).toBeCloseTo(widths[i], 1)
+    expect(tab.width).toBeCloseTo(tab.textWidth + 26, 1)
+    expect(tab.start).toBeCloseTo(13, 1)
+    expect(tab.end).toBeCloseTo(13, 1)
+  }
+  if ([...faces].every(face => face.endsWith('/NotoSans-SemiBold'))) {
+    expect(Math.abs(Math.round(strip.x) - 605)).toBeLessThanOrEqual(1)
+    expect(Math.round(strip.width)).toBe(229)
+    for (const [i, tab] of buttons.entries()) {
+      expect(Math.abs(Math.round(tab.width) - [67, 85, 71][i])).toBeLessThanOrEqual(1)
+    }
+  }
+}
+
+const productivityCases = (['light', 'dark'] as const).flatMap(theme =>
+  ['', 'DejaVu Sans', 'Liberation Sans'].map(font => ({ theme, font }))
+)
+
+for (const { theme, font } of productivityCases) {
+  const variant = font ? ' com ' + font + ' (E132b)' : ''
+  test('E132: caixa, abas, rolagem e foco da produtividade em ' + theme + variant, async () => {
+    const h = await launchApp()
+    try {
+      const { page } = h
+      if (font) await page.evaluate(name => { document.body.style.fontFamily = name }, font)
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+      await resize(page, 1440, 900)
+      await openProductivity(page)
+      const dialog = page.getByRole('dialog', { name: 'Produtividade' })
+      const heading = dialog.getByRole('heading', { name: 'Produtividade', level: 1 })
+      const header = dialog.locator('header')
+      const tabs = dialog.getByRole('tablist')
+      const daily = tabs.getByRole('tab', { name: 'Diário' })
+      const weekly = tabs.getByRole('tab', { name: 'Semanal' })
+      const karma = tabs.getByRole('tab', { name: 'Karma' })
+      await expect(heading).toBeVisible()
+      expect(await box(dialog)).toEqual([480, 117, 480, 666])
+      expect(await box(header)).toEqual([480, 117, 480, 48])
+      expect((await box(heading))[0]).toBe(496)
+      await expect(heading).toHaveCSS('font-size', '16px')
+      await expect(heading).toHaveCSS('line-height', '23px')
+      await expect(heading).toHaveCSS('font-weight', '600')
+      await checkProductivityTabs(page, tabs, font)
+      await expect(tabs).toHaveCSS('background-color', theme === 'dark' ? 'rgb(51, 51, 51)' : 'rgb(245, 245, 245)')
+      await expect(daily).toHaveCSS('background-color', theme === 'dark' ? 'rgb(32, 32, 32)' : 'rgb(255, 255, 255)')
+      await expect(weekly).toBeVisible()
+      await expect(karma).toBeVisible()
+      await resize(page, 680, 480)
+      expect(await box(dialog)).toEqual([100, 62, 480, 355])
+      await daily.focus()
+      for (const [key, index] of [['ArrowRight', 1], ['End', 2], ['ArrowRight', 0], ['ArrowLeft', 2], ['Home', 0]] as const) {
+        await page.keyboard.press(key)
+        const tab = tabs.getByRole('tab').nth(index)
+        await expect(tab).toBeFocused()
+        await expect(tab).toHaveAttribute('aria-selected', 'true')
+        await expect(dialog.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', (await tab.getAttribute('id'))!)
+      }
+      await page.keyboard.press('Tab')
+      const edit = button(dialog, 'Editar objetivo')
+      await expect(edit).toBeFocused()
+      await expect(edit).toBeInViewport({ ratio: 1 })
+      await page.keyboard.press('Tab')
+      const footer = button(dialog, 'Objetivos e configurações de karma')
+      await expect(footer).toBeFocused()
+      await expect(footer).toBeInViewport({ ratio: 1 })
+      expect(await reachable(footer)).toBe(true)
+      expect(await box(header)).toEqual([100, 62, 480, 48])
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E132: as barras da semana usam os mesmos projetos e cores da soma diária', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'metas.json')
+  const day = todayInAppZone()
+  const done = day + 'T12:00:00-03:00'
+  const data = new BackupBuilder().setting('language', 'pt-BR')
+    .project('a', 'Estudo', { color: 'blue' }).project('b', 'Escola', { color: 'red' })
+  for (const [i, project] of ['a', 'a', 'b'].entries()) {
+    const id = 'id-' + i
+    data.task(id, 'Pronta ' + i, { is_completed: 1, completed_at: done, project_id: project })
+      .completion('fim-' + i, id, 'Pronta ' + i, done, day, { project_id: project })
+  }
+  writeFileSync(file, data.toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  try {
+    const { page } = h
+    await page.clock.setFixedTime(new Date(done))
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await openProductivity(page)
+    const panel = page.getByRole('dialog', { name: 'Produtividade' })
+    const row = panel.locator('[data-bar]').first()
+    const parts = row.locator('span span')
+    const colors = () => parts.evaluateAll(items => items.map(item => getComputedStyle(item).backgroundColor))
+    await expect(row.locator('b')).toHaveText('3')
+    await expect(parts).toHaveCount(2)
+    const daily = await colors()
+    expect(new Set(daily).size).toBe(2)
+    await panel.getByRole('tab', { name: 'Semanal' }).click()
+    await expect(row.locator('b')).toHaveText('3')
+    expect(await colors()).toEqual(daily)
+    const widths = await parts.evaluateAll(items => items.map(item => item.getBoundingClientRect().width))
+    expect(widths[1]).toBeGreaterThan(0)
+    expect(Math.abs(widths[0] - widths[1] * 2)).toBeLessThan(1)
+    await expect(panel.locator('[data-bar]')).toHaveCount(4)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const mode of ['dia', 'hora']) {
+  test('E132: o limite da série vale até o minuto na edição de ' + mode, async () => {
+    const profile = createProfile()
+    const file = join(profile, 'hora-limite.json')
+    const day = mode === 'dia' ? '2026-12-03' : '2026-12-04'
+    const clock = mode === 'dia' ? '11:00' : '09:00'
+    const rule = 'FREQ=HOURLY;UNTIL=20261204T100000Z'
+    writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR')
+      .task('p', 'Verificar horário', {
+        is_recurring: 1, recurrence: rule, due_date: day,
+        due_local_time: clock + ':00.000', due_datetime: day + 'T' + clock + ':00-03:00'
+      }).toJSON())
+    runBackupImport(profile, file)
+    const h = await launchApp(profile)
+    try {
+      const { page } = h
+      const panel = await openPanel(page, 'Verificar horário')
+      await panel.getByRole('button', { name: /^Data:/ }).click()
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
+      const time = picker.locator('input[type="time"]')
+      const last = picker.locator('[data-day="2026-12-04"]')
+      await expect(time).toHaveValue(clock)
+      const submit = async (value: string) => {
+        if (value !== clock) await time.fill(value)
+        if (mode === 'dia') await last.click()
+        else await time.press('Enter')
+      }
+      await submit('11:00')
+      await expect(picker.getByText('Essa data fica depois do fim da repetição')).toBeVisible({ timeout: 2000 })
+      const date = async () => page.evaluate(async () => {
+        const result = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
+        if (!result.ok) throw new Error(result.error)
+        const row = result.data.tasks.find(task => task.id === 'p')!
+        return [row.dueDate, row.dueDatetime, row.recurrence]
+      })
+      expect(await date()).toEqual([day, day + 'T' + clock + ':00-03:00', rule])
+      await submit('10:00')
+      await expect(picker).toBeHidden()
+      await expect.poll(date).toEqual(['2026-12-04', '2026-12-04T13:00:00.000Z', rule])
     } finally {
       await closeApp(h)
     }

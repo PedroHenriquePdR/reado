@@ -428,6 +428,7 @@ export const en: Catalog = {
     commands: 'Commands',
     actions: 'Actions',
     searchCompleted: 'Search completed tasks',
+    tooLong: 'Use up to {limit} characters in a query.',
     saveAsFilter: 'Save as filter',
     empty: 'No results for “{query}”.'
   },
@@ -591,6 +592,7 @@ export const en: Catalog = {
       none: 'No date'
     },
     previousMonth: 'Previous month',
+    currentMonth: 'Back to current month',
     nextMonth: 'Next month',
     time: 'Time',
     removeTime: 'No time',
@@ -682,6 +684,7 @@ export const en: Catalog = {
     celebrateWeekly: 'Weekly goal reached!'
   },
   filters: {
+    copyName: 'Copy of {name}',
     deleted: 'Filter deleted',
     issues: {
       empty: 'The query is empty',
@@ -910,6 +913,9 @@ export const en: Catalog = {
     en: 'English'
   },
   filtersLabels: {
+    addFilterAbove: 'Add filter above',
+    addFilterBelow: 'Add filter below',
+    duplicateFilter: 'Duplicate',
     addLabelAbove: 'Add label above',
     addLabelBelow: 'Add label below',
     editRow: 'Edit',
@@ -1576,6 +1582,7 @@ export const en: Catalog = {
         duplicate: { one: 'Duplicate section', other: 'Duplicate sections' }
       },
       filter: {
+        duplicate: { one: 'Duplicate filter', other: 'Duplicate filters' },
         create: { one: 'Create filter', other: 'Create filters' },
         update: { one: 'Edit filter', other: 'Edit filters' },
         reorder: { one: 'Reorder filters', other: 'Reorder filters' },
@@ -1640,6 +1647,7 @@ export const en: Catalog = {
     validation: { invalid: 'Invalid data.' },
     reminder: { needsTime: 'A reminder before the task needs a task with a time' },
     task: {
+      noNext: 'Could not postpone. This series has no next occurrence.',
       uncompletable: 'This task cannot be completed (it starts with “* ”)',
       notFound: 'Task not found',
       undoLimit: 'This action exceeds the undo history limit. Select fewer tasks at a time.',
@@ -1669,7 +1677,11 @@ export const en: Catalog = {
       zipWithoutCsv: 'The .zip has no Todoist CSV file'
     },
     label: { notFound: 'Label not found' },
-    filter: { notFound: 'Filter not found' },
+    filter: {
+      notFound: 'Filter not found',
+      invalidCopy: 'Check the query before duplicating this filter.',
+      undoLimit: 'Reordering these filters exceeds the undo history limit.'
+    },
     template: { notFound: 'Template not found' },
     attachment: {
       notFound: 'Attachment not found',

@@ -82,3 +82,11 @@ describe('descrição e prévia', () => {
     expect(previewDates('FREQ=MONTHLY;BYDAY=-1FR', null, TEST_NOW)[0]).toBe('2026-12-25')
   })
 })
+
+it('E132: o editor simples não reduz o fim exato ou dois limites simultâneos a um fim de dia', () => {
+  expect(rruleToSpec('FREQ=HOURLY;UNTIL=20261204T100000Z')).toBeNull()
+  expect(rruleToSpec('FREQ=DAILY;COUNT=3;UNTIL=20261204')).toBeNull()
+  for (const until of ['20261204', '20261204T235959Z']) {
+    expect(rruleToSpec('FREQ=DAILY;UNTIL=' + until)?.end).toEqual({ kind: 'until', until: '2026-12-04' })
+  }
+})

@@ -208,8 +208,9 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
   // The cell in the Tab order: the remembered one, else today, else the first.
   const tabDay = days.includes(focusDay) ? focusDay : days.includes(todayKey) ? todayKey : first
 
-  const focusCell = (next: string): void => {
-    if (!days.includes(next)) setAnchor(next)
+  const focusCell = (next: string, changePage = false): void => {
+    // The edge days of another month may already be in this 42-cell grid.
+    if (changePage || !days.includes(next)) setAnchor(next)
     setFocusDay(next)
     pendingFocus.current = next
   }
@@ -368,7 +369,7 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
                       } else if (event.key === 'PageUp' || event.key === 'PageDown') {
                         event.preventDefault()
                         const sign = event.key === 'PageDown' ? 1 : -1
-                        focusCell(mode === 'week' ? shiftDay(key, sign * 7) : shiftMonth(key, sign))
+                        focusCell(mode === 'week' ? shiftDay(key, sign * 7) : shiftMonth(key, sign), true)
                       }
                     }}
                   />
@@ -634,7 +635,14 @@ function TimeGrid({
   const scrollRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const box = scrollRef.current
-    if (box) box.scrollTop = Math.max(0, now.getHours() - 1) * HOUR_HEIGHT
+    if (box) {
+      // Labels are 16px high and centered on each hour. Even the scroll
+      // limit at the bottom may intersect one of them.
+      const target = Math.max(0, (now.getHours() - 1) * HOUR_HEIGHT - 8)
+      const top = Math.min(target, box.scrollHeight - box.clientHeight)
+      const line = Math.round(top / HOUR_HEIGHT) * HOUR_HEIGHT
+      box.scrollTop = line > 0 && Math.abs(line - top) < 8 ? line - 8 : top
+    }
     // Only when it opens: later ticks of the clock leave the scroll alone.
   }, [])
   const hours = Array.from({ length: 24 }, (_, hour) => hour)

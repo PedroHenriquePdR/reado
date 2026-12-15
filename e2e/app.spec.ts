@@ -3866,8 +3866,10 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
-      // Goals in Preferences → Produtividade, as the original's settings.
+      // This scenario expects a working day even when the suite runs on a weekend.
       const preferences = await openPreferences(page, 'Produtividade')
+      await preferences.getByRole('checkbox', { name: 'Sáb', exact: true }).uncheck()
+      await preferences.getByRole('checkbox', { name: 'Dom', exact: true }).uncheck()
       await preferences.getByLabel('Tarefas diárias').fill('1')
       // Applied at once, as the original (E50): just close.
       await preferences.getByRole('button', { name: 'Fechar' }).click()
@@ -6596,7 +6598,10 @@ test.describe('ReaDo empacotado', () => {
       const top = await hours.evaluate((el) => el.scrollTop)
       const max = await hours.evaluate((el) => el.scrollHeight - el.clientHeight)
       const after = await appHour()
-      const expectedFor = (hour: number): number => Math.min(Math.max(0, hour - 1) * 68, max)
+      // The first label extends 8px above its hour line (E132).
+      const overlap = (max + 8) % 68
+      const limit = max >= 60 && overlap < 16 ? max - overlap : max
+      const expectedFor = (hour: number): number => Math.min(Math.max(0, (hour - 1) * 68 - 8), limit)
       // The hour can turn while opening the calendar.
       expect(Math.min(Math.abs(top - expectedFor(before)), Math.abs(top - expectedFor(after)))).toBeLessThanOrEqual(2)
     } finally {

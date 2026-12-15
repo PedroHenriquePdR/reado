@@ -22,6 +22,7 @@ interface SavedItemFormProps {
   onCancel: () => void
   onSave: (fields: Fields) => Promise<Label | Filter | null>
   valid?: boolean
+  positionLost?: boolean
   children?: ReactNode
   preview?: ReactNode
 }
@@ -36,7 +37,7 @@ function changed(initial: Label | Filter | null, item: Label | Filter | null): b
 }
 
 export function SavedItemForm({
-  kind, item, onCancel, onSave, valid = true, children, preview
+  kind, item, onCancel, onSave, valid = true, positionLost = false, children, preview
 }: SavedItemFormProps): React.JSX.Element {
   const t = useT()
   const nameId = useId()
@@ -61,7 +62,7 @@ export function SavedItemForm({
     const items = label ? state.labels : state.filters
     return items.find((entry) => entry.id === initial.id) ?? null
   })
-  const conflict = changed(initial, current)
+  const conflict = positionLost || changed(initial, current)
   const title = label ? t('labelDialog.title')
     : initial ? t('filters.dialog.editTitle') : t('filters.dialog.newTitle')
   const action = label ? t('common.save')

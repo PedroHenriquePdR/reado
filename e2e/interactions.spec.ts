@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { IPC } from '../src/shared/ipc'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, openPreferences, runBackupImport, runCliStatus, showExtraControls, pickUpOnBoard, setLayout, type AppHandle } from './helpers'
+import { closeApp, createProfile, launchApp, openPreferences, openProductivity, runBackupImport, runCliStatus, showExtraControls, pickUpOnBoard, setLayout, type AppHandle } from './helpers'
 
 function fixture(): string {
   const profile = createProfile()
@@ -2124,6 +2124,508 @@ test('E130: soltar na barra vertical de uma coluna também preserva a seção e 
     await page.mouse.up()
     await expect(overlay).toHaveCount(0)
     expect(await state()).toEqual(initial)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const scheme of ['light', 'dark'] as const) {
+  test('E131: linha final da busca, opção ativa e acesso às concluídas em ' + scheme, async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+      await page.keyboard.press('Control+k')
+      const panel = find(page)
+      const input = panel.getByRole('combobox')
+      const items = panel.getByRole('option')
+      await input.fill('hoje')
+      await expect(items).toHaveCount(2)
+      await expect.poll(() => box(panel), { timeout: 1700 }).toEqual([395, 202, 650, scheme === 'light' ? 171 : 173])
+      const last = items.last()
+      await expect(last).toHaveAccessibleName('Buscar nas concluídas')
+      await expect(panel.getByRole('group', { name: 'Ações' })).toBeAttached()
+      expect((await box(last))[1]).toBe((await box(items.first()))[1] + 42)
+      await expect(input).not.toHaveAttribute('aria-activedescendant')
+      await input.press('ArrowDown')
+      await input.press('ArrowDown')
+      await expect(last).toHaveAttribute('aria-selected', 'true')
+      await expect(input).toHaveAttribute('aria-activedescendant', (await last.getAttribute('id'))!)
+      await input.press('Enter')
+      await expect(items).toHaveCount(0)
+      await expect(panel.getByRole('status')).toContainText('Nenhum resultado')
+      await expect(input).toBeFocused()
+      await button(panel, 'Limpar a busca').click()
+      await input.fill('Primeira')
+      await expect(items.first()).toHaveAccessibleName(/Primeira/)
+      await input.press('Enter')
+      await expect(details(page)).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E131: prefixos localizados usam o mesmo mecanismo do filtro e o erro mantém a edição', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await page.keyboard.press('Control+k')
+    const panel = find(page)
+    const input = panel.getByRole('combobox')
+    const save = panel.getByRole('option', { name: /Salvar como filtro/ })
+    const taskOption = panel.getByRole('group', { name: 'Tarefas', exact: true }).getByRole('option')
+    for (const [query, task] of [['buscar: Primeira', 'Primeira'], ['SEARCH: segunda', 'Segunda']]) {
+      await input.fill(query)
+      await expect(taskOption).toHaveAccessibleName(new RegExp(task), { timeout: 1800 })
+      await expect(save).toBeVisible()
+    }
+    await input.fill('(hoje &')
+    await expect(input).toHaveAttribute('aria-invalid', 'true')
+    await expect(panel.getByRole('status')).toContainText(/incompleta|Parêntese/)
+    await expect(save).toHaveCount(0)
+    await input.press('Enter')
+    await expect(input).toHaveAttribute('aria-invalid', 'true', { timeout: 1500 })
+    await input.fill('buscar: ' + 'a'.repeat(1017))
+    await expect(panel.getByRole('status')).toContainText('1024')
+    await expect(save).toHaveCount(0)
+    await input.press('Enter')
+    await expect(input).toHaveAttribute('aria-invalid', 'true')
+    await input.fill('q: Primeira')
+    await expect(input).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(taskOption).toHaveAccessibleName(/Primeira/)
+    await input.press('Enter')
+    await expect(details(page)).toBeVisible()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+const searchFilters = (page: Page) => page.evaluate(async () => {
+  const state = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
+  if (!state.ok) throw new Error(state.error)
+  return state.data.filters.map(({ name, query }) => ({ name, query }))
+})
+
+test('E131: salvar uma consulta no limite preserva os 1024 caracteres sem dividir o nome', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await page.keyboard.press('Control+k')
+    const panel = find(page)
+    const name = 'buscar: ' + 'a'.repeat(191)
+    const query = (name + '🗂️').padEnd(1019, 'b') + ' & p1'
+    await panel.getByRole('combobox').fill(query)
+    await panel.getByRole('option', { name: /Salvar como filtro/ }).click()
+    await expect.poll(() => searchFilters(page), { timeout: 1900 }).toEqual([{ name, query }])
+    await expect(panel).toHaveCount(0)
+    await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible()
+    await page.keyboard.press('Control+z')
+    await expect.poll(() => searchFilters(page)).toEqual([])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E131: o envio pendente não se repete e uma recusa preserva a consulta e o foco', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.filterCreate)
+    await page.keyboard.press('Control+k')
+    const panel = find(page)
+    const input = panel.getByRole('combobox')
+    const save = panel.getByRole('option', { name: /Salvar como filtro/ })
+    const query = '#Interações & p1'
+    await input.fill(query)
+    await save.click()
+    await gate.request()
+    await expect(input).toHaveJSProperty('readOnly', true, { timeout: 1800 })
+    await input.press('Enter')
+    await save.click()
+    expect(await gate.count()).toBe(1)
+    await gate.reply()
+    await expect(input).toBeEditable()
+    await expect(input).toHaveValue(query)
+    await expect(input).toBeFocused()
+    expect(await searchFilters(page)).toEqual([])
+    await save.click()
+    await expect(panel).toHaveCount(0)
+    expect(await searchFilters(page)).toEqual([{ name: query, query }])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E131: a resposta de uma busca fechada não navega sobre a nova', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.filterCreate)
+    const panel = find(page)
+    const input = panel.getByRole('combobox')
+    const query = '#Interações & p2'
+    await page.keyboard.press('Control+k')
+    await input.fill(query)
+    await panel.getByRole('option', { name: /Salvar como filtro/ }).click()
+    await gate.request()
+    if (await input.isVisible()) await input.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await page.keyboard.press('Control+k')
+    await input.fill('Segunda')
+    await gate.release()
+    const created = await page.evaluate(async text =>
+      (window as unknown as { rea: DesktopApi }).rea.filters.create({ name: text, query: text }), query)
+    expect(created.ok).toBe(true)
+    await gate.reply(created)
+    await nextPaint(page)
+    await expect(input).toHaveValue('Segunda')
+    await expect(input).toBeFocused()
+    await expect(page.getByRole('heading', { level: 1, name: query })).toHaveCount(0)
+    await input.press('Escape')
+    await button(side(page), 'Filtros e Etiquetas').click()
+    await expect(page.getByRole('main').getByRole('button', { name: query, exact: true })).toHaveCount(1)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E131: busca destaca o título sem separar a letra do acento', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'acentos.json')
+  const text = 'Comprar cafe\u0301 e leite'
+  writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR').task('t', text).toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  try {
+    const { page } = h
+    await page.keyboard.press('Control+k')
+    const panel = find(page)
+    await panel.getByRole('combobox').fill('CAFE')
+    const option = panel.getByRole('option').first()
+    await expect(option).toContainText(text)
+    await expect(option.locator('strong')).toHaveText('cafe\u0301', { timeout: 1500 })
+    await expect(option).toContainText(text)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E131: a leitura de comentários aceita só texto livre dentro do limite', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.keyboard.press('Control+k')
+    const input = find(page).getByRole('combobox')
+    await expect(input).toBeFocused()
+    const probe = await hold(h, page, IPC.searchComments)
+    await page.clock.install()
+    for (const query of ['#Interações & p2', 'q: teste', 'b'.repeat(201)]) {
+      await input.fill(query)
+      await page.clock.runFor(320)
+      expect(await probe.count()).toBe(0)
+    }
+    await input.fill('a'.repeat(200))
+    await page.clock.runFor(320)
+    await probe.request()
+    await probe.reply({ ok: true, data: [] })
+    const completed = await hold(h, page, IPC.searchComments)
+    await find(page).getByRole('option', { name: 'Buscar nas concluídas' }).click()
+    await input.fill('Conferência')
+    await page.clock.runFor(320)
+    expect(await completed.count()).toBe(0)
+    await completed.reply({ ok: true, data: [] })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E131: uma leitura tardia da outra janela mantém a busca salva e o filtro acessível', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page, app } = h
+    const opened = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opened
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    const old = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.bootstrap())
+    const gate = await hold(h, page, IPC.bootstrap)
+    await other.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.tasks.create({ content: 'Outra janela' })
+      if (!result.ok) throw new Error(result.error)
+    })
+    await gate.request()
+    await gate.release()
+    const query = '#Interações & p1'
+    await page.keyboard.press('Control+k')
+    await find(page).getByRole('combobox').fill(query)
+    await find(page).getByRole('option', { name: /Salvar como filtro/ }).click()
+    const heading = page.getByRole('heading', { name: query, level: 1, exact: true })
+    await expect(heading).toBeVisible()
+    await gate.reply(old)
+    await nextPaint(page)
+    await expect(heading).toBeVisible({ timeout: 1500 })
+    await button(side(page), 'Filtros e Etiquetas').click()
+    await expect(button(page.getByRole('main'), query)).toHaveCount(1)
+    expect(await searchFilters(page)).toEqual([{ query, name: query }])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const failures of [0, 1, 2]) {
+  test('E131: a criação desfeita não reaparece com falhas de leitura (' + failures + ')', async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      const gate = await hold(h, page, IPC.filterCreate)
+      const query = '#Interações & p1'
+      await page.keyboard.press('Control+k')
+      const input = find(page).getByRole('combobox')
+      await input.fill(query)
+      await find(page).getByRole('option', { name: /Salvar como filtro/ }).click()
+      await gate.request()
+      await gate.release()
+      const created = await page.evaluate(async text => {
+        const api = (window as unknown as { rea: DesktopApi }).rea
+        const result = await api.filters.create({ name: text, query: text })
+        if (!result.ok) throw new Error(result.error)
+        const undone = await api.history.undo()
+        if (!undone.ok || !undone.data.performed) throw new Error('Falhou ao desfazer')
+        return result
+      }, query)
+      const first = failures > 0 ? await hold(h, page, IPC.bootstrap) : null
+      await gate.reply(created)
+      if (first) {
+        await first.request()
+        await first.release()
+        const second = failures > 1 ? await hold(h, page, IPC.bootstrap) : null
+        await first.reply()
+        if (second) {
+          await second.request()
+          await second.reply()
+        }
+      }
+      if (failures < 2) {
+        await expect(input).toBeEditable({ timeout: 1800 })
+        await expect(input).toBeFocused()
+        await expect(input).toHaveValue(query)
+        await input.press('Escape')
+      }
+      await expect(find(page)).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: query, exact: true, level: 1 })).toHaveCount(0)
+      await button(side(page), 'Filtros e Etiquetas').click()
+      await expect(button(page.getByRole('main'), query)).toHaveCount(0)
+      expect(await searchFilters(page)).toEqual([])
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E131: um pedido por link substitui a busca pendente mesmo sem Escape', async () => {
+  const profile = fixture()
+  const h = await launchApp(profile)
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.filterCreate)
+    const query = '#Interações & p1'
+    const input = find(page).getByRole('combobox')
+    await page.keyboard.press('Control+k')
+    await input.fill(query)
+    await find(page).getByRole('option', { name: /Salvar como filtro/ }).click()
+    await gate.request()
+    runCliStatus(profile, ['reado://search?query=Segunda'])
+    await expect(input).toHaveValue('Segunda', { timeout: 2600 })
+    await gate.release()
+    const created = await page.evaluate(async text =>
+      (window as unknown as { rea: DesktopApi }).rea.filters.create({ name: text, query: text }), query)
+    expect(created.ok).toBe(true)
+    await gate.reply(created)
+    await nextPaint(page)
+    await expect(input).toHaveValue('Segunda')
+    await expect(input).toBeFocused()
+    await expect(input).toBeEditable()
+    await expect(find(page).getByRole('group', { name: 'Tarefas', exact: true })).toContainText('Segunda')
+    await input.press('Escape')
+    await expect(find(page)).toHaveCount(0)
+    await button(side(page), 'Filtros e Etiquetas').click()
+    await expect(button(page.getByRole('main'), query)).toHaveCount(1)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E131: Enter no mesmo quadro não troca uma consulta inválida nem grava sem seleção', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await page.keyboard.press('Control+k')
+    const panel = find(page)
+    const input = panel.getByRole('combobox')
+    const query = '#Interações & p1'
+    await input.fill('Primeira')
+    await expect(panel.getByRole('group', { name: 'Tarefas', exact: true })).toBeVisible()
+    await input.evaluate(field => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, '(hoje &')
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      // Simulate the Enter following the change before the deferred list catches up.
+      queueMicrotask(() => field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
+    })
+    await nextPaint(page)
+    await expect(input).toHaveAttribute('aria-invalid', 'true', { timeout: 1600 })
+    await input.fill('q:')
+    await expect(input).not.toHaveAttribute('aria-invalid', 'true')
+    const save = panel.getByRole('option', { name: /Salvar como filtro/ })
+    await expect(save).toHaveCount(0)
+    await input.fill(query)
+    await expect(save).toBeVisible()
+    await input.press('Enter')
+    await nextPaint(page)
+    await expect(input).toBeEditable()
+    expect(await searchFilters(page)).toEqual([])
+    await input.press('ArrowDown')
+    await expect(save).toHaveAttribute('aria-selected', 'true')
+    await input.press('Enter')
+    await expect(panel).toHaveCount(0)
+    expect(await searchFilters(page)).toEqual([{ query, name: query }])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E131: a busca destaca o emoji com a variação de tom inteira', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'emoji.json')
+  writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR').task('t', 'Aprovar 👍🏽').toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  try {
+    const { page } = h
+    await page.keyboard.press('Control+k')
+    await find(page).getByRole('combobox').fill('👍')
+    const option = find(page).getByRole('group', { name: 'Tarefas', exact: true }).getByRole('option')
+    await expect(option.locator('strong')).toHaveText('👍🏽', { timeout: 1500 })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E131: duas leituras recusadas não autorizam navegar pela lista anterior ao desfazer', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await button(side(page), 'Filtros e Etiquetas').click()
+    const title = page.getByRole('heading', { name: 'Filtros e Etiquetas', level: 1, exact: true })
+    await expect(title).toBeVisible()
+    const gate = await hold(h, page, IPC.filterCreate)
+    const query = '#Interações & p1'
+    const main = page.locator('main')
+    const refresh = () => page.evaluate(async () => {
+      const saved = await (window as unknown as { rea: DesktopApi }).rea.settings.update({ patch: { timeFormat: '24' } })
+      if (!saved.ok) throw new Error(saved.error)
+    })
+    await page.keyboard.press('Control+k')
+    const input = find(page).getByRole('combobox')
+    await input.fill(query)
+    await find(page).getByRole('option', { name: /Salvar como filtro/ }).click()
+    await gate.request()
+    await gate.release()
+    const created = await page.evaluate(async text =>
+      (window as unknown as { rea: DesktopApi }).rea.filters.create({ name: text, query: text }), query)
+    expect(created.ok).toBe(true)
+    await refresh()
+    await expect(main.getByText(query, { exact: true }).first()).toBeAttached()
+    await page.evaluate(async () => {
+      const undone = await (window as unknown as { rea: DesktopApi }).rea.history.undo()
+      if (!undone.ok || !undone.data.performed || undone.data.action !== 'filter.create') throw new Error('Falhou ao desfazer o filtro')
+    })
+    const first = await hold(h, page, IPC.bootstrap)
+    await gate.reply(created)
+    await first.request()
+    await first.release()
+    const second = await hold(h, page, IPC.bootstrap)
+    await first.reply()
+    await second.request()
+    await second.reply()
+    await expect(find(page)).toHaveCount(0)
+    await expect(title).toBeVisible({ timeout: 1800 })
+    await refresh()
+    await expect(button(main, query)).toHaveCount(0)
+    await expect(title).toBeVisible()
+    expect(await searchFilters(page)).toEqual([])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E132: as estatísticas do perfil não substituem as conclusões mais recentes da outra janela', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page, app } = h
+    const opened = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opened
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    const old = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.productivity.stats())
+    const gate = await hold(h, page, IPC.productivityStats)
+    await side(page).getByRole('button', { name: /ReaDo/ }).first().click()
+    await gate.request()
+    await gate.release()
+    await page.keyboard.press('Escape')
+    await other.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.tasks.toggle({ id: 'x', completed: true })
+      if (!result.ok) throw new Error(result.error)
+    })
+    await expect(item(page)).toHaveCount(0)
+    await openProductivity(page)
+    const first = dialog(page, 'Produtividade').locator('[data-bar] b').first()
+    await expect(first).toHaveText('1')
+    await gate.reply(old)
+    await nextPaint(page)
+    await expect(first).toHaveText('1', { timeout: 1800 })
+    await other.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.history.undo()
+      if (!result.ok || !result.data.performed) throw new Error('Falhou ao desfazer')
+    })
+    await expect(first).toHaveText('0')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E132: a comemoração tardia nunca desfaz a tarefa de outra janela', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page, app } = h
+    const opened = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opened
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    const gate = await hold(h, page, IPC.productivityStats)
+    await page.locator('main [data-task-id="x"]').getByRole('button', { name: 'Concluir tarefa' }).click()
+    await gate.request()
+    await gate.release()
+    const stats = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.productivity.stats())
+    await other.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.tasks.create({ content: 'Mais recente' })
+      if (!result.ok) throw new Error(result.error)
+    })
+    await expect(page.getByText('Mais recente', { exact: true })).toBeVisible()
+    await gate.reply(stats)
+    const notice = page.getByRole('status').filter({ hasText: 'Tarefa concluída' })
+    await notice.getByRole('button', { name: /^Desfazer:/ }).click()
+    await expect.poll(() => snapshot(page), { timeout: 1700 }).toContain('Mais recente')
+    await expect(page.getByText(/^Outra alteração veio depois/)).toBeVisible({ timeout: 1700 })
+    await expect(item(page)).toHaveCount(0)
+    const unchanged = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.tasks.toggle({ id: 'x', completed: true }))
+    expect(unchanged).toMatchObject({ ok: true, data: { undoSeq: null } })
+    expect(await snapshot(page)).toContain('Mais recente')
   } finally {
     await closeApp(h)
   }

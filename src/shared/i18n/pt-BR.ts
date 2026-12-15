@@ -429,6 +429,7 @@ export const ptBR = {
     commands: 'Comandos',
     actions: 'Ações',
     searchCompleted: 'Buscar nas concluídas',
+    tooLong: 'Use até {limit} caracteres na consulta.',
     saveAsFilter: 'Salvar como filtro',
     empty: 'Nenhum resultado para “{query}”.'
   },
@@ -593,6 +594,7 @@ export const ptBR = {
       none: 'Sem data'
     },
     previousMonth: 'Mês anterior',
+    currentMonth: 'Voltar ao mês atual',
     nextMonth: 'Próximo mês',
     time: 'Hora',
     removeTime: 'Sem hora',
@@ -684,6 +686,7 @@ export const ptBR = {
     celebrateWeekly: 'Objetivo semanal alcançado!'
   },
   filters: {
+    copyName: 'Cópia de {name}',
     deleted: 'Filtro excluído',
     issues: {
       empty: 'A consulta está vazia',
@@ -912,6 +915,9 @@ export const ptBR = {
     en: 'English'
   },
   filtersLabels: {
+    addFilterAbove: 'Adicionar filtro acima',
+    addFilterBelow: 'Adicionar filtro abaixo',
+    duplicateFilter: 'Duplicar',
     addLabelAbove: 'Adicionar etiqueta acima',
     addLabelBelow: 'Adicionar etiqueta abaixo',
     editRow: 'Editar',
@@ -1582,6 +1588,7 @@ export const ptBR = {
         duplicate: { one: 'Duplicar seção', other: 'Duplicar seções' }
       },
       filter: {
+        duplicate: { one: 'Duplicar filtro', other: 'Duplicar filtros' },
         create: { one: 'Criar filtro', other: 'Criar filtros' },
         update: { one: 'Editar filtro', other: 'Editar filtros' },
         reorder: { one: 'Reordenar filtros', other: 'Reordenar filtros' },
@@ -1648,6 +1655,7 @@ export const ptBR = {
     generic: 'Não foi possível concluir a operação',
     validation: { invalid: 'Dados inválidos.' },
     task: {
+      noNext: 'Não foi possível adiar. A repetição não tem uma próxima ocorrência.',
       uncompletable: 'Esta tarefa não pode ser concluída (começa com “* ”)',
       notFound: 'Tarefa não encontrada',
       undoLimit: 'Essa ação ultrapassa o limite do histórico. Selecione menos tarefas por vez.',
@@ -1668,7 +1676,11 @@ export const ptBR = {
     projectCsv: { nothingPicked: 'Nenhum arquivo escolhido' },
     section: { notFound: 'Seção não encontrada', sameProject: 'A seção já está neste projeto' },
     label: { notFound: 'Etiqueta não encontrada' },
-    filter: { notFound: 'Filtro não encontrado' },
+    filter: {
+      notFound: 'Filtro não encontrado',
+      invalidCopy: 'Revise a consulta antes de duplicar o filtro.',
+      undoLimit: 'Reordenar esses filtros ultrapassa o limite do histórico.'
+    },
     template: { notFound: 'Template não encontrado' },
     todoist: {
       empty: 'O arquivo está vazio',

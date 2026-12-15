@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 import { LIMITS } from '@shared/limits'
+import type { CreateFilterInput } from '@shared/api'
 import type { Filter } from '@shared/types'
 import { formatFilterIssue, runFilter } from '../lib/filter'
 import { useT } from '../lib/useT'
@@ -9,6 +10,7 @@ import styles from './FilterDialog.module.css'
 
 interface FilterDialogProps {
   filter?: Filter | null
+  placement?: CreateFilterInput['placement']
   onCancel: () => void
 }
 
@@ -46,7 +48,9 @@ const EXAMPLES = [
   'prazo antes de: sexta'
 ]
 
-export function FilterDialog({ filter = null, onCancel }: FilterDialogProps): React.JSX.Element {
+export function FilterDialog({ filter = null, placement, onCancel }: FilterDialogProps): React.JSX.Element {
+  const positionLost = useAppStore(state => Boolean(placement &&
+    state.filters.find(item => item.id === placement.id)?.filterOrder !== placement.expectedOrder))
   const tasks = useAppStore((state) => state.tasks)
   const projects = useAppStore((state) => state.projects)
   const labels = useAppStore((state) => state.labels)
@@ -70,11 +74,12 @@ export function FilterDialog({ filter = null, onCancel }: FilterDialogProps): Re
     <SavedItemForm
       kind="filter"
       item={filter}
+      positionLost={positionLost}
       onCancel={onCancel}
       valid={Boolean(query.trim()) && query.trim().length <= MAX_QUERY_LENGTH && preview.valid}
       onSave={(fields) => {
         const data = { ...fields, query: query.trim() }
-        if (!filter) return createFilter(data)
+        if (!filter) return createFilter({ ...data, placement }).then(result => result?.filter ?? null)
         const { id, name, query: original, color, isFavorite } = filter
         return updateFilter({ id, ...data, expected: { name, query: original, color, isFavorite } })
       }}

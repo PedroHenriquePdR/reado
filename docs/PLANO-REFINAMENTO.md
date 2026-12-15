@@ -224,6 +224,15 @@ no mesmo rascunho após validar o que chegou. Manter as duas leituras do
 Build, a simulação e a nova transferência dos anexos públicos para a
 conferência final. O script em disco fica inalterado.
 
+### Correção do CI da v0.36.0
+
+Em 15/12/2026 o mantenedor autorizou corrigir o E132 com a prova das
+fontes, repetir a bateria e o CI e seguir até a v0.37.0 (U12). O PR #43
+ficou aberto depois de o Linux apontar a mesma diferença de 10 px nos
+dois temas, tanto no push quanto no PR. Medir o texto e a posição das
+abas com outras fontes disponíveis no Linux. Manter as medidas da
+referência com a mesma fonte e conferir o alinhamento com as demais.
+
 ## Entregas e provas
 
 1. **v0.33.0.** Reproduzir a tentativa de instalação do Electron no
@@ -271,9 +280,10 @@ regras permanentes no GitHub.
 - [x] **R34** — v0.34.0 — Temas e acabamento visual
 - [x] **E129** — Duplicar tarefas em lote com hierarquia e desfazer
 - [x] **E130** — Menus, foco, seleção e arraste por teclado e ponteiro
-- [ ] **R35** — v0.35.0 — Seleção e interações
-- [ ] **E131** — Busca, organização e duplicação de filtros
-- [ ] **E132** — Recorrências, calendário e produtividade nos limites de data
+- [x] **R35** — v0.35.0 — Seleção e interações
+- [x] **E131** — Busca, organização e duplicação de filtros
+- [x] **E132** — Recorrências, calendário e produtividade nos limites de data
+- [x] **E132b** — Abas de Produtividade com a fonte disponível no sistema
 - [ ] **R36** — v0.36.0 — Busca e planejamento
 - [ ] **E133** — Desempenho da lista e das operações em volume
 - [ ] **E134** — Estabilidade da instalação e das atualizações

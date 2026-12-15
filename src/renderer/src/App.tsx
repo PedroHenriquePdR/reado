@@ -86,6 +86,7 @@ export default function App(): React.JSX.Element {
     return () => cancelAnimationFrame(frame)
   }, [overlay])
   const searchOpen = useAppStore((state) => state.searchOpen)
+  const searchRequest = useAppStore((state) => state.searchRequest)
   const preferencesOpen = useAppStore((state) => state.preferencesOpen)
   const shortcutsHelpOpen = useAppStore((state) => state.shortcutsHelpOpen)
   const selectedTaskId = useAppStore((state) => state.selectedTaskId)
@@ -304,7 +305,7 @@ export default function App(): React.JSX.Element {
         </main>
         {selectedTaskId ? <PanelDrafts value><TaskDetailPanel /></PanelDrafts> : null}
         {quickAddOpen ? <QuickAddDialog /> : null}
-        {searchOpen ? <SearchDialog /> : null}
+        {searchOpen ? <SearchDialog key={searchRequest} /> : null}
         {preferencesOpen ? <PreferencesDialog /> : null}
         {shortcutsHelpOpen ? <KeyboardShortcutsDialog /> : null}
         <GoToDialog />

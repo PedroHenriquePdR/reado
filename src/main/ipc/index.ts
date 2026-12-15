@@ -40,6 +40,7 @@ import {
 } from '../db/attachments'
 import {
   createFilter,
+  duplicateFilter,
   deleteFilter,
   updateFilter,
   reorderFilters
@@ -104,6 +105,7 @@ import {
   completionsListSchema,
   copyTextSchema,
   filterCreateSchema,
+  filterDuplicateSchema,
   filterReorderSchema,
   filterUpdateSchema,
   historyUndoSchema,
@@ -234,6 +236,15 @@ function registerWrite(channel: string, handler: (payload: unknown) => unknown):
   })
 }
 
+/** A failed journal lookup must never connect a toast to an unrelated step. */
+function currentUndoStep(): number | null | undefined {
+  try {
+    return getHistoryStatus().undoSeq
+  } catch {
+    return undefined
+  }
+}
+
 export function registerIpcHandlers(desktop: DesktopActions): void {
   afterWrite = (sender) => desktop.dataChanged(sender)
   let scheduled = false
@@ -259,7 +270,16 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     if (edit.reminderEdits?.add.length) desktop.remindersEdited()
     return task
   })
-  registerWrite(IPC.taskToggle, (payload) => toggleTask(taskToggleSchema.parse(payload)))
+  register(IPC.taskToggle, (payload, sender) => {
+    const input = taskToggleSchema.parse(payload)
+    const before = input.completed ? currentUndoStep() : undefined
+    const task = atomic(() => toggleTask(input))
+    // Capture before any asynchronous work (such as checking today's goal).
+    // An already-completed task has no new history step.
+    const after = before === undefined ? null : currentUndoStep()
+    afterWrite(sender)
+    return { ...task, undoSeq: after === before ? null : after ?? null }
+  })
   registerWrite(IPC.taskDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     deleteTask(parsed.id)
@@ -277,14 +297,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     // Capture the exact step after the journal flush, before a second
     // window can write. Looking it up after IPC delivery can undo a later task.
     const bindStep = input.action === 'duplicate' || input.action === 'archive'
-    let undoSeq: number | null = null
-    if (bindStep && result.count > 0) {
-      try {
-        undoSeq = getHistoryStatus().undoSeq
-      } catch {
-        // The action is committed. Omit its undo button if the journal is unavailable.
-      }
-    }
+    const undoSeq = bindStep && result.count > 0 ? currentUndoStep() ?? null : null
     afterWrite(sender)
     return bindStep ? { ...result, undoSeq } : result
   })
@@ -343,6 +356,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     reorderLabels(labelReorderSchema.parse(payload))
   )
 
+  registerWrite(IPC.filterDuplicate, (payload) => duplicateFilter(filterDuplicateSchema.parse(payload).id, mainT()))
   registerWrite(IPC.filterCreate, (payload) => createFilter(filterCreateSchema.parse(payload)))
   registerWrite(IPC.filterUpdate, (payload) => updateFilter(filterUpdateSchema.parse(payload)))
   registerWrite(IPC.filterReorder, (payload) =>
