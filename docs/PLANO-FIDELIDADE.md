@@ -162,11 +162,20 @@ de um projeto não permitem concluir como se comporta uma grade cheia.
    assinatura (M8), a revisão da conta (M10) e as proteções do GitHub
    permanecem com o mantenedor.
 
+### Reenvio de comentário na preparação da v0.38.0
+
+A bateria local do preparo descobriu no comentário da tarefa o mesmo
+risco que o E121c já cobria na Adição rápida. Enter podia chegar a um
+formulário ainda bloqueado. O E137b entra antes do preparo para tornar
+a prova de reenvio reproduzível. A regra de parada do CI continua
+inalterada. A falha ocorreu antes do primeiro envio desta branch.
+
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
 - [x] **E136** — Dicas de comandos e atalhos
 - [x] **E137** — Ações da lista, menus e acabamento da navegação
+- [x] **E137b** — Espera do desbloqueio no reenvio de comentário
 - [ ] **Preparo da v0.38.0**
 - [ ] **R38** — Publicação e conferência
 - [ ] **E138** — Criação, edição e formatação

@@ -839,14 +839,30 @@ for (const project of [true, false]) {
       if (project) await page.mouse.click(14, 120)
       else await page.keyboard.press('Escape')
       await expect(root).toBeVisible({ timeout: 1250 })
+      // An inert editor can still report its old focus until the next layout.
+      // Find it by the draft even while Chromium hides its role (E137b).
+      const form = root.locator('[aria-busy]').filter({ hasText: 'Manter esta edição' })
+      await expect(form).toHaveAttribute('aria-busy', 'true')
+      await expect(form).toHaveJSProperty('inert', true)
+      expect(await gate.count()).toBe(1)
       await gate.reply()
+      await expect(form).toHaveAttribute('aria-busy', 'false')
+      await expect(form).toHaveJSProperty('inert', false)
+      await expect(button(form, 'Comentar')).toBeEnabled()
       await expect(field).toBeFocused()
       await expect(field).toHaveText('Manter esta edição')
-      await field.press('Enter')
+      await page.keyboard.press('Enter')
       await expect(root.locator(project ? 'li' : 'article').filter({ hasText: 'Manter esta edição' })).toHaveCount(1)
       await expect(field).toBeFocused({ timeout: 1350 })
       await page.keyboard.type('Novo')
       await expect(field).toHaveText('Novo')
+      const stored = await page.evaluate(async project => {
+        const { comments } = (window as unknown as { rea: DesktopApi }).rea
+        const result = await (project ? comments.listForProject('p') : comments.list('x'))
+        if (!result.ok) throw new Error(result.error)
+        return result.data.map(note => note.content)
+      }, project)
+      expect(stored).toEqual(['Manter esta edição'])
     } finally {
       await closeApp(h)
     }

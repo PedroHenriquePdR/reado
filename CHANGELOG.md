@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Testes de comentários (E137b)
+
+- A prova de reenvio de comentários em tarefas e projetos agora aguarda o desbloqueio do campo e do botão depois de um erro. O comportamento do aplicativo permanece o mesmo.
+
 ### Lista e navegação (E137)
 
 - Em janelas de até 810 px, a linha mostra **Editar** e **Mais ações**. Com a tarefa em foco, T abre a data e C abre os comentários. As quatro ações aparecem a partir de 811 px.
