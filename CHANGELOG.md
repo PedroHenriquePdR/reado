@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.38.0] — 2026-12-15
+
 ### Movimento reduzido (E137c)
 
 - Com a opção de reduzir movimento do sistema ativa, a Adição rápida, a busca e as outras caixas aparecem com o tamanho final desde o primeiro quadro.
