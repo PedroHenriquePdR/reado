@@ -27,6 +27,9 @@
   --action-icon: #808080;
   --sidebar-heading: #666666;
   --list-divider: #eeeeee;
+  --list-action-hover: var(--list-divider);
+  --menu-highlight: var(--list-divider);
+  --history-disabled: #b2b2b2;
   --list-action: #808080;
   --list-surface: #ffffff;
   --task-focus: #1f60c2;
@@ -34,6 +37,9 @@
   --task-selected: rgba(31, 96, 194, 0.1);
   --task-tracking: normal;
   --task-selected-surface: color-mix(in srgb, var(--task-focus) 10%, var(--list-surface));
+  --hint-surface: #282828;
+  --hint-key: #666666;
+  --hint-ink: #ffffff;
   --bulk-bg: #282828;
   --bulk-ink: #ffffff;
   --bulk-hover: #3d3d3d;
@@ -128,6 +134,9 @@ html[data-theme='dark'] {
   --sidebar-count-active: var(--red);
   --sidebar-add-task: #e26a60;
   --list-divider: #3d3d3d;
+  --list-action-hover: #4d4d4d;
+  --menu-highlight: #363636;
+  --history-disabled: #5c5c5c;
   --list-action: #b3b3b3;
   --list-surface: #1f1f1f;
   --task-focus: #5a9be8;
@@ -135,6 +144,7 @@ html[data-theme='dark'] {
   --task-selected: rgba(90, 155, 232, 0.18);
   --task-tracking: 0.091px;
   --task-selected-surface: color-mix(in srgb, var(--task-focus) 18%, var(--list-surface));
+  --hint-surface: #404040;
   --bulk-ink: #f0f0f0;
   --card-surface: #262626;
   --card-border: #3d3d3d;
@@ -384,8 +394,10 @@ kbd {
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+    /* A tiny duration still applies the first keyframe at layout (E137c). */
+    animation: none !important;
+    /* A zero duration alone leaves transitions that already started alive. */
+    transition-property: none !important;
     transition-duration: 0s !important;
     transition-delay: 0s !important;
   }

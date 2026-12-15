@@ -1021,6 +1021,13 @@ for (const scheme of ['light', 'dark'] as const) {
         ['Comentários', button(row, 'Comentários da tarefa'), 18, 17],
         ['Mais', button(row, 'Mais ações da tarefa'), 17, 5]
       ])
+      await button(row, 'Mais ações da tarefa').click()
+      const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
+      const menuEdit = menu.getByRole('menuitem', { name: /^Editar/ })
+      await expect(menuEdit).toBeFocused()
+      await checkGlyphs(h, [['Editar no menu', menuEdit, 16, 16, 6]])
+      await page.keyboard.press('Escape')
+      await expect(menu).toHaveCount(0)
       await page.mouse.move(653, 550)
       await page.keyboard.press('q')
       const dialog = page.getByRole('dialog')

@@ -1,0 +1,205 @@
+# Fidelidade visual e de interação do ReaDo
+
+## Escopo e critérios
+
+Em 15/12/2026 o mantenedor autorizou a implementação, as atualizações no
+GitHub, a mesclagem e a publicação da v0.38.0 até a v0.42.0 (U13).
+Esta é a lista viva da fase. Mantêm-se as decisões do [PLANO](PLANO.md),
+as regras da [continuação](PLANO-CONTINUACAO.md), os contratos da
+[paridade](PLANO-PARIDADE.md) e as provas do [refinamento](PLANO-REFINAMENTO.md).
+A fase se encerra com a conferência da v0.42.0 e o PR dos checksums.
+
+- Medir primeiro com o MCP REA e as sondas na cópia do perfil, em tela
+  virtual. Registrar apenas medidas e estrutura. Sem conteúdo da conta,
+  código ou ativos da referência. Só abrir e cancelar. Nunca soltar um
+  cartão, enviar um formulário ou confirmar uma alteração no original.
+  Só trocar uma visualização com autorização específica e restauração
+  na mesma sessão. Provas de escrita só com perfis sintéticos no ReaDo.
+- Preservar a operação offline, o histórico de desfazer, os atalhos e
+  os nomes acessíveis. Usar os dois catálogos e as variáveis globais de
+  cor. Verificar a fonte que efetivamente desenha o texto. Medidas de
+  largura que dependem do conteúdo acompanham a fonte do sistema.
+- Um commit por E, com CHANGELOG, Progresso e esta lista após a prova.
+  Mostrar o erro na versão anterior ou registrar que o caso é uma rede
+  de proteção. Pedir revisão independente de comportamento, reproduzir
+  os achados e reconferir as correções. Para cada E e preparo, exigir
+  tipos, Vitest nos cinco fusos, traduções, auditoria offline, pacote
+  Linux, E2E e desempenho. Usar a tela virtual também nas capturas.
+  Repetir a bateria após falha conforme as regras da continuação.
+  Documentação isolada segue C8.
+- Cada R segue R22 e C9, com a conferência de privacidade antes de cada
+  envio, os quatro checks do SHA do PR, merge verificado, tag anotada,
+  Builds da main e da tag nos três sistemas, simulação, envio e nova
+  transferência dos anexos públicos. Aplicar a validação dos artefatos
+  e o envio sequencial já testados no R34. Comparar os 11 SHA-256, a
+  lista local, os manifestos de atualização e os links de download.
+  Registrar o resultado no commit de checksums da próxima branch. Na
+  última versão, abrir PR de documentação e verificar também a main.
+  As regras de parada continuam valendo para medições, CI e Builds.
+
+## D4 — Referência de 15/12/2026
+
+Base local e remota em `f8b9023`, pacote Linux da v0.37.0. Tipos,
+5.860 testes de unidade e banco, traduções e auditoria offline passaram.
+A bateria da versão tinha 512 E2E e dois testes de desempenho.
+O servidor MCP REA 7.0.0 identificou uma página da referência. Prefixos
+dos registros de inspeção abaixo. Inventário do ASAR em `55ac1b9e0333`.
+A leitura do pacote web `28c35a6e0aad` analisou os cinco scripts
+observados após a conexão. A cobertura de cada tela é parcial, com sete
+limitações e uma lacuna. A sonda de estilos completou a leitura do DOM.
+As ações foram executadas pelas sondas em tela virtual.
+
+| Estado | DOM | Acessibilidade | Leitura |
+|---|---:|---:|---|
+| Hoje | 1.272 | 1.028 | `51b74ced2bf2` |
+| Adição rápida | 1.376 | 994 | `f47588e1053f` |
+| Mostrar | 1.319 | 1.058 | `07b079ddd234` |
+| Painel | 1.675 | 1.304 | `5c251856198d` |
+| Edição na linha | 1.279 | 1.021 | `ffb9beb9de54` |
+
+Em Linux, tela virtual de 1440 × 900, seis tamanhos de conteúdo e temas
+claro e escuro por emulação. A comparação usou dados de demonstração
+no ReaDo e a sonda de árvore em memória. A cópia foi encerrada, a
+imagem inicial e os dados temporários da conta foram apagados. Nenhuma
+visualização foi alterada.
+
+| Alvo | Referência | ReaDo v0.37.0 |
+|---|---|---|
+| Dicas | Abertura em 756 a 764 ms pelo ponteiro, troca em até 95 ms entre ações e saída em 103 ms. Também aparecem pelo teclado | Nenhum elemento de dica na lateral após 1.100 ms. Parte dos botões usa o título nativo |
+| Texto e teclas | Texto 13 com altura natural de 18 na fonte observada. Teclas 12/16, largura mínima 16. Recuo de 8 e intervalo de 4 nas sequências | Sem teclas destacadas nas dicas |
+| Caixa da dica | Raio 10, margens internas 4 × 8, largura máxima 300. Fundo 40/40/40 ou 64/64/64, teclas 102/102/102 e texto branco | Aparência depende do sistema |
+| Linha | Até 810 px, Editar e Mais ações. A partir de 811 px, também Data e Comentários. Alvos de 24, passo de 32 | Quatro ações de 600 até 1920 px, inclusive em 810 |
+| Ponteiro na linha | Fundo 238/238/238 ou 77/77/77 ao editar ou abrir o menu | No escuro, 61/61/61 ao editar e 50/47/42 no menu |
+| Botão da lateral | Ícone 102/102/102 ou 209/209/209. Sob o ponteiro, 26/26/26 ou branco, com fundo translúcido | No escuro, 176/176/176 nos dois estados |
+| Adição e edição | Q vazio 580 × 66, duas sombras, título 16/23. Em edição, cursor no fim e título de 774 × 23 na coluna de 800 | Caixa e cursor coincidem. Conferir o comportamento com múltiplas linhas e rascunhos |
+| Painel | Início em y = 133. Colunas de 286, passo 294. Primeiro cartão em y = 190, largura 260, raio 12, transição de 300 ms | Posição e largura coincidem nos seis tamanhos e dois temas. A transição falta no cartão |
+| Tabela e Calendário | Oferecidos em Mostrar. Nenhuma das visões examinadas estava nesses modos | Revisar as provas funcionais e separar as medições que dependem da troca do modo |
+
+### Complemento da D4 em 15/12/2026
+
+O mantenedor autorizou medir Tabela e Calendário em um projeto em Lista
+e exigiu a volta para Lista na mesma sessão (U14). Antes da troca,
+conferi a opção selecionada e o botão Mostrar sem contagem. No mesmo
+projeto, usei Lista → Tabela → Lista e depois Lista → Calendário → Lista.
+Nas duas voltas, a opção Lista estava marcada e a imagem do botão
+coincidiu byte a byte com a inicial já na primeira conferência. Conferi
+novamente a Lista antes de encerrar a cópia. Sem edição, confirmação
+de tarefa, arraste ou troca de outras preferências. Imagens do botão
+comparadas em memória. A imagem inicial e a cópia foram removidas.
+
+| Leitura do MCP REA | DOM | Acessibilidade | Registro |
+|---|---:|---:|---|
+| Menu da tarefa | 1.491 | 315 | `60462467096f` |
+| Entrada vazia | 633 | 459 | `ad57beb54f33` |
+| Tabela de um projeto | 839 | 588 | `28f74e9db01c` |
+| Calendário de um projeto | 1.809 | 1.660 | `a1c8c99cde50` |
+
+O menu da tarefa mede 286 px e o do perfil, 293. A primeira ação
+de edição mede 272 × 32, com ícone de 24 e desenho de 16. Nos dois
+menus, o fundo claro é branco e o escuro tem canais 40/40/40. Sob o
+ponteiro, 238/238/238 e 54/54/54. A borda tem canais 238/238/238
+ou 61/61/61. O menu da tarefa do ReaDo já media 286, com ação de 272
+por 32. O fundo escuro era 47/47/47 e o realce era 50/47/42.
+
+Na Entrada vazia, a área de ilustração mede 220 × 200 em y = 158,
+o título em 16/23 e peso 600 começa em y = 366 e o texto em 14/21
+começa em y = 397, com 280 de largura máxima. O botão de 32 tem
+texto em 13 e peso 600, com 16 de margem superior. Conservar o
+conteúdo do ReaDo e usar ilustração própria. O primeiro acesso ao
+aplicativo tem instruções locais.
+
+A Tabela usa margens de 40, cabeçalho em y = 150 de altura 37, linhas
+de 44 e controles de conclusão de 24. O nome começa 32 px após a
+margem. Na amostra havia subtarefas com mais 24 de recuo. A coluna
+de tarefa mede no mínimo 360. Data e Prazo medem 140 por coluna.
+Cada célula das datas apresentou um controle e o cursor de ponteiro.
+Não foi acionado nenhum deles. Os cabeçalhos apresentaram controles
+e dois separadores. Células em 13/20, cabeçalhos com peso 600.
+
+O Calendário abriu na semana. A barra de navegação inicia em y = 133,
+a grade em y = 169 e a faixa de horas em y = 222. Cada hora mede 68
+e a grade de 24 horas soma 1.632. Os rótulos usam 12/20. O tamanho
+inicial da faixa de dia inteiro depende do conteúdo. A visualização
+mensal não foi selecionada no original.
+
+| Largura da janela | Início da Tabela | Largura da Tabela | Coluna de tarefa | Faixa de horas |
+|---|---:|---:|---:|---:|
+| 600 | 40 | 640 | 360 | 67 |
+| 680 | 40 | 640 | 360 | 70 |
+| 751 | 320 | 640 | 360 | 71 |
+| 1.024 | 320 | 664 | 384 | 71 |
+| 1.440 | 320 | 1.080 | 800 | 67 |
+| 1.920 | 320 | 1.560 | 1.280 | 71 |
+
+As medidas da tabela acima coincidiram nos dois temas. O deslocamento
+vertical da semana varia com o horário e a altura da janela. Os dados
+de um projeto não permitem concluir como se comporta uma grade cheia.
+
+## Entregas e provas previstas
+
+1. **v0.38.0.** Dicas de comandos com teclas ligadas ao registro real.
+   Conferir ponteiro, teclado, saída, troca, telas pequenas e troca de
+   idioma. Refinar as ações nas linhas e na lateral, ícones, tipografia,
+   contraste, menus, movimento e listas vazias e longas. Preservar o
+   acesso a cada ação em largura compacta.
+2. **v0.39.0.** Conferir criação no Q e na lista, edição direta e
+   Detalhes. Provar seleção, colagem e formatação, posição do cursor,
+   Enter, Esc e Tab, foco após cancelar ou salvar, subtarefas, comentários,
+   anexos e proteção dos rascunhos nas trocas de tarefa e janela.
+3. **v0.40.0.** Tabela, Painel e organização por projeto. Medir cabeçalhos,
+   células, grupos e menus. Investigar a edição de datas e prazos nas
+   células. Conferir seleção, teclado, abertura do cartão, destino,
+   indicação do arraste e rolagem horizontal em colunas distantes.
+4. **v0.41.0.** Semana, mês, sobreposição, duração, redimensionamento e
+   reposicionamento na grade. Verificar datas, horas, recorrências,
+   lembretes e reagendamento, com leitura no fuso do app. Provar também
+   cancelamento e reversibilidade nos limites do calendário.
+5. **v0.42.0.** Repetir as seis larguras nos dois temas e verificar
+   fontes e escalas de exibição. Comparar abertura, memória e tamanho
+   dos pacotes. Validar o módulo SQLite por arquitetura. Exercitar
+   instalação limpa e atualização no Windows em ambiente descartável,
+   com dados sintéticos. A matriz manual em máquinas reais (M7), a
+   assinatura (M8), a revisão da conta (M10) e as proteções do GitHub
+   permanecem com o mantenedor.
+
+### Reenvio de comentário na preparação da v0.38.0
+
+A bateria local do preparo descobriu no comentário da tarefa o mesmo
+risco que o E121c já cobria na Adição rápida. Enter podia chegar a um
+formulário ainda bloqueado. O E137b entra antes do preparo para tornar
+a prova de reenvio reproduzível. A regra de parada do CI continua
+inalterada. A falha ocorreu antes do primeiro envio desta branch.
+
+### Primeiro quadro da abertura com movimento reduzido
+
+No segundo preparo local da v0.38.0, o teste E122 leu o ícone de
+adição com 17 × 17 e depois com 28 × 28, na mesma janela. A análise
+confirmou que a animação de 0,01 ms ainda aplicava escala de 60% e
+opacidade zero na primeira leitura. O E137c cobre o Q e a busca
+antes de repetir o preparo. Manter a contraprova do ícone do E122.
+
+## Todolist
+
+- [x] **D4** — Referência e linha de base
+- [x] **E136** — Dicas de comandos e atalhos
+- [x] **E137** — Ações da lista, menus e acabamento da navegação
+- [x] **E137b** — Espera do desbloqueio no reenvio de comentário
+- [x] **E137c** — Sem animação no primeiro quadro com movimento reduzido
+- [x] **Preparo da v0.38.0**
+- [ ] **R38** — Publicação e conferência
+- [ ] **E138** — Criação, edição e formatação
+- [ ] **E139** — Detalhes e continuidade da edição
+- [ ] **Preparo da v0.39.0**
+- [ ] **R39** — Publicação e conferência
+- [ ] **E140** — Tabela e propriedades das tarefas
+- [ ] **E141** — Cartões, grupos e rolagem no Painel
+- [ ] **Preparo da v0.40.0**
+- [ ] **R40** — Publicação e conferência
+- [ ] **E142** — Grade, horários e duração
+- [ ] **E143** — Datas, recorrência, lembretes e reagendamento
+- [ ] **Preparo da v0.41.0**
+- [ ] **R41** — Publicação e conferência
+- [ ] **E144** — Distribuição e instalação
+- [ ] **E145** — Conferência visual e desempenho
+- [ ] **Preparo da v0.42.0**
+- [ ] **R42** — Publicação e conferência

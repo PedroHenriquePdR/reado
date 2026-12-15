@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
+import { hint } from './CommandHint'
 import styles from './ViewHistoryArrows.module.css'
 
 /**
@@ -21,7 +22,7 @@ export function ViewHistoryArrows(): React.JSX.Element {
         onClick={goBack}
         disabled={!canBack}
         aria-label={t('menu.view.back')}
-        title={`${t('menu.view.back')} (Alt+←)`}
+        {...hint(t('menu.view.back'), 'goBack', 'bottom')}
       >
         <ChevronLeft size={18} aria-hidden />
       </button>
@@ -31,7 +32,7 @@ export function ViewHistoryArrows(): React.JSX.Element {
         onClick={goForward}
         disabled={!canForward}
         aria-label={t('menu.view.forward')}
-        title={`${t('menu.view.forward')} (Alt+→)`}
+        {...hint(t('menu.view.forward'), 'goForward', 'bottom')}
       >
         <ChevronRight size={18} aria-hidden />
       </button>

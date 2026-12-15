@@ -4,6 +4,27 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.38.0] — 2026-12-15
+
+### Movimento reduzido (E137c)
+
+- Com a opção de reduzir movimento do sistema ativa, a Adição rápida, a busca e as outras caixas aparecem com o tamanho final desde o primeiro quadro.
+
+### Testes de comentários (E137b)
+
+- A prova de reenvio de comentários em tarefas e projetos agora aguarda o desbloqueio do campo e do botão depois de um erro. O comportamento do aplicativo permanece o mesmo.
+
+### Lista e navegação (E137)
+
+- Em janelas de até 810 px, a linha mostra **Editar** e **Mais ações**. Com a tarefa em foco, T abre a data e C abre os comentários. As quatro ações aparecem a partir de 811 px.
+- Ao sair dos comentários, o teclado volta à tarefa de origem mesmo depois de redimensionar a janela ou abrir uma subtarefa.
+- A Entrada vazia ganhou uma ilustração própria. O painel lateral e os menus receberam ajustes nos ícones, nas cores e no realce da opção em foco.
+
+### Dicas de comandos e atalhos (E136)
+
+- Passe o ponteiro sobre as ações da barra lateral, do histórico, de uma tarefa ou da Adição rápida. As dicas mostram o comando e as teclas disponíveis. Elas também aparecem na navegação por teclado.
+- A dica acompanha a troca de idioma. Ao usar um atalho, abrir um menu ou arrastar uma tarefa, ela sai do caminho.
+
 ## [0.37.0] — 2026-12-15
 
 ### Cores da interface (E135b)

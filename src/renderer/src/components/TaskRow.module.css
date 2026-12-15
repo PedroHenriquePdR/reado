@@ -292,16 +292,24 @@
 }
 
 .collapseToggle:hover,
-.dragHandle:hover,
-.hoverAction:hover,
-.more:hover,
-.moreOpen {
+.dragHandle:hover {
   background: var(--bg-hover);
   color: var(--text);
 }
 
-.hoverAction:hover {
-  background: var(--list-divider);
+.hoverAction:hover,
+.more:hover,
+.moreOpen {
+  background: var(--list-action-hover);
+  color: var(--text);
+}
+
+/* Only the main list collapses the two auxiliary actions. The same
+   commands remain available from the row, menu and detail panel. */
+@media (max-width: 810px) {
+  .wrapper[data-flat] .secondaryAction {
+    display: none;
+  }
 }
 
 .children {

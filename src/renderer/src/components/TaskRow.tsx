@@ -26,6 +26,7 @@ import { useT } from '../lib/useT'
 import { subtaskStats } from '../lib/subtaskStats'
 import { useAppStore } from '../store/appStore'
 import { useListEdit } from './ListEdits'
+import { hint } from './CommandHint'
 import { TaskCheck } from './TaskCheck'
 import { calendarIcon } from './iconGeometry'
 import { TaskComposer } from './TaskComposer'
@@ -100,6 +101,7 @@ export function TaskRow({
     null
   )
   const moreRef = useRef<HTMLButtonElement | null>(null)
+  const contentRef = useRef<HTMLButtonElement | null>(null)
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const openMenu = (point: { x: number; y: number } | null): void => {
     setMenuPoint(point)
@@ -231,6 +233,7 @@ export function TaskRow({
           <TaskCheck task={node} className={styles.checkbox} tabIndex={tabIndex} />
 
           <button
+            ref={contentRef}
             className={styles.content}
             data-row-focus=""
             tabIndex={tabIndex}
@@ -308,29 +311,33 @@ export function TaskRow({
               className={styles.hoverAction}
               onClick={edit}
               aria-label={t('taskRow.edit')}
-              title={t('taskRow.edit')}
+              {...hint(t('taskRow.edit'), 'editTask')}
             >
-              <Pencil size={18} strokeWidth={1.3} aria-hidden />
+              <Pencil size={24} viewBox="-4 -4 32 32" strokeWidth={1.5} aria-hidden />
             </button>
             <button
               type="button"
               tabIndex={-1}
-              className={styles.hoverAction}
+              className={clsx(styles.hoverAction, styles.secondaryAction)}
               onClick={() => openAction('schedule')}
               aria-label={t('taskRow.schedule')}
-              title={t('taskRow.schedule')}
+              {...hint(t('taskRow.schedule'), 'scheduleTask')}
             >
               <CalendarDays {...calendarIcon} aria-hidden />
             </button>
             <button
               type="button"
               tabIndex={-1}
-              className={styles.hoverAction}
-              onClick={() => openTask(node.id, { focus: 'comment' })}
+              className={clsx(styles.hoverAction, styles.secondaryAction)}
+              onClick={() => {
+                // The comment button can disappear while the dialog is open.
+                if (flat) contentRef.current?.focus({ preventScroll: true })
+                openTask(node.id, { focus: 'comment' })
+              }}
               aria-label={t('taskRow.comment')}
-              title={t('taskRow.comment')}
+              {...hint(t('taskRow.comment'), 'commentTask')}
             >
-              <MessageSquare size={20} strokeWidth={1.4} aria-hidden />
+              <MessageSquare size={24} viewBox="-2.5 -2.5 29 29" strokeWidth={1.5} aria-hidden />
             </button>
           </div>
 
@@ -341,10 +348,11 @@ export function TaskRow({
               className={clsx(styles.more, menuOpen && styles.moreOpen)}
               onClick={() => (menuOpen ? closeMenu() : openMenu(null))}
               aria-label={t('taskMenu.more')}
+              {...hint(t('taskPanel.more'), 'taskMenu')}
               aria-expanded={menuOpen}
               aria-haspopup="menu"
             >
-              <MoreHorizontal size={22} strokeWidth={3} />
+              <MoreHorizontal width={22} height={24} strokeWidth={3} aria-hidden />
             </button>
             {menuActive ? (
               <TaskMenu
