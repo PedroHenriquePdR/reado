@@ -54,6 +54,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.32.0 | Verificação de paridade | ✅ Publicada em 14/12/2026 |
 | v0.33.0 | Auditoria visual e controles de filtros | ✅ Publicada em 14/12/2026 |
 | v0.34.0 | Temas e acabamento visual | ✅ Publicada em 14/12/2026 |
+| v0.35.0 | Seleção e interações | 🚧 Em preparação |
 
 ## M1 — Fundação ✅
 
@@ -396,6 +397,14 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.35.0 — Seleção e interações 🚧
+
+Publicação autorizada. Sem migração (esquema 25).
+
+- [x] Duplicar tarefas em lote com hierarquia e desfazer (E129)
+- [x] Menus, foco, seleção e arraste por teclado e ponteiro (E130)
+- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.34.0 — Temas e acabamento visual ✅
 

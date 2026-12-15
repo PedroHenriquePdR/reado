@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.35.0] — 2026-12-14
+
 ### Arraste no Painel (E130)
 
 - No Painel de um projeto, mova um cartão pelo teclado e continue com o foco nele. Cada seta lateral percorre uma coluna, inclusive quando ela está recolhida.
