@@ -2,8 +2,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
+import { IPC } from '../src/shared/ipc'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, openPanel, openPreferences, openProductivity, renderedFonts, runBackupImport, todayInAppZone } from './helpers'
+import { closeApp, createProfile, dayInAppZone, launchApp, openPanel, openPreferences, openProductivity, renderedFonts, runBackupImport, todayInAppZone } from './helpers'
 
 const box = (item: Locator) => item.evaluate((element) => {
   const { x, y, width, height } = element.getBoundingClientRect()
@@ -998,3 +999,343 @@ for (const mode of ['dia', 'hora']) {
     }
   })
 }
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E135: sugestões de Configurações com clique e teclado em ' + theme, async () => {
+    const h = await matrixProfile(theme)
+    try {
+      const { page } = h
+      const dialog = await openPreferences(page, 'Tema')
+      const nav = dialog.getByRole('navigation')
+      const field = nav.getByRole('combobox', { name: 'Buscar' })
+      const list = nav.getByRole('listbox')
+      const choices = list.getByRole('option')
+      const current = () => field.evaluate(node => {
+        const id = node.getAttribute('aria-activedescendant')
+        const matches = Array.from(document.querySelectorAll('[role="listbox"] [role="option"]'))
+        return matches.findIndex(match => !!id && match.id === id)
+      })
+      await field.fill('tema')
+      await expect(choices).toHaveCount(1)
+      await expect(nav.locator('button[aria-current]')).toHaveText('Tema')
+      expect(await box(field)).toEqual([227, 112, 146, 33])
+      expect(await box(list)).toEqual([202, 149, 250, 67])
+      expect(await box(choices.first())).toEqual([207, 154, 240, 57])
+      expect(await reachable(choices.first())).toBe(true)
+      await expect(choices.first()).toHaveCSS('background-color',
+        theme === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.04)')
+      await expect(field).toHaveAttribute('aria-expanded', 'true')
+      expect(await current()).toBe(0)
+      const line = choices.first().locator(':scope > div > div')
+      expect((await box(line.first())).slice(0, 2)).toEqual([247, 162])
+      await expect(line.first()).toHaveCSS('font-size', '14px')
+      await expect(line.first()).toHaveCSS('line-height', '21px')
+      await expect(line.first()).toHaveCSS('letter-spacing', '-0.15px')
+      await expect(line.last()).toHaveCSS('font-size', '13px')
+      await expect(line.last()).toHaveCSS('line-height', '20px')
+      await expect(line.last()).toHaveCSS('color', theme === 'dark' ? 'rgb(204, 204, 204)' : 'rgb(102, 102, 102)')
+      const clear = button(nav, 'Limpar a busca')
+      expect(await box(clear)).toEqual([369, 116, 24, 24])
+      const glass = field.locator('..').locator(':scope > svg')
+      expect(await box(glass)).toEqual([207, 116, 24, 24])
+      expect(await box(clear.locator('svg'))).toEqual([370, 116, 22, 24])
+      expect(await box(choices.first().locator('svg'))).toEqual([215, 171, 24, 24])
+      expect(await glass.evaluate(el => getComputedStyle(el).color))
+        .toBe(theme === 'dark' ? 'rgb(204, 204, 204)' : 'rgb(102, 102, 102)')
+      expect(await field.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('none')
+      await expect(field.locator('..')).toHaveCSS('border-color',
+        theme === 'dark' ? 'rgb(112, 112, 112)' : 'rgb(184, 184, 184)')
+      await field.press('ArrowUp')
+      expect(await current()).toBe(-1)
+      await field.press('ArrowDown')
+      expect(await current()).toBe(0)
+      await field.fill('fuso horario')
+      await expect(choices.first()).toContainText('Geral')
+      await field.press('Tab')
+      await expect(nav.locator('button[aria-current]')).toHaveText('Tema')
+      await expect(field).toHaveValue('')
+      await expect(field).toBeFocused()
+      await expect(list).toHaveCount(0)
+      await field.fill('a')
+      const count = await choices.count()
+      expect(count).toBeGreaterThan(8)
+      const [, , width, height] = await box(list)
+      expect(width).toBeGreaterThanOrEqual(250)
+      expect(width).toBeLessThanOrEqual(370)
+      expect(height).toBe(250)
+      expect(await list.evaluate(el => (el as HTMLElement).offsetWidth - el.clientWidth)).toBe(17)
+      // 48 px of option padding, icon and gap, 10 px of frame and 15 px of scrollbar.
+      const longest = await choices.locator(':scope > div > div')
+        .evaluateAll(lines => Math.max(...lines.map(line => line.scrollWidth)))
+      expect(Math.abs(width - Math.max(250, Math.min(370, longest + 73)))).toBeLessThanOrEqual(1)
+      for (let i = 1; i < count; i++) await page.keyboard.press('ArrowDown')
+      await expect.poll(current).toBe(count - 1)
+      await expect(field).toBeFocused()
+      expect(await reachable(choices.last())).toBe(true)
+      await expect(choices.last()).toBeInViewport({ ratio: 1 })
+      await field.press('ArrowDown')
+      expect(await current()).toBe(-1)
+      await field.press('Enter')
+      await expect(field).toHaveValue('a')
+      await field.press('ArrowDown')
+      expect(await current()).toBe(0)
+      await field.fill('FUSO horario')
+      await expect(choices).toHaveCount(1)
+      expect(await current()).toBe(0)
+      await page.keyboard.press('Enter')
+      await expect(dialog.getByRole('heading', { name: 'Geral' })).toBeVisible()
+      const zone = dialog.getByRole('combobox', { name: 'Fuso horário' })
+      await expect(zone).toBeInViewport({ ratio: 1 })
+      await expect(zone).toBeDisabled()
+      await expect(field).toHaveAttribute('aria-expanded', 'false')
+      await expect(field).not.toHaveAttribute('aria-activedescendant', /.+/)
+
+      await resize(page, 680, 480)
+      await field.fill('tarefas semanais')
+      const goal = choices.first()
+      await expect(goal).toContainText('Produtividade')
+      expect(await reachable(goal)).toBe(true)
+      await goal.click()
+      await expect(dialog.getByRole('spinbutton', { name: 'Tarefas semanais' })).toBeInViewport()
+      await expect(button(nav, 'Geral')).toBeVisible()
+      await expect(field).toHaveValue('')
+      await field.fill('Comeco da semana')
+      await expect(choices).toHaveCount(1)
+      await page.keyboard.press('Escape')
+      await expect(choices).toHaveCount(0)
+      await expect(dialog).toBeVisible()
+      await field.fill('formato da hora')
+      await expect(choices.first()).toContainText('Geral')
+      await button(nav, 'Limpar a busca').click()
+      await expect(field).toBeFocused()
+      await expect(field).toHaveValue('')
+      await field.fill('tema')
+      await nav.getByRole('heading').click()
+      await expect(field).toHaveValue('', { timeout: 1500 })
+      await expect(field).toBeFocused({ timeout: 1500 })
+      await expect(list).toHaveCount(0)
+      await expect(dialog.getByRole('heading', { name: 'Produtividade', exact: true })).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E135: área das seções, texto, ícone e apontador em ' + theme, async () => {
+    const h = await matrixProfile(theme)
+    try {
+      const prefs = await openPreferences(h.page, 'Geral')
+      const nav = prefs.getByRole('navigation')
+      const general = button(nav, 'Geral')
+      const next = button(nav, 'Desktop')
+      expect(await box(general)).toEqual([202, 156, 196, 32])
+      expect(await box(general.locator('svg'))).toEqual([209, 160, 24, 24])
+      expect(await box(general.locator('span'))).toEqual([239, 162, 146, 21])
+      for (const row of [general, next]) {
+        const label = row.locator('span')
+        await expect(label).toHaveCSS('font-size', '14px')
+        await expect(label).toHaveCSS('font-weight', '400')
+        await expect(label).toHaveCSS('letter-spacing', '-0.15px')
+        await expect(label).toHaveCSS('line-height', '21px')
+      }
+      await expect(general).toHaveCSS('background-color', theme === 'dark' ? 'rgb(71, 37, 37)' : 'rgb(255, 239, 229)')
+      await expect(general).toHaveCSS('color', theme === 'dark' ? 'rgb(240, 127, 117)' : 'rgb(168, 31, 0)')
+      await next.hover()
+      await expect(next).toHaveCSS('background-color', theme === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.04)')
+      await expect(next.locator('svg')).toHaveCSS('color', theme === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(26, 26, 26)')
+      await expect(general).toHaveAttribute('aria-current', 'page')
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E135: Configurações em 600 px conserva o foco e fecha uma camada por vez em ' + theme, async () => {
+    const h = await matrixProfile(theme)
+    try {
+      const { page } = h
+      await resize(page, 600, 480)
+      await page.keyboard.press('o')
+      await page.keyboard.press('s')
+      const dialog = page.getByRole('dialog', { name: 'Configurações' })
+      const toggle = button(dialog, 'Abrir a barra lateral')
+      await toggle.click()
+      const nav = dialog.getByRole('navigation')
+      const field = nav.getByRole('combobox', { name: 'Buscar' })
+      await field.fill('Tema')
+      await expect(nav.getByRole('option')).toHaveCount(1)
+      expect(await reachable(nav.getByRole('option'))).toBe(true)
+      await nav.getByRole('option').click()
+      await expect(toggle).toBeFocused()
+      await expect(dialog.getByRole('heading', { name: 'Tema', exact: true })).toBeVisible()
+      await toggle.click()
+      await field.fill('sem correspondência local')
+      await expect(nav.getByRole('option')).toHaveCount(0)
+      await expect(nav.getByRole('status')).toHaveText('Nenhuma configuração encontrada.')
+      await expect(field).toHaveAttribute('aria-expanded', 'false')
+      await expect(nav.getByRole('listbox')).toHaveCount(0)
+      expect(await reachable(button(nav, 'Geral'))).toBe(true)
+      await page.keyboard.press('Escape')
+      await expect(field).toBeFocused()
+      await expect(field).toHaveValue('')
+      await expect(nav).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(nav).toBeHidden()
+      await expect(toggle).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E135: sugestões localizadas em inglês não executam o controle encontrado', async () => {
+  const h = await launchApp(createProfile(), { language: 'en' })
+  try {
+    const { page } = h
+    await page.keyboard.press('o')
+    await page.keyboard.press('s')
+    const dialog = page.getByRole('dialog', { name: 'Settings' })
+    const search = dialog.getByRole('navigation').getByRole('combobox')
+    for (const name of ['Time format', 'Start of the week', 'Weekly tasks']) {
+      await search.fill(name)
+      await expect(dialog.getByRole('option').filter({ hasText: name }).first()).toBeVisible()
+      await page.keyboard.press('Enter')
+      await expect(search).toHaveValue('')
+      const role = name === 'Weekly tasks' ? 'spinbutton' : 'combobox'
+      await expect(dialog.getByRole(role, { name, exact: true })).toBeInViewport({ ratio: 1 })
+    }
+    const reminders = await h.app.evaluateHandle(({ ipcMain }, channel) => {
+      let calls = 0
+      ipcMain.removeHandler(channel)
+      ipcMain.handle(channel, () => {
+        calls++
+        return { ok: true, data: { shown: false } }
+      })
+      return { count: () => calls }
+    }, IPC.remindersTest)
+    await search.fill('test reminder')
+    await search.press('Enter')
+    await expect(dialog.getByRole('heading', { name: 'Reminders', exact: true })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Test notification' })).toBeInViewport()
+    await search.fill('test notification')
+    await dialog.getByRole('listbox').getByRole('option').first().click()
+    await expect(search).toHaveValue('')
+    await page.evaluate(async () => {
+      await (window as unknown as { rea: DesktopApi }).rea.updates.status()
+    })
+    expect(await reminders.evaluate(gate => gate.count())).toBe(0)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E135: conteúdo, rolagem e título nas listas em ' + theme, async () => {
+    const profile = createProfile()
+    const file = join(profile, 'listas.json')
+    const day = todayInAppZone()
+    const data = new BackupBuilder().setting('language', 'pt-BR').project('local', 'Projeto')
+      .task('entrada', 'Sem data')
+      .task('posterior', 'Em outro dia', { project_id: 'local', due_date: dayInAppZone(1) })
+      .task('pronta', 'Já feita', { project_id: 'local', due_date: day, is_completed: 1, completed_at: new Date().toISOString() })
+    for (let i = 0; i < 21; i++) data.task('diaria' + i, 'Do dia ' + i, { project_id: 'local', due_date: day })
+    writeFileSync(file, data.toJSON())
+    runBackupImport(profile, file)
+    const h = await launchApp(profile)
+    try {
+      const { page } = h
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+      const rows = page.locator('main [data-task-id]')
+      const label = page.locator('main h1 > span').last()
+      for (const [width, height, shortX] of [[1440, 900, 491], [1920, 1080, 731]]) {
+        await resize(page, width, height)
+        await sideButton(page, /^Entrada/).click()
+        await expect(rows).toHaveCount(1)
+        await expect(rows).toHaveAttribute('data-task-id', 'entrada')
+        await expect.poll(async () => (await label.boundingBox())?.x).toBe(shortX)
+        await sideButton(page, /^Hoje/).click()
+        await expect(rows).toHaveCount(21)
+        expect(await rows.evaluateAll(elements => elements.every(row => row.getAttribute('data-task-id')?.startsWith('diaria')))).toBe(true)
+        await expect.poll(async () => (await label.boundingBox())?.x).toBe(shortX - 7.5)
+        await sideButton(page, /^Em breve/).click()
+        await expect(page.locator('main [data-task-id="posterior"]')).toHaveCount(1)
+        await expect(page.locator('main [data-task-id="pronta"], main [data-task-id="entrada"]')).toHaveCount(0)
+        await expect(page.locator('main [data-task-id^="diaria"]')).toHaveCount(21)
+        await expect.poll(async () => (await label.boundingBox())?.x).toBe(shortX - 7.5)
+        const days = page.getByRole('group', { name: 'Dias da semana' }).getByRole('button')
+        await expect(days).toHaveCount(7)
+        for (const day of await days.all()) {
+          expect((await box(day))[3]).toBe(28)
+          expect(await reachable(day)).toBe(true)
+        }
+      }
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E135: ao compactar depois de escolher mantém o destino visível', async () => {
+  const h = await matrixProfile('light')
+  try {
+    const { page } = h
+    const dialog = await openPreferences(page, 'Tema')
+    await resize(page, 661, 480)
+    const nav = dialog.getByRole('navigation')
+    const field = nav.getByRole('combobox')
+    await field.fill('fuso horario')
+    await expect(nav.getByRole('option')).toHaveCount(1)
+    await field.press('Enter')
+    const zone = dialog.getByRole('combobox', { name: 'Fuso horário' })
+    await expect(zone).toBeDisabled()
+    await expect(zone).toBeInViewport({ ratio: 1 })
+    await resize(page, 660, 480)
+    await expect(nav).toBeHidden({ timeout: 2300 })
+    await expect(button(dialog, 'Abrir a barra lateral')).toBeFocused()
+    await expect(zone).toBeInViewport({ ratio: 1 })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E135: termos alternativos revelam o gravador ou a barra sem ativá-los', async () => {
+  const h = await matrixProfile('dark')
+  try {
+    const { page } = h
+    // Simulate the extra Desktop row without registering anything at login.
+    const snapshot = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.bootstrap())
+    if (!snapshot.ok) throw new Error(snapshot.error)
+    snapshot.data.settings.openAtLogin = true
+    await h.app.evaluate(({ ipcMain }, { channel, data }) => {
+      ipcMain.removeHandler(channel)
+      ipcMain.handle(channel, () => data)
+    }, { channel: IPC.bootstrap, data: snapshot })
+    await page.reload()
+    await expect(page.locator('main')).toBeVisible()
+    const dialog = await openPreferences(page, 'Desktop')
+    await expect(dialog.getByText('Iniciar minimizado', { exact: true })).toBeVisible()
+    await resize(page, 600, 480)
+    const toggle = button(dialog, 'Abrir a barra lateral')
+    await toggle.click()
+    const nav = dialog.getByRole('navigation')
+    const field = nav.getByRole('combobox')
+    await field.fill('Atalho global')
+    const option = nav.getByRole('option')
+    await expect(option).toHaveCount(1)
+    await field.press('Enter')
+    const recorder = dialog.getByRole('button', { name: /^Mostrar \/ ocultar o ReaDo/ })
+    await expect(recorder).toHaveAttribute('aria-pressed', 'false')
+    await expect(recorder).toBeInViewport({ ratio: 1 })
+    expect(await reachable(recorder)).toBe(true)
+    await toggle.click()
+    await field.fill('Personalizar')
+    await expect(option).toHaveCount(1)
+    await expect(option).toContainText('Barra')
+    await option.click()
+    await expect(dialog.getByRole('heading', { name: 'Barra', exact: true })).toBeInViewport({ ratio: 1 })
+    await expect(toggle).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})

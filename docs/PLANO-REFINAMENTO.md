@@ -287,5 +287,5 @@ regras permanentes no GitHub.
 - [x] **R36** — v0.36.0 — Busca e planejamento
 - [x] **E133** — Desempenho da lista e das operações em volume
 - [x] **E134** — Estabilidade da instalação e das atualizações
-- [ ] **E135** — Conferência final do pacote, da interface e dos fluxos locais
+- [x] **E135** — Conferência final do pacote, da interface e dos fluxos locais
 - [ ] **R37** — v0.37.0 — Desempenho e distribuição

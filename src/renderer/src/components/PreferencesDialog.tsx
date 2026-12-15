@@ -8,7 +8,6 @@ import {
   Inbox,
   Bell,
   PlusCircle,
-  Search,
   CloudUpload,
   Monitor,
   Palette,
@@ -21,6 +20,7 @@ import {
 import { localTimeZone, timeZoneLabel, timeZoneOffset } from '@shared/date'
 import { SIDEBAR_VIEWS, THEME_PALETTES } from '@shared/types'
 import { QUICK_ADD_ACTIONS } from '@shared/quick-add-actions'
+import { PreferenceSearch, type PreferencesSection, type SearchSection } from './PreferenceSearch'
 import { ThemeSettings } from './ThemeSettings'
 import { QuickAddBarSettings } from './QuickAddActions'
 import { describeTodoistSummary, type TodoistImportSummary } from '@shared/todoist-import'
@@ -38,34 +38,36 @@ import styles from './PreferencesDialog.module.css'
 import { RELATIVE_REMINDER_MINUTES } from '@shared/reminders'
 import { formatRelativeReminder } from '../lib/reminders'
 
-type PreferencesSection =
-  'general' | 'desktop' | 'theme' | 'sidebar' | 'quickAdd' | 'productivity' | 'reminders' | 'notifications' | 'backups' | 'updates'
-
 /** The original's sections, in its order; keywords make the search find a setting. */
-const PREFERENCES_SECTIONS: Array<{
-  id: PreferencesSection
-  icon: React.ReactNode
-  keywords: string[]
-}> = [
+const PREFERENCES_SECTIONS: SearchSection[] = [
   {
     id: 'general',
     icon: <Settings size={16} aria-hidden />,
     keywords: [
       'preferences.general.language',
       'preferences.general.startPage',
+      'preferences.general.dateTime',
       'preferences.general.timeZone',
+      'preferencesDialog.timeFormat',
       'preferences.general.dateFormat',
+      'preferencesDialog.startOfWeek',
       'preferences.general.nextWeek',
       'preferences.general.weekend',
       'preferences.smartDates',
       'preferences.general.sound',
-      'preferences.resetRecurringSubtasks'
+      'preferences.resetRecurringSubtasks',
+      'preferences.general.extraControls',
+      'preferences.general.sidebarName'
     ]
   },
   {
     id: 'desktop',
     icon: <Monitor size={16} aria-hidden />,
-    keywords: ['preferences.globalShortcut']
+    keywords: [
+      'preferencesDialog.stayInTray', 'preferencesDialog.openAtLogin',
+      'preferences.startMinimized', 'preferences.globalShortcut',
+      'preferences.shortcuts.showApp', 'preferences.shortcuts.quickAdd'
+    ]
   },
   {
     id: 'theme',
@@ -73,18 +75,24 @@ const PREFERENCES_SECTIONS: Array<{
     keywords: [
       'preferencesDialog.appearance', 'preferencesDialog.themes',
       'preferencesDialog.light', 'preferencesDialog.dark', 'preferencesDialog.system',
-      ...THEME_PALETTES.map(id => `preferencesDialog.palettes.${id}`)
+      ...THEME_PALETTES.map(id => `preferencesDialog.palettes.${id}` as const)
     ]
   },
   {
     id: 'sidebar',
     icon: <PanelLeft size={16} aria-hidden />,
-    keywords: ['preferences.sidebar.counts']
+    keywords: [
+      'preferences.sidebar.show', ...SIDEBAR_VIEWS.map(view => `sidebar.${view}` as const),
+      'preferences.sidebar.filtersLabels', 'preferences.sidebar.counts'
+    ]
   },
   {
     id: 'quickAdd',
     icon: <PlusCircle size={16} aria-hidden />,
-    keywords: ['quickAdd.action.customize', 'preferences.quickAdd.bar', ...QUICK_ADD_ACTIONS.map((id) => `quickAdd.action.${id}`)]
+    keywords: [
+      'quickAdd.action.customize', 'preferences.quickAdd.bar', 'preferences.quickAdd.more',
+      ...QUICK_ADD_ACTIONS.map(id => `quickAdd.action.${id}` as const)
+    ]
   },
   {
     id: 'productivity',
@@ -92,21 +100,36 @@ const PREFERENCES_SECTIONS: Array<{
     keywords: [
       'preferences.productivity.karma',
       'preferences.productivity.dailyGoal',
+      'preferences.productivity.weeklyGoal',
+      'preferences.productivity.celebrations',
+      'preferences.productivity.daysOff',
       'preferences.productivity.vacation'
     ]
   },
   {
     id: 'reminders',
     icon: <AlarmClock size={16} aria-hidden />,
-    keywords: ['preferences.autoReminder', 'preferences.testReminder']
+    keywords: ['preferences.autoReminder', 'preferences.testReminderTitle', 'preferences.testReminder']
   },
-  { id: 'notifications', icon: <Bell size={16} aria-hidden />, keywords: [] },
+  { id: 'notifications', icon: <Bell size={16} aria-hidden />, keywords: ['preferencesDialog.notifications'] },
   {
     id: 'backups',
     icon: <CloudUpload size={16} aria-hidden />,
-    keywords: ['todoistImport.rowLabel', 'preferences.logs']
+    keywords: [
+      'preferencesDialog.autoBackup', 'preferencesDialog.backupFolder', 'preferences.backups.interval',
+      'preferences.backups.keep', 'preferences.backups.now', 'preferencesDialog.export',
+      'preferencesDialog.import', 'preferencesDialog.merge', 'todoistImport.rowLabel',
+      'priorityReview.rowLabel', 'preferences.logs'
+    ]
   },
-  { id: 'updates', icon: <RefreshCw size={16} aria-hidden />, keywords: [] }
+  {
+    id: 'updates',
+    icon: <RefreshCw size={16} aria-hidden />,
+    keywords: [
+      'preferencesDialog.currentVersion', 'preferencesDialog.checkNow',
+      'preferencesDialog.openReleases', 'preferencesDialog.checkOnStart', 'preferencesDialog.autoDownload'
+    ]
+  }
 ]
 
 /** "2026-12-06 14:05", as the original's list of backups (local time). */
@@ -179,6 +202,9 @@ export function PreferencesDialog(): React.JSX.Element | null {
     PREFERENCES_SECTIONS.some((item) => item.id === initialSection) ? (initialSection as PreferencesSection) : 'general'
   )
   const [query, setQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
+  const paneRef = useRef<HTMLDivElement>(null)
+  const requestedSetting = useRef<string | null>(null)
   const [compact, setCompact] = useState(() => window.matchMedia(SINGLE_PANE).matches)
   const [showingSections, setShowingSections] = useState(false)
   const sectionsRef = useRef<HTMLElement>(null)
@@ -195,13 +221,15 @@ export function PreferencesDialog(): React.JSX.Element | null {
       const focused = document.activeElement
       if (media.matches) {
         returning.current = !!sectionsRef.current?.contains(focused)
-        setShowingSections(returning.current && focused instanceof HTMLInputElement)
+        setShowingSections(focused === searchRef.current && !!searchRef.current?.value)
       } else {
         setShowingSections(false)
         if (focused === toggleRef.current) closeRef.current?.focus()
         if (focused === closeSectionsRef.current) {
           const nav = sectionsRef.current
-          const target = nav?.querySelector<HTMLElement>('[aria-current]') ?? nav?.querySelector('input')
+          const field = searchRef.current
+          const current = nav?.querySelector<HTMLElement>('[aria-current]')
+          const target = field?.value ? field : current ?? field
           target?.focus()
         }
       }
@@ -219,13 +247,32 @@ export function PreferencesDialog(): React.JSX.Element | null {
     }
     returning.current = showingSections
   }, [compact, showingSections])
-  const visibleSections = PREFERENCES_SECTIONS.filter((item) => {
-    const needle = query.trim().toLowerCase()
-    if (!needle) return true
-    return [t(`preferences.sectionNames.${item.id}` as never), ...item.keywords.map((key) => t(key as never))].some(
-      (text) => String(text).toLowerCase().includes(needle)
+
+  // Reveal the matching translated label after switching panes. Never
+  // click the control or change a setting when following a search result.
+  useLayoutEffect(() => {
+    const title = requestedSetting.current
+    const pane = paneRef.current
+    if (title === null || !pane || showingSections) return
+    requestedSetting.current = null
+    const choices = pane.querySelectorAll<HTMLElement>('span, label, legend, h3, h4, button, [aria-label]')
+    const element = Array.from(choices).find((node) =>
+      node.getAttribute('aria-label') === title || node.textContent?.trim() === title
     )
-  })
+    if (element) {
+      const row = element.closest(`.${styles.row}, .${styles.toggleRow}`) ?? element
+      row.scrollIntoView({ block: 'center' })
+    } else {
+      pane.scrollTop = 0
+    }
+  }, [query, section, showingSections])
+
+  function visitSection(id: PreferencesSection, title?: string) {
+    requestedSetting.current = title ?? null
+    setQuery('')
+    setSection(id)
+    if (compact) setShowingSections(false)
+  }
 
   useEffect(() => {
     if (!open) return
@@ -420,6 +467,10 @@ export function PreferencesDialog(): React.JSX.Element | null {
         motion="fade"
         onClose={closePreferences}
         onEscape={() => {
+          if (query && document.activeElement === searchRef.current) {
+            setQuery('')
+            return
+          }
           // Resize notifications can arrive a frame after the new viewport.
           if (showingSections && window.matchMedia(SINGLE_PANE).matches) setShowingSections(false)
           else closePreferences()
@@ -432,6 +483,17 @@ export function PreferencesDialog(): React.JSX.Element | null {
           <nav
             ref={sectionsRef}
             tabIndex={-1}
+            onBlur={event => {
+              // Shift+Tab in the narrow layout keeps the query for the return trip.
+              const next = event.relatedTarget
+              if (event.target === searchRef.current && next && next !== closeSectionsRef.current) setQuery('')
+            }}
+            onFocus={event => {
+              // Clicking the panel background dismisses suggestions without losing the caret.
+              if (event.target === event.currentTarget && event.relatedTarget === searchRef.current) {
+                searchRef.current?.focus()
+              }
+            }}
             className={styles.nav}
             aria-label={t('preferences.sections')}
             hidden={compact && !showingSections}
@@ -449,18 +511,16 @@ export function PreferencesDialog(): React.JSX.Element | null {
                 </button>
               ) : null}
             </div>
-            <div className={styles.searchBox}>
-              <Search size={15} aria-hidden />
-              <input
-                className={styles.search}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t('preferences.search')}
-                aria-label={t('preferences.search')}
-              />
-            </div>
+            <PreferenceSearch
+              field={searchRef}
+              allowMinimized={draft.openAtLogin}
+              query={query}
+              sections={PREFERENCES_SECTIONS}
+              onChange={setQuery}
+              onSelect={visitSection}
+            />
             <div className={styles.navItems}>
-              {visibleSections.map((item) => (
+              {PREFERENCES_SECTIONS.map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -468,12 +528,11 @@ export function PreferencesDialog(): React.JSX.Element | null {
                   aria-current={item.id === section ? 'page' : undefined}
                   onClick={(event) => {
                     event.currentTarget.scrollIntoView({ block: 'nearest' })
-                    setSection(item.id)
-                    if (compact) setShowingSections(false)
+                    visitSection(item.id)
                   }}
                 >
                   {item.icon}
-                  <span>{t(`preferences.sectionNames.${item.id}` as never)}</span>
+                  <span>{t(`preferences.sectionNames.${item.id}`)}</span>
                 </button>
               ))}
             </div>
@@ -490,12 +549,12 @@ export function PreferencesDialog(): React.JSX.Element | null {
                   <PanelLeft size={18} aria-hidden />
                 </button>
               ) : null}
-              <h3 className={styles.paneTitle}>{t(`preferences.sectionNames.${section}` as never)}</h3>
+              <h3 className={styles.paneTitle}>{t(`preferences.sectionNames.${section}`)}</h3>
               <button ref={closeRef} className={styles.close} onClick={closePreferences} aria-label={t('common.close')}>
                 <X size={20} aria-hidden />
               </button>
             </div>
-            <div key={section} className={styles.paneBody} data-preferences-section={section}>
+            <div key={section} ref={paneRef} className={styles.paneBody} data-preferences-section={section}>
               {section === 'general' ? (
                 <>
                   {/* The original's first general setting (plan E27c2). */}

@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Busca nas Configurações (E135)
+
+- Digite o nome de uma seção ou opção, com ou sem acento. As sugestões mostram onde a opção fica e mantêm a lista de seções disponível.
+- Use as setas e Enter ou clique para ver a opção sem ativá-la. Esc limpa o texto. Em uma janela estreita, a seção escolhida permanece visível ao redimensionar.
+
 ### Instalação, backups e atualizações (E134)
 
 - Ao abrir dados de uma versão mais nova, o ReaDo preserva o arquivo. Se não conseguir abrir o banco, mostra como localizar a pasta para recuperação.

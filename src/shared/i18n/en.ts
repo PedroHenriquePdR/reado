@@ -1377,6 +1377,7 @@ export const en: Catalog = {
     },
     sections: 'Preference sections',
     search: 'Search',
+    noMatch: 'No settings found.',
     sectionNames: {
       general: 'General',
       desktop: 'Desktop',

@@ -4063,9 +4063,14 @@ test.describe('ReaDo empacotado', () => {
       await expect(preferences.getByRole('button', { name: 'Salvar' })).toHaveCount(0)
 
       // The search finds the section of a setting.
-      await sections.getByRole('textbox', { name: 'Buscar' }).fill('fim de semana')
-      await expect(sections.getByRole('button')).toHaveText(['Geral'])
-      await sections.getByRole('textbox', { name: 'Buscar' }).fill('')
+      const search = sections.getByRole('combobox', { name: 'Buscar' })
+      await search.fill('fim de semana')
+      await expect(sections.getByRole('option')).toHaveCount(1)
+      await expect(sections.getByRole('option')).toContainText('Geral')
+      await expect(sections.getByRole('button', { name: 'Tema', exact: true })).toBeVisible()
+      await search.press('Enter')
+      await expect(search).toHaveValue('')
+      await expect(preferences.getByRole('combobox', { name: 'Fim de semana' })).toBeInViewport()
 
       // Applied at once: Próxima semana stays after closing and reopening.
       await preferences.getByRole('combobox', { name: 'Próxima semana' }).selectOption('3')
@@ -5692,9 +5697,11 @@ test.describe('ReaDo empacotado', () => {
       const nav = settings.getByRole('navigation', { name: 'Seções das preferências' })
       await nav.getByRole('button', { name: 'Tema', exact: true }).click()
       await expect(zone).toBeHidden()
-      await nav.getByRole('textbox', { name: 'Buscar' }).fill('fuso horário')
-      await expect(nav.getByRole('button')).toHaveText(['Geral'])
-      await nav.getByRole('button', { name: 'Geral' }).click()
+      await nav.getByRole('combobox', { name: 'Buscar' }).fill('fuso horário')
+      const match = nav.getByRole('option', { name: /Fuso horário.*Geral/i })
+      await expect(match).toBeVisible()
+      await match.click()
+      await expect(zone).toBeInViewport()
       await expect(zone).toBeDisabled()
       await page.keyboard.press('Escape')
       await expect(settings).toBeHidden()

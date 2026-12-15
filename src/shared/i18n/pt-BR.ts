@@ -1379,6 +1379,7 @@ export const ptBR = {
     },
     sections: 'Seções das preferências',
     search: 'Buscar',
+    noMatch: 'Nenhuma configuração encontrada.',
     sectionNames: {
       general: 'Geral',
       desktop: 'Desktop',
