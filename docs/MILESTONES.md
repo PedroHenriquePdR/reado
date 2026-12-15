@@ -407,6 +407,7 @@ Publicação autorizada. Sem migração (esquema 25).
 - [x] Desempenho da lista e das operações em volume (E133)
 - [x] Estabilidade da instalação e das atualizações (E134)
 - [x] Conferência final do pacote, da interface e dos fluxos locais (E135)
+- [x] Cores de filtros, preferências e produtividade na folha global (E135b)
 - [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.36.0 — Busca e planejamento ✅

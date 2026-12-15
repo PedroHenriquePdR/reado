@@ -233,6 +233,15 @@ dois temas, tanto no push quanto no PR. Medir o texto e a posição das
 abas com outras fontes disponíveis no Linux. Manter as medidas da
 referência com a mesma fonte e conferir o alinhamento com as demais.
 
+### Conferência de cores da v0.37.0
+
+Na revisão do PR #44 antes da mesclagem, a comparação com a v0.32.0
+detectou 18 declarações em hexadecimal e duas em branco literal em
+quatro componentes da fase. A regra de cores do plano de continuação
+pede variáveis globais. O E135b centraliza os tons antes da publicação.
+Conferir os estilos calculados e as capturas em perfis sintéticos antes
+e depois, repetir a bateria e verificar o CI no novo commit.
+
 ## Entregas e provas
 
 1. **v0.33.0.** Reproduzir a tentativa de instalação do Electron no
@@ -288,4 +297,5 @@ regras permanentes no GitHub.
 - [x] **E133** — Desempenho da lista e das operações em volume
 - [x] **E134** — Estabilidade da instalação e das atualizações
 - [x] **E135** — Conferência final do pacote, da interface e dos fluxos locais
+- [x] **E135b** — Cores de filtros, preferências e produtividade na folha global
 - [ ] **R37** — v0.37.0 — Desempenho e distribuição

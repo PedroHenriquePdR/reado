@@ -29,26 +29,18 @@
   gap: 1px;
   padding: 2px;
   border-radius: 1000px;
-  background: #f5f5f5;
+  background: var(--segmented-bg);
 }
 
 .mode {
   padding: 4px 12px;
   border: 1px solid transparent;
   border-radius: 1000px;
-  color: #666;
+  color: var(--segmented-label);
   font-size: 14px;
   font-weight: 600;
   line-height: 22px;
   letter-spacing: normal;
-}
-
-:global(html[data-theme='dark']) .modes {
-  background: #333;
-}
-
-:global(html[data-theme='dark']) .mode:not([aria-checked='true']) {
-  color: #d6d6d6;
 }
 
 .mode[aria-checked='true'] {
@@ -148,20 +140,16 @@
   width: 12px;
   height: 12px;
   box-sizing: border-box;
-  border: 1px solid #666;
+  border: 1px solid var(--preview-check);
   border-radius: 50%;
   content: '';
 }
 
 .lines span {
   width: 116px;
-  background: var(--border);
+  background: var(--preview-line);
 }
 
 .lines span:last-child {
   width: 100px;
-}
-
-:global(html[data-theme='dark']) .lines span {
-  background: #4d4d4d;
 }

@@ -123,14 +123,10 @@
   height: 38px;
   align-items: center;
   gap: 6px;
-  color: #333333;
+  color: var(--filter-row-text);
   font-size: 14px;
   line-height: 24px;
   text-align: left;
-}
-
-html[data-theme='dark'] .open {
-  color: var(--text);
 }
 
 .open svg,

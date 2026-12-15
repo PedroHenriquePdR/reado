@@ -129,11 +129,7 @@
 }
 
 .searchBox:focus-within {
-  border-color: #b8b8b8;
-}
-
-:global(html[data-theme='dark']) .searchBox:focus-within {
-  border-color: #707070;
+  border-color: var(--control-focus-border);
 }
 
 .searchBox > svg {
@@ -142,11 +138,7 @@
   margin: 0 -4px 0 4px;
   padding: 4px;
   flex: none;
-  color: var(--sidebar-icon);
-}
-
-:global(html[data-theme='dark']) .searchBox > svg {
-  color: #ccc;
+  color: var(--sidebar-heading);
 }
 
 .search:focus-visible {
@@ -210,17 +202,13 @@
   max-height: min(250px, 100vh - 220px);
   overflow: hidden auto;
   padding: 4px;
-  border: 1px solid #f5f5f5;
+  border: 1px solid var(--suggestion-border);
   border-radius: 12px;
   background: var(--list-surface);
   color: var(--text);
   box-shadow: var(--dialog-shadow);
   overscroll-behavior: contain;
   scroll-padding-block: 4px;
-}
-
-:global(html[data-theme='dark']) .searchResults {
-  border-color: #282828;
 }
 
 .noResults {
@@ -268,13 +256,9 @@
 }
 
 .searchOption > div > div + div {
-  color: var(--text-muted);
+  color: var(--sidebar-heading);
   font-size: 13px;
   line-height: 20px;
-}
-
-:global(html[data-theme='dark']) .searchOption > div > div + div {
-  color: #ccc;
 }
 
 .navItems {
@@ -493,7 +477,7 @@ select.select {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--switch-thumb);
   transition: transform 120ms ease;
 }
 

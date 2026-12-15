@@ -6,6 +6,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [0.37.0] — 2026-12-15
 
+### Cores da interface (E135b)
+
+- Filtros e Etiquetas, Configurações e Produtividade usam as cores da folha de estilos global. Os tons foram preservados nas sete paletas.
+
 ### Busca nas Configurações (E135)
 
 - Digite o nome de uma seção ou opção, com ou sem acento. As sugestões mostram onde a opção fica e mantêm a lista de seções disponível.
