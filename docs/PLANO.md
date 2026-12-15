@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.33.0**, de 14/12/2026. A branch
-`release/v0.34.0` prepara a próxima versão. Em 14/12/2026 o
+A última versão publicada é a **v0.34.0**, de 14/12/2026. A branch
+`release/v0.35.0` prepara a próxima versão. Em 14/12/2026 o
 mantenedor autorizou a fase de refinamento até a v0.37.0.
 
 - [Plano de refinamento e Todolist](PLANO-REFINAMENTO.md)
@@ -1250,4 +1250,5 @@ Prova específica do hotfix v0.3.1:
   - **Revisão.** A primeira correção deixou o número de Hoje com a cor da moldura. A prova falhou com contrastes de 3,64 e 3,36 na lateral, 4,08 e 4,11 no título. Separei a cor do número. As razões passaram a 6,55 e 5,13 na lateral e 5,32 e 6,79 no título. As contraprovas detectaram a lupa deslocada 3 px e o sinal de adição oculto dentro do círculo. Revisão independente repetida e 18 de 18 execuções focadas aprovadas.
   - **Bateria.** 5.245 testes de unidade e banco, 422 de 422 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 1046 ms e busca em 24 ms. Quadro com 2 mil cartões em 43 ms.
 - [x] Preparo da v0.34.0, commit `chore: preparo da release v0.34.0`. Versão, notas, links e capturas com dados de demonstração na tela virtual. M7 continua pendente. Bateria completa com 5.245 testes de unidade e banco, 422 de 422 E2E e 2 de 2 de desempenho. A primeira bateria de preparo foi interrompida por sinal 15 (saída 143) após iniciar os E2E, sem falha de asserção registrada. Repeti toda a bateria com a mesma versão e novo pacote. Com 10 mil tarefas, inicialização em 979 ms e busca em 25 ms. Quadro com 2 mil cartões em 51 ms.
-- [ ] Próxima etapa em [PLANO-REFINAMENTO.md](PLANO-REFINAMENTO.md) — R34.
+- [x] R34, publicação da v0.34.0 em 14/12/2026. PR #41 com quatro verificações verdes. Merge `4526263`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512. O envio em paralelo do script terminou com HTTP 408. O GitHub não manteve o rascunho. Os mesmos arquivos e as mesmas notas foram enviados um a um em novo rascunho, com verificação do SHA-256 de cada anexo antes da publicação. O commit e os pacotes não mudaram. As duas leituras independentes do Build coincidiram. A prova dos três manifestos validou cinco pacotes e recusou 24 alterações em memória. O módulo SQLite e a arquitetura conferiram nas quatro distribuições examinadas, cada uma com 10.075 entradas íntegras no ASAR.
+- [ ] Próxima etapa em [PLANO-REFINAMENTO.md](PLANO-REFINAMENTO.md) — E129.
