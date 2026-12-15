@@ -276,6 +276,35 @@ as decisões de privacidade, reversibilidade e operação offline. Fora
 desta fase ficam os serviços de nuvem, a assinatura comercial e novas
 regras permanentes no GitHub.
 
+## Resultado da fase
+
+As cinco versões foram publicadas. Cada linha usa a última bateria
+completa do código que entrou na tag. Unidade e banco somam as execuções
+dos cinco fusos. Os PRs passaram nos quatro checks e os Builds da main e
+das tags passaram em Linux, Windows e macOS. As listas de SHA-256 foram
+comparadas com as dos downloads públicos. Os 55 arquivos e os manifestos
+de atualização conferiram.
+
+| Versão e notas | PR | Merge | Unidade e banco | E2E | Desempenho | SHA-256 |
+|---|---:|---|---:|---:|---:|---|
+| [v0.33.0](release-notes-v0.33.0.md) | #40 | `7ff83f6` | 5.195 | 408 | 2 | [11/11](SHA256SUMS-v0.33.0.txt) |
+| [v0.34.0](release-notes-v0.34.0.md) | #41 | `4526263` | 5.245 | 422 | 2 | [11/11](SHA256SUMS-v0.34.0.txt) |
+| [v0.35.0](release-notes-v0.35.0.md) | #42 | `888706d` | 5.315 | 450 | 2 | [11/11](SHA256SUMS-v0.35.0.txt) |
+| [v0.36.0](release-notes-v0.36.0.md) | #43 | `ece963e` | 5.585 | 489 | 2 | [11/11](SHA256SUMS-v0.36.0.txt) |
+| [v0.37.0](release-notes-v0.37.0.md) | #44 | `db424cc` | 5.860 | 512 | 2 | [11/11](SHA256SUMS-v0.37.0.txt) |
+
+A matriz da v0.37.0 reproduziu as 384 medidas selecionadas nas 132
+combinações da D3. A comparação abrange caixas e bordas nos estados
+medidos. Os rótulos e a largura de listas de conteúdo variável dependem
+dos recursos locais e da fonte instalada. O E135b preservou as cores nas
+sete paletas. As medições, as provas de falha e os limites de cada etapa
+ficaram no [Progresso](PLANO.md#progresso-da-execução-atualizado-a-cada-etapa).
+
+A instalação e a atualização em máquinas reais de Windows e macOS
+continuam na [matriz manual](manual-test-matrix.md) do M7. A assinatura
+(M8), a revisão da conta (M10) e as proteções do GitHub permanecem com o
+mantenedor. A fase termina na v0.37.0.
+
 ## Todolist
 
 - [x] **D3** — Auditoria em seis larguras e abertura da fase
@@ -298,4 +327,4 @@ regras permanentes no GitHub.
 - [x] **E134** — Estabilidade da instalação e das atualizações
 - [x] **E135** — Conferência final do pacote, da interface e dos fluxos locais
 - [x] **E135b** — Cores de filtros, preferências e produtividade na folha global
-- [ ] **R37** — v0.37.0 — Desempenho e distribuição
+- [x] **R37** — v0.37.0 — Desempenho e distribuição
