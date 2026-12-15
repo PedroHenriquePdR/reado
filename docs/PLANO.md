@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.35.0**, de 14/12/2026. A branch
-`release/v0.36.0` prepara a próxima versão. Em 14/12/2026 o
+A última versão publicada é a **v0.36.0**, de 15/12/2026. A branch
+`release/v0.37.0` prepara a próxima versão. Em 14/12/2026 o
 mantenedor autorizou a fase de refinamento até a v0.37.0.
 
 - [Plano de refinamento e Todolist](PLANO-REFINAMENTO.md)
@@ -1278,4 +1278,5 @@ Prova específica do hotfix v0.3.1:
 - [x] E132b, commit `test: conferir as abas de Produtividade com a fonte do sistema (E132b)`. Os dois jobs Linux do #43 falharam em 2 de 485 E2E e repetiram o desvio de 10 px nos dois temas. Os dois Windows passaram. U12 autorizou a correção. Com o pacote de `df47f02`, os quatro novos casos falharam no X fixo. No Chromium, Noto Sans SemiBold deu X 605,34 e largura 229,31. DejaVu Sans Bold deu 594,86 e 250,28, os mesmos 10 px arredondados de diferença. Liberation Sans Bold deu 607,56 e 224,88. O centro continuou em 720 px. A interface foi mantida.
   - **Prova.** O CDP identifica as fontes por rótulo. Uma amostra independente confere a largura do texto. Mantive as medidas absolutas com a Noto, os 13 px de cada lado dos textos, a altura de 36 px, a borda de 2 px, o intervalo de 1 px, os controles de 32 px, a rolagem e o teclado. Após a revisão, o teste também detecta deslocamento vertical de 2 px no botão e alteração de 1 px no espaçamento das letras. Oito contraprovas por fonte alternativa, incluindo Ubuntu na sonda, foram detectadas em 24 de 24. Os seis casos passaram nas três repetições, em claro e escuro.
   - **Bateria.** 5.585 testes de unidade e banco, 489 de 489 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 988 ms e busca em 24 ms. Quadro com 2 mil cartões em 47 ms.
-- [ ] Próxima etapa em [PLANO-REFINAMENTO.md](PLANO-REFINAMENTO.md) — R36.
+- [x] R36, publicação da v0.36.0 em 15/12/2026. PR #43 com quatro verificações verdes. Merge `ece963e`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512. No CI do push e do PR, o CDP do Chromium confirmou DejaVu Sans Bold com X 594,86 e largura 250,28 na configuração padrão. Os 489 E2E passaram nos dois jobs Linux depois do E132b. As duas transferências do Build coincidiram. Envio sequencial em rascunho sem interrupções. Os cinco pacotes nos três manifestos passaram na conferência e a prova recusou 24 alterações em memória. A arquitetura, o módulo SQLite e as 10.075 entradas do ASAR de cada uma das quatro distribuições examinadas conferiram na simulação e após o download público.
+- [ ] Próxima etapa em [PLANO-REFINAMENTO.md](PLANO-REFINAMENTO.md) — E133.

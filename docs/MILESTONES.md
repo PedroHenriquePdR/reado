@@ -55,7 +55,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.33.0 | Auditoria visual e controles de filtros | ✅ Publicada em 14/12/2026 |
 | v0.34.0 | Temas e acabamento visual | ✅ Publicada em 14/12/2026 |
 | v0.35.0 | Seleção e interações | ✅ Mesclada em 14/12/2026, publicada em 15/12/2026 |
-| v0.36.0 | Busca e planejamento | 🚧 Em preparação |
+| v0.36.0 | Busca e planejamento | ✅ Publicada em 15/12/2026 |
 
 ## M1 — Fundação ✅
 
@@ -399,13 +399,13 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.36.0 — Busca e planejamento 🚧
+## v0.36.0 — Busca e planejamento ✅
 
-Publicação autorizada. Sem migração (esquema 25).
+Publicada em 15/12/2026, a pedido do mantenedor. Sem migração (esquema 25).
 
 - [x] Busca, organização e duplicação de filtros (E131)
 - [x] Recorrências, calendário e produtividade nos limites de data (E132)
-- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
+- [x] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.35.0 — Seleção e interações ✅
 
