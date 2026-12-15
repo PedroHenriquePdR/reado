@@ -105,8 +105,8 @@ export function getSettings(): AppSettings {
     notifications: Boolean(notifications),
     autoBackup: Boolean(autoBackup),
     backupFolder: typeof backupFolder === 'string' ? backupFolder : '',
-    checkUpdatesOnStartup: Boolean(checkUpdatesOnStartup),
-    autoDownloadUpdates: Boolean(autoDownloadUpdates),
+    checkUpdatesOnStartup: checkUpdatesOnStartup === true,
+    autoDownloadUpdates: autoDownloadUpdates === true,
     viewOptions: normalizeViewOptionsMap(viewOptions),
     autoReminderMinutes:
       typeof autoReminderMinutes === 'number' &&

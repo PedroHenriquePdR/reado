@@ -1304,6 +1304,11 @@ export const en: Catalog = {
     retry: 'Try again'
   },
   system: {
+    preImportFailed: 'Could not save a safety copy before importing. Check free space and folder permissions. Your current data was kept.',
+    databaseFailed: {
+      message: 'ReaDo could not open your data.',
+      detail: 'Check free space and access to the data folder. Before attempting recovery, save a copy of the folder and your backups.\n\nData folder: {folder}'
+    },
     newerDatabase: {
       message: 'This database was created by a newer version of ReaDo.',
       detail: 'Install the latest version of ReaDo to open your data. Nothing was changed.\n\nData folder: {folder}',
@@ -1329,7 +1334,10 @@ export const en: Catalog = {
       checkFailed: 'Could not check for updates.',
       installedOnly: 'Automatic updates are only available in the installed app.',
       starting: 'Starting download…',
-      downloadFailed: 'Could not download the update.'
+      downloadFailed: 'Could not download the update.',
+      unavailable: 'Use the releases page to update this installation.',
+      installing: 'Installing the update…',
+      installFailed: 'Could not install the update. Try again or open the releases page.'
     }
   },
   preferences: {

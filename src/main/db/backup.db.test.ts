@@ -1,10 +1,10 @@
-import { existsSync, linkSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { BackupBuilder } from '@shared/testing/backup-builder'
 import { collectAttachments, managedAttachment } from './attachment-retention'
 import { listComments, updateComment } from './comments'
-import { redo, undo } from '../history'
+import { getHistoryStatus, redo, undo } from '../history'
 import Database from 'better-sqlite3'
 import { afterAll, describe, expect, it } from 'vitest'
 import { useTestDatabase } from '../testing/database'
@@ -408,6 +408,193 @@ describe('banco mais novo e cópia antes de migrar (E1f)', () => {
     temporaryFolders.push(folder)
     return join(folder, 'reado.db')
   }
+
+  it('E134: recusa um banco de outra versão antes de mudar seu modo de diário ou seus bytes', () => {
+    closeDatabase()
+    const path = temporaryDatabase()
+    const raw = new Database(path)
+    raw.pragma('journal_mode = DELETE')
+    raw.exec("CREATE TABLE antiga (nome TEXT); INSERT INTO antiga VALUES ('Guardado')")
+    raw.pragma('user_version = 999')
+    raw.close()
+    const original = readFileSync(path)
+    expect(() => initDatabase(path)).toThrow(NewerSchemaError)
+    const check = new Database(path, { readonly: true })
+    try {
+      expect(check.pragma('journal_mode', { simple: true })).toBe('delete')
+      expect(check.prepare('SELECT * FROM antiga').get()).toEqual({ nome: 'Guardado' })
+      expect(readFileSync(path).equals(original)).toBe(true)
+    } finally {
+      check.close()
+    }
+  })
+
+  it('E134: falha na migração 21 restaura a etapa e as chaves e permite corrigir e reabrir', () => {
+    closeDatabase()
+    const path = temporaryDatabase()
+    const raw = new Database(path)
+    try {
+      applyMigrations(raw, path, 20)
+      raw.pragma('foreign_keys = OFF')
+      raw.exec(`INSERT INTO comments(id, task_id, content, posted_at, updated_at)
+        VALUES ('c', 't', 'Comentário', '2026-01-01', '2026-01-01')`)
+      raw.pragma('foreign_keys = ON')
+      expect(() => applyMigrations(raw, path)).toThrow(/Migração 21/)
+      expect(raw.pragma('user_version', { simple: true })).toBe(20)
+      expect(raw.pragma('foreign_keys', { simple: true })).toBe(1)
+      expect(raw.prepare('SELECT content FROM comments').pluck().get()).toBe('Comentário')
+      expect(raw.prepare("SELECT name FROM pragma_table_info('comments') WHERE name='project_id'").get()).toBeUndefined()
+      const folder = join(dirname(path), 'pre-migration')
+      const [saved] = readdirSync(folder)
+      const safety = new Database(join(folder, saved), { readonly: true })
+      try {
+        expect(safety.pragma('user_version', { simple: true })).toBe(20)
+        expect(safety.prepare('SELECT content FROM comments').pluck().get()).toBe('Comentário')
+      } finally {
+        safety.close()
+      }
+      raw.exec("INSERT INTO tasks(id, content, created_at, updated_at) VALUES ('t', 'Local', '2026-01-01', '2026-01-01')")
+      applyMigrations(raw, path)
+      expect(raw.pragma('user_version', { simple: true })).toBe(LATEST_SCHEMA_VERSION)
+      expect(raw.pragma('foreign_key_check')).toEqual([])
+    } finally {
+      raw.close()
+    }
+  }, MIGRATION_CHAIN_TIMEOUT)
+
+  it('E134: migra de 24, reabre e preserva a cópia da versão anterior com dados', () => {
+    closeDatabase()
+    const path = temporaryDatabase()
+    const raw = new Database(path)
+    try {
+      applyMigrations(raw, path, 24)
+      raw.exec("INSERT INTO tasks(id, content, created_at, updated_at) VALUES ('t', 'Anterior', '2026-01-01', '2026-01-01')")
+    } finally {
+      raw.close()
+    }
+    initDatabase(path)
+    expect(getTask('t')?.content).toBe('Anterior')
+    createTask({ content: 'Atual' })
+    closeDatabase()
+    initDatabase(path)
+    expect(listTasks()).toHaveLength(2)
+    const folder = join(dirname(path), 'pre-migration')
+    const copies = readdirSync(folder)
+    expect(copies).toHaveLength(1)
+    const copy = new Database(join(folder, copies[0]), { readonly: true })
+    try {
+      expect(copy.pragma('user_version', { simple: true })).toBe(24)
+      expect(copy.prepare('SELECT content FROM tasks').all()).toEqual([{ content: 'Anterior' }])
+      expect(copy.pragma('integrity_check', { simple: true })).toBe('ok')
+    } finally {
+      copy.close()
+    }
+  }, MIGRATION_CHAIN_TIMEOUT)
+
+  it('E134: mesclar uma linha sem identificação não pode invalidar a próxima cópia', () => {
+    const original = createTask({ content: 'Manter' })
+    const backup = parseBackup(new BackupBuilder().project('p', 'Exemplo').toJSON())
+    const tables = { projects: [{ ...backup.tables.projects[0], id: ' ' }] }
+    const db = getSqlite()
+    expect(() => mergeBackup(db, { ...backup, tables }, memoryFiles())).toThrow(BackupError)
+    expect(db.prepare('SELECT id FROM projects').all()).toEqual([])
+    expect(getTask(original.id)).toEqual(original)
+    expect(getHistoryStatus().canUndo).toBe(true)
+  })
+
+  it('E134: guarda a cópia recém-criada na migração mesmo com relógio atrasado', () => {
+    closeDatabase()
+    const path = temporaryDatabase()
+    const folder = join(dirname(path), 'pre-migration')
+    mkdirSync(folder)
+    for (let i = 0; i < 3; i++) {
+      const file = join(folder, 'reado-v20-futura' + i + '.db')
+      writeFileSync(file, 'Anterior')
+      const future = new Date(Date.now() + 86_400_000)
+      utimesSync(file, future, future)
+    }
+    const raw = new Database(path)
+    try {
+      applyMigrations(raw, path, 24)
+      applyMigrations(raw, path)
+      const names = readdirSync(folder)
+      expect(names).toHaveLength(3)
+      expect(names.some(name => name.startsWith('reado-v24-'))).toBe(true)
+    } finally {
+      raw.close()
+    }
+  }, MIGRATION_CHAIN_TIMEOUT)
+
+  it('E134: dados incompletos não substituem tarefa, anexo ou histórico', () => {
+    const task = createTask({ content: 'Continuar aqui' })
+    addCommentWithAttachment(task.id)
+    const db = getSqlite()
+    const original = db.prepare('SELECT * FROM change_log').all()
+    const sample = JSON.parse(exportJson()) as BackupFile
+    const files = memoryFiles()
+    const noLabels = { ...sample.tables }
+    delete noLabels.labels
+    for (const tables of [
+      {}, [], { desconhecida: [] }, { tasks: [] }, noLabels,
+      { ...sample.tables, tasks: [[]] }, { ...sample.tables, tasks: [{ inexistente: 1 }] }
+    ]) {
+      const attempt = () => restoreBackup(db, parseBackup(JSON.stringify({ ...sample, tables })), files)
+      expect(attempt).toThrow(BackupError)
+      expect(getTask(task.id)).toEqual(task)
+      expect(listComments(task.id)[0].attachments).toHaveLength(1)
+      expect(db.prepare('SELECT * FROM change_log').all()).toEqual(original)
+      expect(files.files.size).toBe(0)
+    }
+  })
+
+  it('E134: recusa versões ambíguas e chaves inválidas antes de substituir o banco', () => {
+    const original = createTask({ content: 'Fica aqui' })
+    const sample = new BackupBuilder().task('nova', 'Importada').build()
+    for (const schemaVersion of [true, [1], {}, '2.5']) {
+      expect(() => parseBackup(JSON.stringify({ ...sample, schemaVersion }))).toThrow(BackupError)
+    }
+    expect(parseBackup(JSON.stringify({ ...sample, schemaVersion: '25' })).schemaVersion).toBe(25)
+    const restore = (data: unknown) => restoreBackup(getSqlite(), parseBackup(JSON.stringify(data)), memoryFiles())
+    expect(() => restore({ ...sample, formatVersion: 1, tables: { tasks: [] } })).toThrow(BackupError)
+    for (const invalid of [
+      ...['  ', false, null].map((id) => ({ tasks: [{ ...sample.tables.tasks[0], id }] })),
+      { settings: [{ key: '', value: '10' }] },
+      { task_labels: [{ task_id: 'nova', label_id: '' }] },
+      { external_refs: [{ source: 'todoist', entity: 'task', external_id: '1', local_id: ' ' }] }
+    ]) {
+      expect(() => restore({ ...sample, tables: { ...sample.tables, ...invalid } })).toThrow(BackupError)
+      expect(listTasks()).toEqual([original])
+      expect(getHistoryStatus().canUndo).toBe(true)
+    }
+  })
+
+  it('E134: aceita backup completo vazio, esquema anterior às origens e mescla parcial', () => {
+    const database = getSqlite()
+    const files = memoryFiles()
+    const empty = parseBackup(new BackupBuilder().toJSON())
+    createTask({ content: 'Atual' })
+    restoreBackup(database, empty, files)
+    expect(listTasks()).toHaveLength(0)
+    const older = parseBackup(new BackupBuilder().task('t', 'Antiga').toJSON())
+    older.schemaVersion = 18
+    delete older.tables.external_refs
+    restoreBackup(database, older, files)
+    expect(getTask('t')?.content).toBe('Antiga')
+    const { tasks } = new BackupBuilder().task('nova', 'Adicionada').build().tables
+    const partial = parseBackup(JSON.stringify({ ...empty, tables: { tasks } }))
+    mergeBackup(database, partial, files)
+    expect(listTasks()).toHaveLength(2)
+  })
+
+  it('E134: exige valores booleanos para autorizar verificações e downloads automáticos', () => {
+    const write = getSqlite().prepare('INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)')
+    for (const value of ['false', 'true', 1, [], {}, null, true, false]) {
+      for (const key of ['checkUpdatesOnStartup', 'autoDownloadUpdates']) write.run(key, JSON.stringify(value))
+      expect(getSettings()).toMatchObject({
+        checkUpdatesOnStartup: value === true, autoDownloadUpdates: value === true
+      })
+    }
+  })
 
   it('recusa abrir banco de esquema mais novo', () => {
     closeDatabase()

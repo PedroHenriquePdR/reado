@@ -69,6 +69,8 @@ type MergeRule =
 interface TableSpec {
   name: string
   exported: boolean
+  /** First schema exporting this table (default: 1). */
+  since?: number
   merge: MergeRule
   summary?: Exclude<keyof BackupMergeSummary, 'skipped' | 'labelsReused'>
 }
@@ -83,15 +85,15 @@ export const TABLES: readonly TableSpec[] = [
   { name: 'sections', exported: true, merge: 'insert', summary: 'sections' },
   { name: 'labels', exported: true, merge: 'labels', summary: 'labels' },
   { name: 'filters', exported: true, merge: 'insert', summary: 'filters' },
-  { name: 'templates', exported: true, merge: 'insert', summary: 'templates' },
+  { name: 'templates', exported: true, since: 4, merge: 'insert', summary: 'templates' },
   { name: 'tasks', exported: true, merge: 'insert', summary: 'tasks' },
   { name: 'task_labels', exported: true, merge: 'task-children', summary: 'taskLabels' },
-  { name: 'comments', exported: true, merge: 'task-children', summary: 'comments' },
-  { name: 'attachments', exported: true, merge: 'attachments', summary: 'attachments' },
-  { name: 'reminders', exported: true, merge: 'task-children', summary: 'reminders' },
-  { name: 'task_completions', exported: true, merge: 'task-children', summary: 'completions' },
+  { name: 'comments', exported: true, since: 2, merge: 'task-children', summary: 'comments' },
+  { name: 'attachments', exported: true, since: 3, merge: 'attachments', summary: 'attachments' },
+  { name: 'reminders', exported: true, since: 5, merge: 'task-children', summary: 'reminders' },
+  { name: 'task_completions', exported: true, since: 10, merge: 'task-children', summary: 'completions' },
   { name: 'settings', exported: true, merge: 'skip' },
-  { name: 'external_refs', exported: true, merge: 'origins' },
+  { name: 'external_refs', exported: true, since: 19, merge: 'origins' },
   // Only local paths, retained even on a full restore (E117).
   { name: 'attachment_retention', exported: false, merge: 'skip' },
   // Undo journal: local to this database, never exported; cleared on import.
@@ -174,12 +176,15 @@ export function parseBackup(raw: string): BackupFile {
       'Arquivo de backup inválido ou de versão incompatível'
     )
   }
-  if (!payload.tables || typeof payload.tables !== 'object') {
+  const tables = payload.tables
+  if (!tables || typeof tables !== 'object' || Array.isArray(tables) ||
+      !TABLES.some((spec) => spec.exported && Object.hasOwn(tables, spec.name))) {
     throw new BackupError('backup.invalid', 'Arquivo de backup inválido ou de versão incompatível')
   }
-  const schemaVersion =
-    payload.formatVersion === 1 ? LEGACY_SCHEMA_VERSION : Number(payload.schemaVersion)
-  if (!Number.isInteger(schemaVersion) || schemaVersion < 1) {
+  const schema = payload.formatVersion === 1 ? LEGACY_SCHEMA_VERSION : payload.schemaVersion
+  // Preserve numeric strings without treating true or [1] as version 1.
+  const schemaVersion = typeof schema === 'string' && /^\d+$/.test(schema) ? Number(schema) : schema
+  if (typeof schemaVersion !== 'number' || !Number.isInteger(schemaVersion) || schemaVersion < 1) {
     throw new BackupError('backup.invalid', 'Arquivo de backup inválido ou de versão incompatível')
   }
   if (schemaVersion > LATEST_SCHEMA_VERSION) {
@@ -188,8 +193,8 @@ export function parseBackup(raw: string): BackupFile {
       `Este backup foi feito por uma versão mais nova do ReaDo (esquema ${schemaVersion}). Atualize o app para importá-lo.`
     )
   }
-  for (const [table, rows] of Object.entries(payload.tables)) {
-    if (!Array.isArray(rows) || rows.some((row) => row === null || typeof row !== 'object')) {
+  for (const [table, rows] of Object.entries(tables)) {
+    if (!Array.isArray(rows) || rows.some((row) => row === null || typeof row !== 'object' || Array.isArray(row))) {
       throw new BackupError('backup.invalid', `Tabela inválida no backup: ${table}`)
     }
   }
@@ -198,8 +203,37 @@ export function parseBackup(raw: string): BackupFile {
     schemaVersion,
     appVersion: String(payload.appVersion ?? ''),
     exportedAt: String(payload.exportedAt ?? ''),
-    tables: payload.tables,
+    tables,
     files: payload.files ?? {}
+  }
+}
+
+/**
+ * A merge can be partial. A restore first replaces the entire database, so
+ * a missing table cannot stand for an empty one. Legacy format 1 accepts
+ * just projects and tasks. Later tables depend on the exporting schema.
+ */
+export function validateBackupTables(backup: BackupFile, mode: 'restore' | 'merge'): void {
+  for (const spec of TABLES) {
+    if (!spec.exported || (mode === 'merge' && spec.merge === 'skip')) continue
+    const required = mode === 'restore' && (backup.formatVersion === 1
+      ? spec.name === 'projects' || spec.name === 'tasks'
+      : (spec.since ?? 1) <= backup.schemaVersion)
+    const rows = backup.tables[spec.name]
+    if (!required && rows === undefined) continue
+    if (!Array.isArray(rows)) {
+      throw new BackupError('backup.invalid', 'O backup está incompleto. Confira o arquivo antes de restaurar.')
+    }
+    const keys = spec.name === 'settings' ? ['key']
+      : spec.name === 'task_labels' ? ['task_id', 'label_id']
+      : spec.name === 'external_refs' ? ['source', 'entity', 'external_id', 'local_id']
+      : ['id']
+    if (rows.some((row) => keys.some((key) => {
+      const id = row[key]
+      return typeof id !== 'string' || !id.trim()
+    }))) {
+      throw new BackupError('backup.invalid', 'O backup tem registros sem identificação.')
+    }
   }
 }
 
@@ -454,6 +488,7 @@ export function restoreBackup(
   payload: BackupFile,
   files: FileStore
 ): RestoreResult {
+  validateBackupTables(payload, 'restore')
   requireOwnTransaction(connection)
   const warnings: string[] = []
   const writer = new RowWriter(connection, 'INSERT', warnings)
@@ -560,6 +595,7 @@ export function mergeBackup(
   payload: BackupFile,
   files: FileStore
 ): MergeResult {
+  validateBackupTables(payload, 'merge')
   requireOwnTransaction(connection)
   const warnings: string[] = []
   const writer = new RowWriter(connection, 'INSERT OR IGNORE', warnings)

@@ -242,6 +242,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
   }, [open])
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null)
   const [updateBusy, setUpdateBusy] = useState(false)
+  const updateRevision = useRef(0)
 
   useEffect(() => {
     if (open) setDraft(settings)
@@ -250,10 +251,15 @@ export function PreferencesDialog(): React.JSX.Element | null {
   useEffect(() => {
     if (!open) return
     let active = true
-    void window.rea.updates.status().then((result) => {
-      if (active && result.ok) setUpdateStatus(result.data)
+    // Subscribe before reading. A later event wins over a delayed snapshot.
+    const revision = ++updateRevision.current
+    const off = window.rea.updates.onStatus((status) => {
+      updateRevision.current++
+      setUpdateStatus(status)
     })
-    const off = window.rea.updates.onStatus((status) => setUpdateStatus(status))
+    void window.rea.updates.status().then((result) => {
+      if (active && revision === updateRevision.current && result.ok) setUpdateStatus(result.data)
+    })
     return () => {
       active = false
       off()
@@ -322,32 +328,28 @@ export function PreferencesDialog(): React.JSX.Element | null {
     }
   }
 
-  const checkUpdates = async (): Promise<void> => {
+  const updateAction = async (action: 'check' | 'download'): Promise<void> => {
+    const revision = updateRevision.current
     setUpdateBusy(true)
-    const result = await window.rea.updates.check()
-    setUpdateBusy(false)
-    if (!result.ok) {
-      notify(result.error)
-      return
+    try {
+      const result = await window.rea.updates[action]()
+      if (!result.ok) notify(result.error)
+      else if (revision === updateRevision.current) setUpdateStatus(result.data)
+    } finally {
+      setUpdateBusy(false)
     }
-    setUpdateStatus(result.data)
-  }
-
-  const downloadUpdate = async (): Promise<void> => {
-    setUpdateBusy(true)
-    const result = await window.rea.updates.download()
-    setUpdateBusy(false)
-    if (!result.ok) {
-      notify(result.error)
-      return
-    }
-    setUpdateStatus(result.data)
   }
 
   const installUpdate = async (): Promise<void> => {
     const result = await window.rea.updates.install()
     if (!result.ok) notify(result.error)
+    else if (!result.data.started && updateStatus?.state === 'downloaded') {
+      const latest = await window.rea.updates.status()
+      if (latest.ok && latest.data.state !== 'installing') notify(t('system.updates.installFailed'))
+    }
   }
+
+  const checkUnavailable = updateStatus && ['checking', 'downloading', 'downloaded', 'installing'].includes(updateStatus.state)
 
   const openRelease = async (): Promise<void> => {
     const result = await window.rea.updates.openRelease()
@@ -1024,8 +1026,8 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     <div className={styles.dataActions}>
                       <button
                         className={styles.dataButton}
-                        onClick={() => void checkUpdates()}
-                        disabled={updateBusy || updateStatus?.state === 'checking'}
+                        onClick={() => void updateAction('check')}
+                        disabled={updateBusy || Boolean(checkUnavailable)}
                       >
                         {updateStatus?.state === 'checking' ? t('preferencesDialog.checking') : t('preferencesDialog.checkNow')}
                       </button>
@@ -1035,7 +1037,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       {updateStatus?.state === 'available' ? (
                         <button
                           className={styles.dataButton}
-                          onClick={() => void downloadUpdate()}
+                          onClick={() => void updateAction('download')}
                           disabled={updateBusy}
                         >
                           {t('preferencesDialog.download')}
@@ -1048,7 +1050,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       ) : null}
                     </div>
                   </div>
-                  {updateStatus?.message ? <p className={styles.dataHint}>{updateStatus.message}</p> : null}
+                  {updateStatus?.message ? <p role="status" className={styles.dataHint}>{updateStatus.message}</p> : null}
                   <ToggleRow
                     label={t('preferencesDialog.checkOnStart')}
                     hint={t('preferencesDialog.checkOnStartHint')}

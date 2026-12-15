@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Instalação, backups e atualizações (E134)
+
+- Ao abrir dados de uma versão mais nova, o ReaDo preserva o arquivo. Se não conseguir abrir o banco, mostra como localizar a pasta para recuperação.
+- Restaurar exige um backup completo e uma cópia de segurança dos dados atuais. Se faltar uma tabela necessária ou a cópia falhar, os dados são mantidos. A opção **Mesclar** continua aceitando arquivos parciais.
+- Todas as janelas acompanham a atualização. O ReaDo evita consultas, downloads e pedidos de instalação repetidos. Você pode tentar de novo após uma falha. A instalação só começa com **Instalar e reiniciar**.
+
 ### Listas grandes e ações em lote (E133)
 
 - A busca e a seleção de intervalos ficaram mais rápidas. Reordenar um dia já organizado grava só as posições que mudaram. Mover uma tarefa dentro da seção preserva as subtarefas.

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   app,
+  autoUpdater as nativeUpdater,
   BrowserWindow,
   dialog,
   Menu,
@@ -643,30 +644,32 @@ function handleDeepLink(url: string): void {
 
 const CLI_ARGUMENTS = ['--export-backup=', '--import-backup=', '--merge-backup=', '--import-todoist=']
 
-/**
- * The data folder holds a database written by a newer ReaDo (downgrade).
- * Opening it could lose data, so the app explains and exits with code 3.
- */
-function refuseNewerDatabase(error: NewerSchemaError): void {
+/** No renderer or preferences are available if opening the data fails. */
+function refuseDatabase(error: unknown): void {
   isQuitting = true
-  const dataFolder = app.getPath('userData')
+  const newer = error instanceof NewerSchemaError
   const isCli = process.argv.some((argument) =>
     CLI_ARGUMENTS.some((prefix) => argument.startsWith(prefix))
   )
-  console.error(`[db] ${error.message} Pasta de dados: ${dataFolder}`)
+  const t = bootT()
+  const message = newer ? t('system.newerDatabase.message') : t('system.databaseFailed.message')
+  console.error('[db]', newer ? error.message : message)
   if (!isCli) {
+    const folder = app.getPath('userData')
     const choice = dialog.showMessageBoxSync({
       type: 'error',
       title: 'ReaDo',
-      message: bootT()('system.newerDatabase.message'),
-      detail: `${error.message}\n\n${bootT()('system.newerDatabase.detail', { folder: dataFolder })}`,
-      buttons: [bootT()('system.newerDatabase.openFolder'), bootT()('system.newerDatabase.quit')],
+      message,
+      detail: newer
+        ? t('system.newerDatabase.detail', { folder })
+        : t('system.databaseFailed.detail', { folder }),
+      buttons: [t('system.newerDatabase.openFolder'), t('system.newerDatabase.quit')],
       defaultId: 1,
       cancelId: 1
     })
-    if (choice === 0) void shell.openPath(dataFolder)
+    if (choice === 0) void shell.openPath(folder)
   }
-  app.exit(3)
+  app.exit(newer ? 3 : 1)
 }
 
 function runCliBackup(): boolean {
@@ -867,11 +870,8 @@ if (!gotTheLock) {
       // language; an existing one keeps pt-BR, its language until now.
       if (newInstall) setSetting('language', 'system')
     } catch (error) {
-      if (error instanceof NewerSchemaError) {
-        refuseNewerDatabase(error)
-        return
-      }
-      throw error
+      refuseDatabase(error)
+      return
     }
     configureProtocol()
 
@@ -922,7 +922,11 @@ if (!gotTheLock) {
       },
       openLogs: () => shell.openPath(logsFolder())
     })
-    initUpdates((status) => sendToMain(EVENTS.updateStatus, status))
+    initUpdates((status) => {
+      for (const window of [mainWindow, ...extraWindows]) {
+        if (window && !window.isDestroyed()) window.webContents.send(EVENTS.updateStatus, status)
+      }
+    })
     installApplicationMenu()
 
     mainWindow = createMainWindow()
@@ -950,9 +954,11 @@ if (!gotTheLock) {
     })
   })
 
-  app.on('before-quit', () => {
-    isQuitting = true
-  })
+  // An updater can close the windows before app emits before-quit.
+  // A failed installation must still leave ordinary tray behaviour intact.
+  const allowClose = (): void => { isQuitting = true }
+  app.on('before-quit', allowClose)
+  nativeUpdater.on('before-quit-for-update', allowClose)
 
   app.on('window-all-closed', () => {
     if (process.platform === 'darwin') return
