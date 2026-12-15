@@ -64,13 +64,14 @@ function walk(units: Array<{ key: string; end: string; met: boolean; rest: boole
   let runEnd = ''
   let longest: Streak['longest'] = null
   units.forEach((unit, index) => {
+    if (unit.rest) return
     const open = index === units.length - 1
     if (unit.met) {
       if (run === 0) runStart = unit.key
       run += 1
       runEnd = unit.end
       if (!longest || run > longest.length) longest = { length: run, start: runStart, end: runEnd }
-    } else if (!unit.rest && !open) {
+    } else if (!open) {
       run = 0
     }
   })
@@ -96,6 +97,7 @@ export function weeklyStreak(counts: Map<string, number>, rules: GoalRules, toda
   if (!first) return { current: 0, longest: null }
   const totals = new Map<string, number>()
   for (const [day, count] of counts) {
+    if (day > today) continue
     const start = weekStart(day, rules.startOfWeek)
     totals.set(start, (totals.get(start) ?? 0) + count)
   }
@@ -111,7 +113,7 @@ export function weeklyStreak(counts: Map<string, number>, rules: GoalRules, toda
       end: days[6],
       met: (totals.get(start) ?? 0) >= rules.weeklyGoal,
       // A week touched by vacation does not break the streak.
-      rest: days.some((day) => onVacation(day, rules.vacationPeriods))
+      rest: days.some((day) => day <= today && onVacation(day, rules.vacationPeriods))
     })
     start = formatDateKey(addDays(parseDateKey(start), 7))
   }
@@ -130,7 +132,7 @@ export function lastWeeks(
     const start = formatDateKey(addDays(parseDateKey(current), -7 * (count - 1 - index)))
     const end = formatDateKey(addDays(parseDateKey(start), 6))
     let total = 0
-    for (const [day, value] of counts) if (day >= start && day <= end) total += value
+    for (const [day, value] of counts) if (day >= start && day <= end && day <= today) total += value
     return { start, end, count: total }
   })
 }

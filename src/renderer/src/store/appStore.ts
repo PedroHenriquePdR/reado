@@ -406,6 +406,8 @@ async function refreshAfterFilterInsert(): Promise<boolean> {
 }
 
 let toastId = 0
+// Profile menu, goals dialog and completion notices share one result.
+let productivityRequest = 0
 
 /**
  * "Tarefa concluída", and the goal it just met when the celebrations are on
@@ -414,8 +416,9 @@ let toastId = 0
 async function completionMessage(settings: AppSettings, keep: (productivity: ProductivityData) => void): Promise<string> {
   const t = currentT()
   if (!settings.celebrations || (settings.dailyGoal <= 0 && settings.weeklyGoal <= 0)) return t('toasts.completed')
+  const request = ++productivityRequest
   const result = await window.rea.productivity.stats()
-  if (!result.ok) return t('toasts.completed')
+  if (!result.ok || request !== productivityRequest) return t('toasts.completed')
   keep(result.data)
   const reached = goalReached(result.data, settings)
   if (!reached) return t('toasts.completed')
@@ -653,11 +656,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   loadProductivity: async () => {
+    const request = ++productivityRequest
     try {
       const productivity = await unwrap(window.rea.productivity.stats())
-      set({ productivity })
+      if (request === productivityRequest) set({ productivity })
     } catch (error) {
-      get().notify(messageOf(error))
+      if (request === productivityRequest) get().notify(messageOf(error))
     }
   },
 
@@ -1047,7 +1051,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   toggleTask: async (id, completed, forever) => {
     try {
-      const task = await unwrap(window.rea.tasks.toggle({ id, completed, ...(forever ? { forever } : {}) }))
+      const { undoSeq, ...task } = await unwrap(window.rea.tasks.toggle({ id, completed, ...(forever ? { forever } : {}) }))
       set((state) => ({
         tasks: sortTasks(state.tasks.map((item) => (item.id === task.id ? task : item)))
       }))
@@ -1057,8 +1061,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       // In a task of its own: creating the AudioContext the first time takes
       // ~30 ms, which made completing a long task (seen in the E36 pass).
       if (completed && get().settings.completedSound) setTimeout(playCompleteSound, 0)
-      if (completed) void get().notifyUndoable(await completionMessage(get().settings, (productivity) => set({ productivity })))
-      else void get().refreshHistoryStatus()
+      if (completed) {
+        const message = await completionMessage(get().settings, (productivity) => set({ productivity }))
+        void get().notifyUndoable(message, undoSeq ?? null)
+      } else void get().refreshHistoryStatus()
       return task
     } catch (error) {
       get().notify(messageOf(error))

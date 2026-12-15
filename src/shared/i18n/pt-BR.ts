@@ -594,6 +594,7 @@ export const ptBR = {
       none: 'Sem data'
     },
     previousMonth: 'Mês anterior',
+    currentMonth: 'Voltar ao mês atual',
     nextMonth: 'Próximo mês',
     time: 'Hora',
     removeTime: 'Sem hora',
@@ -1654,6 +1655,7 @@ export const ptBR = {
     generic: 'Não foi possível concluir a operação',
     validation: { invalid: 'Dados inválidos.' },
     task: {
+      noNext: 'Não foi possível adiar. A repetição não tem uma próxima ocorrência.',
       uncompletable: 'Esta tarefa não pode ser concluída (começa com “* ”)',
       notFound: 'Tarefa não encontrada',
       undoLimit: 'Essa ação ultrapassa o limite do histórico. Selecione menos tarefas por vez.',

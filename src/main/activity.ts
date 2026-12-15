@@ -59,6 +59,8 @@ function taskEvents(payload: Record_, action: string): ActivityDraft[] {
   const before = new Map(asArray(payload.before).map((item) => [String(item.id), item]))
   const after = new Map(asArray(payload.after).map((item) => [String(item.id), item]))
   const events: ActivityDraft[] = []
+  const added = isRecord(payload.completions) ? asArray(payload.completions.added) : []
+  const completed = new Set(added.map(row => row.task_id))
   for (const id of new Set([...before.keys(), ...after.keys()])) {
     const b = before.get(id)
     const a = after.get(id)
@@ -66,8 +68,9 @@ function taskEvents(payload: Record_, action: string): ActivityDraft[] {
     if (!type && b && a) {
       if (!b.isCompleted && a.isCompleted) type = 'completed'
       else if (b.isCompleted && !a.isCompleted) type = 'uncompleted'
-      // A recurring task completed moves on to its next date.
-      else if ((action === 'task.complete' || action === 'task.advanceRecurrence') && !same(b.dueDate, a.dueDate)) type = 'completed'
+      // Restarting from completion can yield the very same due instant.
+      else if ((action === 'task.complete' || action === 'task.advanceRecurrence') &&
+        (completed.has(id) || !same(b.dueDate, a.dueDate) || !same(b.dueDatetime, a.dueDatetime))) type = 'completed'
       else if (!same(b.projectId, a.projectId) || !same(b.sectionId, a.sectionId) || !same(b.parentId, a.parentId)) type = 'moved'
       else if (TASK_FIELDS.some((field) => !same(b[field], a[field]))) type = 'updated'
     }

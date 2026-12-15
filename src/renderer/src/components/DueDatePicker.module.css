@@ -1,5 +1,7 @@
 .picker.picker {
   width: 252px;
+  max-height: calc(100vh - var(--picker-clearance, 64px));
+  overscroll-behavior: contain;
   padding: 4px 0 12px;
   border-radius: 12px;
   font-size: 13px;
@@ -60,7 +62,7 @@
 
 .quickButton:hover,
 .quickButton:focus-visible,
-.monthButton:hover,
+.monthButton:enabled:hover,
 .removeTime:hover,
 .repeatButton:hover {
   background: var(--bg-hover);
@@ -74,7 +76,7 @@
 .monthHeader {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: 32px;
   padding: 4px 12px;
 }
@@ -95,10 +97,16 @@
   color: var(--text-muted);
 }
 
+.monthButton:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
 .grid {
   display: grid;
+  max-width: 235px;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  row-gap: 3px;
+  row-gap: 4px;
   padding: 0 10px;
 }
 
@@ -160,7 +168,7 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 4px;
-  padding: 12px 12px 0;
+  padding: 10px 12px 0;
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -202,7 +210,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin: 12px 12px 0;
+  margin: 8px 12px 0;
   padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;

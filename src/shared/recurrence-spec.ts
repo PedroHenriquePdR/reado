@@ -108,6 +108,8 @@ export function rruleToSpec(rule: string): RecurrenceSpec | null {
   let end: RecurrenceEnd = { kind: 'never' }
   if (fields.has('COUNT')) end = { kind: 'count', count: Number(fields.get('COUNT')) }
   const until = fields.get('UNTIL')
+  // The form has one end control and accepts only whole days.
+  if (until && (fields.has('COUNT') || !/^\d{8}(?:T235959Z?)?$/.test(until))) return null
   if (until) end = { kind: 'until', until: `${until.slice(0, 4)}-${until.slice(4, 6)}-${until.slice(6, 8)}` }
 
   const byDay = fields.get('BYDAY')?.split(',') ?? []

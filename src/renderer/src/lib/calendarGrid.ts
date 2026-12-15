@@ -1,4 +1,5 @@
 import { addDays, addMonths, formatDateKey, parseDateKey } from '@shared/date'
+import { localClock } from '@shared/floating-time'
 import { nextOccurrence } from '@shared/recurrence'
 import type { Task } from '@shared/types'
 
@@ -66,18 +67,27 @@ export function weekDays(dayKey: string, weekStartsOn: 0 | 1): string[] {
  * walks the same engine that advances the task, so COUNT and UNTIL hold.
  */
 export function futureOccurrences(
-  task: Pick<Task, 'dueDate' | 'dueDatetime' | 'isRecurring' | 'recurrence'>,
+  task: Pick<Task, 'dueDate' | 'dueDatetime' | 'dueLocalTime' | 'isRecurring' | 'recurrence'>,
   from: string,
   to: string,
   limit = 62
 ): string[] {
-  if (!task.isRecurring || !task.recurrence || !task.dueDate) return []
+  if (!task.isRecurring || !task.recurrence || !task.dueDate || task.dueDate >= to || from > to) return []
+  // No stable clock to project until the user sets a time or completes
+  // the first occurrence. The month being viewed must never be the anchor.
+  if (!task.dueDatetime && /FREQ=HOURLY/i.test(task.recurrence)) return []
   const result: string[] = []
   let rrule = task.recurrence
   let dueDate = task.dueDate
   let dueDatetime = task.dueDatetime
+  const dueLocalTime = task.dueLocalTime ?? localClock(dueDatetime)
+  // Project at most one mark per day. Skip the invisible dates with the
+  // same engine that accounts for missed occurrences and the series end.
+  const before = shiftDay(from, -1)
   for (let step = 0; step < limit; step += 1) {
-    const next = nextOccurrence({ rrule, mode: 'due', dueDate, dueDatetime, now: parseDateKey(dueDate) })
+    const now = parseDateKey(dueDate < before ? before : dueDate)
+    now.setHours(23, 59, 59, 999)
+    const next = nextOccurrence({ rrule, mode: 'due', dueDate, dueDatetime, dueLocalTime, now })
     if (!next?.dueDate || next.dueDate <= dueDate || next.dueDate > to) break
     if (next.dueDate >= from) result.push(next.dueDate)
     rrule = next.rrule

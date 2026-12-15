@@ -90,37 +90,38 @@ const RECENT_DAYS = 30
 
 export function productivityStats(now = new Date()): ProductivityData {
   const connection = getSqlite()
+  const today = formatDateKey(now)
   const totals = connection
     .prepare(
       `SELECT COUNT(*) AS total,
               COALESCE(SUM(CASE priority WHEN 1 THEN 4 WHEN 2 THEN 3 WHEN 3 THEN 2 ELSE 1 END), 0) AS points
-       FROM task_completions`
+       FROM task_completions WHERE completed_day <= ?`
     )
-    .get() as { total: number; points: number }
+    .get(today) as { total: number; points: number }
   const days = (
     connection
       .prepare(
-        'SELECT DISTINCT completed_day AS day FROM task_completions ORDER BY completed_day DESC LIMIT ?'
+        'SELECT DISTINCT completed_day AS day FROM task_completions WHERE completed_day <= ? ORDER BY completed_day DESC LIMIT ?'
       )
-      .all(MAX_STREAK_DAYS) as Array<{ day: string }>
+      .all(today, MAX_STREAK_DAYS) as Array<{ day: string }>
   ).map((row) => row.day)
   const cutoff = formatDateKey(addDays(now, -(RECENT_DAYS - 1)))
   const recent = (
     connection
       .prepare(
-        `SELECT ${COLUMNS} FROM task_completions WHERE completed_day >= ?
+        `SELECT ${COLUMNS} FROM task_completions WHERE completed_day BETWEEN ? AND ?
          ORDER BY completed_at DESC`
       )
-      .all(cutoff) as CompletionRow[]
+      .all(cutoff, today) as CompletionRow[]
   ).map(toCompletionRecord)
   // Each day's completions and karma (plan E26: streaks, weeks, the karma trend).
   const dayCounts = connection
     .prepare(
       `SELECT completed_day AS day, COUNT(*) AS count,
               SUM(CASE priority WHEN 1 THEN 4 WHEN 2 THEN 3 WHEN 3 THEN 2 ELSE 1 END) AS points
-         FROM task_completions GROUP BY completed_day ORDER BY completed_day`
+         FROM task_completions WHERE completed_day <= ? GROUP BY completed_day ORDER BY completed_day`
     )
-    .all() as Array<{ day: string; count: number; points: number }>
+    .all(today) as Array<{ day: string; count: number; points: number }>
   return { totalCompleted: totals.total, points: totals.points, days, recent, dayCounts, firstDay: dayCounts[0]?.day ?? null }
 }
 

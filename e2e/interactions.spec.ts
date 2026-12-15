@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { IPC } from '../src/shared/ipc'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, openPreferences, runBackupImport, runCliStatus, showExtraControls, pickUpOnBoard, setLayout, type AppHandle } from './helpers'
+import { closeApp, createProfile, launchApp, openPreferences, openProductivity, runBackupImport, runCliStatus, showExtraControls, pickUpOnBoard, setLayout, type AppHandle } from './helpers'
 
 function fixture(): string {
   const profile = createProfile()
@@ -2557,6 +2557,75 @@ test('E131: duas leituras recusadas não autorizam navegar pela lista anterior a
     await expect(button(main, query)).toHaveCount(0)
     await expect(title).toBeVisible()
     expect(await searchFilters(page)).toEqual([])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E132: as estatísticas do perfil não substituem as conclusões mais recentes da outra janela', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page, app } = h
+    const opened = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opened
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    const old = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.productivity.stats())
+    const gate = await hold(h, page, IPC.productivityStats)
+    await side(page).getByRole('button', { name: /ReaDo/ }).first().click()
+    await gate.request()
+    await gate.release()
+    await page.keyboard.press('Escape')
+    await other.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.tasks.toggle({ id: 'x', completed: true })
+      if (!result.ok) throw new Error(result.error)
+    })
+    await expect(item(page)).toHaveCount(0)
+    await openProductivity(page)
+    const first = dialog(page, 'Produtividade').locator('[data-bar] b').first()
+    await expect(first).toHaveText('1')
+    await gate.reply(old)
+    await nextPaint(page)
+    await expect(first).toHaveText('1', { timeout: 1800 })
+    await other.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.history.undo()
+      if (!result.ok || !result.data.performed) throw new Error('Falhou ao desfazer')
+    })
+    await expect(first).toHaveText('0')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E132: a comemoração tardia nunca desfaz a tarefa de outra janela', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page, app } = h
+    const opened = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opened
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    const gate = await hold(h, page, IPC.productivityStats)
+    await page.locator('main [data-task-id="x"]').getByRole('button', { name: 'Concluir tarefa' }).click()
+    await gate.request()
+    await gate.release()
+    const stats = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.productivity.stats())
+    await other.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.tasks.create({ content: 'Mais recente' })
+      if (!result.ok) throw new Error(result.error)
+    })
+    await expect(page.getByText('Mais recente', { exact: true })).toBeVisible()
+    await gate.reply(stats)
+    const notice = page.getByRole('status').filter({ hasText: 'Tarefa concluída' })
+    await notice.getByRole('button', { name: /^Desfazer:/ }).click()
+    await expect.poll(() => snapshot(page), { timeout: 1700 }).toContain('Mais recente')
+    await expect(page.getByText(/^Outra alteração veio depois/)).toBeVisible({ timeout: 1700 })
+    await expect(item(page)).toHaveCount(0)
+    const unchanged = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.tasks.toggle({ id: 'x', completed: true }))
+    expect(unchanged).toMatchObject({ ok: true, data: { undoSeq: null } })
+    expect(await snapshot(page)).toContain('Mais recente')
   } finally {
     await closeApp(h)
   }

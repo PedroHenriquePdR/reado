@@ -18,13 +18,15 @@ export const EMPTY_PRODUCTIVITY: ProductivityData = {
   firstDay: null
 }
 
+type Breakdown = Array<{ projectId: string | null; count: number }>
+
 export interface GoalStats {
   daily: { done: number; goal: number; met: boolean; streak: Streak }
   weekly: { done: number; goal: number; met: boolean; streak: Streak }
   /** The last 7 days, oldest first, with each project's part (plan E26e). */
-  last7: Array<{ day: string; count: number; byProject: Array<{ projectId: string | null; count: number }> }>
+  last7: Array<{ day: string; count: number; byProject: Breakdown }>
   /** The last 4 weeks by the chosen start of week. */
-  weeks: Array<{ start: string; end: string; count: number }>
+  weeks: Array<{ start: string; end: string; count: number; byProject: Breakdown }>
   karma: { points: number; level: KarmaLevel; next: number | null; remaining: number; trend: Array<{ day: string; total: number }> }
 }
 
@@ -32,11 +34,26 @@ export interface GoalStats {
 export function buildGoalStats(data: ProductivityData, settings: AppSettings, now = new Date()): GoalStats {
   const today = formatDateKey(now)
   const counts = new Map(data.dayCounts.map((item) => [item.day, item.count]))
-  for (const record of data.recent) if (!counts.has(record.completedDay)) counts.set(record.completedDay, 0)
-  // The recent log is the source for the last days (it has the projects).
+  // The 30 days of detail cover the entire chart, including the
+  // earliest possible start of the first of four calendar weeks.
+  const parts = new Map<string, Map<string | null, number>>()
   const recentCounts = new Map<string, number>()
-  for (const record of data.recent) recentCounts.set(record.completedDay, (recentCounts.get(record.completedDay) ?? 0) + 1)
+  for (const { completedDay: day, projectId } of data.recent) {
+    if (day > today) continue
+    const group = parts.get(day) ?? new Map<string | null, number>()
+    group.set(projectId, (group.get(projectId) ?? 0) + 1)
+    parts.set(day, group)
+    recentCounts.set(day, (recentCounts.get(day) ?? 0) + 1)
+  }
   for (const [day, count] of recentCounts) counts.set(day, count)
+  const breakdown = (start: string, end = start): Breakdown => {
+    const totals = new Map<string | null, number>()
+    for (const [day, group] of parts) {
+      if (day < start || day > end) continue
+      for (const [project, count] of group) totals.set(project, (totals.get(project) ?? 0) + count)
+    }
+    return [...totals].map(([projectId, count]) => ({ projectId, count })).sort((a, b) => b.count - a.count)
+  }
   const rules: GoalRules = {
     dailyGoal: settings.dailyGoal,
     weeklyGoal: settings.weeklyGoal,
@@ -45,26 +62,20 @@ export function buildGoalStats(data: ProductivityData, settings: AppSettings, no
     startOfWeek: settings.startOfWeek
   }
   const weeks = lastWeeks(counts, settings.startOfWeek, today, 4)
+    .map(week => ({ ...week, byProject: breakdown(week.start, week.end) }))
   const doneToday = counts.get(today) ?? 0
   const doneWeek = weeks[weeks.length - 1].count
 
   const last7 = Array.from({ length: 7 }, (_, index) => {
     const day = formatDateKey(addDays(now, index - 6))
-    const parts = new Map<string | null, number>()
-    for (const record of data.recent) {
-      if (record.completedDay === day) parts.set(record.projectId, (parts.get(record.projectId) ?? 0) + 1)
-    }
-    return {
-      day,
-      count: counts.get(day) ?? 0,
-      byProject: [...parts.entries()].map(([projectId, count]) => ({ projectId, count })).sort((a, b) => b.count - a.count)
-    }
+    return { day, count: counts.get(day) ?? 0, byProject: breakdown(day) }
   })
 
   // The karma at the end of each of the last 7 days: today's total minus
   // what came after that day.
   const pointsAfter = (day: string): number =>
     data.dayCounts.filter((item) => item.day > day).reduce((sum, item) => sum + item.points, 0)
+  const points = Math.max(0, data.points - pointsAfter(today))
   const trend = last7.map(({ day }) => ({ day, total: Math.max(0, data.points - pointsAfter(day)) }))
 
   return {
@@ -72,7 +83,7 @@ export function buildGoalStats(data: ProductivityData, settings: AppSettings, no
     weekly: { done: doneWeek, goal: settings.weeklyGoal, met: settings.weeklyGoal > 0 && doneWeek >= settings.weeklyGoal, streak: weeklyStreak(counts, rules, today) },
     last7,
     weeks,
-    karma: { points: data.points, ...karmaLevel(data.points), trend }
+    karma: { points, ...karmaLevel(points), trend }
   }
 }
 

@@ -92,3 +92,32 @@ describe('metas e sequências (E26)', () => {
     expect(toggleVacation(on, true, '2026-12-03')).toEqual(on)
   })
 })
+
+describe('sequências nas viradas de calendário (E132)', () => {
+  it('um dia de folga ou de férias com a meta batida não aumenta nem quebra a sequência', () => {
+    const counts = new Map([['2026-12-04', 2], ['2026-12-05', 3], ['2026-12-07', 2], ['2026-12-08', 4]])
+    const schedule = rules({ vacationPeriods: [{ start: '2026-12-07', end: '2026-12-07' }] })
+    expect(dailyStreak(counts, schedule, '2026-12-08')).toEqual({
+      current: 2, longest: { length: 2, start: '2026-12-04', end: '2026-12-08' }
+    })
+    expect(dailyStreak(counts, rules({ daysOff: [] }), '2026-12-05').current).toBe(2)
+  })
+
+  it.each(['sunday', 'monday'] as const)('não adianta a meta semanal com início em %s', startOfWeek => {
+    const counts = new Map([['2026-12-28', 2], ['2027-01-02', 3]])
+    const schedule = rules({ startOfWeek })
+    expect(lastWeeks(counts, startOfWeek, '2026-12-31', 1)[0].count).toBe(2)
+    expect(weeklyStreak(counts, schedule, '2026-12-31')).toEqual({ current: 0, longest: null })
+    expect(lastWeeks(counts, startOfWeek, '2027-01-02', 1)[0].count).toBe(5)
+    expect(weeklyStreak(counts, schedule, '2027-01-02').current).toBe(1)
+  })
+})
+
+it('E132 a semana com férias já iniciadas não estende a sequência mesmo atingindo a meta', () => {
+  const counts = new Map([['2026-12-21', 5], ['2026-12-28', 5], ['2027-01-04', 5]])
+  const schedule = rules({ startOfWeek: 'monday', vacationPeriods: [{ start: '2027-01-02', end: '2027-01-02' }] })
+  expect(weeklyStreak(counts, schedule, '2026-12-31').current).toBe(2)
+  expect(weeklyStreak(counts, schedule, '2027-01-02').current).toBe(1)
+  expect(weeklyStreak(counts, schedule, '2027-01-04').current).toBe(2)
+  expect(lastWeeks(counts, 'monday', '2027-01-04', 3).map(week => week.count)).toEqual([5, 5, 5])
+})

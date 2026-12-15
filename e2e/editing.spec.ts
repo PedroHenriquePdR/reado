@@ -1063,3 +1063,50 @@ test('E120: remoção em outra janela mantém uma cópia local do rascunho do de
     await closeApp(h)
   }
 })
+
+for (const clock of ['09:00', '11:00']) {
+  test('E132: ao editar em linha, o limite usa a hora nova no lugar de ' + clock, async () => {
+    const profile = createProfile()
+    const file = join(profile, 'editar-hora.json')
+    const day = '2026-12-03'
+    const rule = 'FREQ=HOURLY;UNTIL=20261204T100000Z'
+    writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR')
+      .task('y', 'Ver a hora', {
+        is_recurring: 1, recurrence: rule, due_date: day,
+        due_local_time: clock + ':00.000', due_datetime: day + 'T' + clock + ':00-03:00'
+      }).toJSON())
+    runBackupImport(profile, file)
+    const h = await launchApp(profile)
+    try {
+      const { page } = h
+      await edit(page, 'y')
+      const date = button(form(page), 'Data')
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
+      const time = picker.locator('input[type="time"]')
+      const last = picker.locator('[data-day="2026-12-04"]')
+      const later = clock === '09:00'
+      await date.click()
+      await time.fill(later ? '11:00' : '09:00')
+      await time.press('Enter')
+      await expect(picker).toBeHidden()
+      await date.click()
+      await expect(time).toHaveValue(later ? '11:00' : '09:00')
+      await last.click()
+      if (later) {
+        await expect(picker.getByText('Essa data fica depois do fim da repetição')).toBeVisible({ timeout: 1600 })
+        await time.fill('10:00')
+        await last.click()
+      }
+      await expect(picker).toBeHidden({ timeout: 1600 })
+      expect((await snapshot(page)).task.dueDate).toBe(day)
+      await button(form(page), 'Salvar alterações').click()
+      await expect(form(page)).toBeHidden()
+      const stored = (await snapshot(page)).task
+      expect(stored).toMatchObject({
+        dueDate: '2026-12-04', dueDatetime: later ? '2026-12-04T13:00:00.000Z' : '2026-12-04T12:00:00.000Z', recurrence: rule
+      })
+    } finally {
+      await closeApp(h)
+    }
+  })
+}

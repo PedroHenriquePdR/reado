@@ -69,3 +69,24 @@ describe('diferenças de uma edição (E120)', () => {
     })
   })
 })
+
+it('E132: a troca de hora atualiza o relógio civil do rascunho até a próxima mudança de dia', () => {
+  const base = { ...original, dueLocalTime: '09:20:00.000' }
+  const instant = (day: number) => new Date(2040, 3, day, 11, 40).toISOString()
+  const later = applySchedule(base, { dueDatetime: instant(19) })
+  expect(later.dueLocalTime).toBe('11:40:00.000')
+  const tomorrow = applySchedule(later, { dueDate: '2040-04-20' })
+  expect(tomorrow).toMatchObject({ dueLocalTime: '11:40:00.000', dueDatetime: instant(20) })
+  const edit = taskEdit(base, tomorrow)
+  expect(edit?.dueDatetime).toBe(instant(20))
+  expect(edit).not.toHaveProperty('dueLocalTime')
+  expect(applySchedule(tomorrow, { dueDatetime: null }).dueLocalTime).toBeNull()
+})
+
+it('E132: ao sair da lacuna no rascunho, o patch só precisa do dia e preserva os segundos', () => {
+  const local = (day: number) => new Date(2026, 2, day, 2, 30, 22, 450).toISOString()
+  const base = { ...original, dueDate: '2026-03-08', dueDatetime: local(8), dueLocalTime: '02:30:22.450' }
+  const next = applySchedule(base, { dueDate: '2026-03-09' })
+  expect(next.dueDatetime).toBe(local(9))
+  expect(taskEdit(base, next)).not.toHaveProperty('dueDatetime')
+})

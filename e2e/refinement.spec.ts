@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, openPanel, openPreferences, runBackupImport, todayInAppZone } from './helpers'
+import { closeApp, createProfile, launchApp, openPanel, openPreferences, openProductivity, runBackupImport, todayInAppZone } from './helpers'
 
 const box = (item: Locator) => item.evaluate((element) => {
   const { x, y, width, height } = element.getBoundingClientRect()
@@ -776,3 +776,151 @@ test('E131: uma referência movida enquanto a inclusão está aberta mantém o r
     await closeApp(h)
   }
 })
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E132: caixa, abas, rolagem e foco da produtividade em ' + theme, async () => {
+    const h = await launchApp()
+    try {
+      const { page } = h
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+      await resize(page, 1440, 900)
+      await openProductivity(page)
+      const dialog = page.getByRole('dialog', { name: 'Produtividade' })
+      const heading = dialog.getByRole('heading', { name: 'Produtividade', level: 1 })
+      const header = dialog.locator('header')
+      const tabs = dialog.getByRole('tablist')
+      const daily = tabs.getByRole('tab', { name: 'Diário' })
+      const weekly = tabs.getByRole('tab', { name: 'Semanal' })
+      const karma = tabs.getByRole('tab', { name: 'Karma' })
+      await expect(heading).toBeVisible()
+      expect(await box(dialog)).toEqual([480, 117, 480, 666])
+      expect(await box(header)).toEqual([480, 117, 480, 48])
+      expect((await box(heading))[0]).toBe(496)
+      await expect(heading).toHaveCSS('font-size', '16px')
+      await expect(heading).toHaveCSS('line-height', '23px')
+      await expect(heading).toHaveCSS('font-weight', '600')
+      const [x, y, w, height] = await box(tabs)
+      expect(Math.abs(x - 605)).toBeLessThanOrEqual(1)
+      expect(Math.abs(y - 241)).toBeLessThanOrEqual(1)
+      expect([w, height]).toEqual([229, 36])
+      await expect(tabs).toHaveCSS('background-color', theme === 'dark' ? 'rgb(51, 51, 51)' : 'rgb(245, 245, 245)')
+      await expect(daily).toHaveCSS('background-color', theme === 'dark' ? 'rgb(32, 32, 32)' : 'rgb(255, 255, 255)')
+      for (const [i, tab] of [daily, weekly, karma].entries()) {
+        const [,, width, h] = await box(tab)
+        expect(Math.abs(width - [67, 85, 71][i])).toBeLessThanOrEqual(1)
+        expect(h).toBe(32)
+        await expect(tab).toHaveCSS('font-size', '14px')
+        await expect(tab).toHaveCSS('line-height', '22px')
+      }
+      await resize(page, 680, 480)
+      expect(await box(dialog)).toEqual([100, 62, 480, 355])
+      await daily.focus()
+      for (const [key, index] of [['ArrowRight', 1], ['End', 2], ['ArrowRight', 0], ['ArrowLeft', 2], ['Home', 0]] as const) {
+        await page.keyboard.press(key)
+        const tab = tabs.getByRole('tab').nth(index)
+        await expect(tab).toBeFocused()
+        await expect(tab).toHaveAttribute('aria-selected', 'true')
+        await expect(dialog.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', (await tab.getAttribute('id'))!)
+      }
+      await page.keyboard.press('Tab')
+      const edit = button(dialog, 'Editar objetivo')
+      await expect(edit).toBeFocused()
+      await expect(edit).toBeInViewport({ ratio: 1 })
+      await page.keyboard.press('Tab')
+      const footer = button(dialog, 'Objetivos e configurações de karma')
+      await expect(footer).toBeFocused()
+      await expect(footer).toBeInViewport({ ratio: 1 })
+      expect(await reachable(footer)).toBe(true)
+      expect(await box(header)).toEqual([100, 62, 480, 48])
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E132: as barras da semana usam os mesmos projetos e cores da soma diária', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'metas.json')
+  const day = todayInAppZone()
+  const done = day + 'T12:00:00-03:00'
+  const data = new BackupBuilder().setting('language', 'pt-BR')
+    .project('a', 'Estudo', { color: 'blue' }).project('b', 'Escola', { color: 'red' })
+  for (const [i, project] of ['a', 'a', 'b'].entries()) {
+    const id = 'id-' + i
+    data.task(id, 'Pronta ' + i, { is_completed: 1, completed_at: done, project_id: project })
+      .completion('fim-' + i, id, 'Pronta ' + i, done, day, { project_id: project })
+  }
+  writeFileSync(file, data.toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  try {
+    const { page } = h
+    await page.clock.setFixedTime(new Date(done))
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await openProductivity(page)
+    const panel = page.getByRole('dialog', { name: 'Produtividade' })
+    const row = panel.locator('[data-bar]').first()
+    const parts = row.locator('span span')
+    const colors = () => parts.evaluateAll(items => items.map(item => getComputedStyle(item).backgroundColor))
+    await expect(row.locator('b')).toHaveText('3')
+    await expect(parts).toHaveCount(2)
+    const daily = await colors()
+    expect(new Set(daily).size).toBe(2)
+    await panel.getByRole('tab', { name: 'Semanal' }).click()
+    await expect(row.locator('b')).toHaveText('3')
+    expect(await colors()).toEqual(daily)
+    const widths = await parts.evaluateAll(items => items.map(item => item.getBoundingClientRect().width))
+    expect(widths[1]).toBeGreaterThan(0)
+    expect(Math.abs(widths[0] - widths[1] * 2)).toBeLessThan(1)
+    await expect(panel.locator('[data-bar]')).toHaveCount(4)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const mode of ['dia', 'hora']) {
+  test('E132: o limite da série vale até o minuto na edição de ' + mode, async () => {
+    const profile = createProfile()
+    const file = join(profile, 'hora-limite.json')
+    const day = mode === 'dia' ? '2026-12-03' : '2026-12-04'
+    const clock = mode === 'dia' ? '11:00' : '09:00'
+    const rule = 'FREQ=HOURLY;UNTIL=20261204T100000Z'
+    writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR')
+      .task('p', 'Verificar horário', {
+        is_recurring: 1, recurrence: rule, due_date: day,
+        due_local_time: clock + ':00.000', due_datetime: day + 'T' + clock + ':00-03:00'
+      }).toJSON())
+    runBackupImport(profile, file)
+    const h = await launchApp(profile)
+    try {
+      const { page } = h
+      const panel = await openPanel(page, 'Verificar horário')
+      await panel.getByRole('button', { name: /^Data:/ }).click()
+      const picker = page.getByRole('dialog', { name: 'Escolher data' })
+      const time = picker.locator('input[type="time"]')
+      const last = picker.locator('[data-day="2026-12-04"]')
+      await expect(time).toHaveValue(clock)
+      const submit = async (value: string) => {
+        if (value !== clock) await time.fill(value)
+        if (mode === 'dia') await last.click()
+        else await time.press('Enter')
+      }
+      await submit('11:00')
+      await expect(picker.getByText('Essa data fica depois do fim da repetição')).toBeVisible({ timeout: 2000 })
+      const date = async () => page.evaluate(async () => {
+        const result = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
+        if (!result.ok) throw new Error(result.error)
+        const row = result.data.tasks.find(task => task.id === 'p')!
+        return [row.dueDate, row.dueDatetime, row.recurrence]
+      })
+      expect(await date()).toEqual([day, day + 'T' + clock + ':00-03:00', rule])
+      await submit('10:00')
+      await expect(picker).toBeHidden()
+      await expect.poll(date).toEqual(['2026-12-04', '2026-12-04T13:00:00.000Z', rule])
+    } finally {
+      await closeApp(h)
+    }
+  })
+}

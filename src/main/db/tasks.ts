@@ -27,7 +27,7 @@ import { applyReminderEdits, listReminderTimes, syncAutoReminder, writeReminderT
 import { getSettings } from './settings'
 import { planCopies } from './duplicate-plan'
 import { createComment } from './comments'
-import { isUncompletable, postponeDate } from '@shared/postpone'
+import { isUncompletable, postponeDue } from '@shared/postpone'
 import { planReminderShift } from '@shared/reminders'
 import { reminderChanges } from '../reminder-shift'
 import { sections } from './schema'
@@ -55,6 +55,7 @@ function toTask(row: typeof tasks.$inferSelect, labelIds: string[]): Task {
     durationAmount: row.durationAmount ?? null,
     durationUnit: row.durationUnit === 'minute' || row.durationUnit === 'day' ? row.durationUnit : null,
     dueDatetime: effectiveDatetime(row),
+    dueLocalTime: row.dueLocalTime,
     dueTimezone: row.dueTimezone,
     dueString: row.dueString,
     isRecurring: row.isRecurring,
@@ -737,6 +738,7 @@ export function toggleTask(input: ToggleTaskInput): Task {
       mode: current.recurrenceMode,
       dueDate: current.dueDate,
       dueDatetime: current.dueDatetime,
+      dueLocalTime: current.dueLocalTime,
       now: new Date()
     })
     if (next) {
@@ -759,7 +761,8 @@ export function toggleTask(input: ToggleTaskInput): Task {
         .run()
       // The next occurrence starts with its checklist open again (E8i),
       // unless the preference says otherwise (E40g, decision 21).
-      if (getSettings().resetRecurringSubtasks) {
+      const settings = getSettings()
+      if (settings.resetRecurringSubtasks) {
         const reopen = connection.prepare(
           `UPDATE tasks SET is_completed = 0, completed_at = NULL, updated_at = ?
            WHERE id = ? AND is_completed = 1 AND deleted_at IS NULL AND archived_at IS NULL`
@@ -768,7 +771,10 @@ export function toggleTask(input: ToggleTaskInput): Task {
           if (snapshot.id !== input.id) reopen.run(timestamp, snapshot.id)
         }
       }
-      const reminderShift = shiftReminders(input.id, current, next)
+      // The first timed occurrence can create an automatic reminder.
+      // A later completion must not revive one the user removed.
+      const reminderShift = shiftReminders(input.id, current, next,
+        !current.dueDatetime && next.dueDatetime ? settings.autoReminderMinutes : undefined)
       // This occurrence counts for productivity like any completion (E7b).
       const completion = recordCompletion(current, timestamp)
       const after = family
@@ -1290,7 +1296,7 @@ function applyBulk(input: Exclude<BulkTaskAction, { action: 'duplicate' }>): { c
       if (input.action === 'postpone') {
         const task = getTask(id)
         if (!task) continue
-        updateTask({ id, dueDate: postponeDate(task, new Date()) })
+        updateTask({ id, ...postponeDue(task, new Date()) })
         count += 1
         continue
       }

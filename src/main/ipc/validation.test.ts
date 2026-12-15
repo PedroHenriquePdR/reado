@@ -190,3 +190,20 @@ describe('prazo em lote (E115)', () => {
     expect(bulkTaskSchema.safeParse({ ...input, deadline: null, ids: [] }).success).toBe(false)
   })
 })
+
+it('recusa contagem e fim inválidos antes de gravar uma recorrência (E132)', () => {
+  const base = { content: 'Agendar', dueDate: '2026-01-01' }
+  for (const end of ['COUNT=+2', 'COUNT=2;COUNT=3', 'UNTIL=20260230T235959Z']) {
+    const recurrence = 'FREQ=HOURLY;' + end
+    expect(taskCreateSchema.safeParse({ ...base, recurrence }).success).toBe(false)
+    expect(taskUpdateSchema.safeParse({ id: 't', recurrence }).success).toBe(false)
+  }
+})
+
+it('E132: nenhuma linha extra ou parte inválida passa na gravação da regra', () => {
+  for (const recurrence of ['FREQ=HOURLY\nCOUNT=+2', 'FREQ=DAILY\r\nUNTIL=20260230', 'EXRULE:FREQ=DAILY',
+    'FREQ=HOURLY;BYSETPOS=0', 'FREQ=HOURLY;BYDAY=XX']) {
+    expect(taskCreateSchema.safeParse({ content: 'Teste', recurrence }).success, recurrence).toBe(false)
+    expect(taskUpdateSchema.safeParse({ id: 't', recurrence }).success, recurrence).toBe(false)
+  }
+})

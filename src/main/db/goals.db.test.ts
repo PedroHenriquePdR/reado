@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '@shared/types'
 import { useTestDatabase } from '../testing/database'
-import { productivityStats } from './completions'
+import { productivityStats, recordCompletion } from './completions'
 import { getSettings, updateSettings } from './settings'
 import { createTask, toggleTask } from './tasks'
 
@@ -46,5 +46,25 @@ describe('metas: preferências e contagens (E26)', () => {
     expect(stats.dayCounts).toHaveLength(1)
     expect(stats.dayCounts[0]).toMatchObject({ count: 2, points: 5 })
     expect(stats.firstDay).toBe(stats.dayCounts[0].day)
+  })
+})
+
+describe('produtividade até o dia local (E132)', () => {
+  it('conta até hoje, inclui 30 dias de detalhes e conserva todo o histórico', () => {
+    const task = createTask({ content: 'Limites', priority: 2 })
+    for (const date of [new Date(2026, 11, 1, 23, 58), new Date(2026, 11, 2, 0, 1),
+      new Date(2026, 11, 31, 23, 59), new Date(2027, 0, 1, 0, 1)]) {
+      recordCompletion(task, date.toISOString())
+    }
+    const before = productivityStats(new Date(2026, 10, 30))
+    expect(before).toMatchObject({ firstDay: null, totalCompleted: 0, points: 0, days: [], recent: [], dayCounts: [] })
+    const current = productivityStats(new Date(2026, 11, 31, 23, 59))
+    expect(current).toMatchObject({ firstDay: '2026-12-01', totalCompleted: 3, points: 9 })
+    expect(current.days).toEqual(['2026-12-31', '2026-12-02', '2026-12-01'])
+    expect(current.dayCounts.map(row => row.day)).toEqual([...current.days].reverse())
+    expect(current.recent.map(row => row.completedDay)).toEqual(['2026-12-31', '2026-12-02'])
+    const after = productivityStats(new Date(2027, 0, 1, 0, 2))
+    expect(after).toMatchObject({ totalCompleted: 4, points: 12, firstDay: '2026-12-01' })
+    expect(after.recent.map(row => row.completedDay)).toEqual(['2027-01-01', '2026-12-31'])
   })
 })

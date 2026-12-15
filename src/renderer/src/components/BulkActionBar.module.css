@@ -31,7 +31,7 @@
 /* Leave 8px above the picker and a 4px gap above the 32px button,
    which sits 56px from the bottom. Both triggers stay reachable. */
 .bulkPicker.bulkPicker {
-  max-height: calc(100vh - 68px);
+  --picker-clearance: 68px;
 }
 
 .moreMenu [role='separator'] {

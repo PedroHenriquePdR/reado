@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Recorrências, calendário e produtividade (E132)
+
+- Séries por hora respeitam o fim da repetição e os horários que passaram. Adiar leva a tarefa e os lembretes ao próximo horário sem registrar uma conclusão.
+- Use o novo botão do seletor para voltar ao mês atual. No calendário, Page Up e Page Down atualizam o título junto com o foco. A semana abre com o primeiro horário inteiro.
+- Acompanhe suas metas em barras semanais por projeto. As sequências respeitam folgas e férias. As estatísticas só contam os dias até hoje.
+- Em duas janelas, o botão **Desfazer** do aviso de conclusão fica vinculado à tarefa que você concluiu.
+
 ### Busca e filtros (E131)
 
 - Abra o menu de um filtro para adicionar outro acima ou abaixo, ou duplicá-lo. A cópia mantém a consulta, a descrição e a cor. Desfaça cada ação em um passo.

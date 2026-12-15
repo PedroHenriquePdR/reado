@@ -1,11 +1,22 @@
 import type { ReminderEdits, TaskEditBase, UpdateTaskInput } from '@shared/api'
 import { normalizeDuePatch } from '@shared/due'
+import { effectiveDatetime, localClock } from '@shared/floating-time'
 import type { Task } from '@shared/types'
 import type { DueChange } from '../components/DueDatePicker'
 
+/** The original clock survives a day-only edit (including a DST gap).
+ * A time typed into the draft replaces the original immediately. */
+function draftDue(task: Task, change: DueChange) {
+  const due = normalizeDuePatch(change, task)
+  const dueLocalTime = change.dueDatetime === undefined && due.dueDatetime
+    ? task.dueLocalTime ?? localClock(task.dueDatetime)
+    : localClock(due.dueDatetime)
+  return { ...due, dueLocalTime, dueDatetime: effectiveDatetime({ ...due, dueLocalTime }) }
+}
+
 /** Update a draft without touching the database until the user saves. */
 export function applySchedule(task: Task, change: DueChange): Task {
-  const due = normalizeDuePatch(change, task)
+  const due = draftDue(task, change)
   const recurrence = change.recurrence !== undefined ? change.recurrence : change.dueDate === null ? null : task.recurrence
   return {
     ...task, ...due, recurrence,
@@ -70,7 +81,7 @@ export function taskEdit(
     expected.recurrenceMode = base.recurrenceMode
     if (draft.dueDate !== base.dueDate) edit.dueDate = draft.dueDate
     // The main process preserves the original civil clock, even in DST gaps.
-    if (draft.dueDatetime !== normalizeDuePatch({ dueDate: edit.dueDate }, base).dueDatetime) {
+    if (draft.dueDatetime !== draftDue(base, { dueDate: edit.dueDate }).dueDatetime) {
       edit.dueDatetime = draft.dueDatetime
     }
     // A new day/time clears the typed expression in the main process

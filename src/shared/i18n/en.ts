@@ -592,6 +592,7 @@ export const en: Catalog = {
       none: 'No date'
     },
     previousMonth: 'Previous month',
+    currentMonth: 'Back to current month',
     nextMonth: 'Next month',
     time: 'Time',
     removeTime: 'No time',
@@ -1646,6 +1647,7 @@ export const en: Catalog = {
     validation: { invalid: 'Invalid data.' },
     reminder: { needsTime: 'A reminder before the task needs a task with a time' },
     task: {
+      noNext: 'Could not postpone. This series has no next occurrence.',
       uncompletable: 'This task cannot be completed (it starts with “* ”)',
       notFound: 'Task not found',
       undoLimit: 'This action exceeds the undo history limit. Select fewer tasks at a time.',

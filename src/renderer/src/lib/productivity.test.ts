@@ -88,3 +88,28 @@ describe('comemorar o objetivo (E26d)', () => {
     expect(goalReached(data(3, 4), { ...settings, dailyGoal: 0 }, NOW)).toBeNull()
   })
 })
+
+describe('gráfico semanal e meta até a data consultada (E132)', () => {
+  it('separa as cores dos projetos e a Entrada e ignora as conclusões futuras', () => {
+    const data: ProductivityData = {
+      totalCompleted: 5, points: 5, days: [], firstDay: '2026-12-01',
+      dayCounts: [
+        { day: '2026-12-01', count: 1, points: 1 }, { day: '2026-12-03', count: 1, points: 1 },
+        { day: '2026-12-04', count: 1, points: 1 }, { day: '2026-12-05', count: 2, points: 2 }
+      ],
+      recent: [record('a', 1, { projectId: 'p' }), record('b', 3), record('c', 4, { projectId: 'p' }),
+        record('d', 5, { projectId: 'q' }), record('e', 5, { projectId: 'q' })]
+    }
+    const settings = { ...DEFAULT_SETTINGS, dailyGoal: 2, weeklyGoal: 5 }
+    const stats = buildGoalStats(data, settings, NOW)
+    expect(stats.weekly).toMatchObject({ done: 3, met: false })
+    expect(stats.weeks.at(-1)).toEqual({
+      start: '2026-11-30', end: '2026-12-06', count: 3,
+      byProject: [{ projectId: 'p', count: 2 }, { projectId: null, count: 1 }]
+    })
+    expect(stats.karma.trend.at(-1)?.total).toBe(3)
+    expect(stats.karma.points).toBe(3)
+    expect(goalReached(data, settings, NOW)).toBeNull()
+    expect(goalReached(data, { ...settings, dailyGoal: 0 }, new Date(2026, 11, 5))).toBe('weekly')
+  })
+})

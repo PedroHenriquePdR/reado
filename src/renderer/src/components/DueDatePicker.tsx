@@ -1,10 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import clsx from 'clsx'
-import { Ban, CalendarArrowUp, CalendarCheck, ChevronLeft, ChevronRight, Repeat2, Sofa, Sun, X } from 'lucide-react'
+import { Ban, CalendarArrowUp, CalendarCheck, ChevronLeft, ChevronRight, Circle, Repeat2, Sofa, Sun, X } from 'lucide-react'
 import { formatDateKey, parseDateKey } from '@shared/date'
-import type { DueFields, DuePatch } from '@shared/due'
+import { normalizeDuePatch, type DueFields, type DuePatch } from '@shared/due'
 import { parsePickerDue } from '@shared/parser'
-import type { RecurrenceMode } from '@shared/recurrence'
+import { pastRecurrenceEnd, type RecurrenceMode } from '@shared/recurrence'
 import { QUICK_SCHEDULES, quickScheduleDate } from '@shared/schedule'
 import { monthGrid, shiftDay, shiftMonth, weekdayNames } from '../lib/calendarGrid'
 import { formatDue } from '../lib/format'
@@ -29,7 +29,7 @@ interface DueDatePickerProps {
   open: boolean
   onClose: () => void
   anchorRef: RefObject<HTMLElement | null>
-  due: DueFields & { recurrence?: string | null }
+  due: DueFields & { recurrence?: string | null; dueLocalTime?: string | null }
   now: Date
   startOfWeek: 'monday' | 'sunday'
   timeFormat: '12' | '24'
@@ -108,6 +108,13 @@ export function DueDatePicker({
   const [focusDay, setFocusDay] = useState(due.dueDate ?? todayKey)
   const [time, setTime] = useState(timeValue(due.dueDatetime))
   const gridRef = useRef<HTMLDivElement | null>(null)
+  const fieldRef = useRef<HTMLInputElement>(null)
+  const pendingFocus = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (pendingFocus.current === null) return
+    gridRef.current?.querySelector<HTMLButtonElement>(`[data-day="${pendingFocus.current}"]`)?.focus()
+    pendingFocus.current = null
+  })
   const weekStartsOn = startOfWeek === 'sunday' ? 0 : 1
 
   useEffect(() => {
@@ -133,11 +140,16 @@ export function DueDatePicker({
   const weekdays = useMemo(() => weekdayNames(weekStartsOn, t.language), [weekStartsOn, t.language])
 
   const apply = (change: DueChange): void => {
-    // A day change keeps the series, but cannot move it beyond its last day.
-    const end = change.recurrence === undefined && due.recurrence
-      ? /(?:^|;)UNTIL=(\d{8})/i.exec(due.recurrence)?.[1] : null
-    if (end && change.dueDate && change.dueDate.replace(/-/g, '') > end) {
+    // A day change keeps the time. Check the resulting instant before saving.
+    if (change.recurrence === undefined && due.recurrence &&
+        (change.dueDate || change.dueDatetime) &&
+        pastRecurrenceEnd(due.recurrence, {
+          ...normalizeDuePatch(change, due),
+          dueLocalTime: change.dueDatetime === undefined ? due.dueLocalTime : null
+        })) {
       setPastEnd(true)
+      fieldRef.current?.focus()
+      fieldRef.current?.scrollIntoView({ block: 'start' })
       return
     }
     onApply(change)
@@ -204,11 +216,8 @@ export function DueDatePicker({
         : t('dueDatePicker.notUnderstood')
 
   const moveFocus = (next: string): void => {
+    pendingFocus.current = next
     setFocusDay(next)
-    // After React renders the (maybe new) month.
-    window.requestAnimationFrame(() =>
-      gridRef.current?.querySelector<HTMLButtonElement>(`[data-day="${next}"]`)?.focus()
-    )
   }
 
   const onGridKeyDown = (event: React.KeyboardEvent): void => {
@@ -246,6 +255,7 @@ export function DueDatePicker({
       className={clsx(styles.picker, className)}
     >
       <input
+        ref={fieldRef}
         className={styles.text}
         value={text}
         onChange={(event) => {
@@ -261,7 +271,7 @@ export function DueDatePicker({
         placeholder={t('dueDatePicker.placeholder')}
         aria-label={t('dueDatePicker.inputLabel')}
         aria-describedby={previewId}
-        aria-invalid={invalid || undefined}
+        aria-invalid={pastEnd || invalid || undefined}
         spellCheck={false}
       />
       <div id={previewId} className={styles.preview} aria-live="polite">
@@ -302,6 +312,16 @@ export function DueDatePicker({
           aria-label={t('dueDatePicker.previousMonth')}
         >
           <ChevronLeft size={15} />
+        </button>
+        <button
+          type="button"
+          className={styles.monthButton}
+          disabled={focusDay.slice(0, 7) === todayKey.slice(0, 7)}
+          onClick={() => moveFocus(todayKey)}
+          aria-label={t('dueDatePicker.currentMonth')}
+          title={t('dueDatePicker.currentMonth')}
+        >
+          <Circle size={12} aria-hidden />
         </button>
         <button
           type="button"
@@ -348,7 +368,10 @@ export function DueDatePicker({
             type="time"
             className={styles.time}
             value={time}
-            onChange={(event) => setTime(event.target.value)}
+            onChange={(event) => {
+              setPastEnd(false)
+              setTime(event.target.value)
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault()

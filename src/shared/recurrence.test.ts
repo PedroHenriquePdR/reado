@@ -218,3 +218,186 @@ it('inicia uma série em dias úteis no primeiro dia válido (E108)', () => {
   expect(firstOccurrenceOnOrAfter({ rrule: 'FREQ=DAILY;INTERVAL=3;BYDAY=MO,TU,WE,TH,FR', now: localDate(2026, 12, 12) })?.dueDate)
     .toBe('2026-12-14')
 })
+
+describe('séries por hora no limite (E132)', () => {
+  const base = {
+    dueDate: '2026-12-31', dueDatetime: localIso(2026, 12, 31, 18, 15),
+    now: localDate(2026, 12, 31, 23, 42)
+  }
+  const everyTwo = 'FREQ=HOURLY;INTERVAL=2'
+
+  it('desconta as ocorrências da data marcada, inclusive ao virar o ano', () => {
+    expect(nextOccurrence({ ...base, rrule: everyTwo + ';COUNT=3' })).toBeNull()
+    expect(nextOccurrence({ ...base, rrule: everyTwo + ';COUNT=4' })).toEqual({
+      dueDate: '2027-01-01', dueDatetime: localIso(2027, 1, 1, 0, 15), rrule: everyTwo + ';COUNT=1'
+    })
+  })
+
+  it('ao concluir no minuto de uma ocorrência pulada, procura o horário seguinte', () => {
+    const now = localDate(2026, 12, 31, 22, 15)
+    expect(nextOccurrence({ ...base, now, rrule: everyTwo + ';COUNT=3' })).toBeNull()
+    const early = nextOccurrence({ ...base, now: localDate(2026, 12, 31, 16, 15), rrule: everyTwo + ';COUNT=3' })
+    expect(early).toMatchObject({ dueDatetime: localIso(2026, 12, 31, 20, 15), rrule: everyTwo + ';COUNT=2' })
+  })
+
+  it('conta conclusões e conserva o minuto quando a série recomeça ao concluir', () => {
+    expect(nextOccurrence({ ...base, mode: 'completion', rrule: everyTwo + ';COUNT=4' })).toEqual({
+      dueDate: '2027-01-01', dueDatetime: localIso(2027, 1, 1, 1, 42), rrule: everyTwo + ';COUNT=3'
+    })
+    expect(nextOccurrence({ ...base, mode: 'completion', rrule: everyTwo + ';COUNT=1' })).toBeNull()
+  })
+
+  it('aceita o próprio limite de hora e não atravessa um limite anterior', () => {
+    const end = everyTwo + ';UNTIL=20270101T001500Z'
+    expect(nextOccurrence({ ...base, rrule: end })?.dueDatetime).toBe(localIso(2027, 1, 1, 0, 15))
+    expect(nextOccurrence({ ...base, rrule: everyTwo + ';UNTIL=20270101T001459Z' })).toBeNull()
+  })
+
+  it('respeita dias restritos ao avançar a contagem de uma regra importada', () => {
+    const rule = everyTwo + ';BYDAY=TH,MO'
+    const next = nextOccurrence({ ...base, rrule: rule + ';COUNT=4' })
+    expect(next).toEqual({
+      dueDate: '2027-01-04', dueDatetime: localIso(2027, 1, 4, 0, 15), rrule: rule + ';COUNT=1'
+    })
+    expect(nextOccurrence({ ...base, rrule: rule + ';COUNT=3' })).toBeNull()
+  })
+
+  it('mede o intervalo pelo relógio local na troca de horário de verão', () => {
+    const next = nextOccurrence({
+      dueDate: '2026-03-07', dueDatetime: localIso(2026, 3, 7, 23, 30),
+      now: localDate(2026, 3, 8, 1, 46), rrule: everyTwo + ';COUNT=5'
+    })
+    expect(next).toEqual({
+      dueDate: '2026-03-08', dueDatetime: localIso(2026, 3, 8, 3, 30), rrule: everyTwo + ';COUNT=3'
+    })
+  })
+})
+
+describe('limites de regras informadas (E132)', () => {
+  it('rejeita formas que não permitem descontar uma ocorrência com segurança', () => {
+    for (const value of ['+2', '2,4', '2x', '-1', '0', '1.5', '1;COUNT=2', '9007199254740992']) {
+      expect(rruleProblem('FREQ=DAILY;COUNT=' + value), value).not.toBeNull()
+    }
+    expect(rruleProblem('FREQ=DAILY;COUNT=2')).toBeNull()
+  })
+
+  it('rejeita fim impossível em vez de converter para o mês seguinte', () => {
+    for (const value of ['20260230', '20260229T120000Z', '20261201T240000Z', '20260101;UNTIL=20260202']) {
+      expect(rruleProblem('FREQ=DAILY;UNTIL=' + value), value).not.toBeNull()
+    }
+    expect(rruleProblem('FREQ=DAILY;UNTIL=20280229T235959Z')).toBeNull()
+  })
+
+  it('o último dia inclui a hora da tarefa quando a regra indica só uma data', () => {
+    const entry = {
+      dueDate: '2026-12-31', dueDatetime: localIso(2026, 12, 31, 11, 30),
+      now: localDate(2026, 12, 31), rrule: 'FREQ=DAILY;UNTIL=20270101'
+    }
+    const next = nextOccurrence(entry)
+    expect(next?.dueDatetime).toBe(localIso(2027, 1, 1, 11, 30))
+    expect(nextOccurrence({ ...entry, ...next, now: localDate(2027, 1, 1) })).toBeNull()
+  })
+})
+
+it('E132 ao criar no próprio dia final, o limite sem hora inclui a tarde', () => {
+  const now = localDate(2028, 2, 29, 8)
+  const time = { hour: 16, minute: 30 }
+  expect(firstOccurrenceOnOrAfter({ rrule: 'FREQ=DAILY;UNTIL=20280229', time, now })).toEqual({
+    dueDate: '2028-02-29', dueDatetime: localIso(2028, 2, 29, 16, 30)
+  })
+  expect(firstOccurrenceOnOrAfter({ rrule: 'FREQ=DAILY;UNTIL=20280229T162959Z', time, now })).toBeNull()
+})
+
+describe('séries ajustadas ou importadas (E132)', () => {
+  it('aceita uma única regra e nenhuma cláusula que o motor não consiga construir', () => {
+    for (const rule of [
+      'FREQ=HOURLY\nCOUNT=+2', 'FREQ=DAILY\r\nUNTIL=20260230',
+      'EXRULE:FREQ=DAILY', 'FREQ=HOURLY;BYSETPOS=0', 'FREQ=HOURLY;BYDAY=XX'
+    ]) {
+      expect(rruleProblem(rule), rule).not.toBeNull()
+      expect(nextOccurrence({ now: TEST_NOW, rrule: rule, dueDate: '2026-12-04', dueDatetime: null })).toBeNull()
+    }
+    expect(rruleProblem('RRULE:FREQ=HOURLY;INTERVAL=2;COUNT=4')).toBeNull()
+  })
+
+  it('conta o dia escolhido mesmo fora dos dias da semana da regra', () => {
+    const dueDate = '2026-12-08'
+    const now = localDate(2026, 12, 8, 10, 0)
+    const dueDatetime = now.toISOString()
+    for (const freq of ['WEEKLY', 'HOURLY']) {
+      const prefix = 'FREQ=' + freq + ';BYDAY=MO;COUNT='
+      const item = { dueDate, dueDatetime, now }
+      expect(nextOccurrence({ ...item, rrule: prefix + '1' })).toBeNull()
+      expect(nextOccurrence({ ...item, rrule: prefix + '2' })).toMatchObject({ dueDate: '2026-12-14', rrule: prefix + '1' })
+      expect(nextOccurrence({ ...item, now: localDate(2026, 12, 14, 10, 20), rrule: prefix + '2' })).toBeNull()
+    }
+  })
+
+  it('respeita o instante civil final inclusive se a mudança de fuso pula uma hora', () => {
+    const wall = localDate(2026, 3, 8, 2, 30)
+    const adjusted = wall.getHours() > 2
+    for (const freq of ['HOURLY', 'DAILY']) {
+      const hourly = freq === 'HOURLY'
+      const item = {
+        dueDate: hourly ? '2026-03-08' : '2026-03-07',
+        dueDatetime: hourly ? localIso(2026, 3, 8, 1, 30) : localIso(2026, 3, 7, 2, 30),
+        now: hourly ? localDate(2026, 3, 8, 1, 40) : localDate(2026, 3, 7, 10)
+      }
+      const prefix = 'FREQ=' + freq + ';UNTIL=20260308T'
+      expect(nextOccurrence({ ...item, rrule: prefix + '030000Z' })?.dueDatetime ?? null)
+        .toBe(adjusted ? null : wall.toISOString())
+      expect(nextOccurrence({ ...item, rrule: prefix + '033000Z' })?.dueDatetime).toBe(wall.toISOString())
+    }
+    const first = firstOccurrenceOnOrAfter({
+      rrule: 'FREQ=DAILY;UNTIL=20260308T030000Z', now: localDate(2026, 3, 8), time: { hour: 2, minute: 30 }
+    })
+    expect(first?.dueDatetime ?? null).toBe(adjusted ? null : wall.toISOString())
+  })
+})
+
+describe('hora civil na passagem de março e segundos importados (E132)', () => {
+  it('não esgota a série antes de uma hora que precisou avançar na lacuna', () => {
+    const dueDatetime = localIso(2026, 3, 8, 1, 30)
+    const gap = localDate(2026, 3, 8, 2, 30).getHours() > 2
+    for (const suffix of ['', ';BYDAY=SU']) {
+      const next = (hour: number, minute: number) => nextOccurrence({
+        dueDate: '2026-03-08', dueDatetime, now: localDate(2026, 3, 8, hour, minute),
+        rrule: 'FREQ=HOURLY;COUNT=2' + suffix
+      })
+      expect(next(1, 59)?.dueDatetime).toBe(localIso(2026, 3, 8, 2, 30))
+      expect(next(3, 5)?.dueDatetime ?? null).toBe(gap ? localIso(2026, 3, 8, 3, 30) : null)
+      expect(next(3, 30)).toBeNull()
+    }
+  })
+
+  it('uma data limite exata mantém a precisão dos segundos da tarefa', () => {
+    const make = (day: number) => new Date(2026, 11, day, 9, 0, 45).toISOString()
+    const base = { dueDate: '2026-12-04', dueDatetime: make(4), now: TEST_NOW }
+    expect(nextOccurrence({ ...base, rrule: 'FREQ=DAILY;UNTIL=20261205T090000Z' })).toBeNull()
+    expect(nextOccurrence({ ...base, rrule: 'FREQ=DAILY;UNTIL=20261205T090045Z' })?.dueDatetime).toBe(make(5))
+  })
+})
+
+describe('instantes efetivos da série (E132)', () => {
+  it('o mesmo instante após a lacuna não consome dois lugares na contagem', () => {
+    const now = localDate(2026, 3, 8, 3, 31)
+    const gap = localDate(2026, 3, 8, 2, 30).getHours() > 2
+    for (const suffix of ['', ';BYDAY=SU']) {
+      const base = {
+        dueDate: '2026-03-08', dueDatetime: localIso(2026, 3, 8, 1, 30), now,
+        rrule: 'FREQ=HOURLY;COUNT=3' + suffix
+      }
+      const advanced = nextOccurrence(base)
+      expect(advanced?.dueDatetime ?? null).toBe(gap ? localIso(2026, 3, 8, 4, 30) : null)
+      const previous = nextOccurrence({ ...base, now: localDate(2026, 3, 8, 1, 59) })!
+      expect(advanced).toEqual(nextOccurrence({ ...previous, now }))
+    }
+  })
+
+  it('o fim indicado apenas por uma data inclui o último milissegundo do dia', () => {
+    const instant = (day: number) => new Date(2026, 11, day, 23, 59, 59, 999).toISOString()
+    const base = { dueDatetime: instant(4), dueDate: '2026-12-04', now: TEST_NOW }
+    expect(nextOccurrence({ ...base, rrule: 'FREQ=DAILY;UNTIL=20261205' })?.dueDatetime).toBe(instant(5))
+    expect(nextOccurrence({ ...base, rrule: 'FREQ=DAILY;UNTIL=20261205T235958Z' })).toBeNull()
+  })
+})

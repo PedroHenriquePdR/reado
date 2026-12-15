@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { localDate, localIso } from './testing/clock'
 import { makeTask } from './testing/factories'
-import { isUncompletable, postponeDate, taskDisplayContent } from './postpone'
+import { isUncompletable, postponeDue, taskDisplayContent } from './postpone'
 
 /** Plan E40a and E40c. "Now" is Friday 2026-12-04, 10:00 local. */
 const NOW = localDate(2026, 12, 4, 10, 0)
@@ -15,12 +15,12 @@ describe('Adiar (E40a)', () => {
     ['recorrente atrasada vai para a próxima ocorrência futura', { dueDate: '2026-11-30', recurrence: 'FREQ=WEEKLY;BYDAY=MO', isRecurring: true }, '2026-12-07'],
     ['recorrente de hoje vai para a seguinte', { dueDate: '2026-12-04', recurrence: 'FREQ=DAILY', isRecurring: true }, '2026-12-05']
   ])('%s', (_label, patch, expected) => {
-    expect(postponeDate(makeTask({ id: 't', content: 'T', ...patch }), NOW)).toBe(expected)
+    expect(postponeDue(makeTask({ id: 't', content: 'T', ...patch }), NOW).dueDate).toBe(expected)
   })
 
   it('com hora, conta o dia local da tarefa', () => {
     const task = makeTask({ id: 't', content: 'T', dueDate: '2026-12-03', dueDatetime: localIso(2026, 12, 3, 23, 30) })
-    expect(postponeDate(task, NOW)).toBe('2026-12-05')
+    expect(postponeDue(task, NOW).dueDate).toBe('2026-12-05')
   })
 })
 

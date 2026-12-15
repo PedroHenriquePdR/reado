@@ -108,6 +108,9 @@ const task = (
 })
 const link = (taskId, labelId) => ({ task_id: taskId, label_id: labelId })
 
+// Include timed work in the visible week even when the capture runs
+// late in the day. Both examples stay on today's calendar.
+const demoHour = Math.min(21, now.getHours() + 1)
 const tasks = [
   task('demo-inbox-1', 'Revisar proposta do cliente', {
     description: 'Revisar escopo, prazos e valores antes de enviar a proposta final.',
@@ -118,6 +121,7 @@ const tasks = [
   task('demo-inbox-2', 'Responder e-mail sobre contrato', {
     priority: 2,
     dueDate: dateKey(0),
+    dueDatetime: iso(0, demoHour),
     order: 2
   }),
   task('demo-inbox-3', 'Planejar viagem de fim de ano', {
@@ -154,6 +158,7 @@ const tasks = [
     projectId: 'demo-work',
     priority: 1,
     dueDate: dateKey(0),
+    dueDatetime: iso(0, demoHour + 1),
     order: 1
   }),
   task('demo-personal-1', 'Comprar presentes de fim de ano', {
