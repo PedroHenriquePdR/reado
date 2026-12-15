@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type Database from 'better-sqlite3'
+import { AppError } from '@shared/errors'
 import type { OfficialColor } from '@shared/palette'
 import {
   actionFromLegacyLabel,
@@ -53,6 +54,13 @@ function writeEntry(
 ): string {
   const id = newId()
   const undoable = isUndoablePayload(entry.entityType, entry.payload)
+  const payload = JSON.stringify(entry.payload)
+  // The journal can prune even the newest step if it alone exceeds the
+  // budget. Reject the action while SQLite can still roll back the batch.
+  if (undoable && (entry.action === 'task.duplicate' || entry.action === 'task.archive') &&
+      payload.length > HISTORY_MAX_PAYLOAD) {
+    throw new AppError('task.undoLimit', 'Essa ação ultrapassa o limite do histórico. Selecione menos tarefas por vez.')
+  }
   const seq =
     ((connection.prepare('SELECT MAX(seq) AS seq FROM change_log').get() as { seq: number | null })
       .seq ?? 0) + 1
@@ -68,7 +76,7 @@ function writeEntry(
       entry.entityType,
       entry.entityId,
       entry.operation,
-      JSON.stringify(entry.payload),
+      payload,
       nowIso(),
       undoable ? 1 : 0,
       entry.action,

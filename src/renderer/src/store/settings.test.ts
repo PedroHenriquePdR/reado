@@ -24,6 +24,46 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it('a sequência muda mesmo quando duas gravações têm o mesmo estado dos botões (E129)', () => {
+  const first = { canUndo: true, canRedo: false, undoSeq: 8 }
+  state().setHistoryStatus(first)
+  state().setHistoryStatus({ ...first, undoSeq: 9 })
+  expect(state().history.undoSeq).toBe(9)
+})
+
+it('arquivar uma seleção obsoleta remove as linhas antigas sem sugerir outro desfazer (E129)', async () => {
+  vi.stubGlobal('window', { rea: {
+    tasks: { bulk: async () => ok({ count: 0, tasks: [], removedIds: ['nova'], undoSeq: null }) },
+    history: { status: async () => ok({ canUndo: true, canRedo: false, undoSeq: 5 }) },
+    archive: { list: async () => ok(initial.archiveSnapshot) }
+  } })
+  useAppStore.setState({ loaded: true, tasks: snapshot(initial.settings).tasks })
+  expect(await state().bulkTasks({ action: 'archive', ids: ['nova'] })).toBe(true)
+  expect(state().tasks).toEqual([])
+  // Flush the async lookup performed by the old undo notification.
+  await new Promise(resolve => setTimeout(resolve, 0))
+  expect(state().toasts).toEqual([])
+})
+
+it('uma leitura pendente não apaga as cópias já confirmadas (E129)', async () => {
+  const delayed = pendingResponse<AppSnapshot>()
+  const original = snapshot(initial.settings)
+  const added = { ...original.tasks[0], id: 'cópia', childOrder: 2 }
+  const latest = { ...original, tasks: [...original.tasks, added] }
+  const bootstrap = vi.fn().mockReturnValueOnce(delayed.promise.then(ok)).mockResolvedValueOnce(ok(latest))
+  vi.stubGlobal('window', { rea: {
+    bootstrap,
+    tasks: { bulk: async () => ok({ count: 1, tasks: [added], removedIds: [], undoSeq: 3 }) }
+  } })
+  useAppStore.setState({ loaded: true, tasks: original.tasks })
+  const pending = state().refresh()
+  expect(await state().bulkTasks({ action: 'duplicate', ids: ['nova'] })).toBe(true)
+  expect(state().tasks).toContainEqual(added)
+  delayed.resolve(original)
+  await pending
+  expect(state().tasks.map(task => task.id).sort()).toEqual(['cópia', 'nova'])
+})
+
 describe('ordem das respostas de preferências (E127)', () => {
   it.each([true, false])('a segunda gravação é a válida apenas em caso de sucesso (%s)', async (success) => {
     const first = pendingResponse<AppSettings>()

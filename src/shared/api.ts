@@ -147,6 +147,8 @@ export interface ReorderTasksInput {
  */
 export interface TaskChanges {
   count: number
+  /** Undo step captured before returning a bulk copy or archive to the renderer. */
+  undoSeq?: number | null
   /** Touched tasks that are active, with their current values. */
   tasks: Task[]
   /** Touched tasks that left the active list (deleted or archived). */
@@ -163,6 +165,7 @@ export interface MoveTasksInput {
 }
 
 export type BulkTaskAction =
+  | { action: 'duplicate'; ids: string[] }
   | { action: 'complete'; ids: string[]; completed: boolean }
   | { action: 'delete'; ids: string[] }
   | {

@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Duplicação em lote (E129)
+
+- Em Mais ações, duplique várias tarefas de uma vez. As cópias mantêm as etiquetas, as datas e as subtarefas ativas. Desfaça ou refaça o lote inteiro em um passo.
+- Arquivar pela barra de seleção atualiza a lista. Os avisos de Arquivar e Duplicar só desfazem a própria ação. Se a operação não couber no histórico, o ReaDo preserva os dados e pede uma seleção menor.
+
 ## [0.34.0] — 2026-12-14
 
 ### Ícones e contraste (E128)

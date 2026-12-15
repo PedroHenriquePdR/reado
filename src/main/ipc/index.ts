@@ -82,6 +82,8 @@ import {
 } from '../db/reminders'
 import {
   bulkTasks,
+  taskChanges,
+  withDescendants,
   createTask,
   createTasks,
   createTaskWithAttachments,
@@ -264,10 +266,27 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     return { id: parsed.id }
   })
   registerWrite(IPC.taskReorder, (payload) => reorderTasks(taskReorderSchema.parse(payload)))
-  registerWrite(IPC.taskBulk, (payload) => {
+  register(IPC.taskBulk, (payload, sender) => {
     const input = bulkTaskSchema.parse(payload)
-    if (input.action === 'archive') return archiveTasks(input.ids)
-    return bulkTasks(input)
+    const result = atomic(() => {
+      if (input.action !== 'archive') return bulkTasks(input)
+      const touched = withDescendants(input.ids)
+      const { count } = archiveTasks(input.ids)
+      return taskChanges(touched, count)
+    })
+    // Capture the exact step after the journal flush, before a second
+    // window can write. Looking it up after IPC delivery can undo a later task.
+    const bindStep = input.action === 'duplicate' || input.action === 'archive'
+    let undoSeq: number | null = null
+    if (bindStep && result.count > 0) {
+      try {
+        undoSeq = getHistoryStatus().undoSeq
+      } catch {
+        // The action is committed. Omit its undo button if the journal is unavailable.
+      }
+    }
+    afterWrite(sender)
+    return bindStep ? { ...result, undoSeq } : result
   })
   registerWrite(IPC.taskMove, (payload) => moveTasks(moveTasksSchema.parse(payload)))
   registerWrite(IPC.taskDuplicate, (payload) =>

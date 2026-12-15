@@ -4,6 +4,7 @@ import {
   Archive,
   CalendarDays,
   CheckCircle2,
+  Copy,
   Flag,
   FolderInput,
   ListChecks,
@@ -43,6 +44,7 @@ export function BulkActionBar({
   const tasks = useAppStore((state) => state.tasks)
   const bulkTasks = useAppStore((state) => state.bulkTasks)
   const [busy, setBusy] = useState(false)
+  const inFlight = useRef(false)
   const [panel, setPanel] = useState<BulkPanel | null>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
   const dateRef = useRef<HTMLButtonElement>(null)
@@ -101,9 +103,11 @@ export function BulkActionBar({
   const deadline = selectedTasks.every((task) => task.deadline === firstDeadline) ? firstDeadline : null
 
   const execute = async (input: BulkTaskAction): Promise<boolean> => {
-    if (busy) return false
+    if (inFlight.current) return false
+    inFlight.current = true
     setBusy(true)
     const success = await bulkTasks(input)
+    inFlight.current = false
     if (success) onExit()
     else if (input.action === 'schedule') retryRef.current = dateRef.current
     else if (input.action === 'delete') retryRef.current = deleteRef.current
@@ -136,6 +140,12 @@ export function BulkActionBar({
       onSelect: () => void execute({ action: 'complete', ids: selectedIds, completed: !allCompleted })
     },
     {
+      id: 'duplicate',
+      label: t('taskMenu.duplicate'),
+      icon: <Copy size={18} />,
+      onSelect: () => void execute({ action: 'duplicate', ids: selectedIds })
+    },
+    {
       id: 'postpone',
       label: t('reschedule.postpone'),
       icon: <CalendarClock size={18} />,
@@ -148,7 +158,8 @@ export function BulkActionBar({
       onSelect: () => void execute({ action: 'archive', ids: selectedIds })
     }
   ]
-  if (selectedIds.length < allIds.length) {
+  const canSelectAll = selectedIds.length < allIds.length
+  if (canSelectAll) {
     actions.push({ id: 'all', label: t('bulk.selectAll'), icon: <ListChecks size={18} />, onSelect: onSelectAll })
   }
 
@@ -224,7 +235,7 @@ export function BulkActionBar({
       </div>
 
       <Menu
-        className={styles.moreMenu}
+        className={canSelectAll ? styles.moreWithSelectAll : styles.moreMenu}
         open={panel === 'more'}
         label={t('bulk.actions')}
         anchorRef={moreRef}

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { IPC } from '../src/shared/ipc'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, openPreferences, runBackupImport, runCliStatus, type AppHandle } from './helpers'
+import { closeApp, createProfile, launchApp, openPreferences, runBackupImport, runCliStatus, showExtraControls, type AppHandle } from './helpers'
 
 function fixture(): string {
   const profile = createProfile()
@@ -1422,6 +1422,239 @@ test('E127: a janela global oculta recebe o tema e preserva o rascunho sem uma j
     })
     expect(loaded).toBe('blueberry')
     expect(await snapshot(h.page)).not.toContain('Preparar sessão')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+const batchBar = (page: Page) => page.getByRole('toolbar', { name: 'Ações em lote' })
+const duplicateSelection = async (page: Page) => {
+  await button(batchBar(page), 'Mais ações').click()
+  const command = page.getByRole('menuitem', { name: 'Duplicar', exact: true })
+  await expect(command).toBeVisible()
+  return command.click()
+}
+
+test('E129: Duplicar grava duas raízes na ordem de projeto e desfaz e refaz em um passo', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await showExtraControls(page)
+    await item(page, 'y').press('x')
+    await item(page).press('x')
+    const bar = batchBar(page)
+    await expect(bar).toContainText('2 selecionadas')
+    await button(bar, 'Mais ações').press('Enter')
+    const command = page.getByRole('menuitem', { name: 'Duplicar', exact: true })
+    await expect(command).toBeVisible()
+    await page.keyboard.press('d')
+    await expect(command).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(bar).toBeHidden()
+    await expect(item(page)).toBeFocused()
+    const rows = page.locator('main [data-task-id] [data-row-focus]')
+    const copied = [/Primeira/, /Primeira/, /Segunda/, /Segunda/]
+    await expect(rows).toHaveText(copied)
+    const notice = page.getByRole('status').filter({ hasText: '2 tarefas duplicadas' })
+    await notice.getByRole('button', { name: /^Desfazer:/ }).click()
+    await expect(rows).toHaveText([/Primeira/, /Segunda/])
+    expect(await snapshot(page)).toEqual(['Primeira', 'Segunda'])
+    await button(page, 'Refazer').click()
+    await expect(rows).toHaveText(copied)
+    expect(await snapshot(page)).toEqual(['Primeira', 'Primeira', 'Segunda', 'Segunda'])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E129: a recusa conserva a seleção e a nova tentativa só duplica uma vez na barra compacta', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 680, height: 480 })
+    const gate = await hold(h, page, IPC.taskBulk)
+    await item(page).press('x')
+    const bar = batchBar(page)
+    const more = button(bar, 'Mais ações')
+    await duplicateSelection(page)
+    await gate.request()
+    await expect(more).toBeDisabled()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Space')
+    expect(await gate.count()).toBe(1)
+    await gate.reply()
+    await expect(more).toBeEnabled()
+    await expect(more).toBeFocused()
+    await expect(bar).toContainText('1 selecionada')
+    await expect(page.getByRole('alert').filter({ hasText: 'Resposta de demonstração' })).toBeVisible()
+    expect(await snapshot(page)).toEqual(['Primeira', 'Segunda'])
+    await duplicateSelection(page)
+    await expect(bar).toBeHidden()
+    await expect(item(page)).toBeFocused()
+    await expect(page.getByText('1 tarefa duplicada', { exact: true })).toBeVisible()
+    expect(await snapshot(page)).toEqual(['Primeira', 'Primeira', 'Segunda'])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E129: a resposta atrasada não dispensa uma nova seleção igual nem desfaz uma gravação posterior', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskBulk)
+    await item(page).press('x')
+    await duplicateSelection(page)
+    await gate.request()
+    await gate.release()
+    // Perform the intercepted action and a second real write before delivery.
+    const reply = await page.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const first = await api.tasks.bulk({ action: 'duplicate', ids: ['x'] })
+      if (!first.ok) throw new Error(first.error)
+      const next = await api.tasks.create({ content: 'Outra gravação' })
+      if (!next.ok) throw new Error(next.error)
+      return first
+    })
+    await page.keyboard.press('Escape')
+    const bar = batchBar(page)
+    await expect(bar).toBeHidden()
+    await item(page).press('x')
+    await expect(bar).toContainText('1 selecionada')
+    await gate.reply(reply)
+    const notice = page.getByRole('status').filter({ hasText: '1 tarefa duplicada' })
+    await expect(notice).toBeVisible()
+    await expect(bar).toContainText('1 selecionada')
+    await expect(item(page)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(bar).toBeHidden()
+    await notice.getByRole('button', { name: /^Desfazer:/ }).click()
+    await expect(page.getByText(/^Outra alteração veio depois/)).toBeVisible()
+    const tasks = await snapshot(page)
+    expect(tasks).toContain('Outra gravação')
+    expect(tasks.filter(name => name === 'Primeira')).toHaveLength(2)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E129: uma resposta anterior ao desfazer não ressuscita a cópia na lista', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskBulk)
+    await item(page).press('x')
+    await duplicateSelection(page)
+    await gate.request()
+    await gate.release()
+    const reply = await page.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.tasks.bulk({ action: 'duplicate', ids: ['x'] })
+      if (!result.ok) throw new Error(result.error)
+      return result
+    })
+    expect(await snapshot(page)).toEqual(['Primeira', 'Primeira', 'Segunda'])
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Control+z')
+    await expect.poll(() => snapshot(page)).toEqual(['Primeira', 'Segunda'])
+    await expect(page.getByText(/Duplicar tarefa/, { exact: false }).first()).toBeVisible()
+    await gate.reply(reply)
+    await expect(page.getByRole('status').filter({ hasText: '1 tarefa duplicada' })).toBeVisible()
+    await expect(batchBar(page)).toBeHidden()
+    const list = page.locator('main [data-task-id] [data-row-focus]')
+    await expect(list).toHaveText([/Primeira/, /Segunda/])
+    expect(await snapshot(page)).toEqual(['Primeira', 'Segunda'])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E129: Arquivar devolve as linhas removidas e um desfazer funcional pelo mesmo menu', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await item(page).press('x')
+    await button(batchBar(page), 'Mais ações').click()
+    await page.getByRole('menuitem', { name: 'Arquivar', exact: true }).click()
+    await expect.poll(() => snapshot(page)).toEqual(['Segunda'])
+    await expect(item(page)).toHaveCount(0)
+    await expect(item(page, 'y')).toBeFocused()
+    await expect(batchBar(page)).toBeHidden()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    const notice = page.getByRole('status').filter({ hasText: '1 tarefa arquivada' })
+    await notice.getByRole('button', { name: /^Desfazer:/ }).click()
+    await expect(item(page)).toBeVisible()
+    expect(await snapshot(page)).toEqual(['Primeira', 'Segunda'])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E129: uma posição antiga não apaga a edição da tarefa vizinha enquanto a resposta de Duplicar está retida', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'empate.json')
+  writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR')
+    .task('x', 'Primeira', { child_order: 1, created_at: '2026-01-01T10:00:00.000Z' })
+    .task('y', 'Segunda', { child_order: 1, created_at: '2026-01-02T10:00:00.000Z' })
+    .toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskBulk)
+    await item(page).press('x')
+    await duplicateSelection(page)
+    await gate.request()
+    await gate.release()
+    const reply = await page.evaluate(async () => {
+      const response = await (window as unknown as { rea: DesktopApi }).rea.tasks.bulk({ action: 'duplicate', ids: ['x'] })
+      if (!response.ok) throw new Error(response.error)
+      return response
+    })
+    expect(reply.data.tasks.find(t => t.id === 'y')).toMatchObject({ childOrder: 3, content: 'Segunda' })
+    await page.keyboard.press('Escape')
+    await expect(batchBar(page)).toBeHidden()
+    await item(page, 'y').press('Control+e')
+    const editor = page.locator('main [contenteditable="true"]').first()
+    await editor.fill('Segunda revisada')
+    await editor.press('Enter')
+    await expect(item(page, 'y')).toContainText('Segunda revisada')
+    await gate.reply(reply)
+    await expect(page.getByRole('status').filter({ hasText: '1 tarefa duplicada' })).toBeVisible()
+    const saved = await snapshot(page)
+    expect(saved).toEqual(['Primeira', 'Primeira', 'Segunda revisada'])
+    await expect(page.locator('main [data-task-id] [data-row-focus]')).toHaveText(saved, { timeout: 1800 })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E129: o aviso de Arquivar fica ligado à gravação original e não há ação para um lote inalterado', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskBulk)
+    await item(page).press('x')
+    await button(batchBar(page), 'Mais ações').click()
+    await page.getByRole('menuitem', { name: 'Arquivar', exact: true }).click()
+    await gate.request()
+    await gate.release()
+    const { reply, steps } = await page.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const archive = () => api.tasks.bulk({ action: 'archive', ids: ['x'] })
+      const first = await archive()
+      const status = await api.history.status()
+      const next = await api.tasks.create({ content: 'Escrita posterior' })
+      const empty = await archive()
+      if (!first.ok || !status.ok || !next.ok || !empty.ok) throw new Error('Falha na preparação')
+      return { reply: first, steps: [status.data.undoSeq, empty.data.count, empty.data.undoSeq] }
+    })
+    await gate.reply(reply)
+    const notice = page.getByRole('status').filter({ hasText: '1 tarefa arquivada' })
+    await notice.getByRole('button', { name: /^Desfazer:/ }).click()
+    await expect(page.getByText(/^Outra alteração veio depois/)).toBeVisible({ timeout: 1800 })
+    expect(await snapshot(page)).toEqual(['Segunda', 'Escrita posterior'])
+    expect(reply.data.undoSeq).toEqual(steps[0])
+    expect(steps.slice(1)).toEqual([0, null])
   } finally {
     await closeApp(h)
   }

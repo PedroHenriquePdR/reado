@@ -165,6 +165,7 @@ export const historyUndoSchema = z
   .strict()
 
 export const bulkTaskSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('duplicate'), ids: idList }).strict(),
   z
     .object({
       action: z.literal('schedule'),

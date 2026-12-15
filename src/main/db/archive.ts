@@ -1,6 +1,6 @@
 import type { ArchivedSection, ArchiveSnapshot } from '@shared/types'
 import { getSqlite } from './database'
-import { logChange, mutation, nowIso } from './helpers'
+import { atomic, logChange, mutation, nowIso } from './helpers'
 import { logRows, readRows } from './rows'
 import { getProjectBundle, getProjectSnapshot, type ProjectBundle } from './project-snapshots'
 import { listArchivedProjects, projectSubtreeIds } from './projects'
@@ -131,6 +131,10 @@ function setTasksArchived(ids: string[], archivedAt: string | null): void {
 }
 
 export function archiveTasks(ids: string[]): { count: number } {
+  return atomic(() => applyArchive(ids))
+}
+
+function applyArchive(ids: string[]): { count: number } {
   // Subtasks archived (or deleted) earlier keep their own state and archive
   // date; overwriting it would make restoring the parent bring them back.
   const before = uniqueSnapshots(ids).filter(
