@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Movimento reduzido (E137c)
+
+- Com a opção de reduzir movimento do sistema ativa, a Adição rápida, a busca e as outras caixas aparecem com o tamanho final desde o primeiro quadro.
+
 ### Testes de comentários (E137b)
 
 - A prova de reenvio de comentários em tarefas e projetos agora aguarda o desbloqueio do campo e do botão depois de um erro. O comportamento do aplicativo permanece o mesmo.

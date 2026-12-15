@@ -170,12 +170,21 @@ formulário ainda bloqueado. O E137b entra antes do preparo para tornar
 a prova de reenvio reproduzível. A regra de parada do CI continua
 inalterada. A falha ocorreu antes do primeiro envio desta branch.
 
+### Primeiro quadro da abertura com movimento reduzido
+
+No segundo preparo local da v0.38.0, o teste E122 leu o ícone de
+adição com 17 × 17 e depois com 28 × 28, na mesma janela. A análise
+confirmou que a animação de 0,01 ms ainda aplicava escala de 60% e
+opacidade zero na primeira leitura. O E137c cobre o Q e a busca
+antes de repetir o preparo. Manter a contraprova do ícone do E122.
+
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
 - [x] **E136** — Dicas de comandos e atalhos
 - [x] **E137** — Ações da lista, menus e acabamento da navegação
 - [x] **E137b** — Espera do desbloqueio no reenvio de comentário
+- [x] **E137c** — Sem animação no primeiro quadro com movimento reduzido
 - [ ] **Preparo da v0.38.0**
 - [ ] **R38** — Publicação e conferência
 - [ ] **E138** — Criação, edição e formatação

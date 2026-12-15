@@ -650,3 +650,45 @@ test('E137: reduzir o movimento interrompe a transição que já estava em curso
     await closeApp(h)
   }
 })
+
+for (const [key, name, width] of [['q', 'Adicionar tarefa', 580], ['Control+k', 'Buscar', 650]] as const) {
+  test('E137c: ' + name + ' com movimento reduzido já tem a largura final ao surgir', async () => {
+    const h = await sample()
+    try {
+      const { page } = h
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await resizeList(page, 1440)
+      await title(page).focus()
+      // Reading from Playwright after the key could miss the first layout.
+      // Sample synchronously when the dialog appears, before the next paint.
+      const first = await page.evaluateHandle(() => {
+        const frames: { width: number; opacity: string; transform: string; running: number }[] = []
+        const observer = new MutationObserver(() => {
+          const dialog = document.querySelector<HTMLElement>('[data-motion="zoom"] > [role="dialog"]')
+          if (!dialog) return
+          observer.disconnect()
+          const layer = dialog.parentElement!
+          const style = getComputedStyle(layer)
+          frames.push({
+            width: Math.round(dialog.getBoundingClientRect().width),
+            opacity: style.opacity,
+            transform: style.transform,
+            running: layer.getAnimations().length
+          })
+        })
+        observer.observe(document.body, { childList: true })
+        return frames
+      })
+      await page.keyboard.press(key)
+      const dialog = page.getByRole('dialog', { name, exact: true })
+      await expect(dialog).toBeVisible()
+      expect(await first.jsonValue()).toEqual([{ width, opacity: '1', transform: 'none', running: 0 }])
+      await expect(dialog.getByRole(key === 'q' ? 'textbox' : 'combobox').first()).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+      await expect(title(page)).toBeFocused()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}

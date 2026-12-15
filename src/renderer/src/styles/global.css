@@ -394,8 +394,8 @@ kbd {
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+    /* A tiny duration still applies the first keyframe at layout (E137c). */
+    animation: none !important;
     /* A zero duration alone leaves transitions that already started alive. */
     transition-property: none !important;
     transition-duration: 0s !important;
