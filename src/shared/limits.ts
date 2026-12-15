@@ -13,10 +13,12 @@ export const LIMITS = {
   name: 200,
   filterQuery: 1_024,
   comment: 15_000,
+  commentSearch: 200,
   /** The original: 100 (was 50 here). */
   labelsPerTask: 100,
   /** Maximum number of ids in one IPC mutation, including bulk actions. */
   bulkIds: 10_000,
+  historyPayload: 64 * 1024 * 1024,
   attachments: 5,
   /** "Copiar como texto": a name and its description. */
   copyText: 25_000

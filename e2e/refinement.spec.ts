@@ -641,3 +641,138 @@ for (const theme of ['light', 'dark'] as const) {
     }
   })
 }
+
+const currentFilters = (page: Page) => page.evaluate(async () => {
+  const state = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
+  if (!state.ok) throw new Error(state.error)
+  return state.data.filters
+})
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E131: menu de filtro, inserção em duas posições e cancelamento em ' + theme, async () => {
+    const h = await filtersPage(theme)
+    try {
+      const { page } = h
+      const initial = await currentFilters(page)
+      const source = button(row(page, 'Perto'), 'Perto')
+      const menu = page.getByRole('menu', { name: 'Ações do filtro' })
+      const choices = menu.getByRole('menuitem')
+      await source.press('Shift+F10')
+      await expect(choices).toHaveCount(8, { timeout: 2200 })
+      const labels = ['Adicionar filtro acima', 'Adicionar filtro abaixo', 'Editar', 'Adicionar aos favoritos',
+        'Duplicar', 'Copiar link para o filtro', 'Abrir em nova janela', 'Excluir filtro']
+      expect((await box(menu)).slice(2)).toEqual([282, 296])
+      const [x, y] = await box(menu)
+      for (const [i, label] of labels.entries()) {
+        const entry = choices.nth(i)
+        await expect(entry).toHaveAccessibleName(new RegExp('^' + label))
+        const offset = 7 + i * 32 + (i > 1 ? 13 : 0) + (i === 7 ? 13 : 0)
+        expect(await box(entry)).toEqual([x + 7, y + offset, 268, 32])
+        expect(await reachable(entry)).toBe(true)
+      }
+      await expect(choices.first()).toBeFocused()
+      await page.keyboard.press('Enter')
+      const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+      await expect.poll(() => box(dialog)).toEqual([480, 117, 480, 544])
+      const field = dialog.getByRole('textbox', { name: 'Nome' })
+      const query = dialog.getByRole('textbox', { name: 'Consulta' })
+      await expect(field).toBeFocused()
+      await expect(field).toHaveValue('')
+      await expect(query).toHaveValue('')
+      await page.keyboard.press('Escape')
+      await expect(source).toBeFocused()
+      expect(await currentFilters(page)).toEqual(initial)
+      await resize(page, 680, 480)
+      for (const [i, name] of ['Antes', 'Depois'].entries()) {
+        await source.click({ button: 'right' })
+        const entry = menu.getByRole('menuitem', { name: labels[i], exact: true })
+        await expect(entry).toBeInViewport({ ratio: 1 })
+        await entry.click()
+        await field.fill(name)
+        await query.fill('p1')
+        await button(dialog, 'Criar filtro').click()
+        await expect(dialog).toBeHidden()
+        await expect(source).toBeFocused()
+      }
+      const names = ['Antes', 'Perto', 'Depois', 'Outra semana']
+      expect((await currentFilters(page)).map(f => f.name)).toEqual(names)
+      const top = await Promise.all(names.map(async name => (await box(row(page, name)))[1]))
+      expect(top).toEqual([0, 1, 2, 3].map(i => top[0] + 39 * i))
+      await page.keyboard.press('Control+z')
+      await expect(row(page, 'Depois')).toHaveCount(0)
+      await expect(row(page, 'Antes')).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E131: duplicar cria uma linha após o filtro sem repetir o favorito', async () => {
+  const h = await filtersPage('light')
+  try {
+    const { page } = h
+    const source = row(page, 'Perto')
+    await source.hover()
+    await button(source, 'Adicionar aos favoritos').click()
+    await expect(button(source, 'Remover dos favoritos')).toBeVisible()
+    const more = button(source, 'Ações do filtro')
+    await more.click()
+    const copy = page.getByRole('menuitem', { name: 'Duplicar', exact: true })
+    await expect(copy).toBeVisible({ timeout: 2000 })
+    await page.keyboard.press('d')
+    await expect(copy).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(more).toBeFocused()
+    const created = row(page, 'Cópia de Perto')
+    await expect(created).toHaveCount(1)
+    expect((await box(created))[1]).toBe((await box(source))[1] + 39)
+    const after = await currentFilters(page)
+    expect(after.map(f => [f.name, f.isFavorite, f.query])).toEqual([
+      ['Perto', true, 'hoje'], ['Cópia de Perto', false, 'hoje'], ['Outra semana', false, 'amanhã']
+    ])
+    await page.keyboard.press('Control+z')
+    await expect(created).toHaveCount(0)
+    expect((await currentFilters(page)).map(f => f.id)).toEqual([after[0].id, after[2].id])
+    await page.keyboard.press('Control+Shift+z')
+    await expect(created).toHaveCount(1)
+    expect((await currentFilters(page)).map(f => f.id)).toEqual(after.map(f => f.id))
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E131: uma referência movida enquanto a inclusão está aberta mantém o rascunho', async () => {
+  const h = await filtersPage('light')
+  try {
+    const { app, page } = h
+    const opening = app.waitForEvent('window')
+    await page.keyboard.press('Control+Shift+N')
+    const other = await opening
+    await expect(other.getByRole('main')).toBeVisible()
+    await page.bringToFront()
+    const source = button(row(page, 'Perto'), 'Perto')
+    await source.press('Shift+F10')
+    await page.getByRole('menuitem', { name: 'Adicionar filtro abaixo' }).click({ timeout: 2000 })
+    const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+    const name = dialog.getByRole('textbox', { name: 'Nome' })
+    const query = dialog.getByRole('textbox', { name: 'Consulta' })
+    await name.fill('Um novo lugar')
+    await query.fill('p2')
+    await other.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const moved = await api.filters.reorder({ items: [{ id: 'f1', filterOrder: 8 }] })
+      if (!moved.ok) throw new Error(moved.error)
+    })
+    await expect(dialog.getByRole('alert')).toBeVisible()
+    await expect(name).toHaveValue('Um novo lugar')
+    await expect(query).toHaveValue('p2')
+    await expect(button(dialog, 'Criar filtro')).toBeDisabled()
+    await name.press('Enter')
+    await expect(dialog).toBeVisible()
+    expect((await currentFilters(page)).map(f => f.name)).toEqual(['Outra semana', 'Perto'])
+    await page.keyboard.press('Escape')
+    await expect(source).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})

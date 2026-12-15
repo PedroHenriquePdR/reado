@@ -428,6 +428,7 @@ export const en: Catalog = {
     commands: 'Commands',
     actions: 'Actions',
     searchCompleted: 'Search completed tasks',
+    tooLong: 'Use up to {limit} characters in a query.',
     saveAsFilter: 'Save as filter',
     empty: 'No results for “{query}”.'
   },
@@ -682,6 +683,7 @@ export const en: Catalog = {
     celebrateWeekly: 'Weekly goal reached!'
   },
   filters: {
+    copyName: 'Copy of {name}',
     deleted: 'Filter deleted',
     issues: {
       empty: 'The query is empty',
@@ -910,6 +912,9 @@ export const en: Catalog = {
     en: 'English'
   },
   filtersLabels: {
+    addFilterAbove: 'Add filter above',
+    addFilterBelow: 'Add filter below',
+    duplicateFilter: 'Duplicate',
     addLabelAbove: 'Add label above',
     addLabelBelow: 'Add label below',
     editRow: 'Edit',
@@ -1576,6 +1581,7 @@ export const en: Catalog = {
         duplicate: { one: 'Duplicate section', other: 'Duplicate sections' }
       },
       filter: {
+        duplicate: { one: 'Duplicate filter', other: 'Duplicate filters' },
         create: { one: 'Create filter', other: 'Create filters' },
         update: { one: 'Edit filter', other: 'Edit filters' },
         reorder: { one: 'Reorder filters', other: 'Reorder filters' },
@@ -1669,7 +1675,11 @@ export const en: Catalog = {
       zipWithoutCsv: 'The .zip has no Todoist CSV file'
     },
     label: { notFound: 'Label not found' },
-    filter: { notFound: 'Filter not found' },
+    filter: {
+      notFound: 'Filter not found',
+      invalidCopy: 'Check the query before duplicating this filter.',
+      undoLimit: 'Reordering these filters exceeds the undo history limit.'
+    },
     template: { notFound: 'Template not found' },
     attachment: {
       notFound: 'Attachment not found',

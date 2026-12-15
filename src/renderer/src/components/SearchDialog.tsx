@@ -1,10 +1,11 @@
 import { Fragment, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { bindingKeys, COMMANDS } from '../lib/commands'
 import { CheckCircle2, Circle, Filter as FilterIcon, Hash, History, Inbox, ListTree, Save, Search, Tag, X } from 'lucide-react'
+import { LIMITS, splitPastedTitle } from '@shared/limits'
 import { normalizeText } from '@shared/text'
 import type { Task } from '@shared/types'
 import { colorVar } from '../lib/colors'
-import { runFilter } from '../lib/filter'
+import { formatFilterIssue, runFilter } from '../lib/filter'
 import { formatDue } from '../lib/format'
 import { useAutoFocus } from '../lib/hooks'
 import { looksLikeFilterQuery, recentSearches, rememberSearch, searchAll, type SearchResult } from '../lib/search'
@@ -29,17 +30,35 @@ interface Entry {
   run: () => void
 }
 
+const graphemes = new Intl.Segmenter()
+
 /** The matching part of `text` in bold, ignoring case and accents. */
 function highlight(text: string, query: string): React.ReactNode {
   const needle = normalizeText(query.trim())
   const hay = normalizeText(text)
   const index = needle ? hay.indexOf(needle) : -1
-  if (index < 0 || hay.length !== text.length) return text
+  if (index < 0) return text
+  let start = index
+  let end = index + needle.length
+  if (hay.length !== text.length || /[^\x20-\x7e]/u.test(text)) {
+    // Map the match back onto whole graphemes of the original title.
+    let cursor = 0
+    const trimmed = text.trim()
+    const offset = text.length - text.trimStart().length
+    for (const part of graphemes.segment(trimmed)) {
+      if (cursor <= index) start = offset + part.index
+      cursor += part.segment.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().length
+      if (cursor >= index + needle.length) {
+        end = offset + part.index + part.segment.length
+        break
+      }
+    }
+  }
   return (
     <>
-      {text.slice(0, index)}
-      <strong>{text.slice(index, index + needle.length)}</strong>
-      {text.slice(index + needle.length)}
+      {text.slice(0, start)}
+      <strong>{text.slice(start, end)}</strong>
+      {text.slice(end)}
     </>
   )
 }
@@ -81,6 +100,16 @@ export function SearchDialog(): React.JSX.Element | null {
   const [cursor, setCursor] = useState<{ key: string; keyboard: boolean } | null>(null)
   const pendingEnter = useRef<string | null>(null)
   const [inCompleted, setInCompleted] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const pendingSave = useRef(false)
+  const candidate = deferredQuery.trim()
+  const filterText = mode !== 'commands' && !inCompleted && looksLikeFilterQuery(candidate) ? candidate : ''
+  const preview = useMemo(() => {
+    if (!filterText || filterText.length > LIMITS.filterQuery) return null
+    return runFilter(filterText, { tasks: tasks.filter(item => !item.isCompleted), projects, labels, sections, startOfWeek })
+  }, [filterText, tasks, projects, labels, sections, startOfWeek])
+  const issue = filterText.length > LIMITS.filterQuery ? t('quickFind.tooLong', { limit: LIMITS.filterQuery })
+    : preview?.error ? formatFilterIssue(preview.error, t) : null
 
   // Comments live in the main process: asked after a short pause (plan E19c).
   const [comments, setComments] = useState<{ query: string; matches: Map<string, string> } | null>(null)
@@ -89,7 +118,7 @@ export function SearchDialog(): React.JSX.Element | null {
   const commentMatches = comments?.query === deferredQuery.trim() ? comments.matches : undefined
   useEffect(() => {
     const trimmed = deferredQuery.trim()
-    if (!trimmed || mode === 'commands') {
+    if (!trimmed || trimmed.length > LIMITS.commentSearch || mode === 'commands' || filterText || inCompleted) {
       setComments(null)
       return
     }
@@ -105,7 +134,7 @@ export function SearchDialog(): React.JSX.Element | null {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [deferredQuery, mode])
+  }, [deferredQuery, mode, filterText, inCompleted])
 
   const entries = useMemo<Entry[]>(() => {
     const text = deferredQuery.trim()
@@ -186,21 +215,34 @@ export function SearchDialog(): React.JSX.Element | null {
     }
 
     const list: Entry[] = []
-    if (looksLikeFilterQuery(text)) {
-      // The filter syntax, through the filter engine (plan E46c).
-      const result = runFilter(text, { tasks: tasks.filter((item) => !item.isCompleted), projects, labels, sections, startOfWeek })
-      if (result.valid) {
-        for (const item of result.tasks.slice(0, 50)) list.push(taskEntry(item))
+    if (filterText) {
+      if (preview?.valid) {
+        for (const item of preview.tasks.slice(0, 50)) list.push(taskEntry(item))
         list.push({
           key: 'action:saveFilter',
           section: t('quickFind.actions'),
           icon: <Save size={16} />,
           title: t('quickFind.saveAsFilter'),
           subtitle: text,
-          run: () =>
-            void createFilter({ name: text, query: text }).then((filter) => {
-              if (filter) setActiveView({ type: 'filter', id: filter.id })
+          run: () => {
+            pendingSave.current = true
+            setSaving(true)
+            const { title } = splitPastedTitle({ value: '', start: 0, end: 0, pasted: text, limit: LIMITS.name })
+            void createFilter({ name: title.trim(), query: text }).then((result) => {
+              pendingSave.current = false
+              const field = inputRef.current
+              if (!field || field.closest('[inert]')) return
+              setSaving(false)
+              if (!result) {
+                field.focus()
+                return
+              }
+              closeSearch()
+              if (result.confirmed && useAppStore.getState().filters.some(item => item.id === result.filter.id)) {
+                setActiveView({ type: 'filter', id: result.filter.id })
+              }
             })
+          }
         })
       }
     } else {
@@ -269,10 +311,12 @@ export function SearchDialog(): React.JSX.Element | null {
           }
       }
     }
-  }, [deferredQuery, mode, inCompleted, commands, paletteTaskId, tasks, projects, sections, labels, filters, commentMatches, startOfWeek, timeFormat, t, openTask, setActiveView, createFilter])
+  }, [deferredQuery, mode, inCompleted, commands, paletteTaskId, tasks, projects, sections, labels, filters, commentMatches, filterText, preview, timeFormat, t, openTask, setActiveView, createFilter, closeSearch, inputRef])
 
   const activeIndex = cursor ? entries.findIndex(entry => entry.key === cursor.key) : query ? -1 : 0
   const active = entries[activeIndex]
+  // A syntax error stays editable. Saving always requires an explicit selection.
+  const firstMatch = issue || entries[0]?.key === 'action:saveFilter' ? undefined : entries[0]
   const resultsId = useId()
   const results = useRef<HTMLDivElement>(null)
   const keyboard = cursor?.keyboard ?? true
@@ -291,7 +335,11 @@ export function SearchDialog(): React.JSX.Element | null {
   }, [activeIndex, keyboard, cursor])
 
   const choose = (entry: Entry | undefined): void => {
-    if (!entry || query !== deferredQuery) return
+    if (!entry || query !== deferredQuery || pendingSave.current) return
+    if (entry.key === 'action:saveFilter') {
+      entry.run()
+      return
+    }
     if (entry.key.startsWith('recent:') || entry.key === 'action:completed') {
       setCursor(null)
       entry.run()
@@ -308,8 +356,8 @@ export function SearchDialog(): React.JSX.Element | null {
   useEffect(() => {
     if (pendingEnter.current !== query || query !== deferredQuery) return
     pendingEnter.current = null
-    choose(entries[0])
-  }, [query, deferredQuery, entries])
+    choose(firstMatch)
+  }, [query, deferredQuery, firstMatch])
 
   if (!searchOpen) return null
 
@@ -351,7 +399,10 @@ export function SearchDialog(): React.JSX.Element | null {
           aria-autocomplete="list"
           aria-controls={resultsId}
           aria-activedescendant={active ? `${resultsId}-${activeIndex}` : undefined}
-          aria-describedby={`${resultsId}-help`}
+          readOnly={saving}
+          aria-busy={saving || undefined}
+          aria-invalid={issue ? true : undefined}
+          aria-describedby={issue ? `${resultsId}-issue ${resultsId}-help` : `${resultsId}-help`}
           value={query}
           onChange={(event) => changeQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -364,7 +415,7 @@ export function SearchDialog(): React.JSX.Element | null {
             } else if (event.key === 'Enter') {
               event.preventDefault()
               if (query !== deferredQuery) pendingEnter.current = query
-              else choose(cursor ? active : entries[0])
+              else choose(cursor ? active : firstMatch)
             }
           }}
           placeholder={mode === 'commands' ? t('palette.placeholder') : t('quickFind.placeholder')}
@@ -373,6 +424,7 @@ export function SearchDialog(): React.JSX.Element | null {
         {query ? (
           <button
             type="button"
+            disabled={saving}
             className={styles.clear}
             aria-label={t('quickFind.clear')}
             title={t('quickFind.clear')}
@@ -388,10 +440,16 @@ export function SearchDialog(): React.JSX.Element | null {
         ) : null}
       </div>
 
+      {issue ? <div id={`${resultsId}-issue`} role="status" className={styles.queryIssue}>{issue}</div> : null}
       <div id={resultsId} ref={results} className={styles.results} role="listbox" aria-label={title}>
         {groups.map(group => (
-          <div key={group.start} className={styles.section} role="group" aria-label={group.name}>
-            {entries.length === 1 && entries[0].key === 'action:completed' ? null : (
+          <div
+            key={group.start}
+            className={group.items[0].key === 'action:completed' ? `${styles.section} ${styles.footer}` : styles.section}
+            role="group"
+            aria-label={group.name}
+          >
+            {group.items[0].key === 'action:completed' ? null : (
               <div className={styles.groupLabel} aria-hidden>{group.name}</div>
             )}
             {group.items.map((entry, offset) => {

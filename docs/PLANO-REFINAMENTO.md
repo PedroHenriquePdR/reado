@@ -272,7 +272,7 @@ regras permanentes no GitHub.
 - [x] **E129** — Duplicar tarefas em lote com hierarquia e desfazer
 - [x] **E130** — Menus, foco, seleção e arraste por teclado e ponteiro
 - [x] **R35** — v0.35.0 — Seleção e interações
-- [ ] **E131** — Busca, organização e duplicação de filtros
+- [x] **E131** — Busca, organização e duplicação de filtros
 - [ ] **E132** — Recorrências, calendário e produtividade nos limites de data
 - [ ] **R36** — v0.36.0 — Busca e planejamento
 - [ ] **E133** — Desempenho da lista e das operações em volume

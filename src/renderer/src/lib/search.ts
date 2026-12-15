@@ -1,3 +1,4 @@
+import { startsWithFilterPrefix } from './filter'
 import { uiT } from './locale'
 import { normalizeText as normalize } from '@shared/text'
 import type { Filter, Label, Project, Section, Task } from '@shared/types'
@@ -121,7 +122,7 @@ export function searchAll(query: string, source: SearchSource, limit = 12): Sear
  */
 export function looksLikeFilterQuery(query: string): boolean {
   const text = query.trim()
-  return /^№(?="|[\p{N}_-]*\p{L})/u.test(text) || /^[#@%/!*(]/.test(text) || /\s[&|]\s|[&|]/.test(text)
+  return startsWithFilterPrefix(text) || /^№(?="|[\p{N}_-]*\p{L})/u.test(text) || /^[#@%/!*(]/.test(text) || /\s[&|]\s|[&|]/.test(text)
 }
 
 const RECENT_KEY = 'reado.recentSearches'

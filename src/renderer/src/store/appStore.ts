@@ -173,6 +173,7 @@ interface AppState {
   /** Opens the Quick Find, with a text already typed (reado://search, plan E28b). */
   openSearch: (query?: string) => void
   searchInitialQuery: string
+  searchRequest: number
   /** The Quick Find shows everything, or only the commands (Ctrl+Shift+P). */
   searchMode: 'all' | 'commands'
   closeSearch: () => void
@@ -217,7 +218,8 @@ interface AppState {
   deleteLabel: (id: string) => Promise<boolean>
   reorderLabels: (input: ReorderLabelsInput) => Promise<boolean>
   reorderFilters: (input: ReorderFiltersInput) => Promise<boolean>
-  createFilter: (input: CreateFilterInput) => Promise<Filter | null>
+  duplicateFilter: (id: string) => Promise<void>
+  createFilter: (input: CreateFilterInput) => Promise<{ filter: Filter; confirmed: boolean } | null>
   updateFilter: (input: UpdateFilterInput) => Promise<Filter | null>
   deleteFilter: (id: string) => Promise<boolean>
   createTemplateFromProject: (input: CreateTemplateInput) => Promise<Template | null>
@@ -254,7 +256,7 @@ let rowActionNonce = 0
 let collapseRequest = 0
 let requestNumber = 0
 let acceptedSnapshot = 0
-let lastSelectionWrite = 0
+let lastLocalWrite = 0
 // Both writes and snapshots return all preferences. A successful write
 // supersedes older settings without invalidating a pending list of tasks.
 let acceptedSettings = 0
@@ -372,7 +374,9 @@ function sortSections(sections: Section[]): Section[] {
 }
 
 function sortFilters(filters: Filter[]): Filter[] {
-  return [...filters].sort((a, b) => a.filterOrder - b.filterOrder || a.name.localeCompare(b.name))
+  const compare = (a: string, b: string): number => a === b ? 0 : a < b ? -1 : 1
+  return [...filters].sort((a, b) =>
+    a.filterOrder - b.filterOrder || compare(a.createdAt, b.createdAt) || compare(a.id, b.id))
 }
 
 function collectTaskIds(tasks: Task[], rootId: string): Set<string> {
@@ -388,6 +392,17 @@ function collectTaskIds(tasks: Task[], rootId: string): Set<string> {
     }
   }
   return ids
+}
+
+/** Inserting or copying beside another filter can renumber multiple rows.
+ * Read the committed order, retrying a failed read once without replaying
+ * the mutation. An older snapshot may predate an undo in another window. */
+async function refreshAfterFilterInsert(): Promise<boolean> {
+  const afterSave = ++requestNumber
+  lastLocalWrite = afterSave
+  await loadSnapshot()
+  if (acceptedSnapshot < afterSave) await loadSnapshot()
+  return acceptedSnapshot > afterSave
 }
 
 let toastId = 0
@@ -434,8 +449,8 @@ async function loadSnapshot(): Promise<void> {
     const migrate = !before.loaded || before.error !== null
     const snapshot: AppSnapshot = await unwrap(window.rea.bootstrap(migrate ? legacyCollapsed() : undefined))
     if (request < acceptedSnapshot) return
-    // A late bootstrap must not revert an already applied batch.
-    if (request < lastSelectionWrite) return loadSnapshot()
+    // A late bootstrap must not revert a locally applied batch or filter.
+    if (request < lastLocalWrite) return loadSnapshot()
     acceptedSnapshot = request
     const current = useAppStore.getState()
     const first = !current.loaded || current.error !== null
@@ -554,6 +569,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   preferencesSection: 'general',
   viewHistory: EMPTY_VIEW_HISTORY,
   searchInitialQuery: '',
+  searchRequest: 0,
   shortcutsHelpOpen: false,
   completedOpen: false,
   toasts: [],
@@ -879,6 +895,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   openSearch: (query = '') =>
     set({
       searchInitialQuery: typeof query === 'string' ? query : '',
+      searchRequest: get().searchRequest + 1,
       paletteTaskId: focusedTaskId(),
       searchMode: 'all',
       searchOpen: true,
@@ -893,6 +910,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({
       paletteTaskId: focusedTaskId(),
       searchMode: 'commands',
+      searchInitialQuery: '',
+      searchRequest: get().searchRequest + 1,
       searchOpen: true,
       commandOpen: false,
       quickAddOpen: false,
@@ -1054,11 +1073,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const result = await unwrap(window.rea.tasks.bulk(input))
       if (input.action === 'deadline' && result.count === 0) return true
-      if (bindStep && (before !== get().tasks || request < Math.max(acceptedSnapshot, lastSelectionWrite))) {
+      if (bindStep && (before !== get().tasks || request < Math.max(acceptedSnapshot, lastLocalWrite))) {
         // Another window or an undo may have removed or edited these rows.
         await get().refresh()
       } else {
-        if (bindStep) lastSelectionWrite = request
+        if (bindStep) lastLocalWrite = request
         set((state) => ({ tasks: mergeTaskChanges(state.tasks, result, sortTasks) }))
       }
       // Recurring completions advance and log what "Concluídas" shows: those
@@ -1393,12 +1412,26 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  duplicateFilter: async (id) => {
+    try {
+      await unwrap(window.rea.filters.duplicate(id))
+      await refreshAfterFilterInsert()
+    } catch (error) {
+      await get().refresh()
+      get().notify(messageOf(error))
+    }
+  },
+
   createFilter: async (input) => {
     try {
       const filter = await unwrap(window.rea.filters.create(input))
-      set((state) => ({ filters: sortFilters([...state.filters, filter]) }))
-      return filter
+      // The write succeeded. If both reads failed, close the form without
+      // inserting an unverified row or inviting a second submission.
+      if (!await refreshAfterFilterInsert()) return { filter, confirmed: false }
+      const saved = get().filters.find(item => item.id === filter.id)
+      return saved ? { filter: saved, confirmed: true } : null
     } catch (error) {
+      if (input.placement) await get().refresh()
       get().notify(messageOf(error))
       return null
     }

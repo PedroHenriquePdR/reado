@@ -5,6 +5,7 @@ import {
   commentCreateSchema,
   commentUpdateSchema,
   filterCreateSchema,
+  filterDuplicateSchema,
   filterUpdateSchema,
   labelUpdateSchema,
   projectCreateSchema,
@@ -16,6 +17,19 @@ import {
 } from './validation'
 
 describe('validação do IPC (E30b)', () => {
+  it('valida a referência da inserção e não aceita dados da cópia enviados pelo renderer (E131)', () => {
+    const data = { name: 'Viagem', query: 'p1' }
+    const anchor = { id: 'f', position: 'above', expectedOrder: 2 }
+    expect(filterCreateSchema.parse({ ...data, placement: anchor })).toEqual({ ...data, placement: anchor })
+    for (const patch of [{ position: 'last' }, { id: '' }, { name: 'A' }, { expectedOrder: null }, { expectedOrder: Infinity }]) {
+      expect(filterCreateSchema.safeParse({ ...data, placement: { ...anchor, ...patch } }).success).toBe(false)
+    }
+    expect(filterDuplicateSchema.parse({ id: 'f' })).toEqual({ id: 'f' })
+    for (const payload of [{ id: '' }, { id: 7 }, { id: 'f', name: 'A' }, { id: 'f', query: 'p1' }]) {
+      expect(filterDuplicateSchema.safeParse(payload).success).toBe(false)
+    }
+  })
+
   it('valida os limites da duplicação em lote sem admitir alterações extras (E129)', () => {
     const action = 'duplicate'
     const ids = Array.from({ length: 10_000 }, (_, i) => String(i))

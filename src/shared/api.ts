@@ -292,6 +292,7 @@ export interface ReorderLabelsInput {
 }
 
 export interface CreateFilterInput {
+  placement?: { id: string; position: 'above' | 'below'; expectedOrder: number }
   name: string
   query: string
   color?: string
@@ -421,6 +422,7 @@ export interface DesktopApi {
     reorder: (input: ReorderLabelsInput) => Promise<ApiResult<Label[]>>
   }
   filters: {
+    duplicate: (id: string) => Promise<ApiResult<Filter>>
     create: (input: CreateFilterInput) => Promise<ApiResult<Filter>>
     update: (input: UpdateFilterInput) => Promise<ApiResult<Filter>>
     delete: (id: string) => Promise<ApiResult<{ id: string }>>

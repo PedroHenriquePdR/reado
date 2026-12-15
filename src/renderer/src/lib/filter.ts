@@ -304,6 +304,12 @@ function matchColonPrefix(
   return null
 }
 
+/** Match only prefixes the filter parser understands. URLs and times stay plain text. */
+export function startsWithFilterPrefix(text: string): boolean {
+  const prefix = matchColonPrefix(text, 0)
+  return Boolean(prefix?.meaning && prefix.valueStart < text.length)
+}
+
 const DATE_PREFIXES: Partial<Record<FilterColonPrefix, { field: DateField; op: DateOp }>> = {
   dueOn: { field: 'due', op: 'on' },
   dueBefore: { field: 'due', op: 'before' },

@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Busca e filtros (E131)
+
+- Abra o menu de um filtro para adicionar outro acima ou abaixo, ou duplicá-lo. A cópia mantém a consulta, a descrição e a cor. Desfaça cada ação em um passo.
+- Use `buscar:`, `search:` ou `q:` na Busca para procurar texto nas tarefas. Se a consulta tiver um erro, corrija no próprio campo. Para salvá-la, escolha **Salvar como filtro**. A consulta pode ter até 1.024 caracteres.
+
 ## [0.35.0] — 2026-12-14
 
 ### Arraste no Painel (E130)

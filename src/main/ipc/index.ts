@@ -40,6 +40,7 @@ import {
 } from '../db/attachments'
 import {
   createFilter,
+  duplicateFilter,
   deleteFilter,
   updateFilter,
   reorderFilters
@@ -104,6 +105,7 @@ import {
   completionsListSchema,
   copyTextSchema,
   filterCreateSchema,
+  filterDuplicateSchema,
   filterReorderSchema,
   filterUpdateSchema,
   historyUndoSchema,
@@ -343,6 +345,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     reorderLabels(labelReorderSchema.parse(payload))
   )
 
+  registerWrite(IPC.filterDuplicate, (payload) => duplicateFilter(filterDuplicateSchema.parse(payload).id, mainT()))
   registerWrite(IPC.filterCreate, (payload) => createFilter(filterCreateSchema.parse(payload)))
   registerWrite(IPC.filterUpdate, (payload) => updateFilter(filterUpdateSchema.parse(payload)))
   registerWrite(IPC.filterReorder, (payload) =>

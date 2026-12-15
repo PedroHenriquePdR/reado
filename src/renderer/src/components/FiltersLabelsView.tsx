@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { Filter, Label } from '@shared/types'
-import { ArrowDownToLine, ArrowUpToLine, ChevronDown, ChevronRight, Droplet, ExternalLink, Link2, ListFilter, MoreHorizontal, Pencil, Plus, Star, Tag, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, ChevronDown, ChevronRight, Copy, Droplet, ExternalLink, Link2, ListFilter, MoreHorizontal, Pencil, Plus, Star, Tag, Trash2 } from 'lucide-react'
 import { useClock } from '../lib/clock'
 import { colorVar } from '../lib/colors'
 import { runFilter } from '../lib/filter'
@@ -113,6 +113,7 @@ export function FiltersLabelsView(): React.JSX.Element {
   const filters = useAppStore((state) => state.filters)
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
   const setActiveView = useAppStore((state) => state.setActiveView)
+  const duplicateFilter = useAppStore(state => state.duplicateFilter)
   const createLabel = useAppStore((state) => state.createLabel)
   const now = useClock()
   const [filtersOpen, setFiltersOpen] = useState(true)
@@ -140,26 +141,33 @@ export function FiltersLabelsView(): React.JSX.Element {
     const item = rowMenu.kind === 'label' ? labels.find((entry) => entry.id === rowMenu.id) : filters.find((entry) => entry.id === rowMenu.id)
     if (!item) return []
     const path = `${rowMenu.kind}/${item.id}`
-    const insertItems: MenuEntry[] =
-      rowMenu.kind === 'label'
-        ? [
-            {
-              id: 'addAbove',
-              label: t('filtersLabels.addLabelAbove'),
-              icon: <ArrowUpToLine size={14} />,
-              onSelect: () => setInsertLabel({ id: item.id, position: 'above' })
-            },
-            {
-              id: 'addBelow',
-              label: t('filtersLabels.addLabelBelow'),
-              icon: <ArrowDownToLine size={14} />,
-              onSelect: () => setInsertLabel({ id: item.id, position: 'below' })
-            },
-            { id: 'insertSeparator', separator: true }
-          ]
-        : []
+    const filter = 'query' in item
+    const insert = (position: 'above' | 'below'): void => {
+      if (filter) editSavedItem({
+        placement: { id: item.id, position, expectedOrder: item.filterOrder }
+      }, filterToggle.current)
+      else setInsertLabel({ id: item.id, position })
+    }
+    const copy: MenuEntry[] = filter ? [{
+      id: 'duplicate',
+      label: t('filtersLabels.duplicateFilter'),
+      icon: <Copy size={14} />,
+      onSelect: () => void duplicateFilter(item.id)
+    }] : []
     return [
-      ...insertItems,
+      {
+        id: 'addAbove',
+        label: filter ? t('filtersLabels.addFilterAbove') : t('filtersLabels.addLabelAbove'),
+        icon: <ArrowUpToLine size={14} />,
+        onSelect: () => insert('above')
+      },
+      {
+        id: 'addBelow',
+        label: filter ? t('filtersLabels.addFilterBelow') : t('filtersLabels.addLabelBelow'),
+        icon: <ArrowDownToLine size={14} />,
+        onSelect: () => insert('below')
+      },
+      { id: 'insertSeparator', separator: true },
       {
         id: 'edit',
         label: t('filtersLabels.editRow'),
@@ -172,6 +180,7 @@ export function FiltersLabelsView(): React.JSX.Element {
         icon: <Star size={14} fill={item.isFavorite ? 'currentColor' : 'none'} />,
         onSelect: () => toggleFavorite(rowMenu.kind, item)
       },
+      ...copy,
       {
         id: 'link',
         label: rowMenu.kind === 'label' ? t('filtersLabels.copyLabelLink') : t('filtersLabels.copyFilterLink'),

@@ -225,7 +225,7 @@ export const archiveTasksSchema = z
   })
   .strict()
 
-export const searchCommentsSchema = z.object({ query: z.string().max(200) }).strict()
+export const searchCommentsSchema = z.object({ query: z.string().max(LIMITS.commentSearch) }).strict()
 
 /** Files dropped or pasted (plan E19b): paths from the preload, at most 20 looked at. */
 export const stagePathsSchema = z.object({ paths: z.array(z.string().min(1).max(4_096)).max(20) }).strict()
@@ -381,8 +381,11 @@ export const labelReorderSchema = z
   })
   .strict()
 
+export const filterDuplicateSchema = z.object({ id }).strict()
+
 export const filterCreateSchema = z
   .object({
+    placement: z.object({ id, position: z.enum(['above', 'below']), expectedOrder: order }).strict().optional(),
     name: nameText,
     query: z.string().trim().min(1).max(LIMITS.filterQuery),
     color: color.optional(),

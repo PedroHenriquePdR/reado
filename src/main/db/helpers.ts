@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import { AppError } from '@shared/errors'
+import { LIMITS } from '@shared/limits'
 import type { OfficialColor } from '@shared/palette'
 import {
   actionFromLegacyLabel,
@@ -57,9 +58,13 @@ function writeEntry(
   const payload = JSON.stringify(entry.payload)
   // The journal can prune even the newest step if it alone exceeds the
   // budget. Reject the action while SQLite can still roll back the batch.
-  if (undoable && (entry.action === 'task.duplicate' || entry.action === 'task.archive') &&
-      payload.length > HISTORY_MAX_PAYLOAD) {
-    throw new AppError('task.undoLimit', 'Essa ação ultrapassa o limite do histórico. Selecione menos tarefas por vez.')
+  if (undoable && payload.length > HISTORY_MAX_PAYLOAD) {
+    if (entry.action === 'filter.create' || entry.action === 'filter.duplicate') {
+      throw new AppError('filter.undoLimit', 'Reordenar esses filtros ultrapassa o limite do histórico')
+    }
+    if (entry.action === 'task.duplicate' || entry.action === 'task.archive') {
+      throw new AppError('task.undoLimit', 'Essa ação ultrapassa o limite do histórico. Selecione menos tarefas por vez.')
+    }
   }
   const seq =
     ((connection.prepare('SELECT MAX(seq) AS seq FROM change_log').get() as { seq: number | null })
@@ -227,8 +232,8 @@ export function atomic<T>(fn: () => T): T {
 
 /** Undo steps kept (the redo stack is never pruned). */
 export const HISTORY_KEEP_UNDO = 500
-/** Upper bound for the payloads of undo steps, in bytes (UTF-16 length). */
-export const HISTORY_MAX_PAYLOAD = 64 * 1024 * 1024
+/** Upper bound for the payloads of undo steps, in UTF-16 code units. */
+export const HISTORY_MAX_PAYLOAD = LIMITS.historyPayload
 /** Informational (non-undoable) entries kept. */
 export const HISTORY_KEEP_INFO = 2000
 const HISTORY_PRUNE_EVERY = 100

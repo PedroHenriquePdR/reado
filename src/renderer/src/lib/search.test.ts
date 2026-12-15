@@ -20,6 +20,15 @@ const tasks = [
 ]
 
 describe('searchAll', () => {
+  it('distingue texto livre de uma consulta com prefixo já aceito pelo filtro (E131)', () => {
+    for (const query of ['buscar: conta', 'Search: plan', 'q: livro', 'projeto: Sala', 'prazo   antes de: hoje', 'created after: yesterday']) {
+      expect(looksLikeFilterQuery(query), query).toBe(true)
+    }
+    for (const query of ['q:', 'buscar:   ', 'search:', 'buscar café', 'Ir para Hoje', 'e-mail: conta', '09:15', 'https://example.invalid/', '№42']) {
+      expect(looksLikeFilterQuery(query), query).toBe(false)
+    }
+  })
+
   it('encontra tarefas pelo conteúdo', () => {
     const results = searchAll('apresentação', { tasks, projects, sections, labels })
     expect(results[0]?.type).toBe('task')

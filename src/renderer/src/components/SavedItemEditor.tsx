@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { CreateFilterInput } from '@shared/api'
 import type { Filter, Label } from '@shared/types'
 import { EditLabelDialog } from './EditLabelDialog'
 import { FilterDialog } from './FilterDialog'
 
-type Target = Label | Filter | 'new-filter'
+type Target = Label | Filter | 'new-filter' | Required<Pick<CreateFilterInput, 'placement'>>
 type Edit = (target: Target, fallback?: HTMLElement | null) => void
 interface Request {
   target: Target
@@ -52,7 +53,9 @@ export function SavedItemEditor({ children }: { children: ReactNode }): React.JS
   return (
     <Editor.Provider value={open}>
       {children}
-      {item === 'new-filter' ? <FilterDialog onCancel={close} /> : item && 'query' in item ? (
+      {item === 'new-filter' || (item && 'placement' in item) ? (
+        <FilterDialog placement={item === 'new-filter' ? undefined : item.placement} onCancel={close} />
+      ) : item && 'query' in item ? (
         <FilterDialog filter={item} onCancel={close} />
       ) : item ? (
         <EditLabelDialog label={item} onCancel={close} />
