@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { addTask, closeApp, createProfile, launchApp, openPreferences, runBackupImport, setLayout, showExtraControls, todayInAppZone, type AppHandle } from './helpers'
+import { addTask, closeApp, createProfile, launchApp, openPreferences, renderedFonts, runBackupImport, setLayout, showExtraControls, todayInAppZone, type AppHandle } from './helpers'
 
 // Only synthetic profiles. The reference consists of measurements, never account pixels.
 const wide = { width: 1440, height: 900 }
@@ -455,25 +455,6 @@ for (const scheme of ['light', 'dark'] as const) {
   })
 }
 
-// Query Chromium's actual glyph provider instead of trusting font-family.
-// Compare with an independent sample so Linux runners without Noto Sans
-// and platforms with their own system UI face use the intended fallback.
-async function face(page: Page, item: Locator): Promise<string[]> {
-  await item.evaluate(el => el.setAttribute('data-font-sample', ''))
-  const cdp = await page.context().newCDPSession(page)
-  try {
-    await cdp.send('DOM.enable')
-    await cdp.send('CSS.enable')
-    const { root } = await cdp.send('DOM.getDocument', { depth: 0 })
-    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-font-sample]' })
-    const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId })
-    return fonts.filter(font => font.glyphCount > 0).map(font => font.familyName + '/' + font.postScriptName)
-  } finally {
-    await cdp.detach()
-    await item.evaluate(el => el.removeAttribute('data-font-sample'))
-  }
-}
-
 test('E122: o sistema desenha os três pesos da fonte também no tema escuro', async () => {
   const h = await sample()
   try {
@@ -498,12 +479,12 @@ test('E122: o sistema desenha os três pesos da fonte também no tema escuro', a
           await document.fonts.ready
         }, weight)
         const reference = page.locator('#font-reference')
-        const expected = await face(page, reference)
+        const expected = await renderedFonts(page, reference)
         expect(expected.length).toBeGreaterThan(0)
-        expect(await face(page, item)).toEqual(expected)
+        expect(await renderedFonts(page, item)).toEqual(expected)
         // A different face must change the measured glyph provider.
         await reference.evaluate(el => { el.style.fontFamily = 'monospace' })
-        expect(await face(page, reference)).not.toEqual(expected)
+        expect(await renderedFonts(page, reference)).not.toEqual(expected)
         await reference.evaluate(el => el.remove())
       }
       await expect(items[0][0]).toHaveCSS('letter-spacing', scheme === 'dark' ? '0.091px' : 'normal')

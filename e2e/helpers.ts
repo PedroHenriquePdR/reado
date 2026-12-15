@@ -4,6 +4,25 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
+// Query Chromium's actual glyph provider instead of trusting font-family.
+// Compare with an independent sample so Linux runners without Noto Sans
+// and platforms with their own system UI face use the intended fallback.
+export async function renderedFonts(page: Page, item: Locator): Promise<string[]> {
+  await item.evaluate(el => el.setAttribute('data-font-sample', ''))
+  const cdp = await page.context().newCDPSession(page)
+  try {
+    await cdp.send('DOM.enable')
+    await cdp.send('CSS.enable')
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 })
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-font-sample]' })
+    const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId })
+    return fonts.filter(font => font.glyphCount > 0).map(font => font.familyName + '/' + font.postScriptName)
+  } finally {
+    await cdp.detach()
+    await item.evaluate(el => el.removeAttribute('data-font-sample'))
+  }
+}
+
 /** Date calculations use the same time zone as appEnv. */
 export const APP_TIME_ZONE = process.env.TZ ?? 'America/Sao_Paulo'
 

@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, openPanel, openPreferences, openProductivity, runBackupImport, todayInAppZone } from './helpers'
+import { closeApp, createProfile, launchApp, openPanel, openPreferences, openProductivity, renderedFonts, runBackupImport, todayInAppZone } from './helpers'
 
 const box = (item: Locator) => item.evaluate((element) => {
   const { x, y, width, height } = element.getBoundingClientRect()
@@ -777,11 +777,93 @@ test('E131: uma referência movida enquanto a inclusão está aberta mantém o r
   }
 })
 
-for (const theme of ['light', 'dark'] as const) {
-  test('E132: caixa, abas, rolagem e foco da produtividade em ' + theme, async () => {
+// Compare the actual font with a sample independent of the app's CSS.
+// Keep the original numbers with Noto and the same spacing with other faces.
+async function checkProductivityTabs(page: Page, list: Locator, font: string) {
+  const tabs = list.getByRole('tab')
+  await expect(tabs).toHaveCount(3)
+  await expect(list).toHaveCSS('border-width', '2px')
+  const widths: number[] = []
+  const faces = new Set<string>()
+  for (const tab of await tabs.all()) {
+    const width = await tab.evaluate(async (el, family) => {
+      const sample = document.createElement('span')
+      sample.id = 'productivity-font'
+      sample.textContent = el.textContent
+      sample.style.cssText = 'position:fixed;top:0;left:0;font-size:14px;font-weight:600;letter-spacing:normal'
+      sample.style.fontFamily = family || '-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",system-ui,sans-serif'
+      document.body.append(sample)
+      await document.fonts.ready
+      const range = document.createRange()
+      range.selectNodeContents(sample)
+      return range.getBoundingClientRect().width
+    }, font)
+    widths.push(width)
+    const sample = page.locator('#productivity-font')
+    const expected = await renderedFonts(page, sample)
+    await sample.evaluate(el => el.remove())
+    expect(expected.length).toBeGreaterThan(0)
+    expect(await renderedFonts(page, tab)).toEqual(expected)
+    for (const face of expected) faces.add(face)
+    await expect(tab).toHaveCSS('font-size', '14px')
+    await expect(tab).toHaveCSS('font-weight', '600')
+    await expect(tab).toHaveCSS('line-height', '22px')
+    await expect(tab).toHaveCSS('padding', '4px 12px')
+    await expect(tab).toHaveCSS('border-width', '1px')
+  }
+  // Read text and boxes in one layout, before any rounding.
+  const { dialogCenter, strip, buttons } = await list.evaluate(el => {
+    const dialog = el.closest('[role="dialog"]')!.getBoundingClientRect()
+    const { x, y, width, height, right, bottom } = el.getBoundingClientRect()
+    const buttons = Array.from(el.querySelectorAll('[role="tab"]'), tab => {
+      const range = document.createRange()
+      range.selectNodeContents(tab)
+      const text = range.getBoundingClientRect()
+      const box = tab.getBoundingClientRect()
+      return {
+        left: box.left, right: box.right, width: box.width, height: box.height,
+        top: box.top, bottom: box.bottom,
+        textWidth: text.width, start: text.left - box.left, end: box.right - text.right
+      }
+    })
+    return { dialogCenter: dialog.x + dialog.width / 2, strip: { x, y, width, height, right, bottom }, buttons }
+  })
+  console.log('[E132b]', [...faces].join(', '), 'x', strip.x, 'largura', strip.width)
+  expect(strip.x + strip.width / 2).toBeCloseTo(dialogCenter, 1)
+  expect(Math.abs(Math.round(strip.y) - 241)).toBeLessThanOrEqual(1)
+  expect(strip.height).toBe(36)
+  expect(buttons[0].left - strip.x).toBe(2)
+  expect(strip.right - buttons[2].right).toBe(2)
+  for (const [i, tab] of buttons.entries()) {
+    if (i) expect(tab.left - buttons[i - 1].right).toBe(1)
+    expect(tab.height).toBe(32)
+    expect(tab.top - strip.y).toBe(2)
+    expect(strip.bottom - tab.bottom).toBe(2)
+    expect(tab.textWidth).toBeCloseTo(widths[i], 1)
+    expect(tab.width).toBeCloseTo(tab.textWidth + 26, 1)
+    expect(tab.start).toBeCloseTo(13, 1)
+    expect(tab.end).toBeCloseTo(13, 1)
+  }
+  if ([...faces].every(face => face.endsWith('/NotoSans-SemiBold'))) {
+    expect(Math.abs(Math.round(strip.x) - 605)).toBeLessThanOrEqual(1)
+    expect(Math.round(strip.width)).toBe(229)
+    for (const [i, tab] of buttons.entries()) {
+      expect(Math.abs(Math.round(tab.width) - [67, 85, 71][i])).toBeLessThanOrEqual(1)
+    }
+  }
+}
+
+const productivityCases = (['light', 'dark'] as const).flatMap(theme =>
+  ['', 'DejaVu Sans', 'Liberation Sans'].map(font => ({ theme, font }))
+)
+
+for (const { theme, font } of productivityCases) {
+  const variant = font ? ' com ' + font + ' (E132b)' : ''
+  test('E132: caixa, abas, rolagem e foco da produtividade em ' + theme + variant, async () => {
     const h = await launchApp()
     try {
       const { page } = h
+      if (font) await page.evaluate(name => { document.body.style.fontFamily = name }, font)
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
       await resize(page, 1440, 900)
       await openProductivity(page)
@@ -799,19 +881,11 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(heading).toHaveCSS('font-size', '16px')
       await expect(heading).toHaveCSS('line-height', '23px')
       await expect(heading).toHaveCSS('font-weight', '600')
-      const [x, y, w, height] = await box(tabs)
-      expect(Math.abs(x - 605)).toBeLessThanOrEqual(1)
-      expect(Math.abs(y - 241)).toBeLessThanOrEqual(1)
-      expect([w, height]).toEqual([229, 36])
+      await checkProductivityTabs(page, tabs, font)
       await expect(tabs).toHaveCSS('background-color', theme === 'dark' ? 'rgb(51, 51, 51)' : 'rgb(245, 245, 245)')
       await expect(daily).toHaveCSS('background-color', theme === 'dark' ? 'rgb(32, 32, 32)' : 'rgb(255, 255, 255)')
-      for (const [i, tab] of [daily, weekly, karma].entries()) {
-        const [,, width, h] = await box(tab)
-        expect(Math.abs(width - [67, 85, 71][i])).toBeLessThanOrEqual(1)
-        expect(h).toBe(32)
-        await expect(tab).toHaveCSS('font-size', '14px')
-        await expect(tab).toHaveCSS('line-height', '22px')
-      }
+      await expect(weekly).toBeVisible()
+      await expect(karma).toBeVisible()
       await resize(page, 680, 480)
       expect(await box(dialog)).toEqual([100, 62, 480, 355])
       await daily.focus()
