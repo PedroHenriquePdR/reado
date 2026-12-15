@@ -271,7 +271,7 @@ regras permanentes no GitHub.
 - [x] **R34** — v0.34.0 — Temas e acabamento visual
 - [x] **E129** — Duplicar tarefas em lote com hierarquia e desfazer
 - [x] **E130** — Menus, foco, seleção e arraste por teclado e ponteiro
-- [ ] **R35** — v0.35.0 — Seleção e interações
+- [x] **R35** — v0.35.0 — Seleção e interações
 - [ ] **E131** — Busca, organização e duplicação de filtros
 - [ ] **E132** — Recorrências, calendário e produtividade nos limites de data
 - [ ] **R36** — v0.36.0 — Busca e planejamento

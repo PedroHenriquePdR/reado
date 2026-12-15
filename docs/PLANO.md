@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.34.0**, de 14/12/2026. A branch
-`release/v0.35.0` prepara a próxima versão. Em 14/12/2026 o
+A última versão publicada é a **v0.35.0**, de 14/12/2026. A branch
+`release/v0.36.0` prepara a próxima versão. Em 14/12/2026 o
 mantenedor autorizou a fase de refinamento até a v0.37.0.
 
 - [Plano de refinamento e Todolist](PLANO-REFINAMENTO.md)
@@ -1262,4 +1262,5 @@ Prova específica do hotfix v0.3.1:
   - **Revisão.** As contraprovas revelaram que sair do projeto durante o arraste podia transferir a tarefa e a filha ao novo projeto. O quadro agora cancela o gesto. Ao mover e soltar no mesmo turno, a posição e o anúncio ainda usavam o destino anterior. Ambos agora usam o ponto da soltura. Testei sair e também soltar sobre outro cartão. Para a barra vertical, a primeira prova deixou o quadro rolar 21 px e tirou o ponteiro da barra. Fixei a área em 1.920 × 650 e conferi o alvo antes e durante o arraste. A falha apareceu, depois a correção preservou a ordem, a seção e o histórico. Reconferência independente e 111 de 111 execuções focadas aprovadas.
   - **Bateria.** 5.315 testes de unidade e banco, 450 de 450 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 992 ms e busca em 11 ms. Quadro com 2 mil cartões em 44 ms.
 - [x] Preparo da v0.35.0, commit `chore: preparo da release v0.35.0`. Versão, notas, links e capturas com dados de demonstração na tela virtual. M7 continua pendente. Bateria completa com 5.315 testes de unidade e banco, 450 de 450 E2E e 2 de 2 de desempenho. Oito capturas conferidas. A primeira bateria após as capturas foi interrompida por sinal 15 (saída 143) no empacotamento do AppImage. Sem falha de asserção registrada. A nova bateria completa passou em uma sessão separada, com a mesma versão. Com 10 mil tarefas, inicialização em 992 ms e busca em 9 ms. Quadro com 2 mil cartões em 44 ms.
-- [ ] Próxima etapa em [PLANO-REFINAMENTO.md](PLANO-REFINAMENTO.md) — R35.
+- [x] R35, mesclagem da v0.35.0 em 14/12/2026 (C9) e publicação em 15/12/2026 às 00h06 de São Paulo. PR #42 com quatro verificações verdes. Merge `888706d`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512. As duas transferências do Build coincidiram. Envio sequencial em rascunho sem interrupções. Os cinco pacotes nos três manifestos passaram na conferência e a prova recusou 24 alterações em memória. A arquitetura, o módulo SQLite e as 10.075 entradas do ASAR de cada uma das quatro distribuições examinadas conferiram na simulação e após o download público.
+- [ ] Próxima etapa em [PLANO-REFINAMENTO.md](PLANO-REFINAMENTO.md) — E131.
