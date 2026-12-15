@@ -1,0 +1,302 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { BackupBuilder } from '../src/shared/testing/backup-builder'
+import { closeApp, createProfile, launchApp, renderedFonts, runBackupImport } from './helpers'
+
+const button = (root: Locator | Page, name: string) => root.getByRole('button', { name, exact: true })
+const task = (page: Page) => page.locator('main [data-task-id="one"]')
+const side = (page: Page) => page.getByRole('complementary')
+const title = (page: Page) => task(page).locator('[data-row-focus]')
+const geometry = (loc: Locator) => loc.evaluate(el => {
+  const { x, y, width, height } = el.getBoundingClientRect()
+  return { x, y, width, height }
+})
+
+async function sample(language: 'pt-BR' | 'en' = 'pt-BR') {
+  const profile = createProfile()
+  const file = join(profile, 'exemplo.json')
+  writeFileSync(file, new BackupBuilder()
+    .setting('language', language)
+    .setting('quickAddBar', ['project', 'date', 'labels'])
+    .task('one', 'Tarefa curta')
+    .task('two', 'Segunda tarefa')
+    .toJSON())
+  runBackupImport(profile, file)
+  return launchApp(profile, { language, env: { READO_LANGUAGE: '' } })
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E136: dicas da lateral, atalhos e sequência em ' + theme, async () => {
+    const h = await sample()
+    try {
+      const { page } = h
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.emulateMedia({ colorScheme: theme })
+      const toggle = button(side(page), 'Fechar a barra lateral')
+      const tip = page.getByRole('tooltip')
+      await toggle.locator('svg').hover()
+      await expect(tip).toBeVisible({ timeout: 2500 })
+      await expect(tip.locator('kbd')).toHaveText(['M'])
+      await expect(toggle).not.toHaveAttribute('title')
+      await expect(toggle).toHaveAccessibleName('Fechar a barra lateral')
+      await expect(toggle).toHaveAccessibleDescription(/barra lateral.*M/)
+      await expect(tip).toHaveCSS('background-color', theme === 'dark' ? 'rgb(64, 64, 64)' : 'rgb(40, 40, 40)')
+      await expect(tip).toHaveCSS('color', 'rgb(255, 255, 255)')
+      await expect(tip).toHaveCSS('font-size', '13px')
+      await expect(tip).toHaveCSS('border-radius', '10px')
+      await expect(tip).toHaveCSS('padding', '4px 8px')
+      const chip = tip.locator('kbd')
+      await expect(chip).toHaveCSS('background-color', 'rgb(102, 102, 102)')
+      await expect(chip).toHaveCSS('font-size', '12px')
+      await expect(chip).toHaveCSS('line-height', '16px')
+      await expect(chip).toHaveCSS('border-radius', '4px')
+      await expect(chip).toHaveCSS('color', 'rgb(255, 255, 255)')
+      await expect(chip).toHaveCSS('border-width', '0px')
+      await expect(chip).toHaveCSS('min-width', '16px')
+      await expect(chip).toHaveCSS('height', '16px')
+      expect((await geometry(chip)).width).toBeGreaterThanOrEqual(16)
+      const fonts = await renderedFonts(page, chip)
+      expect(fonts.length).toBeGreaterThan(0)
+      const reference = await renderedFonts(page, button(side(page), 'Buscar').getByText('Buscar'))
+      expect(fonts).toEqual(reference)
+      expect(await renderedFonts(page, tip.locator(':scope > span').first())).toEqual(reference)
+      const t = await geometry(toggle)
+      const b = await geometry(tip)
+      expect(Math.abs(b.x + b.width / 2 - t.x - t.width / 2)).toBeLessThan(1)
+      expect(b.y - t.y - t.height).toBeCloseTo(3, 0)
+      await tip.hover()
+      await page.waitForTimeout(200)
+      await expect(tip).toBeVisible()
+      const today = side(page).getByRole('button', { name: /^Hoje/ })
+      await today.hover()
+      await expect(tip.locator('kbd')).toHaveText(['G', 'T'])
+      await expect(tip).toContainText('depois')
+      await expect(toggle).not.toHaveAttribute('aria-describedby')
+      const a = await geometry(today)
+      expect((await geometry(tip)).x - a.x - a.width).toBeCloseTo(3, 0)
+      await page.keyboard.press('g')
+      await page.keyboard.press('t')
+      await expect(page.getByRole('heading', { name: 'Hoje', level: 1 })).toBeVisible()
+      await expect(tip).toHaveCount(0)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E136: atraso, troca direta e saída das ações da tarefa com relógio controlado', async () => {
+  const h = await sample()
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await title(page).hover()
+    const edit = button(task(page), 'Editar tarefa')
+    const date = button(task(page), 'Agendar')
+    const more = button(task(page), 'Mais ações da tarefa')
+    const tip = page.getByRole('tooltip')
+    const moveTo = async (target: Locator) => {
+      const r = await geometry(target)
+      await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2)
+    }
+    await page.clock.install()
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 2000)))
+    await moveTo(date)
+    await page.clock.runFor(700)
+    await moveTo(edit)
+    await page.clock.runFor(749)
+    expect(await tip.count()).toBe(0)
+    await page.clock.runFor(1)
+    await expect(tip.locator('kbd')).toHaveText(['Ctrl', 'E'], { timeout: 2000 })
+    const action = await geometry(edit)
+    const hint = await geometry(tip)
+    expect(action.y - hint.y - hint.height).toBeCloseTo(3, 0)
+    expect(Math.abs(action.x + action.width / 2 - hint.x - hint.width / 2)).toBeLessThan(1)
+    await moveTo(date)
+    await page.clock.runFor(95)
+    await expect(tip.locator('kbd')).toHaveText(['T'])
+    await moveTo(more)
+    await page.clock.runFor(95)
+    await expect(tip.locator('kbd')).toHaveText(['.'])
+    await page.mouse.move(430, 24)
+    await page.clock.runFor(99)
+    expect(await tip.count()).toBe(1)
+    await page.clock.runFor(1)
+    await expect(tip).toHaveCount(0)
+    await page.clock.resume()
+    await more.click()
+    await expect(page.getByRole('menu').first()).toBeVisible()
+    const search = button(side(page), 'Buscar')
+    await search.hover()
+    await page.waitForTimeout(900)
+    await expect(page.getByRole('menu').first()).toBeVisible()
+    await expect(tip).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E136: Tab, atalhos, ativação e troca de janela retiram a dica sem desviar o foco', async () => {
+  const h = await sample('en')
+  try {
+    const { page } = h
+    const search = button(side(page), 'Search')
+    const tip = page.getByRole('tooltip')
+    await search.focus()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Shift+Tab')
+    await expect(search).toBeFocused()
+    await expect(tip.locator('kbd')).toHaveText(['Ctrl', 'K'], { timeout: 2500 })
+    await expect(tip).toContainText('Search')
+    await page.keyboard.press('Escape')
+    await expect(tip).toHaveCount(0)
+    await expect(search).toBeFocused()
+    await search.hover()
+    await expect(tip).toBeVisible()
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+    await expect(tip).toHaveCount(0)
+    await page.mouse.move(400, 30)
+    await search.hover()
+    await expect(tip).toBeVisible()
+    await page.keyboard.press('q')
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(tip).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await search.click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(tip).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E136: o Q preserva o valor acessível e a área dos botões ao mostrar uma dica', async () => {
+  const h = await sample()
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 600, height: 480 })
+    await page.keyboard.press('q')
+    const q = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+    const field = q.getByRole('textbox', { name: 'Adicionar tarefa', exact: true })
+    const tip = page.getByRole('tooltip')
+    await expect(q).toBeVisible()
+    await q.evaluate(async el => {
+      const animations = [el, el.parentElement!].flatMap(node => node.getAnimations())
+      await Promise.allSettled(animations.map(anim => anim.finished))
+    })
+    await field.fill('Compromisso')
+    const project = button(q, 'Projeto')
+    const date = button(q, 'Data')
+    const labels = button(q, 'Etiquetas')
+    for (const control of [project, date, labels]) {
+      const rect = await geometry(control)
+      expect(rect.width).toBeGreaterThan(20)
+      const description = await control.getAttribute('aria-describedby')
+      if (control === project) expect(description).toBeTruthy()
+      await control.hover()
+      await expect(tip).toBeVisible({ timeout: 2500 })
+      await expect(tip).toContainText((await control.getAttribute('aria-label'))!)
+      expect(await geometry(control)).toEqual(rect)
+      if (description) await expect(control).toHaveAccessibleDescription(/Entrada/)
+      const position = await geometry(tip)
+      expect(position.x).toBeGreaterThanOrEqual(8)
+      expect(position.x + position.width).toBeLessThanOrEqual(592)
+      await page.mouse.move(440, 410)
+      await expect(tip).toHaveCount(0)
+      expect(await control.getAttribute('aria-describedby')).toBe(description)
+      expect(await geometry(control)).toEqual(rect)
+    }
+    await button(q, 'Ações da tarefa').hover()
+    await expect(tip).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })).toBeVisible()
+    await expect(tip).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(field).toHaveText('Compromisso')
+    await field.fill('Compromisso amanhã')
+    await expect(date).toHaveAccessibleDescription(/amanhã/i)
+    await date.hover()
+    await expect(tip).toContainText('Data', { timeout: 2500 })
+    await expect(date).toHaveAccessibleDescription(/amanhã/i)
+    await date.click()
+    await expect(tip).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(field).toHaveText(/Compromisso/)
+    await expect(q).toBeVisible()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const width of [680, 1440]) {
+  test('E136: o destino do arraste com F6 não gera dica nem captura o cancelamento em ' + width, async () => {
+    const h = await sample()
+    try {
+      const { page } = h
+      await page.setViewportSize({ width, height: 600 })
+      await expect(side(page)).toBeVisible({ visible: width > 750 })
+      // Deliver the resize before starting the sensor, which cancels on resize.
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+      await page.mouse.move(width - 50, 25)
+      // The first row's drag preview would cover Inbox at this width.
+      const source = page.locator('main [data-task-id="two"] [data-row-focus]')
+      await source.press('Shift+Space')
+      await expect(page.locator('[class*="dragPreview"]')).toContainText('Segunda tarefa')
+      await expect(page.locator('[aria-live]').filter({ hasText: /está sobre/ })).toBeVisible()
+      await page.keyboard.press('F6')
+      await expect(page.locator('[data-sidebar-drop-live]')).toContainText('Na barra lateral:')
+      const inbox = side(page).locator('[data-drop-target="inbox"]')
+      await expect(inbox).toBeInViewport()
+      const rect = await geometry(inbox)
+      await page.mouse.move(rect.x + 45, rect.y + rect.height / 2)
+      await expect.poll(() => inbox.evaluate(el => el.matches(':hover'))).toBe(true)
+      await page.waitForTimeout(900)
+      await expect(page.getByRole('tooltip')).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await expect(side(page)).toBeVisible({ visible: width > 750 })
+      await expect(page.locator('[class*="dragPreview"]')).toHaveCount(0)
+      await expect(source).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E136: a dica desaparece com o comando e acompanha a troca de idioma', async () => {
+  const h = await sample()
+  try {
+    const { page } = h
+    const tip = page.getByRole('tooltip')
+    await button(side(page), 'Buscar').hover()
+    await expect(tip).toContainText('Buscar', { timeout: 2500 })
+    await page.keyboard.press('Control+,')
+    await expect(tip).toHaveCount(0)
+    await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.mouse.move(430, 200)
+    const search = button(side(page), 'Search')
+    await search.hover()
+    await expect(tip).toContainText('Search')
+    await expect(tip.locator('kbd')).toHaveText(['Ctrl', 'K'])
+    // A change from another window may hide the anchor without pointerout.
+    await search.evaluate(el => el.setAttribute('hidden', ''))
+    await expect(tip).toHaveCount(0)
+    await page.clock.install()
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 2000)))
+    const other = button(side(page), 'Close the sidebar')
+    const rect = await geometry(other)
+    await page.mouse.move(rect.x + 10, rect.y + 10)
+    await page.clock.runFor(600)
+    expect(await tip.count()).toBe(0)
+    await page.clock.runFor(150)
+    await expect(tip.locator('kbd')).toHaveText(['M'])
+    await page.clock.resume()
+  } finally {
+    await closeApp(h)
+  }
+})

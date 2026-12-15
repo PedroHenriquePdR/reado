@@ -69,6 +69,7 @@ import { useSavedItemEditor } from './SavedItemEditor'
 import { InlineNameForm } from './InlineNameForm'
 import { TemplateDialog } from './TemplateDialog'
 import { Menu } from './Menu'
+import { hint } from './CommandHint'
 import { TodayIcon } from './TodayIcon'
 import { calendarIcon, inboxIcon } from './iconGeometry'
 import { formatDateKey } from '@shared/date'
@@ -83,6 +84,7 @@ function isView(view: ActiveView, type: ActiveView['type'], id?: string): boolea
 }
 
 interface NavItemProps {
+  command: 'search' | 'goInbox' | 'goToday' | 'goUpcoming' | 'goFiltersLabels' | 'goActivity'
   icon: React.ReactNode
   label: string
   count?: number
@@ -92,11 +94,13 @@ interface NavItemProps {
   dropTarget?: string
 }
 
-function NavItem({ icon, label, count, active, onClick, dropTarget }: NavItemProps): React.JSX.Element {
+function NavItem({ icon, label, count, active, onClick, dropTarget, command }: NavItemProps): React.JSX.Element {
+  const t = useT()
   return (
     <button
       className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
       onClick={onClick}
+      {...hint(t(`commands.${command}`), command, 'right')}
       data-drop-target={dropTarget}
       aria-current={active ? 'page' : undefined}
     >
@@ -598,7 +602,7 @@ export function Sidebar(): React.JSX.Element {
         <button
           ref={closeButton}
           className={styles.iconButton}
-          title={t('sidebar.toggleTitle')}
+          {...hint(t('commands.toggleSidebar'), 'toggleSidebar', 'bottom')}
           aria-label={t('sidebar.close')}
           aria-keyshortcuts="M"
           onClick={toggleSidebar}
@@ -610,7 +614,7 @@ export function Sidebar(): React.JSX.Element {
       <button
         className={styles.addTaskButton}
         onClick={() => openQuickAdd(quickAddDefaults(activeView, { filters, labels, projects, sections }))}
-        title={t('sidebar.addTaskTitle')}
+        {...hint(t('sidebar.addTask'), 'quickAdd', 'right')}
         aria-keyshortcuts="Q"
       >
         <Plus size={16} strokeWidth={2.4} />
@@ -621,10 +625,11 @@ export function Sidebar(): React.JSX.Element {
       <div className={styles.scroll}>
         <nav className={styles.nav} aria-label={t('sidebar.mainNav')}>
           {/* As the original: Buscar opens the search (plan E52). */}
-          <NavItem icon={<Search size={24} viewBox="-2 -2 28 28" strokeWidth={1.6} />} label={t('sidebar.search')} active={false} onClick={() => openSearch()} />
+          <NavItem command="search" icon={<Search size={24} viewBox="-2 -2 28 28" strokeWidth={1.6} />} label={t('sidebar.search')} active={false} onClick={() => openSearch()} />
           {!sidebarHidden.includes('inbox') ? (
             <NavItem
               icon={<Inbox {...inboxIcon} />}
+              command="goInbox"
               label={t('sidebar.inbox')}
               dropTarget="inbox"
               count={sidebarCounts ? counts.inbox : undefined}
@@ -635,6 +640,7 @@ export function Sidebar(): React.JSX.Element {
           {!sidebarHidden.includes('today') ? (
             <NavItem
               icon={<TodayIcon now={now} />}
+              command="goToday"
               label={t('sidebar.today')}
               dropTarget="today"
               count={sidebarCounts ? counts.today : undefined}
@@ -645,6 +651,7 @@ export function Sidebar(): React.JSX.Element {
           {!sidebarHidden.includes('upcoming') ? (
             <NavItem
               icon={<CalendarRange {...calendarIcon} />}
+              command="goUpcoming"
               label={t('sidebar.upcoming')}
               count={sidebarCounts ? counts.upcoming : undefined}
               active={isView(activeView, 'upcoming')}
@@ -654,6 +661,7 @@ export function Sidebar(): React.JSX.Element {
           {!sidebarHidden.includes('filtersLabels') ? (
             <NavItem
               icon={<LayoutGrid size={24} viewBox="-3.5 -3.5 31 31" strokeWidth={1.5} />}
+              command="goFiltersLabels"
               label={t('sidebar.filtersLabels')}
               active={isView(activeView, 'filtersLabels')}
               onClick={() => setActiveView({ type: 'filtersLabels' })}
@@ -662,6 +670,7 @@ export function Sidebar(): React.JSX.Element {
           {!sidebarHidden.includes('reports') ? (
             <NavItem
               icon={<Activity size={24} viewBox="-4 -4 32 32" strokeWidth={1.65} />}
+              command="goActivity"
               label={t('sidebar.reports')}
               active={activeView.type === 'activity' && !activeView.projectId}
               onClick={() => setActiveView({ type: 'activity' })}

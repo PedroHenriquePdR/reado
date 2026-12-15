@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Dicas de comandos e atalhos (E136)
+
+- Passe o ponteiro sobre as ações da barra lateral, do histórico, de uma tarefa ou da Adição rápida. As dicas mostram o comando e as teclas disponíveis. Elas também aparecem na navegação por teclado.
+- A dica acompanha a troca de idioma. Ao usar um atalho, abrir um menu ou arrastar uma tarefa, ela sai do caminho.
+
 ## [0.37.0] — 2026-12-15
 
 ### Cores da interface (E135b)

@@ -1,6 +1,8 @@
 import { placeCaret, RichField } from './RichField'
 import { tokenRanges } from '@shared/quick-add-highlight'
 import { LIMITS } from '@shared/limits'
+import type { CommandId } from '../lib/commands'
+import { hint } from './CommandHint'
 import { LimitCounter } from './LimitCounter'
 import { useEffect, useState, useMemo, useRef, useId, useImperativeHandle, type RefObject } from 'react'
 import { ArrowUp, Inbox, Paperclip, Plus, Text, X } from 'lucide-react'
@@ -29,6 +31,10 @@ import { QuickAddSchedule } from './QuickAddSchedule'
 import { Menu } from './Menu'
 import { appendToken } from '../lib/quickAddInsert'
 import styles from './QuickAddDialog.module.css'
+
+const shortcutCommands: Partial<Record<QuickAddAction, CommandId>> = {
+  project: 'quickAddProject', labels: 'quickAddLabel', reminders: 'quickAddReminder', deadline: 'quickAddDeadline'
+}
 
 export function QuickAddDialog(): React.JSX.Element {
   const defaults = useAppStore((state) => state.quickAddDefaults)
@@ -154,7 +160,7 @@ export function QuickAddEditor({
         className={styles.send}
         disabled={!valid}
         aria-label={t('mainView.addTask')}
-        title={t('mainView.addTask')}
+        {...hint(t('mainView.addTask'))}
       >
         <ArrowUp size={24} viewBox="0 -2 24 28" preserveAspectRatio="none" aria-hidden />
       </button>
@@ -240,7 +246,7 @@ export function QuickAddEditor({
       className={styles.plusButton}
       onClick={() => setPlusOpen((open) => !open)}
       aria-label={t('quickAdd.actions')}
-      title={t('quickAdd.actions')}
+      {...hint(t('quickAdd.actions'))}
       aria-haspopup="menu"
       aria-expanded={plusOpen}
     >
@@ -280,7 +286,11 @@ export function QuickAddEditor({
                 disabled={item.disabled}
                 aria-label={item.label}
                 aria-describedby={value ? descriptionId : undefined}
-                title={id === 'attachment' && item.disabled ? t('quickAdd.attachmentLimit', { count: LIMITS.attachments }) : item.label}
+                data-has-value={value ? true : undefined}
+                {...hint(
+                  id === 'attachment' && item.disabled ? t('quickAdd.attachmentLimit', { count: LIMITS.attachments }) : item.label,
+                  item.disabled ? undefined : shortcutCommands[id]
+                )}
               >
                 <Icon size={16} aria-hidden />
                 {value ? null : <span>{item.label}</span>}

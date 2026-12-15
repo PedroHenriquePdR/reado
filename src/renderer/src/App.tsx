@@ -23,6 +23,7 @@ import { TaskDetailPanel } from './components/TaskDetailPanel'
 import { Toast } from './components/Toast'
 import { localTimeZone } from '@shared/date'
 import { useClock } from './lib/clock'
+import { CommandHint, hint } from './components/CommandHint'
 import { useLayer } from './lib/layers'
 import { LIMITS } from '@shared/limits'
 import { PanelDrafts } from './lib/drafts'
@@ -272,6 +273,7 @@ export default function App(): React.JSX.Element {
       {/* Refresh memoized dates and labels when the language changes (E27c2).
           Keep the draft owner above that boundary so the text survives. */}
       <div className={styles.shell} key={t.language}>
+        <CommandHint />
         <Sidebar />
         {overlay ? <div className={styles.sidebarBackdrop} aria-hidden="true" onClick={toggleSidebar} /> : null}
         <main className={styles.main} tabIndex={-1} data-region="view" inert={overlay}>
@@ -282,7 +284,7 @@ export default function App(): React.JSX.Element {
               className={styles.openSidebar}
               onClick={toggleSidebar}
               aria-label={t('sidebar.open')}
-              title={t('sidebar.toggleTitle')}
+              {...hint(t('commands.toggleSidebar'), 'toggleSidebar', 'bottom')}
               aria-keyshortcuts="M"
             >
               <PanelLeft size={18} />

@@ -26,6 +26,7 @@ import { useT } from '../lib/useT'
 import { subtaskStats } from '../lib/subtaskStats'
 import { useAppStore } from '../store/appStore'
 import { useListEdit } from './ListEdits'
+import { hint } from './CommandHint'
 import { TaskCheck } from './TaskCheck'
 import { calendarIcon } from './iconGeometry'
 import { TaskComposer } from './TaskComposer'
@@ -308,7 +309,7 @@ export function TaskRow({
               className={styles.hoverAction}
               onClick={edit}
               aria-label={t('taskRow.edit')}
-              title={t('taskRow.edit')}
+              {...hint(t('taskRow.edit'), 'editTask')}
             >
               <Pencil size={18} strokeWidth={1.3} aria-hidden />
             </button>
@@ -318,7 +319,7 @@ export function TaskRow({
               className={styles.hoverAction}
               onClick={() => openAction('schedule')}
               aria-label={t('taskRow.schedule')}
-              title={t('taskRow.schedule')}
+              {...hint(t('taskRow.schedule'), 'scheduleTask')}
             >
               <CalendarDays {...calendarIcon} aria-hidden />
             </button>
@@ -328,7 +329,7 @@ export function TaskRow({
               className={styles.hoverAction}
               onClick={() => openTask(node.id, { focus: 'comment' })}
               aria-label={t('taskRow.comment')}
-              title={t('taskRow.comment')}
+              {...hint(t('taskRow.comment'), 'commentTask')}
             >
               <MessageSquare size={20} strokeWidth={1.4} aria-hidden />
             </button>
@@ -341,6 +342,7 @@ export function TaskRow({
               className={clsx(styles.more, menuOpen && styles.moreOpen)}
               onClick={() => (menuOpen ? closeMenu() : openMenu(null))}
               aria-label={t('taskMenu.more')}
+              {...hint(t('taskPanel.more'), 'taskMenu')}
               aria-expanded={menuOpen}
               aria-haspopup="menu"
             >

@@ -75,6 +75,66 @@ visualização foi alterada.
 | Painel | Início em y = 133. Colunas de 286, passo 294. Primeiro cartão em y = 190, largura 260, raio 12, transição de 300 ms | Posição e largura coincidem nos seis tamanhos e dois temas. A transição falta no cartão |
 | Tabela e Calendário | Oferecidos em Mostrar. Nenhuma das visões examinadas estava nesses modos | Revisar as provas funcionais e separar as medições que dependem da troca do modo |
 
+### Complemento da D4 em 15/12/2026
+
+O mantenedor autorizou medir Tabela e Calendário em um projeto em Lista
+e exigiu a volta para Lista na mesma sessão (U14). Antes da troca,
+conferi a opção selecionada e o botão Mostrar sem contagem. No mesmo
+projeto, usei Lista → Tabela → Lista e depois Lista → Calendário → Lista.
+Nas duas voltas, a opção Lista estava marcada e a imagem do botão
+coincidiu byte a byte com a inicial já na primeira conferência. Conferi
+novamente a Lista antes de encerrar a cópia. Sem edição, confirmação
+de tarefa, arraste ou troca de outras preferências. Imagens do botão
+comparadas em memória. A imagem inicial e a cópia foram removidas.
+
+| Leitura do MCP REA | DOM | Acessibilidade | Registro |
+|---|---:|---:|---|
+| Menu da tarefa | 1.491 | 315 | `60462467096f` |
+| Entrada vazia | 633 | 459 | `ad57beb54f33` |
+| Tabela de um projeto | 839 | 588 | `28f74e9db01c` |
+| Calendário de um projeto | 1.809 | 1.660 | `a1c8c99cde50` |
+
+O menu da tarefa mede 286 px e o do perfil, 293. A primeira ação
+de edição mede 272 × 32, com ícone de 24 e desenho de 16. Nos dois
+menus, o fundo claro é branco e o escuro tem canais 40/40/40. Sob o
+ponteiro, 238/238/238 e 54/54/54. A borda tem canais 238/238/238
+ou 61/61/61. O menu da tarefa do ReaDo já media 286, com ação de 272
+por 32. O fundo escuro era 47/47/47 e o realce era 50/47/42.
+
+Na Entrada vazia, a área de ilustração mede 220 × 200 em y = 158,
+o título em 16/23 e peso 600 começa em y = 366 e o texto em 14/21
+começa em y = 397, com 280 de largura máxima. O botão de 32 tem
+texto em 13 e peso 600, com 16 de margem superior. Conservar o
+conteúdo do ReaDo e usar ilustração própria. O primeiro acesso ao
+aplicativo tem instruções locais.
+
+A Tabela usa margens de 40, cabeçalho em y = 150 de altura 37, linhas
+de 44 e controles de conclusão de 24. O nome começa 32 px após a
+margem. Na amostra havia subtarefas com mais 24 de recuo. A coluna
+de tarefa mede no mínimo 360. Data e Prazo medem 140 por coluna.
+Cada célula das datas apresentou um controle e o cursor de ponteiro.
+Não foi acionado nenhum deles. Os cabeçalhos apresentaram controles
+e dois separadores. Células em 13/20, cabeçalhos com peso 600.
+
+O Calendário abriu na semana. A barra de navegação inicia em y = 133,
+a grade em y = 169 e a faixa de horas em y = 222. Cada hora mede 68
+e a grade de 24 horas soma 1.632. Os rótulos usam 12/20. O tamanho
+inicial da faixa de dia inteiro depende do conteúdo. A visualização
+mensal não foi selecionada no original.
+
+| Largura da janela | Início da Tabela | Largura da Tabela | Coluna de tarefa | Faixa de horas |
+|---|---:|---:|---:|---:|
+| 600 | 40 | 640 | 360 | 67 |
+| 680 | 40 | 640 | 360 | 70 |
+| 751 | 320 | 640 | 360 | 71 |
+| 1.024 | 320 | 664 | 384 | 71 |
+| 1.440 | 320 | 1.080 | 800 | 67 |
+| 1.920 | 320 | 1.560 | 1.280 | 71 |
+
+As medidas da tabela acima coincidiram nos dois temas. O deslocamento
+vertical da semana varia com o horário e a altura da janela. Os dados
+de um projeto não permitem concluir como se comporta uma grade cheia.
+
 ## Entregas e provas previstas
 
 1. **v0.38.0.** Dicas de comandos com teclas ligadas ao registro real.
@@ -105,7 +165,7 @@ visualização foi alterada.
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
-- [ ] **E136** — Dicas de comandos e atalhos
+- [x] **E136** — Dicas de comandos e atalhos
 - [ ] **E137** — Ações da lista, menus e acabamento da navegação
 - [ ] **Preparo da v0.38.0**
 - [ ] **R38** — Publicação e conferência

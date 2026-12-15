@@ -149,7 +149,7 @@ html[data-theme='dark'] .overlay {
   border-radius: 8px;
 }
 
-.shortcutItem button[aria-describedby] {
+.shortcutItem button[data-has-value] {
   position: absolute;
   inset: 0;
   width: 100%;

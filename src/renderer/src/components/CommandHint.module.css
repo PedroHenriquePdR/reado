@@ -1,0 +1,48 @@
+.hint {
+  position: fixed;
+  z-index: 1004;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: max-content;
+  max-width: min(300px, 100vw - 16px);
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: var(--hint-surface);
+  color: var(--hint-ink);
+  font-size: 13px;
+  line-height: normal;
+  overflow-wrap: anywhere;
+  user-select: none;
+}
+
+.keys {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.keys[data-sequence] {
+  gap: 4px;
+}
+
+.keys[data-sequence] > span {
+  line-height: 20px;
+}
+
+.keys kbd {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 2px;
+  border: 0;
+  color: inherit;
+  border-radius: 4px;
+  background: var(--hint-key);
+  font: inherit;
+  text-align: center;
+}

@@ -1081,7 +1081,11 @@ export function MainView(): React.JSX.Element {
   )
 
   return (
-    <div className={styles.view} data-bulk-active={showBulkBar || undefined}>
+    <div
+      className={styles.view}
+      data-bulk-active={showBulkBar || undefined}
+      data-task-dragging={activeTaskId ? true : undefined}
+    >
       {commentTarget !== undefined ? (
         <ProjectCommentsDialog projectId={commentTarget} onClose={() => setCommentTarget(undefined)} />
       ) : null}
