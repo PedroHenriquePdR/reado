@@ -3,7 +3,10 @@
 ## Estado atual
 
 A última versão publicada é a **v0.37.0**, de 15/12/2026. A fase de
-refinamento autorizada até essa versão foi encerrada. Os 11 arquivos da versão foram conferidos.
+refinamento terminou com os 11 arquivos conferidos. A nova fase de
+fidelidade visual e de interação está autorizada até a v0.42.0.
+
+- [Plano de fidelidade e Todolist](PLANO-FIDELIDADE.md)
 
 - [Plano de refinamento e Todolist](PLANO-REFINAMENTO.md)
 
@@ -1301,3 +1304,5 @@ Prova específica do hotfix v0.3.1:
   - **Comparação.** Com o pacote da v0.37.0, conferi Filtros e Etiquetas, Tema, sugestões de Configurações, Desktop e Produtividade nos dois modos e nas sete paletas. Os resumos de cores, bordas, preenchimentos, opacidade e sombras dos 9.212 elementos e seus pseudoelementos coincidiram nas 70 combinações. Os SHA-256 das 20 capturas das paletas padrão e Framboesa também coincidiram. Perfis sintéticos na tela virtual e comparação em memória. A matriz completa repetiu as 132 combinações e as 384 medidas selecionadas. Os quatro checks de `9c202b1` passaram antes do envio da correção.
   - **Bateria.** 5.860 testes de unidade e banco, 512 de 512 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 948 ms e busca em 25 ms. Quadro com 2 mil cartões em 51 ms.
 - [x] R37, publicação da v0.37.0 em 15/12/2026. PR #44 com quatro verificações verdes. Merge `db424cc`, tag anotada e Build da main e da tag aprovados em Linux, Windows e macOS. Simulação seguida da publicação com 12 anexos. Os 11 de 11 arquivos baixados passaram em `sha256sum -c` e a lista é idêntica à local. Conferidos também os 12 resumos da API e os manifestos SHA-512. Os quatro checks do PR e do push também passaram em `f919e07`, após o E135b. As duas transferências do Build coincidiram. Envio sequencial em rascunho sem interrupções. Os cinco pacotes nos três manifestos passaram na conferência e a prova recusou 24 alterações em memória. A arquitetura, o módulo SQLite e as 10.075 entradas do ASAR de cada uma das quatro distribuições examinadas conferiram na simulação e após o download público. Os 12 anexos baixados da publicação coincidiram byte a byte com os da simulação. Os cinco links de download do README correspondem aos anexos publicados.
+- [x] D4, commit `docs: medir interações e planejar a fase de fidelidade (D4)`. Em 15/12/2026 o mantenedor autorizou implementar, mesclar e publicar da v0.38.0 à v0.42.0 (U13). A main e o origin estavam em `f8b9023`. O Build da main passou, com a v0.37.0 pública e 12 anexos. Tipos, 5.860 testes de unidade e banco, traduções e auditoria offline passaram na base.
+  - **Medições.** O MCP REA e as sondas observaram Hoje, Adição rápida, Mostrar, Painel e edição na linha. Dicas em cerca de 750 ms, ações compactas até 810 px e transição do cartão de 300 ms. Conferi os limites em 810 e 811 px e o Painel nas seis larguras e dois temas. No ReaDo empacotado faltavam as dicas com atalhos e a transição do cartão. A lista exibia quatro ações mesmo em 600 px. A [matriz da D4](PLANO-FIDELIDADE.md) registra medidas, limites e provas previstas. Nenhum dado da conta foi alterado. Cópia e imagem inicial removidas.
