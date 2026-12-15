@@ -2516,6 +2516,39 @@ function Onboarding({
   )
 }
 
+function EmptyListIllustration(): React.JSX.Element {
+  return (
+    <svg
+      aria-hidden="true"
+      width="220"
+      height="200"
+      viewBox="0 0 220 200"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      className={styles.emptyIcon}
+    >
+      <ellipse cx="110" cy="161" rx="75" ry="7" fill="currentColor" opacity=".09" stroke="none" />
+      <path d="M27 132h8m149 10h9M42 65h10m-5-5v10m124-28v14m-7-7h14" stroke="var(--accent)" />
+      <path d="M55 91q2-6 9-6h92q7 0 9 6l16 34H39z" fill="var(--accent-soft)" />
+      <g transform="rotate(-10 106 86)">
+        <rect x="70" y="38" width="79" height="106" rx="9" fill="var(--list-surface)" />
+        <circle cx="93" cy="65" r="13" fill="var(--accent-solid)" stroke="none" />
+        <path d="m87 65 4 4 8-9" stroke="var(--accent-contrast)" strokeWidth="2.5" />
+        <path d="M115 62h20m-20 7h12M85 91h49m-49 11h35" opacity=".65" />
+      </g>
+      <path
+        d="M39 125q0-6 6-6h37q5 0 7 5l2 5q2 5 7 5h24q5 0 7-5l2-5q2-5 7-5h37q6 0 6 6v24q0 11-11 11H50q-11 0-11-11z"
+        fill="var(--list-surface)"
+      />
+      <path d="M49 127h30m62 0h30M52 150h18" stroke="var(--accent)" />
+      <path d="m149 30 5-10m-15 7-1-7m21 18 8-3" />
+    </svg>
+  )
+}
+
 function EmptyState({
   title,
   description,
@@ -2528,13 +2561,11 @@ function EmptyState({
   const t = useT()
   return (
     <div className={styles.empty}>
-      <div className={styles.emptyIcon}>
-        <CheckCircle2 size={30} strokeWidth={1.7} />
-      </div>
+      <EmptyListIllustration />
       <h2 className={styles.emptyTitle}>{title}</h2>
       <p className={styles.emptyText}>{description}</p>
       <button className={styles.emptyButton} onClick={onAdd}>
-        <Plus size={14} />
+        <Plus size={16} aria-hidden />
         {t('mainView.addTask')}
       </button>
     </div>

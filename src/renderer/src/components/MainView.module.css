@@ -504,58 +504,62 @@
   margin-top: 8px;
 }
 
+.viewTitle:has(+ .empty) {
+  margin-bottom: 10px;
+}
+
 .empty {
   display: flex;
+  width: min(100%, 360px);
+  margin: 0 auto;
   flex-direction: column;
   align-items: center;
-  padding: 56px 24px 44px;
+  padding: 50px 0 44px;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .emptyIcon {
-  display: flex;
-  width: 62px;
-  height: 62px;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 14px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  max-width: 100%;
+  color: var(--sidebar-heading);
 }
 
 .emptyTitle {
-  margin: 0;
+  margin: 8px 0 0;
   color: var(--text);
   font-size: 16px;
   font-weight: 600;
+  line-height: 23px;
 }
 
 .emptyText {
-  max-width: 390px;
-  margin: 6px 0 0;
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.5;
+  max-width: 280px;
+  margin: 8px 0 0;
+  color: var(--sidebar-heading);
+  font-size: 14px;
+  line-height: 21px;
 }
 
 .emptyButton {
   display: inline-flex;
+  min-width: 68px;
   height: 32px;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   margin-top: 16px;
   padding: 0 12px;
-  border: 1px solid var(--border);
   border-radius: 6px;
-  color: var(--text-soft);
-  font-size: 12.5px;
-  font-weight: 500;
+  background: var(--quick-add-submit);
+  color: var(--accent-contrast);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 32px;
+  transition: var(--control-transition);
 }
 
 .emptyButton:hover {
-  border-color: var(--accent-text);
-  color: var(--accent-text);
+  background: var(--accent-solid-hover);
 }
 
 .onboarding {
@@ -797,18 +801,6 @@
   display: flex;
   min-height: 100%;
   flex-direction: column;
-}
-
-/* The empty view's button is the original's red one (plan E64). */
-.emptyButton {
-  border-color: var(--accent-solid, #dc4c3e);
-  background: var(--accent-solid, #dc4c3e);
-  color: var(--accent-contrast, #fff);
-}
-
-.emptyButton:hover {
-  background: var(--accent-solid-hover, var(--accent-solid, #c53727));
-  color: var(--accent-contrast, #fff);
 }
 
 /* Where more days load in "Em breve" (plan E65). */

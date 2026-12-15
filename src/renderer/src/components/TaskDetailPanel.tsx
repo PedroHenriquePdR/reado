@@ -164,10 +164,17 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     return () => window.removeEventListener('resize', reveal)
   }, [])
   useEffect(() => {
+    // C on a child can reuse an already open composer on the parent.
+    if (panelFocus === 'comment') commentInputRef.current?.focus()
     if (panelFocus && typeof panelFocus === 'object' && subtasksRef.current) {
       taskTarget(panelFocus.subtask, subtasksRef.current)?.focus()
     }
-  }, [panelFocus])
+  }, [panelFocus, task?.id])
+  // RichField autofocus runs before Dialog records the return target.
+  // Let the dialog focus the initial composer, then handle later openings.
+  useEffect(() => {
+    if (composerOpen) commentInputRef.current?.focus()
+  }, [composerOpen])
   const [editingDescription, setEditingDescription] = useState(false)
   const [failedField, setFailedField] = useState<'content' | 'description' | null>(null)
   const { content, description, change, save, discard, recovery } = useDetailText(task, field => {
@@ -1219,7 +1226,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   ref={commentInputRef}
                   className={styles.commentInput}
                   value={commentText}
-                  autoFocus
                   onChange={setCommentText}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' && !event.shiftKey) {

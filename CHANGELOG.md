@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Lista e navegação (E137)
+
+- Em janelas de até 810 px, a linha mostra **Editar** e **Mais ações**. Com a tarefa em foco, T abre a data e C abre os comentários. As quatro ações aparecem a partir de 811 px.
+- Ao sair dos comentários, o teclado volta à tarefa de origem mesmo depois de redimensionar a janela ou abrir uma subtarefa.
+- A Entrada vazia ganhou uma ilustração própria. O painel lateral e os menus receberam ajustes nos ícones, nas cores e no realce da opção em foco.
+
 ### Dicas de comandos e atalhos (E136)
 
 - Passe o ponteiro sobre as ações da barra lateral, do histórico, de uma tarefa ou da Adição rápida. As dicas mostram o comando e as teclas disponíveis. Elas também aparecem na navegação por teclado.

@@ -300,3 +300,353 @@ test('E136: a dica desaparece com o comando e acompanha a troca de idioma', asyn
     await closeApp(h)
   }
 })
+
+const rowWidths = [600, 680, 751, 810, 811, 1024, 1440, 1920] as const
+async function resizeList(page: Page, width: number, height = width < 751 ? 480 : 900) {
+  await page.setViewportSize({ width, height })
+  const left = width > 750 ? 280 : 0
+  await expect.poll(() => geometry(page.locator('main[data-region="view"]'))).toMatchObject({
+    x: left, width: width - left
+  })
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  const dark = theme === 'dark'
+  test('E137: a linha reserva espaço para o texto até 810 px e preserva os alvos em ' + theme, async () => {
+    const h = await sample()
+    try {
+      const { page } = h
+      await page.emulateMedia({ colorScheme: theme })
+      const row = task(page)
+      const edit = button(row, 'Editar tarefa')
+      const date = button(row, 'Agendar')
+      const comment = button(row, 'Comentários da tarefa')
+      const more = button(row, 'Mais ações da tarefa')
+      for (const width of [...rowWidths, 810]) {
+        await resizeList(page, width)
+        await title(page).hover({ position: { x: 12, y: 10 } })
+        await expect(date).toBeVisible({ visible: width > 810, timeout: 1300 })
+        await expect(comment).toBeVisible({ visible: width > 810 })
+        const actions = width > 810 ? [edit, date, comment, more] : [edit, more]
+        const bounds = await geometry(row)
+        for (const [index, action] of actions.entries()) {
+          const area = await geometry(action)
+          expect(area).toEqual({
+            x: bounds.x + bounds.width + 6 - (actions.length - 1 - index) * 32,
+            y: bounds.y + 8, width: 24, height: 24
+          })
+          expect(area.x + area.width).toBeLessThanOrEqual(width)
+          const glyph = await geometry(action.locator('svg'))
+          expect(glyph.height).toBe(24)
+          expect(glyph.width).toBe(action === more ? 22 : 24)
+          await action.click({ trial: true })
+        }
+        if (width === 810 || width === 811) {
+          for (const action of [edit, more]) {
+            await action.hover()
+            await expect(action).toHaveCSS('background-color', dark ? 'rgb(77, 77, 77)' : 'rgb(238, 238, 238)')
+          }
+        }
+        await page.mouse.move(400, 40)
+      }
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await expect(more).toHaveCSS('transition-duration', '0s')
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E137: lateral, menu do perfil, realce, teclado e menu da tarefa em ' + theme, async () => {
+    const h = await sample()
+    try {
+      const { page } = h
+      await page.emulateMedia({ colorScheme: theme })
+      await resizeList(page, 1440)
+      const toggle = button(side(page), 'Fechar a barra lateral')
+      await expect(toggle).toHaveCSS('color', dark ? 'rgb(209, 209, 209)' : 'rgb(102, 102, 102)')
+      await toggle.hover()
+      await expect(toggle).toHaveCSS('color', dark ? 'rgb(255, 255, 255)' : 'rgb(26, 26, 26)', { timeout: 1300 })
+      await expect(toggle).toHaveCSS('background-color', dark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.04)')
+      await expect(toggle).toHaveCSS('transition-duration', '0.3s, 0.3s')
+      const profile = side(page).getByRole('button', { name: /ReaDo/ })
+      const more = button(task(page), 'Mais ações da tarefa')
+      for (const trigger of [profile, more]) {
+        if (trigger === more) await title(page).hover()
+        await trigger.click()
+        const menu = page.getByRole('menu')
+        const first = menu.getByRole('menuitem').first()
+        await expect(first).toBeFocused()
+        const rect = await geometry(menu)
+        if (trigger === profile) expect(rect.x).toBe((await geometry(trigger)).x)
+        expect(rect.width).toBe(trigger === profile ? 293 : 286)
+        expect(await geometry(first)).toEqual({
+          x: rect.x + 7, y: rect.y + 7, width: rect.width - 14, height: trigger === profile ? 45 : 32
+        })
+        await expect(menu).toHaveCSS('background-color', dark ? 'rgb(40, 40, 40)' : 'rgb(255, 255, 255)')
+        await expect(menu).toHaveCSS('border-color', dark ? 'rgb(61, 61, 61)' : 'rgb(238, 238, 238)')
+        await expect(menu).toHaveCSS('border-radius', '12px')
+        const glyph = first.locator('svg').first()
+        await expect(glyph).toHaveCSS('color', dark ? 'rgb(204, 204, 204)' : 'rgb(102, 102, 102)')
+        expect(await geometry(glyph.locator('..'))).toMatchObject({ width: 24, height: 24 })
+        await first.hover()
+        const highlight = dark ? 'rgb(54, 54, 54)' : 'rgb(238, 238, 238)'
+        await expect(first).toHaveCSS('background-color', highlight)
+        await page.mouse.move(350, 15)
+        await page.keyboard.press('ArrowDown')
+        const next = menu.getByRole('menuitem').nth(1)
+        await expect(next).toBeFocused()
+        await expect(next).toHaveCSS('background-color', highlight)
+        await page.keyboard.press('Escape')
+        await expect(menu).toHaveCount(0)
+        await expect(trigger).toBeFocused()
+      }
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E137: Entrada vazia, ilustração, texto e adição pelo botão em ' + theme, async () => {
+    const profile = createProfile()
+    const file = join(profile, 'vazia.json')
+    writeFileSync(file, new BackupBuilder().project('model', 'Modelo')
+      .task('other', 'Tarefa no projeto', { project_id: 'model' }).toJSON())
+    runBackupImport(profile, file)
+    const h = await launchApp(profile)
+    try {
+      const { page } = h
+      await page.emulateMedia({ colorScheme: theme })
+      const main = page.getByRole('main')
+      const heading = main.getByRole('heading', { name: 'Sua caixa de entrada está vazia' })
+      const block = heading.locator('..')
+      const picture = block.locator('svg').first()
+      const body = block.locator('p')
+      const add = button(main, 'Adicionar tarefa')
+      for (const width of [1440, 751, 600]) {
+        await resizeList(page, width)
+        const area = await geometry(block)
+        expect(area.width).toBe(Math.min(360, width - (width > 750 ? 280 : 0) - 112))
+        expect(area.y).toBe(108)
+        const rect = await geometry(picture)
+        expect(rect).toMatchObject({ y: 158, width: 220, height: 200 })
+        expect(rect.x + rect.width / 2).toBe(area.x + area.width / 2)
+        await expect(picture).toHaveAttribute('aria-hidden', 'true')
+        expect(await geometry(heading)).toMatchObject({ y: 366, height: 23 })
+        await expect(heading).toHaveCSS('font-weight', '600')
+        await expect(heading).toHaveCSS('font-size', '16px')
+        const text = await geometry(body)
+        expect(text).toMatchObject({ width: 280, y: 397 })
+        await expect(body).toHaveCSS('font-size', '14px')
+        await expect(body).toHaveCSS('line-height', '21px')
+        await expect(body).toHaveCSS('color', dark ? 'rgb(204, 204, 204)' : 'rgb(102, 102, 102)')
+        if (width === 1440) {
+          const fonts = await renderedFonts(page, body)
+          expect(fonts.length).toBeGreaterThan(0)
+          expect(fonts).toEqual(await renderedFonts(page, button(side(page), 'Buscar').getByText('Buscar')))
+        }
+        expect(await geometry(add)).toMatchObject({ y: text.y + text.height + 16, height: 32 })
+        await expect(add).toHaveCSS('font-size', '13px')
+        await expect(add).toHaveCSS('font-weight', '600')
+        await expect(add).toHaveCSS('border-radius', '6px')
+        await expect(add).toHaveCSS('background-color', dark ? 'rgb(208, 67, 72)' : 'rgb(211, 51, 34)')
+      }
+      await add.click()
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      await expect(dialog.getByRole('textbox', { name: 'Adicionar tarefa', exact: true })).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+      await expect(heading).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E137: T e C na linha estreita abrem a data e os comentários com retorno do teclado', async () => {
+  const h = await sample()
+  try {
+    const { page } = h
+    await resizeList(page, 600)
+    const more = button(task(page), 'Mais ações da tarefa')
+    await title(page).press('t')
+    const date = page.getByRole('dialog', { name: 'Escolher data' })
+    await expect(date).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(more).toBeFocused()
+    await title(page).press('c')
+    const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+    const comment = panel.getByRole('textbox', { name: 'Adicionar comentário' })
+    await expect(comment).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(title(page)).toBeFocused({ timeout: 1800 })
+    await page.keyboard.press('.')
+    const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
+    await expect(menu).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('End')
+    const last = menu.getByRole('menuitem').last()
+    await expect(last).toBeFocused()
+    await expect(last).toBeInViewport()
+    await page.keyboard.press('Escape')
+    await expect(more).toBeFocused()
+    await title(page).click()
+    await expect(panel).toBeVisible()
+    await button(panel, 'Comentar').click()
+    await expect(comment).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E137: na segunda página da lista o último título longo ainda abre ações e edição', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'longa.json')
+  const backup = new BackupBuilder()
+  for (let i = 1; i <= 200; i++) backup.task('item' + i, 'Item ' + i)
+  const name = 'Uma atividade extensa sem divisão ' + 'x'.repeat(220)
+  writeFileSync(file, backup.task('one', name).toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  try {
+    const { page } = h
+    await resizeList(page, 751, 550)
+    const rows = page.locator('main [data-task-id]')
+    await expect(rows).toHaveCount(200)
+    const load = page.getByRole('button', { name: /^Mostrar mais tarefas/ })
+    await load.scrollIntoViewIfNeeded()
+    await expect(rows).toHaveCount(201)
+    await title(page).hover({ position: { x: 14, y: 12 } })
+    await expect(title(page)).toHaveText(name)
+    expect((await geometry(title(page))).height).toBeGreaterThan(42)
+    await expect.poll(() => title(page).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    const more = button(task(page), 'Mais ações da tarefa')
+    await more.click()
+    await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Escape')
+    await expect(more).toBeFocused()
+    await title(page).hover({ position: { x: 14, y: 12 } })
+    await button(task(page), 'Editar tarefa').click()
+    const form = page.getByRole('form', { name: 'Editar tarefa' })
+    await expect(form).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(form).toHaveCount(0)
+    await expect(title(page)).toHaveText(name)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E137: fechar comentários depois de compactar a linha devolve o foco para um alvo visível', async () => {
+  const h = await sample()
+  try {
+    const { page } = h
+    await resizeList(page, 811)
+    await title(page).hover({ position: { x: 12, y: 10 } })
+    await button(task(page), 'Comentários da tarefa').click()
+    const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+    const field = panel.getByRole('textbox', { name: 'Adicionar comentário' })
+    await expect(field).toBeFocused()
+    await resizeList(page, 810)
+    await expect(field).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(button(task(page), 'Comentários da tarefa')).toBeHidden()
+    await expect(title(page)).toBeFocused({ timeout: 1800 })
+    await page.keyboard.press('.')
+    await expect(page.getByRole('menu', { name: 'Ações da tarefa' })).toBeVisible()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E137: C do pai para a filha mantém a caixa de comentário ativa na nova tarefa', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'familia.json')
+  writeFileSync(file, new BackupBuilder().task('one', 'Primeira tarefa')
+    .task('child', 'Etapa seguinte', { parent_id: 'one' }).toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  try {
+    const { page } = h
+    await resizeList(page, 680)
+    await title(page).press('c')
+    const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+    const comment = panel.getByRole('textbox', { name: 'Adicionar comentário' })
+    await expect(comment).toBeFocused()
+    const sub = panel.locator('[data-task-id="child"] [data-row-focus]')
+    await sub.press('c')
+    await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveText('Etapa seguinte')
+    await expect(comment).toBeFocused({ timeout: 1800 })
+    await page.keyboard.insertText('Nota da etapa')
+    await page.keyboard.press('Enter')
+    await expect(panel.getByText('Nota da etapa', { exact: true })).toBeVisible()
+    await button(panel, 'Tarefa anterior').click()
+    await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveText('Primeira tarefa')
+    await expect(panel.getByText('Nota da etapa', { exact: true })).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E137: entrar no pai, usar C na filha e fechar mantém o teclado na linha do pai', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'sequencia.json')
+  writeFileSync(file, new BackupBuilder().task('one', 'Primeira tarefa')
+    .task('child', 'Etapa seguinte', { parent_id: 'one' }).toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  try {
+    const { page } = h
+    await resizeList(page, 680)
+    await title(page).press('Enter')
+    const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+    await expect(button(panel, 'Fechar detalhes')).toBeFocused()
+    await panel.locator('[data-task-id="child"] [data-row-focus]').press('c')
+    await expect(panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveText('Etapa seguinte')
+    await expect(panel.getByRole('textbox', { name: 'Adicionar comentário' })).toBeFocused()
+    // Allow any pending return-focus timer from the parent to run while
+    // the child is still open. A synchronous Escape would mask the bug.
+    await page.evaluate(() => new Promise<void>(resolve => window.setTimeout(resolve, 25)))
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(title(page)).toBeFocused({ timeout: 1800 })
+    await page.keyboard.press('.')
+    await expect(page.getByRole('menu', { name: 'Ações da tarefa' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(button(task(page), 'Mais ações da tarefa')).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E137: reduzir o movimento interrompe a transição que já estava em curso', async () => {
+  const h = await sample()
+  try {
+    const { page } = h
+    await resizeList(page, 1440)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const back = button(page, 'Voltar')
+    await expect(back).toBeEnabled()
+    await back.evaluate(async el => {
+      await Promise.allSettled(el.getAnimations().map(anim => anim.finished))
+      // Freeze a real hover transition so the test is independent of the
+      // runner's speed between the pointer event and the media change.
+      el.addEventListener('transitionrun', () => {
+        for (const animation of el.getAnimations()) animation.pause()
+      })
+    })
+    await back.hover()
+    const transitions = () => back.evaluate(el => el.getAnimations().flatMap(a =>
+      a instanceof CSSTransition ? [[a.transitionProperty, a.playState]] : []
+    ))
+    await expect.poll(transitions).toEqual(expect.arrayContaining([
+      ['color', 'paused'], ['background-color', 'paused']
+    ]))
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(back).toHaveCSS('transition-duration', '0s')
+    expect(await transitions()).toEqual([])
+    await back.click()
+    await expect(page.getByRole('heading', { name: 'Hoje', level: 1 })).toBeVisible()
+  } finally {
+    await closeApp(h)
+  }
+})

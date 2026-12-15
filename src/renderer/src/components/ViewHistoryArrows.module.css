@@ -7,40 +7,26 @@
 
 .arrow {
   display: flex;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  color: var(--text-muted);
+  color: var(--sidebar-icon);
+  transition: var(--control-transition);
 }
 
 .arrow:hover:not(:disabled) {
-  background: var(--bg-hover);
-  color: var(--text);
+  background: var(--sidebar-button-hover);
+  color: var(--quick-add-hover-ink);
 }
 
 .arrow:disabled {
-  opacity: 0.4;
+  color: var(--history-disabled);
   cursor: default;
-}
-
-/* Measured on the original (plan E88): 32 boxes, 24 icons, the disabled one #b2b2b2. */
-.arrow {
-  width: 32px;
-  height: 32px;
 }
 
 .arrow svg {
   width: 24px;
   height: 24px;
-}
-
-.arrow:disabled {
-  color: #b2b2b2;
-  opacity: 1;
-}
-
-html[data-theme='dark'] .arrow:disabled {
-  color: #5c5c5c;
 }

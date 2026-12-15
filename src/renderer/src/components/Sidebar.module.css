@@ -60,8 +60,6 @@
 
 .profileButton:hover,
 .profileButton[aria-expanded='true'],
-.iconButton:hover,
-.addTaskButton:hover,
 .helpButton:hover {
   background: var(--bg-hover);
 }
@@ -93,6 +91,12 @@
 .iconButton {
   flex: 0 0 32px;
   justify-content: center;
+  color: var(--sidebar-icon);
+}
+
+.iconButton:hover {
+  color: var(--quick-add-hover-ink);
+  background: var(--sidebar-button-hover);
 }
 
 .iconButton > svg,

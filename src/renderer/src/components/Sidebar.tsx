@@ -986,6 +986,7 @@ function SidebarProfileMenu(): React.JSX.Element {
         onClose={() => setOpen(false)}
         anchorRef={ref}
         className={styles.profileMenu}
+        placement="bottom-start"
         label={name}
         items={[
           {

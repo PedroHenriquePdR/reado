@@ -166,7 +166,7 @@ de um projeto não permitem concluir como se comporta uma grade cheia.
 
 - [x] **D4** — Referência e linha de base
 - [x] **E136** — Dicas de comandos e atalhos
-- [ ] **E137** — Ações da lista, menus e acabamento da navegação
+- [x] **E137** — Ações da lista, menus e acabamento da navegação
 - [ ] **Preparo da v0.38.0**
 - [ ] **R38** — Publicação e conferência
 - [ ] **E138** — Criação, edição e formatação

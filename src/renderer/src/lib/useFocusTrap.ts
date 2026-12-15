@@ -3,6 +3,14 @@ import { useEffect, type RefObject } from 'react'
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+function focusables(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (element) =>
+      (element.tabIndex >= 0 || element === document.activeElement) &&
+      !element.hasAttribute('disabled') && !element.closest('[inert]') && element.offsetParent !== null
+  )
+}
+
 /**
  * Keeps keyboard focus inside a modal and restores focus to the previously
  * focused element when it closes.
@@ -17,20 +25,13 @@ export function useFocusTrap(
     const container = containerRef.current
     if (!container) return
 
+    // Keep the trigger for the entire lifetime of the dialog. Switching
+    // from a parent to a child may change only the initial field.
     const previous = document.activeElement as HTMLElement | null
-    const focusables = (): HTMLElement[] =>
-      Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-        (element) =>
-          (element.tabIndex >= 0 || element === document.activeElement) &&
-          !element.hasAttribute('disabled') && !element.closest('[inert]') && element.offsetParent !== null
-      )
-
-    const first = initialFocusRef?.current ?? focusables()[0]
-    first?.focus()
 
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Tab') return
-      const items = focusables()
+      const items = focusables(container)
       if (items.length === 0) return
       const firstItem = items[0]
       const lastItem = items[items.length - 1]
@@ -54,5 +55,11 @@ export function useFocusTrap(
         if (previous?.isConnected && document.activeElement === document.body) previous.focus()
       }, 0)
     }
+  }, [active, containerRef])
+
+  useEffect(() => {
+    if (!active || !containerRef.current) return
+    const first = initialFocusRef?.current ?? focusables(containerRef.current)[0]
+    first?.focus()
   }, [active, containerRef, initialFocusRef])
 }
