@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useMemo, useState } from 'react'
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Flag, GripVertical, ListTree, Plus, Tag } from 'lucide-react'
 import {
@@ -13,6 +13,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type Over,
   type KeyboardCoordinateGetter,
   type KeyboardSensorOptions
 } from '@dnd-kit/core'
@@ -27,10 +28,11 @@ import type { Label, Project, Task } from '@shared/types'
 import { isUncompletable, taskDisplayContent } from '@shared/postpone'
 import { PRIORITY_COLORS } from '../lib/colors'
 import { dndAccessibility } from '../lib/dndAccessibility'
+import { useGroupTargets } from '../lib/groupBoardDrag'
 import { dueTone, formatDue } from '../lib/format'
 import { orderAfterDrop } from '../lib/reorder'
 import { orderBetween, orderNextTo } from '../lib/taskTree'
-import { useLayer } from '../lib/layers'
+import { layers, useLayer } from '../lib/layers'
 import { subtaskStats } from '../lib/subtaskStats'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
@@ -73,14 +75,38 @@ function readCollapsed(): Record<string, string[]> {
 /**
  * What is under the pointer wins, a card before its column: a card dropped
  * on the free part of a column (its "Adicionar tarefa", say) goes to the end
- * (E34a). The keyboard has no pointer: the nearest corner decides.
+ * (E34a). For moving whole sections by keyboard, use the closest column.
  */
 const boardCollision: CollisionDetection = (args) => {
-  const under = pointerWithin(args)
-  if (under.length > 0) {
-    return [...under].sort((a, b) => Number(String(a.id).startsWith('column')) - Number(String(b.id).startsWith('column')))
+  if (args.pointerCoordinates) {
+    const { x, y } = args.pointerCoordinates
+    const hit = document.elementFromPoint(x, y)
+    const board = hit?.closest<HTMLElement>('[data-board]')
+    if (!board) return []
+    const bounds = board.getBoundingClientRect()
+    if (y >= bounds.top + board.clientHeight || x >= bounds.left + board.clientWidth) return []
+    // Use the original lanes even when the dragged column follows the
+    // pointer. Below a short column its free space is still a valid target.
+    const column = args.droppableContainers.find(({ id, node }) => {
+      if (!String(id).startsWith('column:') || !board.contains(node.current)) return false
+      const rect = args.droppableRects.get(id)
+      return rect && x >= rect.left && x < rect.right && y >= rect.top
+    })
+    if (!column) return []
+    // A partially scrolled card may have coordinates under the header or
+    // the footer. Only the visible part of the card list accepts positions.
+    const list = hit?.closest<HTMLElement>('[data-board-cards]')
+    if (list && list.scrollHeight > list.clientHeight &&
+        x >= list.getBoundingClientRect().left + list.clientLeft + list.clientWidth) return []
+    if (!String(args.active.id).startsWith('column:') && list) {
+      const card = pointerWithin(args).find(match =>
+        !String(match.id).startsWith('column:') &&
+        column.node.current?.contains(match.data?.droppableContainer.node.current))
+      if (card) return [card]
+    }
+    return [{ id: column.id }]
   }
-  if (!args.pointerCoordinates && String(args.active.id).startsWith('column:')) {
+  if (String(args.active.id).startsWith('column:')) {
     const droppableContainers = args.droppableContainers.filter(({ id }) => String(id).startsWith('column:'))
     return closestCorners({ ...args, droppableContainers })
   }
@@ -90,7 +116,6 @@ const boardCollision: CollisionDetection = (args) => {
 // The first card starts 11 px to the right of its column. It must not consume
 // ArrowRight when the user picked up the whole section (E103).
 const boardKeyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
-  if (!String(args.active).startsWith('column:')) return sortableKeyboardCoordinates(event, args)
   const { context } = args
   const droppableRects = new Map([...context.droppableRects].filter(([id]) => String(id).startsWith('column:')))
   return sortableKeyboardCoordinates(event, { ...args, context: { ...context, droppableRects } })
@@ -177,10 +202,38 @@ export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewPr
   const [addingIn, setAddingIn] = useState<string | null>(null)
   const [collapsedMap, setCollapsedMap] = useState(readCollapsed)
   const collapsed = new Set(collapsedMap[project.id] ?? [])
-  const dndA11y = useMemo(() => dndAccessibility(t), [t])
+  const { keyboard, target } = useGroupTargets({ rememberRow: true })
+  // undefined for a keyboard drag, null for a release outside a valid target.
+  const pointerDrop = useRef<Over | null | undefined>(undefined)
+  const dndA11y = useMemo(() => {
+    const { announcements, screenReaderInstructions } = dndAccessibility(t)
+    return {
+      screenReaderInstructions,
+      announcements: {
+        ...announcements,
+        onDragEnd: ({ active, over }: Pick<DragEndEvent, 'active' | 'over'>) => announcements.onDragEnd({
+          active, over: pointerDrop.current === undefined ? over : pointerDrop.current
+        })
+      }
+    }
+  }, [t])
+  const dragging = useRef(false)
+  useLayoutEffect(() => () => {
+    if (!dragging.current) return
+    dragging.current = false
+    // A view change can unmount the board before the sensor sees the
+    // release. Cancel it just as the list does when a section is active.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
+  }, [])
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(ShiftSpaceKeyboardSensor, { coordinateGetter: boardKeyboardCoordinates })
+    useSensor(ShiftSpaceKeyboardSensor, {
+      // Leave the cards in place as soon as the user releases or cancels.
+      scrollBehavior: 'auto',
+      coordinateGetter: (event, args) => String(args.active).startsWith('column:')
+        ? boardKeyboardCoordinates(event, args)
+        : keyboard(event, args)
+    })
   )
 
   const toggleColumn = (id: string): void => {
@@ -238,15 +291,19 @@ export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewPr
   }, [tasks, filteredIds])
   const createSection = useAppStore((state) => state.createSection)
   const [addingSection, setAddingSection] = useState(false)
+  const dragNumber = useRef(0)
   const labelsById = useMemo(() => new Map(labels.map((label) => [label.id, label])), [labels])
   const labelsFor = (task: Task): Label[] =>
     task.labelIds.map((id) => labelsById.get(id)).filter((label): label is Label => Boolean(label))
 
   const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
-    const { active, over } = event
-    if (!over || active.id === over.id) return
+    const { active } = event
+    if (!dragging.current) return
+    dragging.current = false
+    const overId = event.activatorEvent.type === 'keydown' ? target.current ?? event.over?.id : pointerDrop.current?.id
+    target.current = null
+    if (typeof overId !== 'string' || active.id === overId) return
     const activeId = String(active.id)
-    const overId = String(over.id)
 
     // A column moved: the sections' new order (plan E34b).
     if (activeId.startsWith('column:')) {
@@ -262,7 +319,7 @@ export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewPr
     }
 
     // Do not reorder among hidden siblings or reparent a filtered child.
-    if (filteredIds) return
+    if (filteredIds || !columns.some(column => column.tasks.some(task => task.id === activeId))) return
     // A card: dropped on a card (that place) or on a column (its end).
     const columnOf = (id: string): string | null =>
       id.startsWith('column:') ? id.slice('column:'.length) : id.startsWith('column-drop:') ? id.slice('column-drop:'.length) : null
@@ -283,27 +340,73 @@ export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewPr
       const after = movingDown ? siblings[index + 1] : siblings[index]
       childOrder = orderBetween(before?.childOrder ?? null, after?.childOrder ?? null)
     }
-    // The end of the column, subtasks included, in one undo step (E34a).
-    await moveTasks({
+    // A free spot in the same column sends a card to the end too. Without
+    // an explicit order, moving to its current section would be a no-op.
+    if (overColumnId && targetColumn.tasks.some(task => task.id === activeId)) {
+      if (targetColumn.tasks.at(-1)?.id === activeId) return
+      childOrder = orderBetween(siblings.at(-1)?.childOrder ?? null, null)
+    }
+    const move = () => moveTasks({
       ids: [activeId],
       projectId: project.id,
       sectionId: targetColumn.sectionId,
       parentId: null,
       ...(childOrder !== undefined ? { childOrder } : {})
     })
+
+    // Moving between columns remounts the card. Hand back keyboard focus
+    // only while this drag still owns it, including across a slow IPC call.
+    const origin = taskTarget(activeId)
+    const board = origin?.closest('[data-board]')
+    if (event.activatorEvent.type !== 'keydown' || !board || origin !== document.activeElement) {
+      await move()
+      return
+    }
+    const drag = dragNumber.current
+    const view = useAppStore.getState().activeView
+    let left = false
+    const trackFocus = (event: FocusEvent) => {
+      if (event.target !== origin) left = true
+    }
+    document.addEventListener('focusin', trackFocus, true)
+    try {
+      if (!await move()) return
+      const state = useAppStore.getState()
+      if (left || drag !== dragNumber.current || !board.isConnected || state.activeView !== view ||
+          state.revealTaskId || layers.blocksShortcuts()) return
+      if (document.activeElement === origin || document.activeElement === document.body) state.focusTaskRow(activeId)
+    } finally {
+      document.removeEventListener('focusin', trackFocus, true)
+    }
   }
 
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={boardCollision}
+      collisionDetection={(args) => target.current && !args.pointerCoordinates
+        ? [{ id: target.current }]
+        : boardCollision(args)}
       accessibility={dndA11y}
+      onDragStart={({ active, activatorEvent }) => {
+        dragging.current = true
+        pointerDrop.current = activatorEvent.type === 'keydown' ? undefined : null
+        dragNumber.current += 1
+        // A folded column is only 44 px wide. Corner distance can skip
+        // over it. Use the same one-step keyboard targets as grouped boards.
+        target.current = activatorEvent.type === 'keydown' && !String(active.id).startsWith('column:')
+          ? String(active.id) : null
+      }}
+      onDragCancel={() => {
+        dragging.current = false
+        target.current = null
+      }}
       onDragEnd={(event) => void handleDragEnd(event)}
     >
       <SortableContext items={columns.filter((column) => column.sectionId).map((column) => `column:${column.id}`)} strategy={horizontalListSortingStrategy}>
         <div className={styles.board} data-board="" data-print-note={t('print.boardNote')}>
-          {columns.map((column) => (
+          {columns.map((column, index) => (
             <BoardColumnView
+              index={index}
               key={`${project.id}:${column.id}`}
               guardRef={guardRef}
               showId={rootId}
@@ -363,12 +466,38 @@ export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewPr
           </div>
         </div>
       </SortableContext>
+      <BoardRelease target={pointerDrop} />
       <BoardCardOverlay />
     </DndContext>
   )
 }
 
+// Dnd-kit's last highlighted droppable can be one frame behind a fast
+// release. Reuse the same hit test at the actual pointerup coordinates.
+function BoardRelease({ target }: { target: React.RefObject<Over | null | undefined> }): null {
+  const { active, activatorEvent, droppableContainers, droppableRects } = useDndContext()
+  useLayoutEffect(() => {
+    if (!active || !(activatorEvent instanceof PointerEvent)) return
+    const release = (event: PointerEvent) => {
+      const collisionRect = active.rect.current.translated ?? active.rect.current.initial
+      if (!collisionRect || event.pointerId !== activatorEvent.pointerId) return
+      const [over] = boardCollision({
+        active, collisionRect, droppableRects,
+        droppableContainers: droppableContainers.getEnabled(),
+        pointerCoordinates: { x: event.clientX, y: event.clientY }
+      })
+      const zone = over && droppableContainers.get(over.id)
+      const rect = over && droppableRects.get(over.id)
+      target.current = zone && rect ? { id: zone.id, data: zone.data, disabled: zone.disabled, rect } : null
+    }
+    document.addEventListener('pointerup', release, true)
+    return () => document.removeEventListener('pointerup', release, true)
+  }, [active, activatorEvent, droppableContainers, droppableRects, target])
+  return null
+}
+
 function BoardColumnView({
+  index,
   showId,
   guardRef,
   column,
@@ -379,6 +508,7 @@ function BoardColumnView({
   project,
   children
 }: {
+  index: number
   showId?: string
   guardRef: EditorGuard
   column: BoardColumn
@@ -391,19 +521,23 @@ function BoardColumnView({
 }): React.JSX.Element {
   const t = useT()
   const [limit, setLimit] = useState(CARD_PAGE)
+  const visible = column.tasks.slice(0, limit)
   // `label`: what the screen reader announces while dragging.
   const sortable = useSortable({
     id: `column:${column.id}`,
     disabled: { draggable: !column.sectionId, droppable: false },
-    data: { label: column.title }
+    data: {
+      label: column.title,
+      column: { index, id: `column:${column.id}`, cards: collapsed ? [] : visible.map(task => task.id) }
+    }
   })
   useLayoutEffect(() => {
     if (!showId) return
-    if (collapsed) onToggle()
     const index = column.tasks.findIndex((item) => item.id === showId)
+    if (index < 0) return
+    if (collapsed) onToggle()
     if (index >= limit) setLimit((Math.floor(index / CARD_PAGE) + 1) * CARD_PAGE)
   }, [showId, column, collapsed, limit, onToggle])
-  const visible = column.tasks.slice(0, limit)
   const isOver = sortable.isOver || visible.some((task) => task.id === sortable.over?.id)
   return (
     <section
@@ -443,7 +577,7 @@ function BoardColumnView({
       {collapsed ? null : (
         <>
           <SortableContext items={visible.map((task) => task.id)} strategy={verticalListSortingStrategy}>
-            <div className={styles.cards}>{children(visible)}</div>
+            <div className={styles.cards} data-board-cards="">{children(visible)}</div>
           </SortableContext>
           {column.tasks.length > limit ? (
             <button type="button" className={styles.addCard} onClick={() => setLimit((value) => value + CARD_PAGE)}>

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { IPC } from '../src/shared/ipc'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, openPreferences, runBackupImport, runCliStatus, type AppHandle } from './helpers'
+import { closeApp, createProfile, launchApp, openPreferences, runBackupImport, runCliStatus, showExtraControls, pickUpOnBoard, setLayout, type AppHandle } from './helpers'
 
 function fixture(): string {
   const profile = createProfile()
@@ -1422,6 +1422,708 @@ test('E127: a janela global oculta recebe o tema e preserva o rascunho sem uma j
     })
     expect(loaded).toBe('blueberry')
     expect(await snapshot(h.page)).not.toContain('Preparar sessão')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+const batchBar = (page: Page) => page.getByRole('toolbar', { name: 'Ações em lote' })
+const duplicateSelection = async (page: Page) => {
+  await button(batchBar(page), 'Mais ações').click()
+  const command = page.getByRole('menuitem', { name: 'Duplicar', exact: true })
+  await expect(command).toBeVisible()
+  return command.click()
+}
+
+test('E129: Duplicar grava duas raízes na ordem de projeto e desfaz e refaz em um passo', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await showExtraControls(page)
+    await item(page, 'y').press('x')
+    await item(page).press('x')
+    const bar = batchBar(page)
+    await expect(bar).toContainText('2 selecionadas')
+    await button(bar, 'Mais ações').press('Enter')
+    const command = page.getByRole('menuitem', { name: 'Duplicar', exact: true })
+    await expect(command).toBeVisible()
+    await page.keyboard.press('d')
+    await expect(command).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(bar).toBeHidden()
+    await expect(item(page)).toBeFocused()
+    const rows = page.locator('main [data-task-id] [data-row-focus]')
+    const copied = [/Primeira/, /Primeira/, /Segunda/, /Segunda/]
+    await expect(rows).toHaveText(copied)
+    const notice = page.getByRole('status').filter({ hasText: '2 tarefas duplicadas' })
+    await notice.getByRole('button', { name: /^Desfazer:/ }).click()
+    await expect(rows).toHaveText([/Primeira/, /Segunda/])
+    expect(await snapshot(page)).toEqual(['Primeira', 'Segunda'])
+    await button(page, 'Refazer').click()
+    await expect(rows).toHaveText(copied)
+    expect(await snapshot(page)).toEqual(['Primeira', 'Primeira', 'Segunda', 'Segunda'])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E129: a recusa conserva a seleção e a nova tentativa só duplica uma vez na barra compacta', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 680, height: 480 })
+    const gate = await hold(h, page, IPC.taskBulk)
+    await item(page).press('x')
+    const bar = batchBar(page)
+    const more = button(bar, 'Mais ações')
+    await duplicateSelection(page)
+    await gate.request()
+    await expect(more).toBeDisabled()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Space')
+    expect(await gate.count()).toBe(1)
+    await gate.reply()
+    await expect(more).toBeEnabled()
+    await expect(more).toBeFocused()
+    await expect(bar).toContainText('1 selecionada')
+    await expect(page.getByRole('alert').filter({ hasText: 'Resposta de demonstração' })).toBeVisible()
+    expect(await snapshot(page)).toEqual(['Primeira', 'Segunda'])
+    await duplicateSelection(page)
+    await expect(bar).toBeHidden()
+    await expect(item(page)).toBeFocused()
+    await expect(page.getByText('1 tarefa duplicada', { exact: true })).toBeVisible()
+    expect(await snapshot(page)).toEqual(['Primeira', 'Primeira', 'Segunda'])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E129: a resposta atrasada não dispensa uma nova seleção igual nem desfaz uma gravação posterior', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskBulk)
+    await item(page).press('x')
+    await duplicateSelection(page)
+    await gate.request()
+    await gate.release()
+    // Perform the intercepted action and a second real write before delivery.
+    const reply = await page.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const first = await api.tasks.bulk({ action: 'duplicate', ids: ['x'] })
+      if (!first.ok) throw new Error(first.error)
+      const next = await api.tasks.create({ content: 'Outra gravação' })
+      if (!next.ok) throw new Error(next.error)
+      return first
+    })
+    await page.keyboard.press('Escape')
+    const bar = batchBar(page)
+    await expect(bar).toBeHidden()
+    await item(page).press('x')
+    await expect(bar).toContainText('1 selecionada')
+    await gate.reply(reply)
+    const notice = page.getByRole('status').filter({ hasText: '1 tarefa duplicada' })
+    await expect(notice).toBeVisible()
+    await expect(bar).toContainText('1 selecionada')
+    await expect(item(page)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(bar).toBeHidden()
+    await notice.getByRole('button', { name: /^Desfazer:/ }).click()
+    await expect(page.getByText(/^Outra alteração veio depois/)).toBeVisible()
+    const tasks = await snapshot(page)
+    expect(tasks).toContain('Outra gravação')
+    expect(tasks.filter(name => name === 'Primeira')).toHaveLength(2)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E129: uma resposta anterior ao desfazer não ressuscita a cópia na lista', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskBulk)
+    await item(page).press('x')
+    await duplicateSelection(page)
+    await gate.request()
+    await gate.release()
+    const reply = await page.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.tasks.bulk({ action: 'duplicate', ids: ['x'] })
+      if (!result.ok) throw new Error(result.error)
+      return result
+    })
+    expect(await snapshot(page)).toEqual(['Primeira', 'Primeira', 'Segunda'])
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Control+z')
+    await expect.poll(() => snapshot(page)).toEqual(['Primeira', 'Segunda'])
+    await expect(page.getByText(/Duplicar tarefa/, { exact: false }).first()).toBeVisible()
+    await gate.reply(reply)
+    await expect(page.getByRole('status').filter({ hasText: '1 tarefa duplicada' })).toBeVisible()
+    await expect(batchBar(page)).toBeHidden()
+    const list = page.locator('main [data-task-id] [data-row-focus]')
+    await expect(list).toHaveText([/Primeira/, /Segunda/])
+    expect(await snapshot(page)).toEqual(['Primeira', 'Segunda'])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E129: Arquivar devolve as linhas removidas e um desfazer funcional pelo mesmo menu', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await item(page).press('x')
+    await button(batchBar(page), 'Mais ações').click()
+    await page.getByRole('menuitem', { name: 'Arquivar', exact: true }).click()
+    await expect.poll(() => snapshot(page)).toEqual(['Segunda'])
+    await expect(item(page)).toHaveCount(0)
+    await expect(item(page, 'y')).toBeFocused()
+    await expect(batchBar(page)).toBeHidden()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    const notice = page.getByRole('status').filter({ hasText: '1 tarefa arquivada' })
+    await notice.getByRole('button', { name: /^Desfazer:/ }).click()
+    await expect(item(page)).toBeVisible()
+    expect(await snapshot(page)).toEqual(['Primeira', 'Segunda'])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E129: uma posição antiga não apaga a edição da tarefa vizinha enquanto a resposta de Duplicar está retida', async () => {
+  const profile = createProfile()
+  const file = join(profile, 'empate.json')
+  writeFileSync(file, new BackupBuilder().setting('language', 'pt-BR')
+    .task('x', 'Primeira', { child_order: 1, created_at: '2026-01-01T10:00:00.000Z' })
+    .task('y', 'Segunda', { child_order: 1, created_at: '2026-01-02T10:00:00.000Z' })
+    .toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskBulk)
+    await item(page).press('x')
+    await duplicateSelection(page)
+    await gate.request()
+    await gate.release()
+    const reply = await page.evaluate(async () => {
+      const response = await (window as unknown as { rea: DesktopApi }).rea.tasks.bulk({ action: 'duplicate', ids: ['x'] })
+      if (!response.ok) throw new Error(response.error)
+      return response
+    })
+    expect(reply.data.tasks.find(t => t.id === 'y')).toMatchObject({ childOrder: 3, content: 'Segunda' })
+    await page.keyboard.press('Escape')
+    await expect(batchBar(page)).toBeHidden()
+    await item(page, 'y').press('Control+e')
+    const editor = page.locator('main [contenteditable="true"]').first()
+    await editor.fill('Segunda revisada')
+    await editor.press('Enter')
+    await expect(item(page, 'y')).toContainText('Segunda revisada')
+    await gate.reply(reply)
+    await expect(page.getByRole('status').filter({ hasText: '1 tarefa duplicada' })).toBeVisible()
+    const saved = await snapshot(page)
+    expect(saved).toEqual(['Primeira', 'Primeira', 'Segunda revisada'])
+    await expect(page.locator('main [data-task-id] [data-row-focus]')).toHaveText(saved, { timeout: 1800 })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E129: o aviso de Arquivar fica ligado à gravação original e não há ação para um lote inalterado', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskBulk)
+    await item(page).press('x')
+    await button(batchBar(page), 'Mais ações').click()
+    await page.getByRole('menuitem', { name: 'Arquivar', exact: true }).click()
+    await gate.request()
+    await gate.release()
+    const { reply, steps } = await page.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const archive = () => api.tasks.bulk({ action: 'archive', ids: ['x'] })
+      const first = await archive()
+      const status = await api.history.status()
+      const next = await api.tasks.create({ content: 'Escrita posterior' })
+      const empty = await archive()
+      if (!first.ok || !status.ok || !next.ok || !empty.ok) throw new Error('Falha na preparação')
+      return { reply: first, steps: [status.data.undoSeq, empty.data.count, empty.data.undoSeq] }
+    })
+    await gate.reply(reply)
+    const notice = page.getByRole('status').filter({ hasText: '1 tarefa arquivada' })
+    await notice.getByRole('button', { name: /^Desfazer:/ }).click()
+    await expect(page.getByText(/^Outra alteração veio depois/)).toBeVisible({ timeout: 1800 })
+    expect(await snapshot(page)).toEqual(['Segunda', 'Escrita posterior'])
+    expect(reply.data.undoSeq).toEqual(steps[0])
+    expect(steps.slice(1)).toEqual([0, null])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+async function openDragBoard(fill = 0) {
+  const profile = createProfile()
+  const data = new BackupBuilder().setting('language', 'pt-BR').project('p', 'Painel local')
+    .project('other', 'Segundo painel').section('other-section', 'other', 'Outra seção')
+    .section('a', 'p', 'Seção A', { section_order: 1 })
+    .section('b', 'p', 'Seção B', { section_order: 2 })
+    .section('c', 'p', 'Seção C', { section_order: 3 })
+  for (const [i, id] of ['A1', 'A2', 'C1', 'C2', 'C3'].entries()) {
+    data.task(id, id, { project_id: 'p', section_id: id[0].toLowerCase(), child_order: i + 1 })
+  }
+  data.task('child', 'Filha', { project_id: 'p', section_id: 'a', child_order: 1, parent_id: 'A1' })
+  for (let i = 1; i <= fill; i++) {
+    data.task('B' + i, 'B' + i, { project_id: 'p', section_id: 'b', child_order: i })
+  }
+  const file = join(profile, 'painel.json')
+  writeFileSync(file, data.toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await side(page).getByRole('button', { name: /^Painel local/ }).click()
+    await setLayout(page, 'Painel')
+    const card = (name: string) => page.getByRole('article', { name, exact: true })
+    const column = (name: string) => page.getByRole('region', { name: 'Seção ' + name, exact: true })
+    const overlay = page.locator('[data-board-overlay]')
+    await expect(card('A1')).toBeVisible()
+    const state = () => page.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      const result = await api.bootstrap()
+      const history = await api.history.status()
+      if (!result.ok || !history.ok) throw new Error('Leitura do painel recusada')
+      return {
+        tasks: result.data.tasks.map(t => [t.id, t.parentId, t.sectionId, t.childOrder, t.dayOrder]),
+        history: history.data
+      }
+    })
+    const point = async (locator: Locator) => {
+      const [x, y, w, h] = await box(locator)
+      return [x + w / 2, y + h / 2] as const
+    }
+    const drag = async (name: string, x: number, y: number) => {
+      await page.mouse.move(...await point(card(name)))
+      await page.mouse.down()
+      await page.mouse.move(x, y, { steps: 20 })
+      await expect(overlay).toHaveCount(1)
+    }
+    return { h, page, card, column, overlay, state, point, drag }
+  } catch (error) {
+    await closeApp(h)
+    throw error
+  }
+}
+
+for (const where of ['no cabeçalho', 'entre colunas', 'na lateral', 'em Adicionar seção'] as const) {
+  test('E130: soltar ' + where + ' não escolhe uma coluna próxima', async () => {
+    const { h, page, column, overlay, state, point, drag } = await openDragBoard()
+    try {
+      await page.evaluate(async () => {
+        const api = (window as unknown as { rea: DesktopApi }).rea
+        const res = await api.tasks.create({ content: 'Reserva para refazer' })
+        if (!res.ok) throw new Error(res.error)
+        const undo = await api.history.undo()
+        if (!undo.ok) throw new Error(undo.error)
+      })
+      const initial = await state()
+      expect(initial.history.canRedo).toBe(true)
+      if (where === 'em Adicionar seção') await page.setViewportSize({ width: 1920, height: 900 })
+      const [x, y] = await box(column('B'))
+      const [toX, toY] =
+        where === 'no cabeçalho' ? await point(page.locator('main h1')) :
+        where === 'na lateral' ? [105, y + 50] :
+        where === 'em Adicionar seção' ? await point(button(page.locator('[data-board]'), 'Adicionar seção')) :
+        [x - 4, y + 64]
+      expect(await page.evaluate(([x, y]) =>
+        !!document.elementFromPoint(x, y)?.closest('[data-board-column]'), [toX, toY])).toBe(false)
+      await drag('A1', ...await point(column('B')))
+      await expect(column('B')).toHaveClass(/columnDragOver/)
+      await page.mouse.move(toX, toY, { steps: 8 })
+      await expect.soft(page.locator('[data-board-column][class*="columnDragOver"]')).toHaveCount(0, { timeout: 1400 })
+      await page.mouse.up()
+      await expect(overlay).toHaveCount(0)
+      expect(await state()).toEqual(initial)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E130: área livre sob a coluna vazia ainda aceita o cartão e sua subtarefa', async () => {
+  const { h, page, card, column, overlay, state, drag } = await openDragBoard()
+  try {
+    const initial = await state()
+    const [x, y, width, height] = await box(column('B'))
+    const target = [x + width / 2, y + height + 220]
+    expect(await page.evaluate(([x, y]) =>
+      !!document.elementFromPoint(x, y)?.closest('[data-board]'), target)).toBe(true)
+    await drag('A1', target[0], target[1])
+    await expect(column('B')).toHaveClass(/columnDragOver/)
+    await page.mouse.up()
+    await expect(overlay).toHaveCount(0)
+    await expect(column('B').getByRole('article', { name: 'A1' })).toBeVisible()
+    expect((await state()).tasks).toContainEqual(['child', 'A1', 'b', 1, null])
+    await card('A1').press('Control+z')
+    await expect(column('A').getByRole('article')).toHaveCount(2)
+    expect((await state()).tasks).toEqual(initial.tasks)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E130: soltar pelo teclado na coluna vazia mantém o foco para o próximo comando', async () => {
+  const { h, page, card, column, state } = await openDragBoard()
+  try {
+    await button(column('C'), 'Recolher a coluna Seção C').click()
+    await pickUpOnBoard(page, card('A1'))
+    await page.keyboard.press('ArrowRight')
+    await expect(page.locator('[aria-live]').filter({ hasText: 'A1 está sobre Seção B' })).toBeAttached()
+    await page.keyboard.press('Space')
+    await expect(column('B').getByRole('article', { name: 'A1' })).toBeVisible()
+    await expect(card('A1')).toBeFocused({ timeout: 1900 })
+    await expect(button(column('C'), 'Expandir a coluna Seção C')).toBeVisible()
+    expect((await state()).tasks).toContainEqual(['child', 'A1', 'b', 1, null])
+    await page.keyboard.press('Shift+F10')
+    const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
+    await expect(menu).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(card('A1')).toBeFocused()
+    await page.keyboard.press('x')
+    await expect(batchBar(page)).toContainText('1 selecionada')
+    await page.keyboard.press(',')
+    await expect(batchBar(page).getByRole('button', { name: 'Data', exact: true })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(card('A1')).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E130: Esc devolve o cartão após passar por uma coluna vazia e outra ocupada', async () => {
+  const { h, page, card, overlay, state } = await openDragBoard()
+  try {
+    const initial = await state()
+    await pickUpOnBoard(page, card('A1'))
+    for (const destination of ['Seção B', 'C1']) {
+      await page.keyboard.press('ArrowRight')
+      await expect(page.locator('[aria-live]').filter({ hasText: 'A1 está sobre ' + destination })).toBeAttached()
+    }
+    await page.keyboard.press('Escape')
+    await expect(overlay).toHaveCount(0)
+    await expect(card('A1')).toBeFocused()
+    expect(await state()).toEqual(initial)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E130: a resposta de mover não rouba o foco de um menu aberto em outro cartão', async () => {
+  const { h, page, card, column } = await openDragBoard()
+  try {
+    const pending = await hold(h, page, IPC.taskMove)
+    await pickUpOnBoard(page, card('A1'))
+    await page.keyboard.press('ArrowRight')
+    await expect(column('B')).toHaveClass(/columnDragOver/)
+    await page.keyboard.press('Space')
+    await pending.request()
+    await pending.release()
+    const response = await page.evaluate(() =>
+      (window as unknown as { rea: DesktopApi }).rea.tasks.move({
+        ids: ['A1'], projectId: 'p', sectionId: 'b', parentId: null
+      }))
+    expect(response.ok).toBe(true)
+    await card('A2').press('Shift+F10')
+    const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
+    await expect(menu).toBeVisible()
+    const active = menu.getByRole('menuitem').first()
+    await expect(active).toBeFocused()
+    await pending.reply(response)
+    await expect(column('B').getByRole('article', { name: 'A1' })).toBeVisible()
+    await expect(active).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(card('A2')).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E130: recusar a mudança devolve o foco ao cartão e preserva o histórico', async () => {
+  const { h, page, card, column, state } = await openDragBoard()
+  try {
+    const pending = await hold(h, page, IPC.taskMove)
+    const initial = await state()
+    await pickUpOnBoard(page, card('A1'))
+    await page.keyboard.press('ArrowRight')
+    await expect(column('B')).toHaveClass(/columnDragOver/)
+    await page.keyboard.press('Enter')
+    await pending.request()
+    await pending.reply()
+    await expect(page.getByRole('alert').filter({ hasText: 'Resposta de demonstração' })).toBeVisible()
+    await expect(card('A1')).toBeFocused()
+    expect(await state()).toEqual(initial)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E130: o foco revela o 51º cartão no destino e mantém a terceira coluna recolhida', async () => {
+  const { h, page, card, column, state } = await openDragBoard(50)
+  try {
+    for (const name of ['C', 'B']) {
+      await button(column(name), 'Recolher a coluna Seção ' + name).click()
+      await expect(column(name).getByRole('article')).toHaveCount(0)
+    }
+    await pickUpOnBoard(page, card('A1'))
+    await page.keyboard.press('ArrowRight')
+    await expect(column('B')).toHaveClass(/columnDragOver/)
+    await page.keyboard.press('Space')
+    await expect.poll(async () => (await state()).tasks).toContainEqual(['A1', null, 'b', 51, null])
+    await expect(card('A1')).toBeFocused({ timeout: 2000 })
+    await expect(card('A1')).toBeInViewport({ ratio: 0.9 })
+    await expect(column('B').getByRole('article')).toHaveCount(51)
+    await expect(button(column('C'), 'Expandir a coluna Seção C')).toBeVisible()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const covered of [true, false]) {
+  test('E130: cartão recortado pelo topo, ponto ' + (covered ? 'encoberto' : 'visível'), async () => {
+    const { h, page, column, card, state, drag } = await openDragBoard(26)
+    try {
+      const board = page.locator('main [data-board]')
+      await page.setViewportSize({ width: 1160, height: 650 })
+      await board.evaluate(el => { el.scrollLeft = 170 })
+      const coords = await card('B1').evaluate(el => {
+        const scroll = el.parentElement!.closest('section')!
+        const viewport = [...scroll.querySelectorAll('div')].find(div =>
+          div.contains(el) && getComputedStyle(div).overflowY === 'auto')!
+        viewport.scrollTop = 22
+        const card = el.getBoundingClientRect()
+        return [card.x + card.width / 2, viewport.getBoundingClientRect().top]
+      })
+      const [x, top] = coords
+      const y = top + (covered ? -12 : 16)
+      expect(await page.evaluate(([x, y]) =>
+        document.elementFromPoint(x, y)?.closest('[data-board-card]')?.getAttribute('data-task-focus') ?? null, [x, y]))
+        .toBe(covered ? null : 'B1')
+      await drag('A1', x, y)
+      await expect(column('B')).toHaveClass(/columnDragOver/)
+      await page.mouse.up()
+      await expect(column('B').getByRole('article', { name: 'A1' })).toBeVisible()
+      const ids = (await state()).tasks.filter(item => item[2] === 'b' && !item[1]).map(item => item[0])
+      expect(ids).toHaveLength(27)
+      expect(ids.indexOf('A1')).toBe(covered ? 26 : 0)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E130: soltar abaixo do último cartão da própria coluna muda só a ordem do projeto', async () => {
+  const { h, page, column, state, drag, overlay } = await openDragBoard()
+  try {
+    const initial = await state()
+    const [x, y, width, height] = await box(column('A'))
+    await drag('A1', x + width / 2, y + height + 45)
+    await expect(column('A')).toHaveClass(/columnDragOver/)
+    await page.mouse.up()
+    await expect(overlay).toHaveCount(0)
+    await expect(column('A').getByRole('article')).toContainText(['A2', 'A1'], { timeout: 1900 })
+    const { tasks } = await state()
+    expect(tasks).toContainEqual(['A1', null, 'a', 3, null])
+    expect(tasks).toContainEqual(['child', 'A1', 'a', 1, null])
+    await page.keyboard.press('Control+z')
+    await expect.poll(async () => (await state()).tasks).toEqual(initial.tasks)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E130: cada seta alcança a coluna vizinha mesmo após duas colunas recolhidas', async () => {
+  const { h, page, card, column, state } = await openDragBoard(2)
+  try {
+    for (const name of ['C', 'B']) {
+      await button(column(name), 'Recolher a coluna Seção ' + name).click()
+      await expect(button(column(name), 'Expandir a coluna Seção ' + name)).toBeVisible()
+    }
+    const initial = await state()
+    await pickUpOnBoard(page, card('A1'))
+    for (const [direction, destination] of [
+      ['ArrowRight', 'Seção B'], ['ArrowRight', 'Seção C'], ['ArrowLeft', 'Seção B'], ['ArrowLeft', 'A1']
+    ]) {
+      await page.keyboard.press(direction)
+      const live = page.locator('[aria-live]').filter({ hasText: 'A1 está sobre' })
+      await expect(live).toHaveText('A1 está sobre ' + destination + '.', { timeout: 1700 })
+    }
+    await page.keyboard.press('Escape')
+    await expect(card('A1')).toBeFocused()
+    expect(await state()).toEqual(initial)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E130: uma seta vertical não pula um cartão alto nem o troca por sua coluna', async () => {
+  const { h, page, card, column, state } = await openDragBoard()
+  try {
+    const initial = await state()
+    await pickUpOnBoard(page, card('A2'))
+    await page.keyboard.press('ArrowUp')
+    const live = page.locator('[aria-live]').filter({ hasText: 'A2 está sobre' })
+    await expect(live).toContainText('A2 está sobre A1', { timeout: 1700 })
+    await page.keyboard.press('Space')
+    await expect(column('A').getByRole('article')).toContainText(['A2', 'A1'])
+    await expect(card('A2')).toBeFocused()
+    await page.keyboard.press('Control+z')
+    await expect.poll(async () => (await state()).tasks).toEqual(initial.tasks)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E130: trocar de projeto durante o arraste cancela o cartão antes de soltar', async () => {
+  const { h, page, card, state, overlay } = await openDragBoard()
+  try {
+    const another = side(page).getByRole('button', { name: /^Segundo painel/ })
+    await another.click()
+    await setLayout(page, 'Painel')
+    await side(page).getByRole('button', { name: /^Painel local/ }).click()
+    await expect(card('A1')).toBeVisible()
+    const initial = await state()
+    await pickUpOnBoard(page, card('A1'))
+    await page.keyboard.press('ArrowLeft')
+    await expect(page.locator('[data-board-column]').first()).toHaveClass(/columnDragOver/)
+    await another.click()
+    await expect(page.getByRole('region', { name: 'Outra seção' })).toBeVisible()
+    await expect.soft(overlay).toHaveCount(0, { timeout: 1200 })
+    await page.getByRole('heading', { level: 1, name: 'Segundo painel' }).click()
+    await page.keyboard.press('Space')
+    await page.keyboard.press('q')
+    await expect(q(page)).toBeVisible({ timeout: 2000 })
+    await page.keyboard.press('Escape')
+    const owners = await page.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
+      if (!result.ok) throw new Error(result.error)
+      return result.data.tasks.filter(t => ['A1', 'child'].includes(t.id)).map(t => t.projectId)
+    })
+    expect(owners).toEqual(['p', 'p'])
+    expect(await state()).toEqual(initial)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+async function releaseWithoutPaint(target: Locator) {
+  // Both events reach the sensor before the next frame.
+  await target.evaluate(el => {
+    const { x, y, width, height } = el.getBoundingClientRect()
+    for (const type of ['pointermove', 'pointerup']) {
+      el.dispatchEvent(new PointerEvent(type, {
+        pointerId: 1, pointerType: 'mouse', bubbles: true, isPrimary: true, buttons: type === 'pointermove' ? 1 : 0,
+        clientX: x + width / 2, clientY: y + height / 2
+      }))
+    }
+  })
+}
+
+test('E130: soltar fora no mesmo instante do último movimento não usa o destino anterior', async () => {
+  const { h, page, drag, point, column, state, overlay } = await openDragBoard()
+  try {
+    const initial = await state()
+    await drag('A1', ...await point(column('B')))
+    await expect(column('B')).toHaveClass(/columnDragOver/)
+    await releaseWithoutPaint(page.locator('main h1'))
+    await expect(overlay).toHaveCount(0)
+    await page.mouse.up()
+    expect(await state()).toEqual(initial)
+    await expect(page.locator('[aria-live]').filter({ hasText: 'A1 solto' }))
+      .toHaveText('A1 solto.', { timeout: 1800 })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E130: soltar na barra horizontal do quadro não grava uma mudança de seção', async () => {
+  const { h, page, drag, column, state, overlay } = await openDragBoard()
+  try {
+    await page.setViewportSize({ width: 1110, height: 640 })
+    const board = page.locator('main [data-board]')
+    const y = await board.evaluate(el => {
+      el.scrollLeft = 190
+      return el.getBoundingClientRect().top + el.clientHeight + 2
+    })
+    const [x, , width] = await box(column('B'))
+    const point = x + width / 2
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.hasAttribute('data-board'), [point, y])).toBe(true)
+    const initial = await state()
+    await drag('A1', point, y)
+    await expect.soft(column('B')).not.toHaveClass(/columnDragOver/, { timeout: 1300 })
+    await page.mouse.up()
+    await expect(overlay).toHaveCount(0)
+    expect(await state()).toEqual(initial)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E130: ir até uma coluna vazia e voltar preserva a posição da segunda linha', async () => {
+  const { h, page, card, state } = await openDragBoard()
+  try {
+    const initial = await state()
+    await pickUpOnBoard(page, card('A2'))
+    await page.keyboard.press('ArrowRight')
+    const live = page.locator('[aria-live]').filter({ hasText: 'A2 está sobre' })
+    await expect(live).toContainText('Seção B')
+    await page.keyboard.press('ArrowLeft')
+    await expect.soft(live).toHaveText('A2 está sobre A2.', { timeout: 1500 })
+    await page.keyboard.press('Space')
+    await expect(page.locator('[data-board-overlay]')).toHaveCount(0)
+    expect(await state()).toEqual(initial)
+    await expect(card('A2')).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E130: a posição e o anúncio da soltura rápida valem para o último cartão apontado', async () => {
+  const { h, page, drag, point, column, card, state, overlay } = await openDragBoard()
+  try {
+    await page.setViewportSize({ width: 1920, height: 900 })
+    await drag('A1', ...await point(column('B')))
+    await expect(column('B')).toHaveClass(/columnDragOver/)
+    await releaseWithoutPaint(card('C1'))
+    await expect(overlay).toHaveCount(0)
+    await page.mouse.up()
+    await expect(column('C').getByRole('article')).toContainText(['A1', 'C1', 'C2', 'C3'])
+    expect((await state()).tasks).toContainEqual(['child', 'A1', 'c', 1, null])
+    await expect(page.locator('[aria-live]').filter({ hasText: 'A1 solto' }))
+      .toHaveText('A1 solto sobre C1.', { timeout: 1800 })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E130: soltar na barra vertical de uma coluna também preserva a seção e o histórico', async () => {
+  const { h, page, drag, column, state, overlay } = await openDragBoard(26)
+  try {
+    await page.setViewportSize({ width: 1920, height: 650 })
+    const thumb = await column('B').locator('[data-board-cards]').evaluate(el => {
+      const rect = el.getBoundingClientRect()
+      const x = rect.left + el.clientLeft + el.clientWidth + 2
+      const y = rect.top + rect.height / 2
+      return { x, y, scrolls: el.scrollHeight > el.clientHeight, hit: document.elementFromPoint(x, y) === el }
+    })
+    expect(thumb).toMatchObject({ scrolls: true, hit: true })
+    const initial = await state()
+    await drag('A1', thumb.x, thumb.y)
+    await nextPaint(page)
+    expect(await column('B').locator('[data-board-cards]').evaluate((el, { x, y }) =>
+      document.elementFromPoint(x, y) === el, thumb)).toBe(true)
+    await expect.soft(column('B')).not.toHaveClass(/columnDragOver/, { timeout: 1200 })
+    await page.mouse.up()
+    await expect(overlay).toHaveCount(0)
+    expect(await state()).toEqual(initial)
   } finally {
     await closeApp(h)
   }

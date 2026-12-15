@@ -123,7 +123,7 @@ interface AppState {
   /** With `expectedSeq` (a toast's button), undoes that step or nothing. */
   undo: (expectedSeq?: number) => Promise<boolean>
   /** Success toast with "Desfazer" tied to the step just recorded (E31h). */
-  notifyUndoable: (message: string) => Promise<void>
+  notifyUndoable: (message: string, step?: number | null) => Promise<void>
   redo: () => Promise<boolean>
   refreshArchive: () => Promise<void>
   archiveTasks: (ids: string[]) => Promise<boolean>
@@ -254,6 +254,7 @@ let rowActionNonce = 0
 let collapseRequest = 0
 let requestNumber = 0
 let acceptedSnapshot = 0
+let lastSelectionWrite = 0
 // Both writes and snapshots return all preferences. A successful write
 // supersedes older settings without invalidating a pending list of tasks.
 let acceptedSettings = 0
@@ -433,6 +434,8 @@ async function loadSnapshot(): Promise<void> {
     const migrate = !before.loaded || before.error !== null
     const snapshot: AppSnapshot = await unwrap(window.rea.bootstrap(migrate ? legacyCollapsed() : undefined))
     if (request < acceptedSnapshot) return
+    // A late bootstrap must not revert an already applied batch.
+    if (request < lastSelectionWrite) return loadSnapshot()
     acceptedSnapshot = request
     const current = useAppStore.getState()
     const first = !current.loaded || current.error !== null
@@ -642,14 +645,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  notifyUndoable: async (message) => {
-    let seq: number | null = null
-    try {
-      const history = await unwrap(window.rea.history.status())
-      set({ history })
-      seq = history.undoSeq
-    } catch {
-      // Without the step, the toast simply has no button.
+  notifyUndoable: async (message, step) => {
+    let seq = step ?? null
+    if (step === undefined) {
+      try {
+        const history = await unwrap(window.rea.history.status())
+        set({ history })
+        seq = history.undoSeq
+      } catch {
+        // Without the step, the toast simply has no button.
+      }
     }
     get().notify(
       message,
@@ -660,7 +665,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setHistoryStatus: (history) => {
     const current = get().history
-    if (current.canUndo !== history.canUndo || current.canRedo !== history.canRedo) {
+    if (current.canUndo !== history.canUndo || current.canRedo !== history.canRedo || current.undoSeq !== history.undoSeq) {
       set({ history })
     }
   },
@@ -1043,10 +1048,19 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   bulkTasks: async (input) => {
+    const request = ++requestNumber
+    const before = get().tasks
+    const bindStep = input.action === 'duplicate' || input.action === 'archive'
     try {
       const result = await unwrap(window.rea.tasks.bulk(input))
       if (input.action === 'deadline' && result.count === 0) return true
-      set((state) => ({ tasks: mergeTaskChanges(state.tasks, result, sortTasks) }))
+      if (bindStep && (before !== get().tasks || request < Math.max(acceptedSnapshot, lastSelectionWrite))) {
+        // Another window or an undo may have removed or edited these rows.
+        await get().refresh()
+      } else {
+        if (bindStep) lastSelectionWrite = request
+        set((state) => ({ tasks: mergeTaskChanges(state.tasks, result, sortTasks) }))
+      }
       // Recurring completions advance and log what "Concluídas" shows: those
       // still need the full reload, as in toggleTask.
       if (input.action === 'complete' && input.completed && result.tasks.some((task) => task.isRecurring)) {
@@ -1054,9 +1068,14 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
       if (input.action === 'archive') await get().refreshArchive()
       const t = currentT()
-      void get().notifyUndoable(
-        input.action === 'postpone' ? t('toasts.postponed', { count: result.count }) : t('toasts.updated', { count: result.count })
-      )
+      const amount = { count: result.count }
+      if (bindStep) {
+        if (!result.count) return true
+        const key = input.action === 'archive' ? 'toasts.archived' : 'toasts.duplicated'
+        void get().notifyUndoable(t(key, amount), result.undoSeq ?? null)
+      } else {
+        void get().notifyUndoable(t(input.action === 'postpone' ? 'toasts.postponed' : 'toasts.updated', amount))
+      }
       return true
     } catch (error) {
       get().notify(messageOf(error))

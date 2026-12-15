@@ -16,6 +16,15 @@ import {
 } from './validation'
 
 describe('validação do IPC (E30b)', () => {
+  it('valida os limites da duplicação em lote sem admitir alterações extras (E129)', () => {
+    const action = 'duplicate'
+    const ids = Array.from({ length: 10_000 }, (_, i) => String(i))
+    expect(bulkTaskSchema.parse({ action, ids })).toEqual({ action, ids })
+    for (const input of [{ ids: [] }, { ids: [''] }, { ids: [7] }, { ids: [...ids, 'extra'] }, { ids: ['a'], priority: 1 }]) {
+      expect(bulkTaskSchema.safeParse({ action, ...input }).success).toBe(false)
+    }
+  })
+
   it('aceita só as sete paletas locais e recusa uma alteração mista inválida (E127)', () => {
     for (const themePalette of ['reado', 'moonstone', 'tangerine', 'kale', 'blueberry', 'lavender', 'raspberry']) {
       const patch = { themePalette, theme: 'dark' }

@@ -352,6 +352,7 @@ export const ptBR = {
   toasts: {
     templateDeleted: 'Template excluído',
     created: { one: '{count} tarefa criada', other: '{count} tarefas criadas' },
+    duplicated: { one: '{count} tarefa duplicada', other: '{count} tarefas duplicadas' },
     postponed: { one: '{count} tarefa adiada', other: '{count} tarefas adiadas' },
     completed: 'Tarefa concluída',
     deleted: 'Tarefa excluída',
@@ -1649,6 +1650,7 @@ export const ptBR = {
     task: {
       uncompletable: 'Esta tarefa não pode ser concluída (começa com “* ”)',
       notFound: 'Tarefa não encontrada',
+      undoLimit: 'Essa ação ultrapassa o limite do histórico. Selecione menos tarefas por vez.',
       editConflict: 'A tarefa mudou durante a edição. Seu rascunho foi mantido. Confira os dados antes de salvar.',
       durationRange: 'A duração vai de 1 minuto a 23 h 59',
       deadlineDay: 'O prazo é um dia, sem hora',

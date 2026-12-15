@@ -351,6 +351,7 @@ export const en: Catalog = {
   toasts: {
     templateDeleted: 'Template deleted',
     created: { one: '{count} task created', other: '{count} tasks created' },
+    duplicated: { one: '{count} task duplicated', other: '{count} tasks duplicated' },
     postponed: { one: '{count} task postponed', other: '{count} tasks postponed' },
     completed: 'Task completed',
     deleted: 'Task deleted',
@@ -1641,6 +1642,7 @@ export const en: Catalog = {
     task: {
       uncompletable: 'This task cannot be completed (it starts with “* ”)',
       notFound: 'Task not found',
+      undoLimit: 'This action exceeds the undo history limit. Select fewer tasks at a time.',
       editConflict: 'The task changed while you were editing. Your draft was kept. Check the details before saving.',
       durationRange: 'A duration goes from 1 minute to 23 h 59',
       deadlineDay: 'A deadline is a day, with no time',

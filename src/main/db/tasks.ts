@@ -15,7 +15,7 @@ import { formatDateKey, localTimeZone } from '@shared/date'
 import { firstOccurrenceOnOrAfter, nextOccurrence } from '@shared/recurrence'
 import type { ArchivedTask, Task } from '@shared/types'
 import { getDatabase, getSqlite } from './database'
-import { logChange, mutation, newId, nextOrder, nowIso } from './helpers'
+import { atomic, logChange, mutation, newId, nextOrder, nowIso } from './helpers'
 import {
   recordCompletion,
   removeLatestCompletion,
@@ -25,6 +25,7 @@ import { ensureLabel, findLabelByName } from './labels'
 import { assertParent, descendantIds, endOrder, propagateContainer } from './task-tree'
 import { applyReminderEdits, listReminderTimes, syncAutoReminder, writeReminderTimes, type ReminderTime } from './reminders'
 import { getSettings } from './settings'
+import { planCopies } from './duplicate-plan'
 import { createComment } from './comments'
 import { isUncompletable, postponeDate } from '@shared/postpone'
 import { planReminderShift } from '@shared/reminders'
@@ -98,11 +99,12 @@ export function getTaskSnapshot(id: string): TaskSnapshot | null {
   const row = getDatabase().select().from(tasks).where(eq(tasks.id, id)).get()
   if (!row) return null
   const links = getDatabase().select().from(taskLabels).where(eq(taskLabels.taskId, id)).all()
+  return snapshotOf(row, links.map(link => link.labelId))
+}
+
+function snapshotOf(row: typeof tasks.$inferSelect, labelIds: string[]): TaskSnapshot {
   return {
-    ...toTask(
-      row,
-      links.map((link) => link.labelId)
-    ),
+    ...toTask(row, labelIds),
     dueDatetime: row.dueDatetime,
     dueLocalTime: row.dueLocalTime,
     deletedAt: row.deletedAt,
@@ -361,7 +363,11 @@ export function getTask(id: string): Task | null {
 
 /** Active (not deleted, not archived) tasks with these ids, labels included. */
 function activeTasksByIds(ids: string[]): Task[] {
-  const result: Task[] = []
+  return activeRowsByIds(ids, toTask)
+}
+
+function activeRowsByIds<T>(ids: string[], read: (row: typeof tasks.$inferSelect, labels: string[]) => T): T[] {
+  const result: T[] = []
   // SQLite caps bound parameters: 500 ids per query.
   for (let start = 0; start < ids.length; start += 500) {
     const chunk = ids.slice(start, start + 500)
@@ -376,7 +382,7 @@ function activeTasksByIds(ids: string[]): Task[] {
       list.push(link.labelId)
       labelsOf.set(link.taskId, list)
     }
-    for (const row of rows) result.push(toTask(row, labelsOf.get(row.id) ?? []))
+    for (const row of rows) result.push(read(row, labelsOf.get(row.id) ?? []))
   }
   return result
 }
@@ -1154,7 +1160,50 @@ function applyMove(input: MoveTasksInput): { count: number } {
   return { count }
 }
 
-function bulkActionCode(input: BulkTaskAction): string {
+/** A bulk copy needs the sibling order and the tree before any inserts.
+ * Read the small index once, then fetch full values only for the family. */
+function duplicateSelection(ids: string[]): TaskChanges {
+  const positions = getDatabase()
+    .select({
+      id: tasks.id, parentId: tasks.parentId, projectId: tasks.projectId, sectionId: tasks.sectionId,
+      childOrder: tasks.childOrder, isCompleted: tasks.isCompleted
+    })
+    .from(tasks)
+    .where(and(isNull(tasks.deletedAt), isNull(tasks.archivedAt)))
+    .orderBy(asc(tasks.childOrder), asc(tasks.createdAt))
+    .all()
+  const { family, order, childOrder, reindex } = planCopies(positions, ids)
+  if (order.size === 0) throw new AppError('task.notFound', 'Tarefa não encontrada')
+  return mutation('task.duplicate', () => {
+    // The reindex and the insert need different inverses in the same step.
+    if (reindex.length) reorderTasks({ items: reindex })
+    const byId = new Map(activeRowsByIds(family, snapshotOf).map(row => [row.id, row]))
+    const sources = family.map(id => {
+      const row = byId.get(id)
+      if (!row) throw new AppError('task.notFound', 'Tarefa não encontrada')
+      return row
+    })
+    const copies = new Map(family.map(id => [id, newId()]))
+    insertTaskCopies(sources, copies, nowIso(), source => ({
+      projectId: source.projectId,
+      sectionId: source.sectionId,
+      parentId: order.has(source.id) ? source.parentId : copies.get(source.parentId!)!,
+      childOrder: order.get(source.id) ?? childOrder.get(source.id) ?? source.childOrder
+    }))
+    const created = [...copies.values()]
+    logChange(getSqlite(), 'task', created[0], 'create', {
+      undoable: true,
+      entity: 'task',
+      action: 'create',
+      label: 'Duplicar tarefa',
+      before: null,
+      after: activeRowsByIds(created, snapshotOf)
+    })
+    return taskChanges([...created, ...reindex.map(row => row.id)], order.size)
+  }, { count: order.size })
+}
+
+function bulkActionCode(input: Exclude<BulkTaskAction, { action: 'duplicate' }>): string {
   switch (input.action) {
     case 'complete':
       return input.completed ? 'task.complete' : 'task.reopen'
@@ -1179,6 +1228,7 @@ function bulkActionCode(input: BulkTaskAction): string {
 
 /** Applies one action to many tasks as a single transaction and undo step. */
 export function bulkTasks(input: BulkTaskAction): TaskChanges {
+  if (input.action === 'duplicate') return atomic(() => duplicateSelection(input.ids))
   // Repeating a deadline must preserve the redo stack. Only selected
   // active rows with an actual change enter the transaction and its count.
   if (input.action === 'deadline') {
@@ -1195,7 +1245,7 @@ export function bulkTasks(input: BulkTaskAction): TaskChanges {
   return taskChanges(touched, result.count)
 }
 
-function applyBulk(input: BulkTaskAction): { count: number } {
+function applyBulk(input: Exclude<BulkTaskAction, { action: 'duplicate' }>): { count: number } {
   // Subtasks go with their tasks; a selected subtask whose parent is also
   // selected moves with it (E14).
   if (input.action === 'move') {

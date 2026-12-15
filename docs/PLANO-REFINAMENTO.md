@@ -208,6 +208,22 @@ macOS arm64 e dos dois pacotes Linux x64 confirmou a versão, o módulo
 SQLite nativo e a integridade de 10.075 entradas do ASAR em cada um.
 A conferência de instalação em Windows e macOS reais continua no M7.
 
+### Envio dos anexos a partir do R34
+
+Na v0.34.0, após receber quatro anexos, o GitHub interrompeu a
+transferência paralela com HTTP 408, como nas versões 0.25.0 e 0.29.0.
+O primeiro rascunho não permaneceu no GitHub. O novo rascunho recebeu
+os mesmos arquivos em sequência. Os 12 resumos SHA-256 informados pela
+API e as notas coincidiram com as cópias locais antes da publicação.
+
+Nas três versões seguintes, usar esse envio sequencial no roteiro
+executado em memória, em segundo plano. Criar o rascunho com a tag já
+conferida, consultar os anexos depois de cada envio e publicar quando
+os 12 resumos e as notas coincidirem. Se uma transferência parar, retomar
+no mesmo rascunho após validar o que chegou. Manter as duas leituras do
+Build, a simulação e a nova transferência dos anexos públicos para a
+conferência final. O script em disco fica inalterado.
+
 ## Entregas e provas
 
 1. **v0.33.0.** Reproduzir a tentativa de instalação do Electron no
@@ -252,9 +268,9 @@ regras permanentes no GitHub.
 - [x] **R33** — v0.33.0 — Auditoria visual e controles de filtros
 - [x] **E127** — Sete paletas locais com aparência clara, escura e do sistema
 - [x] **E128** — Ícones, tipografia, bordas e contraste dos controles comuns
-- [ ] **R34** — v0.34.0 — Temas e acabamento visual
-- [ ] **E129** — Duplicar tarefas em lote com hierarquia e desfazer
-- [ ] **E130** — Menus, foco, seleção e arraste por teclado e ponteiro
+- [x] **R34** — v0.34.0 — Temas e acabamento visual
+- [x] **E129** — Duplicar tarefas em lote com hierarquia e desfazer
+- [x] **E130** — Menus, foco, seleção e arraste por teclado e ponteiro
 - [ ] **R35** — v0.35.0 — Seleção e interações
 - [ ] **E131** — Busca, organização e duplicação de filtros
 - [ ] **E132** — Recorrências, calendário e produtividade nos limites de data

@@ -9,7 +9,8 @@ interface Column {
 
 /** A keyboard move is one slot even across cards of very different heights.
  * The sensor reads the next key before React necessarily paints "over". */
-export function useGroupTargets() {
+export function useGroupTargets({ rememberRow = false } = {}) {
+  const preferredRow = useRef(0)
   const target = useRef<string | null>(null)
   const keyboard: KeyboardCoordinateGetter = (event, { active, context }) => {
     if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) return
@@ -21,15 +22,20 @@ export function useGroupTargets() {
     const column = columns.find((item) => item.id === current || item.cards.includes(current))
     if (!column) return
     const row = column.cards.indexOf(current)
+    // A round trip through an empty or folded column must not reorder
+    // the card on return. Only a vertical arrow changes the chosen row.
+    const desired = rememberRow && current !== String(active) ? preferredRow.current : Math.max(0, row)
+    const vertical = event.code === 'ArrowUp' || event.code === 'ArrowDown'
     let next: string | undefined
-    if (event.code === 'ArrowUp' || event.code === 'ArrowDown') {
+    if (vertical) {
       next = column.cards[row + (event.code === 'ArrowDown' ? 1 : -1)]
     } else {
       const adjacent = columns[column.index + (event.code === 'ArrowRight' ? 1 : -1)]
-      if (adjacent) next = adjacent.cards[Math.min(Math.max(0, row), adjacent.cards.length - 1)] ?? adjacent.id
+      if (adjacent) next = adjacent.cards[Math.min(desired, adjacent.cards.length - 1)] ?? adjacent.id
     }
     const rect = next ? context.droppableRects.get(next) : null
     if (!rect || !next) return
+    preferredRow.current = vertical ? column.cards.indexOf(next) : desired
     target.current = next
     return { x: rect.left, y: rect.top }
   }

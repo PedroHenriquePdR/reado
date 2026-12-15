@@ -62,7 +62,7 @@ test('E122: mais ações preserva prioridade, prazo, seleção e desfazer a 751 
     const bounds = await menu.boundingBox()
     expect([bounds?.width, bounds?.height]).toEqual([282, 261])
     expect(bounds!.y + bounds!.height).toBe((await more.boundingBox())!.y - 4)
-    for (const name of ['Prazo', 'Adiar', 'Concluir', 'Arquivar', 'Selecionar tudo']) {
+    for (const name of ['Prazo', 'Concluir', 'Duplicar', 'Adiar', 'Arquivar', 'Selecionar tudo']) {
       await expect(choice(name)).toBeInViewport({ ratio: 1 })
     }
     await expect(choice('Prioridade 1')).toBeFocused()

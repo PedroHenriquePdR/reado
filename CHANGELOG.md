@@ -4,6 +4,18 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.35.0] — 2026-12-14
+
+### Arraste no Painel (E130)
+
+- No Painel de um projeto, mova um cartão pelo teclado e continue com o foco nele. Cada seta lateral percorre uma coluna, inclusive quando ela está recolhida.
+- Solte um cartão no espaço livre da coluna para colocá-lo no fim. Sair do projeto ou soltar fora de uma coluna cancela o movimento. O leitor de tela anuncia o destino da soltura.
+
+### Duplicação em lote (E129)
+
+- Em Mais ações, duplique várias tarefas de uma vez. As cópias mantêm as etiquetas, as datas e as subtarefas ativas. Desfaça ou refaça o lote inteiro em um passo.
+- Arquivar pela barra de seleção atualiza a lista. Os avisos de Arquivar e Duplicar só desfazem a própria ação. Se a operação não couber no histórico, o ReaDo preserva os dados e pede uma seleção menor.
+
 ## [0.34.0] — 2026-12-14
 
 ### Ícones e contraste (E128)
