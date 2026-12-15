@@ -57,7 +57,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.35.0 | Seleção e interações | ✅ Mesclada em 14/12/2026, publicada em 15/12/2026 |
 | v0.36.0 | Busca e planejamento | ✅ Publicada em 15/12/2026 |
 | v0.37.0 | Desempenho e distribuição | ✅ Publicada em 15/12/2026 |
-| v0.38.0 | Navegação e ações da lista | 🚧 Em preparação |
+| v0.38.0 | Navegação e ações da lista | ✅ Publicada em 15/12/2026 |
 
 ## M1 — Fundação ✅
 
@@ -401,15 +401,15 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.38.0 — Navegação e ações da lista 🚧
+## v0.38.0 — Navegação e ações da lista ✅
 
-Publicação autorizada. Sem migração (esquema 25).
+Publicada em 15/12/2026, a pedido do mantenedor. Sem migração (esquema 25).
 
 - [x] Dicas com os comandos e atalhos da aplicação (E136)
 - [x] Ações compactas, menus, Entrada vazia e retorno do foco (E137)
 - [x] Reenvio de comentários após uma falha simulada (E137b)
 - [x] Abertura sem animação com a preferência por movimento reduzido (E137c)
-- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
+- [x] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.37.0 — Desempenho e distribuição ✅
 

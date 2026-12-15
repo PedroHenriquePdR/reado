@@ -186,7 +186,7 @@ antes de repetir o preparo. Manter a contraprova do ícone do E122.
 - [x] **E137b** — Espera do desbloqueio no reenvio de comentário
 - [x] **E137c** — Sem animação no primeiro quadro com movimento reduzido
 - [x] **Preparo da v0.38.0**
-- [ ] **R38** — Publicação e conferência
+- [x] **R38** — Publicação e conferência
 - [ ] **E138** — Criação, edição e formatação
 - [ ] **E139** — Detalhes e continuidade da edição
 - [ ] **Preparo da v0.39.0**

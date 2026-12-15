@@ -2,9 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.37.0**, de 15/12/2026. A fase de
-refinamento terminou com os 11 arquivos conferidos. A nova fase de
-fidelidade visual e de interação está autorizada até a v0.42.0.
+A última versão publicada é a **v0.38.0**, de 15/12/2026. Os 11 arquivos da versão
+passaram na conferência. A fase de fidelidade visual e de interação continua autorizada até a v0.42.0.
 
 - [Plano de fidelidade e Todolist](PLANO-FIDELIDADE.md)
 
@@ -1326,3 +1325,4 @@ Prova específica do hotfix v0.3.1:
   - **Correção.** Desativei as animações CSS sob a preferência de movimento reduzido. Conferi que o aplicativo não espera pelo evento de término das animações CSS. A contraprova de pixels do E122 permanece sem alteração. O pacote corrigido manteve 580 e 650 px, opacidade 1 e nenhuma animação em 24 de 24 aberturas. Os oito casos focados passaram e os dois novos com o E122 passaram em 15 de 15 repetições. Revisão independente sem pendência. O E121 continua conferindo o movimento normal.
   - **Bateria.** 5.860 testes de unidade e banco nos cinco fusos, 534 de 534 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 963 ms e busca em 12 ms. Quadro com 2 mil cartões em 43 ms.
 - [x] Preparo da v0.38.0, commit `chore: preparo da release v0.38.0`. Versão, notas, links e capturas com dados sintéticos na tela virtual. M7 continua pendente. 5.860 testes de unidade e banco nos cinco fusos, 534 de 534 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 944 ms e busca em 13 ms. Quadro com 2 mil cartões em 42 ms. Conferi as oito capturas, a versão nos dois manifestos do npm, no pacote e na tela de Atualizações, os cinco links e a arquitetura do pacote Debian. Uma execução do preparo perdeu o servidor X ao importar a amostra do E119 e terminou sem relatório final. Repeti a bateria inteira na tela virtual. No AppImage e no Debian conferi as 10.075 entradas internas, o executável e o SQLite x64. Os 7.054 blocos do AppImage local conferiram e três alterações em memória foram recusadas.
+- [x] R38, publicação da v0.38.0 em 15/12/2026. PR #46 com as quatro verificações verdes. Merge `916940c`, tag anotada e Builds da main e da tag aprovados em Linux, Windows e macOS. Simulação e nova transferência do Build com os três ZIPs validados pela origem, tamanho e SHA-256. As duas listas, as notas e os anexos coincidiram. Envio sequencial em rascunho com 12 resumos e notas conferidos antes da publicação. Após a publicação, os 12 arquivos baixados coincidiram com os da simulação. A lista local passou na comparação e os 11 de 11 SHA-256 conferiram. Cinco links de download do README e cinco pacotes nos três manifestos de atualização verificados. Cada um dos cinco pacotes teve 10.075 entradas internas conferidas, além do SQLite e do executável na arquitetura correta. Os quatro mapas cobriram 27.097 blocos. A verificação recusou 12 mudanças de bloco e 30 de manifesto em memória. A primeira leitura da API ainda não mostrava o rascunho. O primeiro anexo tinha URL temporária. Retomei o mesmo rascunho com validação do identificador e do endereço temporário, exigindo o endereço da tag para os anexos públicos. O roteiro em disco permaneceu intacto.
