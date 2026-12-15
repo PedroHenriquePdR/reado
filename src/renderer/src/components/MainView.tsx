@@ -1506,7 +1506,7 @@ export function MainView(): React.JSX.Element {
           {titleBlock}
           <TaskSelection value={selection}>
             {view.project ? (
-              <BoardView project={view.project} now={now} timeFormat={timeFormat} filteredIds={filteredProjectIds} />
+              <BoardView key={viewKey} project={view.project} now={now} timeFormat={timeFormat} filteredIds={filteredProjectIds} />
             ) : (
               <GroupBoardView
                 key={viewKey}
