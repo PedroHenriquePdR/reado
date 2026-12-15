@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Listas grandes e ações em lote (E133)
+
+- A busca e a seleção de intervalos ficaram mais rápidas. Reordenar um dia já organizado grava só as posições que mudaram. Mover uma tarefa dentro da seção preserva as subtarefas.
+- O botão **Desfazer** dos avisos fica vinculado à ação que você acabou de fazer, mesmo com outra janela aberta. Repetir a mesma posição ao mover mantém a opção de refazer.
+- Se um lote ultrapassar o espaço do histórico, o ReaDo avisa e mantém os dados intactos. Divida a seleção em grupos menores.
+
 ## [0.36.0] — 2026-12-15
 
 ### Testes de interface (E132b)

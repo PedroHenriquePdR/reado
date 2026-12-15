@@ -2630,3 +2630,86 @@ test('E132: a comemoração tardia nunca desfaz a tarefa de outra janela', async
     await closeApp(h)
   }
 })
+
+test('E133: mover para a própria Entrada não oferece desfazer a criação anterior', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await page.keyboard.press('q')
+    await title(q(page)).fill('Fica na Entrada')
+    await page.keyboard.press('Enter')
+    await expect(q(page)).toBeHidden()
+    const created = page.locator('main [data-row-focus]').filter({ hasText: 'Fica na Entrada' })
+    await expect(created).toHaveCount(1)
+    const history = () => page.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.history.status()
+      if (!result.ok) throw new Error(result.error)
+      return result.data
+    })
+    const before = await history()
+    expect(before.canUndo).toBe(true)
+    await created.press('x')
+    await button(batchBar(page), 'Mover para…').click()
+    const move = dialog(page, 'Mover tarefas')
+    await expect(move.getByRole('combobox')).toHaveValue('')
+    await button(move, 'Mover').click()
+    await expect(batchBar(page)).toBeHidden()
+    expect(await history()).toEqual(before)
+    // A retrying absence check would also pass after the toast timed out.
+    await page.evaluate(() => new Promise<void>(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    ))
+    expect(await page.getByRole('status').filter({ hasText: 'tarefas atualizadas' }).count()).toBe(0)
+    await expect(created).toBeVisible()
+    await page.keyboard.press('Control+z')
+    await expect(created).toHaveCount(0)
+    await page.keyboard.press('Control+Shift+z')
+    await expect(created).toHaveCount(1)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const action of ['move', 'complete'] as const) {
+  test('E133: resposta tardia do lote preserva a gravação seguinte em ' + action, async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      const gate = await hold(h, page, IPC.taskBulk)
+      await item(page).press('x')
+      if (action === 'move') {
+        await button(batchBar(page), 'Mover para…').click()
+        const move = dialog(page, 'Mover tarefas')
+        await move.getByRole('combobox').selectOption('p')
+        await button(move, 'Mover').click()
+      } else {
+        await button(batchBar(page), 'Mais ações').click()
+        await page.getByRole('menuitem', { name: 'Concluir', exact: true }).click()
+      }
+      await gate.request()
+      await gate.release()
+      const { reply, seq, repeat } = await page.evaluate(async action => {
+        const api = (window as unknown as { rea: DesktopApi }).rea
+        const write = () => api.tasks.bulk(action === 'move'
+          ? { action, ids: ['x'], projectId: 'p', sectionId: null }
+          : { action, ids: ['x'], completed: true })
+        const reply = await write()
+        const status = await api.history.status()
+        const next = await api.tasks.create({ content: 'Outra gravação' })
+        const same = await write()
+        if (!reply.ok || !status.ok || !next.ok || !same.ok) throw new Error('Preparação do lote falhou')
+        return { reply, seq: status.data.undoSeq, repeat: same.data.undoSeq }
+      }, action)
+      await gate.reply(reply)
+      const notice = page.getByRole('status').filter({ hasText: '1 tarefa atualizada' })
+      await notice.getByRole('button', { name: /^Desfazer:/ }).click()
+      expect(await snapshot(page)).toContain('Outra gravação')
+      await expect(page.getByText(/^Outra alteração veio depois/)).toBeVisible()
+      expect(seq).not.toBeNull()
+      expect(reply.data.undoSeq).toBe(seq)
+      expect(repeat).toBeNull()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}

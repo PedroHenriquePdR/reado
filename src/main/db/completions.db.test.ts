@@ -11,7 +11,7 @@ import { buildBackup, mergeBackup, parseBackup, restoreBackup, type FileStore } 
 import { listRecurringCompletedOn, productivityStats } from './completions'
 import { backfillCompletionsFromJournal, backfillCompletionsFromTasks } from './completions-backfill'
 import { applyMigrations, closeDatabase, getSqlite, initDatabase } from './database'
-import { bulkTasks, createTask, deleteTask, getTask, toggleTask, updateTask } from './tasks'
+import { bulkTasks, createTask, deleteTask, getTask, getTaskSnapshot, toggleTask, updateTask } from './tasks'
 
 /** The migration chain is slow on the Windows CI runner (5.6 s and more): an explicit budget (plan E98). */
 const MIGRATION_CHAIN_TIMEOUT = 30_000
@@ -298,5 +298,102 @@ describe('conclusões anteriores à tabela (E7a)', () => {
     expect(completions().map((row) => row.id).sort()).toEqual(
       [`log:${advance.id}`, `task:${plain.id}:${getTask(plain.id)?.completedAt}`].sort()
     )
+  })
+})
+
+it('E133: 501 conclusões com série e subtarefa se desfazem juntas, inclusive após uma falha no fim', () => {
+  at(10)
+  const db = getSqlite()
+  const stamp = new Date().toISOString()
+  const insert = db.prepare('INSERT INTO tasks (id, content, priority, created_at, updated_at) VALUES (?, ?, 4, ?, ?)')
+  const ids = Array.from({ length: 499 }, (_, index) => 'avulsa-' + index)
+  db.transaction(() => {
+    for (const id of [...ids, 'recusar']) insert.run(id, id, stamp, stamp)
+  })()
+  const series = createTask({ content: 'Encontro', dueDate: '2026-12-04', recurrence: 'FREQ=DAILY;COUNT=3' })
+  const child = createTask({ content: 'Pauta', parentId: series.id })
+  ids.push(series.id, child.id)
+  db.exec(`CREATE TRIGGER fail_at_end BEFORE INSERT ON task_completions
+    WHEN NEW.task_id = 'recusar' AND (SELECT COUNT(*) FROM task_completions) = 501
+    BEGIN SELECT RAISE(ABORT, 'falha depois de 501'); END`)
+  const steps = journalSize()
+  const complete = (selected: string[]) => bulkTasks({ action: 'complete', ids: selected, completed: true })
+  const finished = () => db.prepare('SELECT COUNT(*) AS n FROM tasks WHERE is_completed = 1').get()
+  const checkBefore = () => {
+    expect(finished()).toEqual({ n: 0 })
+    expect(completions()).toHaveLength(0)
+    expect(getTask(series.id)).toMatchObject({ isCompleted: false, dueDate: '2026-12-04', recurrence: 'FREQ=DAILY;COUNT=3' })
+    expect(getTask(child.id)).toMatchObject({ isCompleted: false, parentId: series.id })
+  }
+  const checkAfter = () => {
+    expect(finished()).toEqual({ n: 500 })
+    const records = completions()
+    expect(records).toHaveLength(501)
+    expect(new Set(records.map(row => row.task_id))).toEqual(new Set(ids))
+    expect(getTask(series.id)).toMatchObject({ isCompleted: false, dueDate: '2026-12-05', recurrence: 'FREQ=DAILY;COUNT=2' })
+    expect(getTask(child.id)).toMatchObject({ isCompleted: true, parentId: series.id })
+    expect(getTask('recusar')?.isCompleted).toBe(false)
+  }
+  expect(() => complete([...ids, 'recusar'])).toThrow('falha depois de 501')
+  expect(journalSize()).toBe(steps)
+  checkBefore()
+  expect(complete(ids).count).toBe(501)
+  expect(journalSize()).toBe(steps + 1)
+  checkAfter()
+  expect(undo()).toMatchObject({ performed: true, action: 'task.complete' })
+  checkBefore()
+  expect(redo()).toMatchObject({ performed: true, action: 'task.complete' })
+  checkAfter()
+}, 30_000)
+
+describe('E133: consultas da tarefa e de suas etiquetas', () => {
+  it('prepara as leituras uma vez por banco sem guardar resultados', () => {
+    const db = getSqlite()
+    db.exec(`
+      INSERT INTO tasks (id, content, created_at, updated_at) VALUES ('a','A','2026-01-01','2026-01-01'), ('b','B','2026-01-01','2026-01-01');
+      INSERT INTO labels (id, name, created_at, updated_at) VALUES ('x','X','2026-01-01','2026-01-01'), ('y','Y','2026-01-01','2026-01-01');
+      INSERT INTO task_labels (task_id, label_id) VALUES ('a','x'), ('b','y');
+    `)
+    const prepare = vi.spyOn(db, 'prepare')
+    try {
+      for (let i = 0; i < 25; i++) {
+        expect(getTask('a')?.labelIds).toEqual(['x'])
+        expect(getTaskSnapshot('b')?.labelIds).toEqual(['y'])
+      }
+      expect(prepare.mock.calls.length).toBeLessThanOrEqual(2)
+    } finally {
+      prepare.mockRestore()
+    }
+    expect(() => db.transaction(() => {
+      db.exec("UPDATE task_labels SET label_id='y' WHERE task_id='a'")
+      expect(getTask('a')?.labelIds).toEqual(['y'])
+      expect(getTaskSnapshot('a')?.labelIds).toEqual(['y'])
+      throw new Error('voltar')
+    })()).toThrow('voltar')
+    expect(getTask('a')?.labelIds).toEqual(['x'])
+    expect(getTaskSnapshot('a')?.labelIds).toEqual(['x'])
+
+    closeDatabase()
+    initDatabase(':memory:')
+    expect(getTask('a')).toBeNull()
+    getSqlite().exec("INSERT INTO tasks (id, content, created_at, updated_at) VALUES ('a','Outro banco','2026-01-01','2026-01-01')")
+    expect(getTask('a')).toMatchObject({ content: 'Outro banco', labelIds: [] })
+    expect(getTaskSnapshot('a')).toMatchObject({ content: 'Outro banco', labelIds: [] })
+  })
+
+  it('mantém o instante original no histórico e a hora local só na leitura da interface', () => {
+    const db = getSqlite()
+    const task = createTask({ content: 'Horário' })
+    const instant = '2026-01-05T23:23:11.456Z'
+    db.prepare(`UPDATE tasks SET due_date = '2026-01-05', due_datetime = ?, due_local_time = '09:15:10.123'
+      WHERE id = ?`).run(instant, task.id)
+    expect(getTask(task.id)?.dueDatetime).toBe(new Date(2026, 0, 5, 9, 15, 10, 123).toISOString())
+    expect(getTaskSnapshot(task.id)?.dueDatetime).toBe(instant)
+    db.prepare("UPDATE tasks SET archived_at = '2026-01-02' WHERE id = ?").run(task.id)
+    expect(getTask(task.id)?.content).toBe('Horário')
+    expect(getTaskSnapshot(task.id)?.archivedAt).toBe('2026-01-02')
+    db.prepare("UPDATE tasks SET deleted_at = '' WHERE id = ?").run(task.id)
+    expect(getTask(task.id)).toBeNull()
+    expect(getTaskSnapshot(task.id)?.deletedAt).toBe('')
   })
 })

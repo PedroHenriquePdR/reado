@@ -9,7 +9,9 @@ export function selectRange(ids: string[], selected: string[], anchor: string | 
   const to = ids.indexOf(target)
   if (to < 0) return selected
   const range = from < 0 ? [target] : ids.slice(Math.min(from, to), Math.max(from, to) + 1)
-  return [...selected, ...range.filter((id) => !selected.includes(id))]
+  const result = new Set(selected)
+  for (const id of range) result.add(id)
+  return [...result]
 }
 
 /** Shift+↓ / Shift+↑: the focused row and its neighbour are selected; the focus moves. */

@@ -135,3 +135,50 @@ it('pesquisa pelo nome de projeto com № (E108)', () => {
   expect(looksLikeFilterQuery('№Meu Projeto p1')).toBe(true)
   expect(looksLikeFilterQuery('№42')).toBe(false)
 })
+
+describe('E133: busca em metadados compartilhados', () => {
+  it('lê projetos e etiquetas uma vez por busca e enxerga as edições na consulta seguinte', () => {
+    let reads = 0
+    let name = 'Estúdio'
+    const source = {
+      projects: [{ ...makeProject({ id: 'p', name }), get name() { reads++; return name } }],
+      labels: [{ ...makeLabel({ id: 'l', name }), get name() { reads++; return name } }],
+      tasks: Array.from({ length: 500 }, (_, i) => task({
+        id: String(i), content: 'Tarefa ' + i, projectId: 'p', labelIds: ['l']
+      })),
+      sections: []
+    }
+    expect(searchAll('cafe', source)).toEqual([])
+    expect(reads).toBeLessThan(10)
+    name = 'Café'
+    const found = searchAll('cafe', source, 3)
+    expect(found.map((entry) => entry.type)).toEqual(['task', 'task', 'task', 'project', 'label'])
+    expect(found[0]).toMatchObject({ subtitle: 'Café' })
+    name = 'Estúdio'
+    expect(searchAll('cafe', source)).toEqual([])
+  })
+
+  it('mantém pontuação, desempate, limite e o trecho só quando veio do comentário', () => {
+    const source = {
+      projects: [makeProject({ id: 'p', name: 'Café' })],
+      labels: [makeLabel({ id: 'l', name: 'café' })],
+      tasks: [
+        task({ id: 'nota', content: 'Nota', labelIds: ['ausente'] }),
+        task({ id: 'texto', content: 'Texto', description: 'Café' }),
+        task({ id: 'proj', content: 'B', projectId: 'p', description: 'Café' }),
+        task({ id: 'tag', content: 'A', labelIds: ['l'] }),
+        task({ id: 'concluida', content: 'A', labelIds: ['l'], isCompleted: true }),
+        task({ id: 'titulo', content: 'Café em casa', projectId: 'p' }),
+        task({ id: 'exata', content: 'CAFÉ' })
+      ],
+      sections: [],
+      commentMatches: new Map(['tag', 'texto', 'nota'].map((id) => [id, 'Café em nota']))
+    }
+    const matches = searchAll(' cafe ', source).filter((entry) => entry.type === 'task')
+    expect(matches.map((entry) => entry.task.id)).toEqual([
+      'exata', 'titulo', 'tag', 'proj', 'concluida', 'texto', 'nota'
+    ])
+    expect(matches.filter((entry) => entry.commentSnippet).map((entry) => entry.task.id)).toEqual(['nota'])
+    expect(searchAll('cafe', source, 3).filter((entry) => entry.type === 'task')).toEqual(matches.slice(0, 3))
+  })
+})

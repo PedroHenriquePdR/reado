@@ -288,6 +288,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   registerWrite(IPC.taskReorder, (payload) => reorderTasks(taskReorderSchema.parse(payload)))
   register(IPC.taskBulk, (payload, sender) => {
     const input = bulkTaskSchema.parse(payload)
+    const before = currentUndoStep()
     const result = atomic(() => {
       if (input.action !== 'archive') return bulkTasks(input)
       const touched = withDescendants(input.ids)
@@ -296,10 +297,11 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     })
     // Capture the exact step after the journal flush, before a second
     // window can write. Looking it up after IPC delivery can undo a later task.
-    const bindStep = input.action === 'duplicate' || input.action === 'archive'
-    const undoSeq = bindStep && result.count > 0 ? currentUndoStep() ?? null : null
+    // A repeated action (e.g. completing an already completed task) can
+    // return a nonzero count without writing a new undo step.
+    const after = before === undefined || !result.count ? null : currentUndoStep()
     afterWrite(sender)
-    return bindStep ? { ...result, undoSeq } : result
+    return { ...result, undoSeq: after === before ? null : after ?? null }
   })
   registerWrite(IPC.taskMove, (payload) => moveTasks(moveTasksSchema.parse(payload)))
   registerWrite(IPC.taskDuplicate, (payload) =>

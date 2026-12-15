@@ -22,6 +22,7 @@ import type {
   ReorderSectionsInput,
   MoveTasksInput,
   ReorderTasksInput,
+  TaskChanges,
   UpdateFilterInput,
   UpdateLabelInput,
   UpdateProjectInput,
@@ -394,13 +395,13 @@ function collectTaskIds(tasks: Task[], rootId: string): Set<string> {
   return ids
 }
 
-/** Inserting or copying beside another filter can renumber multiple rows.
- * Read the committed order, retrying a failed read once without replaying
- * the mutation. An older snapshot may predate an undo in another window. */
-async function refreshAfterFilterInsert(): Promise<boolean> {
+/** Filter insertion can renumber rows. Task batches can race another
+ * window. Read the committed state and retry once without replaying
+ * the write. An older snapshot may predate an undo in another window. */
+async function refreshAfterWrite(): Promise<boolean> {
   const afterSave = ++requestNumber
   lastLocalWrite = afterSave
-  await loadSnapshot()
+  await loadSnapshot('retry')
   if (acceptedSnapshot < afterSave) await loadSnapshot()
   return acceptedSnapshot > afterSave
 }
@@ -444,7 +445,7 @@ function leaveView(view: ActiveView): Partial<AppState> {
 /** The first successful load applies startup preferences, even if another
  * window asked us to refresh before initialize() finished. A failed call
  * never disqualifies another successful snapshot. */
-async function loadSnapshot(): Promise<void> {
+async function loadSnapshot(onFailure: 'report' | 'retry' = 'report'): Promise<void> {
   const request = ++requestNumber
   const before = useAppStore.getState()
   try {
@@ -453,7 +454,7 @@ async function loadSnapshot(): Promise<void> {
     const snapshot: AppSnapshot = await unwrap(window.rea.bootstrap(migrate ? legacyCollapsed() : undefined))
     if (request < acceptedSnapshot) return
     // A late bootstrap must not revert a locally applied batch or filter.
-    if (request < lastLocalWrite) return loadSnapshot()
+    if (request < lastLocalWrite) return loadSnapshot(onFailure)
     acceptedSnapshot = request
     const current = useAppStore.getState()
     const first = !current.loaded || current.error !== null
@@ -484,11 +485,29 @@ async function loadSnapshot(): Promise<void> {
       }
     }
   } catch (error) {
-    if (request < acceptedSnapshot) return
+    // A transient failure must not leave an error next to a confirmed write.
+    if (request < acceptedSnapshot || onFailure === 'retry') return
     const current = useAppStore.getState()
     if (!current.loaded || current.error !== null) useAppStore.setState({ loaded: true, error: messageOf(error) })
     else current.notify(messageOf(error))
   }
+}
+
+/** Apply only the changed rows (E36e). If a later write or a new snapshot
+ * has already replaced the list, read the committed state instead (E133).
+ * null means the write succeeded but the latest list is still unknown. */
+async function applyTaskChanges(write: () => Promise<TaskChanges>): Promise<TaskChanges | null> {
+  const request = ++requestNumber
+  const before = useAppStore.getState().tasks
+  const result = await write()
+  if (!result.tasks.length && !result.removedIds.length) return result
+  if (before !== useAppStore.getState().tasks || request < Math.max(acceptedSnapshot, lastLocalWrite)) {
+    if (!await refreshAfterWrite()) return null
+  } else {
+    lastLocalWrite = request
+    useAppStore.setState({ tasks: mergeTaskChanges(before, result, sortTasks) })
+  }
+  return result
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -603,9 +622,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   moveTasks: async (input) => {
     try {
-      const changes = await unwrap(window.rea.tasks.move(input))
-      // Only what moved (E36e): reloading 10 000 tasks made every drag slow.
-      set((state) => ({ tasks: mergeTaskChanges(state.tasks, changes, sortTasks) }))
+      await applyTaskChanges(() => unwrap(window.rea.tasks.move(input)))
       void get().refreshHistoryStatus()
       return true
     } catch (error) {
@@ -1073,34 +1090,23 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   bulkTasks: async (input) => {
-    const request = ++requestNumber
-    const before = get().tasks
-    const bindStep = input.action === 'duplicate' || input.action === 'archive'
     try {
-      const result = await unwrap(window.rea.tasks.bulk(input))
-      if (input.action === 'deadline' && result.count === 0) return true
-      if (bindStep && (before !== get().tasks || request < Math.max(acceptedSnapshot, lastLocalWrite))) {
-        // Another window or an undo may have removed or edited these rows.
-        await get().refresh()
-      } else {
-        if (bindStep) lastLocalWrite = request
-        set((state) => ({ tasks: mergeTaskChanges(state.tasks, result, sortTasks) }))
-      }
+      const result = await applyTaskChanges(() => unwrap(window.rea.tasks.bulk(input)))
+      // Reconcile the archive even when another window already archived the rows.
+      if (input.action === 'archive') await get().refreshArchive()
+      // No undo button for a stale list or a no-op.
+      if (!result?.count) return true
       // Recurring completions advance and log what "Concluídas" shows: those
       // still need the full reload, as in toggleTask.
       if (input.action === 'complete' && input.completed && result.tasks.some((task) => task.isRecurring)) {
         await get().refresh()
       }
-      if (input.action === 'archive') await get().refreshArchive()
       const t = currentT()
-      const amount = { count: result.count }
-      if (bindStep) {
-        if (!result.count) return true
-        const key = input.action === 'archive' ? 'toasts.archived' : 'toasts.duplicated'
-        void get().notifyUndoable(t(key, amount), result.undoSeq ?? null)
-      } else {
-        void get().notifyUndoable(t(input.action === 'postpone' ? 'toasts.postponed' : 'toasts.updated', amount))
-      }
+      const key = input.action === 'archive' ? 'toasts.archived'
+        : input.action === 'duplicate' ? 'toasts.duplicated'
+        : input.action === 'postpone' ? 'toasts.postponed'
+        : 'toasts.updated'
+      void get().notifyUndoable(t(key, { count: result.count }), result.undoSeq ?? null)
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -1128,8 +1134,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   reorderTasks: async (input) => {
     try {
-      const changes = await unwrap(window.rea.tasks.reorder(input))
-      set((state) => ({ tasks: mergeTaskChanges(state.tasks, changes, sortTasks) }))
+      await applyTaskChanges(() => unwrap(window.rea.tasks.reorder(input)))
       void get().refreshHistoryStatus()
       return true
     } catch (error) {
@@ -1421,7 +1426,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   duplicateFilter: async (id) => {
     try {
       await unwrap(window.rea.filters.duplicate(id))
-      await refreshAfterFilterInsert()
+      await refreshAfterWrite()
     } catch (error) {
       await get().refresh()
       get().notify(messageOf(error))
@@ -1433,7 +1438,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const filter = await unwrap(window.rea.filters.create(input))
       // The write succeeded. If both reads failed, close the form without
       // inserting an unverified row or inviting a second submission.
-      if (!await refreshAfterFilterInsert()) return { filter, confirmed: false }
+      if (!await refreshAfterWrite()) return { filter, confirmed: false }
       const saved = get().filters.find(item => item.id === filter.id)
       return saved ? { filter: saved, confirmed: true } : null
     } catch (error) {

@@ -61,3 +61,19 @@ describe('ordem manual de uma coluna ou de seções (E114)', () => {
     expect(dayOrderForDrop(tasks, 'c', null)).toBeNull()
   })
 })
+
+describe('E133: ordem do dia por diferença', () => {
+  it('troca duas tarefas em 500 sem enviar as outras 498', () => {
+    const rows = Array.from({ length: 500 }, (_, index) => ({ id: String(index), dayOrder: index + 1 }))
+    const result = dayOrderForDrop(rows, '298', '299')
+    expect(result?.items).toHaveLength(2)
+    expect(result?.items).toEqual([{ id: '299', dayOrder: 299 }, { id: '298', dayOrder: 300 }])
+  })
+
+  it('numera também os lugares sem ordem e os repetidos, mantendo os corretos', () => {
+    const rows = [1, null, 4, 4, 5].map((dayOrder, i) => ({ id: String(i), dayOrder }))
+    expect(dayOrderForDrop(rows, '3', '2')?.items).toEqual([
+      { id: '1', dayOrder: 2 }, { id: '3', dayOrder: 3 }
+    ])
+  })
+})
