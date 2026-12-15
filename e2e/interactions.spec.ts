@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
-import { IPC } from '../src/shared/ipc'
+import { EVENTS, IPC } from '../src/shared/ipc'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
 import { closeApp, createProfile, launchApp, openPreferences, openProductivity, runBackupImport, runCliStatus, showExtraControls, pickUpOnBoard, setLayout, type AppHandle } from './helpers'
 
@@ -2626,6 +2626,286 @@ test('E132: a comemoração tardia nunca desfaz a tarefa de outra janela', async
     const unchanged = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.tasks.toggle({ id: 'x', completed: true }))
     expect(unchanged).toMatchObject({ ok: true, data: { undoSeq: null } })
     expect(await snapshot(page)).toContain('Mais recente')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E133: mover para a própria Entrada não oferece desfazer a criação anterior', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await page.keyboard.press('q')
+    await title(q(page)).fill('Fica na Entrada')
+    await page.keyboard.press('Enter')
+    await expect(q(page)).toBeHidden()
+    const created = page.locator('main [data-row-focus]').filter({ hasText: 'Fica na Entrada' })
+    await expect(created).toHaveCount(1)
+    const history = () => page.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.history.status()
+      if (!result.ok) throw new Error(result.error)
+      return result.data
+    })
+    const before = await history()
+    expect(before.canUndo).toBe(true)
+    await created.press('x')
+    await button(batchBar(page), 'Mover para…').click()
+    const move = dialog(page, 'Mover tarefas')
+    await expect(move.getByRole('combobox')).toHaveValue('')
+    await button(move, 'Mover').click()
+    await expect(batchBar(page)).toBeHidden()
+    expect(await history()).toEqual(before)
+    // A retrying absence check would also pass after the toast timed out.
+    await page.evaluate(() => new Promise<void>(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    ))
+    expect(await page.getByRole('status').filter({ hasText: 'tarefas atualizadas' }).count()).toBe(0)
+    await expect(created).toBeVisible()
+    await page.keyboard.press('Control+z')
+    await expect(created).toHaveCount(0)
+    await page.keyboard.press('Control+Shift+z')
+    await expect(created).toHaveCount(1)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const action of ['move', 'complete'] as const) {
+  test('E133: resposta tardia do lote preserva a gravação seguinte em ' + action, async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      const gate = await hold(h, page, IPC.taskBulk)
+      await item(page).press('x')
+      if (action === 'move') {
+        await button(batchBar(page), 'Mover para…').click()
+        const move = dialog(page, 'Mover tarefas')
+        await move.getByRole('combobox').selectOption('p')
+        await button(move, 'Mover').click()
+      } else {
+        await button(batchBar(page), 'Mais ações').click()
+        await page.getByRole('menuitem', { name: 'Concluir', exact: true }).click()
+      }
+      await gate.request()
+      await gate.release()
+      const { reply, seq, repeat } = await page.evaluate(async action => {
+        const api = (window as unknown as { rea: DesktopApi }).rea
+        const write = () => api.tasks.bulk(action === 'move'
+          ? { action, ids: ['x'], projectId: 'p', sectionId: null }
+          : { action, ids: ['x'], completed: true })
+        const reply = await write()
+        const status = await api.history.status()
+        const next = await api.tasks.create({ content: 'Outra gravação' })
+        const same = await write()
+        if (!reply.ok || !status.ok || !next.ok || !same.ok) throw new Error('Preparação do lote falhou')
+        return { reply, seq: status.data.undoSeq, repeat: same.data.undoSeq }
+      }, action)
+      await gate.reply(reply)
+      const notice = page.getByRole('status').filter({ hasText: '1 tarefa atualizada' })
+      await notice.getByRole('button', { name: /^Desfazer:/ }).click()
+      expect(await snapshot(page)).toContain('Outra gravação')
+      await expect(page.getByText(/^Outra alteração veio depois/)).toBeVisible()
+      expect(seq).not.toBeNull()
+      expect(reply.data.undoSeq).toBe(seq)
+      expect(repeat).toBeNull()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E134: a bandeja mantém o fechamento normal e libera a saída da atualização', async () => {
+  const h = await launchApp()
+  try {
+    // Only exercise the notification. No download or installer is invoked.
+    const main = await h.app.browserWindow(h.page)
+    await main.evaluate(win => win.close())
+    await expect.poll(() => main.evaluate(win => [win.isDestroyed(), win.isVisible()])).toEqual([false, false])
+    await main.evaluate(win => win.show())
+    await expect.poll(() => main.evaluate(win => win.isVisible())).toBe(true)
+    await h.app.evaluate(({ autoUpdater }) => autoUpdater.emit('before-quit-for-update'))
+    await main.evaluate(win => win.close())
+    await expect.poll(() => h.page.isClosed(), { timeout: 2500 }).toBe(true)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E134: as duas janelas acompanham o download e aguardam um único pedido de instalação', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page, app } = h
+    // Use the provider already loaded by the packaged main process. Never
+    // allow network requests or a real installation in this scenario.
+    await app.evaluate(({ app }) => {
+      const req = process.getBuiltinModule('module').createRequire(app.getAppPath() + '/out/main/index.js')
+      const updater = req('electron-updater').autoUpdater
+      if (updater.autoInstallOnAppQuit !== false || !updater.listenerCount('download-progress')) {
+        throw new Error('O atualizador do aplicativo não está pronto')
+      }
+      const info = { version: '0.99.0' }
+      updater.checkForUpdates = async () => {
+        updater.emit('update-available', info)
+        return { isUpdateAvailable: true, updateInfo: info }
+      }
+      updater.downloadUpdate = async () => {
+        updater.emit('update-downloaded', info)
+        return ['exemplo']
+      }
+      updater.quitAndInstall = () => { updater.emit('error', new Error('Demonstração local')) }
+    })
+
+    const opened = app.waitForEvent('window')
+    await item(page).click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Abrir em nova janela' }).click()
+    const other = await opened
+    await expect(dialog(other, 'Detalhes da tarefa')).toBeVisible()
+    await other.keyboard.press('Escape')
+    const first = await openPreferences(page, 'Atualizações')
+    const second = await openPreferences(other, 'Atualizações')
+    await button(first, 'Verificar agora').click()
+    await button(first, 'Baixar atualização').click()
+    await expect(button(first, 'Instalar e reiniciar')).toBeVisible()
+    await expect(button(second, 'Instalar e reiniciar')).toBeVisible()
+    for (const settings of [first, second]) await expect(button(settings, 'Verificar agora')).toBeDisabled()
+    await button(second, 'Instalar e reiniciar').click()
+    for (const settings of [first, second]) {
+      await expect(settings.getByRole('status')).toContainText('Não foi possível instalar a atualização')
+      await expect(settings).not.toContainText('Demonstração local')
+      await expect(button(settings, 'Instalar e reiniciar')).toHaveCount(0)
+      await expect(button(settings, 'Verificar agora')).toBeEnabled()
+    }
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E134: respostas antigas não substituem a notificação de um pacote pronto', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page, app } = h
+    const initial = await hold(h, page, IPC.updatesStatus)
+    const check = await hold(h, page, IPC.updatesCheck)
+    // The profile menu also reads the running version. Open settings directly.
+    await page.keyboard.press('Control+,')
+    const settings = dialog(page, 'Configurações')
+    await button(settings.getByRole('navigation'), 'Atualizações').click()
+    await initial.request()
+    await button(settings, 'Verificar agora').click()
+    await check.request()
+    const main = await app.browserWindow(page)
+    const ready = {
+      state: 'downloaded', currentVersion: '0.1.0', availableVersion: '0.2.0',
+      percent: 100, message: 'Pacote de teste pronto.'
+    }
+    await main.evaluate((target, input) => {
+      target.webContents.send(input.event, input.status)
+    }, { event: EVENTS.updateStatus, status: ready })
+    const install = button(settings, 'Instalar e reiniciar')
+    await expect(install).toBeVisible()
+    const old = { ok: true, data: { ...ready, state: 'idle', percent: null, message: null } }
+    await initial.reply(old)
+    await check.reply(old)
+    // Another round trip to main and two paint cycles let both handlers run.
+    await page.evaluate(async () => {
+      const { rea } = window as unknown as { rea: DesktopApi }
+      await rea.updates.status()
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    })
+    await expect(install).toBeVisible()
+    await expect(button(settings, 'Verificar agora')).toBeDisabled()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E134: uma falha de verificação não expõe a mensagem interna na interface nem no log', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page, app } = h
+    const marker = 'origem-sintetica-do-provedor'
+    await app.evaluate(({ app }, text) => {
+      const req = process.getBuiltinModule('module').createRequire(app.getAppPath() + '/out/main/index.js')
+      const updater = req('electron-updater').autoUpdater
+      if (updater.autoInstallOnAppQuit !== false || !updater.listenerCount('download-progress')) {
+        throw new Error('O atualizador do aplicativo não está pronto')
+      }
+      updater.checkForUpdates = async () => {
+        const error = new Error(text)
+        updater.emit('error', error)
+        throw error
+      }
+    }, marker)
+    const settings = await openPreferences(page, 'Atualizações')
+    await button(settings, 'Verificar agora').click()
+    const log = () => readFileSync(join(h.profile, 'logs', 'main.log'), 'utf8')
+    await expect.poll(() => log().includes(marker) || log().includes('[updates] checkFailed')).toBe(true)
+    expect(log().includes(marker)).toBe(false)
+    await expect(settings.getByRole('status')).toContainText('Não foi possível verificar atualizações')
+    await expect(settings).not.toContainText(marker)
+    await expect(button(settings, 'Verificar agora')).toBeEnabled()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E135: do Q à busca, às cópias e à reabertura do pacote sem rede', async () => {
+  const profile = fixture()
+  let h = await launchApp(profile)
+  try {
+    const expected = JSON.parse(readFileSync('package.json', 'utf8')).version
+    const version = await h.app.evaluate(({ app }) => [app.isPackaged, app.getVersion()])
+    expect(version).toEqual([true, expected])
+    const { page } = h
+    await page.context().setOffline(true)
+    await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false)
+    await page.keyboard.press('q')
+    const name = 'Conferência offline'
+    await title(q(page)).fill(name)
+    await page.keyboard.press('Enter')
+    await expect(q(page)).toHaveCount(0)
+    const task = page.locator('main [data-task-id]').filter({ hasText: name })
+    await expect(task).toHaveCount(1)
+    await page.keyboard.press('Control+k')
+    const field = find(page).getByRole('combobox')
+    await field.fill('conferencia offline')
+    await expect(find(page).getByRole('option').filter({ hasText: name })).toHaveCount(1)
+    await field.press('Enter')
+    await expect(details(page)).toBeVisible()
+    await expect(details(page)).toContainText(name)
+    await page.keyboard.press('Escape')
+    await expect(details(page)).toBeHidden()
+    await task.locator('[data-row-focus]').press('x')
+    await item(page).press('x')
+    await expect(batchBar(page)).toContainText('2 selecionadas')
+    await duplicateSelection(page)
+    await expect(batchBar(page)).toBeHidden()
+    const copied = ['Primeira', 'Primeira', 'Segunda', name, name].sort()
+    await expect.poll(async () => (await snapshot(page)).sort()).toEqual(copied)
+    await page.keyboard.press('Control+z')
+    await expect.poll(async () => (await snapshot(page)).sort()).toEqual(['Primeira', 'Segunda', name].sort())
+    await page.keyboard.press('Control+Shift+z')
+    await expect.poll(async () => (await snapshot(page)).sort()).toEqual(copied)
+    const rows = (source: Page) => source.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
+      if (!result.ok) throw new Error(result.error)
+      return result.data.tasks.map(({ id, content, parentId, childOrder }) => ({ id, content, parentId, childOrder }))
+    })
+    const saved = await rows(page)
+    expect(new Set(saved.map(task => task.id)).size).toBe(5)
+    await closeApp(h, true)
+    h = await launchApp(profile)
+    await h.page.context().setOffline(true)
+    await h.page.reload()
+    await expect(h.page.locator('main')).toBeVisible()
+    expect(await h.page.evaluate(() => navigator.onLine)).toBe(false)
+    expect(await rows(h.page)).toEqual(saved)
+    // A reload starts on Today. The undated copies are in the Inbox.
+    await expect(h.page.getByRole('main').getByRole('heading', { level: 1 })).toContainText('Hoje')
+    await side(h.page).getByRole('button', { name: /^Entrada/ }).click()
+    await expect(h.page.locator('main [data-task-id]').filter({ hasText: name })).toHaveCount(2)
+    await h.page.keyboard.press('Control+z')
+    await expect.poll(async () => (await snapshot(h.page)).sort()).toEqual(['Primeira', 'Segunda', name].sort())
   } finally {
     await closeApp(h)
   }

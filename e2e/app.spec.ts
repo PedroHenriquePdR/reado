@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test'
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
@@ -4063,9 +4063,14 @@ test.describe('ReaDo empacotado', () => {
       await expect(preferences.getByRole('button', { name: 'Salvar' })).toHaveCount(0)
 
       // The search finds the section of a setting.
-      await sections.getByRole('textbox', { name: 'Buscar' }).fill('fim de semana')
-      await expect(sections.getByRole('button')).toHaveText(['Geral'])
-      await sections.getByRole('textbox', { name: 'Buscar' }).fill('')
+      const search = sections.getByRole('combobox', { name: 'Buscar' })
+      await search.fill('fim de semana')
+      await expect(sections.getByRole('option')).toHaveCount(1)
+      await expect(sections.getByRole('option')).toContainText('Geral')
+      await expect(sections.getByRole('button', { name: 'Tema', exact: true })).toBeVisible()
+      await search.press('Enter')
+      await expect(search).toHaveValue('')
+      await expect(preferences.getByRole('combobox', { name: 'Fim de semana' })).toBeInViewport()
 
       // Applied at once: Próxima semana stays after closing and reopening.
       await preferences.getByRole('combobox', { name: 'Próxima semana' }).selectOption('3')
@@ -5692,9 +5697,11 @@ test.describe('ReaDo empacotado', () => {
       const nav = settings.getByRole('navigation', { name: 'Seções das preferências' })
       await nav.getByRole('button', { name: 'Tema', exact: true }).click()
       await expect(zone).toBeHidden()
-      await nav.getByRole('textbox', { name: 'Buscar' }).fill('fuso horário')
-      await expect(nav.getByRole('button')).toHaveText(['Geral'])
-      await nav.getByRole('button', { name: 'Geral' }).click()
+      await nav.getByRole('combobox', { name: 'Buscar' }).fill('fuso horário')
+      const match = nav.getByRole('option', { name: /Fuso horário.*Geral/i })
+      await expect(match).toBeVisible()
+      await match.click()
+      await expect(zone).toBeInViewport()
       await expect(zone).toBeDisabled()
       await page.keyboard.press('Escape')
       await expect(settings).toBeHidden()
@@ -6608,4 +6615,97 @@ test.describe('ReaDo empacotado', () => {
       await closeApp(handle)
     }
   })
+})
+
+test('E134: arquivo inválido encerra a CLI com código 1 sem gerar ou substituir dados', async ({}, info) => {
+  const profile = info.outputDir
+  const pathDb = info.outputPath('reado.db')
+  const backup = path.join(profile, 'copia.json')
+  const bytes = Buffer.from('Arquivo inválido para esta prova')
+  writeFileSync(pathDb, bytes)
+  const code = runCliStatus(profile, ['--export-backup=' + backup], 12_000)
+  expect(code).toBe(1)
+  expect(existsSync(backup)).toBe(false)
+  expect(readFileSync(pathDb)).toEqual(bytes)
+})
+
+test('E134: a CLI recusa restauração incompleta e reabre com os dados anteriores', async () => {
+  const profile = createProfile()
+  const file = path.join(profile, 'caso.json')
+  writeFileSync(file, new BackupBuilder().task('preservar', 'Arquivo local intacto').toJSON())
+  runBackupImport(profile, file)
+  const partial = new BackupBuilder().build()
+  writeFileSync(file, JSON.stringify({ ...partial, tables: { tasks: [] } }))
+  const code = runCliStatus(profile, ['--import-backup=' + file])
+  const h = await launchApp(profile)
+  try {
+    expect(code).toBe(1)
+    await expect(h.page.locator('[data-task-id="preservar"]')).toContainText('Arquivo local intacto')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E134: sem a cópia prévia, a CLI mantém os dados na restauração e permite mesclar', async () => {
+  const profile = createProfile()
+  const file = path.join(profile, 'tarefa.json')
+  mkdirSync(path.join(profile, 'backups'), { recursive: true })
+  writeFileSync(path.join(profile, 'backups', 'pre-import'), 'Destino indisponível', { flag: 'wx' })
+  const original = new BackupBuilder().task('t', 'Continuar aqui')
+    .comment('c', 't', 'Comentário').attachment('a', 'c', 'anexo.txt', 'Preservar')
+  writeFileSync(file, original.toJSON())
+  runBackupMerge(profile, file)
+  const read = () => {
+    const db = new Database(path.join(profile, 'reado.db'), { readonly: true })
+    try {
+      const attachment = db.prepare('SELECT file_path FROM attachments').pluck().get() as string | undefined
+      return {
+        tasks: db.prepare('SELECT content FROM tasks').pluck().all(),
+        history: db.prepare('SELECT * FROM change_log ORDER BY seq').all(),
+        attachment: attachment && readFileSync(attachment, 'utf8')
+      }
+    } finally {
+      db.close()
+    }
+  }
+  const h = await launchApp(profile)
+  try {
+    await addTask(h.page, 'Passo local')
+    await closeApp(h, true)
+    const before = read()
+    expect(before.tasks).toContain('Continuar aqui')
+    expect(before.attachment).toBe('Preservar')
+    expect(before.history.length).toBeGreaterThan(0)
+    writeFileSync(file, new BackupBuilder().task('outra', 'Substituta').toJSON())
+    expect(runCliStatus(profile, ['--import-backup=' + file])).toBe(1)
+    expect(read()).toEqual(before)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E134: falha na cópia prévia explica a recusa na janela de backups', async () => {
+  const h = await launchApp()
+  try {
+    const { page, app, profile } = h
+    await addTask(page, 'Permanecer')
+    mkdirSync(path.join(profile, 'backups'), { recursive: true })
+    writeFileSync(path.join(profile, 'backups', 'pre-import'), 'Destino indisponível', { flag: 'wx' })
+    const backup = path.join(profile, 'vazio.json')
+    writeFileSync(backup, new BackupBuilder().toJSON())
+    await app.evaluate(({ dialog }, target) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
+    }, backup)
+    const prefs = await openPreferences(page, 'Backups')
+    await prefs.getByRole('button', { name: 'Importar', exact: true }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Escolher arquivo e importar' }).click()
+    await expect(page.getByText('Não foi possível guardar a cópia de segurança antes de importar.', {
+      exact: false
+    })).toBeVisible({ timeout: 3000 })
+    await expect(prefs).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[data-task-id]').getByText('Permanecer', { exact: true })).toBeVisible()
+  } finally {
+    await closeApp(h)
+  }
 })

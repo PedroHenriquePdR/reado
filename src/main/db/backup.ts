@@ -21,6 +21,7 @@ import {
   buildBackup,
   mergeBackup as mergeBackupPayload,
   parseBackup,
+  validateBackupTables,
   restoreBackup,
   type BackupFile,
   type FileStore
@@ -92,25 +93,38 @@ export function writeBackupToFile(filePath: string): { path: string; tables: num
 }
 
 /**
- * Import and merge have no undo, so the current database is saved first to
- * `<data>/backups/pre-import/` (newest copies kept). Best effort: a failed
- * copy is logged and the operation continues.
+ * The restore replaces everything. Require a published safety copy first.
+ * A merge is additive, so keep its best-effort copy. Retention failures
+ * are separate: the new copy is already usable even when pruning fails.
  */
-function backupBeforeImport(): void {
+function backupBeforeImport(mode: 'restore' | 'merge'): void {
+  let folder: string
+  let saved: string
   try {
-    const folder = join(app.getPath('userData'), 'backups', 'pre-import')
+    folder = join(app.getPath('userData'), 'backups', 'pre-import')
     mkdirSync(folder, { recursive: true })
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-    writeBackupToFile(join(folder, `ReaDo-pre-import-${stamp}.json`))
+    saved = `ReaDo-pre-import-${stamp}.json`
+    const backup = buildCurrentBackup()
+    // The existing database may contain invalid keys from an older import.
+    validateBackupTables(backup, 'restore')
+    writeBackupPayload(join(folder, saved), backup)
+  } catch {
+    console.warn('[backup] pre-import copy failed')
+    if (mode === 'restore') throw new AppError('backup.preImportFailed', mainT()('system.preImportFailed'))
+    return
+  }
+  try {
+    // Exclude the fresh copy even if the clock went backwards.
     const copies = readdirSync(folder)
-      .filter((name) => /^ReaDo-pre-import-.+\.json$/.test(name))
+      .filter((name) => name !== saved && /^ReaDo-pre-import-.+\.json$/.test(name))
       .map((name) => ({ name, mtime: statSync(join(folder, name)).mtimeMs }))
       .sort((a, b) => b.mtime - a.mtime)
-    for (const copy of copies.slice(PRE_IMPORT_COPIES)) {
+    for (const copy of copies.slice(PRE_IMPORT_COPIES - 1)) {
       unlinkSync(join(folder, copy.name))
     }
-  } catch (error) {
-    console.warn('[backup] could not save the database before importing:', error)
+  } catch {
+    console.warn('[backup] pre-import retention failed')
   }
 }
 
@@ -146,7 +160,8 @@ export function readBackupFromFile(filePath: string): {
   warnings: string[]
 } {
   const payload = parseBackup(readFileSync(filePath, 'utf8'))
-  backupBeforeImport()
+  validateBackupTables(payload, 'restore')
+  backupBeforeImport('restore')
   const { warnings } = restoreBackup(getSqlite(), payload, fileStore())
   return { path: filePath, imported: true, warnings }
 }
@@ -154,7 +169,7 @@ export function readBackupFromFile(filePath: string): {
 /** Adds what the backup has and the database does not; changes nothing else. */
 export function mergeBackupFromFile(filePath: string): BackupMergeResult {
   const payload = parseBackup(readFileSync(filePath, 'utf8'))
-  backupBeforeImport()
+  backupBeforeImport('merge')
   const { summary, warnings } = mergeBackupPayload(getSqlite(), payload, fileStore())
   return { path: filePath, imported: true, summary, warnings }
 }

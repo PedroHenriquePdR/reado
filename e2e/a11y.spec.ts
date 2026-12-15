@@ -183,6 +183,12 @@ test.describe('acessibilidade (axe)', () => {
           await sections.getByRole('button', { name: section, exact: true }).click()
           found[`preferências: ${section}`] = await seriousViolations(page)
         }
+        const search = sections.getByRole('combobox', { name: 'Buscar' })
+        await search.fill('a')
+        await expect(sections.getByRole('listbox')).toBeVisible()
+        found['sugestões das preferências'] = await seriousViolations(page)
+        await search.press('Escape')
+        await expect(sections.getByRole('listbox')).toHaveCount(0)
         await sections.getByRole('button', { name: 'Desktop', exact: true }).click()
         await preferences.getByRole('button', { name: /^Mostrar \/ ocultar o ReaDo/ }).click()
         found['gravador de atalho'] = await seriousViolations(page)
@@ -217,6 +223,7 @@ test.describe('acessibilidade (axe)', () => {
           'preferências: Notificações': [],
           'preferências: Backups': [],
           'preferências: Atualizações': [],
+          'sugestões das preferências': [],
           'gravador de atalho': []
         })
       } finally {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isAppError } from '@shared/errors'
-import { getHistoryStatus, undo } from '../history'
+import { getHistoryStatus, redo, undo } from '../history'
 import { useTestDatabase } from '../testing/database'
 import { archiveTasks } from './archive'
 import { getSqlite } from './database'
@@ -161,5 +161,84 @@ describe('consistência (E32)', () => {
     undo()
     expect((getTask(task.id)?.updatedAt ?? '') >= before).toBe(true)
     expect(getTask(task.id)?.content).toBe('Original')
+  })
+})
+
+describe('E133: mover só grava quem muda de lugar', () => {
+  it('trocar a posição ou o pai na mesma seção mantém a árvore e a data das filhas', () => {
+    const above = createTask({ content: 'Primeira' })
+    const parent = createTask({ content: 'Mover' })
+    const child = createTask({ content: 'Parte', parentId: parent.id })
+    // A trigger also catches writes made by the undo and redo paths.
+    getSqlite().exec(`CREATE TEMP TRIGGER proteger_filha BEFORE UPDATE ON tasks
+      WHEN OLD.parent_id IS NOT NULL AND OLD.content = 'Parte'
+      BEGIN SELECT RAISE(ABORT, 'escrita indevida'); END`)
+    const result = moveTasks({ ids: [parent.id], childOrder: 0 })
+    expect(result.tasks.map((row) => row.id)).toEqual([parent.id])
+    expect(getTask(parent.id)?.childOrder).toBe(0)
+    expect(undo().performed).toBe(true)
+    expect(getTask(parent.id)?.childOrder).toBe(parent.childOrder)
+    expect(redo().performed).toBe(true)
+    expect(getTask(parent.id)?.childOrder).toBe(0)
+    expect(moveTasks({ ids: [parent.id], parentId: above.id }).tasks).toHaveLength(1)
+    expect(undo().performed).toBe(true)
+    expect(getTask(parent.id)?.parentId).toBeNull()
+    expect(getTask(child.id)).toEqual(child)
+  })
+
+  it('mudar a seção em lote ainda leva toda a família e restaura a ordem em um passo', () => {
+    const project = createProject({ name: 'Fases' })
+    const section = createSection({ projectId: project.id, name: 'Depois' })
+    const root = createTask({ content: 'Grupo', projectId: project.id })
+    const child = createTask({ content: 'Parte', parentId: root.id })
+    const leaf = createTask({ content: 'Item', parentId: child.id })
+    const result = bulkTasks({
+      action: 'move', ids: [child.id, root.id], projectId: project.id, sectionId: section.id
+    })
+    expect(result.count).toBe(1)
+    expect(result.tasks.map((row) => row.id).sort()).toEqual([root.id, child.id, leaf.id].sort())
+    expect(result.tasks.every((row) => row.sectionId === section.id)).toBe(true)
+    expect(undo().performed).toBe(true)
+    for (const task of [root, child, leaf]) {
+      expect(getTask(task.id)).toMatchObject({
+        parentId: task.parentId, sectionId: null, childOrder: task.childOrder
+      })
+    }
+    expect(redo().performed).toBe(true)
+    expect(getTask(leaf.id)?.sectionId).toBe(section.id)
+  })
+})
+
+describe('E133: movimentos sem alteração', () => {
+  it('informa à janela as tarefas que desapareceram depois da seleção', () => {
+    const parent = createTask({ content: 'Grupo' })
+    const child = createTask({ content: 'Item', parentId: parent.id })
+    deleteTask(parent.id)
+    const ids = [child.id, parent.id, 'ausente']
+    const original = getHistoryStatus()
+    for (const result of [
+      moveTasks({ ids, projectId: null }),
+      bulkTasks({ action: 'move', ids, projectId: null, sectionId: null })
+    ]) {
+      expect(result.count).toBe(0)
+      expect(result.tasks).toEqual([])
+      expect(result.removedIds.sort()).toEqual([...ids].sort())
+    }
+    expect(getHistoryStatus()).toEqual(original)
+  })
+
+  it('o mesmo lugar conserva a data, o passo anterior e a pilha de refazer', () => {
+    const first = createTask({ content: 'Primeira' })
+    const last = createTask({ content: 'Última' })
+    expect(undo().performed).toBe(true)
+    const original = getHistoryStatus()
+    const stamp = '2026-01-02T00:00:00.000Z'
+    getSqlite().prepare('UPDATE tasks SET updated_at=? WHERE id=?').run(stamp, first.id)
+    const change = moveTasks({ ids: [first.id], childOrder: first.childOrder, parentId: null })
+    expect(change.count).toBe(0)
+    expect(getTask(first.id)?.updatedAt).toBe(stamp)
+    expect(getHistoryStatus()).toEqual(original)
+    expect(redo().performed).toBe(true)
+    expect(getTask(last.id)?.content).toBe('Última')
   })
 })

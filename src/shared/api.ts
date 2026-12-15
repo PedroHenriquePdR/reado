@@ -147,7 +147,7 @@ export interface ReorderTasksInput {
  */
 export interface TaskChanges {
   count: number
-  /** Undo step captured before returning a bulk copy or archive to the renderer. */
+  /** Undo step captured before returning a bulk action to the renderer. */
   undoSeq?: number | null
   /** Touched tasks that are active, with their current values. */
   tasks: Task[]

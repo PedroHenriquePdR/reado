@@ -1,4 +1,5 @@
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import type { DesktopApi } from '../src/shared/api'
 import { rmSync } from 'node:fs'
 import path from 'node:path'
 import { closeApp, createProfile, launchApp, runBackupImport, showExtraControls, showSidebarFiltersLabels, type AppHandle } from './helpers'
@@ -6,9 +7,49 @@ import { writePerformanceBackup } from './perf-fixture'
 
 const TASK_COUNT = 10_000
 
-async function y(locator: Locator): Promise<number> {
-  const box = await locator.boundingBox()
-  return box?.y ?? Number.POSITIVE_INFINITY
+/** Read both visible positions from one frame. An absent row is never a move. */
+function rowOrder(page: Page): Promise<number | null> {
+  return page.evaluate(() => {
+    const a = document.querySelector('[data-task-id="perf-task-00000"]')
+    const b = document.querySelector('[data-task-id="perf-task-00001"]')
+    if (!a || !b) return null
+    const first = a.getBoundingClientRect()
+    const second = b.getBoundingClientRect()
+    if (!first.height || !second.height) return null
+    // During the drag the preview can already be lower than its sibling.
+    const order = a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+    return Math.sign(first.top - second.top) === order ? order : null
+  })
+}
+
+/** Outside the timers: verify what the main process stored. */
+function storedOrder(page: Page) {
+  return page.evaluate(async () => {
+    const { rea } = window as unknown as { rea: DesktopApi }
+    const snapshot = await rea.bootstrap()
+    if (!snapshot.ok) throw new Error(snapshot.error)
+    const tasks = snapshot.data.tasks
+    return ['00000', '00001', '00002'].map((number) => {
+      const row = tasks.find((task) => task.id === 'perf-task-' + number)
+      if (!row) throw new Error('Tarefa ausente ' + number)
+      return [row.parentId, row.childOrder]
+    })
+  })
+}
+
+function storedCompletions(page: Page) {
+  return page.evaluate(async () => {
+    const { rea } = window as unknown as { rea: DesktopApi }
+    const snapshot = await rea.bootstrap()
+    const totals = await rea.productivity.stats()
+    if (!snapshot.ok || !totals.ok) throw new Error('Não foi possível conferir as conclusões')
+    const group = snapshot.data.tasks.filter((task) => task.projectId === 'perf-project-01')
+    return {
+      tasks: group.length,
+      completed: group.filter((task) => task.isCompleted).length,
+      history: totals.data.totalCompleted
+    }
+  })
 }
 
 test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
@@ -93,7 +134,9 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
 
     const first = page.locator('[data-task-id="perf-task-00000"]')
     const second = page.locator('[data-task-id="perf-task-00001"]')
-    expect(await y(first)).toBeLessThan(await y(second))
+    expect(await rowOrder(page)).toBe(-1)
+    const beforeDrag = await storedOrder(page)
+    expect(beforeDrag).toEqual([[null, 1], [null, 2], [null, 3]])
 
     const dragHandle = first.locator('button[aria-label="Mover tarefa"]')
     const sourceBox = await dragHandle.boundingBox()
@@ -109,7 +152,8 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
       { steps: 8 }
     )
     await page.mouse.move(
-      targetBox.x + targetBox.width / 2,
+      // Preserve the handle's X. A horizontal move indents the task.
+      sourceBox.x + sourceBox.width / 2,
       targetBox.y + targetBox.height / 2,
       { steps: 15 }
     )
@@ -117,20 +161,22 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
     // The simulated gesture alone takes a few hundred ms (each step is a
     // round trip to Chromium): the app's own part is from drop to update.
     const dropAt = Date.now()
-    await expect.poll(async () => (await y(first)) > (await y(second)), {
-      intervals: [10, 20, 50, 100]
-    }).toBe(true)
+    await expect.poll(() => rowOrder(page), { intervals: [10, 20, 50, 100] }).toBe(1)
     const reorderMs = Date.now() - reorderStart
     const dropToUpdateMs = Date.now() - dropAt
+    const [[parent, position], secondStored, thirdStored] = await storedOrder(page)
+    expect(parent).toBeNull()
+    expect(position).toBeGreaterThan(2)
+    expect(position).toBeLessThan(3)
+    expect([secondStored, thirdStored]).toEqual(beforeDrag.slice(1))
 
     const undo = page.locator('button[aria-label="Desfazer"]')
     await expect(undo).toBeEnabled()
     const undoStart = Date.now()
     await undo.click()
-    await expect.poll(async () => (await y(first)) < (await y(second)), {
-      intervals: [10, 20, 50, 100]
-    }).toBe(true)
+    await expect.poll(() => rowOrder(page), { intervals: [10, 20, 50, 100] }).toBe(-1)
     const undoMs = Date.now() - undoStart
+    expect(await storedOrder(page)).toEqual(beforeDrag)
 
     const loadMore = page.getByRole('button', { name: /Mostrar mais tarefas/ })
     await expect(loadMore).toBeVisible()
@@ -197,12 +243,14 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
       const rowMs = Math.round(performance.now() - start)
       await new Promise((resolve) => setTimeout(resolve, 400))
       observer.disconnect()
-      const rea = (window as unknown as {
-        rea: { tasks: { toggle: (input: unknown) => Promise<unknown> } }
-      }).rea
+      const { rea } = window as unknown as { rea: DesktopApi }
       const ipcStart = performance.now()
-      await rea.tasks.toggle({ id: 'perf-task-00003', completed: true })
-      return { rowMs, ipcMs: Math.round(performance.now() - ipcStart), longTasks }
+      const result = await rea.tasks.toggle({ id: 'perf-task-00003', completed: true })
+      const ipcMs = Math.round(performance.now() - ipcStart)
+      if (!result.ok || result.data.id !== 'perf-task-00003' || !result.data.isCompleted) {
+        throw new Error('O processo principal não confirmou a conclusão da tarefa')
+      }
+      return { rowMs, ipcMs, longTasks }
     })
     const toggleMs = toggle.rowMs
 
@@ -254,10 +302,19 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
     await expect(bulkBar.getByText('500 selecionadas')).toBeVisible()
     await more.click()
     await expect(page.getByRole('menuitem', { name: 'Concluir', exact: true })).toBeVisible()
+    const beforeBatch = await storedCompletions(page)
+    expect(beforeBatch).toMatchObject({ tasks: 500, completed: 0 })
     const bulkMs = await clickAndWait(
       { scope: '[role="menu"][aria-label="Ações em lote"]', text: 'Concluir' },
       { gone: '[data-task-id] button[aria-label="Concluir tarefa"]' }
     )
+
+    expect(await storedCompletions(page)).toEqual({
+      tasks: 500, completed: 500, history: beforeBatch.history + 500
+    })
+    await undo.click()
+    await expect(page.locator('[data-task-id="perf-task-04000"]')).toBeVisible()
+    expect(await storedCompletions(page)).toEqual(beforeBatch)
 
     const metrics = {
       tasks: TASK_COUNT,

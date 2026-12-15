@@ -10,6 +10,16 @@
   --dialog-mask: rgba(0, 0, 0, 0.4);
   --dialog-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
   --control-border: #e5e5e5;
+  --control-focus-border: #b8b8b8;
+  --suggestion-border: #f5f5f5;
+  --filter-row-text: #333333;
+  --segmented-bg: #f5f5f5;
+  --segmented-label: var(--text-muted);
+  --productivity-tab-active: var(--list-surface);
+  --productivity-mask: rgba(0, 0, 0, 0.35);
+  --preview-check: #666666;
+  --preview-line: var(--border);
+  --switch-thumb: #ffffff;
   --switch-on: #d33322;
   --switch-off: #b3b3b3;
   --sidebar-icon: #666666;
@@ -101,6 +111,13 @@
 html[data-theme='dark'] {
   color-scheme: dark;
   --control-border: #3d3d3d;
+  --control-focus-border: #707070;
+  --suggestion-border: var(--bg-surface);
+  --filter-row-text: var(--text);
+  --segmented-bg: var(--border-subtle);
+  --segmented-label: #d6d6d6;
+  --productivity-tab-active: #202020;
+  --preview-line: #4d4d4d;
   --switch-on: #d04348;
   --switch-off: #555555;
   --sidebar-icon: #d1d1d1;

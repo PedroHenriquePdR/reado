@@ -6,7 +6,7 @@ import { useTestDatabase } from '../testing/database'
 import { LATEST_SCHEMA_VERSION, applyMigrations, getSqlite } from './database'
 import { createProject, getProject, updateProject } from './projects'
 import { getSettings, updateSettings } from './settings'
-import { createTask, getTask, reorderTasks, toggleTask, updateTask } from './tasks'
+import { createTask, getTask, getTaskSnapshot, reorderTasks, toggleTask, updateTask } from './tasks'
 
 useTestDatabase()
 
@@ -122,4 +122,34 @@ describe('preferência viewOptions (E17a)', () => {
       .run(JSON.stringify({ today: { sortBy: 'cor' }, 'nada disso': {} }))
     expect(getSettings().viewOptions).toEqual({})
   })
+})
+
+it('E133: ao trocar de projeto, a ordem do dia e as filhas inativas continuam no histórico', () => {
+  const project = createProject({ name: 'Outro projeto' })
+  const root = createTask({ content: 'Grupo' })
+  const first = createTask({ content: 'Arquivada', parentId: root.id })
+  const second = createTask({ content: 'Excluída', parentId: root.id })
+  const ids = [root.id, first.id, second.id]
+  const db = getSqlite()
+  db.prepare("UPDATE tasks SET archived_at = '2026-01-01' WHERE id = ?").run(first.id)
+  db.prepare("UPDATE tasks SET deleted_at = '2026-01-02' WHERE id = ?").run(second.id)
+  db.prepare('UPDATE tasks SET day_order = 7 WHERE id = ?').run(root.id)
+  const read = () => ids.map(id => getTaskSnapshot(id)!)
+  const before = read()
+  const result = reorderTasks({ items: [{ id: root.id, childOrder: 3, projectId: project.id }] })
+  expect(result.tasks.map(row => row.id)).toEqual([root.id])
+  expect(result.removedIds.sort()).toEqual([first.id, second.id].sort())
+  const check = () => {
+    const rows = read()
+    expect(rows.every(task => task.projectId === project.id)).toBe(true)
+    expect(rows[0]).toMatchObject({ dayOrder: 7, childOrder: 3 })
+    expect(rows[1]).toMatchObject({ parentId: root.id, archivedAt: '2026-01-01', childOrder: first.childOrder })
+    expect(rows[2]).toMatchObject({ parentId: root.id, deletedAt: '2026-01-02', childOrder: second.childOrder })
+  }
+  check()
+  expect(undo().performed).toBe(true)
+  // Undo records the restoration time as updatedAt (E32.14).
+  expect(read()).toEqual(before.map(task => ({ ...task, updatedAt: expect.any(String) })))
+  expect(redo().performed).toBe(true)
+  check()
 })

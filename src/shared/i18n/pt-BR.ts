@@ -1306,6 +1306,11 @@ export const ptBR = {
     retry: 'Tentar novamente'
   },
   system: {
+    preImportFailed: 'Não foi possível guardar a cópia de segurança antes de importar. Confira o espaço livre e as permissões da pasta. Os dados atuais foram mantidos.',
+    databaseFailed: {
+      message: 'Não foi possível abrir os dados do ReaDo.',
+      detail: 'Verifique o espaço livre e a permissão de acesso à pasta. Antes de tentar recuperar os dados, guarde uma cópia da pasta e dos backups.\n\nPasta de dados: {folder}'
+    },
     newerDatabase: {
       message: 'Este banco de dados foi criado por uma versão mais nova do ReaDo.',
       detail: 'Instale a versão mais recente do ReaDo para abrir seus dados. Nada foi alterado.\n\nPasta de dados: {folder}',
@@ -1331,7 +1336,10 @@ export const ptBR = {
       checkFailed: 'Não foi possível verificar atualizações.',
       installedOnly: 'Atualizações automáticas estão disponíveis apenas no app instalado.',
       starting: 'Iniciando download…',
-      downloadFailed: 'Não foi possível baixar a atualização.'
+      downloadFailed: 'Não foi possível baixar a atualização.',
+      unavailable: 'Use a página de versões para atualizar esta instalação.',
+      installing: 'Instalando a atualização…',
+      installFailed: 'Não foi possível instalar a atualização. Tente novamente ou abra a página de versões.'
     }
   },
   preferences: {
@@ -1371,6 +1379,7 @@ export const ptBR = {
     },
     sections: 'Seções das preferências',
     search: 'Buscar',
+    noMatch: 'Nenhuma configuração encontrada.',
     sectionNames: {
       general: 'Geral',
       desktop: 'Desktop',

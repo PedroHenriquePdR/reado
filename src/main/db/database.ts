@@ -507,17 +507,26 @@ function snapshotBeforeMigration(
     const folder = join(dirname(filePath), 'pre-migration')
     mkdirSync(folder, { recursive: true })
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-    connection.prepare('VACUUM INTO ?').run(join(folder, `reado-v${fromVersion}-${stamp}.db`))
+    const saved = `reado-v${fromVersion}-${stamp}.db`
+    connection.prepare('VACUUM INTO ?').run(join(folder, saved))
     const copies = readdirSync(folder)
-      .filter((name) => /^reado-v\d+-.+\.db$/.test(name))
+      .filter((name) => name !== saved && /^reado-v\d+-.+\.db$/.test(name))
       .map((name) => ({ name, mtime: statSync(join(folder, name)).mtimeMs }))
       .sort((a, b) => b.mtime - a.mtime)
-    for (const copy of copies.slice(PRE_MIGRATION_COPIES)) {
+    for (const copy of copies.slice(PRE_MIGRATION_COPIES - 1)) {
       unlinkSync(join(folder, copy.name))
     }
   } catch (error) {
     console.warn('[db] could not copy the database before migrating:', error)
   }
+}
+
+function supportedSchema(connection: Database.Database): number {
+  const current = connection.pragma('user_version', { simple: true }) as number
+  if (current > LATEST_SCHEMA_VERSION) {
+    throw new NewerSchemaError(current, LATEST_SCHEMA_VERSION)
+  }
+  return current
 }
 
 /**
@@ -529,10 +538,7 @@ export function applyMigrations(
   filePath: string,
   target = LATEST_SCHEMA_VERSION
 ): void {
-  const current = connection.pragma('user_version', { simple: true }) as number
-  if (current > LATEST_SCHEMA_VERSION) {
-    throw new NewerSchemaError(current, LATEST_SCHEMA_VERSION)
-  }
+  const current = supportedSchema(connection)
   if (current > 0 && current < target && filePath !== ':memory:') {
     snapshotBeforeMigration(connection, filePath, current)
   }
@@ -567,6 +573,8 @@ export function initDatabase(filePath: string): AppDatabase {
 
   const connection = new Database(filePath)
   try {
+    // Changing the journal mode writes to the file, even before a migration.
+    supportedSchema(connection)
     connection.pragma('journal_mode = WAL')
     connection.pragma('foreign_keys = ON')
     connection.pragma('synchronous = NORMAL')

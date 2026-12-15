@@ -34,6 +34,8 @@ interface HistoryScope {
   action: string | null
   args: Record<string, unknown> | undefined
   entries: PendingEntry[]
+  /** The selected tasks may share one snapshot, even for a large tree. */
+  taskBatch: boolean
 }
 
 /** Active mutation() scope: change_log writes are collected, not written. */
@@ -51,7 +53,8 @@ function isUndoablePayload(entityType: string, payload: unknown): boolean {
 /** Every write goes through here: one change_log row with the next `seq`. */
 function writeEntry(
   connection: Database.Database,
-  entry: PendingEntry & { action: string; args?: Record<string, unknown> }
+  entry: PendingEntry & { action: string; args?: Record<string, unknown> },
+  taskBatch = false
 ): string {
   const id = newId()
   const undoable = isUndoablePayload(entry.entityType, entry.payload)
@@ -62,7 +65,7 @@ function writeEntry(
     if (entry.action === 'filter.create' || entry.action === 'filter.duplicate') {
       throw new AppError('filter.undoLimit', 'Reordenar esses filtros ultrapassa o limite do histórico')
     }
-    if (entry.action === 'task.duplicate' || entry.action === 'task.archive') {
+    if (taskBatch || entry.action === 'task.duplicate' || entry.action === 'task.archive') {
       throw new AppError('task.undoLimit', 'Essa ação ultrapassa o limite do histórico. Selecione menos tarefas por vez.')
     }
   }
@@ -166,7 +169,7 @@ function flushScope(connection: Database.Database, own: HistoryScope): void {
       ...undoable[0],
       action: own.action ?? derivedAction(undoable[0]),
       args: own.args ?? (count > 1 ? { count } : undefined)
-    })
+    }, own.taskBatch)
     return
   }
   const action = own.action ?? derivedAction(undoable[0])
@@ -184,7 +187,7 @@ function flushScope(connection: Database.Database, own: HistoryScope): void {
       label: describeHistoryAction(action, args as { count?: number }),
       items: undoable.map((entry) => entry.payload)
     }
-  })
+  }, own.taskBatch)
 }
 
 /**
@@ -196,18 +199,22 @@ function flushScope(connection: Database.Database, own: HistoryScope): void {
 export function mutation<T>(
   action: string | null,
   fn: () => T,
-  args?: Record<string, unknown>
+  args?: Record<string, unknown>,
+  options?: { taskBatch: true }
 ): T {
   if (scope) {
     // Nested: join the outer action; an inner code names an anonymous outer one.
-    if (scope.action === null && action !== null) {
-      scope.action = action
-      scope.args = args
+    if (scope.action === null) {
+      if (options?.taskBatch) scope.taskBatch = true
+      if (action !== null) {
+        scope.action = action
+        scope.args = args
+      }
     }
     return fn()
   }
   const connection = getSqlite()
-  const own: HistoryScope = { action, args, entries: [] }
+  const own: HistoryScope = { action, args, entries: [], taskBatch: !!options?.taskBatch }
   scope = own
   try {
     return connection.transaction(() => {

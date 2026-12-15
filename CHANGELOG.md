@@ -4,6 +4,29 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.37.0] — 2026-12-15
+
+### Cores da interface (E135b)
+
+- Filtros e Etiquetas, Configurações e Produtividade usam as cores da folha de estilos global. Os tons foram preservados nas sete paletas.
+
+### Busca nas Configurações (E135)
+
+- Digite o nome de uma seção ou opção, com ou sem acento. As sugestões mostram onde a opção fica e mantêm a lista de seções disponível.
+- Use as setas e Enter ou clique para ver a opção sem ativá-la. Esc limpa o texto. Em uma janela estreita, a seção escolhida permanece visível ao redimensionar.
+
+### Instalação, backups e atualizações (E134)
+
+- Ao abrir dados de uma versão mais nova, o ReaDo preserva o arquivo. Se não conseguir abrir o banco, mostra como localizar a pasta para recuperação.
+- Restaurar exige um backup completo e uma cópia de segurança dos dados atuais. Se faltar uma tabela necessária ou a cópia falhar, os dados são mantidos. A opção **Mesclar** continua aceitando arquivos parciais.
+- Todas as janelas acompanham a atualização. O ReaDo evita consultas, downloads e pedidos de instalação repetidos. Você pode tentar de novo após uma falha. A instalação só começa com **Instalar e reiniciar**.
+
+### Listas grandes e ações em lote (E133)
+
+- A busca e a seleção de intervalos ficaram mais rápidas. Reordenar um dia já organizado grava só as posições que mudaram. Mover uma tarefa dentro da seção preserva as subtarefas.
+- O botão **Desfazer** dos avisos fica vinculado à ação que você acabou de fazer, mesmo com outra janela aberta. Repetir a mesma posição ao mover mantém a opção de refazer.
+- Se um lote ultrapassar o espaço do histórico, o ReaDo avisa e mantém os dados intactos. Divida a seleção em grupos menores.
+
 ## [0.36.0] — 2026-12-15
 
 ### Testes de interface (E132b)

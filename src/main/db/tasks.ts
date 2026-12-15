@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import type {
   BulkTaskAction,
   CreateTaskInput,
@@ -14,7 +14,7 @@ import { normalizeDuePatch } from '@shared/due'
 import { formatDateKey, localTimeZone } from '@shared/date'
 import { firstOccurrenceOnOrAfter, nextOccurrence } from '@shared/recurrence'
 import type { ArchivedTask, Task } from '@shared/types'
-import { getDatabase, getSqlite } from './database'
+import { getDatabase, getSqlite, type AppDatabase } from './database'
 import { atomic, logChange, mutation, newId, nextOrder, nowIso } from './helpers'
 import {
   recordCompletion,
@@ -96,11 +96,34 @@ function checkedDuration(
   return { durationAmount: amount, durationUnit: resolved }
 }
 
+// Only the statements belong to the connection. Each call reads the current
+// row and labels, including changes made inside an open transaction.
+function prepareTaskReads(db: AppDatabase) {
+  const id = sql.placeholder('id')
+  const task = db.select().from(tasks).where(eq(tasks.id, id)).prepare()
+  const labels = db.select().from(taskLabels).where(eq(taskLabels.taskId, id)).prepare()
+  return {
+    byId: (id: string) => task.get({ id }),
+    labelIds: (id: string) => labels.all({ id }).map(link => link.labelId)
+  }
+}
+
+const readers = new WeakMap<AppDatabase, ReturnType<typeof prepareTaskReads>>()
+
+function taskReads() {
+  const db = getDatabase()
+  let reads = readers.get(db)
+  if (!reads) {
+    reads = prepareTaskReads(db)
+    readers.set(db, reads)
+  }
+  return reads
+}
+
 export function getTaskSnapshot(id: string): TaskSnapshot | null {
-  const row = getDatabase().select().from(tasks).where(eq(tasks.id, id)).get()
-  if (!row) return null
-  const links = getDatabase().select().from(taskLabels).where(eq(taskLabels.taskId, id)).all()
-  return snapshotOf(row, links.map(link => link.labelId))
+  const reads = taskReads()
+  const row = reads.byId(id)
+  return row ? snapshotOf(row, reads.labelIds(id)) : null
 }
 
 function snapshotOf(row: typeof tasks.$inferSelect, labelIds: string[]): TaskSnapshot {
@@ -349,17 +372,10 @@ export function listArchivedTasks(): ArchivedTask[] {
 }
 
 export function getTask(id: string): Task | null {
-  const row = getDatabase()
-    .select()
-    .from(tasks)
-    .where(and(eq(tasks.id, id), isNull(tasks.deletedAt)))
-    .get()
-  if (!row) return null
-  const links = getDatabase().select().from(taskLabels).where(eq(taskLabels.taskId, id)).all()
-  return toTask(
-    row,
-    links.map((link) => link.labelId)
-  )
+  const reads = taskReads()
+  const row = reads.byId(id)
+  if (!row || row.deletedAt !== null) return null
+  return toTask(row, reads.labelIds(id))
 }
 
 /** Active (not deleted, not archived) tasks with these ids, labels included. */
@@ -824,6 +840,10 @@ export function toggleTask(input: ToggleTaskInput): Task {
 }
 
 export function reorderTasks(input: ReorderTasksInput): TaskChanges {
+  return mutation(null, () => applyReorder(input), undefined, { taskBatch: true })
+}
+
+function applyReorder(input: ReorderTasksInput): TaskChanges {
   const connection = getSqlite()
   const db = getDatabase()
   const timestamp = nowIso()
@@ -847,8 +867,9 @@ export function reorderTasks(input: ReorderTasksInput): TaskChanges {
      SELECT id FROM descendants`
   )
 
+  const reads = taskReads()
   for (const item of input.items) {
-    const current = db.select().from(tasks).where(eq(tasks.id, item.id)).get()
+    const current = reads.byId(item.id)
     if (!current) continue
 
     const nextProjectId = item.projectId !== undefined ? item.projectId : current.projectId
@@ -876,42 +897,30 @@ export function reorderTasks(input: ReorderTasksInput): TaskChanges {
     .map((id) => getTaskSnapshot(id))
     .filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
 
-  const run = connection.transaction(() => {
-    for (const update of updates) {
-      db.update(tasks)
-        .set({
-          // Hoje/Em breve reorder the day (dayOrder) and leave the project
-          // order alone (E17b).
-          ...(update.childOrder !== undefined ? { childOrder: update.childOrder } : {}),
-          ...(update.dayOrder !== undefined ? { dayOrder: update.dayOrder } : {}),
-          projectId: update.projectId,
-          sectionId: update.sectionId,
-          updatedAt: timestamp
-        })
-        .where(eq(tasks.id, update.id))
-        .run()
+  const moveChild = connection.prepare(
+    'UPDATE tasks SET project_id = ?, section_id = ?, updated_at = ? WHERE id = ?'
+  )
+  for (const update of updates) {
+    db.update(tasks)
+      .set({
+        // Hoje/Em breve reorder the day (dayOrder) and leave the project
+        // order alone (E17b).
+        ...(update.childOrder !== undefined ? { childOrder: update.childOrder } : {}),
+        ...(update.dayOrder !== undefined ? { dayOrder: update.dayOrder } : {}),
+        projectId: update.projectId,
+        sectionId: update.sectionId,
+        updatedAt: timestamp
+      })
+      .where(eq(tasks.id, update.id))
+      .run()
 
-      if (update.moved) {
-        // Subtasks follow their parent when it changes project/section.
-        descendantIds
-          .all(update.id)
-          .forEach((row) => {
-            connection
-              .prepare(
-                'UPDATE tasks SET project_id = ?, section_id = ?, updated_at = ? WHERE id = ?'
-              )
-              .run(
-                update.projectId,
-                update.sectionId,
-                timestamp,
-                (row as { id: string }).id
-              )
-          })
+    if (update.moved) {
+      // Subtasks follow their parent when it changes project/section.
+      for (const row of descendantIds.all(update.id) as Array<{ id: string }>) {
+        moveChild.run(update.projectId, update.sectionId, timestamp, row.id)
       }
     }
-  })
-
-  run()
+  }
 
   const after = before
     .map((snapshot) => getTaskSnapshot(snapshot.id))
@@ -1079,9 +1088,11 @@ export function duplicateTask(id: string): Task {
 
 /** Moves tasks with their subtasks in one undo step (plan E14). */
 export function moveTasks(input: MoveTasksInput): TaskChanges {
-  // Subtasks go along: they change project/section too.
-  const touched = withDescendants(input.ids)
-  const result = mutation('task.move', () => applyMove(input), { count: input.ids.length })
+  // A stale selection may still contain a deleted task. Include the requested
+  // ids so taskChanges can tell the window which rows to remove.
+  const touched = new Set(input.ids)
+  const result = mutation('task.move', () => applyMove(input, touched),
+    { count: input.ids.length }, { taskBatch: true })
   return taskChanges(touched, result.count)
 }
 
@@ -1097,7 +1108,7 @@ function hasAncestorIn(id: string, ids: ReadonlySet<string>): boolean {
   return false
 }
 
-function applyMove(input: MoveTasksInput): { count: number } {
+function applyMove(input: MoveTasksInput, touched: Set<string>): { count: number } {
   const connection = getSqlite()
   const timestamp = nowIso()
   const selected = new Set(input.ids)
@@ -1139,27 +1150,36 @@ function applyMove(input: MoveTasksInput): { count: number } {
       parentId === current.parentId &&
       projectId === current.projectId &&
       sectionId === current.sectionId &&
-      input.childOrder === undefined
+      (input.childOrder === undefined || (roots.length === 1 && input.childOrder === current.childOrder))
     if (unchanged) continue
 
     const childOrder =
       roots.length === 1 && input.childOrder !== undefined
         ? input.childOrder
         : endOrder(parentId, projectId, sectionId)
-    const before = collectTaskSnapshots(id)
+    // Changing a slot or indent within a section leaves all descendants intact.
+    const changesContainer = projectId !== current.projectId || sectionId !== current.sectionId
+    const capture = (): TaskSnapshot[] => {
+      if (changesContainer) return collectTaskSnapshots(id)
+      const task = getTaskSnapshot(id)
+      if (!task) throw new AppError('task.notFound', 'Tarefa não encontrada')
+      return [task]
+    }
+    const before = capture()
+    for (const row of before) touched.add(row.id)
     connection
       .prepare(
         `UPDATE tasks SET parent_id = ?, project_id = ?, section_id = ?, child_order = ?, updated_at = ?
          WHERE id = ?`
       )
       .run(parentId, projectId, sectionId, childOrder, timestamp, id)
-    propagateContainer(id, projectId, sectionId, timestamp)
+    if (changesContainer) propagateContainer(id, projectId, sectionId, timestamp)
     logChange(connection, 'task', id, 'update', {
       undoable: true,
       action: 'update',
       label: 'Mover tarefa',
       before,
-      after: collectTaskSnapshots(id)
+      after: capture()
     })
     count += 1
   }
@@ -1209,14 +1229,14 @@ function duplicateSelection(ids: string[]): TaskChanges {
   }, { count: order.size })
 }
 
-function bulkActionCode(input: Exclude<BulkTaskAction, { action: 'duplicate' }>): string {
+type BatchEdit = Exclude<BulkTaskAction, { action: 'duplicate' | 'move' }>
+
+function bulkActionCode(input: BatchEdit): string {
   switch (input.action) {
     case 'complete':
       return input.completed ? 'task.complete' : 'task.reopen'
     case 'delete':
       return 'task.delete'
-    case 'move':
-      return 'task.move'
     case 'priority':
       return 'task.priority'
     case 'schedule':
@@ -1235,6 +1255,9 @@ function bulkActionCode(input: Exclude<BulkTaskAction, { action: 'duplicate' }>)
 /** Applies one action to many tasks as a single transaction and undo step. */
 export function bulkTasks(input: BulkTaskAction): TaskChanges {
   if (input.action === 'duplicate') return atomic(() => duplicateSelection(input.ids))
+  if (input.action === 'move') {
+    return moveTasks({ ids: input.ids, projectId: input.projectId, sectionId: input.sectionId })
+  }
   // Repeating a deadline must preserve the redo stack. Only selected
   // active rows with an actual change enter the transaction and its count.
   if (input.action === 'deadline') {
@@ -1245,18 +1268,14 @@ export function bulkTasks(input: BulkTaskAction): TaskChanges {
     if (ids.length === 0) return { count: 0, tasks: [], removedIds: [] }
     input = { action: 'deadline', ids, deadline }
   }
-  // Subtasks are touched too (moved, deleted, archived, completed with the parent).
+  // These actions may also affect descendants (e.g. completing a parent).
   const touched = input.action === 'deadline' ? input.ids : withDescendants(input.ids)
-  const result = mutation(bulkActionCode(input), () => applyBulk(input), { count: input.ids.length })
+  const result = mutation(bulkActionCode(input), () => applyBulk(input),
+    { count: input.ids.length }, { taskBatch: true })
   return taskChanges(touched, result.count)
 }
 
-function applyBulk(input: Exclude<BulkTaskAction, { action: 'duplicate' }>): { count: number } {
-  // Subtasks go with their tasks; a selected subtask whose parent is also
-  // selected moves with it (E14).
-  if (input.action === 'move') {
-    return applyMove({ ids: input.ids, projectId: input.projectId, sectionId: input.sectionId })
-  }
+function applyBulk(input: BatchEdit): { count: number } {
   let count = 0
 
   for (const id of input.ids) {
@@ -1272,7 +1291,6 @@ function applyBulk(input: Exclude<BulkTaskAction, { action: 'duplicate' }>): { c
         count += 1
         continue
       }
-
 
       if (input.action === 'priority') {
         updateTask({ id, priority: input.priority })

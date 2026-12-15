@@ -45,7 +45,18 @@ export function orderAfterDrop(ids: string[], active: string, over: string | nul
 }
 
 /** A day owns its order, independently of section, parent and project. */
-export function dayOrderForDrop(roots: { id: string }[], active: string, over: string | null) {
+export function dayOrderForDrop(
+  roots: { id: string; dayOrder?: number | null }[],
+  active: string,
+  over: string | null
+) {
   const ids = orderAfterDrop(roots.map((task) => task.id), active, over)
-  return ids && { items: ids.map((id, index) => ({ id, dayOrder: index + 1 })) }
+  if (!ids) return null
+  // A fresh or partially numbered day still needs its entire order.
+  const previous = new Map(roots.map((task) => [task.id, task.dayOrder]))
+  const items: { id: string; dayOrder: number }[] = []
+  ids.forEach((id, index) => {
+    if (previous.get(id) !== index + 1) items.push({ id, dayOrder: index + 1 })
+  })
+  return items.length ? { items } : null
 }

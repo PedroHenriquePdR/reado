@@ -23,45 +23,39 @@ export interface SearchSource {
   commentMatches?: Map<string, string>
 }
 
-function taskScore(task: Task, query: string, projectName: string): number {
+function taskScore(task: Task, query: string, projects: Set<string>, labels: Set<string>): number {
   const content = normalize(task.content)
-  const description = normalize(task.description)
-  const project = normalize(projectName)
-
   if (content === query) return 0
   if (content.startsWith(query)) return 1
   if (content.includes(query)) return 2
-  if (project.includes(query)) return 3
-  if (description.includes(query)) return 4
-  return Number.POSITIVE_INFINITY
+  // Only real project names match, never the translated Inbox label (E32.9).
+  if (task.projectId && projects.has(task.projectId)) return 3
+  for (const id of task.labelIds) if (labels.has(id)) return 3
+  if (task.description && normalize(task.description).includes(query)) return 4
+  return Infinity
 }
 
 export function searchAll(query: string, source: SearchSource, limit = 12): SearchResult[] {
   const normalized = normalize(query)
+  // These indexes live for one search so edits appear on the next keystroke.
   const projectsById = new Map(source.projects.map((project) => [project.id, project]))
-  const labelsById = new Map(source.labels.map((label) => [label.id, label]))
+  const matchingProjects = normalized ? source.projects.filter((p) => normalize(p.name).includes(normalized)) : []
+  const matchingLabels = normalized ? source.labels.filter((l) => normalize(l.name).includes(normalized)) : []
+  const projects = new Set(matchingProjects.map((project) => project.id))
+  const labels = new Set(matchingLabels.map((label) => label.id))
 
-  const taskResults = source.tasks
-    .map((task) => {
-      const projectName = task.projectId
-        ? (projectsById.get(task.projectId)?.name ?? '')
-        : uiT()('sidebar.inbox')
-      const labelNames = task.labelIds
-        .map((id) => labelsById.get(id)?.name ?? '')
-        .filter(Boolean)
-      const commentSnippet = normalized ? source.commentMatches?.get(task.id) : undefined
-      const score = normalized
-        ? Math.min(
-            // The Inbox has no name of its own to match (E32.9).
-            taskScore(task, normalized, task.projectId ? projectName : ''),
-            ...labelNames.map((name) => (normalize(name).includes(normalized) ? 3 : Infinity)),
-            // After the title, project, labels and description (plan E19c).
-            commentSnippet !== undefined ? 5 : Infinity
-          )
-        : 0
-      return { task, projectName, score, commentSnippet }
-    })
-    .filter((entry) => !normalized || Number.isFinite(entry.score))
+  const found: { task: Task; score: number; commentSnippet?: string }[] = []
+  for (const task of source.tasks) {
+    const score = normalized ? taskScore(task, normalized, projects, labels) : 0
+    if (score !== Infinity) {
+      found.push({ task, score })
+    } else {
+      const commentSnippet = source.commentMatches?.get(task.id)
+      if (commentSnippet !== undefined) found.push({ task, score: 5, commentSnippet })
+    }
+  }
+
+  const taskResults = found
     .sort((a, b) => {
       if (!normalized) {
         if (a.task.isCompleted !== b.task.isCompleted) return a.task.isCompleted ? 1 : -1
@@ -74,25 +68,23 @@ export function searchAll(query: string, source: SearchSource, limit = 12): Sear
       return aDue.localeCompare(bDue) || a.task.content.localeCompare(b.task.content)
     })
     .slice(0, limit)
-    .map<SearchResult>(({ task, projectName, score, commentSnippet }) => ({
+    .map<SearchResult>(({ task, commentSnippet }) => ({
       type: 'task',
       task,
-      subtitle: projectName,
-      ...(score === 5 && commentSnippet !== undefined ? { commentSnippet } : {})
+      subtitle: task.projectId ? (projectsById.get(task.projectId)?.name ?? '') : uiT()('sidebar.inbox'),
+      ...(commentSnippet !== undefined ? { commentSnippet } : {})
     }))
 
   if (!normalized) {
     return taskResults
   }
 
-  const projectResults = source.projects
-    .filter((project) => normalize(project.name).includes(normalized))
+  const projectResults = matchingProjects
     .sort((a, b) => a.name.localeCompare(b.name))
     .slice(0, 5)
     .map<SearchResult>((project) => ({ type: 'project', project }))
 
-  const labelResults = source.labels
-    .filter((label) => normalize(label.name).includes(normalized))
+  const labelResults = matchingLabels
     .sort((a, b) => a.name.localeCompare(b.name))
     .slice(0, 5)
     .map<SearchResult>((label) => ({ type: 'label', label }))

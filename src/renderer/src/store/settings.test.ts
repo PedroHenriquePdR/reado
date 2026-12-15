@@ -31,15 +31,39 @@ it('a sequência muda mesmo quando duas gravações têm o mesmo estado dos bot�
   expect(state().history.undoSeq).toBe(9)
 })
 
+it.each([true, false])('E133: repete a leitura após conflito sem repetir a gravação (recuperação %s)', async recover => {
+  const delayed = pendingResponse<Task>()
+  const original = snapshot(initial.settings)
+  const moved = { ...original.tasks[0], projectId: 'destino' }
+  const sibling = { ...original.tasks[0], id: 'outra', childOrder: 2 }
+  const concurrent = [...original.tasks, sibling]
+  const latest = { ...original, tasks: [moved, sibling] }
+  const failure = { ok: false, error: 'Falha de leitura' }
+  const bootstrap = vi.fn().mockResolvedValueOnce(failure).mockResolvedValueOnce(recover ? ok(latest) : failure)
+  const bulk = vi.fn(async () => ok({ count: 1, tasks: [await delayed.promise], removedIds: [], undoSeq: 3 }))
+  vi.stubGlobal('window', { rea: { bootstrap, tasks: { bulk } } })
+  useAppStore.setState({ loaded: true, tasks: original.tasks })
+  const pending = state().bulkTasks({ action: 'move', ids: ['nova'], projectId: 'destino', sectionId: null })
+  useAppStore.setState({ tasks: concurrent })
+  delayed.resolve(moved)
+  expect(await pending).toBe(true)
+  expect(bulk).toHaveBeenCalledTimes(1)
+  expect(bootstrap).toHaveBeenCalledTimes(2)
+  expect(state().tasks).toEqual(recover ? latest.tasks : concurrent)
+  expect(state().toasts.map(toast => toast.kind)).toEqual([recover ? 'success' : 'error'])
+})
+
 it('arquivar uma seleção obsoleta remove as linhas antigas sem sugerir outro desfazer (E129)', async () => {
+  const list = vi.fn(async () => ok(initial.archiveSnapshot))
   vi.stubGlobal('window', { rea: {
     tasks: { bulk: async () => ok({ count: 0, tasks: [], removedIds: ['nova'], undoSeq: null }) },
     history: { status: async () => ok({ canUndo: true, canRedo: false, undoSeq: 5 }) },
-    archive: { list: async () => ok(initial.archiveSnapshot) }
+    archive: { list }
   } })
   useAppStore.setState({ loaded: true, tasks: snapshot(initial.settings).tasks })
   expect(await state().bulkTasks({ action: 'archive', ids: ['nova'] })).toBe(true)
   expect(state().tasks).toEqual([])
+  expect(list).toHaveBeenCalledOnce()
   // Flush the async lookup performed by the old undo notification.
   await new Promise(resolve => setTimeout(resolve, 0))
   expect(state().toasts).toEqual([])
@@ -105,4 +129,42 @@ describe('ordem das respostas de preferências (E127)', () => {
     await pending
     expect(state().settings).toEqual(green)
   })
+})
+
+it('E133: mover uma seleção obsoleta retira a linha sem oferecer o passo anterior', async () => {
+  const status = vi.fn(async () => ok({ canUndo: true, canRedo: false, undoSeq: 10 }))
+  vi.stubGlobal('window', { rea: {
+    tasks: { bulk: async () => ok({ count: 0, tasks: [], removedIds: ['nova'], undoSeq: null }) },
+    history: { status }
+  } })
+  useAppStore.setState({ loaded: true, tasks: snapshot(initial.settings).tasks })
+  expect(await state().bulkTasks({ action: 'move', ids: ['nova'], projectId: null, sectionId: null })).toBe(true)
+  expect(state().tasks).toEqual([])
+  expect(status).not.toHaveBeenCalled()
+  expect(state().toasts).toEqual([])
+})
+
+it.each(['bulk', 'move', 'reorder'] as const)('E133: uma leitura anterior a %s não devolve a tarefa ao projeto de origem', async action => {
+  const delayed = pendingResponse<AppSnapshot>()
+  const original = snapshot(initial.settings)
+  const moved = { ...original.tasks[0], projectId: 'outro' }
+  const latest = { ...original, tasks: [moved] }
+  const bootstrap = vi.fn().mockReturnValueOnce(delayed.promise.then(ok)).mockResolvedValueOnce(ok(latest))
+  const write = async () => ok({ count: 1, tasks: [moved], removedIds: [], undoSeq: 10 })
+  vi.stubGlobal('window', { rea: {
+    bootstrap,
+    tasks: { [action]: write },
+    history: { status: async () => ok({ canUndo: true, canRedo: false, undoSeq: 10 }) }
+  } })
+  useAppStore.setState({ loaded: true, tasks: original.tasks })
+  const pending = state().refresh()
+  const result = action === 'bulk'
+    ? await state().bulkTasks({ action: 'move', ids: ['nova'], projectId: 'outro', sectionId: null })
+    : action === 'move'
+      ? await state().moveTasks({ ids: ['nova'], projectId: 'outro' })
+      : await state().reorderTasks({ items: [{ id: 'nova', projectId: 'outro', childOrder: 1 }] })
+  expect(result).toBe(true)
+  delayed.resolve(original)
+  await pending
+  expect(state().tasks).toEqual([moved])
 })
