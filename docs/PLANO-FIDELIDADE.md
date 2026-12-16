@@ -1,5 +1,8 @@
 # Fidelidade visual e de interação do ReaDo
 
+As cinco versões foram publicadas. Veja o [resultado da fase](#resultado-da-fase)
+e a [Todolist](#todolist).
+
 ## Escopo e critérios
 
 Em 15/12/2026 o mantenedor autorizou a implementação, as atualizações no
@@ -688,8 +691,8 @@ Na simulação da sequência de cinco chamadas no Windows, 11 variações
 com erro foram recusadas. Elas cobrem plataforma, hospedagem, pasta
 existente, dois resumos incorretos, erro do instalador, pacote antigo,
 alteração na tarefa, tabelas vazias, vínculo alterado e versão antiga
-em execução. O ensaio real da U15 tem caixa própria abaixo e depende
-do CI do preparo e do Build do instalador da tag.
+em execução. O [resultado da fase](#resultado-da-fase) registra os três
+ensaios reais da U15, incluindo o do instalador da tag.
 
 ### Tamanhos de janela, escalas e fontes no E145
 
@@ -790,8 +793,9 @@ completou os 14 cenários, inclusive as 48 combinações da semana. Em
 | v0.39.0 | `90feed7bd2fc` | 8/14 |
 | v0.40.0 | `4f973a7e804f` | 12/14 |
 | v0.41.0 | `ed4cdf279aa3` | 14/14 |
+| v0.42.0 | `283f1039d7d4` | 14/14 |
 
-### Abertura, memória e pacotes da fase até a v0.41.0
+### Abertura, memória e pacotes da fase
 
 Medi cinco aberturas por versão em `linux-unpacked` na mesma tela
 virtual, com um perfil novo a cada vez. O arquivo sintético tem 10 mil
@@ -808,6 +812,7 @@ MiB. As variações incluem o efeito de cache e da carga da máquina.
 | v0.39.0 | 945 | 440,4 | 735,4 | 200,4 | 4 | 200 |
 | v0.40.0 | 971 | 436,4 | 734,4 | 200,0 | 4 | 200 |
 | v0.41.0 | 944 | 441,8 | 734,4 | 199,5 | 4 | 200 |
+| v0.42.0 | 995 | 436,3 | 736,5 | 199,6 | 4 | 200 |
 
 Para comparar também a versão inicial, repeti as cinco aberturas de
 cada pacote Debian publicado. Conferi o SHA-256 antes de executar
@@ -824,6 +829,7 @@ quatro processos e 200 linhas no DOM. Medianas por coluna.
 | v0.39.0 | 929 | 439,0 | 727,5 | 201,1 |
 | v0.40.0 | 929 | 441,7 | 730,0 | 205,0 |
 | v0.41.0 | 952 | 441,7 | 729,7 | 203,8 |
+| v0.42.0 | 933 | 436,2 | 724,8 | 200,7 |
 
 Pacotes públicos em MiB. Os números correspondem aos anexos das
 releases, inclusive na linha anterior ao início desta fase.
@@ -835,6 +841,50 @@ releases, inclusive na linha anterior ao início desta fase.
 | v0.39.0 | 141,30 | 112,62 | 131,23 | 135,98 | 131,84 |
 | v0.40.0 | 141,31 | 112,62 | 131,23 | 135,98 | 131,85 |
 | v0.41.0 | 141,32 | 112,63 | 131,24 | 135,99 | 131,85 |
+| v0.42.0 | 134,00 | 106,77 | 125,62 | 128,59 | 124,72 |
+
+Da v0.41.0 para a v0.42.0, os cinco arquivos ficaram entre 5,62 e 7,40 MiB
+menores. Em conjunto, a diferença foi de 33,32 MiB.
+
+## Resultado da fase
+
+A tabela usa a última bateria do código de cada tag. Os testes de
+unidade e banco somam os cinco fusos. Na v0.42.0 também passaram os
+oito testes de empacotamento. Os cinco PRs de versão passaram nas
+quatro verificações do CI. Os Builds da main e das tags passaram em
+Linux, Windows e macOS. Após cada publicação, baixei e conferi os
+11 arquivos contra a lista de SHA-256, a própria lista e os manifestos
+de atualização.
+
+| Versão e notas | PR | Merge | Unidade e banco | E2E | Desempenho | SHA-256 |
+|---|---:|---|---:|---:|---:|---|
+| [v0.38.0](release-notes-v0.38.0.md) | #46 | `916940c` | 5.860 | 534 | 2 | [11/11](SHA256SUMS-v0.38.0.txt) |
+| [v0.39.0](release-notes-v0.39.0.md) | #47 | `408aa05` | 5.885 | 608 | 2 | [11/11](SHA256SUMS-v0.39.0.txt) |
+| [v0.40.0](release-notes-v0.40.0.md) | #48 | `ffddbc4` | 5.890 | 657 | 2 | [11/11](SHA256SUMS-v0.40.0.txt) |
+| [v0.41.0](release-notes-v0.41.0.md) | #49 | `e73ee9a` | 5.960 | 695 | 2 | [11/11](SHA256SUMS-v0.41.0.txt) |
+| [v0.42.0](release-notes-v0.42.0.md) | #50 | `5bae4d9` | 5.960 | 709 | 2 | [11/11](SHA256SUMS-v0.42.0.txt) |
+
+O Debian público passou de 0 dos 14 cenários completos na v0.37.0
+para 14 nas duas últimas versões. Na v0.42.0 foram 144 combinações
+de Entrada e Adição rápida e 192 de Lista, Painel, Tabela e Calendário.
+Com 10 mil tarefas, a mediana de abertura foi de 928 ms na v0.37.0
+e 933 ms na v0.42.0. O PSS total passou de 439,9 para 436,2 MiB.
+Essas diferenças pequenas em cinco amostras por versão não permitem
+concluir que a abertura ficou mais rápida ou mais lenta.
+
+Na v0.42.0, cada pacote traz um único módulo SQLite. O módulo ocupa
+2.275.768 bytes no Linux x64, 2.021.888 no Windows x64 e 2.002.976
+no macOS arm64. Conferi as raízes, a versão e a arquitetura nos cinco
+pacotes.
+
+A atualização silenciosa da U15 passou no CI da branch, no CI do
+PR e no Build da tag. Nas três instalações, a atualização da v0.41.0
+para a v0.42.0 substituiu o ASAR. A nova versão exportou os mesmos
+registros de projetos, seções, tarefas, etiquetas, vínculos e comentários.
+A [matriz manual em sistemas reais](manual-test-matrix.md) (M7),
+a assinatura e a notarização (M8),
+a revisão da conta (M10) e as proteções do GitHub continuam com o
+mantenedor. As medidas da D4 se limitam aos estados observados.
 
 ## Todolist
 
@@ -862,5 +912,5 @@ releases, inclusive na linha anterior ao início desta fase.
 - [x] **E144** — Distribuição e instalação
 - [x] **E145** — Conferência visual e desempenho
 - [x] **Preparo da v0.42.0**
-- [ ] **Ensaio no Windows** — Instalação da v0.41.0 e atualização para a v0.42.0 no CI e na tag
-- [ ] **R42** — Publicação e conferência
+- [x] **Ensaio no Windows** — Instalação da v0.41.0 e atualização para a v0.42.0 no CI e na tag
+- [x] **R42** — Publicação e conferência
