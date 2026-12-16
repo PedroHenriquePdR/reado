@@ -666,7 +666,7 @@ andamento. Os três passaram antes da repetição da bateria inteira.
 - [x] **E142** — Grade, horários e duração
 - [x] **E143** — Datas, recorrência, lembretes e reagendamento
 - [x] **Preparo da v0.41.0**
-- [ ] **R41** — Publicação e conferência
+- [x] **R41** — Publicação e conferência
 - [ ] **E144** — Distribuição e instalação
 - [ ] **E145** — Conferência visual e desempenho
 - [ ] **Preparo da v0.42.0**
