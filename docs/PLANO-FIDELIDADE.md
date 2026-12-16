@@ -178,6 +178,169 @@ confirmou que a animação de 0,01 ms ainda aplicava escala de 60% e
 opacidade zero na primeira leitura. O E137c cobre o Q e a busca
 antes de repetir o preparo. Manter a contraprova do ícone do E122.
 
+### Criação e edição medidas em 15/12/2026
+
+O MCP REA e a sonda de estilos mediram uma cópia nova. A digitação
+ficou restrita ao Q vazio com texto sintético. Nas tarefas existentes,
+só houve abertura, seleção de texto, mudança de foco e cancelamento.
+A cópia foi encerrada sem confirmar ações. Imagem e dados temporários
+removidos.
+
+| Estado | DOM | Acessibilidade | Prefixo do registro |
+|---|---:|---:|---|
+| Nova tarefa na lista | 1.364 | 1.083 | `3bddb671affc` |
+| Seleção do título em edição | 1.352 | 1.044 | `9c4ac60ee2e1` |
+| Detalhes | 1.529 | 1.113 | `35b98663a604` |
+| Comentário aberto | 1.536 | 1.053 | `a328be6ca449` |
+| Edição nos detalhes | 1.345 | 1.043 | `7e1a7e76c430` |
+| Texto de ensaio no Q | 1.451 | 1.043 | `4b17a1887a47` |
+
+O editor vazio da lista mede 89 px de altura, com recuo de 12,
+borda de 1 e raio de 12. Em 600, 680, 751, 1.024, 1.440 e 1.920 px,
+uma lista com barra de rolagem produziu larguras de 473, 553, 344,
+617, 800 e 800. Fundo branco ou 40/40/40. O título usa 16/23. Ao
+editar uma tarefa existente, o cursor começou no fim. A seleção abriu
+cinco ferramentas em 196 × 36, com intervalo de 3 px para o texto,
+fundo 40/40/40 ou 64/64/64, letras brancas e raio interno de 6.
+Esc voltou ao botão que abre o editor de inclusão ou à tarefa na edição.
+
+No Q vazio, Tab percorreu Cancelar, Adicionar, Ações e o título.
+Com 200 caracteres de ensaio, a caixa mediu 536 × 166 em 600 px e
+580 × 143 nas demais larguras. A altura depende da quebra na fonte
+efetiva. Com 1.808 caracteres, o texto rolou em uma área de 200 de
+altura e a caixa mediu 298. O contador ocupou uma linha de 24.
+O limite da caixa em relação à janela foi de 74% da altura. O ReaDo
+já coincidia com o ensaio de 200 caracteres. Com 1.808, o campo media
+125 ou 234 de altura. O contador usava parte da largura do título.
+
+Os detalhes mediram 864 × 772 em 1.440 × 900. Ao editar, Tab percorreu
+título em 20/22, descrição em 14/23, Cancelar e Salvar. Esc no campo
+de título voltou ao controle de leitura. Com o comentário vazio,
+Esc voltou ao botão Comentar e manteve o painel aberto. O botão de
+comentário mediu 502 × 30 e o texto usou 14/30 na janela larga.
+
+| Largura da janela | Recuo da caixa de comentário | Largura da caixa | Largura do campo |
+|---|---:|---:|---:|
+| 600 | 16 | 504 | 470 |
+| 680 | 16 | 584 | 550 |
+| 751 | 48 | 363 | 329 |
+| 1.024, 1.440 e 1.920 | 48 | 540 | 506 |
+
+A caixa aberta mediu 132 de altura, com borda de 1 em 184/184/184
+ou 112/112/112, raio de 10, fundo branco ou 31/31/31 e recuo de 16.
+O campo usou 14/21 e 50 de altura. Os controles do rodapé mediram
+32 de altura. Os seis tamanhos repetiram as medidas nos dois temas.
+
+Uma segunda cópia confirmou a saída do comentário vazio aberto com
+C na linha. O MCP REA observou 1.485 nós do DOM e 1.071 da árvore de
+acessibilidade em `03cf0f71fb63`. O primeiro Esc recolheu o campo e
+deu foco a Comentar. O segundo voltou à linha. Pelo ícone da linha,
+a primeira tecla fez o mesmo. A segunda deixou o foco na página no
+original. No ReaDo, preservar a tarefa de origem também nesse caso.
+A cópia e a imagem inicial foram removidas. Não houve digitação nos
+comentários do original nem acionamento de anexos, áudio ou integrações.
+
+Ao repetir a inclusão em janela de 751 px com rolagem, o MCP REA
+registrou 1.364 nós do DOM e 1.083 de acessibilidade em `c743b8f583ca`.
+A barra continha dois atalhos, além do sinal de mais. O campo mediu
+318 × 23 e os botões de sair e enviar, 32 × 32. Ao sair com Esc, o
+botão da lista recebeu o foco. Cópia encerrada e removida. Com a mesma
+quantidade de atalhos, o ReaDo já atingia 89 de altura nas seis larguras
+e coincidia nos recuos. Com os quatro atalhos padrão do ReaDo, o rodapé
+usa uma segunda linha quando não cabe na primeira. Manter as ações
+escolhidas pelo usuário e a quebra, sem forçar rótulos a uma largura
+fixa. No escuro o fundo era 47/47/47 e a borda em foco, 160/160/160.
+
+Na v0.38.0 local, o Tab do Q vazio pulava o botão Adicionar.
+A amostra de 1.808 caracteres em 1.440 × 900 deixou 484 × 234 para
+o texto e a caixa inteira mediu 580 × 308. Ao reduzir para 600 × 480,
+o texto passou a 440 × 125 e ficaram 178 px de rolagem abaixo da
+posição visível, com o cursor no fim do título.
+
+No pacote do E138, o mesmo texto ocupou 502 ou 546 px de largura
+por 200 de altura nas seis janelas e nos dois temas. A caixa mediu
+536 ou 580 por 298. O cursor ficou visível e o contador de 24 teve
+linha própria. Tab chegou a Cancelar, Adicionar, Ações e ao título.
+Na lista, o fundo escuro passou a 40/40/40 e a borda a 112/112/112.
+
+Na criação em lote do ReaDo, uma descrição já escrita acompanha cada
+tarefa, como o projeto e a data. A confirmação explica essa escolha.
+Com anexos, continua disponível apenas a inclusão em uma tarefa.
+Nenhuma dessas operações foi confirmada no Todoist. Para a colagem
+que ultrapassa o limite, cada campo mantém o próprio histórico. Na
+decisão 23, continuam válidos 2.000 para o título e 20.000 para a
+descrição.
+
+### Detalhes antes da v0.39.0
+
+Em 15/12/2026, na v0.38.0 local em uma base sintética, Tab a partir
+do título passou por Descrição, Projeto e Data. No comentário vazio,
+Esc fechou os detalhes. A tentativa de trocar de tarefa com um comentário
+em edição e voltar apagou o texto sem avisar. A prova de recuperação
+e a navegação com texto ou arquivos pendentes são locais do ReaDo.
+Nada foi salvo na referência.
+
+O controle recolhido media 502 × 30 e começava em x = 54, com texto
+em 13/18,2. Na D4, ficava em x = 86 com texto em 14/30. Aberta, a
+caixa do ReaDo tinha 106 de altura, com campo de 56. Em 600 e 680
+a largura da caixa já era 504 e 584. Em 751 a caixa tinha 395
+e em 1.024 ou mais, 572, sempre com recuo de 16.
+
+O E139 mudou a apresentação dos detalhes e a unidade de edição.
+O título e a descrição compartilham Salvar e Cancelar. Sair dos campos
+e botões ainda grava o conjunto e respeita a verificação de conflito
+com outra janela. Um título vazio impede a gravação. Ctrl+Enter continua
+atualizando um comentário em edição. Esc nesse campo desfaz a edição
+do comentário, como no E19a. No campo de um novo comentário, Esc
+recolhe o editor e foca Comentar. Esc de novo volta à linha. Depois
+de enviar, o ReaDo devolve o foco ao campo de um novo comentário.
+
+Nos dois temas, as seis caixas de comentário e seus campos atingiram
+as medidas da D4. O controle recolhido ficou em x = 86 com texto em
+14/30, na amostra de 1.440 px. A caixa passou de 106 para 132 de
+altura e o campo, de 56 para 50. O título usa 20/22 e a descrição
+vazia, 14/21 em repouso e 14/23 em edição.
+
+Decisões locais de continuidade, sem enviar ou excluir comentários
+na referência. A saída por navegação pede confirmação quando há texto
+ou anexos pendentes. O cancelamento explícito do campo continua direto.
+O reenvio de uma tentativa feita no E121 continua com a tarefa de origem.
+Se outra janela remover a tarefa ou o comentário, a cópia do texto
+continua disponível. Cada bloco de cópia respeita 25.000 unidades
+UTF-16. Os anexos pendentes aparecem pelo nome e continuam no rascunho
+se for possível desfazer a exclusão. A recuperação dura enquanto a janela
+estiver aberta.
+
+### Ensaio de atualização no Windows
+
+Em 15/12/2026 o mantenedor autorizou instalar a v0.41.0 e atualizar
+para a v0.42.0 no Windows descartável do GitHub (U15). Somente nesse
+ensaio, com dados sintéticos, o instalador pode substituir a pasta
+`%RUNNER_TEMP%\reado-e144\app`, usar e limpar `%TEMP%\…\old-install`,
+atualizar o atalho do menu Iniciar e o cache
+`%LOCALAPPDATA%\rea-todoist-updater` do ambiente de teste.
+
+### Correção do CI do PR #47 em 16/12/2026
+
+Com as falhas no Linux, o mantenedor autorizou prosseguir com as duas
+correções propostas, repetir a bateria e o CI e retomar as publicações.
+A primeira é testar o caractere e o cursor com fontes diferentes. A
+segunda é devolver o foco ao título após Salvar quando a resposta demora,
+respeitando uma nova edição (U16).
+
+Na execução do E138 após Ctrl+Home e inserção no começo do título,
+o primeiro caractere e o cursor ficaram inteiros em y = 0 relativo
+ao campo nas três fontes. A altura variou de 17 a 22 dentro da linha
+de 23. O navegador rolou até 3 px de espaço acima do texto. A prova
+confere a seleção, as caixas e a fonte efetiva nos dois temas.
+
+No E139 e no E120, atrasar a gravação no perfil de teste confirmou
+que desabilitar o botão em foco podia iniciar outra gravação. Com
+a resposta pendente, o botão mantém o foco e recusa um segundo envio.
+Um pedido de navegação inclui mudanças feitas até o pedido. Digitar
+depois dele mantém a tarefa aberta. Erro de gravação e validação não
+interrompem a digitação em outro campo.
+
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
@@ -186,10 +349,11 @@ antes de repetir o preparo. Manter a contraprova do ícone do E122.
 - [x] **E137b** — Espera do desbloqueio no reenvio de comentário
 - [x] **E137c** — Sem animação no primeiro quadro com movimento reduzido
 - [x] **Preparo da v0.38.0**
-- [ ] **R38** — Publicação e conferência
-- [ ] **E138** — Criação, edição e formatação
-- [ ] **E139** — Detalhes e continuidade da edição
-- [ ] **Preparo da v0.39.0**
+- [x] **R38** — Publicação e conferência
+- [x] **E138** — Criação, edição e formatação
+- [x] **E139** — Detalhes e continuidade da edição
+- [x] **Preparo da v0.39.0**
+- [x] **E139b** — Visibilidade do cursor e foco após salvar no painel
 - [ ] **R39** — Publicação e conferência
 - [ ] **E140** — Tabela e propriedades das tarefas
 - [ ] **E141** — Cartões, grupos e rolagem no Painel

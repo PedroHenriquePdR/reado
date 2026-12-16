@@ -102,8 +102,7 @@ export default function App(): React.JSX.Element {
     () => new URLSearchParams(window.location.search).get('window') === 'quick-add',
     []
   )
-  // Register the compact sidebar above the language key as well. Remounting
-  // its translated contents must not put it on top of an existing modal.
+  // Register the compact sidebar once so it stays below existing modals.
   useLayer(loaded && !error && !isQuickAddWindow && overlay, 'drawer')
   const now = useClock()
   // A focus event after travel can arrive in the very same UTC minute.
@@ -270,9 +269,9 @@ export default function App(): React.JSX.Element {
 
   return (
     <SavedItemEditor><ListEdits>
-      {/* Refresh memoized dates and labels when the language changes (E27c2).
-          Keep the draft owner above that boundary so the text survives. */}
-      <div className={styles.shell} key={t.language}>
+      {/* Update translated values in place. Remounting this shell on a
+          language change loses pending drafts in the other window. */}
+      <div className={styles.shell}>
         <CommandHint />
         <Sidebar />
         {overlay ? <div className={styles.sidebarBackdrop} aria-hidden="true" onClick={toggleSidebar} /> : null}

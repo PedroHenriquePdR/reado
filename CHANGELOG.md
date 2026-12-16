@@ -4,6 +4,26 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.39.0] — 2026-12-16
+
+### Continuidade da edição nos detalhes (E139b)
+
+- Depois de **Salvar**, o foco volta ao título. Se você já estiver escrevendo em outro campo, o ReaDo mantém o cursor nele.
+- Pode continuar escrevendo durante a gravação. O novo texto fica em edição até você salvá-lo ou sair do campo. Voltar a escrever também cancela uma troca de tarefa que estava aguardando a resposta.
+
+### Detalhes, subtarefas e comentários (E139)
+
+- Use Tab para passar pelo título, pela descrição, por **Cancelar** e por **Salvar**. Um único Desfazer reverte a alteração dos dois campos.
+- O primeiro Esc recolhe o campo de comentário vazio. O segundo fecha o painel e volta à tarefa. Se houver texto ou arquivos pendentes, você pode cancelar a saída e continuar escrevendo.
+- Se outra janela excluir a tarefa ou o comentário em edição, você pode copiar o rascunho. Desfazer a exclusão também recupera a subtarefa em preparo com seus anexos.
+
+### Criação e edição de tarefas (E138)
+
+- Com **Uma tarefa só**, a colagem substitui a seleção ou começa no cursor. **Uma por linha** avisa quando a descrição escrita vai acompanhar todas as tarefas.
+- O título longo rola em uma área de até 200 px. O contador ocupa outra linha. Ao passar do limite, a colagem respeita caracteres compostos e trechos formatados. Dá para desfazer em cada campo.
+- O Tab chega a **Adicionar** mesmo com o título vazio. O envio depende de preencher o título. Ao cancelar a inclusão na lista, o teclado volta ao botão que a abriu.
+- Mudar o idioma em outra janela preserva a edição e as opções de colagem.
+
 ## [0.38.0] — 2026-12-15
 
 ### Movimento reduzido (E137c)

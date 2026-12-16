@@ -1,3 +1,5 @@
+import { parseInline } from './markdown'
+
 /**
  * Text limits (plan E47b, decision 23), in one place for zod, the UI and
  * the import. The ReaDo keeps its limits where they are larger than the
@@ -43,12 +45,21 @@ export function splitPastedTitle(input: {
   end: number
   pasted: string
   limit: number
+  markdown?: boolean
 }): { title: string; overflow: string } {
   const result = input.value.slice(0, input.start) + input.pasted + input.value.slice(input.end)
   if (result.length <= input.limit) return { title: result, overflow: '' }
   // Keep a user-perceived character intact even at a UTF-16 boundary
   // inside a surrogate pair, an accent or a joined emoji.
   const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(result)
-  const cut = segments.containing(input.limit)?.index ?? input.limit
+  let cut = segments.containing(input.limit)?.index ?? input.limit
+  if (input.markdown) {
+    // Cutting through a link or emphasis can turn literal text into a
+    // quick-add command. Keep the outer span together, including its URL.
+    const protect = (from: number, to: number): void => {
+      if (from < cut && cut < to) cut = from
+    }
+    parseInline(result, protect, protect)
+  }
   return { title: result.slice(0, cut), overflow: result.slice(cut) }
 }

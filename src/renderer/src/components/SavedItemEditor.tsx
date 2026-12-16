@@ -9,6 +9,7 @@ type Edit = (target: Target, fallback?: HTMLElement | null) => void
 interface Request {
   target: Target
   trigger: Element | null
+  language: string
   fallback?: HTMLElement | null
 }
 
@@ -20,29 +21,31 @@ export function useSavedItemEditor(): Edit {
   return edit
 }
 
-// Keep the base, draft and any outstanding write above the language key.
+// Keep the base, draft and any outstanding write with the editor.
 // An absent filter is an edit conflict, never an invitation to create one.
 export function SavedItemEditor({ children }: { children: ReactNode }): React.JSX.Element {
   const [request, setRequest] = useState<Request | null>(null)
   const open = useCallback<Edit>((target, fallback) => {
     const trigger = document.activeElement
-    setRequest((current) => current ?? { target, trigger, fallback })
+    const language = document.documentElement.lang
+    setRequest((current) => current ?? { target, trigger, fallback, language })
   }, [])
   const close = (): void => setRequest(null)
 
   useEffect(() => {
     if (!request) return
     return () => {
-      // Dialog already restores a surviving trigger. If it disappeared,
-      // focus the corresponding group or the new view after a language change.
-      if (request.trigger?.isConnected && !request.trigger.closest('[hidden], [inert]')) return
+      // E125 returns to the translated view or compact sidebar on a
+      // language change, even when the original trigger survived.
+      const translated = request.language !== document.documentElement.lang
+      if (!translated && request.trigger?.isConnected && !request.trigger.closest('[hidden], [inert]')) return
       window.setTimeout(() => {
-        if (document.activeElement !== document.body) return
+        if (document.activeElement !== document.body && document.activeElement !== request.trigger) return
         const main = document.querySelector<HTMLElement>('main[data-region="view"]')
         if (main?.inert) {
           document.querySelector<HTMLButtonElement>('aside[data-region="sidebar"] button[aria-keyshortcuts="M"]')?.focus()
         } else {
-          const fallback = request.fallback?.isConnected ? request.fallback : main
+          const fallback = !translated && request.fallback?.isConnected ? request.fallback : main
           fallback?.focus()
         }
       }, 0)

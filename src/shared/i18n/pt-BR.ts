@@ -285,6 +285,9 @@ export const ptBR = {
     editDescription: 'Editar descrição'
   },
   comments: {
+    recoverHint: 'O comentário não está mais disponível. Copie o texto antes de fechar.',
+    discard: { one: 'Descartar o comentário?', other: 'Descartar os comentários?' },
+    discardHint: 'O texto em edição e as alterações nos anexos serão perdidos.',
     more: 'Mais ações do comentário',
     copyText: 'Copiar texto',
     textCopied: 'Texto copiado',
@@ -380,6 +383,7 @@ export const ptBR = {
       overflow: 'O texto passou do limite do nome; o restante foi para a descrição.',
       title: { one: 'Adicionar {count} tarefa?', other: 'Adicionar {count} tarefas?' },
       description: 'O texto colado tem várias linhas. Data, prioridade, etiquetas e projeto já escritos valem para todas.',
+      sharedDescription: 'A descrição será incluída em todas as tarefas.',
       keepTogether: 'Colar como uma tarefa?',
       withFiles: 'Para manter os anexos, as linhas serão coladas juntas no título. Você pode revisar antes de salvar.',
       oneTask: 'Uma tarefa só',
@@ -1258,6 +1262,7 @@ export const ptBR = {
     apply: 'Aplicar'
   },
   taskEdit: {
+    part: 'Parte {part} de {total}',
     recover: 'Recuperar rascunho',
     recoverHint: 'A tarefa não está mais disponível. Copie o rascunho antes de fechar.',
     save: 'Salvar alterações',

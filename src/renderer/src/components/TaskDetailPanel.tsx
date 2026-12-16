@@ -32,12 +32,13 @@ import { taskDisplayContent } from '@shared/postpone'
 import { rruleProblem } from '@shared/recurrence'
 import { describeSpec, rruleToSpec } from '@shared/recurrence-spec'
 import { ReminderPicker } from './ReminderPicker'
-import type { Attachment, Comment, Reminder } from '@shared/types'
-import { useInlineDraft } from '../lib/drafts'
+import type { Attachment, Comment, Reminder, Task } from '@shared/types'
+import { leaveDrafts, useInlineDraft } from '../lib/drafts'
+import { useCommentDiscard } from './CommentDiscard'
 import { useCommentFiles } from '../lib/useCommentFiles'
 import { useComments } from '../lib/useComments'
 import { useSubmission } from '../lib/useSubmission'
-import { useDetailText } from '../lib/useDetailText'
+import { useDetailEditor } from '../lib/useDetailText'
 import { useClock } from '../lib/clock'
 import { colorVar, PRIORITY_COLORS } from '../lib/colors'
 import { formatDue } from '../lib/format'
@@ -57,11 +58,13 @@ import { DueDatePicker } from './DueDatePicker'
 import { RecurrenceEditor } from './RecurrenceEditor'
 import { TaskCheck } from './TaskCheck'
 import { TaskComposer } from './TaskComposer'
+import type { RecoverCreation } from './QuickAddDialog'
+import { RecoverText } from './RecoverText'
 import { taskTarget } from '../lib/taskKeys'
 import { TaskRow } from './TaskRow'
 import styles from './TaskDetailPanel.module.css'
 import { RichText } from './RichText'
-import { RichField } from './RichField'
+import { appendOverflow, prepareTitlePaste, RichField } from './RichField'
 import { AttachmentIcon, AttachmentThumbnail, AttachmentViewer, formatFileSize } from './AttachmentViewer'
 import { intlLocale } from '../lib/locale'
 
@@ -113,9 +116,12 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const notifyUndoable = useAppStore((state) => state.notifyUndoable)
   const refreshHistoryStatus = useAppStore((state) => state.refreshHistoryStatus)
 
-  const task = tasks.find((item) => item.id === selectedTaskId)
+  const live = tasks.find((item) => item.id === selectedTaskId)
   const [labelInput, setLabelInput] = useState('')
-  const [addingFor, setAddingFor] = useState<string | null>(null)
+  // Keep the subtask editor mounted behind the recovery dialog so Undo
+  // can restore the parent's draft, chosen date and attachment tokens.
+  const [addingFor, setAddingFor] = useState<Task | null>(null)
+  const task = live ?? (addingFor?.id === selectedTaskId ? addingFor : undefined)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -127,7 +133,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [viewing, setViewing] = useState<Attachment | null>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
   const historySeq = useAppStore((state) => state.history.undoSeq)
-  const { comments, loading: commentsLoading, change: changeComments } = useComments('task', task?.id, historySeq)
+  const { comments, loading: commentsLoading, change: changeComments } = useComments('task', live?.id, historySeq)
   const [commentText, setCommentText] = useState('')
   const [pendingFiles, setPendingFiles] = useState<PickedFile[]>([])
   const [reminders, setReminders] = useState<Reminder[]>([])
@@ -138,8 +144,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const commentInputRef = useRef<HTMLDivElement | null>(null)
   // The first reminder control: the "Data e hora" tab (key Shift+!, E41a).
   const reminderFocusRef = useRef<HTMLButtonElement | null>(null)
-  const titleRef = useRef<HTMLDivElement | null>(null)
-  const descriptionRef = useRef<HTMLDivElement | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
   const mainRef = useRef<HTMLDivElement>(null)
   const sideRef = useRef<HTMLElement>(null)
@@ -152,7 +156,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     setComposerOpen(panelFocus === 'comment')
     setLabelsOpen(panelFocus === 'labels')
     setRemindersOpen(panelFocus === 'reminders')
-  }, [task?.id, panelFocus])
+  }, [selectedTaskId, panelFocus])
   useLayoutEffect(() => {
     const reveal = (): void => {
       const active = document.activeElement
@@ -165,7 +169,15 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   }, [])
   useEffect(() => {
     // C on a child can reuse an already open composer on the parent.
-    if (panelFocus === 'comment') commentInputRef.current?.focus()
+    if (panelFocus === 'comment') {
+      const input = commentInputRef.current
+      if (input?.closest('[inert]')) {
+        // The discard dialog can still cover the new task until commit.
+        const frame = requestAnimationFrame(() => input.focus())
+        return () => cancelAnimationFrame(frame)
+      }
+      input?.focus()
+    }
     if (panelFocus && typeof panelFocus === 'object' && subtasksRef.current) {
       taskTarget(panelFocus.subtask, subtasksRef.current)?.focus()
     }
@@ -175,29 +187,47 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   useEffect(() => {
     if (composerOpen) commentInputRef.current?.focus()
   }, [composerOpen])
-  const [editingDescription, setEditingDescription] = useState(false)
-  const [failedField, setFailedField] = useState<'content' | 'description' | null>(null)
-  const { content, description, change, save, discard, recovery } = useDetailText(task, field => {
-    if (field === 'description') setEditingDescription(true)
-    setFailedField(field)
-  })
-  useLayoutEffect(() => {
-    if (!failedField) return
-    const ref = failedField === 'content' ? titleRef : descriptionRef
-    ref.current?.focus()
-    setFailedField(null)
-  }, [failedField])
+  const editor = useDetailEditor(live)
+  const { content, description, recovery } = editor
   // Editing a comment in place (plan E19a).
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
   const [commentDraft, setCommentDraft] = useState('')
   // Attachments marked with the bin while editing (plan E68).
   const [removedInEdit, setRemovedInEdit] = useState<string[]>([])
   const commentEditRef = useRef<HTMLDivElement>(null)
-  const posting = useSubmission(task?.id, commentInputRef)
-  const editing = useSubmission(task?.id, commentEditRef)
-  const picking = useCommentFiles(task?.id, commentInputRef, posting.locked, pendingFiles, setPendingFiles)
+  const posting = useSubmission(selectedTaskId, commentInputRef)
+  const editing = useSubmission(selectedTaskId, commentEditRef)
+  const picking = useCommentFiles(selectedTaskId ?? undefined, commentInputRef, posting.locked, pendingFiles, setPendingFiles)
+  const { protect, confirmation } = useCommentDiscard()
+  const pill = useRef<HTMLButtonElement>(null)
+  const activeComment = comments.find(item => item.id === editingCommentId)
+  const editDraft = editingCommentId && (activeComment?.content !== commentDraft || removedInEdit.length)
+    ? commentEditRef : null
+  const unsent = !posting.busy && (commentText.trim() || pendingFiles.length) ? commentInputRef : null
   const switchingBlocked = editing.busy || picking.busy
-  useInlineDraft(Boolean(task) && switchingBlocked, () => { /* wait for the active editor */ })
+  const detachedEdit = live && editingCommentId && !commentsLoading && !activeComment
+  const recoverComment = !live && Boolean(editDraft || unsent || switchingBlocked || posting.busy)
+  useInlineDraft(Boolean(switchingBlocked || editDraft || unsent || recoverComment || (!live && addingFor)), proceed => {
+    if (switchingBlocked || !live || detachedEdit) return
+    protect(() => {
+      // A second draft begun while another guard is waiting for IPC
+      // needs its own confirmation, even in the same field.
+      if (editDraft) setEditingCommentId(null)
+      if (unsent) {
+        setCommentText('')
+        setPendingFiles([])
+      }
+      proceed()
+    }, editDraft, unsent)
+  })
+
+  const collapseComment = (): void => {
+    picking.cancel()
+    setCommentText('')
+    setPendingFiles([])
+    setComposerOpen(false)
+    requestAnimationFrame(() => pill.current?.focus())
+  }
 
   const watchPost = (id: string, attempt: CommentAttempt): void => {
     const response = attempt.response
@@ -220,8 +250,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [confirmComment, setConfirmComment] = useState<Comment | null>(null)
 
   useEffect(() => {
-    if (selectedTaskId && !task && recovery === null) closeTask()
-  }, [selectedTaskId, task, closeTask, recovery])
+    if (selectedTaskId && !task && recovery === null && !recoverComment) closeTask()
+  }, [selectedTaskId, task, closeTask, recovery, recoverComment])
 
   useLayoutEffect(() => {
     setEditingCommentId(null)
@@ -234,7 +264,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       setComposerOpen(true)
       watchPost(task.id, attempt)
     }
-  }, [task?.id])
+  }, [selectedTaskId])
 
   // Reminders went off or moved in the main process (E21).
   useEffect(() => {
@@ -262,7 +292,26 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     }
   }, [task?.id, task?.dueDate, task?.dueDatetime, remindersVersion, historySeq, notify])
 
-  if (!task) return recovery === null ? null : <RecoverText value={recovery} discard={discard} />
+  const recover = (creation?: Parameters<RecoverCreation>[0]): React.JSX.Element => (
+    <RecoverText
+      drafts={[
+        { label: t('taskEdit.recover'), value: recovery },
+        { label: t('taskPanel.addSubtask'), value: creation?.text || null },
+        { label: t('comments.editLabel'), value: editDraft ? commentDraft : null },
+        { label: t('taskPanel.addComment'), value: commentText || null }
+      ]}
+      files={[...pendingFiles, ...(creation?.files ?? [])]}
+      busy={editor.saving || switchingBlocked || posting.busy || Boolean(creation?.busy)}
+      discard={() => {
+        editor.discard()
+        setAddingFor(null)
+        setEditingCommentId(null)
+        setCommentText('')
+        setPendingFiles([])
+      }}
+    />
+  )
+  if (!task) return recovery === null && !recoverComment ? null : recover()
 
   const project = task.projectId
     ? projects.find((item) => item.id === task.projectId)
@@ -318,9 +367,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       setEditingCommentId(null)
       return
     }
-    if (active === titleRef.current || active === descriptionRef.current) {
-      discard()
-      ;(active as HTMLElement).blur()
+    if (editor.escape()) return
+    if (composerOpen && active === commentInputRef.current) {
+      if (!posting.locked() && !picking.locked()) protect(collapseComment, unsent)
       return
     }
     closePanel()
@@ -388,6 +437,13 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     }
   }
 
+  const requestRemoval = (comment: Comment): void => {
+    protect(() => {
+      if (editingCommentId === comment.id) setEditingCommentId(null)
+      void removeComment(comment.id)
+    }, editingCommentId === comment.id ? editDraft : null)
+  }
+
   const canUpdate = (comment: Comment): boolean => !editing.busy && Boolean(
     commentDraft.trim() || comment.attachments.some(item => !removedInEdit.includes(item.id))
   )
@@ -416,7 +472,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         className={styles.panel}
         initialFocusRef={
           panelFocus === 'title'
-            ? titleRef
+            ? editor.title
             : panelFocus === 'labels'
               ? labelInputRef
               : panelFocus === 'comment'
@@ -537,38 +593,39 @@ export function TaskDetailPanel(): React.JSX.Element | null {
               <TaskCheck task={task} />
               <RichField
                 key={task.id}
-                ref={titleRef}
+                ref={editor.title}
                 maxLength={LIMITS.taskContent}
                 className={styles.content}
                 value={content}
-                onChange={content => change({ content })}
-                onPaste={(event, { start, end }) => {
-                  // Past the name's limit, the rest goes to the description (E47b).
+                onFocus={editor.begin}
+                onChange={content => editor.change({ content })}
+                onPaste={event => {
+                  const paste = prepareTitlePaste(event.currentTarget, event.clipboardData.getData('text'))
+                  if (!paste) return
                   const split = splitPastedTitle({
-                    value: content,
-                    start, end,
-                    pasted: event.clipboardData.getData('text'),
-                    limit: LIMITS.taskContent
+                    value: '', start: 0, end: 0,
+                    pasted: paste.text,
+                    limit: LIMITS.taskContent,
+                    markdown: true
                   })
                   if (!split.overflow) return
                   event.preventDefault()
                   const next = description + split.overflow
-                  if (next.length > LIMITS.taskDescription) {
-                    notify(t('format.limit', { count: LIMITS.taskDescription }))
+                  if (!split.title.trim() || next.length > LIMITS.taskDescription) {
+                    notify(t('format.limit', { count: !split.title.trim() ? LIMITS.taskContent : LIMITS.taskDescription }))
                     return
                   }
-                  const title = split.title.trim()
-                  if (!title) return
-                  change({ content: title, description: next })
-                  void save().then(ok => {
-                    if (ok) notify(t('quickAdd.paste.overflow'), 'success')
-                  })
+                  paste.insert(false, split.title)
+                  if (editor.note.current) appendOverflow(editor.note.current, next)
+                  else editor.change({ description: next })
+                  notify(t('quickAdd.paste.overflow'), 'success')
                 }}
-                onBlur={() => void save()}
+                onBlur={editor.leave}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.shiftKey) {
                     event.preventDefault()
-                    event.currentTarget.blur()
+                    if (editor.editing) editor.submit()
+                    else editor.begin()
                   }
                 }}
                 aria-label={t('taskPanel.content')}
@@ -576,14 +633,13 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             </div>
             <LimitCounter length={content.length} limit={LIMITS.taskContent} />
 
-            {/* The description shows its Markdown; a click (not on a link) edits it (plan E19d). */}
-            {!editingDescription && description.trim() ? (
+            {!editor.editing && description.trim() ? (
               <div className={styles.descriptionView}>
                 <div
                   className={styles.description}
                   onClick={(event) => {
                     if ((event.target as HTMLElement).closest('a')) return
-                    setEditingDescription(true)
+                    editor.edit('description')
                   }}
                 >
                   <RichText text={description} mode="block" />
@@ -591,7 +647,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 <button
                   type="button"
                   className={styles.commentDelete}
-                  onClick={() => setEditingDescription(true)}
+                  onClick={() => editor.edit('description')}
                   aria-label={t('panel.editDescription')}
                   title={t('panel.editDescription')}
                 >
@@ -603,23 +659,37 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 <RichField
                   key={task.id}
                   blocks
-                  ref={descriptionRef}
+                  ref={editor.note}
                   maxLength={LIMITS.taskDescription}
-                  className={styles.description}
+                  className={clsx(styles.description, editor.editing && styles.editingNote)}
                   value={description}
-                  autoFocus={editingDescription}
-                  onFocus={() => setEditingDescription(true)}
-                  onChange={description => change({ description })}
-                  onBlur={() => {
-                    setEditingDescription(false)
-                    void save()
-                  }}
+                  onFocus={editor.begin}
+                  onChange={description => editor.change({ description })}
+                  onBlur={editor.leave}
                   placeholder={t('taskPanel.addDescription')}
                   aria-label={t('taskPanel.description')}
                 />
                 <LimitCounter length={description.length} limit={LIMITS.taskDescription} />
               </>
             )}
+            {editor.editing ? (
+              <div ref={editor.actions} className={styles.textActions} onBlur={event => editor.leave(event.relatedTarget)}>
+                <button type="button" className={styles.commentCancel} disabled={editor.saving} onClick={editor.cancel}>
+                  {t('common.cancel')}
+                </button>
+                {/* Disabling the focused button during IPC fires blur with
+                    no target. Keep focus and block repeated submissions. */}
+                <button
+                  type="button"
+                  className={styles.commentSubmit}
+                  disabled={!content.trim()}
+                  aria-disabled={editor.saving || undefined}
+                  onClick={editor.saving ? undefined : editor.submit}
+                >
+                  {t('common.save')}
+                </button>
+              </div>
+            ) : null}
 
             {/* A single set of controls, in the right column or in the reading flow. */}
             <aside ref={sideRef} className={styles.side}>
@@ -1007,8 +1077,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 : openChildren.map((child) => (
                     <TaskRow key={child.id} node={child} now={now} timeFormat={timeFormat} showProject={false} />
                   ))}
-              {addingFor === task.id ? (
+              {addingFor?.id === task.id ? (
                 <TaskComposer
+                  recover={live ? undefined : recover}
                   key={task.id}
                   autoFocus
                   defaults={{ projectId: task.projectId, sectionId: task.sectionId }}
@@ -1018,7 +1089,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   onCancel={() => setAddingFor(null)}
                 />
               ) : (
-                <button className={styles.addSubtask} onClick={() => setAddingFor(task.id)}>
+                <button className={styles.addSubtask} onClick={() => setAddingFor(task)}>
                   <Plus size={14} />
                   {t('taskPanel.addSubtask')}
                 </button>
@@ -1059,18 +1130,22 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                             <CommentMenu
                               label={t('comments.more')}
                               onEdit={() => {
-                                setEditingCommentId(comment.id)
-                                setCommentDraft(comment.content)
-                                setRemovedInEdit([])
+                                if (editingCommentId === comment.id) commentEditRef.current?.focus()
+                                else protect(() => {
+                                  setEditingCommentId(comment.id)
+                                  setCommentDraft(comment.content)
+                                  setRemovedInEdit([])
+                                }, editDraft)
                               }}
                               onCopy={() =>
                                 void window.rea.desktop.copyText(comment.content).then((result) => {
                                   if (result.ok) notify(t('comments.textCopied'), 'success')
                                 })
                               }
-                              onDelete={() =>
-                                comment.attachments.length > 0 ? setConfirmComment(comment) : void removeComment(comment.id)
-                              }
+                              onDelete={() => {
+                                if (comment.attachments.length > 0) setConfirmComment(comment)
+                                else requestRemoval(comment)
+                              }}
                             />
                           </div>
                           {editingCommentId === comment.id ? (
@@ -1221,6 +1296,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
             {composerOpen ? (
               <div className={styles.commentBox}>
                 <RichField
+                  key={task.id}
                   blocks
                   maxLength={LIMITS.comment}
                   ref={commentInputRef}
@@ -1250,19 +1326,17 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   <button
                     type="button"
                     className={styles.commentCancel}
-                    onClick={() => {
-                      picking.cancel()
-                      setCommentText('')
-                      setPendingFiles([])
-                      setComposerOpen(false)
-                    }}
+                    onClick={collapseComment}
                   >
                     {t('taskPanel.cancelComment')}
                   </button>
                   <button
                     type="button"
                     className={styles.commentSubmit}
-                    onClick={() => void submitComment()}
+                    onClick={() => {
+                      commentInputRef.current?.focus()
+                      submitComment()
+                    }}
                     disabled={!canPost}
                   >
                     {t('taskPanel.submitComment')}
@@ -1274,7 +1348,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 <span className={styles.commentAvatar} aria-hidden>
                   <User size={14} />
                 </span>
-                <button type="button" className={styles.commentPillButton} onClick={() => setComposerOpen(true)}>
+                <button ref={pill} type="button" className={styles.commentPillButton} onClick={() => setComposerOpen(true)}>
                   {t('taskPanel.commentPlaceholder')}
                 </button>
                 <button
@@ -1295,6 +1369,16 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         </div>
       </Dialog>
 
+      {confirmation}
+      {detachedEdit ? (
+        <RecoverText
+          comment
+          drafts={[{ label: t('comments.editLabel'), value: commentDraft }]}
+          files={[]}
+          busy={editing.busy}
+          discard={() => setEditingCommentId(null)}
+        />
+      ) : null}
       <AttachmentViewer attachment={viewing} onClose={() => setViewing(null)} />
 
       <ConfirmDialog
@@ -1305,7 +1389,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         danger
         onCancel={() => setConfirmComment(null)}
         onConfirm={() => {
-          if (confirmComment) void removeComment(confirmComment.id)
+          if (confirmComment) requestRemoval(confirmComment)
           setConfirmComment(null)
         }}
       />
@@ -1316,50 +1400,10 @@ export function TaskDetailPanel(): React.JSX.Element | null {
         confirmLabel={t('taskPanel.deleteConfirm')}
         danger
         onCancel={() => setConfirmDelete(false)}
-        onConfirm={async () => {
+        onConfirm={() => {
           setConfirmDelete(false)
-          await deleteTask(task.id)
+          if (!posting.locked()) leaveDrafts(() => void deleteTask(task.id), 'panel')
         }}
-      />
-    </>
-  )
-}
-
-function RecoverText({ value, discard }: { value: string; discard: () => void }): React.JSX.Element {
-  const t = useT()
-  const [confirm, setConfirm] = useState(false)
-  const notify = useAppStore(state => state.notify)
-  const copy = async (): Promise<void> => {
-    const result = await window.rea.desktop.copyText(value)
-    if (result.ok) notify(t('comments.textCopied'), 'success')
-    else notify(result.error)
-  }
-  return (
-    <>
-      <Dialog open onClose={() => setConfirm(true)} label={t('taskEdit.recover')}>
-        <div className={styles.recovery}>
-          <h2>{t('taskEdit.recover')}</h2>
-          <p>{t('taskEdit.recoverHint')}</p>
-          <textarea readOnly rows={6} value={value} aria-label={t('taskEdit.recover')} />
-          <div className={styles.commentFooter}>
-            <span className={styles.commentSpacer} />
-            <button type="button" className={styles.commentCancel} onClick={() => setConfirm(true)}>
-              {t('quickAddText.discard')}
-            </button>
-            <button type="button" className={styles.commentSubmit} onClick={() => void copy()}>
-              {t('comments.copyText')}
-            </button>
-          </div>
-        </div>
-      </Dialog>
-      <ConfirmDialog
-        open={confirm}
-        title={t('taskEdit.discard')}
-        description={t('quickAddText.discardDescription')}
-        confirmLabel={t('quickAddText.discard')}
-        danger
-        onCancel={() => setConfirm(false)}
-        onConfirm={discard}
       />
     </>
   )

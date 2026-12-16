@@ -13,6 +13,10 @@
   color: var(--text-muted);
 }
 
+.recovery li {
+  overflow-wrap: anywhere;
+}
+
 .recovery textarea {
   width: 100%;
   resize: vertical;
@@ -172,6 +176,17 @@
 
 .description[role="textbox"] {
   max-height: min(280px, 24vh);
+}
+
+.editingNote {
+  line-height: 23px;
+}
+
+.textActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 12px 0;
 }
 
 .descriptionView {
@@ -942,6 +957,12 @@
   background: var(--detail-surface);
 }
 
+@media (min-width: 751px) {
+  .commentDock {
+    padding-left: 48px;
+  }
+}
+
 .commentPill {
   position: relative;
   display: flex;
@@ -958,11 +979,11 @@
   min-width: 0;
   height: 30px;
   flex: 1;
-  margin-right: 32px;
-  padding: 0 12px;
+  padding: 0 44px 0 12px;
   border-radius: 16px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 30px;
   text-align: left;
 }
 
@@ -1009,6 +1030,20 @@
   padding: 6px 10px 10px;
 }
 
+.commentDock .commentBox {
+  padding: 16px;
+  border-color: var(--control-focus-border);
+}
+
+.commentDock .commentInput {
+  min-height: 50px;
+  padding: 0;
+}
+
+.commentDock .commentFooter {
+  padding: 16px 0 0;
+}
+
 .commentFooter .attachButton {
   border: 0;
   background: transparent;
@@ -1038,7 +1073,8 @@
   font-weight: 600;
 }
 
-.commentSubmit:disabled {
+.commentSubmit:disabled,
+.commentSubmit[aria-disabled="true"] {
   opacity: 0.5;
 }
 

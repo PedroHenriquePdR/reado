@@ -31,7 +31,7 @@ export function QuickAddWindow(): React.JSX.Element {
   }
   const paste = usePasteLines(quickAdd, parsedList => {
     if (busy) return
-    void run(() => createMany(parsedList), finish)
+    void run(() => createMany(parsedList, {}, { description: quickAdd.description ?? undefined }), finish)
   })
   // The window has no view behind it: only the project typed counts.
   const project = parsed.projectId ? quickAdd.project : undefined
@@ -50,7 +50,10 @@ export function QuickAddWindow(): React.JSX.Element {
   }, [busy, inputRef])
 
   const close = (): void => {
-    if (!busy && !locked()) void window.rea.desktop.hideQuickAdd()
+    if (busy || locked()) return
+    // Electron restores the last active element when showing a hidden window.
+    if (document.activeElement instanceof HTMLButtonElement) inputRef.current?.focus()
+    void window.rea.desktop.hideQuickAdd()
   }
 
   const valid = Boolean(parsed.content.trim()) && !busy

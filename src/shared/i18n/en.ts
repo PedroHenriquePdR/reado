@@ -284,6 +284,9 @@ export const en: Catalog = {
     editDescription: 'Edit description'
   },
   comments: {
+    recoverHint: 'This comment is no longer available. Copy your text before closing.',
+    discard: { one: 'Discard the comment?', other: 'Discard the comments?' },
+    discardHint: 'Your draft text and attachment changes will be lost.',
     more: 'More comment actions',
     copyText: 'Copy text',
     textCopied: 'Text copied',
@@ -379,6 +382,7 @@ export const en: Catalog = {
       overflow: 'The text went past the name limit; the rest went to the description.',
       title: { one: 'Add {count} task?', other: 'Add {count} tasks?' },
       description: 'The pasted text has several lines. Date, priority, labels and project already typed apply to all of them.',
+      sharedDescription: 'The description will be included in every task.',
       keepTogether: 'Paste as one task?',
       withFiles: 'To keep your attachments, the lines will be pasted together in the title. You can review it before saving.',
       oneTask: 'One task',
@@ -1256,6 +1260,7 @@ export const en: Catalog = {
     apply: 'Apply'
   },
   taskEdit: {
+    part: 'Part {part} of {total}',
     recover: 'Recover draft',
     recoverHint: 'This task is no longer available. Copy your draft before closing.',
     save: 'Save changes',
