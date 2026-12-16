@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.40.0] — 2026-12-16
+
 ### Cartões do Painel (E141)
 
 - Clique na área livre do cartão para abrir os detalhes. A data abre o seletor e **Mais ações** dá acesso ao menu. Os controles ficam disponíveis também pelo teclado.

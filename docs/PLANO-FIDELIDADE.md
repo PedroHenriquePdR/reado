@@ -499,7 +499,7 @@ de destino rolou os 76 px.
 - [x] **R39** — Publicação e conferência
 - [x] **E140** — Tabela e propriedades das tarefas
 - [x] **E141** — Cartões, grupos e rolagem no Painel
-- [ ] **Preparo da v0.40.0**
+- [x] **Preparo da v0.40.0**
 - [ ] **R40** — Publicação e conferência
 - [ ] **E142** — Grade, horários e duração
 - [ ] **E143** — Datas, recorrência, lembretes e reagendamento
