@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Flag, GripVertical, ListTree, Plus, Tag } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Flag, GripVertical, ListTree, MoreHorizontal, Plus, Tag } from 'lucide-react'
 import {
   closestCorners,
   DndContext,
@@ -13,9 +13,9 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-  type Over,
   type KeyboardCoordinateGetter,
-  type KeyboardSensorOptions
+  type KeyboardSensorOptions,
+  type KeyboardSensorProps
 } from '@dnd-kit/core'
 import {
   horizontalListSortingStrategy,
@@ -27,12 +27,12 @@ import {
 import type { Label, Project, Task } from '@shared/types'
 import { isUncompletable, taskDisplayContent } from '@shared/postpone'
 import { PRIORITY_COLORS } from '../lib/colors'
-import { dndAccessibility } from '../lib/dndAccessibility'
 import { useGroupTargets } from '../lib/groupBoardDrag'
 import { dueTone, formatDue } from '../lib/format'
 import { orderAfterDrop } from '../lib/reorder'
 import { orderBetween, orderNextTo } from '../lib/taskTree'
-import { layers, useLayer } from '../lib/layers'
+import { useLayer } from '../lib/layers'
+import { BoardRelease, useBoardDragFocus } from '../lib/useBoardDragFocus'
 import { subtaskStats } from '../lib/subtaskStats'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
@@ -42,7 +42,9 @@ import { TaskComposer, useComposerGuard } from './TaskComposer'
 import type { EditorGuard } from './QuickAddDialog'
 import { taskTarget } from '../lib/taskKeys'
 import { TaskSelection, useTaskSelection } from './TaskSelection'
-import { TaskMenuArea, useTaskMenu } from './TaskMenuArea'
+import { useTaskMenu } from './TaskMenuArea'
+import areaStyles from './TaskMenuArea.module.css'
+import { hint } from './CommandHint'
 import styles from './BoardView.module.css'
 
 interface BoardViewProps {
@@ -123,6 +125,25 @@ const boardKeyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
 
 /** Shift+Space picks a card or a column up, as in the original (plan E34b, E41f). */
 export class ShiftSpaceKeyboardSensor extends KeyboardSensor {
+  constructor(props: KeyboardSensorProps) {
+    const { context } = props
+    // The sensor's ancestor list can still belong to the previous column.
+    // The coordinate getter scrolls the actual destination list. Keep the
+    // board in the sensor for horizontal movement and leave sections alone.
+    super(String(props.active).startsWith('column:') ? props : {
+      ...props,
+      context: {
+        get current() {
+          const state = context.current
+          return {
+            ...state,
+            scrollableAncestors: state.scrollableAncestors.filter(el => !el.matches('[data-board-cards]'))
+          }
+        }
+      }
+    })
+  }
+
   static activators = [
     {
       eventName: 'onKeyDown' as const,
@@ -164,9 +185,74 @@ function moveCardFocus(event: React.KeyboardEvent<HTMLElement>): void {
   target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
+// Scheduling can move a card to another day or take it out of the
+// current view. Preserve the user's control, even on a later page.
+function useBoardActionFocus(columns: { tasks: (Task & { children?: Task[] })[] }[], tasks: Task[]) {
+  const last = useRef<{
+    control: HTMLElement
+    board: HTMLElement
+    column: HTMLElement
+    index: number
+    row: number
+    id: string
+  } | null>(null)
+  const forget = () => { last.current = null }
+  useLayoutEffect(() => {
+    const remember = (event: FocusEvent) => {
+      forget()
+      const control = event.target
+      if (!(control instanceof HTMLElement) ||
+          !control.matches('[data-board-date], [data-board-more], [data-task-focus]')) return
+      const board = control.closest<HTMLElement>('[data-board]')
+      const column = control.closest<HTMLElement>('[data-board-column]')
+      const card = control.closest<HTMLElement>('[data-board-card]')
+      const id = control.dataset.taskFocus ?? card?.dataset.taskFocus
+      if (!board || !column || !card || !id) return
+      last.current = {
+        control, board, column, id,
+        index: Array.from(board.querySelectorAll('[data-board-card]')).indexOf(card),
+        row: Array.from(column.querySelectorAll('[data-board-card]')).indexOf(card)
+      }
+    }
+    document.addEventListener('focusin', remember, true)
+    return () => document.removeEventListener('focusin', remember, true)
+  }, [])
+  const focusTarget = (id: string) => {
+    const card = taskTarget(id)
+    const origin = last.current
+    if (!card || origin?.id !== id || origin.control.isConnected) return card
+    if (origin.control.hasAttribute('data-board-date')) return card.querySelector<HTMLElement>('[data-board-date]') ?? card
+    if (origin.control.hasAttribute('data-board-more')) return card.querySelector<HTMLElement>('[data-board-more]') ?? card
+    return card
+  }
+  useLayoutEffect(() => {
+    const origin = last.current
+    if (!origin || origin.control.isConnected) return
+    const state = useAppStore.getState()
+    if (document.activeElement !== document.body || !origin.board.isConnected || origin.board.closest('[inert]') ||
+        state.revealTaskId) return forget()
+    // On the same day a subtask becomes a button inside its parent's
+    // card. On a different day it becomes a card in its own right.
+    if (columns.some(group => group.tasks.some(task =>
+      task.id === origin.id || task.children?.some(child => child.id === origin.id)))) {
+      state.focusTaskRow(origin.id)
+      return
+    }
+    forget()
+    const local = origin.column.querySelectorAll<HTMLElement>('[data-board-card]')
+    const visible = origin.board.querySelectorAll<HTMLElement>('[data-board-card]')
+    const target = (origin.column.isConnected ? local[Math.min(local.length - 1, origin.row)] : null) ??
+      visible[Math.min(visible.length - 1, origin.index)] ?? origin.board.closest<HTMLElement>('[data-region="view"]')
+    target?.focus()
+    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [columns, tasks])
+  return { focusTarget, forget }
+}
+
 /** Reveal a root or a direct child on the board. Deeper rows belong to the
  * parent's detail. Avoid opening a hidden task from a different view. */
 export function useBoardReveal(columns: { tasks: Task[] }[], tasks: Task[]) {
+  const action = useBoardActionFocus(columns, tasks)
   const revealId = useAppStore((state) => state.revealTaskId)
   const target = revealId ? tasks.find((task) => task.id === revealId && !task.isCompleted) : null
   const isRoot = (id: string): boolean => columns.some((column) => column.tasks.some((row) => row.id === id))
@@ -187,7 +273,7 @@ export function useBoardReveal(columns: { tasks: Task[] }[], tasks: Task[]) {
       id = tasks.find((task) => task.id === id)?.parentId ?? null
     }
   }, [revealId, rootId, target, columns, tasks])
-  return { rootId: rootId ?? undefined, revealId }
+  return { rootId: rootId ?? undefined, revealId, action }
 }
 
 export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewProps): React.JSX.Element {
@@ -202,29 +288,9 @@ export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewPr
   const [addingIn, setAddingIn] = useState<string | null>(null)
   const [collapsedMap, setCollapsedMap] = useState(readCollapsed)
   const collapsed = new Set(collapsedMap[project.id] ?? [])
-  const { keyboard, target } = useGroupTargets({ rememberRow: true })
-  // undefined for a keyboard drag, null for a release outside a valid target.
-  const pointerDrop = useRef<Over | null | undefined>(undefined)
-  const dndA11y = useMemo(() => {
-    const { announcements, screenReaderInstructions } = dndAccessibility(t)
-    return {
-      screenReaderInstructions,
-      announcements: {
-        ...announcements,
-        onDragEnd: ({ active, over }: Pick<DragEndEvent, 'active' | 'over'>) => announcements.onDragEnd({
-          active, over: pointerDrop.current === undefined ? over : pointerDrop.current
-        })
-      }
-    }
-  }, [t])
-  const dragging = useRef(false)
-  useLayoutEffect(() => () => {
-    if (!dragging.current) return
-    dragging.current = false
-    // A view change can unmount the board before the sensor sees the
-    // release. Cancel it just as the list does when a section is active.
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
-  }, [])
+  const dragFocus = useBoardDragFocus()
+  const { release, accessibility: dndA11y } = dragFocus
+  const { keyboard, target } = useGroupTargets(release)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(ShiftSpaceKeyboardSensor, {
@@ -275,7 +341,7 @@ export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewPr
     ]
   }, [tasks, project.id, projectSections, t, filteredIds])
 
-  const { rootId, revealId } = useBoardReveal(columns, tasks)
+  const { rootId, revealId, action } = useBoardReveal(columns, tasks)
 
   // Direct subtasks per parent, done ones included, for the card's "0/2" (plan E76).
   const childrenByParent = useMemo(() => {
@@ -291,16 +357,13 @@ export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewPr
   }, [tasks, filteredIds])
   const createSection = useAppStore((state) => state.createSection)
   const [addingSection, setAddingSection] = useState(false)
-  const dragNumber = useRef(0)
   const labelsById = useMemo(() => new Map(labels.map((label) => [label.id, label])), [labels])
   const labelsFor = (task: Task): Label[] =>
     task.labelIds.map((id) => labelsById.get(id)).filter((label): label is Label => Boolean(label))
 
-  const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
+  const handleDragEnd = async (event: DragEndEvent): Promise<boolean | void> => {
     const { active } = event
-    if (!dragging.current) return
-    dragging.current = false
-    const overId = event.activatorEvent.type === 'keydown' ? target.current ?? event.over?.id : pointerDrop.current?.id
+    const overId = event.activatorEvent.type === 'keydown' ? target.current ?? event.over?.id : release.current?.id
     target.current = null
     if (typeof overId !== 'string' || active.id === overId) return
     const activeId = String(active.id)
@@ -354,30 +417,7 @@ export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewPr
       ...(childOrder !== undefined ? { childOrder } : {})
     })
 
-    // Moving between columns remounts the card. Hand back keyboard focus
-    // only while this drag still owns it, including across a slow IPC call.
-    const origin = taskTarget(activeId)
-    const board = origin?.closest('[data-board]')
-    if (event.activatorEvent.type !== 'keydown' || !board || origin !== document.activeElement) {
-      await move()
-      return
-    }
-    const drag = dragNumber.current
-    const view = useAppStore.getState().activeView
-    let left = false
-    const trackFocus = (event: FocusEvent) => {
-      if (event.target !== origin) left = true
-    }
-    document.addEventListener('focusin', trackFocus, true)
-    try {
-      if (!await move()) return
-      const state = useAppStore.getState()
-      if (left || drag !== dragNumber.current || !board.isConnected || state.activeView !== view ||
-          state.revealTaskId || layers.blocksShortcuts()) return
-      if (document.activeElement === origin || document.activeElement === document.body) state.focusTaskRow(activeId)
-    } finally {
-      document.removeEventListener('focusin', trackFocus, true)
-    }
+    return move()
   }
 
   return (
@@ -387,20 +427,20 @@ export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewPr
         ? [{ id: target.current }]
         : boardCollision(args)}
       accessibility={dndA11y}
-      onDragStart={({ active, activatorEvent }) => {
-        dragging.current = true
-        pointerDrop.current = activatorEvent.type === 'keydown' ? undefined : null
-        dragNumber.current += 1
+      onDragStart={event => {
+        const { active, activatorEvent } = event
+        action.forget()
+        dragFocus.start(event)
         // A folded column is only 44 px wide. Corner distance can skip
         // over it. Use the same one-step keyboard targets as grouped boards.
         target.current = activatorEvent.type === 'keydown' && !String(active.id).startsWith('column:')
           ? String(active.id) : null
       }}
       onDragCancel={() => {
-        dragging.current = false
+        dragFocus.cancel()
         target.current = null
       }}
-      onDragEnd={(event) => void handleDragEnd(event)}
+      onDragEnd={(event) => void dragFocus.drop(() => handleDragEnd(event))}
     >
       <SortableContext items={columns.filter((column) => column.sectionId).map((column) => `column:${column.id}`)} strategy={horizontalListSortingStrategy}>
         <div className={styles.board} data-board="" data-print-note={t('print.boardNote')}>
@@ -429,6 +469,7 @@ export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewPr
                     key={task.id}
                     task={task}
                     focusId={task.id === rootId ? revealId : null}
+                    focusTarget={action.focusTarget}
                     canDrag={!filteredIds}
                     onAddAt={filteredIds ? undefined : (position) => openQuickAdd({
                       projectId: project.id,
@@ -466,34 +507,10 @@ export function BoardView({ project, now, timeFormat, filteredIds }: BoardViewPr
           </div>
         </div>
       </SortableContext>
-      <BoardRelease target={pointerDrop} />
+      <BoardRelease target={release} collision={boardCollision} />
       <BoardCardOverlay />
     </DndContext>
   )
-}
-
-// Dnd-kit's last highlighted droppable can be one frame behind a fast
-// release. Reuse the same hit test at the actual pointerup coordinates.
-function BoardRelease({ target }: { target: React.RefObject<Over | null | undefined> }): null {
-  const { active, activatorEvent, droppableContainers, droppableRects } = useDndContext()
-  useLayoutEffect(() => {
-    if (!active || !(activatorEvent instanceof PointerEvent)) return
-    const release = (event: PointerEvent) => {
-      const collisionRect = active.rect.current.translated ?? active.rect.current.initial
-      if (!collisionRect || event.pointerId !== activatorEvent.pointerId) return
-      const [over] = boardCollision({
-        active, collisionRect, droppableRects,
-        droppableContainers: droppableContainers.getEnabled(),
-        pointerCoordinates: { x: event.clientX, y: event.clientY }
-      })
-      const zone = over && droppableContainers.get(over.id)
-      const rect = over && droppableRects.get(over.id)
-      target.current = zone && rect ? { id: zone.id, data: zone.data, disabled: zone.disabled, rect } : null
-    }
-    document.addEventListener('pointerup', release, true)
-    return () => document.removeEventListener('pointerup', release, true)
-  }, [active, activatorEvent, droppableContainers, droppableRects, target])
-  return null
 }
 
 function BoardColumnView({
@@ -617,11 +634,15 @@ interface BoardCardProps {
 interface BoardCardViewProps extends BoardCardProps {
   subtasksOpen: boolean
   onToggleSubtasks?: () => void
+  onSchedule?: (anchor: HTMLElement) => void
+  onMenu?: (anchor: HTMLElement) => void
+  menuOpen?: boolean
 }
 
-export function BoardCard({ onAddAt, focusId, canDrag = true, ...props }: BoardCardProps & {
+export function BoardCard({ onAddAt, focusId, focusTarget, canDrag = true, ...props }: BoardCardProps & {
   canDrag?: boolean
   focusId?: string | null
+  focusTarget: (id: string) => HTMLElement | null
   onAddAt?: (position: 'above' | 'below') => void
 }): React.JSX.Element {
   const { task } = props
@@ -631,12 +652,16 @@ export function BoardCard({ onAddAt, focusId, canDrag = true, ...props }: BoardC
   useLayoutEffect(() => {
     if (!focusId) return
     if (focusId !== task.id && !subtasksOpen) return setSubtasksOpen(true)
-    const item = taskTarget(focusId)
+    const item = focusTarget(focusId)
     item?.focus()
     item?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     useAppStore.getState().clearReveal()
   }, [focusId, task.id, subtasksOpen])
   const card = { ...props, subtasksOpen }
+  const toggleSubtasks = () => setSubtasksOpen(open => !open)
+  const { areaProps, menu, openAction, menuOpen, toggleMenu } = useTaskMenu(task, onAddAt, { toggleSubtasks })
+  const { open } = useTaskSelection(task.id)
+  const pressedControl = useRef(false)
   const draggable = canDrag && !selection?.active
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
@@ -644,11 +669,20 @@ export function BoardCard({ onAddAt, focusId, canDrag = true, ...props }: BoardC
     data: { label: taskDisplayContent(task.content), card }
   })
   return (
-    <TaskMenuArea task={task} onAddAt={onAddAt} keys={{ toggleSubtasks: () => setSubtasksOpen((open) => !open) }}>
+    <div className={areaStyles.area} {...areaProps}>
       <article
         ref={setNodeRef}
         {...(draggable ? attributes : {})}
-        {...(draggable ? listeners : {})}
+        onPointerDown={event => {
+          const control = (event.target as Element).closest('button, a, li')
+          pressedControl.current = Boolean(control && !control.hasAttribute('data-card-title'))
+          if (draggable && !pressedControl.current) listeners?.onPointerDown?.(event)
+        }}
+        onClick={event => {
+          if (isDragging || pressedControl.current || (event.target as Element).closest('button, a, li')) return
+          event.currentTarget.focus()
+          open(event)
+        }}
         role="article"
         tabIndex={0}
         data-board-card=""
@@ -677,9 +711,16 @@ export function BoardCard({ onAddAt, focusId, canDrag = true, ...props }: BoardC
           moveCardFocus(event)
         }}
       >
-        <BoardCardView {...card} onToggleSubtasks={() => setSubtasksOpen((open) => !open)} />
+        <BoardCardView
+          {...card}
+          onToggleSubtasks={toggleSubtasks}
+          onSchedule={anchor => openAction('schedule', anchor)}
+          onMenu={toggleMenu}
+          menuOpen={menuOpen}
+        />
       </article>
-    </TaskMenuArea>
+      {menu}
+    </div>
   )
 }
 
@@ -711,7 +752,10 @@ function BoardCardView({
   subtasks,
   labels,
   subtasksOpen,
-  onToggleSubtasks
+  onToggleSubtasks,
+  onSchedule,
+  onMenu,
+  menuOpen
 }: BoardCardViewProps): React.JSX.Element {
   const t = useT()
   const openSubtasks = subtasks?.filter((child) => !child.isCompleted) ?? []
@@ -733,7 +777,7 @@ function BoardCardView({
             <Check size={11} strokeWidth={3} />
           </button>
         )}
-        <button className={styles.cardContent} tabIndex={-1} onClick={selection.open}>
+        <button className={styles.cardContent} tabIndex={-1} data-card-title="" onClick={selection.open}>
           <RichText text={taskDisplayContent(task.content)} mode="inline" />
         </button>
         {task.priority < 4 ? (
@@ -748,10 +792,35 @@ function BoardCardView({
           </span>
         ) : null}
         {selection.control}
+        {onMenu && !selection.control ? (
+          <button
+            type="button"
+            aria-label={t('taskMenu.more')}
+            {...hint(t('taskPanel.more'), 'taskMenu')}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className={styles.more}
+            data-board-more=""
+            onClick={event => onMenu(event.currentTarget)}
+          >
+            <MoreHorizontal width={22} height={24} strokeWidth={3} aria-hidden />
+          </button>
+        ) : null}
       </div>
       {descriptionLine ? <p className={styles.cardDescription}><RichText text={descriptionLine} mode="preview" /></p> : null}
       <div className={styles.cardMeta}>
-        {due ? <span className={clsx(styles.due, styles[tone])}>{due}</span> : null}
+        {due && onSchedule ? (
+          <button
+            type="button"
+            className={clsx(styles.due, styles[tone])}
+            data-board-date=""
+            aria-label={t('dueDatePicker.trigger', { value: due })}
+            aria-haspopup="dialog"
+            onClick={event => onSchedule(event.currentTarget)}
+          >
+            {due}
+          </button>
+        ) : due ? <span className={clsx(styles.due, styles[tone])}>{due}</span> : null}
         {labels.length > 0 ? (
           <span className={styles.labels}>
             <Tag size={11} />

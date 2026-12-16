@@ -60,7 +60,7 @@ import { TaskCheck } from './TaskCheck'
 import { TaskComposer } from './TaskComposer'
 import type { RecoverCreation } from './QuickAddDialog'
 import { RecoverText } from './RecoverText'
-import { taskTarget } from '../lib/taskKeys'
+import { TASK_FOCUS, taskIdAt, taskTarget } from '../lib/taskKeys'
 import { TaskRow } from './TaskRow'
 import styles from './TaskDetailPanel.module.css'
 import { RichText } from './RichText'
@@ -77,6 +77,32 @@ interface CommentAttempt {
 // A window can visit another task before the IPC reply. Keep only pending
 // requests and failures that have not yet returned to their own editor.
 const commentAttempts = new Map<string, CommentAttempt>()
+
+/** Read the view after React committed it. Changes from another window
+ * can reorder or hide rows without causing the detail panel to render. */
+function useVisibleNeighbors(id: string | undefined) {
+  const [neighbors, setNeighbors] = useState<{ previousId?: string; nextId?: string }>({})
+  useLayoutEffect(() => {
+    const view = document.querySelector('[data-region="view"]')
+    if (!view || !id) return
+    const read = () => {
+      const ids = [...new Set(Array.from(view.querySelectorAll<HTMLElement>(TASK_FOCUS), taskIdAt))]
+      const index = ids.indexOf(id)
+      const previousId = ids[index - 1]
+      const nextId = index >= 0 ? ids[index + 1] : undefined
+      setNeighbors(current => current.previousId === previousId && current.nextId === nextId
+        ? current
+        : { previousId, nextId })
+    }
+    read()
+    const observer = new MutationObserver(read)
+    observer.observe(view, {
+      subtree: true, childList: true, attributeFilter: ['data-task-id', 'data-task-focus', 'data-row-focus']
+    })
+    return () => observer.disconnect()
+  }, [id])
+  return neighbors
+}
 
 export function TaskDetailPanel(): React.JSX.Element | null {
   const selectedTaskId = useAppStore((state) => state.selectedTaskId)
@@ -311,18 +337,12 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       }}
     />
   )
+  const { previousId, nextId } = useVisibleNeighbors(task?.id)
   if (!task) return recovery === null && !recoverComment ? null : recover()
 
   const project = task.projectId
     ? projects.find((item) => item.id === task.projectId)
     : undefined
-  // ↑ ↓ as the original: the tasks in the order the view shows them.
-  const visibleIds = Array.from(
-    document.querySelectorAll<HTMLElement>('[data-region="view"] [data-task-id]')
-  ).map((element) => element.dataset.taskId ?? '')
-  const position = visibleIds.indexOf(task.id)
-  const previousId = position > 0 ? visibleIds[position - 1] : null
-  const nextId = position >= 0 && position < visibleIds.length - 1 ? visibleIds[position + 1] : null
   const nodeLabels = task.labelIds
     .map((id) => labels.find((label) => label.id === id))
     .filter((label): label is NonNullable<typeof label> => Boolean(label))

@@ -210,6 +210,9 @@ export function runBackupMerge(profile: string, backupPath: string): void {
 }
 
 export async function pickUpOnBoard(page: AppHandle['page'], target: Locator): Promise<void> {
+  // An outstanding resize cancels the keyboard sensor. Finish the
+  // viewport change before picking up a card.
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())))
   await target.focus()
   await page.keyboard.press('Shift+Space')
   // Dnd-kit attaches the sensor's keydown on the next turn, after the initial announcement.
@@ -382,4 +385,58 @@ export async function showExtraControls(page: Page): Promise<void> {
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Escape')
   await expect(preferences).toBeHidden()
+}
+
+// Hold only this synthetic window's first request. A real handler handles
+// the retry or creates the record whose success reaches the old composer.
+export async function hold(h: AppHandle, page: Page, channel: string) {
+  const win = await h.app.browserWindow(page)
+  const latch = await win.evaluateHandle((target, name) => {
+    const ipc = target.webContents.ipc
+    let count = 0
+    let send!: (data: unknown) => void
+    const reply = new Promise(resolve => { send = resolve })
+    let input: unknown
+    ipc.handle(name, (_: unknown, payload: unknown) => {
+      if (!count) input = payload
+      count += 1
+      return reply
+    })
+    let released = false
+    const release = () => {
+      if (!released) ipc.removeHandler(name)
+      released = true
+    }
+    return {
+      count: () => count,
+      input: () => input,
+      release,
+      reply: (value: unknown) => {
+        release()
+        send(value)
+      }
+    }
+  }, channel)
+  const count = () => latch.evaluate(gate => gate.count())
+  return {
+    count,
+    input: () => latch.evaluate(gate => gate.input()),
+    release: () => latch.evaluate(gate => { gate.release() }),
+    request: () => expect.poll(count, { timeout: 1900 }).toBe(1),
+    reply: (data: unknown = { ok: false, error: 'Resposta de demonstração' }) =>
+      latch.evaluate((gate, value) => gate.reply(value), data)
+  }
+}
+
+export async function releaseWithoutPaint(target: Locator) {
+  // Both events reach the sensor before the next frame.
+  await target.evaluate(el => {
+    const { x, y, width, height } = el.getBoundingClientRect()
+    for (const type of ['pointermove', 'pointerup']) {
+      el.dispatchEvent(new PointerEvent(type, {
+        pointerId: 1, pointerType: 'mouse', bubbles: true, isPrimary: true, buttons: type === 'pointermove' ? 1 : 0,
+        clientX: x + width / 2, clientY: y + height / 2
+      }))
+    }
+  })
 }

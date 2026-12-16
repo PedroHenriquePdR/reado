@@ -10,8 +10,8 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Label, Task } from '@shared/types'
-import { dndAccessibility } from '../lib/dndAccessibility'
 import { useGroupTargets } from '../lib/groupBoardDrag'
+import { BoardRelease, useBoardDragFocus } from '../lib/useBoardDragFocus'
 import { dayOrderForDrop } from '../lib/reorder'
 import { groupDropChange } from '../lib/groupBoard'
 import type { TaskNode, ViewGroup } from '../lib/selectors'
@@ -37,18 +37,18 @@ export function GroupBoardView({ groups, now, timeFormat, orderByDay }: {
   const reorderTasks = useAppStore((state) => state.reorderTasks)
   const updateTask = useAppStore((state) => state.updateTask)
   const moveTasks = useAppStore((state) => state.moveTasks)
-  const dndA11y = useMemo(() => dndAccessibility(t), [t])
-  const { target, keyboard, collision } = useGroupTargets()
+  const dragFocus = useBoardDragFocus()
+  const { target, keyboard, collision } = useGroupTargets(dragFocus.release)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(ShiftSpaceKeyboardSensor, { coordinateGetter: keyboard })
+    useSensor(ShiftSpaceKeyboardSensor, { scrollBehavior: 'auto', coordinateGetter: keyboard })
   )
-  const { rootId, revealId } = useBoardReveal(groups, tasks)
+  const { rootId, revealId, action } = useBoardReveal(groups, tasks)
   const labelsById = useMemo(() => new Map(labels.map((label) => [label.id, label])), [labels])
   const labelsFor = (task: Task): Label[] => task.labelIds.map((id) => labelsById.get(id)).filter((label): label is Label => Boolean(label))
 
-  const onDragEnd = async (event: DragEndEvent): Promise<void> => {
-    const overId = target.current ?? event.over?.id
+  const onDragEnd = async (event: DragEndEvent): Promise<boolean | void> => {
+    const overId = event.activatorEvent.type === 'keydown' ? target.current ?? event.over?.id : dragFocus.release.current?.id
     target.current = null
     if (typeof overId !== 'string') return
     const group = overId.startsWith('group:')
@@ -64,24 +64,29 @@ export function GroupBoardView({ groups, now, timeFormat, orderByDay }: {
         task.id,
         target && !target.isCompleted ? target.id : null
       )
-      if (order) await reorderTasks(order)
+      if (order) return reorderTasks(order)
       return
     }
     const change = groupDropChange(task, group)
-    if (change?.kind === 'update') await updateTask(change.patch)
-    else if (change?.kind === 'move') await moveTasks(change.input)
+    if (change?.kind === 'update') return Boolean(await updateTask(change.patch))
+    if (change?.kind === 'move') return moveTasks(change.input)
   }
 
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={collision}
-      accessibility={dndA11y}
-      onDragStart={({ active, activatorEvent }) => {
-        target.current = activatorEvent instanceof KeyboardEvent ? String(active.id) : null
+      accessibility={dragFocus.accessibility}
+      onDragStart={event => {
+        action.forget()
+        dragFocus.start(event)
+        target.current = event.activatorEvent.type === 'keydown' ? String(event.active.id) : null
       }}
-      onDragCancel={() => { target.current = null }}
-      onDragEnd={(event) => void onDragEnd(event)}
+      onDragCancel={() => {
+        dragFocus.cancel()
+        target.current = null
+      }}
+      onDragEnd={(event) => void dragFocus.drop(() => onDragEnd(event))}
     >
       <div className={styles.board} data-board="" data-print-note={t('print.boardNote')}>
         {groups.map((group, index) => (
@@ -94,6 +99,7 @@ export function GroupBoardView({ groups, now, timeFormat, orderByDay }: {
                   now={now}
                   timeFormat={timeFormat}
                   focusId={task.id === rootId ? revealId : null}
+                  focusTarget={action.focusTarget}
                   subtasks={task.children.length ? task.children : undefined}
                   labels={labelsFor(task)}
                 />
@@ -102,6 +108,7 @@ export function GroupBoardView({ groups, now, timeFormat, orderByDay }: {
           </GroupColumn>
         ))}
       </div>
+      <BoardRelease target={dragFocus.release} collision={collision} />
       <BoardCardOverlay />
     </DndContext>
   )
@@ -132,7 +139,7 @@ function GroupColumn({ group, index, children, showId }: {
         <span className={styles.columnCount}>{group.tasks.length}</span>
       </div>
       <SortableContext items={cards} strategy={verticalListSortingStrategy}>
-        <div className={styles.cards}>{children(visible)}</div>
+        <div className={styles.cards} data-board-cards="">{children(visible)}</div>
       </SortableContext>
       {group.tasks.length > limit ? (
         <button type="button" className={styles.addCard} onClick={() => setLimit((value) => value + CARD_PAGE)}>

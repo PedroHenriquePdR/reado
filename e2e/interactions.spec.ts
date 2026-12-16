@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { EVENTS, IPC } from '../src/shared/ipc'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, openPreferences, openProductivity, runBackupImport, runCliStatus, showExtraControls, pickUpOnBoard, setLayout, type AppHandle } from './helpers'
+import { closeApp, createProfile, hold, launchApp, openPreferences, openProductivity, runBackupImport, runCliStatus, showExtraControls, pickUpOnBoard, releaseWithoutPaint, setLayout, type AppHandle } from './helpers'
 
 function fixture(): string {
   const profile = createProfile()
@@ -292,47 +292,6 @@ test('E121: abrir ações de Q no primeiro quadro posiciona o menu na âncora fi
     await closeApp(h)
   }
 })
-
-// Hold only this synthetic window's first request. A real handler handles
-// the retry or creates the record whose success reaches the old composer.
-async function hold(h: AppHandle, page: Page, channel: string) {
-  const win = await h.app.browserWindow(page)
-  const latch = await win.evaluateHandle((target, name) => {
-    const ipc = target.webContents.ipc
-    let count = 0
-    let send!: (data: unknown) => void
-    const reply = new Promise(resolve => { send = resolve })
-    let input: unknown
-    ipc.handle(name, (_: unknown, payload: unknown) => {
-      if (!count) input = payload
-      count += 1
-      return reply
-    })
-    let released = false
-    const release = () => {
-      if (!released) ipc.removeHandler(name)
-      released = true
-    }
-    return {
-      count: () => count,
-      input: () => input,
-      release,
-      reply: (value: unknown) => {
-        release()
-        send(value)
-      }
-    }
-  }, channel)
-  const count = () => latch.evaluate(gate => gate.count())
-  return {
-    count,
-    input: () => latch.evaluate(gate => gate.input()),
-    release: () => latch.evaluate(gate => { gate.release() }),
-    request: () => expect.poll(count, { timeout: 1900 }).toBe(1),
-    reply: (data: unknown = { ok: false, error: 'Resposta de demonstração' }) =>
-      latch.evaluate((gate, value) => gate.reply(value), data)
-  }
-}
 
 const snapshot = (page: Page) => page.evaluate(async () => {
   const state = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
@@ -2033,19 +1992,6 @@ test('E130: trocar de projeto durante o arraste cancela o cartão antes de solta
     await closeApp(h)
   }
 })
-
-async function releaseWithoutPaint(target: Locator) {
-  // Both events reach the sensor before the next frame.
-  await target.evaluate(el => {
-    const { x, y, width, height } = el.getBoundingClientRect()
-    for (const type of ['pointermove', 'pointerup']) {
-      el.dispatchEvent(new PointerEvent(type, {
-        pointerId: 1, pointerType: 'mouse', bubbles: true, isPrimary: true, buttons: type === 'pointermove' ? 1 : 0,
-        clientX: x + width / 2, clientY: y + height / 2
-      }))
-    }
-  })
-}
 
 test('E130: soltar fora no mesmo instante do último movimento não usa o destino anterior', async () => {
   const { h, page, drag, point, column, state, overlay } = await openDragBoard()

@@ -117,7 +117,8 @@ for (const action of ['clique', 'A'] as const) {
 }
 
 for (const mode of ['Q', 'lista'] as const) {
-  test('E138: Uma tarefa só substitui a seleção no ' + mode + ' e conserva o cursor e o histórico local', async () => {
+  const location = mode === 'Q' ? 'no Q' : 'na lista'
+  test('E138: Uma tarefa só substitui a seleção ' + location + ' e conserva o cursor e o histórico local', async () => {
     const h = await sample()
     try {
       const { page } = h
@@ -140,7 +141,10 @@ for (const mode of ['Q', 'lista'] as const) {
       await page.keyboard.insertText('!')
       await expect(field).toHaveText('Prefixo duas linhas! final')
       await page.keyboard.press('Enter')
-      await expect(page.getByRole('main').getByText('Prefixo duas linhas! final', { exact: true })).toBeVisible()
+      // The editor can still show the same text as the newly saved row.
+      const saved = page.locator('main [data-task-id] [data-row-focus]')
+        .getByText('Prefixo duas linhas! final', { exact: true })
+      await expect(saved).toBeVisible()
       await expect(page.locator('main [data-task-id]')).toHaveCount(3)
       if (mode === 'lista') {
         await expect(field).toBeFocused()

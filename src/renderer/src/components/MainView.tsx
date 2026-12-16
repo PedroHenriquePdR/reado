@@ -1535,6 +1535,8 @@ export function MainView(): React.JSX.Element {
             <TaskSelection value={selection}>
               <TableView
                 key={viewKey}
+                options={viewOptions}
+                onChange={changeViewOptions}
                 groups={visibleGroups}
                 pageSize={TASK_PAGE_SIZE}
                 now={now}

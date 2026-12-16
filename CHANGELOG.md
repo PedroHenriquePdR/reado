@@ -4,6 +4,24 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.40.0] — 2026-12-16
+
+### Verificação da lista e do Painel (E141b)
+
+- O teste da colagem em uma única tarefa distingue a linha salva do rascunho. No Painel, o teste do menu pelo teclado aguarda o fim do redimensionamento da janela. A prova de subtarefas separa o clique nos detalhes do gesto de arrastar.
+
+### Cartões do Painel (E141)
+
+- Clique na área livre do cartão para abrir os detalhes. A data abre o seletor e **Mais ações** dá acesso ao menu. Os controles ficam disponíveis também pelo teclado.
+- Em projetos e grupos, a indicação do arraste acompanha a coluna e a linha escolhidas. Esc volta à origem. Ao confirmar pelo teclado, o foco acompanha a tarefa.
+- Na visão **Em breve**, a soltura rápida considera o último dia sob o ponteiro. Soltar fora das colunas ou sobre a barra de rolagem cancela a mudança.
+
+### Tabela (E140)
+
+- Altere a data ou o prazo pela própria célula. Tab e Shift+Tab mantêm o controle visível, inclusive quando a tarefa muda de grupo ou página.
+- Clique no cabeçalho para alternar entre ordem crescente, decrescente e manual. Ajuste as colunas com o ponteiro ou as setas. Enter e clique duplo recuperam a largura inicial.
+- As setas dos Detalhes seguem a ordem visível também na Tabela. Tarefas com hora perto da meia-noite respeitam o dia local na ordenação por Data.
+
 ## [0.39.0] — 2026-12-16
 
 ### Continuidade da edição nos detalhes (E139b)

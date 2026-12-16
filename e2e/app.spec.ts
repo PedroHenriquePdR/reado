@@ -720,7 +720,10 @@ test.describe('ReaDo empacotado', () => {
       await menu.getByRole('menuitem', { name: 'Adicionar tarefa abaixo' }).click()
       await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Logo abaixo E2E')
       await page.keyboard.press('Enter')
-      const below = page.getByText('Logo abaixo E2E', { exact: true })
+      // The draft and the saved task can coexist during IPC. Measure
+      // the actual row only after the composer has cleared its text.
+      const below = page.locator('main [data-task-id] [data-row-focus]').getByText('Logo abaixo E2E', { exact: true })
+      await expect(page.locator('main [data-inline-composer]').getByText('Logo abaixo E2E', { exact: true })).toHaveCount(0)
       await expect(below).toBeVisible()
       const first = await row.boundingBox()
       const added = await below.boundingBox()
@@ -1583,8 +1586,9 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Control+BracketRight')
       await expect(depthOf('Neta E2E')).toHaveAttribute('data-depth', '2')
 
-      // The panel of "Pai" shows the whole tree.
-      await rowOf('Pai E2E').locator('[data-row-focus]').click()
+      // dnd-kit captures document clicks for 50 ms after the drag. As
+      // in E111, finish this independent click outside that interval.
+      await rowOf('Pai E2E').locator('[data-row-focus]').click({ delay: 80 })
       const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
       await expect(panel.getByText('Filha E2E', { exact: true })).toBeVisible()
       await expect(panel.getByText('Neta E2E', { exact: true })).toBeVisible()

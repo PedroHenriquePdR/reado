@@ -1,28 +1,84 @@
-/* Plan E80: the original's "Tabela" layout. */
+/* The table can scroll inside the view. Its two handles override only
+   the local column widths and leave the view's sorting independent. */
 .table {
-  width: 100%;
-  border-collapse: collapse;
+  --task-width: max(360px, 100cqw - 280px);
+  --date-width: 140px;
+  width: max(640px, var(--task-width) + var(--date-width) + 140px);
+  border-spacing: 0;
   table-layout: fixed;
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 20px;
 }
 
 .table thead th {
-  padding: 8px 0;
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: 37px;
+  padding: 0;
   border-bottom: 1px solid var(--border);
+  background: var(--list-surface);
   color: var(--text-muted);
-  font-size: 12px;
   font-weight: 600;
   text-align: left;
 }
 
-.dateColumn {
-  /* Resolve against the wrapper. A percentage inside min() can make
-     fixed table layout split all three columns equally. */
-  width: min(140px, 23cqw);
+.table thead th:first-child {
+  width: var(--task-width);
+}
+
+.table thead th:nth-child(2) {
+  width: var(--date-width);
+}
+
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  max-width: calc(100% - 12px);
+  border-radius: 6px;
+}
+
+.sort:hover,
+.table th[aria-sort] .sort {
+  color: var(--text);
+}
+
+.table th:not([aria-sort]) .sort:not(:hover, :focus-visible) svg {
+  visibility: hidden;
+}
+
+.handle {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  display: grid;
+  width: 16px;
+  height: 28px;
+  cursor: col-resize;
+  touch-action: none;
+  place-items: center;
+  border-radius: 4px;
+  user-select: none;
+}
+
+.handle::before {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  content: '';
+}
+
+.handle:is(:hover, :active, :focus-visible)::before {
+  width: 2px;
+  height: 24px;
+  background: var(--blue);
 }
 
 .row td {
-  padding: 8px 0;
+  height: 44px;
+  padding: 0;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
@@ -40,49 +96,21 @@
 }
 
 .taskCell {
-  /* Share the available indent between the four subtask levels. Reserve
-     space for selection, completion, progress and a readable title. */
-  --reserved: 230px;
   display: flex;
-  padding-left: calc(var(--depth) * clamp(0px, (100% - var(--reserved)) / 4, 24px));
+  padding-left: calc(var(--depth) * 24px);
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  padding-right: 5px;
-}
-
-.checkbox {
-  display: flex;
-  width: 18px;
-  height: 18px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid var(--text-muted);
-  border-radius: 50%;
-  background: none;
-  color: transparent;
-  cursor: pointer;
-}
-
-.checkbox:hover {
-  color: var(--text-muted);
+  padding-right: 8px;
 }
 
 .title {
   min-width: 0;
   overflow: hidden;
   letter-spacing: var(--task-tracking);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
 }
 
 .subtasks {
@@ -93,11 +121,8 @@
   padding: 1px 6px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: none;
   color: var(--text-muted);
-  font: inherit;
   font-size: 11px;
-  cursor: pointer;
 }
 
 .subtasks > span {
@@ -107,28 +132,29 @@
   white-space: nowrap;
 }
 
-@container (max-width: 520px) {
-  .taskCell {
-    --reserved: 181px;
-  }
-
-  .subtasks {
-    padding-inline: 3px;
-  }
-
-  .subtasks > svg:first-child {
-    display: none;
-  }
-
-  .subtasks > span {
-    max-width: 28px;
-  }
+.dateCell {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding-right: 6px;
+  border-radius: 6px;
+  color: var(--text-muted);
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
-.dateCell {
-  overflow-wrap: anywhere;
-  color: var(--text-muted);
-  font-size: 13px;
+.dateCell:is(:hover, :focus-visible) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.dateCell svg {
+  display: block;
+  margin-left: 6px;
+}
+
+.dateCell:not(:hover, :focus-visible) svg {
+  visibility: hidden;
 }
 
 .add {
@@ -137,11 +163,7 @@
   gap: 10px;
   margin-top: 8px;
   padding: 4px 0;
-  border: 0;
-  background: none;
   color: var(--text-muted);
-  font: inherit;
-  cursor: pointer;
 }
 
 .add:hover {

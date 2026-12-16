@@ -325,6 +325,7 @@ export const ptBR = {
   },
   tableView: {
     task: 'Tarefa',
+    resize: 'Redimensionar coluna {column}',
     date: 'Data',
     deadline: 'Prazo',
     addTask: 'Adicionar tarefa'
@@ -335,6 +336,7 @@ export const ptBR = {
     subtasksDone: '{done} de {total} subtarefas concluídas',
     subtaskList: 'Subtarefas',
     completeNamed: 'Concluir “{name}”',
+    reopenNamed: 'Reabrir “{name}”',
     moveColumn: 'Mover a coluna {name}',
     collapseColumn: 'Recolher a coluna {name}',
     expandColumn: 'Expandir a coluna {name}',

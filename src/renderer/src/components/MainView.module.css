@@ -920,9 +920,21 @@
 }
 
 /* Plan E80: the table uses the full width, as the original's. */
+.scroll:has(> .tableWrap) {
+  display: flex;
+  flex-direction: column;
+}
+
+.scroll:has(> .tableWrap) > .viewTitle {
+  flex: none;
+}
+
 .tableWrap {
+  flex: 1;
+  overflow: auto;
   container-type: inline-size;
-  padding: 8px 40px max(40px, var(--bulk-space, 0px));
+  padding: 7px 40px max(40px, var(--bulk-space, 0px));
+  scroll-padding: 40px 24px max(16px, var(--bulk-space, 0px));
 }
 
 /*

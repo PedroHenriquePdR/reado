@@ -70,6 +70,7 @@
   border-radius: var(--radius-lg);
   background: var(--card-surface);
   box-shadow: var(--card-shadow);
+  transition: border-color 300ms, box-shadow 300ms, background-color 300ms;
   cursor: grab;
 }
 
@@ -429,4 +430,54 @@
 
 .addSectionButton {
   min-height: 44px;
+}
+
+/* Keep the measured 24px action in the space already reserved for priority. */
+.more {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 5px;
+  opacity: 0;
+  pointer-events: none;
+  color: var(--list-action);
+}
+
+.card:is(:hover, :focus-within) .more,
+.more[aria-expanded='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.more:is(:hover, [aria-expanded='true']) {
+  background: var(--list-action-hover);
+  color: var(--text);
+}
+
+.card:is(:hover, :focus-within) .cardTop:has(> .more) .priority,
+.cardTop:has(> .more[aria-expanded='true']) .priority {
+  opacity: 0;
+}
+
+.cardMeta:has(> .due) {
+  padding: 0 0 0 24px;
+}
+
+.due {
+  max-width: 100%;
+  height: 20px;
+  padding-inline: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+}
+
+button.due:hover {
+  background: var(--card-date-hover);
 }

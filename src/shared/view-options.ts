@@ -241,9 +241,11 @@ export function withViewOptions(
   return next
 }
 
-/** Due instant used for sorting: the time when there is one, else the day. */
+/** Group by the displayed day before comparing instants. A timed task
+ * can cross UTC midnight in either direction. All-day tasks come first. */
 function dueSortKey(task: Task): string | null {
-  return task.dueDatetime ?? taskDueDateKey(task)
+  const day = taskDueDateKey(task)
+  return day && task.dueDatetime ? day + 'T' + task.dueDatetime : day
 }
 
 function manualTieBreak(a: Task, b: Task): number {

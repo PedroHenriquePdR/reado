@@ -341,6 +341,180 @@ Um pedido de navegação inclui mudanças feitas até o pedido. Digitar
 depois dele mantém a tarefa aberta. Erro de gravação e validação não
 interrompem a digitação em outro campo.
 
+### Tabela e tarefas em 16/12/2026
+
+Em 15/12/2026, com o código do E137 e um projeto sintético com duas
+seções visíveis e uma subtarefa, a Tabela do ReaDo começou em y = 151.
+O cabeçalho mediu 33 com letras em 12/16,8. As linhas mediram 37 com
+títulos em 14/19,6, recuo de 24 e controle de conclusão de 18. Com
+600, 680 e 751 px, as larguras eram 520, 600 e 391. O título dispunha
+de 281, 324 e 211. As colunas de Data e Prazo encolhiam até 90 e só
+continham texto. A partir de 1.024 px, as três larguras de coluna já
+coincidiam com a referência.
+
+Na v0.39.0 os dez cenários iniciais do E140 falharam. O seletor
+da célula, os botões de ordenação e os separadores não existiam.
+A próxima tarefa nos Detalhes não estava disponível na Tabela.
+A nova geometria coincide com a D4 nas seis larguras e nos dois temas,
+com os dois pesos conferidos pela fonte que desenha o texto. Em
+600 px, Shift+Tab ainda deixava só 31% do título de ensaio à vista.
+O controle focado agora entra por inteiro na área visível.
+
+O original foi medido sem acionar os cabeçalhos ou as datas. No
+ReaDo, cada cabeçalho alterna a ordenação salva entre crescente,
+decrescente e manual. As larguras ajustadas duram até sair da Tabela.
+Esc cancela o ajuste por ponteiro. Enter e clique duplo voltam ao
+valor calculado. As células usam os seletores existentes. Desfazer
+recupera separadamente o prazo e a data com hora de uma subtarefa.
+
+Na revisão, cinco E2E adicionais falharam na primeira implementação.
+A célula de data ou prazo perdia o foco quando a tarefa mudava de
+grupo. Ao sair do filtro, faltava um destino para Tab. Os Detalhes
+ainda navegavam até uma subtarefa recolhida em outra janela. O botão
+de reabrir não identificava a tarefa. Os cinco passaram com a
+restauração pelo identificador e pela coluna, a leitura da ordem após
+a atualização da tela e o nome acessível da tarefa. Duas redes já
+verdes passaram três vezes cada. Uma edição leva a tarefa da primeira
+linha até a 202ª e Desfazer a traz de volta. Na outra, a resposta
+retida até o foco mudar de campo deixa o novo controle operável.
+
+O teste nos cinco fusos mostrou que uma tarefa das 23h em São Paulo
+podia ficar depois de outra sem hora marcada para o dia seguinte.
+A ordenação compara o dia exibido antes do instante. A prova também
+cobre a virada inversa em Kiritimati e as duas direções de ordenação.
+Os 75 testes de opções de visão passaram após corrigir a chave.
+
+No Build da main da v0.39.0, o E11 passou na repetição interna.
+O Build da tag e três repetições locais passaram de primeira.
+Com a criação retida por 130 ms, o seletor por texto já via um
+resultado, embora houvesse zero linhas e zero registros no banco.
+Observei a coexistência temporária de linha e rascunho. A prova agora
+aguarda o editor limpar o texto e mede a linha salva. Nenhuma mudança
+no fluxo de criação. A revisão independente reconferiu as correções
+e as redes.
+
+### Interação no Painel em 15/12/2026
+
+O primeiro projeto examinado na nova cópia já estava em Painel.
+Abri a tarefa pela área livre, fechei, abri e fechei a data, depois
+o menu. Não houve troca de modo, confirmação, seleção de data ou
+arraste na referência. Cópia e imagem inicial removidas.
+
+| Leitura do MCP REA | DOM | Acessibilidade | Registro |
+|---|---:|---:|---|
+| Cartão sob o ponteiro | 1.816 | 1.463 | `6e0de5476123` |
+| Seletor de data | 2.817 | 2.333 | `684bcb0b4e9b` |
+| Menu do cartão | 2.016 | 288 | `6cafdb2bab51` |
+
+O cartão de ensaio mediu 260 × 82 em (321, 190). A área de abertura
+ocupou o espaço entre as bordas de 1. Conclusão e Mais ações mediram
+24 × 24, com início relativo em (11, 11) e (225, 11). Fora do cartão,
+a opacidade do menu voltou a zero. O botão de data começou 35 px após
+a borda esquerda, com altura 20, letras de 12 e linha de 18 no valor.
+O seletor de 252 surgiu 4 px abaixo e recebeu o foco no campo de texto.
+Esc focou a data. O menu de 286 abriu abaixo do ícone. Nesse caso, Esc
+deixou o foco na página da referência. Conservar um alvo utilizável no
+ReaDo.
+
+A transição do cartão leva 300 ms para borda, sombra e fundo. Sob o
+ponteiro, o botão de menu usa canais 238/238/238 ou 77/77/77, o de data
+usa preto a 4% ou branco a 10%. No escuro, o cartão tem canais 38/38/38,
+com borda de 61/61/61 que passa a 102/102/102. No claro, fundo branco
+e borda preta que passa de 12% para 20% de opacidade.
+
+No pacote local do preparo da v0.38.0, com um projeto de ensaio,
+o primeiro cartão media 260 × 102 em (321, 190). A transição calculada
+era de 0 s, não havia botão de menu no cartão e a data ocupava um
+elemento de texto. Na mesma medição de 15/12/2026, um clique a 4 px
+da borda direita e a 6 px da inferior e outro no texto da data não
+abriram nada. O botão do título continuava disponível.
+
+Em 15/12/2026, no pacote local da v0.39.0, repeti a prova com
+títulos sintéticos de tamanhos diferentes. Com data e título de
+uma linha, o cartão tinha 66 de altura. Com descrição, 84,8. Com
+título de duas linhas e data, 82. A altura isolada da amostra não
+justifica fixar a altura do conteúdo. O início da data ficava
+39 px depois da borda e o texto usava 12/16.
+
+Com a janela em 751 × 550, usei Shift+Espaço, sete vezes → e Esc.
+O quadro começa em x = 280 e mede 471 de largura. A rolagem chegou
+a 2.058. Enquanto movia, cada destino começava em x = 321, inclusive
+a indicação do cartão. Ao cancelar, o foco estava no cartão de origem
+em x = −1.737 e a rolagem não voltou. Em 1.440 × 550 a rolagem de
+1.512 deixou a origem em x = −1.191 após o mesmo cancelamento.
+
+No pacote do E139b, em 16/12/2026, medi também o Painel de Em breve
+com 28 colunas. Na janela de 751 × 550, as sete teclas →, separadas
+por 90 ms, levaram o destaque à oitava coluna, mas o painel ainda
+só tinha rolado 335 px. O cartão de destino estava em x = 2.044 e
+a indicação em x = 321. Após Esc a rolagem continuou até 1.970 px,
+deixando a origem em x = −1.649. Na repetição com confirmação, o
+banco registrou corretamente a data sete dias depois, preservou a
+ordem do projeto e limpou a ordem do dia. O foco foi para o corpo
+da página. Desfazer restaurou a data e ambas as ordens.
+
+No E141, o início da data passou de 39 para 35 px e o botão de
+20 usa texto em 12/18. Os controles de conclusão e menu medem 24.
+A transição de 300 ms respeita a redução de movimento. Em 600, 751 e
+1.440 px, o destaque e a indicação acompanham sete mudanças de coluna.
+Esc traz o cartão original de volta. Em Em breve, a edição de data
+também preserva o foco de quem usa T ou o menu. O fechamento do menu
+devolve o foco ao botão no ReaDo, por continuidade do teclado.
+
+Na janela de 751 × 550, ao passar lateralmente da 12ª linha para uma
+coluna ainda no início, o destino estava em y = 1.026 no projeto e
+996 em Em breve. Após revelar a linha, a indicação terminou em y = 421
+e 456, respectivamente, alinhada ao destino em x = 321. O teste aguarda
+o fim do movimento e ainda desce à 13ª linha antes de voltar.
+
+As provas de soltura e gravação são do ReaDo, em perfis sintéticos.
+No Painel de dias, soltar sobre o terceiro dia no mesmo quadro do
+último movimento gravava o segundo. Soltar fora também podia mudar
+a data e apagar a ordem do dia. Agora a soltura define o destino e
+o anúncio. A barra de rolagem não aceita a soltura. A regra de C6
+sobre o que gravar ao mudar de grupo foi preservada.
+
+Ao reagendar uma subtarefa para o mesmo dia da principal, a primeira
+passa de cartão a botão e conserva o foco. Em outro dia, volta a ser um
+cartão independente. Com o teclado, a rolagem vertical acompanha a
+lista de destino, mesmo na seta seguinte à troca de coluna. A mudança
+do tamanho da janela durante o arraste continua cancelando o gesto.
+Em ambos os modos, a seta para baixo rolava a lista errada em 76 px.
+Na repetição, a rolagem da origem se manteve em 721 e 688 px e a lista
+de destino rolou os 76 px.
+
+### Repetições no preparo da v0.40.0
+
+Em 16/12/2026, o PR #48 passou nos quatro jobs de CI em `51741ef`.
+O Linux do PR passou em 657 na primeira execução. No envio da branch,
+o Linux passou em 655 de primeira e o Playwright repetiu com sucesso
+um cenário do E138 e um do E141. As duas baterias locais anteriores
+passaram sem repetição.
+
+No E138, o seletor antigo encontrou dois elementos com o mesmo texto.
+Retive por 145 ms a resposta da gravação na lista. O seletor encontrou
+um texto antes de haver tarefa no banco, dois quando a linha apareceu
+e um após a limpeza do editor. O seletor da linha retornou zero, um
+e um. O banco terminou com uma tarefa nova. O E141b mantém a prova
+do campo, da contagem de tarefas e da linha efetivamente criada.
+
+No E141, a última mudança para 751 × 480 pôde entregar o evento
+de tamanho depois de Espaço. Registrei a sequência de abertura,
+redimensionamento e fechamento do menu. Foram 31 falhas em 32.
+Aguardando a nova janela antes de pressionar Espaço, 32 de 32
+passaram. A aplicação continua fechando o menu ao redimensionar.
+O E141b só toca nos testes e na documentação.
+
+No primeiro ciclo local do E141b, falhou também o caso intermitente
+de subtarefas previsto na continuação. O trace registrou a filha e a
+neta nas profundidades certas. O clique que deveria abrir a tarefa
+principal terminou 49 ms depois de soltar a alça. A biblioteca do
+arraste bloqueia cliques do documento por 50 ms após a soltura.
+Mantive os dois atalhos e medi a propagação de cliques no mesmo alvo.
+Todos os cinco entre 37,9 e 49,5 ms foram interceptados. Com 80 ms
+entre pressionar e soltar, os cinco chegaram à linha entre 131 e
+147,6 ms e mostraram a árvore. A prova usa o tempo de clique do E111.
+
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
@@ -354,10 +528,11 @@ interrompem a digitação em outro campo.
 - [x] **E139** — Detalhes e continuidade da edição
 - [x] **Preparo da v0.39.0**
 - [x] **E139b** — Visibilidade do cursor e foco após salvar no painel
-- [ ] **R39** — Publicação e conferência
-- [ ] **E140** — Tabela e propriedades das tarefas
-- [ ] **E141** — Cartões, grupos e rolagem no Painel
-- [ ] **Preparo da v0.40.0**
+- [x] **R39** — Publicação e conferência
+- [x] **E140** — Tabela e propriedades das tarefas
+- [x] **E141** — Cartões, grupos e rolagem no Painel
+- [x] **Preparo da v0.40.0**
+- [x] **E141b** — Conferir a linha salva e abrir o menu com a janela estável
 - [ ] **R40** — Publicação e conferência
 - [ ] **E142** — Grade, horários e duração
 - [ ] **E143** — Datas, recorrência, lembretes e reagendamento

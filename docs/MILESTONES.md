@@ -58,7 +58,8 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.36.0 | Busca e planejamento | ✅ Publicada em 15/12/2026 |
 | v0.37.0 | Desempenho e distribuição | ✅ Publicada em 15/12/2026 |
 | v0.38.0 | Navegação e ações da lista | ✅ Publicada em 15/12/2026 |
-| v0.39.0 | Criação de tarefas e comentários | 🚧 Em preparação |
+| v0.39.0 | Criação de tarefas e comentários | ✅ Publicada em 16/12/2026 |
+| v0.40.0 | Tabela e cartões do Painel | 🚧 Em preparação |
 
 ## M1 — Fundação ✅
 
@@ -402,14 +403,22 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.39.0 — Criação de tarefas e comentários 🚧
+## v0.40.0 — Tabela e cartões do Painel 🚧
 
 Publicação autorizada. Sem migração (esquema 25).
+
+- [x] Propriedades, ordenação e larguras das colunas da Tabela (E140)
+- [x] Abertura, ações e destino de cartões em colunas distantes do Painel (E141)
+- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
+
+## v0.39.0 — Criação de tarefas e comentários ✅
+
+Publicada em 16/12/2026, a pedido do mantenedor. Sem migração (esquema 25).
 
 - [x] Seleção, colagem, contador e retorno do foco na Adição rápida e na lista (E138)
 - [x] Detalhes, edição dos textos e proteção de comentários com anexos (E139)
 - [x] Retorno do foco e proteção da edição seguinte enquanto o painel salva (E139b)
-- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
+- [x] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.38.0 — Navegação e ações da lista ✅
 
