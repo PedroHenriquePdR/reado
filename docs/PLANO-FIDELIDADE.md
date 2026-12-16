@@ -271,6 +271,46 @@ que ultrapassa o limite, cada campo mantém o próprio histórico. Na
 decisão 23, continuam válidos 2.000 para o título e 20.000 para a
 descrição.
 
+### Detalhes antes da v0.39.0
+
+Em 15/12/2026, na v0.38.0 local em uma base sintética, Tab a partir
+do título passou por Descrição, Projeto e Data. No comentário vazio,
+Esc fechou os detalhes. A tentativa de trocar de tarefa com um comentário
+em edição e voltar apagou o texto sem avisar. A prova de recuperação
+e a navegação com texto ou arquivos pendentes são locais do ReaDo.
+Nada foi salvo na referência.
+
+O controle recolhido media 502 × 30 e começava em x = 54, com texto
+em 13/18,2. Na D4, ficava em x = 86 com texto em 14/30. Aberta, a
+caixa do ReaDo tinha 106 de altura, com campo de 56. Em 600 e 680
+a largura da caixa já era 504 e 584. Em 751 a caixa tinha 395
+e em 1.024 ou mais, 572, sempre com recuo de 16.
+
+O E139 mudou a apresentação dos detalhes e a unidade de edição.
+O título e a descrição compartilham Salvar e Cancelar. Sair dos campos
+e botões ainda grava o conjunto e respeita a verificação de conflito
+com outra janela. Um título vazio impede a gravação. Ctrl+Enter continua
+atualizando um comentário em edição. Esc nesse campo desfaz a edição
+do comentário, como no E19a. No campo de um novo comentário, Esc
+recolhe o editor e foca Comentar. Esc de novo volta à linha. Depois
+de enviar, o ReaDo devolve o foco ao campo de um novo comentário.
+
+Nos dois temas, as seis caixas de comentário e seus campos atingiram
+as medidas da D4. O controle recolhido ficou em x = 86 com texto em
+14/30, na amostra de 1.440 px. A caixa passou de 106 para 132 de
+altura e o campo, de 56 para 50. O título usa 20/22 e a descrição
+vazia, 14/21 em repouso e 14/23 em edição.
+
+Decisões locais de continuidade, sem enviar ou excluir comentários
+na referência. A saída por navegação pede confirmação quando há texto
+ou anexos pendentes. O cancelamento explícito do campo continua direto.
+O reenvio de uma tentativa feita no E121 continua com a tarefa de origem.
+Se outra janela remover a tarefa ou o comentário, a cópia do texto
+continua disponível. Cada bloco de cópia respeita 25.000 unidades
+UTF-16. Os anexos pendentes aparecem pelo nome e continuam no rascunho
+se for possível desfazer a exclusão. A recuperação dura enquanto a janela
+estiver aberta.
+
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
@@ -281,7 +321,7 @@ descrição.
 - [x] **Preparo da v0.38.0**
 - [x] **R38** — Publicação e conferência
 - [x] **E138** — Criação, edição e formatação
-- [ ] **E139** — Detalhes e continuidade da edição
+- [x] **E139** — Detalhes e continuidade da edição
 - [ ] **Preparo da v0.39.0**
 - [ ] **R39** — Publicação e conferência
 - [ ] **E140** — Tabela e propriedades das tarefas

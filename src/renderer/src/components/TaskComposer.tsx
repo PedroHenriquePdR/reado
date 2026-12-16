@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { Task } from '@shared/types'
 import { orderNextTo } from '../lib/taskTree'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
-import { QuickAddEditor, type EditorGuard, type NextPosition } from './QuickAddDialog'
+import { QuickAddEditor, type EditorGuard, type NextPosition, type RecoverCreation } from './QuickAddDialog'
 import styles from './TaskComposer.module.css'
 
 /** Keep navigation in the parent and the discard decision in the editor. */
@@ -15,6 +15,7 @@ export function useComposerGuard(): [EditorGuard, (proceed: () => void) => void]
 }
 
 interface TaskComposerProps {
+  recover?: RecoverCreation
   guardRef?: EditorGuard
   defaults?: QuickAddDefaults
   parentId?: string | null
@@ -28,6 +29,7 @@ interface TaskComposerProps {
 
 export function TaskComposer({
   defaults = {},
+  recover,
   guardRef,
   parentId = null,
   placeholder,
@@ -49,6 +51,7 @@ export function TaskComposer({
 
   return (
     <QuickAddEditor
+      recover={recover}
       inlineClassName={styles.composer}
       guardRef={guardRef}
       defaults={{ ...defaults, childOrder: nextOrder }}

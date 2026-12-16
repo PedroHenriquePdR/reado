@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Detalhes, subtarefas e comentários (E139)
+
+- Use Tab para passar pelo título, pela descrição, por **Cancelar** e por **Salvar**. Um único Desfazer reverte a alteração dos dois campos.
+- O primeiro Esc recolhe o campo de comentário vazio. O segundo fecha o painel e volta à tarefa. Se houver texto ou arquivos pendentes, você pode cancelar a saída e continuar escrevendo.
+- Se outra janela excluir a tarefa ou o comentário em edição, você pode copiar o rascunho. Desfazer a exclusão também recupera a subtarefa em preparo com seus anexos.
+
 ### Criação e edição de tarefas (E138)
 
 - Com **Uma tarefa só**, a colagem substitui a seleção ou começa no cursor. **Uma por linha** avisa quando a descrição escrita vai acompanhar todas as tarefas.

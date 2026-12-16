@@ -285,6 +285,9 @@ export const ptBR = {
     editDescription: 'Editar descrição'
   },
   comments: {
+    recoverHint: 'O comentário não está mais disponível. Copie o texto antes de fechar.',
+    discard: { one: 'Descartar o comentário?', other: 'Descartar os comentários?' },
+    discardHint: 'O texto em edição e as alterações nos anexos serão perdidos.',
     more: 'Mais ações do comentário',
     copyText: 'Copiar texto',
     textCopied: 'Texto copiado',
@@ -1259,6 +1262,7 @@ export const ptBR = {
     apply: 'Aplicar'
   },
   taskEdit: {
+    part: 'Parte {part} de {total}',
     recover: 'Recuperar rascunho',
     recoverHint: 'A tarefa não está mais disponível. Copie o rascunho antes de fechar.',
     save: 'Salvar alterações',

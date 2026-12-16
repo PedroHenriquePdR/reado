@@ -8,10 +8,13 @@ import { EventIcon, EventSentence } from './ActivityView'
 import { colorVar } from '../lib/colors'
 import { useComments } from '../lib/useComments'
 import { useSubmission } from '../lib/useSubmission'
+import { useInlineDraft } from '../lib/drafts'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { AttachmentIcon, AttachmentThumbnail, AttachmentViewer } from './AttachmentViewer'
 import { Dialog } from './Dialog'
+import { RecoverText } from './RecoverText'
+import { useCommentDiscard } from './CommentDiscard'
 import { Menu } from './Menu'
 import { RichText } from './RichText'
 import styles from './ProjectCommentsDialog.module.css'
@@ -99,14 +102,25 @@ export function ProjectCommentsDialog({
     })
   }
 
+  const { protect, confirmation } = useCommentDiscard()
+  const detached = editing && !loading && (unavailable || !comments.some(item => item.id === editing.id))
+  const unsent = text.trim() || pending.length ? inputRef : null
+  const editDraft = editing && comments.find(item => item.id === editing.id)?.content !== editing.text ? editRef : null
   const pendingAction = (): boolean => updating.locked() || posting.locked() || picking.locked()
-  const close = (): void => {
-    if (!pendingAction()) onClose()
+  const leave = (proceed: () => void): void => {
+    if (pendingAction() || detached) return
+    if (editDraft) setTab('comments')
+    protect(() => {
+      onClose()
+      proceed()
+    }, editDraft, unsent)
   }
+  useInlineDraft(Boolean(editDraft || unsent || updating.busy || posting.busy || picking.busy), leave)
+  const close = (): void => leave(() => {})
   const onEscape = (): void => {
     if (pendingAction()) return
-    if (editing) setEditing(null)
-    else onClose()
+    if (editing && editRef.current === document.activeElement) setEditing(null)
+    else close()
   }
 
   const name = project?.name ?? initialName.current ?? (unavailable ? t('errors.project.notFound') : t('sidebar.inbox'))
@@ -166,13 +180,19 @@ export function ProjectCommentsDialog({
                     <span className={styles.time}>{new Date(comment.postedAt).toLocaleString(t.language, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
                     <CommentActions
                       label={t('comments.more')}
-                      onEdit={() => setEditing({ id: comment.id, text: comment.content })}
+                      onEdit={() => {
+                        if (editing?.id === comment.id) editRef.current?.focus()
+                        else protect(() => setEditing({ id: comment.id, text: comment.content }), editDraft)
+                      }}
                       onCopy={() =>
                         void window.rea.desktop.copyText(comment.content).then((result) => {
                           if (result.ok) notify(t('comments.textCopied'), 'success')
                         })
                       }
-                      onDelete={() => void remove(comment.id)}
+                      onDelete={() => protect(() => {
+                        if (editing?.id === comment.id) setEditing(null)
+                        void remove(comment.id)
+                      }, editing?.id === comment.id ? editDraft : null)}
                     />
                   </div>
                   {editing?.id === comment.id ? (
@@ -274,6 +294,16 @@ export function ProjectCommentsDialog({
           </button>
         </div>
       </div>
+      {confirmation}
+      {detached && editing ? (
+        <RecoverText
+          comment
+          drafts={[{ label: t('comments.editLabel'), value: editing.text }]}
+          files={[]}
+          busy={updating.busy}
+          discard={() => setEditing(null)}
+        />
+      ) : null}
       <AttachmentViewer attachment={viewing} onClose={() => setViewing(null)} />
     </Dialog>
   )

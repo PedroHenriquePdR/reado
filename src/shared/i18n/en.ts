@@ -284,6 +284,9 @@ export const en: Catalog = {
     editDescription: 'Edit description'
   },
   comments: {
+    recoverHint: 'This comment is no longer available. Copy your text before closing.',
+    discard: { one: 'Discard the comment?', other: 'Discard the comments?' },
+    discardHint: 'Your draft text and attachment changes will be lost.',
     more: 'More comment actions',
     copyText: 'Copy text',
     textCopied: 'Text copied',
@@ -1257,6 +1260,7 @@ export const en: Catalog = {
     apply: 'Apply'
   },
   taskEdit: {
+    part: 'Part {part} of {total}',
     recover: 'Recover draft',
     recoverHint: 'This task is no longer available. Copy your draft before closing.',
     save: 'Save changes',

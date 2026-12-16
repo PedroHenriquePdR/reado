@@ -2849,6 +2849,9 @@ test.describe('ReaDo empacotado', () => {
       await expect(panel.getByText(/^imagem-colada-.*\.png$/)).toBeVisible()
       await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
       await expect(panel.getByRole('button', { name: /imagem-colada-.*\.png/ })).toBeVisible()
+      await expect(panel.getByRole('textbox', { name: 'Adicionar comentário' })).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(panel.getByRole('button', { name: 'Comentar', exact: true })).toBeFocused({ timeout: 1400 })
       await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()
 
@@ -5102,6 +5105,9 @@ test.describe('ReaDo empacotado', () => {
       await panel.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Primeiro E63')
       await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
       await expect(panel.getByText('Primeiro E63', { exact: true })).toBeVisible()
+      await expect(panel.getByRole('textbox', { name: 'Adicionar comentário' })).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(panel.getByRole('button', { name: 'Comentar', exact: true })).toBeFocused({ timeout: 1400 })
       await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()
 
@@ -5311,8 +5317,12 @@ test.describe('ReaDo empacotado', () => {
       await expect(dialog.getByText('Centralize as discussões sobre um projeto nos comentários.')).toBeVisible()
       await dialog.getByRole('textbox', { name: 'Comentário do projeto' }).fill('Plano do trimestre E71')
       await dialog.getByRole('button', { name: 'Comentar', exact: true }).click()
-      await expect(dialog.getByText('Plano do trimestre E71')).toBeVisible()
+      // The contenteditable already contains this text during submission.
+      const published = dialog.getByRole('listitem')
+      await expect(published.getByText('Plano do trimestre E71')).toBeVisible()
+      await expect(dialog.getByRole('textbox', { name: 'Comentário do projeto' })).toHaveText('')
       await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
 
       // Kept: they come back when the modal opens again; and the Inbox has its own.
       await page.getByRole('main').getByRole('button', { name: 'Comentários', exact: true }).click()
@@ -5323,7 +5333,8 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('menuitem', { name: 'Editar comentário' }).click()
       await dialog.getByRole('textbox', { name: 'Texto do comentário' }).fill('Plano revisto E71')
       await dialog.getByRole('button', { name: 'Atualizar' }).click()
-      await expect(dialog.getByText('Plano revisto E71')).toBeVisible()
+      await expect(dialog.getByRole('textbox', { name: 'Texto do comentário' })).toHaveCount(0)
+      await expect(published.getByText('Plano revisto E71')).toBeVisible()
       await dialog.getByRole('tab', { name: 'Atividade' }).click()
       await expect(dialog.getByText(/Você adicionou o projeto/)).toBeVisible()
       await dialog.getByRole('tab', { name: 'Comentários' }).click()

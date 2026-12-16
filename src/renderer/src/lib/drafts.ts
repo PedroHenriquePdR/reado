@@ -25,12 +25,19 @@ export function hasInlineDrafts(): boolean {
 // A view can have multiple editors in different sections. Ask one at a
 // time, starting at the top. A canceled confirmation stops the navigation.
 export function leaveDrafts(proceed: () => void, scope: 'view' | 'panel' = 'view'): void {
-  const pending = Array.from(drafts.keys())
+  const visited = new Set<Guard>()
   const next = (): void => {
-    const check = pending.pop()
-    if (!check) proceed()
-    else if (drafts.has(check) && (scope === 'view' || drafts.get(check))) check(next)
-    else next()
+    // A pending save can outlive the start of a second draft. Re-read
+    // mounted guards before leaving, including those added during IPC.
+    const entry = Array.from(drafts).reverse().find(([guard, panel]) =>
+      !visited.has(guard) && (scope === 'view' || panel))
+    if (!entry) {
+      proceed()
+      return
+    }
+    const [check] = entry
+    visited.add(check)
+    check(next)
   }
   next()
 }

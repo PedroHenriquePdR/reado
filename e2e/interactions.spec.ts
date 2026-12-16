@@ -2926,3 +2926,105 @@ test('E135: do Q à busca, às cópias e à reabertura do pacote sem rede', asyn
     await closeApp(h)
   }
 })
+
+test('E139: mensagem iniciada enquanto se salva o título participa da confirmação de saída', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const panel = details(page)
+    await item(page).click()
+    const gate = await hold(h, page, IPC.taskUpdate)
+    const title = panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })
+    await title.fill('Primeira revista')
+    await button(panel, 'Próxima tarefa').click()
+    await gate.request()
+    await button(panel, 'Comentar').click()
+    const field = panel.getByRole('textbox', { name: 'Adicionar comentário' })
+    await field.fill('Nova mensagem em edição')
+    await gate.release()
+    const reply = await page.evaluate(async () => {
+      const api = (window as unknown as { rea: DesktopApi }).rea
+      return api.tasks.update({ id: 'x', content: 'Primeira revista' })
+    })
+    expect(reply.ok).toBe(true)
+    await gate.reply(reply)
+    const alert = page.getByRole('alertdialog', { name: 'Descartar o comentário?' })
+    await expect(alert).toBeVisible({ timeout: 1900 })
+    await button(alert, 'Cancelar').click()
+    await expect(title).toHaveText('Primeira revista')
+    await expect(field).toBeFocused()
+    await expect(field).toHaveText('Nova mensagem em edição')
+    await page.keyboard.press('Enter')
+    await expect(panel.locator('article').filter({ hasText: 'Nova mensagem em edição' })).toHaveCount(1)
+    expect(await gate.count()).toBe(1)
+    await button(panel, 'Próxima tarefa').click()
+    await expect(title).toHaveText('Segunda')
+    await expect(panel).not.toContainText('Nova mensagem em edição')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E139: confirmar o primeiro rascunho enquanto se salva o título não descarta a mensagem seguinte', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const panel = details(page)
+    await item(page).click()
+    const gate = await hold(h, page, IPC.taskUpdate)
+    const title = panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })
+    await title.fill('Título alterado')
+    await button(panel, 'Comentar').click()
+    await gate.request()
+    const field = panel.getByRole('textbox', { name: 'Adicionar comentário' })
+    await field.fill('Tentativa anterior')
+    await button(panel, 'Próxima tarefa').click()
+    const alert = page.getByRole('alertdialog', { name: 'Descartar o comentário?' })
+    await button(alert, 'Descartar').click()
+    await expect(alert).toHaveCount(0)
+    await field.fill('Mensagem durante a espera')
+    await gate.release()
+    const reply = await page.evaluate(async () => (window as unknown as { rea: DesktopApi }).rea.tasks.update({
+      id: 'x', content: 'Título alterado'
+    }))
+    expect(reply.ok).toBe(true)
+    await gate.reply(reply)
+    await expect(alert).toBeVisible({ timeout: 1750 })
+    await page.keyboard.press('Escape')
+    await expect(field).toBeFocused()
+    await expect(field).toHaveText('Mensagem durante a espera')
+    await expect(title).toHaveText('Título alterado')
+    expect(await gate.count()).toBe(1)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E139: durante o salvamento do título Esc não simula cancelar o que já foi enviado', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    const panel = details(page)
+    await item(page).click()
+    const gate = await hold(h, page, IPC.taskUpdate)
+    const title = panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })
+    await title.fill('Mudança enviada')
+    await title.press('Enter')
+    await gate.request()
+    await page.keyboard.press('Escape')
+    await expect(title).toHaveText('Mudança enviada', { timeout: 1500 })
+    await expect(button(panel, 'Cancelar')).toBeDisabled()
+    await expect(button(panel, 'Salvar')).toBeDisabled()
+    await title.press('End')
+    await page.keyboard.insertText(' antes da resposta')
+    await gate.reply()
+    await expect(button(panel, 'Cancelar')).toBeEnabled()
+    await expect(title).toBeFocused()
+    await expect(title).toHaveText('Mudança enviada antes da resposta')
+    expect(await gate.count()).toBe(1)
+    await button(panel, 'Cancelar').click()
+    await expect(title).toHaveText('Primeira')
+  } finally {
+    await closeApp(h)
+  }
+})

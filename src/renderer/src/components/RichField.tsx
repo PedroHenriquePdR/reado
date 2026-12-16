@@ -37,7 +37,7 @@ interface RichFieldProps extends AriaAttributes {
   onChange: (value: string) => void
   onCaret?: (offset: number) => void
   onFocus?: () => void
-  onBlur?: () => void
+  onBlur?: (target: EventTarget | null) => void
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>, selection: TextRange) => void
   onPaste?: (event: ClipboardEvent<HTMLDivElement>, selection: TextRange) => void
 }
@@ -136,6 +136,13 @@ function insertStep(view: EditorView, tr: Transaction): void {
   }
   view.dispatch(closeHistory(tr))
   view.dispatch(closeHistory(view.state.tr))
+}
+
+/** Record an overflow in the other field without recording later
+ * external changes or a cancellation in that field's undo history. */
+export function appendOverflow(field: HTMLDivElement, text: string): void {
+  const view = editors.get(field)
+  if (view) insertStep(view, replaceText(view.state, text, true))
 }
 
 /** Prepare the replacement before a confirmation moves focus out of the
@@ -349,7 +356,7 @@ export function RichField(props: RichFieldProps): React.JSX.Element {
     if (owns(target) || linking.current || !active.current) return
     active.current = false
     setTools(null)
-    current.current.onBlur?.()
+    current.current.onBlur?.(target)
   }
   const restore = (): void => {
     const view = editor.current

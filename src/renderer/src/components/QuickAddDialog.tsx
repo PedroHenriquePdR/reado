@@ -52,7 +52,11 @@ export type EditorGuard = RefObject<((proceed: () => void) => void) | null>
 type UpdateFiles = (files: PickedFile[]) => PickedFile[]
 type Destination = 'close' | 'customize' | (() => void)
 
+/** Keep the input state mounted while its parent task is unavailable. */
+export type RecoverCreation = (draft: { text: string; files: PickedFile[]; busy: boolean }) => React.JSX.Element
+
 interface EditorProps {
+  recover?: RecoverCreation
   guardRef?: EditorGuard
   defaults: QuickAddDefaults
   parentId?: string | null
@@ -67,7 +71,7 @@ interface EditorProps {
 
 /** One editor for Q and the six inline creation sites. Position stays with the caller. */
 export function QuickAddEditor({
-  defaults, parentId, guardRef, inlineClassName, autoFocus = true, placeholder, keepOpen, onCreated, onCancel, onFilesChange
+  defaults, parentId, guardRef, inlineClassName, recover, autoFocus = true, placeholder, keepOpen, onCreated, onCancel, onFilesChange
 }: EditorProps): React.JSX.Element {
   const inline = Boolean(inlineClassName)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
@@ -80,7 +84,7 @@ export function QuickAddEditor({
   const setFiles = onFilesChange ?? setLocalFiles
   const [picking, setPicking] = useState(false)
   const openPreferences = useAppStore((state) => state.openPreferences)
-  const inputRef = useAutoFocus<HTMLDivElement>(autoFocus)
+  const inputRef = useAutoFocus<HTMLDivElement>(autoFocus && !recover)
   const { run, busy, locked } = useSubmission(parentId, inputRef)
   const t = useT()
   const quickAdd = useQuickAdd(defaults, Boolean(parentId))
@@ -145,12 +149,12 @@ export function QuickAddEditor({
     else if (!inline && destination === 'close') dismissOverlay(inputRef, onCancel)
     else leave(destination)
   }
-  useInlineDraft(inline, requestLeave)
+  useInlineDraft(inline && !recover, requestLeave)
   useImperativeHandle(guardRef, () => requestLeave)
   const requestClose = (): void => requestLeave('close')
   // Inside task details, Escape belongs to the focused editor before the parent dialog.
   const [editing, setEditing] = useState(false)
-  useLayer(inline && editing, 'panel', requestClose)
+  useLayer(inline && editing && !recover, 'panel', requestClose)
 
   const controls = (
     <span className={styles.controls}>
@@ -375,16 +379,16 @@ export function QuickAddEditor({
         <LimitCounter length={value.length} limit={LIMITS.taskContent} />
         {expanded ? null : controls}
       </div>
-      {picker.list}
+      {recover ? null : picker.list}
       <Menu
-        open={plusOpen}
+        open={plusOpen && !recover}
         placement="bottom-start"
         onClose={() => setPlusOpen(false)}
         anchorRef={plusRef}
         label={t('quickAdd.actions')}
         items={plusItems}
       />
-      {dateOpen ? (
+      {dateOpen && !recover ? (
         <QuickAddSchedule
           state={quickAdd}
           anchorRef={dateOpen === 'bar' ? dateRef : plusRef}
@@ -393,7 +397,9 @@ export function QuickAddEditor({
           onApplied={() => setPendingCaret(value.length)}
         />
       ) : null}
-      {paste.dialog}
+      {/* A suspended paste owns a selection in this editor. Keep the
+          fields mounted while the recovery dialog covers the task. */}
+      {recover ? null : paste.dialog}
       <QuickAddDescription state={quickAdd} titleRef={inputRef} onSubmit={() => void submit()} />
       {files.length > 0 ? (
         <ul className={styles.attachments} aria-label={t('quickAdd.attachments')}>
@@ -455,7 +461,7 @@ export function QuickAddEditor({
         </Dialog>
       )}
       <ConfirmDialog
-        open={confirmDiscard !== null}
+        open={confirmDiscard !== null && !recover}
         title={t('quickAddText.discardTitle')}
         description={t('quickAddText.discardDescription')}
         confirmLabel={t('quickAddText.discard')}
@@ -467,6 +473,7 @@ export function QuickAddEditor({
         }}
         onConfirm={() => leave(confirmDiscard?.destination ?? 'close')}
       />
+      {recover?.({ text: [value, quickAdd.description].filter(Boolean).join('\n\n'), files, busy: busy || picking })}
     </>
   )
 }
