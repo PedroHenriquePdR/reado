@@ -515,6 +515,135 @@ Todos os cinco entre 37,9 e 49,5 ms foram interceptados. Com 80 ms
 entre pressionar e soltar, os cinco chegaram à linha entre 131 e
 147,6 ms e mostraram a árvore. A prova usa o tempo de clique do E111.
 
+### Semana e duração no E142
+
+Com o código do E137 e um projeto de ensaio vazio no ReaDo em
+15/12/2026, o primeiro controle da semana começou em y = 161, a grade
+em 251, 201, 278, 201, 201 e 201 conforme as seis larguras da D4. A
+faixa de horas iniciou em 320, 270, 347, 270, 274 e 274. Cada dia tinha
+1.632 px e o recuo era de 65. As duas janelas mais baixas mostraram
+rolagem vertical da página além da rolagem das horas.
+
+Na v0.38.0 local, em 15/12/2026, usei cinco tarefas sintéticas em um
+projeto. Uma atividade das 9h às 10h30 ficou inteiramente atrás de duas
+outras, entre 9h e 9h30 e entre 9h30 e 10h30. Os três blocos ocuparam
+os mesmos 111 px em x = 490, com 102, 34 e 68 de altura. Em outro
+bloco, às 12h, arrastei a borda por 34 px e pressionei Esc antes de
+soltar. A duração salva passou de 60 para 90 minutos. No último, só
+clicar na borda gravou 30 minutos numa tarefa sem duração. A alça
+tinha índice de tabulação −1 e não informava o valor. A leitura do
+estado veio do banco do ReaDo e o Desfazer restaurou a duração nula.
+
+Na prévia em memória com o pacote da v0.40.0, em 16/12/2026, um
+projeto com uma tarefa de dia inteiro na janela de 600 × 480 mostrou
+59,8% da área rolável das horas nos dois temas. Com 24 tarefas de dia
+inteiro em 1.440 × 680, um horário de 9h, após rolar a grade até as 8h,
+ficou todo fora da janela. Em outro perfil, um bloco às 23h15 com
+1.439 minutos de duração estendeu a altura rolável de 1.632 para
+3.212 px.
+
+Os dez casos de interface falharam no pacote anterior e os quatro
+casos de distribuição de faixas falharam nos cinco fusos. Na grade
+vazia do ReaDo, os controles, a grade e as horas agora iniciam em
+133, 169 e 222 nas seis larguras e nos dois temas. Recuo de 68 px
+mais a borda, horas com 68 px e rótulos 12/20 na mesma fonte da
+lateral. A grade mantém os 1.632 px. Para inícios perto da meia-noite,
+o bloco reserva pelo menos 30 minutos de altura, mesmo se passar da
+última linha. A faixa com 24 tarefas de dia inteiro tem rolagem própria.
+
+As provas com dados sintéticos orientaram as decisões locais para dias
+cheios. Intervalos simultâneos dividem o espaço em faixas. O término
+libera uma faixa no mesmo minuto. Uma semana densa pode rolar na
+horizontal, mantendo nomes e horas alinhados. Com 30 tarefas às 9h
+em 751 px, as alças passaram de 0 a 24 px de largura. Há uma prova de
+distribuição com 2 mil tarefas. Durações em dias indicam a unidade e
+não oferecem a alça de minutos.
+
+Na primeira rodada sobrava o clique após Esc. A soltura abria a Adição
+rápida. Na revisão, nove casos adicionais falharam antes dos ajustes.
+Rolar 68 px com a borda pressionada agora mostra os mesmos 150 minutos
+que seriam gravados, em vez de 90. A borda continua acima da tarefa
+vizinha. Ao sair da faixa de dia inteiro, a cópia do cartão passou de
+0 a 100% de interseção com a janela no ensaio. O novo horário aparece
+à frente. Uma coluna fora da parte visível não atrai o que foi solto em
+Sem data. A prévia fica na área visível até com 40 tarefas simultâneas
+e o relógio de 12 horas ocupa uma linha em vez de duas na fonte DejaVu
+Sans. A conferência do E145 com uma tarefa de dia inteiro na semana
+passou nas 48 combinações das seis larguras, dois temas e quatro escalas.
+
+### Reagendamento e limite de série no E143
+
+Em 15/12/2026 a versão local do preparo da v0.38.0 exibiu dois
+problemas em uma série sintética diária no Calendário do ReaDo. O
+último dia era 15/12, com hora civil de 09:07:45,123. Ao arrastar
+exatamente na horizontal para 16/12, o marcador mostrou 09:07 e o
+banco gravou 16/12 às 09:07:00,000, depois do fim da série. Em um
+segundo perfil, ao recuar para 14/12 a hora também perdeu segundos
+e milissegundos. Desfazer restaurou o valor original completo.
+Nenhum desses gestos foi realizado no aplicativo de referência.
+
+Repeti a prévia com o pacote da v0.40.0, em 16/12/2026. A perda de
+45 segundos e 123 milissegundos ocorreu em America/Sao_Paulo e em
+Pacific/Kiritimati. Uma série até quinta aceitou a sexta na semana.
+Ao mudar o ponteiro de quinta para terça e soltar antes do próximo
+quadro, o banco registrou quinta às 9h07 em vez de terça às 9h30.
+Também houve gravação ao soltar fora da grade. Segurar a requisição e
+mudar o dia em outra janela confirmou que a resposta tardia ainda
+podia substituir a edição mais nova.
+
+Reproduzi os problemas com 25 verificações de unidade e banco em
+cinco fusos e nove testes de interface antes do primeiro ajuste.
+Depois de Desfazer, a comparação da tentativa inválida usa o estado
+recém-restaurado, pois o próprio Desfazer atualiza a hora de edição.
+Outros 15 casos de banco mostraram que era possível criar depois do
+fim e ligar uma regra já encerrada a uma tarefa sem data. A primeira
+ocorrência também respeita o limite agora. A recusa acontece antes da
+criação de etiquetas. Na operação em lote, o erro reverte o lote inteiro.
+
+Na grade, o arraste horizontal e o mês passam só o novo dia ao banco.
+A hora salva mantém a precisão de milissegundos. Em 09/03/2036, no fuso
+America/New_York, o relógio salta das 2h para as 3h. Uma tarefa para
+2h30 aparece às 3h30. Ao sair desse domingo, o primeiro ajuste já gravava
+02h30 na segunda-feira, mas o marcador mostrava 03h30. Agora a caixa e a
+posição do horário anunciado coincidem com a gravação nos dois sentidos.
+Confirmei o prazo, a duração, a ordem, a série, os lembretes absoluto e
+relativo, Desfazer e Refazer. Soltar fora da grade não altera o histórico.
+
+A leitura acessível da prévia estava em inglês e usava identificadores.
+Dois testes novos conferem as instruções, a hora, o movimento dentro do
+dia e o destino final em português e inglês. Medi que Enter 27 ms após
+soltar gerou um clique de teclado interceptado pela biblioteca de arraste.
+Aos 165 ms, chegou à tarefa. O atalho abre a tarefa diretamente.
+
+Na revisão, sete casos extras detectaram riscos ao trocar de projeto e
+semana durante o gesto ou ao receber outra alteração durante a gravação.
+Um link para outro projeto, com o mouse pressionado, fez a tarefa anterior
+passar de 9h para 10h15. Mudar de contexto passou a cancelar o gesto.
+A validação protege projeto, conclusão, expressão, data, horário, regra
+e modo de repetição. O conflito chega à janela de origem e a alteração
+mais nova pode ser desfeita normalmente.
+
+A nova guarda expôs um problema na importação de uma data exata
+posterior ao fim interpretado a partir de texto relativo. Nos cinco
+fusos o lote inteiro era recusado. Com o ajuste entram as quatro
+tarefas do ensaio. As duas incompatíveis mantêm dia e hora, com o
+aviso de regra não reconhecida. A regra compatível permanece e um
+Desfazer reverte as quatro. A criação compara o dia informado com a
+mesma hora local usada na leitura, inclusive em cinco casos adicionais
+de divergência entre dia e instante.
+
+A mudança do início da semana por outra janela também cancelou o
+gesto, depois de uma prova em que a grade trocou sob o ponteiro e o
+banco aceitou a soltura. Repeti os 88 testes focados do Painel porque
+as duas visões consultam o mesmo código na soltura.
+
+Na primeira bateria local, as verificações do axe nos dois temas
+esperaram pelo atributo de papel em inglês que o botão já não usa.
+A árvore de acessibilidade mostrava o botão com o nome correto.
+Interrompi essa rodada, conferi o nome e a instrução de teclado
+nos dois temas e também repeti o teste de importação que estava em
+andamento. Os três passaram antes da repetição da bateria inteira.
+
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
@@ -533,10 +662,10 @@ entre pressionar e soltar, os cinco chegaram à linha entre 131 e
 - [x] **E141** — Cartões, grupos e rolagem no Painel
 - [x] **Preparo da v0.40.0**
 - [x] **E141b** — Conferir a linha salva e abrir o menu com a janela estável
-- [ ] **R40** — Publicação e conferência
-- [ ] **E142** — Grade, horários e duração
-- [ ] **E143** — Datas, recorrência, lembretes e reagendamento
-- [ ] **Preparo da v0.41.0**
+- [x] **R40** — Publicação e conferência
+- [x] **E142** — Grade, horários e duração
+- [x] **E143** — Datas, recorrência, lembretes e reagendamento
+- [x] **Preparo da v0.41.0**
 - [ ] **R41** — Publicação e conferência
 - [ ] **E144** — Distribuição e instalação
 - [ ] **E145** — Conferência visual e desempenho

@@ -4,6 +4,21 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.41.0] — 2026-12-16
+
+### Reagendamento e repetição (E143)
+
+- Arraste para outro dia na mesma altura para manter a hora completa da tarefa. A prévia usa o horário do dia de destino e o leitor de tela anuncia a data e a hora.
+- A semana e o mês respeitam o último dia da repetição. Se uma tarefa do lote ultrapassar o limite, as datas e os lembretes do lote inteiro continuam como estavam.
+- Ao soltar rapidamente, vale a última posição do ponteiro. Mudar de projeto ou de semana durante o gesto cancela a movimentação. Uma alteração concorrente da data ou da série fica protegida.
+- Na importação, se a repetição interpretada a partir do texto acabar antes da data exata do arquivo, o ReaDo avisa e conserva a data e a hora. As outras tarefas continuam entrando normalmente.
+
+### Semana no Calendário (E142)
+
+- Tarefas com horários sobrepostos ficam lado a lado. A faixa de dia inteiro tem rolagem própria para deixar os horários à vista.
+- Arraste a borda inferior para mudar a duração. Com o teclado, use Tab para chegar à borda, as setas para ajustar e Enter para salvar. Esc cancela a prévia.
+- Ao arrastar uma tarefa, o cartão acompanha o ponteiro e o novo horário aparece à frente dele, inclusive nas semanas com muitos compromissos.
+
 ## [0.40.0] — 2026-12-16
 
 ### Verificação da lista e do Painel (E141b)

@@ -136,7 +136,9 @@ test.describe('acessibilidade (axe)', () => {
         await todayAdd.getByRole('textbox', { name: 'Adicionar tarefa' }).fill('Chip do calendário hoje')
         await todayAdd.getByRole('button', { name: 'Adicionar tarefa' }).click()
         await expect(todayAdd).toBeHidden()
-        await expect(page.locator('[role="gridcell"] [aria-roledescription="draggable"]').first()).toBeVisible()
+        const chip = page.getByRole('gridcell').getByRole('button', { name: 'Chip do calendário', exact: true })
+        await expect(chip).toBeVisible()
+        await expect(chip).toHaveAccessibleDescription(/Enter para abrir.*Esc cancela/)
         found['calendário semanal'] = await seriousViolations(page)
 
         await page.keyboard.press('g')

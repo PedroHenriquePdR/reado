@@ -80,3 +80,11 @@ describe('agendamento rápido', () => {
     expect(quickScheduleDate('nextWeek', saturday, 'sunday')).toBe('2026-12-07')
   })
 })
+
+it('E143: mudar só o dia preserva segundos e milissegundos da hora civil', () => {
+  const instant = (day: number) => new Date(2036, 11, day, 23, 7, 45, 123).toISOString()
+  const original = { dueDate: '2036-12-14', dueDatetime: instant(14), dueString: null }
+  const moved = normalizeDuePatch({ dueDate: '2036-12-15' }, original)
+  expect(moved).toEqual({ dueDate: '2036-12-15', dueDatetime: instant(15), dueString: null })
+  expect(normalizeDuePatch({ dueDate: '2036-12-14' }, moved)).toEqual(original)
+})

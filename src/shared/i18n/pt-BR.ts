@@ -302,6 +302,8 @@ export const ptBR = {
   },
   calendar: {
     hours: 'Horas do dia',
+    dragInstructions: 'Pressione Enter para abrir a tarefa e mudar a data. Durante o arraste, Esc cancela.',
+    dropped: 'Soltou “{item}” em {target}.',
     resizeDuration: 'Mudar a duração de {content}',
     mode: 'Modo do calendário',
     month: 'Mês',
@@ -1676,6 +1678,7 @@ export const ptBR = {
       notFound: 'Tarefa não encontrada',
       undoLimit: 'Essa ação ultrapassa o limite do histórico. Selecione menos tarefas por vez.',
       editConflict: 'A tarefa mudou durante a edição. Seu rascunho foi mantido. Confira os dados antes de salvar.',
+      afterEnd: 'Essa data fica depois do fim da repetição',
       durationRange: 'A duração vai de 1 minuto a 23 h 59',
       deadlineDay: 'O prazo é um dia, sem hora',
       cycle: 'Uma tarefa não pode ser subtarefa de uma das suas subtarefas',

@@ -911,7 +911,7 @@ test('E122: a faixa Sem data troca tarefas com a grade de horas sem cortar a prÃ
     const grid = page.locator('[data-time-grid]')
     await grid.evaluate(el => { el.scrollTop = 9 * 68 })
     const hour = grid.getByText('10:00 AM', { exact: true })
-    expect.soft((await box(hour))[3]).toBe(16)
+    expect.soft((await box(hour))[3]).toBe(20)
     const [cx, cy, cw] = await box(column)
     const [sx, sy, sw, sh] = await box(noDate)
     expect(sy + sh).toBeLessThanOrEqual((await box(grid))[1])

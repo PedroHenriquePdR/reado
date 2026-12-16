@@ -345,3 +345,35 @@ describe('backup .zip do Todoist (E57)', () => {
   })
 
 })
+
+it('E143: a data exata além da regra interpretada não interrompe a importação', () => {
+  const text = 'every monday until dec 31'
+  const recurring = { is_recurring: true, string: text }
+  const file = JSON.stringify({
+    items: [
+      { id: 'a', content: 'Independente' },
+      { id: 'b', content: 'Planejar', due: { ...recurring, date: '2027-01-04' } },
+      { id: 'c', content: 'Reunião', due: { ...recurring, datetime: '2027-01-04T09:15:00' } },
+      { id: 'd', content: 'Revisão', due: { ...recurring, date: '2026-12-28' } }
+    ]
+  })
+  const data = parseTodoistJson(file, new Date(2026, 11, 4, 9))
+  expect(applyTodoistImport(data).tasks).toBe(4)
+  expect(data.warnings).toEqual([
+    { code: 'recurrenceNotRecognized', task: 'Planejar', text },
+    { code: 'recurrenceNotRecognized', task: 'Reunião', text }
+  ])
+  const rows = listTasks()
+  expect(rows.find(t => t.content === 'Planejar')).toMatchObject({
+    dueDate: '2027-01-04', dueDatetime: null, recurrence: null, dueString: null
+  })
+  expect(rows.find(t => t.content === 'Reunião')).toMatchObject({
+    dueDate: '2027-01-04', dueLocalTime: '09:15:00.000', recurrence: null, dueString: null
+  })
+  expect(rows.find(t => t.content === 'Revisão')).toMatchObject({
+    dueDate: '2026-12-28', recurrence: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20261231T235959Z', dueString: text
+  })
+  expect(undoSteps()).toHaveLength(1)
+  undo()
+  expect(listTasks()).toHaveLength(0)
+})

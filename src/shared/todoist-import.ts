@@ -3,6 +3,7 @@ import { AppError } from './errors'
 import { LIMITS } from './limits'
 import type { Translator } from './i18n'
 import { parseDue } from './parser'
+import { invalidSeriesStart } from './recurrence'
 import { DEFAULT_COLOR, OFFICIAL_COLORS, canonicalColor, isColorName, type OfficialColor } from './palette'
 import type { Priority } from './types'
 import { isViewLayout, type ViewLayout } from './view-options'
@@ -306,14 +307,20 @@ function readDueText(
 
   const parsed = parseDue(value, { now })
   if (parsed.clear) return base
+  const due = exact ?? { dueDate: parsed.dueDate, dueDatetime: parsed.dueDatetime }
+  // A relative end parsed today may precede the occurrence in the export.
+  // Keep the exact date and warn instead of losing the whole import.
+  if (parsed.recurrence && invalidSeriesStart(parsed.recurrence, due)) {
+    warnings.push({ code: 'recurrenceNotRecognized', task, text: value })
+    return { ...base, ...due }
+  }
   if (recurring && !parsed.recurrence) {
     warnings.push({ code: 'recurrenceNotRecognized', task, text: value })
   } else if (!exact && !parsed.dueDate) {
     warnings.push({ code: 'dateNotRecognized', task, text: value })
   }
   return {
-    dueDate: exact ? exact.dueDate : parsed.dueDate,
-    dueDatetime: exact ? exact.dueDatetime : parsed.dueDatetime,
+    ...due,
     recurrence: parsed.recurrence,
     dueString: parsed.recurrence ? value : null
   }

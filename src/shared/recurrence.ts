@@ -176,6 +176,12 @@ function laterThan(until: Date | null | undefined, instant: string | null): bool
   return floating(localParts(date), date.getSeconds(), date.getMilliseconds()) > until
 }
 
+/** Check after resolving the first occurrence. An ended series without
+ * a start is not a dateless task. The picker also accepts drafts. */
+export function invalidSeriesStart(rule: string, due: DueState): boolean {
+  return due.dueDate ? pastRecurrenceEnd(rule, due) : /UNTIL=/i.test(rule)
+}
+
 /** The picker can retain the existing rule when only the day or time changes. */
 export function pastRecurrenceEnd(rule: string, due: DueState): boolean {
   if (!due.dueDate || !/UNTIL=/i.test(rule)) return false

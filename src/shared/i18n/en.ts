@@ -301,6 +301,8 @@ export const en: Catalog = {
   },
   calendar: {
     hours: 'Hours of the day',
+    dragInstructions: 'Press Enter to open the task and change the date. While dragging, press Esc to cancel.',
+    dropped: 'Dropped “{item}” on {target}.',
     resizeDuration: 'Change the duration of {content}',
     mode: 'Calendar mode',
     month: 'Month',
@@ -1668,6 +1670,7 @@ export const en: Catalog = {
       notFound: 'Task not found',
       undoLimit: 'This action exceeds the undo history limit. Select fewer tasks at a time.',
       editConflict: 'The task changed while you were editing. Your draft was kept. Check the details before saving.',
+      afterEnd: 'This date is after the end of the series',
       durationRange: 'A duration goes from 1 minute to 23 h 59',
       deadlineDay: 'A deadline is a day, with no time',
       cycle: 'A task cannot be a subtask of one of its subtasks',

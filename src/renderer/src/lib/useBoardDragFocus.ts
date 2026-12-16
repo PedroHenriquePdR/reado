@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
-import { useDndContext, type CollisionDetection, type DragEndEvent, type DragStartEvent, type Over } from '@dnd-kit/core'
+import { type CollisionDetection, type DragEndEvent, type DragStartEvent, type Over } from '@dnd-kit/core'
 import { useAppStore } from '../store/appStore'
 import { dndAccessibility } from './dndAccessibility'
+import { usePointerRelease } from './usePointerRelease'
 import { taskTarget } from './taskKeys'
 import { layers } from './layers'
 import { useT } from './useT'
@@ -11,24 +12,7 @@ type Release = Over | null | undefined
 // The last highlighted target can lag behind a quick pointerup. Share
 // the actual release between the write and the screen reader announcement.
 export function BoardRelease({ target, collision }: { target: RefObject<Release>; collision: CollisionDetection }): null {
-  const { active, activatorEvent, droppableContainers, droppableRects } = useDndContext()
-  useLayoutEffect(() => {
-    if (!active || !(activatorEvent instanceof PointerEvent)) return
-    const release = (event: PointerEvent) => {
-      const collisionRect = active.rect.current.translated ?? active.rect.current.initial
-      if (!collisionRect || event.pointerId !== activatorEvent.pointerId) return
-      const [over] = collision({
-        active, collisionRect, droppableRects,
-        droppableContainers: droppableContainers.getEnabled(),
-        pointerCoordinates: { x: event.clientX, y: event.clientY }
-      })
-      const zone = over && droppableContainers.get(over.id)
-      const rect = over && droppableRects.get(over.id)
-      target.current = zone && rect ? { id: zone.id, data: zone.data, disabled: zone.disabled, rect } : null
-    }
-    document.addEventListener('pointerup', release, true)
-    return () => document.removeEventListener('pointerup', release, true)
-  }, [active, activatorEvent, droppableContainers, droppableRects, target, collision])
+  usePointerRelease(collision, (_, over) => { target.current = over })
   return null
 }
 

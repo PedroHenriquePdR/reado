@@ -195,9 +195,14 @@
 }
 
 .chipDragging {
-  position: relative;
-  z-index: 5;
-  opacity: 0.85;
+  opacity: 0.35;
+}
+
+.chipOverlay {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-md);
 }
 
 /* Month / week (plan E23a). */
@@ -292,10 +297,6 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
-.rowWeek {
-  min-height: 360px;
-}
-
 .day:focus-visible {
   outline: 2px solid var(--accent-solid);
   outline-offset: -2px;
@@ -365,6 +366,8 @@
   left: 0;
   height: 6px;
   cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
 }
 
 /* Read by screen readers, not shown: the day cell's date and count. */
@@ -389,7 +392,8 @@
 .gridBoxWeek .weekdays,
 .gridBoxWeek .rowWeek {
   position: relative;
-  padding-left: 64px;
+  padding-left: var(--gutter);
+  grid-template-columns: var(--days);
 }
 
 .allDayLabel {
@@ -401,8 +405,11 @@
 }
 
 .timeGrid {
-  max-height: calc(100vh - 300px);
-  min-height: 240px;
+  min-height: 116px;
+  max-height: none;
+  flex: 1;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
   overflow-y: auto;
   border-top: 1px solid var(--border);
 }
@@ -410,7 +417,7 @@
 .timeGridInner {
   position: relative;
   display: grid;
-  grid-template-columns: 64px repeat(7, minmax(0, 1fr));
+  grid-template-columns: var(--gutter) var(--days);
 }
 
 .gutter {
@@ -422,9 +429,9 @@
   right: 4px;
   color: var(--text-muted);
   font-size: 12px;
-  line-height: 16px;
+  line-height: 20px;
   white-space: nowrap;
-  transform: translateY(-8px);
+  transform: translateY(-10px);
 }
 
 .hourColumn {
@@ -445,22 +452,23 @@
 
 /* "O dia todo" is a short row, the hours take the rest; thin scrollbar, mirrored above so the columns line up (plan E99). */
 .gridBoxWeek .rowWeek {
-  min-height: 44px;
-  padding-right: 8px;
+  scrollbar-gutter: stable;
+  min-height: 28px;
+  max-height: max(68px, 26vh);
+  overflow: auto;
 }
 
 .gridBoxWeek .weekdays {
   padding-right: 8px;
+  border-left: 0;
 }
 
-.timeGrid {
-  max-height: calc(100vh - 330px);
-}
-
+.gridBoxWeek .rowWeek::-webkit-scrollbar,
 .timeGrid::-webkit-scrollbar {
   width: 8px;
 }
 
+.gridBoxWeek .rowWeek::-webkit-scrollbar-thumb,
 .timeGrid::-webkit-scrollbar-thumb {
   border-radius: 4px;
   background: var(--border);
@@ -468,8 +476,8 @@
 
 .timedSlot {
   position: absolute;
-  right: 4px;
-  left: 2px;
+  left: calc(100% * var(--lane) / var(--lanes) + 1px);
+  right: calc(100% * (var(--lanes) - var(--lane) - 1) / var(--lanes) + 1px);
 }
 
 .timedSlot > * {
@@ -481,6 +489,16 @@
   min-width: 0;
   flex: 1;
   flex-direction: column;
+}
+
+.gridColumn[data-week-scroll] {
+  overflow-x: auto;
+}
+
+.gridBoxWeek,
+.timeGrid {
+  /* Days, hour gutter, 1 px left border and 8 px scrollbar. */
+  min-width: calc(var(--days-width) + var(--gutter) + 9px);
 }
 
 .gridColumn > .gridBoxWeek {
@@ -506,6 +524,7 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 15px;
+  white-space: nowrap;
   pointer-events: none;
 }
 
@@ -554,18 +573,13 @@
     width: 60px;
   }
 
-  .timedSlot,
   .dropTime {
     right: 1px;
     left: 1px;
-  }
-
-  .dropTime {
     padding-inline: 0;
     font-size: 9.5px;
     font-weight: 400;
     text-align: center;
-    white-space: nowrap;
   }
 }
 
@@ -606,5 +620,135 @@
   .noDate .taskChip {
     width: 150px;
     flex: none;
+  }
+}
+
+/* Week layout. Reserve a single two-line area for headings and all-day
+   tasks. A full day grows to a scrollable strip above the hours. */
+.calendar:has(.timeGrid) {
+  --gutter: 68px;
+  flex: 1;
+  min-height: 0;
+  padding-block: 0 12px;
+}
+
+.calendar:has(.timeGrid) .toolbar {
+  height: 36px;
+  align-items: flex-start;
+  margin-bottom: 0;
+  flex-wrap: nowrap;
+}
+
+.calendar:has(.timeGrid) .monthTitle {
+  line-height: 28px;
+}
+
+.gridBoxWeek .weekday {
+  padding-block: 2px 1px;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.dayWeek {
+  padding-block: 3px;
+}
+
+.dayWeek .dayHeader {
+  height: 20px;
+}
+
+.dayWeek .dayTasks:empty {
+  display: none;
+}
+
+.timedSlot:has(.resizeHandle:focus) {
+  z-index: 4;
+}
+
+.timedSlot .taskBlock {
+  overflow: hidden;
+}
+
+.resizeHandle:is(:hover, :focus-visible)::after {
+  display: block;
+  height: 3px;
+  margin-inline: auto;
+  width: min(24px, 85%);
+  border-radius: 4px;
+  background: var(--accent-solid);
+  content: '';
+}
+
+.futureToggle svg {
+  display: none;
+}
+
+@container (max-width: 730px) {
+  .calendar:has(.timeGrid) .futureToggle span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .calendar:has(.timeGrid) .futureToggle svg {
+    display: block;
+  }
+
+  .calendar:has(.timeGrid) .futureToggle {
+    margin-right: 0;
+  }
+
+  .calendar:has(.timeGrid) .modeButton,
+  .calendar:has(.timeGrid) .todayButton {
+    padding-inline: 6px;
+  }
+
+  .calendar:has(.timeGrid) .monthTitle {
+    font-size: 13px;
+  }
+
+  .calendar:has(.timeGrid) .weekday {
+    font-size: 11px;
+  }
+}
+
+@container (max-width: 620px) {
+  .calendar:has(.timeGrid) .body {
+    position: relative;
+  }
+
+  .calendar:has(.timeGrid) .gridColumn {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .calendar:has(.timeGrid) .noDate {
+    max-height: 56px;
+  }
+
+  .calendar:has(.timeGrid) .noDate[data-undated-idle] {
+    position: absolute;
+    top: -36px;
+    right: 0;
+    width: 76px;
+    min-height: 28px;
+    height: 28px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .calendar:has(.timeGrid) .noDate[data-undated-idle] .noDateHint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .calendar:has(.timeGrid):has([data-undated-idle]) .toolbar {
+    padding-right: 82px;
   }
 }
