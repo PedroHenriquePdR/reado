@@ -2,8 +2,10 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.41.0**, de 16/12/2026. Os 11 arquivos da versão
-passaram na conferência. A fase de fidelidade visual e de interação continua autorizada até a v0.42.0.
+A última versão publicada é a **v0.42.0**, de 16/12/2026. Os 11 arquivos da versão
+passaram na conferência. A fase de fidelidade visual e de interação terminou
+com as cinco versões publicadas e 55 arquivos conferidos. Veja o
+[resultado da fase](PLANO-FIDELIDADE.md#resultado-da-fase).
 
 - [Plano de fidelidade e Todolist](PLANO-FIDELIDADE.md)
 
@@ -1365,3 +1367,4 @@ Prova específica do hotfix v0.3.1:
 - [x] E145, commit `test: conferir fontes, escalas de exibição e memória da aplicação (E145)`. A matriz do Chromium cobre 336 combinações. Os pacotes Debian publicados completaram 0, 8, 8, 12 e 14 dos 14 cenários da v0.37.0 à v0.41.0. O teste da v0.41.0 nasceu verde como rede de proteção. A revisão expôs um tema ignorado e uma base truncada. As novas verificações detectaram as duas falhas e o pacote atual passou nas 336 combinações. Registrei a fonte efetiva das amostras e a comparação de abertura, memória e tamanho dos pacotes no plano da fase.
   - **Bateria.** 5.960 testes de unidade e banco nos cinco fusos, 709 de 709 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 963 ms e busca em 14 ms. Quadro com 2 mil cartões em 52 ms. Oito provas de empacotamento e um ensaio de memória com cinco aberturas também passaram.
 - [x] Preparo da v0.42.0, commit `chore: preparo da release v0.42.0`. Versão, notas, links e capturas com dados sintéticos na tela virtual. M7 continua pendente. 5.960 testes de unidade e banco nos cinco fusos, 709 de 709 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 1064 ms e busca em 5 ms. Quadro com 2 mil cartões em 52 ms. Conferi as oito capturas, a versão nos dois manifestos do npm, no pacote e na tela de Atualizações, os cinco links e a arquitetura do pacote Debian. As oito verificações do módulo SQLite, o mapa de 6.696 blocos do AppImage e as 10.075 entradas internas de cada pacote Linux passaram. Um único módulo nativo por pacote. O ensaio opcional de cinco aberturas confirmou as 10 mil tarefas, das quais 4 mil na Entrada. Medianas de 1.015 ms para abrir e 437,1 MiB de PSS.
+- [x] R42, publicação da v0.42.0 em 16/12/2026. PR #50 com as quatro verificações verdes. Merge `5bae4d9`, tag anotada e Builds da main e da tag aprovados em Linux, Windows e macOS. Simulação e nova transferência do Build com os três ZIPs validados pela origem, tamanho e SHA-256. As duas listas, as notas e os anexos coincidiram. Envio sequencial em rascunho com 12 resumos e notas conferidos antes da publicação. Após a publicação, os 12 arquivos baixados coincidiram com os da simulação. A lista local passou na comparação e os 11 de 11 SHA-256 conferiram. Cinco links de download do README e cinco pacotes nos três manifestos de atualização verificados. Cada um dos cinco pacotes teve 10.075 entradas internas conferidas, além do SQLite e do executável na arquitetura correta. Os quatro mapas cobriram 25.733 blocos. A verificação recusou 12 mudanças de bloco e 30 de manifesto em memória. Os três ensaios no Windows descartável da U15 confirmaram a atualização da v0.41.0 para a v0.42.0 com as seis tabelas preservadas. A matriz no Debian publicado completou as 336 combinações. Com 10 mil tarefas, a mediana de cinco aberturas foi de 933 ms e o PSS total foi de 436,2 MiB.
