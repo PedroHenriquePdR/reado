@@ -182,6 +182,10 @@ jobs:
           if ($check.ExitCode -ne 0) { throw "import check export failed" }
           node -e "const b=require(process.env.RUNNER_TEMP + '/todoist-import-check.json'); if (!b.tables.tasks.some(t => t.content === 'Tarefa importada')) process.exit(1); if (!b.tables.sections.some(s => s.name === 'Importado')) process.exit(1)"
 
+      - name: Instalação e atualização do ReaDo com o instalador da tag
+        if: runner.os == 'Windows' && github.ref == 'refs/tags/v0.42.0'
+        run: node scripts/check-windows-install.mjs
+
       # Plan E37i (decision 17): the E2E subset tagged @windows runs on the
       # packaged Windows app for release tags, or by hand (workflow_dispatch
       # with e2e_windows).

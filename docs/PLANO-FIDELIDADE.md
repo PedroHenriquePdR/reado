@@ -644,6 +644,53 @@ Interrompi essa rodada, conferi o nome e a instrução de teclado
 nos dois temas e também repeti o teste de importação que estava em
 andamento. Os três passaram antes da repetição da bateria inteira.
 
+### Distribuição e ensaio de instalação no E144
+
+Conferi os cinco pacotes públicos da v0.41.0. Cada ASAR referenciava
+os mesmos oito binários do SQLite e cada diretório de recursos trazia
+esses oito arquivos, com 17.263.272 bytes ao todo. No Linux x64 com
+glibc, o aplicativo usa um deles, com 2.275.768 bytes. O novo verificador
+recusou o pacote anterior por conter os oito.
+
+Sete testes nasceram verdes como rede de proteção. Eles cobrem os
+diretórios de saída e os cabeçalhos reais de ELF, PE e Mach-O para x64
+e arm64. Não executam código de outra arquitetura. O oitavo falhou ao
+trocar um bit do último byte do módulo em memória. Preservar o tamanho
+e o cabeçalho bastava para passar. Depois de comparar com o SHA-256 do
+ASAR, as oito provas passaram. A versão da biblioteca de leitura já
+estava no arquivo de dependências fixadas.
+
+O primeiro empacotamento experimental deixou apenas um módulo, mas
+acrescentou 585 arquivos ao ASAR. O empacotador tratou separadamente
+a lista de inclusões geral e a exclusão por plataforma. Para a segunda
+lista incluiu tudo antes de aplicar a exclusão. A verificação de raízes
+reprovou o pacote por conter, entre outros, código-fonte, documentação
+e relatórios de teste. Esse pacote ficou restrito ao ensaio local.
+
+Agrupei as inclusões e a exclusão na mesma lista para cada destino.
+Nas seis combinações de sistema e arquitetura, apliquei os filtros da
+biblioteca a quatro entradas do programa, seis arquivos do projeto
+que não devem ir no pacote e os oito módulos. Antes passavam os seis
+arquivos extras. Depois passaram as quatro entradas e só o SQLite do
+destino. O gancho exige as três raízes previstas e os pontos de entrada
+do programa. O AppImage e o Debian voltaram de 10.660 para 10.075
+entradas internas cada. A redução nos módulos do Linux foi de
+14.987.504 bytes antes da compressão.
+
+Na revisão do ensaio de atualização, o CSV sintético deixou vazias as
+duas tabelas de etiquetas e vínculos. A exigência de conteúdo reprovou
+essa amostra. O JSON sintético importado pelo executável produziu um
+projeto, duas seções, sete tarefas, duas etiquetas, dois vínculos e um
+comentário. A prova confere as relações e a versão em execução antes
+de comparar os seis conjuntos de registros exportados.
+
+Na simulação da sequência de cinco chamadas no Windows, 11 variações
+com erro foram recusadas. Elas cobrem plataforma, hospedagem, pasta
+existente, dois resumos incorretos, erro do instalador, pacote antigo,
+alteração na tarefa, tabelas vazias, vínculo alterado e versão antiga
+em execução. O ensaio real da U15 tem caixa própria abaixo e depende
+do CI do preparo e do Build do instalador da tag.
+
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
@@ -667,7 +714,8 @@ andamento. Os três passaram antes da repetição da bateria inteira.
 - [x] **E143** — Datas, recorrência, lembretes e reagendamento
 - [x] **Preparo da v0.41.0**
 - [x] **R41** — Publicação e conferência
-- [ ] **E144** — Distribuição e instalação
+- [x] **E144** — Distribuição e instalação
 - [ ] **E145** — Conferência visual e desempenho
 - [ ] **Preparo da v0.42.0**
+- [ ] **Ensaio no Windows** — Instalação da v0.41.0 e atualização para a v0.42.0 no CI e na tag
 - [ ] **R42** — Publicação e conferência

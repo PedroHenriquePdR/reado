@@ -140,6 +140,45 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
 - No **macOS**, o build do CI às vezes falha por binding opcional não baixado;
   rodar o job de novo resolve.
 
+## Conferir os pacotes e a atualização no Windows
+
+O `npm test` começa com as provas do leitor de binários do SQLite,
+depois executa o Vitest nos cinco fusos. O primeiro grupo lê os
+cabeçalhos de ELF, PE e Mach-O em x64 e arm64 na instalação de
+desenvolvimento. Essa instalação conserva as variantes da dependência.
+
+No empacotamento, as regras em `electron-builder.yml` escolhem o
+sistema de destino e a arquitetura. O executável Linux usa glibc.
+Em cada plataforma, mantenha as inclusões na mesma lista da exclusão.
+Uma lista só com a exclusão pode incluir todo o projeto. O gancho
+`afterPack` em `scripts/check-sqlite.mjs` confere a versão, as raízes
+`out`, `node_modules` e `package.json` e as entradas do programa. Também
+exige um único módulo nativo, confere o arquivo em `app.asar.unpacked`,
+sua arquitetura, tamanho e SHA-256. Para repetir a conferência depois
+de empacotar, use `node scripts/check-sqlite.mjs` no sistema de destino.
+Os testes do pacote executam o programa e abrem o banco.
+
+### Ensaio descartável da v0.41.0 para a v0.42.0
+
+A autorização U15 abrange somente os ambientes Windows hospedados pelo
+GitHub para esse ensaio da versão. O CI da branch e do PR e o Build
+da tag usam o instalador completo gerado na própria execução. A etapa
+verifica o SHA-256 da versão anterior com a lista publicada e o
+SHA-512 da atual com `latest.yml`. Em uma pasta nova sob
+`%RUNNER_TEMP%\reado-e144`, instala a primeira versão em `app`,
+importa o JSON sintético em `perfil`, exporta a base e instala a
+atualização sobre a mesma pasta. Confere a versão em cada exportação,
+compara o ASAR com a saída do empacotamento e verifica se projetos,
+seções, tarefas, vínculos com etiquetas, etiquetas e comentários se
+mantêm na segunda exportação.
+A primeira precisa conter uma tarefa com seção, projeto, subtarefa,
+comentário e etiqueta vinculada.
+
+O ensaio usa o modo silencioso do instalador. Os controles visuais,
+as notificações e o fluxo do atualizador em uma máquina de uso
+cotidiano continuam na matriz manual M7. As regras de publicação
+e de assinatura permanecem as mesmas.
+
 ## Publicar uma versão
 
 1. **Na branch da release:**

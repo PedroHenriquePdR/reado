@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Pacotes e instalação (E144)
+
+- Cada pacote inclui apenas o módulo SQLite do seu sistema e arquitetura. Os dados continuam no esquema 25.
+- O empacotamento confere o conteúdo e a integridade do módulo. O teste de atualização no Windows compara tarefas, subtarefas, projetos, seções, comentários e etiquetas antes e depois da instalação.
+
 ## [0.41.0] — 2026-12-16
 
 ### Reagendamento e repetição (E143)

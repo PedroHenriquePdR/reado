@@ -86,3 +86,11 @@ jobs:
       - run: npm ci
 
       - run: npm test
+
+      - name: Instalação e atualização do ReaDo no Windows descartável
+        if: github.ref == 'refs/heads/release/v0.42.0' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'release/v0.42.0')
+        shell: pwsh
+        run: |
+          npm run package:win
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/check-windows-install.mjs
