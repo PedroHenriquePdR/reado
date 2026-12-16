@@ -117,7 +117,9 @@ export function QuickAddEditor({
 
   const paste = usePasteLines(quickAdd, lines => {
     if (busy || picking) return
-    void run(() => createMany(lines, defaults, { parentId, childOrder: defaults.childOrder }), tasks => {
+    void run(() => createMany(lines, defaults, {
+      parentId, childOrder: defaults.childOrder, description: quickAdd.description ?? undefined
+    }), tasks => {
       if (tasks.length) finish(tasks, 'next')
     })
   }, files.length > 0)
@@ -158,7 +160,8 @@ export function QuickAddEditor({
       <button
         type="submit"
         className={styles.send}
-        disabled={!valid}
+        disabled={busy || picking || (inline && !valid)}
+        aria-disabled={!valid || undefined}
         aria-label={t('mainView.addTask')}
         {...hint(t('mainView.addTask'))}
       >

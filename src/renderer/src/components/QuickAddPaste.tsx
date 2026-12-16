@@ -1,12 +1,14 @@
-import { useRef, useState } from 'react'
+import { useState, type ClipboardEvent } from 'react'
 import { LIMITS, splitPastedTitle } from '@shared/limits'
 import { mergePastedLine, splitPastedLines } from '../lib/taskText'
 import type { QuickAddState } from '../lib/useQuickAdd'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import type { ParsedQuickAdd } from '@shared/parser'
-import type { TextRange } from './RichField'
+import { prepareTitlePaste } from './RichField'
 import { ConfirmDialog } from './ConfirmDialog'
+
+type Paste = NonNullable<ReturnType<typeof prepareTitlePaste>>
 
 /**
  * Several lines pasted into the title (plan E40f): asks "Adicionar N
@@ -18,48 +20,54 @@ export function usePasteLines(
   state: QuickAddState,
   createMany: (parsedList: ParsedQuickAdd[]) => void,
   hasAttachments = false
-): { onPaste: (event: React.ClipboardEvent<HTMLDivElement>, selection: TextRange) => void; dialog: React.JSX.Element } {
+): { onPaste: (event: ClipboardEvent<HTMLDivElement>) => void; dialog: React.JSX.Element } {
   const t = useT()
   const notify = useAppStore((store) => store.notify)
-  const [lines, setLines] = useState<string[] | null>(null)
-  const target = useRef<HTMLDivElement | null>(null)
+  const [pending, setPending] = useState<{ lines: string[]; paste: Paste } | null>(null)
   const close = (): void => {
-    setLines(null)
-    window.requestAnimationFrame(() => target.current?.focus())
+    pending?.paste.cancel()
+    setPending(null)
+  }
+  const insert = (paste: Paste): void => {
+    if (!paste.current()) return
+    const { title, overflow } = splitPastedTitle({
+      value: '', start: 0, end: 0, pasted: paste.text, limit: LIMITS.taskContent, markdown: true
+    })
+    if (!overflow) {
+      paste.insert(Boolean(pending))
+      return
+    }
+    const description = (state.description ?? '') + overflow
+    if (description.length > LIMITS.taskDescription) {
+      notify(t('format.limit', { count: LIMITS.taskDescription }))
+      if (pending) paste.cancel()
+      return
+    }
+    paste.insert(Boolean(pending), title)
+    state.setDescription(description)
+    notify(t('quickAdd.paste.overflow'), 'success')
   }
   const keepTogether = (): void => {
-    if (lines) state.setValue(`${state.value.trimEnd()} ${lines.join(' ')}`.trimStart())
-    close()
+    if (pending) insert(pending.paste)
+    setPending(null)
   }
 
   return {
-    onPaste: (event, { start, end }) => {
-      const text = event.clipboardData.getData('text')
-      const found = splitPastedLines(text)
-      if (found.length < 2) {
-        // Past the title's limit, the rest goes to the description, as in
-        // the original (plan E47b).
-        const split = splitPastedTitle({
-          value: state.value,
-          start, end,
-          pasted: text,
-          limit: LIMITS.taskContent
-        })
-        if (!split.overflow) return
-        event.preventDefault()
-        state.setValue(split.title)
-        state.setDescription(`${state.description ?? ''}${split.overflow}`)
-        notify(t('quickAdd.paste.overflow'), 'success')
-        return
-      }
+    onPaste: event => {
+      const text = event.clipboardData.getData('text/plain')
+      if (!text || event.clipboardData.files.length) return
       event.preventDefault()
-      target.current = event.currentTarget
-      setLines(found)
+      const lines = splitPastedLines(text)
+      const multiple = lines.length > 1
+      const paste = prepareTitlePaste(event.currentTarget, multiple ? lines.join(' ') : text.replace(/[\r\n]+/g, ' '))
+      if (!paste) return
+      if (multiple) setPending({ paste, lines })
+      else insert(paste)
     },
     // Bulk creation cannot consume a picked file. Keep the draft intact on cancel.
     dialog: hasAttachments ? (
       <ConfirmDialog
-        open={lines !== null}
+        open={pending !== null}
         title={t('quickAdd.paste.keepTogether')}
         description={t('quickAdd.paste.withFiles')}
         confirmLabel={t('quickAdd.paste.oneTask')}
@@ -68,16 +76,18 @@ export function usePasteLines(
       />
     ) : (
       <ConfirmDialog
-        open={lines !== null}
-        title={t('quickAdd.paste.title', { count: lines?.length ?? 0 })}
-        description={t('quickAdd.paste.description')}
+        open={pending !== null}
+        title={t('quickAdd.paste.title', { count: pending?.lines.length ?? 0 })}
+        description={state.description?.trim()
+          ? t('quickAdd.paste.description') + ' ' + t('quickAdd.paste.sharedDescription')
+          : t('quickAdd.paste.description')}
         confirmLabel={t('quickAdd.paste.perLine')}
         secondaryLabel={t('quickAdd.paste.oneTask')}
         onCancel={close}
         onSecondary={keepTogether}
         onConfirm={() => {
-          if (lines) createMany(lines.map((line) => mergePastedLine(state.parseText(line), state.parsed)))
-          close()
+          if (pending?.paste.current()) createMany(pending.lines.map(line => mergePastedLine(state.parseText(line), state.parsed)))
+          setPending(null)
         }}
       />
     )

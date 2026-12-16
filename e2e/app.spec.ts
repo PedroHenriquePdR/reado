@@ -4903,7 +4903,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(main).not.toHaveAttribute('data-focused-child', 'yes')
       await page.keyboard.press('Escape')
 
-      // A language change remounts the view and must not repeat the last shortcut.
+      // A language change must not repeat the last shortcut.
       await sidebar.getByRole('button', { name: /^Entrada/ }).click()
       await comments('Entrada')
       const preferences = await openPreferences(page)

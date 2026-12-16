@@ -4,13 +4,9 @@
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--bg-elevated);
+  background: var(--bg-surface);
 }
 
 .composer:focus-within {
-  border-color: #b8b8b8;
-}
-
-html[data-theme='dark'] .composer:focus-within {
-  border-color: var(--text-faint);
+  border-color: var(--control-focus-border);
 }

@@ -3,9 +3,9 @@ import {
   type AriaAttributes, type ClipboardEvent, type KeyboardEvent, type Ref
 } from 'react'
 import { baseKeymap, splitBlock } from 'prosemirror-commands'
-import { history, redo, undo } from 'prosemirror-history'
+import { closeHistory, history, redo, undo } from 'prosemirror-history'
 import { Slice } from 'prosemirror-model'
-import { EditorState, TextSelection } from 'prosemirror-state'
+import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view'
 import { applyLink, editFormat, formatKey, markdownSource, richDocument, typedFormat, type FormatAction } from '../lib/richEditing'
 import { useAppStore } from '../store/appStore'
@@ -31,6 +31,8 @@ interface RichFieldProps extends AriaAttributes {
   blocks?: boolean
   /** Quick-add titles handle Enter and pasted lines outside the editor. */
   singleLine?: boolean
+  /** A paste into the title may append its overflow to this field. */
+  recordReplacements?: 'fromEmpty' | 'fromInitial'
   highlights?: [number, number][]
   onChange: (value: string) => void
   onCaret?: (offset: number) => void
@@ -88,9 +90,8 @@ function selectionBox(view: EditorView) {
   return view.coordsAtPos(view.state.selection.from)
 }
 
-function insertPlain(view: EditorView, value: string, blocks: boolean): void {
-  if (!value) return
-  const { tr, doc, selection } = view.state
+function plainPaste(state: EditorState, value: string, blocks: boolean): Transaction {
+  const { tr, doc, selection } = state
   const { $from, from, to } = selection
   let pasted = richDocument(value, blocks)
   const first = pasted.firstChild!
@@ -113,7 +114,57 @@ function insertPlain(view: EditorView, value: string, blocks: boolean): void {
   } else {
     tr.replaceSelection(new Slice(pasted.content, 1, 1))
   }
-  view.dispatch(tr.scrollIntoView())
+  return tr.scrollIntoView()
+}
+
+function insertPlain(view: EditorView, value: string, blocks: boolean): void {
+  if (value) view.dispatch(plainPaste(view.state, value, blocks))
+}
+
+function replaceText(state: EditorState, value: string, blocks: boolean, caret?: number): Transaction {
+  const tr = state.tr.replaceWith(0, state.doc.content.size, richDocument(value, blocks).content)
+  const end = TextSelection.atEnd(tr.doc)
+  return tr.setSelection(caret === undefined || caret >= end.head ? end : TextSelection.create(tr.doc, caret))
+}
+
+function insertStep(view: EditorView, tr: Transaction): void {
+  if (view.state.doc.eq(tr.doc)) {
+    // Replacing an identical document would map earlier undo steps away.
+    const { anchor, head } = tr.selection
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, anchor, head)))
+    return
+  }
+  view.dispatch(closeHistory(tr))
+  view.dispatch(closeHistory(view.state.tr))
+}
+
+/** Prepare the replacement before a confirmation moves focus out of the
+ * title. Include Markdown markers in the limit and retain the local undo
+ * stack, including edits made immediately on either side of the paste. */
+export function prepareTitlePaste(field: HTMLDivElement, value: string) {
+  const view = editors.get(field)
+  if (!view) return null
+  const before = view.state
+  const paste = plainPaste(before, value, false)
+  const current = (): boolean => !view.isDestroyed && view.state.doc === before.doc
+  const restore = (target: EditorState): void => {
+    requestAnimationFrame(() => {
+      if (view.isDestroyed || target.doc !== view.state.doc || field.closest('[inert]')) return
+      if (document.activeElement !== field && document.activeElement !== document.body) return
+      view.focus()
+      view.dispatch(view.state.tr.setSelection(target.selection).setStoredMarks(target.storedMarks).scrollIntoView())
+    })
+  }
+  return {
+    text: markdownSource(paste.doc).text,
+    current,
+    cancel: () => restore(before),
+    insert: (restoreFocus: boolean, title?: string) => {
+      if (!current()) return
+      insertStep(view, title === undefined ? paste : replaceText(before, title, false, paste.selection.head))
+      if (restoreFocus) restore(view.state)
+    }
+  }
 }
 
 interface Tools {
@@ -126,11 +177,12 @@ interface Tools {
  * never the HTML flavor of the system clipboard or a drag source. */
 export function RichField(props: RichFieldProps): React.JSX.Element {
   const {
-    ref, className, value, placeholder, autoFocus, maxLength, blocks = false, singleLine,
+    ref, className, value, placeholder, autoFocus, maxLength, blocks = false, singleLine, recordReplacements,
     highlights, onChange, onCaret, onFocus, onBlur, onKeyDown, onPaste, ...aria
   } = props
   const owner = useId()
   const t = useT()
+  const translator = useRef(t)
   const notify = useAppStore(state => state.notify)
   const root = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -138,11 +190,14 @@ export function RichField(props: RichFieldProps): React.JSX.Element {
   const [tools, setTools] = useState<Tools | null>(null)
   const updating = useRef(false)
   const linking = useRef(false)
-  const stored = useRef(value)
+  const stored = useRef(recordReplacements === 'fromEmpty' ? '' : value)
   const frame = useRef(0)
   const active = useRef(false)
   useImperativeHandle(ref, () => root.current!, [])
-  useLayoutEffect(() => { current.current = props })
+  useLayoutEffect(() => {
+    current.current = props
+    translator.current = t
+  })
 
   const owns = (target: EventTarget | null): boolean =>
     target instanceof Element && (target === root.current || Boolean(target.closest(`[data-format-owner="${owner}"]`)))
@@ -167,7 +222,7 @@ export function RichField(props: RichFieldProps): React.JSX.Element {
   useLayoutEffect(() => {
     const host = root.current!
     const view = new EditorView({ mount: host }, {
-      state: initial(current.current.value, blocks),
+      state: initial(stored.current, blocks),
       handleTextInput(target, from, to, text) {
         if (target.composing) return false
         const tr = typedFormat(target.state, from, to, text, blocks)
@@ -228,7 +283,7 @@ export function RichField(props: RichFieldProps): React.JSX.Element {
         const source = transaction.docChanged ? markdownSource(next.doc) : undefined
         if (source && maxLength && source.text.length > maxLength && source.text.length > stored.current.length) {
           view.updateState(view.state)
-          notify(t('format.limit', { count: maxLength }))
+          notify(translator.current('format.limit', { count: maxLength }))
           return
         }
         view.updateState(next)
@@ -246,13 +301,24 @@ export function RichField(props: RichFieldProps): React.JSX.Element {
     editor.current = view
     editors.set(host, view)
     if (autoFocus) view.focus()
+    // Wrapping a long title can move the caret outside its own scrollport.
+    // Do not scroll the whole dialog, or change a selection being inspected.
+    const resize = singleLine ? new ResizeObserver(() => {
+      if (!view.hasFocus() || !view.state.selection.empty || host.scrollHeight <= host.clientHeight) return
+      const rect = host.getBoundingClientRect()
+      const caret = view.coordsAtPos(view.state.selection.head)
+      if (caret.top < rect.top) host.scrollTop -= Math.ceil(rect.top - caret.top)
+      else if (caret.bottom > rect.bottom) host.scrollTop += Math.ceil(caret.bottom - rect.bottom)
+    }) : null
+    resize?.observe(host)
     return () => {
+      resize?.disconnect()
       cancelAnimationFrame(frame.current)
       editors.delete(host)
       editor.current = null
       view.destroy()
     }
-  }, [blocks, singleLine, maxLength, notify, t])
+  }, [blocks, singleLine, maxLength, notify])
 
   useLayoutEffect(() => {
     const view = editor.current
@@ -260,12 +326,13 @@ export function RichField(props: RichFieldProps): React.JSX.Element {
     if (value !== stored.current) {
       stored.current = value
       updating.current = true
-      view.updateState(initial(value, blocks))
+      if (recordReplacements) insertStep(view, replaceText(view.state, value, blocks))
+      else view.updateState(initial(value, blocks))
       updating.current = false
       linking.current = false
       setTools(null)
     } else if (highlights) view.updateState(view.state)
-  }, [value, blocks, highlights])
+  }, [value, blocks, highlights, recordReplacements])
 
   const selecting = Boolean(tools && !tools.link)
   useLayoutEffect(() => {

@@ -379,6 +379,7 @@ export const en: Catalog = {
       overflow: 'The text went past the name limit; the rest went to the description.',
       title: { one: 'Add {count} task?', other: 'Add {count} tasks?' },
       description: 'The pasted text has several lines. Date, priority, labels and project already typed apply to all of them.',
+      sharedDescription: 'The description will be included in every task.',
       keepTogether: 'Paste as one task?',
       withFiles: 'To keep your attachments, the lines will be pasted together in the title. You can review it before saving.',
       oneTask: 'One task',

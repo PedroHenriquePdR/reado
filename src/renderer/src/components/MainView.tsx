@@ -377,6 +377,7 @@ export function MainView(): React.JSX.Element {
       viewOptions,
       activeView,
       now,
+      t.language,
       upcomingWeek,
       upcomingHorizon
     ]
@@ -827,7 +828,7 @@ export function MainView(): React.JSX.Element {
     listRequest && (listRequest.action === 'addBottom' || listRequest.action === 'addTop')
       ? { position: listRequest.action === 'addTop' ? ('top' as const) : ('bottom' as const), nonce: listRequest.nonce }
       : null
-  // A remount (e.g. a language change) must not replay the last shortcut.
+  // A remount must not replay the last shortcut.
   // The sidebar can navigate to a project and request its menu in one click.
   const seenRequest = useRef(projectMenuPoint && listRequest?.action === 'projectActions' ? undefined : listRequest?.nonce)
   useEffect(() => {
@@ -1859,6 +1860,18 @@ export function MainView(): React.JSX.Element {
   )
 }
 
+function useAddRow(cancel: () => void) {
+  const trigger = useRef<HTMLButtonElement>(null)
+  const close = (): void => {
+    cancel()
+    // A view change or the next composer can already own the keyboard.
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body && !layers.blocksShortcuts()) trigger.current?.focus()
+    })
+  }
+  return { trigger, close }
+}
+
 interface TaskGroupProps {
   /** Rows of this group mounted so far (the view mounts in slices, E36). */
   rowLimit: number
@@ -1922,6 +1935,7 @@ function TaskGroup({
   )
   const rows = draggingId ? withoutDescendants(allRows, draggingId) : allRows
   const [adding, setAdding] = useState<false | 'top' | 'bottom'>(false)
+  const addRow = useAddRow(() => setAdding(false))
   const [guardRef, leaveComposer] = useComposerGuard()
   useEffect(() => {
     if (!addRequest) return
@@ -2173,7 +2187,7 @@ function TaskGroup({
               defaults={defaults}
               keepOpen
               childOrder={Math.min(0, ...group.tasks.map((task) => task.childOrder)) - 1}
-              onCancel={() => setAdding(false)}
+              onCancel={addRow.close}
             />
           ) : null}
           <SortableContext
@@ -2229,10 +2243,10 @@ function TaskGroup({
                 autoFocus
                 defaults={defaults}
                 keepOpen
-                onCancel={() => setAdding(false)}
+                onCancel={addRow.close}
               />
             ) : (
-              <button className={styles.addRow} onClick={() => leaveComposer(() => setAdding('bottom'))}>
+              <button ref={addRow.trigger} className={styles.addRow} onClick={() => leaveComposer(() => setAdding('bottom'))}>
                 <Plus size={14} />
                 <span>{t('mainView.addTask')}</span>
               </button>
@@ -2455,6 +2469,7 @@ function AddTaskFooter({
 }): React.JSX.Element {
   const t = useT()
   const [adding, setAdding] = useState(false)
+  const addRow = useAddRow(() => setAdding(false))
   useEffect(() => {
     if (addRequest) setAdding(true)
   }, [addRequest?.nonce])
@@ -2465,10 +2480,10 @@ function AddTaskFooter({
           autoFocus
           defaults={defaults}
           keepOpen
-          onCancel={() => setAdding(false)}
+          onCancel={addRow.close}
         />
       ) : (
-        <button className={styles.addRow} onClick={() => setAdding(true)}>
+        <button ref={addRow.trigger} className={styles.addRow} onClick={() => setAdding(true)}>
           <Plus size={14} />
           <span>{t('mainView.addTask')}</span>
         </button>

@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Criação e edição de tarefas (E138)
+
+- Com **Uma tarefa só**, a colagem substitui a seleção ou começa no cursor. **Uma por linha** avisa quando a descrição escrita vai acompanhar todas as tarefas.
+- O título longo rola em uma área de até 200 px. O contador ocupa outra linha. Ao passar do limite, a colagem respeita caracteres compostos e trechos formatados. Dá para desfazer em cada campo.
+- O Tab chega a **Adicionar** mesmo com o título vazio. O envio depende de preencher o título. Ao cancelar a inclusão na lista, o teclado volta ao botão que a abriu.
+- Mudar o idioma em outra janela preserva a edição e as opções de colagem.
+
 ## [0.38.0] — 2026-12-15
 
 ### Movimento reduzido (E137c)
