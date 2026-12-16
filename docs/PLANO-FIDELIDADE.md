@@ -341,6 +341,58 @@ Um pedido de navegação inclui mudanças feitas até o pedido. Digitar
 depois dele mantém a tarefa aberta. Erro de gravação e validação não
 interrompem a digitação em outro campo.
 
+### Tabela e tarefas em 16/12/2026
+
+Em 15/12/2026, com o código do E137 e um projeto sintético com duas
+seções visíveis e uma subtarefa, a Tabela do ReaDo começou em y = 151.
+O cabeçalho mediu 33 com letras em 12/16,8. As linhas mediram 37 com
+títulos em 14/19,6, recuo de 24 e controle de conclusão de 18. Com
+600, 680 e 751 px, as larguras eram 520, 600 e 391. O título dispunha
+de 281, 324 e 211. As colunas de Data e Prazo encolhiam até 90 e só
+continham texto. A partir de 1.024 px, as três larguras de coluna já
+coincidiam com a referência.
+
+Na v0.39.0 os dez cenários iniciais do E140 falharam. O seletor
+da célula, os botões de ordenação e os separadores não existiam.
+A próxima tarefa nos Detalhes não estava disponível na Tabela.
+A nova geometria coincide com a D4 nas seis larguras e nos dois temas,
+com os dois pesos conferidos pela fonte que desenha o texto. Em
+600 px, Shift+Tab ainda deixava só 31% do título de ensaio à vista.
+O controle focado agora entra por inteiro na área visível.
+
+O original foi medido sem acionar os cabeçalhos ou as datas. No
+ReaDo, cada cabeçalho alterna a ordenação salva entre crescente,
+decrescente e manual. As larguras ajustadas duram até sair da Tabela.
+Esc cancela o ajuste por ponteiro. Enter e clique duplo voltam ao
+valor calculado. As células usam os seletores existentes. Desfazer
+recupera separadamente o prazo e a data com hora de uma subtarefa.
+
+Na revisão, cinco E2E adicionais falharam na primeira implementação.
+A célula de data ou prazo perdia o foco quando a tarefa mudava de
+grupo. Ao sair do filtro, faltava um destino para Tab. Os Detalhes
+ainda navegavam até uma subtarefa recolhida em outra janela. O botão
+de reabrir não identificava a tarefa. Os cinco passaram com a
+restauração pelo identificador e pela coluna, a leitura da ordem após
+a atualização da tela e o nome acessível da tarefa. Duas redes já
+verdes passaram três vezes cada. Uma edição leva a tarefa da primeira
+linha até a 202ª e Desfazer a traz de volta. Na outra, a resposta
+retida até o foco mudar de campo deixa o novo controle operável.
+
+O teste nos cinco fusos mostrou que uma tarefa das 23h em São Paulo
+podia ficar depois de outra sem hora marcada para o dia seguinte.
+A ordenação compara o dia exibido antes do instante. A prova também
+cobre a virada inversa em Kiritimati e as duas direções de ordenação.
+Os 75 testes de opções de visão passaram após corrigir a chave.
+
+No Build da main da v0.39.0, o E11 passou na repetição interna.
+O Build da tag e três repetições locais passaram de primeira.
+Com a criação retida por 130 ms, o seletor por texto já via um
+resultado, embora houvesse zero linhas e zero registros no banco.
+Observei a coexistência temporária de linha e rascunho. A prova agora
+aguarda o editor limpar o texto e mede a linha salva. Nenhuma mudança
+no fluxo de criação. A revisão independente reconferiu as correções
+e as redes.
+
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
@@ -355,7 +407,7 @@ interrompem a digitação em outro campo.
 - [x] **Preparo da v0.39.0**
 - [x] **E139b** — Visibilidade do cursor e foco após salvar no painel
 - [x] **R39** — Publicação e conferência
-- [ ] **E140** — Tabela e propriedades das tarefas
+- [x] **E140** — Tabela e propriedades das tarefas
 - [ ] **E141** — Cartões, grupos e rolagem no Painel
 - [ ] **Preparo da v0.40.0**
 - [ ] **R40** — Publicação e conferência

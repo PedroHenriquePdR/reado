@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Tabela (E140)
+
+- Altere a data ou o prazo pela própria célula. Tab e Shift+Tab mantêm o controle visível, inclusive quando a tarefa muda de grupo ou página.
+- Clique no cabeçalho para alternar entre ordem crescente, decrescente e manual. Ajuste as colunas com o ponteiro ou as setas. Enter e clique duplo recuperam a largura inicial.
+- As setas dos Detalhes seguem a ordem visível também na Tabela. Tarefas com hora perto da meia-noite respeitam o dia local na ordenação por Data.
+
 ## [0.39.0] — 2026-12-16
 
 ### Continuidade da edição nos detalhes (E139b)

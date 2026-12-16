@@ -77,6 +77,23 @@ describe('ordenação de tarefas (E17a)', () => {
     ])
   })
 
+  it('E140: a data local prevalece nas duas viradas de dia em UTC', () => {
+    for (const instant of ['2026-12-06T02:00:00.000Z', '2026-12-04T10:15:00.000Z']) {
+      const all = [
+        makeTask({ content: 'amanha', id: 'amanha', dueDate: '2026-12-06' }),
+        makeTask({ content: 'sem-data', id: 'sem-data' }),
+        makeTask({ content: 'com-hora', id: 'com-hora', dueDate: '2026-12-05', dueDatetime: instant }),
+        makeTask({ content: 'dia-inteiro', id: 'dia-inteiro', dueDate: '2026-12-05' })
+      ]
+      expect(ids(all.sort(taskComparator({ sortBy: 'dueDate', sortDirection: 'asc' })))).toEqual([
+        'dia-inteiro', 'com-hora', 'amanha', 'sem-data'
+      ])
+      expect(ids(all.sort(taskComparator({ sortBy: 'dueDate', sortDirection: 'desc' })))).toEqual([
+        'amanha', 'com-hora', 'dia-inteiro', 'sem-data'
+      ])
+    }
+  })
+
   it('por prioridade: P1 primeiro; empate fica na ordem manual', () => {
     expect(ids([...tasks].sort(taskComparator({ sortBy: 'priority', sortDirection: 'asc' })))).toEqual([
       'hoje-10h',

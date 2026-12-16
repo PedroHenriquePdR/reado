@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { EVENTS, IPC } from '../src/shared/ipc'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, openPreferences, openProductivity, runBackupImport, runCliStatus, showExtraControls, pickUpOnBoard, setLayout, type AppHandle } from './helpers'
+import { closeApp, createProfile, hold, launchApp, openPreferences, openProductivity, runBackupImport, runCliStatus, showExtraControls, pickUpOnBoard, setLayout, type AppHandle } from './helpers'
 
 function fixture(): string {
   const profile = createProfile()
@@ -292,47 +292,6 @@ test('E121: abrir ações de Q no primeiro quadro posiciona o menu na âncora fi
     await closeApp(h)
   }
 })
-
-// Hold only this synthetic window's first request. A real handler handles
-// the retry or creates the record whose success reaches the old composer.
-async function hold(h: AppHandle, page: Page, channel: string) {
-  const win = await h.app.browserWindow(page)
-  const latch = await win.evaluateHandle((target, name) => {
-    const ipc = target.webContents.ipc
-    let count = 0
-    let send!: (data: unknown) => void
-    const reply = new Promise(resolve => { send = resolve })
-    let input: unknown
-    ipc.handle(name, (_: unknown, payload: unknown) => {
-      if (!count) input = payload
-      count += 1
-      return reply
-    })
-    let released = false
-    const release = () => {
-      if (!released) ipc.removeHandler(name)
-      released = true
-    }
-    return {
-      count: () => count,
-      input: () => input,
-      release,
-      reply: (value: unknown) => {
-        release()
-        send(value)
-      }
-    }
-  }, channel)
-  const count = () => latch.evaluate(gate => gate.count())
-  return {
-    count,
-    input: () => latch.evaluate(gate => gate.input()),
-    release: () => latch.evaluate(gate => { gate.release() }),
-    request: () => expect.poll(count, { timeout: 1900 }).toBe(1),
-    reply: (data: unknown = { ok: false, error: 'Resposta de demonstração' }) =>
-      latch.evaluate((gate, value) => gate.reply(value), data)
-  }
-}
 
 const snapshot = (page: Page) => page.evaluate(async () => {
   const state = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()

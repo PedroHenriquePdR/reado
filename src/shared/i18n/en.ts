@@ -324,6 +324,7 @@ export const en: Catalog = {
   },
   tableView: {
     task: 'Task',
+    resize: 'Resize {column} column',
     date: 'Date',
     deadline: 'Deadline',
     addTask: 'Add task'
@@ -334,6 +335,7 @@ export const en: Catalog = {
     subtasksDone: '{done} of {total} subtasks done',
     subtaskList: 'Subtasks',
     completeNamed: 'Complete “{name}”',
+    reopenNamed: 'Reopen “{name}”',
     moveColumn: 'Move the {name} column',
     collapseColumn: 'Collapse the {name} column',
     expandColumn: 'Expand the {name} column',

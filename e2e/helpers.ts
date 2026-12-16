@@ -383,3 +383,44 @@ export async function showExtraControls(page: Page): Promise<void> {
   await page.keyboard.press('Escape')
   await expect(preferences).toBeHidden()
 }
+
+// Hold only this synthetic window's first request. A real handler handles
+// the retry or creates the record whose success reaches the old composer.
+export async function hold(h: AppHandle, page: Page, channel: string) {
+  const win = await h.app.browserWindow(page)
+  const latch = await win.evaluateHandle((target, name) => {
+    const ipc = target.webContents.ipc
+    let count = 0
+    let send!: (data: unknown) => void
+    const reply = new Promise(resolve => { send = resolve })
+    let input: unknown
+    ipc.handle(name, (_: unknown, payload: unknown) => {
+      if (!count) input = payload
+      count += 1
+      return reply
+    })
+    let released = false
+    const release = () => {
+      if (!released) ipc.removeHandler(name)
+      released = true
+    }
+    return {
+      count: () => count,
+      input: () => input,
+      release,
+      reply: (value: unknown) => {
+        release()
+        send(value)
+      }
+    }
+  }, channel)
+  const count = () => latch.evaluate(gate => gate.count())
+  return {
+    count,
+    input: () => latch.evaluate(gate => gate.input()),
+    release: () => latch.evaluate(gate => { gate.release() }),
+    request: () => expect.poll(count, { timeout: 1900 }).toBe(1),
+    reply: (data: unknown = { ok: false, error: 'Resposta de demonstração' }) =>
+      latch.evaluate((gate, value) => gate.reply(value), data)
+  }
+}

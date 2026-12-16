@@ -18,6 +18,7 @@ type AddAt = (position: 'above' | 'below') => void
 export function useTaskMenu(task: Task, onAddAt?: AddAt, keys?: TaskKeys): {
   areaProps: Pick<React.HTMLAttributes<HTMLElement>, 'onContextMenu' | 'onKeyDown'>
   menu: React.JSX.Element | null
+  openAction: (action: TaskAction, anchor?: HTMLElement) => void
 } {
   const selection = useContext(TaskSelection)
   const [open, setOpen] = useState(false)
@@ -36,8 +37,8 @@ export function useTaskMenu(task: Task, onAddAt?: AddAt, keys?: TaskKeys): {
     setOpen(true)
   }
 
-  const openAction = (action: TaskAction): void => {
-    anchorRef.current = taskTarget(task.id)
+  const openAction = (action: TaskAction, anchor?: HTMLElement): void => {
+    anchorRef.current = anchor ?? taskTarget(task.id)
     // The palette has just unmounted. Give the next modal a return target.
     anchorRef.current?.focus()
     setPoint(null)
@@ -49,15 +50,17 @@ export function useTaskMenu(task: Task, onAddAt?: AddAt, keys?: TaskKeys): {
   useTaskAction(keys ? task.id : undefined, openAction)
 
   return {
+    openAction,
     areaProps: {
       onContextMenu(event) {
         const target = event.target
         if (event.defaultPrevented || !(target instanceof Element) || !event.currentTarget.contains(target)) return
         event.preventDefault()
-        // The empty cells have no focusable element. Return to the row's title.
+        // A pointer menu on an empty cell still returns to the title.
+        // A keyboard menu returns to the focused control.
         // The main region is focusable too, but it is outside the row.
         const control = target.closest<HTMLElement>('button, [tabindex]')
-        const anchor = control && event.currentTarget.contains(control)
+        const anchor = control && !control.hasAttribute('data-empty-cell') && event.currentTarget.contains(control)
           ? control : event.currentTarget.querySelector<HTMLElement>('[data-task-title]')
         show(anchor, { x: event.clientX, y: event.clientY })
       },

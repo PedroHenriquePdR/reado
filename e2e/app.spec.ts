@@ -720,7 +720,10 @@ test.describe('ReaDo empacotado', () => {
       await menu.getByRole('menuitem', { name: 'Adicionar tarefa abaixo' }).click()
       await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Logo abaixo E2E')
       await page.keyboard.press('Enter')
-      const below = page.getByText('Logo abaixo E2E', { exact: true })
+      // The draft and the saved task can coexist during IPC. Measure
+      // the actual row only after the composer has cleared its text.
+      const below = page.locator('main [data-task-id] [data-row-focus]').getByText('Logo abaixo E2E', { exact: true })
+      await expect(page.locator('main [data-inline-composer]').getByText('Logo abaixo E2E', { exact: true })).toHaveCount(0)
       await expect(below).toBeVisible()
       const first = await row.boundingBox()
       const added = await below.boundingBox()
