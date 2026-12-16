@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.42.0] — 2026-12-16
+
 ### Exibição e desempenho (E145)
 
 - As verificações da Entrada, Adição rápida, Lista, Painel, Tabela e Calendário cobrem seis tamanhos de janela e quatro escalas nos temas claro e escuro.

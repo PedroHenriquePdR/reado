@@ -861,6 +861,6 @@ releases, inclusive na linha anterior ao início desta fase.
 - [x] **R41** — Publicação e conferência
 - [x] **E144** — Distribuição e instalação
 - [x] **E145** — Conferência visual e desempenho
-- [ ] **Preparo da v0.42.0**
+- [x] **Preparo da v0.42.0**
 - [ ] **Ensaio no Windows** — Instalação da v0.41.0 e atualização para a v0.42.0 no CI e na tag
 - [ ] **R42** — Publicação e conferência
