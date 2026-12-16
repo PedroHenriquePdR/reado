@@ -644,6 +644,198 @@ Interrompi essa rodada, conferi o nome e a instrução de teclado
 nos dois temas e também repeti o teste de importação que estava em
 andamento. Os três passaram antes da repetição da bateria inteira.
 
+### Distribuição e ensaio de instalação no E144
+
+Conferi os cinco pacotes públicos da v0.41.0. Cada ASAR referenciava
+os mesmos oito binários do SQLite e cada diretório de recursos trazia
+esses oito arquivos, com 17.263.272 bytes ao todo. No Linux x64 com
+glibc, o aplicativo usa um deles, com 2.275.768 bytes. O novo verificador
+recusou o pacote anterior por conter os oito.
+
+Sete testes nasceram verdes como rede de proteção. Eles cobrem os
+diretórios de saída e os cabeçalhos reais de ELF, PE e Mach-O para x64
+e arm64. Não executam código de outra arquitetura. O oitavo falhou ao
+trocar um bit do último byte do módulo em memória. Preservar o tamanho
+e o cabeçalho bastava para passar. Depois de comparar com o SHA-256 do
+ASAR, as oito provas passaram. A versão da biblioteca de leitura já
+estava no arquivo de dependências fixadas.
+
+O primeiro empacotamento experimental deixou apenas um módulo, mas
+acrescentou 585 arquivos ao ASAR. O empacotador tratou separadamente
+a lista de inclusões geral e a exclusão por plataforma. Para a segunda
+lista incluiu tudo antes de aplicar a exclusão. A verificação de raízes
+reprovou o pacote por conter, entre outros, código-fonte, documentação
+e relatórios de teste. Esse pacote ficou restrito ao ensaio local.
+
+Agrupei as inclusões e a exclusão na mesma lista para cada destino.
+Nas seis combinações de sistema e arquitetura, apliquei os filtros da
+biblioteca a quatro entradas do programa, seis arquivos do projeto
+que não devem ir no pacote e os oito módulos. Antes passavam os seis
+arquivos extras. Depois passaram as quatro entradas e só o SQLite do
+destino. O gancho exige as três raízes previstas e os pontos de entrada
+do programa. O AppImage e o Debian voltaram de 10.660 para 10.075
+entradas internas cada. A redução nos módulos do Linux foi de
+14.987.504 bytes antes da compressão.
+
+Na revisão do ensaio de atualização, o CSV sintético deixou vazias as
+duas tabelas de etiquetas e vínculos. A exigência de conteúdo reprovou
+essa amostra. O JSON sintético importado pelo executável produziu um
+projeto, duas seções, sete tarefas, duas etiquetas, dois vínculos e um
+comentário. A prova confere as relações e a versão em execução antes
+de comparar os seis conjuntos de registros exportados.
+
+Na simulação da sequência de cinco chamadas no Windows, 11 variações
+com erro foram recusadas. Elas cobrem plataforma, hospedagem, pasta
+existente, dois resumos incorretos, erro do instalador, pacote antigo,
+alteração na tarefa, tabelas vazias, vínculo alterado e versão antiga
+em execução. O ensaio real da U15 tem caixa própria abaixo e depende
+do CI do preparo e do Build do instalador da tag.
+
+### Tamanhos de janela, escalas e fontes no E145
+
+Em 600 × 480, o botão da Entrada vazia começava em y = 455.
+De seus 32 px de altura, 25 ficavam visíveis à primeira vista. Com
+foco, o navegador rolou a lista em 7 px, mostrou o botão inteiro e
+Enter abriu o Q. Mantive a posição do botão e testei a rolagem com três
+famílias e nas quatro escalas emuladas.
+
+Em 15/12/2026 a janela real da v0.38.0 local com escala de
+125% abriu em 1.152 × 692. A chamada de Playwright para fixar a área
+em 751 × 480 reduziu o divisor de pixels de 1,25 para 1. A imagem de
+uma linha com 310,2 × 26 saiu com 311 × 26. Usando o protocolo de
+depuração para fixar as dimensões com a escala pedida, a mesma amostra
+saiu com 389 × 33. O Chromium confirmou a fonte Noto Sans Regular nos
+dois ensaios. A prova confere a escala declarada e as dimensões
+do PNG em pixels. O recorte é obtido em memória. A nitidez em um
+monitor físico continua na verificação manual.
+
+Em 16/12/2026, o pacote da v0.40.0 foi a primeira referência da
+matriz completa. Em memória, o botão da Entrada vazia recebeu o foco
+e apareceu inteiro. Enter abriu o Q e Esc devolveu o foco nas 144
+combinações de tema, tamanho, escala e fonte. O Chromium usou as
+fontes solicitadas. Nas 48 combinações por projeto com a fonte
+do sistema, Lista, Tabela e Painel passaram. A prova do Calendário
+parou no primeiro tamanho nos dois temas pela altura da semana,
+já registrada no E142.
+
+Na v0.41.0 empacotada em 16/12/2026, as 336 combinações passaram
+na sondagem em memória. Usei a mesma matriz que falhou na grade
+anterior. A Entrada e a Adição rápida somaram 144. Os quatro projetos
+somaram 192. O Chromium registrou Noto Sans, Liberation Sans e DejaVu
+Sans para as amostras de texto da Entrada, nos dois temas. Na
+segunda passagem, a fonte do texto inserido na Adição rápida também
+coincidiu com a amostra da Entrada em 1.440 nas quatro escalas.
+A data do projeto ficou fixa no relógio local da janela para não
+depender de uma virada de semana durante a importação. Repeti as 48
+combinações do Calendário com o relógio da janela em dezembro de 2037
+no fuso Pacific/Kiritimati. Todas passaram.
+
+### Revisão da matriz do E145
+
+A prova da Entrada e do Q confere seis tamanhos em dois temas com
+três famílias. A dos projetos usa a fonte do sistema. A escala é de
+100%, 125%, 150% ou 200%, emulada no Chromium. A janela declara a
+largura e a escala esperadas. Na Entrada em cada combinação, um recorte
+de 128 × 32 em CSS resultou respectivamente em 128 × 32, 160 × 40,
+192 × 48 e 256 × 64 pixels. Em 1.440 px, conferi a fonte que desenha o
+parágrafo e o título preenchido. O relatório registra a fonte usada
+pelo Chromium mesmo se faltar a família solicitada.
+
+A revisão encontrou duas aprovações indevidas. Fixei o tema claro no
+perfil de teste com o escuro solicitado. Os quatro projetos passavam
+pela geometria. Com a verificação do tema aplicado, os quatro
+reprovaram. Retirei o tema forçado e os 14 cenários passaram.
+O ensaio de memória aprovava um perfil com 200 tarefas porque as 200
+linhas montadas eram as esperadas. A nova verificação da base reprovou
+o perfil curto. Só depois da leitura de memória, a API confirma 10 mil
+tarefas na base e 4 mil na Entrada. Repeti a comparação dos pacotes
+públicos com as duas verificações. O comando de memória é opcional e
+separado dos dois testes de desempenho do CI.
+
+### Contraprova nas versões publicadas
+
+A primeira tentativa de comparar os binários locais por nome de arquivo
+mostrou uma diferença de origem. O pacote identificado como v0.37.0 na
+pasta de saída já continha as alterações da Entrada do E137. Os testes
+de uma etapa empacotam com o número da versão anterior até o preparo.
+Descartei as medidas dessa rodada. Em cada preparo, as medidas locais de
+`linux-unpacked` foram tomadas enquanto a versão a publicar estava lá.
+
+Para a segunda rodada, obtive os pacotes Debian das releases. Exigi
+tamanho e SHA-256 conforme a API do GitHub, o mesmo SHA-256 nos arquivos
+de `docs/` e a versão do pacote em execução. Rodei a matriz do E145 com
+um novo perfil sintético equivalente em cada combinação de projeto e tema.
+Cada cenário termina na primeira divergência. A contagem é de cenários
+completos entre 14. As combinações não executadas ficaram de fora.
+
+Na v0.37.0 os 14 falharam em 600 × 480 a 100%. Na Entrada clara, a
+altura da linha era 19,5 em vez de 21. No tema escuro, a cor do texto
+tinha 176 em cada canal, em vez de 204. A Lista ainda mostrava Agendar.
+No Painel, a ação de menu não apareceu com o foco no cartão. A Tabela
+não atingiu o mínimo de 640 e, no Calendário, a fração visível da área
+de horas ficou em 59,8%.
+
+A v0.38.0 e a v0.39.0 completaram os seis cenários da Entrada e do Q
+e os dois de Lista. Na v0.40.0 passaram também Painel e Tabela. Os dois
+do Calendário ainda pararam pela área de horas. A matriz mede esses
+controles e regiões específicos. A seleção e a proteção dos rascunhos
+da v0.39.0 têm provas separadas nos E138, E139 e E139b. A v0.41.0
+completou os 14 cenários, inclusive as 48 combinações da semana. Em
+600 × 480 a área de horas ficou inteira na janela, nos dois temas.
+
+| Versão | Início do SHA-256 do Debian | Cenários completos |
+|---|---|---:|
+| v0.37.0 | `cb8f14c6b8a7` | 0/14 |
+| v0.38.0 | `18ec29ec3f08` | 8/14 |
+| v0.39.0 | `90feed7bd2fc` | 8/14 |
+| v0.40.0 | `4f973a7e804f` | 12/14 |
+| v0.41.0 | `ed4cdf279aa3` | 14/14 |
+
+### Abertura, memória e pacotes da fase até a v0.41.0
+
+Medi cinco aberturas por versão em `linux-unpacked` na mesma tela
+virtual, com um perfil novo a cada vez. O arquivo sintético tem 10 mil
+tarefas, 4 mil na Entrada, e usa 17/12/2026 como base. O cronômetro
+inclui o clique de Hoje para a Entrada e termina na primeira tarefa
+visível. A leitura de memória vem 1,5 s depois, em `smaps_rollup` dos
+processos informados pelo Electron. PSS reparte as páginas compartilhadas entre
+os processos. RSS inclui a página em cada processo. Medianas em ms e
+MiB. As variações incluem o efeito de cache e da carga da máquina.
+
+| Versão | Abertura (ms) | PSS total | RSS total | PSS da janela | Processos | Linhas no DOM |
+|---|---:|---:|---:|---:|---:|---:|
+| v0.38.0 | 937 | 441,1 | 739,6 | 203,9 | 4 | 200 |
+| v0.39.0 | 945 | 440,4 | 735,4 | 200,4 | 4 | 200 |
+| v0.40.0 | 971 | 436,4 | 734,4 | 200,0 | 4 | 200 |
+| v0.41.0 | 944 | 441,8 | 734,4 | 199,5 | 4 | 200 |
+
+Para comparar também a versão inicial, repeti as cinco aberturas de
+cada pacote Debian publicado. Conferi o SHA-256 antes de executar
+o conteúdo em ambiente isolado, sem rede. O sistema
+de arquivos da máquina ficou em modo de leitura, com um volume em
+memória para a aplicação e os perfis sintéticos. Usei o mesmo conteúdo,
+a mesma tela virtual e o mesmo intervalo de 1,5 s. Em todas as amostras,
+quatro processos e 200 linhas no DOM. Medianas por coluna.
+
+| Debian público | Abertura (ms) | PSS total (MiB) | RSS total (MiB) | PSS da janela (MiB) |
+|---|---:|---:|---:|---:|
+| v0.37.0 | 928 | 439,9 | 728,3 | 202,6 |
+| v0.38.0 | 927 | 440,2 | 727,9 | 202,4 |
+| v0.39.0 | 929 | 439,0 | 727,5 | 201,1 |
+| v0.40.0 | 929 | 441,7 | 730,0 | 205,0 |
+| v0.41.0 | 952 | 441,7 | 729,7 | 203,8 |
+
+Pacotes públicos em MiB. Os números correspondem aos anexos das
+releases, inclusive na linha anterior ao início desta fase.
+
+| Versão | AppImage | Debian | Windows | macOS DMG | macOS ZIP |
+|---|---:|---:|---:|---:|---:|
+| v0.37.0 | 141,30 | 112,64 | 131,22 | 135,95 | 131,84 |
+| v0.38.0 | 141,30 | 112,61 | 131,22 | 135,96 | 131,84 |
+| v0.39.0 | 141,30 | 112,62 | 131,23 | 135,98 | 131,84 |
+| v0.40.0 | 141,31 | 112,62 | 131,23 | 135,98 | 131,85 |
+| v0.41.0 | 141,32 | 112,63 | 131,24 | 135,99 | 131,85 |
+
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
@@ -666,8 +858,9 @@ andamento. Os três passaram antes da repetição da bateria inteira.
 - [x] **E142** — Grade, horários e duração
 - [x] **E143** — Datas, recorrência, lembretes e reagendamento
 - [x] **Preparo da v0.41.0**
-- [ ] **R41** — Publicação e conferência
-- [ ] **E144** — Distribuição e instalação
-- [ ] **E145** — Conferência visual e desempenho
-- [ ] **Preparo da v0.42.0**
+- [x] **R41** — Publicação e conferência
+- [x] **E144** — Distribuição e instalação
+- [x] **E145** — Conferência visual e desempenho
+- [x] **Preparo da v0.42.0**
+- [ ] **Ensaio no Windows** — Instalação da v0.41.0 e atualização para a v0.42.0 no CI e na tag
 - [ ] **R42** — Publicação e conferência

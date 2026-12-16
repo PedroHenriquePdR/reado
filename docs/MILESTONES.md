@@ -60,7 +60,8 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.38.0 | Navegação e ações da lista | ✅ Publicada em 15/12/2026 |
 | v0.39.0 | Criação de tarefas e comentários | ✅ Publicada em 16/12/2026 |
 | v0.40.0 | Tabela e cartões do Painel | ✅ Publicada em 16/12/2026 |
-| v0.41.0 | Calendário e reagendamento | 🚧 Em preparação |
+| v0.41.0 | Calendário e reagendamento | ✅ Publicada em 16/12/2026 |
+| v0.42.0 | Exibição, pacotes e atualização | 🚧 Em preparação |
 
 ## M1 — Fundação ✅
 
@@ -404,13 +405,21 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.41.0 — Calendário e reagendamento 🚧
+## v0.42.0 — Exibição, pacotes e atualização 🚧
 
 Publicação autorizada. Sem migração (esquema 25).
 
+- [x] SQLite por sistema e arquitetura e ensaio automatizado da instalação (E144)
+- [x] Fontes, escalas de tela, dimensões e desempenho (E145)
+- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
+
+## v0.41.0 — Calendário e reagendamento ✅
+
+Publicada em 16/12/2026, a pedido do mantenedor. Sem migração (esquema 25).
+
 - [x] Grade da semana, horários simultâneos e ajuste de duração (E142)
 - [x] Mudança de dia, limites de repetição e lembretes (E143)
-- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
+- [x] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.40.0 — Tabela e cartões do Painel ✅
 

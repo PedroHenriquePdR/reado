@@ -4,6 +4,18 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.42.0] — 2026-12-16
+
+### Exibição e desempenho (E145)
+
+- As verificações da Entrada, Adição rápida, Lista, Painel, Tabela e Calendário cobrem seis tamanhos de janela e quatro escalas nos temas claro e escuro.
+- Um ensaio opcional no Linux mede o tempo até a primeira tarefa da Entrada e a memória usada pelo aplicativo com 10 mil tarefas na base.
+
+### Pacotes e instalação (E144)
+
+- Cada pacote inclui apenas o módulo SQLite do seu sistema e arquitetura. Os dados continuam no esquema 25.
+- O empacotamento confere o conteúdo e a integridade do módulo. O teste de atualização no Windows compara tarefas, subtarefas, projetos, seções, comentários e etiquetas antes e depois da instalação.
+
 ## [0.41.0] — 2026-12-16
 
 ### Reagendamento e repetição (E143)

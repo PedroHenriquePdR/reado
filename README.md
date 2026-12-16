@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.41.0">
+  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.42.0">
     <img src="https://img.shields.io/github/v/release/PedroHenriquePdR/reado?label=release&color=dc4c3e" alt="Release" />
   </a>
   <a href="https://github.com/PedroHenriquePdR/reado/actions/workflows/build.yml">
@@ -24,18 +24,18 @@
   <img src="docs/screenshots/01-inbox.png" width="900" alt="Caixa de entrada do ReaDo" />
 </p>
 
-## Download — v0.41.0
+## Download — v0.42.0
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.41.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.41.0/ReaDo-0.41.0-x64.exe) |
-| macOS arm64 | [`ReaDo-0.41.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.41.0/ReaDo-0.41.0-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.41.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.41.0/ReaDo-0.41.0-x86_64.AppImage) |
-| Ubuntu/Debian amd64 | [`ReaDo-0.41.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.41.0/ReaDo-0.41.0-amd64.deb) |
+| Windows x64 | [`ReaDo-0.42.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.42.0/ReaDo-0.42.0-x64.exe) |
+| macOS arm64 | [`ReaDo-0.42.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.42.0/ReaDo-0.42.0-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.42.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.42.0/ReaDo-0.42.0-x86_64.AppImage) |
+| Ubuntu/Debian amd64 | [`ReaDo-0.42.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.42.0/ReaDo-0.42.0-amd64.deb) |
 
-[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.41.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.41.0/SHA256SUMS-v0.41.0.txt) · [Changelog](CHANGELOG.md)
+[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.42.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.42.0/SHA256SUMS-v0.42.0.txt) · [Changelog](CHANGELOG.md)
 
-No Ubuntu, instale o `.deb` com `sudo apt install ./ReaDo-0.41.0-amd64.deb`: o ReaDo aparece no menu de aplicativos e as dependências vêm junto.
+No Ubuntu, use `sudo apt install ./ReaDo-0.42.0-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
@@ -75,7 +75,8 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 - Descrição, prioridades, vencimento com seletor de data, recorrência com editor e prévia, e lembretes.
 - Menu da tarefa (clique direito ou `Shift+F10`): agendar, mover, duplicar, copiar link, adicionar acima/abaixo.
 - “Adicionar tarefa” em linguagem natural: `Pagar boleto dia 15 p1 @casa`, `Academia toda segunda e quarta às 7h`.
-- Comentários com anexos locais.
+- Nos Detalhes, edite título e descrição juntos. Um único **Desfazer** recupera os dois.
+- Comentários com anexos locais. Ao mudar de tarefa com um comentário pendente, você pode voltar à edição.
 - Conclusão, reabertura e avanço automático de tarefas recorrentes; desfazer e refazer de tudo isso.
 
 ### Organização
@@ -83,10 +84,13 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 - Projetos, seções, favoritos e cores.
 - Drag & drop de tarefas, projetos, seções e etiquetas.
 - Lista, Painel, Calendário mensal ou semanal e Tabela com páginas de 200 linhas.
+- Na Tabela, clique em Data ou Prazo na linha para editar. Use o cabeçalho para ordenar e arraste o separador para ajustar a largura.
+- No Painel, clique no cartão para abrir os detalhes, na data para reagendar ou em **Mais ações** para abrir o menu.
 - Arraste os cartões de Hoje e de Em breve para ordenar o dia sem mudar a ordem do projeto.
 - Filtros com palavras em português ou inglês (`hoje & @trabalho`, `p1`, `atrasadas`, `próximos 7 dias`, `esta semana`) e avisos para consultas com erro.
 - Use **Reagendar** no grupo de tarefas atrasadas para escolher uma nova data para todas.
 - No Calendário semanal, arraste entre Sem data, O dia todo e a grade de horas. Quando o espaço para os dias é pequeno, Sem data aparece em cima da grade. Passe o ponteiro sobre a tarefa para ver o título e o horário completos.
+- Na semana, tarefas simultâneas aparecem lado a lado. Para manter o horário ao mudar de dia, arraste na horizontal. Para ajustar a duração pelo teclado, leve o foco à borda inferior com Tab e use as setas. Enter confirma e Esc cancela.
 - Selecione tarefas com `X` ou Espaço. Use `Shift+↑` ou `Shift+↓` para ampliar a seleção. A tecla de vírgula leva o foco ao botão Data. A barra também permite mover, etiquetar ou excluir as tarefas.
 - Em **Mais ações** estão as prioridades, o prazo, a conclusão ou reabertura, o adiamento, o arquivamento e a opção de selecionar tudo. Use Esc para voltar à tarefa. Na janela estreita os ícones mantêm seus nomes e a contagem fica visível.
 - A janela principal vai até 600 × 480. Até 750 px de largura, a barra lateral abre sobre a lista e os campos da tarefa ficam abaixo da descrição. Até 660 px, o cabeçalho de Configurações tem um botão para trocar de seção.
@@ -186,17 +190,18 @@ npm run dev
 
 ```bash
 npm run typecheck
-npm test              # unidade e banco, em 5 fusos horários
+npm test              # pacotes, depois unidade e banco em 5 fusos horários
 npm run test:e2e      # E2E no app empacotado
 npm run test:perf     # benchmark de 10 mil tarefas
+npm run test:memory   # opcional no Linux, cinco aberturas com a mesma carga
 npm run audit:offline
 ```
 
-No Linux, o E2E precisa do pacote em `release/linux-unpacked`:
+No Linux, os testes de interface, desempenho e memória usam o pacote em `release/linux-unpacked`. Para uma rodada de interface em tela virtual, use o Xvfb.
 
 ```bash
 npm run package:linux
-npm run test:e2e
+env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24" npm run test:e2e
 ```
 
 ## Documentação
@@ -210,6 +215,7 @@ npm run test:e2e
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.42.0](docs/release-notes-v0.42.0.md)
 - [Notas da v0.41.0](docs/release-notes-v0.41.0.md)
 - [Notas da v0.40.0](docs/release-notes-v0.40.0.md)
 - [Notas da v0.39.0](docs/release-notes-v0.39.0.md)
@@ -254,7 +260,7 @@ npm run test:e2e
 ## Status
 
 - M1–M6 e M9 concluídos.
-- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco) e um teste da v0.7.0 pelo mantenedor, sem roteiro registrado; teste rápido da v0.17.0 pelo mantenedor (08/12/2026); as v0.5.0, v0.6.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.13.0, v0.14.0, v0.15.0, v0.16.0, v0.18.0, v0.19.0, v0.20.0, v0.21.0, v0.22.0, v0.23.0, v0.24.0, v0.25.0, v0.26.0, v0.27.0, v0.28.0, v0.29.0, v0.30.0, v0.31.0, v0.32.0, v0.33.0, v0.34.0, v0.35.0, v0.36.0, v0.37.0, v0.38.0, v0.39.0, v0.40.0 e v0.41.0 ainda sem teste manual; roteiro completo e macOS pendentes.
+- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco) e um teste da v0.7.0 pelo mantenedor, sem roteiro registrado; teste rápido da v0.17.0 pelo mantenedor (08/12/2026); as v0.5.0, v0.6.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.13.0, v0.14.0, v0.15.0, v0.16.0, v0.18.0, v0.19.0, v0.20.0, v0.21.0, v0.22.0, v0.23.0, v0.24.0, v0.25.0, v0.26.0, v0.27.0, v0.28.0, v0.29.0, v0.30.0, v0.31.0, v0.32.0, v0.33.0, v0.34.0, v0.35.0, v0.36.0, v0.37.0, v0.38.0, v0.39.0, v0.40.0, v0.41.0 e v0.42.0 ainda sem teste manual; roteiro completo e macOS pendentes.
 - **M8:** assinatura e notarização pendentes de certificados.
 
 ## Licença

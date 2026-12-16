@@ -3,15 +3,13 @@ productName: ReaDo
 directories:
   output: release
   buildResources: build
-files:
-  - out/**/*
-  - package.json
 extraResources:
   - from: build/icon.png
     to: icon.png
 asarUnpack:
   - "**/*.node"
 npmRebuild: true
+afterPack: ./scripts/check-sqlite.mjs
 publish:
   provider: github
   owner: PedroHenriquePdR
@@ -20,7 +18,13 @@ protocols:
   - name: ReaDo
     schemes:
       - reado
+# Keep the positive patterns in the same matcher as each exclusion.
+# A platform with only negative patterns also packs the project sources.
 win:
+  files:
+    - out/**/*
+    - package.json
+    - "!**/better-sqlite3/prebuilds/!(win32-${arch}).node"
   # Plan E3b: the certificate comes only from the environment (WIN_CSC_LINK,
   # WIN_CSC_KEY_PASSWORD). publisherName is NOT set here: with it, the
   # updater would refuse unsigned updates. The signed CI build passes it on
@@ -30,6 +34,10 @@ win:
     - nsis
   artifactName: ${productName}-${version}-${arch}.${ext}
 mac:
+  files:
+    - out/**/*
+    - package.json
+    - "!**/better-sqlite3/prebuilds/!(darwin-${arch}).node"
   category: public.app-category.productivity
   icon: build/icon.png
   # Plan E3a: signing and notarization come only from the environment
@@ -43,6 +51,10 @@ mac:
     - zip
   artifactName: ${productName}-${version}-${arch}.${ext}
 linux:
+  files:
+    - out/**/*
+    - package.json
+    - "!**/better-sqlite3/prebuilds/!(linux-${arch}).node"
   # Standard sizes for the hicolor theme (Ubuntu does not index 1024 px).
   icon: build/icons
   syncDesktopName: true
