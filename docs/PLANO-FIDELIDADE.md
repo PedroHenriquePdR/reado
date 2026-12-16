@@ -322,7 +322,7 @@ estiver aberta.
 - [x] **R38** — Publicação e conferência
 - [x] **E138** — Criação, edição e formatação
 - [x] **E139** — Detalhes e continuidade da edição
-- [ ] **Preparo da v0.39.0**
+- [x] **Preparo da v0.39.0**
 - [ ] **R39** — Publicação e conferência
 - [ ] **E140** — Tabela e propriedades das tarefas
 - [ ] **E141** — Cartões, grupos e rolagem no Painel

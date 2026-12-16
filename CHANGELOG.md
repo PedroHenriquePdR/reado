@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.39.0] — 2026-12-15
+
 ### Detalhes, subtarefas e comentários (E139)
 
 - Use Tab para passar pelo título, pela descrição, por **Cancelar** e por **Salvar**. Um único Desfazer reverte a alteração dos dois campos.

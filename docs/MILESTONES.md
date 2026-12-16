@@ -58,6 +58,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.36.0 | Busca e planejamento | ✅ Publicada em 15/12/2026 |
 | v0.37.0 | Desempenho e distribuição | ✅ Publicada em 15/12/2026 |
 | v0.38.0 | Navegação e ações da lista | ✅ Publicada em 15/12/2026 |
+| v0.39.0 | Criação de tarefas e comentários | 🚧 Em preparação |
 
 ## M1 — Fundação ✅
 
@@ -400,6 +401,14 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.39.0 — Criação de tarefas e comentários 🚧
+
+Publicação autorizada. Sem migração (esquema 25).
+
+- [x] Seleção, colagem, contador e retorno do foco na Adição rápida e na lista (E138)
+- [x] Detalhes, edição dos textos e proteção de comentários com anexos (E139)
+- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.38.0 — Navegação e ações da lista ✅
 
