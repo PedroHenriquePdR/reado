@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Exibição e desempenho (E145)
+
+- As verificações da Entrada, Adição rápida, Lista, Painel, Tabela e Calendário cobrem seis tamanhos de janela e quatro escalas nos temas claro e escuro.
+- Um ensaio opcional no Linux mede o tempo até a primeira tarefa da Entrada e a memória usada pelo aplicativo com 10 mil tarefas na base.
+
 ### Pacotes e instalação (E144)
 
 - Cada pacote inclui apenas o módulo SQLite do seu sistema e arquitetura. Os dados continuam no esquema 25.
