@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { EVENTS, IPC } from '../src/shared/ipc'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, hold, launchApp, openPreferences, openProductivity, runBackupImport, runCliStatus, showExtraControls, pickUpOnBoard, setLayout, type AppHandle } from './helpers'
+import { closeApp, createProfile, hold, launchApp, openPreferences, openProductivity, runBackupImport, runCliStatus, showExtraControls, pickUpOnBoard, releaseWithoutPaint, setLayout, type AppHandle } from './helpers'
 
 function fixture(): string {
   const profile = createProfile()
@@ -1992,19 +1992,6 @@ test('E130: trocar de projeto durante o arraste cancela o cartão antes de solta
     await closeApp(h)
   }
 })
-
-async function releaseWithoutPaint(target: Locator) {
-  // Both events reach the sensor before the next frame.
-  await target.evaluate(el => {
-    const { x, y, width, height } = el.getBoundingClientRect()
-    for (const type of ['pointermove', 'pointerup']) {
-      el.dispatchEvent(new PointerEvent(type, {
-        pointerId: 1, pointerType: 'mouse', bubbles: true, isPrimary: true, buttons: type === 'pointermove' ? 1 : 0,
-        clientX: x + width / 2, clientY: y + height / 2
-      }))
-    }
-  })
-}
 
 test('E130: soltar fora no mesmo instante do último movimento não usa o destino anterior', async () => {
   const { h, page, drag, point, column, state, overlay } = await openDragBoard()

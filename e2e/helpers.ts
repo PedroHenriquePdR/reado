@@ -210,6 +210,9 @@ export function runBackupMerge(profile: string, backupPath: string): void {
 }
 
 export async function pickUpOnBoard(page: AppHandle['page'], target: Locator): Promise<void> {
+  // An outstanding resize cancels the keyboard sensor. Finish the
+  // viewport change before picking up a card.
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())))
   await target.focus()
   await page.keyboard.press('Shift+Space')
   // Dnd-kit attaches the sensor's keydown on the next turn, after the initial announcement.
@@ -423,4 +426,17 @@ export async function hold(h: AppHandle, page: Page, channel: string) {
     reply: (data: unknown = { ok: false, error: 'Resposta de demonstração' }) =>
       latch.evaluate((gate, value) => gate.reply(value), data)
   }
+}
+
+export async function releaseWithoutPaint(target: Locator) {
+  // Both events reach the sensor before the next frame.
+  await target.evaluate(el => {
+    const { x, y, width, height } = el.getBoundingClientRect()
+    for (const type of ['pointermove', 'pointerup']) {
+      el.dispatchEvent(new PointerEvent(type, {
+        pointerId: 1, pointerType: 'mouse', bubbles: true, isPrimary: true, buttons: type === 'pointermove' ? 1 : 0,
+        clientX: x + width / 2, clientY: y + height / 2
+      }))
+    }
+  })
 }

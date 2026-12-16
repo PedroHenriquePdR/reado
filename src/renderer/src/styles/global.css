@@ -47,6 +47,7 @@
   --bulk-delete: #eb695d;
   --bulk-delete-hover: #ff938a;
   --card-surface: #ffffff;
+  --card-date-hover: rgba(0, 0, 0, 0.04);
   --card-border: rgba(0, 0, 0, 0.12);
   --card-hover-border: rgba(0, 0, 0, 0.2);
   --card-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
@@ -147,6 +148,7 @@ html[data-theme='dark'] {
   --hint-surface: #404040;
   --bulk-ink: #f0f0f0;
   --card-surface: #262626;
+  --card-date-hover: rgba(255, 255, 255, 0.1);
   --card-border: #3d3d3d;
   --card-hover-border: #666666;
   --card-shadow: 0 10px 10px rgba(0, 0, 0, 0.1), 0 6px 3px rgba(0, 0, 0, 0.12);

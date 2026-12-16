@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { IPC } from '../src/shared/ipc'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, hold, dayInAppZone, launchApp, renderedFonts, runBackupImport, setLayout, todayInAppZone } from './helpers'
+import { closeApp, createProfile, hold, dayInAppZone, launchApp, pickUpOnBoard, releaseWithoutPaint, renderedFonts, runBackupImport, setLayout, todayInAppZone } from './helpers'
 
 const button = (root: Page | Locator, name: string) => root.getByRole('button', { name, exact: true })
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true })
@@ -537,3 +537,813 @@ test('E140: uma resposta atrasada preserva o novo foco escolhido pelo usuário',
     await closeApp(h)
   }
 })
+
+function boardFixture() {
+  const projectId = { project_id: 'p' }
+  const builder = new BackupBuilder().project('p', 'Projeto de teste', { view_style: 'board' })
+    .task('a', 'Ler texto', { ...projectId, child_order: 1, due_date: todayInAppZone() })
+    .task('b', 'Escrever resumo', { ...projectId, child_order: 2, priority: 1, description: 'Pontos da conversa' })
+    .task('parte', 'Terminar leitura', { ...projectId, parent_id: 'b' })
+  for (let i = 1; i <= 7; i++) {
+    const id = 's' + i
+    builder.section(id, 'p', 'Etapa ' + i)
+      .task('etapa' + i, 'Registro ' + i, { ...projectId, section_id: id })
+  }
+  return project(builder)
+}
+
+const board = (page: Page) => page.locator('[data-board]')
+const card = (page: Page, id = 'a') => board(page).locator('[data-board-card][data-task-focus="' + id + '"]')
+const column = (page: Page, index: number) => board(page).locator('[data-board-column]').nth(index)
+const more = (card: Locator) => button(card, 'Mais ações da tarefa')
+const corner = (card: Locator) => card.evaluate(el => ({ x: el.clientWidth - 4, y: el.clientHeight - 5 }))
+
+for (const scheme of ['light', 'dark'] as const) {
+  test('E141: posição, ações, tipografia e realce do cartão em ' + scheme, async () => {
+    const h = await boardFixture()
+    try {
+      const { page } = h
+      const dark = scheme === 'dark'
+      const first = card(page)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'no-preference' })
+      await page.mouse.move(3, 3)
+      await expect.poll(async () => (await box(first)).slice(0, 3)).toEqual([321, 190, 260])
+      await expect(first).toHaveCSS('border-radius', '12px')
+      await expect(first).toHaveCSS('background-color', dark ? 'rgb(38, 38, 38)' : 'rgb(255, 255, 255)')
+      await expect(first).toHaveCSS('border-top-color', dark ? 'rgb(61, 61, 61)' : 'rgba(0, 0, 0, 0.12)')
+      await expect(more(first)).toHaveCSS('opacity', '0', { timeout: 1500 })
+      const transitions = await first.evaluate(el => {
+        const s = getComputedStyle(el)
+        const times = s.transitionDuration.split(', ')
+        return Object.fromEntries(s.transitionProperty.split(', ').map((property, i) => [property, times[i % times.length]]))
+      })
+      expect(transitions).toMatchObject({ 'border-color': '0.3s', 'box-shadow': '0.3s', 'background-color': '0.3s' })
+      await first.hover()
+      await expect(first).toHaveCSS('border-top-color', dark ? 'rgb(102, 102, 102)' : 'rgba(0, 0, 0, 0.2)')
+      await expect(more(first)).toHaveCSS('opacity', '1')
+      expect(await box(button(first, 'Concluir tarefa'))).toEqual([332, 201, 24, 24])
+      expect(await box(more(first))).toEqual([546, 201, 24, 24])
+      await more(first).hover()
+      await expect(more(first)).toHaveCSS('background-color', dark ? 'rgb(77, 77, 77)' : 'rgb(238, 238, 238)')
+      const due = button(first, 'Data: Hoje')
+      const [x, , , height] = await box(due)
+      expect([x, height]).toEqual([356, 20])
+      await due.hover()
+      await expect(due).toHaveCSS('background-color', dark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.04)')
+      await expect(due).toHaveCSS('font-size', '12px')
+      await expect(due).toHaveCSS('line-height', '18px')
+      const fonts = await renderedFonts(page, button(page.getByRole('complementary'), 'Buscar').getByText('Buscar'))
+      expect(fonts.length).toBeGreaterThan(0)
+      expect(await renderedFonts(page, due)).toEqual(fonts)
+      expect(await renderedFonts(page, button(first, 'Ler texto').locator('span').first())).toEqual(fonts)
+      await page.mouse.move(8, 8)
+      await expect(more(first)).toHaveCSS('opacity', '0')
+      await more(first).focus()
+      await expect(more(first)).toHaveCSS('opacity', '1')
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await first.hover()
+      expect(await first.evaluate(el => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E141: data e menu do cartão abrem no controle e mantêm a origem ao fechar', async () => {
+  const h = await boardFixture()
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const first = card(page)
+    const due = first.getByRole('button', { name: /^Data:/ })
+    const picker = dialog(page, 'Escolher data')
+    const details = dialog(page, 'Detalhes da tarefa')
+    const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
+    const before = await snapshot(page)
+    await expect(due).toBeVisible({ timeout: 1650 })
+    await due.click()
+    await expect(input(picker)).toBeFocused()
+    const [, y, , height] = await box(due)
+    expect((await box(picker)).slice(1, 3)).toEqual([y + height + 4, 252])
+    await expect(details).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(due).toBeFocused()
+    await more(first).click()
+    await expect(menu).toBeInViewport({ ratio: 1 })
+    expect((await box(menu))[2]).toBe(286)
+    await expect(menu.getByRole('menuitem', { name: /Adicionar tarefa abaixo/ })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(more(first)).toBeFocused()
+    await expect(details).toHaveCount(0)
+    expect(await snapshot(page)).toEqual(before)
+    await due.press('Enter')
+    await input(picker).fill('amanhã')
+    await input(picker).press('Enter')
+    await expect(due).toBeFocused()
+    await expect.poll(() => saved(page, 'a')).toMatchObject({ dueDate: dayInAppZone(1), sectionId: null })
+    await page.keyboard.press('z')
+    await expect.poll(() => saved(page, 'a')).toMatchObject({ dueDate: todayInAppZone() })
+    await page.setViewportSize({ width: 751, height: 480 })
+    await more(first).press('Space')
+    await expect(menu).toBeInViewport({ ratio: 1 })
+    await menu.getByRole('menuitem', { name: /Adicionar tarefa abaixo/ }).click()
+    await expect(dialog(page, 'Adicionar tarefa')).toBeVisible()
+    await expect(details).toHaveCount(0)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E141: a área livre e a descrição abrem a tarefa e respeitam seleção e subtarefas', async () => {
+  const h = await boardFixture()
+  try {
+    const { page } = h
+    const first = card(page)
+    const second = card(page, 'b')
+    const details = dialog(page, 'Detalhes da tarefa')
+    const name = details.getByRole('textbox', { name: 'Conteúdo da tarefa' })
+    const before = await snapshot(page)
+    const position = await corner(first)
+    await first.click({ position })
+    await expect(name).toHaveText('Ler texto', { timeout: 1700 })
+    await page.keyboard.press('Escape')
+    await expect(first).toBeFocused()
+    await second.getByText('Pontos da conversa', { exact: true }).click()
+    await expect(name).toHaveText('Escrever resumo')
+    await page.keyboard.press('Escape')
+    await expect(second).toBeFocused()
+    const child = title(page, 'parte')
+    await child.click()
+    await expect(name).toHaveText('Terminar leitura')
+    await page.keyboard.press('Escape')
+    await expect(child).toBeFocused()
+    await button(second, '0 de 1 subtarefas concluídas').click()
+    await expect(child).toHaveCount(0)
+    await first.click({ position, modifiers: ['Control'] })
+    const bulk = page.getByRole('toolbar', { name: 'Ações em lote' })
+    await expect(bulk).toContainText('1 selecionada')
+    await second.click({ position: await corner(second) })
+    await expect(bulk).toContainText('2 selecionadas')
+    await expect(details).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(bulk).toHaveCount(0)
+    expect(await snapshot(page)).toEqual(before)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+const paint = (page: Page) => page.evaluate(() => new Promise<void>(resolve => {
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+}))
+
+for (const width of [600, 751, 1440]) {
+  test('E141: a indicação acompanha sete colunas e Esc traz o cartão de volta em ' + width, async () => {
+    const h = await boardFixture()
+    try {
+      const { page } = h
+      await page.setViewportSize({ width, height: 550 })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const origin = card(page)
+      const source = column(page, 0)
+      const overlay = page.locator('[data-board-overlay]')
+      const before = await snapshot(page)
+      await expect(origin).toBeInViewport({ ratio: 1 })
+      await pickUpOnBoard(page, origin)
+      await expect(overlay).toBeVisible()
+      for (let i = 1; i <= 7; i++) {
+        await page.keyboard.press('ArrowRight')
+        const dest = column(page, i)
+        await expect(dest).toHaveClass(/columnDragOver/)
+        await expect(card(page, 'etapa' + i)).toBeInViewport({ ratio: 1 })
+        await expect.poll(async () => {
+          const [x] = await box(overlay)
+          const [targetX] = await box(card(page, 'etapa' + i))
+          return Math.abs(x - targetX)
+        }).toBeLessThanOrEqual(1)
+        await expect(overlay).toBeInViewport({ ratio: 1 })
+        await expect(overlay).toHaveAttribute('aria-hidden', 'true')
+        await expect(overlay.locator('[data-task-focus]')).toHaveCount(0)
+      }
+      expect(await board(page).evaluate(el => el.scrollLeft)).toBeGreaterThan(900)
+      await expect(origin).not.toBeInViewport()
+      await page.keyboard.press('Escape')
+      await expect(overlay).toHaveCount(0)
+      await expect(origin).toBeFocused()
+      await expect(origin).toBeInViewport({ ratio: 1, timeout: 1750 })
+      await expect(source).not.toHaveClass(/columnDragOver/)
+      await expect(page.locator('[data-board-column][class*="columnDragOver"]')).toHaveCount(0)
+      expect(await snapshot(page)).toEqual(before)
+      await expect(dialog(page, 'Detalhes da tarefa')).toHaveCount(0)
+      await origin.press('Enter')
+      await expect(dialog(page, 'Detalhes da tarefa').getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveText('Ler texto')
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E141: soltar na sétima seção mantém o foco na nova coluna e Desfazer recupera a origem', async () => {
+  const h = await boardFixture()
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 751, height: 550 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const origin = card(page)
+    const initial = await saved(page, 'a')
+    await pickUpOnBoard(page, origin)
+    for (let i = 1; i <= 7; i++) {
+      await page.keyboard.press('ArrowRight')
+      await expect(column(page, i)).toHaveClass(/columnDragOver/)
+      await paint(page)
+    }
+    await page.keyboard.press('Space')
+    await expect(column(page, 7).locator('[data-task-focus="a"]')).toBeFocused()
+    await expect(origin).toBeInViewport({ ratio: 1 })
+    await expect(dialog(page, 'Detalhes da tarefa')).toHaveCount(0)
+    await expect.poll(() => saved(page, 'a')).toMatchObject({
+      projectId: initial.projectId, dueDate: initial.dueDate, sectionId: 's7'
+    })
+    await page.keyboard.press('z')
+    await expect.poll(() => saved(page, 'a')).toMatchObject({ sectionId: null, childOrder: initial.childOrder })
+    await expect(column(page, 0).locator('[data-task-focus="a"]')).toHaveCount(1)
+    await expect(page.locator('[data-board-card]')).toHaveCount(9)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const control of ['Data', 'Mais ações', 'Concluir'] as const) {
+  test('E141: o controle ' + control + ' não inicia arraste ao mover o ponteiro', async () => {
+    const h = await boardFixture()
+    try {
+      const { page } = h
+      const first = card(page)
+      await first.hover()
+      const action = control === 'Data' ? button(first, 'Data: Hoje')
+        : control === 'Mais ações' ? more(first) : button(first, 'Concluir tarefa')
+      await expect(action).toBeVisible({ timeout: 1750 })
+      const [x, y, w, height] = await box(action)
+      const before = await snapshot(page)
+      await page.mouse.move(x + w / 2, y + height / 2)
+      await page.mouse.down()
+      await page.mouse.move(x + w / 2 + 13, y + height / 2, { steps: 3 })
+      await page.mouse.move(x + 268, y + 28, { steps: 3 })
+      await paint(page)
+      await expect(page.locator('[data-board-overlay]')).toHaveCount(0, { timeout: 1300 })
+      await page.mouse.up()
+      await paint(page)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      expect(await snapshot(page)).toEqual(before)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E141: arrastar pela área livre da tarefa e soltar em outra coluna não abre os detalhes', async () => {
+  const h = await boardFixture()
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const first = card(page)
+    const [x, y, w, height] = await box(first)
+    const [tx, ty] = await box(card(page, 'etapa2'))
+    await page.mouse.move(x + w - 5, y + height - 5)
+    await page.mouse.down()
+    await page.mouse.move(x + w + 9, y + height - 5)
+    const overlay = page.locator('[data-board-overlay]')
+    await expect(overlay).toBeVisible()
+    await page.mouse.move(tx + 65, ty + 15, { steps: 6 })
+    await expect(column(page, 2)).toHaveClass(/columnDragOver/)
+    await page.mouse.up()
+    await expect(overlay).toHaveCount(0)
+    await expect.poll(() => saved(page, 'a')).toMatchObject({ sectionId: 's2' })
+    await expect(dialog(page, 'Detalhes da tarefa')).toHaveCount(0)
+    await page.keyboard.press('z')
+    await expect.poll(() => saved(page, 'a')).toMatchObject({ sectionId: null })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+async function upcomingBoard(added = 0) {
+  const profile = createProfile()
+  const file = join(profile, 'dias.json')
+  const builder = new BackupBuilder().setting('language', 'pt-BR').project('p', 'Projeto de teste')
+  for (let i = 0; i < 9; i++) {
+    builder.task('dia' + i, 'Página ' + i, {
+      project_id: 'p', due_date: dayInAppZone(i), day_order: i + 2, child_order: i + 1
+    })
+  }
+  for (let i = 0; i < added; i++) {
+    builder.task('extra' + i, 'Complemento ' + i, {
+      project_id: 'p', due_date: dayInAppZone(1), day_order: i + 4, child_order: i + 10
+    })
+  }
+  writeFileSync(file, builder.toJSON())
+  runBackupImport(profile, file)
+  const h = await launchApp(profile)
+  await h.page.getByRole('complementary').getByRole('button', { name: /^Em breve/ }).click()
+  await setLayout(h.page, 'Painel')
+  await h.page.setViewportSize({ width: 751, height: 550 })
+  return h
+}
+
+test('E141: a indicação acompanha o destino em Em breve e Esc cancela a rolagem', async () => {
+  const h = await upcomingBoard()
+  try {
+    const { page } = h
+    const first = card(page, 'dia0')
+    const before = await snapshot(page)
+    await pickUpOnBoard(page, first)
+    const overlay = page.locator('[data-board-overlay]')
+    for (let i = 1; i <= 7; i++) {
+      await page.keyboard.press('ArrowRight')
+      await expect(column(page, i)).toHaveClass(/columnDragOver/)
+      await paint(page)
+      const dest = card(page, 'dia' + i)
+      const [x] = await box(dest)
+      const [marker] = await box(overlay)
+      expect.soft(Math.abs(x - marker), 'coluna ' + i).toBeLessThanOrEqual(1)
+    }
+    await page.keyboard.press('Escape')
+    await expect(overlay).toHaveCount(0)
+    await expect(first).toBeFocused()
+    await expect(first).toBeInViewport({ ratio: 1, timeout: 1800 })
+    await paint(page)
+    expect((await box(first))[0]).toBe(321)
+    expect(await snapshot(page)).toEqual(before)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E141: ao mudar o dia em Em breve o foco acompanha o cartão, sem reordenar o projeto', async () => {
+  const h = await upcomingBoard()
+  try {
+    const { page } = h
+    const first = card(page, 'dia0')
+    const initial = await saved(page, 'dia0')
+    expect(initial).toMatchObject({ childOrder: 1, dayOrder: 2, dueDate: todayInAppZone() })
+    await pickUpOnBoard(page, first)
+    for (let i = 1; i <= 7; i++) {
+      await page.keyboard.press('ArrowRight')
+      await expect(column(page, i)).toHaveClass(/columnDragOver/)
+      await paint(page)
+    }
+    await page.keyboard.press('Space')
+    await expect.poll(() => saved(page, 'dia0')).toMatchObject({
+      dueDate: dayInAppZone(7), childOrder: 1, dayOrder: null, projectId: 'p'
+    })
+    await expect(column(page, 7).locator('[data-task-focus="dia0"]')).toBeFocused({ timeout: 1800 })
+    await expect(first).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('z')
+    await expect.poll(() => saved(page, 'dia0')).toMatchObject({
+      childOrder: 1, dayOrder: 2, dueDate: initial.dueDate, projectId: 'p'
+    })
+    await expect(column(page, 0).locator('[data-task-focus="dia0"]')).toHaveCount(1)
+    await expect(board(page).getByRole('article')).toHaveCount(9)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E141: retirar a data pelo cartão devolve o teclado à tarefa e permite desfazer', async () => {
+  const h = await boardFixture()
+  try {
+    const { page } = h
+    const first = card(page)
+    const due = first.getByRole('button', { name: /^Data:/ })
+    const picker = dialog(page, 'Escolher data')
+    await expect(due).toBeVisible({ timeout: 1700 })
+    await due.press('Space')
+    await input(picker).fill('sem data')
+    await input(picker).press('Enter')
+    await expect.poll(() => saved(page, 'a')).toMatchObject({ dueDate: null })
+    await expect(due).toHaveCount(0)
+    await expect(first).toBeFocused({ timeout: 1700 })
+    await page.keyboard.press('z')
+    await expect(due).toHaveAccessibleName('Data: Hoje')
+    await expect(first).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(dialog(page, 'Detalhes da tarefa')).toBeVisible()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E141: a data editada segue o dia no Painel e a saída da visão conserva o teclado', async () => {
+  const h = await upcomingBoard()
+  try {
+    const { page } = h
+    const first = card(page, 'dia0')
+    const due = first.getByRole('button', { name: /^Data:/ })
+    const picker = dialog(page, 'Escolher data')
+    await expect(due).toBeVisible({ timeout: 1700 })
+    await due.press('Enter')
+    await input(picker).fill('amanhã')
+    await input(picker).press('Enter')
+    await expect(column(page, 1).locator('[data-task-focus="dia0"]')).toHaveCount(1)
+    await expect(due).toBeFocused({ timeout: 1700 })
+    await expect(due).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Enter')
+    await input(picker).fill('sem data')
+    await input(picker).press('Enter')
+    await expect(first).toHaveCount(0)
+    await expect.poll(() => saved(page, 'dia0')).toMatchObject({ dueDate: null, childOrder: 1 })
+    await expect.poll(() => page.evaluate(() =>
+      document.activeElement?.getAttribute('data-task-focus')), { timeout: 1800 }).toBe('dia1')
+    await expect(card(page, 'dia1')).toBeFocused()
+    await page.keyboard.press('z')
+    await expect.poll(() => saved(page, 'dia0')).toMatchObject({ dueDate: dayInAppZone(1) })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E141: o foco de uma resposta tardia no Painel respeita um menu aberto em outro dia', async () => {
+  const h = await upcomingBoard()
+  try {
+    const { page } = h
+    const gate = await hold(h, page, IPC.taskUpdate)
+    const first = card(page, 'dia0')
+    const next = card(page, 'dia1')
+    await pickUpOnBoard(page, first)
+    await page.keyboard.press('ArrowRight')
+    await expect(column(page, 1)).toHaveClass(/columnDragOver/)
+    await page.keyboard.press('Space')
+    await gate.request()
+    expect((await saved(page, 'dia0')).dueDate).toBe(todayInAppZone())
+    await next.press('Shift+F10')
+    const menu = page.getByRole('menu', { name: 'Ações da tarefa' })
+    await expect(menu).toBeVisible()
+    const args = await gate.input()
+    await gate.release()
+    const result = await page.evaluate(value => (window as unknown as { rea: DesktopApi }).rea.tasks.update(
+      value as Parameters<DesktopApi['tasks']['update']>[0]
+    ), args)
+    expect(result.ok).toBe(true)
+    await gate.reply(result)
+    await expect(column(page, 1).locator('[data-task-focus="dia0"]')).toHaveCount(1)
+    await expect(menu).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(next).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const outside of [true, false]) {
+  test('E141: soltura rápida em Em breve ' + (outside ? 'fora da grade cancela' : 'usa o último dia e o anuncia'), async () => {
+    const h = await upcomingBoard()
+    try {
+      const { page } = h
+      await page.setViewportSize({ width: 1440, height: 900 })
+      const before = await snapshot(page)
+      const [x, y, w, height] = await box(card(page, 'dia0'))
+      const [tx, ty] = await box(card(page, 'dia1'))
+      await page.mouse.move(x + w - 6, y + height - 6)
+      await page.mouse.down()
+      await page.mouse.move(x + w + 8, y + height - 6)
+      await expect(page.locator('[data-board-overlay]')).toBeVisible()
+      await page.mouse.move(tx + 30, ty + 25, { steps: 5 })
+      await expect(column(page, 1)).toHaveClass(/columnDragOver/)
+      const destination = outside ? page.locator('main h1').first() : card(page, 'dia2')
+      const label = await column(page, 2).getAttribute('aria-label')
+      expect(label).toBeTruthy()
+      await releaseWithoutPaint(destination)
+      await expect(page.locator('[data-board-overlay]')).toHaveCount(0)
+      await page.mouse.up()
+      const announcement = page.locator('[aria-live]').filter({ hasText: 'Página 0 solto' })
+      await expect.soft(announcement).toHaveText(outside ? 'Página 0 solto.' : 'Página 0 solto sobre ' + label + '.', { timeout: 1800 })
+      if (outside) {
+        expect(await snapshot(page)).toEqual(before)
+      } else {
+        await expect.poll(() => saved(page, 'dia0'), { timeout: 2050 }).toMatchObject({
+          dueDate: dayInAppZone(2), dayOrder: null, childOrder: 1, projectId: 'p'
+        })
+        await page.keyboard.press('z')
+        await expect.poll(() => saved(page, 'dia0')).toMatchObject({ dueDate: todayInAppZone(), dayOrder: 2 })
+      }
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E141: voltar de uma coluna menor no Painel de dias preserva a segunda posição', async () => {
+  const h = await project(new BackupBuilder()
+    .project('p', 'Projeto de teste')
+    .task('a', 'Primeira', { project_id: 'p', due_date: todayInAppZone(), day_order: 1 })
+    .task('b', 'Segunda', { project_id: 'p', due_date: todayInAppZone(), day_order: 2 })
+    .task('c', 'Outra data', { project_id: 'p', due_date: dayInAppZone(1), day_order: 3 }))
+  try {
+    const { page } = h
+    await page.getByRole('complementary').getByRole('button', { name: /^Em breve/ }).click()
+    await setLayout(page, 'Painel')
+    const origin = card(page, 'b')
+    const initial = await snapshot(page)
+    const rows = column(page, 0).getByRole('article')
+    await expect(rows).toContainText(['Primeira', 'Segunda'])
+    await pickUpOnBoard(page, origin)
+    await page.keyboard.press('ArrowRight')
+    await expect(column(page, 1)).toHaveClass(/columnDragOver/)
+    await page.keyboard.press('ArrowLeft')
+    await expect(column(page, 0)).toHaveClass(/columnDragOver/)
+    await page.keyboard.press('Space')
+    await expect(page.locator('[data-board-overlay]')).toHaveCount(0)
+    await expect(origin).toBeFocused()
+    await paint(page)
+    expect(await snapshot(page)).toEqual(initial)
+    await expect(rows).toContainText(['Primeira', 'Segunda'])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E141: a data editada revela o cartão 51 no novo dia', async () => {
+  const h = await upcomingBoard(49)
+  try {
+    const { page } = h
+    const first = card(page, 'dia0')
+    const due = first.getByRole('button', { name: /^Data:/ })
+    const picker = dialog(page, 'Escolher data')
+    const tomorrow = column(page, 1)
+    await expect(tomorrow.getByRole('article')).toHaveCount(50)
+    await due.press('Enter')
+    await input(picker).fill('amanhã')
+    await input(picker).press('Enter')
+    await expect.poll(() => saved(page, 'dia0')).toMatchObject({ dueDate: dayInAppZone(1), dayOrder: null })
+    await expect(tomorrow.getByRole('article')).toHaveCount(51, { timeout: 1600 })
+    await expect(tomorrow.getByRole('article').last()).toHaveAttribute('data-task-focus', 'dia0')
+    await expect(due).toBeFocused()
+    await expect(due).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Enter')
+    await expect(input(picker)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('z')
+    await expect(column(page, 0).locator('[data-task-focus="dia0"]')).toHaveCount(1)
+    await expect(due).toBeFocused()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E141: soltar sobre a barra vertical de outro dia não reagenda o cartão', async () => {
+  const h = await upcomingBoard(25)
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 1440, height: 650 })
+    const tomorrow = column(page, 1)
+    const scrollbar = () => card(page, 'dia1').evaluate(el => {
+      const list = el.closest<HTMLElement>('[data-board-cards]')!
+      const rect = list.getBoundingClientRect()
+      const x = rect.left + list.clientLeft + list.clientWidth + 2
+      const y = rect.top + rect.height / 2
+      return { x, y, scrolls: list.scrollHeight > list.clientHeight, hit: document.elementFromPoint(x, y) === list }
+    })
+    const thumb = await scrollbar()
+    expect(thumb).toMatchObject({ scrolls: true, hit: true })
+    const initial = await snapshot(page)
+    const [x, y, w] = await box(card(page, 'dia0'))
+    await page.mouse.move(x + w / 2, y + 15)
+    await page.mouse.down()
+    await page.mouse.move(thumb.x, thumb.y, { steps: 14 })
+    const drag = page.locator('[data-board-overlay]')
+    await expect(drag).toHaveCount(1)
+    await paint(page)
+    expect(await scrollbar()).toEqual(thumb)
+    await expect.soft(tomorrow).not.toHaveClass(/columnDragOver/, { timeout: 1250 })
+    await page.mouse.up()
+    await expect(drag).toHaveCount(0)
+    expect(await snapshot(page)).toEqual(initial)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const grouped of [true, false]) {
+  test('E141: seta e confirmação no mesmo quadro anunciam o destino certo em ' + (grouped ? 'Em breve' : 'projeto'), async () => {
+    const h = grouped ? await upcomingBoard() : await boardFixture()
+    try {
+      const { page } = h
+      await page.setViewportSize({ width: 1440, height: 800 })
+      const id = grouped ? 'dia0' : 'a'
+      const first = card(page, id)
+      const name = grouped ? 'Página 0' : 'Ler texto'
+      const target = grouped ? 'Página 1' : 'Registro 1'
+      await pickUpOnBoard(page, first)
+      await expect(page.locator('[data-board-overlay]')).toHaveCount(1)
+      await first.evaluate(el => {
+        for (const key of ['ArrowRight', 'Enter']) {
+          el.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true }))
+        }
+      })
+      await expect(column(page, 1).locator('[data-task-focus="' + id + '"]')).toHaveCount(1)
+      await expect.poll(() => saved(page, id)).toMatchObject(grouped ? { dueDate: dayInAppZone(1) } : { sectionId: 's1' })
+      await expect(page.locator('[aria-live]').filter({ hasText: name + ' solto' }))
+        .toHaveText(name + ' solto sobre ' + target + '.', { timeout: 1800 })
+      await expect(first).toBeFocused()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+for (const shortcut of [true, false]) {
+  test('E141: a mudança de dia preserva a origem de ' + (shortcut ? 'T' : 'Mais ações'), async () => {
+    const h = await upcomingBoard()
+    try {
+      const { page } = h
+      const first = card(page, 'dia0')
+      const control = shortcut ? first : more(first)
+      if (shortcut) {
+        await first.press('t')
+        const picker = dialog(page, 'Escolher data')
+        await input(picker).fill('amanhã')
+        await input(picker).press('Enter')
+      } else {
+        await first.hover()
+        await control.click()
+        await page.getByRole('menuitem', { name: /^Amanhã/ }).click()
+      }
+      await expect.poll(() => saved(page, 'dia0')).toMatchObject({ dueDate: dayInAppZone(1) })
+      await expect(column(page, 1).locator('[data-task-focus="dia0"]')).toHaveCount(1)
+      await expect(control).toBeFocused({ timeout: 1600 })
+      await expect(control).toBeInViewport({ ratio: 1 })
+      await page.keyboard.press('Enter')
+      if (shortcut) await expect(dialog(page, 'Detalhes da tarefa')).toBeVisible()
+      else await expect(page.getByRole('menu', { name: 'Ações da tarefa' })).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+for (const grouped of [true, false]) {
+  test('E141: a seta lateral revela a 12ª linha em ' + (grouped ? 'Em breve' : 'projeto'), async () => {
+    const data = new BackupBuilder()
+      .project('p', 'Projeto de teste', { view_style: 'board' })
+      .section('s', 'p', 'Revisão')
+    for (let i = 1; i <= 15; i++) {
+      for (const offset of [0, 1]) {
+        data.task(offset + '-' + i, 'Leitura ' + offset + '-' + i, {
+          project_id: 'p', section_id: offset ? 's' : null, child_order: i,
+          due_date: dayInAppZone(offset), day_order: i
+        })
+      }
+    }
+    const h = await project(data)
+    try {
+      const { page } = h
+      if (grouped) {
+        await page.getByRole('complementary').getByRole('button', { name: /^Em breve/ }).click()
+        await setLayout(page, 'Painel')
+      }
+      await page.setViewportSize({ width: 751, height: 550 })
+      const first = card(page, '0-12')
+      const dest = card(page, '1-12')
+      const marker = page.locator('[data-board-overlay]')
+      const initial = await snapshot(page)
+      await first.scrollIntoViewIfNeeded()
+      await expect(first).toBeInViewport({ ratio: 1 })
+      await expect(dest).not.toBeInViewport()
+      const origin = column(page, 0).locator('[data-board-cards]')
+      const scrollTop = await origin.evaluate(el => el.scrollTop)
+      await pickUpOnBoard(page, first)
+      await page.keyboard.press('ArrowRight')
+      await expect(column(page, 1)).toHaveClass(/columnDragOver/)
+      await expect.soft(dest).toBeInViewport({ ratio: 1, timeout: 1500 })
+      await expect.soft(marker).toBeInViewport({ ratio: 1, timeout: 1500 })
+      const aligned = async (id: string) => {
+        const target = card(page, id)
+        await expect(target).toBeInViewport({ ratio: 1 })
+        // The card moves to fill the gap when returning to the original
+        // column. Compare the overlay with its untransformed slot.
+        await expect.poll(() => target.evaluate(el => {
+          const { x, y } = el.getBoundingClientRect()
+          const transform = getComputedStyle(el).transform
+          const matrix = new DOMMatrixReadOnly(transform === 'none' ? undefined : transform)
+          const overlay = document.querySelector('[data-board-overlay]')!.getBoundingClientRect()
+          return Math.abs(overlay.x - x + matrix.m41) + Math.abs(overlay.y - y + matrix.m42)
+        })).toBeLessThanOrEqual(2)
+      }
+      await aligned('1-12')
+      await page.keyboard.press('ArrowDown')
+      await aligned('1-13')
+      expect(await origin.evaluate(el => el.scrollTop)).toBe(scrollTop)
+      await page.keyboard.press('ArrowLeft')
+      await aligned('0-13')
+      await page.keyboard.press('Escape')
+      await expect(first).toBeFocused()
+      await expect(first).toBeInViewport({ ratio: 1 })
+      expect(await snapshot(page)).toEqual(initial)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E141: o cabeçalho do dia não insere a tarefa antes de outra encoberta', async () => {
+  const h = await upcomingBoard(25)
+  try {
+    const { page } = h
+    await page.setViewportSize({ width: 1440, height: 650 })
+    const first = card(page, 'dia1')
+    const header = column(page, 1).locator(':scope > div').first()
+    await first.evaluate(el => {
+      const area = [...el.closest('section')!.querySelectorAll('div')]
+        .find(n => n.contains(el) && getComputedStyle(n).overflowY === 'auto')!
+      area.scrollTop = 44
+    })
+    await paint(page)
+    const [x, y, w] = await box(card(page, 'extra1'))
+    await page.mouse.move(x + w / 2, y + 12)
+    await page.mouse.down()
+    await page.mouse.move(x + w / 2, y + 28, { steps: 5 })
+    await expect(page.locator('[data-board-overlay]')).toBeVisible()
+    const rect = await header.evaluate(el => {
+      const r = el.getBoundingClientRect()
+      const x = r.x + r.width / 2
+      const y = r.y + r.height / 2
+      return { x, y, hit: el.contains(document.elementFromPoint(x, y)) }
+    })
+    expect(rect.hit).toBe(true)
+    const [, firstY] = await box(first)
+    expect(firstY).toBeLessThan(rect.y)
+    expect(firstY + (await box(first))[3]).toBeGreaterThan(rect.y)
+    await releaseWithoutPaint(header)
+    await page.mouse.up()
+    await expect(page.locator('[data-board-overlay]')).toHaveCount(0)
+    const rows = column(page, 1).getByRole('article')
+    await expect(rows.last()).toHaveAttribute('data-task-focus', 'extra1', { timeout: 1700 })
+    await expect(rows.first()).toHaveAttribute('data-task-focus', 'dia1')
+    await page.keyboard.press('z')
+    await expect(rows.nth(2)).toHaveAttribute('data-task-focus', 'extra1')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E141: pressionar Data e soltar no fundo do mesmo cartão não abre a tarefa', async () => {
+  const h = await boardFixture()
+  try {
+    const { page } = h
+    const first = card(page)
+    await first.hover()
+    const [x, y, w, height] = await box(button(first, 'Data: Hoje'))
+    const [left, top, width, cardHeight] = await box(first)
+    const dest = { x: left + width - 7, y: top + cardHeight - 7 }
+    expect(await first.evaluate((el, point) => {
+      const node = document.elementFromPoint(point.x, point.y)
+      return el.contains(node) && !node?.closest('button')
+    }, dest)).toBe(true)
+    const before = await snapshot(page)
+    await page.mouse.move(x + w / 2, y + height / 2)
+    await page.mouse.down()
+    await page.mouse.move(dest.x, dest.y, { steps: 5 })
+    await expect(page.locator('[data-board-overlay]')).toHaveCount(0)
+    await page.mouse.up()
+    await paint(page)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect(await snapshot(page)).toEqual(before)
+    await page.mouse.click(dest.x, dest.y)
+    await expect(dialog(page, 'Detalhes da tarefa')).toBeVisible()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const together of [false, true]) {
+  test('E141: o foco acompanha a subtarefa ao ' + (together ? 'sair do cartão da tarefa principal' : 'voltar ao cartão da tarefa principal'), async () => {
+    const h = await project(new BackupBuilder().project('p', 'Projeto de teste')
+      .task('pai', 'Preparar relatório', { project_id: 'p', due_date: dayInAppZone(1) })
+      .task('filha', 'Anotar resultados', {
+        project_id: 'p', due_date: dayInAppZone(together ? 1 : 0), parent_id: 'pai', day_order: 1
+      })
+      .task('outra', 'Revisar notas', { project_id: 'p', due_date: todayInAppZone(), day_order: 2 }))
+    try {
+      const { page } = h
+      await page.getByRole('complementary').getByRole('button', { name: /^Em breve/ }).click()
+      await setLayout(page, 'Painel')
+      const child = card(page, 'filha')
+      const nested = card(page, 'pai').locator('button[data-task-focus="filha"]')
+      const picker = dialog(page, 'Escolher data')
+      if (together) await nested.press('t')
+      else await child.getByRole('button', { name: /^Data:/ }).press('Enter')
+      await input(picker).fill(together ? 'hoje' : 'amanhã')
+      await input(picker).press('Enter')
+      const next = together ? child : nested
+      await expect.poll(() => saved(page, 'filha')).toMatchObject({ dueDate: dayInAppZone(together ? 0 : 1), parentId: 'pai' })
+      await expect(next).toBeVisible()
+      await expect(next).toBeFocused({ timeout: 1600 })
+      await page.keyboard.press('Enter')
+      await expect(dialog(page, 'Detalhes da tarefa').getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveText('Anotar resultados')
+    } finally {
+      await closeApp(h)
+    }
+  })
+}

@@ -393,6 +393,96 @@ aguarda o editor limpar o texto e mede a linha salva. Nenhuma mudança
 no fluxo de criação. A revisão independente reconferiu as correções
 e as redes.
 
+### Interação no Painel em 15/12/2026
+
+O primeiro projeto examinado na nova cópia já estava em Painel.
+Abri a tarefa pela área livre, fechei, abri e fechei a data, depois
+o menu. Não houve troca de modo, confirmação, seleção de data ou
+arraste na referência. Cópia e imagem inicial removidas.
+
+| Leitura do MCP REA | DOM | Acessibilidade | Registro |
+|---|---:|---:|---|
+| Cartão sob o ponteiro | 1.816 | 1.463 | `6e0de5476123` |
+| Seletor de data | 2.817 | 2.333 | `684bcb0b4e9b` |
+| Menu do cartão | 2.016 | 288 | `6cafdb2bab51` |
+
+O cartão de ensaio mediu 260 × 82 em (321, 190). A área de abertura
+ocupou o espaço entre as bordas de 1. Conclusão e Mais ações mediram
+24 × 24, com início relativo em (11, 11) e (225, 11). Fora do cartão,
+a opacidade do menu voltou a zero. O botão de data começou 35 px após
+a borda esquerda, com altura 20, letras de 12 e linha de 18 no valor.
+O seletor de 252 surgiu 4 px abaixo e recebeu o foco no campo de texto.
+Esc focou a data. O menu de 286 abriu abaixo do ícone. Nesse caso, Esc
+deixou o foco na página da referência. Conservar um alvo utilizável no
+ReaDo.
+
+A transição do cartão leva 300 ms para borda, sombra e fundo. Sob o
+ponteiro, o botão de menu usa canais 238/238/238 ou 77/77/77, o de data
+usa preto a 4% ou branco a 10%. No escuro, o cartão tem canais 38/38/38,
+com borda de 61/61/61 que passa a 102/102/102. No claro, fundo branco
+e borda preta que passa de 12% para 20% de opacidade.
+
+No pacote local do preparo da v0.38.0, com um projeto de ensaio,
+o primeiro cartão media 260 × 102 em (321, 190). A transição calculada
+era de 0 s, não havia botão de menu no cartão e a data ocupava um
+elemento de texto. Na mesma medição de 15/12/2026, um clique a 4 px
+da borda direita e a 6 px da inferior e outro no texto da data não
+abriram nada. O botão do título continuava disponível.
+
+Em 15/12/2026, no pacote local da v0.39.0, repeti a prova com
+títulos sintéticos de tamanhos diferentes. Com data e título de
+uma linha, o cartão tinha 66 de altura. Com descrição, 84,8. Com
+título de duas linhas e data, 82. A altura isolada da amostra não
+justifica fixar a altura do conteúdo. O início da data ficava
+39 px depois da borda e o texto usava 12/16.
+
+Com a janela em 751 × 550, usei Shift+Espaço, sete vezes → e Esc.
+O quadro começa em x = 280 e mede 471 de largura. A rolagem chegou
+a 2.058. Enquanto movia, cada destino começava em x = 321, inclusive
+a indicação do cartão. Ao cancelar, o foco estava no cartão de origem
+em x = −1.737 e a rolagem não voltou. Em 1.440 × 550 a rolagem de
+1.512 deixou a origem em x = −1.191 após o mesmo cancelamento.
+
+No pacote do E139b, em 16/12/2026, medi também o Painel de Em breve
+com 28 colunas. Na janela de 751 × 550, as sete teclas →, separadas
+por 90 ms, levaram o destaque à oitava coluna, mas o painel ainda
+só tinha rolado 335 px. O cartão de destino estava em x = 2.044 e
+a indicação em x = 321. Após Esc a rolagem continuou até 1.970 px,
+deixando a origem em x = −1.649. Na repetição com confirmação, o
+banco registrou corretamente a data sete dias depois, preservou a
+ordem do projeto e limpou a ordem do dia. O foco foi para o corpo
+da página. Desfazer restaurou a data e ambas as ordens.
+
+No E141, o início da data passou de 39 para 35 px e o botão de
+20 usa texto em 12/18. Os controles de conclusão e menu medem 24.
+A transição de 300 ms respeita a redução de movimento. Em 600, 751 e
+1.440 px, o destaque e a indicação acompanham sete mudanças de coluna.
+Esc traz o cartão original de volta. Em Em breve, a edição de data
+também preserva o foco de quem usa T ou o menu. O fechamento do menu
+devolve o foco ao botão no ReaDo, por continuidade do teclado.
+
+Na janela de 751 × 550, ao passar lateralmente da 12ª linha para uma
+coluna ainda no início, o destino estava em y = 1.026 no projeto e
+996 em Em breve. Após revelar a linha, a indicação terminou em y = 421
+e 456, respectivamente, alinhada ao destino em x = 321. O teste aguarda
+o fim do movimento e ainda desce à 13ª linha antes de voltar.
+
+As provas de soltura e gravação são do ReaDo, em perfis sintéticos.
+No Painel de dias, soltar sobre o terceiro dia no mesmo quadro do
+último movimento gravava o segundo. Soltar fora também podia mudar
+a data e apagar a ordem do dia. Agora a soltura define o destino e
+o anúncio. A barra de rolagem não aceita a soltura. A regra de C6
+sobre o que gravar ao mudar de grupo foi preservada.
+
+Ao reagendar uma subtarefa para o mesmo dia da principal, a primeira
+passa de cartão a botão e conserva o foco. Em outro dia, volta a ser um
+cartão independente. Com o teclado, a rolagem vertical acompanha a
+lista de destino, mesmo na seta seguinte à troca de coluna. A mudança
+do tamanho da janela durante o arraste continua cancelando o gesto.
+Em ambos os modos, a seta para baixo rolava a lista errada em 76 px.
+Na repetição, a rolagem da origem se manteve em 721 e 688 px e a lista
+de destino rolou os 76 px.
+
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
@@ -408,7 +498,7 @@ e as redes.
 - [x] **E139b** — Visibilidade do cursor e foco após salvar no painel
 - [x] **R39** — Publicação e conferência
 - [x] **E140** — Tabela e propriedades das tarefas
-- [ ] **E141** — Cartões, grupos e rolagem no Painel
+- [x] **E141** — Cartões, grupos e rolagem no Painel
 - [ ] **Preparo da v0.40.0**
 - [ ] **R40** — Publicação e conferência
 - [ ] **E142** — Grade, horários e duração

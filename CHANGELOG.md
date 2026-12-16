@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Cartões do Painel (E141)
+
+- Clique na área livre do cartão para abrir os detalhes. A data abre o seletor e **Mais ações** dá acesso ao menu. Os controles ficam disponíveis também pelo teclado.
+- Em projetos e grupos, a indicação do arraste acompanha a coluna e a linha escolhidas. Esc volta à origem. Ao confirmar pelo teclado, o foco acompanha a tarefa.
+- Na visão **Em breve**, a soltura rápida considera o último dia sob o ponteiro. Soltar fora das colunas ou sobre a barra de rolagem cancela a mudança.
+
 ### Tabela (E140)
 
 - Altere a data ou o prazo pela própria célula. Tab e Shift+Tab mantêm o controle visível, inclusive quando a tarefa muda de grupo ou página.

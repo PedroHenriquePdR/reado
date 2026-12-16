@@ -19,6 +19,8 @@ export function useTaskMenu(task: Task, onAddAt?: AddAt, keys?: TaskKeys): {
   areaProps: Pick<React.HTMLAttributes<HTMLElement>, 'onContextMenu' | 'onKeyDown'>
   menu: React.JSX.Element | null
   openAction: (action: TaskAction, anchor?: HTMLElement) => void
+  menuOpen: boolean
+  toggleMenu: (anchor: HTMLElement) => void
 } {
   const selection = useContext(TaskSelection)
   const [open, setOpen] = useState(false)
@@ -51,6 +53,8 @@ export function useTaskMenu(task: Task, onAddAt?: AddAt, keys?: TaskKeys): {
 
   return {
     openAction,
+    menuOpen: open,
+    toggleMenu: anchor => open ? close() : show(anchor, null),
     areaProps: {
       onContextMenu(event) {
         const target = event.target
