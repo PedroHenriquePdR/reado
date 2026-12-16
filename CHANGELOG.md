@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.41.0] — 2026-12-16
+
 ### Reagendamento e repetição (E143)
 
 - Arraste para outro dia na mesma altura para manter a hora completa da tarefa. A prévia usa o horário do dia de destino e o leitor de tela anuncia a data e a hora.
