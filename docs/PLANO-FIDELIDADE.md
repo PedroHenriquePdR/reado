@@ -483,6 +483,38 @@ Em ambos os modos, a seta para baixo rolava a lista errada em 76 px.
 Na repetição, a rolagem da origem se manteve em 721 e 688 px e a lista
 de destino rolou os 76 px.
 
+### Repetições no preparo da v0.40.0
+
+Em 16/12/2026, o PR #48 passou nos quatro jobs de CI em `51741ef`.
+O Linux do PR passou em 657 na primeira execução. No envio da branch,
+o Linux passou em 655 de primeira e o Playwright repetiu com sucesso
+um cenário do E138 e um do E141. As duas baterias locais anteriores
+passaram sem repetição.
+
+No E138, o seletor antigo encontrou dois elementos com o mesmo texto.
+Retive por 145 ms a resposta da gravação na lista. O seletor encontrou
+um texto antes de haver tarefa no banco, dois quando a linha apareceu
+e um após a limpeza do editor. O seletor da linha retornou zero, um
+e um. O banco terminou com uma tarefa nova. O E141b mantém a prova
+do campo, da contagem de tarefas e da linha efetivamente criada.
+
+No E141, a última mudança para 751 × 480 pôde entregar o evento
+de tamanho depois de Espaço. Registrei a sequência de abertura,
+redimensionamento e fechamento do menu. Foram 31 falhas em 32.
+Aguardando a nova janela antes de pressionar Espaço, 32 de 32
+passaram. A aplicação continua fechando o menu ao redimensionar.
+O E141b só toca nos testes e na documentação.
+
+No primeiro ciclo local do E141b, falhou também o caso intermitente
+de subtarefas previsto na continuação. O trace registrou a filha e a
+neta nas profundidades certas. O clique que deveria abrir a tarefa
+principal terminou 49 ms depois de soltar a alça. A biblioteca do
+arraste bloqueia cliques do documento por 50 ms após a soltura.
+Mantive os dois atalhos e medi a propagação de cliques no mesmo alvo.
+Todos os cinco entre 37,9 e 49,5 ms foram interceptados. Com 80 ms
+entre pressionar e soltar, os cinco chegaram à linha entre 131 e
+147,6 ms e mostraram a árvore. A prova usa o tempo de clique do E111.
+
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
@@ -500,6 +532,7 @@ de destino rolou os 76 px.
 - [x] **E140** — Tabela e propriedades das tarefas
 - [x] **E141** — Cartões, grupos e rolagem no Painel
 - [x] **Preparo da v0.40.0**
+- [x] **E141b** — Conferir a linha salva e abrir o menu com a janela estável
 - [ ] **R40** — Publicação e conferência
 - [ ] **E142** — Grade, horários e duração
 - [ ] **E143** — Datas, recorrência, lembretes e reagendamento

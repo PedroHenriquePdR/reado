@@ -6,6 +6,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [0.40.0] — 2026-12-16
 
+### Verificação da lista e do Painel (E141b)
+
+- O teste da colagem em uma única tarefa distingue a linha salva do rascunho. No Painel, o teste do menu pelo teclado aguarda o fim do redimensionamento da janela. A prova de subtarefas separa o clique nos detalhes do gesto de arrastar.
+
 ### Cartões do Painel (E141)
 
 - Clique na área livre do cartão para abrir os detalhes. A data abre o seletor e **Mais ações** dá acesso ao menu. Os controles ficam disponíveis também pelo teclado.

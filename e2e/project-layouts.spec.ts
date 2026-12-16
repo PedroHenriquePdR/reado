@@ -645,6 +645,8 @@ test('E141: data e menu do cartão abrem no controle e mantêm a origem ao fecha
     await page.keyboard.press('z')
     await expect.poll(() => saved(page, 'a')).toMatchObject({ dueDate: todayInAppZone() })
     await page.setViewportSize({ width: 751, height: 480 })
+    // Resizing closes any open menu. Open this one in the new viewport.
+    await paint(page)
     await more(first).press('Space')
     await expect(menu).toBeInViewport({ ratio: 1 })
     await menu.getByRole('menuitem', { name: /Adicionar tarefa abaixo/ }).click()

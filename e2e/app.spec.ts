@@ -1586,8 +1586,9 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Control+BracketRight')
       await expect(depthOf('Neta E2E')).toHaveAttribute('data-depth', '2')
 
-      // The panel of "Pai" shows the whole tree.
-      await rowOf('Pai E2E').locator('[data-row-focus]').click()
+      // dnd-kit captures document clicks for 50 ms after the drag. As
+      // in E111, finish this independent click outside that interval.
+      await rowOf('Pai E2E').locator('[data-row-focus]').click({ delay: 80 })
       const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
       await expect(panel.getByText('Filha E2E', { exact: true })).toBeVisible()
       await expect(panel.getByText('Neta E2E', { exact: true })).toBeVisible()
