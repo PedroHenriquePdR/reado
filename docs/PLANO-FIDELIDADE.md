@@ -354,7 +354,7 @@ interrompem a digitação em outro campo.
 - [x] **E139** — Detalhes e continuidade da edição
 - [x] **Preparo da v0.39.0**
 - [x] **E139b** — Visibilidade do cursor e foco após salvar no painel
-- [ ] **R39** — Publicação e conferência
+- [x] **R39** — Publicação e conferência
 - [ ] **E140** — Tabela e propriedades das tarefas
 - [ ] **E141** — Cartões, grupos e rolagem no Painel
 - [ ] **Preparo da v0.40.0**
