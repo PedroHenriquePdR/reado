@@ -533,7 +533,7 @@ entre pressionar e soltar, os cinco chegaram à linha entre 131 e
 - [x] **E141** — Cartões, grupos e rolagem no Painel
 - [x] **Preparo da v0.40.0**
 - [x] **E141b** — Conferir a linha salva e abrir o menu com a janela estável
-- [ ] **R40** — Publicação e conferência
+- [x] **R40** — Publicação e conferência
 - [ ] **E142** — Grade, horários e duração
 - [ ] **E143** — Datas, recorrência, lembretes e reagendamento
 - [ ] **Preparo da v0.41.0**
