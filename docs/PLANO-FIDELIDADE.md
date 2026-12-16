@@ -515,6 +515,62 @@ Todos os cinco entre 37,9 e 49,5 ms foram interceptados. Com 80 ms
 entre pressionar e soltar, os cinco chegaram à linha entre 131 e
 147,6 ms e mostraram a árvore. A prova usa o tempo de clique do E111.
 
+### Semana e duração no E142
+
+Com o código do E137 e um projeto de ensaio vazio no ReaDo em
+15/12/2026, o primeiro controle da semana começou em y = 161, a grade
+em 251, 201, 278, 201, 201 e 201 conforme as seis larguras da D4. A
+faixa de horas iniciou em 320, 270, 347, 270, 274 e 274. Cada dia tinha
+1.632 px e o recuo era de 65. As duas janelas mais baixas mostraram
+rolagem vertical da página além da rolagem das horas.
+
+Na v0.38.0 local, em 15/12/2026, usei cinco tarefas sintéticas em um
+projeto. Uma atividade das 9h às 10h30 ficou inteiramente atrás de duas
+outras, entre 9h e 9h30 e entre 9h30 e 10h30. Os três blocos ocuparam
+os mesmos 111 px em x = 490, com 102, 34 e 68 de altura. Em outro
+bloco, às 12h, arrastei a borda por 34 px e pressionei Esc antes de
+soltar. A duração salva passou de 60 para 90 minutos. No último, só
+clicar na borda gravou 30 minutos numa tarefa sem duração. A alça
+tinha índice de tabulação −1 e não informava o valor. A leitura do
+estado veio do banco do ReaDo e o Desfazer restaurou a duração nula.
+
+Na prévia em memória com o pacote da v0.40.0, em 16/12/2026, um
+projeto com uma tarefa de dia inteiro na janela de 600 × 480 mostrou
+59,8% da área rolável das horas nos dois temas. Com 24 tarefas de dia
+inteiro em 1.440 × 680, um horário de 9h, após rolar a grade até as 8h,
+ficou todo fora da janela. Em outro perfil, um bloco às 23h15 com
+1.439 minutos de duração estendeu a altura rolável de 1.632 para
+3.212 px.
+
+Os dez casos de interface falharam no pacote anterior e os quatro
+casos de distribuição de faixas falharam nos cinco fusos. Na grade
+vazia do ReaDo, os controles, a grade e as horas agora iniciam em
+133, 169 e 222 nas seis larguras e nos dois temas. Recuo de 68 px
+mais a borda, horas com 68 px e rótulos 12/20 na mesma fonte da
+lateral. A grade mantém os 1.632 px. Para inícios perto da meia-noite,
+o bloco reserva pelo menos 30 minutos de altura, mesmo se passar da
+última linha. A faixa com 24 tarefas de dia inteiro tem rolagem própria.
+
+As provas com dados sintéticos orientaram as decisões locais para dias
+cheios. Intervalos simultâneos dividem o espaço em faixas. O término
+libera uma faixa no mesmo minuto. Uma semana densa pode rolar na
+horizontal, mantendo nomes e horas alinhados. Com 30 tarefas às 9h
+em 751 px, as alças passaram de 0 a 24 px de largura. Há uma prova de
+distribuição com 2 mil tarefas. Durações em dias indicam a unidade e
+não oferecem a alça de minutos.
+
+Na primeira rodada sobrava o clique após Esc. A soltura abria a Adição
+rápida. Na revisão, nove casos adicionais falharam antes dos ajustes.
+Rolar 68 px com a borda pressionada agora mostra os mesmos 150 minutos
+que seriam gravados, em vez de 90. A borda continua acima da tarefa
+vizinha. Ao sair da faixa de dia inteiro, a cópia do cartão passou de
+0 a 100% de interseção com a janela no ensaio. O novo horário aparece
+à frente. Uma coluna fora da parte visível não atrai o que foi solto em
+Sem data. A prévia fica na área visível até com 40 tarefas simultâneas
+e o relógio de 12 horas ocupa uma linha em vez de duas na fonte DejaVu
+Sans. A conferência do E145 com uma tarefa de dia inteiro na semana
+passou nas 48 combinações das seis larguras, dois temas e quatro escalas.
+
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
@@ -534,7 +590,7 @@ entre pressionar e soltar, os cinco chegaram à linha entre 131 e
 - [x] **Preparo da v0.40.0**
 - [x] **E141b** — Conferir a linha salva e abrir o menu com a janela estável
 - [x] **R40** — Publicação e conferência
-- [ ] **E142** — Grade, horários e duração
+- [x] **E142** — Grade, horários e duração
 - [ ] **E143** — Datas, recorrência, lembretes e reagendamento
 - [ ] **Preparo da v0.41.0**
 - [ ] **R41** — Publicação e conferência

@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Semana no Calendário (E142)
+
+- Tarefas com horários sobrepostos ficam lado a lado. A faixa de dia inteiro tem rolagem própria para deixar os horários à vista.
+- Arraste a borda inferior para mudar a duração. Com o teclado, use Tab para chegar à borda, as setas para ajustar e Enter para salvar. Esc cancela a prévia.
+- Ao arrastar uma tarefa, o cartão acompanha o ponteiro e o novo horário aparece à frente dele, inclusive nas semanas com muitos compromissos.
+
 ## [0.40.0] — 2026-12-16
 
 ### Verificação da lista e do Painel (E141b)

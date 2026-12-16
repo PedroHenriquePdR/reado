@@ -96,3 +96,42 @@ export function futureOccurrences(
   }
   return result
 }
+
+interface TimedSlot {
+  task: Task
+  minute: number
+  lane: number
+  lanes: number
+}
+
+/** Equal widths for each connected set of overlapping blocks. Each
+ * ending minute returns its lanes to the pool before new starts. The
+ * day has at most 1,440 distinct starts, even in a large import. */
+export function timedSlots(tasks: readonly Task[]): TimedSlot[] {
+  const slots = tasks.filter(task => task.dueDatetime).map(task => {
+    const date = new Date(task.dueDatetime!)
+    return { task, minute: date.getHours() * 60 + date.getMinutes(), lane: 0, lanes: 1 }
+  }).sort((a, b) => a.minute - b.minute)
+  const endings: number[][] = []
+  const free: number[] = []
+  let minute = 0
+  let lanes = 0
+  let first = 0
+  const finish = (limit: number) => {
+    for (; first < limit; first++) slots[first].lanes = lanes
+    lanes = 0
+    free.length = 0
+  }
+  slots.forEach((slot, index) => {
+    for (; minute <= slot.minute; minute++) {
+      for (const lane of endings[minute] ?? []) free.push(lane)
+    }
+    if (lanes === free.length) finish(index)
+    slot.lane = free.pop() ?? lanes++
+    const { durationUnit, durationAmount } = slot.task
+    const end = slot.minute + Math.max(30, durationUnit === 'minute' ? durationAmount ?? 30 : 30)
+    if (end < 1440) (endings[end] ??= []).push(slot.lane)
+  })
+  finish(slots.length)
+  return slots
+}

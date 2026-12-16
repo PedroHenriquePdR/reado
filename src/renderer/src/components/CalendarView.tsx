@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   type CollisionDetection,
   DndContext,
+  DragOverlay,
   PointerSensor,
   useDndContext,
   useDraggable,
@@ -10,7 +11,7 @@ import {
   useSensors
 } from '@dnd-kit/core'
 import clsx from 'clsx'
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Repeat2 } from 'lucide-react'
 import { formatDateKey, parseDateKey } from '@shared/date'
 import { RichText } from './RichText'
 import { taskDisplayContent } from '@shared/postpone'
@@ -23,13 +24,15 @@ import {
   monthGrid,
   shiftDay,
   shiftMonth,
+  timedSlots,
   weekDays,
   weekdayNames
 } from '../lib/calendarGrid'
 import { PRIORITY_COLORS } from '../lib/colors'
 import { formatClock, taskDueDateKey } from '../lib/format'
 import { useT } from '../lib/useT'
-import { durationEnd, resizedDuration, weekBlockHeight } from '../lib/duration'
+import { durationEnd, formatDuration, resizedDuration, weekBlockHeight } from '../lib/duration'
+import { useLayer } from '../lib/layers'
 import { quickAddDefaults } from '../lib/viewDefaults'
 import { useAppStore } from '../store/appStore'
 import { TaskMenuArea } from './TaskMenuArea'
@@ -73,19 +76,36 @@ const calendarCollision: CollisionDetection = (args) => {
     rect && pointer.x >= rect.left && pointer.x < rect.right && pointer.y >= rect.top && pointer.y < rect.bottom
   )
   if (!contains(document.querySelector('[data-calendar-scroll]')?.getBoundingClientRect())) return []
+  const week = document.querySelector('[data-week-scroll]')?.getBoundingClientRect()
   const inGrid = contains(document.querySelector('[data-time-grid]')?.getBoundingClientRect())
   for (const { id, data } of args.droppableContainers) {
     const rect = args.droppableRects.get(id)
     if (!rect || !contains(rect)) continue
+    if (week && id !== NO_DATE_ID && !contains(week)) continue
     const dayKey = data.current?.dayKey
-    if (!String(id).startsWith('hour-day:')) return [{ id, data: { dayKey } }]
+    if (!String(id).startsWith('hour-day:')) {
+      // The all-day cells may extend behind the toolbar and the hours.
+      const strip = document.querySelector('[data-all-day-scroll]')
+      if (strip && id !== NO_DATE_ID && !contains(strip.getBoundingClientRect())) continue
+      return [{ id, data: { dayKey } }]
+    }
     if (!inGrid) continue
     const original = args.active.data.current?.startMinute
     const timed = typeof original === 'number'
     const y = (timed ? args.collisionRect.top : pointer.y) - rect.top
     // A horizontal move of a 10:07 task must not quietly reschedule it to 10:00.
     const minute = timed && Math.abs(y - original * HOUR_HEIGHT / 60) < 1 ? original : gridMinute(y)
-    return [{ id, data: { dayKey, minute } }]
+    // A crowded day can be wider than the visible week. Allow enough
+    // space for the clock even when only a sliver of the column shows.
+    let marker: CSSProperties | undefined
+    if (week && (rect.width < 76 || rect.left < week.left || rect.right > week.right)) {
+      const start = Math.max(rect.left, week.left)
+      const end = Math.min(rect.right, week.right)
+      const width = Math.max(76, end - start)
+      const left = Math.max(week.left, Math.min(week.right - width, (start + end - width) / 2))
+      marker = { left: left - rect.left + 1, width: width - 4 }
+    }
+    return [{ id, data: { dayKey, minute, marker } }]
   }
   return []
 }
@@ -154,10 +174,20 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
   }, [tasks])
 
   const anchorDate = parseDateKey(anchor)
-  const weeks =
-    mode === 'week'
-      ? [weekDays(anchor, weekStartsOn)]
-      : monthGrid(anchorDate.getFullYear(), anchorDate.getMonth(), weekStartsOn)
+  const weeks = useMemo(() => {
+    if (mode === 'week') return [weekDays(anchor, weekStartsOn)]
+    const date = parseDateKey(anchor)
+    return monthGrid(date.getFullYear(), date.getMonth(), weekStartsOn)
+  }, [anchor, mode, weekStartsOn])
+  const slots = useMemo(() => mode === 'week'
+    ? weeks[0].map(day => timedSlots(tasksByDay.get(day) ?? [])) : [], [mode, weeks, tasksByDay])
+  // One set of tracks for the headings, the all-day strip and the hours.
+  // A crowded day can expand without widening the other six days.
+  const widths = slots.map(day => day.reduce((w, slot) => Math.max(w, 1 + 26 * slot.lanes), 48))
+  const tracks = mode === 'week' ? {
+    '--days': widths.map(w => `minmax(${w}px, 1fr)`).join(' '),
+    '--days-width': widths.reduce((sum, w) => sum + w, 0) + 'px'
+  } as CSSProperties : undefined
   const days = weeks.flat()
   const first = days[0]
   const last = days[days.length - 1]
@@ -220,7 +250,10 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
       className={styles.calendar}
       // Two quick drags can outlive the sensor's click suppression. Never open
       // a task (or Q) on pointer release. Keyboard clicks remain independent.
-      onPointerDownCapture={() => { dragged.current = false }}
+      onPointerDownCapture={event => {
+        // Releasing a cancelled resize over an empty hour also generates a click.
+        dragged.current = event.target instanceof Element && Boolean(event.target.closest('[role="separator"]'))
+      }}
       onClickCapture={(event) => {
         if (dragged.current && event.detail > 0) event.stopPropagation()
       }}
@@ -237,7 +270,8 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
         <div className={styles.nav}>
           <label className={styles.futureToggle}>
             <input type="checkbox" checked={showFuture} onChange={(event) => setShowFuture(event.target.checked)} />
-            {t('calendar.future')}
+            <Repeat2 size={16} aria-hidden />
+            <span>{t('calendar.future')}</span>
           </label>
           <div className={styles.modes} role="group" aria-label={t('calendar.mode')}>
             {(['month', 'week'] as const).map((item) => (
@@ -313,7 +347,7 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
         }}
       >
         <div className={styles.body}>
-          <div className={styles.gridColumn}>
+          <div className={styles.gridColumn} style={tracks} data-week-scroll={mode === 'week' ? '' : undefined}>
           <div
             ref={gridRef}
             role="grid"
@@ -329,7 +363,7 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
               ))}
             </div>
             {weeks.map((week) => (
-              <div key={week[0]} role="row" className={clsx(styles.row, mode === 'week' && styles.rowWeek)}>
+              <div key={week[0]} role="row" data-all-day-scroll={mode === 'week' ? '' : undefined} className={clsx(styles.row, mode === 'week' && styles.rowWeek)}>
                 {mode === 'week' ? (
                   <span className={styles.allDayLabel} aria-hidden="true">
                     {t('calendar.allDay')}
@@ -379,11 +413,12 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
           </div>
           {/* Outside the grid role, which takes only rows (plan E99). */}
           {mode === 'week' ? (
-            <TimeGrid days={weeks[0]} tasksByDay={tasksByDay} now={now} todayKey={todayKey} timeFormat={timeFormat} />
+            <TimeGrid days={weeks[0]} slots={slots} now={now} todayKey={todayKey} timeFormat={timeFormat} />
           ) : null}
           </div>
           <NoDateBar tasks={undated} timeFormat={timeFormat} />
         </div>
+        <CalendarOverlay />
       </DndContext>
     </div>
   )
@@ -396,8 +431,17 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
 function NoDateBar({ tasks, timeFormat }: { tasks: Task[]; timeFormat: '12' | '24' }): React.JSX.Element {
   const t = useT()
   const { setNodeRef, isOver } = useDroppable({ id: NO_DATE_ID })
+  // Once the strip holds a task, keep its drop area in the same place,
+  // even between dragging the last task out and returning it.
+  const [used, setUsed] = useState(tasks.length > 0)
+  useLayoutEffect(() => { if (tasks.length) setUsed(true) }, [tasks.length])
   return (
-    <section ref={setNodeRef} className={clsx(styles.noDate, isOver && styles.dayOver)} aria-label={t('calendar.noDate')}>
+    <section
+      ref={setNodeRef}
+      className={clsx(styles.noDate, isOver && styles.dayOver)}
+      aria-label={t('calendar.noDate')}
+      data-undated-idle={!used ? '' : undefined}
+    >
       <h3 className={styles.noDateTitle}>{t('calendar.noDate')}</h3>
       {tasks.length === 0 ? <p className={styles.noDateHint}>{t('calendar.noDateHint')}</p> : null}
       {tasks.map((task) => (
@@ -534,60 +578,23 @@ function CalendarChip({
   /** In the week's hours (plan E99): the block is as tall as its duration at this scale. */
   pxPerMinute?: number
 }): React.JSX.Element {
-  const t = useT()
   const openTask = useAppStore((state) => state.openTask)
-  const updateTask = useAppStore((state) => state.updateTask)
   const minutes = task.durationUnit === 'minute' ? task.durationAmount : null
   const [preview, setPreview] = useState<number | null>(null)
   const shown = preview ?? minutes
   const block = week && Boolean(task.dueDatetime)
   const end = durationEnd(task.dueDatetime, shown, shown ? 'minute' : null)
-  const onResizeStart = (event: React.PointerEvent<HTMLSpanElement>): void => {
-    event.stopPropagation()
-    event.preventDefault()
-    const startY = event.clientY
-    const base = minutes ?? 30
-    const handle = event.currentTarget
-    handle.setPointerCapture(event.pointerId)
-    const scale = pxPerMinute ?? 1
-    const move = (moveEvent: PointerEvent): void => setPreview(resizedDuration(base, (moveEvent.clientY - startY) / scale))
-    const stop = (): void => {
-      handle.removeEventListener('pointermove', move)
-      handle.removeEventListener('pointerup', up)
-      handle.removeEventListener('pointercancel', stop)
-      setPreview(null)
-    }
-    const up = (upEvent: PointerEvent): void => {
-      stop()
-      const next = resizedDuration(base, (upEvent.clientY - startY) / scale)
-      if (next !== minutes) void updateTask({ id: task.id, durationAmount: next, durationUnit: 'minute' })
-    }
-    handle.addEventListener('pointermove', move)
-    handle.addEventListener('pointerup', up)
-    handle.addEventListener('pointercancel', stop)
-  }
   const start = block && task.dueDatetime ? new Date(task.dueDatetime) : null
-  const { setNodeRef, listeners, attributes, transform, isDragging } = useDraggable({
-    id: task.id,
-    data: { label: task.content, startMinute: start ? start.getHours() * 60 + start.getMinutes() : null }
-  })
+  const startMinute = start ? start.getHours() * 60 + start.getMinutes() : null
+  // Keep the real start, including 23:59. Allow at most the minimum
+  // readable block height below midnight, not another day of blank grid.
+  const visibleMinutes = Math.max(30, Math.min(shown ?? 30, 1440 - (startMinute ?? 0)))
   const content = taskDisplayContent(task.content)
   const time = task.dueDatetime ? formatClock(new Date(task.dueDatetime), timeFormat) : null
-  const rangeEnd = end ? '–' + formatClock(end, timeFormat) : ''
-  return (
-    <button
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      data-calendar-task={task.id}
-      className={clsx(styles.taskChip, isDragging && styles.chipDragging, block && styles.taskBlock)}
-      style={{
-        ...(transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : {}),
-        ...(block ? { height: pxPerMinute ? Math.max(shown ?? 30, 30) * pxPerMinute : weekBlockHeight(shown) } : {})
-      }}
-      onClick={() => openTask(task.id)}
-      title={time ? content + ' · ' + time + rangeEnd : content}
-    >
+  const days = task.durationUnit === 'day' ? formatDuration(task.durationAmount, 'day') : ''
+  const rangeEnd = days ? ' · ' + days : end ? '–' + formatClock(end, timeFormat) : ''
+  const face = (
+    <>
       {task.priority < 4 ? (
         <span className={styles.priorityDot} style={{ background: PRIORITY_COLORS[task.priority] }} />
       ) : null}
@@ -597,22 +604,176 @@ function CalendarChip({
           {time}{rangeEnd && <span>{rangeEnd}</span>}
         </span>
       ) : null}
-      {block ? (
-        <span
-          className={styles.resizeHandle}
-          onPointerDown={onResizeStart}
-          onClick={(event) => event.stopPropagation()}
-          role="separator"
-          aria-orientation="horizontal"
-          aria-label={t('calendar.resizeDuration', { content })}
-        />
+    </>
+  )
+  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({
+    id: task.id,
+    data: { label: task.content, startMinute, face, block }
+  })
+  return (
+    <>
+      <button
+        ref={setNodeRef}
+        {...attributes}
+        {...listeners}
+        data-calendar-task={task.id}
+        className={clsx(styles.taskChip, isDragging && styles.chipDragging, block && styles.taskBlock)}
+        style={block ? { height: pxPerMinute ? visibleMinutes * pxPerMinute : weekBlockHeight(shown) } : undefined}
+        onClick={() => openTask(task.id)}
+        title={time ? content + ' · ' + time + rangeEnd : content}
+      >
+        {face}
+      </button>
+      {block && !isDragging && !days ? (
+        <DurationHandle task={task} preview={preview} setPreview={setPreview} scale={pxPerMinute ?? 1} />
       ) : null}
-    </button>
+    </>
+  )
+}
+
+/** Keep the moving copy outside all three scrollports. */
+function CalendarOverlay() {
+  const { active } = useDndContext()
+  useLayer(Boolean(active), 'drag')
+  const data = active?.data.current
+  return (
+    <DragOverlay zIndex={5} dropAnimation={null} style={{ pointerEvents: 'none' }}>
+      {data ? (
+        <div data-calendar-overlay="" inert aria-hidden className={clsx(styles.taskChip, data.block && styles.taskBlock, styles.chipOverlay)}>
+          {data.face}
+        </div>
+      ) : null}
+    </DragOverlay>
+  )
+}
+
+/** A sibling of the task button so that the value and the keyboard
+ * target stay independent of opening and dragging the task. */
+function DurationHandle({
+  task, preview, setPreview, scale
+}: {
+  task: Task
+  preview: number | null
+  setPreview: (minutes: number | null) => void
+  scale: number
+}) {
+  const t = useT()
+  const update = useAppStore(state => state.updateTask)
+  const edge = useRef<HTMLSpanElement>(null)
+  const initial = useRef<Task | null>(null)
+  const pointer = useRef<{
+    id: number
+    y: number
+    clientY: number
+    base: number
+    grid: Element
+    controller: AbortController
+  } | null>(null)
+  useLayoutEffect(() => () => pointer.current?.controller.abort(), [])
+  const stored = task.durationUnit === 'minute' ? task.durationAmount : null
+  const value = preview ?? stored ?? 30
+  const minimum = Math.min(stored ?? 15, 15)
+  const cancel = () => {
+    const id = pointer.current?.id
+    pointer.current?.controller.abort()
+    pointer.current = null
+    initial.current = null
+    if (id !== undefined && edge.current?.hasPointerCapture(id)) edge.current.releasePointerCapture(id)
+    setPreview(null)
+  }
+  useLayer(preview !== null, 'popover', cancel)
+  useLayoutEffect(() => {
+    const grip = edge.current
+    if (grip && !pointer.current && document.activeElement === grip) {
+      grip.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+    }
+  }, [value])
+  const finish = (next: number) => {
+    const before = initial.current
+    cancel()
+    if (!before) return
+    const { durationAmount, durationUnit, dueDatetime, dueDate } = before
+    if (durationUnit === 'minute' && next === durationAmount) return
+    void update({
+      id: before.id, durationAmount: next, durationUnit: 'minute',
+      expected: { durationAmount, durationUnit, dueDatetime, dueDate }
+    })
+  }
+  const fromPointer = (drag: NonNullable<typeof pointer.current>): number => {
+    const delta = (drag.clientY + drag.grid.scrollTop - drag.y) / scale
+    return Math.abs(delta) < 4 ? drag.base : resizedDuration(drag.base, delta)
+  }
+  return (
+    <span
+      ref={edge}
+      className={styles.resizeHandle}
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label={t('calendar.resizeDuration', { content: taskDisplayContent(task.content) })}
+      aria-valuemin={minimum}
+      aria-valuemax={1439}
+      aria-valuenow={value}
+      aria-valuetext={preview === null && stored === null ? t('dueDatePicker.noDuration') : formatDuration(value, 'minute')}
+      tabIndex={0}
+      onKeyDown={event => {
+        if (event.ctrlKey || event.altKey || event.metaKey || pointer.current) return
+        let next: number
+        switch (event.key) {
+          case 'ArrowDown': next = Math.min(1439, value + 15); break
+          case 'ArrowUp': next = Math.max(minimum, value - 15); break
+          case 'Home': next = minimum; break
+          case 'End': next = 1439; break
+          case 'Enter':
+            event.preventDefault()
+            if (preview !== null) finish(preview)
+            return
+          default: return
+        }
+        event.preventDefault()
+        initial.current ??= task
+        setPreview(next)
+      }}
+      onPointerDown={event => {
+        if (event.button !== 0 || !event.isPrimary || pointer.current) return
+        const grid = event.currentTarget.closest('[data-time-grid]')
+        if (!grid) return
+        event.stopPropagation()
+        event.preventDefault()
+        event.currentTarget.focus({ preventScroll: true })
+        event.currentTarget.setPointerCapture(event.pointerId)
+        initial.current ??= task
+        const controller = new AbortController()
+        const drag = {
+          id: event.pointerId, y: event.clientY + grid.scrollTop, clientY: event.clientY, base: value, grid, controller
+        }
+        pointer.current = drag
+        grid.addEventListener('scroll', () => setPreview(fromPointer(drag)), { signal: controller.signal })
+        setPreview(value)
+      }}
+      onPointerMove={event => {
+        const drag = pointer.current
+        if (!drag || drag.id !== event.pointerId) return
+        drag.clientY = event.clientY
+        setPreview(fromPointer(drag))
+      }}
+      onPointerUp={event => {
+        const drag = pointer.current
+        if (!drag || drag.id !== event.pointerId) return
+        drag.clientY = event.clientY
+        const next = fromPointer(drag)
+        if (next === drag.base) cancel()
+        else finish(next)
+      }}
+      onPointerCancel={event => { if (event.pointerId === pointer.current?.id) cancel() }}
+      onLostPointerCapture={event => { if (event.pointerId === pointer.current?.id) cancel() }}
+      onBlur={cancel}
+      onClick={event => event.stopPropagation()}
+    />
   )
 }
 
 /**
- * The week's hours, as the original's calendar layout (plan E99): a 64 wide
+ * The week's hours, as the original's calendar layout (plan E99): a 68 px
  * gutter with the hours, a line per hour, the timed tasks placed by their
  * time and duration (at least half an hour), a line at the current time;
  * it opens scrolled to the hour before now. A click on an hour adds a task
@@ -620,13 +781,13 @@ function CalendarChip({
  */
 function TimeGrid({
   days,
-  tasksByDay,
+  slots,
   now,
   todayKey,
   timeFormat
 }: {
   days: string[]
-  tasksByDay: Map<string, Task[]>
+  slots: ReturnType<typeof timedSlots>[]
   now: Date
   todayKey: string
   timeFormat: '12' | '24'
@@ -636,12 +797,12 @@ function TimeGrid({
   useLayoutEffect(() => {
     const box = scrollRef.current
     if (box) {
-      // Labels are 16px high and centered on each hour. Even the scroll
+      // Labels are 20px high and centered on each hour. Even the scroll
       // limit at the bottom may intersect one of them.
-      const target = Math.max(0, (now.getHours() - 1) * HOUR_HEIGHT - 8)
+      const target = Math.max(0, (now.getHours() - 1) * HOUR_HEIGHT - 10)
       const top = Math.min(target, box.scrollHeight - box.clientHeight)
       const line = Math.round(top / HOUR_HEIGHT) * HOUR_HEIGHT
-      box.scrollTop = line > 0 && Math.abs(line - top) < 8 ? line - 8 : top
+      box.scrollTop = line > 0 && Math.abs(line - top) < 10 ? line - 10 : top
     }
     // Only when it opens: later ticks of the clock leave the scroll alone.
   }, [])
@@ -659,11 +820,11 @@ function TimeGrid({
             </span>
           ))}
         </div>
-        {days.map((key) => (
+        {days.map((key, index) => (
           <HourColumn
             key={key}
             dayKey={key}
-            tasks={tasksByDay.get(key) ?? []}
+            slots={slots[index]}
             timeFormat={timeFormat}
             nowTop={key === todayKey ? nowTop : null}
           />
@@ -676,12 +837,12 @@ function TimeGrid({
 /** The preview and the mutation consume the same measured drop time. */
 function HourColumn({
   dayKey,
-  tasks,
+  slots,
   timeFormat,
   nowTop
 }: {
   dayKey: string
-  tasks: Task[]
+  slots: ReturnType<typeof timedSlots>
   timeFormat: '12' | '24'
   nowTop: number | null
 }): React.JSX.Element {
@@ -701,12 +862,10 @@ function HourColumn({
         addOn(dayKey, gridMinute(y))
       }}
     >
-      {tasks.map((task) => {
-        if (!task.dueDatetime) return null
-        const start = new Date(task.dueDatetime)
-        const top = (start.getHours() + start.getMinutes() / 60) * HOUR_HEIGHT
+      {slots.map(({ task, minute, lane, lanes }) => {
+        const top = minute * HOUR_HEIGHT / 60
         return (
-          <div key={task.id} className={styles.timedSlot} style={{ top }}>
+          <div key={task.id} className={styles.timedSlot} style={{ top, '--lane': lane, '--lanes': lanes } as CSSProperties}>
             <TaskMenuArea task={task}>
               <CalendarChip task={task} timeFormat={timeFormat} week pxPerMinute={HOUR_HEIGHT / 60} />
             </TaskMenuArea>
@@ -714,7 +873,7 @@ function HourColumn({
         )
       })}
       {typeof minute === 'number' ? (
-        <span className={styles.dropTime} data-drop-time="" style={{ top: minute * HOUR_HEIGHT / 60 }} aria-hidden="true">
+        <span className={styles.dropTime} data-drop-time="" style={{ top: minute * HOUR_HEIGHT / 60, ...target?.data?.marker }} aria-hidden="true">
           {formatClock(new Date(calendarInstant(dayKey, minute)), timeFormat)}
         </span>
       ) : null}

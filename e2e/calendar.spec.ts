@@ -326,7 +326,11 @@ test('E132: a primeira hora aparece inteira, inclusive nas extremidades do dia',
       expect(result.height).toBe(24 * 68)
       expect(result.offset, result.label ?? '').toBeGreaterThanOrEqual(0)
       expect(result.offset).toBeLessThan(68)
-      expect(result.scroll).toBe(Math.min(result.max, Math.max(0, (hour - 1) * 68 - 8)))
+      const top = Math.min(result.max, Math.max(0, (hour - 1) * 68 - 10))
+      // At the lower scroll limit a full 20 px label takes precedence.
+      const center = Math.round(top / 68) * 68
+      const safe = center > 0 && Math.abs(top - center) < 10 ? center - 10 : top
+      expect(result.scroll).toBe(safe)
       await hours.evaluate(el => { el.scrollTop = 185 })
       await setLocalClock(page, 2026, 12, 2, (hour + 1) % 24)
       expect(await hours.evaluate(el => el.scrollTop)).toBe(185)
@@ -488,7 +492,7 @@ test('E132: o fim da rolagem mantém íntegro o rótulo superior e deixa alcanç
         return { offset: first.getBoundingClientRect().top - top, remaining: el.scrollHeight - el.clientHeight - el.scrollTop }
       })
       expect(result.offset, String(height)).toBeGreaterThanOrEqual(0)
-      expect(result.remaining).toBeLessThan(16)
+      expect(result.remaining).toBeLessThan(20)
       await grid.evaluate(el => { el.scrollTop = el.scrollHeight })
       const column = page.locator('[data-hour-day]').nth(2)
       const rect = await box(column)

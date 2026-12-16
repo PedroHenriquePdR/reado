@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeTask } from '@shared/testing/factories'
-import { futureOccurrences, monthGrid, shiftDay, shiftMonth, weekDays, weekdayNames } from './calendarGrid'
+import { futureOccurrences, monthGrid, shiftDay, shiftMonth, timedSlots, weekDays, weekdayNames } from './calendarGrid'
 
 describe('grade do mês (E13b)', () => {
   it('dezembro de 2026 começando na segunda e no domingo', () => {
@@ -110,4 +110,53 @@ it('E132: uma série diária usa a hora civil após atravessar a lacuna de març
     ...start, dueDate: all[0], dueDatetime: new Date(2026, 2, 8, 2, 30).toISOString(), dueLocalTime: '02:30:00.000'
   }
   expect(futureOccurrences(gap, '2026-03-01', '2026-03-31')).toEqual([all[1]])
+})
+
+describe('distribuição dos horários na semana (E142)', () => {
+  const timed = (id: string, minute: number, duration: number | null) => makeTask({
+    id, content: id, dueDate: '2026-12-02', dueDatetime: new Date(2026, 11, 2, 0, minute).toISOString(),
+    durationAmount: duration, durationUnit: duration === null ? null : 'minute'
+  })
+  const positions = (tasks: ReturnType<typeof makeTask>[]) => timedSlots(tasks)
+    .map(({ task, minute, lane, lanes }) => [task.id, minute, lane, lanes])
+
+  it('reaproveita o espaço após uma tarefa curta sem encobrir a mais longa', () => {
+    const long = timed('longa', 540, 90)
+    const a = timed('primeira', 540, 30)
+    const b = timed('segunda', 570, 60)
+    const solo = timed('outra', 630, 30)
+    expect(positions([long, a, b, solo])).toEqual([
+      ['longa', 540, 0, 2], ['primeira', 540, 1, 2], ['segunda', 570, 1, 2], ['outra', 630, 0, 1]
+    ])
+  })
+
+  it('mantém a ordem dos empates, cobre colisões em cadeia e ignora dias inteiros', () => {
+    const input = [
+      timed('D', 625, 120), timed('A', 565, 45), timed('C', 606, 30),
+      makeTask({ id: 'sem-hora', content: 'Tarefa de dia inteiro', dueDate: '2026-12-02' }),
+      timed('B', 605, 120), timed('E', 625, 60)
+    ]
+    expect(positions(input).map(([id, minute, , lanes]) => [id, minute, lanes])).toEqual([
+      ['A', 565, 4], ['B', 605, 4], ['C', 606, 4], ['D', 625, 4], ['E', 625, 4]
+    ])
+    expect(input[0].id).toBe('D')
+  })
+
+  it('conta a altura mínima desenhada, inclusive na abertura e no último minuto', () => {
+    expect(positions([
+      timed('0', 0, 1), timed('1', 29, 30), timed('2', 59, null),
+      timed('3', 1410, 45), timed('4', 1439, null)
+    ])).toEqual([
+      ['0', 0, 0, 2], ['1', 29, 1, 2], ['2', 59, 0, 1], ['3', 1410, 0, 2], ['4', 1439, 1, 2]
+    ])
+  })
+
+  it('dois mil compromissos simultâneos têm posições distintas e o próximo usa a largura toda', () => {
+    const items = Array.from({ length: 2000 }, (_, i) => timed('t' + i, 480, 45))
+    const slots = timedSlots([...items, timed('fim', 525, 45)])
+    expect(slots).toHaveLength(items.length + 1)
+    expect(new Set(slots.slice(0, -1).map(s => s.lane)).size).toBe(items.length)
+    expect(slots.slice(0, -1).every(s => s.lanes === items.length)).toBe(true)
+    expect(slots.at(-1)).toMatchObject({ lane: 0, lanes: 1 })
+  })
 })

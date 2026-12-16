@@ -27,8 +27,8 @@ export async function renderedFonts(page: Page, item: Locator): Promise<string[]
 export const APP_TIME_ZONE = process.env.TZ ?? 'America/Sao_Paulo'
 
 /** Today (YYYY-MM-DD) in the app's time zone. */
-export function todayInAppZone(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE }).format(new Date())
+export function todayInAppZone(timeZone = APP_TIME_ZONE): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date())
 }
 
 /** A day (YYYY-MM-DD) `offset` days from today in the app's time zone. */
