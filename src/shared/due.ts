@@ -41,7 +41,7 @@ export type DuePatch = Partial<DueFields>
 export function atSameTime(dayKey: string, instant: string): string {
   const time = new Date(instant)
   const day = parseDateKey(dayKey)
-  day.setHours(time.getHours(), time.getMinutes(), time.getSeconds(), 0)
+  day.setHours(time.getHours(), time.getMinutes(), time.getSeconds(), time.getMilliseconds())
   return day.toISOString()
 }
 

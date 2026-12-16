@@ -64,7 +64,7 @@ export interface CreateTaskInput {
 export type TaskEditBase = Partial<Pick<Task,
   'content' | 'description' | 'priority' | 'projectId' | 'sectionId' | 'parentId' |
   'dueDate' | 'dueDatetime' | 'dueString' | 'recurrence' | 'recurrenceMode' |
-  'durationAmount' | 'durationUnit' | 'deadline' | 'labelIds'
+  'durationAmount' | 'durationUnit' | 'deadline' | 'labelIds' | 'isCompleted'
 >>
 
 export type NewReminder = { remindAt: string } | { relativeMinutes: number }

@@ -12,7 +12,7 @@ import type {
 import { effectiveDatetime, localClock, storedClock } from '@shared/floating-time'
 import { normalizeDuePatch } from '@shared/due'
 import { formatDateKey, localTimeZone } from '@shared/date'
-import { firstOccurrenceOnOrAfter, nextOccurrence } from '@shared/recurrence'
+import { firstOccurrenceOnOrAfter, invalidSeriesStart, nextOccurrence } from '@shared/recurrence'
 import type { ArchivedTask, Task } from '@shared/types'
 import { getDatabase, getSqlite, type AppDatabase } from './database'
 import { atomic, logChange, mutation, newId, nextOrder, nowIso } from './helpers'
@@ -453,6 +453,16 @@ function deriveDueDate(dueDatetime: string | null): string | null {
   return formatDateKey(date)
 }
 
+/** Check the final local clock, after resolving a possible first occurrence.
+ * A rule with an end but no remaining start cannot create a dateless series. */
+function checkSeriesEnd(
+  recurrence: string | null, dueDate: string | null, dueDatetime: string | null, dueLocalTime?: string | null
+): void {
+  if (recurrence && invalidSeriesStart(recurrence, { dueDate, dueDatetime, dueLocalTime })) {
+    throw new AppError('task.afterEnd', 'Essa data fica depois do fim da repetição')
+  }
+}
+
 export function createTask(input: CreateTaskInput): Task {
   const content = input.content.trim()
   if (!content) throw new Error('O conteúdo da tarefa é obrigatório')
@@ -470,6 +480,8 @@ export function createTask(input: CreateTaskInput): Task {
       : null
   const dueDatetime = input.dueDatetime ?? null
   const dueDate = input.dueDate ?? first?.dueDate ?? deriveDueDate(dueDatetime)
+  const dueLocalTime = localClock(dueDatetime)
+  checkSeriesEnd(recurrence, dueDate, dueDatetime, dueLocalTime)
 
   const labelIds = resolveLabelIds(input)
   // A subtask lives in its parent's project and section (E14).
@@ -497,7 +509,7 @@ export function createTask(input: CreateTaskInput): Task {
         deadline: checkedDeadline(input.deadline),
         ...checkedDuration(input.durationAmount, input.durationUnit),
         dueDatetime,
-        dueLocalTime: localClock(dueDatetime),
+        dueLocalTime,
         dueTimezone: dueDate ? (input.dueTimezone ?? localTimeZone()) : null,
         dayOrder: input.dayOrder ?? null,
         dueString: input.dueString ?? null,
@@ -669,6 +681,11 @@ export function updateTask(input: UpdateTaskInput): Task {
 
   const shouldReplaceLabels = input.labelIds !== undefined || input.labelNames !== undefined
   if (input.expected || input.reminderEdits) checkTaskEdit(input, current, before)
+  // Do not block unrelated edits of a legacy or imported task.
+  if (touchesDue && (patch.dueDate !== current.dueDate || patch.dueDatetime !== current.dueDatetime ||
+      patch.recurrence !== current.recurrence)) {
+    checkSeriesEnd(patch.recurrence ?? null, patch.dueDate ?? null, patch.dueDatetime ?? null, patch.dueLocalTime)
+  }
 
   // When the task changes project/section, its subtasks go along (E14);
   // the undo step then holds the whole subtree.

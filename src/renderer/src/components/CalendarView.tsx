@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
+  type Announcements,
+  type Collision,
+  type DragMoveEvent,
   type CollisionDetection,
   DndContext,
   DragOverlay,
@@ -13,6 +16,8 @@ import {
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight, Plus, Repeat2 } from 'lucide-react'
 import { formatDateKey, parseDateKey } from '@shared/date'
+import { effectiveDatetime } from '@shared/floating-time'
+import { dndAccessibility } from '../lib/dndAccessibility'
 import { RichText } from './RichText'
 import { taskDisplayContent } from '@shared/postpone'
 import type { Task } from '@shared/types'
@@ -32,6 +37,7 @@ import { PRIORITY_COLORS } from '../lib/colors'
 import { formatClock, taskDueDateKey } from '../lib/format'
 import { useT } from '../lib/useT'
 import { durationEnd, formatDuration, resizedDuration, weekBlockHeight } from '../lib/duration'
+import { usePointerRelease } from '../lib/usePointerRelease'
 import { useLayer } from '../lib/layers'
 import { quickAddDefaults } from '../lib/viewDefaults'
 import { useAppStore } from '../store/appStore'
@@ -105,9 +111,58 @@ const calendarCollision: CollisionDetection = (args) => {
       const left = Math.max(week.left, Math.min(week.right - width, (start + end - width) / 2))
       marker = { left: left - rect.left + 1, width: width - 4 }
     }
-    return [{ id, data: { dayKey, minute, marker } }]
+    // On a day-only move the saved civil clock survives a spring gap.
+    // Project it on the target day for both the marker and its announcement.
+    const keepTime = timed && minute === original
+    const instant = calendarInstant(dayKey, minute)
+    const dueDatetime = keepTime ? effectiveDatetime({
+      dueDate: dayKey, dueDatetime: instant, dueLocalTime: args.active.data.current?.dueLocalTime
+    }) ?? instant : instant
+    return [{ id, data: { dayKey, keepTime, dueDatetime, marker } }]
   }
   return []
+}
+
+function CalendarRelease({ target }: { target: React.RefObject<Collision | undefined> }): null {
+  usePointerRelease(calendarCollision, hit => { target.current = hit })
+  return null
+}
+
+/** Only pointer drags are supported. The keyboard opens the task to reschedule it.
+ * Announce the same collision as the time marker, including the final pointerup. */
+function useCalendarFeedback(mode: CalendarMode, timeFormat: '12' | '24') {
+  const t = useT()
+  const preview = useRef<Collision | undefined>(undefined)
+  const release = useRef<Collision | undefined>(undefined)
+  const remember = ({ collisions }: Pick<DragMoveEvent, 'collisions'>) => { preview.current = collisions?.[0] }
+  const accessibility = useMemo(() => {
+    const feedback = (hit: Collision | undefined, item: string, end: boolean) => {
+      if (!hit) return t(end ? 'dnd.cancel' : 'dnd.outside', { item })
+      let target = t('calendar.noDate')
+      if (hit.data?.dayKey) {
+        target = spokenDate.format(parseDateKey(hit.data.dayKey))
+        if (hit.data.dueDatetime) target += ', ' + formatClock(new Date(hit.data.dueDatetime), timeFormat)
+        else if (mode === 'week') target += ', ' + t('calendar.allDay')
+      }
+      return t(end ? 'calendar.dropped' : 'dnd.over', { item, target })
+    }
+    const over: Announcements['onDragOver'] = ({ active }) =>
+      feedback(preview.current, active.data.current?.label ?? t('dnd.item'), false)
+    const announcements: Announcements = {
+      ...dndAccessibility(t).announcements,
+      onDragMove: over,
+      onDragOver: over,
+      onDragEnd: ({ active }) => feedback(release.current, active.data.current?.label ?? t('dnd.item'), true)
+    }
+    return { announcements, screenReaderInstructions: { draggable: t('calendar.dragInstructions') } }
+  }, [t, timeFormat, mode])
+  return { release, remember, accessibility }
+}
+
+function cancelCalendarDrag(source: React.RefObject<Task | undefined>): void {
+  if (!source.current) return
+  source.current = undefined
+  document.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }))
 }
 
 function addOn(day: string, minute?: number): void {
@@ -134,6 +189,17 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
   const [showFuture, setShowFutureState] = useState(() => globalThis.localStorage?.getItem(FUTURE_KEY) === '1')
   const gridRef = useRef<HTMLDivElement>(null)
   const dragged = useRef(false)
+  const original = useRef<Task | undefined>(undefined)
+  const { release, remember, accessibility } = useCalendarFeedback(mode, timeFormat)
+  const view = useAppStore(state => state.activeView)
+  // Never resolve a previous gesture against the next view's drop targets.
+  // The pointer sensor listens on document even after the source unmounts.
+  useLayoutEffect(() => () => cancelCalendarDrag(original), [view, mode, anchor, startOfWeek])
+  useLayoutEffect(() => {
+    const source = original.current
+    if (source && !tasks.some(item => item.id === source.id && !item.isCompleted)) cancelCalendarDrag(original)
+  }, [tasks])
+
   // The cell to focus after the next render: applied right after React
   // writes the grid (a requestAnimationFrame came after the next key).
   const pendingFocus = useRef<string | null>(null)
@@ -317,17 +383,31 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
         // Near the bottom edge, auto-scroll replaced the cell under a stationary pointer.
         // Wheel and trackpad scrolling still update the measured drop rectangles.
         autoScroll={false}
+        accessibility={accessibility}
         collisionDetection={calendarCollision}
-        onDragStart={() => { dragged.current = true }}
+        onDragMove={remember}
+        onDragOver={remember}
+        onDragStart={({ active }) => {
+          dragged.current = true
+          release.current = undefined
+          original.current = tasks.find(item => item.id === active.id)
+        }}
+        onDragCancel={() => { original.current = undefined }}
         onDragEnd={(event) => {
-          const target = event.collisions?.[0]
-          if (!target) return
-          const taskId = String(event.active.id)
-          const task = tasks.find((item) => item.id === taskId)
-          if (!task) return
+          const task = original.current
+          original.current = undefined
+          const target = release.current
+          if (!target || !task || task.id !== event.active.id) return
+          const taskId = task.id
+          if (!tasks.some(item => item.id === taskId && !item.isCompleted)) return
+          const expected = {
+            projectId: task.projectId, isCompleted: false,
+            dueDate: task.dueDate, dueDatetime: task.dueDatetime, dueString: task.dueString,
+            recurrence: task.recurrence, recurrenceMode: task.recurrenceMode
+          }
           if (target.id === NO_DATE_ID) {
             if (taskDueDateKey(task) === null) return
-            void updateTask({ id: taskId, dueDate: null, dueDatetime: null }).then((updated) => {
+            void updateTask({ id: taskId, dueDate: null, dueDatetime: null, expected }).then((updated) => {
               if (updated) notify(t('calendar.dateRemoved', { content: taskDisplayContent(task.content) }), 'success')
             })
             return
@@ -335,17 +415,18 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
           const dayKey = target.data?.dayKey as string | undefined
           if (!dayKey) return
           const sameDay = taskDueDateKey(task) === dayKey
-          // A day in the month keeps the clock. Only the all-day strip removes it.
-          if (mode === 'month') {
-            if (!sameDay) void updateTask({ id: taskId, dueDate: dayKey })
+          // A horizontal drag moves only the day, including instants that
+          // cannot be represented by the minute grid or during a DST gap.
+          if (mode === 'month' || target.data?.keepTime) {
+            if (!sameDay) void updateTask({ id: taskId, dueDate: dayKey, expected })
             return
           }
-          const minute = target.data?.minute
-          const dueDatetime = typeof minute === 'number' ? calendarInstant(dayKey, minute) : null
+          const dueDatetime: string | null = target.data?.dueDatetime ?? null
           if (sameDay && task.dueDatetime === dueDatetime) return
-          void updateTask({ id: taskId, dueDate: dayKey, dueDatetime })
+          void updateTask({ id: taskId, dueDate: dayKey, dueDatetime, expected })
         }}
       >
+        <CalendarRelease target={release} />
         <div className={styles.body}>
           <div className={styles.gridColumn} style={tracks} data-week-scroll={mode === 'week' ? '' : undefined}>
           <div
@@ -608,7 +689,7 @@ function CalendarChip({
   )
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({
     id: task.id,
-    data: { label: task.content, startMinute, face, block }
+    data: { label: content, startMinute, dueLocalTime: task.dueLocalTime, face, block }
   })
   return (
     <>
@@ -616,10 +697,18 @@ function CalendarChip({
         ref={setNodeRef}
         {...attributes}
         {...listeners}
+        aria-roledescription={undefined}
         data-calendar-task={task.id}
         className={clsx(styles.taskChip, isDragging && styles.chipDragging, block && styles.taskBlock)}
         style={block ? { height: pxPerMinute ? visibleMinutes * pxPerMinute : weekBlockHeight(shown) } : undefined}
         onClick={() => openTask(task.id)}
+        onKeyDown={event => {
+          // The pointer sensor suppresses even keyboard-generated clicks for
+          // 50 ms after a drop. Enter can open the task directly in that gap.
+          if (event.key !== 'Enter' || event.defaultPrevented || isDragging || event.nativeEvent.isComposing) return
+          event.preventDefault()
+          if (!event.repeat) openTask(task.id)
+        }}
         title={time ? content + ' · ' + time + rangeEnd : content}
       >
         {face}
@@ -696,7 +785,7 @@ function DurationHandle({
     if (durationUnit === 'minute' && next === durationAmount) return
     void update({
       id: before.id, durationAmount: next, durationUnit: 'minute',
-      expected: { durationAmount, durationUnit, dueDatetime, dueDate }
+      expected: { durationAmount, durationUnit, dueDatetime, dueDate, projectId: before.projectId, isCompleted: false }
     })
   }
   const fromPointer = (drag: NonNullable<typeof pointer.current>): number => {
@@ -850,7 +939,7 @@ function HourColumn({
   const { setNodeRef, isOver } = useDroppable({ id, data: { dayKey } })
   const { collisions } = useDndContext()
   const target = collisions?.[0]
-  const minute = target?.id === id ? target.data?.minute : undefined
+  const drop = target?.id === id && target.data?.dueDatetime ? new Date(target.data.dueDatetime) : null
   return (
     <div
       ref={setNodeRef}
@@ -872,9 +961,14 @@ function HourColumn({
           </div>
         )
       })}
-      {typeof minute === 'number' ? (
-        <span className={styles.dropTime} data-drop-time="" style={{ top: minute * HOUR_HEIGHT / 60, ...target?.data?.marker }} aria-hidden="true">
-          {formatClock(new Date(calendarInstant(dayKey, minute)), timeFormat)}
+      {drop ? (
+        <span
+          className={styles.dropTime}
+          data-drop-time=""
+          style={{ top: (drop.getHours() + drop.getMinutes() / 60) * HOUR_HEIGHT, ...target?.data?.marker }}
+          aria-hidden="true"
+        >
+          {formatClock(drop, timeFormat)}
         </span>
       ) : null}
       {nowTop !== null ? <span className={styles.nowLine} style={{ top: nowTop }} aria-hidden="true" /> : null}

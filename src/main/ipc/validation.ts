@@ -53,6 +53,7 @@ export const copyTextSchema = z.object({ text: z.string().max(LIMITS.copyText) }
 // Expectations describe the saved task, which may include legacy text and
 // even an invalid recurrence. Validation and trimming apply to new values.
 const taskEditBase = z.object({
+  isCompleted: z.boolean().optional(),
   content: z.string().optional(),
   description: z.string().optional(),
   priority: priority.optional(),
