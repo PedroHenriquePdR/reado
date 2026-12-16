@@ -408,6 +408,7 @@ Publicação autorizada. Sem migração (esquema 25).
 
 - [x] Seleção, colagem, contador e retorno do foco na Adição rápida e na lista (E138)
 - [x] Detalhes, edição dos textos e proteção de comentários com anexos (E139)
+- [x] Retorno do foco e proteção da edição seguinte enquanto o painel salva (E139b)
 - [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.38.0 — Navegação e ações da lista ✅

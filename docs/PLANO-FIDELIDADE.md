@@ -311,6 +311,36 @@ UTF-16. Os anexos pendentes aparecem pelo nome e continuam no rascunho
 se for possível desfazer a exclusão. A recuperação dura enquanto a janela
 estiver aberta.
 
+### Ensaio de atualização no Windows
+
+Em 15/12/2026 o mantenedor autorizou instalar a v0.41.0 e atualizar
+para a v0.42.0 no Windows descartável do GitHub (U15). Somente nesse
+ensaio, com dados sintéticos, o instalador pode substituir a pasta
+`%RUNNER_TEMP%\reado-e144\app`, usar e limpar `%TEMP%\…\old-install`,
+atualizar o atalho do menu Iniciar e o cache
+`%LOCALAPPDATA%\rea-todoist-updater` do ambiente de teste.
+
+### Correção do CI do PR #47 em 16/12/2026
+
+Com as falhas no Linux, o mantenedor autorizou prosseguir com as duas
+correções propostas, repetir a bateria e o CI e retomar as publicações.
+A primeira é testar o caractere e o cursor com fontes diferentes. A
+segunda é devolver o foco ao título após Salvar quando a resposta demora,
+respeitando uma nova edição (U16).
+
+Na execução do E138 após Ctrl+Home e inserção no começo do título,
+o primeiro caractere e o cursor ficaram inteiros em y = 0 relativo
+ao campo nas três fontes. A altura variou de 17 a 22 dentro da linha
+de 23. O navegador rolou até 3 px de espaço acima do texto. A prova
+confere a seleção, as caixas e a fonte efetiva nos dois temas.
+
+No E139 e no E120, atrasar a gravação no perfil de teste confirmou
+que desabilitar o botão em foco podia iniciar outra gravação. Com
+a resposta pendente, o botão mantém o foco e recusa um segundo envio.
+Um pedido de navegação inclui mudanças feitas até o pedido. Digitar
+depois dele mantém a tarefa aberta. Erro de gravação e validação não
+interrompem a digitação em outro campo.
+
 ## Todolist
 
 - [x] **D4** — Referência e linha de base
@@ -323,6 +353,7 @@ estiver aberta.
 - [x] **E138** — Criação, edição e formatação
 - [x] **E139** — Detalhes e continuidade da edição
 - [x] **Preparo da v0.39.0**
+- [x] **E139b** — Visibilidade do cursor e foco após salvar no painel
 - [ ] **R39** — Publicação e conferência
 - [ ] **E140** — Tabela e propriedades das tarefas
 - [ ] **E141** — Cartões, grupos e rolagem no Painel

@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, runBackupImport, runCliStatus, todayInAppZone } from './helpers'
+import { closeApp, createProfile, launchApp, renderedFonts, runBackupImport, runCliStatus, todayInAppZone } from './helpers'
 
 const button = (root: Locator | Page, name: string) => root.getByRole('button', { name, exact: true })
 const box = (root: Locator | Page, name: string) => root.getByRole('textbox', { name, exact: true })
@@ -206,8 +206,11 @@ test('E138: unir linhas longas leva o excedente inteiro à descrição sem divid
   }
 })
 
-for (const theme of ['light', 'dark'] as const) {
-  test('E138: o título extenso no Q rola em 200 px e não disputa largura com o contador em ' + theme, async () => {
+const titleFonts = ['', 'Noto Sans', 'DejaVu Sans', 'Liberation Sans']
+const titleCases = (['light', 'dark'] as const).flatMap(theme => titleFonts.map(font => ({ theme, font })))
+for (const { theme, font } of titleCases) {
+  const prefix = font ? 'E139b: ' + font + ', ' : 'E138: '
+  test(prefix + 'o título extenso no Q rola em 200 px e não disputa largura com o contador em ' + theme, async () => {
     const h = await sample()
     try {
       const { page } = h
@@ -220,9 +223,15 @@ for (const theme of ['light', 'dark'] as const) {
       const sampleText = Array.from({ length: 9 }, () => text).join(' ')
       expect(sampleText).toHaveLength(1808)
       await expect(field).toBeFocused()
+      if (font) await field.evaluate((el, family) => { el.style.fontFamily = family }, font)
       await page.keyboard.insertText(sampleText)
       const counter = form.locator('[data-limit-counter]')
       await expect(counter).toHaveText('1808/2000')
+      // Each runner may substitute a missing family. Record the renderer's
+      // actual choice so an unavailable face is never counted as tested.
+      const faces = await renderedFonts(page, field)
+      expect(faces.length).toBeGreaterThan(0)
+      test.info().annotations.push({ type: 'Fonte efetiva', description: faces.join(', ') })
       for (const [width, height] of [[1440, 900], [600, 480], [751, 550], [680, 480], [1024, 768], [1920, 1080]]) {
         await page.setViewportSize({ width, height })
         await expect(field).toHaveCSS('height', '200px', { timeout: 1600 })
@@ -243,7 +252,21 @@ for (const theme of ['light', 'dark'] as const) {
       await page.keyboard.press('Control+Home')
       await page.keyboard.insertText('X')
       await expect(field).toHaveText('X' + sampleText)
-      await expect.poll(() => field.evaluate(el => el.scrollTop)).toBe(0)
+      // Ctrl+Home may scroll away the font's leading. Check the glyph
+      // and the caret just after it, including the selection offset.
+      await expect.poll(() => field.evaluate(el => {
+        const selection = window.getSelection()
+        if (!selection?.rangeCount || !selection.isCollapsed || !el.contains(selection.anchorNode)) return false
+        const caret = selection.getRangeAt(0)
+        const first = document.createRange()
+        first.selectNodeContents(el)
+        first.setEnd(caret.endContainer, caret.endOffset)
+        const box = el.getBoundingClientRect()
+        const visible = (r: DOMRect) => r.height > 0 && r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5 &&
+          r.left >= box.left - 0.5 && r.right <= box.right + 0.5
+        const glyph = first.getBoundingClientRect()
+        return first.toString() === 'X' && glyph.width > 0 && visible(glyph) && visible(caret.getBoundingClientRect())
+      })).toBe(true)
       await page.keyboard.press('Escape')
       await page.keyboard.press('Escape')
       await expect(field).toBeFocused()

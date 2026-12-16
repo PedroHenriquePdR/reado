@@ -1073,7 +1073,8 @@
   font-weight: 600;
 }
 
-.commentSubmit:disabled {
+.commentSubmit:disabled,
+.commentSubmit[aria-disabled="true"] {
   opacity: 0.5;
 }
 

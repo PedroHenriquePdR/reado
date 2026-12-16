@@ -4,7 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
-## [0.39.0] — 2026-12-15
+## [0.39.0] — 2026-12-16
+
+### Continuidade da edição nos detalhes (E139b)
+
+- Depois de **Salvar**, o foco volta ao título. Se você já estiver escrevendo em outro campo, o ReaDo mantém o cursor nele.
+- Pode continuar escrevendo durante a gravação. O novo texto fica em edição até você salvá-lo ou sair do campo. Voltar a escrever também cancela uma troca de tarefa que estava aguardando a resposta.
 
 ### Detalhes, subtarefas e comentários (E139)
 

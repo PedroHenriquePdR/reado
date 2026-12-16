@@ -302,7 +302,9 @@ async function hold(h: AppHandle, page: Page, channel: string) {
     let count = 0
     let send!: (data: unknown) => void
     const reply = new Promise(resolve => { send = resolve })
-    ipc.handle(name, () => {
+    let input: unknown
+    ipc.handle(name, (_: unknown, payload: unknown) => {
+      if (!count) input = payload
       count += 1
       return reply
     })
@@ -313,6 +315,7 @@ async function hold(h: AppHandle, page: Page, channel: string) {
     }
     return {
       count: () => count,
+      input: () => input,
       release,
       reply: (value: unknown) => {
         release()
@@ -323,6 +326,7 @@ async function hold(h: AppHandle, page: Page, channel: string) {
   const count = () => latch.evaluate(gate => gate.count())
   return {
     count,
+    input: () => latch.evaluate(gate => gate.input()),
     release: () => latch.evaluate(gate => { gate.release() }),
     request: () => expect.poll(count, { timeout: 1900 }).toBe(1),
     reply: (data: unknown = { ok: false, error: 'Resposta de demonstração' }) =>
@@ -3024,6 +3028,204 @@ test('E139: durante o salvamento do título Esc não simula cancelar o que já f
     expect(await gate.count()).toBe(1)
     await button(panel, 'Cancelar').click()
     await expect(title).toHaveText('Primeira')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const action of ['clique', 'teclado', 'continuar a edição', 'voltar ao editor', 'comentar', 'falha'] as const) {
+  test('E139b: foco após Salvar com resposta pendente e ' + action, async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      const panel = details(page)
+      await item(page).click()
+      const gate = await hold(h, page, IPC.taskUpdate)
+      const title = panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })
+      const note = panel.getByRole('textbox', { name: 'Descrição da tarefa' })
+      const confirm = button(panel, 'Salvar')
+      const comment = panel.getByRole('textbox', { name: 'Adicionar comentário' })
+      await title.fill('Texto revisto')
+      await title.press('Tab')
+      await note.fill('Descrição pronta')
+      if (action === 'teclado') await confirm.press('Space')
+      else await confirm.click()
+      await gate.request()
+      await expect(confirm).toBeDisabled()
+      // Wait past the frame in which disabling the focused button can
+      // trigger a blur without relatedTarget before the reply arrives.
+      await page.evaluate(() => new Promise<void>(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      }))
+      await expect(confirm).toBeFocused({ timeout: 1300 })
+      await page.keyboard.press('Space')
+      const continuing = action === 'continuar a edição' || action === 'voltar ao editor'
+      if (continuing) {
+        if (action === 'voltar ao editor') await button(panel, 'Comentar').focus()
+        await note.fill('Ainda escrevendo')
+      } else if (action === 'comentar') {
+        await button(panel, 'Comentar').click()
+        await comment.fill('Novo comentário')
+      }
+      expect(await gate.count()).toBe(1)
+      if (action === 'falha') {
+        await gate.reply()
+        await expect(confirm).toBeEnabled()
+        await expect(title).toBeFocused()
+        await expect(note).toHaveText('Descrição pronta')
+        expect(await snapshot(page)).toEqual(['Primeira', 'Segunda'])
+        await confirm.click()
+      } else {
+        const patch = await gate.input()
+        expect(patch).toMatchObject({
+          id: 'x', content: 'Texto revisto', description: 'Descrição pronta',
+          expected: { content: 'Primeira', description: '' }
+        })
+        await gate.release()
+        const response = await page.evaluate(data => {
+          const api = (window as unknown as { rea: DesktopApi }).rea
+          return api.tasks.update(data as Parameters<DesktopApi['tasks']['update']>[0])
+        }, patch)
+        expect(response.ok).toBe(true)
+        await gate.reply(response)
+      }
+      if (continuing) {
+        await expect(confirm).toBeEnabled()
+        await expect(note).toBeFocused()
+        await expect(note).toHaveText('Ainda escrevendo')
+        const saved = await page.evaluate(async () => {
+          const state = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
+          if (!state.ok) throw new Error(state.error)
+          return state.data.tasks.find(task => task.id === 'x')?.description
+        })
+        expect(saved).toBe('Descrição pronta')
+        await button(panel, 'Cancelar').click()
+      } else if (action === 'comentar') {
+        await expect(confirm).toHaveCount(0)
+        await expect(comment).toBeFocused()
+        await expect(comment).toHaveText('Novo comentário')
+        await comment.press('Control+a')
+        await comment.press('Backspace')
+        await comment.press('Escape')
+      } else {
+        await expect(confirm).toHaveCount(0)
+        await expect(title).toBeFocused({ timeout: 1800 })
+      }
+      await expect(title).toHaveText('Texto revisto')
+      await expect(panel.getByText('Descrição pronta', { exact: true })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel).toHaveCount(0)
+      await page.keyboard.press('z')
+      await expect.poll(() => snapshot(page)).toEqual(['Primeira', 'Segunda'])
+      expect(await gate.count()).toBe(1)
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+for (const before of [false, true]) {
+  test('E139b: nova descrição digitada ' + (before ? 'antes' : 'depois') + ' do pedido de navegação', async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      await item(page).click()
+      const panel = details(page)
+      const title = panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })
+      const note = panel.getByRole('textbox', { name: 'Descrição da tarefa' })
+      const save = button(panel, 'Salvar')
+      const gate = await hold(h, page, IPC.taskUpdate)
+      await title.fill('Primeira edição')
+      await save.click()
+      await gate.request()
+      if (before) await note.fill('Edição seguinte')
+      await button(panel, 'Próxima tarefa').click()
+      if (!before) await note.fill('Edição seguinte')
+      await expect(save).toBeDisabled()
+      await gate.release()
+      const reply = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.tasks.update({
+        id: 'x', content: 'Primeira edição'
+      }))
+      expect(reply.ok).toBe(true)
+      await gate.reply(reply)
+      if (before) {
+        await expect(title).toHaveText('Segunda', { timeout: 2000 })
+      } else {
+        await expect(save).toBeEnabled({ timeout: 2000 })
+        await expect(note).toBeFocused({ timeout: 1200 })
+        await expect(note).toHaveText('Edição seguinte')
+        await expect(title).toHaveText('Primeira edição')
+      }
+      const task = await page.evaluate(async () => {
+        const state = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
+        if (!state.ok) throw new Error(state.error)
+        return state.data.tasks.find(task => task.id === 'x')
+      })
+      expect(task).toMatchObject({ content: 'Primeira edição', description: before ? 'Edição seguinte' : '' })
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+for (const field of ['Descrição da tarefa', 'Adicionar comentário']) {
+  test('E139b: erro tardio de Salvar não interrompe o campo ' + field, async () => {
+    const h = await launchApp(fixture())
+    try {
+      const { page } = h
+      await item(page).click()
+      const panel = details(page)
+      const title = panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })
+      const gate = await hold(h, page, IPC.taskUpdate)
+      await title.fill('Pendente')
+      await button(panel, 'Salvar').click()
+      await gate.request()
+      if (field === 'Adicionar comentário') await button(panel, 'Comentar').click()
+      const current = panel.getByRole('textbox', { name: field })
+      await current.fill('Outro')
+      await current.press('End')
+      await gate.reply()
+      await expect(button(panel, 'Salvar')).toBeEnabled()
+      await expect(current).toBeFocused({ timeout: 1300 })
+      await page.keyboard.insertText(' texto')
+      await expect(current).toHaveText('Outro texto')
+      await expect(title).toHaveText('Pendente')
+      expect(await snapshot(page)).toEqual(['Primeira', 'Segunda'])
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E139b: a validação pendente de um título apagado não desvia a digitação no comentário', async () => {
+  const h = await launchApp(fixture())
+  try {
+    const { page } = h
+    await item(page).click()
+    const panel = details(page)
+    const title = panel.getByRole('textbox', { name: 'Conteúdo da tarefa' })
+    const comment = panel.getByRole('textbox', { name: 'Adicionar comentário' })
+    const gate = await hold(h, page, IPC.taskUpdate)
+    await title.fill('Enviado')
+    await button(panel, 'Salvar').click()
+    await gate.request()
+    await title.fill('')
+    await button(panel, 'Comentar').click()
+    await comment.fill('Começo')
+    await comment.press('End')
+    await gate.release()
+    const reply = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.tasks.update({
+      id: 'x', content: 'Enviado'
+    }))
+    expect(reply.ok).toBe(true)
+    await gate.reply(reply)
+    await expect(button(panel, 'Salvar')).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(comment).toBeFocused({ timeout: 1100 })
+    await page.keyboard.insertText(' de texto')
+    await expect(comment).toHaveText('Começo de texto')
+    await expect(title).toHaveText('')
+    await expect(button(panel, 'Salvar')).toBeDisabled()
+    expect(await snapshot(page)).toEqual(['Enviado', 'Segunda'])
   } finally {
     await closeApp(h)
   }

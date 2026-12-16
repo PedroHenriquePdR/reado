@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { Task } from '@shared/types'
 import { useAppStore } from '../store/appStore'
 import { useInlineDraft } from './drafts'
+import { isTypingTarget } from './useKeyboardShortcuts'
 
 const fields = ['content', 'description'] as const
 type Field = typeof fields[number]
@@ -21,12 +22,14 @@ function useDetailText(task: Task | undefined, refocus: (field: Field) => void) 
   const [draft, setDraft] = useState<Draft | null>(null)
   const current = useRef<Draft | null>(null)
   const pending = useRef<Promise<boolean> | null>(null)
+  const inputRevision = useRef(0)
   const write = (next: Draft | null): void => {
     current.current = next
     setDraft(next)
   }
   const change = (patch: TextValues): void => {
     if (!task) return
+    inputRevision.current++
     const previous = current.current?.id === task.id ? current.current : null
     const base = { ...previous?.base }
     const values = { ...previous?.values }
@@ -76,9 +79,12 @@ function useDetailText(task: Task | undefined, refocus: (field: Field) => void) 
     return true
   }
 
-  const save = async (): Promise<boolean> => {
+  const save = async (stillCurrent?: () => boolean): Promise<boolean> => {
     while (pending.current) {
       if (!await pending.current) return false
+      // A blur waiting for an earlier write must not submit the next
+      // draft if the user has already returned to the editor.
+      if (stillCurrent && !stillCurrent()) return false
     }
     const sent = current.current
     if (!sent || sent.id !== task?.id) return true
@@ -94,8 +100,12 @@ function useDetailText(task: Task | undefined, refocus: (field: Field) => void) 
 
   const editing = Boolean(task && draft?.id === task.id)
   useInlineDraft(Boolean(draft), proceed => {
-    void save().then(ok => {
-      if (ok && !current.current) proceed()
+    // A new edit cancels the earlier request to leave. Changes made
+    // before that request still belong to it, even during a pending save.
+    const version = inputRevision.current
+    const unchanged = () => version === inputRevision.current
+    void save(unchanged).then(ok => {
+      if (ok && unchanged() && !current.current) proceed()
     })
   })
   // The task can be removed in another window while the user is typing.
@@ -125,7 +135,11 @@ export function useDetailEditor(task: Task | undefined) {
     setEditing(true)
     setFocus(field)
   }
-  const text = useDetailText(task, edit)
+  const text = useDetailText(task, field => {
+    // Validation or a failed write may finish while the user is already
+    // typing in another field, including a new comment.
+    if (!isTypingTarget(document.activeElement)) edit(field)
+  })
 
   useLayoutEffect(() => {
     revision.current++
@@ -181,7 +195,7 @@ export function useDetailEditor(task: Task | undefined) {
   }
   const commit = (restore: boolean): void => {
     const token = ++revision.current
-    void text.save().then(ok => {
+    void text.save(() => token === revision.current).then(ok => {
       if (!ok || token !== revision.current) return
       const hide = (): void => {
         if (token === revision.current) finish(restore)

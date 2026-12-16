@@ -677,7 +677,15 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 <button type="button" className={styles.commentCancel} disabled={editor.saving} onClick={editor.cancel}>
                   {t('common.cancel')}
                 </button>
-                <button type="button" className={styles.commentSubmit} disabled={editor.saving || !content.trim()} onClick={editor.submit}>
+                {/* Disabling the focused button during IPC fires blur with
+                    no target. Keep focus and block repeated submissions. */}
+                <button
+                  type="button"
+                  className={styles.commentSubmit}
+                  disabled={!content.trim()}
+                  aria-disabled={editor.saving || undefined}
+                  onClick={editor.saving ? undefined : editor.submit}
+                >
                   {t('common.save')}
                 </button>
               </div>

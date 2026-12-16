@@ -12,6 +12,7 @@ Ao colar várias linhas em uma tarefa, você pode substituir só o trecho seleci
 - Escolha **Uma tarefa só** para colar as linhas no ponto de edição. Você pode desfazer a colagem e refazê-la sem sair do campo.
 - Na Adição rápida, o título comprido rola dentro do campo e o contador de caracteres ocupa uma linha própria. Ao cancelar a inclusão pela lista, o foco volta ao botão **Adicionar tarefa**.
 - Nos detalhes, use Tab para percorrer o título, a descrição, **Cancelar** e **Salvar**.
+- Ao salvar nos detalhes, o foco volta ao título. Se você já começou a escrever em outro campo, pode continuar a edição enquanto o ReaDo termina de gravar.
 - O primeiro Esc recolhe um comentário vazio e o segundo fecha o painel. Se houver texto ou anexos, você pode cancelar a saída e voltar ao rascunho.
 - Se outra janela excluir a tarefa ou o comentário em edição, copie o texto pendente antes de sair. Ao desfazer a exclusão com a janela ainda aberta, é possível continuar o rascunho com os anexos.
 
