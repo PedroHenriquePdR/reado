@@ -203,6 +203,7 @@ export const ptBR = {
       daily: { one: 'Todo dia', other: 'A cada {count} dias' },
       weekly: { one: 'Toda semana', other: 'A cada {count} semanas' },
       workdays: 'Dias úteis',
+      workdayStep: { one: 'Todo dia útil', other: 'A cada {count} dias úteis' },
       monthly: { one: 'Todo mês', other: 'A cada {count} meses' },
       monthDay: 'dia {day}',
       lastDay: 'último dia',
@@ -225,23 +226,22 @@ export const ptBR = {
     }
   },
   recurrenceEditor: {
-    title: 'Repetir',
     field: 'Repetir',
     none: 'Não repete',
     invalid: 'Recorrência inválida',
     custom: 'Recorrência personalizada',
     fromCompletionShort: 'a partir da conclusão',
-    replacesCustom: 'A regra atual ({rule}) não cabe no editor; ao aplicar, ela será substituída.',
     frequency: 'Frequência',
-    frequencies: { hourly: 'Por hora', daily: 'Diária', weekly: 'Semanal', monthly: 'Mensal', yearly: 'Anual' },
+    title: 'Repetição personalizada',
+    customize: 'Personalizar…',
+    workdays: 'Todo dia útil',
+    range: 'seg a sex',
+    basis: 'Repetir com base em',
+    fromDue: 'Data da tarefa',
+    fromCompletion: 'Data de conclusão',
+    replacesCustom: 'A regra {rule} não cabe no formulário. Escolha outra para substituí-la.',
     every: 'A cada',
-    units: {
-      hourly: { one: 'hora', other: 'horas' },
-      daily: { one: 'dia', other: 'dias' },
-      weekly: { one: 'semana', other: 'semanas' },
-      monthly: { one: 'mês', other: 'meses' },
-      yearly: { one: 'ano', other: 'anos' }
-    },
+    frequencies: { daily: 'Dia', weekly: 'Semana', workdays: 'Dia de semana', monthly: 'Mês', yearly: 'Ano', hourly: 'Hora' },
     weekdays: 'Dias da semana',
     monthDay: 'Dia do mês',
     sameDay: 'No mesmo dia do vencimento (dia {day})',
@@ -249,6 +249,8 @@ export const ptBR = {
     dayOfMonth: 'Dia do mês',
     lastDay: 'No último dia',
     nthWeekday: 'Na',
+    nthWeekend: 'No',
+    byPosition: 'Na ocorrência do mês',
     which: 'Qual',
     weekday: 'Dia da semana',
     end: 'Termina',
@@ -256,10 +258,8 @@ export const ptBR = {
     after: 'Depois de',
     times: 'vezes',
     until: 'Em',
-    fromCompletion: 'Repetir a partir da conclusão',
     next: 'Próximas: {dates}',
-    remove: 'Não repetir',
-    apply: 'Aplicar'
+    remove: 'Não repetir'
   },
   reschedule: {
     postpone: 'Adiar',
@@ -579,6 +579,13 @@ export const ptBR = {
     }
   },
   dueDatePicker: {
+    timeEditor: 'Hora e duração',
+    end: 'Término',
+    clearDuration: 'Remover duração',
+    zone: 'Fuso horário',
+    floating: 'Flutuante',
+    invalidTime: 'Informe uma hora válida.',
+    invalidDuration: 'Use uma duração de 1 min a 23h59.',
     durationBadge: 'Duração: {value}',
     duration: 'Duração',
     noDuration: 'Sem duração',
@@ -595,6 +602,8 @@ export const ptBR = {
     clearsDeadline: 'Remove o prazo',
     repeats: 'repete',
     quick: {
+      later: 'Mais tarde na semana',
+      thisWeekend: 'Este fim de semana',
       today: 'Hoje',
       tomorrow: 'Amanhã',
       weekend: 'Fim de semana',
@@ -1470,6 +1479,9 @@ export const ptBR = {
       'Atualizações são opcionais. O app só acessa o GitHub quando você verifica ou liga a verificação ao iniciar. No macOS, a instalação automática exige um app assinado: por enquanto, baixe a versão nova na página de lançamentos.'
   },
   reminders: {
+    alreadyAdded: 'Lembrete já adicionado',
+    hint: 'Digite uma data e uma hora, como amanhã às 9h, ou escolha um horário.',
+    leadHint: 'O lembrete acompanha o horário da tarefa quando você a reagenda.',
     deleted: 'Lembrete excluído',
     label: 'Lembretes',
     dateLabel: 'Data do lembrete',

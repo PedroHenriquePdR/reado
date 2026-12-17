@@ -26,9 +26,16 @@ const priority = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)
 const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const nullableId = z.string().min(1).max(100).nullable().optional()
 
+const relativeMinutes = z.number().int().min(0).max(10_080)
+const newReminders = z.array(z.union([
+  z.object({ remindAt: isoDatetime }).strict(),
+  z.object({ relativeMinutes }).strict()
+])).max(LIMITS.bulkIds)
+
 export const taskCreateSchema = z
   .object({
     content: contentText,
+    reminders: newReminders.optional(),
     description: longText.optional(),
     projectId: nullableId,
     sectionId: nullableId,
@@ -71,12 +78,8 @@ const taskEditBase = z.object({
   labelIds: z.array(id).max(LIMITS.labelsPerTask).optional()
 }).strict()
 
-const relativeMinutes = z.number().int().min(0).max(10_080)
 const reminderEdits = z.object({
-  add: z.array(z.union([
-    z.object({ remindAt: isoDatetime }).strict(),
-    z.object({ relativeMinutes }).strict()
-  ])).max(LIMITS.bulkIds),
+  add: newReminders,
   remove: z.array(id).max(LIMITS.bulkIds)
 }).strict()
 

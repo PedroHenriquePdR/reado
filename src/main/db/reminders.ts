@@ -227,7 +227,7 @@ export function listReminderTimes(taskId: string): ReminderTime[] {
     .all(taskId) as ReminderTime[]
 }
 
-/** Called within updateTask's transaction, after the date and automatic reminder changed. */
+/** Inside a task write, after resolving the date and automatic reminder. */
 export function applyReminderEdits(taskId: string, edits: ReminderEdits, before: ReminderTime[]): void {
   const active = new Set(before.map(row => row.id))
   const remove = getSqlite().prepare(
@@ -244,9 +244,15 @@ export function applyReminderEdits(taskId: string, edits: ReminderEdits, before:
 /** Writes reminder times back (a shift, its undo or its redo). */
 export function writeReminderTimes(rows: ReminderTime[]): void {
   const update = getSqlite().prepare('UPDATE reminders SET remind_at = ?, fired_at = ? WHERE id = ?')
-  const restore = getSqlite().prepare('UPDATE reminders SET remind_at = ?, fired_at = ?, deleted_at = ? WHERE id = ?')
+  // A newly created alarm can fire before Undo. Toggling its visibility
+  // must preserve that delivery. A real change of time still restores the
+  // saved firing state as part of the corresponding schedule.
+  const restore = getSqlite().prepare(
+    'UPDATE reminders SET remind_at = ?, fired_at = CASE WHEN remind_at = ? THEN fired_at ELSE ? END, ' +
+    'deleted_at = ? WHERE id = ?'
+  )
   for (const row of rows) {
     if (row.deletedAt === undefined) update.run(row.remindAt, row.firedAt, row.id)
-    else restore.run(row.remindAt, row.firedAt, row.deletedAt, row.id)
+    else restore.run(row.remindAt, row.remindAt, row.firedAt, row.deletedAt, row.id)
   }
 }

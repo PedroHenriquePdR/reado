@@ -4,8 +4,8 @@ import { useTestDatabase } from '../testing/database'
 import { getSqlite } from './database'
 import { createFilter, deleteFilter, getFilter, listFilters, reorderFilters, updateFilter } from './filters'
 import { createProject } from './projects'
-import { createReminder, deleteReminder, listReminders } from './reminders'
-import { createTask } from './tasks'
+import { createReminder, deleteReminder, listDueReminders, listReminders, markReminderFired } from './reminders'
+import { createTask, createTasks, getTask } from './tasks'
 import { createTemplateFromProject, deleteTemplate, listTemplates } from './templates'
 
 useTestDatabase()
@@ -70,4 +70,61 @@ describe('desfazer de filtros, lembretes e templates (E24)', () => {
     undo()
     expect(listTemplates().map((item) => item.name)).toEqual(['Modelo'])
   })
+})
+
+describe('E147: a criação inclui os lembretes', () => {
+  const dueDatetime = '2032-02-11T13:00:00.000Z'
+  const fixed = { remindAt: '2032-02-11T11:45:00.000Z' }
+  const lead = { relativeMinutes: 60 }
+  const input = { content: 'Reunião', dueDatetime, reminders: [fixed, lead] }
+
+  it('desfaz lembretes fixos e relativos em um passo e mantém os ids ao refazer', () => {
+    const { id } = createTask(input)
+    const saved = listReminders(id)
+    expect(saved).toMatchObject([fixed, { ...lead, remindAt: '2032-02-11T12:00:00.000Z' }])
+    undo()
+    expect(getTask(id)).toBeNull()
+    expect(listReminders(id)).toEqual([])
+    redo()
+    expect(getTask(id)?.dueDatetime).toBe(dueDatetime)
+    expect(listReminders(id)).toEqual(saved)
+  })
+
+  it('uma tarefa sem hora no meio do lote não grava nem a primeira linha', () => {
+    const rows = () => ['tasks', 'reminders', 'change_log'].map(table =>
+      getSqlite().prepare('SELECT count(*) AS n FROM ' + table).get()
+    )
+    const before = rows()
+    expect(() => createTasks([input, { content: 'Sem hora', reminders: [fixed, lead] }, input])).toThrow(/com hora/)
+    expect(rows()).toEqual(before)
+  })
+})
+
+it('E147: refazer a criação não dispara de novo um aviso já mostrado', () => {
+  const [task] = createTasks([{
+    content: 'Conferir',
+    dueDatetime: '2032-02-11T13:00:00.000Z',
+    reminders: [{ remindAt: '2032-02-11T11:45:00.000Z' }, { relativeMinutes: 60 }]
+  }])
+  const [first, second] = listReminders(task.id)
+  const at = new Date('2032-02-11T12:30:00.000Z')
+  markReminderFired(first.id, at.toISOString())
+  expect(listDueReminders(at).map(row => row.id)).toEqual([second.id])
+  undo()
+  expect(listDueReminders(at)).toEqual([])
+  redo()
+  expect(listDueReminders(at).map(row => row.id)).toEqual([second.id])
+  expect(listReminders(task.id)[0].firedAt).toBe(at.toISOString())
+})
+
+it('E147: o lembrete avulso também preserva o disparo ao refazer', () => {
+  const { id } = createTask({ content: 'Conferência' })
+  const at = '2032-04-11T12:00:00.000Z'
+  const item = createReminder({ taskId: id, remindAt: at })
+  markReminderFired(item.id, at)
+  undo()
+  expect(listReminders(id)).toEqual([])
+  redo()
+  expect(listDueReminders(new Date(at))).toEqual([])
+  expect(listReminders(id)[0].firedAt).toBe(at)
 })

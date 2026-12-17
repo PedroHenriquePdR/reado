@@ -202,6 +202,7 @@ export const en: Catalog = {
       daily: { one: 'Every day', other: 'Every {count} days' },
       weekly: { one: 'Every week', other: 'Every {count} weeks' },
       workdays: 'Every weekday',
+      workdayStep: { one: 'Every weekday', other: 'Every {count} workdays' },
       monthly: { one: 'Every month', other: 'Every {count} months' },
       monthDay: 'on day {day}',
       lastDay: 'on the last day',
@@ -224,23 +225,22 @@ export const en: Catalog = {
     }
   },
   recurrenceEditor: {
-    title: 'Repeat',
     field: 'Repeat',
     none: 'Does not repeat',
     invalid: 'Invalid recurrence',
     custom: 'Custom recurrence',
     fromCompletionShort: 'after completion',
-    replacesCustom: 'The current rule ({rule}) does not fit the editor; applying replaces it.',
     frequency: 'Frequency',
-    frequencies: { hourly: 'Hourly', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' },
+    title: 'Custom recurrence',
+    customize: 'Customize…',
+    workdays: 'Every weekday',
+    range: 'Mon to Fri',
+    basis: 'Repeat based on',
+    fromDue: 'Due date',
+    fromCompletion: 'Completion date',
+    replacesCustom: 'The rule {rule} does not fit this form. Choose another rule to replace it.',
     every: 'Every',
-    units: {
-      hourly: { one: 'hour', other: 'hours' },
-      daily: { one: 'day', other: 'days' },
-      weekly: { one: 'week', other: 'weeks' },
-      monthly: { one: 'month', other: 'months' },
-      yearly: { one: 'year', other: 'years' }
-    },
+    frequencies: { daily: 'Day', weekly: 'Week', workdays: 'Weekday', monthly: 'Month', yearly: 'Year', hourly: 'Hour' },
     weekdays: 'Days of the week',
     monthDay: 'Day of the month',
     sameDay: 'Same day as the due date (day {day})',
@@ -248,6 +248,8 @@ export const en: Catalog = {
     dayOfMonth: 'Day of the month',
     lastDay: 'On the last day',
     nthWeekday: 'On the',
+    nthWeekend: 'On the',
+    byPosition: 'On the selected occurrence',
     which: 'Which',
     weekday: 'Weekday',
     end: 'Ends',
@@ -255,10 +257,8 @@ export const en: Catalog = {
     after: 'After',
     times: 'times',
     until: 'On',
-    fromCompletion: 'Repeat after completion',
     next: 'Next: {dates}',
-    remove: 'Do not repeat',
-    apply: 'Apply'
+    remove: 'Do not repeat'
   },
   reschedule: {
     postpone: 'Postpone',
@@ -577,6 +577,13 @@ export const en: Catalog = {
     }
   },
   dueDatePicker: {
+    timeEditor: 'Time and duration',
+    end: 'End time',
+    clearDuration: 'Remove duration',
+    zone: 'Time zone',
+    floating: 'Floating',
+    invalidTime: 'Enter a valid time.',
+    invalidDuration: 'Use a duration from 1 min to 23h59.',
     durationBadge: 'Duration: {value}',
     duration: 'Duration',
     noDuration: 'No duration',
@@ -593,6 +600,8 @@ export const en: Catalog = {
     clearsDeadline: 'Removes the deadline',
     repeats: 'repeats',
     quick: {
+      later: 'Later this week',
+      thisWeekend: 'This weekend',
       today: 'Today',
       tomorrow: 'Tomorrow',
       weekend: 'This weekend',
@@ -1467,6 +1476,9 @@ export const en: Catalog = {
       'Updates are optional. The app only reaches GitHub when you check or turn on the check at startup. On macOS, automatic install needs a signed app: for now, download the new version from the releases page.'
   },
   reminders: {
+    alreadyAdded: 'Reminder already added',
+    hint: 'Enter a date and time, such as tomorrow at 9 am, or choose a time.',
+    leadHint: 'The reminder follows the task time when you reschedule it.',
     deleted: 'Reminder deleted',
     label: 'Reminders',
     dateLabel: 'Reminder date',

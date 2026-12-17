@@ -1,15 +1,32 @@
 .picker.picker {
   width: 252px;
-  max-height: calc(100vh - var(--picker-clearance, 64px));
+  max-height: calc(100vh - var(--picker-clearance, 32px));
   overscroll-behavior: contain;
-  padding: 4px 0 12px;
+  padding: 4px 0 0;
+  border-color: var(--control-border);
+  background: var(--bg-surface);
+  box-shadow: var(--dialog-shadow);
   border-radius: 12px;
   font-size: 13px;
+}
+
+.body {
+  width: 100%;
+  padding-bottom: 10px;
+}
+
+.body:has(.quick > :nth-child(5)) > :is(.quick, .monthHeader, .grid, .months, .actions) {
+  max-width: 235px;
+}
+
+.body:not(:has(.quick > :nth-child(5))) {
+  padding-bottom: 12px;
 }
 
 .text {
   display: block;
   width: calc(100% - 20px);
+  line-height: normal;
   height: 32px;
   margin: 0 8px 0 12px;
   padding: 0;
@@ -43,16 +60,16 @@
 .quick {
   display: flex;
   flex-direction: column;
-  margin: 4px 0;
+  margin: 4px 0 0;
   padding: 4px 0;
-  border-block: 1px solid var(--border-subtle);
+  border-block: 1px solid var(--list-divider);
 }
 
 .quickButton {
   display: flex;
   height: 32px;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding: 4px 16px 4px 12px;
   border-radius: 0;
   color: var(--text);
@@ -63,29 +80,40 @@
 .quickButton:hover,
 .quickButton:focus-visible,
 .monthButton:enabled:hover,
-.removeTime:hover,
-.repeatButton:hover {
+.action:hover {
   background: var(--bg-hover);
 }
 
+.quickButton span:first-of-type {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quickButton svg { flex: none; }
+
 .quickHint {
   margin-left: auto;
-  color: var(--text-faint);
+  color: var(--action-icon);
 }
 
 .monthHeader {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 4px 12px;
+  gap: calc((100% + 3px) / 7 - 24px);
+  height: 36px;
+  padding: 4px 13px 0 16px;
 }
 
 .monthTitle {
   flex: 1;
   color: var(--text);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .monthButton {
@@ -104,17 +132,33 @@
 
 .grid {
   display: grid;
-  max-width: 235px;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   row-gap: 4px;
   padding: 0 10px;
 }
 
-.weekday {
-  height: 18px;
-  color: var(--text-faint);
+.months {
+  height: 180px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-width: none;
+}
+
+.monthCaption {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  height: 34px;
   font-size: 12px;
-  line-height: 16px;
+  font-weight: 700;
+}
+
+.weekday {
+  height: 24px;
+  color: var(--action-icon);
+  font-size: 10px;
+  line-height: 24px;
   text-align: center;
   text-transform: lowercase;
 }
@@ -143,10 +187,6 @@
   outline-offset: -2px;
 }
 
-.outside {
-  color: var(--text-faint);
-}
-
 .today {
   color: var(--accent-text);
   font-weight: 700;
@@ -158,72 +198,34 @@
   font-weight: 700;
 }
 
-.timeRow[hidden] {
-  display: none;
-}
-
-.timeRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
-  padding: 10px 12px 0;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.timeLabel {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.time {
-  flex: 1;
-  min-width: 88px;
-  height: 32px;
-  padding: 0 6px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-input);
-  color: var(--text);
-  font-size: 13px;
-}
-
-.removeTime {
+.actions {
   display: grid;
-  height: 32px;
-  width: 32px;
-  place-items: center;
-  border-radius: 6px;
-  color: var(--text-muted);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 12px 0;
+  margin-top: 4px;
+  border-top: 1px solid var(--list-divider);
 }
 
-.repeatButton {
+.action {
   display: flex;
-  width: calc(100% - 24px);
-  min-height: 32px;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin: 8px 12px 0;
-  padding: 4px 8px;
-  border: 1px solid var(--border);
+  padding: 0 12px;
+  height: 32px;
+  border: 1px solid var(--control-border);
   border-radius: 6px;
-  color: var(--text);
+  color: var(--text-muted);
   font-size: 13px;
+  line-height: 32px;
+  font-weight: 600;
 }
 
-.repeatButton span {
+.action span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.repeatButton svg {
-  flex-shrink: 0;
-}
+.action svg { flex-shrink: 0; }

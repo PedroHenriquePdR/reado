@@ -3,7 +3,6 @@ import { Bell, Flag, Inbox, Plus, Repeat2, Tag, Text, X } from 'lucide-react'
 import type { ReminderEdits } from '@shared/api'
 import { LIMITS } from '@shared/limits'
 import { QUICK_ADD_ACTIONS, type QuickAddAction } from '@shared/quick-add-actions'
-import { firstOccurrenceOnOrAfter } from '@shared/recurrence'
 import { describeSpec, rruleToSpec } from '@shared/recurrence-spec'
 import { planReminderShift } from '@shared/reminders'
 import { normalizeText } from '@shared/text'
@@ -21,14 +20,13 @@ import { Menu, type MenuEntry } from './Menu'
 import { MoveTaskDialog } from './MoveTaskDialog'
 import { Popover } from './Popover'
 import { QUICK_ADD_ICONS } from './QuickAddActions'
-import { RecurrenceEditor } from './RecurrenceEditor'
 import { ReminderPicker } from './ReminderPicker'
 import controls from './QuickAddDialog.module.css'
 import panel from './TaskDetailPanel.module.css'
 import styles from './InlineTaskEditor.module.css'
 
 type Action = Exclude<QuickAddAction, 'attachment'>
-type Tray = Action | 'repeat' | 'more'
+type Tray = Action | 'more'
 const editable = QUICK_ADD_ACTIONS.filter((id): id is Action => id !== 'attachment')
 const hints: Partial<Record<Action, string>> = { reminders: '!', labels: '@', deadline: '{' }
 
@@ -241,7 +239,7 @@ export function TaskEditActions(props: EditActionsProps): React.JSX.Element {
                 type="button" title={value ? label + ' · ' + value : label} aria-label={label}
                 aria-describedby={value ? shortcut + id : undefined}
                 aria-haspopup={id === 'priority' ? 'menu' : 'dialog'}
-                aria-expanded={open === id || (id === 'date' && open === 'repeat')}
+                aria-expanded={open === id}
                 onClick={event => {
                   anchor.current = event.currentTarget
                   setOpen(open === id ? null : id)
@@ -286,20 +284,8 @@ export function TaskEditActions(props: EditActionsProps): React.JSX.Element {
       <DueDatePicker
         open={open === 'date'} anchorRef={anchor} onClose={close}
         due={task} now={now} startOfWeek={startOfWeek} timeFormat={timeFormat}
-        duration={{ amount: task.durationAmount, unit: task.durationUnit }}
-        repeat={{
-          label: repeat ? describeSpec(repeat, t) : t('recurrenceEditor.field'),
-          onOpen: () => setOpen('repeat')
-        }}
+        repeatLabel={repeat ? describeSpec(repeat, t) : t('recurrenceEditor.field')}
         onApply={value => change(applySchedule(task, value))}
-      />
-      <RecurrenceEditor
-        open={open === 'repeat'} anchorRef={anchor} onClose={close}
-        rule={task.recurrence} mode={task.recurrenceMode} dueDate={task.dueDate} now={now}
-        onApply={value => {
-          const first = value.recurrence && !task.dueDate ? firstOccurrenceOnOrAfter({ rrule: value.recurrence, now }) : null
-          change(applySchedule(task, first ? { ...value, dueDate: first.dueDate } : value))
-        }}
       />
       <DueDatePicker
         open={open === 'deadline'} anchorRef={anchor} onClose={close}
@@ -315,6 +301,7 @@ export function TaskEditActions(props: EditActionsProps): React.JSX.Element {
       </Popover>
       <ReminderPicker
         key={task.dueDatetime ?? task.dueDate ?? 'none'} task={task} open={open === 'reminders'}
+        existing={[...visible, ...reminders.add]}
         anchorRef={anchor} onClose={close} onAdd={item => {
           setReminders({ ...reminders, add: [...reminders.add, item] })
           return true

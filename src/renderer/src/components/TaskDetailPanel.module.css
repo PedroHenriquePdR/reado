@@ -396,28 +396,6 @@
   gap: 4px;
 }
 
-.reminderComposer {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.reminderInput {
-  height: 30px;
-  min-width: 0;
-  padding: 0 6px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  outline: none;
-  background: var(--bg-input);
-  color: var(--text);
-  font-size: 11.5px;
-}
-
-.reminderInput:focus {
-  border-color: var(--accent-text);
-}
-
 .reminderEmpty {
   color: var(--text-faint);
   font-size: 10.5px;
@@ -700,36 +678,6 @@
   background: var(--bg-hover);
 }
 
-.reminderPopover {
-  display: flex;
-  width: 280px;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-}
-
-.reminderTitle {
-  margin: 0;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.reminderSubmit {
-  align-self: flex-end;
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 6px;
-  background: var(--accent-solid, #dc4c3e);
-  color: var(--accent-contrast, #fff);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.reminderSubmit:disabled {
-  opacity: 0.5;
-}
-
 .comments {
   margin-top: 22px;
   padding-top: 12px;
@@ -929,27 +877,6 @@
 }
 
 /* "Data e hora" / "Antes da tarefa" (plan E21a). */
-.reminderModes {
-  display: flex;
-  gap: 4px;
-}
-
-.reminderMode {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-muted);
-  padding: 2px 8px;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.reminderMode[aria-pressed='true'] {
-  background: var(--bg-hover);
-  border-color: var(--accent-solid);
-  color: var(--accent-text);
-}
-
 /* Keep the composer after short content and in view during long scrolls. */
 .commentDock {
   flex: none;

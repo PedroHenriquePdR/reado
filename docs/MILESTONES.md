@@ -4,7 +4,8 @@ M1 a M6 e M9 foram concluídos. Permanecem em aberto a validação manual
 (M7), a assinatura de código (M8) e a revisão de segurança (M10).
 A [fase de refinamento](PLANO-REFINAMENTO.md) reúne as medições de
 interface e as entregas da v0.33.0 à v0.37.0. A [fase de fidelidade](PLANO-FIDELIDADE.md)
-abrange da v0.38.0 à v0.42.0. A tabela indica o estado de cada versão.
+abrange da v0.38.0 à v0.42.0. A [fase de seletores e interações](PLANO-INTERACOES.md)
+cobre da v0.43.0 à v0.47.0. A tabela indica o estado de cada versão.
 
 O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e publicação, em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
 
@@ -62,6 +63,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.40.0 | Tabela e cartões do Painel | ✅ Publicada em 16/12/2026 |
 | v0.41.0 | Calendário e reagendamento | ✅ Publicada em 16/12/2026 |
 | v0.42.0 | Exibição, pacotes e atualização | ✅ Publicada em 16/12/2026 |
+| v0.43.0 | Data, duração e lembretes | 🚧 Em preparação |
 
 ## M1 — Fundação ✅
 
@@ -404,6 +406,14 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.43.0 — Data, duração e lembretes 🚧
+
+Publicação autorizada. Sem migração (esquema 25).
+
+- [x] Rolagem de meses, edição de hora, término e duração, com proteção contra alterações simultâneas (E146)
+- [x] Atalhos de repetição, prévia e lembretes na criação e na edição (E147)
+- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.42.0 — Exibição, pacotes e atualização ✅
 

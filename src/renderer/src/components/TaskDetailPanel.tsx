@@ -55,7 +55,6 @@ import { Menu } from './Menu'
 import { MoveTaskDialog } from './MoveTaskDialog'
 import { Popover } from './Popover'
 import { DueDatePicker } from './DueDatePicker'
-import { RecurrenceEditor } from './RecurrenceEditor'
 import { TaskCheck } from './TaskCheck'
 import { TaskComposer } from './TaskComposer'
 import type { RecoverCreation } from './QuickAddDialog'
@@ -126,7 +125,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [deadlineOpen, setDeadlineOpen] = useState(false)
   const deadlineButtonRef = useRef<HTMLButtonElement | null>(null)
   const closeDeadline = useCallback(() => setDeadlineOpen(false), [])
-  const [repeatOpen, setRepeatOpen] = useState(false)
   // The project and priority fields open a popover and a menu (plan E61).
   const projectButtonRef = useRef<HTMLButtonElement | null>(null)
   const [projectOpen, setProjectOpen] = useState(false)
@@ -135,9 +133,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const remindersButtonRef = useRef<HTMLButtonElement | null>(null)
   // A shortcut that opens the panel on labels or reminders opens their popover.
   const [labelsOpen, setLabelsOpen] = useState(panelFocus === 'labels')
-  const [remindersOpen, setRemindersOpen] = useState(panelFocus === 'reminders')
+  const [remindersOpen, setRemindersOpen] = useState(false)
   const [priorityOpen, setPriorityOpen] = useState(false)
-  const closeRepeat = useCallback(() => setRepeatOpen(false), [])
   const notify = useAppStore((state) => state.notify)
   const notifyUndoable = useAppStore((state) => state.notifyUndoable)
   const refreshHistoryStatus = useAppStore((state) => state.refreshHistoryStatus)
@@ -164,6 +161,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [pendingFiles, setPendingFiles] = useState<PickedFile[]>([])
   const [reminders, setReminders] = useState<Reminder[]>([])
   const [remindersLoading, setRemindersLoading] = useState(false)
+  // The write can finish before the list following it. Block only the
+  // additions already confirmed, including after reopening the picker.
+  const [confirmedAlarms, setConfirmedAlarms] = useState<NewReminder[]>([])
   const [remindersVersion, setRemindersVersion] = useState(0)
   const remindersLoadedFor = useRef<string | null>(null)
   const labelInputRef = useRef<HTMLInputElement | null>(null)
@@ -179,10 +179,16 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     sideRef.current?.scrollTo(0, 0)
     setScrolled(false)
     // A child action can reuse the already open dialog (E119).
+    setDueOpen(false)
+    setDeadlineOpen(false)
     setComposerOpen(panelFocus === 'comment')
     setLabelsOpen(panelFocus === 'labels')
     setRemindersOpen(panelFocus === 'reminders')
   }, [selectedTaskId, panelFocus])
+  useLayoutEffect(() => {
+    setConfirmedAlarms([])
+    setReminders([])
+  }, [selectedTaskId])
   useLayoutEffect(() => {
     const reveal = (): void => {
       const active = document.activeElement
@@ -310,8 +316,11 @@ export function TaskDetailPanel(): React.JSX.Element | null {
       if (cancelled) return
       remindersLoadedFor.current = task.id
       setRemindersLoading(false)
-      if (result.ok) setReminders(result.data)
-      else notify(result.error)
+      if (result.ok) {
+        setReminders(result.data)
+        // Never clear an acknowledgement newer than this read.
+        if (confirmedAlarms.length) setConfirmedAlarms(current => current.filter(item => !confirmedAlarms.includes(item)))
+      } else notify(result.error)
     })
     return () => {
       cancelled = true
@@ -426,15 +435,27 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     watchPost(id, attempt)
   }
 
-  const addReminder = async (input: NewReminder): Promise<boolean> => {
+  const addReminder = async (input: NewReminder, base: Pick<Task, 'dueDate' | 'dueDatetime'>): Promise<boolean> => {
+    const confirmed = () => {
+      if (useAppStore.getState().selectedTaskId !== task.id) return
+      setConfirmedAlarms(current => [...current, input])
+      setRemindersVersion(version => version + 1)
+    }
+    if ('relativeMinutes' in input) {
+      const result = await updateTask({
+        id: task.id, expected: { dueDate: base.dueDate, dueDatetime: base.dueDatetime },
+        reminderEdits: { add: [input], remove: [] }
+      })
+      if (result) confirmed()
+      return Boolean(result)
+    }
     const result = await window.rea.reminders.create({ taskId: task.id, ...input })
     if (!result.ok) {
       notify(result.error)
       return false
     }
-    setReminders((current) =>
-      [...current, result.data].sort((a, b) => a.remindAt.localeCompare(b.remindAt))
-    )
+    // A pending reply can arrive after switching tasks or after an alarm fired.
+    confirmed()
     return true
   }
 
@@ -791,25 +812,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     now={now}
                     startOfWeek={startOfWeek}
                     timeFormat={timeFormat}
-                    duration={{ amount: task.durationAmount, unit: task.durationUnit }}
-                    repeat={{
-                      label: task.recurrence ? repeatText : t('recurrenceEditor.field'),
-                      onOpen: () => {
-                        closeDue()
-                        setRepeatOpen(true)
-                      }
-                    }}
-                    onApply={(change) => void updateTask({ id: task.id, ...change })}
-                  />
-                  <RecurrenceEditor
-                    open={repeatOpen}
-                    onClose={closeRepeat}
-                    anchorRef={dueButtonRef}
-                    rule={task.recurrence}
-                    mode={task.recurrenceMode}
-                    dueDate={task.dueDate}
-                    now={now}
-                    onApply={(change) => void updateTask({ id: task.id, ...change })}
+                    repeatLabel={task.recurrence ? repeatText : t('recurrenceEditor.field')}
+                    onApply={(change, expected) => updateTask({ id: task.id, expected, ...change }).then(Boolean)}
                   />
                 </div>
 
@@ -851,12 +855,13 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     open={deadlineOpen}
                     onClose={closeDeadline}
                     anchorRef={deadlineButtonRef}
-                    due={{ dueDate: task.deadline, dueDatetime: null, dueString: null }}
+                    due={{ id: task.id, isCompleted: task.isCompleted, dueDate: task.deadline, dueDatetime: null, dueString: null }}
                     now={now}
                     startOfWeek={startOfWeek}
                     timeFormat={timeFormat}
                     dayOnly
-                    onApply={(change) => void updateTask({ id: task.id, deadline: change.dueDate ?? null })}
+                    onApply={(change, expected) =>
+                      updateTask({ id: task.id, expected, deadline: change.dueDate ?? null }).then(Boolean)}
                   />
                 </div>
 
@@ -1025,6 +1030,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     key={task.id}
                     task={task}
                     open={remindersOpen}
+                    existing={[...reminders, ...confirmedAlarms]}
                     onClose={() => setRemindersOpen(false)}
                     anchorRef={remindersButtonRef}
                     reminderFocusRef={reminderFocusRef}

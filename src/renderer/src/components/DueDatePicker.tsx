@@ -1,25 +1,27 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import clsx from 'clsx'
-import { Ban, CalendarArrowUp, CalendarCheck, ChevronLeft, ChevronRight, Circle, Repeat2, Sofa, Sun, X } from 'lucide-react'
-import { formatDateKey, parseDateKey } from '@shared/date'
-import { normalizeDuePatch, type DueFields, type DuePatch } from '@shared/due'
+import { Ban, CalendarArrowUp, CalendarCheck, CalendarDays, Clock, Repeat2, Sofa, Sun } from 'lucide-react'
+import type { TaskEditBase } from '@shared/api'
+import { addDays, formatDateKey, parseDateKey } from '@shared/date'
+import { normalizeDuePatch, type DuePatch } from '@shared/due'
 import { parsePickerDue } from '@shared/parser'
-import { pastRecurrenceEnd, type RecurrenceMode } from '@shared/recurrence'
+import { firstOccurrenceOnOrAfter, pastRecurrenceEnd, type RecurrenceMode } from '@shared/recurrence'
 import { QUICK_SCHEDULES, quickScheduleDate } from '@shared/schedule'
-import { monthGrid, shiftDay, shiftMonth, weekdayNames } from '../lib/calendarGrid'
-import { formatDue } from '../lib/format'
-import { useT } from '../lib/useT'
-import { Popover } from './Popover'
-import { useAppStore } from '../store/appStore'
-import styles from './DueDatePicker.module.css'
 import type { DurationUnit } from '@shared/types'
-import { DURATION_CHOICES, formatDuration } from '../lib/duration'
+import { formatDue } from '../lib/format'
+import type { Schedule } from '../lib/timeEditor'
+import { useT } from '../lib/useT'
+import { useAppStore } from '../store/appStore'
+import { MonthScroller } from './MonthScroller'
+import { Popover } from './Popover'
+import { RecurrenceEditor } from './RecurrenceEditor'
+import { RepeatMenu } from './RepeatMenu'
+import { TimeEditor, type TimeEditorHandle } from './TimeEditor'
+import styles from './DueDatePicker.module.css'
 
-/** A due change from the picker; `recurrence` only when typed text replaces it. */
 export type DueChange = DuePatch & {
   recurrence?: string | null
   recurrenceMode?: RecurrenceMode
-  /** Plan E43b: minutes; null removes the duration. */
   durationAmount?: number | null
   durationUnit?: DurationUnit | null
 }
@@ -29,71 +31,63 @@ interface DueDatePickerProps {
   open: boolean
   onClose: () => void
   anchorRef: RefObject<HTMLElement | null>
-  due: DueFields & { recurrence?: string | null; dueLocalTime?: string | null }
+  due: Schedule & {
+    id?: string
+    recurrence?: string | null
+    recurrenceMode?: RecurrenceMode
+    isCompleted?: boolean
+  }
   now: Date
   startOfWeek: 'monday' | 'sunday'
   timeFormat: '12' | '24'
-  onApply: (change: DueChange) => void
-  /**
-   * The deadline (plan E42b): a day only, no time and no repetition; the
-   * labels speak of the deadline.
-   */
+  onApply: (change: DueChange, expected?: TaskEditBase) => void | Promise<boolean>
+  /** Deadlines and bulk moves change only the day. */
   dayOnly?: boolean
-  /** A bulk move changes only the day, retaining the time of each task. */
   scheduleDays?: boolean
-  /** The task's duration, shown next to the time (plan E43b). */
-  duration?: { amount: number | null; unit: DurationUnit | null }
-  /**
-   * "Repetir" at the foot, as the original's date picker (plan E61): the
-   * caller opens its repetition editor; the text says the current rule.
-   */
-  repeat?: { label: string; onOpen: () => void }
+  repeatLabel?: string
 }
 
 const SCHEDULE_ICONS = {
-  today: [CalendarCheck, 'var(--due-today, #058527)'],
-  tomorrow: [Sun, 'var(--due-tomorrow, #eb8909)'],
-  weekend: [Sofa, 'var(--due-week, #246fe0)'],
-  nextWeek: [CalendarArrowUp, 'var(--due-next, #692ec2)'],
-  none: [Ban, 'var(--text-muted)']
+  today: [CalendarCheck, 'var(--date-today)'],
+  tomorrow: [Sun, 'var(--date-tomorrow)'],
+  later: [CalendarDays, 'var(--date-next-week)'],
+  weekend: [Sofa, 'var(--blue)'],
+  nextWeek: [CalendarArrowUp, 'var(--date-next-week)'],
+  none: [Ban, 'var(--action-icon)']
 } as const
 
 const QUICK_LABELS = {
   today: 'dueDatePicker.quick.today',
   tomorrow: 'dueDatePicker.quick.tomorrow',
-  weekend: 'dueDatePicker.quick.weekend',
+  later: 'dueDatePicker.quick.later',
+  weekend: 'dueDatePicker.quick.thisWeekend',
   nextWeek: 'dueDatePicker.quick.nextWeek',
   none: 'dueDatePicker.quick.none'
 } as const
 
-function timeValue(dueDatetime: string | null): string {
-  if (!dueDatetime) return ''
-  const date = new Date(dueDatetime)
-  if (Number.isNaN(date.getTime())) return ''
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+/** Capture the schedule that was visible when this editing session opened.
+ * A refresh may replace the live task while the user still has a draft. */
+export function DueDatePicker(props: DueDatePickerProps): React.JSX.Element | null {
+  return props.open ? <PickerSession key={props.due.id} {...props} /> : null
 }
 
-/**
- * Date picker of a task (plan E13b): typed text with a preview ("amanhã
- * 15h", "toda segunda", "sem data"), quick options, a month grid moved with
- * the arrow keys and the time. Picking a day keeps the time and the
- * recurrence; typed text replaces the whole due date.
- */
-export function DueDatePicker({
-  className,
-  open,
-  onClose,
-  anchorRef,
-  due,
-  now,
-  startOfWeek,
-  timeFormat,
-  onApply,
-  dayOnly = false,
-  scheduleDays = false,
-  repeat,
-  duration
-}: DueDatePickerProps): React.JSX.Element | null {
+function PickerSession({
+  className, onClose, anchorRef, due: current, now, startOfWeek, timeFormat, onApply,
+  dayOnly = false, scheduleDays = false, repeatLabel
+}: DueDatePickerProps): React.JSX.Element {
+  const [due] = useState(current)
+  const [editing, setEditing] = useState(false)
+  const [repeat, setRepeat] = useState<'menu' | 'custom' | null>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const notify = useAppStore(state => state.notify)
+  const [saving, setSaving] = useState(false)
+  const editor = useRef<TimeEditorHandle>(null)
+  const hour = useRef<HTMLButtonElement>(null)
+  const mounted = useRef(false)
+  useLayoutEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
   // "Próxima semana" and "Fim de semana" of the preferences (plan E50b).
   const nextWeekDay = useAppStore((state) => state.settings.nextWeekDay)
   const weekendStartDay = useAppStore((state) => state.settings.weekendStartDay)
@@ -105,25 +99,20 @@ export function DueDatePicker({
   const todayKey = formatDateKey(now)
   const [text, setText] = useState('')
   const [pastEnd, setPastEnd] = useState(false)
-  const [focusDay, setFocusDay] = useState(due.dueDate ?? todayKey)
-  const [time, setTime] = useState(timeValue(due.dueDatetime))
-  const gridRef = useRef<HTMLDivElement | null>(null)
   const fieldRef = useRef<HTMLInputElement>(null)
-  const pendingFocus = useRef<string | null>(null)
+  const restore = useRef(false)
   useLayoutEffect(() => {
-    if (pendingFocus.current === null) return
-    gridRef.current?.querySelector<HTMLButtonElement>(`[data-day="${pendingFocus.current}"]`)?.focus()
-    pendingFocus.current = null
-  })
-  const weekStartsOn = startOfWeek === 'sunday' ? 0 : 1
-
-  useEffect(() => {
-    if (!open) return
-    setText('')
-    setPastEnd(false)
-    setFocusDay(due.dueDate ?? todayKey)
-    setTime(timeValue(due.dueDatetime))
-  }, [open, due.dueDate, due.dueDatetime, todayKey])
+    if (!saving && restore.current) {
+      restore.current = false
+      if (repeat === 'menu') trigger.current?.focus()
+      else if (editor.current) editor.current.focus()
+      else fieldRef.current?.focus()
+    }
+  }, [saving, repeat])
+  const later = formatDateKey(addDays(now, 2))
+  const quick: (keyof typeof QUICK_LABELS)[] = [...QUICK_SCHEDULES]
+  const weekday = startOfWeek === 'monday' ? (now.getDay() + 6) % 7 : now.getDay()
+  if (due.dueDate === todayKey && !dateOnly && weekday < 5) quick.splice(2, 0, 'later')
 
   const parsed = useMemo(
     () => text.trim() ? parsePickerDue(text, {
@@ -132,14 +121,15 @@ export function DueDatePicker({
     }) : null,
     [text, now, due.dueDate, dateOnly, dayOnly, dateFormat, nextWeekDay, weekendStartDay, startOfWeek]
   )
-  const shown = parseDateKey(focusDay)
-  const weeks = useMemo(
-    () => monthGrid(shown.getFullYear(), shown.getMonth(), weekStartsOn),
-    [shown.getFullYear(), shown.getMonth(), weekStartsOn]
-  )
-  const weekdays = useMemo(() => weekdayNames(weekStartsOn, t.language), [weekStartsOn, t.language])
-
+  const closeEditor = () => {
+    onClose()
+    // Wait for the dialog below to lose its inert attribute.
+    window.setTimeout(() => {
+      if (document.activeElement === document.body) anchorRef.current?.focus()
+    }, 0)
+  }
   const apply = (change: DueChange): void => {
+    if (saving) return
     // A day change keeps the time. Check the resulting instant before saving.
     if (change.recurrence === undefined && due.recurrence &&
         (change.dueDate || change.dueDatetime) &&
@@ -148,12 +138,63 @@ export function DueDatePicker({
           dueLocalTime: change.dueDatetime === undefined ? due.dueLocalTime : null
         })) {
       setPastEnd(true)
-      fieldRef.current?.focus()
-      fieldRef.current?.scrollIntoView({ block: 'start' })
+      if (editor.current) editor.current.focus()
+      else {
+        fieldRef.current?.focus()
+        fieldRef.current?.scrollIntoView({ block: 'start' })
+      }
       return
     }
-    onApply(change)
-    onClose()
+    if (!Object.keys(change).length) {
+      onClose()
+      anchorRef.current?.focus()
+      return
+    }
+    // Inline edits already carry their own snapshot to the outer Save.
+    const expected: TaskEditBase | undefined = !due.id ? undefined : dayOnly ? {
+      isCompleted: due.isCompleted, deadline: due.dueDate
+    } : {
+      isCompleted: due.isCompleted,
+      dueDate: due.dueDate, dueDatetime: due.dueDatetime, dueString: due.dueString,
+      recurrence: due.recurrence, recurrenceMode: due.recurrenceMode,
+      ...(change.durationAmount === undefined && !(change.dueDatetime && due.durationUnit === 'minute') ? {} : {
+        durationAmount: due.durationAmount, durationUnit: due.durationUnit
+      })
+    }
+    const result = onApply(change, expected)
+    const finish = repeat ? closeEditor : onClose
+    if (!result) return finish()
+    setSaving(true)
+    void result.then(ok => {
+      if (!mounted.current) return
+      setSaving(false)
+      if (ok) finish()
+      else if (repeat !== 'custom') restore.current = true
+    })
+  }
+
+  const applyRule = (recurrence: string | null, recurrenceMode: RecurrenceMode = 'due') => {
+    if (recurrence === due.recurrence && recurrenceMode === due.recurrenceMode) return closeEditor()
+    const first = recurrence && !due.dueDate ? firstOccurrenceOnOrAfter({ rrule: recurrence, now }) : null
+    if (recurrence && !due.dueDate && !first) {
+      notify(t('recurrenceEditor.invalid'))
+      return
+    }
+    apply({ recurrence, recurrenceMode, dueString: null, ...(first ? { dueDate: first.dueDate } : {}) })
+  }
+
+  if (repeat === 'custom') {
+    return (
+      <RecurrenceEditor
+        rule={due.recurrence ?? null}
+        mode={due.recurrenceMode ?? 'due'}
+        dueDate={due.dueDate}
+        now={now}
+        saving={saving}
+        onClose={closeEditor}
+        onApply={applyRule}
+      />
+    )
   }
 
   const applyText = (): void => {
@@ -173,31 +214,13 @@ export function DueDatePicker({
     }
   }
 
-  const atTime = (dayKey: string, value: string): string => {
-    const [hours, minutes] = value.split(':').map(Number)
-    const day = parseDateKey(dayKey)
-    day.setHours(hours, minutes, 0, 0)
-    return day.toISOString()
-  }
-
-  /** Enter in the time field: the current day (or today) at that time. */
-  const applyTime = (value: string): void => {
-    if (!value) {
-      apply({ dueDatetime: null })
-      return
-    }
-    const dayKey = due.dueDate ?? todayKey
-    apply({ dueDate: dayKey, dueDatetime: atTime(dayKey, value) })
-  }
-
-  /** A day from the grid or a quick option; a time edited meanwhile goes with it. */
-  const applyDay = (dayKey: string | null): void => {
-    if (!dayKey) {
+  const applyDay = (day: string | null): void => {
+    if (!day) {
       apply(dateOnly ? { dueDate: null } : { dueDate: null, recurrence: null, recurrenceMode: 'due' })
-    } else if (!dateOnly && time !== timeValue(due.dueDatetime)) {
-      apply({ dueDate: dayKey, dueDatetime: time ? atTime(dayKey, time) : null })
+    } else if (editor.current) {
+      editor.current.save(day)
     } else {
-      apply({ dueDate: dayKey })
+      apply({ dueDate: day })
     }
   }
 
@@ -215,217 +238,102 @@ export function DueDatePicker({
             .join(' · ')
         : t('dueDatePicker.notUnderstood')
 
-  const moveFocus = (next: string): void => {
-    pendingFocus.current = next
-    setFocusDay(next)
-  }
-
-  const onGridKeyDown = (event: React.KeyboardEvent): void => {
-    const steps: Record<string, () => string> = {
-      ArrowLeft: () => shiftDay(focusDay, -1),
-      ArrowRight: () => shiftDay(focusDay, 1),
-      ArrowUp: () => shiftDay(focusDay, -7),
-      ArrowDown: () => shiftDay(focusDay, 7),
-      PageUp: () => shiftMonth(focusDay, -1),
-      PageDown: () => shiftMonth(focusDay, 1)
-    }
-    const step = steps[event.key]
-    if (!step) return
-    event.preventDefault()
-    moveFocus(step())
-  }
-
-  const monthTitle = new Intl.DateTimeFormat(t.language, { month: 'long', year: 'numeric' }).format(
-    shown
-  )
-  const dayLabel = new Intl.DateTimeFormat(t.language, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  })
   const weekdayHint = new Intl.DateTimeFormat(t.language, { weekday: 'short' })
 
   return (
     <Popover
-      open={open}
+      open
       onClose={onClose}
       anchorRef={anchorRef}
       label={t(dayOnly ? 'dueDatePicker.deadlineLabel' : 'dueDatePicker.label')}
       className={clsx(styles.picker, className)}
     >
-      <input
-        ref={fieldRef}
-        className={styles.text}
-        value={text}
-        onChange={(event) => {
-          setPastEnd(false)
-          setText(event.target.value)
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            applyText()
-          }
-        }}
-        placeholder={t('dueDatePicker.placeholder')}
-        aria-label={t('dueDatePicker.inputLabel')}
-        aria-describedby={previewId}
-        aria-invalid={pastEnd || invalid || undefined}
-        spellCheck={false}
-      />
-      <div id={previewId} className={styles.preview} aria-live="polite">
-        {pastEnd ? t('dueDatePicker.afterEnd') : preview}
-      </div>
+      <div className={styles.body} inert={saving} aria-busy={saving} onContextMenu={event => event.stopPropagation()}>
+        <input
+          ref={fieldRef}
+          className={styles.text}
+          value={text}
+          onChange={(event) => {
+            setPastEnd(false)
+            setText(event.target.value)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+              event.preventDefault()
+              event.stopPropagation()
+              applyText()
+            }
+          }}
+          placeholder={t('dueDatePicker.placeholder')}
+          aria-label={t('dueDatePicker.inputLabel')}
+          aria-describedby={previewId}
+          aria-invalid={pastEnd || invalid || undefined}
+          spellCheck={false}
+        />
+        <div id={previewId} className={styles.preview} aria-live="polite">
+          {pastEnd && !editing ? t('dueDatePicker.afterEnd') : preview}
+        </div>
 
-      <div className={styles.quick}>
-        {QUICK_SCHEDULES.map((option) => {
-          if (option === 'none' && !due.dueDate && !scheduleDays) return null
-          if (option === 'today' && due.dueDate === todayKey) return null
-          const [Icon, color] = SCHEDULE_ICONS[option]
-          const day = quickScheduleDate(option, now, startOfWeek, schedulePrefs)
-          return (
-            <button
-              key={option}
-              type="button"
-              className={styles.quickButton}
-              onClick={() => applyDay(day)}
-            >
-              <Icon size={20} strokeWidth={1.5} color={color} aria-hidden />
-              <span>{t(dayOnly && option === 'none' ? 'dueDatePicker.noDeadline' : QUICK_LABELS[option])}</span>
-              {day ? (
-                <span className={styles.quickHint}>
-                  {weekdayHint.format(parseDateKey(day)).replace('.', '')}
-                </span>
-              ) : null}
+        <div className={styles.quick}>
+          {quick.map((option) => {
+            if (option === 'none' && !due.dueDate && !scheduleDays) return null
+            if (option === 'today' && due.dueDate === todayKey) return null
+            const [Icon, color] = SCHEDULE_ICONS[option]
+            const day = option === 'later' ? later : quickScheduleDate(option, now, startOfWeek, schedulePrefs)
+            return (
+              <button
+                key={option}
+                data-schedule-day={day}
+                type="button"
+                className={styles.quickButton}
+                onClick={() => applyDay(day)}
+              >
+                <Icon size={24} strokeWidth={1.5} color={color} aria-hidden />
+                <span>{t(dayOnly && option === 'none' ? 'dueDatePicker.noDeadline' : QUICK_LABELS[option])}</span>
+                {day ? (
+                  <span className={styles.quickHint}>
+                    {weekdayHint.format(parseDateKey(day)).replace('.', '')}
+                  </span>
+                ) : null}
+              </button>
+            )
+          })}
+        </div>
+
+        <MonthScroller selected={due.dueDate} today={todayKey} startOfWeek={startOfWeek} onPick={applyDay} />
+
+        {!dateOnly && (
+          <div className={styles.actions}>
+            <button ref={hour} type="button" className={styles.action} aria-haspopup="dialog"
+              aria-expanded={editing} aria-label={t('dueDatePicker.time')}
+              onClick={() => { setPastEnd(false); setEditing(!editing) }}>
+              <Clock size={16} aria-hidden />
+              <span>{t('dueDatePicker.time')}</span>
             </button>
-          )
-        })}
-      </div>
-
-      <div className={styles.monthHeader}>
-        <span className={styles.monthTitle}>{monthTitle}</span>
-        <button
-          type="button"
-          className={styles.monthButton}
-          onClick={() => setFocusDay(shiftMonth(focusDay, -1))}
-          aria-label={t('dueDatePicker.previousMonth')}
-        >
-          <ChevronLeft size={15} />
-        </button>
-        <button
-          type="button"
-          className={styles.monthButton}
-          disabled={focusDay.slice(0, 7) === todayKey.slice(0, 7)}
-          onClick={() => moveFocus(todayKey)}
-          aria-label={t('dueDatePicker.currentMonth')}
-          title={t('dueDatePicker.currentMonth')}
-        >
-          <Circle size={12} aria-hidden />
-        </button>
-        <button
-          type="button"
-          className={styles.monthButton}
-          onClick={() => setFocusDay(shiftMonth(focusDay, 1))}
-          aria-label={t('dueDatePicker.nextMonth')}
-        >
-          <ChevronRight size={15} />
-        </button>
-      </div>
-      <div ref={gridRef} className={styles.grid} role="group" aria-label={monthTitle} onKeyDown={onGridKeyDown}>
-        {weekdays.map((name) => (
-          <span key={name} className={styles.weekday} aria-hidden="true">
-            {name}
-          </span>
-        ))}
-        {weeks.flat().map((day) => {
-          const date = parseDateKey(day)
-          return (
-            <button
-              key={day}
-              type="button"
-              data-day={day}
-              tabIndex={day === focusDay ? 0 : -1}
-              className={clsx(
-                styles.day,
-                date.getMonth() !== shown.getMonth() && styles.outside,
-                day === todayKey && styles.today
-              )}
-              aria-label={dayLabel.format(date)}
-              aria-pressed={day === due.dueDate}
-              onClick={() => applyDay(day)}
-            >
-              <span>{date.getDate()}</span>
+            {editing && (
+              <TimeEditor
+                ref={editor} anchor={hour} base={due} now={now} timeFormat={timeFormat}
+                onApply={apply} pastEnd={pastEnd} onEdit={() => setPastEnd(false)}
+                onCancel={() => { setEditing(false); setPastEnd(false); hour.current?.focus() }}
+              />
+            )}
+            <button ref={trigger} type="button" className={styles.action} title={repeatLabel}
+              aria-haspopup="menu" aria-expanded={repeat === 'menu'}
+              onClick={() => {
+                setEditing(false)
+                setPastEnd(false)
+                setRepeat(repeat ? null : 'menu')
+              }}>
+              <Repeat2 size={16} aria-hidden />
+              <span>{repeatLabel ?? t('recurrenceEditor.field')}</span>
             </button>
-          )
-        })}
+            {repeat === 'menu' && (
+              <RepeatMenu anchor={trigger} day={due.dueDate ?? todayKey} repeating={Boolean(due.recurrence)}
+                onChoose={applyRule} onCustomize={() => setRepeat('custom')} onDismiss={() => setRepeat(null)} />
+            )}
+          </div>
+        )}
       </div>
-
-      <div className={styles.timeRow} hidden={dateOnly}>
-        <label className={styles.timeLabel}>
-          {t('dueDatePicker.time')}
-          <input
-            type="time"
-            className={styles.time}
-            value={time}
-            onChange={(event) => {
-              setPastEnd(false)
-              setTime(event.target.value)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                applyTime(time)
-              }
-            }}
-          />
-        </label>
-        {due.dueDatetime ? (
-          <button
-            type="button"
-            className={styles.removeTime}
-            aria-label={t('dueDatePicker.removeTime')}
-            title={t('dueDatePicker.removeTime')}
-            onClick={() => applyTime('')}
-          >
-            <X size={16} aria-hidden />
-          </button>
-        ) : null}
-        {duration ? (
-          // The duration, with or without a date or time, as in the original (plan E43b).
-          <label className={styles.timeLabel}>
-            {t('dueDatePicker.duration')}
-            <select
-              className={styles.time}
-              value={duration.unit === 'minute' && duration.amount ? String(duration.amount) : ''}
-              onChange={(event) => {
-                const amount = Number(event.target.value)
-                onApply(amount ? { durationAmount: amount, durationUnit: 'minute' } : { durationAmount: null, durationUnit: null })
-              }}
-            >
-              <option value="">{t('dueDatePicker.noDuration')}</option>
-              {[...new Set([...(duration.unit === 'minute' && duration.amount ? [duration.amount] : []), ...DURATION_CHOICES])]
-                .sort((a, b) => a - b)
-                .map((minutes) => (
-                  <option key={minutes} value={minutes}>
-                    {formatDuration(minutes, 'minute')}
-                  </option>
-                ))}
-            </select>
-          </label>
-        ) : null}
-      </div>
-      {repeat && !dateOnly ? (
-        <button
-          type="button"
-          className={styles.repeatButton}
-          title={repeat.label}
-          onClick={repeat.onOpen}
-        >
-          <Repeat2 size={14} aria-hidden />
-          <span>{repeat.label}</span>
-        </button>
-      ) : null}
     </Popover>
   )
 }

@@ -207,3 +207,14 @@ it('E132: nenhuma linha extra ou parte inválida passa na gravação da regra', 
     expect(taskUpdateSchema.safeParse({ id: 't', recurrence }).success, recurrence).toBe(false)
   }
 })
+
+it('E147: a criação admite somente avisos fixos ou relativos válidos e sem id externo', () => {
+  const fixed = { remindAt: '2032-02-11T11:45:00.000Z' }
+  const lead = { relativeMinutes: 10_080 }
+  const data = { content: 'Sair', reminders: [fixed, lead] }
+  expect(taskCreateSchema.parse(data)).toEqual(data)
+  for (const item of [{}, { ...fixed, ...lead }, { ...lead, taskId: 'x' }, { relativeMinutes: 1.4 },
+    { relativeMinutes: -1 }, { relativeMinutes: 10_081 }, { remindAt: '2032-02-31T12:00:00Z' }]) {
+    expect(taskCreateSchema.safeParse({ content: 'Sair', reminders: [item] }).success).toBe(false)
+  }
+})

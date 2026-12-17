@@ -68,6 +68,11 @@ export function taskEdit(
     edit.durationUnit = draft.durationUnit
     expected.durationAmount = base.durationAmount
     expected.durationUnit = base.durationUnit
+    // The end shown in the picker depends on the original start.
+    if (draft.dueDatetime && draft.durationUnit === 'minute' && draft.durationAmount) {
+      expected.dueDate = base.dueDate
+      expected.dueDatetime = base.dueDatetime
+    }
   }
   const dateChanged = draft.dueDate !== base.dueDate || draft.dueDatetime !== base.dueDatetime ||
     draft.dueString !== base.dueString || draft.recurrence !== base.recurrence || draft.recurrenceMode !== base.recurrenceMode
@@ -83,6 +88,10 @@ export function taskEdit(
     // The main process preserves the original civil clock, even in DST gaps.
     if (draft.dueDatetime !== draftDue(base, { dueDate: edit.dueDate }).dueDatetime) {
       edit.dueDatetime = draft.dueDatetime
+      if (draft.dueDatetime && base.durationUnit === 'minute') {
+        expected.durationAmount = base.durationAmount
+        expected.durationUnit = base.durationUnit
+      }
     }
     // A new day/time clears the typed expression in the main process
     // unless we explicitly keep it (even if it still reads "tomorrow").

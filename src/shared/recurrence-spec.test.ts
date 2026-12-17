@@ -90,3 +90,27 @@ it('E132: o editor simples não reduz o fim exato ou dois limites simultâneos a
     expect(rruleToSpec('FREQ=DAILY;UNTIL=' + until)?.end).toEqual({ kind: 'until', until: '2026-12-04' })
   }
 })
+
+it('E147: o editor não simplifica a semana de início de uma série importada', () => {
+  expect(rruleToSpec('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;WKST=SU')).toBeNull()
+})
+
+it('E147: dois dias úteis são diferentes de cinco dias de uma semana alternada', () => {
+  const rule = 'FREQ=DAILY;INTERVAL=2;BYDAY=MO,TU,WE,TH,FR;COUNT=4'
+  const business = rruleToSpec(rule)
+  expect(business).toMatchObject({ frequency: 'workdays', interval: 2, end: { kind: 'count', count: 4 } })
+  if (!business) throw new Error('Regra não reconhecida')
+  expect(specToRRule(business)).toBe(rule)
+  expect(describeSpec(business, pt)).toBe('A cada 2 dias úteis · 4 vezes')
+  expect(previewDates(specToRRule(business), '2032-02-09', TEST_NOW)).toEqual(['2032-02-09', '2032-02-11', '2032-02-13'])
+  const alternate = rule.replace('DAILY', 'WEEKLY')
+  expect(rruleToSpec(alternate)).toMatchObject({ frequency: 'weekly', interval: 2 })
+  expect(previewDates(alternate, '2032-02-09', TEST_NOW)).toEqual(['2032-02-09', '2032-02-10', '2032-02-11'])
+})
+
+it('E147: a prévia considera a conclusão de hoje ao mostrar uma série atrasada', () => {
+  const rule = 'FREQ=DAILY;INTERVAL=2;COUNT=3'
+  const today = new Date(2032, 1, 16, 14)
+  expect(previewDates(rule, '2032-02-01', today, 3, 'completion')).toEqual(['2032-02-01', '2032-02-18', '2032-02-20'])
+  expect(previewDates(rule, '2032-02-01', today, 3, 'due')).toEqual(['2032-02-01'])
+})

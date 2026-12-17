@@ -4,6 +4,21 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.43.0] — 2026-12-17
+
+### Repetição e lembretes (E147)
+
+- Use Repetir para escolher um intervalo comum ou personalizar a série. A prévia considera o fim da série e a repetição a partir da conclusão.
+- Na Adição rápida, escolha a data e a hora do lembrete ou indique quanto tempo antes da tarefa quer receber o aviso. Também é possível escrever a expressão com `!` no título.
+- Ao colar várias linhas, cada tarefa herda os lembretes do rascunho ou usa os que você escreveu na linha. Se houver uma antecedência sem horário, o lote inteiro fica disponível para corrigir.
+- Desfazer e Refazer incluem os avisos criados com a tarefa. Um lembrete que já apareceu continua registrado como entregue.
+
+### Data, hora e duração (E146)
+
+- O seletor de data permite rolar entre os meses e voltar às datas anteriores com o teclado. Use a ação Hora para escolher ou digitar o início, a duração e o término, inclusive depois da meia-noite.
+- A Adição rápida aceita a duração antes mesmo do título. Ao colar várias linhas, cada tarefa herda a duração ou usa a própria.
+- Salvar reúne as mudanças em um passo de Desfazer. Se outra janela tiver alterado os valores em edição, o ReaDo mantém o rascunho e avisa do conflito.
+
 ## [0.42.0] — 2026-12-16
 
 ### Exibição e desempenho (E145)

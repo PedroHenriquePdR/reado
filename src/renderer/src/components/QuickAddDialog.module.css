@@ -315,3 +315,10 @@ html[data-theme='dark'] .overlay {
 .removeFile:hover {
   background: var(--quick-add-button);
 }
+
+.alarmWarning {
+  display: block;
+  padding: 4px 0;
+  color: var(--danger-text);
+  font-size: 13px;
+}

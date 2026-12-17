@@ -29,3 +29,21 @@ describe('Colar várias linhas (E40f)', () => {
     expect(own).toMatchObject({ content: 'Café', dueDate: '2026-12-04', priority: 1, labelNames: ['padaria', 'mercado'] })
   })
 })
+
+describe('E147: os lembretes de uma linha colada', () => {
+  const base = parseQuickAdd('amanhã 10h !30ma', { now: NOW })
+  const line = (text: string) => mergePastedLine(
+    parseQuickAdd(text, { now: NOW, baseDate: base.dueDate, reminderBase: base }), base
+  )
+  it('herda a antecedência, mas aceita a especificada na linha', () => {
+    expect(line('Primeira').reminders).toEqual([{ relativeMinutes: 30 }])
+    expect(line('Outra !1ha')).toMatchObject({ content: 'Outra', reminders: [{ relativeMinutes: 60 }], issues: [] })
+  })
+  it('usa o dia da tarefa para a hora marcada sem inventar um horário para o dia inteiro', () => {
+    expect(line('Primeira !09:15').reminders).toEqual([{ remindAt: localDate(2026, 12, 5, 9, 15).toISOString() }])
+    expect(line('Outra hoje !20ma').issues).toContain('reminderNeedsTime')
+  })
+  it('antecedência fora do limite do IPC fica no título', () => {
+    expect(parseQuickAdd('Outra 10h !8da', { now: NOW })).toMatchObject({ content: 'Outra !8da', reminders: [] })
+  })
+})

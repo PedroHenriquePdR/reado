@@ -974,7 +974,9 @@ for (const mode of ['dia', 'hora']) {
       const panel = await openPanel(page, 'Verificar horário')
       await panel.getByRole('button', { name: /^Data:/ }).click()
       const picker = page.getByRole('dialog', { name: 'Escolher data' })
-      const time = picker.locator('input[type="time"]')
+      const hour = picker.getByRole('button', { name: 'Hora', exact: true })
+      const time = picker.getByRole('combobox', { name: 'Hora', exact: true })
+      await hour.click()
       const last = picker.locator('[data-day="2026-12-04"]')
       await expect(time).toHaveValue(clock)
       const submit = async (value: string) => {
@@ -991,6 +993,7 @@ for (const mode of ['dia', 'hora']) {
         return [row.dueDate, row.dueDatetime, row.recurrence]
       })
       expect(await date()).toEqual([day, day + 'T' + clock + ':00-03:00', rule])
+      await expect(time).toHaveValue('11:00')
       await submit('10:00')
       await expect(picker).toBeHidden()
       await expect.poll(date).toEqual(['2026-12-04', '2026-12-04T13:00:00.000Z', rule])
