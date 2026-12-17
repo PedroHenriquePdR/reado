@@ -416,6 +416,7 @@ Publicação autorizada. Sem migração (esquema 25).
 
 - [x] Concluídas, Relatórios e Arquivados com filtros, navegação por páginas e proteção contra confirmações desatualizadas (E152)
 - [x] Comentários e anexos locais, biblioteca de modelos e configurações que preservam o trabalho em outras janelas (E153)
+- [x] Teste de reenvio após uma recusa ao criar um projeto por modelo (E153b)
 - [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.45.0 — Calendário mensal e Em breve ✅

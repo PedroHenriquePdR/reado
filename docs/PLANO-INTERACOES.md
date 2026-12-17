@@ -25,6 +25,14 @@ usam o horário de Brasília.
   e atualizar o atalho do menu Iniciar e o cache
   `%LOCALAPPDATA%\rea-todoist-updater` desse ambiente.
 
+### Decisão de 17/12/2026
+
+- **U20.** O mantenedor autorizou o teste do esquema 999 a liberar
+  seu próprio perfil com `closeApp` no E155. Autorizou também remover
+  os 39 perfis sintéticos identificados nesta execução e, ao final,
+  a pasta de registros e configurações temporárias da fase. Preservar
+  os destinos dos links, os perfis anteriores e os pacotes locais.
+
 ### Método
 
 1. Medir no MCP REA e nas [sondas](../scripts/sondas/README.md) com
@@ -151,7 +159,7 @@ com rolagem interna. Esc voltou ao controle. Nenhum valor foi alterado.
 | v0.43.0 | E146, E147 | Seletor de datas, hora, duração, repetição e lembretes nos fluxos de criação e edição |
 | v0.44.0 | E148, E149 | Mostrar, agrupamento, ordem, filtros, destinos, etiquetas, prioridades e submenus |
 | v0.45.0 | E150, E151 | Calendário mensal, passagem entre mês e semana, Em breve, dias cheios, prévias e limites de datas |
-| v0.46.0 | E152, E153 | Concluídas, atividade e arquivo, comentários, anexos, modelos, configurações e estados vazios |
+| v0.46.0 | E152, E153, E153b | Concluídas, atividade e arquivo, comentários, anexos, modelos, configurações e estados vazios |
 | v0.47.0 | E154, E155 | Comparação de capturas, fontes e movimento, atalhos, bandeja, janelas, volume e atualização no Windows |
 
 - **E146.** Manter `DueDatePicker` e `DueChange`. Isolar `MonthScroller`,
@@ -981,6 +989,35 @@ tardias e listas incompletas passaram em três rodadas isoladas.
 Uma rodada adicional com Liberation Sans, incluindo E101, E121 e E153,
 passou nos 95 cenários em 2,1 minutos.
 
+## E153b — Reenvio após uma recusa na criação por modelo
+
+O CI da v0.46.0 passou nas quatro verificações do preparo. No Linux do
+envio foram 991 aprovações em 25,3 minutos de E2E. No PR #55 foram 990
+de primeira e uma na repetição, em 34,4 minutos de E2E. Aos 30 minutos
+do roteiro do R22 o job ainda estava em execução. Mantive as consultas
+periódicas até a conclusão. O título do projeto não apareceu após o
+reenvio na primeira tentativa do PR.
+
+O caso passou nas três repetições isoladas do pacote local. Em ambiente
+isolado com 90 ms de atraso, reproduzi uma falha em seis. Com 165 ms
+de atraso, uma em 12. Nessa falha, o Chromium informou foco no campo já
+desabilitado. O teste apertou Enter aos 47 ms. O campo voltou a aceitar
+edição aos 196 ms. O diálogo continuou aberto, sem criar projeto.
+
+Antes da resposta, o teste agora confere também o bloqueio do campo.
+Após a recusa, aguarda a edição e confere foco e conteúdo antes do
+reenvio. Depois lê os projetos e exige uma única criação. Em memória,
+criar um segundo projeto fez a nova verificação reprovar com dois.
+Com a correção, o cenário passou 15 vezes com 90 ms de atraso e 18 com
+165 ms, além de três vezes no executável local. A revisão independente
+confirmou a ordem de liberação do formulário e as verificações de
+exclusão, fechamento e histórico. O ajuste ficou restrito ao teste.
+
+Os 991 E2E passaram em 23 minutos sem repetição. Na bateria do E153b,
+usei uma pasta temporária em memória isolada para as provas de interface
+e desempenho. No fim dos E2E havia um perfil sintético nesse ambiente.
+A correção da limpeza do esquema 999 fica no E155, conforme U20.
+
 ## Todolist
 
 - [x] **D5** — Referência, plano e linha de base
@@ -999,6 +1036,7 @@ passou nos 95 cenários em 2,1 minutos.
 - [x] **E152** — Concluídas, atividade e arquivo
 - [x] **E153** — Comentários, anexos, modelos e configurações
 - [x] **Preparo da v0.46.0**
+- [x] **E153b** — Reenvio após recusa da criação por modelo
 - [ ] **R46** — Publicação e conferência
 - [ ] **E154** — Comparação visual, desktop e desempenho
 - [ ] **E155** — Atualização no Windows

@@ -479,16 +479,26 @@ test('E153: a criação por modelo não pode ser repetida, excluída ou fechada 
     await input.press('Enter')
     await gate.request()
     await page.keyboard.press('Enter')
+    await expect(input).toBeDisabled()
     await expect(button(form, 'Excluir template')).toBeDisabled({ timeout: 1500 })
     await page.keyboard.press('Escape')
     await expect(form).toBeVisible()
     expect(await gate.count()).toBe(1)
     await gate.reply()
+    // Chromium can still report focus while the input is disabled.
+    // Retry only after the failed request has unlocked this form.
+    await expect(input).toBeEditable()
     await expect(input).toBeFocused()
     await expect(input).toHaveValue('Novo roteiro')
     await input.press('Enter')
     await expect(main(page).getByRole('heading', { name: 'Novo roteiro' })).toBeVisible()
     await expect(main(page).getByText('Reler o roteiro', { exact: true })).toHaveCount(1)
+    const created = await page.evaluate(async () => {
+      const result = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
+      if (!result.ok) throw new Error(result.error)
+      return result.data.projects.filter(project => project.name === 'Novo roteiro').length
+    })
+    expect(created).toBe(1)
     await page.keyboard.press('Alt+ArrowLeft')
     await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Entrada')
   } finally {

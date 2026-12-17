@@ -6,6 +6,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [0.46.0] — 2026-12-17
 
+### Teste de criação por modelo (E153b)
+
+- Após uma recusa, o teste aguarda o campo voltar a aceitar edição e confere se o reenvio criou um único projeto.
+
 ### Comentários, modelos e configurações (E153)
 
 - A conversa da Entrada e de cada projeto tem abas de Comentários e Atividade. O histórico acompanha novas publicações sem revelar o corpo do comentário.
