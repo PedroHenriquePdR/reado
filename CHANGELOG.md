@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Calendário mensal e navegação (E150)
+
+- O mês mostra seis semanas, com rolagem contínua. Em Mostrar, alterne entre Mês, Semana e 3 dias sem perder o dia escolhido.
+- Sem data ganhou paginação. As prévias de repetição agora entram na contagem de itens ocultos do dia. Shift+G abre o período e revela a tarefa.
+- Corrigidos o escopo da Entrada, o foco nas viradas de mês e a previsão da hora ao arrastar durante a mudança de horário de verão.
+- Corrigidos os saltos de três dias e a perda de foco em janelas baixas. Uma data inexistente em um backup antigo já não trava o calendário.
+
 ## [0.44.0] — 2026-12-17
 
 ### Destinos, etiquetas e prioridades (E149)

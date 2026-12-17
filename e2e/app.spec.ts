@@ -809,8 +809,9 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('button', { name: 'Mês', exact: true }).click()
       const chip = page.locator(`[data-day="${dayInAppZone(1)}"]`).getByRole('button', { name: /Mover E2E/ })
       const target = page.locator(`[data-day="${dayInAppZone(2)}"]`)
-      // Keep both cells in the viewport even in a short window at the end of the month.
-      await target.evaluate((cell) => cell.scrollIntoView({ block: 'center' }))
+      // All six weeks fit. Centering the new window with the wheel would change the day.
+      await expect(target).toBeInViewport()
+      await expect(chip).toBeInViewport()
       await dragTo(page, chip, target)
       await expect(target).toContainText('Mover E2E')
     } finally {
@@ -2641,7 +2642,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(cell.getByText('Novo no dia E2E')).toBeVisible()
 
       // Week: all of the day, and Shift+→ goes to the next week.
-      await page.getByRole('button', { name: 'Semana', exact: true }).click()
+      await setLayout(page, 'Semana')
       await expect(cell.getByRole('button', { name: /E2E$/ })).toHaveCount(6)
       // Shift+→ goes to the next week: today's cell leaves the grid (the title is the month, E99).
       await cell.getByRole('button', { name: 'Calendário 1 E2E' }).focus()
@@ -2696,6 +2697,7 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Escape')
 
       // "Sem data": lists the undated task; dropping a dated one removes its date.
+      await page.getByRole('button', { name: 'Sem data', exact: true }).click()
       const noDate = page.getByRole('region', { name: 'Sem data' })
       await expect(noDate.getByRole('button', { name: 'Sem data E2E' })).toBeVisible()
       await dragTo(page, todayCell.getByRole('button', { name: 'Com data E2E' }), noDate)
@@ -2705,7 +2707,9 @@ test.describe('ReaDo empacotado', () => {
       // Future occurrences of the daily task, without actions.
       const future = page.getByTitle('Próxima ocorrência de “Diária E2E”')
       await expect(future).toHaveCount(0)
-      await page.getByRole('checkbox', { name: 'Ocorrências futuras' }).check()
+      await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+      await page.getByRole('switch', { name: 'Ocorrências futuras' }).check()
+      await page.keyboard.press('Escape')
       await expect(future.first()).toBeVisible()
     } finally {
       await closeApp(handle)

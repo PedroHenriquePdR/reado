@@ -192,12 +192,12 @@
   scroll-margin-top: 41px;
 }
 
-.scroll[data-calendar-scroll]:has([data-time-grid]) {
+.scroll[data-calendar-scroll] {
   display: flex;
   flex-direction: column;
 }
 
-.scroll[data-calendar-scroll]:has([data-time-grid]) > .viewTitle {
+.scroll[data-calendar-scroll] > .viewTitle {
   flex: none;
   margin-bottom: 7px;
 }

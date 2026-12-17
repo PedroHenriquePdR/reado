@@ -714,6 +714,7 @@ export function MainView(): React.JSX.Element {
     const filtered = hasViewFilter(filter)
     const env = { now, startOfWeek }
     return tasks.filter(task => {
+      if (activeView.type === 'inbox' && task.projectId !== null) return false
       if (activeView.type === 'project' && task.projectId !== activeView.id) return false
       if (activeView.type === 'label' && !task.labelIds.includes(activeView.id)) return false
       return !filtered || matchesViewFilter(task, filter, env)
@@ -836,13 +837,8 @@ export function MainView(): React.JSX.Element {
   useLayoutEffect(() => {
     if (!revealTaskId) return
     const state = useAppStore.getState()
-    if (layout === 'board') return
-    if (layout === 'calendar') {
-      const item = taskTarget(revealTaskId)
-      item?.focus()
-      item?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-      return state.clearReveal()
-    }
+    // Cards and virtualized calendar rows reveal a task in their own window.
+    if (layout === 'board' || layout === 'calendar') return
     // The group can reveal its own folded rows, even outside the selection.
     if (visibleGroups.some((group) => group.rows.some((row) => row.node.id === revealTaskId))) return
     const parents: string[] = []

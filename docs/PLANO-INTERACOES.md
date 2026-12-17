@@ -435,6 +435,112 @@ Refiz 14 cenários de Mostrar e dos seletores do E149 com o Fontconfig
 sem Noto Sans, primeiro com DejaVu Sans e depois com Ubuntu como
 substituta. As 28 execuções passaram.
 
+## E150 — Mês e navegação
+
+Medi com o MCP REA em tela virtual. Na cópia autorizada em U18, conferi
+Lista, Calendário com Semana e Mês no mesmo projeto. O primeiro clique
+no rótulo expirou sem alterar Lista. Validei a posição no controle.
+Um erro de sintaxe numa leitura complementar levou à restauração imediata
+de Semana e Lista. Para concluir as medidas no tema escuro, repeti a
+sequência no mesmo projeto e na mesma sessão. Nas duas passagens conferi
+as duas opções restauradas. A imagem em memória do controle Mostrar voltou
+a coincidir com a inicial. Sem edições de tarefas nem solturas.
+
+Os registros de Lista, Semana e Mês foram `3ed8d2ab5119`, `772ce4a8babf`
+e `0550b3c6bbf5`. O último tinha 1.557 nós no DOM e 1.329 na árvore de
+acessibilidade. Em janela estreita, `44733c14d975` tinha 1.809 e 1.496.
+O grupo de períodos mediu 149,8 × 36 com botões de 32 e fonte 12/22.
+O original oferecia 3 dias. A medição não ativou essa opção na conta.
+No ReaDo ela usa a mesma grade horária da semana, a partir do dia
+selecionado. Na semana preservei os atalhos diretos do E142.
+
+No projeto, em 1.440 × 900, a grade do mês ocupava 900 × 758 em
+x = 304, y = 201. A 600 × 480, o destaque de hoje ficava em y = 509.
+A grade passou a ocupar a largura útil em y = 169. O título ficou
+em x = 296, y = 135, com mês 14/21 de peso 700 e ano de peso 400.
+Anterior, Hoje e Próximo ocupam 105 × 32 em x = 1.191. A ação
+Sem data ocupa 120 × 32 em x = 1.304. As medidas batem nos dois temas.
+A ação mantém o fluxo local para remover a data e arrastar de volta.
+
+Os cabeçalhos passaram de 10,5 para 13/20, e o dia de 11 para 14/21.
+O destaque de hoje mede 22 × 21 com raio 6. O dia 1 com o nome do mês
+mediu 38 de largura, contra cerca de 40 na referência. As semanas começam
+em y = 198, com alturas de 117, 95 e 47 nas janelas de 1.440 × 900,
+1.040 × 768 e 600 × 480. Na menor, a roda de 280 px encaixou em 282.
+As semanas saem da árvore ao deixar a tela. Provei o salto de 126 semanas
+com redimensionamento e o retorno a Hoje.
+
+Ampliei a função que já montava a grade do seletor de data. Com os
+parâmetros de rolagem, a versão anterior ainda começava em 1º de março
+em vez de 8 de março, sempre devolvia seis linhas e perdia as ocorrências
+de 30 e 31 de dezembro de 9999. Os cinco casos falharam pelas datas ou
+pelo número de semanas. Uma rolagem parcial mantém a sétima linha até
+o encaixe da sexta, sem mudar o comportamento do seletor de datas.
+
+Os primeiros cenários falharam no executável anterior. A tarefa 31 sem
+data ficava inacessível. As 19 prévias de repetição apareciam de uma
+vez. As setas chegavam aos anos 999 e 10000. Um arraste às 02h30 mostrava
+esse horário na lacuna de verão, em vez de 03h30. A busca por link
+mantinha o gesto ativo atrás da janela. Na primeira implementação, rolar
+oito semanas durante o arraste desmontava a origem e perdia a prévia.
+A correção preserva o retrato da tarefa até o fim do gesto. Conferi
+cancelamento, soltura, persistência e Desfazer. Na prévia, a análise de
+acessibilidade em Mês, Sem data, Mostrar e 3 dias não encontrou violações
+graves ou críticas nos dois temas.
+
+Uma contraprova adicional combinou as prévias com a rolagem até janeiro
+de 1000 e dezembro de 9999. Ao ir para o mês vizinho, a primeira
+renderização usava o deslocamento do mês anterior. A semana inteira
+podia cair fora dos anos válidos e a tela falhava ao ler a data
+inicial. Reproduzi o erro nos dois extremos. O deslocamento agora
+pertence ao dia e período de origem. Os dois casos passaram ao mudar
+de mês e voltar para Hoje, incluindo a prévia de repetição.
+
+Na primeira integração, a proteção contra atalhos sob janelas flutuantes
+bloqueou também Shift e seta durante o arraste de uma tarefa. O E143 da
+semana e o novo caso equivalente no mês falharam. O calendário permite
+sair do período durante o próprio gesto e cancela a soltura. A seleção
+de texto no menu de data continua isolada. A busca aberta por link
+também cancela o gesto.
+
+No Build verde da main da v0.44.0, o E70 passou na repetição automática
+após um ENOTEMPTY na limpeza do perfil de teste. O cenário passou três
+vezes no pacote local. Para isolar a causa, usei um perfil sintético
+na memória e simulei uma escrita tardia bem no meio da limpeza.
+Três tentativas com a chamada síncrona falharam. Repeti as três com
+a opção de tentar de novo, ainda de forma síncrona. Falharam também.
+A versão assíncrona percorre de novo o mesmo perfil quando necessário,
+com até três novas tentativas. As três contraprovas passaram. A opção
+de manter o perfil para reabri-lo continua a impedir a limpeza.
+O ensaio demonstra a condição de corrida. O log do GitHub não identifica
+quem gravou por último.
+
+A revisão independente levou a mais sete cenários. Quando o backup trazia
+31 de fevereiro, Shift+G procurava a célula impossível a cada renderização
+até derrubar a tela. Uma recorrente com a mesma data produzia prévias em
+março. Reproduzi a projeção nos cinco fusos. Agora o calendário rejeita
+a data que não corresponde ao dia local convertido de volta. O backup
+permanece intacto. Corrigir a tarefa em outra janela revela o cartão
+sem roubar o foco.
+
+Com o foco na última coluna dos três dias, o botão avançava do intervalo
+de 31/12 a 02/01 direto para 05 a 07/01. A nova página parte do começo
+da faixa. As setas preservam a coluna esperada. O botão anterior chega
+a 01/01/1000 mesmo partindo do dia 2. No mês, ao rolar quatro semanas
+e usar Shift e seta para voltar à data inicial durante o arraste,
+a prévia continuava ativa. A navegação cancela o gesto mesmo quando
+o dia usado para calcular o início da grade não muda.
+
+Em 480 × 360, o foco em 31/12 só deixava 5% da altura do dia à vista.
+Ao repetir no ano 9999, o encaixe da rolagem desfazia a primeira
+correção. Em 480 × 382, o cartão de 31/12 focado por Shift+G ficava
+com 0% à vista. A altura mínima por semana passou de 40 para 47.
+O limite superior considera as semanas inteiras que cabem na altura
+disponível. A prova confere a posição do dia e do cartão depois do
+encaixe. Os 13 cenários focados passaram. A verificação com duas
+prioridades e o filtro P1 ativo nasceu verde como rede adicional.
+A revisão reconferiu as correções e as asserções.
+
 ## Todolist
 
 - [x] **D5** — Referência, plano e linha de base
@@ -446,7 +552,7 @@ substituta. As 28 execuções passaram.
 - [x] **E149** — Destinos, etiquetas, prioridades e menus
 - [x] **Preparo da v0.44.0**
 - [x] **R44** — Publicação e conferência
-- [ ] **E150** — Calendário mensal e navegação
+- [x] **E150** — Calendário mensal e navegação
 - [ ] **E151** — Planejamento e reagendamento
 - [ ] **Preparo da v0.45.0**
 - [ ] **R45** — Publicação e conferência

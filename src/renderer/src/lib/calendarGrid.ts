@@ -19,14 +19,24 @@ export function calendarInstant(dayKey: string, minute: number): string {
   return date.toISOString()
 }
 
-/**
- * Month grid of the date picker (plan E13b): 6 weeks × 7 days, starting on
- * the configured first day of the week (0 = Sunday, 1 = Monday).
- */
-export function monthGrid(year: number, month: number, weekStartsOn: 0 | 1): string[][] {
+/** The outer cells remain in the row, but cannot be scheduled outside
+ * the range accepted by the date editor and the IPC. */
+export function isCalendarDay(key: string): boolean {
+  // Legacy backups can contain a date-shaped string that rolls into the
+  // following month. No grid can ever reveal a cell for that key.
+  return key.length === 10 && key >= '1000-01-01' && key <= '9999-12-31' &&
+    formatDateKey(parseDateKey(key)) === key
+}
+
+/** The date picker uses six weeks starting at the week of the first day
+ * of the month. The calendar scrolls by whole weeks and needs a seventh
+ * row when only part of the first one fits. */
+export function monthGrid(
+  year: number, month: number, weekStartsOn: 0 | 1, offset = 0, count = 6
+): string[][] {
   const first = new Date(year, month, 1)
-  const start = addDays(first, -((first.getDay() - weekStartsOn + 7) % 7))
-  return Array.from({ length: 6 }, (_, week) =>
+  const start = addDays(first, offset * 7 - (first.getDay() - weekStartsOn + 7) % 7)
+  return Array.from({ length: count }, (_, week) =>
     Array.from({ length: 7 }, (_, day) => formatDateKey(addDays(start, week * 7 + day)))
   )
 }
@@ -72,7 +82,10 @@ export function futureOccurrences(
   to: string,
   limit = 62
 ): string[] {
-  if (!task.isRecurring || !task.recurrence || !task.dueDate || task.dueDate >= to || from > to) return []
+  if (!task.isRecurring || !task.recurrence || !task.dueDate || !isCalendarDay(task.dueDate)) return []
+  if (parseDateKey(from).getFullYear() < 1000) from = '1000-01-01'
+  if (parseDateKey(to).getFullYear() > 9999) to = '9999-12-31'
+  if (task.dueDate >= to || from > to) return []
   // No stable clock to project until the user sets a time or completes
   // the first occurrence. The month being viewed must never be the anchor.
   if (!task.dueDatetime && /FREQ=HOURLY/i.test(task.recurrence)) return []
@@ -83,12 +96,12 @@ export function futureOccurrences(
   const dueLocalTime = task.dueLocalTime ?? localClock(dueDatetime)
   // Project at most one mark per day. Skip the invisible dates with the
   // same engine that accounts for missed occurrences and the series end.
-  const before = shiftDay(from, -1)
+  const before = from === '1000-01-01' ? from : shiftDay(from, -1)
   for (let step = 0; step < limit; step += 1) {
     const now = parseDateKey(dueDate < before ? before : dueDate)
     now.setHours(23, 59, 59, 999)
     const next = nextOccurrence({ rrule, mode: 'due', dueDate, dueDatetime, dueLocalTime, now })
-    if (!next?.dueDate || next.dueDate <= dueDate || next.dueDate > to) break
+    if (!next?.dueDate || !isCalendarDay(next.dueDate) || next.dueDate <= dueDate || next.dueDate > to) break
     if (next.dueDate >= from) result.push(next.dueDate)
     rrule = next.rrule
     dueDate = next.dueDate

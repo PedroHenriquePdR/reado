@@ -17,6 +17,7 @@ import {
   type ViewLayout,
   type ViewOptions
 } from '@shared/view-options'
+import { periods, useCalendarDisplay } from '../lib/calendarDisplay'
 import { colorVar, PRIORITY_COLORS } from '../lib/colors'
 import { hasInlineDrafts, leaveDrafts } from '../lib/drafts'
 import { useT } from '../lib/useT'
@@ -194,6 +195,7 @@ export function ViewOptionsButton({
             )
           })}
         </div>
+        {layout === 'calendar' && <PeriodOptions />}
         <div className={styles.switchRow}>
           <label htmlFor={completed}>{t('viewOptions.completed')}</label>
           <input id={completed} type="checkbox" role="switch" className={styles.switch}
@@ -271,6 +273,47 @@ export function ViewOptionsButton({
           </div>
         )}
       </Popover>
+    </>
+  )
+}
+
+function PeriodOptions(): React.JSX.Element {
+  const t = useT()
+  const { period, setPeriod, showFuture, setShowFuture } = useCalendarDisplay()
+  const futureId = useId()
+  const label = t('calendar.mode')
+  return (
+    <>
+      <div className={styles.period}>
+        <span>{label}</span>
+        <div role="radiogroup" aria-label={label} className={styles.layouts}>
+          {periods.map((value, index) => (
+            <button key={value} type="button" role="radio" aria-checked={period === value}
+              tabIndex={period === value ? 0 : -1}
+              onClick={() => setPeriod(value)}
+              onKeyDown={event => {
+                const count = periods.length
+                let next
+                switch (event.key) {
+                  case 'ArrowRight': case 'ArrowDown': next = (index + 1) % count; break
+                  case 'ArrowLeft': case 'ArrowUp': next = (index + count - 1) % count; break
+                  case 'Home': next = 0; break
+                  case 'End': next = count - 1; break
+                  default: return
+                }
+                event.preventDefault()
+                event.stopPropagation()
+                event.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus()
+                setPeriod(periods[next])
+              }}>{t(`calendar.${value}`)}</button>
+          ))}
+        </div>
+      </div>
+      <div className={styles.switchRow}>
+        <label htmlFor={futureId}>{t('calendar.future')}</label>
+        <input id={futureId} type="checkbox" role="switch" className={styles.switch}
+          checked={showFuture} onChange={event => setShowFuture(event.target.checked)} />
+      </div>
     </>
   )
 }

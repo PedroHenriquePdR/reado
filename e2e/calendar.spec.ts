@@ -153,7 +153,7 @@ test('dia todo, hora e Sem data são destinos distintos na semana (E111)', async
   }
 })
 
-test('o mês mantém o destino na quinta linha mesmo com o ponteiro perto do rodapé (E111)', async () => {
+test('o mês mantém o destino na quinta semana mesmo com o ponteiro perto do rodapé (E111)', async () => {
   const handle = await launchApp()
   try {
     const { page } = handle
@@ -161,11 +161,18 @@ test('o mês mantém o destino na quinta linha mesmo com o ponteiro perto do rod
     await page.getByRole('button', { name: 'Mês', exact: true }).click()
     await page.locator('[data-day]').nth(16).press('Enter')
     await quickAdd(page, 'Mensal E111 às 8h for 45min')
-    const cell = page.locator('[data-day]').nth(4 * 7 + 2)
-    const day = await cell.getAttribute('data-day')
+    const day = await page.locator('[data-day]').nth(4 * 7 + 2).getAttribute('data-day')
+    const cell = page.locator('[data-day="' + day + '"]')
     const chip = page.locator('[data-calendar-task]').filter({ hasText: 'Mensal E111' })
-    const initial = await box(cell)
-    await page.setViewportSize({ width: 1280, height: Math.round(initial.y + initial.height / 2 + 20) })
+    await page.setViewportSize({ width: 1280, height: 540 })
+    // Put the fifth week of the month at the bottom, with one earlier week above the month.
+    const port = page.locator('[data-month-scroll]')
+    await expect.poll(async () => (await box(port)).y + (await box(port)).height).toBe(540)
+    const area = await box(port)
+    const row = Math.round(area.height / 6)
+    await expect.poll(async () => (await box(cell)).height).toBe(row)
+    await port.evaluate((el, line) => { el.scrollTop -= line }, row)
+    await expect.poll(async () => (await box(cell)).y).toBe(area.y + 5 * row)
     const target = await box(cell)
     const bottom = await page.evaluate(() => window.innerHeight)
     const y = target.y + target.height / 2
@@ -220,7 +227,7 @@ test('o projeto do calendário acompanha a hora e a remoção da data no Q (E111
   }
 })
 
-test('ao rolar o mês, o cabeçalho não aceita uma soltura na barra encoberta (E111)', async () => {
+test('ao rolar o mês, o cabeçalho não aceita uma soltura acima da grade (E111)', async () => {
   const handle = await launchApp()
   try {
     const { page } = handle
@@ -232,14 +239,16 @@ test('ao rolar o mês, o cabeçalho não aceita uma soltura na barra encoberta (
     await quickAdd(page, 'Protegida E111 às 9h for 45min')
     const chip = source.locator('[data-calendar-task]')
     await expect(chip).toBeVisible()
-    await source.evaluate((el) => el.scrollIntoView({ block: 'end' }))
-    const side = await box(page.getByRole('region', { name: 'Sem data' }))
-    expect(side.y).toBeLessThan(25)
+    const date = await source.getAttribute('data-day')
+    const same = page.locator('[data-day="' + date + '"] [data-calendar-task]')
     const before = await saved(page, 'Protegida E111')
-    await drag(page, chip, side.x + 50, 25)
+    await page.locator('[data-month-scroll]').evaluate(el => { el.scrollTop += Math.round(el.clientHeight / 6) })
+    await expect(page.locator('[data-day]').nth(31)).toHaveAttribute('data-day', date!)
+    const heading = await box(page.getByRole('columnheader').nth(3))
+    await drag(page, same, heading.x + 50, heading.y + 15)
     await page.mouse.up()
     expect(await saved(page, 'Protegida E111')).toEqual(before)
-    await expect(chip).toBeVisible()
+    await expect(same).toBeInViewport()
   } finally {
     await closeApp(handle)
   }
@@ -278,6 +287,7 @@ test('a divisa exata entre colunas pertence ao novo dia (E111)', async () => {
     await addTask(page, 'Divisa E111')
     await calendar(page)
     await page.getByRole('button', { name: 'Mês', exact: true }).click()
+    await page.getByRole('button', { name: 'Sem data', exact: true }).click()
     const chip = page.locator('[data-calendar-task]').filter({ hasText: 'Divisa E111' })
     const row = page.locator('[data-day]').nth(15)
     const target = await box(row)
@@ -309,11 +319,10 @@ test('E132: a primeira hora aparece inteira, inclusive nas extremidades do dia',
     await calendar(page)
     const hours = page.locator('[data-time-grid]')
     const month = page.getByRole('button', { name: 'Mês', exact: true })
-    const week = page.getByRole('button', { name: 'Semana', exact: true })
     for (const hour of [11, 0, 1, 2, 14, 19, 23]) {
       await setLocalClock(page, 2026, 12, 2, hour)
       await month.click()
-      await week.click()
+      await setLayout(page, 'Semana')
       await expect(hours).toBeVisible()
       const result = await hours.evaluate(el => {
         const top = el.getBoundingClientRect().top + el.clientTop
@@ -486,7 +495,7 @@ test('E132: o fim da rolagem mantém íntegro o rótulo superior e deixa alcanç
     for (const height of [739, 875, 735, 743, 900]) {
       await page.getByRole('button', { name: 'Mês', exact: true }).click()
       await page.setViewportSize({ width: 1440, height })
-      await page.getByRole('button', { name: 'Semana', exact: true }).click()
+      await setLayout(page, 'Semana')
       const result = await grid.evaluate(el => {
         const top = el.getBoundingClientRect().top + el.clientTop
         const first = [...el.querySelectorAll('span')].find(n => n.textContent?.includes(':') &&

@@ -756,16 +756,20 @@ test('E122: os sete dias, as tarefas e a faixa Sem data cabem em 751 px', async 
     const header = today.locator(':scope > div').first()
     const chip = today.locator('[data-calendar-task]').first()
     const fits = (item: Locator) => item.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
-    const checkHeaders = async () => {
+    const checkHeaders = async (monthly = false) => {
       const headers = page.getByRole('columnheader')
       await expect(headers).toHaveCount(7)
       expect.soft(await headers.evaluateAll(items => items.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true)
-      expect.soft(await fits(week.locator('..'))).toBe(true)
+      expect.soft(await fits((monthly ? button(page, 'Sem data') : week).locator('..'))).toBe(true)
       expect.soft(await fits(noDate)).toBe(true)
       expect.soft(await fits(page.locator('[data-calendar-scroll]'))).toBe(true)
       expect.soft((await box(today))[2]).toBeGreaterThanOrEqual(38)
       expect.soft((await box(chip))[2]).toBeGreaterThanOrEqual(32)
-      expect.soft((await box(header.locator('div').first())).slice(2)).toEqual([20, 20])
+      const size = (await box(header.locator('div').first())).slice(2)
+      if (monthly) {
+        expect.soft(size[1]).toBe(21)
+        expect.soft(size[0]).toBeLessThan((await box(header))[2])
+      } else expect.soft(size).toEqual([20, 20])
       await chip.scrollIntoViewIfNeeded()
       expect.soft(await reachable(chip)).toBe(true)
     }
@@ -774,8 +778,9 @@ test('E122: os sete dias, as tarefas e a faixa Sem data cabem em 751 px', async 
     await plus.hover()
     expect.soft((await box(plus))[2]).toBe(18)
     await month.click()
-    await checkHeaders()
-    await week.click()
+    await button(page, 'Sem data').click()
+    await checkHeaders(true)
+    await setLayout(page, 'Semana')
     await expect(page.locator('[data-time-grid]')).toHaveCount(1)
   } finally {
     await closeApp(h)

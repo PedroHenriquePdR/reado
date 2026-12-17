@@ -160,3 +160,48 @@ describe('distribuição dos horários na semana (E142)', () => {
     expect(slots.at(-1)).toMatchObject({ lane: 0, lanes: 1 })
   })
 })
+
+describe('E150: semanas consecutivas do mês', () => {
+  it('um deslocamento corresponde a sete dias e volta ao início no ano bissexto', () => {
+    const first = monthGrid(2028, 1, 1, 0)
+    expect(first).toEqual(monthGrid(2028, 1, 1))
+    expect(monthGrid(2028, 1, 1, 1)[0]).toEqual(first[1])
+    expect(monthGrid(2028, 1, 1, -1)[1]).toEqual(first[0])
+    expect(monthGrid(2028, 1, 1, 2).flat()).toContain('2028-02-29')
+    expect(monthGrid(2026, 11, 1, 6).flat().at(-1)).toBe('2027-02-21')
+  })
+
+  it('preserva o domingo inicial sem repetir dias em viradas de fuso', () => {
+    const days = monthGrid(2026, 2, 0, 1).flat()
+    expect(days[0]).toBe('2026-03-08')
+    expect(days[41]).toBe('2026-04-18')
+    expect(new Set(days).size).toBe(42)
+    expect(monthGrid(2027, 0, 0, -2).flat()[0]).toBe('2026-12-13')
+  })
+
+  it.each([0, 1] as const)('conserva 7 colunas no limite, com início %d', start => {
+    // While a row is only partly visible, include the seventh row, with
+    // placeholders on both sides of the supported date range.
+    const first = monthGrid(1000, 0, start, 0, 7)
+    const last = monthGrid(9999, 11, start, 0, 7)
+    expect(first).toHaveLength(7)
+    expect(last).toHaveLength(7)
+    for (const row of [...first, ...last]) expect(row).toHaveLength(7)
+    expect(first[0]).toContain('999-12-31')
+    expect(first[0]).toContain('1000-01-01')
+    expect(last.flat()).toContain('9999-12-31')
+    expect(last.flat()).toContain('10000-01-01')
+  })
+
+  it('projeta até o último dia aceito no mês, sem gerar o ano 10000', () => {
+    const task = makeTask({ id: 'a', content: 'Fim', dueDate: '9999-12-29', isRecurring: true, recurrence: 'FREQ=DAILY' })
+    expect(futureOccurrences(task, '9999-12-01', '10000-01-09')).toEqual(['9999-12-30', '9999-12-31'])
+  })
+})
+
+describe('E150: datas legadas', () => {
+  it('exclui dias impossíveis e não cria prévias por normalização automática', () => {
+    const task = makeTask({ id: 'd', content: 'Legado', dueDate: '2026-02-31', isRecurring: true, recurrence: 'FREQ=DAILY' })
+    expect(futureOccurrences(task, '2026-02-01', '2026-03-18')).toEqual([])
+  })
+})
