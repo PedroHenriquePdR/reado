@@ -668,7 +668,7 @@ cenários de recolhimento na nova bateria.
 - [x] **E150** — Calendário mensal e navegação
 - [x] **E151** — Planejamento e reagendamento
 - [x] **Preparo da v0.45.0**
-- [ ] **R45** — Publicação e conferência
+- [x] **R45** — Publicação e conferência
 - [ ] **E152** — Concluídas, atividade e arquivo
 - [ ] **E153** — Comentários, anexos, modelos e configurações
 - [ ] **Preparo da v0.46.0**
