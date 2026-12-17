@@ -7,6 +7,7 @@ import { normalizeDuePatch, type DuePatch } from '@shared/due'
 import { parsePickerDue } from '@shared/parser'
 import { firstOccurrenceOnOrAfter, pastRecurrenceEnd, type RecurrenceMode } from '@shared/recurrence'
 import { QUICK_SCHEDULES, quickScheduleDate } from '@shared/schedule'
+import { isCalendarDay } from '../lib/calendarGrid'
 import type { DurationUnit } from '@shared/types'
 import { formatDue } from '../lib/format'
 import type { Schedule } from '../lib/timeEditor'
@@ -280,6 +281,7 @@ function PickerSession({
             if (option === 'today' && due.dueDate === todayKey) return null
             const [Icon, color] = SCHEDULE_ICONS[option]
             const day = option === 'later' ? later : quickScheduleDate(option, now, startOfWeek, schedulePrefs)
+            if (day && !isCalendarDay(day)) return null
             return (
               <button
                 key={option}

@@ -33,3 +33,16 @@ describe('tarefa não concluível (E40c)', () => {
     expect(taskDisplayContent('Comprar pão')).toBe('Comprar pão')
   })
 })
+
+describe('E151: limite do adiamento', () => {
+  it('não devolve o ano 10000 ao adiar a última data editável', () => {
+    const last = makeTask({ id: 'a', content: 'Fim', dueDate: '9999-12-31' })
+    expect(() => postponeDue(last, NOW)).toThrow(/limite/)
+    expect(postponeDue({ ...last, dueDate: '9999-12-30' }, NOW)).toEqual({ dueDate: '9999-12-31' })
+  })
+
+  it('recusa amanhã fora do intervalo mesmo para uma tarefa sem data', () => {
+    const today = localDate(9999, 12, 31, 9, 0)
+    expect(() => postponeDue(makeTask({ id: 'a', content: 'Sem data' }), today)).toThrow(/limite/)
+  })
+})

@@ -216,3 +216,30 @@
   width: 24px;
   height: 24px;
 }
+
+.period {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 2px;
+  padding: 0 12px;
+}
+
+.period > span {
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.period .layouts {
+  display: flex;
+  flex: none;
+  height: 36px;
+  margin: 0;
+}
+
+.period .layouts button {
+  justify-content: center;
+  padding: 4px 6px;
+  line-height: 22px;
+}

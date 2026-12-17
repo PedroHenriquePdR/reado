@@ -809,8 +809,9 @@ test.describe('ReaDo empacotado', () => {
       await page.getByRole('button', { name: 'Mês', exact: true }).click()
       const chip = page.locator(`[data-day="${dayInAppZone(1)}"]`).getByRole('button', { name: /Mover E2E/ })
       const target = page.locator(`[data-day="${dayInAppZone(2)}"]`)
-      // Keep both cells in the viewport even in a short window at the end of the month.
-      await target.evaluate((cell) => cell.scrollIntoView({ block: 'center' }))
+      // All six weeks fit. Centering the new window with the wheel would change the day.
+      await expect(target).toBeInViewport()
+      await expect(chip).toBeInViewport()
       await dragTo(page, chip, target)
       await expect(target).toContainText('Mover E2E')
     } finally {
@@ -2641,7 +2642,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(cell.getByText('Novo no dia E2E')).toBeVisible()
 
       // Week: all of the day, and Shift+→ goes to the next week.
-      await page.getByRole('button', { name: 'Semana', exact: true }).click()
+      await setLayout(page, 'Semana')
       await expect(cell.getByRole('button', { name: /E2E$/ })).toHaveCount(6)
       // Shift+→ goes to the next week: today's cell leaves the grid (the title is the month, E99).
       await cell.getByRole('button', { name: 'Calendário 1 E2E' }).focus()
@@ -2696,6 +2697,7 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Escape')
 
       // "Sem data": lists the undated task; dropping a dated one removes its date.
+      await page.getByRole('button', { name: 'Sem data', exact: true }).click()
       const noDate = page.getByRole('region', { name: 'Sem data' })
       await expect(noDate.getByRole('button', { name: 'Sem data E2E' })).toBeVisible()
       await dragTo(page, todayCell.getByRole('button', { name: 'Com data E2E' }), noDate)
@@ -2705,7 +2707,9 @@ test.describe('ReaDo empacotado', () => {
       // Future occurrences of the daily task, without actions.
       const future = page.getByTitle('Próxima ocorrência de “Diária E2E”')
       await expect(future).toHaveCount(0)
-      await page.getByRole('checkbox', { name: 'Ocorrências futuras' }).check()
+      await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
+      await page.getByRole('switch', { name: 'Ocorrências futuras' }).check()
+      await page.keyboard.press('Escape')
       await expect(future.first()).toBeVisible()
     } finally {
       await closeApp(handle)
@@ -4818,7 +4822,7 @@ test.describe('ReaDo empacotado', () => {
       }
 
       await sidebar.getByRole('button', { name: /^Em breve/ }).click()
-      const strip = main.getByRole('group', { name: 'Dias da semana' })
+      const strip = main.getByRole('grid', { name: 'Dias da semana' })
       const today = strip.locator('[aria-current="date"]')
       const previous = main.getByRole('button', { name: 'Semana anterior' })
       await expect(today).toHaveCount(1)
@@ -4949,7 +4953,7 @@ test.describe('ReaDo empacotado', () => {
       const main = page.getByRole('main')
       await expect(main.getByText(/^\d+ tarefas?$/)).toHaveCount(0)
 
-      const strip = main.getByRole('group', { name: 'Dias da semana' })
+      const strip = main.getByRole('grid', { name: 'Dias da semana' })
       await expect(strip.getByRole('button')).toHaveCount(7)
       const today = strip.locator('[aria-current="date"]')
       await expect(today).toHaveCount(1)
@@ -4971,10 +4975,11 @@ test.describe('ReaDo empacotado', () => {
       await expect(strip.locator('[aria-current="date"]')).toHaveCount(1)
       await main.getByRole('button', { name: /^\p{Lu}\p{Ll}+ \d{4}$/u }).click()
       const picker = page.getByRole('dialog', { name: 'Ir para um dia' })
-      await expect(picker.getByRole('grid')).toBeVisible()
+      const months = picker.locator('[data-picker-months]')
+      await expect(months).toBeVisible()
       await picker.getByRole('button', { name: 'Próximo mês' }).click()
       // The last day of next month is never in this week (its first day can be).
-      await picker.getByRole('gridcell').getByRole('button').last().click()
+      await months.locator('[data-month]').nth(1).getByRole('button').last().click()
       await expect(picker).toBeHidden()
       await expect(strip.locator('[aria-current="date"]')).toHaveCount(0)
 
@@ -5182,7 +5187,7 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       await page.getByRole('navigation').getByRole('button', { name: /^Em breve/ }).click()
       const main = page.getByRole('main')
-      const strip = main.getByRole('group', { name: 'Dias da semana' })
+      const strip = main.getByRole('grid', { name: 'Dias da semana' })
       const before = await page.locator('[data-group]').count()
       await page.mouse.move(800, 500)
       for (let i = 0; i < 6; i += 1) {

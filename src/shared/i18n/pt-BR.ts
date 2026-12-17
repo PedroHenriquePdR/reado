@@ -306,6 +306,9 @@ export const ptBR = {
     dropped: 'Soltou “{item}” em {target}.',
     resizeDuration: 'Mudar a duração de {content}',
     mode: 'Modo do calendário',
+    threeDays: '3 dias',
+    previousThreeDays: '3 dias anteriores',
+    nextThreeDays: 'Próximos 3 dias',
     month: 'Mês',
     week: 'Semana',
     previousMonth: 'Mês anterior',
@@ -1194,6 +1197,7 @@ export const ptBR = {
     mergeConfirm: 'Escolher arquivo e mesclar'
   },
   views: {
+    invalidDate: 'Data inválida',
     noDate: 'Sem data',
     overdue: 'Atrasada',
     noDeadline: 'Sem prazo',
@@ -1690,6 +1694,7 @@ export const ptBR = {
     generic: 'Não foi possível concluir a operação',
     validation: { invalid: 'Dados inválidos.' },
     task: {
+      postponeLimit: 'Não foi possível adiar além de 31 de dezembro de 9999.',
       noNext: 'Não foi possível adiar. A repetição não tem uma próxima ocorrência.',
       uncompletable: 'Esta tarefa não pode ser concluída (começa com “* ”)',
       notFound: 'Tarefa não encontrada',

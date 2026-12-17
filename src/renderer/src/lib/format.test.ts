@@ -115,3 +115,13 @@ describe('data nas linhas como no original (E62)', () => {
     expect(formatRowDate('2027-01-07', today)).toBe('jan 7 2027')
   })
 })
+
+describe('E151: datas inválidas de um backup antigo', () => {
+  it.each(['2027-02-31', '2027-xx-xx'])('não anuncia outro dia nem interrompe a tela para %s', day => {
+    const task = { dueDate: day, dueDatetime: null, isCompleted: false }
+    expect(formatDue(task, TEST_NOW, '24')).toBe('Data inválida')
+    expect(formatDateLabel(day, TODAY)).toBe('Data inválida')
+    expect(formatGroupTitle(day, TODAY)).toBe('Data inválida')
+    expect(dueTone(task, TEST_NOW)).toBe('muted')
+  })
+})

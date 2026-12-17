@@ -81,14 +81,6 @@
   background: var(--bg-surface);
 }
 
-.dayOutside {
-  background: var(--bg-app);
-}
-
-.dayOutside .dayNumber {
-  color: var(--text-faint);
-}
-
 .dayToday .dayNumber {
   display: inline-flex;
   width: 20px;
@@ -291,9 +283,7 @@
 .row {
   display: grid;
   flex: 1;
-  /* The day number, 3 tasks and "+N mais" always fit; six weeks in a short
-     window scroll instead of cutting the button (seen with the menu bar, E51). */
-  min-height: 114px;
+  min-height: 0;
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
@@ -750,5 +740,235 @@
 
   .calendar:has(.timeGrid):has([data-undated-idle]) .toolbar {
     padding-right: 82px;
+  }
+}
+
+.weekGroup {
+  display: contents;
+}
+
+.navButton:disabled {
+  color: var(--history-disabled);
+  cursor: default;
+}
+
+.noDate > * {
+  flex: none;
+}
+
+/* Six complete rows of the monthly calendar fit below the fixed header. */
+.monthly {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  background: var(--list-surface);
+}
+
+.monthly .toolbar {
+  height: 36px;
+  padding: 0 16px 4px;
+  align-items: flex-start;
+  margin-bottom: 0;
+  flex-wrap: nowrap;
+}
+
+.monthly .monthTitle {
+  min-width: 0;
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.monthly .monthTitle strong {
+  font-weight: 700;
+}
+
+.monthly .nav {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+
+.monthly .navButton,
+.monthly .todayButton,
+.undatedButton {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sidebar-icon);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.monthly .navButton {
+  width: 24px;
+}
+
+.monthly .navButton:disabled {
+  color: var(--history-disabled);
+}
+
+.monthly .todayButton {
+  padding-inline: 12px;
+}
+
+.undatedButton {
+  width: 120px;
+  justify-content: space-between;
+  padding: 0 8px 0 12px;
+  margin-left: 6px;
+}
+
+.monthly .nav button:enabled:hover,
+.undatedButton[aria-expanded=true] {
+  background: var(--list-action-hover);
+}
+
+.monthly .gridBox,
+.monthly .gridColumn {
+  min-height: 0;
+  border: 0;
+}
+
+.monthly .gridColumn {
+  flex: 1;
+}
+
+.monthly .weekdays {
+  height: 29px;
+  padding-right: 15px;
+  border: 0;
+  border-bottom: 1px solid var(--suggestion-border);
+}
+
+.monthly .weekday {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--sidebar-icon);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: center;
+  text-transform: none;
+}
+
+.monthScroll {
+  min-height: 0;
+  flex: 1;
+  overflow: hidden scroll;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+}
+
+.monthScroll::-webkit-scrollbar {
+  width: 15px;
+}
+
+.monthScroll::-webkit-scrollbar-thumb {
+  border: 4px solid var(--list-surface);
+  border-radius: 8px;
+  background: var(--border);
+}
+
+.monthly .day {
+  min-height: 0;
+  padding: 0;
+  border-color: var(--suggestion-border);
+  background: var(--list-surface);
+}
+
+.monthly .dayHeader {
+  height: 27px;
+  padding: 3px 2px 3px 3px;
+  flex-direction: row-reverse;
+}
+
+.monthly .dayNumber {
+  width: auto;
+  height: 21px;
+  padding: 0 3px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 14px;
+  font-variant-numeric: normal;
+  line-height: 21px;
+  white-space: nowrap;
+}
+
+.monthly .dayToday .dayNumber {
+  background: var(--switch-on);
+  color: white;
+  font-weight: 600;
+}
+
+.monthly .dayTasks {
+  max-height: calc(100% - 27px);
+  overflow: hidden auto;
+  margin: 0;
+  padding-inline: 3px;
+  scrollbar-width: thin;
+}
+
+.monthly .dayTasks > * {
+  flex-shrink: 0;
+}
+
+.monthly .futureChip,
+.monthly .taskChip,
+.monthly .moreTasks {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.monthly .taskChip:not(:has(.taskTime)) {
+  padding-block: 1px;
+}
+
+.monthly .futureChip,
+.monthly .moreTasks {
+  color: var(--sidebar-icon);
+}
+
+.monthly .futureChip {
+  padding-block: 0;
+}
+
+@container (max-width: 480px) {
+  .monthly .toolbar {
+    padding-inline: 6px;
+  }
+
+  .monthly .monthTitle {
+    flex: 1;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .undatedButton {
+    width: auto;
+    gap: 3px;
+    padding-inline: 4px;
+  }
+
+  .monthly .dayHeader {
+    padding-left: 0;
+  }
+
+  .monthly .dayNumber {
+    padding-inline: 1px;
+    font-size: 12px;
+  }
+
+  .monthly .dayAdd {
+    position: absolute;
+    left: 0;
+    background: var(--list-surface);
   }
 }

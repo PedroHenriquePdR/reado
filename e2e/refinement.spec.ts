@@ -594,7 +594,7 @@ for (const theme of ['light', 'dark'] as const) {
           await expect.poll(() => box(task)).toEqual([x, top, w, 59])
           expect(await reachable(task)).toBe(true)
           if (view === 'Em breve') {
-            const days = page.getByRole('group', { name: 'Dias da semana' })
+            const days = page.getByRole('grid', { name: 'Dias da semana' })
             expect((await box(days)).slice(0, 3)).toEqual([x, 151, w])
             await expect(days.getByRole('button')).toHaveCount(7)
           }
@@ -1266,7 +1266,7 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(page.locator('main [data-task-id="pronta"], main [data-task-id="entrada"]')).toHaveCount(0)
         await expect(page.locator('main [data-task-id^="diaria"]')).toHaveCount(21)
         await expect.poll(async () => (await label.boundingBox())?.x).toBe(shortX - 7.5)
-        const days = page.getByRole('group', { name: 'Dias da semana' }).getByRole('button')
+        const days = page.getByRole('grid', { name: 'Dias da semana' }).getByRole('button')
         await expect(days).toHaveCount(7)
         for (const day of await days.all()) {
           expect((await box(day))[3]).toBe(28)

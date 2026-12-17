@@ -145,7 +145,7 @@ for (const direction of ['cima', 'baixo']) {
       await side(page, /^Em breve/).click()
       await resizeView(page, small)
       const rows = page.locator('main [data-row-focus]')
-      const days = page.getByRole('group', { name: 'Dias da semana' })
+      const days = page.getByRole('grid', { name: 'Dias da semana' })
       await rows.first().focus()
       for (let i = 0; i < 11; i++) await page.keyboard.press('ArrowDown')
       await expect(rows.nth(11)).toBeFocused()
@@ -176,12 +176,12 @@ test('E122: a faixa dos sete dias e o cabeçalho acompanham a rolagem em Em brev
   try {
     const { page } = h
     await side(page, /^Em breve/).click()
-    const days = page.getByRole('group', { name: 'Dias da semana' })
+    const days = page.getByRole('grid', { name: 'Dias da semana' })
     const nav = page.getByRole('group', { name: 'Navegar pelas semanas' })
     const today = page.locator('[data-group=today] > div').first()
     await expect(days.getByRole('button')).toHaveCount(7)
     expect(await box(days)).toEqual([453, 151, 800, 29])
-    expect(await box(nav)).toEqual([1143, 107, 105, 32])
+    expect(await box(nav)).toEqual([1144, 107, 105, 32])
     expect(await box(today)).toEqual([437, 208, 832, 33])
     await resizeView(page, small)
     const first = days.getByRole('button').first()
@@ -725,7 +725,7 @@ test('E122: títulos fixos protegem as duas margens de Em breve contra cliques n
     const row = parent.locator('..')
     const selection = button(row, 'Desmarcar tarefa')
     const more = button(row, 'Mais ações da tarefa')
-    const days = page.getByRole('group', { name: 'Dias da semana' })
+    const days = page.getByRole('grid', { name: 'Dias da semana' })
     const heading = page.locator('[data-group=today] > div').first()
     const [, y, , height] = await box(selection)
     // Slide the left checkbox and the right context button behind the heading.
@@ -756,16 +756,20 @@ test('E122: os sete dias, as tarefas e a faixa Sem data cabem em 751 px', async 
     const header = today.locator(':scope > div').first()
     const chip = today.locator('[data-calendar-task]').first()
     const fits = (item: Locator) => item.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
-    const checkHeaders = async () => {
+    const checkHeaders = async (monthly = false) => {
       const headers = page.getByRole('columnheader')
       await expect(headers).toHaveCount(7)
       expect.soft(await headers.evaluateAll(items => items.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true)
-      expect.soft(await fits(week.locator('..'))).toBe(true)
+      expect.soft(await fits((monthly ? button(page, 'Sem data') : week).locator('..'))).toBe(true)
       expect.soft(await fits(noDate)).toBe(true)
       expect.soft(await fits(page.locator('[data-calendar-scroll]'))).toBe(true)
       expect.soft((await box(today))[2]).toBeGreaterThanOrEqual(38)
       expect.soft((await box(chip))[2]).toBeGreaterThanOrEqual(32)
-      expect.soft((await box(header.locator('div').first())).slice(2)).toEqual([20, 20])
+      const size = (await box(header.locator('div').first())).slice(2)
+      if (monthly) {
+        expect.soft(size[1]).toBe(21)
+        expect.soft(size[0]).toBeLessThan((await box(header))[2])
+      } else expect.soft(size).toEqual([20, 20])
       await chip.scrollIntoViewIfNeeded()
       expect.soft(await reachable(chip)).toBe(true)
     }
@@ -774,8 +778,9 @@ test('E122: os sete dias, as tarefas e a faixa Sem data cabem em 751 px', async 
     await plus.hover()
     expect.soft((await box(plus))[2]).toBe(18)
     await month.click()
-    await checkHeaders()
-    await week.click()
+    await button(page, 'Sem data').click()
+    await checkHeaders(true)
+    await setLayout(page, 'Semana')
     await expect(page.locator('[data-time-grid]')).toHaveCount(1)
   } finally {
     await closeApp(h)

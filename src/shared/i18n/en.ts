@@ -305,6 +305,9 @@ export const en: Catalog = {
     dropped: 'Dropped “{item}” on {target}.',
     resizeDuration: 'Change the duration of {content}',
     mode: 'Calendar mode',
+    threeDays: '3 days',
+    previousThreeDays: 'Previous 3 days',
+    nextThreeDays: 'Next 3 days',
     month: 'Month',
     week: 'Week',
     previousMonth: 'Previous month',
@@ -1192,6 +1195,7 @@ export const en: Catalog = {
     mergeConfirm: 'Choose file and merge'
   },
   views: {
+    invalidDate: 'Invalid date',
     noDate: 'No date',
     overdue: 'Overdue',
     noDeadline: 'No deadline',
@@ -1682,6 +1686,7 @@ export const en: Catalog = {
     validation: { invalid: 'Invalid data.' },
     reminder: { needsTime: 'A reminder before the task needs a task with a time' },
     task: {
+      postponeLimit: 'Could not postpone beyond December 31, 9999.',
       noNext: 'Could not postpone. This series has no next occurrence.',
       uncompletable: 'This task cannot be completed (it starts with “* ”)',
       notFound: 'Task not found',

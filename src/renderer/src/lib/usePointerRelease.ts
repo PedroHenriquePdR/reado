@@ -5,7 +5,7 @@ import { useDndContext, type Collision, type CollisionDetection, type Over } fro
  * destination at release, preserving the grab offset for timed blocks. */
 export function usePointerRelease(
   collision: CollisionDetection,
-  onRelease: (hit: Collision | undefined, over: Over | null) => void
+  onRelease: (hit: Collision | undefined, over: Over | null, event: PointerEvent) => void
 ): void {
   const { active, activatorEvent, droppableContainers, droppableRects } = useDndContext()
   useLayoutEffect(() => {
@@ -27,7 +27,7 @@ export function usePointerRelease(
       })
       const zone = hit && droppableContainers.get(hit.id)
       const rect = hit && droppableRects.get(hit.id)
-      onRelease(hit, zone && rect ? { id: zone.id, data: zone.data, disabled: zone.disabled, rect } : null)
+      onRelease(hit, zone && rect ? { id: zone.id, data: zone.data, disabled: zone.disabled, rect } : null, event)
     }
     document.addEventListener('pointerup', release, true)
     return () => document.removeEventListener('pointerup', release, true)

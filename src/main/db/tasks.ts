@@ -975,6 +975,25 @@ function applyReorder(input: ReorderTasksInput): TaskChanges {
   )
 
   const reads = taskReads()
+  if (input.expectedDay) {
+    // A drop can change just two positions. A third row that moved to a
+    // different day or position invalidates the same ordering decision.
+    const seen = new Set<string>()
+    const conflict = () => new AppError('task.editConflict', 'A tarefa mudou durante a edição')
+    for (const base of input.expectedDay) {
+      const row = reads.byId(base.id)
+      if (!row || row.deletedAt || row.archivedAt || seen.has(base.id) ||
+        row.dueDate !== base.dueDate || effectiveDatetime(row) !== base.dueDatetime ||
+        row.projectId !== base.projectId || row.sectionId !== base.sectionId ||
+        row.parentId !== base.parentId || row.isCompleted !== base.isCompleted ||
+        row.dayOrder !== base.dayOrder || row.childOrder !== base.childOrder) throw conflict()
+      seen.add(base.id)
+    }
+    for (const item of input.items) {
+      if (!seen.delete(item.id) || item.dayOrder === undefined || item.childOrder !== undefined ||
+        item.projectId !== undefined || item.sectionId !== undefined) throw conflict()
+    }
+  }
   for (const item of input.items) {
     const current = reads.byId(item.id)
     if (!current) continue
@@ -1399,6 +1418,12 @@ export function bulkTasks(input: BulkTaskAction): TaskChanges {
 
 function applyBulk(input: BatchEdit): { count: number } {
   let count = 0
+  const expected = input.action === 'schedule' || input.action === 'postpone' ? input.expected : undefined
+  const previous = expected ? new Map(expected.map(({ id, ...base }) => [id, base])) : null
+  if (previous && (
+    previous.size !== expected?.length || previous.size !== input.ids.length ||
+    new Set(input.ids).size !== input.ids.length || input.ids.some(id => !previous.has(id))
+  )) throw new AppError('task.editConflict', 'O conjunto de tarefas mudou durante a edição')
 
   for (const id of input.ids) {
     try {
@@ -1428,15 +1453,16 @@ function applyBulk(input: BatchEdit): { count: number } {
 
       if (input.action === 'schedule') {
         // normalizeDuePatch keeps each task's time on the new day.
-        updateTask({ id, dueDate: input.dueDate })
+        updateTask({ id, dueDate: input.dueDate, expected: previous?.get(id) })
         count += 1
         continue
       }
 
       if (input.action === 'postpone') {
         const task = getTask(id)
+        if (!task && previous) throw new AppError('task.editConflict', 'A tarefa mudou durante a edição')
         if (!task) continue
-        updateTask({ id, ...postponeDue(task, new Date()) })
+        updateTask({ id, ...postponeDue(task, new Date()), expected: previous?.get(id) })
         count += 1
         continue
       }
@@ -1453,6 +1479,9 @@ function applyBulk(input: BatchEdit): { count: number } {
       updateTask({ id, labelIds: next })
       count += 1
     } catch (error) {
+      if (previous && isAppError(error, 'task.notFound')) {
+        throw new AppError('task.editConflict', 'A tarefa mudou durante a edição')
+      }
       // A parent selected together with its child can disappear during bulk
       // delete. Skip entries that no longer exist instead of failing the batch.
       if (isAppError(error, 'task.notFound')) continue

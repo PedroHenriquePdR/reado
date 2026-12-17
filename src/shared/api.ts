@@ -138,6 +138,11 @@ export interface ReorderTaskItem {
 
 export interface ReorderTasksInput {
   items: ReorderTaskItem[]
+  /** The entire visible day before the drag, even the rows whose order is unchanged. */
+  expectedDay?: Array<Pick<Task,
+    'id' | 'projectId' | 'sectionId' | 'parentId' | 'isCompleted' |
+    'dueDate' | 'dueDatetime' | 'childOrder' | 'dayOrder'
+  >>
 }
 
 /**
@@ -184,12 +189,18 @@ export type BulkTaskAction =
     }
   | { action: 'priority'; ids: string[]; priority: Priority }
   /** New day for each task, keeping its time (plan E12); null removes the date. */
-  | { action: 'schedule'; ids: string[]; dueDate: string | null }
+  | {
+      action: 'schedule'
+      ids: string[]
+      dueDate: string | null
+      /** A picker can outlive a change in another window. Check each original date by task id. */
+      expected?: Array<TaskEditBase & { id: string }>
+    }
   | { action: 'deadline'; ids: string[]; deadline: string | null }
   | { action: 'labels'; ids: string[]; addLabelIds: string[]; removeLabelIds: string[] }
   | { action: 'archive'; ids: string[] }
   /** "Adiar" (plan E40a): each task to its own next day, keeping its time. */
-  | { action: 'postpone'; ids: string[] }
+  | { action: 'postpone'; ids: string[]; expected?: Array<TaskEditBase & { id: string }> }
 
 export interface ArchiveTasksInput {
   ids: string[]

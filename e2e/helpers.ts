@@ -1,6 +1,7 @@
 import { _electron as electron, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -144,7 +145,9 @@ export async function closeApp(
   } catch {
     // The app may already be closed.
   }
-  if (!keepProfile) rmSync(handle.profile, { recursive: true, force: true })
+  // Chromium may flush a last cache entry after the process exits. The
+  // async form retries traversal of the same profile on ENOTEMPTY.
+  if (!keepProfile) await rm(handle.profile, { recursive: true, force: true, maxRetries: 3 })
 }
 
 export function runTodoistImport(profile: string, fixture: string): void {
@@ -327,8 +330,8 @@ export async function chooseDisplayOption(box: Locator, name: string, option: st
   await box.getByRole('listbox', { name, exact: true }).getByRole('option', { name: option, exact: true }).click()
 }
 
-/** Picks the layout in the "Mostrar" popover. */
-export async function setLayout(page: Page, name: 'Lista' | 'Painel' | 'Calendário' | 'Tabela'): Promise<void> {
+/** Picks the layout or calendar period in the "Mostrar" popover. */
+export async function setLayout(page: Page, name: 'Lista' | 'Painel' | 'Calendário' | 'Tabela' | 'Semana'): Promise<void> {
   await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
   const box = page.getByRole('dialog', { name: 'Opções de visão' })
   await box.getByRole('radio', { name, exact: true }).click()

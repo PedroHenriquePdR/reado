@@ -438,3 +438,26 @@ describe('opções de visão nas listas (E17)', () => {
     expect(view.totalOpen).toBe(3)
   })
 })
+
+describe('E151: páginas de Em breve', () => {
+  it('um salto de dez anos só prepara os dias próximos e a página de destino', () => {
+    const between = task({ id: 'entre', content: 'Lembrar', dueDate: '2032-12-31' })
+    const far = task({ id: 'longe', content: 'Longe', dueDate: '9999-12-31' })
+    const view = buildViewData({ ...source, tasks: [between, far], upcomingUntil: '2036-12-31' }, { type: 'upcoming' }, NOW)
+    const days = view.groups.map(group => group.dueDate)
+    expect(days.length).toBeLessThan(120)
+    expect(days.slice(0, 3)).toEqual(['2026-12-04', '2026-12-05', '2026-12-06'])
+    expect(days).toContain('2036-12-25')
+    expect(days).toContain('2036-12-31')
+    expect(days).toContain(between.dueDate)
+    expect(days.at(-1)).toBe(far.dueDate)
+    expect(view.totalOpen).toBe(2)
+    expect(days).toEqual([...new Set(days)].sort())
+  })
+
+  it('para em dezembro de 9999 inclusive quando há menos de 14 dias', () => {
+    const end = new Date(9999, 11, 29, 12)
+    const view = buildViewData({ ...source, tasks: [] }, { type: 'upcoming' }, end)
+    expect(view.groups.map(group => group.dueDate)).toEqual(['9999-12-29', '9999-12-30', '9999-12-31'])
+  })
+})
