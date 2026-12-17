@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import {
   app,
   autoUpdater as nativeUpdater,
@@ -32,7 +33,8 @@ import {
 } from '@shared/todoist-import'
 import { pruneHistory } from './db/helpers'
 import { getSetting, getSettings, setSetting, updateSettings } from './db/settings'
-import { registerShortcuts, type ShortcutStatus } from './shortcuts'
+import { registerShortcuts, sameShortcut, type ShortcutStatus } from './shortcuts'
+import { composerBounds, restoreBounds, type WindowState } from './window-state'
 import { buildAppMenuTemplate, nextZoomLevel, type ZoomDirection } from './app-menu'
 import { buildTrayTemplate, priorityDotBitmap } from './tray-menu'
 import { AUTOSTART_FILE_NAME, autostartDesktopEntry } from './autostart'
@@ -64,21 +66,6 @@ process.on('unhandledRejection', (reason) => {
   console.error('[main] unhandled rejection:', reason)
 })
 
-interface WindowState {
-  width: number
-  height: number
-  x?: number
-  y?: number
-  maximized?: boolean
-}
-
-// Both regular window types support the compact navigation layout.
-const MIN_WINDOW_SIZE = { minWidth: 600, minHeight: 480 }
-const DEFAULT_WINDOW_STATE: WindowState = {
-  width: 1240,
-  height: 820
-}
-
 const PROTOCOL = 'reado'
 
 let mainWindow: BrowserWindow | null = null
@@ -104,20 +91,10 @@ function openFilesInQuickAdd(paths: string[]): void {
 }
 
 function readWindowState(): WindowState {
-  const raw = getSetting('windowState')
-  if (!raw) return DEFAULT_WINDOW_STATE
-  try {
-    const parsed = JSON.parse(raw) as Partial<WindowState>
-    return {
-      width: Math.max(MIN_WINDOW_SIZE.minWidth, Number(parsed.width) || DEFAULT_WINDOW_STATE.width),
-      height: Math.max(MIN_WINDOW_SIZE.minHeight, Number(parsed.height) || DEFAULT_WINDOW_STATE.height),
-      x: typeof parsed.x === 'number' ? parsed.x : undefined,
-      y: typeof parsed.y === 'number' ? parsed.y : undefined,
-      maximized: Boolean(parsed.maximized)
-    }
-  } catch {
-    return DEFAULT_WINDOW_STATE
-  }
+  return restoreBounds(
+    getSetting('windowState'), screen.getPrimaryDisplay().workArea,
+    screen.getAllDisplays().map(display => display.workArea)
+  )
 }
 
 function preloadPath(): string {
@@ -159,13 +136,9 @@ function secureWindow(window: BrowserWindow): void {
 }
 
 function createMainWindow(): BrowserWindow {
-  const state = readWindowState()
+  const { maximized, ...bounds } = readWindowState()
   const window = new BrowserWindow({
-    width: state.width,
-    height: state.height,
-    x: state.x,
-    y: state.y,
-    ...MIN_WINDOW_SIZE,
+    ...bounds,
     show: false,
     backgroundColor: '#fafafa',
     // The menu bar shows on Linux and Windows, as the original's (plan E51a).
@@ -179,11 +152,19 @@ function createMainWindow(): BrowserWindow {
     }
   })
 
-  if (state.maximized) window.maximize()
+  // maximize() also shows a hidden Electron window. Defer it until
+  // the first real show, even if the app starts in the tray.
+  let maximizeOnShow = maximized
+  if (maximized) {
+    window.once('show', () => {
+      maximizeOnShow = false
+      window.maximize()
+    })
+  }
   window.once('ready-to-show', () => {
     // Started with the system minimized (--hidden, plan E51f): only the tray,
     // and only when there is a tray to open it from.
-    if (startHidden && tray) {
+    if (startHidden && hasTray()) {
       startHidden = false
       return
     }
@@ -197,6 +178,7 @@ function createMainWindow(): BrowserWindow {
   // Ctrl+Shift+= and the keypad + also zoom in, as Ctrl+= (plan E51b).
   window.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown' || !(input.control || input.meta) || input.alt) return
+    if (recorders.has(window.webContents)) return
     if (input.key === '+' || input.code === 'NumpadAdd') {
       event.preventDefault()
       zoomMainWindow('in')
@@ -215,13 +197,13 @@ function createMainWindow(): BrowserWindow {
       height: bounds.height,
       x: bounds.x,
       y: bounds.y,
-      maximized: window.isMaximized()
+      maximized: maximizeOnShow || window.isMaximized()
     })
   }
 
   window.on('close', (event) => {
     saveState()
-    if (!isQuitting && getSettings().stayInTray) {
+    if (!isQuitting && hasTray() && getSettings().stayInTray) {
       event.preventDefault()
       window.hide()
     }
@@ -229,6 +211,7 @@ function createMainWindow(): BrowserWindow {
 
   window.on('closed', () => {
     if (mainWindow === window) mainWindow = null
+    quitIfOnlyComposer()
   })
 
   loadRenderer(window)
@@ -275,10 +258,10 @@ function navigateMain(target: DeepLinkTarget): void {
 const extraWindows = new Set<BrowserWindow>()
 
 function openExtraWindow(target: string): void {
+  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
+  const { maximized: _maximized, ...bounds } = restoreBounds('{"width":980,"height":760}', area, [])
   const window = new BrowserWindow({
-    width: 980,
-    height: 760,
-    ...MIN_WINDOW_SIZE,
+    ...bounds,
     show: false,
     backgroundColor: '#fafafa',
     autoHideMenuBar: false,
@@ -293,7 +276,10 @@ function openExtraWindow(target: string): void {
   extraWindows.add(window)
   window.once('ready-to-show', () => window.show())
   window.webContents.on('did-finish-load', () => window.webContents.setZoomLevel(getSettings().zoomLevel))
-  window.on('closed', () => extraWindows.delete(window))
+  window.on('closed', () => {
+    extraWindows.delete(window)
+    quitIfOnlyComposer()
+  })
   secureWindow(window)
   loadRenderer(window, { target })
 }
@@ -312,24 +298,31 @@ function broadcastTasksChanged(): void {
   notifyOtherWindows()
 }
 
-function quickAddPosition(): { x: number; y: number } {
-  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
-  const width = 680
-  return {
-    x: Math.round(display.bounds.x + (display.bounds.width - width) / 2),
-    y: Math.round(display.bounds.y + display.bounds.height * 0.18)
-  }
+function hasTray(): boolean {
+  return !!tray && !tray.isDestroyed()
+}
+
+/** A hidden global composer prevents Electron from emitting window-all-closed.
+ * Keep a visible one usable until it finishes or is dismissed. */
+function wouldQuitWithComposer(): boolean {
+  if (isQuitting || process.platform === 'darwin' || mainWindow || extraWindows.size) return false
+  return !hasTray() || !getSettings().stayInTray
+}
+
+function quitIfOnlyComposer(): void {
+  if (!quickAddWindow || quickAddWindow.isDestroyed() || quickAddWindow.isVisible()) return
+  if (wouldQuitWithComposer()) app.quit()
+}
+
+function quickAddPosition(): Electron.Rectangle {
+  return composerBounds(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea)
 }
 
 function createQuickAddWindow(): BrowserWindow {
   if (quickAddWindow && !quickAddWindow.isDestroyed()) return quickAddWindow
 
-  const position = quickAddPosition()
   const window = new BrowserWindow({
-    width: 680,
-    height: 210,
-    x: position.x,
-    y: position.y,
+    ...quickAddPosition(),
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
@@ -341,7 +334,7 @@ function createQuickAddWindow(): BrowserWindow {
     alwaysOnTop: true,
     show: false,
     hasShadow: true,
-    title: 'ReaDo — Quick Add',
+    title: 'ReaDo — ' + mainT()('preferences.sectionNames.quickAdd'),
     webPreferences: {
       preload: preloadPath(),
       contextIsolation: true,
@@ -355,10 +348,12 @@ function createQuickAddWindow(): BrowserWindow {
     if (!window.webContents.isDevToolsOpened()) {
       setTimeout(() => {
         // A quick reopen before the timeout must not hide the new draft.
-        if (!window.isDestroyed() && !window.isFocused()) window.hide()
+        // A switch to another app must never quit the last editor.
+        if (!window.isDestroyed() && !window.isFocused() && !wouldQuitWithComposer()) window.hide()
       }, 150)
     }
   })
+  window.on('hide', () => setImmediate(quitIfOnlyComposer))
   window.on('closed', () => {
     quickAddWindow = null
   })
@@ -374,8 +369,7 @@ function createQuickAddWindow(): BrowserWindow {
 
 function showQuickAdd(): void {
   const window = createQuickAddWindow()
-  const position = quickAddPosition()
-  window.setPosition(position.x, position.y)
+  window.setBounds(quickAddPosition())
   window.show()
   window.focus()
 }
@@ -456,7 +450,7 @@ function buildTrayMenu(): Menu {
         },
         toggleStayInTray: () => {
           updateSettings({ stayInTray: !getSettings().stayInTray })
-          refreshTray()
+          broadcastTasksChanged()
         },
         quit: () => {
           isQuitting = true
@@ -472,11 +466,11 @@ let trayDay = ''
 
 /** Builds the tray menu again a moment after changes (many writes, one build). */
 function refreshTray(): void {
-  if (!tray) return
+  if (!hasTray()) return
   if (trayTimer) clearTimeout(trayTimer)
   trayTimer = setTimeout(() => {
     trayTimer = null
-    if (!tray || !isDatabaseInitialized()) return
+    if (!tray || tray.isDestroyed() || !isDatabaseInitialized()) return
     try {
       trayDay = formatDateKey(new Date())
       tray.setContextMenu(buildTrayMenu())
@@ -538,6 +532,8 @@ function createTray(): void {
     tray.on('double-click', () => showMainWindow())
     console.info('[main] tray ready')
   } catch (error) {
+    if (tray && !tray.isDestroyed()) tray.destroy()
+    tray = null
     console.error('[main] failed to create tray:', error)
   }
 }
@@ -545,7 +541,7 @@ function createTray(): void {
 function setBadge(count: number, overlay: string | null): void {
   app.setBadgeCount(count)
   const t = mainT()
-  if (tray) {
+  if (tray && !tray.isDestroyed()) {
     tray.setToolTip(count > 0 ? t('badge.tooltip', { count }) : 'ReaDo')
   }
   // Windows has no badge count: an overlay on the taskbar icon, with the
@@ -570,14 +566,70 @@ function toggleMainWindow(): void {
   showMainWindow()
 }
 
-function registerGlobalShortcuts(): ShortcutStatus {
+// A recorder owns its pause. Closing or reloading its window may skip
+// the cleanup effect in the renderer, including in a secondary window.
+const recorders = new Map<Electron.WebContents, () => void>()
+
+function pauseShortcuts(paused: boolean, sender: Electron.WebContents): boolean {
+  if (!paused) {
+    recorders.get(sender)?.()
+    return false
+  }
+  if (recorders.has(sender)) return true
+  if (sender.isDestroyed()) return false
+  const owner = BrowserWindow.fromWebContents(sender)
+  if (!owner || !owner.isVisible() || owner.isMinimized()) return false
+  const resume = (): void => {
+    if (!recorders.delete(sender)) return
+    sender.removeListener('destroyed', resume)
+    sender.removeListener('did-start-loading', resume)
+    sender.removeListener('render-process-gone', resume)
+    owner.removeListener('hide', cancel)
+    owner.removeListener('minimize', cancel)
+    if (!recorders.size && !isQuitting && isDatabaseInitialized()) updateShortcutStatus(registerGlobalShortcuts)
+  }
+  // Hiding to the tray can leave the focused button and the document's
+  // visibility unchanged. End the pause even if the page is suspended.
+  const cancel = (): void => {
+    resume()
+    if (!sender.isDestroyed()) sender.send(EVENTS.cancelShortcutRecording)
+  }
+  recorders.set(sender, resume)
+  sender.once('destroyed', resume)
+  sender.once('did-start-loading', resume)
+  sender.once('render-process-gone', resume)
+  owner.once('hide', cancel)
+  owner.once('minimize', cancel)
   globalShortcut.unregisterAll()
-  const settings = getSettings()
+  return true
+}
+
+/** The OS can claim a shortcut while a recorder is open. Publish the
+ * final registration, never an intermediate attempt that gets rolled back. */
+function updateShortcutStatus(change: () => ShortcutStatus): ShortcutStatus {
+  const previous = shortcutStatus
+  try {
+    return change()
+  } finally {
+    if (!isDeepStrictEqual(previous, shortcutStatus)) {
+      for (const window of [mainWindow, ...extraWindows]) {
+        if (!window || window.isDestroyed() || window.webContents.isDestroyed()) continue
+        window.webContents.send(EVENTS.shortcutsChanged, shortcutStatus)
+      }
+    }
+  }
+}
+
+function registerGlobalShortcuts(settings = getSettings()): ShortcutStatus {
+  globalShortcut.unregisterAll()
   shortcutStatus = registerShortcuts(
     { quickAdd: settings.quickAddShortcut, showApp: settings.showAppShortcut },
     (accelerator, handler) => globalShortcut.register(accelerator, handler),
     { quickAdd: () => showQuickAdd(), showApp: () => toggleMainWindow() }
   )
+  // Testing an assignment must not end a recording in another window.
+  if (recorders.size) globalShortcut.unregisterAll()
+  refreshTray()
   console.info('[main] global shortcuts:', JSON.stringify(shortcutStatus))
   return shortcutStatus
 }
@@ -588,13 +640,22 @@ function registerGlobalShortcuts(): ShortcutStatus {
  */
 function setGlobalShortcut(kind: 'quickAdd' | 'showApp', accelerator: string | null): ShortcutStatus {
   const key = kind === 'quickAdd' ? 'quickAddShortcut' : 'showAppShortcut'
-  const previous = getSettings()[key]
-  updateSettings({ [key]: accelerator })
-  const status = registerGlobalShortcuts()
+  const settings = getSettings()
+  const other = kind === 'quickAdd' ? 'showApp' : 'quickAdd'
+  const reserved = other === 'quickAdd' ? settings.quickAddShortcut : settings.showAppShortcut
+  if (sameShortcut(accelerator, reserved) || sameShortcut(accelerator, shortcutStatus[other])) {
+    return { ...shortcutStatus, errors: { ...shortcutStatus.errors, [kind]: 'conflict' } }
+  }
+  const status = registerGlobalShortcuts({ ...settings, [key]: accelerator })
   if (accelerator && (status[kind] === null || status.errors[kind])) {
-    updateSettings({ [key]: previous })
-    const restored = registerGlobalShortcuts()
+    const restored = registerGlobalShortcuts(settings)
     return { ...restored, errors: { ...restored.errors, [kind]: status.errors[kind] ?? 'taken' } }
+  }
+  try {
+    updateSettings({ [key]: accelerator })
+  } catch (error) {
+    registerGlobalShortcuts(settings)
+    throw error
   }
   return status
 }
@@ -902,7 +963,7 @@ if (!gotTheLock) {
       testReminder: () => showTestReminder(),
       quickAddShortcut: () => shortcutStatus.quickAdd,
       shortcuts: () => shortcutStatus,
-      setShortcut: (kind, accelerator) => setGlobalShortcut(kind, accelerator),
+      setShortcut: (kind, accelerator) => updateShortcutStatus(() => setGlobalShortcut(kind, accelerator)),
       showBackupFile: (path) => shell.showItemInFolder(path),
       applyLoginItem: () => applyLoginItem(),
       // Menus and tray in the new language (plan E27c2).
@@ -915,10 +976,7 @@ if (!gotTheLock) {
         notifyOtherWindows(sender)
       },
       openWindow: (target) => openExtraWindow(target),
-      pauseShortcuts: (paused) => {
-        if (paused) globalShortcut.unregisterAll()
-        else registerGlobalShortcuts()
-      },
+      pauseShortcuts,
       openLogs: () => shell.openPath(logsFolder())
     })
     initUpdates((status) => {
@@ -929,8 +987,8 @@ if (!gotTheLock) {
     installApplicationMenu()
 
     mainWindow = createMainWindow()
-    createTray()
     registerGlobalShortcuts()
+    createTray()
     reminders = startReminders(navigateMain)
     scheduleStartupUpdateCheck()
 
@@ -961,7 +1019,7 @@ if (!gotTheLock) {
 
   app.on('window-all-closed', () => {
     if (process.platform === 'darwin') return
-    if (!getSettings().stayInTray) app.quit()
+    if (!isQuitting && (!hasTray() || !getSettings().stayInTray)) app.quit()
   })
 
   app.on('will-quit', () => {

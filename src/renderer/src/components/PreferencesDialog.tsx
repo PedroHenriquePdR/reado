@@ -173,6 +173,14 @@ function SystemTimeZone(): React.JSX.Element {
   )
 }
 
+type ShortcutAction = keyof GlobalShortcutStatus['errors']
+
+interface ShortcutView {
+  status?: GlobalShortcutStatus
+  /** A rejected attempt belongs to this window, not to the shared registration. */
+  refusal?: { kind: ShortcutAction; error: NonNullable<GlobalShortcutStatus['errors'][ShortcutAction]> }
+}
+
 const SINGLE_PANE = '(max-width: 660px)'
 
 export function PreferencesDialog(): React.JSX.Element | null {
@@ -192,7 +200,9 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const [confirmMerge, setConfirmMerge] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
   /** The global shortcuts in effect (plan E27a); undefined while loading. */
-  const [shortcuts, setShortcuts] = useState<GlobalShortcutStatus | undefined>(undefined)
+  const [{ status: shortcuts, refusal }, setShortcutView] = useState<ShortcutView>({})
+  const shortcutRevision = useRef(0)
+  const shortcutAttempt = useRef(0)
   /** Automatic backups of the folder, newest first (plan E27b). */
   const [automaticBackups, setAutomaticBackups] = useState<Array<{ name: string; time: number }>>([])
   const t = useT()
@@ -290,9 +300,30 @@ export function PreferencesDialog(): React.JSX.Element | null {
   useEffect(() => {
     if (!open) return
     let active = true
-    void window.rea.desktop.shortcuts().then((result) => {
-      if (active && result.ok) setShortcuts(result.data)
+    const revision = ++shortcutRevision.current
+    const off = window.rea.desktop.onShortcutsChanged(status => {
+      shortcutRevision.current++
+      setShortcutView(previous => {
+        // The OS may also have taken or released the other combination
+        // while recording. Keep this attempt's warning on the same key.
+        const last = previous.refusal
+        return { status, refusal: last && previous.status?.[last.kind] === status[last.kind] ? last : undefined }
+      })
     })
+    void window.rea.desktop.shortcuts().then(result => {
+      if (active && result.ok && revision === shortcutRevision.current) setShortcutView({ status: result.data })
+    })
+    return () => {
+      active = false
+      shortcutRevision.current++
+      shortcutAttempt.current++
+      off()
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    let active = true
     void window.rea.desktop.listAutomaticBackups().then((result) => {
       if (active && result.ok) setAutomaticBackups(result.data)
     })
@@ -324,14 +355,28 @@ export function PreferencesDialog(): React.JSX.Element | null {
 
   if (!open) return null
 
-  const changeShortcut = async (kind: 'quickAdd' | 'showApp', accelerator: string | null): Promise<void> => {
+  const changeShortcut = async (kind: ShortcutAction, accelerator: string | null): Promise<void> => {
+    const attempt = ++shortcutAttempt.current
+    const revision = ++shortcutRevision.current
     const result = await window.rea.desktop.setShortcut(kind, accelerator)
-    if (result.ok) setShortcuts(result.data)
-    else notify(result.error)
+    if (attempt !== shortcutAttempt.current) return
+    if (!result.ok) {
+      notify(result.error)
+      return
+    }
+    // The response can arrive before or after the registration event.
+    // Never let a late reply roll back a newer registration.
+    const latest = revision === shortcutRevision.current
+    const error = result.data.errors[kind]
+    setShortcutView(previous => {
+      const status = latest ? result.data : previous.status
+      return { status, refusal: error && status?.[kind] === result.data[kind] ? { kind, error } : undefined }
+    })
   }
 
-  const shortcutError = (kind: 'quickAdd' | 'showApp'): string | null => {
-    const error = shortcuts?.errors[kind]
+  const shortcutError = (kind: ShortcutAction): string | null => {
+    const error = refusal?.kind === kind ? refusal.error : shortcuts?.errors[kind]
+    if (error === 'conflict' && kind === 'quickAdd') return t('preferences.shortcuts.errors.showConflict')
     return error ? t(`preferences.shortcuts.errors.${error}` as never) : null
   }
 
@@ -630,8 +675,8 @@ export function PreferencesDialog(): React.JSX.Element | null {
                         })
                       }
                     >
-                      <option value="dmy">DD/MM/AAAA</option>
-                      <option value="mdy">MM/DD/AAAA</option>
+                      <option value="dmy">{t('preferences.general.dateDmy')}</option>
+                      <option value="mdy">{t('preferences.general.dateMdy')}</option>
                     </select>
                   </label>
                   <label className={styles.row}>
@@ -754,15 +799,17 @@ export function PreferencesDialog(): React.JSX.Element | null {
                   <ShortcutRecorder
                     label={t('preferences.shortcuts.showApp')}
                     value={shortcuts?.showApp ?? null}
+                    saved={Boolean(settings.showAppShortcut)}
                     error={shortcutError('showApp')}
                     onChange={(accelerator) => void changeShortcut('showApp', accelerator)}
                   />
                   <ShortcutRecorder
                     label={t('preferences.shortcuts.quickAdd')}
                     value={shortcuts?.quickAdd ?? null}
+                    saved={Boolean(settings.quickAddShortcut)}
                     error={shortcutError('quickAdd')}
                     hint={
-                      shortcuts?.quickAdd && draft.quickAddShortcut && shortcuts.quickAdd !== draft.quickAddShortcut
+                      shortcuts?.quickAdd && shortcuts.fallback
                         ? t('preferences.shortcuts.fallback', {
                             keys: acceleratorKeys(shortcuts.quickAdd, t('commands.space')).join('+')
                           })

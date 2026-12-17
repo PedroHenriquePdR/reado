@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { addTask, closeApp, createProject, launchApp, openProductivity, setLayout } from './helpers'
+import { IPC } from '../src/shared/ipc'
+import { addTask, closeApp, createProject, hold, launchApp, openProductivity, setLayout } from './helpers'
 
 /**
  * Automated accessibility check (plan E37f): no serious or critical axe
@@ -289,3 +290,63 @@ test.describe('acessibilidade (axe)', () => {
     })
   }
 })
+
+for (const theme of ['light', 'dark'] as const) {
+  test('E154: contraste e acesso às ações da janela global em ' + theme, async () => {
+    const h = await launchApp()
+    try {
+      await setTheme(h.page, theme)
+      const pending = h.app.waitForEvent('window')
+      await h.app.evaluate(({ app }) => {
+        app.emit('second-instance', {} as never, ['reado', 'reado://quick-add'], process.cwd(), {})
+      })
+      const page = await pending
+      const field = page.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await expect(field).toBeFocused()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      const empty = await seriousViolations(page)
+      await field.fill('Revisar amanhã @Equipe #Projeto !30ma p2')
+      await field.press('End')
+      await field.press('ArrowDown')
+      const desc = page.getByRole('textbox', { name: 'Descrição', exact: true })
+      await expect(desc).toBeFocused()
+      for (const line of ['Anotações', 'Segunda', 'Terceira', 'Quarta', 'Quinta', 'Sexta']) {
+        await page.keyboard.insertText(line)
+        await page.keyboard.press('Shift+Enter')
+      }
+      await expect(page.getByLabel('Prioridade 2', { exact: true })).toBeVisible()
+      const withChips = await seriousViolations(page)
+      expect({ empty, withChips }).toEqual({ empty: [], withChips: [] })
+      const bar = page.getByText('ReaDo', { exact: true }).locator('..')
+      await expect(bar).toHaveCSS('background-color', theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(40, 40, 40)')
+      const send = page.getByRole('button', { name: 'Adicionar tarefa', exact: true })
+      expect(await send.evaluate(button => {
+        const rect = button.getBoundingClientRect()
+        return button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2))
+      })).toBe(true)
+      const gate = await hold(h, page, IPC.taskCreate)
+      await send.click()
+      await gate.request()
+      const message = 'Não foi possível salvar a tarefa. ' + 'Detalhes da gravação. '.repeat(15).trim()
+      await gate.reply({ ok: false, error: message })
+      const warning = page.getByRole('alert')
+      await expect(warning).toHaveText(message)
+      await expect(warning).toBeInViewport({ ratio: 0.99 })
+      await expect(desc).toBeInViewport({ ratio: 0.99 })
+      await expect(send).toBeInViewport({ ratio: 0.99 })
+      expect(await warning.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true)
+      await desc.focus()
+      await page.keyboard.press('Tab')
+      await expect(warning).toBeFocused()
+      await page.keyboard.press('End')
+      await expect.poll(() => warning.evaluate(el => el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true)
+      await page.keyboard.press('Tab')
+      await expect(page.getByRole('button', { name: /^Manter .+ no título$/ })).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(page.getByRole('button', { name: 'Cancelar', exact: true })).toBeFocused()
+      expect(await seriousViolations(page)).toEqual([])
+    } finally {
+      await closeApp(h)
+    }
+  })
+}

@@ -98,6 +98,7 @@
   --quick-add-shadow: 0 2px 8px rgba(0, 0, 0, 0.16), 0 3px 10px rgba(0, 0, 0, 0.06);
   --quick-add-button: rgba(0, 0, 0, 0.04);
   --quick-add-ink: #444444;
+  --quick-add-warning: #c3392c;
   --quick-add-divider: #eeeeee;
   --quick-add-mark: #fde7d8;
   --quick-add-submit: var(--sidebar-add-task);
@@ -201,6 +202,7 @@ html[data-theme='dark'] {
   --quick-add-shadow: var(--shadow-md);
   --quick-add-button: rgba(255, 255, 255, 0.14);
   --quick-add-ink: #e4e4e4;
+  --quick-add-warning: var(--red);
   --quick-add-divider: var(--border);
   --quick-add-mark: var(--accent-soft);
   --quick-add-submit: #d04348;
@@ -208,7 +210,7 @@ html[data-theme='dark'] {
   --quick-add-hover: rgba(255, 255, 255, 0.24);
   --quick-add-hover-ink: #ffffff;
   --quick-add-focus: #2a4c80;
-  --sidebar-add-hover: #ff8378;
+  --sidebar-add-hover: #ff7f74;
   --sidebar-button-hover: rgba(255, 255, 255, 0.1);
 }
 

@@ -1018,6 +1018,482 @@ usei uma pasta temporária em memória isolada para as provas de interface
 e desempenho. No fim dos E2E havia um perfil sintético nesse ambiente.
 A correção da limpeza do esquema 999 fica no E155, conforme U20.
 
+## E154 — Comparação visual e desktop
+
+O MCP REA mediu Hoje e a Adição rápida nos dois temas, com 1.299 e
+1.377 nós de DOM, 1.036 e 994 de acessibilidade (`3eb740a0c504` e
+`64a01de8cf5c`). Repeti a conferência com 1.352 e 1.285 nós de DOM
+(`d84d1cdc7280` e `b33c885f009e`). Usei recortes de controles apenas
+em memória. As imagens da conta ficaram fora do repositório.
+
+Na tela de 1.440 × 900, o título Hoje em x = 484, y = 63 usa 26/35,
+peso 700. A fonte efetiva na máquina foi Noto Sans e, no botão de
+adicionar, Noto Sans SemiBold. Buscar ocupa 230 × 34 no original e
+reserva mais 26 no fim da linha. O ReaDo conserva a área clicável de
+256 × 34 do E118. A comparação de texto usa a fonte efetiva do sistema.
+Uma referência opaca chegava a pintar 691 pixels para 552 do campo.
+Repetir a camada transparente do compositor eliminou essa diferença.
+
+### Adição rápida
+
+A caixa começa em x = 430, y = 117 e mede 580 × 66, com raio 12. O
+fundo que chega à tela é branco ou `#282828`. A cor lida só no elemento
+externo era a da barra lateral. A primeira linha do Q passou a usar a
+superfície medida. O campo vazio usa 16/23, peso 400 e espaçamento
+de 0,091 no escuro. O exemplo anterior continua disponível como
+descrição acessível.
+
+Contei os pixels com diferença superior a 32 em pelo menos um canal RGB
+em relação ao fundo. Para as bordas, comparei com o vizinho à esquerda
+e acima. Conferi também as de diferença superior a 96. Os números
+abaixo são de uma rodada local, na ordem claro e escuro.
+
+| Medida | Referência | Antes | Depois |
+|---|---|---|---|
+| Pixels destacados no Q vazio | 1.509 e 1.540 | 2.844 e 2.836 | 1.624 e 1.601 |
+| Bordas no Q vazio | 1.172 e 1.090 | 3.033 e 2.930 | 1.174 e 1.091 |
+| Pixels vermelhos sólidos no envio | 871 e 871 | 854 e 854 | 868 e 866 |
+| Pixels destacados na seta | 56 e 56 | 69 e 66 | 56 e 56 |
+| Bordas na seta | 73 e 72 | 86 e 82 | 73 e 72 |
+| Pixels destacados no sinal de mais | 36 e 36 | 36 e 36 | 36 e 36 |
+
+A primeira comparação de Enviar estava errada. Com o campo vazio,
+o original mostrava uma ação de áudio. Ao tentar igualar o peso desse
+desenho de 16 × 14, a seta cresceu para 18 × 18. O E128 reprovou nos
+dois temas. Reabri uma cópia, medi apenas o controle vazio
+(`13f70c00dcc6` e `474f4c8ce20a`) e confirmei o símbolo de áudio
+(`0c024998dc64`). Não acionei esse recurso. O ReaDo mantém o botão de
+envio desabilitado e acessível por Tab, conforme o E138.
+
+Com um título sintético, o original mostrou a seta de envio em x = 961,
+y = 165. O MCP REA leu 1.395 nós de DOM e 996 de acessibilidade
+(`a3674a5cb292` e `91c40ce3a8ab`, releitura `ad4b8fd6ac1b`). Nenhuma
+tarefa foi enviada. A prova da ação habilitada falhou antes da correção.
+O botão de 32 × 32 contém um ícone de 24 × 24 e a área desenhada mede
+12 × 14. A seta local passou de 16 × 14 para 12 × 14. Ajustei a
+expectativa do E128 conforme o controle com título e conferi o botão
+nos dois estados. No campo vazio, o contraste e a ação diferente ainda
+afetam a comparação da caixa inteira.
+
+Na primeira integração com a seta de 12 × 14, o E122 contou seis pixels
+brancos em cada tema, abaixo do mínimo de sete. Os outros 940 cenários
+passaram. Ajustei a espessura e a altura interna do ícone. O traço passou
+a ter oito pixels brancos, contra dez da referência. A quantidade de
+pixels destacados e as bordas coincidiram nos dois temas. O E122 conserva
+a exigência anterior. Os nove casos do E122, E128 e E154 ligados à mudança
+passaram com Noto Sans, Ubuntu, Liberation Sans e DejaVu Sans.
+
+Os ícones continuam sendo os do ReaDo. Há diferenças de traço. Para
+conservar o contraste do texto, mantive a dica em `#6b6b6b` e `#a0a0a0`,
+com relações de 5,33 e 5,64. As cores medidas dariam 2,85 e 3,73. Sob o
+ponteiro, no tema claro, a ação de adicionar usa `#c3392c` sobre
+`#f2f0ee` para chegar a 4,69. A cor medida daria 3,59. No escuro,
+a cor dessa ação passou de `#ff8378` a `#ff7f74`.
+
+Os cinco casos de recorte vazio, cores e movimento falharam antes das
+mudanças. A contraprova esconde a seta sem mover o botão. A abertura
+do Q vai de y = 250 a 117. Na referência, observei sete posições com
+movimento e uma só na redução. A prova pausa a animação real no início,
+confere quatro instantes e ativa a redução durante a abertura. A
+transição de 300 ms passa a zero e o foco continua no título.
+
+Sem Noto Sans no Fontconfig, repeti as cinco provas com DejaVu Sans,
+Ubuntu e Liberation Sans. O protocolo de depuração do Chromium confirmou
+o provedor de glifos do título e da ação em cada ambiente. Os 15 casos
+passaram, incluindo o texto sobre a superfície composta nos dois temas.
+
+### Atalhos, bandeja e janelas
+
+No pacote da v0.44.0, 12 dos 14 cenários de desktop falharam. Ao atribuir
+à Adição rápida o atalho de Mostrar, o app desregistrou Mostrar. Se
+Control+Espaço estava ocupado pelo sistema, a alternativa também podia
+tomar o atalho de Mostrar. O aviso chegava a indicar a ação errada ou
+exibir a alternativa apesar de uma escolha explícita. Uma leitura
+antiga trocou F6 por Z após a gravação. O menu da bandeja não mudou
+junto com os atalhos. A prova do menu intercepta sua aplicação à
+bandeja, sem registrar combinações na sessão do mantenedor.
+
+A conferência normaliza letras e a ordem de modificadores. Distingue a
+preferência solicitada do registro efetivo. Se o sistema recusa a
+combinação, as anteriores são registradas de novo. A gravação numa
+segunda janela preserva a pausa da primeira. O fechamento ou a recarga
+da última janela em gravação libera os atalhos.
+
+Também apliquei as dez provas de geometria aos parâmetros que a versão
+anterior passava aos construtores do Electron. Extraí em memória a
+leitura da preferência e o cálculo da posição da janela global. Duas
+provas já passavam, com o monitor à esquerda e a janela global em área
+suficiente. As outras oito falharam, inclusive a altura infinita vinda
+de uma preferência inválida. A nova geometria passou nas dez.
+
+A posição salva em x = −3.200, y = 2.048 saiu do monitor disponível.
+A restauração usa a maior área em comum e, se não houver, a tela
+principal. Conserva posições negativas em telas conectadas e respeita
+a área útil. A janela global de 680 × 210 acompanha o ponteiro.
+
+No Linux, a janela global oculta impedia o encerramento sem bandeja.
+A prova cobre fechar a principal, conservar uma janela secundária e
+encerrar após a última. Há uma prova de perda do ícone mesmo com a
+preferência de bandeja ativa. No macOS vale a convenção de manter o
+app aberto sem janelas. As duas redes que nasceram verdes na v0.44.0
+foram a persistência dos atalhos e a etiqueta atualizada na janela
+global, cuja correção foi antecipada no E149.
+
+Também registrei um atalho em uma janela e, pela segunda janela,
+voltei à configuração inicial. O banco já mostrava o campo vazio.
+Na primeira, Configurações mantinha Ctrl+Alt+F6. A ajuda aberta em
+uma janela também não acompanhava a troca na outra. As duas provas
+falharam. O aviso da preferência salva inclui a janela que fez a gravação.
+A ajuda acompanha a combinação em vigor e ignora a resposta de uma
+consulta superada. Ao retirar esta última proteção, a ajuda
+voltou a exibir J no lugar de G.
+
+O teste de atraso de Configurações também retinha a segunda consulta.
+Ajustei a simulação para reter só a primeira resposta e deixar as
+novas alterações passarem pelo serviço real. A contagem confirma uma única
+interceptação. Os 17 cenários de desktop passaram em duas rodadas.
+
+### Desempenho
+
+O cenário com 25 mil tarefas nasceu verde como rede adicional. A
+primeira execução no pacote da v0.44.0 mediu 1.184 ms para abrir, 192 ms
+na leitura inicial e 17 ms na troca da busca. Repeti a prova com uma
+base de apenas 10 mil e com o título do último item trocado. A primeira
+foi recusada na contagem e a outra na conferência do ID e do título.
+As duas medições anteriores continuam com os mesmos orçamentos.
+
+A prévia integrada incluiu o processo principal, a ponte de IPC e a
+interface construídos em memória e sem rede. A primeira combinação com DejaVu Sans, incluindo a correção da seta
+e a da limpeza do perfil, passou nos 942 cenários em 20,7 minutos.
+A conferência do menu leu as ações entregues à bandeja após a
+construção do menu, incluindo a retirada de uma combinação.
+
+Após as correções de meia-noite, arquivo e atalhos entre janelas,
+a rodada integrada com DejaVu Sans passou nos 973 E2E em 21,2 minutos.
+A prévia incluiu os códigos e testes até o E154, sobre a base da
+v0.45.0. A compilação ocorreu em memória, sem conexão de rede.
+
+### Bandeja e gravação em mais de uma janela
+
+Na prévia seguinte, ao fechar para a bandeja durante uma gravação,
+o atalho global continuou pausado em três tentativas. O Electron
+informava a janela oculta. No mesmo instante, o documento ainda se
+dizia visível e com foco. A tentativa de cancelar só com a mudança de
+visibilidade do documento falhou nas três repetições.
+
+O processo principal agora encerra a pausa ao ocultar ou minimizar
+a janela. O aviso cancela a gravação na interface. Uma pausa que chega
+ao processo principal com a janela já oculta tirava o atalho do
+registro. A nova prova confirma a recusa desse pedido. Também usei a
+ação do próprio menu para desligar a permanência na bandeja. O banco e
+o menu mudaram para desligado. Configurações continuou mostrando
+ativado. A janela recebeu a atualização e a prova conferiu em seguida
+a mudança no sentido inverso. Os 20 cenários de desktop passaram
+três vezes cada um nessa prévia.
+
+Três provas adicionais falharam ao simular outra aplicação ocupando
+o atalho. Faltava a opção de limpar uma combinação salva e recusada
+pelo sistema. A segunda janela e a ajuda também podiam mostrar uma
+combinação que deixou de funcionar. Agora só o resultado final do
+registro é comunicado às janelas. As tentativas intermediárias de uma
+alteração recusada ficam no processo principal. A preferência original
+continua salva quando o sistema só aceita a alternativa. Os oito
+cenários de limpeza, ajuda e retomada passaram em três rodadas.
+
+A coleta opcional de memória também foi ampliada para 25 mil tarefas.
+Cada série usa cinco perfis novos. Mantive 4 mil tarefas na Entrada e a
+mesma espera de 1,5 s após a primeira linha visível. Na contraprova, o
+perfil reduzido de 10 mil exibiu as 200 linhas esperadas, mas a leitura
+final do banco reprovou a contagem. A rede com 25 mil passou na primeira
+rodada com os dados corretos. A comparação dos pacotes públicos está
+no fim deste plano.
+
+### Janela global
+
+A janela global de Adição rápida é uma extensão local no Linux,
+conforme o E27a. Para ela, usei as medidas dos controles do Q e os
+nomes das duas traduções do ReaDo. A barra configurável permanece só no
+diálogo Q, conforme C4. Em cópia isolada da v0.46.0 confirmei o fundo
+anterior do Q em `#fcfaf8` e `#262626`. Os dois temas mostraram
+transição de zero segundo no campo. O auxiliar de cores ainda aceitava
+uma lista vazia. As cinco provas reprovaram com os respectivos códigos
+anteriores.
+
+Na janela global, o cabeçalho tinha texto fixo em inglês. O botão
+Fechar misturava os idiomas. O Esc funcionava no título, mas deixava
+a janela aberta na descrição e nos botões. Tab pulava a ação de envio
+vazio. As cinco provas falharam. Tentei capturar Esc no contêiner
+e a descrição continuou aberta. A janela agora usa a mesma pilha de
+camadas dos outros editores. A primeira tecla fecha uma lista aberta
+e a próxima oculta a janela. Ao reabrir, a descrição conserva o texto
+e o foco. Os cinco casos passaram três vezes cada um. O ensaio com troca de
+idioma em um perfil pt-BR mostrou na tela em inglês os dois formatos
+com o ano abreviado em português. As opções passaram para o catálogo.
+A prova com a janela global oculta e um rascunho aberto passou três
+vezes com o ano traduzido em ambas as opções. O título da janela foi
+atualizado e o formato escolhido e o conteúdo do rascunho ficaram
+intactos. Os dez textos fixos da verificação do catálogo caíram para
+sete, restritos à marca, às teclas e ao prefixo da versão.
+
+A conferência do contraste na tela virtual mostrou 2,16 e 2,61 na
+barra escura sobre a transparência simulada com fundo branco. Usei a
+cor de superfície do Q e aumentei de 18 para 24 o botão de fechar.
+Em tema claro, a prioridade 2 e um lembrete sem horário tinham razões
+de 2,47 e 4,34. A cor da prioridade permanece na bandeira. O texto
+da prioridade e o do aviso chegam a 5,50 e 5,10 sobre o fundo da
+prévia. Na primeira prova de lembrete, a sugestão de projeto ainda
+estava aberta. Coloquei a prioridade no fim do título e medi de novo.
+O axe aprovou a janela vazia e com descrição, aviso de lembrete
+sem horário e prioridade nos dois temas.
+
+Em 680 × 210 com 20 etiquetas, os controles saíam totalmente da janela.
+O topo de Cancelar estava em y = 222,5. Agora os dois botões medem
+32 × 32 em y = 132 nesse caso. A prévia tem rolagem própria.
+Conferi a última etiqueta e a gravação das 20. A descrição, que
+começava em x = 7, passou a acompanhar o título em x = 58. Vazia
+ou com uma linha de prévia, a janela mantém o envio a 19 px da
+base. Conferi as seis imagens em memória, vazia, com tarefa e com
+muitas etiquetas nos dois temas.
+
+### Abertura minimizada e paleta da janela oculta
+
+Ao iniciar com o sistema, uma janela salva maximizada aparecia mesmo
+com `--hidden` e bandeja disponível. O teste falhou nas três repetições
+com o código da v0.46.0. Maximizar uma janela do Electron já a torna
+visível. Adiei esse pedido até a primeira exibição. Se a janela for
+fechada antes, a preferência continua gravada. Na tela virtual sem
+gerenciador de janelas, conferi a visibilidade e o pedido nativo de
+maximização. Em duas exibições seguidas houve um único pedido.
+
+A prévia com DejaVu Sans mostrou que o E127 passou a ler `#d04348`
+no botão de envio do tema escuro, em lugar de `#cf4134`. O problema
+se repetiu três vezes. Ao compartilhar o controle com o Q, a janela
+global havia perdido a cor de destaque da sua paleta. Atribuí as
+cores de envio e de passagem do ponteiro na própria linha dos botões.
+Os casos de troca para Escuro e Mirtilo com rascunho oculto, de
+inicialização minimizada e de restauração da preferência de
+maximização passaram três vezes cada um.
+
+### Ensaios adicionais em memória
+
+Com a semente 154, gerei 20 mil conjuntos de uma a cinco áreas úteis,
+incluindo coordenadas negativas. Das janelas salvas, 4.166 já cabiam
+por inteiro. Elas conservaram as dimensões e a posição. As outras
+15.834 foram trazidas para dentro de um monitor. Em todos os casos,
+uma segunda restauração produziu o mesmo resultado. Também conferi
+a janela de Adição rápida em 20 mil áreas, incluindo as menores que
+a janela. A matriz de hardware continua com o mantenedor.
+
+Cruzei 13 escolhas de cada ação de atalho com os 256 conjuntos de
+teclas ocupadas pelo sistema. Usei uma função independente para
+comparar o registro e a ação associada. Das 43.264 combinações, a
+versão anterior deu um registro incorreto em 832. A alternativa tomou
+o atalho de Mostrar em 128 e deixou de entrar em 704 por diferença
+de maiúsculas. Em outras 1.024 a tecla estava certa, mas o motivo
+do conflito estava errado. As três contagens caíram para zero.
+Essas combinações simuladas ficam fora dos totais do Vitest e do
+Playwright.
+
+Com as correções da cor de envio e da inicialização minimizada, a
+prévia isolada com DejaVu Sans passou nos 1.030 cenários em 22,4
+minutos. A rodada anterior teve 1.027 aprovações e uma falha no E127.
+A nova prévia também incluiu o ajuste de limpeza do teste do esquema
+999 em estudo no E155. Não restaram perfis sintéticos nessa rodada.
+O ajuste do E153b foi aplicado depois dessa prévia.
+
+### Fonte da dica em Tema
+
+Ao repetir a prévia com a fonte Ubuntu, os dois casos de dimensões do
+E127 falharam. Em 600 × 480 o espaço da dica era de 489 px. Com Noto
+Sans o texto mede 508,72 e ocupa duas linhas. Com Ubuntu mede 479,2 e
+ocupa uma. A primeira amostra começa em y = 310 ou 289 por causa dessa
+linha de 21 px. Nas outras cinco larguras, a posição coincidiu.
+
+Segui o E132b. A prova usa uma amostra de texto independente da folha de
+estilos do componente e confere a fonte usada pelo Chromium. A posição
+da dica continua fixa. A altura medida da amostra determina a posição
+esperada dos controles, com os mesmos tamanhos e espaçamentos.
+Os dois temas passaram nas seis larguras com Noto Sans, DejaVu Sans,
+Liberation Sans e Ubuntu. Mudar o espaço vertical de 8 para 9 px
+em memória reprovou os dois temas. Nenhum estilo de Tema mudou.
+
+A primeira prévia completa em Ubuntu teve 1.028 de 1.030. Só os dois
+casos de dimensões das amostras falharam. Após ajustar a medição,
+os 1.030 E2E passaram em 22,2 minutos com a fonte Ubuntu e o E153b
+incluído. Ao final, não restou perfil sintético na pasta isolada. A rodada seguinte, com
+Liberation Sans, passou nos mesmos 1.030 cenários em 22,5 minutos.
+Ao fim dela, também não restou perfil sintético.
+
+### Revisão da janela global e dos atalhos
+
+No começo da etapa, 40 das 50 execuções das provas novas ou ampliadas de
+unidade falharam nos cinco fusos. No pacote da v0.46.0, 30 dos 32 cenários
+selecionados de interface falharam e dois já eram redes. A primeira
+versão passou nos 100 casos dos dois arquivos de unidade e nos 55
+cenários selecionados de interface. Ampliei a prova após a revisão.
+
+Quando só restava a janela global e a permanência na bandeja estava
+desativada, alternar para outro aplicativo por mais de 150 ms
+encerrava o ReaDo. Reproduzi a perda do rascunho e o encerramento com
+uma operação de gravação pendente. Agora a troca de foco mantém
+essa última janela aberta. Conferi o cancelamento sem tarefa nova
+e a retomada após recusa com uma única tarefa no banco.
+
+Nos testes de envio simples e em lote, o foco e o texto voltavam, mas
+o erro de gravação ficava invisível. A janela global tem sua própria
+fila de avisos. O erro agora aparece junto do rascunho e sai na próxima
+tentativa ou ao dispensar a janela. Os avisos de sucesso ficam fora
+dela. Com seis linhas de descrição e a lista de projetos aberta, a
+opção da lista em y = 85 cobriu o aviso em y = 138,59 em duas tentativas.
+Agora o envio fecha a lista sem escolher uma opção. A prova confere
+o elemento visível no ponto do aviso e a reabertura da lista ao digitar.
+
+O axe encontrou nos dois temas um aviso longo com rolagem sem acesso
+pelo teclado. Tornei a mensagem focável. A primeira expectativa da
+ordem de Tab pulou a data reconhecida no título. O botão da data
+também precisa ficar acessível antes de Cancelar.
+
+No gravador, o teclado do Playwright passava direto ao navegador.
+Com eventos nativos do X11 na tela virtual e depois com o próprio
+Electron, Ctrl+Shift+= levou o zoom de 0 para 0,5 e deixou o campo
+aguardando uma combinação. Na janela que está gravando, o comando
+agora chega ao campo com o zoom em 0. Ao terminar, o mesmo evento
+volta a ajustar o zoom. Repeti em tela virtual com o mais e o menos
+do teclado numérico e com as teclas de igual, menos e F11.
+
+Com A em Adicionar e K em Mostrar, ambos com Ctrl+Alt, simulei o
+sistema ocupando K e recusando J durante a gravação de Adicionar.
+Uma janela precisava mostrar duas recusas, a outra só a perda de K.
+A primeira correção cobria o evento de registro anterior à resposta.
+Na ordem contrária, a volta de Ctrl+Espaço ao padrão e a tentativa de
+repetir uma tecla reservada voltaram a apagar o aviso local. As duas
+provas falharam. Separei essa recusa do registro compartilhado.
+Uma resposta atrasada também não pode restaurar uma combinação antiga.
+
+A conferência das ações associadas aos dois atalhos e a liberação
+da pausa na ordem inversa nasceram verdes. Troquei as duas ações e,
+em outro trecho da mesma cópia isolada, guardei só a última janela
+em gravação. As duas provas reprovaram.
+
+Os 14 cenários de reconferência passaram três vezes cada um com DejaVu
+Sans. A segunda leitura da revisão confirmou as correções. A seleção
+final de 100 testes de unidade e 64 de interface passou no pacote local.
+Repeti os 64 cenários com Ubuntu, Liberation Sans e DejaVu Sans em
+ambiente isolado. Com a rodada em Noto Sans foram 256 aprovações.
+O aviso longo permitiu chegar ao fim por End, voltar às ações por Tab e
+percorrer a data e Cancelar. As provas de acessibilidade com o aviso,
+a descrição extensa e a prévia passaram nos dois temas.
+
+A bateria do E154 passou nos 1.039 cenários de interface em 25 minutos
+e nas três verificações de desempenho. Um perfil do ensaio de esquema
+999 ficou no sistema de arquivos em memória até o fim da sessão. A
+correção e a contraprova estão no E155, conforme U20.
+
+No ensaio opcional do pacote de trabalho, cinco aberturas com 10 mil
+tarefas deram medianas de 994 ms e 447.261 KiB de PSS. Com 25 mil,
+as medianas foram 1.216 ms e 539.177 KiB. As dez aberturas mostraram
+200 linhas e 9.390 elementos na mesma Entrada com 4 mil tarefas.
+
+## E155 — Atualização no Windows
+
+O par autorizado em U19 é v0.46.0 e v0.47.0. A prova só admite Windows
+x64 hospedado pelo GitHub, na branch da versão, no PR da mesma origem
+e na tag. Cada ensaio exige uma pasta nova. A conferência do SHA-256
+da v0.46.0 usa a lista comparada após a publicação. A do SHA-512 da
+v0.47.0 usa o manifesto gerado com o pacote atual.
+
+Antes e depois da atualização, a CLI exporta o perfil sintético. A prova
+confere a versão do pacote e o módulo nativo do SQLite. O ASAR precisa
+mudar e coincidir com o empacotado na execução. A leitura independente
+do banco abre o arquivo existente em modo de leitura. Confere o esquema
+25, a integridade, as chaves estrangeiras e o conteúdo de projetos,
+seções, tarefas, vínculos de etiquetas, etiquetas e comentários.
+As seis tabelas precisam ter as contagens esperadas e permanecer
+iguais após a atualização.
+
+Na conferência anterior, duas provas já passavam. Quatro falharam porque
+uma exportação antiga, a etiqueta ligada à tarefa errada, um vínculo
+inválido no banco e um esquema divergente podiam passar. A nova
+conferência passou nos seis casos com SQLite em memória.
+
+Na simulação do fluxo, os três eventos previstos deram cinco chamadas
+cada um. Os 18 cenários de recusa incluíram origem diferente, máquina
+própria, pasta reaproveitada, manifesto incorreto, pacote antigo e
+alteração de dados. Repeti os 21 casos tanto com o instalador da v0.46.0
+obtido do Build como com o baixado da publicação. Usei as respectivas
+listas de 11 SHA-256 com fins de linha do Windows. Nenhum instalador
+foi executado na simulação.
+
+No Linux, exercitei o mesmo leitor com as versões empacotadas
+v0.44.0 e v0.46.0 da CLI e o perfil sintético. Os totais lidos foram de
+um projeto, duas seções, sete tarefas, dois vínculos, duas etiquetas e
+um comentário. O teste
+recusou a falta de uma tarefa na exportação e a versão incorreta.
+
+Na revisão, retirei a sétima tarefa do banco e da exportação. A
+comparação aceitava os dois arquivos incompletos. A prova passou a
+exigir as quantidades da amostra em cada tabela. Ao aumentar de duas
+para sete as tarefas sintéticas, a chave 3 passou a existir. Usei a
+chave 8 para conferir a referência inválida. Simulei também uma
+violação de restrição `CHECK` com o mesmo dado nos dois lados. Essa
+prova nasceu verde. Os oito testes do perfil passaram.
+
+### Registro do Windows
+
+O parâmetro `/D` do NSIS define o destino da nova instalação. O
+desinstalador da anterior e a pasta em que atua vêm do Registro. A
+raiz de teste ainda inexistente deixava esse risco fora da prova.
+Conferi no cabeçalho do instalador publicado da v0.46.0 o identificador
+derivado do appId pelo electron-builder, o nome do desinstalador, a
+opção por usuário e os nomes das entradas lidas pelo NSIS.
+
+Nas simulações anteriores à proteção, uma instalação prévia por usuário,
+outra para a máquina, uma pasta divergente e um comando de remoção
+externo permitiam, cada um, as cinco chamadas simuladas de instalação
+e uso da CLI. Agora os dois primeiros casos impedem a primeira
+instalação. Os outros dois impedem a atualização. O fluxo recusa
+também uma pasta ou desinstalador de tipo inesperado. Simulei os
+quatro casos de Registro e a ausência das verificações nas quatro
+provas unitárias. Estas falharam sem a proteção e passaram com ela.
+
+A consulta de leitura usa PowerShell x64. No Linux, validei a sintaxe
+no PowerShell 7.5.3 em memória, com SHA-256 conferido e rede isolada.
+Substituí só as raízes do Registro por objetos sintéticos. Os seis
+resultados passaram pela conferência em JavaScript. A simulação final
+de fluxo incluiu o perfil incompleto e os seis casos adicionais de
+Registro e de tipo de arquivo. Os 28 resultados coincidiram com o
+esperado.
+
+A instalação real em modo silencioso tem uma caixa própria na lista,
+com execução prevista no CI e no Build da tag. O acionamento do atualizador em execução e o ensaio manual em
+máquinas reais continuam na matriz M7.
+
+### Perfil de teste com esquema mais novo
+
+Antes da mudança, três execuções mantiveram a pasta do teste do
+esquema 999. Cada tentativa comprovou que o perfil ainda existia após
+a leitura do banco. Com o fechamento das duas conexões em blocos
+`finally` e a limpeza final por `closeApp`, as três repetições
+passaram. A CLI devolveu 3, não criou a exportação, manteve o banco
+idêntico byte a byte e conservou o esquema. Na contraprova em ambiente
+isolado, provoquei um erro na conferência do código de saída. O perfil
+do teste foi liberado e um segundo perfil continuou no lugar.
+
+Dos 39 perfis autorizados em U20, 17 tinham esquema 999. Conferi os
+identificadores, o intervalo de modificação, o proprietário, os tipos de
+arquivo e o uso pelos processos. Removi apenas os 39 perfis, sem seguir
+links. Os 106 perfis anteriores conservaram seus identificadores no
+sistema de arquivos.
+
+Repeti o teste do esquema 999 três vezes no pacote do E154. As três
+passaram. Na bateria completa, os 1.039 E2E passaram em 24,1 minutos.
+A contagem no fim da tela isolada caiu de um perfil sintético no E154
+para zero. A bateria de desempenho também terminou sem perfis.
+
+No ensaio opcional com cinco aberturas por base, a mediana com 10 mil
+tarefas foi de 999 ms e 449.927 KiB de PSS. Com 25 mil tarefas, as medianas
+foram 1.202 ms e 543.817 KiB. O ensaio usou o pacote de trabalho local.
+
 ## Todolist
 
 - [x] **D5** — Referência, plano e linha de base
@@ -1037,9 +1513,9 @@ A correção da limpeza do esquema 999 fica no E155, conforme U20.
 - [x] **E153** — Comentários, anexos, modelos e configurações
 - [x] **Preparo da v0.46.0**
 - [x] **E153b** — Reenvio após recusa da criação por modelo
-- [ ] **R46** — Publicação e conferência
-- [ ] **E154** — Comparação visual, desktop e desempenho
-- [ ] **E155** — Atualização no Windows
-- [ ] **Preparo da v0.47.0**
+- [x] **R46** — Publicação e conferência
+- [x] **E154** — Comparação visual, desktop e desempenho
+- [x] **E155** — Atualização no Windows
+- [x] **Preparo da v0.47.0**
 - [ ] **Ensaio no Windows** — Atualização no CI e no Build da tag
 - [ ] **R47** — Publicação e conferência

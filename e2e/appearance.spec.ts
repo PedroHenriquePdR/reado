@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, launchApp, openPreferences, runBackupImport, setLayout } from './helpers'
+import { closeApp, createProfile, launchApp, openPreferences, renderedFonts, runBackupImport, setLayout } from './helpers'
 
 function example(extra?: (builder: BackupBuilder) => void): string {
   const profile = createProfile()
@@ -1168,6 +1168,33 @@ test('E119: o aviso de recorrência inválida tem contraste legível nos dois te
   }
 })
 
+// A short hint can occupy one or two lines at 600 px. Derive its
+// dimensions from a separate sample using the platform font (E132b).
+async function themeHintSize(page: Page, hint: Locator, available: number) {
+  const rect = await hint.evaluate(async (el, width) => {
+    const sample = document.createElement('span')
+    sample.id = 'theme-font'
+    sample.textContent = el.textContent
+    sample.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;letter-spacing:normal;' +
+      'width:max-content;max-width:' + width + 'px;' +
+      'font:400 14px/21px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",system-ui,sans-serif'
+    document.body.append(sample)
+    await document.fonts.ready
+    const box = sample.getBoundingClientRect()
+    return [Math.round(box.width), box.height]
+  }, available)
+  const sample = page.locator('#theme-font')
+  try {
+    const fonts = await renderedFonts(page, sample)
+    expect(fonts.length).toBeGreaterThan(0)
+    expect(await renderedFonts(page, hint)).toEqual(fonts)
+    expect([21, 42]).toContain(rect[1])
+    return rect
+  } finally {
+    await sample.evaluate(el => el.remove())
+  }
+}
+
 const palettes = [
   ['reado', 'ReaDo', '#fcfaf8', '#262626'],
   ['moonstone', 'Pedra da lua', '#f8f9fc', '#262626'],
@@ -1195,11 +1222,16 @@ for (const mode of ['light', 'dark'] as const) {
       const samples = grid.getByRole('radio')
       await expect(samples).toHaveCount(7)
       await expect(samples.first()).toBeChecked()
-      for (const [width, height, columns, left, top] of [
-        [600, 480, 2, 48, 310], [680, 480, 1, 268, 310], [751, 550, 2, 268, 310],
-        [1024, 768, 3, 268, 289], [1440, 900, 3, 426, 289], [1920, 1080, 3, 666, 289]
+      const hint = prefs.getByText(/^Escolha a aparência e as cores/)
+      await typeStyle(hint, 14, 21, 400)
+      for (const [width, height, columns, left, available] of [
+        [600, 480, 2, 48, 489], [680, 480, 1, 268, 349], [751, 550, 2, 268, 420],
+        [1024, 768, 3, 268, 708], [1440, 900, 3, 426, 808], [1920, 1080, 3, 666, 808]
       ]) {
         await page.setViewportSize({ width, height })
+        const [hintWidth, hintHeight] = await themeHintSize(page, hint, available)
+        await expect.poll(() => box(hint)).toEqual([left, 129, hintWidth, hintHeight])
+        const top = 289 + (hintHeight - 21)
         await expect.poll(() => samples.evaluateAll(els => els.map(el => {
           const { x, y, width, height } = el.getBoundingClientRect()
           return [x, y, width, height].map(Math.round)

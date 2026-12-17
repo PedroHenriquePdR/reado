@@ -258,7 +258,9 @@ async function pixels(h: AppHandle, ...patches: Patch[]) {
     const { width, height } = image.getSize()
     const bitmap = image.toBitmap()
     return areas.map(([x, y, w = 1, h = 1]) => {
-      if (x < 0 || y < 0 || x + w > width || y + h > height) throw new Error('Amostra fora da janela')
+      if (![x, y, w, h].every(Number.isInteger) || w <= 0 || h <= 0 || x < 0 || y < 0 || x + w > width || y + h > height) {
+        throw new Error('Amostra inválida ou fora da janela')
+      }
       const rgb: number[][] = []
       for (let row = y; row < y + h; row++) {
         for (let col = x; col < x + w; col++) {
@@ -277,6 +279,7 @@ function color(actual: number[], expected: number[]): boolean {
 }
 
 function solid(patch: number[][], expected: number[]): void {
+  expect(patch.length, 'Amostra vazia').toBeGreaterThan(0)
   expect(patch.find(pixel => !color(pixel, expected)), 'cor esperada ' + expected.join(',')).toBeUndefined()
 }
 
@@ -385,7 +388,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(submit).toBeDisabled()
       const [icon, tile, disabled] = await pixels(h, [454, 143, 14, 14], [451, 143, 2, 3], [967, 140])
       await expect(plus).toHaveCSS('color', dark ? 'rgb(228, 228, 228)' : 'rgb(68, 68, 68)')
-      solid(tile, dark ? [68, 68, 68] : [242, 240, 238])
+      solid(tile, dark ? [70, 70, 70] : [245, 245, 245])
       // The plus has a thin stroke, so even the center can be antialiased.
       expect(icon.filter(([r]) => dark ? r > 145 : r < 160).length).toBeGreaterThan(9)
       const red = dark ? [208, 67, 72] : [211, 51, 34]
@@ -393,7 +396,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(field).toHaveCSS('letter-spacing', dark ? '0.091px' : 'normal')
       await plus.hover()
       const [hovered] = await pixels(h, [451, 143, 2, 3])
-      solid(hovered, dark ? [90, 90, 90] : [234, 232, 231])
+      solid(hovered, dark ? [91, 91, 91] : [237, 237, 237])
       await plus.click()
       const menu = page.getByRole('menu')
       await expect(menu).toBeVisible()
@@ -509,7 +512,7 @@ test('E122: a captura percebe um ícone oculto na mesma caixa e um desvio de tr�
     await plus.evaluate(el => { el.style.transform = 'translateX(3px)' })
     expect((await box(plus))[0] - rect[0]).toBe(3)
     const [edge] = await pixels(h, [448, 150])
-    solid(edge, [252, 250, 248])
+    solid(edge, [255, 255, 255])
   } finally {
     await closeApp(h)
   }
@@ -1040,7 +1043,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect.poll(() => box(dialog)).toEqual([430, 117, 580, 66])
       await checkGlyphs(h, [
         ['Cancelar', cancel, 13, 13],
-        ['Enviar', button(dialog, 'Adicionar tarefa'), 16, 14]
+        ['Enviar', button(dialog, 'Adicionar tarefa'), 12, 14]
       ])
       await expect.soft(cancel).toHaveCSS('color', scheme === 'dark' ? 'rgb(209, 209, 209)' : 'rgb(128, 128, 128)', { timeout: 1200 })
       await page.keyboard.press('Escape')
@@ -1052,6 +1055,166 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect.soft(magnifier).toHaveCSS('color', scheme === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(32, 32, 32)', { timeout: 1200 })
       await page.keyboard.press('Escape')
       await expect(dialog).toBeHidden()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+// Compare the visible surface with opaque patches. Text is drawn a second
+// time with the system font of this runner, including its hinting rules.
+function outline(patch: number[][], width: number, base: number[]) {
+  if (width <= 0 || !patch.length || patch.length % width) throw new Error('Recorte inválido')
+  const delta = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i])))
+  let count = 0, edges = 0, sharp = 0, left = width, right = -1, top = patch.length / width, bottom = -1
+  patch.forEach((pixel, index) => {
+    const x = index % width
+    const y = Math.floor(index / width)
+    if (delta(pixel, base) > 32) {
+      count++
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y)
+    }
+    const difference = Math.max(x ? delta(pixel, patch[index - 1]) : 0, y ? delta(pixel, patch[index - width]) : 0)
+    if (difference > 32) edges++
+    if (difference > 96) sharp++
+  })
+  return { count, edges, sharp, bounds: [left, top, right, bottom] }
+}
+
+test('E154: um recorte vazio não comprova a cor do controle', async () => {
+  expect(() => solid([], [255, 255, 255])).toThrow()
+  const h = await sample()
+  try {
+    for (const area of [[0, 0, 0, 3], [10, 5, 1, -1], [1.5, 1, 1, 1]] satisfies Patch[]) {
+      await expect(pixels(h, area)).rejects.toThrow(/Amostra/)
+    }
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const scheme of ['light', 'dark'] as const) {
+  test('E154: pixels da superfície, contornos e texto do Q em ' + scheme, async () => {
+    const h = await sample(scheme)
+    try {
+      const { page } = h
+      await page.mouse.move(1200, 82)
+      await page.keyboard.press('q')
+      const dark = scheme === 'dark'
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const field = dialog.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await expect(field).toBeFocused()
+      expect(await box(dialog)).toEqual([430, 117, 580, 66])
+      const face = dark ? [40, 40, 40] : [255, 255, 255]
+      const tile = dark ? [70, 70, 70] : [245, 245, 245]
+      const red = dark ? [208, 67, 72] : [211, 51, 34]
+      const [body, border, plus, cancel, send, placeholder] = await pixels(h,
+        [478, 120, 500, 10], [460, 117, 500], [452, 141, 18, 18],
+        [921, 134, 32, 32], [961, 134, 32, 32], [483, 139, 430, 23])
+      solid(body, face)
+      solid(border, dark ? [61, 61, 61] : [229, 229, 229])
+      const cross = outline(plus, 18, tile)
+      expect(cross.bounds).toEqual([4, 4, 13, 13])
+      expect(Math.abs(cross.count - 36)).toBeLessThanOrEqual(4)
+      expect(Math.abs(cross.sharp - (dark ? 20 : 25))).toBeLessThanOrEqual(10)
+      const x = outline(cancel, 32, face)
+      expect(Math.abs(x.count - (dark ? 68 : 64))).toBeLessThanOrEqual(10)
+      expect(Math.abs(x.edges - (dark ? 102 : 95))).toBeLessThanOrEqual(14)
+      const submit = button(dialog, 'Adicionar tarefa')
+      await expect(submit).toBeDisabled()
+      await expect(field).toHaveAttribute('aria-placeholder', 'Nome da tarefa')
+      await expect(field).toHaveAccessibleDescription(/amanhã/)
+      await field.evaluate((el, dark) => {
+        // Keep a transparent composited layer, like the editable field.
+        // Opaque text on Linux can use a different subpixel rasterizer.
+        el.style.opacity = '0'
+        const reference = document.createElement('span')
+        reference.id = 'system-label'
+        reference.style.cssText = 'position:fixed;z-index:9999;left:483px;top:138.5px;transform:translateZ(0);width:430px;height:23px;' +
+          'font:400 16px/23px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",system-ui,sans-serif;' +
+          'color:var(--text-faint);letter-spacing:' + (dark ? '0.091px' : 'normal')
+        reference.textContent = 'Nome da tarefa'
+        document.body.append(reference)
+      }, dark)
+      const [sameText] = await pixels(h, [483, 139, 430, 23])
+      const wanted = outline(sameText, 430, face)
+      expect(wanted.count).toBeGreaterThan(100)
+      expect(outline(placeholder, 430, face)).toEqual(wanted)
+      await field.evaluate(el => {
+        document.getElementById('system-label')?.remove()
+        el.style.opacity = ''
+      })
+      // The reference only shows the send arrow once the title is present.
+      // ReaDo keeps this same action disabled when the field is empty (E138).
+      await field.fill('Planejar')
+      await expect(submit).toBeEnabled()
+      await expect.poll(() => box(submit)).toEqual([961, 165, 32, 32])
+      const [enabled, center] = await pixels(h, [961, 165, 32, 32], [965, 169, 24, 24])
+      const arrow = outline(center, 24, red)
+      expect(arrow.bounds).toEqual([6, 5, 17, 18])
+      expect(Math.abs(arrow.count - 56)).toBeLessThanOrEqual(5)
+      expect(Math.abs(arrow.edges - (dark ? 72 : 73))).toBeLessThanOrEqual(8)
+      expect(Math.abs(arrow.sharp - (dark ? 55 : 56))).toBeLessThanOrEqual(10)
+      for (const patch of [send, enabled]) {
+        expect(Math.abs(patch.filter(c => color(c, red)).length - 871)).toBeLessThanOrEqual(10)
+        expect(Math.abs(outline(patch, 32, red).count - (dark ? 129 : 132))).toBeLessThanOrEqual(8)
+      }
+      const glyph = submit.locator('svg')
+      await glyph.evaluate(el => { el.style.visibility = 'hidden' })
+      const [empty] = await pixels(h, [961, 165, 32, 32])
+      expect(outline(empty, 32, red).count).toBeLessThan(90)
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E154: abertura do Q, foco no campo e redução de movimento em ' + scheme, async () => {
+    const h = await sample(scheme)
+    try {
+      const { page } = h
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      const add = side(page, /^Adicionar tarefa/)
+      await expect(add).toHaveCSS('transition-duration', '0.3s, 0.3s')
+      const heading = page.getByRole('heading', { level: 1 }).getByText('Entrada', { exact: true })
+      for (const item of [heading, add]) expect((await renderedFonts(page, item)).length).toBeGreaterThan(0)
+      await page.evaluate(() => {
+        // Observe the compositor's animation as soon as React commits it.
+        const observer = new MutationObserver(() => {
+          const layer = document.querySelector('[data-motion="zoom"]')
+          if (!layer) return
+          observer.disconnect()
+          for (const a of layer.getAnimations()) {
+            a.pause()
+            a.currentTime = 0
+          }
+        })
+        observer.observe(document.body, { childList: true, subtree: true })
+      })
+      await page.keyboard.press('q')
+      const dialog = page.getByRole('dialog', { name: 'Adicionar tarefa' })
+      const field = dialog.getByRole('textbox', { name: 'Adicionar tarefa' })
+      await expect(field).toBeFocused()
+      await expect(field).toHaveCSS('transition-duration', '0.3s, 0.3s', { timeout: 1550 })
+      const positions = await dialog.evaluate(el => {
+        const animation = el.parentElement!.getAnimations().find(a => a.playState === 'paused')
+        if (!animation) throw new Error('Abertura sem animação')
+        return [0, 20, 45, 70].map(ms => {
+          animation.currentTime = ms
+          return Math.round(el.getBoundingClientRect().y)
+        })
+      })
+      expect(positions[0]).toBe(250)
+      expect(positions[0]).toBeGreaterThan(positions[1])
+      expect(positions[1]).toBeGreaterThan(positions[2])
+      expect(positions[2]).toBeGreaterThanOrEqual(positions[3])
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await expect(field).toHaveCSS('transition-duration', '0s')
+      await expect.poll(() => box(dialog)).toEqual([430, 117, 580, 66])
+      expect(await dialog.evaluate(el => el.parentElement!.getAnimations().length)).toBe(0)
+      await expect(field).toBeFocused()
     } finally {
       await closeApp(h)
     }

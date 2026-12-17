@@ -15,11 +15,20 @@ export type ShortcutError = 'taken' | 'invalid' | 'conflict'
 export interface ShortcutStatus {
   /** The accelerators really registered; null when none. */
   quickAdd: string | null
+  /** True only when the registered shortcut is the alternative to a busy default. */
+  fallback?: true
   showApp: string | null
   errors: { quickAdd?: ShortcutError; showApp?: ShortcutError }
 }
 
 type Register = (accelerator: string, handler: () => void) => boolean
+
+/** Electron accepts the same combination in different modifier orders. */
+export function sameShortcut(left: string | null, right: string | null): boolean {
+  if (!left || !right) return false
+  const normalize = (value: string) => [...new Set(value.toLowerCase().split('+'))].sort().join('+')
+  return normalize(left) === normalize(right)
+}
 
 function tryRegister(register: Register, accelerator: string, handler: () => void): ShortcutError | null {
   try {
@@ -36,11 +45,15 @@ export function registerShortcuts(
 ): ShortcutStatus {
   const status: ShortcutStatus = { quickAdd: null, showApp: null, errors: {} }
   if (wanted.quickAdd) {
-    const candidates = wanted.quickAdd === DEFAULT_QUICK_ADD_SHORTCUT ? [wanted.quickAdd, QUICK_ADD_FALLBACK] : [wanted.quickAdd]
+    const candidates = [wanted.quickAdd]
+    if (sameShortcut(wanted.quickAdd, DEFAULT_QUICK_ADD_SHORTCUT) && !sameShortcut(wanted.showApp, QUICK_ADD_FALLBACK)) {
+      candidates.push(QUICK_ADD_FALLBACK)
+    }
     for (const accelerator of candidates) {
       const error = tryRegister(register, accelerator, handlers.quickAdd)
       if (!error) {
         status.quickAdd = accelerator
+        if (accelerator !== wanted.quickAdd) status.fallback = true
         delete status.errors.quickAdd
         break
       }
@@ -48,7 +61,7 @@ export function registerShortcuts(
     }
   }
   if (wanted.showApp) {
-    if (wanted.showApp === status.quickAdd) {
+    if (sameShortcut(wanted.showApp, status.quickAdd)) {
       status.errors.showApp = 'conflict'
     } else {
       const error = tryRegister(register, wanted.showApp, handlers.showApp)

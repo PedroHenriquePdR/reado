@@ -54,8 +54,8 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
 | `npm run audit:offline` | confere que só o updater acessa a rede |
 | `npm run package:linux` | AppImage, `.deb` e `release/linux-unpacked` |
 | `npm run test:e2e` | Playwright no app empacotado (inclui axe nos dois temas) |
-| `npm run test:perf` | orçamentos com 10 mil tarefas |
-| `npm run test:memory` | Linux, cinco aberturas com 10 mil tarefas e memória dos processos |
+| `npm run test:perf` | orçamentos com 10 mil tarefas e quadro de 2 mil cartões, medição e busca com 25 mil tarefas |
+| `npm run test:memory` | Linux, cinco aberturas por base de 10 mil e de 25 mil tarefas e memória dos processos |
 | `npm run screenshots` | regera `docs/screenshots` a partir do app empacotado |
 
 **Bateria antes de cada commit de etapa:** `typecheck`, `test`, `check:i18n`,
@@ -149,9 +149,10 @@ Depois de empacotar, use a mesma tela virtual dos testes de interface.
 env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE TZ=America/Sao_Paulo xvfb-run -a -s "-screen 0 1440x900x24" npm run test:memory
 ```
 
-O ensaio opcional cria cinco perfis sintéticos. São 10 mil tarefas na
-base e 4 mil na Entrada. A base das datas é o dia seguinte. A mediana
-é calculada por campo. `open` mede em ms desde o início da execução
+O ensaio opcional cria cinco perfis sintéticos para cada volume.
+São 10 mil tarefas na primeira série e 25 mil na segunda, sempre
+com 4 mil na Entrada. A base das datas é o dia seguinte. A mediana
+é calculada por campo em cada série. `open` mede em ms desde o início da execução
 até aparecer a primeira tarefa, incluindo o clique de Hoje para a
 Entrada. `pss` e `rss` somam os processos do app em KiB. `renderer`
 é a parcela de PSS do processo da janela. A leitura usa `/proc` depois
@@ -161,9 +162,10 @@ Repita comparações na mesma máquina, sob carga semelhante.
 
 ## Conferir os pacotes e a atualização no Windows
 
-O `npm test` começa com as provas do leitor de binários do SQLite,
-depois executa o Vitest nos cinco fusos. O primeiro grupo lê os
-cabeçalhos de ELF, PE e Mach-O em x64 e arm64 na instalação de
+O `npm test` começa com 20 verificações. O leitor de binários do SQLite
+tem oito, o perfil de ensaio tem oito e a conferência do Registro tem
+quatro. Em seguida, o Vitest roda nos cinco fusos. O primeiro grupo lê
+os cabeçalhos de ELF, PE e Mach-O em x64 e arm64 na instalação de
 desenvolvimento. Essa instalação conserva as variantes da dependência.
 
 No empacotamento, as regras em `electron-builder.yml` escolhem o
@@ -177,13 +179,15 @@ sua arquitetura, tamanho e SHA-256. Para repetir a conferência depois
 de empacotar, use `node scripts/check-sqlite.mjs` no sistema de destino.
 Os testes do pacote executam o programa e abrem o banco.
 
-### Ensaio descartável da v0.41.0 para a v0.42.0
+### Ensaio descartável da v0.46.0 para a v0.47.0
 
-A autorização U15 abrange somente os ambientes Windows hospedados pelo
-GitHub para esse ensaio da versão. O CI da branch e do PR e o Build
-da tag usam o instalador completo gerado na própria execução. A etapa
-verifica o SHA-256 da versão anterior com a lista publicada e o
-SHA-512 da atual com `latest.yml`. Em uma pasta nova sob
+A autorização [U19](PLANO-INTERACOES.md) abrange somente os ambientes
+Windows hospedados pelo GitHub para esse par de versões. O ensaio
+anterior da v0.41.0 para a v0.42.0 consta do [E144](PLANO-FIDELIDADE.md).
+O CI da branch e do PR e o Build da tag usam o instalador completo
+gerado na própria execução. A etapa verifica o SHA-256 da versão
+anterior com a lista publicada e o SHA-512 da atual com `latest.yml`.
+Em uma pasta nova sob
 `%RUNNER_TEMP%\reado-e144`, instala a primeira versão em `app`,
 importa o JSON sintético em `perfil`, exporta a base e instala a
 atualização sobre a mesma pasta. Confere a versão em cada exportação,
@@ -192,6 +196,26 @@ seções, tarefas, vínculos com etiquetas, etiquetas e comentários se
 mantêm na segunda exportação.
 A primeira precisa conter uma tarefa com seção, projeto, subtarefa,
 comentário e etiqueta vinculada.
+
+O parâmetro `/D` do NSIS fixa o destino da nova instalação. Para remover
+a anterior, o instalador consulta o Registro. A prova usa o PowerShell
+x64 para ler as chaves do aplicativo e da desinstalação. Na primeira
+etapa, ambas precisam estar ausentes para o usuário e a máquina. Antes
+de atualizar e ao final, a pasta, o comando de desinstalação, o atalho
+e a versão precisam ser os do ensaio por usuário. Uma instalação para
+todos os usuários interrompe o teste. As quatro provas de
+`scripts/check-windows-registration.test.mjs` usam dados sintéticos
+em memória e rodam nos três sistemas.
+
+Os dois instaladores passam pela verificação do pacote e do módulo nativo
+do SQLite. Depois de cada exportação, a prova abre o banco daquele perfil
+em modo de leitura e compara o resultado da CLI com os dados das seis
+tabelas. A base de ensaio precisa ter um projeto, duas seções, sete
+tarefas, dois vínculos de etiquetas, duas etiquetas e um comentário.
+A prova confere ainda o esquema 25, a integridade do banco e as chaves
+estrangeiras. Os oito testes de `scripts/check-windows-profile.test.mjs`
+rodam no início de `npm test` em todos os sistemas. Usam uma base em
+memória, inclusive nos cenários de exportação incorreta ou vínculo ausente.
 
 O ensaio usa o modo silencioso do instalador. Os controles visuais,
 as notificações e o fluxo do atualizador em uma máquina de uso

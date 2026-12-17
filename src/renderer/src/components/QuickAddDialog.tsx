@@ -6,7 +6,8 @@ import type { CommandId } from '../lib/commands'
 import { hint } from './CommandHint'
 import { LimitCounter } from './LimitCounter'
 import { useEffect, useState, useMemo, useRef, useId, useImperativeHandle, type RefObject } from 'react'
-import { ArrowUp, Inbox, Paperclip, Plus, Text, X } from 'lucide-react'
+import { QuickAddControls } from './QuickAddControls'
+import { Inbox, Paperclip, Plus, Text, X } from 'lucide-react'
 import { QUICK_ADD_ACTIONS, type QuickAddAction } from '@shared/quick-add-actions'
 import { QUICK_ADD_ICONS } from './QuickAddActions'
 import { useT } from '../lib/useT'
@@ -164,21 +165,7 @@ export function QuickAddEditor({
   useLayer(inline && editing && !recover, 'panel', requestClose)
 
   const controls = (
-    <span className={styles.controls}>
-      <button type="button" className={styles.close} onClick={requestClose} aria-label={t('common.cancel')}>
-        <X size={24} viewBox="-1 -1 26 26" strokeWidth={1.5} aria-hidden />
-      </button>
-      <button
-        type="submit"
-        className={styles.send}
-        disabled={busy || picking || (inline && !valid)}
-        aria-disabled={!valid || undefined}
-        aria-label={t('mainView.addTask')}
-        {...hint(t('mainView.addTask'))}
-      >
-        <ArrowUp size={24} viewBox="0 -2 24 28" preserveAspectRatio="none" aria-hidden />
-      </button>
-    </span>
+    <QuickAddControls valid={valid} disabled={busy || picking || (inline && !valid)} onCancel={requestClose} />
   )
 
   const plusRef = useRef<HTMLButtonElement>(null)
@@ -280,7 +267,7 @@ export function QuickAddEditor({
       aria-haspopup="menu"
       aria-expanded={plusOpen}
     >
-      <Plus size={16} viewBox="-1 -1 26 26" aria-hidden />
+      <Plus size={16} viewBox="-1 -1 26 26" strokeWidth={2.2} aria-hidden />
     </button>
   )
   const projects = useAppStore(state => state.projects)
@@ -414,7 +401,8 @@ export function QuickAddEditor({
             }}
             onPaste={paste.onPaste}
             {...picker.inputProps}
-            placeholder={placeholder ?? t(inline ? 'composer.placeholder' : 'quickAddText.placeholder')}
+            placeholder={placeholder ?? t(inline ? 'composer.placeholder' : 'quickAddText.titleHint')}
+            aria-description={inline ? undefined : t('quickAddText.placeholder')}
             aria-label={t(inline ? 'composer.newTask' : 'mainView.addTask')}
           />
         </div>

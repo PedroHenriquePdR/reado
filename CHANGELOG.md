@@ -4,6 +4,24 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.47.0] — 2026-12-17
+
+### Atualização no Windows (E155)
+
+- O ensaio automático instala a v0.46.0 em um ambiente descartável, cria um perfil de teste e atualiza para a v0.47.0.
+- O ensaio confere o Registro para proteger o destino da atualização. A verificação inclui os dois pacotes, os resumos SHA-256 e SHA-512 dos instaladores e a comparação das exportações com seis tabelas do banco antes e depois da atualização.
+- O teste de banco mais novo verifica que a CLI recusou a exportação, preservou o arquivo e não criou a cópia. O teste libera seu próprio perfil ao terminar.
+
+### Interface e desktop (E154)
+
+- A Adição rápida mostra “Nome da tarefa” no campo vazio. Revimos o contraste, o fundo, os ícones e as transições nos dois temas. Ativar a redução de movimento também interrompe uma abertura já iniciada.
+- Configurações identifica cada atalho em conflito e conserva as combinações anteriores. Gravar um atalho de zoom mantém a ampliação da janela. É possível limpar uma preferência mesmo quando o sistema recusa a combinação.
+- A bandeja, a ajuda e as janelas abertas acompanham a troca e a limpeza dos atalhos. Ao ocultar ou fechar a última janela que estava gravando, os atalhos voltam a funcionar.
+- Ao reabrir o app, a janela cabe na área útil de um monitor conectado. Iniciar minimizado volta a funcionar depois de fechar a janela maximizada. A Adição rápida global acompanha a tela do ponteiro.
+- Uma janela global oculta deixa de impedir o encerramento sem bandeja. Se for a única janela aberta, trocar de aplicativo conserva o rascunho e o envio em andamento.
+- Na janela global, Esc também funciona na descrição e nos botões. O erro ao salvar aparece junto do rascunho, inclusive em lote. A lista de sugestões se recolhe ao enviar e a prévia de muitas etiquetas ganha rolagem. O título da janela e os formatos de data em Configurações acompanham o idioma ativo.
+- Os testes de Tema conferem as posições das amostras de cor conforme a quebra de linha da fonte do sistema. A bateria de desempenho passa a incluir uma base de 25 mil tarefas e confere a troca de busca até o último item.
+
 ## [0.46.0] — 2026-12-17
 
 ### Teste de criação por modelo (E153b)

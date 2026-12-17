@@ -1258,13 +1258,14 @@ export const en: Catalog = {
     apply: 'Apply'
   },
   quickAddText: {
+    titleHint: 'Task name',
     discardTitle: 'Discard the task?',
     discardDescription: 'What you typed will be lost.',
     discard: 'Discard',
     placeholder: 'Add a task… e.g. Review proposal tomorrow at 3pm @work p1 #Projects',
     windowPlaceholder: 'Add a task… tomorrow at 10am @work p1 #Project',
     add: 'Add',
-    closeWindow: 'Close quick add'
+    closeWindow: 'Close Quick Add'
   },
   templateLibrary: {
     mine: 'My templates',
@@ -1408,7 +1409,8 @@ export const en: Catalog = {
       errors: {
         taken: 'Another app already uses this shortcut.',
         invalid: 'This shortcut cannot be used.',
-        conflict: 'This shortcut is already the Add task one.'
+        conflict: 'This shortcut is already the Add task one.',
+        showConflict: 'This shortcut is already used to show or hide ReaDo.'
       }
     },
     backups: {
@@ -1465,6 +1467,8 @@ export const en: Catalog = {
       timeZone: 'Time zone',
       timeZoneHint: 'Follows the system time zone',
       dateFormat: 'Date format',
+      dateDmy: 'DD/MM/YYYY',
+      dateMdy: 'MM/DD/YYYY',
       nextWeek: 'Next week',
       nextWeekHint: 'The day tasks move to with "Next week".',
       weekend: 'Weekend',
