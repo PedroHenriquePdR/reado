@@ -261,7 +261,7 @@ de tipos.
 - [x] **E146** — Data, hora e duração
 - [x] **E147** — Repetição e lembretes
 - [x] **Preparo da v0.43.0**
-- [ ] **R43** — Publicação e conferência
+- [x] **R43** — Publicação e conferência
 - [ ] **E148** — Mostrar, agrupamento, ordenação e filtros
 - [ ] **E149** — Destinos, etiquetas, prioridades e menus
 - [ ] **Preparo da v0.44.0**

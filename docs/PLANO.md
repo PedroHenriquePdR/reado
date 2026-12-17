@@ -2,11 +2,8 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.42.0**, de 16/12/2026. Os 11 arquivos da versão
-passaram na conferência. A fase de fidelidade visual e de interação terminou
-com as cinco versões publicadas e 55 arquivos conferidos. Veja o
-[resultado da fase](PLANO-FIDELIDADE.md#resultado-da-fase). A etapa
-seguinte cobre seletores e interações até a v0.47.0.
+A última versão publicada é a **v0.43.0**, de 17/12/2026. Os 11 arquivos da versão
+passaram na conferência. A fase de seletores e interações continua autorizada até a v0.47.0.
 
 - [Plano de seletores e interações e Todolist](PLANO-INTERACOES.md)
 
@@ -1377,3 +1374,4 @@ Prova específica do hotfix v0.3.1:
 - [x] E147, commit `feat: personalizar a repetição e integrar lembretes à criação (E147)`. Repetir abre seis ações em 282 × 206 e o editor passou de 330 × 388 para 480 × 403 ou 480 × 355 em janela curta. O Q aceita lembretes por data e antecedência, em 284 × 292 ou 284 × 215. A criação e a colagem preservam o rascunho quando há erro e gravam tarefas e avisos juntos, com Desfazer e Refazer. A revisão independente levou a provas de repetição, colagem, fuso, conflito, espera da resposta e não repetição de avisos já entregues. Os achados foram reconferidos.
   - **Bateria.** 6.070 testes de unidade e banco nos cinco fusos, 759 de 759 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 1.002 ms e busca em 11 ms. Quadro com 2 mil cartões em 52 ms. As oito verificações de empacotamento também passaram.
 - [x] Preparo da v0.43.0, commit `chore: preparo da release v0.43.0`. Versão, notas, links e capturas com dados sintéticos na tela virtual. M7 continua pendente. 6.070 testes de unidade e banco nos cinco fusos, 759 de 759 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 944 ms e busca em 11 ms. Quadro com 2 mil cartões em 52 ms. Conferi as oito capturas, a versão nos dois manifestos do npm, no pacote e na tela de Atualizações, os cinco links e a arquitetura do pacote Debian. As oito provas de empacotamento passaram. Conferi 10.075 entradas em cada pacote Linux e 6.700 blocos do AppImage.
+- [x] R43, publicação da v0.43.0 em 17/12/2026. PR #52 com as quatro verificações verdes. Merge `693bfad`, tag anotada e Builds da main e da tag aprovados em Linux, Windows e macOS. Simulação e nova transferência do Build com os três ZIPs validados pela origem, tamanho e SHA-256. As duas listas, as notas e os anexos coincidiram. Envio sequencial em rascunho com 12 resumos e notas conferidos antes da publicação. Após a publicação, os 12 arquivos baixados coincidiram com os da simulação. A lista local passou na comparação e os 11 de 11 SHA-256 conferiram. Cinco links de download do README e cinco pacotes nos três manifestos de atualização verificados. Cada um dos cinco pacotes teve 10.075 entradas internas conferidas, além do SQLite e do executável na arquitetura correta. Os quatro mapas cobriram 25.725 blocos. A verificação recusou 12 mudanças de bloco e 30 de manifesto em memória. No Linux, 6.070 testes de unidade e banco, 759 E2E e 2 de desempenho tanto na tag quanto na main. Os E2E levaram 22,3 e 22,7 minutos.
