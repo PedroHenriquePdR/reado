@@ -15,7 +15,7 @@ const now = new Date()
 /** The layout lives in the "Mostrar" popover since plan E45. */
 async function chooseLayout(page, name) {
   await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
-  await page.getByRole('dialog', { name: 'Opções de visão' }).getByRole('button', { name, exact: true }).click()
+  await page.getByRole('dialog', { name: 'Opções de visão' }).getByRole('radio', { name, exact: true }).click()
   await page.keyboard.press('Escape')
   // Escape gives the focus back to the button; no focus ring in the picture.
   await page.evaluate(() => document.activeElement?.blur())

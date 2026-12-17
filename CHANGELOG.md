@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Mostrar e personalizar as visualizações (E148)
+
+- Os quatro modos cabem na mesma linha. Use as setas para mudar de modo e abra as listas para agrupar, ordenar e filtrar.
+- Agora é possível procurar etiquetas, combinar prioridades e recolher as seções do menu. Desfazer recupera as opções anteriores à redefinição.
+- Corrigidas perdas de escolhas rápidas ao trocar de projeto ou usar duas janelas. Uma gravação tardia preserva o rascunho que já está aberto. O calendário aplica os filtros também às tarefas sem data.
+
 ## [0.43.0] — 2026-12-17
 
 ### Repetição e lembretes (E147)

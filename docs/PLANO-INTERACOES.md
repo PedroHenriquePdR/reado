@@ -255,6 +255,75 @@ e a herdada mantém a referência do título. O revisor reconferiu o ajuste.
 A bateria registrada no Progresso começou de novo desde a verificação
 de tipos.
 
+## E148 — Mostrar e aplicar filtros
+
+Em cópia descartável, medi com o MCP REA a janela Mostrar, uma lista de
+agrupamento e a busca de etiquetas. Na referência, a ajuda tem 26 × 26
+e recebe o foco inicial. Os títulos usam 13/20 com peso 600 e as opções
+13/20 com peso 400. A seleção ocupa uma linha com quatro modos de
+54 de altura e ícones de 24. Os campos de 160 × 28 têm passo de 32.
+A lista de grupos mede 158 × 280 e a busca de duas etiquetas 256 × 127.
+
+Com ordenação ativa, o ReaDo passou de 300 × 560 em x = 1.081, y = 48
+para 302 × 504 em x = 1.130, y = 44. O grupo de modos passou de
+274 × 114, com a Tabela na segunda linha, para 280 × 58, em uma só.
+A chave mede 32 × 18. Em 600 × 480 obtive 302 × 430 em x = 290,
+y = 44, com rolagem vertical. O alinhamento dos oito campos e da ação
+de redefinir coincidiu nos dois temas com a referência. A quantidade
+de opções e os textos variam com a tela e o idioma.
+
+Os primeiros 14 cenários falharam no executável da etapa anterior.
+Ao acionar os controles antigos com a gravação em espera, reproduzi
+duas requisições simultâneas e a perda da última escolha. Verifiquei
+também o filtro ignorado no calendário, a redefinição recusada que
+indicava sucesso e a sobreposição de gravações ao trocar de projeto.
+A ajuda abre os atalhos locais. Nos seletores simples, o foco permanece
+no controle que anuncia a opção ativa. Mantive os filtros locais e
+o contraste acessível do comando de redefinição.
+
+### Revisão e contraprovas
+
+Na execução empacotada, os 16 primeiros testes de Mostrar passaram.
+A comparação do resultado do axe falhou porque acrescentei as medições
+sem listar as três novas chaves esperadas. Cada uma devolvia zero
+violações graves ou críticas. Corrigi o inventário e repeti nos dois
+temas. Conservei o arquivo de fontes e escalas do E145. As provas de
+Mostrar ficam em `e2e/view-options.spec.ts`.
+
+Com notificações retidas, uma janela apagou o filtro da outra e a
+compensação de uma redefinição recusada desfez uma troca de modo alheia.
+A revisão levou a substituir a compensação por uma transação. O IPC
+recebe só uma visão e a versão lida. O banco combina campos independentes
+e rejeita edições concorrentes no mesmo campo. Uma falha simulada no
+SQLite manteve modo, filtros e histórico. Testei também 1.000 chaves,
+a recuperação de um modo inválido e, como rede, uma coluna de projeto
+diferente do modo antigo nas preferências.
+
+As contraprovas de teclado mostraram perda de foco após Redefinir,
+dois Enter na Tabela contados como um, descarte ao clicar no modo já
+ativo e só 25% do campo de etiquetas visível após reduzir a janela.
+Agora é possível retirar etiquetas indisponíveis mesmo com as 100
+vagas ocupadas. A verificação da opção ativa após o aviso do limite
+já passou antes do ajuste e ficou como rede.
+
+Reproduzi ainda a perda de uma nova tarefa digitada durante a mudança
+para Tabela, a duplicação de pedidos ao passar por Concluídas e a
+inversão da chave após descartar uma edição. O editor mantém a
+visualização até fechar e a primeira escolha usa o estado exibido.
+Os demais gestos usam a última resposta local da fila. Após duas
+tentativas rápidas de redefinir, Desfazer continuou útil. Uma alteração
+posterior também sobreviveu à segunda tentativa e ao Desfazer antigo.
+
+O caminho Lista, Redefinir sem mudanças, Tabela também perdia o último
+gesto. O pedido que não precisa gravar repassa a base da fila.
+A primeira bateria parou na leitura de um genérico pelo
+verificador de traduções, que também interpreta JSX nos arquivos de
+TypeScript. Desambiguei a sintaxe e repeti a bateria desde o início.
+
+Das dez provas de unidade e banco novas, nove falharam inicialmente.
+A outra protegeu o modo diferente do salvo nas preferências. São 29
+cenários de interface a mais na bateria desta etapa.
+
 ## Todolist
 
 - [x] **D5** — Referência, plano e linha de base
@@ -262,7 +331,7 @@ de tipos.
 - [x] **E147** — Repetição e lembretes
 - [x] **Preparo da v0.43.0**
 - [x] **R43** — Publicação e conferência
-- [ ] **E148** — Mostrar, agrupamento, ordenação e filtros
+- [x] **E148** — Mostrar, agrupamento, ordenação e filtros
 - [ ] **E149** — Destinos, etiquetas, prioridades e menus
 - [ ] **Preparo da v0.44.0**
 - [ ] **R44** — Publicação e conferência

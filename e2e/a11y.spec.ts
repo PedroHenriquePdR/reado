@@ -117,6 +117,14 @@ test.describe('acessibilidade (axe)', () => {
         await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
         await expect(page.getByRole('dialog', { name: 'Opções de visão' })).toBeVisible()
         found['mostrar'] = await seriousViolations(page)
+        const display = page.getByRole('dialog', { name: 'Opções de visão' })
+        for (const name of ['Classificar', 'Prioridade', 'Etiqueta']) {
+          await display.getByRole('combobox', { name, exact: true }).click()
+          await expect(display.getByRole('listbox', { name, exact: true })).toBeVisible()
+          found['mostrar ' + name] = await seriousViolations(page)
+          await page.keyboard.press('Escape')
+          await expect(display).toBeVisible()
+        }
         await page.keyboard.press('Escape')
 
         await page.keyboard.press('g')
@@ -208,6 +216,9 @@ test.describe('acessibilidade (axe)', () => {
           ajuda: [],
           'quick find': [],
           mostrar: [],
+          'mostrar Classificar': [],
+          'mostrar Prioridade': [],
+          'mostrar Etiqueta': [],
           'abrir projeto': [],
           'calendário semanal': [],
           concluídas: [],

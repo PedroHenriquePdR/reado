@@ -319,8 +319,18 @@ export interface UpdateFilterInput {
   description?: string
 }
 
+/** A gesture in Mostrar. Only this view is in patch.viewOptions. */
+export interface ViewEdit {
+  key: string
+  before: AppSettings['viewOptions'][string]
+  /** Reset and its undo change the entire view, including its layout. */
+  replace?: boolean
+  project?: { from: ProjectViewStyle; to: ProjectViewStyle }
+}
+
 export interface UpdateSettingsInput {
   patch: Partial<AppSettings>
+  viewEdit?: ViewEdit
 }
 
 export interface CreateTemplateInput {

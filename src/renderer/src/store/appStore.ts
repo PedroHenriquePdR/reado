@@ -27,6 +27,7 @@ import type {
   UpdateLabelInput,
   UpdateProjectInput,
   UpdateSectionInput,
+  ViewEdit,
   UpdateTaskInput
 } from '@shared/api'
 import {
@@ -227,7 +228,7 @@ interface AppState {
   createProjectFromTemplate: (input: CreateProjectFromTemplateInput) => Promise<Project | null>
   importTemplateCsv: () => Promise<void>
   deleteTemplate: (id: string) => Promise<boolean>
-  updateSettings: (patch: Partial<AppSettings>) => Promise<void>
+  updateSettings: (patch: Partial<AppSettings>, viewEdit?: ViewEdit) => Promise<boolean>
   notify: (message: string, kind?: 'error' | 'success', action?: ToastAction) => void
   dismissToast: (id: number) => void
 }
@@ -1532,15 +1533,24 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  updateSettings: async (patch) => {
+  updateSettings: async (patch, viewEdit) => {
     const request = ++requestNumber
     try {
-      const settings = await unwrap(window.rea.settings.update({ patch }))
-      if (request < acceptedSettings) return
-      acceptedSettings = request
-      set({ settings })
+      const settings = await unwrap(window.rea.settings.update({ patch, viewEdit }))
+      // Refresh the project and its options together, also after a conflict.
+      if (viewEdit?.project) {
+        await get().refresh()
+        return true
+      }
+      if (request >= acceptedSettings) {
+        acceptedSettings = request
+        set({ settings })
+      }
+      return true
     } catch (error) {
       get().notify(messageOf(error))
+      if (viewEdit) await get().refresh()
+      return false
     }
   },
 

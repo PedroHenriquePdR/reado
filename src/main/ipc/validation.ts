@@ -456,8 +456,39 @@ export const templateCreateProjectSchema = z
   })
   .strict()
 
+const viewOptionsSchema = z
+  .object({
+    // The same lists as the view options (a new value is never refused here).
+    sortBy: z.enum(SORTS),
+    sortDirection: z.enum(['asc', 'desc']),
+    groupBy: z.enum(GROUP_BYS),
+    // Plan E44: optional, so settings written by v0.6 still pass.
+    showCompleted: z.boolean().optional(),
+    filterBy: z
+      .object({
+        due: z.enum(DATE_PRESETS).optional(),
+        deadline: z.enum(DATE_PRESETS).optional(),
+        created: z.enum(CREATED_PRESETS).optional(),
+        priorities: z.array(z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])).max(4).optional(),
+        labelIds: z.array(z.string().min(1).max(100)).max(100).optional()
+      })
+      .strict()
+      .optional(),
+    layout: z.enum(LAYOUTS).optional()
+  })
+  .strict()
+  .transform((value) => normalizeViewOptions(value))
+
+const viewEditSchema = z.object({
+  key: z.string().regex(/^(inbox|today|upcoming|(project|label|filter):[^\s]{1,100})$/),
+  before: viewOptionsSchema,
+  replace: z.boolean().optional(),
+  project: z.object({ from: z.enum(LAYOUTS), to: z.enum(LAYOUTS) }).strict().optional()
+}).strict()
+
 export const settingsUpdateSchema = z
   .object({
+    viewEdit: viewEditSchema.optional(),
     patch: z
       .object({
         language: z.enum(['system', 'pt-BR', 'en']).optional(),
@@ -475,28 +506,7 @@ export const settingsUpdateSchema = z
         viewOptions: z
           .record(
             z.string().max(120),
-            z
-              .object({
-                // The same lists as the view options (a new value is never refused here).
-                sortBy: z.enum(SORTS),
-                sortDirection: z.enum(['asc', 'desc']),
-                groupBy: z.enum(GROUP_BYS),
-                // Plan E44: optional, so settings written by v0.6 still pass.
-                showCompleted: z.boolean().optional(),
-                filterBy: z
-                  .object({
-                    due: z.enum(DATE_PRESETS).optional(),
-                    deadline: z.enum(DATE_PRESETS).optional(),
-                    created: z.enum(CREATED_PRESETS).optional(),
-                    priorities: z.array(z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])).max(4).optional(),
-                    labelIds: z.array(z.string().min(1).max(100)).max(100).optional()
-                  })
-                  .strict()
-                  .optional(),
-                layout: z.enum(LAYOUTS).optional()
-              })
-              .strict()
-              .transform((value) => normalizeViewOptions(value))
+            viewOptionsSchema
           )
           .refine((value) => Object.keys(value).length <= 1_000, { message: 'Opções demais' })
           .optional(),
@@ -531,6 +541,13 @@ export const settingsUpdateSchema = z
       .strict()
   })
   .strict()
+  .refine(({ viewEdit, patch }) => {
+    if (!viewEdit) return true
+    const options = patch.viewOptions
+    return Object.keys(patch).length === 1 && !!options && Object.keys(options).length === 1 &&
+      Object.hasOwn(options, viewEdit.key) &&
+      (!viewEdit.project || (viewEdit.key.startsWith('project:') && !options[viewEdit.key].layout))
+  })
 
 /** Plan E25e: a page of the activity. */
 const DAY = /^\d{4}-\d{2}-\d{2}$/

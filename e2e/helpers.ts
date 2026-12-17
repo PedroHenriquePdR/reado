@@ -322,11 +322,16 @@ export async function expectToast(
   return toast
 }
 
-/** Picks the layout in the "Mostrar" popover (plan E45a): Lista, Painel or Calendário. */
+export async function chooseDisplayOption(box: Locator, name: string, option: string): Promise<void> {
+  await box.getByRole('combobox', { name, exact: true }).click()
+  await box.getByRole('listbox', { name, exact: true }).getByRole('option', { name: option, exact: true }).click()
+}
+
+/** Picks the layout in the "Mostrar" popover. */
 export async function setLayout(page: Page, name: 'Lista' | 'Painel' | 'Calendário' | 'Tabela'): Promise<void> {
   await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
   const box = page.getByRole('dialog', { name: 'Opções de visão' })
-  await box.getByRole('button', { name, exact: true }).click()
+  await box.getByRole('radio', { name, exact: true }).click()
   await page.keyboard.press('Escape')
   await expect(box).toBeHidden()
 }

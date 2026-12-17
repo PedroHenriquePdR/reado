@@ -379,8 +379,8 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   })
 
   register(IPC.settingsUpdate, (payload) => {
-    const patch = settingsUpdateSchema.parse(payload).patch
-    const settings = updateSettings(patch)
+    const { patch, viewEdit } = settingsUpdateSchema.parse(payload)
+    const settings = updateSettings(patch, viewEdit)
     if (patch.openAtLogin !== undefined || patch.startMinimized !== undefined) {
       desktop.applyLoginItem()
     }

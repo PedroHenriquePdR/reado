@@ -811,10 +811,14 @@ export const ptBR = {
     resetAll: 'Redefinir tudo',
     resetDone: 'Opções de visão redefinidas',
     labelSearch: 'Digite uma etiqueta',
+    noMatch: 'Nenhuma etiqueta encontrada',
+    limit: 'Desmarque uma etiqueta para selecionar outra. O limite é 100.',
+    missing: 'Etiquetas indisponíveis',
+    clearMissing: 'Remover etiquetas indisponíveis',
     filters: {
       due: 'Data',
       deadline: 'Prazo',
-      created: 'Criado',
+      created: 'Adição',
       priority: 'Prioridade',
       label: 'Etiqueta'
     },
@@ -830,8 +834,8 @@ export const ptBR = {
     },
     button: 'Opções de visão',
     title: 'Opções de visão',
-    groupBy: 'Agrupar por',
-    sortBy: 'Ordenar por',
+    groupBy: 'Agrupar',
+    sortBy: 'Classificar',
     direction: 'Direção',
     asc: 'Crescente',
     desc: 'Decrescente',
@@ -1711,6 +1715,10 @@ export const ptBR = {
       notFound: 'Filtro não encontrado',
       invalidCopy: 'Revise a consulta antes de duplicar o filtro.',
       undoLimit: 'Reordenar esses filtros ultrapassa o limite do histórico.'
+    },
+    view: {
+      changed: 'A visualização mudou em outra janela. Confira as opções e tente novamente.',
+      limit: 'Limite de visualizações atingido.'
     },
     template: { notFound: 'Template não encontrado' },
     todoist: {

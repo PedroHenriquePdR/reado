@@ -4,7 +4,12 @@ import { toggleVacation, type VacationPeriod, type Weekday } from '@shared/goals
 import { eq } from 'drizzle-orm'
 import { ACCELERATOR_PATTERN } from '../shortcuts'
 import { DEFAULT_SETTINGS, SIDEBAR_VIEWS, THEME_PALETTES, type AppSettings } from '@shared/types'
-import { normalizeViewOptionsMap } from '@shared/view-options'
+import type { ViewEdit } from '@shared/api'
+import { AppError } from '@shared/errors'
+import {
+  isViewLayout, normalizeViewOptions, normalizeViewOptionsMap, withViewOptions,
+  type ListViewType, type ViewOptions, type ViewOptionsMap
+} from '@shared/view-options'
 import { getDatabase, getSqlite } from './database'
 import { settings } from './schema'
 
@@ -158,7 +163,74 @@ export function getSettings(): AppSettings {
   }
 }
 
-export function updateSettings(patch: Partial<AppSettings>): AppSettings {
+function viewConflict(): never {
+  throw new AppError('view.changed', 'A visualização mudou em outra janela. Confira as opções e tente novamente.')
+}
+
+/** In the same transaction as the settings write. Compare the fields the
+ * gesture changed and retain the rest, even when a window is one IPC behind. */
+function editView(map: ViewOptionsMap, edit: ViewEdit, requested: ViewOptions): ViewOptionsMap {
+  const connection = getSqlite()
+  const { key, project } = edit
+  const type = key.split(':')[0] as ListViewType
+  const id = key.slice(type.length + 1)
+  if (type === 'project') {
+    const row = connection.prepare(
+      'SELECT view_style FROM projects WHERE id = ? AND archived_at IS NULL AND deleted_at IS NULL'
+    ).get(id) as { view_style: string } | undefined
+    if (!row) viewConflict()
+    const mode = isViewLayout(row.view_style) ? row.view_style : 'list'
+    if (project && mode !== project.from) viewConflict()
+    if (project && row.view_style !== project.to) {
+      // As with updateProject, changing only the layout leaves history alone.
+      connection.prepare('UPDATE projects SET view_style = ?, updated_at = ? WHERE id = ?')
+        .run(project.to, new Date().toISOString(), id)
+    }
+  } else if (type === 'label' || type === 'filter') {
+    const table = type === 'label' ? 'labels' : 'filters'
+    if (!connection.prepare(`SELECT 1 FROM ${table} WHERE id = ? AND deleted_at IS NULL`).get(id)) viewConflict()
+  }
+
+  const before = normalizeViewOptions(edit.before, type)
+  const live = normalizeViewOptions(map[key], type)
+  const next = normalizeViewOptions(requested, type)
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+  const merge = <T,>(from: T, now: T, to: T): T => {
+    if (same(from, to)) return now
+    if (!same(now, from) && !same(now, to)) viewConflict()
+    return to
+  }
+  if (edit.replace && !same(before, live)) viewConflict()
+  const order = ({ sortBy, sortDirection }: ViewOptions) => ({ sortBy, sortDirection })
+  const filterBy = { ...live.filterBy }
+  if (!edit.replace) {
+    for (const name of ['due', 'deadline', 'created', 'priorities', 'labelIds'] as const) {
+      const value = merge(before.filterBy[name], live.filterBy[name], next.filterBy[name])
+      Object.assign(filterBy, { [name]: value })
+    }
+  }
+  const result = withViewOptions(map, key, edit.replace ? next : normalizeViewOptions({
+    ...merge(order(before), order(live), order(next)),
+    groupBy: merge(before.groupBy, live.groupBy, next.groupBy),
+    showCompleted: merge(before.showCompleted, live.showCompleted, next.showCompleted),
+    layout: merge(before.layout, live.layout, next.layout),
+    filterBy
+  }, type))
+  if (Object.keys(result).length > 1_000) {
+    // Keep preferences for archived projects. Recover slots from deleted views only.
+    const rows = connection.prepare(`
+      SELECT 'project:' || id AS key FROM projects WHERE deleted_at IS NULL
+      UNION ALL SELECT 'label:' || id FROM labels WHERE deleted_at IS NULL
+      UNION ALL SELECT 'filter:' || id FROM filters WHERE deleted_at IS NULL
+    `).all() as { key: string }[]
+    const keep = new Set(rows.map(item => item.key))
+    for (const name in result) if (name.includes(':') && !keep.has(name)) delete result[name]
+    if (Object.keys(result).length > 1_000) throw new AppError('view.limit', 'Limite de visualizações atingido.')
+  }
+  return result
+}
+
+export function updateSettings(patch: Partial<AppSettings>, viewEdit?: ViewEdit): AppSettings {
   const connection = getSqlite()
   const current = getSettings()
   const merged = { ...current, ...patch }
@@ -168,6 +240,11 @@ export function updateSettings(patch: Partial<AppSettings>): AppSettings {
   }
 
   const run = connection.transaction(() => {
+    if (viewEdit) {
+      const requested = patch.viewOptions?.[viewEdit.key]
+      if (!requested) viewConflict()
+      merged.viewOptions = editView(current.viewOptions, viewEdit, requested)
+    }
     for (const [key, value] of Object.entries(merged)) {
       connection
         .prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')

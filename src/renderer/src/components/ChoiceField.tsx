@@ -16,13 +16,15 @@ interface Props<T> {
   onChange: (value: T) => void
   className?: string
   disabled?: boolean
+  inputId?: string
+  compact?: boolean
 }
 
 /** A select-only combobox. Browse without changing the saved value.
  * Keeping the focus on the trigger also keeps the surrounding dialog's
  * Tab order intact when the list opens above it. */
 export function ChoiceField<T extends string | number>({
-  label, value, options, onChange, className, disabled
+  label, value, options, onChange, className, disabled, inputId, compact
 }: Props<T>): React.JSX.Element {
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
@@ -33,7 +35,7 @@ export function ChoiceField<T extends string | number>({
   const index = Math.min(cursor ?? 0, options.length - 1)
   const close = () => setCursor(null)
   useLayer(open, 'popover', close)
-  useAnchoredBox(button, list, 'bottom-start', open)
+  useAnchoredBox(button, list, compact ? 'choice' : 'bottom-start', open)
   useLayoutEffect(() => {
     if (open) list.current?.children[index]?.scrollIntoView({ block: 'nearest' })
   }, [open, index])
@@ -71,8 +73,8 @@ export function ChoiceField<T extends string | number>({
   }
 
   return (
-    <div className={className}>
-      <button type="button" ref={button} className={styles.trigger} role="combobox"
+    <div className={className} data-compact={compact || undefined}>
+      <button type="button" id={inputId} ref={button} className={styles.trigger} role="combobox"
         aria-label={label} aria-expanded={open} aria-haspopup="listbox"
         aria-controls={open ? id : undefined} aria-activedescendant={open ? id + '-' + index : undefined}
         disabled={disabled || !options.length} onKeyDown={keyDown} onBlur={close}
@@ -88,7 +90,7 @@ export function ChoiceField<T extends string | number>({
               data-active={i === index || undefined} onMouseMove={() => setCursor(i)}
               onClick={() => choose(item)}>
               <Check size={16} aria-hidden />
-              {item.label}
+              <span title={item.label}>{item.label}</span>
             </div>
           ))}
         </div>

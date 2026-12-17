@@ -809,6 +809,10 @@ export const en: Catalog = {
     resetAll: 'Reset all',
     resetDone: 'View options reset',
     labelSearch: 'Type a label',
+    noMatch: 'No matching labels',
+    limit: 'Deselect a label to pick another one. The limit is 100.',
+    missing: 'Unavailable labels',
+    clearMissing: 'Remove unavailable labels',
     filters: {
       due: 'Date',
       deadline: 'Deadline',
@@ -1712,6 +1716,10 @@ export const en: Catalog = {
       notFound: 'Filter not found',
       invalidCopy: 'Check the query before duplicating this filter.',
       undoLimit: 'Reordering these filters exceeds the undo history limit.'
+    },
+    view: {
+      changed: 'Another window changed this view. Check the options and try again.',
+      limit: 'View limit reached.'
     },
     template: { notFound: 'Template not found' },
     attachment: {

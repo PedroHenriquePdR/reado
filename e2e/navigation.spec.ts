@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
-import { closeApp, createProfile, dayInAppZone, dragTo, launchApp, pickUpOnBoard, runBackupImport, setLayout, todayInAppZone } from './helpers'
+import { chooseDisplayOption, closeApp, createProfile, dayInAppZone, dragTo, launchApp, pickUpOnBoard, runBackupImport, setLayout, todayInAppZone } from './helpers'
 
 async function setup(layout: 'Painel' | 'Tabela', today = false) {
   const profile = createProfile()
@@ -589,7 +589,7 @@ test('E114: ordenar por nome no Painel não grava ordem do dia', async () => {
     const { item, page } = h
     await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
     const box = page.getByRole('dialog', { name: 'Opções de visão' })
-    await box.getByLabel('Ordenar por').selectOption('name')
+    await chooseDisplayOption(box, 'Classificar', 'Nome')
     await page.keyboard.press('Escape')
     await expect(box).toBeHidden()
     await dragTo(page, item(first), item(last))
@@ -955,8 +955,10 @@ test('E115: o filtro do Painel de projeto limita os cartões e as subtarefas sel
     const box = page.getByRole('dialog', { name: 'Opções de visão' })
     const filter = box.getByRole('button', { name: /^Filtro/ })
     if ((await filter.getAttribute('aria-expanded')) === 'false') await filter.click()
-    await box.getByRole('button', { name: /^Prioridade/ }).click()
-    await box.getByRole('checkbox', { name: 'Prioridade 1', exact: true }).check()
+    await chooseDisplayOption(box, 'Prioridade', 'Prioridade 1')
+    await page.keyboard.press('Escape')
+    await expect(box.getByRole('listbox')).toBeHidden()
+    await expect(box).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(box).toBeHidden()
     await expect(page.getByRole('article')).toHaveCount(1)

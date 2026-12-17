@@ -11,7 +11,7 @@ export interface Box {
   height: number
 }
 
-export type Placement = 'bottom-end' | 'bottom-start' | 'bottom-center' | 'right-start'
+export type Placement = 'bottom-end' | 'bottom-start' | 'bottom-center' | 'right-start' | 'header-end' | 'choice'
 
 const GAP = 4
 const MARGIN = 8
@@ -32,18 +32,21 @@ export function computePosition(
       top = anchor.y + anchor.height - size.height + 5
     }
   } else {
+    const gap = placement === 'choice' ? 3 : placement === 'header-end' ? 0 : GAP
     left = anchor.x
+    if (placement === 'header-end') left = viewport.width - size.width - MARGIN
+    if (placement === 'choice') left += (anchor.width - size.width) / 2
     if (placement === 'bottom-end') left += anchor.width - size.width
     if (placement === 'bottom-center') left += (anchor.width - size.width) / 2 + GAP
-    top = anchor.y + anchor.height + GAP
-    if (top + size.height > viewport.height - MARGIN && anchor.y - size.height - GAP >= MARGIN) {
-      top = anchor.y - size.height - GAP
+    top = anchor.y + anchor.height + gap
+    if (top + size.height > viewport.height - MARGIN && anchor.y - size.height - gap >= MARGIN) {
+      top = anchor.y - size.height - gap
     }
   }
   const clamp = (value: number, max: number): number =>
     Math.max(MARGIN, Math.min(value, Math.max(MARGIN, max)))
   return {
-    top: clamp(top, viewport.height - size.height - MARGIN),
+    top: clamp(top, viewport.height - size.height - (placement === 'header-end' ? 6 : MARGIN)),
     left: clamp(left, viewport.width - size.width - MARGIN)
   }
 }
