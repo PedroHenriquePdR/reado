@@ -6,6 +6,7 @@ import { BackupBuilder } from '../src/shared/testing/backup-builder'
 import {
   addTask,
   type AppHandle,
+  chooseDisplayOption,
   closeApp,
   createLabel,
   createProfile,
@@ -408,7 +409,7 @@ test.describe('ReaDo empacotado', () => {
       const panel = await openPanel(page, 'Tarefa atual')
       // E61: "Etiquetas +" opens the search, as the original.
       await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
-      const labelInput = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      const labelInput = page.getByRole('combobox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-existente')
       await labelInput.press('Enter')
       await page.keyboard.press('Escape')
@@ -1789,7 +1790,7 @@ test.describe('ReaDo empacotado', () => {
       const panel = await openPanel(page, 'Tarefa com etiqueta E2E')
       // E61: "Etiquetas +" opens the search, as the original.
       await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
-      const labelInput = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      const labelInput = page.getByRole('combobox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-excluir')
       await labelInput.press('Enter')
       await page.keyboard.press('Escape')
@@ -1839,7 +1840,7 @@ test.describe('ReaDo empacotado', () => {
       const panel = await openPanel(page, 'Tarefa vinculada E2E')
       // E61: "Etiquetas +" opens the search, as the original.
       await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
-      const labelInput = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      const labelInput = page.getByRole('combobox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-vinculo')
       await labelInput.press('Enter')
       await page.keyboard.press('Escape')
@@ -2103,8 +2104,8 @@ test.describe('ReaDo empacotado', () => {
       const options = page.getByRole('button', { name: /^Mostrar(: \d+)?$/ })
       await options.click()
       const box = page.getByRole('dialog', { name: 'Opções de visão' })
-      await box.getByLabel('Ordenar por').selectOption('name')
-      await box.getByLabel('Direção').selectOption('desc')
+      await chooseDisplayOption(box, 'Classificar', 'Nome')
+      await chooseDisplayOption(box, 'Direção', 'Decrescente')
       await expect.poll(async () => (await y(alfa)) > (await y(beta))).toBe(true)
       await expect(page.getByRole('button', { name: 'Mover tarefa' })).toHaveCount(0)
       await page.keyboard.press('Escape')
@@ -3083,10 +3084,10 @@ test.describe('ReaDo empacotado', () => {
       // Shift+V opens "Mostrar" on the layouts, as the original (plan E45d).
       await page.keyboard.press('Shift+V')
       const display = page.getByRole('dialog', { name: 'Opções de visão' })
-      await display.getByRole('button', { name: 'Painel', exact: true }).click()
-      await expect(display.getByRole('button', { name: 'Painel', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await display.getByRole('radio', { name: 'Painel', exact: true }).click()
+      await expect(display.getByRole('radio', { name: 'Painel', exact: true })).toBeChecked()
       await expect(page.locator('[data-board]')).toBeVisible()
-      await display.getByRole('button', { name: 'Lista', exact: true }).click()
+      await display.getByRole('radio', { name: 'Lista', exact: true }).click()
       await page.keyboard.press('Escape')
       await expect(page.locator('[data-board]')).toHaveCount(0)
 
@@ -3095,7 +3096,7 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('u')
       await blur()
       await page.keyboard.press('Shift+V')
-      await page.getByRole('dialog', { name: 'Opções de visão' }).getByRole('button', { name: 'Calendário', exact: true }).click()
+      await page.getByRole('dialog', { name: 'Opções de visão' }).getByRole('radio', { name: 'Calendário', exact: true }).click()
       await page.keyboard.press('Escape')
       const title = page.locator('[aria-live="polite"]').first()
       await expect(page.getByRole('button', { name: 'Semana', exact: true })).toBeVisible()
@@ -3296,9 +3297,9 @@ test.describe('ReaDo empacotado', () => {
 
       await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
       const box = page.getByRole('dialog', { name: 'Opções de visão' })
-      await box.getByLabel('Ordenar por').selectOption('deadline')
+      await chooseDisplayOption(box, 'Classificar', 'Prazo')
       await expect(rows).toHaveText([/Cedo E2E/, /Tarde E2E/, /Sem prazo E2E/])
-      await box.getByLabel('Agrupar por').selectOption('deadline')
+      await chooseDisplayOption(box, 'Agrupar', 'Prazo')
       await expect(page.locator(`[data-group="deadline:${dayInAppZone(1)}"]`)).toContainText('Cedo E2E')
       await expect(page.locator(`[data-group="deadline:${dayInAppZone(30)}"]`)).toContainText('Tarde E2E')
       await expect(page.locator('[data-group="deadline:none"]')).toContainText('Sem prazo E2E')
@@ -3394,7 +3395,7 @@ test.describe('ReaDo empacotado', () => {
       await display.click()
       const box = page.getByRole('dialog', { name: 'Opções de visão' })
       // Filter by "Sem vencimento".
-      await box.getByLabel('Data').selectOption('none')
+      await chooseDisplayOption(box, 'Data', 'Sem vencimento')
       await expect(rows).toHaveText([/Solta E2E/])
       // Completed tasks shown in the list; reopening one brings it back.
       await box.getByRole('switch', { name: 'Tarefas concluídas' }).check()
@@ -3645,8 +3646,8 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('t')
       await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
       const display = page.getByRole('dialog', { name: 'Opções de visão' })
-      await display.getByLabel('Agrupar por').selectOption('priority')
-      await display.getByRole('button', { name: 'Painel', exact: true }).click()
+      await chooseDisplayOption(display, 'Agrupar', 'Prioridade')
+      await display.getByRole('radio', { name: 'Painel', exact: true }).click()
       await page.keyboard.press('Escape')
       const column = (name: string) => page.getByRole('region', { name, exact: true })
       await expect(column('Prioridade 4').getByRole('article', { name: 'Baixa P E2E' })).toBeVisible()
@@ -4905,7 +4906,7 @@ test.describe('ReaDo empacotado', () => {
       const display = page.getByRole('button', { name: /^Mostrar(: \d+)?$/ })
       await display.click()
       const options = page.getByRole('dialog', { name: 'Opções de visão' })
-      await options.getByLabel('Data').selectOption('none')
+      await chooseDisplayOption(options, 'Data', 'Sem vencimento')
       await expect(child).toHaveCount(0)
       await page.keyboard.press('Escape')
       await jumpToChild()
@@ -5078,14 +5079,14 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Enter')
       await expect(panel.getByRole('button', { name: 'Projeto: Destino E61' })).toBeVisible()
 
-      // Priority: a menu with the four flags.
+      // Priority: a list with the four flags.
       await panel.getByRole('button', { name: 'Prioridade: P4' }).click()
-      await page.getByRole('menuitem', { name: 'Prioridade 1' }).click()
+      await page.getByRole('option', { name: 'Prioridade 1' }).click()
       await expect(panel.getByRole('button', { name: 'Prioridade: P1' })).toBeVisible()
 
       // Labels: tick one in the list.
       await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
-      await page.getByRole('checkbox', { name: 'casa-e61' }).check()
+      await page.getByRole('option', { name: 'casa-e61' }).click()
       await page.keyboard.press('Escape')
       await expect(panel.getByRole('button', { name: 'Remover etiqueta casa-e61' })).toBeVisible()
     } finally {
@@ -5932,7 +5933,7 @@ test.describe('ReaDo empacotado', () => {
       await expect(form.getByText('grupo.txt')).toBeVisible()
       await page.getByRole('button', { name: /^Mostrar(: \d+)?$/ }).click()
       const display = page.getByRole('dialog', { name: 'Opções de visão' })
-      await display.getByLabel('Agrupar por').selectOption('priority')
+      await chooseDisplayOption(display, 'Agrupar', 'Prioridade')
       const discard = page.getByRole('alertdialog', { name: 'Descartar a tarefa?' })
       await expect(discard).toBeVisible({ timeout: 2000 })
       await discard.getByRole('button', { name: 'Cancelar' }).click()
@@ -6231,11 +6232,16 @@ test.describe('ReaDo empacotado', () => {
       await expect(form.evaluate((el) => el.scrollWidth <= el.clientWidth)).resolves.toBe(true)
       await title.fill('Cartão E110')
       await form.getByRole('button', { name: 'Prioridade', exact: true }).click()
-      await expect(title).toHaveJSProperty('textContent', 'Cartão E110 !!')
-      await page.keyboard.type('1')
+      const priority = page.getByRole('dialog', { name: 'Prioridade' })
+      await expect(priority.getByRole('listbox')).toBeFocused()
+      await page.keyboard.press('1')
+      await expect(title).toBeFocused()
+      await expect(title).toHaveJSProperty('textContent', 'Cartão E110')
       await title.press('Enter')
       await expect(title).toBeHidden()
-      await expect(page.getByRole('article', { name: 'Cartão E110' })).toBeVisible()
+      const card = page.getByRole('article', { name: 'Cartão E110' })
+      await expect(card).toBeVisible()
+      await expect(card.getByRole('img', { name: 'Prioridade 1' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

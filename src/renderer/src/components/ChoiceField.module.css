@@ -53,3 +53,28 @@
 .list [data-active] { background: var(--menu-highlight); }
 .list [aria-selected='false'] svg { visibility: hidden; }
 .list svg { flex: none; color: var(--quick-add-submit); }
+
+[data-compact] > .trigger {
+  height: 28px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+[data-compact] > .list {
+  width: 158px;
+  max-height: 280px;
+  border-color: var(--list-divider);
+  border-radius: 10px;
+  box-shadow: var(--view-menu-shadow);
+}
+
+[data-compact] > .list [role='option'] {
+  padding: 4px 6px;
+  gap: 8px;
+}
+
+[data-compact] > .list [role='option'] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

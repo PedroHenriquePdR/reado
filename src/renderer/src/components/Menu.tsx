@@ -26,6 +26,8 @@ export interface MenuEntry {
   /** Shortcut shown at the end of the item (e.g. "Ctrl+]"). */
   hint?: string
   onSelect?: () => void
+  /** A picker that stays above its parent menu until dismissed. */
+  dialog?: { open: boolean; show: (anchor: HTMLButtonElement) => void }
   /** Submenu. */
   items?: MenuEntry[]
   /** A group's title with its shortcut, as the original's "Data T" (plan E64). */
@@ -162,30 +164,58 @@ function MenuList({
   const [active, setActive] = useState(() => moveIndex(items, -1, 'ArrowDown'))
   const [submenu, setSubmenu] = useState<number | null>(null)
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
+  const suspended = items.some(item => item.dialog?.open)
   const typed = useRef({ text: '', at: 0 })
   useLayer(level > 0, 'popover', onBack)
 
   useLayoutEffect(() => {
     const list = listRef.current
     if (!list) return
-    setPosition(
-      computePosition(
+    const place = () => {
+      const next = computePosition(
         anchor(),
         { width: list.offsetWidth, height: list.offsetHeight },
         { width: window.innerWidth, height: window.innerHeight },
         placement
       )
-    )
-    // Measured once, when it opens.
-  }, [])
+      setPosition(old => old && old.left === next.left && old.top === next.top ? old : next)
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(list)
+    // The submenu is a sibling in the portal. A scrolled parent moves the
+    // anchor without resizing it. Do not recalculate on the child's scroll.
+    const scroll = (event: Event) => {
+      if (level > 0 && event.target !== list) place()
+    }
+    document.addEventListener('scroll', scroll, true)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('scroll', scroll, true)
+    }
+  }, [level, placement, anchor])
 
+  const ready = position !== null
   useEffect(() => {
-    if (position && active >= 0 && submenu === null) itemRefs.current[active]?.focus()
-  }, [active, position, submenu])
+    if (!ready || suspended || submenu !== null) return
+    // Even an all-disabled submenu needs a keyboard target for Left and Esc.
+    if (active < 0) listRef.current?.focus()
+    else itemRefs.current[active]?.focus()
+  }, [active, ready, submenu, suspended])
 
   const choose = (index: number): void => {
+    if (suspended) return
     const entry = items[index]
     if (!entry || entry.disabled || entry.separator) return
+    if (entry.dialog) {
+      const button = itemRefs.current[index]
+      if (button) {
+        setActive(index)
+        setSubmenu(null)
+        entry.dialog.show(button)
+      }
+      return
+    }
     if (entry.items) {
       setActive(index)
       setSubmenu(index)
@@ -195,6 +225,7 @@ function MenuList({
   }
 
   const onKeyDown = (event: React.KeyboardEvent): void => {
+    if (suspended) return
     const { key } = event
     const handled = (): void => {
       event.preventDefault()
@@ -241,6 +272,7 @@ function MenuList({
       <div
         ref={listRef}
         role="menu"
+        tabIndex={-1}
         aria-label={label}
         {...{ [ROOT_ATTRIBUTE]: rootId }}
         className={clsx(styles.menu, className)}
@@ -268,12 +300,13 @@ function MenuList({
               }}
               type="button"
               role="menuitem"
-              tabIndex={index === active ? 0 : -1}
+              tabIndex={!suspended && index === active ? 0 : -1}
               aria-label={entry.label}
               title={entry.label}
               aria-current={entry.current || undefined}
               className={clsx(styles.compact, entry.current && styles.compactCurrent)}
               onMouseMove={() => {
+                if (suspended) return
                 if (active !== index) {
                   setActive(index)
                   setSubmenu(null)
@@ -291,15 +324,15 @@ function MenuList({
               }}
               type="button"
               role="menuitem"
-              tabIndex={index === active ? 0 : -1}
+              tabIndex={!suspended && index === active ? 0 : -1}
               aria-disabled={entry.disabled || undefined}
-              aria-haspopup={entry.items ? 'menu' : undefined}
-              aria-expanded={entry.items ? submenu === index : undefined}
+              aria-haspopup={entry.items ? 'menu' : entry.dialog ? 'dialog' : undefined}
+              aria-expanded={entry.items ? submenu === index : entry.dialog?.open}
               className={clsx(styles.item, entry.danger && styles.danger)}
               // Only a real move: a menu opened by a key under a resting
               // pointer must keep the keyboard's item and open no submenu.
               onMouseMove={() => {
-                if (entry.separator || entry.disabled) return
+                if (suspended || entry.separator || entry.disabled) return
                 if (active === index && submenu === (entry.items ? index : null)) return
                 setActive(index)
                 setSubmenu(entry.items ? index : null)
@@ -322,6 +355,7 @@ function MenuList({
       </div>
       {sub?.items ? (
         <MenuList
+          key={sub.id}
           rootId={rootId}
           label={sub.label ?? label}
           items={sub.items}

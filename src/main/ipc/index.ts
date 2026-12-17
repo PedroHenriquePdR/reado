@@ -262,15 +262,18 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
 
   registerWrite(IPC.taskCreate, (payload) => {
     const input = taskCreateSchema.parse(payload)
-    const task = createTask(input)
+    const task = createTask(input, 'interactive')
     if (input.reminders?.length) desktop.remindersEdited()
     return task
   })
-  registerWrite(IPC.taskCreateMany, (payload) => {
+  register(IPC.taskCreateMany, (payload, sender) => {
     const { inputs } = taskCreateManySchema.parse(payload)
+    const before = currentUndoStep()
     const tasks = createTasks(inputs)
+    const after = before === undefined ? null : currentUndoStep()
     if (inputs.some(input => input.reminders?.length)) desktop.remindersEdited()
-    return tasks
+    afterWrite(sender)
+    return { tasks, undoSeq: after === before ? null : after ?? null }
   })
   registerWrite(IPC.taskUpdate, (payload) => {
     const edit = taskUpdateSchema.parse(payload)
@@ -342,9 +345,13 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   registerWrite(IPC.sectionCreate, (payload) => createSection(sectionCreateSchema.parse(payload)))
   registerWrite(IPC.sectionUpdate, (payload) => updateSection(sectionUpdateSchema.parse(payload)))
   registerWrite(IPC.sectionDuplicate, (payload) => duplicateSection(taskToggleSchema.pick({ id: true }).parse(payload).id))
-  registerWrite(IPC.sectionMove, (payload) => {
+  register(IPC.sectionMove, (payload, sender) => {
     const parsed = sectionMoveSchema.parse(payload)
-    return moveSection(parsed.id, parsed.projectId)
+    const before = currentUndoStep()
+    const section = moveSection(parsed.id, parsed.projectId, parsed.expectedProjectId)
+    const after = before === undefined ? null : currentUndoStep()
+    afterWrite(sender)
+    return { section, undoSeq: after === before ? null : after ?? null }
   })
   registerWrite(IPC.sectionDelete, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
@@ -379,8 +386,8 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   })
 
   register(IPC.settingsUpdate, (payload) => {
-    const patch = settingsUpdateSchema.parse(payload).patch
-    const settings = updateSettings(patch)
+    const { patch, viewEdit } = settingsUpdateSchema.parse(payload)
+    const settings = updateSettings(patch, viewEdit)
     if (patch.openAtLogin !== undefined || patch.startMinimized !== undefined) {
       desktop.applyLoginItem()
     }

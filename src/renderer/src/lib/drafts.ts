@@ -1,10 +1,22 @@
-import { createContext, useContext, useLayoutEffect, useRef } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 
 type Guard = (proceed: () => void) => void
 
 // Leaving the detail panel must not discard a composer in the list underneath it.
 export const PanelDrafts = createContext(false)
 const drafts = new Map<Guard, boolean>()
+const listeners = new Set<() => void>()
+
+function subscribe(change: () => void) {
+  listeners.add(change)
+  return () => { listeners.delete(change) }
+}
+
+const hasListDrafts = (): boolean => [...drafts.values()].some(inPanel => !inPanel)
+
+export function useListDrafts(): boolean {
+  return useSyncExternalStore(subscribe, hasListDrafts)
+}
 
 export function useInlineDraft(active: boolean, guard: Guard): void {
   const inPanel = useContext(PanelDrafts)
@@ -14,7 +26,11 @@ export function useInlineDraft(active: boolean, guard: Guard): void {
     if (!active) return
     const check: Guard = (proceed) => latest.current(proceed)
     drafts.set(check, inPanel)
-    return () => { drafts.delete(check) }
+    if (!inPanel) listeners.forEach(change => change())
+    return () => {
+      drafts.delete(check)
+      if (!inPanel) listeners.forEach(change => change())
+    }
   }, [active, inPanel])
 }
 

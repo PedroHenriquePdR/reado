@@ -255,16 +255,196 @@ e a herdada mantém a referência do título. O revisor reconferiu o ajuste.
 A bateria registrada no Progresso começou de novo desde a verificação
 de tipos.
 
+## E148 — Mostrar e aplicar filtros
+
+Em cópia descartável, medi com o MCP REA a janela Mostrar, uma lista de
+agrupamento e a busca de etiquetas. Na referência, a ajuda tem 26 × 26
+e recebe o foco inicial. Os títulos usam 13/20 com peso 600 e as opções
+13/20 com peso 400. A seleção ocupa uma linha com quatro modos de
+54 de altura e ícones de 24. Os campos de 160 × 28 têm passo de 32.
+A lista de grupos mede 158 × 280 e a busca de duas etiquetas 256 × 127.
+
+Com ordenação ativa, o ReaDo passou de 300 × 560 em x = 1.081, y = 48
+para 302 × 504 em x = 1.130, y = 44. O grupo de modos passou de
+274 × 114, com a Tabela na segunda linha, para 280 × 58, em uma só.
+A chave mede 32 × 18. Em 600 × 480 obtive 302 × 430 em x = 290,
+y = 44, com rolagem vertical. O alinhamento dos oito campos e da ação
+de redefinir coincidiu nos dois temas com a referência. A quantidade
+de opções e os textos variam com a tela e o idioma.
+
+Os primeiros 14 cenários falharam no executável da etapa anterior.
+Ao acionar os controles antigos com a gravação em espera, reproduzi
+duas requisições simultâneas e a perda da última escolha. Verifiquei
+também o filtro ignorado no calendário, a redefinição recusada que
+indicava sucesso e a sobreposição de gravações ao trocar de projeto.
+A ajuda abre os atalhos locais. Nos seletores simples, o foco permanece
+no controle que anuncia a opção ativa. Mantive os filtros locais e
+o contraste acessível do comando de redefinição.
+
+### Revisão e contraprovas
+
+Na execução empacotada, os 16 primeiros testes de Mostrar passaram.
+A comparação do resultado do axe falhou porque acrescentei as medições
+sem listar as três novas chaves esperadas. Cada uma devolvia zero
+violações graves ou críticas. Corrigi o inventário e repeti nos dois
+temas. Conservei o arquivo de fontes e escalas do E145. As provas de
+Mostrar ficam em `e2e/view-options.spec.ts`.
+
+Com notificações retidas, uma janela apagou o filtro da outra e a
+compensação de uma redefinição recusada desfez uma troca de modo alheia.
+A revisão levou a substituir a compensação por uma transação. O IPC
+recebe só uma visão e a versão lida. O banco combina campos independentes
+e rejeita edições concorrentes no mesmo campo. Uma falha simulada no
+SQLite manteve modo, filtros e histórico. Testei também 1.000 chaves,
+a recuperação de um modo inválido e, como rede, uma coluna de projeto
+diferente do modo antigo nas preferências.
+
+As contraprovas de teclado mostraram perda de foco após Redefinir,
+dois Enter na Tabela contados como um, descarte ao clicar no modo já
+ativo e só 25% do campo de etiquetas visível após reduzir a janela.
+Agora é possível retirar etiquetas indisponíveis mesmo com as 100
+vagas ocupadas. A verificação da opção ativa após o aviso do limite
+já passou antes do ajuste e ficou como rede.
+
+Reproduzi ainda a perda de uma nova tarefa digitada durante a mudança
+para Tabela, a duplicação de pedidos ao passar por Concluídas e a
+inversão da chave após descartar uma edição. O editor mantém a
+visualização até fechar e a primeira escolha usa o estado exibido.
+Os demais gestos usam a última resposta local da fila. Após duas
+tentativas rápidas de redefinir, Desfazer continuou útil. Uma alteração
+posterior também sobreviveu à segunda tentativa e ao Desfazer antigo.
+
+O caminho Lista, Redefinir sem mudanças, Tabela também perdia o último
+gesto. O pedido que não precisa gravar repassa a base da fila.
+A primeira bateria parou na leitura de um genérico pelo
+verificador de traduções, que também interpreta JSX nos arquivos de
+TypeScript. Desambiguei a sintaxe e repeti a bateria desde o início.
+
+Das dez provas de unidade e banco novas, nove falharam inicialmente.
+A outra protegeu o modo diferente do salvo nas preferências. São 29
+cenários de interface a mais na bateria desta etapa.
+
+## E149 — Escolher o destino e as ações
+
+O MCP REA mediu a prioridade, o projeto e as etiquetas no Q
+(`18da97f5e1e3`, `273dfe9d2ef7` e `f3dd6e0e654f`), o menu de tarefa
+(`cb0aea1a788c`), Mover para (`0a8f108a7e9b`) e as sugestões após #
+(`e411952149d9`). Foram entre 1.425 e 1.678 nós do DOM e entre 315 e
+1.142 de acessibilidade. A sondagem na cópia terminou sem confirmar
+qualquer ação.
+
+Na versão anterior, Prioridade inseria !!. Os botões de projeto e
+etiqueta inseriam os marcadores no título. Com 16 projetos e 2 etiquetas,
+as sugestões de projeto mediram 546 × 220 e esticaram o Q a 580 × 321.
+Mover para abriu no centro em 420 × 630. Após o atalho L, um só Esc
+fechou a lista e o painel. Reproduzi também a troca entre homônimos
+e a perda da primeira de duas etiquetas marcadas em sequência.
+
+Na prévia nos dois temas, a prioridade abriu com 151 × 130 e linhas
+de 32. O seletor de projeto mediu 302 × 351 e o de duas etiquetas
+302 × 115, com campos de 284 × 32 e fonte 14/21. O projeto atual
+ocupa 36 e os outros 32. Os campos ficam centrados em relação à ação
+que os abre. A posição absoluta varia conforme a personalização do Q.
+No cenário medido, a prioridade começou em y = 195, com diferença de 3
+para o original. A lista de # abriu em x = 447, y = 186 com 546 × 160
+e linhas de 531 × 33. Conferi o reposicionamento após o fim da animação
+de abertura, que na primeira tentativa deixava a lista com 527 de largura.
+
+Mover para abre sobre o menu e o Esc recupera a opção. A referência
+chegou a sair da janela ao redimensionar. O ReaDo limita a posição e
+a rolagem à área disponível. A análise de acessibilidade apontou uma
+lista com rolagem inacessível pelo teclado. Após dar foco à lista e
+tratar as teclas, os cinco estados em cada tema passaram sem violações
+graves ou críticas.
+
+O banco recusa as mudanças interativas quando o destino é arquivado,
+excluído ou transferido antes da gravação. As importações conservam o
+tratamento de seções inválidas do E32.2. A verificação do limite de
+etiquetas considera a união sem repetições, inclusive na edição em lote.
+A recusa conserva a tarefa, as subtarefas, a lista de etiquetas e o
+histórico.
+
+### Correções da revisão e contraprovas
+
+Na primeira rodada, 21 cenários de interface falharam antes da mudança.
+A primeira seleção com o ponteiro ou as setas já ficava ligada a um ID.
+A revisão mostrou que o destaque inicial ainda podia mudar sozinho. Em
+duas janelas, arquivar o primeiro homônimo fazia Enter escolher o segundo.
+Ao excluir uma etiqueta, Enter podia recriá-la. Agora as três listas
+guardam o destaque desde a abertura, inclusive se o texto não muda.
+Quando o item some, a próxima escolha exige um gesto. O editor conserva o
+nome das etiquetas indisponíveis. Se o usuário as retirar, pode salvar o
+texto. Mudar um vínculo ainda ativo continua causando conflito.
+
+A escolha explícita de projeto no título usa aspas até nos nomes simples,
+inclusive em Criar. Assim, outro projeto de nome mais longo criado após a
+escolha não absorve palavras do título. O teste de formatação do E20a
+acompanha essa mudança. A digitação livre conserva o reconhecimento de
+nomes compostos do E108. Trocar de destino não altera o Markdown, o
+número de referência nem as etiquetas. A seleção de etiqueta por @ ou %
+acompanha o ID ao renomear e respeita a retirada do marcador. Os testes
+incluem nomes com números, pontuação, sublinhados, aspas, marcadores,
+expressões de hora e espaços repetidos.
+
+Os destinos novos entram na mesma transação da tarefa ou da colagem.
+Rejeitar o envio duas vezes não deixa projetos órfãos. O foco retorna ao
+título. Se outro pedido já tiver criado o nome, é preciso conferir o
+destino. Mover uma seção confere o projeto de origem dentro da transação.
+O aviso captura a sequência depois de gravar o histórico e antes de
+entregar a resposta à interface. Uma leitura antes de gravar havia
+deixado o aviso sem botão. O E25b detectou o erro. O E20a também mostrou
+que a busca por Tra destacava Entrada antes de Trabalho.
+
+Antecipei do E154 a atualização dos projetos da janela global porque o
+problema permitia criar um homônimo na Adição rápida. A lista na janela
+de 210 começava em y = 42 e cobria o título, que terminava em 65,5. A
+lista agora abre depois do campo. Com mais de 20 projetos, o teclado
+alcança a última opção sem cobrir o texto. A conferência incluiu o envio
+com o ID escolhido. Manter Enter depois da escolha não envia outra ação.
+Esc e Shift+Tab preservam a navegação do submenu sem executar um comando
+por trás dele.
+
+A primeira bateria chegou aos 6.390 testes de unidade e banco. Interrompi
+os E2E após o mesmo bloqueio de clique nos dois temas do axe. Com duas
+linhas de ações, o centro do envio descia para y = 194 e a lista de
+projetos continuava em 186. A prova cobriu as duas larguras.
+O ReaDo mantém os 186 da referência na disposição simples. Quando a barra
+quebra, a lista desce. Na janela global, com três linhas de descrição,
+sobravam 29 para uma opção de 33. A lista deixa o espaço dos botões à
+direita nesse caso. Ao reduzir de 1.440 × 900 para 600 × 480, a lista
+de 160 encolheu para 139 e só 35% da última opção ficou à vista. Agora
+ela mantém pelo menos 98% visível. Os quatro casos novos falharam antes
+da correção. Os 14 testes de posicionamento, foco e acessibilidade passaram,
+inclusive a verificação do axe nos dois temas.
+
+A segunda bateria revelou uma regressão no E138. Mesmo com a tarefa
+vazia, a tentativa de envio devolvia o foco ao título. Reproduzi o erro
+também com apenas a prioridade escolhida. O botão conserva o foco ao
+receber Enter ou Espaço enquanto estiver indisponível. Quando a tarefa
+está válida e a gravação encontra um conflito, o título continua a receber
+o foco para a correção. Os seis cenários ligados à mudança passaram
+três vezes cada um após a correção. A revisão independente conferiu
+o tratamento dos dois caminhos.
+
+A etapa acrescenta 54 casos de unidade e banco nos cinco fusos e 55
+cenários no pacote. As redes incluem a retirada de um marcador de
+etiqueta, a edição concorrente de vínculos ainda ativos, a preservação
+de Markdown e a recusa conjunta de entradas inválidas.
+
+Refiz 14 cenários de Mostrar e dos seletores do E149 com o Fontconfig
+sem Noto Sans, primeiro com DejaVu Sans e depois com Ubuntu como
+substituta. As 28 execuções passaram.
+
 ## Todolist
 
 - [x] **D5** — Referência, plano e linha de base
 - [x] **E146** — Data, hora e duração
 - [x] **E147** — Repetição e lembretes
 - [x] **Preparo da v0.43.0**
-- [ ] **R43** — Publicação e conferência
-- [ ] **E148** — Mostrar, agrupamento, ordenação e filtros
-- [ ] **E149** — Destinos, etiquetas, prioridades e menus
-- [ ] **Preparo da v0.44.0**
+- [x] **R43** — Publicação e conferência
+- [x] **E148** — Mostrar, agrupamento, ordenação e filtros
+- [x] **E149** — Destinos, etiquetas, prioridades e menus
+- [x] **Preparo da v0.44.0**
 - [ ] **R44** — Publicação e conferência
 - [ ] **E150** — Calendário mensal e navegação
 - [ ] **E151** — Planejamento e reagendamento

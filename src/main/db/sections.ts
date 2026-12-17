@@ -145,16 +145,19 @@ export function deleteSection(id: string): void {
  * Moves the section to the end of another project with its tasks and their
  * subtasks (plan E25b), as one undo step.
  */
-export function moveSection(id: string, projectId: string): Section {
+export function moveSection(id: string, projectId: string, expectedProjectId?: string): Section {
   return mutation('section.move', () => {
     const connection = getSqlite()
     const section = readRows('section', [id], connection)[0]
     if (!section || section.deleted_at || section.archived_at) throw new AppError('section.notFound', 'Seção não encontrada')
+    if (expectedProjectId !== undefined && section.project_id !== expectedProjectId) {
+      throw new AppError('section.editConflict', 'A seção mudou de projeto')
+    }
     if (section.project_id === projectId) throw new AppError('section.sameProject', 'A seção já está neste projeto')
-    const target = connection
-      .prepare('SELECT id FROM projects WHERE id = ? AND deleted_at IS NULL AND archived_at IS NULL')
-      .get(projectId)
-    if (!target) throw new AppError('project.notFound', 'Projeto não encontrado')
+    const active = connection.prepare('SELECT id FROM projects WHERE id = ? AND deleted_at IS NULL AND archived_at IS NULL')
+    if (!active.get(section.project_id) || !active.get(projectId)) {
+      throw new AppError('project.notFound', 'Projeto não encontrado')
+    }
 
     const roots = (
       connection.prepare('SELECT id FROM tasks WHERE section_id = ? AND deleted_at IS NULL').all(id) as Array<{ id: string }>

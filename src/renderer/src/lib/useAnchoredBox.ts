@@ -22,9 +22,10 @@ export function useAnchoredBox(
       // flips above its trigger it would otherwise cover all seven columns.
       if (besideWhenAbove && parent) parent.style.marginLeft = ''
       const rect = target.getBoundingClientRect()
-      if (node.getAttribute('role') === 'listbox') {
+      if (placement === 'choice' || node.getAttribute('role') === 'listbox') {
         const room = Math.max(rect.top, window.innerHeight - rect.bottom) - 12
-        node.style.maxHeight = room < 250 ? Math.max(36, room) + 'px' : ''
+        const max = placement === 'choice' ? 280 : 250
+        node.style.maxHeight = room < max ? Math.max(36, room) + 'px' : ''
       }
       const position = computePosition(
         rect,

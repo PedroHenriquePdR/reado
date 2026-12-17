@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import { buildProjectRows, indentedName } from '@shared/project-tree'
+import { destinationNames, projectPaths } from '../lib/moveTargets'
+import { ChoiceField } from './ChoiceField'
 import { Check, Minus } from 'lucide-react'
 import type { Task } from '@shared/types'
 import { colorVar } from '../lib/colors'
@@ -39,6 +40,16 @@ export function BulkMoveDialog({
     [sections, projectId]
   )
 
+  const projectOptions = useMemo(() => [
+    { value: '', label: t('sidebar.inbox') },
+    ...projectPaths(projects).map(({ node, path }) => ({ value: node.id, label: path }))
+  ], [projects, t])
+  const sectionOptions = useMemo(() => [
+    { value: '', label: t('taskPanel.noSection') },
+    ...Array.from(destinationNames(projectSections), ([value, label]) => ({ value, label }))
+  ], [projectSections, t])
+  const valid = projectOptions.some(item => item.value === projectId) &&
+    sectionOptions.some(item => item.value === sectionId)
   if (!open) return null
 
   return (
@@ -55,41 +66,21 @@ export function BulkMoveDialog({
       <label className={styles.label} htmlFor={projectFieldId}>
         {t('taskPanel.project')}
       </label>
-      <select
-        id={projectFieldId}
-        className={styles.select}
-        value={projectId}
-        onChange={(event) => {
-          setProjectId(event.target.value)
+      <ChoiceField inputId={projectFieldId} label={t('taskPanel.project')}
+        value={projectId} options={projectOptions}
+        onChange={id => {
+          setProjectId(id)
           setSectionId('')
         }}
-      >
-        <option value="">{t('sidebar.inbox')}</option>
-        {buildProjectRows(projects).map((row) => (
-          <option key={row.node.id} value={row.node.id}>
-            {indentedName(row.node.name, row.depth)}
-          </option>
-        ))}
-      </select>
+      />
 
       {projectId && projectSections.length > 0 ? (
         <>
           <label className={styles.label} htmlFor={sectionFieldId}>
             {t('taskPanel.section')}
           </label>
-          <select
-            id={sectionFieldId}
-            className={styles.select}
-            value={sectionId}
-            onChange={(event) => setSectionId(event.target.value)}
-          >
-            <option value="">{t('taskPanel.noSection')}</option>
-            {projectSections.map((section) => (
-              <option key={section.id} value={section.id}>
-                {section.name}
-              </option>
-            ))}
-          </select>
+          <ChoiceField inputId={sectionFieldId} label={t('taskPanel.section')}
+            value={sectionId} options={sectionOptions} onChange={setSectionId} />
         </>
       ) : null}
 
@@ -99,6 +90,7 @@ export function BulkMoveDialog({
         </button>
         <button
           className={styles.confirm}
+          disabled={!valid}
           onClick={() =>
             void onApply(projectId || null, sectionId || null)
           }

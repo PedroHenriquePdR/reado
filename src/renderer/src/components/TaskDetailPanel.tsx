@@ -1,3 +1,4 @@
+import { projectCaption, sectionCaption } from '../lib/moveTargets'
 import { LIMITS, splitPastedTitle } from '@shared/limits'
 import { LimitCounter } from './LimitCounter'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -53,7 +54,8 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
 import { Menu } from './Menu'
 import { MoveTaskDialog } from './MoveTaskDialog'
-import { Popover } from './Popover'
+import { LabelPicker } from './LabelPicker'
+import { PriorityPicker } from './PriorityPicker'
 import { DueDatePicker } from './DueDatePicker'
 import { TaskCheck } from './TaskCheck'
 import { TaskComposer } from './TaskComposer'
@@ -132,7 +134,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const labelsButtonRef = useRef<HTMLButtonElement | null>(null)
   const remindersButtonRef = useRef<HTMLButtonElement | null>(null)
   // A shortcut that opens the panel on labels or reminders opens their popover.
-  const [labelsOpen, setLabelsOpen] = useState(panelFocus === 'labels')
+  const [labelsOpen, setLabelsOpen] = useState(false)
   const [remindersOpen, setRemindersOpen] = useState(false)
   const [priorityOpen, setPriorityOpen] = useState(false)
   const notify = useAppStore((state) => state.notify)
@@ -140,7 +142,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const refreshHistoryStatus = useAppStore((state) => state.refreshHistoryStatus)
 
   const live = tasks.find((item) => item.id === selectedTaskId)
-  const [labelInput, setLabelInput] = useState('')
+  const labelQueue = useRef(Promise.resolve())
   // Keep the subtask editor mounted behind the recovery dialog so Undo
   // can restore the parent's draft, chosen date and attachment tokens.
   const [addingFor, setAddingFor] = useState<Task | null>(null)
@@ -181,6 +183,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     // A child action can reuse the already open dialog (E119).
     setDueOpen(false)
     setDeadlineOpen(false)
+    setPriorityOpen(false)
+    setProjectOpen(false)
     setComposerOpen(panelFocus === 'comment')
     setLabelsOpen(panelFocus === 'labels')
     setRemindersOpen(panelFocus === 'reminders')
@@ -363,7 +367,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const parentTask = task.parentId ? tasks.find((item) => item.id === task.parentId) : undefined
   const parentChildCount = parentTask ? tasks.filter((item) => item.parentId === parentTask.id).length : 0
   const section = task.sectionId ? sections.find((item) => item.id === task.sectionId) : undefined
-  const projectValue = project ? (section ? `${project.name} / ${section.name}` : project.name) : t('sidebar.inbox')
+  const projectValue = project
+    ? [projectCaption(projects, project), section && sectionCaption(sections, section)].filter(Boolean).join(' / ')
+    : t('sidebar.inbox')
   const dueDateValue = task.dueDate ?? ''
   const dueText = formatDue(task, now, timeFormat) ?? t('dueDatePicker.noDate')
   // An invalid stored rule is shown, not hidden (E8f).
@@ -404,14 +410,19 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     closePanel()
   }
 
-  const addLabel = async (): Promise<void> => {
-    const name = labelInput.trim()
-    if (!name) return
-    setLabelInput('')
-    await updateTask({
-      id: task.id,
-      labelIds: task.labelIds,
-      labelNames: [name]
+  // Keep each intention in order. The database compares the base labels
+  // before writing, including for the first click in another window.
+  const setLabel = (labelId: string | null, name: string, selected: boolean): void => {
+    const id = task.id
+    labelQueue.current = labelQueue.current.then(async () => {
+      const current = useAppStore.getState().tasks.find(item => item.id === id)
+      if (!current || (labelId && current.labelIds.includes(labelId) === selected)) return
+      const before = current.labelIds
+      const labelIds = !labelId ? before : selected ? [...before, labelId] : before.filter(value => value !== labelId)
+      await updateTask({
+        id, expected: { labelIds: before }, labelIds,
+        ...(!labelId && { labelNames: [name] })
+      })
     })
   }
 
@@ -762,7 +773,10 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     anchorRef={projectButtonRef}
                     current={{ projectId: task.projectId, sectionId: task.sectionId }}
                     onChoose={(target) =>
-                      void updateTask({ id: task.id, projectId: target.projectId, sectionId: target.sectionId })
+                      void updateTask({
+                        id: task.id, projectId: target.projectId, sectionId: target.sectionId,
+                        expected: { parentId: task.parentId, projectId: task.projectId, sectionId: task.sectionId }
+                      })
                     }
                   />
                 </div>
@@ -871,7 +885,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     ref={priorityButtonRef}
                     type="button"
                     className={styles.valueButton}
-                    aria-haspopup="menu"
+                    aria-haspopup="dialog"
                     aria-expanded={priorityOpen}
                     aria-label={t('taskPanel.priorityTrigger', { value: t('taskPanel.priorityShort', { priority: task.priority }) })}
                     onClick={() => setPriorityOpen((open) => !open)}
@@ -885,25 +899,11 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     <span className={styles.valueText}>{t('taskPanel.priorityShort', { priority: task.priority })}</span>
                     <ChevronDown size={15} aria-hidden className={styles.valueCaret} />
                   </button>
-                  <Menu
-                    open={priorityOpen}
-                    onClose={() => setPriorityOpen(false)}
-                    anchorRef={priorityButtonRef}
-                    label={t('taskPanel.priority')}
-                    items={([1, 2, 3, 4] as const).map((priority) => ({
-                      id: `p${priority}`,
-                      label: t('taskMenu.priorityItem', { priority }),
-                      icon: (
-                        <Flag
-                          size={14}
-                          style={{ color: PRIORITY_COLORS[priority] }}
-                          fill={priority < 4 ? 'currentColor' : 'none'}
-                        />
-                      ),
-                      checked: task.priority === priority,
-                      onSelect: () => void updateTask({ id: task.id, priority })
-                    }))}
-                  />
+                  <PriorityPicker open={priorityOpen} anchorRef={priorityButtonRef}
+                    value={task.priority} onClose={() => setPriorityOpen(false)}
+                    onChange={priority => void updateTask({
+                      id: task.id, priority, expected: { priority: task.priority }
+                    })} />
                 </div>
 
                 <div className={styles.field}>
@@ -929,12 +929,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                           {label.name}
                           <button
                             className={styles.labelRemove}
-                            onClick={() =>
-                              void updateTask({
-                                id: task.id,
-                                labelIds: task.labelIds.filter((id) => id !== label.id)
-                              })
-                            }
+                            onClick={() => setLabel(label.id, label.name, false)}
                             aria-label={t('taskPanel.removeLabel', { name: label.name })}
                           >
                             <X size={11} />
@@ -943,72 +938,8 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                       ))}
                     </div>
                   ) : null}
-                  <Popover
-                    open={labelsOpen}
-                    onClose={() => {
-                      setLabelsOpen(false)
-                      setLabelInput('')
-                    }}
-                    anchorRef={labelsButtonRef}
-                    label={t('taskPanel.labels')}
-                    placement="bottom-end"
-                    className={styles.pickerPopover}
-                  >
-                    <input
-                      ref={labelInputRef}
-                      className={styles.pickerSearch}
-                      value={labelInput}
-                      onChange={(event) => setLabelInput(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                          event.preventDefault()
-                          const exact = labels.find((label) => label.name.toLowerCase() === labelInput.trim().toLowerCase())
-                          if (exact) {
-                            void updateTask({
-                              id: task.id,
-                              labelIds: task.labelIds.includes(exact.id)
-                                ? task.labelIds.filter((id) => id !== exact.id)
-                                : [...task.labelIds, exact.id]
-                            })
-                            setLabelInput('')
-                          } else void addLabel()
-                        }
-                      }}
-                      placeholder={t('taskPanel.labelSearch')}
-                      aria-label={t('taskPanel.addLabel')}
-                    />
-                    <ul className={styles.pickerList}>
-                      {labels
-                        .filter((label) => label.name.toLowerCase().includes(labelInput.trim().toLowerCase()))
-                        .map((label) => (
-                          <li key={label.id}>
-                            <label className={styles.pickerOption}>
-                              <Tag size={14} aria-hidden style={{ color: colorVar(label.color) }} />
-                              <span className={styles.pickerName}>{label.name}</span>
-                              <input
-                                type="checkbox"
-                                checked={task.labelIds.includes(label.id)}
-                                onChange={(event) =>
-                                  void updateTask({
-                                    id: task.id,
-                                    labelIds: event.target.checked
-                                      ? [...task.labelIds, label.id]
-                                      : task.labelIds.filter((id) => id !== label.id)
-                                  })
-                                }
-                              />
-                            </label>
-                          </li>
-                        ))}
-                    </ul>
-                    {labelInput.trim() &&
-                    !labels.some((label) => label.name.toLowerCase() === labelInput.trim().toLowerCase()) ? (
-                      <button type="button" className={styles.pickerCreate} onClick={() => void addLabel()}>
-                        <Plus size={14} aria-hidden />
-                        {t('taskPanel.createLabel', { name: labelInput.trim() })}
-                      </button>
-                    ) : null}
-                  </Popover>
+                  <LabelPicker open={labelsOpen} anchorRef={labelsButtonRef} inputRef={labelInputRef}
+                    ids={task.labelIds} onToggle={setLabel} onClose={() => setLabelsOpen(false)} />
                 </div>
 
                 <div className={styles.field}>

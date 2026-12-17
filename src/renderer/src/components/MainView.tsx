@@ -67,12 +67,7 @@ import { MAX_TASK_LEVELS } from '@shared/tree'
 import {
   hasViewFilter,
   isManualOrder,
-  normalizeViewOptions,
-  viewOptionsKey,
-  withViewOptions,
-  type ListViewType,
-  type ViewOptions,
-  type ViewLayout
+  matchesViewFilter
 } from '@shared/view-options'
 import {
   MAX_PROJECT_LEVELS,
@@ -128,6 +123,7 @@ import { PromptDialog } from './PromptDialog'
 import { SortableTask } from './SortableTask'
 import { TaskComposer, useComposerGuard } from './TaskComposer'
 import { TaskRow } from './TaskRow'
+import { useViewOptions } from '../lib/useViewOptions'
 import { ViewOptionsButton } from './ViewOptionsButton'
 import styles from './MainView.module.css'
 import { intlLocale } from '../lib/locale'
@@ -166,8 +162,6 @@ export function MainView(): React.JSX.Element {
   const dndA11y = useMemo(() => dndAccessibility(t), [t])
   const activeView = useAppStore((state) => state.activeView)
   const timeFormat = useAppStore((state) => state.settings.timeFormat)
-  const viewOptionsMap = useAppStore((state) => state.settings.viewOptions)
-  const updateSettings = useAppStore((state) => state.updateSettings)
   const openQuickAdd = useAppStore((state) => state.openQuickAdd)
   const openShortcutsHelp = useAppStore((state) => state.openShortcutsHelp)
   const deleteProject = useAppStore((state) => state.deleteProject)
@@ -243,32 +237,7 @@ export function MainView(): React.JSX.Element {
   )
 
   // Sort and group options of this view (plan E17a).
-  const optionsKey = viewOptionsKey(activeView)
-  const listType = optionsKey ? (activeView.type as ListViewType) : null
-  const viewOptions = useMemo(
-    () => normalizeViewOptions(optionsKey ? viewOptionsMap[optionsKey] : undefined, listType ?? undefined),
-    [viewOptionsMap, optionsKey, listType]
-  )
-  const changeViewOptions = useCallback(
-    (options: ViewOptions) => {
-      if (!optionsKey) return
-      // Entries of projects, labels and filters that no longer exist go away.
-      const { projects, labels, filters, settings } = useAppStore.getState()
-      const live = new Set([
-        'inbox',
-        'today',
-        'upcoming',
-        ...projects.map((item) => `project:${item.id}`),
-        ...labels.map((item) => `label:${item.id}`),
-        ...filters.map((item) => `filter:${item.id}`)
-      ])
-      const kept = Object.fromEntries(
-        Object.entries(settings.viewOptions).filter(([key]) => live.has(key))
-      )
-      void updateSettings({ viewOptions: withViewOptions(kept, optionsKey, options) })
-    },
-    [optionsKey, updateSettings]
-  )
+  const { listType, viewOptions, layout, changeViewOptions } = useViewOptions(activeView)
 
   // "Em breve": the week in the strip above the list (plan E59).
   const todayKeyForWeek = formatDateKey(now)
@@ -722,7 +691,6 @@ export function MainView(): React.JSX.Element {
     return () => window.removeEventListener('paste', onPaste)
   }, [activeView, pasteFilesAsTasks])
   // Layout per view (plan E45a): the saved one, else a project's view_style, else the list.
-  const layout: ViewLayout = viewOptions.layout ?? view.project?.viewStyle ?? 'list'
   useLayoutEffect(() => setTitleScrolled(false), [activeView, layout])
   const upcomingList = activeView.type === 'upcoming' && layout === 'list'
   const isBoard = layout === 'board'
@@ -738,25 +706,19 @@ export function MainView(): React.JSX.Element {
     sectionKeyTarget.current = null
     setDraggedSection(null)
   }, [draggedSection, layout, view.project?.id])
-  const changeLayout = (next: ViewLayout, options = viewOptions): void => {
-    // A project keeps every layout in view_style. Clear any older override.
-    if (view.project) {
-      // The reset toast may call back after a new layout has been saved.
-      const project = useAppStore.getState().projects.find((item) => item.id === view.project?.id)
-      if (!project) return
-      if (project.viewStyle !== next) void updateProject({ id: project.id, viewStyle: next })
-      changeViewOptions({ ...options, layout: undefined })
-    } else {
-      changeViewOptions({ ...options, layout: next === 'list' ? undefined : next })
-    }
-  }
-  // Tasks the calendar shows: the view's own (plan E45c).
+  // Date and label filters apply to both the calendar and its undated strip.
   const calendarTasks = useMemo(() => {
-    if (activeView.type === 'project') return tasks.filter((task) => task.projectId === activeView.id)
-    if (activeView.type === 'label') return tasks.filter((task) => task.labelIds.includes(activeView.id))
-    if (activeView.type === 'filter') return view.groups.flatMap((group) => flattenTree(group.tasks))
-    return tasks
-  }, [activeView, tasks, view.groups])
+    if (!isCalendar) return []
+    if (activeView.type === 'filter') return view.groups.flatMap(group => flattenTree(group.tasks))
+    const filter = viewOptions.filterBy
+    const filtered = hasViewFilter(filter)
+    const env = { now, startOfWeek }
+    return tasks.filter(task => {
+      if (activeView.type === 'project' && task.projectId !== activeView.id) return false
+      if (activeView.type === 'label' && !task.labelIds.includes(activeView.id)) return false
+      return !filtered || matchesViewFilter(task, filter, env)
+    })
+  }, [activeView, tasks, view.groups, viewOptions.filterBy, now, startOfWeek, isCalendar])
   const canSelect = !isCalendar
   const boardRef = useRef<HTMLDivElement>(null)
   const boardIds = useBoardOrder(boardRef, isBoard)
@@ -861,7 +823,8 @@ export function MainView(): React.JSX.Element {
       if (listRequest.action === 'addSection') setAddSectionOpen(true)
       else if (listRequest.action === 'projectActions') setMenuOpen(true)
       else if (listRequest.action in sorts && !isBoard) {
-        changeViewOptions({ ...viewOptions, sortBy: sorts[listRequest.action as keyof typeof sorts] })
+        const sortBy = sorts[listRequest.action as keyof typeof sorts]
+        void changeViewOptions(options => ({ ...options, sortBy }))
       }
     }
     // Only a new request runs this.
@@ -1186,11 +1149,11 @@ export function MainView(): React.JSX.Element {
           ) : null}
           {listType ? (
             <ViewOptionsButton
+              key={viewKey}
               viewType={listType}
               options={viewOptions}
               onChange={changeViewOptions}
               layout={layout}
-              onLayout={changeLayout}
               openRequest={listRequest?.action === 'toggleLayout' ? listRequest.nonce : undefined}
             />
           ) : null}
@@ -1536,7 +1499,7 @@ export function MainView(): React.JSX.Element {
               <TableView
                 key={viewKey}
                 options={viewOptions}
-                onChange={changeViewOptions}
+                onChange={edit => void changeViewOptions(edit)}
                 groups={visibleGroups}
                 pageSize={TASK_PAGE_SIZE}
                 now={now}
@@ -1949,7 +1912,7 @@ function TaskGroup({
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [movePickerOpen, setMovePickerOpen] = useState(false)
-  const [moveTarget, setMoveTarget] = useState<{ projectId: string; name: string } | null>(null)
+  const [moveTarget, setMoveTarget] = useState<{ projectId: string; name: string; origin: string } | null>(null)
   const moveSection = useAppStore((state) => state.moveSection)
   const duplicateSection = useAppStore((state) => state.duplicateSection)
   const copySectionLink = useAppStore((state) => state.copySectionLink)
@@ -2290,7 +2253,11 @@ function TaskGroup({
             projectsOnly
             onChoose={(target) => {
               if (target.projectId && target.projectId !== section.projectId) {
-                setMoveTarget({ projectId: target.projectId, name: target.label })
+                setMoveTarget({
+                  origin: section.projectId,
+                  projectId: target.projectId,
+                  name: target.context ? target.context + ' / ' + target.label : target.label
+                })
               }
             }}
           />
@@ -2307,7 +2274,7 @@ function TaskGroup({
             onConfirm={async () => {
               const target = moveTarget
               setMoveTarget(null)
-              if (target) await moveSection(section.id, target.projectId)
+              if (target) await moveSection(section.id, target.projectId, target.origin)
             }}
           />
           <ConfirmDialog

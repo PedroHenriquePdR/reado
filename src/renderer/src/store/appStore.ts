@@ -27,6 +27,7 @@ import type {
   UpdateLabelInput,
   UpdateProjectInput,
   UpdateSectionInput,
+  ViewEdit,
   UpdateTaskInput
 } from '@shared/api'
 import {
@@ -206,7 +207,7 @@ interface AppState {
   updateSection: (input: UpdateSectionInput) => Promise<Section | null>
   deleteSection: (id: string) => Promise<boolean>
   archiveSection: (id: string) => Promise<boolean>
-  moveSection: (id: string, projectId: string) => Promise<boolean>
+  moveSection: (id: string, projectId: string, expectedProjectId: string) => Promise<boolean>
   duplicateSection: (id: string) => Promise<boolean>
   /** reado://section/<id> to the clipboard (plan E25d). */
   copySectionLink: (id: string) => Promise<void>
@@ -227,7 +228,7 @@ interface AppState {
   createProjectFromTemplate: (input: CreateProjectFromTemplateInput) => Promise<Project | null>
   importTemplateCsv: () => Promise<void>
   deleteTemplate: (id: string) => Promise<boolean>
-  updateSettings: (patch: Partial<AppSettings>) => Promise<void>
+  updateSettings: (patch: Partial<AppSettings>, viewEdit?: ViewEdit) => Promise<boolean>
   notify: (message: string, kind?: 'error' | 'success', action?: ToastAction) => void
   dismissToast: (id: number) => void
 }
@@ -973,8 +974,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       )
       set((state) => ({ tasks: sortTasks([...state.tasks, task]) }))
       void get().refreshHistoryStatus()
-      // "@nova" in quick add creates the label in the main process (E32.1).
-      if (task.labelIds.some((id) => !get().labels.some((label) => label.id === id))) {
+      // Resolve locally created destinations before a second submission.
+      if (input.newProjectName || input.newSectionName) await get().refresh()
+      else if (task.labelIds.some((id) => !get().labels.some((label) => label.id === id))) {
         void get().refresh()
       }
       // Created in a filter view but outside the filter: say where it went (E32.5).
@@ -1029,11 +1031,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   createTasks: async (inputs) => {
     try {
-      const created = await unwrap(window.rea.tasks.createMany(inputs))
+      const { tasks: created, undoSeq } = await unwrap(window.rea.tasks.createMany(inputs))
       set((state) => ({ tasks: sortTasks([...state.tasks, ...created]) }))
-      // New labels typed in the lines live in the main process: reload them.
-      void get().refresh()
-      void get().notifyUndoable(currentT()('toasts.created', { count: created.length }))
+      if (inputs.some(input => input.newProjectName || input.newSectionName)) await get().refresh()
+      else void get().refresh()
+      void get().notifyUndoable(currentT()('toasts.created', { count: created.length }), undoSeq)
       return created
     } catch (error) {
       get().notify(messageOf(error))
@@ -1298,13 +1300,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  moveSection: async (id, projectId) => {
+  moveSection: async (id, projectId, expectedProjectId) => {
     try {
-      await unwrap(window.rea.sections.move(id, projectId))
+      const { undoSeq } = await unwrap(window.rea.sections.move(id, projectId, expectedProjectId))
       await get().refresh()
-      void get().notifyUndoable(currentT()('sections.moved'))
+      void get().notifyUndoable(currentT()('sections.moved'), undoSeq)
       return true
     } catch (error) {
+      await get().refresh()
       get().notify(messageOf(error))
       return false
     }
@@ -1532,15 +1535,24 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  updateSettings: async (patch) => {
+  updateSettings: async (patch, viewEdit) => {
     const request = ++requestNumber
     try {
-      const settings = await unwrap(window.rea.settings.update({ patch }))
-      if (request < acceptedSettings) return
-      acceptedSettings = request
-      set({ settings })
+      const settings = await unwrap(window.rea.settings.update({ patch, viewEdit }))
+      // Refresh the project and its options together, also after a conflict.
+      if (viewEdit?.project) {
+        await get().refresh()
+        return true
+      }
+      if (request >= acceptedSettings) {
+        acceptedSettings = request
+        set({ settings })
+      }
+      return true
     } catch (error) {
       get().notify(messageOf(error))
+      if (viewEdit) await get().refresh()
+      return false
     }
   },
 

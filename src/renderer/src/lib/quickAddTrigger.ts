@@ -1,5 +1,6 @@
+import { destinationNames, projectPaths } from './moveTargets'
 import { parseInline } from '@shared/markdown'
-import { extractProjects } from '@shared/parser'
+import { extractProjects, omitDestination } from '@shared/parser'
 import { normalizeText } from '@shared/text'
 import type { Label, Project, Section } from '@shared/types'
 
@@ -19,7 +20,15 @@ export interface Trigger {
   end: number
 }
 
-export type TriggerOption = { kind: 'existing'; name: string } | { kind: 'create'; name: string }
+export interface TriggerOption {
+  kind: 'existing' | 'create'
+  name: string
+  id?: string
+  inbox?: boolean
+  display?: string
+  context?: string | null
+  depth?: number
+}
 
 /** The trigger the cursor is in, when it is at the start of a word and has no space. */
 export function activeTrigger(value: string, caret: number): Trigger | null {
@@ -44,6 +53,10 @@ interface TriggerContext {
   projects: Project[]
   sections: Section[]
   labels: Label[]
+  inbox?: string
+  selectedProjectId?: string | null
+  /** The actual choice in the editor overrides any earlier project token. */
+  explicitProject?: boolean
 }
 
 /** The project typed before the trigger ("#Trabalho /Re…"), by name. */
@@ -65,21 +78,37 @@ export function triggerOptions(
   context: TriggerContext,
   defaultProjectId: string | null = null
 ): TriggerOption[] {
-  let names: string[]
-  if (trigger.sigil === '#') {
-    names = context.projects.map((project) => project.name)
-  } else if (trigger.sigil === '/') {
-    const projectId = projectBefore(before, context.projects)?.id ?? defaultProjectId
-    if (!projectId) return []
-    names = context.sections.filter((section) => section.projectId === projectId).map((section) => section.name)
-  } else {
-    names = context.labels.map((label) => label.name)
-  }
   const query = normalizeText(trigger.query)
-  const options: TriggerOption[] = names
-    .filter((name) => normalizeText(name).includes(query))
-    .map((name) => ({ kind: 'existing', name }))
-  if (query && !names.some((name) => normalizeText(name) === query)) {
+  const matches = (name: string) => normalizeText(name).includes(query)
+  let options: TriggerOption[]
+  if (trigger.sigil === '#') {
+    options = projectPaths(context.projects).filter(item => matches(item.path)).map(({ node, depth, name, parent }) => ({
+      kind: 'existing', name: node.name, id: node.id, depth, display: name, context: parent
+    }))
+    if (context.inbox && matches(context.inbox)) {
+      const inbox: TriggerOption = { kind: 'existing', name: context.inbox, inbox: true }
+      // A match in the middle of the Inbox label must not take the
+      // highlight from a project starting with the query.
+      if (normalizeText(context.inbox).startsWith(query) || !options.some(item => normalizeText(item.name).startsWith(query))) {
+        options.unshift(inbox)
+      } else options.push(inbox)
+    }
+  } else if (trigger.sigil === '/') {
+    const typed = projectBefore(before, context.projects)
+    const preferred = context.projects.find(item => item.id === context.selectedProjectId)
+    const project = typed && preferred && normalizeText(typed.name) === normalizeText(preferred.name)
+      ? preferred : typed
+    const projectId = context.explicitProject ? context.selectedProjectId : project?.id ?? defaultProjectId
+    if (!projectId) return []
+    const sections = context.sections.filter(item => item.projectId === projectId)
+    const names = destinationNames(sections)
+    options = sections.filter(item => matches(item.name)).map(item => ({
+      kind: 'existing', id: item.id, name: item.name, display: names.get(item.id)
+    }))
+  } else {
+    options = context.labels.filter(label => matches(label.name)).map(({ name, id }) => ({ kind: 'existing', name, id }))
+  }
+  if (query && !options.some(item => normalizeText(item.name) === query)) {
     options.push({ kind: 'create', name: trigger.query })
   }
   return options
@@ -94,11 +123,13 @@ export function applyTriggerChoice(
 ): { value: string; caret: number } {
   // "%" is "@" for the parser too; write the usual form.
   const sigil = trigger.sigil === '%' ? '@' : trigger.sigil
-  const prefix = normalizeText(name) + ' '
-  const ambiguous = sigil === '#' && projects.some((project) => normalizeText(project.name).startsWith(prefix))
-  const token = ambiguous || /\s/.test(name) ? `${sigil}"${name}"` : `${sigil}${name}`
-  const after = value.slice(trigger.end)
-  const spacer = after.startsWith(' ') ? '' : ' '
-  const next = `${value.slice(0, trigger.start)}${token}${spacer}${after}`
-  return { value: next, caret: trigger.start + token.length + 1 }
+  // A longer project name may appear in another window after the choice.
+  const protect = sigil === '#'
+  const bare = /^[\p{L}\p{N}-]+$/u.test(name) && (sigil === '@' || /\p{L}/u.test(name))
+  const token = protect || !bare ? sigil + '"' + name.replaceAll('"', '""') + '"' : sigil + name
+  const clean = (part: string) => sigil === '@' ? part : omitDestination(part, sigil, projects)
+  const prefix = clean(value.slice(0, trigger.start))
+  const before = prefix.trimEnd() ? prefix.trimEnd() + ' ' : ''
+  const after = clean(value.slice(trigger.end)).trimStart()
+  return { value: before + token + ' ' + after, caret: before.length + token.length + 1 }
 }

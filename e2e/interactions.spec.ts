@@ -2617,7 +2617,7 @@ test('E133: mover para a própria Entrada não oferece desfazer a criação ante
     await created.press('x')
     await button(batchBar(page), 'Mover para…').click()
     const move = dialog(page, 'Mover tarefas')
-    await expect(move.getByRole('combobox')).toHaveValue('')
+    await expect(move.getByRole('combobox')).toHaveText('Entrada')
     await button(move, 'Mover').click()
     await expect(batchBar(page)).toBeHidden()
     expect(await history()).toEqual(before)
@@ -2646,7 +2646,8 @@ for (const action of ['move', 'complete'] as const) {
       if (action === 'move') {
         await button(batchBar(page), 'Mover para…').click()
         const move = dialog(page, 'Mover tarefas')
-        await move.getByRole('combobox').selectOption('p')
+        await move.getByRole('combobox').click()
+        await move.getByRole('option', { name: 'Interações', exact: true }).click()
         await button(move, 'Mover').click()
       } else {
         await button(batchBar(page), 'Mais ações').click()

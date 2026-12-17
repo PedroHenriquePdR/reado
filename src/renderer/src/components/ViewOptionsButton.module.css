@@ -22,37 +22,107 @@
   color: var(--text);
 }
 
-.popover {
-  display: flex;
-  width: 300px;
-  max-height: min(560px, 80vh);
-  flex-direction: column;
+.popover.popover {
+  --view-menu-shadow: 0 4px 10px rgb(0 0 0 / 10%), 0 8px 18px 4px rgb(0 0 0 / 5%);
+  width: 302px;
+  max-height: calc(100vh - 50px);
+  padding: 0;
   overflow-y: auto;
-  padding: 8px 12px 12px;
+  overscroll-behavior: contain;
+  color: var(--text);
+  background: var(--list-surface);
+  border: 1px solid var(--list-divider);
+  border-radius: 12px;
+  box-shadow: var(--view-menu-shadow);
+  font-size: 13px;
+  line-height: 20px;
 }
 
+.popover::-webkit-scrollbar { width: 15px; }
+
+.layoutTitle,
+.sectionHeader,
 .switchRow,
 .row {
   display: flex;
-  min-height: 32px;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  width: 100%;
+  padding: 0 10px 0 12px;
+}
+
+.layoutTitle,
+.sectionHeader {
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.layoutTitle {
+  height: 34px;
+  padding: 2px 4px 0 12px;
+}
+
+.layoutTitle button,
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--text-muted);
+  border-radius: 6px;
+}
+
+.layoutTitle button:hover,
+.sectionHeader:hover .arrow { background: var(--menu-highlight); }
+
+.layouts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 58px;
+  gap: 1px;
+  margin: 0 10px;
+  padding: 2px;
+  background: var(--segmented-bg);
+  border-radius: 10px;
+}
+
+.layouts button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 8px;
+  color: var(--segmented-label);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 12px;
+}
+
+.layouts svg { padding: 2px; stroke-width: 1.5; }
+.layouts button:hover { color: var(--text); }
+
+.layouts [aria-checked='true'] {
   color: var(--text);
-  font-size: 13px;
+  background: var(--productivity-tab-active);
+  border-color: var(--list-divider);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
 }
 
 .switchRow {
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border-subtle);
+  height: 43px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--list-divider);
 }
 
 .switch {
   width: 32px;
   height: 18px;
+  margin: 0;
   appearance: none;
   border-radius: 9px;
-  background: var(--border);
+  background: var(--switch-off);
   cursor: pointer;
   position: relative;
   transition: background 120ms;
@@ -65,168 +135,63 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--bg-elevated);
+  background: var(--switch-thumb);
   content: '';
   transition: transform 120ms;
 }
 
-.switch:checked {
-  background: var(--accent);
-}
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(14px); }
 
-.switch:checked::after {
-  transform: translateX(14px);
-}
-
-.section {
-  display: flex;
-  flex-direction: column;
-  padding-top: 6px;
-}
-
-.sectionHeader {
-  display: flex;
-  min-height: 30px;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-}
+.section { padding-top: 2px; }
+.section:last-of-type { padding-bottom: 6px; }
+.sectionHeader { height: 28px; padding-right: 12px; }
+.arrow { width: 28px; height: 28px; }
 
 .badge {
+  display: inline-flex;
+  height: 16px;
+  align-items: center;
   margin-left: 6px;
-  padding: 0 5px;
+  padding: 1px 4px;
   border-radius: 4px;
-  background: var(--bg-hover);
+  background: var(--menu-highlight);
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 10px;
+  line-height: 13px;
+  font-weight: 700;
 }
 
 .dot {
   display: inline-block;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   margin-left: 6px;
   border-radius: 50%;
-  background: var(--priority-2, #eb8909);
+  background: #f48318;
   vertical-align: middle;
 }
 
-.row select,
-.picker {
-  display: flex;
-  width: 160px;
-  height: 28px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-surface);
-  color: var(--text);
-  font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.choices {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 2px 0 6px;
-  padding: 6px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-}
-
-.choice {
-  display: flex;
-  min-height: 26px;
-  align-items: center;
-  gap: 8px;
-  color: var(--text);
-  font-size: 13px;
-}
-
-.search {
-  height: 28px;
-  margin-bottom: 4px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-surface);
-  color: var(--text);
-  font-size: 13px;
-}
+.row { min-height: 32px; }
+.row label { overflow-wrap: anywhere; }
+.field { flex: 0 0 160px; min-width: 0; }
 
 .reset {
-  align-self: center;
-  margin-top: 10px;
-  padding: 6px 10px;
-  border-radius: 5px;
+  padding: 6px;
+  border-top: 1px solid var(--list-divider);
+}
+
+.reset button {
+  width: 100%;
+  height: 32px;
+  border-radius: 6px;
   color: var(--accent-text);
   font-size: 13px;
+  line-height: 32px;
   font-weight: 600;
 }
 
-.reset:hover {
-  background: var(--bg-hover);
-}
-
-/* Layout tiles (plan E45a), as in the original's Display popover. */
-.layoutSection {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 4px 0 10px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.layoutTitle {
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.layouts {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  padding: 4px;
-  border-radius: 8px;
-  background: var(--bg-hover);
-}
-
-.layoutTile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 4px;
-  border-radius: 6px;
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.layoutTile[aria-pressed='true'] {
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.12));
-  color: var(--text);
-}
-
-/* Plan E80: the original's orange dot when the layout is not the list. */
-.changedDot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--priority-2, #eb8909);
-  vertical-align: middle;
-}
+.reset button:hover { background: var(--menu-highlight); }
 
 /* Measured on the original (plan E88): 32 high, a 24 icon 6 before the text. */
 @media (max-width: 750px) {

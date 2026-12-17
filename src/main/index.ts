@@ -300,9 +300,8 @@ function openExtraWindow(target: string): void {
 
 /** A write in one window reloads the others, when there are others (plan E70). */
 function notifyOtherWindows(sender?: Electron.WebContents): void {
-  if (sender && extraWindows.size === 0) return
-  // A settings change or restore also reaches a hidden global composer.
-  for (const window of [mainWindow, ...extraWindows, sender ? null : quickAddWindow]) {
+  // A hidden global composer keeps its draft, including the destination and labels.
+  for (const window of [mainWindow, ...extraWindows, quickAddWindow]) {
     if (!window || window.isDestroyed() || window.webContents === sender) continue
     window.webContents.send(EVENTS.tasksChanged)
   }

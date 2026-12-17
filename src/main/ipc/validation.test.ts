@@ -218,3 +218,27 @@ it('E147: a criação admite somente avisos fixos ou relativos válidos e sem id
     expect(taskCreateSchema.safeParse({ content: 'Sair', reminders: [item] }).success).toBe(false)
   }
 })
+
+it('E148: o IPC limita a alteração de Mostrar à visão e ao modo declarados', () => {
+  const before = { sortBy: 'manual', sortDirection: 'asc', groupBy: 'default' }
+  const edit = { key: 'inbox', before }
+  const patch = { viewOptions: { inbox: before } }
+  const accept = (viewEdit: unknown, data: unknown = patch) => settingsUpdateSchema.safeParse({ patch: data, viewEdit }).success
+  expect(accept(edit)).toBe(true)
+  expect(accept({ ...edit, key: 'today' })).toBe(false)
+  expect(accept({ ...edit, project: { from: 'list', to: 'table' } })).toBe(false)
+  expect(accept(edit, { ...patch, theme: 'dark' })).toBe(false)
+  expect(accept(edit, { viewOptions: { ...patch.viewOptions, today: before } })).toBe(false)
+  expect(accept({ ...edit, key: 'other' }, { viewOptions: { other: before } })).toBe(false)
+  expect(accept({ ...edit, before: { ...before, filterBy: { priorities: [0] } } })).toBe(false)
+})
+
+it('E149: novos destinos só acompanham a criação sem IDs incompatíveis', () => {
+  const base = { content: 'Verificar', newProjectName: 'Projeto novo', newSectionName: 'Tabela' }
+  expect(taskCreateSchema.parse(base)).toEqual(base)
+  for (const invalid of [
+    { ...base, projectId: 'existente' }, { ...base, sectionId: 's' }, { ...base, parentId: 'pai' },
+    { ...base, newProjectName: ' ' }, { ...base, newSectionName: 1 },
+    { content: 'Ler', newSectionName: 'Sem projeto' }
+  ]) expect(taskCreateSchema.safeParse(invalid).success).toBe(false)
+})

@@ -811,10 +811,14 @@ export const ptBR = {
     resetAll: 'Redefinir tudo',
     resetDone: 'Opções de visão redefinidas',
     labelSearch: 'Digite uma etiqueta',
+    noMatch: 'Nenhuma etiqueta encontrada',
+    limit: 'Desmarque uma etiqueta para selecionar outra. O limite é 100.',
+    missing: 'Etiquetas indisponíveis',
+    clearMissing: 'Remover etiquetas indisponíveis',
     filters: {
       due: 'Data',
       deadline: 'Prazo',
-      created: 'Criado',
+      created: 'Adição',
       priority: 'Prioridade',
       label: 'Etiqueta'
     },
@@ -830,8 +834,8 @@ export const ptBR = {
     },
     button: 'Opções de visão',
     title: 'Opções de visão',
-    groupBy: 'Agrupar por',
-    sortBy: 'Ordenar por',
+    groupBy: 'Agrupar',
+    sortBy: 'Classificar',
     direction: 'Direção',
     asc: 'Crescente',
     desc: 'Decrescente',
@@ -1041,6 +1045,7 @@ export const ptBR = {
     invalid: 'Link do ReaDo não reconhecido.'
   },
   taskPanel: {
+    missingLabel: '{name} (indisponível)',
     inPlace: 'em {place}',
     cancelComment: 'Cancelar',
     submitComment: 'Comentar',
@@ -1689,6 +1694,8 @@ export const ptBR = {
       uncompletable: 'Esta tarefa não pode ser concluída (começa com “* ”)',
       notFound: 'Tarefa não encontrada',
       undoLimit: 'Essa ação ultrapassa o limite do histórico. Selecione menos tarefas por vez.',
+      destinationTaken: 'O destino já existe. Escolha o projeto ou a seção novamente.',
+      labelLimit: 'Uma tarefa pode ter até 100 etiquetas.',
       editConflict: 'A tarefa mudou durante a edição. Seu rascunho foi mantido. Confira os dados antes de salvar.',
       afterEnd: 'Essa data fica depois do fim da repetição',
       durationRange: 'A duração vai de 1 minuto a 23 h 59',
@@ -1705,12 +1712,16 @@ export const ptBR = {
       tooDeep: 'Os subprojetos vão até 3 níveis abaixo do projeto'
     },
     projectCsv: { nothingPicked: 'Nenhum arquivo escolhido' },
-    section: { notFound: 'Seção não encontrada', sameProject: 'A seção já está neste projeto' },
+    section: { editConflict: 'A seção mudou de projeto. Confira o destino e tente de novo.', notFound: 'Seção não encontrada', sameProject: 'A seção já está neste projeto' },
     label: { notFound: 'Etiqueta não encontrada' },
     filter: {
       notFound: 'Filtro não encontrado',
       invalidCopy: 'Revise a consulta antes de duplicar o filtro.',
       undoLimit: 'Reordenar esses filtros ultrapassa o limite do histórico.'
+    },
+    view: {
+      changed: 'A visualização mudou em outra janela. Confira as opções e tente novamente.',
+      limit: 'Limite de visualizações atingido.'
     },
     template: { notFound: 'Template não encontrado' },
     todoist: {

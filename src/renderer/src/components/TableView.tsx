@@ -163,7 +163,7 @@ export function TableView({
 type TableSort = 'name' | 'dueDate' | 'deadline'
 interface TableOptions {
   options: ViewOptions
-  onChange: (options: ViewOptions) => void
+  onChange: (edit: (current: ViewOptions) => ViewOptions) => void
 }
 
 function TableHead({ options, onChange }: TableOptions) {
@@ -174,9 +174,11 @@ function TableHead({ options, onChange }: TableOptions) {
     ['deadline', t('tableView.deadline')]
   ] as const
   const sort = (key: TableSort): void => {
-    if (options.sortBy !== key) onChange({ ...options, sortBy: key, sortDirection: 'asc' })
-    else if (options.sortDirection === 'asc') onChange({ ...options, sortDirection: 'desc' })
-    else onChange({ ...options, sortBy: 'manual', sortDirection: 'asc' })
+    onChange(current => {
+      if (current.sortBy !== key) return { ...current, sortBy: key, sortDirection: 'asc' }
+      if (current.sortDirection === 'asc') return { ...current, sortDirection: 'desc' }
+      return { ...current, sortBy: 'manual', sortDirection: 'asc' }
+    })
   }
   return (
     <thead>

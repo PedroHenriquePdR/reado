@@ -1,7 +1,6 @@
 import { useCallback } from 'react'
 import type { CreateTaskInput } from '@shared/api'
 import type { ParsedQuickAdd } from '@shared/parser'
-import { normalizeText } from '@shared/text'
 import type { Task } from '@shared/types'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 
@@ -13,79 +12,39 @@ interface CreationOptions {
   description?: string
 }
 
+/** Leave creation of missing projects and sections to the task transaction. */
+function buildInput(parsed: ParsedQuickAdd, defaults: QuickAddDefaults, options: CreationOptions): CreateTaskInput {
+  const newProjectName = parsed.projectId ? undefined : parsed.projectName ?? undefined
+  const projectId = parsed.destinationSelected || newProjectName ? parsed.projectId : parsed.projectId ?? defaults.projectId ?? null
+  const newSectionName = !parsed.sectionId && parsed.sectionName && (newProjectName || projectId)
+    ? parsed.sectionName : undefined
+  const sameProject = !newProjectName && projectId === (defaults.projectId ?? null)
+  const sectionId = parsed.sectionId ?? (sameProject && !newSectionName && !parsed.destinationSelected
+    ? defaults.sectionId ?? null : null)
+  const sameColumn = sameProject && !newSectionName && sectionId === (defaults.sectionId ?? null)
+  const childOrder = defaults.childOrder === undefined || sameColumn ? options.childOrder : undefined
 
-/** Projects and sections created while building several inputs, by name. */
-type Created = Map<string, string>
-
-/**
- * Turns what quick add understood into the input of a new task, creating a
- * project typed with "#Novo" and a section typed with "/Nova" when needed
- * (each once, when several lines share it).
- */
-function useInputBuilder(): (
-  parsed: ParsedQuickAdd,
-  defaults: QuickAddDefaults,
-  options: CreationOptions,
-  created?: Created
-) => Promise<CreateTaskInput> {
-  const createProject = useAppStore((state) => state.createProject)
-  const createSection = useAppStore((state) => state.createSection)
-
-  return useCallback(
-    async (parsed, defaults, options, created = new Map()) => {
-      let projectId = parsed.projectId ?? defaults.projectId ?? null
-      if (!parsed.projectId && parsed.projectName) {
-        const key = `project:${normalizeText(parsed.projectName)}`
-        let id = created.get(key)
-        if (!id) {
-          const project = await createProject({ name: parsed.projectName })
-          if (project) created.set(key, (id = project.id))
-        }
-        if (id) projectId = id
-      }
-
-      // "/Seção" (plan E20a): found in the target project, or created there.
-      // "#Outro" sends the task elsewhere: the view's section stays behind (E32.2).
-      let sectionId: string | null =
-        projectId === (defaults.projectId ?? null) ? (defaults.sectionId ?? null) : null
-      if (parsed.sectionId) {
-        sectionId = parsed.sectionId
-      } else if (parsed.sectionName && projectId) {
-        const key = `section:${projectId}:${normalizeText(parsed.sectionName)}`
-        let id = created.get(key)
-        if (!id) {
-          const section = await createSection({ projectId, name: parsed.sectionName })
-          if (section) created.set(key, (id = section.id))
-        }
-        if (id) sectionId = id
-      }
-
-      // An explicit #project or /section can move this line out of the card's column.
-      const sameColumn = projectId === (defaults.projectId ?? null) && sectionId === (defaults.sectionId ?? null)
-      const childOrder = defaults.childOrder === undefined || sameColumn ? options.childOrder : undefined
-
-      return {
-        content: parsed.content,
-        ...(options.description?.trim() ? { description: options.description.trim() } : {}),
-        projectId,
-        sectionId,
-        parentId: options.parentId ?? null,
-        ...(childOrder !== undefined ? { childOrder } : {}),
-        priority: parsed.priority ?? defaults.priority ?? undefined,
-        dueDate: parsed.dateCleared ? null : parsed.dueDate ?? defaults.dueDate ?? null,
-        ...(parsed.deadline ? { deadline: parsed.deadline } : {}),
-        ...(parsed.durationAmount ? { durationAmount: parsed.durationAmount, durationUnit: 'minute' as const } : {}),
-        dueDatetime: parsed.dueDatetime,
-        dueString: parsed.dueString,
-        recurrence: parsed.recurrence,
-        recurrenceMode: parsed.recurrenceMode,
-        ...(parsed.reminders.length ? { reminders: parsed.reminders } : {}),
-        labelNames: parsed.labelNames,
-        labelIds: defaults.labelIds
-      }
-    },
-    [createProject, createSection]
-  )
+  return {
+    ...(newProjectName && { newProjectName }),
+    ...(newSectionName && { newSectionName }),
+    content: parsed.content,
+    ...(options.description?.trim() ? { description: options.description.trim() } : {}),
+    projectId,
+    sectionId,
+    parentId: options.parentId ?? null,
+    ...(childOrder !== undefined ? { childOrder } : {}),
+    priority: parsed.priority ?? defaults.priority ?? undefined,
+    dueDate: parsed.dateCleared ? null : parsed.dueDate ?? defaults.dueDate ?? null,
+    ...(parsed.deadline ? { deadline: parsed.deadline } : {}),
+    ...(parsed.durationAmount ? { durationAmount: parsed.durationAmount, durationUnit: 'minute' as const } : {}),
+    dueDatetime: parsed.dueDatetime,
+    dueString: parsed.dueString,
+    recurrence: parsed.recurrence,
+    recurrenceMode: parsed.recurrenceMode,
+    ...(parsed.reminders.length ? { reminders: parsed.reminders } : {}),
+    labelNames: parsed.labelNames,
+    labelIds: parsed.labelIds ?? defaults.labelIds
+  }
 }
 
 export function useTaskCreation(): (
@@ -94,14 +53,13 @@ export function useTaskCreation(): (
   options?: CreationOptions
 ) => Promise<Task | null> {
   const createTask = useAppStore((state) => state.createTask)
-  const buildInput = useInputBuilder()
 
   return useCallback(
     async (parsed, defaults = {}, options = {}) => {
       if (!parsed.content.trim()) return null
-      return createTask(await buildInput(parsed, defaults, options), defaults.attachments)
+      return createTask(buildInput(parsed, defaults, options), defaults.attachments)
     },
-    [createTask, buildInput]
+    [createTask]
   )
 }
 
@@ -112,14 +70,13 @@ export function useTasksCreation(): (
   options?: CreationOptions
 ) => Promise<Task[] | null> {
   const createTasks = useAppStore((state) => state.createTasks)
-  const buildInput = useInputBuilder()
 
   return useCallback(
     async (parsedList, defaults = {}, options = {}) => {
-      const created: Created = new Map()
       const inputs: CreateTaskInput[] = []
       for (const parsed of parsedList) {
-        if (parsed.content.trim()) inputs.push(await buildInput(parsed, defaults, options, created))
+        if (!parsed.content.trim()) continue
+        inputs.push(buildInput(parsed, defaults, options))
       }
       // "One per line" beside a card: share the gap up to the next sibling.
       // Inputs redirected to another project or section keep their normal order.
@@ -138,6 +95,6 @@ export function useTasksCreation(): (
       }
       return inputs.length > 0 ? createTasks(inputs) : null
     },
-    [createTasks, buildInput]
+    [createTasks]
   )
 }

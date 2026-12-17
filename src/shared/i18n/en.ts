@@ -809,6 +809,10 @@ export const en: Catalog = {
     resetAll: 'Reset all',
     resetDone: 'View options reset',
     labelSearch: 'Type a label',
+    noMatch: 'No matching labels',
+    limit: 'Deselect a label to pick another one. The limit is 100.',
+    missing: 'Unavailable labels',
+    clearMissing: 'Remove unavailable labels',
     filters: {
       due: 'Date',
       deadline: 'Deadline',
@@ -1039,6 +1043,7 @@ export const en: Catalog = {
     invalid: 'ReaDo link not recognized.'
   },
   taskPanel: {
+    missingLabel: '{name} (unavailable)',
     inPlace: 'in {place}',
     cancelComment: 'Cancel',
     submitComment: 'Comment',
@@ -1681,6 +1686,8 @@ export const en: Catalog = {
       uncompletable: 'This task cannot be completed (it starts with “* ”)',
       notFound: 'Task not found',
       undoLimit: 'This action exceeds the undo history limit. Select fewer tasks at a time.',
+      destinationTaken: 'This destination already exists. Choose the project or section again.',
+      labelLimit: 'A task can have up to 100 labels.',
       editConflict: 'The task changed while you were editing. Your draft was kept. Check the details before saving.',
       afterEnd: 'This date is after the end of the series',
       durationRange: 'A duration goes from 1 minute to 23 h 59',
@@ -1697,7 +1704,7 @@ export const en: Catalog = {
       tooDeep: 'Subprojects go down to 3 levels below the project'
     },
     projectCsv: { nothingPicked: 'No file chosen' },
-    section: { notFound: 'Section not found', sameProject: 'The section is already in this project' },
+    section: { editConflict: 'The section moved to another project. Check the destination and try again.', notFound: 'Section not found', sameProject: 'The section is already in this project' },
     todoist: {
       empty: 'The file is empty',
       noContentColumn: 'The CSV has no CONTENT column',
@@ -1712,6 +1719,10 @@ export const en: Catalog = {
       notFound: 'Filter not found',
       invalidCopy: 'Check the query before duplicating this filter.',
       undoLimit: 'Reordering these filters exceeds the undo history limit.'
+    },
+    view: {
+      changed: 'Another window changed this view. Check the options and try again.',
+      limit: 'View limit reached.'
     },
     template: { notFound: 'Template not found' },
     attachment: {

@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3'
 import { describe, expect, it } from 'vitest'
 import { getHistoryStatus, redo, undo } from '../history'
+import { DEFAULT_VIEW_OPTIONS as plain, type ViewOptions } from '@shared/view-options'
 import { localIso } from '@shared/testing/clock'
 import { useTestDatabase } from '../testing/database'
 import { LATEST_SCHEMA_VERSION, applyMigrations, getSqlite } from './database'
@@ -152,4 +153,111 @@ it('E133: ao trocar de projeto, a ordem do dia e as filhas inativas continuam no
   expect(read()).toEqual(before.map(task => ({ ...task, updatedAt: expect.any(String) })))
   expect(redo().performed).toBe(true)
   check()
+})
+
+describe('alteração de uma única visão por vez (E148)', () => {
+  const conflict = expect.objectContaining({ code: 'view.changed' })
+  const write = (value: ViewOptions) => updateSettings({ viewOptions: { inbox: value } }, { key: 'inbox', before: plain })
+
+  it('preserva as demais visões e os outros campos da mesma tela', () => {
+    updateSettings({ viewOptions: {
+      today: { ...plain, sortBy: 'priority' },
+      inbox: { ...plain, groupBy: 'deadline', filterBy: { priorities: [3] } }
+    } })
+    const { viewOptions } = write({ ...plain, filterBy: { labelIds: ['a'] } })
+    expect(viewOptions.today.sortBy).toBe('priority')
+    expect(viewOptions.inbox).toMatchObject({ groupBy: 'deadline', filterBy: { priorities: [3], labelIds: ['a'] } })
+  })
+
+  it('recusa concorrência no mesmo campo, incluindo a troca da ordenação', () => {
+    write({ ...plain, filterBy: { priorities: [1] } })
+    expect(() => write({ ...plain, filterBy: { priorities: [2] } })).toThrow(conflict)
+    expect(getSettings().viewOptions.inbox.filterBy.priorities).toEqual([1])
+    write({ ...plain, sortBy: 'name' })
+    expect(() => write({ ...plain, sortDirection: 'desc' })).toThrow(conflict)
+  })
+
+  it('a redefinição não apaga os campos novos de outra janela', () => {
+    write({ ...plain, filterBy: { priorities: [1] } })
+    expect(() => updateSettings({ viewOptions: { inbox: plain } },
+      { key: 'inbox', before: plain, replace: true })).toThrow(conflict)
+    expect(getSettings().viewOptions.inbox.filterBy.priorities).toEqual([1])
+  })
+
+  it('a troca de modo com redefinição é indivisível e não mexe em Desfazer', () => {
+    const project = createProject({ name: 'Agenda' })
+    const key = 'project:' + project.id
+    const before = { ...plain, showCompleted: true }
+    updateSettings({ viewOptions: { [key]: before } })
+    const history = getHistoryStatus()
+    const change = { key, before, replace: true, project: { from: 'list', to: 'table' } } as const
+    const save = () => updateSettings({ viewOptions: { [key]: plain } }, change)
+    const db = getSqlite()
+    db.exec(`CREATE TEMP TRIGGER deny_settings BEFORE UPDATE ON settings WHEN NEW.key = 'viewOptions'
+             BEGIN SELECT RAISE(ABORT, 'recusado'); END`)
+    expect(save).toThrow('recusado')
+    expect(getProject(project.id)?.viewStyle).toBe('list')
+    expect(getSettings().viewOptions[key]).toEqual(before)
+    db.exec('DROP TRIGGER deny_settings')
+    expect(save().viewOptions[key]).toBeUndefined()
+    expect(getProject(project.id)?.viewStyle).toBe('table')
+    expect(getHistoryStatus()).toEqual(history)
+  })
+
+  it('um modo antigo não pode ser restaurado sobre o mais novo', () => {
+    const project = createProject({ name: 'Agenda' })
+    const key = 'project:' + project.id
+    updateProject({ id: project.id, viewStyle: 'calendar' })
+    expect(() => updateSettings({ viewOptions: { [key]: plain } },
+      { key, before: plain, project: { from: 'list', to: 'board' } })).toThrow(conflict)
+    expect(getProject(project.id)?.viewStyle).toBe('calendar')
+  })
+
+  it('não reintroduz uma visão que já não existe', () => {
+    expect(() => updateSettings({ viewOptions: { 'label:antiga': { ...plain, sortBy: 'name' } } },
+      { key: 'label:antiga', before: plain })).toThrow(conflict)
+    expect(getSettings().viewOptions).toEqual({})
+  })
+})
+
+it('E148: uma escolha válida recupera o modo desconhecido de um projeto antigo', () => {
+  const project = createProject({ name: 'Livro' })
+  const key = 'project:' + project.id
+  getSqlite().prepare('UPDATE projects SET view_style = ? WHERE id = ?').run('antigo', project.id)
+  expect(getProject(project.id)?.viewStyle).toBe('list')
+  updateSettings({ viewOptions: { [key]: plain } }, { key, before: plain, project: { from: 'list', to: 'calendar' } })
+  expect(getProject(project.id)?.viewStyle).toBe('calendar')
+})
+
+it('E148: a substituição limpa o modo legado sem ignorar a coluna atual', () => {
+  const project = createProject({ name: 'Revisão', viewStyle: 'board' })
+  const key = 'project:' + project.id
+  const before = { ...plain, layout: 'table' } as const
+  updateSettings({ viewOptions: { [key]: before } })
+  expect(getProject(project.id)?.viewStyle).toBe('board')
+  expect(getSettings().viewOptions[key].layout).toBe('table')
+  updateSettings({ viewOptions: { [key]: plain } }, { key, before, project: { from: 'board', to: 'table' } })
+  expect(getProject(project.id)?.viewStyle).toBe('table')
+  expect(getSettings().viewOptions[key]).toBeUndefined()
+})
+
+it('E148: no limite, libera só vagas de telas excluídas e não perde outra configuração', () => {
+  const db = getSqlite()
+  const insert = db.prepare("INSERT INTO labels (id, name, created_at, updated_at) VALUES (?, ?, 'x', 'x')")
+  const many: Record<string, ViewOptions> = {}
+  for (let i = 0; i < 1_000; i++) {
+    insert.run('l' + i, 'Etiqueta ' + i)
+    many['label:l' + i] = { ...plain, sortBy: 'name' }
+  }
+  updateSettings({ viewOptions: many })
+  const save = () => updateSettings({ viewOptions: { inbox: { ...plain, showCompleted: true } } },
+    { key: 'inbox', before: plain })
+  expect(save).toThrow(expect.objectContaining({ code: 'view.limit' }))
+  expect(getSettings().viewOptions).toEqual(many)
+  db.prepare("UPDATE labels SET deleted_at = 'x' WHERE id = 'l700'").run()
+  const result = save().viewOptions
+  expect(Object.keys(result)).toHaveLength(1_000)
+  expect(result['label:l700']).toBeUndefined()
+  expect(result['label:l999']).toEqual(many['label:l999'])
+  expect(result.inbox.showCompleted).toBe(true)
 })

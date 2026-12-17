@@ -4,6 +4,21 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.44.0] — 2026-12-17
+
+### Destinos, etiquetas e prioridades (E149)
+
+- A Adição rápida permite escolher a prioridade, o projeto e as etiquetas sem sair da tarefa. O texto com # e / também distingue projetos e seções com o mesmo nome.
+- No menu da tarefa, Mover para abre junto à opção. Esc volta ao menu. No painel, a primeira pressão de Esc fecha só o seletor.
+- Escolhas rápidas de etiquetas preservam as anteriores. A criação e a mudança em lote recusam seções que já trocaram de projeto e etiquetas que deixaram de existir.
+- Se outra janela retirar um projeto ou uma etiqueta, Enter aguarda outra escolha. É possível excluir uma etiqueta indisponível do rascunho e concluir a edição.
+
+### Mostrar e personalizar as visualizações (E148)
+
+- Os quatro modos cabem na mesma linha. Use as setas para mudar de modo e abra as listas para agrupar, ordenar e filtrar.
+- Agora é possível procurar etiquetas, combinar prioridades e recolher as seções do menu. Desfazer recupera as opções anteriores à redefinição.
+- Corrigidas perdas de escolhas rápidas ao trocar de projeto ou usar duas janelas. Uma gravação tardia preserva o rascunho que já está aberto. O calendário aplica os filtros também às tarefas sem data.
+
 ## [0.43.0] — 2026-12-17
 
 ### Repetição e lembretes (E147)
