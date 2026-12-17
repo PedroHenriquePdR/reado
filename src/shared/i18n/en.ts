@@ -577,6 +577,13 @@ export const en: Catalog = {
     }
   },
   dueDatePicker: {
+    timeEditor: 'Time and duration',
+    end: 'End time',
+    clearDuration: 'Remove duration',
+    zone: 'Time zone',
+    floating: 'Floating',
+    invalidTime: 'Enter a valid time.',
+    invalidDuration: 'Use a duration from 1 min to 23h59.',
     durationBadge: 'Duration: {value}',
     duration: 'Duration',
     noDuration: 'No duration',
@@ -593,6 +600,8 @@ export const en: Catalog = {
     clearsDeadline: 'Removes the deadline',
     repeats: 'repeats',
     quick: {
+      later: 'Later this week',
+      thisWeekend: 'This weekend',
       today: 'Today',
       tomorrow: 'Tomorrow',
       weekend: 'This weekend',

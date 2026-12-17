@@ -42,6 +42,7 @@ export function mergePastedLine(line: ParsedQuickAdd, base: ParsedQuickAdd): Par
     dueString: ownDate ? line.dueString : base.dueString,
     recurrence: ownDate ? line.recurrence : base.recurrence,
     recurrenceMode: ownDate ? line.recurrenceMode : base.recurrenceMode,
+    durationAmount: line.durationCleared ? null : line.durationAmount ?? base.durationAmount,
     priority: line.priority ?? base.priority,
     labelNames: labels,
     projectId: ownProject ? line.projectId : base.projectId,

@@ -62,6 +62,23 @@ describe('diferenças de uma edição (E120)', () => {
     })
   })
 
+  it('o término depende do início original quando só muda a duração em minutos', () => {
+    const draft = applySchedule(original, { durationAmount: 60, durationUnit: 'minute' })
+    expect(taskEdit(original, draft)).toMatchObject({
+      durationAmount: 60, expected: { dueDate: original.dueDate, dueDatetime: original.dueDatetime }
+    })
+  })
+
+  it('ao alterar só o início, confere a duração do término mostrado sem reenviá-la', () => {
+    const base = { ...original, durationAmount: 45, durationUnit: 'minute' as const }
+    const edited = applySchedule(base, { dueDatetime: new Date(2040, 3, 19, 10, 20).toISOString() })
+    const change = taskEdit(base, edited)
+    expect(change?.expected).toMatchObject({ durationAmount: 45, durationUnit: 'minute' })
+    expect(change).not.toHaveProperty('durationAmount')
+    const moved = taskEdit(base, applySchedule(base, { dueDate: '2040-04-20' }))
+    expect(moved?.expected).not.toHaveProperty('durationAmount')
+  })
+
   it('remover duração limpa também a unidade', () => {
     const old = { ...original, durationAmount: 30, durationUnit: 'minute' as const }
     expect(taskEdit(old, applySchedule(old, { durationAmount: null }))).toEqual({

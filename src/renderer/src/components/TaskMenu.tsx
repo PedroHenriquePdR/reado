@@ -315,14 +315,14 @@ export function TaskMenu({
         open={deadlineOpen}
         onClose={() => setDeadlineOpen(false)}
         anchorRef={anchorRef}
-        due={{ dueDate: task.deadline, dueDatetime: null, dueString: null }}
+        due={{ id: task.id, isCompleted: task.isCompleted, dueDate: task.deadline, dueDatetime: null, dueString: null }}
         now={now}
         startOfWeek={startOfWeek}
         timeFormat={timeFormat}
         dayOnly
-        onApply={(change) => {
+        onApply={(change, expected) => {
           anchorRef.current?.focus()
-          void updateTask({ id: task.id, deadline: change.dueDate ?? null })
+          return updateTask({ id: task.id, expected, deadline: change.dueDate ?? null }).then(Boolean)
         }}
       />
       <Menu
@@ -341,9 +341,9 @@ export function TaskMenu({
         now={now}
         startOfWeek={startOfWeek}
         timeFormat={timeFormat}
-        onApply={(change) => {
+        onApply={(change, expected) => {
           anchorRef.current?.focus()
-          void updateTask({ id: task.id, ...change })
+          return updateTask({ id: task.id, expected, ...change }).then(Boolean)
         }}
       />
       <MoveTaskDialog

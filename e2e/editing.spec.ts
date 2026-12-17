@@ -1088,18 +1088,22 @@ for (const clock of ['09:00', '11:00']) {
       await edit(page, 'y')
       const date = button(form(page), 'Data')
       const picker = page.getByRole('dialog', { name: 'Escolher data' })
-      const time = picker.locator('input[type="time"]')
+      const hour = picker.getByRole('button', { name: 'Hora', exact: true })
+      const time = picker.getByRole('combobox', { name: 'Hora', exact: true })
       const last = picker.locator('[data-day="2026-12-04"]')
       const later = clock === '09:00'
       await date.click()
+      await hour.click()
       await time.fill(later ? '11:00' : '09:00')
       await time.press('Enter')
       await expect(picker).toBeHidden()
       await date.click()
+      await hour.click()
       await expect(time).toHaveValue(later ? '11:00' : '09:00')
       await last.click()
       if (later) {
         await expect(picker.getByText('Essa data fica depois do fim da repetição')).toBeVisible({ timeout: 1600 })
+        await expect(time).toHaveValue('11:00')
         await time.fill('10:00')
         await last.click()
       }

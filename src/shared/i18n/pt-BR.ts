@@ -579,6 +579,13 @@ export const ptBR = {
     }
   },
   dueDatePicker: {
+    timeEditor: 'Hora e duração',
+    end: 'Término',
+    clearDuration: 'Remover duração',
+    zone: 'Fuso horário',
+    floating: 'Flutuante',
+    invalidTime: 'Informe uma hora válida.',
+    invalidDuration: 'Use uma duração de 1 min a 23h59.',
     durationBadge: 'Duração: {value}',
     duration: 'Duração',
     noDuration: 'Sem duração',
@@ -595,6 +602,8 @@ export const ptBR = {
     clearsDeadline: 'Remove o prazo',
     repeats: 'repete',
     quick: {
+      later: 'Mais tarde na semana',
+      thisWeekend: 'Este fim de semana',
       today: 'Hoje',
       tomorrow: 'Amanhã',
       weekend: 'Fim de semana',

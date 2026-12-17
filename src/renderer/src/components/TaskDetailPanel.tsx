@@ -179,6 +179,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     sideRef.current?.scrollTo(0, 0)
     setScrolled(false)
     // A child action can reuse the already open dialog (E119).
+    setDueOpen(false)
+    setDeadlineOpen(false)
+    setRepeatOpen(false)
     setComposerOpen(panelFocus === 'comment')
     setLabelsOpen(panelFocus === 'labels')
     setRemindersOpen(panelFocus === 'reminders')
@@ -791,7 +794,6 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     now={now}
                     startOfWeek={startOfWeek}
                     timeFormat={timeFormat}
-                    duration={{ amount: task.durationAmount, unit: task.durationUnit }}
                     repeat={{
                       label: task.recurrence ? repeatText : t('recurrenceEditor.field'),
                       onOpen: () => {
@@ -799,7 +801,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                         setRepeatOpen(true)
                       }
                     }}
-                    onApply={(change) => void updateTask({ id: task.id, ...change })}
+                    onApply={(change, expected) => updateTask({ id: task.id, expected, ...change }).then(Boolean)}
                   />
                   <RecurrenceEditor
                     open={repeatOpen}
@@ -851,12 +853,13 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     open={deadlineOpen}
                     onClose={closeDeadline}
                     anchorRef={deadlineButtonRef}
-                    due={{ dueDate: task.deadline, dueDatetime: null, dueString: null }}
+                    due={{ id: task.id, isCompleted: task.isCompleted, dueDate: task.deadline, dueDatetime: null, dueString: null }}
                     now={now}
                     startOfWeek={startOfWeek}
                     timeFormat={timeFormat}
                     dayOnly
-                    onApply={(change) => void updateTask({ id: task.id, deadline: change.dueDate ?? null })}
+                    onApply={(change, expected) =>
+                      updateTask({ id: task.id, expected, deadline: change.dueDate ?? null }).then(Boolean)}
                   />
                 </div>
 

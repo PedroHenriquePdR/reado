@@ -1,7 +1,7 @@
 import type { DurationUnit } from '@shared/types'
 
 /** The list of the duration field, as in the original (plan E43b). */
-export const DURATION_CHOICES = [15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480] as const
+export const DURATION_CHOICES = [15, 30, 45, ...Array.from({ length: 46 }, (_, i) => 60 + 30 * i)]
 
 /** "15m", "1h", "1h30m", "2d": the original's way of writing a duration. */
 export function formatDuration(amount: number | null, unit: DurationUnit | null): string {

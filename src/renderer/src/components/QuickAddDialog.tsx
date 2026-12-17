@@ -145,7 +145,7 @@ export function QuickAddEditor({
     // The store can publish the task before React clears its title.
     // Keep this render blocked even after the IPC ticket was released.
     if (busy || locked() || picking) return
-    if (value.trim() || quickAdd.description || quickAdd.selectedDue?.dueDate || files.length) setConfirmDiscard({ destination })
+    if (value.trim() || quickAdd.description || quickAdd.selectedDue?.dueDate || parsed.durationAmount || files.length) setConfirmDiscard({ destination })
     else if (!inline && destination === 'close') dismissOverlay(inputRef, onCancel)
     else leave(destination)
   }
@@ -245,7 +245,7 @@ export function QuickAddEditor({
     { id: 'customize', label: t('quickAdd.action.customize'), onSelect: () => requestLeave('customize') }
   ]
 
-  const expanded = inline || Boolean(value.trim() || quickAdd.selectedDue?.dueDate)
+  const expanded = inline || Boolean(value.trim() || quickAdd.selectedDue?.dueDate || parsed.durationAmount)
   const plus = (
     <button
       ref={plusRef}

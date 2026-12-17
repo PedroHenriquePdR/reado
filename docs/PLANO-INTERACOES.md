@@ -181,10 +181,36 @@ com rolagem interna. Esc voltou ao controle. Nenhum valor foi alterado.
   instalação e atualização com U19. M7 em máquinas reais, M8, M10 e
   as proteções do GitHub continuam com o mantenedor.
 
+## E146 — Datas e duração
+
+Os primeiros 13 cenários no executável da v0.42.0 falharam. A altura era
+525 em vez de 555, faltavam a ação de hora e o editor de duração e a
+grade tinha 42 dias fixos. As provas de duração e colagem no Vitest
+falharam nos cinco fusos. A nova bateria cobre 22 cenários de interface
+a mais. A revisão independente levou a contraprovas sobre horário de verão,
+mudança de duração em outra janela, prazos, foco após rolar um ano, fim
+da série, troca de idioma e datas legadas. Conferi também o início da
+semana no domingo e a navegação até dezembro de 9999.
+
+Em 1.440 × 900, a caixa de cinco atalhos ficou em x = 567, y = 198,
+252 × 555. Com quatro atalhos, 252 × 525. Os meses ocupam 180 e os botões
+211 × 32. No ensaio de Hora, a caixa abriu em x = 532, y = 702, um pixel
+à esquerda da referência. As alturas de 159 e 216 e a largura de 306
+coincidiram. Cada campo do par de horários mediu 76,6 × 32.
+
+Em 600 × 480, a caixa de data passou de 416 para 448 de altura.
+Com a edição de hora ao lado, ficaram em x = 30, y = 24, 252 × 448
+e x = 286, y = 256, 306 × 216. O ReaDo mantém os dias clicáveis quando
+a caixa de hora se abriria sobre eles, para conservar o fluxo do E132.
+O campo de data encolhe na janela compacta para o aviso de fim da
+série caber. O ReaDo preserva o acesso a datas passadas, a hora
+flutuante e o fuso informativo. A janela global compacta mantém a entrada
+por texto e será verificada no E154.
+
 ## Todolist
 
 - [x] **D5** — Referência, plano e linha de base
-- [ ] **E146** — Data, hora e duração
+- [x] **E146** — Data, hora e duração
 - [ ] **E147** — Repetição e lembretes
 - [ ] **Preparo da v0.43.0**
 - [ ] **R43** — Publicação e conferência

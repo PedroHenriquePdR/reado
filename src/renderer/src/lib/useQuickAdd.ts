@@ -45,6 +45,11 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}, fixedProject = fals
   const [datesOff, setDatesOff] = useState(false)
   const [selection, setSelection] = useState<{ due: QuickDue; replaces: string | null }>()
 
+  const [duration, setDuration] = useState<{
+    amount: number | null
+    replaces: string | null
+  }>()
+
   const parse = useCallback(
     (text: string, choice?: QuickDue, defaultDueDate?: string | null, baseDate?: string | null) =>
       parseQuickAdd(text, {
@@ -70,10 +75,16 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}, fixedProject = fals
   // An expression typed later takes precedence only while it is a date. For
   // example, the intermediate "2h" in "2h de leitura" must not erase a series.
   const selectedDue = !detected.dueString || detected.dueString === selection?.replaces ? selection?.due : undefined
-  const parsed = useMemo(
+  const scheduled = useMemo(
     () => selectedDue ? parse(value, selectedDue, defaults.dueDate) : detected,
     [detected, parse, value, selectedDue, defaults.dueDate]
   )
+  // The picker can set minutes before a title or a date exists. A duration
+  // subsequently typed into the title takes precedence on its own.
+  const expression = detected.durationCleared ? 'clear' : detected.durationToken ?? null
+  const parsed = duration && (expression === null || expression === duration.replaces)
+    ? { ...scheduled, durationAmount: duration.amount, durationCleared: duration.amount ? undefined : true as const }
+    : scheduled
   const project = parsed.projectId
     ? projects.find((item) => item.id === parsed.projectId)
     : defaults.projectId
@@ -97,13 +108,21 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}, fixedProject = fals
     selectedDue,
     fixedProject,
     pickedDate: Boolean(selectedDue || (parsed.dueDate && !parsed.dueString)),
-    applyDue: (change) => setSelection({ due: applyQuickDue(parsed, change), replaces: detected.dueString }),
+    applyDue: (change) => {
+      if (change.durationAmount !== undefined) {
+        setDuration({ amount: change.durationAmount, replaces: expression })
+      }
+      if (change.dueDate !== undefined || change.dueDatetime !== undefined || change.recurrence !== undefined) {
+        setSelection({ due: applyQuickDue(parsed, change), replaces: detected.dueString })
+      }
+    },
     parsed,
     parseText: (text) => parse(text, undefined, undefined, parsed.dueDate),
     project,
     reset: () => {
       setRawValue('')
       setDescription(null)
+      setDuration(undefined)
       setSelection(undefined)
       setDatesOff(false)
     }

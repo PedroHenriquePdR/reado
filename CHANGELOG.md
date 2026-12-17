@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Data, hora e duração (E146)
+
+- O seletor de data permite rolar entre os meses e voltar às datas anteriores com o teclado. Use a ação Hora para escolher ou digitar o início, a duração e o término, inclusive depois da meia-noite.
+- A Adição rápida aceita a duração antes mesmo do título. Ao colar várias linhas, cada tarefa herda a duração ou usa a própria.
+- Salvar reúne as mudanças em um passo de Desfazer. Se outra janela tiver alterado os valores em edição, o ReaDo mantém o rascunho e avisa do conflito.
+
 ## [0.42.0] — 2026-12-16
 
 ### Exibição e desempenho (E145)

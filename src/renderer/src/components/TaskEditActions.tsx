@@ -286,7 +286,6 @@ export function TaskEditActions(props: EditActionsProps): React.JSX.Element {
       <DueDatePicker
         open={open === 'date'} anchorRef={anchor} onClose={close}
         due={task} now={now} startOfWeek={startOfWeek} timeFormat={timeFormat}
-        duration={{ amount: task.durationAmount, unit: task.durationUnit }}
         repeat={{
           label: repeat ? describeSpec(repeat, t) : t('recurrenceEditor.field'),
           onOpen: () => setOpen('repeat')
