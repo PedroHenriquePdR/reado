@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.46.0] — 2026-12-17
+
 ### Comentários, modelos e configurações (E153)
 
 - A conversa da Entrada e de cada projeto tem abas de Comentários e Atividade. O histórico acompanha novas publicações sem revelar o corpo do comentário.

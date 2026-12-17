@@ -998,7 +998,7 @@ passou nos 95 cenários em 2,1 minutos.
 - [x] **R45** — Publicação e conferência
 - [x] **E152** — Concluídas, atividade e arquivo
 - [x] **E153** — Comentários, anexos, modelos e configurações
-- [ ] **Preparo da v0.46.0**
+- [x] **Preparo da v0.46.0**
 - [ ] **R46** — Publicação e conferência
 - [ ] **E154** — Comparação visual, desktop e desempenho
 - [ ] **E155** — Atualização no Windows
