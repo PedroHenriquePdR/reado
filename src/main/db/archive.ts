@@ -53,6 +53,16 @@ function listArchivedSections(): ArchivedSection[] {
   }))
 }
 
+function sectionInActiveProject(id: string) {
+  const section = readRows('section', [id], getSqlite())[0]
+  if (!section || section.deleted_at) throw new AppError('section.notFound', 'Seção não encontrada')
+  const project = getProjectSnapshot(section.project_id as string)
+  if (!project || project.deletedAt || project.archivedAt) {
+    throw new AppError('task.editConflict', 'O projeto mudou durante a edição')
+  }
+  return section
+}
+
 /**
  * Archives the section with its active tasks, all with one timestamp
  * (plan E25a, decision 22); one undo step brings both back.
@@ -60,8 +70,7 @@ function listArchivedSections(): ArchivedSection[] {
 export function archiveSection(id: string): { count: number } {
   return mutation('section.archive', () => {
     const connection = getSqlite()
-    const section = readRows('section', [id], connection)[0]
-    if (!section || section.deleted_at) throw new AppError('section.notFound', 'Seção não encontrada')
+    const section = sectionInActiveProject(id)
     if (section.archived_at) return { count: 0 }
     const taskIds = (
       connection
@@ -87,12 +96,12 @@ export function archiveSection(id: string): { count: number } {
 }
 
 /** Unarchives the section and only the tasks archived together with it. */
-export function restoreArchivedSection(id: string): { count: number } {
+export function restoreArchivedSection(id: string, expectedArchivedAt?: string): { count: number } {
   return mutation('section.restore', () => {
     const connection = getSqlite()
-    const section = readRows('section', [id], connection)[0]
-    if (!section || section.deleted_at) throw new AppError('section.notFound', 'Seção não encontrada')
+    const section = sectionInActiveProject(id)
     const archivedAt = section.archived_at as string | null
+    checkArchiveDate(archivedAt, expectedArchivedAt)
     if (!archivedAt) return { count: 0 }
     const taskIds = (
       connection
@@ -167,21 +176,28 @@ function applyArchive(ids: string[]): { count: number } {
  * the descendants archived together with it (same `archived_at`). Subtasks
  * archived separately, earlier or later, stay archived.
  */
-function coArchivedSnapshots(ids: string[]): TaskSnapshot[] {
+function coArchivedSnapshots(ids: string[], expectedArchivedAt?: string): TaskSnapshot[] {
   const map = new Map<string, TaskSnapshot>()
   for (const id of ids) {
     const family = collectTaskSnapshots(id)
     const root = family.find((snapshot) => snapshot.id === id)
-    if (!root?.archivedAt) continue
+    checkArchiveDate(root?.deletedAt ? null : root?.archivedAt, expectedArchivedAt)
+    if (!root?.archivedAt || root.deletedAt) continue
     for (const snapshot of family) {
-      if (snapshot.archivedAt === root.archivedAt) map.set(snapshot.id, snapshot)
+      if (!snapshot.deletedAt && snapshot.archivedAt === root.archivedAt) map.set(snapshot.id, snapshot)
     }
   }
   return [...map.values()]
 }
 
-export function restoreArchivedTasks(ids: string[]): { count: number; movedToInbox: number } {
-  const before = coArchivedSnapshots(ids)
+function checkArchiveDate(value: string | null | undefined, expected: string | undefined): void {
+  if (expected !== undefined && value !== expected) {
+    throw new AppError('task.editConflict', 'O item mudou durante a edição')
+  }
+}
+
+export function restoreArchivedTasks(ids: string[], expectedArchivedAt?: string): { count: number; movedToInbox: number } {
+  const before = coArchivedSnapshots(ids, expectedArchivedAt)
   if (before.length === 0) return { count: 0, movedToInbox: 0 }
 
   const connection = getSqlite()
@@ -191,6 +207,17 @@ export function restoreArchivedTasks(ids: string[]): { count: number; movedToInb
     setTasksArchived(restoredIds, null)
     // A task of an archived/deleted project would come back invisible.
     movedToInbox = sanitizeTaskContainers(restoredIds).length
+    // Restoring only a subtask makes it a root if its parent remains
+    // archived. Check after restoring the entire batch to keep descendants.
+    const detach = connection.prepare(`
+      UPDATE tasks SET parent_id = NULL
+       WHERE id = ? AND parent_id IS NOT NULL AND deleted_at IS NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM tasks p
+            WHERE p.id = tasks.parent_id AND p.archived_at IS NULL AND p.deleted_at IS NULL
+              AND p.project_id IS tasks.project_id AND p.section_id IS tasks.section_id
+         )`)
+    for (const item of before) if (item.parentId) detach.run(item.id)
   })
   run()
   const after = before
@@ -261,10 +288,11 @@ export function archiveProject(id: string): { count: number } {
  * or after, stay archived. A subproject whose parent is still archived (or
  * was deleted) comes back at the top level, so it does not stay invisible.
  */
-export function restoreArchivedProject(id: string): { count: number } {
+export function restoreArchivedProject(id: string, expectedArchivedAt?: string): { count: number } {
   const root = getProjectSnapshot(id)
   if (!root || root.deletedAt) throw new AppError('project.notFound', 'Projeto não encontrado')
   const projectArchivedAt = root.archivedAt
+  checkArchiveDate(projectArchivedAt, expectedArchivedAt)
   if (!projectArchivedAt) return { count: 0 }
 
   const ids = [id, ...projectSubtreeIds(id)].filter(

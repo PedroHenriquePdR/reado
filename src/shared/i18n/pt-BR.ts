@@ -411,6 +411,19 @@ export const ptBR = {
     }
   },
   completedView: {
+    unavailableTask: 'Tarefa indisponível',
+    yesterday: 'Ontem',
+    thisWeek: 'Esta semana',
+    lastWeek: 'Semana passada',
+    thisMonth: 'Este mês',
+    lastMonth: 'Mês passado',
+    dateTitle: 'Filtrar por data',
+    searchProject: 'Buscar projeto',
+    unavailable: 'Projeto indisponível',
+    noMatch: 'Nenhum resultado',
+    waiting: 'Carregando…',
+    failed: 'Não foi possível carregar os registros.',
+    exportLimit: 'Arquivo muito grande. Filtre por um período menor.',
     title: 'Concluídas',
     allProjects: 'Todos os projetos',
     inbox: 'Entrada',
@@ -1303,6 +1316,7 @@ export const ptBR = {
     recurringHint: 'Concluir avança a recorrência'
   },
   archiveView: {
+    search: 'Buscar nos arquivados',
     restored: { one: '{count} tarefa restaurada', other: '{count} tarefas restauradas' },
     restoredMoved: {
       one: '{count} tarefa restaurada. Para a Entrada: {moved}, porque o projeto está arquivado ou foi excluído',

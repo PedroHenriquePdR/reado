@@ -410,6 +410,19 @@ export const en: Catalog = {
     }
   },
   completedView: {
+    unavailableTask: 'Unavailable task',
+    yesterday: 'Yesterday',
+    thisWeek: 'This week',
+    lastWeek: 'Last week',
+    thisMonth: 'This month',
+    lastMonth: 'Last month',
+    dateTitle: 'Filter by date',
+    searchProject: 'Search projects',
+    unavailable: 'Unavailable project',
+    noMatch: 'No results',
+    waiting: 'Loading…',
+    failed: 'Unable to load records.',
+    exportLimit: 'File too large. Filter by a shorter period.',
     title: 'Completed',
     allProjects: 'All projects',
     inbox: 'Inbox',
@@ -1301,6 +1314,7 @@ export const en: Catalog = {
     recurringHint: 'Completing moves to the next occurrence'
   },
   archiveView: {
+    search: 'Search archive',
     restored: { one: '{count} task restored', other: '{count} tasks restored' },
     restoredMoved: {
       one: '{count} task restored. To the Inbox: {moved}, because the project is archived or was deleted',

@@ -89,3 +89,26 @@ describe('atividade (E25e)', () => {
     legacy.close()
   })
 })
+
+it('E152: fechar o período na meia-noite seguinte mesmo numa mudança de hora', () => {
+  const mark = (at: Date) => recordActivity(getSqlite(), [{
+    objectId: 'a', taskId: 'a', title: 'A', projectId: null, objectType: 'task', eventType: 'added'
+  }], at.toISOString())
+  mark(new Date(2018, 10, 4, 20))
+  mark(new Date(2018, 10, 5, 0, 25))
+  expect(listActivity({ from: '2018-11-04', to: '2018-11-04' }).items).toHaveLength(1)
+})
+
+it('E152: inclui o último dia representável dos relatórios', () => {
+  createTask({ content: 'Registro' })
+  expect(listActivity({ to: '9999-12-31' }).items).toHaveLength(1)
+})
+
+it('E152: a API de atividade não entrega o corpo de um comentário legado', () => {
+  const task = createTask({ content: 'Destino' })
+  const note = createComment({ taskId: task.id, content: 'Rever' })
+  getSqlite().prepare("UPDATE activity_log SET title = 'Nota de revisão' WHERE object_type = 'comment' AND object_id = ?").run(note.id)
+  const [row] = listActivity({ objectTypes: ['comment'] }).items
+  expect(row.title).toBe('')
+  expect(row.taskId).toBe(task.id)
+})

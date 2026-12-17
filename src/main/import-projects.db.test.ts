@@ -65,11 +65,18 @@ describe('dados de projeto do Todoist (E116)', () => {
     const id = listProjects()[0].id
     undo()
     redo()
-    const comments = (projectId: string) => listActivity({ projectId }).items
+    const inbox = listProjectComments(null)[0]
+    const project = listProjectComments(id)[0]
+    expect(inbox.content).toBe('Na entrada')
+    expect(project.content).toBe('Registro')
+    expect(project.id).not.toBe(inbox.id)
+    const events = (projectId: string) => listActivity({ projectId }).items
       .filter((item) => item.objectType === 'comment')
-      .map((item) => [item.eventType, item.title])
-    expect(comments('inbox')).toEqual([['added', 'Na entrada'], ['deleted', 'Na entrada'], ['added', 'Na entrada']])
-    expect(comments(id)).toEqual([['added', 'Registro'], ['deleted', 'Registro'], ['added', 'Registro']])
+      .map(({ eventType, objectId, title }) => [eventType, objectId, title])
+    // Match each note by id. The activity must never carry its text.
+    const sequence = (commentId: string) => ['added', 'deleted', 'added'].map(type => [type, commentId, ''])
+    expect(events('inbox')).toEqual(sequence(inbox.id))
+    expect(events(id)).toEqual(sequence(project.id))
   })
 
   it('uma nota sem ID e sem fuso não duplica após trocar de máquina', () => {

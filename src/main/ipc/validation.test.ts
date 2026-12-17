@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { groupingsFor, SORTS } from '@shared/view-options'
 import {
   bulkTaskSchema,
+  activityQuerySchema, completionsListSchema,
   commentCreateSchema,
   commentUpdateSchema,
   filterCreateSchema,
@@ -241,4 +242,24 @@ it('E149: novos destinos só acompanham a criação sem IDs incompatíveis', () 
     { ...base, newProjectName: ' ' }, { ...base, newSectionName: 1 },
     { content: 'Ler', newSectionName: 'Sem projeto' }
   ]) expect(taskCreateSchema.safeParse(invalid).success).toBe(false)
+})
+
+it('E152: valida período, cursor de conclusão e tamanho de página no IPC', () => {
+  const token = { completedAt: '2032-02-29T14:30:00.000Z', id: 'task:' + 'a'.repeat(100) + ':2032-02-29' }
+  const page = { before: token, projectId: null, since: '2032-02-01', until: '2032-02-29', limit: 51 }
+  expect(completionsListSchema.parse(page)).toEqual(page)
+  const fingerprint = 'e'.repeat(64)
+  expect(completionsListSchema.safeParse({ before: { legacyRow: 7, fingerprint } }).success).toBe(true)
+  for (const legacyRow of [-1, 0, 1.5, Number.MAX_SAFE_INTEGER + 1, '7']) {
+    expect(completionsListSchema.safeParse({ before: { legacyRow, fingerprint } }).success).toBe(false)
+  }
+  for (const value of [undefined, true, 'a', 'X'.repeat(64), 'e'.repeat(65)]) {
+    expect(completionsListSchema.safeParse({ before: { legacyRow: 7, fingerprint: value } }).success).toBe(false)
+  }
+  for (const patch of [{ limit: 0 }, { limit: 2001 }, { limit: 1.5 }, { before: {} }, { before: { ...token, id: '' } },
+    { before: { ...token, completedAt: 'x' } }, { until: '2031-02-29' }, { until: '2032-01-31' }]) {
+    expect(completionsListSchema.safeParse({ ...page, ...patch }).success).toBe(false)
+  }
+  expect(activityQuerySchema.safeParse({ from: '2032-02-31' }).success).toBe(false)
+  expect(activityQuerySchema.safeParse({ from: '2032-03-01', to: '2032-02-29' }).success).toBe(false)
 })

@@ -2420,12 +2420,13 @@ function TaskGroup({
 function ArchivedSections({ projectId }: { projectId: string }): React.JSX.Element | null {
   const t = useT()
   const refreshArchive = useAppStore((state) => state.refreshArchive)
+  const tasks = useAppStore((state) => state.tasks)
   const all = useAppStore((state) => state.archiveSnapshot.sections)
   const restoreArchivedSection = useAppStore((state) => state.restoreArchivedSection)
   const [open, setOpen] = useState(false)
   useEffect(() => {
     void refreshArchive()
-  }, [refreshArchive, projectId])
+  }, [refreshArchive, projectId, tasks])
   const archived = all.filter((section) => section.projectId === projectId)
   if (archived.length === 0) return null
   return (
@@ -2440,13 +2441,13 @@ function ArchivedSections({ projectId }: { projectId: string }): React.JSX.Eleme
       </button>
       {open
         ? archived.map((section) => (
-            <div key={section.id} className={styles.archivedSection}>
+            <div key={JSON.stringify([section.id, section.archivedAt])} className={styles.archivedSection}>
               <span className={styles.archivedSectionName}>{section.name}</span>
               <button
                 type="button"
                 className={styles.archivedSectionRestore}
                 aria-label={`${t('sections.unarchive')} ${section.name}`}
-                onClick={() => void restoreArchivedSection(section.id)}
+                onClick={() => void restoreArchivedSection(section.id, section.archivedAt)}
               >
                 {t('sections.unarchive')}
               </button>

@@ -111,6 +111,19 @@ export interface ToggleTaskInput {
   forever?: boolean
 }
 
+/** Use a local row reference only for malformed keys in old backups. */
+export type CompletionCursor = Pick<CompletionRecord, 'completedAt' | 'id'> | { legacyRow: number; fingerprint: string }
+export type CompletionListItem = CompletionRecord & { cursor: CompletionCursor }
+
+/** The last displayed occurrence resolves ties even if another window reopens it. */
+export interface CompletionQuery {
+  projectId?: string | null
+  since?: string
+  until?: string
+  before?: CompletionCursor
+  limit?: number
+}
+
 /** A page of the activity (plan E25e). `projectId` 'inbox' is the Inbox. */
 export interface ActivityQuery {
   projectId?: string
@@ -412,7 +425,8 @@ export interface DesktopApi {
     update: (input: UpdateTaskInput) => Promise<ApiResult<Task>>
     collapse: (input: { ids: string[]; collapsed: boolean }) => Promise<ApiResult<string[]>>
     toggle: (input: ToggleTaskInput) => Promise<ApiResult<Task & { undoSeq: number | null }>>
-    delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    delete: (id: string, expectedArchivedAt?: string) =>
+      Promise<ApiResult<{ id: string; removedIds: string[]; undoSeq: number | null }>>
     reorder: (input: ReorderTasksInput) => Promise<ApiResult<TaskChanges>>
     move: (input: MoveTasksInput) => Promise<ApiResult<TaskChanges>>
     /** Copy with subtasks and labels, right below the original (E11c). */
@@ -549,18 +563,18 @@ export interface DesktopApi {
   productivity: {
     stats: () => Promise<ApiResult<ProductivityData>>
     /** The "Concluídas" view (plan E44f): `projectId` null is the Inbox; omitted, every project. */
-    completions: (input: { projectId?: string | null; since?: string }) => Promise<ApiResult<CompletionRecord[]>>
+    completions: (input: CompletionQuery) => Promise<ApiResult<CompletionListItem[]>>
   }
   archive: {
     list: () => Promise<ApiResult<ArchiveSnapshot>>
-    archiveTasks: (input: ArchiveTasksInput) => Promise<ApiResult<{ count: number }>>
+    archiveTasks: (input: ArchiveTasksInput) => Promise<ApiResult<{ count: number; undoSeq: number | null }>>
     restoreTasks: (
-      input: ArchiveTasksInput
+      input: ArchiveTasksInput & { expectedArchivedAt?: string }
     ) => Promise<ApiResult<{ count: number; movedToInbox: number }>>
     archiveProject: (id: string) => Promise<ApiResult<{ count: number }>>
-    restoreProject: (id: string) => Promise<ApiResult<{ count: number }>>
-    archiveSection: (id: string) => Promise<ApiResult<{ count: number }>>
-    restoreSection: (id: string) => Promise<ApiResult<{ count: number }>>
+    restoreProject: (id: string, expectedArchivedAt?: string) => Promise<ApiResult<{ count: number }>>
+    archiveSection: (id: string) => Promise<ApiResult<{ count: number; undoSeq: number | null }>>
+    restoreSection: (id: string, expectedArchivedAt?: string) => Promise<ApiResult<{ count: number; undoSeq: number | null }>>
   }
   todoistImport: () => Promise<ApiResult<TodoistImportSummary | null>>
   updates: {

@@ -1,72 +1,38 @@
-/* "Concluídas" (plan E44f), laid out as the original's completed tasks report. */
-.view {
-  width: min(800px, 100%);
-  margin: 0 auto;
-  padding: 28px 32px 48px;
-  overflow-y: auto;
-}
-
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  color: var(--text);
-  font-size: 26px;
-  font-weight: 700;
-}
-
-.title svg {
-  color: var(--accent-text);
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.filters select {
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-surface);
-  color: var(--text);
-  font-size: 13px;
-}
-
+/* Shared day groups in activity and completion reports. */
 .empty {
+  margin: 0 auto;
+  padding: 72px 0;
   color: var(--text-muted);
   font-size: 14px;
+  line-height: 21px;
+  text-align: center;
 }
 
 .day {
-  margin-bottom: 24px;
+  margin-bottom: 32px;
 }
 
 .dayTitle {
+  position: sticky;
+  top: 56px;
+  z-index: 1;
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border-subtle);
-  color: var(--text);
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 1px;
+  padding: 6px 0 5px;
+  background: var(--list-surface);
+  box-shadow: 0 1px 0 var(--control-border);
   font-size: 14px;
   font-weight: 700;
+  line-height: 20px;
 }
 
 .count {
   color: var(--text-muted);
   font-weight: 400;
+  line-height: 21px;
 }
 
 .list {
@@ -77,48 +43,122 @@
 
 .row {
   display: flex;
-  min-height: 48px;
+  min-height: 49px;
   align-items: center;
   gap: 8px;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--list-divider);
   font-size: 14px;
+  line-height: 21px;
+}
+
+.avatar {
+  position: relative;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--list-divider);
+  color: var(--text-muted);
+}
+
+.avatar svg:last-child {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--list-surface);
 }
 
 .check {
-  flex: none;
-  color: var(--accent-text);
-}
-
-.who {
-  flex: none;
-  color: var(--text);
+  color: var(--success, #058527);
 }
 
 .chip {
-  overflow: hidden;
-  padding: 2px 8px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
+  display: inline-flex;
+  min-width: 0;
+  height: 28px;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
   color: var(--text-muted);
-  text-decoration: line-through;
+  line-height: 1.65;
+  vertical-align: middle;
+}
+
+.chip > span,
+.project > span {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.chip[data-done] {
+  text-decoration: line-through;
+}
+
 .project {
   display: inline-flex;
-  flex: none;
+  min-width: 0;
+  max-width: 24%;
   align-items: center;
-  gap: 3px;
-  margin-left: auto;
+  gap: 4px;
+  margin-left: 24px;
   color: var(--text-muted);
+}
+
+.project svg, .chip svg {
+  flex: none;
+}
+
+.project, .time {
+  flex-shrink: 0;
   font-size: 12px;
+  line-height: 20px;
 }
 
 .time {
-  flex: none;
-  width: 130px;
   color: var(--text-faint);
-  font-size: 12px;
-  text-align: right;
+  white-space: nowrap;
+}
+
+@container report (max-width: 700px) {
+  .row {
+    display: grid;
+    min-height: 69px;
+    grid-template-columns: 24px auto auto 1fr;
+    grid-template-rows: minmax(24px, auto) 20px;
+    gap: 4px 8px;
+  }
+
+  .row > span:nth-child(2) {
+    grid-column: 2 / -1;
+    margin-left: 2px;
+    font-weight: 600;
+  }
+
+  .row .chip {
+    height: 24px;
+    padding: 0;
+    border: 0;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .row .chip > svg {
+    display: none;
+  }
+
+  .project {
+    grid-column: 2;
+    max-width: 36cqi;
+    margin-left: 0;
+  }
 }

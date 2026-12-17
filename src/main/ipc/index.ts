@@ -99,6 +99,8 @@ import {
   activityExportSchema,
   activityQuerySchema,
   archiveTasksSchema,
+  archiveItemSchema,
+  archiveRestoreTasksSchema,
   bulkTaskSchema,
   commentCreateSchema,
   commentUpdateSchema,
@@ -245,6 +247,18 @@ function currentUndoStep(): number | null | undefined {
   }
 }
 
+/** Read the step after the atomic journal flush. A no-op or failed
+ * status read must never link a notice to someone else's edit. */
+function registerUndoableWrite<T extends object>(channel: string, handler: (payload: unknown) => T): void {
+  register(channel, (payload, sender) => {
+    const before = currentUndoStep()
+    const result = atomic(() => handler(payload))
+    const after = before === undefined ? null : currentUndoStep()
+    afterWrite(sender)
+    return { ...result, undoSeq: after === before ? null : after ?? null }
+  })
+}
+
 export function registerIpcHandlers(desktop: DesktopActions): void {
   afterWrite = (sender) => desktop.dataChanged(sender)
   let scheduled = false
@@ -291,10 +305,9 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     afterWrite(sender)
     return { ...task, undoSeq: after === before ? null : after ?? null }
   })
-  registerWrite(IPC.taskDelete, (payload) => {
-    const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
-    deleteTask(parsed.id)
-    return { id: parsed.id }
+  registerUndoableWrite(IPC.taskDelete, (payload) => {
+    const { id, expectedArchivedAt } = archiveItemSchema.parse(payload)
+    return { id, removedIds: deleteTask(id, expectedArchivedAt ?? null) }
   })
   registerWrite(IPC.taskReorder, (payload) => reorderTasks(taskReorderSchema.parse(payload)))
   register(IPC.taskBulk, (payload, sender) => {
@@ -520,22 +533,24 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.searchComments, (payload) => searchComments(searchCommentsSchema.parse(payload).query))
 
   register(IPC.archiveList, () => listArchive())
-  registerWrite(IPC.archiveTasks, (payload) => archiveTasks(archiveTasksSchema.parse(payload).ids))
-  registerWrite(IPC.archiveRestoreTasks, (payload) =>
-    restoreArchivedTasks(archiveTasksSchema.parse(payload).ids)
-  )
+  registerUndoableWrite(IPC.archiveTasks, (payload) => archiveTasks(archiveTasksSchema.parse(payload).ids))
+  registerWrite(IPC.archiveRestoreTasks, (payload) => {
+    const { ids, expectedArchivedAt } = archiveRestoreTasksSchema.parse(payload)
+    return restoreArchivedTasks(ids, expectedArchivedAt)
+  })
   registerWrite(IPC.archiveProject, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
     return archiveProject(parsed.id)
   })
   registerWrite(IPC.archiveRestoreProject, (payload) => {
-    const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
-    return restoreArchivedProject(parsed.id)
+    const { id, expectedArchivedAt } = archiveItemSchema.parse(payload)
+    return restoreArchivedProject(id, expectedArchivedAt)
   })
-  registerWrite(IPC.archiveSection, (payload) => archiveSection(taskToggleSchema.pick({ id: true }).parse(payload).id))
-  registerWrite(IPC.archiveRestoreSection, (payload) =>
-    restoreArchivedSection(taskToggleSchema.pick({ id: true }).parse(payload).id)
-  )
+  registerUndoableWrite(IPC.archiveSection, (payload) => archiveSection(taskToggleSchema.pick({ id: true }).parse(payload).id))
+  registerUndoableWrite(IPC.archiveRestoreSection, (payload) => {
+    const { id, expectedArchivedAt } = archiveItemSchema.parse(payload)
+    return restoreArchivedSection(id, expectedArchivedAt)
+  })
 
   register(IPC.todoistImport, async (_, sender) => {
     const result = await pickAndImportTodoist()

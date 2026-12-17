@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Concluídas, Relatórios e Arquivados (E152)
+
+- Concluídas agora permite percorrer mais de 500 ocorrências. Filtre por semana, mês ou dia e identifique projetos de mesmo nome pelo caminho. Datas inválidas de backups antigos ficam sinalizadas e você pode continuar até a próxima página.
+- Os relatórios mantêm o filtro da Entrada em outra janela. A exportação inclui todas as páginas do filtro e usa o nome do destino para os comentários.
+- Busque pelo nome em Arquivados. Uma confirmação antiga não pode mais excluir uma tarefa restaurada em outra janela. Desfazer respeita a mudança que gerou o aviso, mesmo com duas janelas abertas.
+- Se restaurar uma subtarefa sozinha, ela volta ao nível principal enquanto a tarefa de origem continua arquivada. As subtarefas recuperadas junto com ela continuam vinculadas.
+
 ## [0.45.0] — 2026-12-17
 
 ### Em breve e reagendamento (E151)

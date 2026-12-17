@@ -4,7 +4,7 @@ import type { PickedFile } from '@shared/api'
 import type { ActivityEvent, Attachment, Comment } from '@shared/types'
 import { LIMITS } from '@shared/limits'
 import { RichField } from './RichField'
-import { EventIcon, EventSentence } from './ActivityView'
+import { EventIcon, EventSentence, useEventLabel } from './ActivityView'
 import { colorVar } from '../lib/colors'
 import { useComments } from '../lib/useComments'
 import { useSubmission } from '../lib/useSubmission'
@@ -32,6 +32,7 @@ export function ProjectCommentsDialog({
   onClose: () => void
 }): React.JSX.Element {
   const t = useT()
+  const eventLabel = useEventLabel()
   const notify = useAppStore((state) => state.notify)
   const project = useAppStore((state) => (projectId ? state.projects.find((item) => item.id === projectId) : undefined))
   const initialName = useRef(project?.name)
@@ -152,7 +153,7 @@ export function ProjectCommentsDialog({
               {events.map((event) => (
                 <li key={event.id} className={styles.event}>
                   <EventIcon type={event.eventType} />
-                  <EventSentence item={event} />
+                  <EventSentence item={event} label={eventLabel(event)} />
                   <time className={styles.time} dateTime={event.eventDate}>
                     {new Date(event.eventDate).toLocaleString(t.language, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                   </time>

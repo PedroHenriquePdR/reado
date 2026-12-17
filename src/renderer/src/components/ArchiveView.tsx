@@ -1,6 +1,7 @@
 import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Archive, RotateCcw, Trash2 } from 'lucide-react'
+import { normalizeText } from '@shared/text'
+import { Archive, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { colorVar } from '../lib/colors'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
@@ -11,13 +12,30 @@ import styles from './ArchiveView.module.css'
 import { intlLocale } from '../lib/locale'
 
 export function ArchiveView(): React.JSX.Element {
-  const archiveSnapshot = useAppStore((state) => state.archiveSnapshot)
+  const snapshot = useAppStore(state => state.archiveSnapshot)
+  const tasks = useAppStore(state => state.tasks)
+  const error = useAppStore(state => state.archiveError)
+  const loaded = useAppStore(state => state.archiveLoaded)
+  const [query, setQuery] = useState('')
+  const search = useRef<HTMLInputElement>(null)
+  const [pending, setPending] = useState<string | null>(null)
+  const busy = useRef(false)
   const projects = useAppStore((state) => state.projects)
   const refreshArchive = useAppStore((state) => state.refreshArchive)
   const restoreArchivedTasks = useAppStore((state) => state.restoreArchivedTasks)
   const deleteTask = useAppStore((state) => state.deleteTask)
-  const deleteArchivedTask = async (id: string): Promise<void> => {
-    if (await deleteTask(id)) await refreshArchive()
+  const run = async (id: string, operation: () => Promise<boolean>) => {
+    if (busy.current) return
+    busy.current = true
+    setPending(id)
+    try {
+      const done = await operation()
+      if (!done) await refreshArchive()
+      if (done && document.activeElement === document.body) search.current?.focus({ preventScroll: true })
+    } finally {
+      busy.current = false
+      setPending(null)
+    }
   }
   const restoreArchivedProject = useAppStore((state) => state.restoreArchivedProject)
   const restoreArchivedSection = useAppStore((state) => state.restoreArchivedSection)
@@ -25,41 +43,54 @@ export function ArchiveView(): React.JSX.Element {
 
   useEffect(() => {
     void refreshArchive()
-  }, [refreshArchive])
+  }, [refreshArchive, tasks])
 
   const projectById = new Map(projects.map((project) => [project.id, project]))
-  for (const project of archiveSnapshot.projects) {
+  for (const project of snapshot.projects) {
     projectById.set(project.id, project)
   }
 
+  const needle = normalizeText(query)
+  const matches = (name: string, projectId?: string | null) =>
+    !needle || normalizeText(name + ' ' + (projectId ? projectById.get(projectId)?.name ?? '' : '')).includes(needle)
+  const archiveSnapshot = {
+    projects: snapshot.projects.filter(item => matches(item.name)),
+    sections: snapshot.sections.filter(item => matches(item.name, item.projectId)),
+    tasks: snapshot.tasks.filter(item => matches(item.content, item.projectId))
+  }
+  const empty = Object.values(archiveSnapshot).every(items => items.length === 0)
+
   return (
     <div className={styles.view}>
-      <header className={styles.header}>
-        <div className={styles.titleWrap}>
-          <ViewHistoryArrows />
-          <span className={styles.titleIcon}>
-            <Archive size={20} />
-          </span>
-          <h1 className={styles.title}>{t('sidebar.archive')}</h1>
-        </div>
-        <span className={styles.subtitle}>{t('archiveView.subtitle')}</span>
-      </header>
-
+      <header className={styles.header}><ViewHistoryArrows /></header>
       <div className={styles.scroll}>
         <div className={styles.content}>
-          {archiveSnapshot.projects.length === 0 && archiveSnapshot.tasks.length === 0 && archiveSnapshot.sections.length === 0 ? (
-            <div className={styles.empty}>
-              <Archive size={34} strokeWidth={1.6} />
-              <h2>{t('archiveView.empty')}</h2>
-              <p>{t('archiveView.emptyDescription')}</p>
+          <h1 className={styles.title}>{t('sidebar.archive')}</h1>
+          <span className={styles.subtitle}>{t('archiveView.subtitle')}</span>
+          <div className={styles.filter}>
+            <div className={styles.search}>
+              <Search size={24} aria-hidden />
+              <input ref={search} type="search" aria-label={t('archiveView.search')} placeholder={t('archiveView.search')}
+                value={query} onChange={event => setQuery(event.target.value)} />
             </div>
-          ) : null}
-
+          </div>
+          {error ? (
+            <div role="status" className={styles.empty}>
+              <p>{error}</p><button type="button" className={styles.restoreButton}
+                onClick={() => void refreshArchive()}>{t('app.retry')}</button>
+            </div>
+          ) : !loaded ? <p role="status">{t('completedView.waiting')}</p> : empty ? (
+            <div className={styles.empty} role="status">
+              <Archive size={34} strokeWidth={1.6} aria-hidden />
+              <h2>{needle ? t('completedView.noMatch') : t('archiveView.empty')}</h2>
+              {!needle && <p>{t('archiveView.emptyDescription')}</p>}
+            </div>
+          ) : <>
           {archiveSnapshot.projects.length > 0 ? (
             <section className={styles.section}>
               <h2 className={styles.sectionTitle}>{t('archiveView.projects')}</h2>
               {archiveSnapshot.projects.map((project) => (
-                <div key={project.id} className={styles.projectRow}>
+                <div key={JSON.stringify([project.id, project.archivedAt])} className={styles.projectRow}>
                   <span
                     className={styles.projectDot}
                     style={{ background: colorVar(project.color) }}
@@ -68,7 +99,8 @@ export function ArchiveView(): React.JSX.Element {
                   <span className={styles.date}>{formatDate(project.archivedAt)}</span>
                   <button
                     className={styles.restoreButton}
-                    onClick={() => void restoreArchivedProject(project.id)}
+                    disabled={pending !== null}
+                    onClick={() => void run(project.id, () => restoreArchivedProject(project.id, project.archivedAt))}
                   >
                     <RotateCcw size={13} />
                     {t('archiveView.restore')}
@@ -85,7 +117,7 @@ export function ArchiveView(): React.JSX.Element {
               {archiveSnapshot.sections.map((section) => {
                 const project = projectById.get(section.projectId)
                 return (
-                  <div key={section.id} className={styles.projectRow} data-archived-section={section.id}>
+                  <div key={JSON.stringify([section.id, section.archivedAt])} className={styles.projectRow} data-archived-section={section.id}>
                     <span className={styles.projectDot} style={{ background: colorVar(project?.color ?? 'charcoal') }} />
                     <span className={styles.projectName}>
                       {section.name}
@@ -98,7 +130,8 @@ export function ArchiveView(): React.JSX.Element {
                     <button
                       className={styles.restoreButton}
                       aria-label={`${t('sections.unarchive')} ${section.name}`}
-                      onClick={() => void restoreArchivedSection(section.id)}
+                      disabled={pending !== null}
+                      onClick={() => void run(section.id, () => restoreArchivedSection(section.id, section.archivedAt))}
                     >
                       <RotateCcw size={13} />
                       {t('sections.unarchive')}
@@ -118,28 +151,27 @@ export function ArchiveView(): React.JSX.Element {
                   : undefined
                 return (
                   <ArchivedTaskRow
-                    key={task.id}
+                    key={JSON.stringify([task.id, task.archivedAt])}
                     content={task.content}
-                    onRestore={() => void restoreArchivedTasks([task.id])}
-                    onDelete={() => void deleteArchivedTask(task.id)}
+                    disabled={pending !== null}
+                    onRestore={() => void run(task.id, () => restoreArchivedTasks([task.id], task.archivedAt))}
+                    onDelete={() => void run(task.id, async () => {
+                      const ok = await deleteTask(task.id, task.archivedAt)
+                      if (ok) await refreshArchive()
+                      return ok
+                    })}
                   >
                     <span className={styles.taskContent}>{task.content}</span>
                     <span className={styles.taskProject}>
                       {project ? project.name : t('sidebar.inbox')}
                     </span>
                     <span className={styles.date}>{formatDate(task.archivedAt)}</span>
-                    <button
-                      className={styles.restoreButton}
-                      onClick={() => void restoreArchivedTasks([task.id])}
-                    >
-                      <RotateCcw size={13} />
-                      {t('archiveView.restore')}
-                    </button>
                   </ArchivedTaskRow>
                 )
               })}
             </section>
           ) : null}
+          </>}
         </div>
       </div>
     </div>
@@ -162,11 +194,13 @@ function formatDate(value: string): string {
  */
 function ArchivedTaskRow({
   content,
+  disabled,
   onRestore,
   onDelete,
   children
 }: {
   content: string
+  disabled: boolean
   onRestore: () => void
   onDelete: () => void
   children: ReactNode
@@ -175,25 +209,29 @@ function ArchivedTaskRow({
   const [open, setOpen] = useState(false)
   const [point, setPoint] = useState<{ x: number; y: number } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const anchorRef = useRef<HTMLDivElement | null>(null)
+  const anchorRef = useRef<HTMLButtonElement | null>(null)
   const close = useCallback(() => setOpen(false), [])
   return (
     <div
-      ref={anchorRef}
       className={styles.taskRow}
       onContextMenu={(event) => {
         event.preventDefault()
+        if (disabled) return
         setPoint({ x: event.clientX, y: event.clientY })
         setOpen(true)
       }}
       onKeyDown={(event) => {
-        if (!isMenuKey(event)) return
+        if (disabled || !isMenuKey(event)) return
         event.preventDefault()
         setPoint(null)
         setOpen(true)
       }}
     >
       {children}
+      <button ref={anchorRef} type="button" className={styles.restoreButton} disabled={disabled} onClick={onRestore}>
+        <RotateCcw size={13} />
+        {t('archiveView.restore')}
+      </button>
       <Menu
         open={open}
         onClose={close}

@@ -160,6 +160,18 @@ test.describe('acessibilidade (axe)', () => {
         await page.keyboard.press('c')
         await expect(page.getByRole('heading', { level: 1, name: 'Concluídas' })).toBeVisible()
         found['concluídas'] = await seriousViolations(page)
+        const reports = page.getByRole('main')
+        await reports.getByRole('button', { name: 'Projeto: Todos os projetos' }).click()
+        await expect(page.getByRole('combobox', { name: 'Buscar projeto' })).toBeFocused()
+        found['filtro de projetos'] = await seriousViolations(page)
+        await page.keyboard.press('Escape')
+        await reports.getByRole('button', { name: 'Data: Qualquer data' }).click()
+        await expect(page.getByRole('dialog', { name: 'Filtrar por data' })).toBeVisible()
+        found['período'] = await seriousViolations(page)
+        await page.keyboard.press('Escape')
+        await page.getByRole('button', { name: 'Projetos arquivados' }).click()
+        await expect(reports.getByRole('searchbox')).toBeVisible()
+        found['arquivo'] = await seriousViolations(page)
 
         // v0.8.0: the Activity view (E25e), with its action filter open.
         await page.getByRole('complementary').getByRole('button', { name: /^Quadro/ }).click()
@@ -231,6 +243,9 @@ test.describe('acessibilidade (axe)', () => {
           'calendário semanal': [],
           'calendário mensal': [],
           concluídas: [],
+          'filtro de projetos': [],
+          período: [],
+          arquivo: [],
           atividade: [],
           'produtividade (karma)': [],
           'menu do projeto (barra lateral)': [],

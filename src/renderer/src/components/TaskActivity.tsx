@@ -3,7 +3,7 @@ import { Activity, ChevronDown, ChevronRight } from 'lucide-react'
 import type { ActivityEvent } from '@shared/types'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
-import { EventIcon, EventSentence } from './ActivityView'
+import { EventIcon, EventSentence, useEventLabel } from './ActivityView'
 import panel from './TaskDetailPanel.module.css'
 import styles from './TaskActivity.module.css'
 
@@ -13,6 +13,7 @@ import styles from './TaskActivity.module.css'
  */
 export function TaskActivity({ taskId }: { taskId: string }): React.JSX.Element {
   const t = useT()
+  const eventLabel = useEventLabel()
   const historySeq = useAppStore((state) => state.history.undoSeq)
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<ActivityEvent[]>([])
@@ -41,7 +42,7 @@ export function TaskActivity({ taskId }: { taskId: string }): React.JSX.Element 
           {items.map((item) => (
             <li key={item.id} className={styles.row} data-activity={`${item.objectType}:${item.eventType}`}>
               <EventIcon type={item.eventType} />
-              <EventSentence item={item} />
+              <EventSentence item={item} label={eventLabel(item)} />
               <time className={styles.time} dateTime={item.eventDate}>
                 {stamp.format(new Date(item.eventDate)).replace('.', '')}
               </time>

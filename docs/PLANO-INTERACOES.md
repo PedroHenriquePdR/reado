@@ -654,6 +654,142 @@ leitura de 2027-02-31 no banco após abrir e cancelar e a conferência do
 ano 9999 para a data válida. A prova passou três vezes. Incluí os dois
 cenários de recolhimento na nova bateria.
 
+## E152 — Concluídas, Relatórios e Arquivados
+
+No original, o acesso a conclusões pela lateral abriu uma atividade
+filtrada. O MCP REA leu 3.992 nós no DOM e 2.810 de acessibilidade
+(`8c3d9911018f`). Medi o filtro de projeto (`294bffaffa35`) e a janela
+pequena em tema escuro (`84ebf7d81e99`). Em Meus projetos
+(`4cd3c5430bba`), identifiquei a opção de exibir arquivados e medi
+a busca e as linhas. A opção permaneceu como estava. O ReaDo conserva
+a visão de conclusões por ocorrência do E44f, inclusive após a poda da
+atividade. O arquivo também contém seções e tarefas. Os filtros de conta,
+pessoa e equipe não se aplicam ao perfil local.
+
+Em Relatórios com rolagem, o título saiu de x = 487, y = 64 para
+x = 484, y = 62 com fonte 26/35. Exportar passou de 90 × 26 para
+105 × 32 em x = 1.276, y = 12. O filtro de projeto de 168 × 30 em
+x = 455, y = 112 passou a 163 × 28 em x = 453, y = 107. A busca ocupa
+285 × 331. O seletor de ações passou de 300 × 380 a 299 × 376.
+O de período passou de 282 × 142 a 246 × 653. As medidas finais
+coincidem com a referência. O botão de data tem 143 de largura, contra
+144 no original. Mantive os intervalos locais dos últimos 7 e 30 dias.
+
+As linhas passaram de 48 para 49 de altura e de 530 × 48 a 473 × 69
+na janela de 600 × 480. Nela, Exportar mede 32 × 32 em x = 509,
+y = 12. As linhas de Concluídas passaram de 736 × 48 para 800 × 49
+na janela maior. Em Arquivados, de 840 × 40 para 800 × 52 e a busca
+mede 800 × 32 em y = 148. Verifiquei rolagem e recuperação do foco.
+Na prévia, a análise de acessibilidade cobriu seis estados em cada tema
+sem violações graves ou críticas.
+
+O executável anterior mostrou 500 de 501 ocorrências empatadas, sem
+acesso à última. A consulta seguinte repetia a primeira página.
+Em 04/11/2018, em São Paulo, 00h25 do dia seguinte entrou no relatório.
+No fim de 9999, todos os registros sumiram. Duas respostas atrasadas
+apareceram no projeto vazio e o Markdown incluiu 50 dos 111 eventos.
+O texto de um comentário excluído também foi exportado. Agora o rótulo
+é o mesmo da tela e o corpo de eventos legados fica fora da resposta
+da consulta. Os registros antigos no banco permanecem intactos.
+
+Em duas janelas, uma confirmação antiga continuou aberta após restaurar.
+A prova no banco excluiu o item restaurado. Outra prova reteve a
+resposta de exclusão e Desfazer apagou a criação posterior. A primeira
+tentativa desse ensaio buscou o botão pelo texto curto. A contraprova
+usou o nome acessível do aviso. A implementação verifica a data do
+arquivamento e usa o passo devolvido pela própria escrita. As prévias de
+interface no pacote antigo exigiram isolar as mudanças de IPC e carregar
+a prévia nas duas janelas. A verificação do pacote da etapa inclui o IPC
+real.
+
+Retirei Noto Sans da seleção de fontes apenas nos processos de teste.
+Com DejaVu Sans, o texto de Exportar cresceu de 55 para 63,3125. O
+botão passou de 105 para 109,3125 e as provas dos dois temas falharam.
+Reduzi o mínimo de espaço livre de cada lado do conteúdo de 8 para 5.
+O botão voltou a 105 sem mudar a posição do ícone ou do rótulo com a
+fonte original. A prova inclui três fontes e uma quarta com espaçamento
+ampliado para verificar que textos maiores ainda cabem, mantendo a
+borda direita em x = 1.381. Os três casos de navegação e medidas
+passaram com DejaVu Sans, Ubuntu e Liberation Sans como alternativas.
+
+Para conferir os intervalos, extraí em memória o cálculo da consulta
+da tela anterior com o relógio em 1º de março de 2032. Descartei apenas
+o tamanho da página ao comparar os filtros. O mês anterior devolveu
+um objeto vazio em vez do intervalo de 1º a 29 de fevereiro.
+O relógio retrocedendo também dividiu um dos dias em dois grupos.
+A prévia corrigida passou nos seis casos desse arquivo.
+
+Também reproduzi a exclusão de uma subtarefa que já estava ativa.
+Em uma janela, pedi para excluir a tarefa principal arquivada. Em outra,
+restaurei só a subtarefa. Ao confirmar na primeira, a exclusão percorreu
+o vínculo que sobrara com a tarefa principal e apagou as duas.
+Na prévia da nova tela, com a primeira proteção de data, a tarefa
+principal continuava no mesmo arquivamento e o erro se repetiu.
+
+A restauração agora confere o destino e a tarefa principal depois de
+restaurar o conjunto todo. A subtarefa volta ao nível principal quando
+não há uma tarefa principal ativa no mesmo destino. A relação com as
+subtarefas que foram restauradas junto é preservada. Com um vínculo
+antigo que ainda alcance uma tarefa ativa, o banco rejeita a exclusão.
+Duas provas de banco falharam antes da mudança e a de vínculo válido
+nasceu verde. As contraprovas conferem também Desfazer e Refazer.
+As seis suítes focadas passaram nos cinco fusos com 54 casos por fuso.
+
+A prova entre janelas usa os dois menus reais. A primeira tentativa
+de voltar para a Entrada com G e I encontrou a busca com foco após a
+restauração. Usei então o botão da lateral. As três repetições passaram
+e mostraram a subtarefa ativa na Entrada após desfazer a exclusão.
+
+### Revisão e provas em duas janelas
+
+No banco, quatro testes falharam nos cinco fusos. Uma tarefa excluída
+ainda tinha o selo de arquivamento e avançava o histórico na tentativa
+de restaurar. Uma subtarefa excluída entrava na contagem de restauração.
+Também era possível arquivar e restaurar uma seção em projeto arquivado.
+Agora a escrita confere a raiz e o projeto ativo, sem alterar o histórico
+se o pedido já perdeu a validade.
+
+Sete novos cenários e os dois testes de foco ampliados falharam no
+pacote anterior à correção. O aviso de arquivar uma tarefa ou seção
+e o de restaurar uma seção agora usam o passo da escrita. A lista
+de seções no rodapé acompanha as mudanças de outra janela e a ação
+confere o arquivamento selecionado. A exclusão devolve os identificadores
+realmente atingidos e preserva a atualização mais recente da tela.
+Shift+F10 e Esc voltam ao botão Restaurar, inclusive após cancelar a
+confirmação de exclusão. Os nove cenários passaram no novo pacote.
+
+### Ocorrências antigas
+
+Em quatro provas com backups sintéticos, um dia ilegível derrubou a
+tela e 31 de fevereiro virou março. Na posição 50, um instante ilegível
+interrompeu a renderização e um identificador de 600 caracteres bloqueou
+a próxima página. A data inválida agora ganha um grupo próprio na visão
+sem intervalo. O filtro por período confere o dia antes de incluí-lo.
+O banco mantém o texto original. Nos casos em que a chave de ordenação
+não pode voltar pelo IPC, a página usa uma referência local à linha.
+
+A primeira solução perdia as ocorrências seguintes se a linha fosse
+removida ou substituída entre consultas. As duas provas falharam nos
+cinco fusos. A chave agora tem uma soma SHA-256 para detectar a troca.
+A página reinicia com o mesmo projeto e o mesmo período se a referência
+deixar de valer. As chaves comuns continuam a permitir o avanço mesmo
+se a ocorrência tiver sido removida.
+
+A primeira prova da recarga esperava um botão visível. Refiz a espera
+pelo botão habilitado e confirmei a falha. Para testar a própria consulta,
+interceptei o novo pedido antes de qualquer clique. Em uma cópia isolada
+sem o reinício, houve zero pedidos em vez de um. Com o reinício, as três
+repetições conferiram o filtro da Entrada e a ausência do limite antigo.
+Antes desse reforço, passaram 310 testes focados e 41 de interface.
+
+Na primeira bateria local, o E116 falhou nos cinco fusos. A prova
+identificava cada evento pelo texto das notas importadas. Após Desfazer
+e Refazer, a conferência agora lê o texto na conversa, distingue as
+notas pelo identificador e exige a sequência de criação, exclusão e
+criação em cada destino, com o título do comentário vazio na atividade.
+O teste reforçado falhou com a consulta anterior em memória. Com a
+nova, os 90 testes de importação de projetos passaram.
+
 ## Todolist
 
 - [x] **D5** — Referência, plano e linha de base
@@ -669,7 +805,7 @@ cenários de recolhimento na nova bateria.
 - [x] **E151** — Planejamento e reagendamento
 - [x] **Preparo da v0.45.0**
 - [x] **R45** — Publicação e conferência
-- [ ] **E152** — Concluídas, atividade e arquivo
+- [x] **E152** — Concluídas, atividade e arquivo
 - [ ] **E153** — Comentários, anexos, modelos e configurações
 - [ ] **Preparo da v0.46.0**
 - [ ] **R46** — Publicação e conferência

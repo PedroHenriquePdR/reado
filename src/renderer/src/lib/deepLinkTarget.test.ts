@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { activityTarget } from './commandActions'
 import { resolveDeepLinkTarget } from './deepLinkTarget'
 
 const data = {
@@ -34,4 +35,12 @@ describe('destino de um deep link (E28b)', () => {
     expect(resolveDeepLinkTarget({ type: 'section', id: 'x' }, data)).toBeNull()
     expect(resolveDeepLinkTarget({ type: 'activity', projectId: 'x' }, data)).toBeNull()
   })
+})
+
+it('E152: a atividade da Entrada conserva o escopo no link e na outra janela', () => {
+  const target = { type: 'activity', projectId: 'inbox' } as const
+  expect(resolveDeepLinkTarget(target, data)).toEqual({ view: target })
+  expect(activityTarget('inbox')).toBe('activity/inbox')
+  expect(activityTarget('p1')).toBe('activity/p1')
+  expect(activityTarget()).toBe('activity')
 })

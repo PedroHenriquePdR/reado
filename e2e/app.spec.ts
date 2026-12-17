@@ -3445,7 +3445,8 @@ test.describe('ReaDo empacotado', () => {
       // Not reopened here: there is no checkbox.
       await expect(rows.first().getByRole('button')).toHaveCount(0)
 
-      await page.getByRole('combobox', { name: 'Projeto', exact: true }).selectOption({ label: 'Projeto Feitas E2E' })
+      await page.getByRole('button', { name: 'Projeto: Todos os projetos' }).click()
+      await page.getByRole('option', { name: 'Projeto Feitas E2E' }).click()
       await expect(rows).toHaveCount(1)
       await expect(rows.first()).toContainText('Feita no projeto E2E')
     } finally {
@@ -4656,16 +4657,16 @@ test.describe('ReaDo empacotado', () => {
 
       // The project chip: a menu; the project with no events leaves the list empty.
       await main.getByRole('button', { name: 'Projeto: Todos os projetos' }).click()
-      await page.getByRole('menuitem', { name: 'Projeto E56' }).click()
+      await page.getByRole('option', { name: 'Projeto E56' }).click()
       await expect(main.getByRole('button', { name: 'Projeto: Projeto E56' })).toBeVisible()
       await expect(main.getByText('Na Entrada E56', { exact: true })).toHaveCount(0)
       await main.getByRole('button', { name: 'Projeto: Projeto E56' }).click()
-      await page.getByRole('menuitem', { name: 'Entrada' }).click()
+      await page.getByRole('option', { name: 'Entrada' }).click()
       await expect(main.getByText('Na Entrada E56', { exact: true })).toBeVisible()
 
       // The date chip: a menu with the ranges.
       await main.getByRole('button', { name: 'Data: Qualquer data' }).click()
-      await page.getByRole('menuitem', { name: 'Hoje' }).click()
+      await page.getByRole('radio', { name: 'Hoje', exact: true }).click()
       await expect(main.getByRole('button', { name: 'Data: Hoje' })).toBeVisible()
       await expect(main.getByText('Na Entrada E56', { exact: true })).toBeVisible()
     } finally {
@@ -4854,10 +4855,10 @@ test.describe('ReaDo empacotado', () => {
       await expect(main.getByRole('heading', { level: 1 })).toContainText('Relatórios')
       await copy('activity')
       await main.getByRole('button', { name: 'Projeto: Todos os projetos' }).click()
-      await page.getByRole('menuitem', { name: 'Projeto E104' }).click()
+      await page.getByRole('option', { name: 'Projeto E104' }).click()
       await copy('activity/p104')
       await main.getByRole('button', { name: 'Projeto: Projeto E104' }).click()
-      await page.getByRole('menuitem', { name: 'Todos os projetos' }).click()
+      await page.getByRole('option', { name: 'Todos os projetos' }).click()
       await copy('activity')
       await page.keyboard.press('?')
       const help = page.getByRole('dialog', { name: 'Atalhos de teclado' })
