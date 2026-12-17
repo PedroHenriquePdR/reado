@@ -1260,13 +1260,14 @@ export const ptBR = {
     apply: 'Aplicar'
   },
   quickAddText: {
+    titleHint: 'Nome da tarefa',
     discardTitle: 'Descartar a tarefa?',
     discardDescription: 'O que foi digitado será perdido.',
     discard: 'Descartar',
     placeholder: 'Adicionar tarefa… ex.: Revisar proposta amanhã às 15h @trabalho p1 #Projetos',
     windowPlaceholder: 'Adicionar tarefa… amanhã às 10h @trabalho p1 #Projeto',
     add: 'Adicionar',
-    closeWindow: 'Fechar quick add'
+    closeWindow: 'Fechar a Adição rápida'
   },
   templateLibrary: {
     mine: 'Meus modelos',
@@ -1410,7 +1411,8 @@ export const ptBR = {
       errors: {
         taken: 'Esse atalho já está em uso por outro aplicativo.',
         invalid: 'Esse atalho não pode ser usado.',
-        conflict: 'Esse atalho já é o de Adicionar tarefa.'
+        conflict: 'Esse atalho já é o de Adicionar tarefa.',
+        showConflict: 'Esse atalho já é o de Mostrar / ocultar o ReaDo.'
       }
     },
     backups: {
@@ -1467,6 +1469,8 @@ export const ptBR = {
       timeZone: 'Fuso horário',
       timeZoneHint: 'Segue o fuso do sistema',
       dateFormat: 'Formato da data',
+      dateDmy: 'DD/MM/AAAA',
+      dateMdy: 'MM/DD/AAAA',
       nextWeek: 'Próxima semana',
       nextWeekHint: 'Dia para onde vão as tarefas ao usar "Próxima semana".',
       weekend: 'Fim de semana',

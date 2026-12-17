@@ -20,6 +20,8 @@ export interface TriggerPicker {
   }
   /** Call with the field's cursor after every change, click or selection. */
   syncCaret: (caret: number | null) => void
+  /** Close the list for the current token, without choosing an option. */
+  dismiss: () => void
   /** Arrows, Enter and Tab while the list is open; true when used. */
   handleKey: (event: React.KeyboardEvent<HTMLDivElement>) => boolean
   list: React.JSX.Element | null
@@ -80,7 +82,8 @@ export function useTriggerPicker(
     setActive((from + step + options.length) % options.length)
   }
 
-  useLayer(open, 'popover', () => setDismissedAt(key))
+  const dismiss = () => setDismissedAt(key)
+  useLayer(open, 'popover', dismiss)
   // Position in the existing form (including a short, scrolled board
   // column). The popup must not push the form's actions below the fold.
   useLayoutEffect(() => {
@@ -170,6 +173,7 @@ export function useTriggerPicker(
       'aria-autocomplete': 'list',
       ...(open ? { 'aria-controls': listId, 'aria-activedescendant': current < 0 ? undefined : optionId(current) } : {})
     },
+    dismiss,
     syncCaret: (value) => {
       if (value !== caret) remember(undefined)
       setCaret(value)

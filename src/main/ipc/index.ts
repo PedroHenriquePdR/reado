@@ -163,7 +163,7 @@ export interface DesktopActions {
   setShortcut: (kind: 'quickAdd' | 'showApp', accelerator: string | null) => ShortcutStatus
   /** Shows an automatic backup in the file manager (plan E27b). */
   showBackupFile: (path: string) => void
-  pauseShortcuts: (paused: boolean) => void
+  pauseShortcuts: (paused: boolean, sender: WebContents) => boolean
   /** Start with the system: login item, or the Linux autostart file (E51f). */
   applyLoginItem: () => void
   /** Data or settings changed: the tray menu is built again (E51g), and
@@ -570,14 +570,17 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   })
   register(IPC.desktopQuickAddShortcut, () => ({ accelerator: desktop.quickAddShortcut() }))
   register(IPC.desktopShortcuts, () => desktop.shortcuts())
-  register(IPC.desktopSetShortcut, (payload) => {
+  register(IPC.desktopSetShortcut, payload => {
     const { kind, accelerator } = setShortcutSchema.parse(payload)
-    return desktop.setShortcut(kind, accelerator)
+    const result = desktop.setShortcut(kind, accelerator)
+    // The sender receives the registered accelerator, which may be the
+    // fallback. Refresh its saved preference as well as the other windows.
+    if (!result.errors[kind]) desktop.dataChanged()
+    return result
   })
-  register(IPC.desktopPauseShortcuts, (payload) => {
+  register(IPC.desktopPauseShortcuts, (payload, sender) => {
     const { paused } = pauseShortcutsSchema.parse(payload)
-    desktop.pauseShortcuts(paused)
-    return { paused }
+    return { paused: desktop.pauseShortcuts(paused, sender) }
   })
   register(IPC.backupRunNow, expectedFolder => {
     // Only the saved folder is used for IO. A late click cannot target

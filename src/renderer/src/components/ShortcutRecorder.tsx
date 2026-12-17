@@ -9,6 +9,8 @@ interface ShortcutRecorderProps {
   label: string
   /** The accelerator in effect; null: none. */
   value: string | null
+  /** Even a preference refused by the OS can be cleared. */
+  saved: boolean
   error?: string | null
   hint?: string
   onChange: (accelerator: string | null) => void
@@ -19,7 +21,7 @@ interface ShortcutRecorderProps {
  * click, press the keys, Esc cancels; the X clears it. While recording, the
  * global shortcuts are paused, or the system would take the keys first.
  */
-export function ShortcutRecorder({ label, value, error, hint, onChange }: ShortcutRecorderProps): React.JSX.Element {
+export function ShortcutRecorder({ label, value, saved, error, hint, onChange }: ShortcutRecorderProps): React.JSX.Element {
   const t = useT()
   const id = useId()
   const [recording, setRecording] = useState(false)
@@ -28,8 +30,17 @@ export function ShortcutRecorder({ label, value, error, hint, onChange }: Shortc
 
   useEffect(() => {
     if (!recording) return
-    void window.rea.desktop.pauseShortcuts(true)
+    let active = true
+    const cancel = () => {
+      if (active) setRecording(false)
+    }
+    const unsubscribe = window.rea.desktop.onCancelShortcutRecording(cancel)
+    void window.rea.desktop.pauseShortcuts(true).then(result => {
+      if (!result.ok || !result.data.paused) cancel()
+    })
     return () => {
+      active = false
+      unsubscribe()
       void window.rea.desktop.pauseShortcuts(false)
     }
   }, [recording])
@@ -82,7 +93,7 @@ export function ShortcutRecorder({ label, value, error, hint, onChange }: Shortc
           )}
           </span>
         </button>
-        {value ? (
+        {value || saved ? (
           <button
             type="button"
             className={styles.recorderClear}

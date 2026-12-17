@@ -101,6 +101,8 @@ export const IPC = {
 export const EVENTS = {
   navigate: 'app:navigate',
   openPreferences: 'app:open-preferences',
+  shortcutsChanged: 'app:shortcuts-changed',
+  cancelShortcutRecording: 'app:cancel-shortcut-recording',
   tasksChanged: 'app:tasks-changed',
   remindersChanged: 'app:reminders-changed',
   historyChanged: 'history:status-changed',

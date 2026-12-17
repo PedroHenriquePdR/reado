@@ -1,4 +1,32 @@
-# Performance — 10 mil tarefas
+# Desempenho com 10 mil e 25 mil tarefas
+
+## Seletores e interações (E154)
+
+A bateria de `npm run test:perf` roda no pacote Linux, em tela virtual,
+com os três cenários de `e2e/performance.spec.ts`. O primeiro conserva
+os orçamentos da base de 10 mil tarefas. O segundo mede a abertura do
+quadro com 2 mil cartões. O terceiro usa uma base de 25 mil tarefas
+para investigar o efeito do volume na lista e na busca.
+
+Cada cenário cria um perfil sintético. A prova maior importa o backup
+com o executável, abre a Entrada e mede até a primeira tarefa ficar
+visível. Depois confere o total do `bootstrap`, o ID e o título da última
+tarefa. Mede a troca da busca de 09999 para 24999 até a primeira sair
+e a última aparecer. O resultado precisa ser único e abrir o painel da
+tarefa esperada. A lista inicial deve renderizar de 1 a 250 linhas.
+
+Com 25 mil tarefas, a abertura levou 1.206 ms, a leitura inicial dos dados
+193 ms e a troca de busca 16 ms. A primeira tela tinha 140 linhas e 6.762
+nós no DOM. São números de uma rodada local. As medições do CI e as
+rodadas seguintes estão no [Progresso](PLANO.md). A prova com 25 mil
+não cria um novo limite de tempo para as máquinas do CI.
+
+Para medir memória, consulte [o roteiro de desenvolvimento](DESENVOLVIMENTO.md).
+O ensaio opcional compara as bases de 10 mil e 25 mil tarefas, com cinco
+aberturas de cada uma. As medianas dos pacotes públicos e a matriz de
+escalas emuladas ficam no [plano da fase](PLANO-INTERACOES.md).
+
+## Ensaio de 04/12/2026 com 10 mil tarefas
 
 Data: 04/12/2026
 App: `release/linux-unpacked/rea-todoist` (build de produção)

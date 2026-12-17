@@ -1,6 +1,6 @@
 import type { DeepLinkTarget, QuickAddPrefill } from '../shared/deeplink'
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { DesktopApi, HistoryStatus, PickedFile } from '@shared/api'
+import type { DesktopApi, GlobalShortcutStatus, HistoryStatus, PickedFile } from '@shared/api'
 import { EVENTS, IPC } from '@shared/ipc'
 import type { UpdateStatus } from '@shared/types'
 
@@ -102,6 +102,16 @@ const api: DesktopApi = {
     shortcuts: () => invoke(IPC.desktopShortcuts),
     setShortcut: (kind: 'quickAdd' | 'showApp', accelerator: string | null) => invoke(IPC.desktopSetShortcut, { kind, accelerator }),
     pauseShortcuts: (paused: boolean) => invoke(IPC.desktopPauseShortcuts, { paused }),
+    onShortcutsChanged: (callback) => {
+      const listener = (_event: Electron.IpcRendererEvent, status: GlobalShortcutStatus) => callback(status)
+      ipcRenderer.on(EVENTS.shortcutsChanged, listener)
+      return () => ipcRenderer.removeListener(EVENTS.shortcutsChanged, listener)
+    },
+    onCancelShortcutRecording: (callback) => {
+      const listener = (): void => callback()
+      ipcRenderer.on(EVENTS.cancelShortcutRecording, listener)
+      return () => ipcRenderer.removeListener(EVENTS.cancelShortcutRecording, listener)
+    },
     backupNow: (expectedFolder) => invoke(IPC.backupRunNow, expectedFolder),
     listAutomaticBackups: () => invoke(IPC.backupListAutomatic),
     showBackupFile: (name: string) => invoke(IPC.backupShowFile, { name }),

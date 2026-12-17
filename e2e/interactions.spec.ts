@@ -459,6 +459,10 @@ for (const bulk of [false, true]) {
       expect(await win.evaluate(target => target.isVisible())).toBe(true)
       expect(await gate.count()).toBe(1)
       await gate.reply()
+      await expect(page.locator('form')).not.toHaveAttribute('inert', '')
+      const warning = page.getByRole('alert')
+      await expect(warning).toHaveText('Resposta de demonstração', { timeout: 1600 })
+      await expect(warning).toBeInViewport({ ratio: 0.99 })
       await expect(field).toBeFocused()
       await expect(field).toHaveText('Conferir revisão')
       await expect(submit).toBeEnabled()
@@ -468,6 +472,11 @@ for (const bulk of [false, true]) {
       if (bulk) {
         expect(tasks.filter(text => /Livro [AB]/.test(text))).toHaveLength(2)
       } else expect(tasks.filter(text => text === 'Conferir revisão')).toHaveLength(1)
+      runCliStatus(h.profile, ['reado://quick-add'])
+      await expect.poll(() => win.evaluate(target => target.isVisible())).toBe(true)
+      await expect(field).toBeFocused()
+      await expect(warning).toHaveCount(0)
+      await expect(page.getByRole('status')).toHaveCount(0)
     } finally {
       await closeApp(h)
     }

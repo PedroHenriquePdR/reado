@@ -25,7 +25,7 @@
 
 /* A marker that was not used (plan E20c: "!30ma" without a time). */
 .chipWarning {
-  color: var(--red);
+  color: var(--quick-add-warning);
 }
 
 /* The date chip gives the date back to the title (plan E20h). */

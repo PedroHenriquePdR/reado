@@ -409,3 +409,76 @@ test('quadro com 2 mil cartões abre no orçamento de visão (E34b)', async () =
     rmSync(profile, { recursive: true, force: true })
   }
 })
+
+test('E154: 25 mil tarefas com troca de busca até a última da base', async () => {
+  const profile = createProfile()
+  const backupPath = path.join(profile, 'performance-backup.json')
+  const count = 25_000
+  const last = String(count - 1)
+  let handle: AppHandle | null = null
+  try {
+    const start = Date.now()
+    writePerformanceBackup(backupPath, { count })
+    const generated = Date.now()
+    runBackupImport(profile, backupPath)
+    const imported = Date.now()
+    handle = await launchApp(profile)
+    const { page } = handle
+    await expect(page.locator('[data-task-id="perf-task-00000"]')).toBeVisible()
+    const startupMs = Date.now() - imported
+    const rows = await page.locator('[data-task-id]').count()
+    const dom = await page.evaluate(() => document.getElementsByTagName('*').length)
+    const snapshot = await page.evaluate(async last => {
+      const start = performance.now()
+      const result = await (window as unknown as { rea: DesktopApi }).rea.bootstrap()
+      if (!result.ok) throw new Error(result.error)
+      const ms = Math.round(performance.now() - start)
+      const tasks = result.data.tasks
+      return { ms, total: tasks.length, matches: tasks.filter(t => t.id === 'perf-task-' + last).map(t => t.content) }
+    }, last)
+    const title = 'Tarefa de performance ' + last + ' rotina'
+    expect(snapshot.total).toBe(count)
+    expect(snapshot.matches).toEqual([title])
+    expect(rows).toBeGreaterThan(0)
+    expect(rows).toBeLessThanOrEqual(250)
+    await page.getByRole('navigation').getByRole('button', { name: 'Buscar' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Buscar', exact: true })
+    const field = dialog.getByRole('combobox')
+    const previous = 'Tarefa de performance 09999 rotina'
+    await field.fill(previous)
+    await expect(dialog.getByText(previous, { exact: true })).toBeVisible()
+
+    // Time a change between two real results. Reading the input or finding
+    // the previous result still in the DOM is not a successful search.
+    const searchMs = await field.evaluate(async (el, { title, previous }) => {
+      const root = el.closest('[role="dialog"]')!
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+      const start = performance.now()
+      set.call(el, title)
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+      for (;;) {
+        await new Promise(requestAnimationFrame)
+        const labels = Array.from(root.querySelectorAll('[role="option"]'), item => item.textContent ?? '')
+        if (labels.some(text => text.includes(title)) && !labels.some(text => text.includes(previous))) break
+        if (performance.now() - start > 15000) throw new Error('A busca não chegou à última tarefa')
+      }
+      return Math.round(performance.now() - start)
+    }, { title, previous })
+    await expect(dialog.getByText(previous, { exact: true })).toHaveCount(0)
+    const hit = dialog.getByRole('option').filter({ hasText: title })
+    await expect(hit).toHaveCount(1)
+    await expect(hit).toBeVisible()
+    await hit.click()
+    await expect(page.getByRole('dialog', { name: 'Detalhes da tarefa' })).toContainText(title)
+
+    const metrics = {
+      tasks: count, generateMs: generated - start, importMs: imported - generated,
+      startupMs, bootstrapMs: snapshot.ms, renderedRows: rows, domNodes: dom, searchMs
+    }
+    console.log(`[perf] ${JSON.stringify(metrics)}`)
+    test.info().annotations.push({ type: 'performance', description: JSON.stringify(metrics) })
+  } finally {
+    if (handle) await closeApp(handle)
+    else rmSync(profile, { recursive: true, force: true })
+  }
+})

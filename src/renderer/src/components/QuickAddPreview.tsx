@@ -112,10 +112,9 @@ export function QuickAddPreview({
       {parsed.priority ? (
         <span
           className={styles.chip}
-          style={{ color: PRIORITY_COLORS[parsed.priority] }}
           aria-label={t('quickAdd.preview.priorityLabel', { priority: parsed.priority })}
         >
-          <Flag size={12} fill="currentColor" aria-hidden="true" />
+          <Flag size={12} fill="currentColor" style={{ color: PRIORITY_COLORS[parsed.priority] }} aria-hidden="true" />
           {t('quickAdd.preview.priority', { priority: parsed.priority })}
         </span>
       ) : null}

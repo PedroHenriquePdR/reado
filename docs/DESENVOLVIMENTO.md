@@ -54,8 +54,8 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
 | `npm run audit:offline` | confere que só o updater acessa a rede |
 | `npm run package:linux` | AppImage, `.deb` e `release/linux-unpacked` |
 | `npm run test:e2e` | Playwright no app empacotado (inclui axe nos dois temas) |
-| `npm run test:perf` | orçamentos com 10 mil tarefas |
-| `npm run test:memory` | Linux, cinco aberturas com 10 mil tarefas e memória dos processos |
+| `npm run test:perf` | orçamentos com 10 mil tarefas e quadro de 2 mil cartões, medição e busca com 25 mil tarefas |
+| `npm run test:memory` | Linux, cinco aberturas por base de 10 mil e de 25 mil tarefas e memória dos processos |
 | `npm run screenshots` | regera `docs/screenshots` a partir do app empacotado |
 
 **Bateria antes de cada commit de etapa:** `typecheck`, `test`, `check:i18n`,
@@ -149,9 +149,10 @@ Depois de empacotar, use a mesma tela virtual dos testes de interface.
 env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE TZ=America/Sao_Paulo xvfb-run -a -s "-screen 0 1440x900x24" npm run test:memory
 ```
 
-O ensaio opcional cria cinco perfis sintéticos. São 10 mil tarefas na
-base e 4 mil na Entrada. A base das datas é o dia seguinte. A mediana
-é calculada por campo. `open` mede em ms desde o início da execução
+O ensaio opcional cria cinco perfis sintéticos para cada volume.
+São 10 mil tarefas na primeira série e 25 mil na segunda, sempre
+com 4 mil na Entrada. A base das datas é o dia seguinte. A mediana
+é calculada por campo em cada série. `open` mede em ms desde o início da execução
 até aparecer a primeira tarefa, incluindo o clique de Hoje para a
 Entrada. `pss` e `rss` somam os processos do app em KiB. `renderer`
 é a parcela de PSS do processo da janela. A leitura usa `/proc` depois

@@ -24,9 +24,19 @@ export function KeyboardShortcutsDialog(): React.JSX.Element | null {
 
   useEffect(() => {
     if (!open) return
-    void window.rea.desktop.quickAddShortcut().then((result) => {
-      setGlobalKeys(result.ok && result.data.accelerator ? acceleratorKeys(result.data.accelerator, t('commands.space')) : [])
+    let current = true
+    const display = (key: string | null) => setGlobalKeys(key ? acceleratorKeys(key, t('commands.space')) : [])
+    const off = window.rea.desktop.onShortcutsChanged(status => {
+      current = false
+      display(status.quickAdd)
     })
+    void window.rea.desktop.quickAddShortcut().then(result => {
+      if (current) display(result.ok ? result.data.accelerator : null)
+    })
+    return () => {
+      current = false
+      off()
+    }
   }, [open, t])
 
   if (!open) return null

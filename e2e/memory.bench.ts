@@ -25,10 +25,10 @@ function memory(pid: number) {
   return { pss: value('Pss'), rss: value('Rss') }
 }
 
-async function sample(now: Date, version: string): Promise<Sample> {
+async function sample(now: Date, version: string, count: number): Promise<Sample> {
   const profile = createProfile()
   const file = join(profile, 'massa.json')
-  writePerformanceBackup(file, { count: 10_000, now })
+  writePerformanceBackup(file, { count, now })
   runBackupImport(profile, file)
   const start = performance.now()
   const h = await launchApp(profile)
@@ -67,25 +67,27 @@ async function sample(now: Date, version: string): Promise<Sample> {
       const { tasks } = result.data
       return { total: tasks.length, inbox: tasks.filter(t => t.projectId === null).length }
     })
-    expect(counts).toEqual({ total: 10_000, inbox: 4_000 })
+    expect(counts).toEqual({ total: count, inbox: 4_000 })
     return { open, pss, rss, renderer, processes: info.pids.length, rows, elements }
   } finally {
     await closeApp(h)
   }
 }
 
-test('E145: mediana de cinco aberturas da Entrada com 10 mil tarefas na base, no Linux', async () => {
-  test.skip(process.platform !== 'linux', 'A medida usa smaps_rollup do Linux')
-  const version: string = JSON.parse(readFileSync('package.json', 'utf8')).version
-  const date = new Date()
-  date.setDate(date.getDate() + 1)
-  const samples: Sample[] = []
-  for (let index = 1; index <= 5; index++) {
-    const result = await sample(date, version)
-    console.log('[memória]', index, version, JSON.stringify(result))
-    samples.push(result)
-  }
-  const keys = Object.keys(samples[0]) as (keyof Sample)[]
-  const medians = Object.fromEntries(keys.map(key => [key, samples.map(m => m[key]).sort((a, b) => a - b)[2]]))
-  console.log('[memória] Medianas em ms e KiB', version, JSON.stringify(medians))
-})
+for (const [stage, count] of [['E145', 10_000], ['E154', 25_000]] as const) {
+  test(`${stage}: mediana de cinco aberturas da Entrada com ${count / 1000} mil tarefas na base, no Linux`, async () => {
+    test.skip(process.platform !== 'linux', 'A medida usa smaps_rollup do Linux')
+    const version: string = JSON.parse(readFileSync('package.json', 'utf8')).version
+    const date = new Date()
+    date.setDate(date.getDate() + 1)
+    const samples: Sample[] = []
+    for (let index = 1; index <= 5; index++) {
+      const result = await sample(date, version, count)
+      console.log('[memória]', count, index, version, JSON.stringify(result))
+      samples.push(result)
+    }
+    const keys = Object.keys(samples[0]) as (keyof Sample)[]
+    const medians = Object.fromEntries(keys.map(key => [key, samples.map(m => m[key]).sort((a, b) => a - b)[2]]))
+    console.log('[memória] Medianas em ms e KiB', count, version, JSON.stringify(medians))
+  })
+}

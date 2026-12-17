@@ -532,6 +532,8 @@ export interface DesktopApi {
     setShortcut: (kind: 'quickAdd' | 'showApp', accelerator: string | null) => Promise<ApiResult<GlobalShortcutStatus>>
     /** Pauses the global shortcuts while one is recorded (plan E27a). */
     pauseShortcuts: (paused: boolean) => Promise<ApiResult<{ paused: boolean }>>
+    onShortcutsChanged: (callback: (status: GlobalShortcutStatus) => void) => () => void
+    onCancelShortcutRecording: (callback: () => void) => () => void
     /** Automatic backup now, even with nothing changed (plan E27b). */
     backupNow: (expectedFolder: string) => Promise<ApiResult<{ path: string | null; skipped: boolean }>>
     listAutomaticBackups: () => Promise<ApiResult<Array<{ name: string; time: number }>>>
@@ -613,6 +615,7 @@ export interface DesktopApi {
 /** The global shortcuts really registered (plan E27a). */
 export interface GlobalShortcutStatus {
   quickAdd: string | null
+  fallback?: true
   showApp: string | null
   errors: { quickAdd?: 'taken' | 'invalid' | 'conflict'; showApp?: 'taken' | 'invalid' | 'conflict' }
 }

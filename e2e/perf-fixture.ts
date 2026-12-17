@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
 
 interface PerformanceOptions {
-  /** All tasks (10 000 in the suite). */
+  /** All tasks (10 000 and 25 000 in the suite). */
   count: number
   projects?: number
   /** Tasks in the Inbox, plain: the list measurements (drag, undo, load more) use them. */

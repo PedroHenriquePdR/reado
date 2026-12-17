@@ -8,11 +8,15 @@
 
 .dragBar {
   display: flex;
-  height: 20px;
+  height: 26px;
   flex: none;
   align-items: center;
   gap: 7px;
-  padding: 0 6px;
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--control-border);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--bg-surface);
   color: var(--text-faint);
   -webkit-app-region: drag;
   user-select: none;
@@ -20,7 +24,7 @@
 
 .brand {
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -28,13 +32,13 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .close {
   display: flex;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   align-items: center;
   justify-content: center;
   margin-left: auto;
@@ -49,28 +53,36 @@
 }
 
 .card {
+  --gutter: 15px;
+  --icon-size: 28px;
+  --icon-gap: 8px;
   display: flex;
   flex: 1;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--control-border);
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  background: var(--bg-surface);
   -webkit-app-region: no-drag;
 }
 
 .inputRow {
   display: flex;
-  min-height: 54px;
+  min-height: 48px;
   align-items: center;
-  gap: 9px;
-  padding: 0 15px;
+  gap: var(--icon-gap);
+  padding: 0 var(--gutter);
 }
 
 .plus {
   flex: none;
-  color: var(--accent-text);
+  width: var(--icon-size);
+  height: var(--icon-size);
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--quick-add-button);
+  color: var(--quick-add-ink);
 }
 
 .input {
@@ -83,74 +95,45 @@
   background: transparent;
   color: var(--text);
   font-size: 16px;
+  letter-spacing: var(--task-tracking);
 }
 
 .input:focus-visible {
   outline: none;
 }
 
-.preview {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  padding: 0 15px 8px 43px;
+.error {
+  flex: none;
+  max-height: 36px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--danger-text);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.error,
+.card > [data-blocks] {
+  width: auto;
+  margin-inline: calc(var(--gutter) + var(--icon-size) + var(--icon-gap)) var(--gutter);
 }
 
 .chipsRow {
+  --quick-add-submit: var(--accent-solid);
+  --quick-add-submit-hover: var(--accent-solid-hover);
+  margin-top: auto;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 0 14px 12px;
 }
 
-.chipsRow .preview {
+.preview {
   flex: 1;
   min-width: 0;
+  max-height: 100%;
   padding: 0;
-}
-
-.cancel {
-  display: flex;
-  width: 30px;
-  height: 30px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  color: var(--text-muted);
-}
-
-.cancel:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
-.submit {
-  display: flex;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  background: var(--accent-solid);
-  color: var(--accent-contrast);
-}
-
-.submit:hover:not(:disabled) {
-  background: var(--accent-solid-hover);
-}
-
-.submit:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-/* The "+" as in the main window's quick add (the original's). */
-.plus {
-  box-sizing: content-box;
-  padding: 4px;
-  border-radius: 6px;
-  background: var(--bg-hover);
-  color: var(--text-muted);
+  overflow: auto;
+  align-content: flex-start;
 }
