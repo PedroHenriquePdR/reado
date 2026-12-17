@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.43.0] — 2026-12-17
+
 ### Repetição e lembretes (E147)
 
 - Use Repetir para escolher um intervalo comum ou personalizar a série. A prévia considera o fim da série e a repetição a partir da conclusão.
