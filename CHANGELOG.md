@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.45.0] — 2026-12-17
+
 ### Em breve e reagendamento (E151)
 
 - Percorra as semanas e escolha um dia para ir até ele. O título do mês acompanha a seleção e o calendário compacto permite rolar entre meses.
