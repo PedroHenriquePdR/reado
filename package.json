@@ -13,7 +13,7 @@
     "start": "electron-vite preview",
     "build": "npm run typecheck && electron-vite build",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.e2e.json",
-    "pretest": "node --test scripts/check-sqlite.test.mjs",
+    "pretest": "node --test scripts/check-sqlite.test.mjs scripts/check-windows-profile.test.mjs scripts/check-windows-registration.test.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",

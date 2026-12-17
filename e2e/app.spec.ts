@@ -272,19 +272,31 @@ test.describe('ReaDo empacotado', () => {
   test('banco de uma versão mais nova faz a CLI sair com código 3 sem alterá-lo', async () => {
     const profile = createProfile()
     const handle = await launchApp(profile)
-    await closeApp(handle, true)
+    try {
+      await closeApp(handle, true)
+      const databasePath = path.join(profile, 'reado.db')
+      const database = new Database(databasePath, { fileMustExist: true })
+      try {
+        database.pragma('user_version = 999')
+      } finally {
+        database.close()
+      }
 
-    const databasePath = path.join(profile, 'reado.db')
-    const database = new Database(databasePath)
-    database.pragma('user_version = 999')
-    database.close()
-
-    const status = runCliStatus(profile, [`--export-backup=${path.join(profile, 'x.json')}`])
-    expect(status).toBe(3)
-
-    const reopened = new Database(databasePath, { readonly: true })
-    expect(reopened.pragma('user_version', { simple: true })).toBe(999)
-    reopened.close()
+      const before = readFileSync(databasePath)
+      const destination = path.join(profile, 'x.json')
+      expect(runCliStatus(profile, [`--export-backup=${destination}`])).toBe(3)
+      expect(existsSync(destination)).toBe(false)
+      expect(readFileSync(databasePath).equals(before)).toBe(true)
+      const reopened = new Database(databasePath, { readonly: true })
+      try {
+        expect(reopened.pragma('user_version', { simple: true })).toBe(999)
+      } finally {
+        reopened.close()
+      }
+    } finally {
+      await closeApp(handle)
+    }
+    expect(existsSync(profile)).toBe(false)
   })
 
   test('anexa arquivo escolhido no diálogo do app e recusa token inventado', async () => {

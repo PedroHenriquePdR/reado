@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Atualização no Windows (E155)
+
+- O ensaio automático instala a v0.46.0 em um ambiente descartável, cria um perfil de teste e atualiza para a v0.47.0.
+- O ensaio confere o Registro para proteger o destino da atualização. A verificação inclui os dois pacotes, os resumos SHA-256 e SHA-512 dos instaladores e a comparação das exportações com seis tabelas do banco antes e depois da atualização.
+- O teste de banco mais novo verifica que a CLI recusou a exportação, preservou o arquivo e não criou a cópia. O teste libera seu próprio perfil ao terminar.
+
 ### Interface e desktop (E154)
 
 - A Adição rápida mostra “Nome da tarefa” no campo vazio. Revimos o contraste, o fundo, os ícones e as transições nos dois temas. Ativar a redução de movimento também interrompe uma abertura já iniciada.

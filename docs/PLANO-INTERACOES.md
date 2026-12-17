@@ -1394,6 +1394,106 @@ tarefas deram medianas de 994 ms e 447.261 KiB de PSS. Com 25 mil,
 as medianas foram 1.216 ms e 539.177 KiB. As dez aberturas mostraram
 200 linhas e 9.390 elementos na mesma Entrada com 4 mil tarefas.
 
+## E155 — Atualização no Windows
+
+O par autorizado em U19 é v0.46.0 e v0.47.0. A prova só admite Windows
+x64 hospedado pelo GitHub, na branch da versão, no PR da mesma origem
+e na tag. Cada ensaio exige uma pasta nova. A conferência do SHA-256
+da v0.46.0 usa a lista comparada após a publicação. A do SHA-512 da
+v0.47.0 usa o manifesto gerado com o pacote atual.
+
+Antes e depois da atualização, a CLI exporta o perfil sintético. A prova
+confere a versão do pacote e o módulo nativo do SQLite. O ASAR precisa
+mudar e coincidir com o empacotado na execução. A leitura independente
+do banco abre o arquivo existente em modo de leitura. Confere o esquema
+25, a integridade, as chaves estrangeiras e o conteúdo de projetos,
+seções, tarefas, vínculos de etiquetas, etiquetas e comentários.
+As seis tabelas precisam ter as contagens esperadas e permanecer
+iguais após a atualização.
+
+Na conferência anterior, duas provas já passavam. Quatro falharam porque
+uma exportação antiga, a etiqueta ligada à tarefa errada, um vínculo
+inválido no banco e um esquema divergente podiam passar. A nova
+conferência passou nos seis casos com SQLite em memória.
+
+Na simulação do fluxo, os três eventos previstos deram cinco chamadas
+cada um. Os 18 cenários de recusa incluíram origem diferente, máquina
+própria, pasta reaproveitada, manifesto incorreto, pacote antigo e
+alteração de dados. Repeti os 21 casos tanto com o instalador da v0.46.0
+obtido do Build como com o baixado da publicação. Usei as respectivas
+listas de 11 SHA-256 com fins de linha do Windows. Nenhum instalador
+foi executado na simulação.
+
+No Linux, exercitei o mesmo leitor com as versões empacotadas
+v0.44.0 e v0.46.0 da CLI e o perfil sintético. Os totais lidos foram de
+um projeto, duas seções, sete tarefas, dois vínculos, duas etiquetas e
+um comentário. O teste
+recusou a falta de uma tarefa na exportação e a versão incorreta.
+
+Na revisão, retirei a sétima tarefa do banco e da exportação. A
+comparação aceitava os dois arquivos incompletos. A prova passou a
+exigir as quantidades da amostra em cada tabela. Ao aumentar de duas
+para sete as tarefas sintéticas, a chave 3 passou a existir. Usei a
+chave 8 para conferir a referência inválida. Simulei também uma
+violação de restrição `CHECK` com o mesmo dado nos dois lados. Essa
+prova nasceu verde. Os oito testes do perfil passaram.
+
+### Registro do Windows
+
+O parâmetro `/D` do NSIS define o destino da nova instalação. O
+desinstalador da anterior e a pasta em que atua vêm do Registro. A
+raiz de teste ainda inexistente deixava esse risco fora da prova.
+Conferi no cabeçalho do instalador publicado da v0.46.0 o identificador
+derivado do appId pelo electron-builder, o nome do desinstalador, a
+opção por usuário e os nomes das entradas lidas pelo NSIS.
+
+Nas simulações anteriores à proteção, uma instalação prévia por usuário,
+outra para a máquina, uma pasta divergente e um comando de remoção
+externo permitiam, cada um, as cinco chamadas simuladas de instalação
+e uso da CLI. Agora os dois primeiros casos impedem a primeira
+instalação. Os outros dois impedem a atualização. O fluxo recusa
+também uma pasta ou desinstalador de tipo inesperado. Simulei os
+quatro casos de Registro e a ausência das verificações nas quatro
+provas unitárias. Estas falharam sem a proteção e passaram com ela.
+
+A consulta de leitura usa PowerShell x64. No Linux, validei a sintaxe
+no PowerShell 7.5.3 em memória, com SHA-256 conferido e rede isolada.
+Substituí só as raízes do Registro por objetos sintéticos. Os seis
+resultados passaram pela conferência em JavaScript. A simulação final
+de fluxo incluiu o perfil incompleto e os seis casos adicionais de
+Registro e de tipo de arquivo. Os 28 resultados coincidiram com o
+esperado.
+
+A instalação real em modo silencioso tem uma caixa própria na lista,
+com execução prevista no CI e no Build da tag. O acionamento do atualizador em execução e o ensaio manual em
+máquinas reais continuam na matriz M7.
+
+### Perfil de teste com esquema mais novo
+
+Antes da mudança, três execuções mantiveram a pasta do teste do
+esquema 999. Cada tentativa comprovou que o perfil ainda existia após
+a leitura do banco. Com o fechamento das duas conexões em blocos
+`finally` e a limpeza final por `closeApp`, as três repetições
+passaram. A CLI devolveu 3, não criou a exportação, manteve o banco
+idêntico byte a byte e conservou o esquema. Na contraprova em ambiente
+isolado, provoquei um erro na conferência do código de saída. O perfil
+do teste foi liberado e um segundo perfil continuou no lugar.
+
+Dos 39 perfis autorizados em U20, 17 tinham esquema 999. Conferi os
+identificadores, o intervalo de modificação, o proprietário, os tipos de
+arquivo e o uso pelos processos. Removi apenas os 39 perfis, sem seguir
+links. Os 106 perfis anteriores conservaram seus identificadores no
+sistema de arquivos.
+
+Repeti o teste do esquema 999 três vezes no pacote do E154. As três
+passaram. Na bateria completa, os 1.039 E2E passaram em 24,1 minutos.
+A contagem no fim da tela isolada caiu de um perfil sintético no E154
+para zero. A bateria de desempenho também terminou sem perfis.
+
+No ensaio opcional com cinco aberturas por base, a mediana com 10 mil
+tarefas foi de 999 ms e 449.927 KiB de PSS. Com 25 mil tarefas, as medianas
+foram 1.202 ms e 543.817 KiB. O ensaio usou o pacote de trabalho local.
+
 ## Todolist
 
 - [x] **D5** — Referência, plano e linha de base
@@ -1415,7 +1515,7 @@ as medianas foram 1.216 ms e 539.177 KiB. As dez aberturas mostraram
 - [x] **E153b** — Reenvio após recusa da criação por modelo
 - [x] **R46** — Publicação e conferência
 - [x] **E154** — Comparação visual, desktop e desempenho
-- [ ] **E155** — Atualização no Windows
+- [x] **E155** — Atualização no Windows
 - [ ] **Preparo da v0.47.0**
 - [ ] **Ensaio no Windows** — Atualização no CI e no Build da tag
 - [ ] **R47** — Publicação e conferência
