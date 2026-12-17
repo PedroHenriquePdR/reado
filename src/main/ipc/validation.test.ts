@@ -4,6 +4,7 @@ import {
   bulkTaskSchema,
   activityQuerySchema, completionsListSchema,
   commentCreateSchema,
+  commentDeleteSchema,
   commentUpdateSchema,
   filterCreateSchema,
   filterDuplicateSchema,
@@ -262,4 +263,17 @@ it('E152: valida período, cursor de conclusão e tamanho de página no IPC', ()
   }
   expect(activityQuerySchema.safeParse({ from: '2032-02-31' }).success).toBe(false)
   expect(activityQuerySchema.safeParse({ from: '2032-03-01', to: '2032-02-29' }).success).toBe(false)
+})
+
+it('valida a versão lida na edição e na exclusão de comentário (E153)', () => {
+  const expected = '1b'.repeat(32)
+  const body = { id: 'c', expected }
+  expect(commentUpdateSchema.safeParse({ ...body, content: 'B' }).success).toBe(true)
+  expect(commentDeleteSchema.safeParse(body).success).toBe(true)
+  expect(commentUpdateSchema.safeParse({ ...body, content: 't'.repeat(15_001) }).success).toBe(false)
+  for (const bad of ['', 'x'.repeat(64), expected + 'a', { content: 't'.repeat(15_001) }, true, 5, null]) {
+    const input = { id: 'c', expected: bad }
+    expect(commentDeleteSchema.safeParse(input).success).toBe(false)
+    expect(commentUpdateSchema.safeParse({ ...input, content: 'B' }).success).toBe(false)
+  }
 })

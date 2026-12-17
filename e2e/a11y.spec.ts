@@ -63,6 +63,22 @@ test.describe('acessibilidade (axe)', () => {
         await page.getByText('Tarefa para o axe', { exact: true }).click()
         await expect(page.getByRole('dialog', { name: 'Detalhes da tarefa' })).toBeVisible()
         found['painel'] = await seriousViolations(page)
+        const panel = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+        await panel.getByRole('button', { name: 'Comentar', exact: true }).click()
+        await expect(panel.getByRole('textbox', { name: 'Adicionar comentário' })).toBeFocused()
+        found['comentar'] = await seriousViolations(page)
+        await page.keyboard.press('Escape')
+        await page.keyboard.press('Escape')
+        await page.getByRole('main').getByRole('button', { name: 'Comentários', exact: true }).click()
+        const thread = page.getByRole('dialog', { name: 'Comentários de Entrada' })
+        await expect(thread.getByRole('textbox', { name: 'Comentário do projeto' })).toBeFocused()
+        found['conversa'] = await seriousViolations(page)
+        await thread.getByRole('tab', { name: 'Atividade' }).click()
+        found['atividade da Entrada'] = await seriousViolations(page)
+        await page.keyboard.press('Escape')
+        await page.getByRole('button', { name: 'Modelos', exact: true }).click()
+        await expect(page.getByRole('dialog', { name: 'Modelos' })).toBeVisible()
+        found['modelos'] = await seriousViolations(page)
         await page.keyboard.press('Escape')
 
         await page.getByRole('complementary').getByRole('button', { name: /ReaDo/ }).first().click()
@@ -227,6 +243,10 @@ test.describe('acessibilidade (axe)', () => {
         expect(found).toEqual({
           lista: [],
           painel: [],
+          comentar: [],
+          conversa: [],
+          'atividade da Entrada': [],
+          modelos: [],
           preferências: [],
           adicionar: [],
           'barra da adição rápida': [],

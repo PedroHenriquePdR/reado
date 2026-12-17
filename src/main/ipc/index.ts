@@ -2,7 +2,7 @@ import { app, clipboard, dialog, ipcMain, type WebContents } from 'electron'
 import { join } from 'node:path'
 import { stageBytes, stagePaths } from '../attachment-staging'
 import { z, ZodError } from 'zod'
-import { isAppError } from '@shared/errors'
+import { AppError, isAppError } from '@shared/errors'
 import { EVENTS, IPC } from '@shared/ipc'
 import { atomic } from '../db/helpers'
 import { setTasksCollapsed } from '../db/collapsed'
@@ -68,10 +68,11 @@ import {
 import { listActivity } from '../db/activity-log'
 import { exportActivity } from '../activity-export'
 import { duplicateProject } from '../db/project-duplicate'
-import { applyProjectCsv, exportProjectCsv, importTemplateCsv, pickProjectCsv } from '../project-csv-io'
-import { updateSettings } from '../db/settings'
+import { applyProjectCsv, exportProjectCsv, pickProjectCsv, pickTemplateCsv } from '../project-csv-io'
+import { getSettings, updateSettings } from '../db/settings'
 import {
   createProjectFromTemplate,
+  createTemplateFromImport,
   createTemplateFromProject,
   deleteTemplate,
   listTemplates
@@ -103,6 +104,7 @@ import {
   archiveRestoreTasksSchema,
   bulkTaskSchema,
   commentCreateSchema,
+  commentDeleteSchema,
   commentUpdateSchema,
   completionsListSchema,
   copyTextSchema,
@@ -230,7 +232,10 @@ function register(
 /** Called after every write (plan E51g: the tray lists today's tasks). */
 let afterWrite: (sender: WebContents) => void = () => undefined
 
-function registerWrite(channel: string, handler: (payload: unknown) => unknown): void {
+// File dialogs and other asynchronous work must finish before atomic().
+type Synchronous<T> = T & (T extends PromiseLike<unknown> ? never : unknown)
+
+function registerWrite<T>(channel: string, handler: (payload: unknown) => Synchronous<T>): void {
   register(channel, (payload, sender) => {
     const result = atomic(() => handler(payload))
     afterWrite(sender)
@@ -249,14 +254,16 @@ function currentUndoStep(): number | null | undefined {
 
 /** Read the step after the atomic journal flush. A no-op or failed
  * status read must never link a notice to someone else's edit. */
-function registerUndoableWrite<T extends object>(channel: string, handler: (payload: unknown) => T): void {
-  register(channel, (payload, sender) => {
-    const before = currentUndoStep()
-    const result = atomic(() => handler(payload))
-    const after = before === undefined ? null : currentUndoStep()
-    afterWrite(sender)
-    return { ...result, undoSeq: after === before ? null : after ?? null }
-  })
+function writeWithUndo<T extends object>(sender: WebContents, write: () => Synchronous<T>) {
+  const before = currentUndoStep()
+  const result = atomic(write)
+  const after = before === undefined ? null : currentUndoStep()
+  afterWrite(sender)
+  return { ...result, undoSeq: after === before ? null : after ?? null }
+}
+
+function registerUndoableWrite<T extends object>(channel: string, handler: (payload: unknown) => Synchronous<T>): void {
+  register(channel, (payload, sender) => writeWithUndo<T>(sender, () => handler(payload)))
 }
 
 export function registerIpcHandlers(desktop: DesktopActions): void {
@@ -343,7 +350,11 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     return exportProjectCsv(parsed.id, parsed.relativeDates)
   })
   register(IPC.projectPickCsv, () => pickProjectCsv())
-  registerWrite(IPC.templatesImportCsv, () => importTemplateCsv())
+  register(IPC.templatesImportCsv, async (_, sender) => {
+    const selected = await pickTemplateCsv()
+    if (!selected) return null
+    return writeWithUndo(sender, () => createTemplateFromImport(selected.name, selected.data))
+  })
   registerWrite(IPC.projectApplyCsv, (payload) => applyProjectCsv(taskToggleSchema.pick({ id: true }).parse(payload).id))
   registerWrite(IPC.projectDuplicate, (payload) => duplicateProject(taskToggleSchema.pick({ id: true }).parse(payload).id))
   registerWrite(IPC.projectDelete, (payload) => {
@@ -431,10 +442,10 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   registerWrite(IPC.commentsCreate, (payload) =>
     createComment(commentCreateSchema.parse(payload))
   )
-  registerWrite(IPC.commentsDelete, (payload) => {
-    const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
-    deleteComment(parsed.id)
-    return { id: parsed.id }
+  registerUndoableWrite(IPC.commentsDelete, (payload) => {
+    const { id, expected } = commentDeleteSchema.parse(payload)
+    deleteComment(id, expected)
+    return { id }
   })
   registerWrite(IPC.commentsUpdate, (payload) => updateComment(commentUpdateSchema.parse(payload)))
 
@@ -468,10 +479,10 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   registerWrite(IPC.templatesCreateProject, (payload) =>
     createProjectFromTemplate(templateCreateProjectSchema.parse(payload))
   )
-  registerWrite(IPC.templatesDelete, (payload) => {
-    const parsed = taskToggleSchema.pick({ id: true }).parse(payload)
-    deleteTemplate(parsed.id)
-    return { id: parsed.id }
+  registerUndoableWrite(IPC.templatesDelete, (payload) => {
+    const { id } = taskToggleSchema.pick({ id: true }).parse(payload)
+    deleteTemplate(id)
+    return { id }
   })
 
   register(IPC.remindersList, (payload) =>
@@ -568,7 +579,14 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     desktop.pauseShortcuts(paused)
     return { paused }
   })
-  register(IPC.backupRunNow, () => runAutoBackup({ force: true }))
+  register(IPC.backupRunNow, expectedFolder => {
+    // Only the saved folder is used for IO. A late click cannot target
+    // another folder if the preference changed in a different window.
+    if (!expectedFolder || expectedFolder !== getSettings().backupFolder) {
+      throw new AppError('backup.changedFolder', mainT()('preferences.backups.changedFolder'))
+    }
+    return runAutoBackup({ force: true })
+  })
   register(IPC.backupListAutomatic, () => listAutomaticBackups().map(({ name, time }) => ({ name, time })))
   register(IPC.backupShowFile, (payload) => {
     const { name } = backupFileSchema.parse(payload)

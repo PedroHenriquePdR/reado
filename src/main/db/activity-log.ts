@@ -25,7 +25,7 @@ export function recordActivity(connection: Database.Database, drafts: ActivityDr
     const origin = draft.objectType === 'comment'
       ? target.get(draft.objectId) as { project_id: string | null; task_id: string | null } | undefined
       : undefined
-    insert.run(at, draft.objectType, draft.objectId, draft.eventType, draft.title,
+    insert.run(at, draft.objectType, draft.objectId, draft.eventType, draft.objectType === 'comment' ? '' : draft.title,
       origin ? origin.project_id : draft.projectId, origin ? origin.task_id : draft.taskId)
   }
   connection

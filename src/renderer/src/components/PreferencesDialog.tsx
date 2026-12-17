@@ -5,6 +5,7 @@ import {
   LayoutGrid,
   CalendarDays,
   CalendarRange,
+  ChevronLeft,
   Inbox,
   Bell,
   PlusCircle,
@@ -29,6 +30,7 @@ import { acceleratorKeys } from '../lib/accelerator'
 import type { GlobalShortcutStatus } from '@shared/api'
 import { ShortcutRecorder } from './ShortcutRecorder'
 import { useT } from '../lib/useT'
+import { usePreferenceWrites } from '../lib/usePreferenceWrites'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
@@ -177,11 +179,12 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const open = useAppStore((state) => state.preferencesOpen)
   const settings = useAppStore((state) => state.settings)
   const closePreferences = useAppStore((state) => state.closePreferences)
-  const updateSettings = useAppStore((state) => state.updateSettings)
   const refresh = useAppStore((state) => state.refresh)
   const refreshArchive = useAppStore((state) => state.refreshArchive)
   const notify = useAppStore((state) => state.notify)
-  const [draft, setDraft] = useState<AppSettings>(settings)
+  const { draft, folderPending, patch } = usePreferenceWrites(settings)
+  const paneId = useId()
+  const focusSection = useRef(false)
   const [backupBusy, setBackupBusy] = useState(false)
   const [importingTodoist, setImportingTodoist] = useState(false)
   const [todoistReport, setTodoistReport] = useState<TodoistImportSummary | null>(null)
@@ -220,7 +223,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
       // only when the user is typing in it during the resize.
       const focused = document.activeElement
       if (media.matches) {
-        returning.current = !!sectionsRef.current?.contains(focused)
+        returning.current = !!sectionsRef.current?.contains(focused) || focused === paneRef.current
         setShowingSections(focused === searchRef.current && !!searchRef.current?.value)
       } else {
         setShowingSections(false)
@@ -253,7 +256,12 @@ export function PreferencesDialog(): React.JSX.Element | null {
   useLayoutEffect(() => {
     const title = requestedSetting.current
     const pane = paneRef.current
-    if (title === null || !pane || showingSections) return
+    if (!pane || showingSections) return
+    if (focusSection.current) {
+      pane.focus({ preventScroll: true })
+      focusSection.current = false
+    }
+    if (title === null) return
     requestedSetting.current = null
     const choices = pane.querySelectorAll<HTMLElement>('span, label, legend, h3, h4, button, [aria-label]')
     const element = Array.from(choices).find((node) =>
@@ -269,6 +277,11 @@ export function PreferencesDialog(): React.JSX.Element | null {
 
   function visitSection(id: PreferencesSection, title?: string) {
     requestedSetting.current = title ?? null
+    focusSection.current = !compact
+    if (!compact && id === section && !title) {
+      focusSection.current = false
+      paneRef.current?.focus({ preventScroll: true })
+    }
     setQuery('')
     setSection(id)
     if (compact) setShowingSections(false)
@@ -292,10 +305,6 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const updateRevision = useRef(0)
 
   useEffect(() => {
-    if (open) setDraft(settings)
-  }, [open, settings])
-
-  useEffect(() => {
     if (!open) return
     let active = true
     // Subscribe before reading. A later event wins over a delayed snapshot.
@@ -315,12 +324,6 @@ export function PreferencesDialog(): React.JSX.Element | null {
 
   if (!open) return null
 
-  // As the original: each change applies at once, with no Save button (plan E50).
-  const patch = (value: Partial<AppSettings>): void => {
-    setDraft((current) => ({ ...current, ...value }))
-    void updateSettings(value)
-  }
-
   const changeShortcut = async (kind: 'quickAdd' | 'showApp', accelerator: string | null): Promise<void> => {
     const result = await window.rea.desktop.setShortcut(kind, accelerator)
     if (result.ok) setShortcuts(result.data)
@@ -333,12 +336,13 @@ export function PreferencesDialog(): React.JSX.Element | null {
   }
 
   const backupNow = async (): Promise<void> => {
+    if (folderPending || draft.backupFolder !== useAppStore.getState().settings.backupFolder) return
     if (!draft.backupFolder) {
       notify(t('preferences.backups.needFolder'))
       return
     }
     setBackupBusy(true)
-    const result = await window.rea.desktop.backupNow()
+    const result = await window.rea.desktop.backupNow(draft.backupFolder)
     setBackupBusy(false)
     if (!result.ok) {
       notify(result.error)
@@ -546,15 +550,16 @@ export function PreferencesDialog(): React.JSX.Element | null {
                   onClick={() => setShowingSections(true)}
                   aria-label={t('sidebar.open')}
                 >
-                  <PanelLeft size={18} aria-hidden />
+                  <ChevronLeft size={24} aria-hidden />
                 </button>
               ) : null}
-              <h3 className={styles.paneTitle}>{t(`preferences.sectionNames.${section}`)}</h3>
+              <h3 id={paneId} className={styles.paneTitle}>{t(`preferences.sectionNames.${section}`)}</h3>
               <button ref={closeRef} className={styles.close} onClick={closePreferences} aria-label={t('common.close')}>
                 <X size={20} aria-hidden />
               </button>
             </div>
-            <div key={section} ref={paneRef} className={styles.paneBody} data-preferences-section={section}>
+            <div key={section} ref={paneRef} className={styles.paneBody} data-preferences-section={section}
+              role="region" aria-labelledby={paneId} tabIndex={-1}>
               {section === 'general' ? (
                 <>
                   {/* The original's first general setting (plan E27c2). */}
@@ -777,13 +782,14 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       <input
                         type="checkbox"
                         checked={!draft.sidebarHidden.includes(view)}
-                        onChange={(event) =>
-                          patch({
-                            sidebarHidden: event.target.checked
-                              ? draft.sidebarHidden.filter((item) => item !== view)
-                              : [...draft.sidebarHidden, view]
-                          })
-                        }
+                        onChange={event => {
+                          const visible = event.target.checked
+                          patch(({ sidebarHidden }) => ({
+                            sidebarHidden: visible
+                              ? sidebarHidden.filter(item => item !== view)
+                              : [...new Set([...sidebarHidden, view])]
+                          }))
+                        }}
                       />
                       {SIDEBAR_ICONS[view]}
                       {t(`sidebar.${view}` as never)}
@@ -815,7 +821,8 @@ export function PreferencesDialog(): React.JSX.Element | null {
                 </>
               ) : null}
               {section === 'quickAdd' ? (
-                <QuickAddBarSettings bar={draft.quickAddBar} onChange={(quickAddBar) => patch({ quickAddBar })} />
+                <QuickAddBarSettings bar={draft.quickAddBar}
+                  onChange={change => patch(current => ({ quickAddBar: change(current.quickAddBar) }))} />
               ) : null}
               {section === 'productivity' ? (
                 <>
@@ -868,13 +875,14 @@ export function PreferencesDialog(): React.JSX.Element | null {
                         <input
                           type="checkbox"
                           checked={draft.daysOff.includes(day)}
-                          onChange={(event) =>
-                            patch({
-                              daysOff: event.target.checked
-                                ? [...draft.daysOff, day].sort()
-                                : draft.daysOff.filter((item) => item !== day)
-                            })
-                          }
+                          onChange={event => {
+                            const checked = event.target.checked
+                            patch(({ daysOff }) => ({
+                              daysOff: checked
+                                ? [...new Set([...daysOff, day])].sort()
+                                : daysOff.filter(item => item !== day)
+                            }))
+                          }}
                         />
                         {t(`preferences.productivity.weekdays.${day}` as never)}
                       </label>
@@ -959,7 +967,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     <button
                       className={styles.dataButton}
                       onClick={() => void chooseBackupFolder()}
-                      disabled={backupBusy}
+                      disabled={backupBusy || folderPending}
                     >
                       {t('preferencesDialog.choose')}
                     </button>
@@ -998,7 +1006,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     type="button"
                     className={styles.createBackup}
                     onClick={() => void backupNow()}
-                    disabled={backupBusy}
+                    disabled={backupBusy || folderPending}
                   >
                     <PlusCircle size={18} aria-hidden />
                     {t('preferences.backups.now')}

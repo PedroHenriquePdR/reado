@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { lookup } from 'mime-types'
@@ -63,6 +63,10 @@ export const attachmentStaging = new AttachmentStaging()
 export const STAGE_MAX_FILES = LIMITS.attachments
 export const STAGE_MAX_SIZE = 50 * 1024 * 1024
 
+// Process-local equality for selections only. This id cannot resolve a
+// path or authorize a copy, and changes when the app restarts.
+const selectionKey = randomBytes(32)
+
 function picked(file: StagedFile): PickedFile {
   return { token: file.token, name: file.name, size: file.size, mimeType: file.mimeType }
 }
@@ -83,16 +87,14 @@ export function stagePaths(
     try {
       const stat = statSync(filePath)
       if (!stat.isFile() || stat.size > maxSize) continue
-      result.push(
-        picked(
-          staging.stage({
-            path: filePath,
-            name: basename(filePath),
-            size: stat.size,
-            mimeType: lookup(filePath) || 'application/octet-stream'
-          })
-        )
-      )
+      const file = staging.stage({
+        path: filePath,
+        name: basename(filePath),
+        size: stat.size,
+        mimeType: lookup(filePath) || 'application/octet-stream'
+      })
+      const selectionId = createHmac('sha256', selectionKey).update(filePath).digest('hex')
+      result.push({ ...picked(file), selectionId })
     } catch {
       // Gone or unreadable: skipped.
     }

@@ -400,6 +400,9 @@
 
 select.select {
   padding-right: 28px;
+  font-size: 14px;
+  line-height: 21px;
+  letter-spacing: -0.15px;
   appearance: none;
   background-image: linear-gradient(45deg, transparent 42%, var(--text-muted) 42% 64%, transparent 64%),
     linear-gradient(-45deg, transparent 42%, var(--text-muted) 42% 64%, transparent 64%);

@@ -135,9 +135,10 @@ function sectionEvents(payload: Record_): ActivityDraft[] {
 }
 
 function commentEvents(entityId: string, operation: string, payload: Record_): ActivityDraft[] {
-  // Posting logs only the task (comments.ts); editing and deleting, the rows.
-  if (operation === 'create' && typeof payload.taskId === 'string') {
-    return [{ objectType: 'comment', objectId: entityId, eventType: 'added', title: '', projectId: null, taskId: payload.taskId }]
+  // Project and Inbox posts carry an explicit null task. An import uses rows.
+  if (operation === 'create' && (typeof payload.taskId === 'string' || payload.taskId === null)) {
+    const projectId = typeof payload.projectId === 'string' ? payload.projectId : null
+    return [{ objectType: 'comment', objectId: entityId, eventType: 'added', title: '', projectId, taskId: payload.taskId }]
   }
   const b = isRecord(payload.before) ? payload.before : undefined
   const a = isRecord(payload.after) ? payload.after : undefined
@@ -150,7 +151,7 @@ function commentEvents(entityId: string, operation: string, payload: Record_): A
       objectType: 'comment',
       objectId: String(record.id ?? entityId),
       eventType: type,
-      title: String(record.content ?? ''),
+      title: '',
       projectId: null,
       taskId: (record.task_id as string | null) ?? null
     }

@@ -67,6 +67,7 @@ import { useFocusTrap } from '../lib/useFocusTrap'
 import { useAppStore } from '../store/appStore'
 import { useSavedItemEditor } from './SavedItemEditor'
 import { InlineNameForm } from './InlineNameForm'
+import { TemplateLibrary } from './TemplateLibrary'
 import { TemplateDialog } from './TemplateDialog'
 import { Menu } from './Menu'
 import { hint } from './CommandHint'
@@ -427,6 +428,7 @@ export function Sidebar(): React.JSX.Element {
   }, [listRequest])
   const [addingLabel, setAddingLabel] = useState(false)
   const editSavedItem = useSavedItemEditor()
+  const [library, setLibrary] = useState(false)
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null)
   const [collapsedProjects, toggleProjectCollapsed] = useCollapsedProjects(projects)
   const [projectDrag, setProjectDrag] = useState<{
@@ -856,12 +858,12 @@ export function Sidebar(): React.JSX.Element {
           ) : null}
         </div>
 
-        {templates.length > 0 ? (
-          <div className={styles.section}>
-            <div className={styles.sectionHeaderStatic}>
-              <LayoutTemplate size={13} />
-              <span>{t('sidebar.templates')}</span>
-            </div>
+        <div className={styles.section}>
+          <button type="button" className={styles.sectionHeaderStatic} aria-haspopup="dialog" onClick={() => setLibrary(true)}>
+            <LayoutTemplate size={16} aria-hidden />
+            <span>{t('sidebar.templates')}</span>
+          </button>
+          {templates.length > 0 && (
             <div className={styles.sectionList}>
               {templates.map((template) => (
                 <button
@@ -875,8 +877,8 @@ export function Sidebar(): React.JSX.Element {
                 </button>
               ))}
             </div>
-          </div>
-        ) : null}
+          )}
+        </div>
       </div>
       <div className={styles.footer}>
         <span className={styles.localBadge} title={t('sidebar.localBadgeTitle')}>
@@ -922,7 +924,10 @@ export function Sidebar(): React.JSX.Element {
         />
       </div>
 
+      {library && <TemplateLibrary onClose={() => setLibrary(false)} onUse={setSelectedTemplate} />}
       <TemplateDialog
+        key={selectedTemplate?.id}
+        onCreated={() => { setSelectedTemplate(null); setLibrary(false) }}
         open={Boolean(selectedTemplate)}
         template={selectedTemplate}
         onCancel={() => setSelectedTemplate(null)}

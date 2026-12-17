@@ -704,7 +704,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await typeStyle(general, 14, 21, 400)
       const select = dialog.locator('select').first()
       expect(await box(select)).toEqual([426, 156, 400, 32])
-      await typeStyle(select, 13, 20, 400)
+      await typeStyle(select, 14, 21, 400)
       const timezone = dialog.locator('select:disabled').first()
       expect(await box(timezone)).toEqual([426, 370, 400, 32])
       const close = button(dialog, 'Fechar')

@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto'
 import { and, asc, eq, isNull } from 'drizzle-orm'
-import type { CreateCommentInput, UpdateCommentInput } from '@shared/api'
+import type { CommentVersion, CreateCommentInput, UpdateCommentInput } from '@shared/api'
 import { AppError } from '@shared/errors'
 import { normalizeText } from '@shared/text'
 import type { Comment } from '@shared/types'
@@ -13,8 +14,15 @@ function toComment(
   row: typeof comments.$inferSelect,
   attachments: Comment['attachments']
 ): Comment {
+  // A constant-size revision works for imported text beyond the editor
+  // limit. Include the destination, text and files even for equal dates.
+  const version = createHash('sha256').update(JSON.stringify([
+    row.id, row.taskId, row.projectId, row.postedAt, row.updatedAt, row.content,
+    attachments.map(file => file.id).sort()
+  ])).digest('hex')
   return {
     id: row.id,
+    version,
     taskId: row.taskId,
     projectId: row.projectId,
     content: row.content,
@@ -58,10 +66,28 @@ export function canCommentOnProject(id: string): boolean {
   return Boolean(getSqlite().prepare('SELECT 1 FROM projects WHERE id = ? AND deleted_at IS NULL AND archived_at IS NULL').get(id))
 }
 
-export function createComment(input: CreateCommentInput, imported?: { postedAt: string | null }): Comment {
-  if (!input.taskId && input.projectId && !canCommentOnProject(input.projectId)) {
+function checkDestination({ taskId, projectId }: { taskId?: string | null; projectId?: string | null }): void {
+  if (taskId) {
+    const task = getSqlite().prepare(
+      'SELECT 1 FROM tasks WHERE id = ? AND deleted_at IS NULL AND archived_at IS NULL'
+    ).get(taskId)
+    if (!task) throw new AppError('task.notFound', 'Tarefa não encontrada')
+  } else if (projectId && !canCommentOnProject(projectId)) {
     throw new AppError('project.notFound', 'Projeto não encontrado')
   }
+}
+
+function checkedComment(id: string, expected?: CommentVersion): Comment {
+  const current = getComment(id)
+  checkDestination(current)
+  if (expected !== undefined && expected !== current.version) {
+    throw new AppError('comment.changed', 'Outra janela alterou o comentário. Confira a versão atual.')
+  }
+  return current
+}
+
+export function createComment(input: CreateCommentInput, imported?: { postedAt: string | null }): Comment {
+  checkDestination(input)
   const content = input.content.trim()
   const attachments = input.attachments ?? []
   if (!content && attachments.length === 0) {
@@ -189,6 +215,7 @@ export function updateComment(input: UpdateCommentInput): Comment {
   const before = commentRow(input.id)
   if (before.deleted_at !== null) throw new AppError('comment.notFound', 'Comentário não encontrado')
   const connection = getSqlite()
+  const current = checkedComment(input.id, input.expected)
   // Only this comment's attachments can go (plan E68).
   const removed = (input.removeAttachmentIds ?? []).length
     ? (connection
@@ -198,9 +225,9 @@ export function updateComment(input: UpdateCommentInput): Comment {
         )
         .all(input.id, ...(input.removeAttachmentIds ?? [])) as AttachmentRowRaw[])
     : []
-  const attachmentCount = (listAttachmentsForComments([input.id]).get(input.id)?.length ?? 0) - removed.length
+  const attachmentCount = current.attachments.length - removed.length
   if (!content && attachmentCount === 0) throw new Error('O comentário precisa de texto ou de um anexo')
-  if (content === before.content && removed.length === 0) return getComment(input.id)
+  if (content === before.content && removed.length === 0) return current
   const after: CommentRow = { ...before, content, updated_at: nowIso() }
   connection.transaction(() => {
     writeCommentRow(after)
@@ -261,10 +288,14 @@ function getComment(id: string): Comment {
  * its attachment files stay on disk until purgeDeletedCommentAttachments
  * runs at startup, 30 days later.
  */
-export function deleteComment(id: string): void {
+export function deleteComment(id: string, expected?: CommentVersion): void {
   const connection = getSqlite()
   const before = commentRow(id)
-  if (before.deleted_at !== null) return
+  if (before.deleted_at !== null) {
+    if (expected) throw new AppError('comment.notFound', 'Comentário não encontrado')
+    return
+  }
+  checkedComment(id, expected)
   const timestamp = nowIso()
   const after: CommentRow = { ...before, deleted_at: timestamp }
   connection.transaction(() => {

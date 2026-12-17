@@ -158,7 +158,13 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const [viewing, setViewing] = useState<Attachment | null>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
   const historySeq = useAppStore((state) => state.history.undoSeq)
-  const { comments, loading: commentsLoading, change: changeComments } = useComments('task', live?.id, historySeq)
+  const { comments, loading: commentsLoading, failed: commentError, reload: retryComments, change: changeComments } = useComments('task', live?.id, historySeq)
+  useLayoutEffect(() => {
+    if (viewing && !comments.some(item => item.attachments.some(file => file.id === viewing.id))) {
+      setViewing(null)
+    }
+  }, [comments, viewing])
+
   const [commentText, setCommentText] = useState('')
   const [pendingFiles, setPendingFiles] = useState<PickedFile[]>([])
   const [reminders, setReminders] = useState<Reminder[]>([])
@@ -227,6 +233,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   const { content, description, recovery } = editor
   // Editing a comment in place (plan E19a).
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
+  const originalComment = useRef<Comment | null>(null)
   const [commentDraft, setCommentDraft] = useState('')
   // Attachments marked with the bin while editing (plan E68).
   const [removedInEdit, setRemovedInEdit] = useState<string[]>([])
@@ -292,6 +299,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   useLayoutEffect(() => {
     setEditingCommentId(null)
     setConfirmComment(null)
+    setViewing(null)
     setCommentDraft('')
     const attempt = task && commentAttempts.get(task.id)
     setCommentText(attempt?.text ?? '')
@@ -478,22 +486,16 @@ export function TaskDetailPanel(): React.JSX.Element | null {
     } else notify(result.error)
   }
 
-  const removeComment = async (id: string): Promise<void> => {
-    const result = await window.rea.comments.delete(id)
-    if (result.ok) {
-      changeComments((current) => current.filter((comment) => comment.id !== id))
-      // Undoable (plan E19f/E24c): the toast brings the comment back.
-      void notifyUndoable(t('comments.deleted'))
-    } else {
-      notify(result.error)
-    }
-  }
-
   const requestRemoval = (comment: Comment): void => {
+    const { id, version } = comment
     protect(() => {
-      if (editingCommentId === comment.id) setEditingCommentId(null)
-      void removeComment(comment.id)
-    }, editingCommentId === comment.id ? editDraft : null)
+      void editing.invoke(() => window.rea.comments.delete(id, version), result => {
+        if (editingCommentId === id) setEditingCommentId(null)
+        changeComments(current => current.filter(item => item.id !== id))
+        void notifyUndoable(t('comments.deleted'), result.undoSeq)
+        void refreshHistoryStatus()
+      })
+    }, editingCommentId === id ? editDraft : null)
   }
 
   const canUpdate = (comment: Comment): boolean => !editing.busy && Boolean(
@@ -501,10 +503,13 @@ export function TaskDetailPanel(): React.JSX.Element | null {
   )
 
   const saveCommentEdit = (comment: Comment): void => {
-    if (editingCommentId !== comment.id || !canUpdate(comment)) return
+    const original = originalComment.current
+    if (editingCommentId !== comment.id || original?.id !== comment.id || !canUpdate(comment)) return
+    commentEditRef.current?.focus()
     void editing.invoke(() => window.rea.comments.update({
       id: comment.id,
       content: commentDraft,
+      expected: original.version,
       ...(removedInEdit.length ? { removeAttachmentIds: removedInEdit } : {})
     }), updated => {
       changeComments(current => current.map(item => item.id === comment.id ? updated : item))
@@ -1058,7 +1063,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   ))}
             </section>
 
-            {comments.length > 0 || commentsLoading || pendingFiles.length > 0 ? (
+            {comments.length > 0 || commentsLoading || commentError || pendingFiles.length > 0 ? (
               <section className={styles.comments}>
                 {/* As the original (plan E63): the title only with comments. */}
                 {comments.length > 0 ? (
@@ -1069,6 +1074,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                   </div>
                 ) : null}
 
+                {commentError && <button type="button" className={styles.commentCancel} onClick={retryComments}>
+                  {t('app.retry')}
+                </button>}
                 {commentsLoading ? (
                   <p className={styles.comingSoon}>{t('taskPanel.loadingComments')}</p>
                 ) : comments.length === 0 ? null : (
@@ -1089,6 +1097,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                               onEdit={() => {
                                 if (editingCommentId === comment.id) commentEditRef.current?.focus()
                                 else protect(() => {
+                                  originalComment.current = comment
                                   setEditingCommentId(comment.id)
                                   setCommentDraft(comment.content)
                                   setRemovedInEdit([])
@@ -1100,8 +1109,10 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                                 })
                               }
                               onDelete={() => {
-                                if (comment.attachments.length > 0) setConfirmComment(comment)
-                                else requestRemoval(comment)
+                                const original = originalComment.current
+                                const seen = editingCommentId === comment.id && original?.id === comment.id ? original : comment
+                                if (seen.attachments.length > 0) setConfirmComment(seen)
+                                else requestRemoval(seen)
                               }}
                             />
                           </div>
@@ -1226,7 +1237,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
 
               </section>
             ) : null}
-            <TaskActivity taskId={task.id} />
+            <TaskActivity taskId={task.id} revision={comments} />
           </div>
           {/* As the original (plan E63): pinned at the foot; closed, a
               "Comentar" pill with the clip; open, a box with "Cancelar" and
@@ -1336,7 +1347,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
           discard={() => setEditingCommentId(null)}
         />
       ) : null}
-      <AttachmentViewer attachment={viewing} onClose={() => setViewing(null)} />
+      <AttachmentViewer
+        attachment={viewing}
+        onClose={() => setViewing(null)} />
 
       <ConfirmDialog
         open={confirmComment !== null}

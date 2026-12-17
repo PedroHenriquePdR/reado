@@ -1480,7 +1480,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   createTemplateFromProject: async (input) => {
     try {
       const template = await unwrap(window.rea.templates.createFromProject(input))
-      set((state) => ({ templates: [...state.templates, template] }))
+      // Another window may already have applied or undone this write.
+      await refreshAfterWrite()
       return template
     } catch (error) {
       get().notify(messageOf(error))
@@ -1492,21 +1493,26 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const template = await unwrap(window.rea.templates.importCsv())
       if (!template) return
-      await get().refresh()
-      void get().notifyUndoable(currentT()('projectCsv.templateCreated', { name: template.name }))
+      await refreshAfterWrite()
+      void get().notifyUndoable(currentT()('projectCsv.templateCreated', { name: template.name }), template.undoSeq)
     } catch (error) {
       get().notify(messageOf(error))
     }
   },
 
   createProjectFromTemplate: async (input) => {
+    const { activeView, viewHistory, selectedTaskId } = get()
     try {
       const project = await unwrap(window.rea.templates.createProject(input))
       // The template creates sections, tasks and labels in one main-process
       // transaction; refresh the snapshot so the renderer sees them.
       await get().refresh()
-      if (get().projects.some((item) => item.id === project.id)) {
-        set({ activeView: { type: 'project', id: project.id } })
+      const current = get()
+      if (!input.projectId && current.activeView === activeView && current.viewHistory === viewHistory &&
+          current.selectedTaskId === selectedTaskId && !current.preferencesOpen && !current.searchOpen &&
+          !current.commandOpen && !current.shortcutsHelpOpen && !current.completedOpen &&
+          current.projects.some(item => item.id === project.id)) {
+        current.setActiveView({ type: 'project', id: project.id })
       }
       return project
     } catch (error) {
@@ -1517,9 +1523,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   deleteTemplate: async (id) => {
     try {
-      await unwrap(window.rea.templates.delete(id))
-      set((state) => ({ templates: state.templates.filter((template) => template.id !== id) }))
-      void get().notifyUndoable(currentT()('toasts.templateDeleted'))
+      const { undoSeq } = await unwrap(window.rea.templates.delete(id))
+      await refreshAfterWrite()
+      void get().notifyUndoable(currentT()('toasts.templateDeleted'), undoSeq)
+      void get().refreshHistoryStatus()
       return true
     } catch (error) {
       get().notify(messageOf(error))

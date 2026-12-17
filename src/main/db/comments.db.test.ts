@@ -10,7 +10,9 @@ import { useTestDatabase } from '../testing/database'
 import { purgeDeletedCommentAttachments } from './attachments'
 import { createComment, deleteComment, listComments, searchComments, updateComment } from './comments'
 import { applyMigrations, getSqlite } from './database'
-import { createTask } from './tasks'
+import { archiveProject, archiveTasks } from './archive'
+import { createProject } from './projects'
+import { createTask, deleteTask } from './tasks'
 
 useTestDatabase()
 
@@ -383,5 +385,77 @@ describe('retenção dos anexos removidos (E117)', () => {
     expect(purgeDeletedCommentAttachments(later(31), directory)).toBe(0)
     expect(readFileSync(filePath, 'utf8')).toBe('anexo')
     expect(readFileSync(extra, 'utf8')).toBe('manter')
+  })
+})
+
+describe('comentários em duas janelas (E153)', () => {
+  const conflict = { code: 'comment.changed' }
+  const missing = { code: 'task.notFound' }
+
+  it.each(['arquivada', 'excluída'])('recusa a tarefa %s antes de usar o anexo', (action) => {
+    const { id } = createTask({ content: 'Destino' })
+    const saved = createComment({ taskId: id, content: 'Mantido' })
+    if (action === 'arquivada') archiveTasks([id])
+    else deleteTask(id)
+    const file = { token: 'expirado', name: 'nota.txt', size: 2, mimeType: 'text/plain' }
+    expect(() => createComment({ taskId: id, content: 'A', attachments: [file] })).toThrow(expect.objectContaining(missing))
+    expect(() => updateComment({ id: saved.id, content: 'B' })).toThrow(expect.objectContaining(missing))
+    expect(() => deleteComment(saved.id)).toThrow(expect.objectContaining(missing))
+    expect(listComments(id)).toEqual([saved])
+  })
+
+  it('recusa a edição ou exclusão em projeto já arquivado', () => {
+    const projectId = createProject({ name: 'Consulta' }).id
+    const saved = createComment({ projectId, content: 'A' })
+    archiveProject(projectId)
+    const absent = expect.objectContaining({ code: 'project.notFound' })
+    expect(() => updateComment({ id: saved.id, content: 'B' })).toThrow(absent)
+    expect(() => deleteComment(saved.id)).toThrow(absent)
+  })
+
+  it('reconhece edição concorrente mesmo com a mesma data de modificação', () => {
+    const { id, version: expected, updatedAt } = createComment({ projectId: null, content: 'Antes' })
+    updateComment({ id, content: 'Depois' })
+    getSqlite().prepare('UPDATE comments SET updated_at = ? WHERE id = ?').run(updatedAt, id)
+    expect(() => updateComment({ id, content: 'Outra', expected })).toThrow(expect.objectContaining(conflict))
+    expect(() => deleteComment(id, expected)).toThrow(expect.objectContaining(conflict))
+    undo()
+    expect(updateComment({ id, content: 'Após desfazer' }).content).toBe('Após desfazer')
+  })
+
+  it('reconhece a retirada concorrente de anexo sem mudança no texto', () => {
+    const taskId = createTask({ content: 'Anexo' }).id
+    const { commentId: id } = commentWithFile(taskId)
+    const attachmentIds = ['a-' + id]
+    const { version: expected, updatedAt } = listComments(taskId)[0]
+    updateComment({ id, content: 'Com anexo', removeAttachmentIds: attachmentIds })
+    getSqlite().prepare('UPDATE comments SET updated_at = ? WHERE id = ?').run(updatedAt, id)
+    expect(() => deleteComment(id, expected)).toThrow(expect.objectContaining(conflict))
+    expect(() => updateComment({ id, content: 'Outra', expected })).toThrow(expect.objectContaining(conflict))
+    expect(listComments(taskId)[0].content).toBe('Com anexo')
+    deleteComment(id, listComments(taskId)[0].version)
+    expect(listComments(taskId)).toEqual([])
+  })
+
+  it('a versão de notas longas importadas é curta, estável e separada do novo texto', () => {
+    const taskId = createTask({ content: 'Recebida' }).id
+    const input = { content: 'x'.repeat(15_001), taskId }
+    const original = createComment(input, { postedAt: null })
+    const other = createComment(input, { postedAt: original.postedAt })
+    expect(original.version).toMatch(/^[0-9a-f]{64}$/)
+    expect(other.version).not.toEqual(original.version)
+    expect(listComments(taskId).find(row => row.id === original.id)?.version).toBe(original.version)
+    const saved = updateComment({ id: original.id, expected: original.version, content: 'Resumo' })
+    expect(saved.content).toBe('Resumo')
+    expect(saved.version).not.toEqual(original.version)
+    expect(() => deleteComment(original.id, original.version)).toThrow(expect.objectContaining(conflict))
+    deleteComment(other.id, other.version)
+    expect(listComments(taskId)).toEqual([saved])
+  })
+
+  it('uma data de edição diferente também impede sobrescrever', () => {
+    const { id, version: expected } = createComment({ projectId: null, content: 'Atual' })
+    getSqlite().prepare('UPDATE comments SET updated_at = ? WHERE id = ?').run('2001-01-01T00:00:00.000Z', id)
+    expect(() => updateComment({ id, content: 'Outra', expected })).toThrow(expect.objectContaining(conflict))
   })
 })

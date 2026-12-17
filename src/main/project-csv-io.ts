@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, extname } from 'node:path'
-import type { Template } from '@shared/types'
 import { dialog } from 'electron'
 import { csvFileName, projectToCsv } from '@shared/project-csv'
 import { parseTodoistCsv, type TodoistImportData, type TodoistImportSummary } from '@shared/todoist-import'
@@ -11,7 +10,6 @@ import { listComments } from './db/comments'
 import { getProject } from './db/projects'
 import { listSections } from './db/sections'
 import { listTasks } from './db/tasks'
-import { createTemplateFromImport } from './db/templates'
 import { mainT } from './i18n'
 import { applyTodoistImport } from './todoist-import-core'
 
@@ -73,7 +71,7 @@ export function applyProjectCsv(projectId: string): TodoistImportSummary {
 }
 
 /** "Importar CSV como modelo" (plan E49c): the template takes the file's name. */
-export async function importTemplateCsv(): Promise<Template | null> {
+export async function pickTemplateCsv(): Promise<{ name: string; data: TodoistImportData } | null> {
   const result = await dialog.showOpenDialog({
     title: mainT()('projectCsv.templateTitle'),
     properties: ['openFile'],
@@ -82,5 +80,5 @@ export async function importTemplateCsv(): Promise<Template | null> {
   if (result.canceled || result.filePaths.length === 0) return null
   const file = result.filePaths[0]
   const name = basename(file, extname(file))
-  return createTemplateFromImport(name, parseTodoistCsv(readFileSync(file, 'utf8'), name, new Date()))
+  return { name, data: parseTodoistCsv(readFileSync(file, 'utf8'), name, new Date()) }
 }

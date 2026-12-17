@@ -164,6 +164,7 @@ export const taskReorderSchema = z
 const pickedFileSchema = z
   .object({
     token: z.string().min(1).max(100),
+    selectionId: z.string().regex(/^[0-9a-f]{64}$/).optional(),
     name: z.string().min(1).max(255),
     size: z.number().int().nonnegative(),
     mimeType: z.string().min(1).max(255)
@@ -298,8 +299,9 @@ const expectedArchivedAt = z.string().min(1).max(128).optional()
 export const archiveItemSchema = z.object({ id, expectedArchivedAt }).strict()
 export const archiveRestoreTasksSchema = archiveTasksSchema.extend({ expectedArchivedAt })
 
-export const commentUpdateSchema = z.object({
-  id,
+const commentVersion = z.string().regex(/^[0-9a-f]{64}$/)
+export const commentDeleteSchema = z.object({ id, expected: commentVersion.optional() }).strict()
+export const commentUpdateSchema = commentDeleteSchema.extend({
   content: z.string().trim().max(LIMITS.comment),
   removeAttachmentIds: z.array(id).max(100).optional()
 }).strict()

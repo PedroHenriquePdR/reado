@@ -9,7 +9,6 @@ import {
   useSensors,
   type DragEndEvent
 } from '@dnd-kit/core'
-import { arrayMove } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
   AtSign, Bell, CalendarDays, ChevronDown, ChevronUp, Flag, GripVertical,
@@ -110,7 +109,7 @@ function ActionList({ list, actions, move }: { list: ListId; actions: QuickAddAc
 
 export function QuickAddBarSettings({ bar, onChange }: {
   bar: QuickAddAction[]
-  onChange: (bar: QuickAddAction[]) => void
+  onChange: (change: (bar: QuickAddAction[]) => QuickAddAction[]) => void
 }): React.JSX.Element {
   const t = useT()
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
@@ -138,16 +137,22 @@ export function QuickAddBarSettings({ bar, onChange }: {
       // The original keeps Project on the bar. Its position can still change.
       if (action === 'project' || from < 0) return
       focus.current = { action, control: 'toggle' }
-      onChange(bar.filter((id) => id !== action))
-    } else if (from < 0) {
-      const next = [...bar]
-      next.splice(index ?? next.length, 0, action)
-      focus.current = { action, control: 'toggle' }
-      onChange(next)
-    } else if (index !== undefined && index !== from) {
-      focus.current = { action, control: index < from ? 'up' : 'down' }
-      onChange(arrayMove(bar, from, index))
+      onChange(current => current.filter(id => id !== action))
+      return
     }
+    if (from >= 0 && (index === undefined || index === from)) return
+    // Keep the intended neighbour even if an earlier change was rejected.
+    const anchor = index === undefined ? undefined : bar[index]
+    const after = from >= 0 && index !== undefined && index > from
+    focus.current = { action, control: from < 0 ? 'toggle' : after ? 'down' : 'up' }
+    onChange(current => {
+      if (from >= 0 && !current.includes(action)) return current
+      const next = current.filter(item => item !== action)
+      const at = anchor === undefined ? next.length : next.indexOf(anchor)
+      if (at < 0 && from >= 0) return current
+      next.splice(at < 0 ? next.length : at + Number(after), 0, action)
+      return next
+    })
   }
   const drop = ({ active, over }: DragEndEvent): void => {
     setDragging(false)

@@ -1,5 +1,7 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
+import { LIMITS } from '@shared/limits'
 import type { Template } from '@shared/types'
+import { useSubmission } from '../lib/useSubmission'
 import { useAutoFocus } from '../lib/hooks'
 import { useAppStore } from '../store/appStore'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -11,51 +13,44 @@ interface TemplateDialogProps {
   open: boolean
   template: Template | null
   onCancel: () => void
+  onCreated: () => void
 }
 
 export function TemplateDialog({
   open,
   template,
-  onCancel
+  onCancel,
+  onCreated
 }: TemplateDialogProps): React.JSX.Element | null {
   const t = useT()
   const createProjectFromTemplate = useAppStore((state) => state.createProjectFromTemplate)
   const deleteTemplate = useAppStore((state) => state.deleteTemplate)
   const [name, setName] = useState(template?.name ?? '')
-  const [busy, setBusy] = useState(false)
   const nameId = useId()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const inputRef = useAutoFocus<HTMLInputElement>(open)
 
-  useEffect(() => {
-    if (open && template) setName(template.name)
-  }, [open, template])
+  const { busy, locked, run } = useSubmission(template?.id, inputRef)
+  const close = () => { if (!locked()) onCancel() }
 
   if (!open || !template) return null
 
-  const submit = async (): Promise<void> => {
-    const trimmed = name.trim()
-    if (!trimmed || busy) return
-    setBusy(true)
-    const project = await createProjectFromTemplate({
-      templateId: template.id,
-      name: trimmed
-    })
-    setBusy(false)
-    if (project) onCancel()
+  const submit = (): void => {
+    if (!name.trim() || confirmDelete) return
+    void run(() => createProjectFromTemplate({ templateId: template.id, name: name.trim() }), onCreated)
   }
 
   return (
     <>
       <Dialog
         open={open}
-        onClose={onCancel}
+        onClose={close}
         label={t('templateDialog.title')}
         overlayClassName={styles.overlay}
         className={styles.dialog}
         onSubmit={(event) => {
           event.preventDefault()
-          void submit()
+          submit()
         }}
       >
         <h2 className={styles.title}>{t('templateDialog.title')}</h2>
@@ -72,6 +67,7 @@ export function TemplateDialog({
           id={nameId}
           className={styles.input}
           value={name}
+          maxLength={LIMITS.name}
           onChange={(event) => setName(event.target.value)}
           disabled={busy}
         />
@@ -82,12 +78,13 @@ export function TemplateDialog({
           <button
             type="button"
             className={styles.deleteButton}
-            onClick={() => setConfirmDelete(true)}
+            disabled={busy}
+            onClick={() => { if (!locked()) setConfirmDelete(true) }}
           >
             {t('templateDialog.delete')}
           </button>
           <span className={styles.spacer} />
-          <button type="button" className={styles.cancel} onClick={onCancel}>
+          <button type="button" className={styles.cancel} disabled={busy} onClick={close}>
             {t('common.cancel')}
           </button>
           <button type="submit" className={styles.confirm} disabled={busy || !name.trim()}>
@@ -102,10 +99,9 @@ export function TemplateDialog({
         confirmLabel={t('templateDialog.delete')}
         danger
         onCancel={() => setConfirmDelete(false)}
-        onConfirm={async () => {
+        onConfirm={() => {
           setConfirmDelete(false)
-          const deleted = await deleteTemplate(template.id)
-          if (deleted) onCancel()
+          void run(() => deleteTemplate(template.id), deleted => { if (deleted) onCancel() })
         }}
       />
     </>

@@ -64,3 +64,13 @@ describe('atividade derivada do histórico (E25e)', () => {
     ])
   })
 })
+
+it('distingue a Entrada de carga ausente e evita o texto excluído (E153)', () => {
+  const create = (value: unknown) => deriveActivity('comment', 'create', value, 'legacy', 'c')
+  expect(create({})).toEqual([])
+  expect(create({ taskId: null, projectId: null })[0]).toMatchObject({ taskId: null, projectId: null, eventType: 'added' })
+  expect(create({ taskId: null, projectId: 'p' })[0]).toMatchObject({ taskId: null, projectId: 'p' })
+  const before = { id: 'c', content: 'Privado', deleted_at: null }
+  const after = { ...before, deleted_at: 'x' }
+  expect(deriveActivity('comment', 'delete', { before, after }, 'legacy')[0].title).toBe('')
+})

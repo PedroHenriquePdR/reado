@@ -219,7 +219,11 @@ export interface ArchiveTasksInput {
   ids: string[]
 }
 
+/** Snapshot from when the user opened Edit or Delete, across windows. */
+export type CommentVersion = Comment['version']
+
 export interface UpdateCommentInput {
+  expected?: CommentVersion
   id: string
   content: string
   /** Attachments taken out in the edit, as the original's bin (plan E68). */
@@ -241,6 +245,8 @@ export interface CreateCommentInput {
  */
 export interface PickedFile {
   token: string
+  /** Only for recognizing a repeated file choice during this session. */
+  selectionId?: string
   name: string
   size: number
   mimeType: string
@@ -480,7 +486,7 @@ export interface DesktopApi {
     /** A project's comments; null = the Inbox's (plan E71). */
     listForProject: (projectId: string | null) => Promise<ApiResult<Comment[]>>
     create: (input: CreateCommentInput) => Promise<ApiResult<Comment>>
-    delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    delete: (id: string, expected?: CommentVersion) => Promise<ApiResult<{ id: string; undoSeq: number | null }>>
     /** Edits the text (plan E19a); one undo step. */
     update: (input: UpdateCommentInput) => Promise<ApiResult<Comment>>
   }
@@ -500,9 +506,9 @@ export interface DesktopApi {
     list: () => Promise<ApiResult<Template[]>>
     createFromProject: (input: CreateTemplateInput) => Promise<ApiResult<Template>>
     createProject: (input: CreateProjectFromTemplateInput) => Promise<ApiResult<Project>>
-    delete: (id: string) => Promise<ApiResult<{ id: string }>>
+    delete: (id: string) => Promise<ApiResult<{ id: string; undoSeq: number | null }>>
     /** A CSV as a template (plan E49c); null when no file was chosen. */
-    importCsv: () => Promise<ApiResult<Template | null>>
+    importCsv: () => Promise<ApiResult<(Template & { undoSeq: number | null }) | null>>
   }
   reminders: {
     list: (taskId: string) => Promise<ApiResult<Reminder[]>>
@@ -527,7 +533,7 @@ export interface DesktopApi {
     /** Pauses the global shortcuts while one is recorded (plan E27a). */
     pauseShortcuts: (paused: boolean) => Promise<ApiResult<{ paused: boolean }>>
     /** Automatic backup now, even with nothing changed (plan E27b). */
-    backupNow: () => Promise<ApiResult<{ path: string | null; skipped: boolean }>>
+    backupNow: (expectedFolder: string) => Promise<ApiResult<{ path: string | null; skipped: boolean }>>
     listAutomaticBackups: () => Promise<ApiResult<Array<{ name: string; time: number }>>>
     showBackupFile: (name: string) => Promise<ApiResult<{ shown: boolean }>>
     /** Opens the folder of the app's log files (E2d). */
