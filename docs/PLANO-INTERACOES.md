@@ -1,0 +1,207 @@
+# Seletores e interações do ReaDo
+
+## Escopo
+
+Esta é a lista viva da v0.43.0 à v0.47.0. Valem o [PLANO](PLANO.md),
+as [regras da continuação](PLANO-CONTINUACAO.md), os contratos da
+[paridade](PLANO-PARIDADE.md), o [refinamento](PLANO-REFINAMENTO.md) e
+as provas de [fidelidade](PLANO-FIDELIDADE.md). As datas deste documento
+usam o horário de Brasília.
+
+### Decisões de 16/12/2026
+
+- **U17.** Começar pela v0.43.0 e seguir até a v0.47.0. Para as cinco
+  versões e o PR dos checksums, o mantenedor confirmou “Sim, autorizo
+  os envios, merges e publicações até a v0.47.0”. Exigir a bateria,
+  o CI e os Builds da tag e da main, conforme a fase anterior.
+- **U18.** Para medir o mês no original, foi autorizada a troca de um
+  projeto em Lista para Calendário, a escolha de Mês e a restauração de
+  Semana e Lista. Conferir as duas opções na mesma sessão. Se falhar a
+  restauração, priorizá-la e avisar após duas tentativas. Nenhuma edição
+  de tarefas, confirmação de formulários ou soltura no original.
+- **U19.** Apenas nos ensaios de atualização da v0.46.0 para a v0.47.0
+  no Windows descartável do GitHub, o instalador pode substituir
+  `%RUNNER_TEMP%\reado-e144\app`, usar e limpar `%TEMP%\…\old-install`
+  e atualizar o atalho do menu Iniciar e o cache
+  `%LOCALAPPDATA%\rea-todoist-updater` desse ambiente.
+
+### Método
+
+1. Medir no MCP REA e nas [sondas](../scripts/sondas/README.md) com
+   cópia nova e tela virtual. As capturas da referência são privadas
+   e efêmeras. Registrar estrutura e números. Sem copiar código, textos
+   extensos ou ativos. Conferir o ReaDo com dados sintéticos.
+2. Trabalhar na branch da versão no clone principal. Um escritor,
+   revisão independente só de leitura. A prova vermelha roda com os
+   testes novos contra o executável empacotado anterior à etapa ou em
+   cópia isolada. Nunca reverter o código em uso para provocar falhas.
+   Distinguir redes de proteção e contraprovas. Reconferir os achados.
+3. Cada E inclui CHANGELOG, Progresso e esta lista. Marcar após a prova.
+   Exigir tipos, testes de pacote, unidade e banco nos cinco fusos,
+   catálogos, auditoria offline, pacote Linux, E2E e desempenho em cada E
+   e preparo. Usar a tela virtual também nas capturas. Valem as regras
+   de falhas intermitentes, parada e privacidade da continuação. C8 vale
+   para commits exclusivos de documentação.
+4. Cada R segue R22, C9 e o envio sequencial do R34. Conferir as quatro
+   verificações do commit da versão, o merge, a tag anotada, os Builds
+   nos três sistemas, os pacotes, manifestos e mapas. Simular e repetir a
+   transferência. Comparar os 12 anexos e as notas antes de publicar.
+   Baixar os arquivos públicos e comparar a lista, os 11 SHA-256 e os
+   links do README. Registrar no commit de checksums da próxima branch.
+   Ao fim, PR de documentação, merge e verificação do Build da main.
+
+## D5 — Referência e linha de base
+
+A main local e a remota estavam em `a9e8fa4`, sem alterações nem PRs
+abertos. Último Build aprovado. A tag anotada da v0.42.0 aponta para
+`5bae4d9`. A diferença até a main se limita à documentação. Node
+22.23.4 e npm 10.9.9. O aplicativo da referência tem o mesmo ASAR da D4
+(SHA-256 iniciado em `02a9c94340f5`, inventário `55ac1b9e0333`).
+
+O MCP REA 7.0.0 identificou uma página na porta local. A conexão
+ofereceu 274 operações. A leitura do pacote web `916be84f4d7d` cobriu
+um script observado após a conexão, com seis limitações e duas lacunas.
+A cobertura do aplicativo é parcial. Cada inspeção abaixo tem sete
+limitações e uma lacuna. São prefixos de registros de evidência. As
+interações foram feitas pelas sondas. Os estilos e medições de caixas
+vieram do Chromium. Na cópia, abri formulários e cancelei sem salvar.
+As entradas digitadas usaram apenas horários e uma data de ensaio.
+
+| Estado | DOM | Acessibilidade | Registro |
+|---|---:|---:|---|
+| Q vazio | 1.352 | 970 | `22f8f5517778` |
+| Q com ação de data | 1.380 | 986 | `550954d2e029` |
+| Data aberta | 2.363 | 2.140 | `549754b0cdd8` |
+| Hora aberta | 2.395 | 2.179 | `0163095a8824` |
+| Hora com término | 2.435 | 2.218 | `29319f9b1d94` |
+| Data vazia na Entrada | 1.714 | 1.549 | `e61359902f11` |
+| Data em uma linha | 2.276 | 2.119 | `f17cf0d72d8d` |
+| Repetir | 2.420 | 649 | `ce35b5bb06ff` |
+| Recorrência personalizada | 2.448 | 1.878 | `716bf263e171` |
+| Lembrete com hora marcada | 1.452 | 1.013 | `f80900cdc093` |
+| Lembrete antes da tarefa | 1.440 | 995 | `394cc6ae075d` |
+| Mostrar | 1.525 | 1.236 | `27bf93723699` |
+
+Bateria da linha de base em 16/12/2026, na v0.42.0, sem repetição. 5.960 testes de unidade e banco nos cinco fusos, 709 de 709 E2E e 2 de 2 de desempenho. Tipos, traduções, auditoria offline e pacote Linux aprovados. Com 10 mil tarefas, inicialização em 968 ms e busca em 6 ms. Quadro com 2 mil cartões em 56 ms. As oito verificações de empacotamento também passaram.
+
+### Data, hora e duração
+
+Em 1.440 × 900, com hoje selecionado no Q, as duas caixas de data
+começaram em x = 567, y = 198 com 252 de largura. A do original mediu
+555 de altura. No ReaDo v0.42.0, 525. Em 600 × 480 foram 448 e 416.
+O campo inicial coincide em 230 × 32 com fonte 14. A faixa de cada
+sugestão tem 32 de altura. A referência mostrou ícones de 24, texto
+13/24 com peso 500 e 235 de largura útil. O ReaDo usa 20, peso 400 e
+250. O título de mês tem peso 700 e os dias da semana usam 10/24.
+No ReaDo eram 600 e 12/16.
+
+Na referência, o dia tem alvo de 28 de altura, círculo de 24 e passo
+de 32. A área dos meses mediu 180. Rolar 255 px moveu só o calendário.
+A primeira grade observada começava em 16/12 e terminava no dia 31.
+A seguinte tinha os 31 dias de janeiro. O ReaDo mostrava 42 dias de
+uma grade fixa sem rolagem própria. Decisão local de manter acessíveis
+as datas do passado e a navegação pelas setas e Page Up e Page Down.
+
+Uma segunda medição no Q (`1031d9b4da22`, 2.363 e 2.140 nós) confirmou
+que, com hoje selecionado na quarta, o atalho para mais tarde na semana
+apontava para sexta. A Data vazia na Entrada tem quatro atalhos, largura
+útil de 250, altura de 525 e botões de 226 na base. Com cinco atalhos,
+Hora e Repetir mediram 211 × 32, com intervalo de 12. No original,
+Hora abre uma caixa de 306 × 159, raio 12, margens internas de 12,
+rótulos de peso 600 e dois campos com altura de 32, texto 14/21.
+A primeira lista abriu com 96 horários de 15 em 15 minutos a partir
+das 22h30, em medição feita entre 22h15 e 22h30. A segunda abriu com
+50 opções, de nenhuma duração até 23h30. Cada lista mediu 170 × 250.
+Em 600 × 480 uma delas começou em y = −29. O ReaDo deve manter
+as opções acessíveis mesmo nessa largura.
+
+Sem lista aberta, Tab percorreu hora, duração, Salvar e Cancelar.
+Cancelar voltou a Hora. Esc na edição voltou ao botão de data.
+Com 09:07 preenchido, surgiu uma linha de fuso e a altura passou
+a 216. No ReaDo o fuso permanece informativo e a hora flutuante (U1 e U6).
+Ao aceitar uma duração e um início, surgiram dois campos de 76,6 × 32
+na primeira linha. O início 23h45 com 45 minutos indicou 00h30. A lista
+de término tinha 49 opções. Digitar 00h45 e sair da lista com Tab
+recalculou a duração para 1h. O mesmo horário de início e fim voltou
+ao estado sem duração. Esc com a lista aberta voltou à ação de data.
+O Q da v0.42.0 tinha um campo de hora nativo e nenhum de duração.
+Nos Detalhes, a duração era salva separadamente no momento da escolha.
+
+### Repetição, lembretes e Mostrar
+
+Repetir abriu seis ações em 282 × 206, linhas de 32 e texto 14/21.
+O editor personalizado abriu em 480 × 403 e em janela de 600 × 480
+ficou em 480 × 355. Cabeçalho de 48, título 16/23 com peso 600,
+conteúdo com recuo de 16 e botões de 32 no rodapé. Lembretes abriu
+em 284 × 292, com título 13/21 de peso 700, duas abas em 258 × 58,
+campo de 32 e explicação em 12/20. Antes da tarefa sem horário,
+284 × 215. Só as operações locais de lembrete entram no escopo.
+A opção de urgência da referência não foi acionada.
+
+Em Hoje, Mostrar mediu 302 × 504 na configuração observada. A altura
+depende da quantidade de opções. A área dos quatro modos mediu
+280 × 58. Os seletores de grupo e ordem mediram 160 × 28 com linhas
+de 32, texto 13/20 e raio 6. Uma lista de nove opções mediu 158 × 280,
+com rolagem interna. Esc voltou ao controle. Nenhum valor foi alterado.
+
+## Entregas e interfaces
+
+| Versão | Etapas | Verificação principal |
+|---|---|---|
+| v0.43.0 | E146, E147 | Seletor de datas, hora, duração, repetição e lembretes nos fluxos de criação e edição |
+| v0.44.0 | E148, E149 | Mostrar, agrupamento, ordem, filtros, destinos, etiquetas, prioridades e submenus |
+| v0.45.0 | E150, E151 | Calendário mensal, passagem entre mês e semana, Em breve, dias cheios, prévias e limites de datas |
+| v0.46.0 | E152, E153 | Concluídas, atividade e arquivo, comentários, anexos, modelos, configurações e estados vazios |
+| v0.47.0 | E154, E155 | Comparação de capturas, fontes e movimento, atalhos, bandeja, janelas, volume e atualização no Windows |
+
+- **E146.** Manter `DueDatePicker` e `DueChange`. Isolar `MonthScroller`,
+  `TimeEditor` e `SuggestionField`. Provar Tab, Esc, clique fora, rolagem,
+  hora livre, duração, troca de mês, foco, validação, conflito de edição
+  e Desfazer. Preservar duração em dias, limites da série, data implícita
+  e recorrência. Prazo e reagendamento em lote mudam só o dia.
+- **E147.** Partir de `RecurrenceEditor` e `ReminderPicker`. Conferir a
+  prévia, as formas personalizadas existentes, o fim da série e
+  lembretes por data ou antecedência. Preservar a entrada por texto e
+  o descarte do rascunho. Catálogos nos dois idiomas e provas no banco.
+- **E148 e E149.** Um `ChoiceField` com estados de foco e teclado onde a
+  medição mostrar listas personalizadas. Preservar os valores e a ordem
+  persistida em `ViewOptionsButton`. Conferir menus nas bordas da tela,
+  teclado, projetos homônimos, seções recolhidas e ações em lote.
+- **E150 e E151.** Medir o mês com U18. Provar no ReaDo cliques e gestos
+  com rolagem, cancelamento, prévia e gravação. Incluir anos bissextos,
+  dias com muitas tarefas, recorrência e virada de ano nos cinco fusos.
+- **E152 e E153.** Medir as telas secundárias. Verificar as listas vazias
+  e longas, filtros, confirmações, foco e rolagem. Conferir o fluxo
+  completo de comentários, visualização local, avisos e erros sem
+  chamadas externas automáticas.
+- **E154 e E155.** Comparar recortes em memória, cores e formas, além
+  das caixas. Verificar fontes efetivas e transições nos dois temas,
+  movimento reduzido, atalhos, janela global e restauração. Repetir
+  a bateria com 10 mil tarefas e medir uma base maior. Conferir
+  instalação e atualização com U19. M7 em máquinas reais, M8, M10 e
+  as proteções do GitHub continuam com o mantenedor.
+
+## Todolist
+
+- [x] **D5** — Referência, plano e linha de base
+- [ ] **E146** — Data, hora e duração
+- [ ] **E147** — Repetição e lembretes
+- [ ] **Preparo da v0.43.0**
+- [ ] **R43** — Publicação e conferência
+- [ ] **E148** — Mostrar, agrupamento, ordenação e filtros
+- [ ] **E149** — Destinos, etiquetas, prioridades e menus
+- [ ] **Preparo da v0.44.0**
+- [ ] **R44** — Publicação e conferência
+- [ ] **E150** — Calendário mensal e navegação
+- [ ] **E151** — Planejamento e reagendamento
+- [ ] **Preparo da v0.45.0**
+- [ ] **R45** — Publicação e conferência
+- [ ] **E152** — Concluídas, atividade e arquivo
+- [ ] **E153** — Comentários, anexos, modelos e configurações
+- [ ] **Preparo da v0.46.0**
+- [ ] **R46** — Publicação e conferência
+- [ ] **E154** — Comparação visual, desktop e desempenho
+- [ ] **E155** — Atualização no Windows
+- [ ] **Preparo da v0.47.0**
+- [ ] **Ensaio no Windows** — Atualização no CI e no Build da tag
+- [ ] **R47** — Publicação e conferência
