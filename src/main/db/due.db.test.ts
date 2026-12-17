@@ -4,7 +4,7 @@ import { redo, undo } from '../history'
 import { createReminder, listReminders } from './reminders'
 import { useTestDatabase } from '../testing/database'
 import { getSqlite } from './database'
-import { bulkTasks, createTask, getTask, updateTask } from './tasks'
+import { bulkTasks, createTask, deleteTask, getTask, reorderTasks, updateTask } from './tasks'
 
 useTestDatabase()
 
@@ -180,4 +180,107 @@ it('E143: a regra compara a data explícita com a mesma hora local usada na leit
   })).toThrow(/fim da repetição/)
   const last = createTask({ content: 'Limite', recurrence, dueDate: '2036-12-15', dueDatetime: due(16) })
   expect(getTask(last.id)).toMatchObject({ dueDate: '2036-12-15', dueDatetime: due(15), dueLocalTime: '09:00:00.123' })
+})
+
+describe('E151: a lista de atrasadas pertence ao instante em que o menu foi aberto', () => {
+  const entries = () => getSqlite().prepare('SELECT * FROM change_log ORDER BY rowid').all()
+  const plan = () => {
+    const first = createTask({ content: 'Uma', dueDate: '2036-03-14', dueDatetime: localIso(2036, 3, 14, 16, 10) })
+    const alarm = createReminder({ taskId: first.id, relativeMinutes: 30 })
+    const last = createTask({ content: 'Outra', dueDate: '2036-03-15' })
+    const expected = [last, first].map(({ id, dueDate, dueDatetime }) => ({ id, dueDate, dueDatetime, isCompleted: false }))
+    const input = { action: 'schedule' as const, ids: [first.id, last.id], dueDate: '2036-03-19', expected }
+    return { first, alarm, last, input }
+  }
+
+  it.each(['mudou', 'foi excluída', 'sem verificação', 'duplicada', 'estranha'])('recusa o lote inteiro se a última tarefa %s', cause => {
+    const { first, alarm, last, input } = plan()
+    if (cause === 'mudou') updateTask({ id: last.id, dueDate: '2036-03-21' })
+    if (cause === 'foi excluída') deleteTask(last.id)
+    if (cause === 'sem verificação') input.expected.shift()
+    if (cause === 'duplicada') input.expected[0] = input.expected[1]
+    if (cause === 'estranha') input.expected[0].id = 'outra'
+    const saved = getTask(last.id)
+    const before = entries()
+    expect(() => bulkTasks(input)).toThrow(/mudou durante a edição/)
+    expect(entries()).toEqual(before)
+    expect(getTask(first.id)).toEqual(first)
+    expect(listReminders(first.id)).toEqual([alarm])
+    expect(getTask(last.id)).toEqual(saved)
+  })
+
+  it('a ordem do conjunto não importa e uma edição de texto permanece', () => {
+    const { first, last, input, alarm } = plan()
+    updateTask({ id: last.id, content: 'Editada' })
+    expect(bulkTasks(input)).toMatchObject({ count: 2 })
+    expect(getTask(last.id)).toMatchObject({ content: 'Editada', dueDate: input.dueDate })
+    expect(getTask(first.id)?.dueDatetime).toBe(localIso(2036, 3, 19, 16, 10))
+    expect(undo().action).toBe('task.schedule')
+    expect(getTask(first.id)?.dueDate).toBe(first.dueDate)
+    expect(listReminders(first.id)).toEqual([alarm])
+    expect(getTask(last.id)).toMatchObject({ content: 'Editada', dueDate: last.dueDate })
+    redo()
+    expect(getTask(first.id)?.dueDate).toBe(input.dueDate)
+  })
+
+  it('adiar uma data no limite reverte a primeira tarefa e preserva o Refazer', () => {
+    const { first, alarm, last } = plan()
+    updateTask({ id: last.id, dueDate: '9999-12-31' })
+    updateTask({ id: last.id, content: 'Para refazer' })
+    undo()
+    const before = entries()
+    expect(() => bulkTasks({ action: 'postpone', ids: [first.id, last.id] })).toThrow(/limite/)
+    expect(getTask(first.id)).toEqual(first)
+    expect(listReminders(first.id)).toEqual([alarm])
+    expect(getTask(last.id)?.dueDate).toBe('9999-12-31')
+    expect(entries()).toEqual(before)
+    redo()
+    expect(getTask(last.id)).toMatchObject({ content: 'Para refazer', dueDate: '9999-12-31' })
+  })
+})
+
+describe('E151: a ordem do dia verifica as linhas originais antes de gravar', () => {
+  const rows = () => ['Um', 'Dois', 'Três'].map(content =>
+    createTask({ content, dueDate: '2036-03-18' }))
+  const history = () => getSqlite().prepare('SELECT * FROM change_log ORDER BY rowid').all()
+  const original = ({ id, dueDate, dueDatetime, dayOrder, childOrder, isCompleted, parentId, projectId, sectionId }: ReturnType<typeof createTask>) =>
+    ({ id, dueDate, dueDatetime, dayOrder, childOrder, isCompleted, parentId, projectId, sectionId })
+
+  it.each(['data', 'ordem', 'exclusão', 'duplicata', 'fora da lista'])('recusa alteração de %s sem gravar parte da ordem', cause => {
+    const [a, b, c] = rows()
+    const items = [{ id: b.id, dayOrder: 1 }, { id: a.id, dayOrder: 2 }]
+    const expectedDay = [a, b, c].map(original)
+    if (cause === 'data') updateTask({ id: c.id, dueDate: '2036-03-19' })
+    if (cause === 'ordem') reorderTasks({ items: [{ id: c.id, dayOrder: 7 }] })
+    if (cause === 'exclusão') deleteTask(b.id)
+    if (cause === 'duplicata') expectedDay.push(original(b))
+    if (cause === 'fora da lista') expectedDay.splice(1, 1)
+    const before = history()
+    const tasks = [a, b, c].map(row => getTask(row.id))
+    expect(() => reorderTasks({ items, expectedDay })).toThrow(/tarefa mudou/i)
+    expect([a, b, c].map(row => getTask(row.id))).toEqual(tasks)
+    expect(history()).toEqual(before)
+  })
+
+  it('conserva o título de outra janela e permite desfazer somente a ordem', () => {
+    const [a, b, c] = rows()
+    updateTask({ id: c.id, content: 'Outra janela' })
+    reorderTasks({ items: [{ id: b.id, dayOrder: 1 }, { id: a.id, dayOrder: 2 }], expectedDay: [a, b, c].map(original) })
+    expect(getTask(b.id)?.dayOrder).toBe(1)
+    expect(getTask(a.id)?.dayOrder).toBe(2)
+    undo()
+    expect(getTask(a.id)?.dayOrder).toBeNull()
+    expect(getTask(b.id)?.dayOrder).toBeNull()
+    expect(getTask(c.id)?.content).toBe('Outra janela')
+  })
+
+  it('Adiar rejeita a tarefa removida e desfaz todas as gravações do lote', () => {
+    const [a, b] = rows()
+    const expected = [a, b].map(({ id, dueDate }) => ({ id, dueDate }))
+    deleteTask(b.id)
+    const before = history()
+    expect(() => bulkTasks({ action: 'postpone', ids: [a.id, b.id], expected })).toThrow(/tarefa mudou/i)
+    expect(getTask(a.id)).toEqual(a)
+    expect(history()).toEqual(before)
+  })
 })

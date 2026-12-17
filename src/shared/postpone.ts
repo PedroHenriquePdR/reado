@@ -34,7 +34,9 @@ export function postponeDue(
     }
     return { dueDate: next.dueDate }
   }
-  return { dueDate: !due || due <= today ? tomorrow : formatDateKey(addDays(parseDateKey(due), 1)) }
+  const dueDate = !due || due <= today ? tomorrow : formatDateKey(addDays(parseDateKey(due), 1))
+  if (dueDate.length !== 10) throw new AppError('task.postponeLimit', 'Não foi possível adiar além do limite de datas')
+  return { dueDate }
 }
 
 /** Tasks starting with "* " cannot be completed (plan E40c, as in the original). */

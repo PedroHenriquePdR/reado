@@ -1,4 +1,4 @@
-import { addDays, formatDateKey } from '@shared/date'
+import { addDays, formatDateKey, parseDateKey } from '@shared/date'
 import type {
   ActiveView,
   CompletionRecord,
@@ -20,6 +20,7 @@ import {
 } from '@shared/view-options'
 import { formatFilterIssue, runFilter, type FilterIssue } from './filter'
 import { completedDateKey, formatGroupTitle, taskDueDateKey } from './format'
+import { isCalendarDay } from './calendarGrid'
 import { uiT } from './locale'
 
 
@@ -74,8 +75,10 @@ export interface ViewSource {
   completedLimit?: number
   /** Sort and group options of the view being built (plan E17a). */
   viewOptions?: ViewOptions
-  /** "Em breve": empty days show up to this one, the week picked (E59). */
+  /** The last day of the current page, independently of the week being browsed. */
   upcomingUntil?: string
+  /** Keep an open composer mounted even if its day is outside the current page. */
+  upcomingDrafts?: readonly string[]
 }
 
 export function compareTasks(a: Task, b: Task): number {
@@ -288,7 +291,7 @@ function placeCompleted(groups: ViewGroup[], completed: TaskNode[], view: Active
       (view.type === 'project' && result.find((group) => group.sectionId === node.sectionId && group.id !== 'overdue')) ||
       result.find((group) => group.id === 'today') ||
       result[result.length - 1]
-    if (home) home.tasks.push(node)
+    if (home && !(view.type === 'today' && home.kind === 'overdue')) home.tasks.push(node)
     else result.push({ id: 'completed', title: '', tasks: [node] })
   }
   return result
@@ -366,24 +369,32 @@ function buildBaseViewData(
       })
     )
     const byDate = new Map<string, Task[]>()
+    const invalid: Task[] = []
     for (const task of upcoming) {
       const key = taskDueDateKey(task)
       if (!key) continue
+      if (!isCalendarDay(key)) {
+        invalid.push(task)
+        continue
+      }
       const list = byDate.get(key) ?? []
       list.push(task)
       byDate.set(key, list)
     }
-    // The next 14 days always show, so a task can be dropped on an empty
-    // day (E12b); later dates only when they have tasks.
-    for (let offset = 1; offset <= UPCOMING_DAYS; offset += 1) {
-      const key = formatDateKey(addDays(now, offset))
-      if (!byDate.has(key)) byDate.set(key, [])
+    // Always include the first fortnight (E23b). Keep ten further weeks
+    // around the destination, not every empty date from today to a distant
+    // task. Days with real tasks are retained regardless of the page.
+    const addEmpty = (date: Date) => {
+      const key = formatDateKey(date)
+      if (key.length === 10 && key > todayKey && !byDate.has(key)) byDate.set(key, [])
     }
-    // Up to the end of the week picked in the strip, too (plan E59).
-    for (let offset = UPCOMING_DAYS + 1; source.upcomingUntil; offset += 1) {
-      const key = formatDateKey(addDays(now, offset))
-      if (key > source.upcomingUntil) break
-      if (!byDate.has(key)) byDate.set(key, [])
+    for (let offset = 1; offset <= UPCOMING_DAYS; offset++) addEmpty(addDays(now, offset))
+    for (const day of source.upcomingDrafts ?? []) {
+      if (day > todayKey && isCalendarDay(day) && !byDate.has(day)) byDate.set(day, [])
+    }
+    if (source.upcomingUntil && source.upcomingUntil > todayKey) {
+      const end = parseDateKey(source.upcomingUntil)
+      for (let offset = 0; offset < 70; offset++) addEmpty(addDays(end, -offset))
     }
     // Overdue (with "Reagendar" and "Adiar") and today on top, as in the
     // original (plan E23f, decision 1); "Hoje" shows even empty, to add to it.
@@ -393,11 +404,29 @@ function buildBaseViewData(
         return key !== null && key <= todayKey
       })
     )
-    const overdue = current.filter((task) => (taskDueDateKey(task) ?? '') < todayKey)
-    const dueToday = current.filter((task) => taskDueDateKey(task) === todayKey)
+    const overdue: Task[] = []
+    const dueToday: Task[] = []
+    for (const task of current) {
+      const day = taskDueDateKey(task)!
+      if (day === todayKey) dueToday.push(task)
+      else if (isCalendarDay(day)) overdue.push(task)
+      else invalid.push(task)
+    }
     const groups: ViewGroup[] = []
+    // Keep legacy rows accessible without turning a malformed date into
+    // a target for new tasks or a drag from another day.
+    if (invalid.length) {
+      groups.push({ id: 'invalidDate', title: uiT()('views.invalidDate'), tasks: buildTaskTree(invalid, compare) })
+    }
     if (overdue.length > 0) {
       groups.push({ id: 'overdue', title: uiT()('views.overdue'), tasks: buildTaskTree(overdue, compare), kind: 'overdue' })
+    }
+    // After midnight, the old Today group can still own an unfinished
+    // composer. Retain that date without duplicating its overdue tasks.
+    for (const day of [...new Set(source.upcomingDrafts)].sort()) {
+      if (day < todayKey && isCalendarDay(day)) {
+        groups.push({ id: day, title: formatGroupTitle(day, todayKey), tasks: [], dueDate: day })
+      }
     }
     groups.push({ id: 'today', title: formatGroupTitle(todayKey, todayKey), tasks: buildTaskTree(dueToday, compare), dueDate: todayKey })
     groups.push(

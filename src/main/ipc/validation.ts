@@ -130,6 +130,17 @@ export const taskToggleSchema = z
 
 export const taskReorderSchema = z
   .object({
+    expectedDay: z.array(z.object({
+      id,
+      projectId: id.nullable(),
+      sectionId: id.nullable(),
+      parentId: id.nullable(),
+      isCompleted: z.boolean(),
+      dueDate: z.string().nullable(),
+      dueDatetime: z.string().nullable(),
+      childOrder: order,
+      dayOrder: order.nullable()
+    }).strict()).min(1).optional(),
     items: z
       .array(
         z
@@ -185,11 +196,15 @@ export const bulkTaskSchema = z.discriminatedUnion('action', [
     .object({
       action: z.literal('schedule'),
       ids: idList,
-      dueDate: dateKey.nullable()
+      dueDate: dateKey.nullable(),
+      expected: z.array(taskEditBase.extend({ id })).max(LIMITS.bulkIds).optional()
     })
     .strict(),
   z.object({ action: z.literal('deadline'), ids: idList, deadline: z.iso.date().nullable() }).strict(),
-  z.object({ action: z.literal('postpone'), ids: idList }).strict(),
+  z.object({
+    action: z.literal('postpone'), ids: idList,
+    expected: z.array(taskEditBase.extend({ id })).max(LIMITS.bulkIds).optional()
+  }).strict(),
   z
     .object({
       action: z.literal('complete'),

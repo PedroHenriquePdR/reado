@@ -2,6 +2,7 @@ import { formatDateKey, parseDateKey } from '@shared/date'
 import { isOverdue, taskDueDateKey } from '@shared/due'
 import type { Task } from '@shared/types'
 import { intlLocale, uiT } from './locale'
+import { isCalendarDay } from './calendarGrid'
 
 export type DueTone = 'overdue' | 'today' | 'tomorrow' | 'nextWeek' | 'future' | 'muted'
 
@@ -69,6 +70,7 @@ export function formatDateLabel(
   options: { withYear?: boolean; verbose?: boolean } = {}
 ): string {
   const t = uiT()
+  if (!isCalendarDay(dateKey)) return t('views.invalidDate')
   if (dateKey === todayKey) return t('dates.today')
   const today = parseDateKey(todayKey)
   const date = parseDateKey(dateKey)
@@ -97,6 +99,7 @@ export function formatDateLabel(
  */
 export function formatRowDate(dateKey: string, todayKey: string): string {
   const t = uiT()
+  if (!isCalendarDay(dateKey)) return t('views.invalidDate')
   const today = parseDateKey(todayKey)
   const date = parseDateKey(dateKey)
   const diff = Math.round((date.getTime() - today.getTime()) / 86_400_000)
@@ -134,7 +137,7 @@ export function dueTone(
 ): DueTone {
   if (task.isCompleted) return 'muted'
   const dueKey = taskDueDateKey(task)
-  if (!dueKey) return 'muted'
+  if (!dueKey || !isCalendarDay(dueKey)) return 'muted'
   // A time that has passed is overdue even today (plan E6d).
   if (isOverdue(task, now)) return 'overdue'
   // Calendar days, as the original colors them: tomorrow orange, the next
@@ -160,6 +163,7 @@ function calendarDaysBetween(fromKey: string, toKey: string): number {
  * Ontem); the year only when it is not this year ("jan 15 2027 · Sexta-feira").
  */
 export function formatGroupTitle(dateKey: string, todayKey: string): string {
+  if (!isCalendarDay(dateKey)) return uiT()('views.invalidDate')
   const date = parseDateKey(dateKey)
   const today = parseDateKey(todayKey)
   const diff = Math.round((date.getTime() - today.getTime()) / 86_400_000)

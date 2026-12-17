@@ -1197,6 +1197,7 @@ export const ptBR = {
     mergeConfirm: 'Escolher arquivo e mesclar'
   },
   views: {
+    invalidDate: 'Data inválida',
     noDate: 'Sem data',
     overdue: 'Atrasada',
     noDeadline: 'Sem prazo',
@@ -1693,6 +1694,7 @@ export const ptBR = {
     generic: 'Não foi possível concluir a operação',
     validation: { invalid: 'Dados inválidos.' },
     task: {
+      postponeLimit: 'Não foi possível adiar além de 31 de dezembro de 9999.',
       noNext: 'Não foi possível adiar. A repetição não tem uma próxima ocorrência.',
       uncompletable: 'Esta tarefa não pode ser concluída (começa com “* ”)',
       notFound: 'Tarefa não encontrada',

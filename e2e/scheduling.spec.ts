@@ -560,22 +560,22 @@ test('E146: uma data legada inválida abre sem gravar e a navegação para no ú
     await expect(other.getByRole('main')).toBeVisible()
     await page.bringToFront()
     const panel = await openPanel(page, 'Importada')
-    const update = async (day: string) => {
+    const update = async (day: string, label: string | RegExp) => {
       const result = await other.evaluate(dueDate => (window as unknown as { rea: DesktopApi }).rea.tasks.update({
         id: 'x', dueDate
       }), day)
       expect(result.ok).toBe(true)
       const date = panel.getByRole('button', { name: /^Data:/ })
-      await expect(date).toContainText(day.slice(0, 4), { timeout: 1900 })
+      await expect(date).toHaveText(label, { timeout: 1900 })
       await date.click()
     }
-    await update('2027-02-31')
+    await update('2027-02-31', 'Data inválida')
     const picker = dateBox(page)
     await expect(picker.getByLabel('Digite a data')).toBeFocused({ timeout: 1700 })
     await expect(picker.locator('[data-day][tabindex="0"]')).toHaveCount(1)
     await page.keyboard.press('Escape')
     expect((await saved(page))[0].day).toBe('2027-02-31')
-    await update('9999-12-31')
+    await update('9999-12-31', /9999/)
     await settle(page)
     await expect(button(picker, 'Próximo mês')).toBeDisabled({ timeout: 1300 })
     const last = picker.locator('[data-day="9999-12-31"]')

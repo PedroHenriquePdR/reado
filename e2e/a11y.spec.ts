@@ -135,6 +135,10 @@ test.describe('acessibilidade (axe)', () => {
 
         await page.keyboard.press('g')
         await page.keyboard.press('u')
+        await page.getByRole('main').getByRole('button', { name: /^\p{Lu}\p{Ll}+ \d{4}$/u }).click()
+        await expect(page.getByRole('dialog', { name: 'Ir para um dia' })).toBeVisible()
+        found['minicalendário de Em breve'] = await seriousViolations(page)
+        await page.keyboard.press('Escape')
         await setLayout(page, 'Calendário')
         await page.getByRole('button', { name: 'Semana', exact: true }).click()
         // On a Sunday "amanhã" falls outside the week shown: a task for today
@@ -148,6 +152,9 @@ test.describe('acessibilidade (axe)', () => {
         await expect(chip).toBeVisible()
         await expect(chip).toHaveAccessibleDescription(/Enter para abrir.*Esc cancela/)
         found['calendário semanal'] = await seriousViolations(page)
+        await page.getByRole('button', { name: 'Mês', exact: true }).click()
+        await expect(page.locator('[data-month-scroll]')).toBeVisible()
+        found['calendário mensal'] = await seriousViolations(page)
 
         await page.keyboard.press('g')
         await page.keyboard.press('c')
@@ -220,7 +227,9 @@ test.describe('acessibilidade (axe)', () => {
           'mostrar Prioridade': [],
           'mostrar Etiqueta': [],
           'abrir projeto': [],
+          'minicalendário de Em breve': [],
           'calendário semanal': [],
+          'calendário mensal': [],
           concluídas: [],
           atividade: [],
           'produtividade (karma)': [],

@@ -145,7 +145,7 @@ for (const direction of ['cima', 'baixo']) {
       await side(page, /^Em breve/).click()
       await resizeView(page, small)
       const rows = page.locator('main [data-row-focus]')
-      const days = page.getByRole('group', { name: 'Dias da semana' })
+      const days = page.getByRole('grid', { name: 'Dias da semana' })
       await rows.first().focus()
       for (let i = 0; i < 11; i++) await page.keyboard.press('ArrowDown')
       await expect(rows.nth(11)).toBeFocused()
@@ -176,12 +176,12 @@ test('E122: a faixa dos sete dias e o cabeçalho acompanham a rolagem em Em brev
   try {
     const { page } = h
     await side(page, /^Em breve/).click()
-    const days = page.getByRole('group', { name: 'Dias da semana' })
+    const days = page.getByRole('grid', { name: 'Dias da semana' })
     const nav = page.getByRole('group', { name: 'Navegar pelas semanas' })
     const today = page.locator('[data-group=today] > div').first()
     await expect(days.getByRole('button')).toHaveCount(7)
     expect(await box(days)).toEqual([453, 151, 800, 29])
-    expect(await box(nav)).toEqual([1143, 107, 105, 32])
+    expect(await box(nav)).toEqual([1144, 107, 105, 32])
     expect(await box(today)).toEqual([437, 208, 832, 33])
     await resizeView(page, small)
     const first = days.getByRole('button').first()
@@ -725,7 +725,7 @@ test('E122: títulos fixos protegem as duas margens de Em breve contra cliques n
     const row = parent.locator('..')
     const selection = button(row, 'Desmarcar tarefa')
     const more = button(row, 'Mais ações da tarefa')
-    const days = page.getByRole('group', { name: 'Dias da semana' })
+    const days = page.getByRole('grid', { name: 'Dias da semana' })
     const heading = page.locator('[data-group=today] > div').first()
     const [, y, , height] = await box(selection)
     // Slide the left checkbox and the right context button behind the heading.

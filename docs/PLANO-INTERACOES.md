@@ -541,6 +541,119 @@ encaixe. Os 13 cenários focados passaram. A verificação com duas
 prioridades e o filtro P1 ativo nasceu verde como rede adicional.
 A revisão reconferiu as correções e as asserções.
 
+## E151 — Em breve e reagendamento
+
+Na cópia da referência, as leituras do MCP REA da lista, do calendário,
+da faixa após rolar e do retorno a Hoje foram `d610c1124e80`,
+`0402fb9e45fa`, `60b1c08504c7` e `c3f4fec25cb7`. A lista tinha 1.309
+nós no DOM e 1.078 na árvore de acessibilidade. A faixa troca de semana
+sem deslocar a lista. Ao escolher o dia, o mês do título passa a ser o
+da escolha. Reproduzi a passagem de dezembro para janeiro e o caminho
+para 29 de fevereiro. Nenhuma tarefa do original foi reagendada.
+
+Em 1.440 × 900, o controle do mês passou de 142 para 134 × 28 em
+x = 445, y = 109. A navegação ocupa 105 × 32 em x = 1.144, y = 107.
+Hoje passou de 55 × 30 a 53 × 32. A faixa ocupa 800 × 28 mais o divisor,
+em x = 453, y = 151. O destaque do número encolheu de 25 para 23 × 20.
+Reagendar mede 95 × 32. O intervalo entre dias vazios subiu de 81
+para 103. O calendário de 272 × 193 em x = 445, y = 141 passou a
+252 × 242 em x = 385, y = 141. Reutilizei o calendário de meses do E146.
+
+Ao rolar, o título compacto passa de x = 805, largura 95, para x = 823,
+largura 74. A referência mediu 76 em x = 822. O controle do mês ocupa
+100 × 16 em x = 801, y = 31 e a navegação começa em x = 956, antes
+em 1.203. O calendário abre em x = 725, y = 51, antes em x = 793.
+A referência mediu 243 de altura nesse estado. O contraste dos dias
+da semana em tema claro era de 3,94 para 1. Corrigi a cor compartilhada
+e conferi a acessibilidade das oito combinações de estado e tema.
+
+Na primeira prova, avançar 21 semanas ampliou a lista de 29 para 152
+grupos antes da escolha. Um salto de dez anos produziu 3.682 grupos.
+A nova lista mantém os dias ocupados e prepara só a vizinhança da
+seleção e os dias mais próximos. Com o relógio em 29/12/9999, a versão
+anterior travou. Interrompi o processo isolado desse ensaio. A correção
+mostra os três dias restantes e permite escolher o último. O teste com
+uma segunda janela também reproduziu a inclusão indevida de uma terceira
+atrasada e o fechamento do seletor antes da resposta. As contraprovas
+cobrem o conjunto de tarefas, a hora e os avisos, o fim da série, a
+recusa sem gravação parcial e o histórico de Desfazer e Refazer.
+
+Na compilação integrada, o E17 de Hoje falhou e reproduzi o erro nas
+três tentativas isoladas. A prévia gráfica já tinha trocado as duas
+linhas. No momento de soltar, ler a identidade do elemento sob o
+ponteiro devolvia a própria tarefa, anulando o gesto. Em Em breve,
+a prova nova com três tarefas também falhou. O dia continua vindo da
+superfície visível. Dentro do dia, a posição vem dos retângulos de
+destino antes da transformação visual. A contraprova reordena nos dois
+sentidos, confere a data e a ordem do projeto e desfaz os dois gestos.
+As provas de Hoje e Em breve, junto com as de Configurações, passaram
+com a fonte padrão e em três repetições com DejaVu Sans.
+
+A revisão independente levou a novas contraprovas. Com uma tarefa em
+Hoje, abri um editor no dia vazio de 13/05/2027. Voltar para Hoje
+desmontava o editor. Agora a lista mantém os dias com editores até o
+cancelamento ou envio. Alternei entre os dois dias, rolei nos dois
+sentidos e confirmei uma única gravação na data original.
+
+Em Hoje com as concluídas visíveis, Reagendar e Adiar alteravam também
+a data de uma tarefa concluída e de uma subtarefa concluída de uma
+atrasada. A correção separa a posição na tela da seleção de atrasadas.
+Dois ensaios verificaram cada linha concluída antes e depois.
+
+Reproduzi cinco conflitos com uma gravação retida na ponte de IPC e uma
+segunda janela. Soltar sobre Hoje com o ponteiro ou F6 e Adiar alteravam
+a data escolhida na outra janela. Mudar o dia ou a ordem de uma segunda
+linha ainda permitia gravar a ordem antiga. Nas cinco contraprovas o
+banco recusou o pedido antigo sem mudar as tarefas nem o histórico.
+A proteção também confere as linhas do dia que não precisariam de
+renumeração. No banco, seis casos falharam antes da correção. A edição
+de título nasceu verde. Ela continua compatível com a nova ordem e
+persiste após Desfazer.
+
+Abrir a busca por um link e fechá-la antes de soltar mantinha o arraste
+ativo. A reprodução com o ponteiro falhou e passou após a correção.
+O caminho por teclado com F6 passou e falhou numa cópia em memória
+ao desativar o cancelamento na abertura de janelas.
+
+Na primeira semana do ano 1000, a comparação de texto com o ano 999
+impedia avançar com início no domingo ou na segunda. No fim de 9999,
+o último dia vazio parava em y = 452 em vez de 112. Reagendar oferecia
+três datas fora do intervalo. Os novos testes cobrem as duas bordas.
+Uma tarefa com 31 de fevereiro no backup aparecia com o título do dia
+3 de março e oferecia a data inválida como destino para outras tarefas.
+Ela continua acessível em um grupo próprio, sem inclusão nem soltura.
+
+Ao conferir o rótulo na própria linha, o dia 31 de fevereiro ainda
+aparecia como quarta-feira. Uma data com letras no mês e no dia podia
+interromper a tela. Reproduzi os dois casos no Vitest nos cinco fusos.
+O rótulo agora indica Data inválida e o atalho T permite escolher um
+novo dia sem substituir outras tarefas. A prova confirma a correção no
+banco e a saída do grupo.
+
+A mudança de dia desmontava o rascunho de amanhã quando o grupo virava
+Hoje. Também conferi o rascunho aberto no dia que acabou. O editor
+agora acompanha a data civil original. Nos dois casos o teste cruzou a
+meia-noite, continuou a digitar e gravou uma tarefa na data pretendida.
+As quatro contraprovas no pacote e os 90 testes de formatação passaram.
+
+Na reconferência, se Hoje estava recolhido, amanhã herdava o
+recolhimento à meia-noite, perdendo o texto. No sentido inverso, uma
+lista recolhida para amanhã reaparecia aberta. Reproduzi as duas falhas
+no pacote. Passei a usar a data civil para o editor, o recolhimento e
+a seleção. Ao retirar só a proteção da seleção em uma cópia em memória,
+a primeira linha visível ficou com índice de tabulação −1 em vez de 0.
+Na contraprova, Ctrl+A selecionou só as duas linhas visíveis e, depois
+de expandir o grupo, as três. Os seis cenários de data e rascunho
+passaram em três repetições com DejaVu Sans.
+
+A primeira bateria passou em 904 dos 905 E2E. O E146 de dados legados
+esperava o ano 2027 na data impossível de 31 de fevereiro. A falha se
+repetiu nas três execuções isoladas. Corrigi a espera pela atualização
+da outra janela para exigir o rótulo exato Data inválida. Mantive a
+leitura de 2027-02-31 no banco após abrir e cancelar e a conferência do
+ano 9999 para a data válida. A prova passou três vezes. Incluí os dois
+cenários de recolhimento na nova bateria.
+
 ## Todolist
 
 - [x] **D5** — Referência, plano e linha de base
@@ -553,7 +666,7 @@ A revisão reconferiu as correções e as asserções.
 - [x] **Preparo da v0.44.0**
 - [x] **R44** — Publicação e conferência
 - [x] **E150** — Calendário mensal e navegação
-- [ ] **E151** — Planejamento e reagendamento
+- [x] **E151** — Planejamento e reagendamento
 - [ ] **Preparo da v0.45.0**
 - [ ] **R45** — Publicação e conferência
 - [ ] **E152** — Concluídas, atividade e arquivo

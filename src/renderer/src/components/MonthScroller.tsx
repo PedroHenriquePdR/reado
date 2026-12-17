@@ -1,29 +1,29 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight, Circle } from 'lucide-react'
-import { formatDateKey, parseDateKey } from '@shared/date'
-import { monthGrid, shiftDay, shiftMonth, weekdayNames } from '../lib/calendarGrid'
+import { parseDateKey } from '@shared/date'
+import { isCalendarDay, monthGrid, shiftDay, shiftMonth, weekdayNames } from '../lib/calendarGrid'
 import { useT } from '../lib/useT'
 import styles from './DueDatePicker.module.css'
 
 interface Props {
   selected: string | null
+  /** The Upcoming picker has a lower bound and no selected due date. */
+  upcomingDay?: string
   today: string
   startOfWeek: 'monday' | 'sunday'
   onPick: (day: string) => void
 }
 
-// Older backups can contain a syntactically valid but nonexistent date.
-const available = (day: string) =>
-  /^[1-9]\d{3}-\d{2}-\d{2}$/.test(day) && formatDateKey(parseDateKey(day)) === day
 const monthOf = (day: string) => day.slice(0, 7) + '-01'
 const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
 
 /** Keep the middle month and two neighbours in either direction. Each day has
  * one button, including in weeks that straddle a month or year boundary. */
-export function MonthScroller({ selected, today, startOfWeek, onPick }: Props): React.JSX.Element {
+export function MonthScroller({ selected, today, startOfWeek, onPick, upcomingDay }: Props): React.JSX.Element {
   const t = useT()
-  const initial = selected && available(selected) ? selected : today
+  const initial = upcomingDay ?? (selected && isCalendarDay(selected) ? selected : today)
+  const firstMonth = upcomingDay ? monthOf(today) : '1000-01-01'
   const [cursor, setCursor] = useState(initial)
   const [center, setCenter] = useState(monthOf(initial))
   const [header, setHeader] = useState(center)
@@ -39,17 +39,18 @@ export function MonthScroller({ selected, today, startOfWeek, onPick }: Props): 
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
   }), [t.language])
 
-  const months = useMemo(() => [-2, -1, 0, 1, 2].map(delta => shiftMonth(center, delta)).filter(available).map(month => {
-    const date = parseDateKey(month)
-    const grid = monthGrid(date.getFullYear(), date.getMonth(), weekStart).flat()
-    return {
-      month,
-      offset: grid.indexOf(month),
-      days: grid.filter(day => monthOf(day) === month).map(day => ({
+  const lowerBound = upcomingDay ? today : firstMonth
+  const months = useMemo(() => {
+    const offsets = upcomingDay ? [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6] : [-2, -1, 0, 1, 2]
+    return offsets.map(delta => shiftMonth(center, delta)).filter(day => isCalendarDay(day) && day >= firstMonth).map(month => {
+      const date = parseDateKey(month)
+      const grid = monthGrid(date.getFullYear(), date.getMonth(), weekStart).flat()
+      const days = grid.filter(day => day >= lowerBound && monthOf(day) === month).map(day => ({
         day, label: dayLabel.format(parseDateKey(day))
       }))
-    }
-  }), [center, weekStart, dayLabel])
+      return { month, offset: grid.indexOf(days[0].day) % 7, days }
+    })
+  }, [center, weekStart, dayLabel, firstMonth, lowerBound, upcomingDay])
 
   useLayoutEffect(() => {
     const el = scroll.current!
@@ -76,7 +77,7 @@ export function MonthScroller({ selected, today, startOfWeek, onPick }: Props): 
   })
 
   const navigate = (day: string, focus: boolean) => {
-    if (!available(day)) return
+    if (!isCalendarDay(day) || day < lowerBound) return
     keep.current = null
     jump.current = { day, focus }
     setCenter(monthOf(day))
@@ -91,7 +92,7 @@ export function MonthScroller({ selected, today, startOfWeek, onPick }: Props): 
     const active = grids.find(grid => grid.getBoundingClientRect().bottom > origin + 1) ?? grids[grids.length - 1]
     const month = active.dataset.month!
     setHeader(month)
-    if (month !== monthOf(cursor) && !el.contains(document.activeElement)) setCursor(month)
+    if (month !== monthOf(cursor) && !el.contains(document.activeElement)) setCursor(month < lowerBound ? lowerBound : month)
     if (month !== center && (el.scrollTop < 80 || el.scrollHeight - el.scrollTop - el.clientHeight < 80)) {
       // Preserve the visible grid's pixel offset when recycling the offscreen months.
       const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>('[data-day]'))
@@ -119,18 +120,21 @@ export function MonthScroller({ selected, today, startOfWeek, onPick }: Props): 
   }
 
   const title = monthLabel.format(parseDateKey(header))
-  const changeMonth = (delta: number) => navigate(shiftMonth(monthOf(cursor) === header ? cursor : header, delta), false)
+  const changeMonth = (delta: number) => {
+    const next = shiftMonth(monthOf(cursor) === header ? cursor : header, delta)
+    navigate(next < lowerBound ? lowerBound : next, false)
+  }
   return (
     <>
       <div className={styles.monthHeader}>
         <span className={styles.monthTitle} aria-live="polite">{title}</span>
         <button type="button" className={styles.monthButton} onClick={() => changeMonth(-1)}
-          disabled={header === '1000-01-01'} aria-label={t('dueDatePicker.previousMonth')}>
+          disabled={header === firstMonth} aria-label={t('dueDatePicker.previousMonth')}>
           <ChevronLeft size={16} aria-hidden />
         </button>
         <button type="button" className={styles.monthButton}
           disabled={header === monthOf(today)} onClick={() => navigate(today, true)}
-          aria-label={t('dueDatePicker.currentMonth')} title={t('dueDatePicker.currentMonth')}>
+          aria-label={t(upcomingDay ? 'upcoming.thisMonth' : 'dueDatePicker.currentMonth')} title={t('dueDatePicker.currentMonth')}>
           <Circle size={12} aria-hidden />
         </button>
         <button type="button" className={styles.monthButton} onClick={() => changeMonth(1)}
@@ -146,17 +150,20 @@ export function MonthScroller({ selected, today, startOfWeek, onPick }: Props): 
         {months.map(({ month, offset, days }) => (
           <div key={month}>
             <div className={styles.monthCaption} aria-hidden="true">{monthLabel.format(parseDateKey(month))}</div>
-            <div className={styles.grid} data-month={month}>
+            <div className={styles.grid} data-month={month} role={upcomingDay ? 'group' : undefined}
+              aria-label={upcomingDay ? monthLabel.format(parseDateKey(month)) : undefined}>
               {days.map(({ day, label }, index) => (
                 <button
                   key={day}
                   type="button"
                   data-day={day}
+                  data-weekend={upcomingDay && [0, 6].includes(parseDateKey(day).getDay()) || undefined}
+                  aria-current={upcomingDay && day === today ? 'date' : undefined}
                   tabIndex={day === cursor ? 0 : -1}
                   style={index ? undefined : { gridColumnStart: offset + 1 }}
                   className={clsx(styles.day, day === today && styles.today)}
                   aria-label={label}
-                  aria-pressed={day === selected}
+                  aria-pressed={upcomingDay ? undefined : day === selected}
                   onFocus={() => setCursor(day)}
                   onClick={() => onPick(day)}
                 >

@@ -4822,7 +4822,7 @@ test.describe('ReaDo empacotado', () => {
       }
 
       await sidebar.getByRole('button', { name: /^Em breve/ }).click()
-      const strip = main.getByRole('group', { name: 'Dias da semana' })
+      const strip = main.getByRole('grid', { name: 'Dias da semana' })
       const today = strip.locator('[aria-current="date"]')
       const previous = main.getByRole('button', { name: 'Semana anterior' })
       await expect(today).toHaveCount(1)
@@ -4953,7 +4953,7 @@ test.describe('ReaDo empacotado', () => {
       const main = page.getByRole('main')
       await expect(main.getByText(/^\d+ tarefas?$/)).toHaveCount(0)
 
-      const strip = main.getByRole('group', { name: 'Dias da semana' })
+      const strip = main.getByRole('grid', { name: 'Dias da semana' })
       await expect(strip.getByRole('button')).toHaveCount(7)
       const today = strip.locator('[aria-current="date"]')
       await expect(today).toHaveCount(1)
@@ -4975,10 +4975,11 @@ test.describe('ReaDo empacotado', () => {
       await expect(strip.locator('[aria-current="date"]')).toHaveCount(1)
       await main.getByRole('button', { name: /^\p{Lu}\p{Ll}+ \d{4}$/u }).click()
       const picker = page.getByRole('dialog', { name: 'Ir para um dia' })
-      await expect(picker.getByRole('grid')).toBeVisible()
+      const months = picker.locator('[data-picker-months]')
+      await expect(months).toBeVisible()
       await picker.getByRole('button', { name: 'Próximo mês' }).click()
       // The last day of next month is never in this week (its first day can be).
-      await picker.getByRole('gridcell').getByRole('button').last().click()
+      await months.locator('[data-month]').nth(1).getByRole('button').last().click()
       await expect(picker).toBeHidden()
       await expect(strip.locator('[aria-current="date"]')).toHaveCount(0)
 
@@ -5186,7 +5187,7 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       await page.getByRole('navigation').getByRole('button', { name: /^Em breve/ }).click()
       const main = page.getByRole('main')
-      const strip = main.getByRole('group', { name: 'Dias da semana' })
+      const strip = main.getByRole('grid', { name: 'Dias da semana' })
       const before = await page.locator('[data-group]').count()
       await page.mouse.move(800, 500)
       for (let i = 0; i < 6; i += 1) {

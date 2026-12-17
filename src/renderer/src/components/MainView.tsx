@@ -4,6 +4,7 @@ import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { FilterDescription, ProjectDescription } from './ProjectDescription'
 import { UpcomingWeekBar } from './UpcomingWeekBar'
 import { weekStart } from '@shared/goals'
+import { isCalendarDay, shiftDay } from '../lib/calendarGrid'
 import { ProjectInspire } from './ProjectInspire'
 import { ProjectCommentsDialog } from './ProjectCommentsDialog'
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -20,6 +21,8 @@ import {
   useSensors,
   type DragEndEvent,
   type DragMoveEvent,
+  type CollisionDetection,
+  type Over,
   type DragStartEvent
 } from '@dnd-kit/core'
 import {
@@ -78,7 +81,7 @@ import {
 import { TASK_FOCUS, taskIdAt, taskTarget } from '../lib/taskKeys'
 import { matchCommand, nextRowIndex } from '../lib/commands'
 import { layers, useLayer } from '../lib/layers'
-import type { ActiveView, CompletionRecord } from '@shared/types'
+import type { ActiveView, CompletionRecord, Task } from '@shared/types'
 import { colorVar } from '../lib/colors'
 import { formatFilterIssue } from '../lib/filter'
 import { useClock } from '../lib/clock'
@@ -92,6 +95,7 @@ import {
   type ViewGroup
 } from '../lib/selectors'
 import { childOrderForDrop, dayOrderForDrop, orderAfterDrop } from '../lib/reorder'
+import { usePointerRelease } from '../lib/usePointerRelease'
 import { listCollision, listKeyboardCoordinates } from '../lib/listDrag'
 import {
   flattenVisible,
@@ -103,7 +107,7 @@ import {
   withoutDescendants
 } from '../lib/taskTree'
 import { quickAddDefaults } from '../lib/viewDefaults'
-import { addDays, formatDateKey, parseDateKey } from '@shared/date'
+import { formatDateKey } from '@shared/date'
 import { extendSelection, selectRange } from '../lib/selection'
 import { markSidebarDropTarget, sidebarDropAction, sidebarDropTargetAt, sidebarDropTargets } from '../lib/sidebarDrop'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
@@ -129,11 +133,35 @@ import styles from './MainView.module.css'
 import { intlLocale } from '../lib/locale'
 
 const TASK_PAGE_SIZE = 200
+const pageEnd = (day: string, step: number) => {
+  const next = shiftDay(day, step)
+  return isCalendarDay(next) ? next : step < 0 ? '1000-01-01' : '9999-12-31'
+}
 /** Rows a view mounts in its first render, then per slice (E36). */
 const FIRST_ROWS = 60
 const ROW_SLICE = 80
 /** Indentation of one level, in px (TaskRow.module.css). */
 const INDENT_WIDTH = 28
+
+function originalSchedule(task: Task) {
+  const { projectId, isCompleted, dueDate, dueDatetime, dueString, recurrence, recurrenceMode } = task
+  return { projectId, isCompleted, dueDate, dueDatetime, dueString, recurrence, recurrenceMode }
+}
+
+interface DropPosition {
+  over: Over | null
+  sidebar: HTMLElement | null
+}
+
+function DayRelease({ detect, position }: {
+  detect: CollisionDetection
+  position: React.RefObject<DropPosition | null>
+}): null {
+  usePointerRelease(detect, (_hit, over, event) => {
+    position.current = { over, sidebar: sidebarDropTargetAt(event.clientX, event.clientY) }
+  })
+  return null
+}
 
 interface TaskDragData {
   type: 'task'
@@ -244,63 +272,83 @@ export function MainView(): React.JSX.Element {
   const [upcomingWeek, setUpcomingWeek] = useState(() => weekStart(todayKeyForWeek, startOfWeek ?? 'monday'))
   // E65: the days go on as the list scrolls (4 weeks at a time), and the
   // strip follows the day at the top of the list, as the original.
-  const [upcomingHorizon, setUpcomingHorizon] = useState(() => formatDateKey(addDays(now, 27)))
+  const [upcomingHorizon, setUpcomingHorizon] = useState(() => pageEnd(todayKeyForWeek, 27))
   const [visibleDay, setVisibleDay] = useState(todayKeyForWeek)
+  const [drafts, setDrafts] = useState<string[]>([])
+  const keepDraft = useCallback((day: string, open: boolean) => {
+    setDrafts(days => open ? [...days, day] : days.filter(key => key !== day))
+  }, [])
   useEffect(() => {
     if (activeView.type !== 'upcoming') return
     setUpcomingWeek(weekStart(todayKeyForWeek, startOfWeek ?? 'monday'))
-    setUpcomingHorizon(formatDateKey(addDays(parseDateKey(todayKeyForWeek), 27)))
+    setUpcomingHorizon(pageEnd(todayKeyForWeek, 27))
     setVisibleDay(todayKeyForWeek)
   }, [activeView.type, todayKeyForWeek, startOfWeek])
-  const upcomingMoreRef = useRef<HTMLDivElement | null>(null)
-  useEffect(() => {
-    const sentinel = upcomingMoreRef.current
-    if (activeView.type !== 'upcoming' || !sentinel) return
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setUpcomingHorizon((current) => formatDateKey(addDays(parseDateKey(current), 28)))
-      }
-    })
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  })
+  const jumping = useRef(0)
+  const keepDay = useRef<{ container: HTMLElement; element: HTMLElement; top: number } | null>(null)
+  useLayoutEffect(() => {
+    const keep = keepDay.current
+    keepDay.current = null
+    if (keep?.element.isConnected) keep.container.scrollTop += keep.element.getBoundingClientRect().top - keep.top
+  }, [upcomingHorizon])
+  useLayoutEffect(() => () => {
+    if (jumping.current) cancelAnimationFrame(jumping.current)
+    jumping.current = 0
+    keepDay.current = null
+  }, [activeView])
   // E67: past the big title, the top bar shows it small, as the original.
   const [titleScrolled, setTitleScrolled] = useState(false)
   const followScroll = useCallback(
     (container: HTMLElement) => {
       const scrolled = container.scrollTop > (activeView.type === 'upcoming' ? 50 : 64)
       setTitleScrolled((current) => (current === scrolled ? current : scrolled))
-      if (activeView.type !== 'upcoming') return
+      if (activeView.type !== 'upcoming' || jumping.current) return
       const bar = container.querySelector<HTMLElement>('[data-upcoming-bar]')
-      const limit = (bar?.getBoundingClientRect().bottom ?? container.getBoundingClientRect().top) + 4
+      const limit = (bar?.getBoundingClientRect().bottom ?? container.getBoundingClientRect().top) + 28
       const groups = Array.from(container.querySelectorAll<HTMLElement>('[data-group]'))
       const top = groups.find((group) => group.getBoundingClientRect().bottom > limit)
       const id = top?.dataset.group
-      const day = !id || id === 'today' || id === 'overdue' ? todayKeyForWeek : id
+      const day = id && isCalendarDay(id) ? id : todayKeyForWeek
       // A scroll event from Today may arrive after the next week key. Only
       // changing the day at the top should override the user's week choice.
       if (day === visibleDay) return
       setVisibleDay(day)
+      // Shift the bounded page by four weeks before either edge is
+      // visible. Keep the same group at its original screen position.
+      if (top && isCalendarDay(day)) {
+        const ahead = pageEnd(day, 13) >= upcomingHorizon
+        const back = pageEnd(day, 58) <= upcomingHorizon
+        const next = ahead ? pageEnd(day, 41) : back ? pageEnd(day, 30) : upcomingHorizon
+        const end = next < pageEnd(todayKeyForWeek, 27) ? pageEnd(todayKeyForWeek, 27) : next
+        if (end !== upcomingHorizon) {
+          keepDay.current = { container, element: top, top: top.getBoundingClientRect().top }
+          setUpcomingHorizon(end)
+        }
+      }
       const week = weekStart(day, startOfWeek ?? 'monday')
       setUpcomingWeek((current) => (current === week ? current : week))
     },
-    [activeView.type, todayKeyForWeek, startOfWeek, visibleDay]
+    [activeView.type, todayKeyForWeek, startOfWeek, visibleDay, upcomingHorizon]
   )
   const scrollToDay = useCallback((day: string) => {
     const target = day <= todayKeyForWeek ? 'today' : day
-    // Later days mount in slices (E36): try again for a few frames.
-    let tries = 0
-    const attempt = (): void => {
+    // Only the last key in a burst gets to scroll the list. The empty
+    // group exists before its tasks finish mounting in slices.
+    if (jumping.current) cancelAnimationFrame(jumping.current)
+    keepDay.current = null
+    jumping.current = requestAnimationFrame(() => {
+      jumping.current = 0
       const element = document.querySelector<HTMLElement>(`[data-region="view"] [data-group="${target}"]`)
-      if (element) {
-        element.scrollIntoView({ block: 'start' })
-      } else if (tries++ < 30) requestAnimationFrame(attempt)
-    }
-    requestAnimationFrame(attempt)
+      element?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    })
   }, [todayKeyForWeek])
 
   // Both the week bar and the keyboard use the same lower bound and scroll target.
   const showUpcomingDay = (day: string): void => {
+    if (!isCalendarDay(day) || day < todayKeyForWeek) return
+    if (pageEnd(day, 14) >= upcomingHorizon || pageEnd(day, 57) <= upcomingHorizon) {
+      setUpcomingHorizon(pageEnd(day, day === todayKeyForWeek ? 27 : 35))
+    }
     setVisibleDay(day)
     setUpcomingWeek(weekStart(day, startOfWeek ?? 'monday'))
     scrollToDay(day)
@@ -308,9 +356,13 @@ export function MainView(): React.JSX.Element {
   const moveUpcomingWeek = (direction: -1 | 0 | 1): void => {
     if (direction === 0) return showUpcomingDay(todayKeyForWeek)
     const currentWeek = weekStart(todayKeyForWeek, startOfWeek ?? 'monday')
-    setUpcomingWeek((week) =>
-      direction < 0 && week <= currentWeek ? week : formatDateKey(addDays(parseDateKey(week), direction * 7))
-    )
+    setUpcomingWeek(week => {
+      const next = shiftDay(week, direction * 7)
+      // The first week of 1000 can start in 999. Only the week itself
+      // may start before our first selectable date.
+      if (direction < 0 && week === currentWeek) return week
+      return next === currentWeek || isCalendarDay(next) ? next : week
+    })
   }
 
   const view = useMemo(
@@ -326,10 +378,8 @@ export function MainView(): React.JSX.Element {
           startOfWeek,
           completedLimit,
           viewOptions,
-          upcomingUntil:
-            activeView.type === 'upcoming'
-              ? [formatDateKey(addDays(parseDateKey(upcomingWeek), 6)), upcomingHorizon].sort().at(-1)
-              : undefined
+          upcomingUntil: activeView.type === 'upcoming' ? upcomingHorizon : undefined,
+          upcomingDrafts: drafts
         },
         activeView,
         now
@@ -347,7 +397,7 @@ export function MainView(): React.JSX.Element {
       activeView,
       now,
       t.language,
-      upcomingWeek,
+      drafts,
       upcomingHorizon
     ]
   )
@@ -399,12 +449,18 @@ export function MainView(): React.JSX.Element {
     sidebarTargetRef.current = target
     markSidebarDropTarget(target)
   }
-  const dropOnSidebar = async (taskId: string, target: HTMLElement): Promise<void> => {
-    const action = sidebarDropAction(target.dataset.dropTarget ?? '', [taskId], formatDateKey(new Date()))
+  const dropOnSidebar = async (original: Task, target: HTMLElement): Promise<void> => {
+    if (layers.hasModal()) return
+    const { id, projectId, sectionId, parentId } = original
+    const action = sidebarDropAction(target.dataset.dropTarget ?? '', [id], formatDateKey(new Date()))
     if (!action) return
-    if (action.kind === 'move') await moveTasks(action.input)
-    else await useAppStore.getState().bulkTasks({ action: 'schedule', ids: action.ids, dueDate: action.dueDate })
-    setSidebarAnnouncement(t('dnd.sidebarDropped', { target: target.textContent?.trim() ?? '' }))
+    const changed = action.kind === 'move'
+      ? await moveTasks({ ...action.input, expected: [{ id, projectId, sectionId, parentId }] })
+      : await useAppStore.getState().bulkTasks({
+        action: 'schedule', ids: action.ids, dueDate: action.dueDate,
+        expected: [{ id, ...originalSchedule(original) }]
+      })
+    if (changed) setSidebarAnnouncement(t('dnd.sidebarDropped', { target: target.textContent?.trim() ?? '' }))
   }
 
   // Keyboard drag (plan E41f): F6 takes the task to the sidebar and back;
@@ -463,14 +519,14 @@ export function MainView(): React.JSX.Element {
         announce(next)
       } else if (event.key === ' ' || event.key === 'Enter') {
         const target = index < 0 ? null : marked
-        const taskId = activeTaskId
+        const original = sourceTask.current
         releaseTarget()
         // End dnd-kit's drag without its drop, then move the task. The Escape
         // goes out after this Space event: dispatched inside it, dnd-kit
         // sometimes missed it and the drag stayed open (the E41f failures).
         setTimeout(() => {
           document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
-          if (target) void dropOnSidebar(taskId, target)
+          if (target && original?.id === activeTaskId) void dropOnSidebar(original, target)
         }, 0)
       }
     }
@@ -481,7 +537,32 @@ export function MainView(): React.JSX.Element {
     }
   }, [activeTaskId])
 
+  const dated = activeView.type === 'upcoming' || activeView.type === 'today'
+  const position = useRef<DropPosition | null>(null)
+  const sourceTask = useRef<Task | undefined>(undefined)
+  const sourceDay = useRef<Task[]>([])
+  const detect = useMemo(() => listCollision(sectionKeyTarget, dated), [dated])
+  useLayoutEffect(() => () => {
+    position.current = null
+    sourceTask.current = undefined
+    sourceDay.current = []
+  }, [activeView, layout])
+  useLayoutEffect(() => layers.subscribe(() => {
+    if (!layers.hasModal() || !sourceTask.current) return
+    sourceTask.current = undefined
+    sourceDay.current = []
+    if (keyboardDragRef.current) {
+      // Mark the synthetic Escape handled so it cannot close the new modal.
+      const escape = new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true })
+      escape.preventDefault()
+      document.dispatchEvent(escape)
+    } else document.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }))
+  }), [])
+
   const handleDragStart = (event: DragStartEvent): void => {
+    position.current = null
+    sourceTask.current = event.active.data.current?.type === 'task' ? tasks.find(task => task.id === event.active.id) : undefined
+    sourceDay.current = dated ? view.groups.find(group => group.id === event.active.data.current?.groupId)?.tasks ?? [] : []
     if (event.active.data.current?.type === 'section') {
       const { label, projectId } = event.active.data.current
       sectionKeyTarget.current = event.activatorEvent instanceof KeyboardEvent ? String(event.active.id) : null
@@ -523,16 +604,25 @@ export function MainView(): React.JSX.Element {
     // With the mouse, the final position decides: the last move may not have
     // been handled yet when the button is released (seen under load).
     const start = event.activatorEvent
-    const sidebarTarget =
+    const point = dated && start instanceof PointerEvent
+    const original = sourceTask.current
+    const dayBefore = sourceDay.current
+    sourceDay.current = []
+    const end = position.current
+    position.current = null
+    sourceTask.current = undefined
+    setSidebarTarget(null)
+    if (dated && (!original || original.id !== event.active.id || layers.hasModal() || (point && !end))) return
+    const sidebarTarget = point ? end?.sidebar :
       start instanceof PointerEvent || start instanceof MouseEvent
         ? sidebarDropTargetAt(start.clientX + event.delta.x, start.clientY + event.delta.y)
         : sidebarTargetRef.current
-    setSidebarTarget(null)
     if (sidebarTarget) {
-      await dropOnSidebar(String(event.active.id), sidebarTarget)
+      if (original?.id === event.active.id) await dropOnSidebar(original, sidebarTarget)
       return
     }
-    const { active, over, delta } = event
+    const { active, delta } = event
+    const over = point ? end?.over : event.over
     if (!over) return
 
     const activeData = active.data.current as TaskDragData | undefined
@@ -541,20 +631,27 @@ export function MainView(): React.JSX.Element {
 
     const sourceGroup = view.groups.find((group) => group.id === activeData.groupId)
     const targetGroup = view.groups.find((group) => group.id === overData.groupId)
-    if (!sourceGroup || !targetGroup) return
+    if (!sourceGroup || !targetGroup || (dated && targetGroup.id === 'invalidDate')) return
 
     // Dropping on another day (Hoje, Em breve) reschedules it, keeping the
     // time (E12b).
     if (sourceGroup.id !== targetGroup.id && targetGroup.dueDate) {
-      await updateTask({ id: String(active.id), dueDate: targetGroup.dueDate })
+      await updateTask({
+        id: String(active.id), dueDate: targetGroup.dueDate,
+        expected: original ? originalSchedule(original) : undefined
+      })
       return
     }
 
     // Hoje and Em breve: a drop inside a day sets the order of that day and
     // leaves the project order alone (plan E17b).
     if ((activeView.type === 'today' || activeView.type === 'upcoming') && sourceGroup.id === targetGroup.id) {
-      const order = dayOrderForDrop(targetGroup.tasks, String(active.id), overData.type === 'task' ? overData.taskId : null)
-      if (order) await reorderTasks(order)
+      const order = dayOrderForDrop(dayBefore, String(active.id), overData.type === 'task' ? overData.taskId : null)
+      if (order) {
+        const expectedDay = dayBefore.map(({ id, dueDate, dueDatetime, dayOrder, childOrder, isCompleted, projectId, sectionId, parentId }) =>
+          ({ id, dueDate, dueDatetime, dayOrder, childOrder, isCompleted, projectId, sectionId, parentId }))
+        await reorderTasks({ ...order, expectedDay })
+      }
       return
     }
 
@@ -729,6 +826,10 @@ export function MainView(): React.JSX.Element {
       : undefined,
     [isBoard, view.project, view.groups, viewOptions.filterBy]
   )
+  // Today changes its date at midnight. Keep the editor, folded state
+  // and keyboard selection together on the same calendar day.
+  const groupKey = useCallback((group: ViewGroup) =>
+    activeView.type === 'upcoming' ? group.dueDate ?? group.id : group.id, [activeView.type])
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
   useLayoutEffect(() => setFolded(new Set()), [viewKey, viewOptions.groupBy, layout])
   const setFold = useCallback((id: string, closed: boolean) => {
@@ -742,13 +843,14 @@ export function MainView(): React.JSX.Element {
   }, [])
   const visibleGroups = useMemo(
     () => isBoard || isCalendar ? [] : view.groups.map((group) => ({
-      id: group.id, title: group.title, rows: flattenVisible(group.tasks, collapsedSet)
+      id: group.id, title: group.title, foldKey: groupKey(group),
+      rows: flattenVisible(group.tasks, collapsedSet)
     })),
-    [view.groups, collapsedSet, isBoard, isCalendar]
+    [view.groups, collapsedSet, isBoard, isCalendar, groupKey]
   )
   const allSelectableIds = useMemo(
     () => isBoard ? boardIds : visibleGroups.flatMap((group) =>
-      !isTable && folded.has(group.id) ? [] : group.rows.map((row) => row.node.id)
+      !isTable && folded.has(group.foldKey) ? [] : group.rows.map((row) => row.node.id)
     ),
     [isBoard, isTable, boardIds, visibleGroups, folded]
   )
@@ -1508,18 +1610,22 @@ export function MainView(): React.JSX.Element {
       ) : (
       <DndContext
         sensors={sensors}
-        collisionDetection={listCollision(sectionKeyTarget)}
+        collisionDetection={detect}
         accessibility={dndA11y}
         onDragStart={handleDragStart}
         onDragMove={handleDragMove}
         onDragEnd={(event) => void handleDragEnd(event)}
         onDragCancel={() => {
+          position.current = null
+          sourceTask.current = undefined
+          sourceDay.current = []
           sectionKeyTarget.current = null
           setDraggedSection(null)
           setActiveTaskId(null)
           setSidebarTarget(null)
         }}
       >
+        {dated && <DayRelease detect={detect} position={position} />}
         <div className={clsx(styles.scroll, upcomingList && styles.upcomingScroll)} onScroll={(event) => followScroll(event.currentTarget)}>
           <div
             className={clsx(styles.content, view.project && !hasTasks && styles.contentFill)}
@@ -1557,11 +1663,12 @@ export function MainView(): React.JSX.Element {
 
             {view.groups.map((group, groupIndex) => (
               <TaskGroup
-                key={`${viewKey}:${group.id}`}
+                key={`${viewKey}:${groupKey(group)}`}
                 group={group}
+                keepDraft={activeView.type === 'upcoming' ? keepDraft : undefined}
                 position={groupIndex}
-                collapsed={folded.has(group.id)}
-                setCollapsed={(closed) => setFold(group.id, closed)}
+                collapsed={folded.has(groupKey(group))}
+                setCollapsed={(closed) => setFold(groupKey(group), closed)}
                 rowLimit={groupLimits[groupIndex] ?? 0}
                 canDrag={canDrag}
                 canNest={canNest}
@@ -1590,7 +1697,6 @@ export function MainView(): React.JSX.Element {
                 onSelectKey={selectByKey}
               />
             ))}
-            {activeView.type === 'upcoming' ? <div ref={upcomingMoreRef} className={styles.upcomingMore} aria-hidden /> : null}
             {/* At the foot of an empty project, as the original (E55). */}
             {view.project && !hasTasks ? (
               <ProjectInspire project={view.project} onImportCsv={() => void pickCsv()} />
@@ -1627,7 +1733,7 @@ export function MainView(): React.JSX.Element {
         <div className={styles.srOnly} aria-live="assertive" data-sidebar-drop-live="">
           {sidebarAnnouncement}
         </div>
-        <DragOverlay dropAnimation={null}>
+        <DragOverlay dropAnimation={null} style={{ pointerEvents: 'none' }}>
           {activeTask || draggedSection ? (
             <div className={styles.dragPreview}>
               <GripVertical size={14} />
@@ -1854,6 +1960,7 @@ interface TaskGroupProps {
   showProject: boolean
   defaults: QuickAddDefaults
   showAdd: boolean
+  keepDraft?: (day: string, open: boolean) => void
   /** Keys a / Shift+A (plan E41d): open the composer at the end or the top. */
   addRequest?: { position: 'top' | 'bottom'; nonce: number } | null
   selectionMode: boolean
@@ -1878,6 +1985,7 @@ function TaskGroup({
   showProject,
   defaults,
   showAdd,
+  keepDraft,
   addRequest,
   selectionMode,
   selectedIds,
@@ -1896,6 +2004,12 @@ function TaskGroup({
   )
   const rows = draggingId ? withoutDescendants(allRows, draggingId) : allRows
   const [adding, setAdding] = useState<false | 'top' | 'bottom'>(false)
+  useLayoutEffect(() => {
+    const day = group.dueDate
+    if (!adding || !day || !keepDraft) return
+    keepDraft(day, true)
+    return () => keepDraft(day, false)
+  }, [adding, group.dueDate, keepDraft])
   const addRow = useAddRow(() => setAdding(false))
   const [guardRef, leaveComposer] = useComposerGuard()
   useEffect(() => {
@@ -1925,9 +2039,12 @@ function TaskGroup({
   const t = useT()
   const bulkTasks = useAppStore((state) => state.bulkTasks)
   const startOfWeek = useAppStore((state) => state.settings.startOfWeek)
-  const [rescheduleOpen, setRescheduleOpen] = useState(false)
+  // A completed child can be shown under a parent in the overdue group.
+  // Its presence in this tree does not make it eligible for either action.
+  const overdue = () => flattenTree(group.tasks).filter(task => !task.isCompleted)
+  const [reschedule, setReschedule] = useState<Task[] | null>(null)
   const rescheduleRef = useRef<HTMLButtonElement | null>(null)
-  const closeReschedule = useCallback(() => setRescheduleOpen(false), [])
+  const closeReschedule = useCallback(() => setReschedule(null), [])
 
   const section = group.sectionId
     ? sections.find((item) => item.id === group.sectionId)
@@ -2036,9 +2153,9 @@ function TaskGroup({
               <button
                 ref={rescheduleRef}
                 className={styles.rescheduleButton}
-                onClick={() => setRescheduleOpen((open) => !open)}
+                onClick={() => setReschedule(current => current ? null : overdue())}
                 aria-haspopup="dialog"
-                aria-expanded={rescheduleOpen}
+                aria-expanded={Boolean(reschedule)}
               >
                 {t('reschedule.button')}
               </button>
@@ -2046,15 +2163,20 @@ function TaskGroup({
               {extraControls ? (
                 <button
                   className={styles.rescheduleButton}
-                  onClick={() =>
-                    void bulkTasks({ action: 'postpone', ids: flattenTree(group.tasks).map((task) => task.id) })
-                  }
+                  onClick={() => {
+                    const rows = overdue()
+                    void bulkTasks({
+                      action: 'postpone',
+                      ids: rows.map(task => task.id),
+                      expected: rows.map(task => ({ id: task.id, ...originalSchedule(task) }))
+                    })
+                  }}
                 >
                   {t('reschedule.postpone')}
                 </button>
               ) : null}
               <DueDatePicker
-                open={rescheduleOpen}
+                open={Boolean(reschedule)}
                 scheduleDays
                 onClose={closeReschedule}
                 anchorRef={rescheduleRef}
@@ -2064,10 +2186,11 @@ function TaskGroup({
                 timeFormat={timeFormat}
                 onApply={(change) => {
                   // Only the day: each task keeps its own time (E12a).
-                  if (change.dueDate === undefined) return
-                  void bulkTasks({
+                  if (!reschedule || change.dueDate === undefined) return
+                  return bulkTasks({
                     action: 'schedule',
-                    ids: flattenTree(group.tasks).map((task) => task.id),
+                    ids: reschedule.map(task => task.id),
+                    expected: reschedule.map(task => ({ id: task.id, ...originalSchedule(task) })),
                     dueDate: change.dueDate
                   })
                 }}
@@ -2197,7 +2320,7 @@ function TaskGroup({
               </button>
             </div>
           ) : null}
-          {showAdd ? (
+          {showAdd || adding === 'bottom' ? (
             adding === 'bottom' ? (
               <TaskComposer
                 guardRef={guardRef}

@@ -11,7 +11,7 @@ export interface Box {
   height: number
 }
 
-export type Placement = 'bottom-end' | 'bottom-start' | 'bottom-center' | 'right-start' | 'header-end' | 'choice' | 'picker' | 'menu-picker'
+export type Placement = 'bottom-end' | 'bottom-start' | 'bottom-center' | 'right-start' | 'header-end' | 'choice' | 'picker' | 'menu-picker' | 'month'
 
 const GAP = 4
 const MARGIN = 8
@@ -36,10 +36,10 @@ export function computePosition(
       top = anchor.y + anchor.height - size.height
     }
   } else {
-    const gap = { choice: 3, 'header-end': 0, picker: 1, 'bottom-start': GAP, 'bottom-end': GAP, 'bottom-center': GAP }[placement]
+    const gap = { month: GAP, choice: 3, 'header-end': 0, picker: 1, 'bottom-start': GAP, 'bottom-end': GAP, 'bottom-center': GAP }[placement]
     left = anchor.x
     if (placement === 'header-end') left = viewport.width - size.width - MARGIN
-    if (placement === 'choice' || placement === 'picker') left += (anchor.width - size.width) / 2
+    if (placement === 'choice' || placement === 'picker' || placement === 'month') left += (anchor.width - size.width) / 2
     if (placement === 'bottom-end') left += anchor.width - size.width
     if (placement === 'bottom-center') left += (anchor.width - size.width) / 2 + GAP
     top = anchor.y + anchor.height + gap

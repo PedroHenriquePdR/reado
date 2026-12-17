@@ -4,6 +4,15 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Em breve e reagendamento (E151)
+
+- Percorra as semanas e escolha um dia para ir até ele. O título do mês acompanha a seleção e o calendário compacto permite rolar entre meses.
+- Reagendar mantém a seleção de atrasadas feita ao abrir o seletor. Quando houver conflito ou o dia ultrapassar o fim da repetição, o seletor fica aberto para corrigir a escolha.
+- Rascunhos em dias vazios continuam disponíveis ao voltar para Hoje ou rolar para outra semana, inclusive após a meia-noite. Reagendar e Adiar preservam as tarefas e subtarefas concluídas.
+- Ao ordenar as tarefas do dia ou soltar uma tarefa na barra lateral, o ReaDo verifica alterações em outras janelas antes de gravar.
+- Datas ilegíveis de backups antigos agora permitem correção pelo teclado.
+- Corrigidos o destino ao soltar na lista, a virada de ano, o contraste dos dias da semana e o travamento no fim do ano 9999.
+
 ### Calendário mensal e navegação (E150)
 
 - O mês mostra seis semanas, com rolagem contínua. Em Mostrar, alterne entre Mês, Semana e 3 dias sem perder o dia escolhido.

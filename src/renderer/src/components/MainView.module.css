@@ -164,6 +164,7 @@
   /* Jumping to a day reserves just the strip. A control inside a day
      also needs room for that day's own sticky heading. */
   scroll-padding-top: 29px;
+  overflow-anchor: none;
 }
 
 .upcomingScroll .groupHeaderRow {
@@ -813,11 +814,6 @@
   flex-direction: column;
 }
 
-/* Where more days load in "Em breve" (plan E65). */
-.upcomingMore {
-  height: 1px;
-}
-
 /* The view's title, small and centered in the top bar once scrolled (E67). */
 .header {
   position: relative;
@@ -1033,4 +1029,45 @@
 /* Board, calendar and table (plan E94): their scroller clips a title pulled up, so it keeps its own top margin. */
 .scroll > .viewTitle {
   margin-top: 5px;
+}
+
+.upcomingScroll .group {
+  scroll-margin-top: 27px;
+}
+
+/* Leave enough space to bring the final day of 9999 all the way to the strip. */
+.upcomingScroll .group[data-group='9999-12-31']:last-of-type {
+  margin-bottom: calc(100vh - 160px);
+}
+
+.upcomingScroll .group:where(:has(.groupBody):not(:has([data-task-id]))) {
+  margin-bottom: 36px;
+}
+
+.upcomingScroll .groupHeaderRow {
+  border-bottom-color: var(--list-divider);
+}
+
+.compactTitle:has(.compactTitleSub) .titleIcon {
+  display: none;
+}
+
+@container (min-width: 940px) {
+  .header:has(.weekSlot) {
+    padding-left: 27px;
+  }
+
+  .headerActions:has(.weekSlot) {
+    justify-self: stretch;
+  }
+
+  .weekSlot {
+    margin-left: 28px;
+    margin-right: auto;
+  }
+
+  .header:has(.weekSlot) .compactTitleSub {
+    width: 119px;
+    transform: translateX(-9px);
+  }
 }

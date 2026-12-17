@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, Circle } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { addDays, formatDateKey, parseDateKey } from '@shared/date'
 import { weekStart as startOfWeekOf } from '@shared/goals'
 import { useT } from '../lib/useT'
+import { isCalendarDay, shiftDay } from '../lib/calendarGrid'
+import { MonthScroller } from './MonthScroller'
 import { Popover } from './Popover'
 import styles from './UpcomingWeekBar.module.css'
 
@@ -36,7 +38,25 @@ export function UpcomingWeekBar({ compact, todayKey, selectedDay, weekStart, sta
   const monthTitle = new Intl.DateTimeFormat(t.language, { month: 'long' })
   const weekdayShort = new Intl.DateTimeFormat(t.language, { weekday: 'short' })
   const currentWeek = startOfWeekOf(todayKey, startOfWeek)
-  const monthName = capitalize(monthTitle.format(start))
+  const first = days.find(day => day >= todayKey && isCalendarDay(day)) ?? todayKey
+  const active = days.includes(selectedDay) ? selectedDay : first
+  const monthDate = parseDateKey(active)
+  const monthName = capitalize(monthTitle.format(monthDate))
+  const strip = useRef<HTMLDivElement>(null)
+  const focus = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (!focus.current) return
+    const next = strip.current?.querySelector<HTMLButtonElement>('[data-week-day="' + focus.current + '"]')
+    if (!next) return
+    focus.current = null
+    next.focus({ preventScroll: true })
+  })
+  const choose = (day: string) => {
+    if (day < todayKey || !isCalendarDay(day)) return
+    focus.current = day
+    setMonthOpen(false)
+    onDay(day)
+  }
 
   return (
     <>
@@ -49,14 +69,14 @@ export function UpcomingWeekBar({ compact, todayKey, selectedDay, weekStart, sta
           aria-expanded={monthOpen}
           onClick={() => setMonthOpen((open) => !open)}
         >
-          <span>{monthName} <span>{start.getFullYear()}</span></span>
+          <span>{monthName} <span>{monthDate.getFullYear()}</span></span>
           <ChevronDown size={16} aria-hidden />
         </button>
         <div className={styles.nav} role="group" aria-label={t('upcoming.weekNav')}>
           <button
             type="button"
             className={styles.navButton}
-            disabled={weekStart <= currentWeek}
+            disabled={weekStart === currentWeek}
             aria-label={t('upcoming.previousWeek')}
             title={t('upcoming.previousWeek')}
             onClick={() => onWeek(-1)}
@@ -73,6 +93,7 @@ export function UpcomingWeekBar({ compact, todayKey, selectedDay, weekStart, sta
           <button
             type="button"
             className={styles.navButton}
+            disabled={!isCalendarDay(shiftDay(weekStart, 7))}
             aria-label={t('upcoming.nextWeek')}
             title={t('upcoming.nextWeek')}
             onClick={() => onWeek(1)}
@@ -81,127 +102,52 @@ export function UpcomingWeekBar({ compact, todayKey, selectedDay, weekStart, sta
           </button>
         </div>
       </div>
-      <div className={styles.strip} data-upcoming-bar="" role="group" aria-label={t('upcoming.week')}>
-        {days.map((day) => {
-          const date = parseDateKey(day)
-          const isToday = day === todayKey
-          const isSelected = day === selectedDay
-          const name = capitalize(weekdayShort.format(date).replace('.', ''))
-          return (
-            <button
-              key={day}
-              type="button"
-              className={styles.day}
-              data-today={isToday || undefined}
-              data-selected={isSelected || undefined}
-              disabled={day < todayKey}
-              aria-current={isToday ? 'date' : undefined}
-              onClick={() => onDay(day)}
-            >
-              {name}
-              {isSelected ? <span className={styles.badge}>{date.getDate()}</span> : <span>{date.getDate()}</span>}
-            </button>
-          )
-        })}
+      <div ref={strip} className={styles.strip} data-upcoming-bar="" role="grid" aria-label={t('upcoming.week')}>
+        <div role="row" className={styles.dates}>
+          {days.map(day => {
+            if (!isCalendarDay(day)) return <div key={day} role="gridcell" aria-disabled="true" />
+            const date = parseDateKey(day)
+            const isToday = day === todayKey
+            const isSelected = day === selectedDay
+            const name = capitalize(weekdayShort.format(date).replace('.', ''))
+            return (
+              <div role="gridcell" key={day} aria-selected={isSelected} aria-disabled={day < todayKey}>
+                <button type="button" className={styles.day} data-week-day={day}
+                  data-today={isToday || undefined} data-selected={isSelected || undefined}
+                  disabled={day < todayKey} tabIndex={day === active ? 0 : -1}
+                  aria-current={isToday ? 'date' : undefined}
+                  onClick={() => choose(day)}
+                  onKeyDown={event => {
+                    if (event.ctrlKey || event.metaKey || event.altKey) return
+                    const step = event.shiftKey ? 7 : 1
+                    let next
+                    switch (event.key) {
+                      case 'Home': next = first; break
+                      case 'End': next = days.filter(isCalendarDay).at(-1)!; break
+                      case 'ArrowLeft': next = shiftDay(day, -step); break
+                      case 'ArrowRight': next = shiftDay(day, step); break
+                      case 'ArrowUp': next = shiftDay(day, -7); break
+                      case 'ArrowDown': next = shiftDay(day, 7); break
+                      case 't': case 'T': next = todayKey; break
+                      default: return
+                    }
+                    event.preventDefault()
+                    event.stopPropagation()
+                    choose(next)
+                  }}>
+                  {name}
+                  <span className={isSelected ? styles.badge : undefined}>{date.getDate()}</span>
+                </button>
+              </div>
+            )
+          })}
+        </div>
       </div>
-      <Popover open={monthOpen} onClose={() => setMonthOpen(false)} anchorRef={monthRef} label={t('upcoming.pickDay')} placement="bottom-start">
-        <MiniMonth
-          todayKey={todayKey}
-          initial={weekStart}
-          startOfWeek={startOfWeek}
-          onPick={(day) => {
-            setMonthOpen(false)
-            onDay(day)
-          }}
-        />
+      <Popover open={monthOpen} onClose={() => setMonthOpen(false)} anchorRef={monthRef}
+        label={t('upcoming.pickDay')} placement="month" className={styles.mini}>
+        <MonthScroller today={todayKey} startOfWeek={startOfWeek} upcomingDay={active}
+          selected={null} onPick={choose} />
       </Popover>
     </>
-  )
-}
-
-/** The month picker: a month at a time, the past greyed out. */
-function MiniMonth({
-  todayKey,
-  initial,
-  startOfWeek,
-  onPick
-}: {
-  todayKey: string
-  initial: string
-  startOfWeek: 'monday' | 'sunday'
-  onPick: (day: string) => void
-}): React.JSX.Element {
-  const t = useT()
-  const first = parseDateKey(initial)
-  const [month, setMonth] = useState(new Date(first.getFullYear(), first.getMonth(), 1))
-  const today = parseDateKey(todayKey)
-  const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1)
-  const title = new Intl.DateTimeFormat(t.language, { month: 'short' })
-  const narrow = new Intl.DateTimeFormat(t.language, { weekday: 'narrow' })
-  const gridStart = parseDateKey(startOfWeekOf(formatDateKey(month), startOfWeek))
-  const cells = Array.from({ length: 42 }, (_, index) => addDays(gridStart, index))
-  // As the original: weeks already gone are left out (plan E59).
-  const weeks = Array.from({ length: 6 }, (_, row) => cells.slice(row * 7, row * 7 + 7)).filter(
-    (week) => week.some((date) => date.getMonth() === month.getMonth()) && formatDateKey(week[6]) >= todayKey
-  )
-  const shift = (delta: number): void => setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1))
-
-  return (
-    <div className={styles.mini}>
-      <div className={styles.miniHeader}>
-        <span className={styles.miniTitle}>
-          {capitalize(title.format(month).replace('.', ''))} {month.getFullYear()}
-        </span>
-        <button
-          type="button"
-          className={styles.navButton}
-          disabled={month <= thisMonth}
-          aria-label={t('upcoming.previousMonth')}
-          onClick={() => shift(-1)}
-        >
-          <ChevronLeft size={16} aria-hidden />
-        </button>
-        <button type="button" className={styles.navButton} aria-label={t('upcoming.thisMonth')} onClick={() => setMonth(thisMonth)}>
-          <Circle size={8} aria-hidden />
-        </button>
-        <button type="button" className={styles.navButton} aria-label={t('upcoming.nextMonth')} onClick={() => shift(1)}>
-          <ChevronRight size={16} aria-hidden />
-        </button>
-      </div>
-      <div className={styles.miniGrid} role="grid" aria-label={capitalize(title.format(month))}>
-        <div role="row" className={styles.miniRow}>
-          {cells.slice(0, 7).map((date) => (
-            <span key={date.getDay()} role="columnheader" className={styles.miniWeekday}>
-              {narrow.format(date).toUpperCase()}
-            </span>
-          ))}
-        </div>
-        {weeks.map((week) => (
-          <div key={formatDateKey(week[0])} role="row" className={styles.miniRow}>
-            {week.map((date) => {
-              const key = formatDateKey(date)
-              const inMonth = date.getMonth() === month.getMonth()
-              if (!inMonth) return <span key={key} role="gridcell" className={styles.miniEmpty} />
-              const weekend = date.getDay() === 0 || date.getDay() === 6
-              return (
-                <span key={key} role="gridcell">
-                  <button
-                    type="button"
-                    className={styles.miniDay}
-                    data-today={key === todayKey || undefined}
-                    data-weekend={weekend || undefined}
-                    disabled={key < todayKey}
-                    aria-label={new Intl.DateTimeFormat(t.language, { day: 'numeric', month: 'long', year: 'numeric' }).format(date)}
-                    onClick={() => onPick(key)}
-                  >
-                    {date.getDate()}
-                  </button>
-                </span>
-              )
-            })}
-          </div>
-        ))}
-      </div>
-    </div>
   )
 }
