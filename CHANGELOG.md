@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.44.0] — 2026-12-17
+
 ### Destinos, etiquetas e prioridades (E149)
 
 - A Adição rápida permite escolher a prioridade, o projeto e as etiquetas sem sair da tarefa. O texto com # e / também distingue projetos e seções com o mesmo nome.
