@@ -207,11 +207,59 @@ série caber. O ReaDo preserva o acesso a datas passadas, a hora
 flutuante e o fuso informativo. A janela global compacta mantém a entrada
 por texto e será verificada no E154.
 
+## E147 — Repetição e lembretes
+
+Conferi o menu de repetição, o editor, a escolha da unidade e o aviso
+em uma cópia do Todoist na tela virtual. No MCP REA 7 as leituras
+`1df66eb68e1a`, `c724225d8990` e `651a21b95195` contaram 2.420/649,
+2.448/1.878 e 2.483/1.911 nós do DOM e de acessibilidade. Lembrete,
+digitação e antecedência deram 1.450/1.013, 1.447/1.013 e 1.438/995
+em `9a1ab6465630`, `bc9cdecc45da` e `3ce9482f069c`. Cada leitura
+indicou sete limitações e uma lacuna. Nada foi confirmado na conta.
+Apaguei os dados temporários das sondas.
+
+No ReaDo, Repetir abria direto o editor de 330 × 387,5. Agora o menu
+mede 282 × 206. O editor abre em x = 480 e y = 117, com 480 × 403
+e grupos em y = 65, 160 e 237. Em 600 × 480, mede 480 × 355. O par de
+campos em y = 189 tem 32 de altura e 60 e 65 de largura. A medida do
+segundo na referência foi 65,3. A unidade Hora do ReaDo acrescenta
+uma opção à lista, de 172 para 204 de altura. Mantive a prévia,
+os limites por contagem e o aviso quando o fim exato de uma regra
+importada impede a edição simples.
+
+No Q a ação só inseria uma exclamação. A caixa passou a coincidir com
+as duas medidas da linha de base para Lembretes. Em 284 × 292, as abas
+começam em x = 13, y = 46, com 126,5 × 54 cada. O campo de 258 × 32
+começa em y = 116 e o texto auxiliar em y = 160. A prévia local ocupa
+o espaço de urgência do serviço externo. O rodapé começa em y = 246.
+Os botões começam em x = 125,3, contra 123,3 na referência. Noto Sans,
+Liberation Sans e DejaVu Sans conservaram as alturas. As larguras dos
+rótulos variam com a fonte disponível.
+
+Foram 60 execuções novas nos cinco fusos e 28 cenários de interface.
+As falhas iniciais incluíram a ausência dos menus, perda de lembretes
+na colagem e avisos que voltavam a disparar após Desfazer e Refazer.
+A revisão independente também encontrou uma semana alternada no lugar
+do intervalo de dois dias úteis, perda do dia 31, da regra de origem
+ao salvar sem mudanças e dos limites de séries longas importadas.
+As provas cobrem estes casos, a concordância dos ordinais, a segunda
+hora repetida no relógio e a lacuna na mudança de horário.
+
+Na primeira bateria interrompi a execução durante o E12 após 20 E2E
+aprovados, para incluir as últimas correções. Nenhuma asserção havia
+falhado nessa rodada. As contraprovas com resposta retida verificam
+foco, conflito, bloqueio de envio e recarga. Uma colagem feita 30 minutos
+depois de abrir o Q mostrou que um aviso escrito na nova linha usava o
+relógio de abertura. Cada expressão nova usa agora o instante da colagem,
+e a herdada mantém a referência do título. O revisor reconferiu o ajuste.
+A bateria registrada no Progresso começou de novo desde a verificação
+de tipos.
+
 ## Todolist
 
 - [x] **D5** — Referência, plano e linha de base
 - [x] **E146** — Data, hora e duração
-- [ ] **E147** — Repetição e lembretes
+- [x] **E147** — Repetição e lembretes
 - [ ] **Preparo da v0.43.0**
 - [ ] **R43** — Publicação e conferência
 - [ ] **E148** — Mostrar, agrupamento, ordenação e filtros

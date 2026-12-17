@@ -260,10 +260,18 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   })
   registerWrite(IPC.taskCollapse, (payload) => setTasksCollapsed(taskCollapseSchema.parse(payload)))
 
-  registerWrite(IPC.taskCreate, (payload) => createTask(taskCreateSchema.parse(payload)))
-  registerWrite(IPC.taskCreateMany, (payload) =>
-    createTasks(taskCreateManySchema.parse(payload).inputs)
-  )
+  registerWrite(IPC.taskCreate, (payload) => {
+    const input = taskCreateSchema.parse(payload)
+    const task = createTask(input)
+    if (input.reminders?.length) desktop.remindersEdited()
+    return task
+  })
+  registerWrite(IPC.taskCreateMany, (payload) => {
+    const { inputs } = taskCreateManySchema.parse(payload)
+    const tasks = createTasks(inputs)
+    if (inputs.some(input => input.reminders?.length)) desktop.remindersEdited()
+    return tasks
+  })
   registerWrite(IPC.taskUpdate, (payload) => {
     const edit = taskUpdateSchema.parse(payload)
     const task = updateTask(edit)
@@ -418,7 +426,9 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   })
   registerWrite(IPC.taskCreateWithAttachments, (payload) => {
     const parsed = taskCreateWithAttachmentsSchema.parse(payload)
-    return createTaskWithAttachments(parsed.input, parsed.attachments)
+    const task = createTaskWithAttachments(parsed.input, parsed.attachments)
+    if (parsed.input.reminders?.length) desktop.remindersEdited()
+    return task
   })
   register(IPC.attachmentsOpen, (payload) => {
     const parsed = taskToggleSchema.pick({ id: true }).parse(payload)

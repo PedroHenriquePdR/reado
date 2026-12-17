@@ -1,11 +1,9 @@
-import { useState, type RefObject } from 'react'
-import { firstOccurrenceOnOrAfter } from '@shared/recurrence'
+import type { RefObject } from 'react'
 import { describeSpec, rruleToSpec } from '@shared/recurrence-spec'
 import { useAppStore } from '../store/appStore'
 import type { QuickAddState } from '../lib/useQuickAdd'
 import { useT } from '../lib/useT'
 import { DueDatePicker, type DueChange } from './DueDatePicker'
-import { RecurrenceEditor } from './RecurrenceEditor'
 
 /** The date and recurrence popovers share the same anchor and pending task. */
 export function QuickAddSchedule({
@@ -18,8 +16,6 @@ export function QuickAddSchedule({
   onApplied: () => void
 }): React.JSX.Element {
   const settings = useAppStore((store) => store.settings)
-  const notify = useAppStore((store) => store.notify)
-  const [repeating, setRepeating] = useState(false)
   const t = useT()
   const { parsed } = state
   const spec = parsed.recurrence ? rruleToSpec(parsed.recurrence) : null
@@ -34,31 +30,6 @@ export function QuickAddSchedule({
     onApplied()
   }
 
-  if (repeating) {
-    return (
-      <RecurrenceEditor
-        open
-        onClose={onClose}
-        anchorRef={anchorRef}
-        rule={parsed.recurrence}
-        mode={parsed.recurrenceMode}
-        dueDate={parsed.dueDate}
-        now={now}
-        onApply={(change) => {
-          if (!change.recurrence || parsed.dueDate) {
-            apply({ ...change, dueString: null })
-            return
-          }
-          const first = firstOccurrenceOnOrAfter({ rrule: change.recurrence, now })
-          if (!first) {
-            notify(t('recurrenceEditor.invalid'))
-            return
-          }
-          apply({ ...change, ...first, dueString: null })
-        }}
-      />
-    )
-  }
   return (
     <DueDatePicker
       open
@@ -69,7 +40,7 @@ export function QuickAddSchedule({
       startOfWeek={settings.startOfWeek}
       timeFormat={settings.timeFormat}
       onApply={apply}
-      repeat={{ label, onOpen: () => setRepeating(true) }}
+      repeatLabel={label}
     />
   )
 }

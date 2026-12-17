@@ -525,13 +525,17 @@ export function createTask(input: CreateTaskInput): Task {
       .run()
     replaceTaskLabels(id, labelIds)
     syncAutoReminder(id, getSettings().autoReminderMinutes)
+    // A pasted batch or a task with attachments is still a single undo step.
+    if (input.reminders?.length) applyReminderEdits(id, { add: input.reminders, remove: [] }, [])
+    const added = input.reminders?.length ? reminderChanges([], listReminderTimes(id), timestamp) : null
     const after = getTaskSnapshot(id)
     logChange(connection, 'task', id, 'create', {
       undoable: true,
       action: 'create',
       label: 'Criar tarefa',
       before: null,
-      after: after ? [after] : []
+      after: after ? [after] : [],
+      ...(added ? { reminders: added } : {})
     })
   })
   run()

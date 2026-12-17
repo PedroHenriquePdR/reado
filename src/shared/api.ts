@@ -56,6 +56,7 @@ export interface CreateTaskInput {
   recurrenceMode?: RecurrenceMode
   labelNames?: string[]
   labelIds?: string[]
+  reminders?: NewReminder[]
   /** Position among its siblings ("Adicionar acima/abaixo"); default: last. */
   childOrder?: number
 }

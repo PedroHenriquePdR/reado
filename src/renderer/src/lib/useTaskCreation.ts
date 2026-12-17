@@ -79,6 +79,7 @@ function useInputBuilder(): (
         dueString: parsed.dueString,
         recurrence: parsed.recurrence,
         recurrenceMode: parsed.recurrenceMode,
+        ...(parsed.reminders.length ? { reminders: parsed.reminders } : {}),
         labelNames: parsed.labelNames,
         labelIds: defaults.labelIds
       }
@@ -93,23 +94,14 @@ export function useTaskCreation(): (
   options?: CreationOptions
 ) => Promise<Task | null> {
   const createTask = useAppStore((state) => state.createTask)
-  const notify = useAppStore((state) => state.notify)
   const buildInput = useInputBuilder()
 
   return useCallback(
     async (parsed, defaults = {}, options = {}) => {
       if (!parsed.content.trim()) return null
-      const task = await createTask(await buildInput(parsed, defaults, options), defaults.attachments)
-      // Reminders typed with "!" (plan E20c).
-      if (task) {
-        for (const reminder of parsed.reminders) {
-          const result = await window.rea.reminders.create({ taskId: task.id, ...reminder })
-          if (!result.ok) notify(result.error)
-        }
-      }
-      return task
+      return createTask(await buildInput(parsed, defaults, options), defaults.attachments)
     },
-    [createTask, buildInput, notify]
+    [createTask, buildInput]
   )
 }
 

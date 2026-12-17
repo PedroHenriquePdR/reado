@@ -1,6 +1,6 @@
 import { useState, type ClipboardEvent } from 'react'
 import { LIMITS, splitPastedTitle } from '@shared/limits'
-import { mergePastedLine, splitPastedLines } from '../lib/taskText'
+import { splitPastedLines } from '../lib/taskText'
 import type { QuickAddState } from '../lib/useQuickAdd'
 import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
@@ -23,7 +23,7 @@ export function usePasteLines(
 ): { onPaste: (event: ClipboardEvent<HTMLDivElement>) => void; dialog: React.JSX.Element } {
   const t = useT()
   const notify = useAppStore((store) => store.notify)
-  const [pending, setPending] = useState<{ lines: string[]; paste: Paste } | null>(null)
+  const [pending, setPending] = useState<{ lines: string[]; paste: Paste; receivedAt: Date } | null>(null)
   const close = (): void => {
     pending?.paste.cancel()
     setPending(null)
@@ -61,7 +61,7 @@ export function usePasteLines(
       const multiple = lines.length > 1
       const paste = prepareTitlePaste(event.currentTarget, multiple ? lines.join(' ') : text.replace(/[\r\n]+/g, ' '))
       if (!paste) return
-      if (multiple) setPending({ paste, lines })
+      if (multiple) setPending({ paste, lines, receivedAt: new Date() })
       else insert(paste)
     },
     // Bulk creation cannot consume a picked file. Keep the draft intact on cancel.
@@ -86,7 +86,14 @@ export function usePasteLines(
         onCancel={close}
         onSecondary={keepTogether}
         onConfirm={() => {
-          if (pending?.paste.current()) createMany(pending.lines.map(line => mergePastedLine(state.parseText(line), state.parsed)))
+          if (pending?.paste.current()) {
+            const lines = pending.lines.map(line => state.parseLine(line, pending.receivedAt))
+            if (lines.some(line => line.issues.includes('reminderNeedsTime') ||
+              (!line.dueDatetime && line.reminders.some(alarm => 'relativeMinutes' in alarm)))) {
+              notify(t('reminders.needsTime'))
+              pending.paste.cancel()
+            } else createMany(lines)
+          }
           setPending(null)
         }}
       />

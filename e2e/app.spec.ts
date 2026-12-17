@@ -830,11 +830,12 @@ test.describe('ReaDo empacotado', () => {
       // at the foot of the date picker; the date's title says the rule.
       const due = panel.getByRole('button', { name: /^Data:/ })
       const picker = page.getByRole('dialog', { name: 'Escolher data' })
-      const editor = page.getByRole('dialog', { name: 'Repetir' })
+      const editor = page.getByRole('dialog', { name: 'Repetição personalizada' })
       const repeat = {
         click: async (): Promise<void> => {
           await due.click()
           await picker.getByRole('button').last().click()
+          await page.getByRole('menuitem', { name: 'Personalizar…' }).click()
         }
       }
 
@@ -850,21 +851,23 @@ test.describe('ReaDo empacotado', () => {
 
       // Weekly on Monday and Wednesday.
       await repeat.click()
-      await editor.getByLabel('Frequência').selectOption('weekly')
+      await editor.getByRole('combobox', { name: 'Frequência' }).click()
+      await editor.getByRole('option', { name: 'Semana', exact: true }).click()
       for (const pressed of await editor.getByRole('group', { name: 'Dias da semana' }).getByRole('button', { pressed: true }).all()) {
         await pressed.click()
       }
       await editor.getByRole('button', { name: 'segunda-feira' }).click()
       await editor.getByRole('button', { name: 'quarta-feira' }).click()
       await expect(editor).toContainText('Toda semana: seg, qua')
-      await editor.getByRole('button', { name: 'Aplicar' }).click()
+      await editor.getByRole('button', { name: 'Salvar' }).click()
       await expect(editor).toBeHidden()
       await expect(due).toHaveAttribute('title', 'Toda semana: seg, qua')
       await expect(due).not.toHaveText('Data')
 
       // Monthly on the second Tuesday; Esc closes only the editor.
       await repeat.click()
-      await editor.getByLabel('Frequência').selectOption('monthly')
+      await editor.getByRole('combobox', { name: 'Frequência' }).click()
+      await editor.getByRole('option', { name: 'Mês', exact: true }).click()
       await editor.getByRole('radio', { name: /^Na / }).check()
       await editor.getByLabel('Qual').selectOption('2')
       await editor.getByLabel('Dia da semana').selectOption('TU')
@@ -875,15 +878,17 @@ test.describe('ReaDo empacotado', () => {
       await expect(due).toHaveAttribute('title', 'Toda semana: seg, qua')
 
       await repeat.click()
-      await editor.getByLabel('Frequência').selectOption('monthly')
+      await editor.getByRole('combobox', { name: 'Frequência' }).click()
+      await editor.getByRole('option', { name: 'Mês', exact: true }).click()
       await editor.getByRole('radio', { name: /^Na / }).check()
       await editor.getByLabel('Qual').selectOption('2')
       await editor.getByLabel('Dia da semana').selectOption('TU')
-      await editor.getByRole('button', { name: 'Aplicar' }).click()
+      await editor.getByRole('button', { name: 'Salvar' }).click()
       await expect(due).toHaveAttribute('title', 'Todo mês, na segunda terça-feira')
 
-      await repeat.click()
-      await editor.getByRole('button', { name: 'Não repetir' }).click()
+      await due.click()
+      await picker.getByRole('button').last().click()
+      await page.getByRole('menuitem', { name: 'Não repetir' }).click()
       await expect(due).not.toHaveAttribute('title')
     } finally {
       await closeApp(handle)
@@ -2315,9 +2320,9 @@ test.describe('ReaDo empacotado', () => {
       const { page } = handle
       let panel = await openPanel(page, 'Reunião com hora E2E')
       await panel.getByRole('button', { name: 'Lembretes', exact: true }).click()
-      await page.getByRole('button', { name: 'Antes da tarefa' }).click()
-      await expect(page.getByRole('button', { name: 'Antes da tarefa' })).toHaveAttribute('aria-pressed', 'true')
-      await expect(page.getByRole('combobox', { name: 'Antecedência' })).toHaveValue('30')
+      await page.getByRole('tab', { name: 'Antes da tarefa' }).click()
+      await expect(page.getByRole('tab', { name: 'Antes da tarefa' })).toHaveAttribute('aria-selected', 'true')
+      await expect(page.getByRole('combobox', { name: 'Antecedência' })).toHaveText('30 min antes')
       await page.getByRole('button', { name: 'Adicionar lembrete' }).click()
       await page.keyboard.press('Escape')
       // The list item (the select has an option with the same text); its title is the real time.
@@ -2327,7 +2332,7 @@ test.describe('ReaDo empacotado', () => {
 
       panel = await openPanel(page, 'Dia inteiro E2E')
       await panel.getByRole('button', { name: 'Lembretes', exact: true }).click()
-      await page.getByRole('button', { name: 'Antes da tarefa' }).click()
+      await page.getByRole('tab', { name: 'Antes da tarefa' }).click()
       await expect(page.getByText('Dê uma hora à tarefa para lembrar antes dela')).toBeVisible()
       await expect(page.getByRole('combobox', { name: 'Antecedência' })).toHaveCount(0)
     } finally {
@@ -5798,7 +5803,10 @@ test.describe('ReaDo empacotado', () => {
       await expect(shortcuts.getByRole('button', { name: 'Data', exact: true })).toHaveText('Data')
       await field.fill('Ligar')
       await shortcuts.getByRole('button', { name: 'Lembretes' }).click()
-      await expect(field).toHaveJSProperty('textContent', 'Ligar !')
+      await expect(page.getByRole('tab', { name: 'Data e hora' })).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(field).toHaveJSProperty('textContent', 'Ligar')
+      await field.fill('Ligar !')
       const customize = async () => {
         await dialog.getByRole('button', { name: 'Ações da tarefa' }).click()
         await page.getByRole('menuitem', { name: 'Personalizar' }).click()
@@ -6284,9 +6292,10 @@ test.describe('ReaDo empacotado', () => {
       await expect(date).toHaveAccessibleDescription('Amanhã 14:30', { timeout: 2000 })
       await date.click()
       await picker.getByRole('button', { name: 'Repetir', exact: true }).click()
-      const repeat = page.getByRole('dialog', { name: 'Repetir', exact: true })
+      await page.getByRole('menuitem', { name: 'Personalizar…' }).click()
+      const repeat = page.getByRole('dialog', { name: 'Repetição personalizada', exact: true })
       await repeat.locator('input[type=date]').fill(todayInAppZone())
-      await expect(repeat.getByRole('button', { name: 'Aplicar' })).toBeDisabled()
+      await expect(repeat.getByRole('button', { name: 'Salvar' })).toBeDisabled()
       await repeat.getByRole('button', { name: 'Cancelar' }).click()
       await title.press('Enter')
       await expect(dialog).toBeHidden()
@@ -6368,15 +6377,16 @@ test.describe('ReaDo empacotado', () => {
       await date.click()
       const picker = page.getByRole('dialog', { name: 'Escolher data' })
       await picker.getByRole('button', { name: 'Repetir', exact: true }).click({ timeout: 3000 })
-      const repeat = page.getByRole('dialog', { name: 'Repetir', exact: true })
-      await repeat.getByRole('checkbox', { name: 'Repetir a partir da conclusão' }).check()
-      await repeat.getByRole('button', { name: 'Aplicar' }).click()
+      await page.getByRole('menuitem', { name: 'Personalizar…' }).click()
+      const repeat = page.getByRole('dialog', { name: 'Repetição personalizada', exact: true })
+      await repeat.getByRole('radio', { name: 'Data de conclusão' }).check()
+      await repeat.getByRole('button', { name: 'Salvar' }).click()
       await expect(title).toBeFocused()
       await expect(date).toHaveAccessibleDescription('Amanhã 15:00')
       await expect(dialog.getByText('recorrente', { exact: true })).toBeVisible()
       await date.click()
       await picker.getByRole('button', { name: /a partir da conclusão/ }).click()
-      await repeat.getByRole('button', { name: 'Não repetir' }).click()
+      await page.getByRole('menuitem', { name: 'Não repetir' }).click()
       await expect(date).toHaveAccessibleDescription('Amanhã 15:00')
       await expect(dialog.getByText('recorrente', { exact: true })).toHaveCount(0)
       await title.press('Escape')

@@ -235,7 +235,7 @@ test('E120: cancelar é inócuo e salvar as propriedades e o destino da família
       await page.keyboard.press('Escape')
       await button(editor, 'Lembretes').click()
       await button(page, 'Remover lembrete').click()
-      await button(page, 'Antes da tarefa').click()
+      await page.getByRole('tab', { name: 'Antes da tarefa' }).click()
       await button(page, 'Adicionar lembrete').click()
       await page.keyboard.press('Escape')
       expect(await snapshot(page)).toEqual(before)
@@ -372,7 +372,7 @@ test('E120: um aviso retirado em outra janela não bloqueia o salvamento', async
     await title(page).fill('Alterada na lista')
     await button(form(page), 'Lembretes').click()
     await button(page, 'Remover lembrete').click()
-    await button(page, 'Antes da tarefa').click()
+    await page.getByRole('tab', { name: 'Antes da tarefa' }).click()
     await button(page, 'Adicionar lembrete').click()
     await page.keyboard.press('Escape')
     await other.evaluate(async () => {

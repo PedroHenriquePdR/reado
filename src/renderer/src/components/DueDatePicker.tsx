@@ -5,7 +5,7 @@ import type { TaskEditBase } from '@shared/api'
 import { addDays, formatDateKey, parseDateKey } from '@shared/date'
 import { normalizeDuePatch, type DuePatch } from '@shared/due'
 import { parsePickerDue } from '@shared/parser'
-import { pastRecurrenceEnd, type RecurrenceMode } from '@shared/recurrence'
+import { firstOccurrenceOnOrAfter, pastRecurrenceEnd, type RecurrenceMode } from '@shared/recurrence'
 import { QUICK_SCHEDULES, quickScheduleDate } from '@shared/schedule'
 import type { DurationUnit } from '@shared/types'
 import { formatDue } from '../lib/format'
@@ -14,6 +14,8 @@ import { useT } from '../lib/useT'
 import { useAppStore } from '../store/appStore'
 import { MonthScroller } from './MonthScroller'
 import { Popover } from './Popover'
+import { RecurrenceEditor } from './RecurrenceEditor'
+import { RepeatMenu } from './RepeatMenu'
 import { TimeEditor, type TimeEditorHandle } from './TimeEditor'
 import styles from './DueDatePicker.module.css'
 
@@ -42,7 +44,7 @@ interface DueDatePickerProps {
   /** Deadlines and bulk moves change only the day. */
   dayOnly?: boolean
   scheduleDays?: boolean
-  repeat?: { label: string; onOpen: () => void }
+  repeatLabel?: string
 }
 
 const SCHEDULE_ICONS = {
@@ -71,10 +73,13 @@ export function DueDatePicker(props: DueDatePickerProps): React.JSX.Element | nu
 
 function PickerSession({
   className, onClose, anchorRef, due: current, now, startOfWeek, timeFormat, onApply,
-  dayOnly = false, scheduleDays = false, repeat
+  dayOnly = false, scheduleDays = false, repeatLabel
 }: DueDatePickerProps): React.JSX.Element {
   const [due] = useState(current)
   const [editing, setEditing] = useState(false)
+  const [repeat, setRepeat] = useState<'menu' | 'custom' | null>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const notify = useAppStore(state => state.notify)
   const [saving, setSaving] = useState(false)
   const editor = useRef<TimeEditorHandle>(null)
   const hour = useRef<HTMLButtonElement>(null)
@@ -99,10 +104,11 @@ function PickerSession({
   useLayoutEffect(() => {
     if (!saving && restore.current) {
       restore.current = false
-      if (editor.current) editor.current.focus()
+      if (repeat === 'menu') trigger.current?.focus()
+      else if (editor.current) editor.current.focus()
       else fieldRef.current?.focus()
     }
-  }, [saving])
+  }, [saving, repeat])
   const later = formatDateKey(addDays(now, 2))
   const quick: (keyof typeof QUICK_LABELS)[] = [...QUICK_SCHEDULES]
   const weekday = startOfWeek === 'monday' ? (now.getDay() + 6) % 7 : now.getDay()
@@ -115,6 +121,13 @@ function PickerSession({
     }) : null,
     [text, now, due.dueDate, dateOnly, dayOnly, dateFormat, nextWeekDay, weekendStartDay, startOfWeek]
   )
+  const closeEditor = () => {
+    onClose()
+    // Wait for the dialog below to lose its inert attribute.
+    window.setTimeout(() => {
+      if (document.activeElement === document.body) anchorRef.current?.focus()
+    }, 0)
+  }
   const apply = (change: DueChange): void => {
     if (saving) return
     // A day change keeps the time. Check the resulting instant before saving.
@@ -149,14 +162,39 @@ function PickerSession({
       })
     }
     const result = onApply(change, expected)
-    if (!result) return onClose()
+    const finish = repeat ? closeEditor : onClose
+    if (!result) return finish()
     setSaving(true)
     void result.then(ok => {
       if (!mounted.current) return
       setSaving(false)
-      if (ok) onClose()
-      else restore.current = true
+      if (ok) finish()
+      else if (repeat !== 'custom') restore.current = true
     })
+  }
+
+  const applyRule = (recurrence: string | null, recurrenceMode: RecurrenceMode = 'due') => {
+    if (recurrence === due.recurrence && recurrenceMode === due.recurrenceMode) return closeEditor()
+    const first = recurrence && !due.dueDate ? firstOccurrenceOnOrAfter({ rrule: recurrence, now }) : null
+    if (recurrence && !due.dueDate && !first) {
+      notify(t('recurrenceEditor.invalid'))
+      return
+    }
+    apply({ recurrence, recurrenceMode, dueString: null, ...(first ? { dueDate: first.dueDate } : {}) })
+  }
+
+  if (repeat === 'custom') {
+    return (
+      <RecurrenceEditor
+        rule={due.recurrence ?? null}
+        mode={due.recurrenceMode ?? 'due'}
+        dueDate={due.dueDate}
+        now={now}
+        saving={saving}
+        onClose={closeEditor}
+        onApply={applyRule}
+      />
+    )
   }
 
   const applyText = (): void => {
@@ -279,11 +317,19 @@ function PickerSession({
                 onCancel={() => { setEditing(false); setPastEnd(false); hour.current?.focus() }}
               />
             )}
-            {repeat && (
-              <button type="button" className={styles.action} title={repeat.label} onClick={repeat.onOpen}>
-                <Repeat2 size={16} aria-hidden />
-                <span>{repeat.label}</span>
-              </button>
+            <button ref={trigger} type="button" className={styles.action} title={repeatLabel}
+              aria-haspopup="menu" aria-expanded={repeat === 'menu'}
+              onClick={() => {
+                setEditing(false)
+                setPastEnd(false)
+                setRepeat(repeat ? null : 'menu')
+              }}>
+              <Repeat2 size={16} aria-hidden />
+              <span>{repeatLabel ?? t('recurrenceEditor.field')}</span>
+            </button>
+            {repeat === 'menu' && (
+              <RepeatMenu anchor={trigger} day={due.dueDate ?? todayKey} repeating={Boolean(due.recurrence)}
+                onChoose={applyRule} onCustomize={() => setRepeat('custom')} onDismiss={() => setRepeat(null)} />
             )}
           </div>
         )}

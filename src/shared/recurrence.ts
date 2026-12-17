@@ -203,7 +203,7 @@ function withCount(rule: string, count: number): string {
 /** "every N workday" (plan E48b, Todoist help): DAILY, INTERVAL and the five weekdays. */
 const WORKDAY_STEP = /^FREQ=DAILY;INTERVAL=(\d{1,3});BYDAY=MO,TU,WE,TH,FR$/i
 
-function workdayStep(rule: string): number | null {
+export function workdayStep(rule: string): number | null {
   const match = WORKDAY_STEP.exec(rule.replace(/;(?:COUNT=\d+|UNTIL=[^;]+)/gi, '').trim())
   return match ? Number(match[1]) : null
 }

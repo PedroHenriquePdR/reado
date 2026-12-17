@@ -27,6 +27,7 @@ import { QuickAddPreview } from './QuickAddPreview'
 import { ConfirmDialog } from './ConfirmDialog'
 import { dismissOverlay } from '../lib/overlayMotion'
 import { Dialog } from './Dialog'
+import { ReminderPicker, PendingAlarms } from './ReminderPicker'
 import { QuickAddSchedule } from './QuickAddSchedule'
 import { Menu } from './Menu'
 import { appendToken } from '../lib/quickAddInsert'
@@ -128,7 +129,8 @@ export function QuickAddEditor({
     })
   }, files.length > 0)
 
-  const valid = Boolean(parsed.content.trim()) && !picking && !busy
+  const missingTime = !parsed.dueDatetime && quickAdd.alarms.some(item => 'relativeMinutes' in item)
+  const valid = Boolean(parsed.content.trim()) && !picking && !busy && !missingTime
   const submit = (place: NextPosition = 'next'): void => {
     if (!valid) return
     void run(() => createTaskFromParsed(parsed, { ...defaults, attachments: files }, {
@@ -145,7 +147,7 @@ export function QuickAddEditor({
     // The store can publish the task before React clears its title.
     // Keep this render blocked even after the IPC ticket was released.
     if (busy || locked() || picking) return
-    if (value.trim() || quickAdd.description || quickAdd.selectedDue?.dueDate || parsed.durationAmount || files.length) setConfirmDiscard({ destination })
+    if (value.trim() || quickAdd.description || quickAdd.selectedDue?.dueDate || quickAdd.alarms.length || parsed.durationAmount || files.length) setConfirmDiscard({ destination })
     else if (!inline && destination === 'close') dismissOverlay(inputRef, onCancel)
     else leave(destination)
   }
@@ -177,6 +179,8 @@ export function QuickAddEditor({
   const plusRef = useRef<HTMLButtonElement>(null)
   const [plusOpen, setPlusOpen] = useState(false)
   const dateRef = useRef<HTMLButtonElement>(null)
+  const remindersRef = useRef<HTMLButtonElement>(null)
+  const [remindersOpen, setRemindersOpen] = useState<'menu' | 'bar' | null>(null)
   const [dateOpen, setDateOpen] = useState<'menu' | 'bar' | null>(null)
   const settings = useAppStore((state) => state.settings)
   const notify = useAppStore((state) => state.notify)
@@ -192,10 +196,19 @@ export function QuickAddEditor({
     if (pendingCaret === null || plusOpen || dateOpen) return
     const input = inputRef.current
     if (!input) return
-    input.focus()
-    placeCaret(input, pendingCaret)
-    picker.syncCaret(pendingCaret)
-    setPendingCaret(null)
+    const restore = () => {
+      if (!input.isConnected) return
+      input.focus()
+      placeCaret(input, pendingCaret)
+      picker.syncCaret(pendingCaret)
+      setPendingCaret(null)
+    }
+    // The recurrence dialog releases the modal underneath in the next render.
+    if (input.closest('[inert]')) {
+      const timer = window.setTimeout(restore, 0)
+      return () => window.clearTimeout(timer)
+    }
+    restore()
   }, [pendingCaret, plusOpen, dateOpen, value, inputRef, picker])
   const attach = async (): Promise<void> => {
     if (picking || busy || files.length >= LIMITS.attachments) return
@@ -219,7 +232,7 @@ export function QuickAddEditor({
     date: () => setDateOpen('menu'),
     attachment: () => void attach(),
     priority: () => insert('!!'),
-    reminders: () => insert('!'),
+    reminders: () => setRemindersOpen('menu'),
     labels: () => insert('@'),
     deadline: () => insert('{}', 1)
   }
@@ -245,7 +258,7 @@ export function QuickAddEditor({
     { id: 'customize', label: t('quickAdd.action.customize'), onSelect: () => requestLeave('customize') }
   ]
 
-  const expanded = inline || Boolean(value.trim() || quickAdd.selectedDue?.dueDate || parsed.durationAmount)
+  const expanded = inline || Boolean(value.trim() || quickAdd.selectedDue?.dueDate || quickAdd.alarms.length || parsed.durationAmount)
   const plus = (
     <button
       ref={plusRef}
@@ -288,8 +301,9 @@ export function QuickAddEditor({
             <span className={styles.shortcutItem} data-tone={keep ? dueTone(due, now) : undefined}>
               <button
                 type="button"
-                ref={id === 'date' ? dateRef : undefined}
-                onClick={id === 'date' ? () => setDateOpen('bar') : item.onSelect}
+                ref={id === 'date' ? dateRef : id === 'reminders' ? remindersRef : undefined}
+                onClick={id === 'date' ? () => setDateOpen('bar')
+                  : id === 'reminders' ? () => setRemindersOpen('bar') : item.onSelect}
                 disabled={item.disabled}
                 aria-label={item.label}
                 aria-describedby={value ? descriptionId : undefined}
@@ -397,6 +411,23 @@ export function QuickAddEditor({
           onApplied={() => setPendingCaret(value.length)}
         />
       ) : null}
+      {remindersOpen && !recover ? (
+        <ReminderPicker
+          open
+          task={parsed}
+          existing={parsed.reminders}
+          onClose={() => setRemindersOpen(null)}
+          anchorRef={remindersOpen === 'bar' ? remindersRef : plusRef}
+          onAdd={item => {
+            quickAdd.setAlarms([...quickAdd.alarms, item])
+            return true
+          }}
+        >
+          <PendingAlarms reminders={quickAdd.alarms}
+            remove={index => quickAdd.setAlarms(quickAdd.alarms.filter((_, i) => i !== index))} />
+        </ReminderPicker>
+      ) : null}
+      {missingTime && <span role="alert" className={styles.alarmWarning}>{t('reminders.needsTime')}</span>}
       {/* A suspended paste owns a selection in this editor. Keep the
           fields mounted while the recovery dialog covers the task. */}
       {recover ? null : paste.dialog}

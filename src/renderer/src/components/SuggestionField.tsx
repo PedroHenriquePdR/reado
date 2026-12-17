@@ -6,6 +6,7 @@ import styles from './TimeEditor.module.css'
 export interface Suggestion {
   value: string
   hint?: string
+  instant?: string
 }
 
 interface Props {
@@ -13,6 +14,8 @@ interface Props {
   label: string
   value: string
   invalid?: boolean
+  disabled?: boolean
+  onConfirm?: () => void
   describedBy?: string
   options: Suggestion[]
   suggestion?: Suggestion
@@ -24,7 +27,7 @@ interface Props {
 /** Editable combobox. Keep focus on the field, including during a pointer
  * selection, so an outside-click handler cannot accept half a choice. */
 export function SuggestionField({
-  inputRef, label, value, invalid, describedBy, options, suggestion, onType, onPick, clear
+  inputRef, label, value, invalid, disabled, describedBy, options, suggestion, onType, onPick, clear, onConfirm
 }: Props): React.JSX.Element {
   const id = useId()
   const ownInput = useRef<HTMLInputElement>(null)
@@ -53,7 +56,12 @@ export function SuggestionField({
   const keyDown = (event: React.KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return
     const key = event.key
-    if (key === 'ArrowDown' || key === 'ArrowUp') {
+    if (onConfirm && key === 'Enter' && !active) {
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+      onConfirm()
+    } else if (key === 'ArrowDown' || key === 'ArrowUp') {
       event.preventDefault()
       event.stopPropagation()
       const count = open ? items.length : options.length
@@ -75,6 +83,7 @@ export function SuggestionField({
     <div className={styles.field}>
       <input
         ref={input}
+        disabled={disabled}
         role="combobox"
         aria-label={label}
         aria-invalid={invalid || undefined}

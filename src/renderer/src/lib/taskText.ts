@@ -1,4 +1,4 @@
-import type { ParsedQuickAdd } from '@shared/parser'
+import type { ParsedQuickAdd, QuickAddReminder } from '@shared/parser'
 import { taskDisplayContent } from '@shared/postpone'
 import { normalizeText } from '@shared/text'
 import type { Task } from '@shared/types'
@@ -42,6 +42,9 @@ export function mergePastedLine(line: ParsedQuickAdd, base: ParsedQuickAdd): Par
     dueString: ownDate ? line.dueString : base.dueString,
     recurrence: ownDate ? line.recurrence : base.recurrence,
     recurrenceMode: ownDate ? line.recurrenceMode : base.recurrenceMode,
+    reminders: distinctReminders(line.reminders.length ? line.reminders : base.reminders),
+    issues: !line.reminders.length && base.issues.includes('reminderNeedsTime') &&
+      !line.issues.includes('reminderNeedsTime') ? [...line.issues, 'reminderNeedsTime'] : line.issues,
     durationAmount: line.durationCleared ? null : line.durationAmount ?? base.durationAmount,
     priority: line.priority ?? base.priority,
     labelNames: labels,
@@ -50,4 +53,15 @@ export function mergePastedLine(line: ParsedQuickAdd, base: ParsedQuickAdd): Par
     sectionId: line.sectionName !== null ? line.sectionId : base.sectionId,
     sectionName: line.sectionName ?? base.sectionName
   }
+}
+
+/** A fixed instant and a relative alarm stay distinct when their times coincide. */
+export function distinctReminders(items: QuickAddReminder[]): QuickAddReminder[] {
+  const seen = new Set<string | number>()
+  return items.filter(item => {
+    const key = 'relativeMinutes' in item ? item.relativeMinutes : item.remindAt
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }

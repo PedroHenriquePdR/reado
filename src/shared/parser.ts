@@ -18,6 +18,8 @@ export interface QuickAddContext {
   fixedProject?: boolean
   /** A picker choice is independent of smart recognition in the title. */
   selectedDue?: QuickDue
+  /** Resolve ! markers against the inherited schedule of a pasted line. */
+  reminderBase?: QuickDue
   /** The calendar day or the current view's implicit date. */
   defaultDueDate?: string | null
   /** A particular time selected in the calendar's week. */
@@ -702,7 +704,7 @@ function stripSpan(text: string, index: number, length: number): string {
 function cleanupContent(text: string): string {
   return text
     .replace(/\s{2,}/g, ' ')
-    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/\s+([,.;:?]|!(?!\d))/g, '$1')
     .trim()
 }
 
@@ -1338,7 +1340,7 @@ function extractReminders(text: string, now: Date): { rest: string; specs: Array
       const full = match[0]
       const index = args[args.length - 2] as number
       const spec = build(match)
-      if (!spec) return full
+      if (!spec || (spec.kind === 'before' && spec.minutes > 10_080)) return full
       specs.push({ ...spec, index })
       // Keep the length, so the other indexes stay valid.
       return `${match[1]}${' '.repeat(full.length - match[1].length)}`
@@ -1576,16 +1578,17 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
   const reminders: QuickAddReminder[] = []
   const issues: QuickAddIssue[] = []
   if (unsupportedRecurrence(literals?.text ?? raw, now)) issues.push('recurrenceUnsupported')
+  const reminderDue = !due.dueDate && !due.recurrence && context.reminderBase ? context.reminderBase : due
   for (const spec of extractedReminders.specs) {
     if (spec.kind === 'before') {
       // Only for a task with a time, as in the original.
-      if (due.dueDatetime) reminders.push({ relativeMinutes: spec.minutes })
+      if (reminderDue.dueDatetime) reminders.push({ relativeMinutes: spec.minutes })
       else if (!issues.includes('reminderNeedsTime')) issues.push('reminderNeedsTime')
     } else if (spec.kind === 'at') {
       reminders.push({ remindAt: spec.instant.toISOString() })
     } else {
       // At a time: on the task's day, or today.
-      const day = due.dueDate ? parseDateKey(due.dueDate) : startOfDay(now)
+      const day = reminderDue.dueDate ? parseDateKey(reminderDue.dueDate) : startOfDay(now)
       day.setHours(spec.hours, spec.minutes, 0, 0)
       reminders.push({ remindAt: day.toISOString() })
     }

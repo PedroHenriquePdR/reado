@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3'
 import { getSqlite } from './database'
-import { logChange } from './helpers'
+import { logChange, nowIso } from './helpers'
 
 /**
  * Undo for tables whose rows are written back whole (plan E24): sections,
@@ -46,7 +46,14 @@ export function writeRows(entity: RowEntity, rows: Row[], remove: string[] = [])
     connection.pragma('defer_foreign_keys = ON')
     for (const row of rows) {
       const keys = Object.keys(row).filter((key) => columns.has(key))
-      const updates = keys.filter((key) => key !== 'id').map((key) => `${key} = excluded.${key}`)
+      const updates = keys.filter((key) => key !== 'id').map(key => {
+        // A notification can fire between creation and undo. Restoring a
+        // reminder at the same instant must not schedule that delivery again.
+        if (entity === 'reminder' && key === 'fired_at') {
+          return 'fired_at = CASE WHEN remind_at = excluded.remind_at THEN fired_at ELSE excluded.fired_at END'
+        }
+        return `${key} = excluded.${key}`
+      })
       connection
         .prepare(
           `INSERT INTO ${table} (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})
@@ -55,6 +62,10 @@ export function writeRows(entity: RowEntity, rows: Row[], remove: string[] = [])
         .run(...keys.map((key) => row[key] as never))
     }
     for (const id of remove) {
+      if (entity === 'reminder') {
+        connection.prepare('UPDATE reminders SET deleted_at = ? WHERE id = ?').run(nowIso(), id)
+        continue
+      }
       // A task that reached the section by a step that cannot be undone
       // stays, out of the section (as the project does, E29.4).
       if (entity === 'section') {
