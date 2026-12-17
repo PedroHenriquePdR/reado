@@ -67,6 +67,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.44.0 | Mostrar e escolher destinos | ✅ Publicada em 17/12/2026 |
 | v0.45.0 | Calendário mensal e Em breve | ✅ Publicada em 17/12/2026 |
 | v0.46.0 | Histórico, conversas e modelos | ✅ Publicada em 17/12/2026 |
+| v0.47.0 | Adição rápida, janelas e atualização no Windows | 🚧 Em preparação |
 
 ## M1 — Fundação ✅
 
@@ -409,6 +410,14 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.47.0 — Adição rápida, janelas e atualização no Windows 🚧
+
+Publicação autorizada. Sem migração (esquema 25).
+
+- [x] Ajustes visuais da Adição rápida, movimento reduzido, atalhos, bandeja e restauração em vários monitores. Medições com 10 mil e 25 mil tarefas (E154)
+- [x] Conferência dos instaladores e dos dados de um perfil de teste durante a atualização da v0.46.0 no Windows e limpeza do perfil da prova com esquema mais novo (E155)
+- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.46.0 — Histórico, conversas e modelos ✅
 

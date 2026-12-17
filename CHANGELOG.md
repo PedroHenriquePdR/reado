@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.47.0] — 2026-12-17
+
 ### Atualização no Windows (E155)
 
 - O ensaio automático instala a v0.46.0 em um ambiente descartável, cria um perfil de teste e atualiza para a v0.47.0.

@@ -1516,6 +1516,6 @@ foram 1.202 ms e 543.817 KiB. O ensaio usou o pacote de trabalho local.
 - [x] **R46** — Publicação e conferência
 - [x] **E154** — Comparação visual, desktop e desempenho
 - [x] **E155** — Atualização no Windows
-- [ ] **Preparo da v0.47.0**
+- [x] **Preparo da v0.47.0**
 - [ ] **Ensaio no Windows** — Atualização no CI e no Build da tag
 - [ ] **R47** — Publicação e conferência
