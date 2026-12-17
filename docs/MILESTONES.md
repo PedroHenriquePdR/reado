@@ -64,7 +64,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.41.0 | Calendário e reagendamento | ✅ Publicada em 16/12/2026 |
 | v0.42.0 | Exibição, pacotes e atualização | ✅ Publicada em 16/12/2026 |
 | v0.43.0 | Data, duração e lembretes | ✅ Publicada em 17/12/2026 |
-| v0.44.0 | Mostrar e escolher destinos | 🚧 Em preparação |
+| v0.44.0 | Mostrar e escolher destinos | ✅ Publicada em 17/12/2026 |
 
 ## M1 — Fundação ✅
 
@@ -408,13 +408,13 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.44.0 — Mostrar e escolher destinos 🚧
+## v0.44.0 — Mostrar e escolher destinos ✅
 
-Publicação autorizada. Sem migração (esquema 25).
+Publicada em 17/12/2026, a pedido do mantenedor. Sem migração (esquema 25).
 
 - [x] Opções de visualização, grupos, ordenação e filtros acessíveis pelo teclado, com proteção das escolhas de cada tela (E148)
 - [x] Seletores de projeto, seção, prioridade e etiquetas na criação e na edição, com caminhos para projetos de mesmo nome (E149)
-- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
+- [x] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.43.0 — Data, duração e lembretes ✅
 

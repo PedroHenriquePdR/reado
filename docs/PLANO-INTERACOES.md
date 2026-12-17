@@ -445,7 +445,7 @@ substituta. As 28 execuções passaram.
 - [x] **E148** — Mostrar, agrupamento, ordenação e filtros
 - [x] **E149** — Destinos, etiquetas, prioridades e menus
 - [x] **Preparo da v0.44.0**
-- [ ] **R44** — Publicação e conferência
+- [x] **R44** — Publicação e conferência
 - [ ] **E150** — Calendário mensal e navegação
 - [ ] **E151** — Planejamento e reagendamento
 - [ ] **Preparo da v0.45.0**
