@@ -1,8 +1,16 @@
 # Seletores e interações do ReaDo
 
+As cinco versões foram publicadas em 17/12/2026. Os 55 arquivos
+passaram na conferência.
+
+- [Commits e resultados por versão](#resultado-das-publicações)
+- [Comparação de abertura e memória](#conferência-dos-pacotes-debian-publicados)
+- [Tamanho dos pacotes](#tamanho-dos-pacotes-publicados)
+- [Todolist](#todolist)
+
 ## Escopo
 
-Esta é a lista viva da v0.43.0 à v0.47.0. Valem o [PLANO](PLANO.md),
+O trabalho da v0.43.0 à v0.47.0 seguiu o [PLANO](PLANO.md),
 as [regras da continuação](PLANO-CONTINUACAO.md), os contratos da
 [paridade](PLANO-PARIDADE.md), o [refinamento](PLANO-REFINAMENTO.md) e
 as provas de [fidelidade](PLANO-FIDELIDADE.md). As datas deste documento
@@ -1464,9 +1472,11 @@ de fluxo incluiu o perfil incompleto e os seis casos adicionais de
 Registro e de tipo de arquivo. Os 28 resultados coincidiram com o
 esperado.
 
-A instalação real em modo silencioso tem uma caixa própria na lista,
-com execução prevista no CI e no Build da tag. O acionamento do atualizador em execução e o ensaio manual em
-máquinas reais continuam na matriz M7.
+A instalação em modo silencioso passou no CI da branch e do PR e no
+Build da tag. Nos três ambientes, conferi as chaves do Registro antes
+da instalação, antes da atualização e após a troca da versão. O uso
+do atualizador do app e o ensaio manual em máquinas reais continuam
+na matriz M7.
 
 ### Perfil de teste com esquema mais novo
 
@@ -1494,6 +1504,136 @@ No ensaio opcional com cinco aberturas por base, a mediana com 10 mil
 tarefas foi de 999 ms e 449.927 KiB de PSS. Com 25 mil tarefas, as medianas
 foram 1.202 ms e 543.817 KiB. O ensaio usou o pacote de trabalho local.
 
+## Resultado das publicações
+
+Cada versão abaixo passou pelas quatro verificações do CI da branch
+e do PR e pelos Builds da tag e da main em Linux, Windows e macOS.
+Conferi os 11 arquivos de cada lista após baixar os anexos públicos.
+Para reproduzir a comparação, use o roteiro de
+[publicação](DESENVOLVIMENTO.md).
+
+Entre a v0.42.0 e a v0.47.0, a bateria ganhou 830 execuções de unidade
+e banco, 330 cenários de interface e um de desempenho. As verificações
+de pacote, perfil e Registro passaram de 8 para 20.
+
+Os três totais da bateria no Linux correspondem aos testes de unidade
+e banco nos cinco fusos, aos cenários de interface e às provas de
+desempenho. Os nove cenários do Windows de cada tag são adicionais.
+Os números da abertura, busca e quadro por commit ficam no
+[Progresso](PLANO.md).
+
+| Lista de SHA-256 | Etapas | Preparo | PR e merge | Bateria no Linux |
+|---|---|---|---|---:|
+| [v0.43.0](SHA256SUMS-v0.43.0.txt) | E146 `83ce19a` e E147 `1354082` | `a9020cf` | #52 `693bfad` | 6.070 / 759 / 2 |
+| [v0.44.0](SHA256SUMS-v0.44.0.txt) | E148 `49c04c5` e E149 `a66576f` | `a1873b6` | #53 `f02c4f4` | 6.390 / 843 / 2 |
+| [v0.45.0](SHA256SUMS-v0.45.0.txt) | E150 `e49e8f8` e E151 `d7b4241` | `38a9494` | #54 `434c1a1` | 6.520 / 907 / 2 |
+| [v0.46.0](SHA256SUMS-v0.46.0.txt) | E152 `09ff61a`, E153 `f50c448` e E153b `80efd40` | `72993df` | #55 `2a74588` | 6.705 / 991 / 2 |
+| [v0.47.0](SHA256SUMS-v0.47.0.txt) | E154 `427aed8` e E155 `b976390` | `1aa87eb` | #56 `6f65723` | 6.790 / 1.039 / 3 |
+
+### Limites da comparação com o Todoist
+
+As medidas valem para as telas, fontes e estados descritos nas etapas.
+A Adição rápida mantém o contraste do texto e os ícones do ReaDo.
+Sem título, o botão de envio fica desabilitado. A referência mostrou
+um controle de áudio. O fuso permanece informativo e a hora é flutuante.
+No calendário, o modo de três dias usa a grade da semana. No original,
+conferi apenas a presença da opção. A medição do mês terminou com
+Semana e Lista restauradas e conferidas.
+
+## Conferência dos pacotes Debian publicados
+
+Para comparar com o início da fase, incluí uma nova medição da v0.42.0.
+Cada pacote passou pela comparação do SHA-256 com a lista da versão.
+Usei o executável do Debian em memória com a rede isolada, tela virtual
+e perfis sintéticos novos. Em cada versão refiz a matriz do E145.
+Foram 14 cenários de temas, fontes e visualizações com seis tamanhos
+de janela e quatro escalas emuladas por cenário. As 336 combinações
+por versão passaram. A matriz M7 continua pendente em máquinas reais.
+
+### Abertura e memória
+
+As duas tabelas a seguir mostram medianas por campo de cinco aberturas
+na mesma máquina. A coluna de mínimo e máximo traz a faixa dos tempos
+observados.
+Fixei a base das datas em 17/12/2026 nos dois volumes. A primeira série
+tinha 10 mil tarefas, das quais 4 mil estavam na Entrada.
+Medi até ver a primeira linha dessa lista. Após 1,5 s, li a memória de
+quatro processos no Linux. A soma de PSS divide as páginas compartilhadas
+pelos processos que as usam. A de RSS conta essas páginas em cada
+processo. A leitura do banco para confirmar o total veio depois da
+coleta. O [roteiro](DESENVOLVIMENTO.md#medir-a-memória-no-linux)
+descreve o ensaio local, que calcula a data a partir do dia da execução.
+
+| Pacote Debian | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| v0.42.0 | 932 | 929 a 950 | 447.336 | 745.624 | 208.027 | 200 | 9.383 |
+| v0.43.0 | 924 | 910 a 926 | 451.526 | 744.932 | 207.703 | 200 | 9.383 |
+| v0.44.0 | 916 | 889 a 936 | 454.099 | 746.804 | 209.100 | 200 | 9.383 |
+| v0.45.0 | 943 | 938 a 952 | 455.731 | 748.252 | 209.588 | 200 | 9.383 |
+| v0.46.0 | 924 | 910 a 940 | 448.054 | 746.084 | 207.165 | 200 | 9.390 |
+| v0.47.0 | 959 | 934 a 979 | 445.586 | 745.704 | 205.268 | 200 | 9.390 |
+
+Na segunda série de cinco aberturas por pacote, usei 25 mil tarefas
+e mantive as 4 mil da Entrada. Conferi o total, a quantidade na
+Entrada e as 200 linhas montadas nas 60 aberturas das duas séries.
+
+| Pacote Debian | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| v0.42.0 | 1.153 | 1.133 a 1.158 | 525.325 | 822.620 | 236.716 | 200 | 9.383 |
+| v0.43.0 | 1.153 | 1.128 a 1.196 | 523.600 | 821.304 | 236.111 | 200 | 9.383 |
+| v0.44.0 | 1.135 | 1.114 a 1.140 | 522.595 | 819.972 | 235.776 | 200 | 9.383 |
+| v0.45.0 | 1.137 | 1.123 a 1.179 | 527.210 | 824.044 | 236.504 | 200 | 9.383 |
+| v0.46.0 | 1.144 | 1.125 a 1.177 | 541.189 | 839.220 | 236.288 | 200 | 9.390 |
+| v0.47.0 | 1.185 | 1.151 a 1.219 | 540.921 | 839.668 | 236.855 | 200 | 9.390 |
+
+### Comparação com alternância de versões
+
+Nas séries de cinco aberturas, a v0.47.0 levou 27 ms a mais com 10 mil
+tarefas e 32 ms a mais com 25 mil. Como as séries ocorreram em momentos
+distintos, fiz outra medição. Para cada volume, abri um pacote logo
+depois do outro com perfis novos e os mesmos dados. Inverti a ordem a
+cada par e subtraí o tempo da v0.42.0 do tempo da v0.47.0. A coluna de
+diferença mostra a mediana desses oito resultados.
+
+| Tarefas | v0.42.0 (ms) | v0.47.0 (ms) | Diferença por par (ms) | Faixa das diferenças (ms) | Pares com v0.47.0 mais lenta |
+|---|---:|---:|---:|---:|---:|
+| 10 mil | 933 | 946 | +15 | −34 a +45 | 6 de 8 |
+| 25 mil | 1.139 | 1.152 | +15 | −14 a +29 | 7 de 8 |
+
+Com 25 mil tarefas, a diferença mediana de PSS total no primeiro
+instante foi de +16.770 KiB. O processo principal usou mais memória
+na v0.47.0 nos oito pares, com diferença mediana de +19.927 KiB.
+
+Em seis novos pares com 25 mil tarefas, mantive a janela ociosa.
+A diferença mediana de PSS do processo principal foi de +17.770 KiB
+aos 1,5 s, +17.739 KiB aos 8 s e +17.733 KiB aos 16 s. Nesse último
+instante, a diferença de memória usada pelo JavaScript no processo
+principal foi de +14.818 KiB.
+
+Em outro ensaio com seis pares, solicitei duas coletas de lixo no
+processo principal pelo inspetor local do Node. Fiz cada leitura
+360 ms após a coleta. A diferença mediana de PSS nesse processo
+passou de +17.279,5 KiB para +63 KiB após a primeira coleta e
++34,5 KiB após a segunda. A diferença de memória em uso no JavaScript
+terminou em +141 KiB. Esse ensaio indica que quase toda a diferença
+inicial era recuperável. Ele não avalia sessões longas. A coleta
+forçada ficou restrita ao ensaio. As séries das tabelas e o app
+publicado mantêm o comportamento normal do motor JavaScript.
+
+## Tamanho dos pacotes publicados
+
+Os tamanhos em MiB vêm da contagem de bytes dos anexos publicados.
+Os pacotes para Linux e Windows usam x64. Os de macOS usam arm64.
+
+| Versão | AppImage | Debian | Windows | DMG | ZIP |
+|---|---:|---:|---:|---:|---:|
+| v0.42.0 | 134,00 | 106,77 | 125,62 | 128,59 | 124,72 |
+| v0.43.0 | 134,01 | 107,02 | 125,63 | 128,61 | 124,73 |
+| v0.44.0 | 134,02 | 107,03 | 125,63 | 128,63 | 124,74 |
+| v0.45.0 | 134,03 | 107,04 | 125,64 | 128,61 | 124,75 |
+| v0.46.0 | 134,04 | 107,03 | 125,65 | 128,64 | 124,76 |
+| v0.47.0 | 134,04 | 107,04 | 125,65 | 128,65 | 124,76 |
+
 ## Todolist
 
 - [x] **D5** — Referência, plano e linha de base
@@ -1517,5 +1657,5 @@ foram 1.202 ms e 543.817 KiB. O ensaio usou o pacote de trabalho local.
 - [x] **E154** — Comparação visual, desktop e desempenho
 - [x] **E155** — Atualização no Windows
 - [x] **Preparo da v0.47.0**
-- [ ] **Ensaio no Windows** — Atualização no CI e no Build da tag
-- [ ] **R47** — Publicação e conferência
+- [x] **Ensaio no Windows** — Atualização no CI e no Build da tag
+- [x] **R47** — Publicação e conferência
