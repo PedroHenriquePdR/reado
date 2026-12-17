@@ -66,7 +66,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.43.0 | Data, duração e lembretes | ✅ Publicada em 17/12/2026 |
 | v0.44.0 | Mostrar e escolher destinos | ✅ Publicada em 17/12/2026 |
 | v0.45.0 | Calendário mensal e Em breve | ✅ Publicada em 17/12/2026 |
-| v0.46.0 | Histórico, conversas e modelos | 🚧 Em preparação |
+| v0.46.0 | Histórico, conversas e modelos | ✅ Publicada em 17/12/2026 |
 
 ## M1 — Fundação ✅
 
@@ -410,14 +410,14 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.46.0 — Histórico, conversas e modelos 🚧
+## v0.46.0 — Histórico, conversas e modelos ✅
 
-Publicação autorizada. Sem migração (esquema 25).
+Publicada em 17/12/2026, a pedido do mantenedor. Sem migração (esquema 25).
 
 - [x] Concluídas, Relatórios e Arquivados com filtros, navegação por páginas e proteção contra confirmações desatualizadas (E152)
 - [x] Comentários e anexos locais, biblioteca de modelos e configurações que preservam o trabalho em outras janelas (E153)
 - [x] Teste de reenvio após uma recusa ao criar um projeto por modelo (E153b)
-- [ ] Capturas, notas, tag e publicação com os 11 checksums conferidos
+- [x] Capturas, notas, tag e publicação com os 11 checksums conferidos
 
 ## v0.45.0 — Calendário mensal e Em breve ✅
 

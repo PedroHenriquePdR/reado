@@ -1037,7 +1037,7 @@ A correção da limpeza do esquema 999 fica no E155, conforme U20.
 - [x] **E153** — Comentários, anexos, modelos e configurações
 - [x] **Preparo da v0.46.0**
 - [x] **E153b** — Reenvio após recusa da criação por modelo
-- [ ] **R46** — Publicação e conferência
+- [x] **R46** — Publicação e conferência
 - [ ] **E154** — Comparação visual, desktop e desempenho
 - [ ] **E155** — Atualização no Windows
 - [ ] **Preparo da v0.47.0**
