@@ -1,13 +1,36 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import type { NewReminder } from '@shared/api'
 import { parseQuickAdd, type ParsedQuickAdd, type QuickDue } from '@shared/parser'
 import type { DueChange } from '../components/DueDatePicker'
 import { distinctReminders, mergePastedLine } from './taskText'
 import { applyQuickDue } from './quickAddInsert'
-import type { Project } from '@shared/types'
+import { normalizeText } from '@shared/text'
+import type { Priority, Project, Section } from '@shared/types'
 import { useAppStore, type QuickAddDefaults } from '../store/appStore'
 
+interface Destination {
+  projectId: string | null
+  sectionId: string | null
+  projectName?: string
+}
+
+/** The parser resolves identical names in array order. Keep the chosen ID
+ * first for as long as its token remains, even during a store refresh. */
+function preferred<T extends { id: string }>(items: T[], chosen: T | undefined): T[] {
+  return chosen ? [chosen, ...items.filter(item => item.id !== chosen.id)] : items
+}
+
 export interface QuickAddState {
+  hasChoices: boolean
+  chooseProject: (destination: Destination) => void
+  choosePriority: (priority: Priority) => void
+  chooseToken: (kind: '#' | '/', id: string) => void
+  chooseLabelToken: (id: string | null, name: string) => void
+  toggleLabel: (id: string | null, name: string, selected: boolean) => void
+  labelIds: string[]
+  missingLabels: { id: string; name: string }[]
+  labelNames: string[]
+  destination: { projectId: string | null; sectionId: string | null }
   value: string
   setValue: (value: string) => void
   /** Description typed in its own field (plan E20b); null = field closed. */
@@ -53,13 +76,23 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}, fixedProject = fals
   const [alarms, setAlarms] = useState<NewReminder[]>([])
   const [selection, setSelection] = useState<{ due: QuickDue; replaces: string | null }>()
 
+  const labels = useAppStore(state => state.labels)
+  const [typedProject, setTypedProject] = useState<Project>()
+  const [typedSection, setTypedSection] = useState<Section>()
+  const [destination, setDestination] = useState<Destination & { replaces: string | null; section: string | null }>()
+  const [priority, setPriority] = useState<{ value: Priority; replaces: Priority | null }>()
+  const [labelChoices, setLabelChoices] = useState<Map<string, {
+    id: string | null; name: string; selected: boolean; token?: boolean
+  }>>(new Map())
+  const orderedProjects = useMemo(() => preferred(projects, typedProject), [projects, typedProject])
+  const orderedSections = useMemo(() => preferred(sections, typedSection), [sections, typedSection])
   const [duration, setDuration] = useState<{
     amount: number | null
     replaces: string | null
   }>()
 
   const parse = useCallback(
-    (text: string, choice?: QuickDue, defaultDueDate?: string | null, reminderBase?: QuickDue, now = reference) =>
+    (text: string, choice?: QuickDue, defaultDueDate?: string | null, reminderBase?: ParsedQuickAdd, now = reference) =>
       parseQuickAdd(text, {
         now,
         selectedDue: choice,
@@ -69,16 +102,22 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}, fixedProject = fals
         defaultDueDatetime: defaultDueDate ? defaults.dueDatetime : undefined,
         baseDate: reminderBase?.dueDate,
         reminderBase,
-        projects,
-        sections,
-        defaultProjectId: defaults.projectId ?? null,
+        projects: orderedProjects,
+        sections: orderedSections,
+        defaultProjectName: reminderBase?.projectName,
+        chosenProject: !reminderBase && destination ? {
+          id: destination.projectId, name: destination.projectName, replaces: destination.replaces
+        } : undefined,
+        defaultProjectId: reminderBase ? (reminderBase.projectId ?? (reminderBase.projectName ||
+          reminderBase.destinationSelected ? null : defaults.projectId ?? null))
+          : destination ? destination.projectId : defaults.projectId ?? null,
         parseDates: smartDates && !datesOff,
         dateFormat,
         nextWeekDay,
         weekendStartDay,
         startOfWeek
       }),
-    [reference, projects, sections, defaults.projectId, defaults.dueDatetime, fixedProject, smartDates, datesOff, dateFormat, nextWeekDay, weekendStartDay, startOfWeek]
+    [reference, orderedProjects, orderedSections, destination, defaults.projectId, defaults.dueDatetime, fixedProject, smartDates, datesOff, dateFormat, nextWeekDay, weekendStartDay, startOfWeek]
   )
   // A pasted line can carry its own schedule. Only the base title takes the picker choice.
   const detected = useMemo(() => parse(value, undefined, defaults.dueDate), [parse, value, defaults.dueDate])
@@ -95,15 +134,98 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}, fixedProject = fals
   const timed = duration && (expression === null || expression === duration.replaces)
     ? { ...scheduled, durationAmount: duration.amount, durationCleared: duration.amount ? undefined : true as const }
     : scheduled
-  const parsed = alarms.length || timed.reminders.length > 1
+  const base = alarms.length || timed.reminders.length > 1
     ? { ...timed, reminders: distinctReminders([...timed.reminders, ...alarms]) } : timed
-  const project = parsed.projectId
-    ? projects.find((item) => item.id === parsed.projectId)
-    : defaults.projectId
-      ? projects.find((item) => item.id === defaults.projectId)
-      : undefined
+  useLayoutEffect(() => {
+    if (typedProject && detected.projectId !== typedProject.id) setTypedProject(undefined)
+    if (typedSection && detected.sectionId !== typedSection.id) setTypedSection(undefined)
+  }, [typedProject, typedSection, detected.projectId, detected.sectionId])
+
+  const useChoice = destination && (destination.replaces === base.projectName || !base.projectName)
+  const ownSection = useChoice && base.sectionName && (destination.section !== base.sectionName || typedSection)
+  const projectId = useChoice ? destination.projectId : base.projectId
+  const sectionId = useChoice && !ownSection ? destination.sectionId : base.sectionId
+  const projectName = useChoice
+    ? destination.projectName ?? projects.find(p => p.id === projectId)?.name ?? null : base.projectName
+  const sectionName = useChoice && !ownSection
+    ? sections.find(item => item.id === sectionId)?.name ?? null : base.sectionName
+
+  // An explicit @ suggestion follows the label ID while its token remains.
+  // Editing away the token also clears any override tied to that text.
+  useLayoutEffect(() => {
+    const current = new Set(base.labelNames.map(normalizeText))
+    const stale = [...labelChoices].filter(([key, item]) => item.token && !current.has(key))
+    if (!stale.length) return
+    const next = new Map(labelChoices)
+    for (const [key] of stale) next.delete(key)
+    setLabelChoices(next)
+  }, [base.labelNames, labelChoices])
+
+  const ids = new Set(defaults.labelIds)
+  const names = new Map(base.labelNames.map(name => [normalizeText(name), name]))
+  for (const [key, item] of labelChoices) {
+    names.delete(key)
+    if (item.id) {
+      if (item.selected) ids.add(item.id)
+      else ids.delete(item.id)
+    } else if (item.selected) names.set(key, item.name)
+  }
+  const selectedLabels = labels.filter(item => ids.has(item.id) || names.has(normalizeText(item.name)))
+  const known = new Set(selectedLabels.map(item => normalizeText(item.name)))
+  const missingLabels = [...ids].filter(id => !labels.some(item => item.id === id)).map(id => ({
+    id, name: [...labelChoices.values()].find(item => item.id === id)?.name ?? ''
+  }))
+  const parsed: ParsedQuickAdd = {
+    ...base, projectId, projectName, sectionId, sectionName,
+    ...(useChoice && { destinationSelected: true }),
+    priority: priority && (!base.priority || base.priority === priority.replaces) ? priority.value : base.priority,
+    labelNames: [...names.values()],
+    ...(labelChoices.size > 0 && { labelIds: [...ids] })
+  }
+  const target = useChoice || projectName ? projectId : defaults.projectId ?? null
+  const section = useChoice || sectionName || target !== defaults.projectId ? sectionId : defaults.sectionId ?? null
+  const project = target ? projects.find(item => item.id === target) : undefined
 
   return {
+    hasChoices: Boolean(destination || priority || labelChoices.size),
+    chooseProject: item => {
+      setTypedSection(undefined)
+      setDestination({ ...item, replaces: base.projectName, section: base.sectionName })
+    },
+    choosePriority: value => setPriority({ value, replaces: base.priority }),
+    chooseToken: (kind, id) => {
+      if (kind === '#') {
+        setTypedProject(projects.find(item => item.id === id))
+        setDestination(undefined)
+        setTypedSection(undefined)
+      } else setTypedSection(sections.find(item => item.id === id))
+    },
+    destination: { projectId: target, sectionId: section },
+    labelIds: [...selectedLabels.map(item => item.id), ...missingLabels.map(item => item.id)],
+    missingLabels,
+    labelNames: parsed.labelNames.filter(name => !known.has(normalizeText(name))),
+    chooseLabelToken: (id, name) => {
+      setLabelChoices(old => new Map(old).set(normalizeText(name), { id, name, selected: true, token: true }))
+    },
+    toggleLabel: (id, name, selected) => {
+      setLabelChoices(old => {
+        const next = new Map(old)
+        const key = name ? normalizeText(name) : 'missing:' + id
+        let token = false
+        for (const [alias, choice] of old) {
+          if (alias !== key && (!id || choice.id !== id)) continue
+          if (choice.token) {
+            next.set(alias, { ...choice, selected })
+            token = true
+          } else next.delete(alias)
+        }
+        if (!token) next.set(key, {
+          id, name, selected,
+          token: !selected && !defaults.labelIds?.includes(id ?? '') && base.labelNames.some(text => normalizeText(text) === key)
+        })
+        return next
+      })
+    },
     value,
     setValue: (next) => {
       setRawValue(next)
@@ -146,6 +268,11 @@ export function useQuickAdd(defaults: QuickAddDefaults = {}, fixedProject = fals
     project,
     reset: () => {
       setRawValue('')
+      setTypedProject(undefined)
+      setTypedSection(undefined)
+      setPriority(undefined)
+      setDestination(undefined)
+      setLabelChoices(new Map())
       setDescription(null)
       setAlarms([])
       setDuration(undefined)

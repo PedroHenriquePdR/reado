@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Destinos, etiquetas e prioridades (E149)
+
+- A Adição rápida permite escolher a prioridade, o projeto e as etiquetas sem sair da tarefa. O texto com # e / também distingue projetos e seções com o mesmo nome.
+- No menu da tarefa, Mover para abre junto à opção. Esc volta ao menu. No painel, a primeira pressão de Esc fecha só o seletor.
+- Escolhas rápidas de etiquetas preservam as anteriores. A criação e a mudança em lote recusam seções que já trocaram de projeto e etiquetas que deixaram de existir.
+- Se outra janela retirar um projeto ou uma etiqueta, Enter aguarda outra escolha. É possível excluir uma etiqueta indisponível do rascunho e concluir a edição.
+
 ### Mostrar e personalizar as visualizações (E148)
 
 - Os quatro modos cabem na mesma linha. Use as setas para mudar de modo e abra as listas para agrupar, ordenar e filtrar.

@@ -35,6 +35,8 @@ const newReminders = z.array(z.union([
 export const taskCreateSchema = z
   .object({
     content: contentText,
+    newProjectName: nameText.optional(),
+    newSectionName: nameText.optional(),
     reminders: newReminders.optional(),
     description: longText.optional(),
     projectId: nullableId,
@@ -54,6 +56,10 @@ export const taskCreateSchema = z
     childOrder: order.optional()
   })
   .strict()
+  .refine(input => !(
+    (input.newProjectName && (input.projectId || input.sectionId || input.parentId)) ||
+    (input.newSectionName && (input.sectionId || input.parentId || (!input.newProjectName && !input.projectId)))
+  ))
 
 export const copyTextSchema = z.object({ text: z.string().max(LIMITS.copyText) }).strict()
 
@@ -154,9 +160,14 @@ const pickedFileSchema = z
 
 export const resetPrioritiesSchema = z.object({ ids: idList }).strict()
 
+const moveOrigins = z.array(z.object({
+  id, parentId: id.nullable(), projectId: id.nullable(), sectionId: id.nullable()
+}).strict()).min(1).max(LIMITS.bulkIds)
+
 export const moveTasksSchema = z
   .object({
     ids: idList,
+    expected: moveOrigins.optional(),
     parentId: id.nullable().optional(),
     projectId: id.nullable().optional(),
     sectionId: id.nullable().optional(),
@@ -196,6 +207,7 @@ export const bulkTaskSchema = z.discriminatedUnion('action', [
     .object({
       action: z.literal('move'),
       ids: idList,
+      expected: moveOrigins.optional(),
       projectId: id.nullable(),
       sectionId: id.nullable()
     })
@@ -334,7 +346,11 @@ export const sectionCreateSchema = z
   .strict()
 
 /** Plan E25b: a section to another project. */
-export const sectionMoveSchema = z.object({ id: z.string().min(1), projectId: z.string().min(1) }).strict()
+export const sectionMoveSchema = z.object({
+  id: z.string().min(1),
+  projectId: z.string().min(1),
+  expectedProjectId: z.string().min(1)
+}).strict()
 
 export const sectionUpdateSchema = z
   .object({

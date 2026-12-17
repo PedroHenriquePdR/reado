@@ -50,3 +50,31 @@ describe('destinos de "Mover para…" (E11b)', () => {
     expect(targets.find((target) => target.key === 'project:cozinha')?.kind).toBe('project')
   })
 })
+
+it('E149: homônimos mantêm o caminho mesmo sem os ancestrais nos resultados', () => {
+  const team = [
+    ...projects,
+    makeProject({ id: 'n', name: 'Viagem', parentId: 'casa' }),
+    makeProject({ id: 's', name: 'Viagem', parentId: 'trabalho' })
+  ]
+  const places = ['n', 's'].flatMap(projectId => [
+    makeSection({ id: projectId + '1', projectId, name: 'Rotas', sectionOrder: 1 }),
+    makeSection({ id: projectId + '2', projectId, name: 'Rotas', sectionOrder: 2 })
+  ])
+  const select = (term: string) => moveTargets(team, places, term, 'Entrada')
+  expect(select('rotas').map(item => [item.label, item.context])).toEqual([
+    ['Viagem', 'Casa'], ['Rotas (1)', 'Casa / Viagem'], ['Rotas (2)', 'Casa / Viagem'],
+    ['Viagem', 'Trabalho'], ['Rotas (1)', 'Trabalho / Viagem'], ['Rotas (2)', 'Trabalho / Viagem']
+  ])
+  expect(select('casa / via').map(item => item.key)).toEqual(['project:n', 'section:n1', 'section:n2'])
+  expect(moveTargets(team, places, 'rotas', 'Entrada', true)).toEqual([])
+})
+
+it('E149: projetos irmãos de mesmo nome têm descrições e posições distintas', () => {
+  const siblings = [
+    makeProject({ id: 'b', name: 'Versao', childOrder: 2 }),
+    makeProject({ id: 'a', name: 'Versão', childOrder: 1 })
+  ]
+  expect(moveTargets(siblings, [], '', 'Entrada', true).map(item => [item.key, item.label]))
+    .toEqual([['project:a', 'Versão (1)'], ['project:b', 'Versao (2)']])
+})

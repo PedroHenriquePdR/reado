@@ -56,10 +56,27 @@ describe('posição de popover', () => {
     expect(computePosition(anchor, size, viewport, 'bottom-start')).toEqual({ top: 496, left: 792 })
   })
 
+  it('E149: o seletor acompanha o centro do campo e sobe sem passar da borda', () => {
+    const anchor = { x: 460, y: 160, width: 80, height: 28 }
+    expect(computePosition(anchor, { width: 302, height: 351 }, viewport, 'picker')).toEqual({ left: 349, top: 189 })
+    const low = { x: 8, y: 422, width: 36, height: 28 }
+    expect(computePosition(low, { width: 302, height: 351 }, { width: 600, height: 480 }, 'picker'))
+      .toEqual({ left: 8, top: 70 })
+  })
+
+  it('centraliza o destino sobre a linha do menu sem cruzar bordas (E149)', () => {
+    const dialog = { width: 302, height: 351 }
+    const item = { x: 720, y: 520, width: 272, height: 32 }
+    expect(computePosition(item, dialog, { width: 1440, height: 900 }, 'menu-picker'))
+      .toEqual({ top: 197, left: 705 })
+    expect(computePosition({ ...item, x: 1, y: 36 }, dialog, { width: 600, height: 480 }, 'menu-picker'))
+      .toEqual({ top: 40, left: 8 })
+  })
+
   it('submenu ao lado; vira para a esquerda sem espaço', () => {
     const item = { x: 300, y: 200, width: 200, height: 30 }
-    expect(computePosition(item, size, viewport, 'right-start')).toEqual({ top: 195, left: 498 })
+    expect(computePosition(item, size, viewport, 'right-start')).toEqual({ top: 200, left: 504 })
     const nearEdge = { x: 700, y: 200, width: 200, height: 30 }
-    expect(computePosition(nearEdge, size, viewport, 'right-start').left).toBe(502)
+    expect(computePosition(nearEdge, size, viewport, 'right-start').left).toBe(496)
   })
 })

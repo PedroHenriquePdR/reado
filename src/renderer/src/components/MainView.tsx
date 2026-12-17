@@ -1912,7 +1912,7 @@ function TaskGroup({
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [movePickerOpen, setMovePickerOpen] = useState(false)
-  const [moveTarget, setMoveTarget] = useState<{ projectId: string; name: string } | null>(null)
+  const [moveTarget, setMoveTarget] = useState<{ projectId: string; name: string; origin: string } | null>(null)
   const moveSection = useAppStore((state) => state.moveSection)
   const duplicateSection = useAppStore((state) => state.duplicateSection)
   const copySectionLink = useAppStore((state) => state.copySectionLink)
@@ -2253,7 +2253,11 @@ function TaskGroup({
             projectsOnly
             onChoose={(target) => {
               if (target.projectId && target.projectId !== section.projectId) {
-                setMoveTarget({ projectId: target.projectId, name: target.label })
+                setMoveTarget({
+                  origin: section.projectId,
+                  projectId: target.projectId,
+                  name: target.context ? target.context + ' / ' + target.label : target.label
+                })
               }
             }}
           />
@@ -2270,7 +2274,7 @@ function TaskGroup({
             onConfirm={async () => {
               const target = moveTarget
               setMoveTarget(null)
-              if (target) await moveSection(section.id, target.projectId)
+              if (target) await moveSection(section.id, target.projectId, target.origin)
             }}
           />
           <ConfirmDialog

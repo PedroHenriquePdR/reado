@@ -21,6 +21,8 @@ interface PopoverProps {
   open: boolean
   onClose: () => void
   anchorRef: RefObject<HTMLElement | null>
+  /** Quick Add can restore the title independently of the button position. */
+  returnRef?: RefObject<HTMLElement | null>
   /** Accessible name (e.g. "Escolher data"). */
   label: string
   placement?: Placement
@@ -37,6 +39,7 @@ export function Popover({
   open,
   onClose,
   anchorRef,
+  returnRef,
   label,
   placement = 'bottom-start',
   className,
@@ -47,7 +50,8 @@ export function Popover({
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
   useLayer(open, 'popover', () => {
     onClose()
-    anchorRef.current?.focus()
+    const focus = returnRef ?? anchorRef
+    focus.current?.focus()
   })
 
   useEffect(() => {
@@ -70,13 +74,14 @@ export function Popover({
     const box = boxRef.current
     if (!open || !box) return
     const place = (): void => {
-      const rect = anchorRef.current?.getBoundingClientRect()
+      const anchor = anchorRef.current
+      const rect = anchor?.getBoundingClientRect()
       if (!rect) return
       const next = computePosition(
         { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
         { width: box.offsetWidth, height: box.offsetHeight },
         { width: window.innerWidth, height: window.innerHeight },
-        placement
+        placement === 'picker' && anchor?.getAttribute('role') === 'menuitem' ? 'menu-picker' : placement
       )
       setPosition((old) => old && old.top === next.top && old.left === next.left ? old : next)
     }
@@ -104,6 +109,7 @@ export function Popover({
       role="dialog"
       aria-label={label}
       {...{ [ROOT_ATTRIBUTE]: rootId }}
+      data-menu-root={anchorRef.current?.closest<HTMLElement>('[data-menu-root]')?.dataset.menuRoot}
       className={clsx(styles.popover, className)}
       style={
         position ? { top: position.top, left: position.left } : { top: 0, left: 0, visibility: 'hidden' }

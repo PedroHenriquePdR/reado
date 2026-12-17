@@ -14,6 +14,10 @@ export interface QuickAddContext {
   sections?: Pick<Section, 'id' | 'projectId' | 'name'>[]
   /** The view's project: where "/Seção" looks without a "#Projeto". */
   defaultProjectId?: string | null
+  /** A picker can replace a project mentioned in the title. Resolve
+   * subsequent section names against the chosen ID until that token changes. */
+  chosenProject?: { replaces: string | null; id: string | null; name?: string }
+  defaultProjectName?: string | null
   /** A subtask inherits its parent's project and section. */
   fixedProject?: boolean
   /** A picker choice is independent of smart recognition in the title. */
@@ -89,6 +93,10 @@ export interface ParsedQuickAdd {
   /** The name typed after "/" when it is to be created (or found). */
   sectionName: string | null
   labelNames: string[]
+  /** An explicit Inbox or project root overrides the view's project or section. */
+  destinationSelected?: boolean
+  /** IDs selected before submission, independently of typed @tokens. */
+  labelIds?: string[]
   reminders: QuickAddReminder[]
   issues: QuickAddIssue[]
   /** "{sexta}" (plan E42c): the deadline, a day. */
@@ -623,21 +631,48 @@ export function detectRecurrence(text: string, now = new Date()): RecurrenceMatc
   return null
 }
 
+/** Protect quoted names through the earlier reminder, duration and date
+ * recognizers. A pair of double quotes represents one literal quote. */
+function protectNames(input: string) {
+  const names: string[] = []
+  let marker = '\uE004'
+  while (input.includes(marker)) marker += '\uE005'
+  const text = input.replace(/(^|\s)([#№/@])"((?:[^"]|"")+)"/gu, (_, space: string, sigil: string, value: string) => {
+    const index = names.push(value) - 1
+    return space + sigil + '"' + marker + index + marker + '"'
+  })
+  const pattern = new RegExp(marker + '(\\d+)' + marker, 'g')
+  const restore = (s: string) => s.replace(pattern, (_, index: string) => names[Number(index)])
+  const name = (s: string) => restore(s).replaceAll('""', '"').trim()
+  return { text, restore, name }
+}
+
 /** One project parser for completion, section suggestions and the saved task. */
-export function extractProjects(text: string, projects: Pick<Project, 'name'>[]): { content: string; projectName: string | null } {
+export function extractProjects(text: string, projects: readonly Pick<Project, 'name'>[]): { content: string; projectName: string | null } {
   let projectName: string | null = null
   let content = ''
   let offset = 0
-  const pattern = /(^|\s)[#№](?:"([^"]+)"|(?=[\p{N}_-]*\p{L})([\p{L}\p{N}_-]+))/gu
+  const pattern = /(^|\s)[#№](?:"((?:[^"]|"")+)"|(?=[\p{N}_-]*\p{L})([\p{L}\p{N}_-]+))/gu
   for (let hit = pattern.exec(text); hit; hit = pattern.exec(text)) {
     const start = hit.index + hit[1].length
-    const name = hit[2]?.trim() ?? knownNamePrefix(text.slice(start + 1), projects) ?? hit[3]
+    const name = hit[2]?.trim().replaceAll('""', '"') ?? knownNamePrefix(text.slice(start + 1), projects) ?? hit[3]
     if (!projectName) projectName = hit[2] ? name : name.replace(/\s+/gu, ' ')
     content += text.slice(offset, start)
     offset = hit[2] ? pattern.lastIndex : start + 1 + name.length
     pattern.lastIndex = offset
   }
   return { content: content + text.slice(offset), projectName }
+}
+
+/** An explicit suggestion replaces the other marker of its kind. Keep
+ * formatted text, quoted labels and literal issue numbers intact. */
+export function omitDestination(input: string, sigil: '#' | '/', projects: readonly Pick<Project, 'name'>[]): string {
+  const formatted = protectFormatting(input)
+  const names = protectNames(formatted?.text ?? input)
+  const rest = sigil === '#' ? extractProjects(names.text, projects).content
+    : names.text.replace(/(^|\s)\/(?:"[^"]+"|(?=[\p{N}_-]*\p{L})[\p{L}\p{N}_-]+)/gu, '$1')
+  const title = names.restore(rest)
+  return formatted?.restore(title) ?? title
 }
 
 function splitTokens(text: string, projects: Pick<Project, 'name'>[]): {
@@ -1493,7 +1528,7 @@ function protectDestinations(input: string): { text: string; restore: (title: st
 // Quoted names are already handled as a whole by splitTokens.
 function protectFormatting(input: string): { text: string; restore: (title: string) => string } | null {
   if (!/[*_`~\[]/.test(input)) return null
-  const quoted = Array.from(input.matchAll(/(?:^|\s)[#№/@]"[^"]*"/g))
+  const quoted = Array.from(input.matchAll(/(?:^|\s)[#№/@]"(?:[^"]|"")*"/g))
   let marker = '\uE002'
   while (input.includes(marker)) marker += '\uE003'
   const fields: string[] = []
@@ -1517,7 +1552,8 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
   const now = context.now ?? new Date()
   const projects = context.projects ?? []
   const formatted = protectFormatting(input)
-  const raw = formatted?.text ?? input
+  const names = protectNames(formatted?.text ?? input)
+  const raw = names.text
   const literals = context.fixedProject ? protectDestinations(raw) : null
   let working = (literals?.text ?? raw).replace(/\s{2,}/g, ' ').trim()
 
@@ -1531,8 +1567,12 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
   const extractedDuration = extractDuration(working)
   working = extractedDuration.rest
 
-  const { content: withoutTokens, projectName, sectionName, sectionToken, labelNames, priority } = splitTokens(working, projects)
-  working = withoutTokens
+  const parts = splitTokens(working, projects)
+  const { sectionToken, priority } = parts
+  const projectName = parts.projectName && names.name(parts.projectName)
+  const sectionName = parts.sectionName && names.name(parts.sectionName)
+  const labelNames = [...new Map(parts.labelNames.map(names.name).map(name => [normalize(name), name])).values()]
+  working = parts.content
 
   const detected: ParsedDue =
     context.parseDates === false
@@ -1561,10 +1601,13 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
 
   // The section lives in the target project: the one typed, or the view's.
   // Without a project (the Inbox has no sections) the text stays in the title.
-  const targetProjectId = project.id ?? (project.name ? null : (context.defaultProjectId ?? null))
+  const selected = context.chosenProject
+  const useSelected = selected && (!project.name || selected.replaces === project.name)
+  const targetProjectId = useSelected ? selected.id : project.id ?? (project.name ? null : context.defaultProjectId ?? null)
+  const targetName = useSelected ? selected.name : project.name ?? context.defaultProjectName
   let sectionId: string | null = null
   let resolvedSectionName: string | null = null
-  if (sectionName && (targetProjectId || project.name)) {
+  if (sectionName && (targetProjectId || targetName)) {
     const wanted = normalize(sectionName)
     const section = targetProjectId
       ? context.sections?.find((item) => item.projectId === targetProjectId && normalize(item.name) === wanted)
@@ -1594,7 +1637,7 @@ export function parseQuickAdd(input: string, context: QuickAddContext = {}): Par
     }
   }
 
-  const content = cleanupContent(literals?.restore(working) ?? working)
+  const content = names.restore(cleanupContent(literals?.restore(working) ?? working))
   return {
     content: formatted?.restore(content) ?? content,
     ...(context.selectedDue?.dueDate === null ? { dateCleared: true as const } : {}),

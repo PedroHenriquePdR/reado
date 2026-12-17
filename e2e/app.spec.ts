@@ -409,7 +409,7 @@ test.describe('ReaDo empacotado', () => {
       const panel = await openPanel(page, 'Tarefa atual')
       // E61: "Etiquetas +" opens the search, as the original.
       await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
-      const labelInput = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      const labelInput = page.getByRole('combobox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-existente')
       await labelInput.press('Enter')
       await page.keyboard.press('Escape')
@@ -1790,7 +1790,7 @@ test.describe('ReaDo empacotado', () => {
       const panel = await openPanel(page, 'Tarefa com etiqueta E2E')
       // E61: "Etiquetas +" opens the search, as the original.
       await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
-      const labelInput = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      const labelInput = page.getByRole('combobox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-excluir')
       await labelInput.press('Enter')
       await page.keyboard.press('Escape')
@@ -1840,7 +1840,7 @@ test.describe('ReaDo empacotado', () => {
       const panel = await openPanel(page, 'Tarefa vinculada E2E')
       // E61: "Etiquetas +" opens the search, as the original.
       await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
-      const labelInput = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
+      const labelInput = page.getByRole('combobox', { name: 'Adicionar etiqueta' })
       await labelInput.fill('etiqueta-vinculo')
       await labelInput.press('Enter')
       await page.keyboard.press('Escape')
@@ -5079,14 +5079,14 @@ test.describe('ReaDo empacotado', () => {
       await page.keyboard.press('Enter')
       await expect(panel.getByRole('button', { name: 'Projeto: Destino E61' })).toBeVisible()
 
-      // Priority: a menu with the four flags.
+      // Priority: a list with the four flags.
       await panel.getByRole('button', { name: 'Prioridade: P4' }).click()
-      await page.getByRole('menuitem', { name: 'Prioridade 1' }).click()
+      await page.getByRole('option', { name: 'Prioridade 1' }).click()
       await expect(panel.getByRole('button', { name: 'Prioridade: P1' })).toBeVisible()
 
       // Labels: tick one in the list.
       await panel.getByRole('button', { name: 'Etiquetas', exact: true }).click()
-      await page.getByRole('checkbox', { name: 'casa-e61' }).check()
+      await page.getByRole('option', { name: 'casa-e61' }).click()
       await page.keyboard.press('Escape')
       await expect(panel.getByRole('button', { name: 'Remover etiqueta casa-e61' })).toBeVisible()
     } finally {
@@ -6232,11 +6232,16 @@ test.describe('ReaDo empacotado', () => {
       await expect(form.evaluate((el) => el.scrollWidth <= el.clientWidth)).resolves.toBe(true)
       await title.fill('Cartão E110')
       await form.getByRole('button', { name: 'Prioridade', exact: true }).click()
-      await expect(title).toHaveJSProperty('textContent', 'Cartão E110 !!')
-      await page.keyboard.type('1')
+      const priority = page.getByRole('dialog', { name: 'Prioridade' })
+      await expect(priority.getByRole('listbox')).toBeFocused()
+      await page.keyboard.press('1')
+      await expect(title).toBeFocused()
+      await expect(title).toHaveJSProperty('textContent', 'Cartão E110')
       await title.press('Enter')
       await expect(title).toBeHidden()
-      await expect(page.getByRole('article', { name: 'Cartão E110' })).toBeVisible()
+      const card = page.getByRole('article', { name: 'Cartão E110' })
+      await expect(card).toBeVisible()
+      await expect(card.getByRole('img', { name: 'Prioridade 1' })).toBeVisible()
     } finally {
       await closeApp(handle)
     }

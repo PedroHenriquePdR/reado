@@ -37,6 +37,9 @@ export interface CreateTaskInput {
    * in Today and the original's time zone, kept as information (decision 17). */
   dayOrder?: number | null
   dueTimezone?: string | null
+  /** New destinations go in the same transaction as the tasks. */
+  newProjectName?: string
+  newSectionName?: string
   content: string
   description?: string
   projectId?: string | null
@@ -156,8 +159,11 @@ export interface TaskChanges {
   removedIds: string[]
 }
 
+export type MoveOrigin = Pick<Task, 'id' | 'projectId' | 'sectionId' | 'parentId'>
+
 export interface MoveTasksInput {
   ids: string[]
+  expected?: MoveOrigin[]
   parentId?: string | null
   projectId?: string | null
   sectionId?: string | null
@@ -172,6 +178,7 @@ export type BulkTaskAction =
   | {
       action: 'move'
       ids: string[]
+      expected?: MoveOrigin[]
       projectId: string | null
       sectionId: string | null
     }
@@ -388,7 +395,7 @@ export interface DesktopApi {
   tasks: {
     create: (input: CreateTaskInput) => Promise<ApiResult<Task>>
     /** Several tasks in one undo step (plan E40f). */
-    createMany: (inputs: CreateTaskInput[]) => Promise<ApiResult<Task[]>>
+    createMany: (inputs: CreateTaskInput[]) => Promise<ApiResult<{ tasks: Task[]; undoSeq: number | null }>>
     /** A task with files attached in a comment, in one undo step (plan E19b). */
     createWithAttachments: (input: CreateTaskInput, attachments: PickedFile[]) => Promise<ApiResult<Task>>
     update: (input: UpdateTaskInput) => Promise<ApiResult<Task>>
@@ -422,7 +429,8 @@ export interface DesktopApi {
     delete: (id: string) => Promise<ApiResult<{ id: string }>>
     reorder: (input: ReorderSectionsInput) => Promise<ApiResult<Section[]>>
     /** To the end of another project, with its tasks (plan E25b). */
-    move: (id: string, projectId: string) => Promise<ApiResult<Section>>
+    move: (id: string, projectId: string, expectedProjectId: string) =>
+      Promise<ApiResult<{ section: Section; undoSeq: number | null }>>
     /** "Cópia de <nome>", right below (plan E25d). */
     duplicate: (id: string) => Promise<ApiResult<Section>>
   }

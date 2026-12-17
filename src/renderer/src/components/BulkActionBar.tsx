@@ -281,6 +281,7 @@ export function BulkActionBar({
           const success = await execute({
             action: 'move',
             ids: selectedIds,
+            expected: selectedTasks.map(({ id, parentId, projectId, sectionId }) => ({ id, parentId, projectId, sectionId })),
             projectId,
             sectionId
           })

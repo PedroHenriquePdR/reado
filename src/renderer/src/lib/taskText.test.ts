@@ -47,3 +47,17 @@ describe('E147: os lembretes de uma linha colada', () => {
     expect(parseQuickAdd('Outra 10h !8da', { now: NOW })).toMatchObject({ content: 'Outra !8da', reminders: [] })
   })
 })
+
+it('não leva a seção do rascunho para um projeto indicado na linha colada (E149)', () => {
+  const context = {
+    now: NOW,
+    projects: [{ id: 'a', name: 'Aula' }, { id: 'b', name: 'Casa' }],
+    sections: [{ id: 'c', projectId: 'a', name: 'Planos' }]
+  }
+  const base = { ...parseQuickAdd('Ler #Aula /Planos', context), labelIds: ['x'], destinationSelected: true }
+  const inherit = mergePastedLine(parseQuickAdd('Ler', context), base)
+  expect(inherit).toMatchObject({ projectId: 'a', sectionId: 'c', destinationSelected: true, labelIds: ['x'] })
+  const own = mergePastedLine(parseQuickAdd('Ler #Casa', context), base)
+  expect(own).toMatchObject({ projectId: 'b', sectionName: null, sectionId: null, labelIds: ['x'] })
+  expect(own.destinationSelected).toBeFalsy()
+})

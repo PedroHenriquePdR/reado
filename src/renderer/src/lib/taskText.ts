@@ -48,10 +48,12 @@ export function mergePastedLine(line: ParsedQuickAdd, base: ParsedQuickAdd): Par
     durationAmount: line.durationCleared ? null : line.durationAmount ?? base.durationAmount,
     priority: line.priority ?? base.priority,
     labelNames: labels,
+    ...(base.labelIds && { labelIds: base.labelIds }),
+    ...(!ownProject && base.destinationSelected && { destinationSelected: true }),
     projectId: ownProject ? line.projectId : base.projectId,
     projectName: ownProject ? line.projectName : base.projectName,
-    sectionId: line.sectionName !== null ? line.sectionId : base.sectionId,
-    sectionName: line.sectionName ?? base.sectionName
+    sectionId: ownProject || line.sectionName !== null ? line.sectionId : base.sectionId,
+    sectionName: ownProject ? line.sectionName : line.sectionName ?? base.sectionName
   }
 }
 

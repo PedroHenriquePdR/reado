@@ -1,14 +1,13 @@
+import { projectCaption, sectionCaption } from '../lib/moveTargets'
 import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { Bell, Flag, Inbox, Plus, Repeat2, Tag, Text, X } from 'lucide-react'
+import { Bell, Inbox, Plus, Repeat2, Text, X } from 'lucide-react'
 import type { ReminderEdits } from '@shared/api'
-import { LIMITS } from '@shared/limits'
 import { QUICK_ADD_ACTIONS, type QuickAddAction } from '@shared/quick-add-actions'
 import { describeSpec, rruleToSpec } from '@shared/recurrence-spec'
 import { planReminderShift } from '@shared/reminders'
-import { normalizeText } from '@shared/text'
 import type { Reminder, Task } from '@shared/types'
 import { useClock } from '../lib/clock'
-import { colorVar, PRIORITY_COLORS } from '../lib/colors'
+import { PRIORITY_COLORS } from '../lib/colors'
 import { deadlineText, deadlineTone } from '../lib/deadline'
 import { dueTone, formatDue } from '../lib/format'
 import { formatRelativeReminder, formatReminder } from '../lib/reminders'
@@ -18,7 +17,8 @@ import { useAppStore } from '../store/appStore'
 import { DueDatePicker } from './DueDatePicker'
 import { Menu, type MenuEntry } from './Menu'
 import { MoveTaskDialog } from './MoveTaskDialog'
-import { Popover } from './Popover'
+import { LabelPicker } from './LabelPicker'
+import { PriorityPicker } from './PriorityPicker'
 import { QUICK_ADD_ICONS } from './QuickAddActions'
 import { ReminderPicker } from './ReminderPicker'
 import controls from './QuickAddDialog.module.css'
@@ -43,69 +43,6 @@ interface EditActionsProps {
   customize: () => void
 }
 
-function EditLabels({ task, change, newLabels, setNewLabels }: Pick<EditActionsProps,
-  'task' | 'change' | 'newLabels' | 'setNewLabels'>): React.JSX.Element {
-  const t = useT()
-  const labels = useAppStore(state => state.labels)
-  const [search, setSearch] = useState('')
-  const query = normalizeText(search.trim())
-  const full = task.labelIds.length + newLabels.length >= LIMITS.labelsPerTask
-  const options = [
-    ...labels.map(({ id, name, color }) => ({ id, name, color: colorVar(color), selected: task.labelIds.includes(id) })),
-    ...newLabels.map(name => ({ id: null, name, color: undefined, selected: true }))
-  ]
-  const exact = options.find(item => normalizeText(item.name) === query)
-  const toggle = ({ id, name, selected }: typeof options[number]): void => {
-    if (!id) setNewLabels(newLabels.filter(value => value !== name))
-    else if (selected) change({ labelIds: task.labelIds.filter(value => value !== id) })
-    else if (!full) change({ labelIds: [...task.labelIds, id] })
-  }
-  const commit = (): void => {
-    if (!query || (!exact?.selected && full)) return
-    if (exact) toggle(exact)
-    else setNewLabels([...newLabels, search.trim()])
-    setSearch('')
-  }
-  return (
-    <>
-      <input
-        className={panel.pickerSearch}
-        aria-label={t('taskPanel.addLabel')}
-        placeholder={t('taskPanel.labelSearch')}
-        maxLength={LIMITS.name}
-        value={search}
-        onChange={event => setSearch(event.target.value)}
-        onKeyDown={event => {
-          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-            event.preventDefault()
-            commit()
-          }
-        }}
-      />
-      <ul className={panel.pickerList}>
-        {options.filter(item => normalizeText(item.name).includes(query)).map(item => (
-          <li key={item.id ? 'id-' + item.id : 'new-' + item.name}>
-            <label className={panel.pickerOption}>
-              <Tag size={14} aria-hidden style={{ color: item.color }} />
-              <span className={panel.pickerName}>{item.name}</span>
-              <input
-                type="checkbox" checked={item.selected} disabled={full && !item.selected}
-                onChange={() => toggle(item)}
-              />
-            </label>
-          </li>
-        ))}
-      </ul>
-      {query && !exact ? (
-        <button type="button" className={panel.pickerCreate} onClick={commit} disabled={full}>
-          <Plus size={14} aria-hidden />
-          {t('taskPanel.createLabel', { name: search.trim() })}
-        </button>
-      ) : null}
-    </>
-  )
-}
-
 /** List edits never run the title through quick-add syntax. All fields are staged. */
 export function TaskEditActions(props: EditActionsProps): React.JSX.Element {
   const { base, task, change, newLabels, reminders, setReminders } = props
@@ -113,9 +50,21 @@ export function TaskEditActions(props: EditActionsProps): React.JSX.Element {
   const now = useClock()
   const settings = useAppStore(state => state.settings)
   const { startOfWeek, timeFormat, quickAddBar } = settings
-  const project = useAppStore(state => state.projects.find(item => item.id === task.projectId))
-  const section = useAppStore(state => state.sections.find(item => item.id === task.sectionId))
+  const projects = useAppStore(state => state.projects)
+  const sections = useAppStore(state => state.sections)
+  const project = projects.find(item => item.id === task.projectId)
+  const section = sections.find(item => item.id === task.sectionId)
   const labels = useAppStore(state => state.labels)
+  // Keep the last visible name to let the user remove a deleted label.
+  const known = useRef(new Map<string, string>())
+  const names = new Map(labels.map(label => [label.id, label.name]))
+  useEffect(() => {
+    for (const id of task.labelIds) {
+      const current = labels.find(label => label.id === id)
+      if (current) known.current.set(id, current.name)
+    }
+  }, [task.labelIds, labels])
+  const missing = task.labelIds.filter(id => !names.has(id)).map(id => ({ id, name: known.current.get(id) ?? '' }))
   const historySeq = useAppStore(state => state.history.undoSeq)
   const notify = useAppStore(state => state.notify)
   const anchor = useRef<HTMLButtonElement | null>(null)
@@ -179,14 +128,18 @@ export function TaskEditActions(props: EditActionsProps): React.JSX.Element {
   ]
   const repeat = task.recurrence ? rruleToSpec(task.recurrence) : null
   const values: Record<Action, string | null> = {
-    project: [project?.name ?? t('sidebar.inbox'), section?.name].filter(Boolean).join(' / '),
+    project: [project ? projectCaption(projects, project) : t('sidebar.inbox'), section && sectionCaption(sections, section)]
+      .filter(Boolean).join(' / '),
     date: formatDue(task, now, timeFormat),
     priority: task.priority < 4 ? t('taskPanel.priorityShort', { priority: task.priority }) : null,
-    labels: [...task.labelIds.map(id => labels.find(item => item.id === id)?.name), ...newLabels].filter(Boolean).join(', '),
+    labels: [...task.labelIds.map(id => names.get(id) ?? t('taskPanel.missingLabel', {
+      name: known.current.get(id) ?? t('taskPanel.labels')
+    })), ...newLabels].join(', '),
     reminders: alarms.map(item => item.text).join(', '),
     deadline: deadlineText(task.deadline, now, timeFormat)
   }
   const bar = new Set(quickAddBar.filter((id): id is Action => id !== 'attachment'))
+  if (task.projectId !== base.projectId || task.sectionId !== base.sectionId) bar.add('project')
   for (const id of editable) {
     if ((values[id] && id !== 'project') || (open === id && (id === 'labels' || id === 'reminders'))) bar.add(id)
   }
@@ -238,7 +191,7 @@ export function TaskEditActions(props: EditActionsProps): React.JSX.Element {
               <button
                 type="button" title={value ? label + ' · ' + value : label} aria-label={label}
                 aria-describedby={value ? shortcut + id : undefined}
-                aria-haspopup={id === 'priority' ? 'menu' : 'dialog'}
+                aria-haspopup="dialog"
                 aria-expanded={open === id}
                 onClick={event => {
                   anchor.current = event.currentTarget
@@ -268,14 +221,8 @@ export function TaskEditActions(props: EditActionsProps): React.JSX.Element {
         )
       })}
       <Menu open={open === 'more'} label={t('preferences.quickAdd.more')} anchorRef={anchor} items={more} onClose={close} />
-      <Menu
-        open={open === 'priority'} onClose={close} anchorRef={anchor} label={t('taskPanel.priority')}
-        items={([1, 2, 3, 4] as const).map(priority => ({
-          id: 'p' + priority, label: t('taskMenu.priorityItem', { priority }), current: task.priority === priority,
-          icon: <Flag size={16} style={{ color: PRIORITY_COLORS[priority] }} fill={priority < 4 ? 'currentColor' : 'none'} aria-hidden />,
-          onSelect: () => change({ priority })
-        }))}
-      />
+      <PriorityPicker open={open === 'priority'} onClose={close} anchorRef={anchor}
+        value={task.priority} onChange={priority => change({ priority })} />
       <MoveTaskDialog
         open={open === 'project'} anchorRef={anchor} onClose={close}
         current={{ projectId: task.projectId, sectionId: task.sectionId }}
@@ -293,12 +240,12 @@ export function TaskEditActions(props: EditActionsProps): React.JSX.Element {
         now={now} startOfWeek={startOfWeek} timeFormat={timeFormat} dayOnly
         onApply={value => change({ deadline: value.dueDate ?? null })}
       />
-      <Popover
-        open={open === 'labels'} anchorRef={anchor} onClose={close}
-        label={t('taskPanel.labels')} className={panel.pickerPopover}
-      >
-        <EditLabels {...props} />
-      </Popover>
+      <LabelPicker open={open === 'labels'} anchorRef={anchor} onClose={close}
+        ids={task.labelIds} names={newLabels} missing={missing}
+        onToggle={(id, name, selected) => {
+          if (id) change({ labelIds: selected ? [...task.labelIds, id] : task.labelIds.filter(value => value !== id) })
+          else props.setNewLabels(selected ? [...newLabels, name] : newLabels.filter(value => value !== name))
+        }} />
       <ReminderPicker
         key={task.dueDatetime ?? task.dueDate ?? 'none'} task={task} open={open === 'reminders'}
         existing={[...visible, ...reminders.add]}

@@ -1,3 +1,4 @@
+import { projectCaption, sectionCaption } from '../lib/moveTargets'
 import clsx from 'clsx'
 import { AlertCircle, Bell, Calendar, Clock, Flag, Hash, Inbox, Repeat2, Tag, Target, X } from 'lucide-react'
 import type { ParsedQuickAdd } from '@shared/parser'
@@ -7,13 +8,14 @@ import { formatDue } from '../lib/format'
 import { deadlineText } from '../lib/deadline'
 import { formatDuration } from '../lib/duration'
 import { formatRelativeReminder, formatReminder } from '../lib/reminders'
+import { useAppStore } from '../store/appStore'
 import { useT } from '../lib/useT'
 import styles from './QuickAddPreview.module.css'
 
 interface QuickAddPreviewProps {
   parsed: ParsedQuickAdd
   /** Where the task goes: the project typed, or the default of the view. */
-  project: Pick<Project, 'name'> | undefined
+  project: Pick<Project, 'name' | 'id'> | undefined
   /** The dialog's project shortcut already displays the destination. */
   showProject?: boolean
   showDate?: boolean
@@ -43,6 +45,11 @@ export function QuickAddPreview({
   onKeepDateInTitle
 }: QuickAddPreviewProps): React.JSX.Element {
   const t = useT()
+  const labels = useAppStore(state => state.labels)
+  const projects = useAppStore(state => state.projects)
+  const sections = useAppStore(state => state.sections)
+  const section = parsed.sectionId ? sections.find(item => item.id === parsed.sectionId) : undefined
+  const picked = labels.filter(item => parsed.labelIds?.includes(item.id)).map(item => item.name)
   const due = formatDue({ ...parsed, isCompleted: false }, now, timeFormat)
   return (
     <div className={clsx(styles.preview, className)} aria-live="polite">
@@ -50,7 +57,7 @@ export function QuickAddPreview({
       {!showProject ? null : project ? (
         <span className={styles.chip}>
           <Hash size={12} aria-hidden="true" />
-          {project.name}
+          {projectCaption(projects, project)}
         </span>
       ) : parsed.projectName ? (
         <span className={clsx(styles.chip, styles.chipNew)}>
@@ -133,15 +140,15 @@ export function QuickAddPreview({
           {t('quickAdd.preview.recurrenceUnsupported')}
         </span>
       ) : null}
-      {parsed.labelNames.map((label) => (
+      {[...new Set([...picked, ...parsed.labelNames])].map((label) => (
         <span key={label} className={styles.chip}>
           <Tag size={12} aria-hidden="true" />@{label}
         </span>
       ))}
-      {parsed.sectionName ? (
+      {parsed.sectionName && (!parsed.destinationSelected || showProject) ? (
         <span className={clsx(styles.chip, !parsed.sectionId && styles.chipNew)}>
           {parsed.sectionId
-            ? t('quickAdd.preview.section', { name: parsed.sectionName })
+            ? t('quickAdd.preview.section', { name: section ? sectionCaption(sections, section) : parsed.sectionName })
             : t('quickAdd.preview.newSection', { name: parsed.sectionName })}
         </span>
       ) : null}

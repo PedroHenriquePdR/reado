@@ -1040,7 +1040,7 @@ test('E119: o seletor de etiquetas continua acessível com o rascunho ao reduzir
     const dialog = detailsDialog(page)
     const labels = button(dialog, 'Etiquetas')
     await labels.click()
-    const input = page.getByRole('textbox', { name: 'Adicionar etiqueta' })
+    const input = page.getByRole('combobox', { name: 'Adicionar etiqueta' })
     await input.fill('Amostra')
     for (const size of [narrow, { width: 600, height: 480 }, wide]) {
       await page.setViewportSize(size)

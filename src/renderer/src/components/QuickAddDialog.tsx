@@ -1,3 +1,4 @@
+import { projectCaption, sectionCaption } from '../lib/moveTargets'
 import { placeCaret, RichField } from './RichField'
 import { tokenRanges } from '@shared/quick-add-highlight'
 import { LIMITS } from '@shared/limits'
@@ -30,6 +31,10 @@ import { Dialog } from './Dialog'
 import { ReminderPicker, PendingAlarms } from './ReminderPicker'
 import { QuickAddSchedule } from './QuickAddSchedule'
 import { Menu } from './Menu'
+import { LabelPicker } from './LabelPicker'
+import { MoveTaskDialog } from './MoveTaskDialog'
+import { PriorityPicker } from './PriorityPicker'
+import { PRIORITY_COLORS } from '../lib/colors'
 import { appendToken } from '../lib/quickAddInsert'
 import styles from './QuickAddDialog.module.css'
 
@@ -147,7 +152,7 @@ export function QuickAddEditor({
     // The store can publish the task before React clears its title.
     // Keep this render blocked even after the IPC ticket was released.
     if (busy || locked() || picking) return
-    if (value.trim() || quickAdd.description || quickAdd.selectedDue?.dueDate || quickAdd.alarms.length || parsed.durationAmount || files.length) setConfirmDiscard({ destination })
+    if (value.trim() || quickAdd.hasChoices || quickAdd.description || quickAdd.selectedDue?.dueDate || quickAdd.alarms.length || parsed.durationAmount || files.length) setConfirmDiscard({ destination })
     else if (!inline && destination === 'close') dismissOverlay(inputRef, onCancel)
     else leave(destination)
   }
@@ -177,6 +182,11 @@ export function QuickAddEditor({
   )
 
   const plusRef = useRef<HTMLButtonElement>(null)
+  const projectRef = useRef<HTMLButtonElement>(null)
+  const priorityRef = useRef<HTMLButtonElement>(null)
+  const labelsRef = useRef<HTMLButtonElement>(null)
+  type Tray = 'project' | 'priority' | 'labels'
+  const [tray, setTray] = useState<{ id: Tray; origin: 'menu' | 'bar' } | null>(null)
   const [plusOpen, setPlusOpen] = useState(false)
   const dateRef = useRef<HTMLButtonElement>(null)
   const remindersRef = useRef<HTMLButtonElement>(null)
@@ -228,12 +238,12 @@ export function QuickAddEditor({
     inputRef.current?.focus()
   }
   const handlers: Record<QuickAddAction, () => void> = {
-    project: () => insert('#'),
+    project: () => setTray({ id: 'project', origin: 'menu' }),
     date: () => setDateOpen('menu'),
     attachment: () => void attach(),
-    priority: () => insert('!!'),
+    priority: () => setTray({ id: 'priority', origin: 'menu' }),
     reminders: () => setRemindersOpen('menu'),
-    labels: () => insert('@'),
+    labels: () => setTray({ id: 'labels', origin: 'menu' }),
     deadline: () => insert('{}', 1)
   }
   const hints: Partial<Record<QuickAddAction, string>> = { priority: '!!', reminders: '!', labels: '@', deadline: '{' }
@@ -241,7 +251,7 @@ export function QuickAddEditor({
     const Icon = QUICK_ADD_ICONS[id]
     const disabled = (id === 'project' && Boolean(parentId)) ||
       (id === 'attachment' && (picking || files.length >= LIMITS.attachments))
-    return { id, disabled, label: t(`quickAdd.action.${id}`), icon: <Icon size={20} aria-hidden />, hint: hints[id], onSelect: handlers[id] }
+    return { id, disabled, label: t(`quickAdd.action.${id}`), icon: <Icon size={24} strokeWidth={1.5} aria-hidden />, hint: hints[id], onSelect: handlers[id] }
   }
   const plusItems = [
     {
@@ -258,7 +268,7 @@ export function QuickAddEditor({
     { id: 'customize', label: t('quickAdd.action.customize'), onSelect: () => requestLeave('customize') }
   ]
 
-  const expanded = inline || Boolean(value.trim() || quickAdd.selectedDue?.dueDate || quickAdd.alarms.length || parsed.durationAmount)
+  const expanded = inline || Boolean(value.trim() || quickAdd.hasChoices || quickAdd.selectedDue?.dueDate || quickAdd.alarms.length || parsed.durationAmount)
   const plus = (
     <button
       ref={plusRef}
@@ -273,9 +283,14 @@ export function QuickAddEditor({
       <Plus size={16} viewBox="-1 -1 26 26" aria-hidden />
     </button>
   )
-  const destination = project?.name ?? (parsed.projectName
+  const projects = useAppStore(state => state.projects)
+  const sections = useAppStore(state => state.sections)
+  const section = parsed.sectionId ? sections.find(item => item.id === parsed.sectionId) : undefined
+  const currentProject = project ? projectCaption(projects, project) : (parsed.projectName
     ? t('quickAdd.preview.newProject', { name: parsed.projectName })
     : t('sidebar.inbox'))
+  const destination = parsed.destinationSelected && parsed.sectionName
+    ? currentProject + ' / ' + (section ? sectionCaption(sections, section) : parsed.sectionName) : currentProject
   const undoDate = (): void => {
     if (quickAdd.pickedDate) quickAdd.applyDue({ dueDate: null })
     else quickAdd.keepDatesInTitle()
@@ -301,9 +316,16 @@ export function QuickAddEditor({
             <span className={styles.shortcutItem} data-tone={keep ? dueTone(due, now) : undefined}>
               <button
                 type="button"
-                ref={id === 'date' ? dateRef : id === 'reminders' ? remindersRef : undefined}
+                ref={id === 'date' ? dateRef : id === 'reminders' ? remindersRef : id === 'project'
+                  ? projectRef : id === 'priority' ? priorityRef : id === 'labels' ? labelsRef : undefined}
+                aria-haspopup={id === 'attachment' || id === 'deadline' ? undefined : 'dialog'}
+                aria-expanded={id === 'attachment' || id === 'deadline' ? undefined :
+                  id === 'date' ? Boolean(dateOpen) : id === 'reminders' ? Boolean(remindersOpen) :
+                  tray?.origin === 'bar' && tray.id === id}
                 onClick={id === 'date' ? () => setDateOpen('bar')
-                  : id === 'reminders' ? () => setRemindersOpen('bar') : item.onSelect}
+                  : id === 'reminders' ? () => setRemindersOpen('bar')
+                    : id === 'project' || id === 'priority' || id === 'labels'
+                      ? () => setTray({ id, origin: 'bar' }) : item.onSelect}
                 disabled={item.disabled}
                 aria-label={item.label}
                 aria-describedby={value ? descriptionId : undefined}
@@ -313,7 +335,8 @@ export function QuickAddEditor({
                   item.disabled ? undefined : shortcutCommands[id]
                 )}
               >
-                <Icon size={16} aria-hidden />
+                <Icon size={16} aria-hidden style={id === 'priority' && parsed.priority
+                  ? { color: PRIORITY_COLORS[parsed.priority] } : undefined} />
                 {value ? null : <span>{item.label}</span>}
               </button>
               {value ? <span id={descriptionId}>{value}</span> : null}
@@ -351,6 +374,11 @@ export function QuickAddEditor({
       }}
       onSubmit={(event) => {
         event.preventDefault()
+        // Keep the aria-disabled button in the tab order. Return to the
+        // title only when a valid submission is about to disable the button.
+        if (valid && document.activeElement === (event.nativeEvent as SubmitEvent).submitter) {
+          inputRef.current?.focus()
+        }
         void submit()
       }}
     >
@@ -402,6 +430,28 @@ export function QuickAddEditor({
         label={t('quickAdd.actions')}
         items={plusItems}
       />
+      {tray?.id === 'project' && !recover && (
+        <MoveTaskDialog open current={quickAdd.destination} onClose={() => setTray(null)}
+          anchorRef={tray.origin === 'bar' && expanded && settings.quickAddBar.includes('project') ? projectRef : plusRef}
+          onChoose={({ projectId, sectionId }) => {
+            quickAdd.chooseProject({ projectId, sectionId })
+            setPendingCaret(value.length)
+          }}
+          onCreate={projectName => {
+            quickAdd.chooseProject({ projectId: null, sectionId: null, projectName })
+            setPendingCaret(value.length)
+          }} />
+      )}
+      {tray?.id === 'priority' && !recover && (
+        <PriorityPicker open returnRef={inputRef} onClose={() => setTray(null)}
+          anchorRef={tray.origin === 'bar' && expanded && settings.quickAddBar.includes('priority') ? priorityRef : plusRef}
+          value={parsed.priority ?? defaults.priority ?? 4} onChange={quickAdd.choosePriority} />
+      )}
+      {tray?.id === 'labels' && !recover && (
+        <LabelPicker open onClose={() => setTray(null)}
+          anchorRef={tray.origin === 'bar' && expanded && settings.quickAddBar.includes('labels') ? labelsRef : plusRef}
+          ids={quickAdd.labelIds} names={quickAdd.labelNames} missing={quickAdd.missingLabels} onToggle={quickAdd.toggleLabel} />
+      )}
       {dateOpen && !recover ? (
         <QuickAddSchedule
           state={quickAdd}

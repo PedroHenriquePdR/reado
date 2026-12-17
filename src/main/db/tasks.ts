@@ -22,6 +22,9 @@ import {
   type CompletionRow
 } from './completions'
 import { ensureLabel, findLabelByName } from './labels'
+import { normalizeText } from '@shared/text'
+import { createProject } from './projects'
+import { createSection } from './sections'
 import { assertParent, descendantIds, endOrder, propagateContainer } from './task-tree'
 import { applyReminderEdits, listReminderTimes, syncAutoReminder, writeReminderTimes, type ReminderTime } from './reminders'
 import { getSettings } from './settings'
@@ -30,7 +33,7 @@ import { createComment } from './comments'
 import { isUncompletable, postponeDue } from '@shared/postpone'
 import { planReminderShift } from '@shared/reminders'
 import { reminderChanges } from '../reminder-shift'
-import { sections } from './schema'
+import { LIMITS } from '@shared/limits'
 import { taskLabels, tasks } from './schema'
 import { AppError, isAppError } from '@shared/errors'
 
@@ -428,12 +431,21 @@ export function withDescendants(ids: Iterable<string>): Set<string> {
 
 function resolveLabelIds(input: { labelIds?: string[]; labelNames?: string[] }): string[] {
   const ids = new Set<string>(input.labelIds ?? [])
+  if (ids.size) {
+    const active = getSqlite().prepare('SELECT 1 FROM labels WHERE id = ? AND deleted_at IS NULL')
+    for (const id of ids) {
+      if (!active.get(id)) throw new AppError('label.notFound', 'Etiqueta não encontrada')
+    }
+  }
   for (const name of input.labelNames ?? []) {
     const trimmed = name.trim()
     if (!trimmed) continue
     const existing = findLabelByName(trimmed)
     ids.add((existing ?? ensureLabel(trimmed)).id)
   }
+  // The IPC validates both arrays. Count their union after resolution, also
+  // for bulk edits which add labels to tasks that already have some.
+  if (ids.size > LIMITS.labelsPerTask) throw new AppError('task.labelLimit', 'Limite de etiquetas por tarefa excedido')
   return [...ids]
 }
 
@@ -463,7 +475,70 @@ function checkSeriesEnd(
   }
 }
 
-export function createTask(input: CreateTaskInput): Task {
+function activeSectionProject(id: string): string {
+  const row = getSqlite().prepare(
+    'SELECT project_id FROM sections WHERE id = ? AND deleted_at IS NULL AND archived_at IS NULL'
+  ).get(id) as { project_id: string } | undefined
+  if (!row) throw new AppError('section.notFound', 'Seção não encontrada')
+  return row.project_id
+}
+
+function checkTarget(projectId: string | null, sectionId: string | null): void {
+  if (projectId && !getSqlite().prepare(
+    'SELECT 1 FROM projects WHERE id = ? AND deleted_at IS NULL AND archived_at IS NULL'
+  ).get(projectId)) throw new AppError('project.notFound', 'Projeto não encontrado')
+  if (sectionId && activeSectionProject(sectionId) !== projectId) {
+    throw new AppError('section.notFound', 'Seção não encontrada')
+  }
+}
+
+/** Resolve names once per submission, inside the same journal and transaction
+ * as all of its tasks. Previously the renderer committed these rows first. */
+function resolveDestination(input: CreateTaskInput, created: Map<string, string>): CreateTaskInput {
+  if (!input.newProjectName && !input.newSectionName) return input
+  const { newProjectName, newSectionName, ...task } = input
+  if (input.parentId || input.sectionId || (newProjectName && input.projectId)) {
+    throw new AppError('task.editConflict', 'A tarefa mudou durante a edição')
+  }
+  // Reuse only destinations created by this submission. A name taken
+  // meanwhile needs a fresh choice, including when the paths are homonyms.
+  const occupied = (): never => {
+    throw new AppError('task.destinationTaken', 'O destino já existe. Escolha o projeto ou a seção novamente.')
+  }
+  if (newProjectName) {
+    const name = normalizeText(newProjectName)
+    const key = 'project:' + name
+    if (!created.has(key)) {
+      const rows = getSqlite().prepare(
+        'SELECT name FROM projects WHERE deleted_at IS NULL AND archived_at IS NULL'
+      ).iterate() as Iterable<{ name: string }>
+      for (const row of rows) if (normalizeText(row.name) === name) occupied()
+    }
+    task.projectId = created.get(key) ?? createProject({ name: newProjectName }).id
+    created.set(key, task.projectId)
+  }
+  if (newSectionName) {
+    if (!task.projectId) throw new AppError('project.notFound', 'Projeto não encontrado')
+    checkTarget(task.projectId, null)
+    const name = normalizeText(newSectionName)
+    const key = JSON.stringify([task.projectId, name])
+    if (!created.has(key)) {
+      const rows = getSqlite().prepare(
+        'SELECT name FROM sections WHERE project_id = ? AND deleted_at IS NULL AND archived_at IS NULL'
+      ).iterate(task.projectId) as Iterable<{ name: string }>
+      for (const row of rows) if (normalizeText(row.name) === name) occupied()
+    }
+    task.sectionId = created.get(key) ?? createSection({ projectId: task.projectId, name: newSectionName }).id
+    created.set(key, task.sectionId)
+  }
+  return task
+}
+
+export function createTask(input: CreateTaskInput, source: 'interactive' | 'local' = 'local'): Task {
+  if (input.newProjectName || input.newSectionName) {
+    return mutation('task.create', () => createTask(resolveDestination(input, new Map()), source),
+      { count: 1 }, { taskBatch: true })
+  }
   const content = input.content.trim()
   if (!content) throw new Error('O conteúdo da tarefa é obrigatório')
 
@@ -483,26 +558,25 @@ export function createTask(input: CreateTaskInput): Task {
   const dueLocalTime = localClock(dueDatetime)
   checkSeriesEnd(recurrence, dueDate, dueDatetime, dueLocalTime)
 
-  const labelIds = resolveLabelIds(input)
-  // A subtask lives in its parent's project and section (E14).
+  // A subtask inherits its parent's destination. Local imports can still
+  // leave the previous project's section behind (E32.2). For an explicit
+  // selection in the UI, reject a stale section instead of redirecting it.
   const parent = input.parentId ? assertParent(null, input.parentId) : null
-  // A section of another project is dropped (E32.2: "#Outro" with the
-  // section of the current project left the task in no list).
-  const sectionOwner = input.sectionId
-    ? (connection
-        .prepare('SELECT project_id FROM sections WHERE id = ? AND deleted_at IS NULL')
-        .get(input.sectionId) as { project_id: string } | undefined)
-    : undefined
-  const sectionId =
-    sectionOwner && sectionOwner.project_id === (input.projectId ?? null) ? input.sectionId : null
+  const projectId = parent ? parent.project_id : input.projectId ?? null
+  let sectionId = parent ? parent.section_id : input.sectionId ?? null
+  if (!parent && source === 'local' && sectionId && activeSectionProject(sectionId) !== projectId) {
+    sectionId = null
+  }
+  checkTarget(projectId, sectionId)
   const run = connection.transaction(() => {
+    const labelIds = resolveLabelIds(input)
     db.insert(tasks)
       .values({
         id,
         content,
         description: input.description ?? '',
-        projectId: parent ? parent.project_id : (input.projectId ?? null),
-        sectionId: parent ? parent.section_id : (sectionId ?? null),
+        projectId,
+        sectionId,
         parentId: parent?.id ?? null,
         priority: input.priority ?? 4,
         dueDate,
@@ -550,7 +624,9 @@ export function createTask(input: CreateTaskInput): Task {
  * "Adicionar tarefa").
  */
 export function createTasks(inputs: CreateTaskInput[]): Task[] {
-  return mutation('task.create', () => inputs.map((input) => createTask(input)), { count: inputs.length })
+  const created = new Map<string, string>()
+  return mutation('task.create', () => inputs.map(input => createTask(resolveDestination(input, created), 'interactive')),
+    { count: inputs.length }, { taskBatch: true })
 }
 
 /**
@@ -559,7 +635,7 @@ export function createTasks(inputs: CreateTaskInput[]): Task[] {
  */
 export function createTaskWithAttachments(input: CreateTaskInput, attachments: PickedFile[]): Task {
   return mutation('task.create', () => {
-    const task = createTask(input)
+    const task = createTask(input, 'interactive')
     if (attachments.length > 0) createComment({ taskId: task.id, content: '', attachments })
     return task
   })
@@ -576,6 +652,12 @@ function checkTaskEdit(input: UpdateTaskInput, current: Task, before: TaskSnapsh
   for (const key of Object.keys(expected) as (keyof typeof expected)[]) {
     if (key === 'labelIds') {
       const ids = new Set(expected.labelIds)
+      // Deleting a label also removes all its links. Accept an explicit
+      // removal of that deleted label, never changes to live links.
+      if (input.labelIds && ids.size > current.labelIds.length) {
+        const live = connection.prepare('SELECT 1 FROM labels WHERE id = ? AND deleted_at IS NULL')
+        for (const id of ids) if (!input.labelIds.includes(id) && !live.get(id)) ids.delete(id)
+      }
       if (current.labelIds.length !== ids.size || current.labelIds.some(id => !ids.has(id))) conflict()
     } else if (current[key] !== expected[key]) conflict()
   }
@@ -597,6 +679,7 @@ export function updateTask(input: UpdateTaskInput): Task {
   const current = getTask(input.id)
   if (!current) throw new AppError('task.notFound', 'Tarefa não encontrada')
   const before = getTaskSnapshot(input.id)
+  if (before?.archivedAt) throw new AppError('task.editConflict', 'A tarefa mudou durante a edição')
 
   const connection = getSqlite()
   const db = getDatabase()
@@ -611,14 +694,11 @@ export function updateTask(input: UpdateTaskInput): Task {
   if (input.projectId !== undefined) patch.projectId = input.projectId
   if (input.sectionId !== undefined) {
     patch.sectionId = input.sectionId
-    if (input.sectionId && input.projectId === undefined) {
-      const section = db
-        .select()
-        .from(sections)
-        .where(and(eq(sections.id, input.sectionId), isNull(sections.deletedAt)))
-        .get()
-      if (section) patch.projectId = section.projectId
+    if (input.sectionId && input.projectId === undefined && !input.parentId) {
+      patch.projectId = activeSectionProject(input.sectionId)
     }
+  } else if (input.projectId !== undefined && input.projectId !== current.projectId) {
+    patch.sectionId = null
   }
   if (input.parentId !== undefined) {
     if (input.parentId) {
@@ -684,7 +764,13 @@ export function updateTask(input: UpdateTaskInput): Task {
   if (input.recurrenceMode !== undefined) patch.recurrenceMode = input.recurrenceMode
 
   const shouldReplaceLabels = input.labelIds !== undefined || input.labelNames !== undefined
-  if (input.expected || input.reminderEdits) checkTaskEdit(input, current, before)
+  if (input.expected || input.reminderEdits) checkTaskEdit({ ...input,
+    projectId: patch.projectId, sectionId: patch.sectionId
+  }, current, before)
+  else if (containerChanged) checkTarget(
+    patch.projectId === undefined ? current.projectId : patch.projectId,
+    patch.sectionId === undefined ? current.sectionId : patch.sectionId
+  )
   // Do not block unrelated edits of a legacy or imported task.
   if (touchesDue && (patch.dueDate !== current.dueDate || patch.dueDatetime !== current.dueDatetime ||
       patch.recurrence !== current.recurrence)) {
@@ -1133,10 +1219,27 @@ function applyMove(input: MoveTasksInput, touched: Set<string>): { count: number
   const connection = getSqlite()
   const timestamp = nowIso()
   const selected = new Set(input.ids)
+  const origins = input.expected && new Map(input.expected.map(row => [row.id, row]))
+  if (origins && (origins.size !== selected.size || origins.size !== input.expected?.length)) {
+    throw new AppError('task.editConflict', 'A tarefa mudou durante a edição')
+  }
+  // Inspect all origins before moving the first family. A selected child
+  // can move in another window and cease to be a descendant of its root.
+  const read = taskReads()
+  for (const id of selected) {
+    const row = read.byId(id)
+    const expected = origins?.get(id)
+    if (row?.archivedAt || (origins && (!row || row.deletedAt || !expected ||
+        row.parentId !== expected.parentId || row.projectId !== expected.projectId || row.sectionId !== expected.sectionId))) {
+      throw new AppError('task.editConflict', 'A tarefa mudou durante a edição')
+    }
+  }
   const roots = input.ids.filter((id) => !hasAncestorIn(id, selected))
-  const sectionProject = connection.prepare(
-    'SELECT project_id FROM sections WHERE id = ? AND deleted_at IS NULL'
-  )
+  const owner = input.sectionId && !input.parentId ? activeSectionProject(input.sectionId) : null
+  if (!input.parentId) {
+    const project = input.projectId === undefined ? owner : input.projectId
+    checkTarget(project, input.sectionId ?? null)
+  }
   let count = 0
 
   for (const id of roots) {
@@ -1154,9 +1257,7 @@ function applyMove(input: MoveTasksInput, touched: Set<string>): { count: number
     } else {
       projectId = input.projectId !== undefined ? input.projectId : current.projectId
       if (input.sectionId) {
-        const section = sectionProject.get(input.sectionId) as { project_id: string } | undefined
-        if (!section) throw new AppError('section.notFound', 'Seção não encontrada')
-        if (input.projectId === undefined) projectId = section.project_id
+        if (input.projectId === undefined) projectId = owner
         sectionId = input.sectionId
       } else if (input.sectionId === null) {
         sectionId = null
@@ -1277,7 +1378,7 @@ function bulkActionCode(input: BatchEdit): string {
 export function bulkTasks(input: BulkTaskAction): TaskChanges {
   if (input.action === 'duplicate') return atomic(() => duplicateSelection(input.ids))
   if (input.action === 'move') {
-    return moveTasks({ ids: input.ids, projectId: input.projectId, sectionId: input.sectionId })
+    return moveTasks({ ids: input.ids, expected: input.expected, projectId: input.projectId, sectionId: input.sectionId })
   }
   // Repeating a deadline must preserve the redo stack. Only selected
   // active rows with an actual change enter the transaction and its count.

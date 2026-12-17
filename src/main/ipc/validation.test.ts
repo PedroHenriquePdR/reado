@@ -232,3 +232,13 @@ it('E148: o IPC limita a alteração de Mostrar à visão e ao modo declarados',
   expect(accept({ ...edit, key: 'other' }, { viewOptions: { other: before } })).toBe(false)
   expect(accept({ ...edit, before: { ...before, filterBy: { priorities: [0] } } })).toBe(false)
 })
+
+it('E149: novos destinos só acompanham a criação sem IDs incompatíveis', () => {
+  const base = { content: 'Verificar', newProjectName: 'Projeto novo', newSectionName: 'Tabela' }
+  expect(taskCreateSchema.parse(base)).toEqual(base)
+  for (const invalid of [
+    { ...base, projectId: 'existente' }, { ...base, sectionId: 's' }, { ...base, parentId: 'pai' },
+    { ...base, newProjectName: ' ' }, { ...base, newSectionName: 1 },
+    { content: 'Ler', newSectionName: 'Sem projeto' }
+  ]) expect(taskCreateSchema.safeParse(invalid).success).toBe(false)
+})

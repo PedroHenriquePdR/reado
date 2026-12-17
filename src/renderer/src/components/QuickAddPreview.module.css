@@ -57,27 +57,38 @@
 
 /* Picker of #, /, @ and % (plan E20a). */
 .picker {
-  margin: 4px 0 0;
-  padding: 4px;
-  max-height: 220px;
+  position: fixed;
+  z-index: 500;
+  margin: 0;
+  padding: 0;
+  max-height: min(160px, 100vh - 16px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-input);
+  border-radius: 6px;
+  background: var(--list-surface);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 30%);
 }
 
-.pickerOption {
+.picker::-webkit-scrollbar { width: 15px; }
+
+.group, .pickerOption {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  border-radius: 5px;
+  gap: 8px;
+  height: 33px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--suggestion-border);
   color: var(--text);
   font-size: 13px;
-  cursor: pointer;
+  line-height: 24px;
 }
 
+.pickerOption { cursor: pointer; }
+.pickerOption svg { flex: none; padding: 2px; color: var(--text-muted); stroke-width: 1.5; }
+.pickerOption span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.group { height: 29px; line-height: 20px; }
+.context { color: var(--text-muted); margin-left: auto; }
 .pickerOption[aria-selected='true'] {
-  background: var(--bg-hover);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
 }

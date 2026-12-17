@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import {
   AlarmClock,
   ExternalLink,
@@ -104,6 +104,13 @@ export function TaskMenu({
   const toggleTask = useAppStore((state) => state.toggleTask)
   const [pickerOpen, setPickerOpen] = useState(startWith === 'schedule')
   const [moveOpen, setMoveOpen] = useState(startWith === 'move')
+  const moveAnchor = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open && moveAnchor.current) {
+      moveAnchor.current = null
+      setMoveOpen(false)
+    }
+  }, [open])
   const [confirmDelete, setConfirmDelete] = useState(startWith === 'delete')
   // Key y (plan E41a): only the priorities, under the task.
   const [priorityOpen, setPriorityOpen] = useState(startWith === 'priority')
@@ -238,7 +245,13 @@ export function TaskMenu({
       label: t('taskMenu.move'),
       icon: <FolderInput size={14} />,
       hint: 'V',
-      onSelect: () => setMoveOpen(true)
+      dialog: {
+        open: moveOpen,
+        show: button => {
+          moveAnchor.current = button
+          setMoveOpen(value => !value)
+        }
+      }
     },
     {
       id: 'duplicate',
@@ -347,12 +360,18 @@ export function TaskMenu({
         }}
       />
       <MoveTaskDialog
-        open={moveOpen}
+        open={moveOpen && (!moveAnchor.current || open)}
+        anchorRef={moveAnchor.current ? moveAnchor : undefined}
         onClose={() => setMoveOpen(false)}
         current={{ projectId: task.projectId, sectionId: task.sectionId }}
-        onChoose={(target) =>
-          void moveTasks({ ids: [task.id], projectId: target.projectId, sectionId: target.sectionId })
-        }
+        onChoose={target => {
+          if (open) onClose()
+          anchorRef.current?.focus()
+          void moveTasks({
+            ids: [task.id], projectId: target.projectId, sectionId: target.sectionId,
+            expected: [{ id: task.id, parentId: task.parentId, projectId: task.projectId, sectionId: task.sectionId }]
+          })
+        }}
       />
       <ConfirmDialog
         open={confirmDelete}

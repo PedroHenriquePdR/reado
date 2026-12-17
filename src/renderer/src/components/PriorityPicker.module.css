@@ -1,0 +1,26 @@
+.dialog.dialog {
+  width: max-content;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: var(--list-surface);
+  box-shadow: var(--dialog-shadow);
+  color: var(--text);
+}
+
+.list { outline: none; }
+.list > div {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  gap: 10px;
+  height: 32px;
+  font-size: 13px;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.list > div[data-active] { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.list svg:first-child { padding: 3px; }
+.list svg:last-child { margin-left: auto; color: var(--switch-on); }
+.list > div[aria-selected='false'] svg:last-child { visibility: hidden; }
