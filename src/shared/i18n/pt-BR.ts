@@ -296,6 +296,7 @@ export const ptBR = {
     editLabel: 'Texto do comentário',
     edited: '(editado)',
     deleted: 'Comentário excluído',
+    attachmentLimit: 'Até {count} arquivos por comentário. Remova um anexo para adicionar outro.',
     confirmTitle: 'Excluir comentário com anexo?',
     confirmDescription: { one: 'O anexo some junto (dá para desfazer por 30 dias).', other: 'Os {count} anexos somem junto (dá para desfazer por 30 dias).' },
     confirmDelete: 'Excluir'
@@ -411,6 +412,19 @@ export const ptBR = {
     }
   },
   completedView: {
+    unavailableTask: 'Tarefa indisponível',
+    yesterday: 'Ontem',
+    thisWeek: 'Esta semana',
+    lastWeek: 'Semana passada',
+    thisMonth: 'Este mês',
+    lastMonth: 'Mês passado',
+    dateTitle: 'Filtrar por data',
+    searchProject: 'Buscar projeto',
+    unavailable: 'Projeto indisponível',
+    noMatch: 'Nenhum resultado',
+    waiting: 'Carregando…',
+    failed: 'Não foi possível carregar os registros.',
+    exportLimit: 'Arquivo muito grande. Filtre por um período menor.',
     title: 'Concluídas',
     allProjects: 'Todos os projetos',
     inbox: 'Entrada',
@@ -794,7 +808,7 @@ export const ptBR = {
     dragProjectHint: 'Arraste para reordenar; para a direita vira subprojeto, para a esquerda sobe um nível',
     showSubprojects: 'Mostrar subprojetos de {name}',
     hideSubprojects: 'Esconder subprojetos de {name}',
-    templates: 'Templates',
+    templates: 'Modelos',
     shortcutsHelp: 'Abrir ajuda de atalhos',
     shortcutsHelpTitle: 'Ajuda de atalhos (?)',
     shortcuts: 'Atalhos',
@@ -968,6 +982,7 @@ export const ptBR = {
     nextMonth: 'Próximo mês'
   },
   attachments: {
+    previewError: 'Não foi possível visualizar o anexo.',
     open: 'Abrir o anexo {name}',
     saved: 'Anexo salvo',
     more: 'Mais ações do anexo',
@@ -1253,6 +1268,15 @@ export const ptBR = {
     add: 'Adicionar',
     closeWindow: 'Fechar quick add'
   },
+  templateLibrary: {
+    mine: 'Meus modelos',
+    search: 'Buscar modelos',
+    empty: 'Você ainda não tem modelos',
+    hint: 'Salve um projeto como modelo ou importe um arquivo CSV.',
+    local: 'Modelos deste dispositivo',
+    reuse: 'Use um modelo para criar um projeto com as mesmas seções e tarefas.',
+    noMatch: 'Nenhum resultado'
+  },
   templateDialog: {
     title: 'Usar template',
     sections: { one: '{count} seção', other: '{count} seções' },
@@ -1303,6 +1327,7 @@ export const ptBR = {
     recurringHint: 'Concluir avança a recorrência'
   },
   archiveView: {
+    search: 'Buscar nos arquivados',
     restored: { one: '{count} tarefa restaurada', other: '{count} tarefas restauradas' },
     restoredMoved: {
       one: '{count} tarefa restaurada. Para a Entrada: {moved}, porque o projeto está arquivado ou foi excluído',
@@ -1393,6 +1418,7 @@ export const ptBR = {
       now: 'Fazer backup agora',
       done: 'Backup feito.',
       needFolder: 'Escolha a pasta do backup primeiro.',
+      changedFolder: 'A pasta do backup mudou. Confira o destino e tente de novo.',
       interval: 'Frequência',
       every6: 'A cada 6 horas',
       every12: 'A cada 12 horas',
@@ -1727,6 +1753,10 @@ export const ptBR = {
     view: {
       changed: 'A visualização mudou em outra janela. Confira as opções e tente novamente.',
       limit: 'Limite de visualizações atingido.'
+    },
+    comment: {
+      notFound: 'Comentário não encontrado',
+      changed: 'Outra janela alterou o comentário. Confira a versão atual.'
     },
     template: { notFound: 'Template não encontrado' },
     todoist: {

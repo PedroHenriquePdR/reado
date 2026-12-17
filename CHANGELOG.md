@@ -4,6 +4,26 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.46.0] — 2026-12-17
+
+### Teste de criação por modelo (E153b)
+
+- Após uma recusa, o teste aguarda o campo voltar a aceitar edição e confere se o reenvio criou um único projeto.
+
+### Comentários, modelos e configurações (E153)
+
+- A conversa da Entrada e de cada projeto tem abas de Comentários e Atividade. O histórico acompanha novas publicações sem revelar o corpo do comentário.
+- O compositor aceita anexos locais e permite repetir a prévia. A exclusão com anexo pede confirmação e oferece Desfazer. Um rascunho em conflito continua disponível para revisão. Arquivos de pastas diferentes ficam separados mesmo com nome e tamanho iguais.
+- Abra Modelos na barra lateral para buscar modelos locais, importar um CSV ou criar um projeto. A busca aceita nomes sem acento. O aviso de importação só oferece Desfazer para o modelo que você importou.
+- Em Configurações, a seção selecionada recebe o foco. Uma gravação recusada restaura a opção anterior. Fazer backup agora aguarda a confirmação da pasta. Mudar de idioma preserva o destino e o histórico das janelas.
+
+### Concluídas, Relatórios e Arquivados (E152)
+
+- Concluídas agora permite percorrer mais de 500 ocorrências. Filtre por semana, mês ou dia e identifique projetos de mesmo nome pelo caminho. Datas inválidas de backups antigos ficam sinalizadas e você pode continuar até a próxima página.
+- Os relatórios mantêm o filtro da Entrada em outra janela. A exportação inclui todas as páginas do filtro e usa o nome do destino para os comentários.
+- Busque pelo nome em Arquivados. Uma confirmação antiga não pode mais excluir uma tarefa restaurada em outra janela. Desfazer respeita a mudança que gerou o aviso, mesmo com duas janelas abertas.
+- Se restaurar uma subtarefa sozinha, ela volta ao nível principal enquanto a tarefa de origem continua arquivada. As subtarefas recuperadas junto com ela continuam vinculadas.
+
 ## [0.45.0] — 2026-12-17
 
 ### Em breve e reagendamento (E151)

@@ -1,9 +1,13 @@
 import { ViewHistoryArrows } from './ViewHistoryArrows'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, Archive, ArchiveRestore, CalendarDays, Check, CheckCircle2, ChevronDown, CircleArrowRight, Download, ExternalLink, Hash, Inbox, Link2, MoreHorizontal, MinusCircle, PlusCircle, RefreshCw, TrendingUp, X, XCircle } from 'lucide-react'
-import { addDays, formatDateKey, parseDateKey } from '@shared/date'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { Activity, Archive, ArchiveRestore, Check, CheckCircle2, ChevronDown, CircleArrowRight, Download, ExternalLink, Hash, Inbox, Link2, MoreHorizontal, MinusCircle, PlusCircle, RefreshCw, TrendingUp, UserRound, X, XCircle } from 'lucide-react'
+import { normalizeText } from '@shared/text'
+import { useReportPage } from '../lib/useReportPage'
+import { useClock } from '../lib/clock'
+import { ReportDate, ReportProject, ReportStatus } from './ReportFilters'
+import { formatDateKey, parseDateKey } from '@shared/date'
 import type { ActivityEvent, ActivityEventType, ActivityKind } from '@shared/types'
-import { ACTIVITY_FILTER_GROUPS, ACTIVITY_PRESETS, activityMarkdown, groupActivityByDay, presetOf, type ActivityRange } from '../lib/activityView'
+import { ACTIVITY_FILTER_GROUPS, ACTIVITY_PRESETS, activityRangeDays, activityMarkdown, groupActivityByDay, presetOf, type ActivityRange } from '../lib/activityView'
 import { colorVar } from '../lib/colors'
 import { useT } from '../lib/useT'
 import { activityTarget } from '../lib/commandActions'
@@ -16,8 +20,6 @@ import styles from './ActivityView.module.css'
 type DateRange = ActivityRange
 
 const PAGE = 50
-
-const RANGES: DateRange[] = ['any', 'today', 'last7', 'last30']
 
 /** The small mark of each event, as the original's colored badge. */
 const EVENT_ICONS: Record<ActivityEventType, { icon: typeof Activity; tone: string }> = {
@@ -36,15 +38,26 @@ export function EventIcon({ type }: { type: ActivityEventType }): React.JSX.Elem
   return <Icon size={16} className={styles.eventIcon} data-tone={tone} aria-hidden />
 }
 
-/** The event's sentence with the item as a chip ("Você concluiu [Tarefa]"). */
-export function EventSentence({ item }: { item: ActivityEvent }): React.JSX.Element {
+/** Resolve comment targets once per snapshot, even for large exports. */
+export function useEventLabel(): (item: ActivityEvent) => string {
   const t = useT()
-  const tasks = useAppStore((state) => state.tasks)
-  // A comment's chip is its task, as in the original.
-  const label =
-    item.objectType === 'comment'
-      ? (tasks.find((task) => task.id === item.taskId)?.content ?? item.title)
-      : item.title
+  const tasks = useAppStore(state => state.tasks)
+  const projects = useAppStore(state => state.projects)
+  return useMemo(() => {
+    const taskNames = new Map(tasks.map(task => [task.id, task.content]))
+    const projectNames = new Map(projects.map(project => [project.id, project.name]))
+    return (item: ActivityEvent) => {
+      if (item.objectType !== 'comment') return item.title
+      if (item.taskId) return taskNames.get(item.taskId) ?? t('completedView.unavailableTask')
+      if (item.projectId) return projectNames.get(item.projectId) ?? t('completedView.unavailable')
+      return t('completedView.inbox')
+    }
+  }, [tasks, projects, t])
+}
+
+/** The event's sentence with the same destination used by Markdown. */
+export function EventSentence({ item, label }: { item: ActivityEvent; label: string }): React.JSX.Element {
+  const t = useT()
   const [before, after = ''] = t(`activity.phrases.${item.objectType}.${item.eventType}` as never).split('{item}')
   const done = item.objectType === 'task' && item.eventType === 'completed'
   return (
@@ -52,8 +65,8 @@ export function EventSentence({ item }: { item: ActivityEvent }): React.JSX.Elem
       {before}
       <span className={completed.chip} data-done={done || undefined}>
         {/* As the original (plan E80): a completed task's chip starts with a check. */}
-        {done ? <CheckCircle2 size={12} aria-hidden className={styles.chipCheck} /> : null}
-        {label}
+        {done ? <CheckCircle2 size={16} aria-hidden className={styles.chipCheck} /> : null}
+        <span title={label}>{label}</span>
       </span>
       {after}
     </span>
@@ -67,72 +80,45 @@ export function EventSentence({ item }: { item: ActivityEvent }): React.JSX.Elem
  */
 export function ActivityView({ projectId }: { projectId?: string }): React.JSX.Element {
   const t = useT()
+  const eventLabel = useEventLabel()
   const setActiveView = useAppStore((state) => state.setActiveView)
   const projects = useAppStore((state) => state.projects)
-  // The project's colour on its "#", as the original's report (plan E80).
+  const projectIndex = useMemo(() => new Map(projects.map(project => [project.id, project])), [projects])
   const projectColor = (id: string): string | undefined => {
-    const project = projects.find((entry) => entry.id === id)
+    const project = projectIndex.get(id)
     return project ? colorVar(project.color) : undefined
   }
   const notify = useAppStore((state) => state.notify)
-  const historySeq = useAppStore((state) => state.history.undoSeq)
-  const project = projectId ?? 'all'
+  const today = formatDateKey(useClock())
+  const week = useAppStore(state => state.settings.startOfWeek)
   const setActivityProject = useAppStore((state) => state.setActivityProject)
   const [range, setRange] = useState<DateRange>('any')
   const [kinds, setKinds] = useState<ActivityKind[]>([])
-  const [items, setItems] = useState<ActivityEvent[]>([])
-  const [nextBefore, setNextBefore] = useState<number | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
   const [actionQuery, setActionQuery] = useState('')
   const actionsRef = useRef<HTMLButtonElement | null>(null)
   const reportRef = useRef<HTMLButtonElement | null>(null)
   const [reportOpen, setReportOpen] = useState(false)
-  const [projectOpen, setProjectOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const copyLink = useAppStore((state) => state.copyLink)
-  const [rangeOpen, setRangeOpen] = useState(false)
-  const projectRef = useRef<HTMLButtonElement>(null)
-  const rangeRef = useRef<HTMLButtonElement>(null)
-
-  const query = useMemo(() => {
-    const days = range === 'today' ? 0 : range === 'last7' ? 6 : range === 'last30' ? 29 : null
-    return {
-      ...(project !== 'all' ? { projectId: project } : {}),
-      ...(kinds.length ? { kinds } : {}),
-      ...(days === null ? {} : { from: formatDateKey(addDays(new Date(), -days)) }),
-      limit: PAGE
-    }
-  }, [project, range, kinds])
-
-  useEffect(() => {
-    let cancelled = false
-    void window.rea.activity.list(query).then((result) => {
-      if (cancelled) return
-      if (result.ok) {
-        setItems(result.data.items)
-        setNextBefore(result.data.nextBefore)
-      } else notify(result.error)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [query, historySeq, notify])
-
-  const loadMore = async (): Promise<void> => {
-    if (nextBefore === null) return
-    const result = await window.rea.activity.list({ ...query, before: nextBefore })
-    if (!result.ok) return notify(result.error)
-    setItems((current) => [...current, ...result.data.items])
-    setNextBefore(result.data.nextBefore)
-  }
-
-  const days = useMemo(() => groupActivityByDay(items), [items])
+  const { from, to } = activityRangeDays(range, today, week)
+  const source = useCallback((before: number | null, limit = PAGE) =>
+    window.rea.activity.list({
+      projectId, kinds: kinds.length ? kinds : undefined, from, to,
+      limit, before: before ?? undefined
+    }), [projectId, from, to, kinds])
+  const page = useReportPage(source)
+  const days = useMemo(() => groupActivityByDay(page.items), [page.items])
+  const [exporting, setExporting] = useState(false)
+  const exportLock = useRef(false)
+  const notifyFailure = t('completedView.failed')
+  const match = (kind: ActivityKind) => normalizeText(kindLabel(kind)).includes(normalizeText(actionQuery))
   const monthShort = new Intl.DateTimeFormat(t.language, { month: 'short' })
   const weekday = new Intl.DateTimeFormat(t.language, { weekday: 'long' })
   const clock = new Intl.DateTimeFormat(t.language, { hour: '2-digit', minute: '2-digit' })
   const projectName = (id: string | null): string =>
-    id === null ? t('completedView.inbox') : (projects.find((item) => item.id === id)?.name ?? '')
+    id === null ? t('completedView.inbox') : (projectIndex.get(id)?.name ?? t('completedView.unavailable'))
   // As the original: the month first ("dez 7 · Segunda-feira"), the year
   // only outside the current one (plan E56).
   const dayLabel = (day: string): string => {
@@ -141,14 +127,6 @@ export function ActivityView({ projectId }: { projectId?: string }): React.JSX.E
     const year = date.getFullYear() !== new Date().getFullYear() ? ` ${date.getFullYear()}` : ''
     return `${monthShort.format(date).replace('.', '')} ${date.getDate()}${year} · ${name.charAt(0).toUpperCase()}${name.slice(1)}`
   }
-  const projectChipLabel =
-    project === 'all'
-      ? t('completedView.allProjects')
-      : project === 'inbox'
-        ? t('completedView.inbox')
-        : (projects.find((item) => item.id === project)?.name ?? t('completedView.allProjects'))
-  const rangeLabel = (value: DateRange): string =>
-    t(value === 'any' ? 'completedView.anyDate' : value === 'today' ? 'completedView.today' : value === 'last7' ? 'completedView.last7' : 'completedView.last30')
   // As the original: "fev 9 2026 16:21" (plan E58).
   const eventStamp = (iso: string): string => {
     const date = new Date(iso)
@@ -158,20 +136,48 @@ export function ActivityView({ projectId }: { projectId?: string }): React.JSX.E
   const actionsLabel =
     kinds.length === 0 ? t('activity.allActions') : kinds.length === 1 ? kindLabel(kinds[0]) : t('activity.someActions', { count: kinds.length })
 
+  // A long export uses the same cursor and filters as the visible page.
+  // Abandon it if the report changes before the native save dialog opens.
   const exportMarkdown = async (): Promise<void> => {
-    const text = activityMarkdown(days, {
-      title: t('activity.title'),
-      dayTitle: dayLabel,
-      line: (item) => {
-        const [before, after = ''] = t(`activity.phrases.${item.objectType}.${item.eventType}` as never).split('{item}')
-        return `${before}“${item.title}”${after}`.trim()
-      },
-      time: (item) => clock.format(new Date(item.eventDate)),
-      project: projectName
-    })
-    const result = await window.rea.activity.export(text)
-    if (!result.ok) notify(result.error)
-    else if (result.data.path) notify(t('activity.exported'), 'success')
+    if (exportLock.current || page.error || page.loading || !page.items.length) return
+    const valid = page.guard()
+    exportLock.current = true
+    setExporting(true)
+    try {
+      const all = [...page.items]
+      let before = page.nextBefore
+      let chars = all.reduce((sum, item) => sum + eventLabel(item).length, 0)
+      while (before !== null) {
+        const result = await source(before, 500)
+        if (!valid()) return
+        if (!result.ok) return notify(result.error)
+        const { items, nextBefore } = result.data
+        if (nextBefore !== null && nextBefore >= before) return notify(notifyFailure)
+        for (const item of items) chars += eventLabel(item).length
+        if (chars > 20_000_000) return notify(t('completedView.exportLimit'))
+        all.push(...items)
+        before = nextBefore
+      }
+      const text = activityMarkdown(groupActivityByDay(all), {
+        title: t('activity.title'),
+        dayTitle: dayLabel,
+        line: (item) => {
+          const [prefix, suffix = ''] = t(`activity.phrases.${item.objectType}.${item.eventType}` as never).split('{item}')
+          return `${prefix}“${eventLabel(item)}”${suffix}`.trim()
+        },
+        time: (item) => clock.format(new Date(item.eventDate)),
+        project: projectName
+      })
+      if (text.length > 20_000_000) return notify(t('completedView.exportLimit'))
+      const result = await window.rea.activity.export(text)
+      if (!result.ok) notify(result.error)
+      else if (result.data.path) notify(t('activity.exported'), 'success')
+    } catch {
+      if (valid()) notify(notifyFailure)
+    } finally {
+      exportLock.current = false
+      setExporting(false)
+    }
   }
 
   return (
@@ -181,9 +187,10 @@ export function ActivityView({ projectId }: { projectId?: string }): React.JSX.E
       <header className={styles.topBar}>
         <ViewHistoryArrows />
         <div className={styles.topActions}>
-          <button type="button" className={styles.export} onClick={() => void exportMarkdown()}>
-            <Download size={15} aria-hidden />
-            {t('activity.export')}
+          <button type="button" className={styles.export} onClick={() => void exportMarkdown()}
+            aria-label={t('activity.export')} disabled={exporting || !!page.error || page.loading || !page.items.length}>
+            <Download size={24} aria-hidden />
+            <span>{t('activity.export')}</span>
           </button>
           {/* As the original's "···": the link to this report (plan E58). */}
           <button
@@ -196,7 +203,7 @@ export function ActivityView({ projectId }: { projectId?: string }): React.JSX.E
             title={t('activity.more')}
             onClick={() => setMoreOpen((value) => !value)}
           >
-            <MoreHorizontal size={18} aria-hidden />
+            <MoreHorizontal size={24} aria-hidden />
           </button>
           <Menu
             open={moreOpen}
@@ -228,7 +235,7 @@ export function ActivityView({ projectId }: { projectId?: string }): React.JSX.E
       <div className={styles.content}>
       <header className={styles.titleBlock}>
           <h1 className={styles.title}>
-            <Activity size={22} className={styles.titleIcon} aria-hidden />
+            <Activity size={24} className={styles.titleIcon} aria-hidden />
             {/* The original's title is a menu of ready-made reports. */}
             <button
               ref={reportRef}
@@ -238,10 +245,10 @@ export function ActivityView({ projectId }: { projectId?: string }): React.JSX.E
               aria-expanded={reportOpen}
               onClick={() => setReportOpen((value) => !value)}
             >
-              {presetOf(kinds, range)
+              <span>{presetOf(kinds, range)
                 ? t('activity.titleWith', { report: t(`activity.presets.${presetOf(kinds, range)}` as never) })
-                : t('activity.title')}
-              <ChevronDown size={18} aria-hidden />
+                : t('activity.title')}</span>
+              <ChevronDown size={16} aria-hidden />
             </button>
           </h1>
           <Menu
@@ -270,34 +277,7 @@ export function ActivityView({ projectId }: { projectId?: string }): React.JSX.E
             ]}
           />
         <div className={styles.chips}>
-          <button
-            ref={projectRef}
-            type="button"
-            className={styles.chip}
-            aria-haspopup="menu"
-            aria-expanded={projectOpen}
-            aria-label={`${t('completedView.projectFilter')}: ${projectChipLabel}`}
-            onClick={() => setProjectOpen((value) => !value)}
-          >
-            {project === 'inbox' ? <Inbox size={14} aria-hidden /> : <Hash size={14} aria-hidden />}
-            {projectChipLabel}
-            <ChevronDown size={14} aria-hidden />
-          </button>
-          <Menu
-            open={projectOpen}
-            onClose={() => setProjectOpen(false)}
-            anchorRef={projectRef}
-            label={t('completedView.projectFilter')}
-            items={[
-              { id: 'all', label: t('completedView.allProjects') },
-              { id: 'inbox', label: t('completedView.inbox') },
-              ...projects.map((item) => ({ id: item.id, label: item.name }))
-            ].map((option) => ({
-              ...option,
-              icon: project === option.id ? <Check size={14} /> : <span style={{ width: 14 }} />,
-              onSelect: () => setActivityProject(option.id === 'all' ? undefined : option.id)
-            }))}
-          />
+          <ReportProject project={projectId} onChange={setActivityProject} />
           <span className={styles.actionChip} data-active={kinds.length > 0 || undefined}>
             <button
               ref={actionsRef}
@@ -305,11 +285,11 @@ export function ActivityView({ projectId }: { projectId?: string }): React.JSX.E
               className={styles.actionTrigger}
               aria-haspopup="dialog"
               aria-expanded={actionsOpen}
-              onClick={() => setActionsOpen((value) => !value)}
+              onClick={() => { setActionQuery(''); setActionsOpen((value) => !value) }}
             >
               {kinds.length === 1 ? <EventIcon type={kinds[0].split(':')[1] as ActivityEventType} /> : null}
-              {actionsLabel}
-              {kinds.length > 0 ? <span className={styles.activeDot} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
+              <span>{actionsLabel}</span>
+              {kinds.length > 0 ? <span className={styles.activeDot} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
             </button>
             {kinds.length > 0 ? (
               <button type="button" className={styles.clear} aria-label={t('activity.clearActions')} onClick={() => setKinds([])}>
@@ -317,31 +297,7 @@ export function ActivityView({ projectId }: { projectId?: string }): React.JSX.E
               </button>
             ) : null}
           </span>
-          <button
-            ref={rangeRef}
-            type="button"
-            className={styles.chip}
-            aria-haspopup="menu"
-            aria-expanded={rangeOpen}
-            aria-label={`${t('completedView.dateFilter')}: ${rangeLabel(range)}`}
-            onClick={() => setRangeOpen((value) => !value)}
-          >
-            <CalendarDays size={14} aria-hidden />
-            {rangeLabel(range)}
-            <ChevronDown size={14} aria-hidden />
-          </button>
-          <Menu
-            open={rangeOpen}
-            onClose={() => setRangeOpen(false)}
-            anchorRef={rangeRef}
-            label={t('completedView.dateFilter')}
-            items={RANGES.map((option) => ({
-              id: option,
-              label: rangeLabel(option),
-              icon: range === option ? <Check size={14} /> : <span style={{ width: 14 }} />,
-              onSelect: () => setRange(option)
-            }))}
-          />
+          <ReportDate value={range} onChange={setRange} />
         </div>
       </header>
 
@@ -354,8 +310,10 @@ export function ActivityView({ projectId }: { projectId?: string }): React.JSX.E
           aria-label={t('activity.actionFilter')}
         />
         <div className={styles.groups}>
+          {!ACTIVITY_FILTER_GROUPS.some(group => group.kinds.some(match)) &&
+            <p className={styles.noResults} role="status">{t('completedView.noMatch')}</p>}
           {ACTIVITY_FILTER_GROUPS.map((group) => {
-            const visible = group.kinds.filter((kind) => kindLabel(kind).toLowerCase().includes(actionQuery.trim().toLowerCase()))
+            const visible = group.kinds.filter(match)
             if (visible.length === 0) return null
             return (
               <fieldset key={group.object} className={styles.group}>
@@ -382,7 +340,7 @@ export function ActivityView({ projectId }: { projectId?: string }): React.JSX.E
         </button>
       </Popover>
 
-      {days.length === 0 ? <p className={completed.empty}>{t('activity.empty')}</p> : null}
+      {days.length === 0 && !page.loading && !page.error ? <p role="status" className={completed.empty}>{t('activity.empty')}</p> : null}
       {days.map((group) => (
         <section key={group.day} className={completed.day} aria-label={dayLabel(group.day)}>
           <h2 className={completed.dayTitle}>
@@ -392,10 +350,12 @@ export function ActivityView({ projectId }: { projectId?: string }): React.JSX.E
           <ul className={completed.list}>
             {group.items.map((item) => (
               <li key={item.id} className={completed.row} data-activity={`${item.objectType}:${item.eventType}`}>
-                <EventIcon type={item.eventType} />
-                <EventSentence item={item} />
+                <span className={completed.avatar} aria-hidden>
+                  <UserRound size={15} /><EventIcon type={item.eventType} />
+                </span>
+                <EventSentence item={item} label={eventLabel(item)} />
                 <span className={completed.project}>
-                  {projectName(item.projectId)}
+                  <span>{projectName(item.projectId)}</span>
                   {item.projectId === null ? (
                     <Inbox size={12} aria-hidden />
                   ) : (
@@ -410,11 +370,7 @@ export function ActivityView({ projectId }: { projectId?: string }): React.JSX.E
           </ul>
         </section>
       ))}
-      {nextBefore !== null ? (
-        <button type="button" className={styles.more} onClick={() => void loadMore()}>
-          {t('activity.loadMore')}
-        </button>
-      ) : null}
+      <ReportStatus {...page} />
       </div>
       </div>
     </div>

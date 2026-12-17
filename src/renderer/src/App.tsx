@@ -98,6 +98,7 @@ export default function App(): React.JSX.Element {
   const refresh = useAppStore((state) => state.refresh)
   const setHistoryStatus = useAppStore((state) => state.setHistoryStatus)
   const started = useRef(false)
+  const targeted = useRef(false)
   const isQuickAddWindow = useMemo(
     () => new URLSearchParams(window.location.search).get('window') === 'quick-add',
     []
@@ -168,7 +169,9 @@ export default function App(): React.JSX.Element {
     }
     // A window opened with "Abrir em nova janela" starts on its target (plan E70).
     const startTarget = new URLSearchParams(window.location.search).get('target')
-    if (startTarget) {
+    if (startTarget && !targeted.current) {
+      // Language changes reattach the event handlers, not the initial visit.
+      targeted.current = true
       const link = parseDeepLink(`reado://${startTarget}`)
       if (link?.kind === 'navigate') {
         void waitUntilLoaded().then(() => goTo(link.target))

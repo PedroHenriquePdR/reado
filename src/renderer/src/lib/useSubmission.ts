@@ -51,7 +51,7 @@ export function useSubmission(owner: string | null | undefined, field: RefObject
   const invoke = <T,>(request: () => Promise<ApiResult<T>>, commit: (data: T) => void): Promise<void> =>
     run(request, result => {
       if (result.ok) commit(result.data)
-      else notify(result.error)
+      else notify(result.code ? t.dynamic(`errors.${result.code}`, undefined, result.error) : result.error)
     })
 
   const cancel = (): void => {

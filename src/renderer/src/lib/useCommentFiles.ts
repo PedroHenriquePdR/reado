@@ -7,7 +7,14 @@ import { useT } from './useT'
 
 /** Each paste/drop is a batch. A native picker is a batch without files. */
 type Batch = File[] | undefined
-type Prepared = { file: PickedFile; pasted: boolean }
+
+/** Prefer the latest one-use token for an already selected path. Pasted
+ * images and equally named files from different folders remain distinct. */
+function combine(previous: PickedFile[], prepared: PickedFile[]): PickedFile[] {
+  const byFile = new Map<string, PickedFile>()
+  for (const file of [...previous, ...prepared]) byFile.set(file.selectionId ?? file.token, file)
+  return [...byFile.values()]
+}
 
 export function useCommentFiles(
   taskId: string | undefined,
@@ -27,7 +34,7 @@ export function useCommentFiles(
     picking.cancel()
   }
 
-  const limit = (): void => notify(t('quickAdd.attachmentLimit', { count: LIMITS.attachments }))
+  const limit = (): void => notify(t('comments.attachmentLimit', { count: LIMITS.attachments }))
   const stage = (files?: File[]): void => {
     if (posting()) return
     if (queue.current) {
@@ -39,14 +46,14 @@ export function useCommentFiles(
     queue.current = batches
     const current = (): boolean => queue.current === batches
     void picking.run(async () => {
-      const prepared: Prepared[] = []
+      const prepared: PickedFile[] = []
       const prepare = async (batch: Batch): Promise<void> => {
         const api = window.rea.attachments
         const disk = batch ? await api.stageFiles(batch) : await api.pickFiles()
         if (!current()) return
         if (!disk.ok) notify(disk.error)
         if (disk.ok && disk.data.length) {
-          for (const file of disk.data) prepared.push({ file, pasted: false })
+          prepared.push(...disk.data)
           return
         }
         // Clipboard images have bytes but no path. One unreadable image
@@ -61,7 +68,7 @@ export function useCommentFiles(
           try {
             const image = await api.stageImage(file)
             if (!current()) return
-            if (image.ok && image.data) prepared.push({ file: image.data, pasted: true })
+            if (image.ok && image.data) prepared.push(image.data)
             else if (!image.ok) notify(image.error)
           } catch {
             if (current()) notify(t('errors.generic'))
@@ -76,22 +83,13 @@ export function useCommentFiles(
             if (current()) notify(t('errors.generic'))
           }
         }
-        if (current() && prepared.length + pending.length > LIMITS.attachments) limit()
+        if (current() && combine(pending, prepared).length > LIMITS.attachments) limit()
         return prepared
       } finally {
         if (current()) queue.current = null
       }
     }, prepared => {
-      setPending(previous => {
-        const next = [...previous]
-        for (const { file, pasted } of prepared) {
-          if (next.length >= LIMITS.attachments) break
-          // The picker issues new tokens for the same file. Pasted images
-          // can have equal generated names and sizes but different content.
-          if (pasted || !next.some(item => item.name === file.name && item.size === file.size)) next.push(file)
-        }
-        return next
-      })
+      setPending(previous => combine(previous, prepared).slice(0, LIMITS.attachments))
     })
   }
   return { busy: picking.busy, locked: picking.locked, cancel, stage }

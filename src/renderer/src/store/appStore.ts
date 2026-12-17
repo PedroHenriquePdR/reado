@@ -106,6 +106,8 @@ interface AppState {
   resetPriorities: (ids: string[]) => Promise<boolean>
   history: HistoryStatus
   archiveSnapshot: ArchiveSnapshot
+  archiveError: string | null
+  archiveLoaded: boolean
   activeView: ActiveView
   selectedTaskId: string | null
   quickAddOpen: boolean
@@ -129,9 +131,9 @@ interface AppState {
   redo: () => Promise<boolean>
   refreshArchive: () => Promise<void>
   archiveTasks: (ids: string[]) => Promise<boolean>
-  restoreArchivedTasks: (ids: string[]) => Promise<boolean>
+  restoreArchivedTasks: (ids: string[], expectedArchivedAt?: string) => Promise<boolean>
   archiveProject: (id: string) => Promise<boolean>
-  restoreArchivedProject: (id: string) => Promise<boolean>
+  restoreArchivedProject: (id: string, expectedArchivedAt?: string) => Promise<boolean>
   setActiveView: (view: ActiveView, after?: () => void) => void
   setActivityProject: (projectId?: string) => void
   /** Productivity, a modal over the view as in the original (plan E69). */
@@ -195,7 +197,7 @@ interface AppState {
   createTasks: (inputs: CreateTaskInput[]) => Promise<Task[] | null>
   /** Files pasted on a list (plan E19b): one task per file, with the file attached. */
   pasteFilesAsTasks: (files: File[], projectId: string | null) => Promise<number>
-  deleteTask: (id: string) => Promise<boolean>
+  deleteTask: (id: string, expectedArchivedAt?: string) => Promise<boolean>
   reorderTasks: (input: ReorderTasksInput) => Promise<boolean>
   bulkTasks: (input: BulkTaskAction) => Promise<boolean>
   createProject: (input: CreateProjectInput) => Promise<Project | null>
@@ -213,7 +215,7 @@ interface AppState {
   copySectionLink: (id: string) => Promise<void>
   /** Copies a reado:// link and says so (plan E58: project and Reports). */
   copyLink: (url: string, copiedMessage: string) => Promise<void>
-  restoreArchivedSection: (id: string) => Promise<boolean>
+  restoreArchivedSection: (id: string, expectedArchivedAt?: string) => Promise<boolean>
   reorderSections: (input: ReorderSectionsInput) => Promise<boolean>
   createLabel: (name: string, options?: { labelOrder?: number }) => Promise<Label | null>
   updateLabel: (input: UpdateLabelInput) => Promise<Label | null>
@@ -381,21 +383,6 @@ function sortFilters(filters: Filter[]): Filter[] {
     a.filterOrder - b.filterOrder || compare(a.createdAt, b.createdAt) || compare(a.id, b.id))
 }
 
-function collectTaskIds(tasks: Task[], rootId: string): Set<string> {
-  const ids = new Set<string>([rootId])
-  let changed = true
-  while (changed) {
-    changed = false
-    for (const task of tasks) {
-      if (task.parentId && ids.has(task.parentId) && !ids.has(task.id)) {
-        ids.add(task.id)
-        changed = true
-      }
-    }
-  }
-  return ids
-}
-
 /** Filter insertion can renumber rows. Task batches can race another
  * window. Read the committed state and retry once without replaying
  * the write. An older snapshot may predate an undo in another window. */
@@ -410,6 +397,7 @@ async function refreshAfterWrite(): Promise<boolean> {
 let toastId = 0
 // Profile menu, goals dialog and completion notices share one result.
 let productivityRequest = 0
+let archiveRequest = 0
 
 /**
  * "Tarefa concluída", and the goal it just met when the celebrations are on
@@ -582,6 +570,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   productivity: null,
   history: { canUndo: false, canRedo: false, undoSeq: null },
   archiveSnapshot: { tasks: [], projects: [], sections: [] },
+  archiveError: null,
+  archiveLoaded: false,
   activeView: { type: 'inbox' },
   selectedTaskId: null,
   quickAddOpen: false,
@@ -746,11 +736,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   refreshArchive: async () => {
+    const request = ++archiveRequest
     try {
       const archiveSnapshot = await unwrap(window.rea.archive.list())
-      set({ archiveSnapshot })
+      if (request === archiveRequest) set({ archiveSnapshot, archiveLoaded: true, archiveError: null })
     } catch (error) {
-      get().notify(messageOf(error))
+      if (request === archiveRequest) set({ archiveError: messageOf(error), archiveLoaded: false })
     }
   },
 
@@ -759,7 +750,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const result = await unwrap(window.rea.archive.archiveTasks({ ids }))
       await get().refresh()
       await get().refreshArchive()
-      void get().notifyUndoable(currentT()('toasts.archived', { count: result.count }))
+      void get().notifyUndoable(currentT()('toasts.archived', { count: result.count }), result.undoSeq)
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -767,9 +758,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  restoreArchivedTasks: async (ids) => {
+  restoreArchivedTasks: async (ids, expectedArchivedAt) => {
     try {
-      const result = await unwrap(window.rea.archive.restoreTasks({ ids }))
+      const result = await unwrap(window.rea.archive.restoreTasks({ ids, expectedArchivedAt }))
       await get().refresh()
       await get().refreshArchive()
       void get().refreshHistoryStatus()
@@ -811,9 +802,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  restoreArchivedProject: async (id) => {
+  restoreArchivedProject: async (id, expectedArchivedAt) => {
     try {
-      await unwrap(window.rea.archive.restoreProject(id))
+      await unwrap(window.rea.archive.restoreProject(id, expectedArchivedAt))
       await get().refresh()
       await get().refreshArchive()
       void get().refreshHistoryStatus()
@@ -1116,17 +1107,18 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  deleteTask: async (id) => {
+  deleteTask: async (id, expectedArchivedAt) => {
     try {
-      await unwrap(window.rea.tasks.delete(id))
-      set((state) => {
-        const ids = collectTaskIds(state.tasks, id)
-        return {
-          tasks: state.tasks.filter((task) => !ids.has(task.id)),
-          selectedTaskId: state.selectedTaskId === id ? null : state.selectedTaskId
-        }
+      const result = await applyTaskChanges(async () => {
+        const { removedIds, undoSeq } = await unwrap(window.rea.tasks.delete(id, expectedArchivedAt))
+        return { tasks: [], removedIds, count: 1, undoSeq }
       })
-      void get().notifyUndoable(currentT()('toasts.deleted'))
+      if (!result) return true
+      const { selectedTaskId, tasks } = get()
+      if (selectedTaskId && result.removedIds.includes(selectedTaskId) && !tasks.some(task => task.id === selectedTaskId)) {
+        set({ selectedTaskId: null })
+      }
+      void get().notifyUndoable(currentT()('toasts.deleted'), result.undoSeq ?? null)
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -1315,11 +1307,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   archiveSection: async (id) => {
     try {
-      await unwrap(window.rea.archive.archiveSection(id))
+      const { undoSeq } = await unwrap(window.rea.archive.archiveSection(id))
       // The active tasks go with it (plan E25a); one Undo brings both back.
       await get().refresh()
       await get().refreshArchive()
-      void get().notifyUndoable(currentT()('sections.archived'))
+      void get().notifyUndoable(currentT()('sections.archived'), undoSeq)
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -1327,12 +1319,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  restoreArchivedSection: async (id) => {
+  restoreArchivedSection: async (id, expectedArchivedAt) => {
     try {
-      await unwrap(window.rea.archive.restoreSection(id))
+      const { undoSeq } = await unwrap(window.rea.archive.restoreSection(id, expectedArchivedAt))
       await get().refresh()
       await get().refreshArchive()
-      void get().notifyUndoable(currentT()('sections.restored'))
+      void get().notifyUndoable(currentT()('sections.restored'), undoSeq)
       return true
     } catch (error) {
       get().notify(messageOf(error))
@@ -1488,7 +1480,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   createTemplateFromProject: async (input) => {
     try {
       const template = await unwrap(window.rea.templates.createFromProject(input))
-      set((state) => ({ templates: [...state.templates, template] }))
+      // Another window may already have applied or undone this write.
+      await refreshAfterWrite()
       return template
     } catch (error) {
       get().notify(messageOf(error))
@@ -1500,21 +1493,26 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const template = await unwrap(window.rea.templates.importCsv())
       if (!template) return
-      await get().refresh()
-      void get().notifyUndoable(currentT()('projectCsv.templateCreated', { name: template.name }))
+      await refreshAfterWrite()
+      void get().notifyUndoable(currentT()('projectCsv.templateCreated', { name: template.name }), template.undoSeq)
     } catch (error) {
       get().notify(messageOf(error))
     }
   },
 
   createProjectFromTemplate: async (input) => {
+    const { activeView, viewHistory, selectedTaskId } = get()
     try {
       const project = await unwrap(window.rea.templates.createProject(input))
       // The template creates sections, tasks and labels in one main-process
       // transaction; refresh the snapshot so the renderer sees them.
       await get().refresh()
-      if (get().projects.some((item) => item.id === project.id)) {
-        set({ activeView: { type: 'project', id: project.id } })
+      const current = get()
+      if (!input.projectId && current.activeView === activeView && current.viewHistory === viewHistory &&
+          current.selectedTaskId === selectedTaskId && !current.preferencesOpen && !current.searchOpen &&
+          !current.commandOpen && !current.shortcutsHelpOpen && !current.completedOpen &&
+          current.projects.some(item => item.id === project.id)) {
+        current.setActiveView({ type: 'project', id: project.id })
       }
       return project
     } catch (error) {
@@ -1525,9 +1523,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   deleteTemplate: async (id) => {
     try {
-      await unwrap(window.rea.templates.delete(id))
-      set((state) => ({ templates: state.templates.filter((template) => template.id !== id) }))
-      void get().notifyUndoable(currentT()('toasts.templateDeleted'))
+      const { undoSeq } = await unwrap(window.rea.templates.delete(id))
+      await refreshAfterWrite()
+      void get().notifyUndoable(currentT()('toasts.templateDeleted'), undoSeq)
+      void get().refreshHistoryStatus()
       return true
     } catch (error) {
       get().notify(messageOf(error))

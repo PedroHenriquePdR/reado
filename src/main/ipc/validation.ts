@@ -1,3 +1,4 @@
+import { completionKey } from '../completion-cursor'
 import { ACCELERATOR_PATTERN } from '../shortcuts'
 import { SIDEBAR_VIEWS, THEME_PALETTES } from '@shared/types'
 import { QUICK_ADD_ACTIONS } from '@shared/quick-add-actions'
@@ -163,6 +164,7 @@ export const taskReorderSchema = z
 const pickedFileSchema = z
   .object({
     token: z.string().min(1).max(100),
+    selectionId: z.string().regex(/^[0-9a-f]{64}$/).optional(),
     name: z.string().min(1).max(255),
     size: z.number().int().nonnegative(),
     mimeType: z.string().min(1).max(255)
@@ -274,12 +276,32 @@ export const taskCreateWithAttachmentsSchema = z
   .strict()
 
 /** The "Concluídas" view (plan E44f). */
-export const completionsListSchema = z
-  .object({ projectId: z.string().min(1).max(100).nullable().optional(), since: dateKey.optional() })
-  .strict()
+const reportDay = z.iso.date().refine(value => value >= '1000-01-01')
 
-export const commentUpdateSchema = z.object({
-  id,
+export const completionsListSchema = z
+  .object({
+    projectId: id.nullable().optional(),
+    since: reportDay.optional(),
+    until: reportDay.optional(),
+    before: z.union([
+      completionKey,
+      z.object({
+        legacyRow: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+        fingerprint: z.string().regex(/^[0-9a-f]{64}$/)
+      }).strict()
+    ]).optional(),
+    limit: z.number().int().min(1).max(2_000).optional()
+  })
+  .strict()
+  .refine(({ since, until }) => !since || !until || since <= until)
+
+const expectedArchivedAt = z.string().min(1).max(128).optional()
+export const archiveItemSchema = z.object({ id, expectedArchivedAt }).strict()
+export const archiveRestoreTasksSchema = archiveTasksSchema.extend({ expectedArchivedAt })
+
+const commentVersion = z.string().regex(/^[0-9a-f]{64}$/)
+export const commentDeleteSchema = z.object({ id, expected: commentVersion.optional() }).strict()
+export const commentUpdateSchema = commentDeleteSchema.extend({
   content: z.string().trim().max(LIMITS.comment),
   removeAttachmentIds: z.array(id).max(100).optional()
 }).strict()
@@ -581,7 +603,6 @@ export const settingsUpdateSchema = z
   })
 
 /** Plan E25e: a page of the activity. */
-const DAY = /^\d{4}-\d{2}-\d{2}$/
 export const activityQuerySchema = z
   .object({
     projectId: z.string().min(1).optional(),
@@ -593,12 +614,13 @@ export const activityQuerySchema = z
       .array(z.string().regex(/^(task|project|section|comment):(added|updated|completed|uncompleted|deleted|archived|unarchived|moved)$/))
       .transform((values) => values as ActivityKind[])
       .optional(),
-    from: z.string().regex(DAY).optional(),
-    to: z.string().regex(DAY).optional(),
+    from: reportDay.optional(),
+    to: reportDay.optional(),
     before: z.number().int().positive().optional(),
     limit: z.number().int().min(1).max(500).optional()
   })
   .strict()
+  .refine(({ from, to }) => !from || !to || from <= to)
 
 /** Plan E25e: the activity as Markdown (up to 20 MB). */
 export const activityExportSchema = z.object({ markdown: z.string().max(20_000_000) }).strict()

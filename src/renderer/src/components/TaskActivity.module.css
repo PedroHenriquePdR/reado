@@ -38,3 +38,7 @@
   color: var(--text-muted);
   font-size: 13px;
 }
+
+h3.day {
+  top: 0;
+}

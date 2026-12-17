@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Download, ExternalLink, File, FileImage, FileText, MoreHorizontal, X } from 'lucide-react'
 import type { AttachmentPreview } from '@shared/api'
 import type { Attachment } from '@shared/types'
@@ -28,13 +28,13 @@ interface Loaded {
 }
 
 /** Reads an attachment for the viewer; the blob URL goes when it unmounts. */
-function useAttachmentPreview(id: string | null): Loaded | null | 'error' {
+function useAttachmentPreview(id: string | null, attempt = 0): Loaded | null | 'error' {
   const [loaded, setLoaded] = useState<Loaded | null | 'error'>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
+    setLoaded(null)
     if (!id) return
     let cancelled = false
     let url: string | null = null
-    setLoaded(null)
     void window.rea.attachments.preview(id).then((result) => {
       if (cancelled) return
       if (!result.ok) {
@@ -47,12 +47,14 @@ function useAttachmentPreview(id: string | null): Loaded | null | 'error' {
       }
       const text = preview.kind === 'text' && preview.bytes ? new TextDecoder().decode(preview.bytes) : null
       setLoaded({ preview, url, text })
+    }).catch(() => {
+      if (!cancelled) setLoaded('error')
     })
     return () => {
       cancelled = true
       if (url) URL.revokeObjectURL(url)
     }
-  }, [id])
+  }, [id, attempt])
   return loaded
 }
 
@@ -86,8 +88,10 @@ export function AttachmentThumbnail({
 export function AttachmentViewer({ attachment, onClose }: { attachment: Attachment | null; onClose: () => void }): React.JSX.Element | null {
   const t = useT()
   const notify = useAppStore((state) => state.notify)
-  const loaded = useAttachmentPreview(attachment?.id ?? null)
+  const [attempt, retry] = useState(0)
+  const loaded = useAttachmentPreview(attachment?.id ?? null, attempt)
   const [menuOpen, setMenuOpen] = useState(false)
+  useLayoutEffect(() => setMenuOpen(false), [attachment?.id])
   const menuRef = useRef<HTMLButtonElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   if (!attachment) return null
@@ -147,7 +151,15 @@ export function AttachmentViewer({ attachment, onClose }: { attachment: Attachme
         </button>
       </header>
       <div className={styles.body}>
-        {loaded === null ? null : loaded === 'error' || loaded.preview.kind === 'none' ? (
+        {loaded === null ? <p role="status">{t('completedView.waiting')}</p> : loaded === 'error' ? (
+          <div className={styles.other}>
+            <p role="status">{t('attachments.previewError')}</p>
+            <button type="button" className={styles.openButton}
+              onClick={() => { closeRef.current?.focus(); retry(current => current + 1) }}>
+              {t('app.retry')}
+            </button>
+          </div>
+        ) : loaded.preview.kind === 'none' ? (
           <div className={styles.other}>
             <AttachmentIcon mimeType={attachment.mimeType} size={40} />
             <p className={styles.otherName}>{attachment.fileName}</p>

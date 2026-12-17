@@ -1494,10 +1494,18 @@ function applyBulk(input: BatchEdit): { count: number } {
   return { count }
 }
 
-export function deleteTask(id: string): void {
+/** Only rows that actually left the active list belong to the UI update. */
+export function deleteTask(id: string, expectedArchivedAt?: string | null): string[] {
   const current = getTask(id)
   if (!current) throw new AppError('task.notFound', 'Tarefa não encontrada')
   const before = collectTaskSnapshots(id)
+  // A pending confirmation in another window may refer to a previous archive.
+  const archivedAt = before.find(item => item.id === id)?.archivedAt
+  // A legacy archive can still have a restored child linked to its parent.
+  if ((expectedArchivedAt !== undefined && archivedAt !== expectedArchivedAt) ||
+      (archivedAt && before.some(item => !item.deletedAt && !item.archivedAt))) {
+    throw new AppError('task.editConflict', 'A tarefa mudou durante a edição')
+  }
 
   const connection = getSqlite()
   const timestamp = nowIso()
@@ -1521,6 +1529,7 @@ export function deleteTask(id: string): void {
     before,
     after: null
   })
+  return before.filter(item => !item.archivedAt && !item.deletedAt).map(item => item.id)
 }
 
 

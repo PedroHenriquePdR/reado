@@ -414,3 +414,7 @@
 .profileMenu > [role='menuitem']:first-child {
   height: 45px;
 }
+
+button.sectionHeaderStatic:hover {
+  background: var(--bg-hover);
+}

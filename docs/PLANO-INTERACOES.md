@@ -25,6 +25,14 @@ usam o horário de Brasília.
   e atualizar o atalho do menu Iniciar e o cache
   `%LOCALAPPDATA%\rea-todoist-updater` desse ambiente.
 
+### Decisão de 17/12/2026
+
+- **U20.** O mantenedor autorizou o teste do esquema 999 a liberar
+  seu próprio perfil com `closeApp` no E155. Autorizou também remover
+  os 39 perfis sintéticos identificados nesta execução e, ao final,
+  a pasta de registros e configurações temporárias da fase. Preservar
+  os destinos dos links, os perfis anteriores e os pacotes locais.
+
 ### Método
 
 1. Medir no MCP REA e nas [sondas](../scripts/sondas/README.md) com
@@ -151,7 +159,7 @@ com rolagem interna. Esc voltou ao controle. Nenhum valor foi alterado.
 | v0.43.0 | E146, E147 | Seletor de datas, hora, duração, repetição e lembretes nos fluxos de criação e edição |
 | v0.44.0 | E148, E149 | Mostrar, agrupamento, ordem, filtros, destinos, etiquetas, prioridades e submenus |
 | v0.45.0 | E150, E151 | Calendário mensal, passagem entre mês e semana, Em breve, dias cheios, prévias e limites de datas |
-| v0.46.0 | E152, E153 | Concluídas, atividade e arquivo, comentários, anexos, modelos, configurações e estados vazios |
+| v0.46.0 | E152, E153, E153b | Concluídas, atividade e arquivo, comentários, anexos, modelos, configurações e estados vazios |
 | v0.47.0 | E154, E155 | Comparação de capturas, fontes e movimento, atalhos, bandeja, janelas, volume e atualização no Windows |
 
 - **E146.** Manter `DueDatePicker` e `DueChange`. Isolar `MonthScroller`,
@@ -654,6 +662,362 @@ leitura de 2027-02-31 no banco após abrir e cancelar e a conferência do
 ano 9999 para a data válida. A prova passou três vezes. Incluí os dois
 cenários de recolhimento na nova bateria.
 
+## E152 — Concluídas, Relatórios e Arquivados
+
+No original, o acesso a conclusões pela lateral abriu uma atividade
+filtrada. O MCP REA leu 3.992 nós no DOM e 2.810 de acessibilidade
+(`8c3d9911018f`). Medi o filtro de projeto (`294bffaffa35`) e a janela
+pequena em tema escuro (`84ebf7d81e99`). Em Meus projetos
+(`4cd3c5430bba`), identifiquei a opção de exibir arquivados e medi
+a busca e as linhas. A opção permaneceu como estava. O ReaDo conserva
+a visão de conclusões por ocorrência do E44f, inclusive após a poda da
+atividade. O arquivo também contém seções e tarefas. Os filtros de conta,
+pessoa e equipe não se aplicam ao perfil local.
+
+Em Relatórios com rolagem, o título saiu de x = 487, y = 64 para
+x = 484, y = 62 com fonte 26/35. Exportar passou de 90 × 26 para
+105 × 32 em x = 1.276, y = 12. O filtro de projeto de 168 × 30 em
+x = 455, y = 112 passou a 163 × 28 em x = 453, y = 107. A busca ocupa
+285 × 331. O seletor de ações passou de 300 × 380 a 299 × 376.
+O de período passou de 282 × 142 a 246 × 653. As medidas finais
+coincidem com a referência. O botão de data tem 143 de largura, contra
+144 no original. Mantive os intervalos locais dos últimos 7 e 30 dias.
+
+As linhas passaram de 48 para 49 de altura e de 530 × 48 a 473 × 69
+na janela de 600 × 480. Nela, Exportar mede 32 × 32 em x = 509,
+y = 12. As linhas de Concluídas passaram de 736 × 48 para 800 × 49
+na janela maior. Em Arquivados, de 840 × 40 para 800 × 52 e a busca
+mede 800 × 32 em y = 148. Verifiquei rolagem e recuperação do foco.
+Na prévia, a análise de acessibilidade cobriu seis estados em cada tema
+sem violações graves ou críticas.
+
+O executável anterior mostrou 500 de 501 ocorrências empatadas, sem
+acesso à última. A consulta seguinte repetia a primeira página.
+Em 04/11/2018, em São Paulo, 00h25 do dia seguinte entrou no relatório.
+No fim de 9999, todos os registros sumiram. Duas respostas atrasadas
+apareceram no projeto vazio e o Markdown incluiu 50 dos 111 eventos.
+O texto de um comentário excluído também foi exportado. Agora o rótulo
+é o mesmo da tela e o corpo de eventos legados fica fora da resposta
+da consulta. Os registros antigos no banco permanecem intactos.
+
+Em duas janelas, uma confirmação antiga continuou aberta após restaurar.
+A prova no banco excluiu o item restaurado. Outra prova reteve a
+resposta de exclusão e Desfazer apagou a criação posterior. A primeira
+tentativa desse ensaio buscou o botão pelo texto curto. A contraprova
+usou o nome acessível do aviso. A implementação verifica a data do
+arquivamento e usa o passo devolvido pela própria escrita. As prévias de
+interface no pacote antigo exigiram isolar as mudanças de IPC e carregar
+a prévia nas duas janelas. A verificação do pacote da etapa inclui o IPC
+real.
+
+Retirei Noto Sans da seleção de fontes apenas nos processos de teste.
+Com DejaVu Sans, o texto de Exportar cresceu de 55 para 63,3125. O
+botão passou de 105 para 109,3125 e as provas dos dois temas falharam.
+Reduzi o mínimo de espaço livre de cada lado do conteúdo de 8 para 5.
+O botão voltou a 105 sem mudar a posição do ícone ou do rótulo com a
+fonte original. A prova inclui três fontes e uma quarta com espaçamento
+ampliado para verificar que textos maiores ainda cabem, mantendo a
+borda direita em x = 1.381. Os três casos de navegação e medidas
+passaram com DejaVu Sans, Ubuntu e Liberation Sans como alternativas.
+
+Para conferir os intervalos, extraí em memória o cálculo da consulta
+da tela anterior com o relógio em 1º de março de 2032. Descartei apenas
+o tamanho da página ao comparar os filtros. O mês anterior devolveu
+um objeto vazio em vez do intervalo de 1º a 29 de fevereiro.
+O relógio retrocedendo também dividiu um dos dias em dois grupos.
+A prévia corrigida passou nos seis casos desse arquivo.
+
+Também reproduzi a exclusão de uma subtarefa que já estava ativa.
+Em uma janela, pedi para excluir a tarefa principal arquivada. Em outra,
+restaurei só a subtarefa. Ao confirmar na primeira, a exclusão percorreu
+o vínculo que sobrara com a tarefa principal e apagou as duas.
+Na prévia da nova tela, com a primeira proteção de data, a tarefa
+principal continuava no mesmo arquivamento e o erro se repetiu.
+
+A restauração agora confere o destino e a tarefa principal depois de
+restaurar o conjunto todo. A subtarefa volta ao nível principal quando
+não há uma tarefa principal ativa no mesmo destino. A relação com as
+subtarefas que foram restauradas junto é preservada. Com um vínculo
+antigo que ainda alcance uma tarefa ativa, o banco rejeita a exclusão.
+Duas provas de banco falharam antes da mudança e a de vínculo válido
+nasceu verde. As contraprovas conferem também Desfazer e Refazer.
+As seis suítes focadas passaram nos cinco fusos com 54 casos por fuso.
+
+A prova entre janelas usa os dois menus reais. A primeira tentativa
+de voltar para a Entrada com G e I encontrou a busca com foco após a
+restauração. Usei então o botão da lateral. As três repetições passaram
+e mostraram a subtarefa ativa na Entrada após desfazer a exclusão.
+
+### Revisão e provas em duas janelas
+
+No banco, quatro testes falharam nos cinco fusos. Uma tarefa excluída
+ainda tinha o selo de arquivamento e avançava o histórico na tentativa
+de restaurar. Uma subtarefa excluída entrava na contagem de restauração.
+Também era possível arquivar e restaurar uma seção em projeto arquivado.
+Agora a escrita confere a raiz e o projeto ativo, sem alterar o histórico
+se o pedido já perdeu a validade.
+
+Sete novos cenários e os dois testes de foco ampliados falharam no
+pacote anterior à correção. O aviso de arquivar uma tarefa ou seção
+e o de restaurar uma seção agora usam o passo da escrita. A lista
+de seções no rodapé acompanha as mudanças de outra janela e a ação
+confere o arquivamento selecionado. A exclusão devolve os identificadores
+realmente atingidos e preserva a atualização mais recente da tela.
+Shift+F10 e Esc voltam ao botão Restaurar, inclusive após cancelar a
+confirmação de exclusão. Os nove cenários passaram no novo pacote.
+
+### Ocorrências antigas
+
+Em quatro provas com backups sintéticos, um dia ilegível derrubou a
+tela e 31 de fevereiro virou março. Na posição 50, um instante ilegível
+interrompeu a renderização e um identificador de 600 caracteres bloqueou
+a próxima página. A data inválida agora ganha um grupo próprio na visão
+sem intervalo. O filtro por período confere o dia antes de incluí-lo.
+O banco mantém o texto original. Nos casos em que a chave de ordenação
+não pode voltar pelo IPC, a página usa uma referência local à linha.
+
+A primeira solução perdia as ocorrências seguintes se a linha fosse
+removida ou substituída entre consultas. As duas provas falharam nos
+cinco fusos. A chave agora tem uma soma SHA-256 para detectar a troca.
+A página reinicia com o mesmo projeto e o mesmo período se a referência
+deixar de valer. As chaves comuns continuam a permitir o avanço mesmo
+se a ocorrência tiver sido removida.
+
+A primeira prova da recarga esperava um botão visível. Refiz a espera
+pelo botão habilitado e confirmei a falha. Para testar a própria consulta,
+interceptei o novo pedido antes de qualquer clique. Em uma cópia isolada
+sem o reinício, houve zero pedidos em vez de um. Com o reinício, as três
+repetições conferiram o filtro da Entrada e a ausência do limite antigo.
+Antes desse reforço, passaram 310 testes focados e 41 de interface.
+
+Na primeira bateria local, o E116 falhou nos cinco fusos. A prova
+identificava cada evento pelo texto das notas importadas. Após Desfazer
+e Refazer, a conferência agora lê o texto na conversa, distingue as
+notas pelo identificador e exige a sequência de criação, exclusão e
+criação em cada destino, com o título do comentário vazio na atividade.
+O teste reforçado falhou com a consulta anterior em memória. Com a
+nova, os 90 testes de importação de projetos passaram.
+
+## E153 — Conversas, modelos e configurações
+
+Com o MCP REA medi Configurações e Meus modelos, a conversa da Entrada
+nas duas abas e o compositor recolhido e expandido do detalhe. Só abri
+as telas e cancelei. Deixei o seletor de arquivos do original fechado.
+No ReaDo, usei anexos e perfis sintéticos. O teste da prévia recusada
+intercepta também a abertura externa e exige zero chamadas.
+
+Em 1.440 × 900, a conversa passou de 580 × 828 a 580 × 836 em
+x = 430, y = 32. A caixa das abas passou de 205 × 34 para 209 × 36,
+o editor de 546 × 56 para 514 × 50 e o conjunto com as ações de
+548 × 106 para 548 × 132. Anexar mede 32 × 32 e Comentar 89 × 32.
+Em 600 × 480 o diálogo passou de 536 × 442 a 536 × 416. O detalhe da
+tarefa manteve 864 × 772. A entrada recolhida mede 502 × 30, com o
+botão de anexo em x = 838, antes 842. Aberta, mede 540 × 132. As
+caixas coincidiram com as medidas de referência.
+
+Configurações manteve 1.060 × 772, barra de 220, campos de 400 × 32
+e versão compacta de 536 × 352. O texto dos seletores passou de 13/20
+a 14/21. A compilação integrada mostrou a expectativa anterior do
+E119 nos dois temas. O teste agora exige as medidas de fonte da
+referência e conserva a verificação das posições e dimensões.
+A biblioteca local usa a mesma moldura. Há duas colunas, com intervalo
+de 16 e cartões de 67 de altura. Abaixo do limite cabe uma coluna.
+A busca e a importação ficam disponíveis também na janela pequena.
+Conservei os acessos diretos da barra lateral e o uso de CSV. A arte
+dos estados vazios usa os ícones do ReaDo.
+
+Nas provas vermelhas, retirei o destino ou um arquivo e alterei o
+texto mantendo a mesma data de edição. A versão anterior aceitava a
+gravação. A atividade da Entrada não registrava a criação e podia
+copiar o texto na exclusão. Reproduzi ainda uma segunda exclusão de
+modelo já removido, a prévia antiga ao mudar de tarefa e a volta dessa
+prévia após restaurar o comentário em outra janela.
+
+Retive respostas de exclusão enquanto outra janela criava uma tarefa.
+Tanto para o comentário quanto para o modelo, o botão Desfazer apagou
+a tarefa posterior. Conferi direto no banco pela leitura inicial do
+app. O IPC agora associa o passo à escrita. Em duas janelas, testei
+também a edição simultânea, a publicação sem mudança no histórico de
+Desfazer, a recusa de preferências e a troca de idioma depois de
+navegar. As prévias verificaram oito estados em cada tema com o axe,
+sem violações graves ou críticas.
+
+Na compilação isolada, as duas provas com uma segunda janela mostraram
+que o botão Atualizar podia conservar o foco depois de uma recusa
+rápida do banco, embora o texto tivesse sido preservado. Registrei o
+mesmo efeito com a recusa imediata de uma publicação na Entrada.
+Agora o foco volta ao campo antes de bloquear o envio válido. A resposta
+tardia preserva o foco se a pessoa já começou o comentário seguinte.
+Essa última prova nasceu verde. As quatro passaram em três rodadas no
+conjunto da etapa, incluindo a conferência dos dois textos.
+
+Ao compactar a janela depois da busca, o E135 mostrou que o foco
+permanecia no painel. A prova da seleção direta também falhou nos dois
+temas. Ao esconder a barra, se o foco estava no painel recém-escolhido,
+o botão de reabrir a barra ganha o foco. A seleção continua visível.
+Uma edição em andamento no conteúdo conserva o foco no campo.
+
+### Consultas e respostas atrasadas
+
+Em uma cópia isolada, retive uma publicação até outra janela excluir o
+comentário. Depois da resposta, o comentário reapareceu. Repeti com uma
+exclusão seguida de Desfazer e com uma edição seguida de outra edição.
+A tarefa perdeu o comentário recuperado e mostrou a primeira versão
+do texto. Em todos os casos a gravação estava correta. O problema
+ficava na lista já atualizada entre o pedido e a resposta. A conversa
+agora confere a lista lida ao começar o envio e repete a consulta se
+outra leitura mais recente já chegou. As três provas passaram em três
+rodadas.
+
+Ao salvar um projeto como modelo, a confirmação depois de outra janela
+ter atualizado a lista também criou dois botões para o mesmo modelo.
+No caminho inverso, o modelo recuperado por Desfazer sumiu depois da
+resposta de exclusão. Após uma escrita, a janela volta a consultar
+os modelos e descarta as respostas anteriores à gravação.
+
+### CSV de modelos
+
+O primeiro teste do estado vazio conferia o acesso ao seletor, com
+cancelamento simulado no IPC. Passei a simular apenas o resultado do
+seletor de arquivos no Electron. Os testes de sucesso, cancelamento e
+arquivo inválido falharam. A transação do SQLite recusou a promessa do
+seletor. Embora a tela apresentasse uma falha, a leitura do banco no
+mesmo instante mostrou um modelo com duas tarefas e um passo gravado.
+Repetir a operação poderia criar outro modelo.
+
+Separei a escolha do arquivo e a leitura do CSV da escrita síncrona.
+O TypeScript recusou a forma anterior ao aplicar a restrição de retorno
+nos pontos de registro de escrita. O passo corresponde à gravação já
+confirmada. Uma prova intermediária atrasou a resposta de importação
+até criar outra tarefa. Desfazer pelo aviso apagou a tarefa, confirmado
+pela leitura do banco. O aviso agora verifica o passo que veio com
+o modelo. Os seis testes dos modelos passaram em três rodadas,
+incluindo criar, excluir, importar, cancelar, recusar o arquivo inválido
+e proteger a tarefa posterior à importação.
+
+Ao salvar um projeto como modelo, renomear o projeto em outra janela
+apagava o nome digitado. Dois envios no mesmo turno fizeram dois
+pedidos e Esc fechou o formulário antes da resposta. Agora o formulário
+mantém a referência ao projeto e o nome inicial da abertura, bloqueia
+o segundo pedido e devolve o foco ao campo quando o envio é recusado.
+A criação de um modelo de projeto já arquivado também passou a ser
+recusada. A prova do banco falhou antes da mudança e confirma que
+Desfazer o arquivamento permite criar o modelo com a tarefa original.
+Os testes de nome, envio e lista passaram três vezes cada um.
+Na prévia atualizada com Ubuntu como fonte alternativa, passaram
+39 casos de interface.
+
+No clone, os cinco arquivos focados do Vitest mostraram 12 falhas por
+fuso antes da implementação. Dos 37 testes de interface, 36 falharam
+no pacote do E152 e a proteção do foco em uma recusa tardia já passou.
+Onde o executável não tinha a biblioteca de modelos, a espera parou
+no acesso à biblioteca. Os ensaios intermediários isolaram os defeitos
+de gravação e a associação incorreta de Desfazer.
+
+### Revisão independente
+
+Na primeira compilação do E153, passaram 355 testes focados e 39 de
+interface. A revisão encontrou mais nove casos.
+
+1. Recusar a primeira de duas escolhas rápidas deixava a opção recusada
+   na segunda gravação. Nas provas, isso apareceu nos dias de folga,
+   na barra lateral e na Adição rápida ao incluir e reordenar. A fila
+   reaplica cada operação sobre as preferências confirmadas. A ordenação
+   usa como referência a ação vizinha.
+2. Com a confirmação da pasta pendente, Fazer backup agora enviava um
+   pedido. O teste interceptou o seletor, a gravação das preferências e
+   o pedido, sem executar um backup. A primeira correção não sobreviveu
+   à reabertura da tela. Dos 15 novos cenários, passaram 14. A prova
+   de dias de folga também falhou ao incluir o fechamento e a reabertura.
+   A fila agora pertence à janela. O processo principal confere se a
+   pasta salva ainda é a que a pessoa viu. Nenhum caminho enviado pelo
+   botão é usado para escrever o arquivo.
+3. O editor ainda recebia texto enquanto a exclusão aguardava a resposta.
+   Agora a edição fica bloqueada. Em uma recusa, tanto esse texto quanto
+   o próximo comentário permanecem disponíveis.
+4. O botão de excluir aceitava uma atualização de outra janela que o
+   editor ainda não mostrava. Reproduzi a perda na Entrada e na tarefa.
+   Agora editar e excluir usam a mesma versão que abriu o editor.
+5. O limite de 15 mil caracteres aplicado ao texto anterior impedia
+   reduzir ou excluir uma nota importada maior. A leitura agora devolve
+   o SHA-256 calculado a partir da identidade, do destino, das datas, do
+   conteúdo e dos identificadores de anexos. A validação exige a versão
+   no formato esperado quando fornecida e conserva o limite do novo
+   texto. As cinco provas dessa mudança falharam nos cinco fusos antes
+   da correção. Após a mudança, passaram os 240 testes dos dois arquivos.
+6. Após recusar a leitura e publicar um comentário, Tentar novamente
+   sumia. Agora a opção permanece até uma leitura completa.
+7. Dois anexos de mesmo nome e tamanho viravam um. A prévia confirmou os
+   dois conteúdos diferentes após a correção. Comparar apenas o token
+   permitia selecionar duas vezes o mesmo arquivo na tarefa. A versão
+   final troca o token pelo mais novo para a mesma seleção e usa uma
+   identificação opaca que só vale até encerrar o app. Esse valor
+   não permite recuperar o caminho nem autoriza a cópia.
+8. Voltar pelo histórico nativo fazia o nome do modelo sumir, inclusive
+   durante o envio. O formulário protege o rascunho até o fechamento.
+9. Uma tarefa aberta por link enquanto um projeto era criado a partir
+   de um modelo perdia a seleção quando a resposta chegava. A entrada
+   no projeto também confere se a tarefa aberta continua a mesma.
+
+Os 17 cenários adicionais passaram no executável corrigido. O teste
+de um único anexo ao escolher o mesmo arquivo duas vezes ganhou outra
+verificação. Ele lê duas escolhas pelo IPC e confere qual chegou
+à criação do comentário, sem registrar o valor. Em uma cópia em memória
+que guardava o primeiro token, a prova falhou. No código da etapa,
+essa prova e a de reabrir Configurações durante uma troca de pasta
+passaram em três rodadas cada uma.
+
+### Ordem de anexos e retorno à conversa
+
+Na primeira bateria, 989 de 991 cenários de interface passaram.
+Os dois que falharam eram do E121. Em uma
+cópia isolada, cada falha se repetiu três vezes. A simulação da colagem
+de duas imagens omitia o identificador obrigatório de cada arquivo. Como as
+imagens não têm caminho escolhido, o ReaDo as distingue pelos tokens.
+Passei a tipar a resposta simulada como `PickedFile` e a fornecer
+valores distintos. A prova de dois arquivos reais do mesmo nome e a
+de uma escolha repetida continuam separadas.
+
+O outro teste mostrou a perda de uma publicação ao voltar para uma
+tarefa. Depois da confirmação da escrita, contei duas consultas antes
+de a primeira terminar. As duas recebiam a mesma lista antiga. Agora
+a tela registra que a leitura pendente ficou desatualizada e só pede
+uma nova lista quando a primeira termina. A prova passou a exigir
+um único pedido durante a espera e a publicação visível ao fim.
+Os dois casos, a releitura do projeto e mais quatro testes de respostas
+tardias e listas incompletas passaram em três rodadas isoladas.
+Uma rodada adicional com Liberation Sans, incluindo E101, E121 e E153,
+passou nos 95 cenários em 2,1 minutos.
+
+## E153b — Reenvio após uma recusa na criação por modelo
+
+O CI da v0.46.0 passou nas quatro verificações do preparo. No Linux do
+envio foram 991 aprovações em 25,3 minutos de E2E. No PR #55 foram 990
+de primeira e uma na repetição, em 34,4 minutos de E2E. Aos 30 minutos
+do roteiro do R22 o job ainda estava em execução. Mantive as consultas
+periódicas até a conclusão. O título do projeto não apareceu após o
+reenvio na primeira tentativa do PR.
+
+O caso passou nas três repetições isoladas do pacote local. Em ambiente
+isolado com 90 ms de atraso, reproduzi uma falha em seis. Com 165 ms
+de atraso, uma em 12. Nessa falha, o Chromium informou foco no campo já
+desabilitado. O teste apertou Enter aos 47 ms. O campo voltou a aceitar
+edição aos 196 ms. O diálogo continuou aberto, sem criar projeto.
+
+Antes da resposta, o teste agora confere também o bloqueio do campo.
+Após a recusa, aguarda a edição e confere foco e conteúdo antes do
+reenvio. Depois lê os projetos e exige uma única criação. Em memória,
+criar um segundo projeto fez a nova verificação reprovar com dois.
+Com a correção, o cenário passou 15 vezes com 90 ms de atraso e 18 com
+165 ms, além de três vezes no executável local. A revisão independente
+confirmou a ordem de liberação do formulário e as verificações de
+exclusão, fechamento e histórico. O ajuste ficou restrito ao teste.
+
+Os 991 E2E passaram em 23 minutos sem repetição. Na bateria do E153b,
+usei uma pasta temporária em memória isolada para as provas de interface
+e desempenho. No fim dos E2E havia um perfil sintético nesse ambiente.
+A correção da limpeza do esquema 999 fica no E155, conforme U20.
+
 ## Todolist
 
 - [x] **D5** — Referência, plano e linha de base
@@ -668,10 +1032,11 @@ cenários de recolhimento na nova bateria.
 - [x] **E150** — Calendário mensal e navegação
 - [x] **E151** — Planejamento e reagendamento
 - [x] **Preparo da v0.45.0**
-- [ ] **R45** — Publicação e conferência
-- [ ] **E152** — Concluídas, atividade e arquivo
-- [ ] **E153** — Comentários, anexos, modelos e configurações
-- [ ] **Preparo da v0.46.0**
+- [x] **R45** — Publicação e conferência
+- [x] **E152** — Concluídas, atividade e arquivo
+- [x] **E153** — Comentários, anexos, modelos e configurações
+- [x] **Preparo da v0.46.0**
+- [x] **E153b** — Reenvio após recusa da criação por modelo
 - [ ] **R46** — Publicação e conferência
 - [ ] **E154** — Comparação visual, desktop e desempenho
 - [ ] **E155** — Atualização no Windows

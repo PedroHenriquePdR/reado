@@ -235,7 +235,7 @@ export function MainView(): React.JSX.Element {
   const [editProjectOpen, setEditProjectOpen] = useState(false)
   const [addSubprojectOpen, setAddSubprojectOpen] = useState(false)
   const [addSectionOpen, setAddSectionOpen] = useState(false)
-  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
+  const [templateSource, setTemplateSource] = useState<{ id: string; name: string } | null>(null)
   // Pin the destination while drafting. Another window can remove it.
   const [commentTarget, setCommentTarget] = useState<string | null>()
   // "Adicionar projeto acima/abaixo" (plan E58).
@@ -1377,7 +1377,7 @@ export function MainView(): React.JSX.Element {
                     id: 'template',
                     label: t('menus.project.saveTemplate'),
                     icon: <LayoutTemplate size={14} />,
-                    onSelect: () => setSaveTemplateOpen(true)
+                    onSelect: () => setTemplateSource({ id: view.project!.id, name: view.project!.name })
                   },
                   {
                     // The same as the empty project's "Comece com um modelo" (E55).
@@ -1864,28 +1864,30 @@ export function MainView(): React.JSX.Element {
               return Boolean(section)
             }}
           />
-          <PromptDialog
-            open={saveTemplateOpen}
-            title={t('mainView.saveTemplate')}
-            description={t('mainView.saveTemplateDescription')}
-            label={t('mainView.templateName')}
-            initialValue={view.project.name}
-            confirmLabel={t('mainView.saveTemplateConfirm')}
-            onCancel={() => setSaveTemplateOpen(false)}
-            onSubmit={async (name) => {
-              const template = await createTemplateFromProject({
-                projectId: view.project!.id,
-                name
-              })
-              if (template) {
-                notify(t('mainView.templateCreated', { name: template.name }), 'success')
-                return true
-              }
-              return false
-            }}
-          />
         </>
       ) : null}
+      {templateSource && (
+        <PromptDialog
+          open
+          title={t('mainView.saveTemplate')}
+          description={t('mainView.saveTemplateDescription')}
+          label={t('mainView.templateName')}
+          initialValue={templateSource.name}
+          confirmLabel={t('mainView.saveTemplateConfirm')}
+          onCancel={() => setTemplateSource(null)}
+          onSubmit={async (name) => {
+            const template = await createTemplateFromProject({
+              projectId: templateSource.id,
+              name
+            })
+            if (template) {
+              notify(t('mainView.templateCreated', { name: template.name }), 'success')
+              return true
+            }
+            return false
+          }}
+        />
+      )}
       {showBulkBar ? (
         <BulkActionBar
           selectedIds={selectedIds}
@@ -2420,12 +2422,13 @@ function TaskGroup({
 function ArchivedSections({ projectId }: { projectId: string }): React.JSX.Element | null {
   const t = useT()
   const refreshArchive = useAppStore((state) => state.refreshArchive)
+  const tasks = useAppStore((state) => state.tasks)
   const all = useAppStore((state) => state.archiveSnapshot.sections)
   const restoreArchivedSection = useAppStore((state) => state.restoreArchivedSection)
   const [open, setOpen] = useState(false)
   useEffect(() => {
     void refreshArchive()
-  }, [refreshArchive, projectId])
+  }, [refreshArchive, projectId, tasks])
   const archived = all.filter((section) => section.projectId === projectId)
   if (archived.length === 0) return null
   return (
@@ -2440,13 +2443,13 @@ function ArchivedSections({ projectId }: { projectId: string }): React.JSX.Eleme
       </button>
       {open
         ? archived.map((section) => (
-            <div key={section.id} className={styles.archivedSection}>
+            <div key={JSON.stringify([section.id, section.archivedAt])} className={styles.archivedSection}>
               <span className={styles.archivedSectionName}>{section.name}</span>
               <button
                 type="button"
                 className={styles.archivedSectionRestore}
                 aria-label={`${t('sections.unarchive')} ${section.name}`}
-                onClick={() => void restoreArchivedSection(section.id)}
+                onClick={() => void restoreArchivedSection(section.id, section.archivedAt)}
               >
                 {t('sections.unarchive')}
               </button>

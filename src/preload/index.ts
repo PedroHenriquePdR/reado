@@ -17,7 +17,7 @@ const api: DesktopApi = {
     update: (input) => invoke(IPC.taskUpdate, input),
     toggle: (input) => invoke(IPC.taskToggle, input),
     collapse: (input) => invoke(IPC.taskCollapse, input),
-    delete: (id) => invoke(IPC.taskDelete, { id }),
+    delete: (id, expectedArchivedAt) => invoke(IPC.taskDelete, { id, expectedArchivedAt }),
     reorder: (input) => invoke(IPC.taskReorder, input),
     move: (input) => invoke(IPC.taskMove, input),
     duplicate: (id) => invoke(IPC.taskDuplicate, { id }),
@@ -63,7 +63,7 @@ const api: DesktopApi = {
     list: (taskId) => invoke(IPC.commentsList, { id: taskId }),
     listForProject: (projectId) => invoke(IPC.commentsListForProject, { projectId }),
     create: (input) => invoke(IPC.commentsCreate, input),
-    delete: (id) => invoke(IPC.commentsDelete, { id }),
+    delete: (id, expected) => invoke(IPC.commentsDelete, { id, expected }),
     update: (input) => invoke(IPC.commentsUpdate, input)
   },
   attachments: {
@@ -102,7 +102,7 @@ const api: DesktopApi = {
     shortcuts: () => invoke(IPC.desktopShortcuts),
     setShortcut: (kind: 'quickAdd' | 'showApp', accelerator: string | null) => invoke(IPC.desktopSetShortcut, { kind, accelerator }),
     pauseShortcuts: (paused: boolean) => invoke(IPC.desktopPauseShortcuts, { paused }),
-    backupNow: () => invoke(IPC.backupRunNow),
+    backupNow: (expectedFolder) => invoke(IPC.backupRunNow, expectedFolder),
     listAutomaticBackups: () => invoke(IPC.backupListAutomatic),
     showBackupFile: (name: string) => invoke(IPC.backupShowFile, { name }),
     openLogs: () => invoke(IPC.desktopOpenLogs),
@@ -133,9 +133,9 @@ const api: DesktopApi = {
     archiveTasks: (input) => invoke(IPC.archiveTasks, input),
     restoreTasks: (input) => invoke(IPC.archiveRestoreTasks, input),
     archiveProject: (id) => invoke(IPC.archiveProject, { id }),
-    restoreProject: (id) => invoke(IPC.archiveRestoreProject, { id }),
+    restoreProject: (id, expectedArchivedAt) => invoke(IPC.archiveRestoreProject, { id, expectedArchivedAt }),
     archiveSection: (id) => invoke(IPC.archiveSection, { id }),
-    restoreSection: (id) => invoke(IPC.archiveRestoreSection, { id })
+    restoreSection: (id, expectedArchivedAt) => invoke(IPC.archiveRestoreSection, { id, expectedArchivedAt })
   },
   todoistImport: () => invoke(IPC.todoistImport),
   updates: {

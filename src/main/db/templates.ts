@@ -76,8 +76,7 @@ export function listTemplates(): Template[] {
 }
 
 export function createTemplateFromProject(input: CreateTemplateInput): Template {
-  const project = getProject(input.projectId)
-  if (!project) throw new AppError('project.notFound', 'Projeto não encontrado')
+  const project = existingProject(input.projectId)
 
   const name = input.name.trim()
   if (!name) throw new Error('O nome do template é obrigatório')
@@ -242,7 +241,7 @@ function newProject(rawName: string, color: string, viewStyle?: ViewLayout): Pro
   return createProject({ name, color, viewStyle })
 }
 
-/** An open project to receive the template (plan E55). */
+/** An open project to save as a template or receive one (plan E55). */
 function existingProject(id: string): Project {
   const project = getProject(id)
   if (!project || getProjectSnapshot(id)?.archivedAt) {
@@ -254,6 +253,7 @@ function existingProject(id: string): Project {
 export function deleteTemplate(id: string): void {
   const connection = getSqlite()
   const before = readRows('template', [id], connection)
+  if (!before.length) throw new AppError('template.notFound', 'Template não encontrado')
   connection.prepare('DELETE FROM templates WHERE id = ?').run(id)
   // Undo writes the whole row back (plan E24).
   logRows('template', id, 'delete', 'template.delete', before, [], connection)

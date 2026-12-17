@@ -25,7 +25,7 @@ export function recordActivity(connection: Database.Database, drafts: ActivityDr
     const origin = draft.objectType === 'comment'
       ? target.get(draft.objectId) as { project_id: string | null; task_id: string | null } | undefined
       : undefined
-    insert.run(at, draft.objectType, draft.objectId, draft.eventType, draft.title,
+    insert.run(at, draft.objectType, draft.objectId, draft.eventType, draft.objectType === 'comment' ? '' : draft.title,
       origin ? origin.project_id : draft.projectId, origin ? origin.task_id : draft.taskId)
   }
   connection
@@ -74,10 +74,14 @@ export function listActivity(query: ActivityQuery = {}): { items: ActivityEvent[
     params.push(new Date(`${query.from}T00:00:00`).toISOString())
   }
   if (query.to) {
-    where.push('event_date < ?')
-    const end = new Date(`${query.to}T00:00:00`)
-    end.setDate(end.getDate() + 1)
-    params.push(end.toISOString())
+    // Construct the next civil midnight directly. The first hour of the
+    // selected day can be missing, and ISO expanded years sort before 0001.
+    const [year, month, day] = query.to.split('-').map(Number)
+    const end = new Date(year, month - 1, day + 1)
+    if (end.getUTCFullYear() <= 9999) {
+      where.push('event_date < ?')
+      params.push(end.toISOString())
+    }
   }
   if (query.before !== undefined) {
     where.push('id < ?')
@@ -99,7 +103,8 @@ export function listActivity(query: ActivityQuery = {}): { items: ActivityEvent[
       objectType: row.object_type,
       objectId: row.object_id,
       eventType: row.event_type,
-      title: row.title,
+      // Legacy activity rows could store the deleted comment as their title.
+      title: row.object_type === 'comment' ? '' : row.title,
       projectId: row.project_id,
       taskId: row.task_id
     })),

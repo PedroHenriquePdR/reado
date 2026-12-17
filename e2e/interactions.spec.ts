@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { DesktopApi } from '../src/shared/api'
+import type { DesktopApi, PickedFile } from '../src/shared/api'
 import { EVENTS, IPC } from '../src/shared/ipc'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
 import { closeApp, createProfile, hold, launchApp, openPreferences, openProductivity, runBackupImport, runCliStatus, showExtraControls, pickUpOnBoard, releaseWithoutPaint, setLayout, type AppHandle } from './helpers'
@@ -1042,9 +1042,10 @@ test('E121: duas imagens coladas durante a preparação conservam a ordem', asyn
     expect(await gate.count()).toBe(1)
     await gate.release()
     const second = await hold(h, page, IPC.attachmentsStageImage)
-    await gate.reply({ ok: true, data: { name: 'inicial.png', mimeType: 'image/png', size: 5 } })
+    const image = (name: string): PickedFile => ({ token: name, name, mimeType: 'image/png', size: 5 })
+    await gate.reply({ ok: true, data: image('inicial.png') })
     await second.request()
-    await second.reply({ ok: true, data: { name: 'outra.png', mimeType: 'image/png', size: 5 } })
+    await second.reply({ ok: true, data: image('outra.png') })
     await expect(root.getByText(/^(inicial|outra)\.png$/)).toHaveText(['inicial.png', 'outra.png'])
     await expect(button(root, 'Comentar')).toBeEnabled()
     await button(root, 'Cancelar').click()
@@ -1077,7 +1078,10 @@ test('E121: lista atrasada ao voltar à tarefa não apaga a nova resposta', asyn
     expect(result.ok).toBe(true)
     await gate.reply(result)
     await expect(root.locator('[aria-busy="true"][inert]')).toHaveCount(0)
+    await nextPaint(page)
+    const reads = await listing.count()
     await listing.reply({ ok: true, data: [] })
+    expect(reads).toBe(1)
     await nextPaint(page)
     await expect(root.locator('article').filter({ hasText: 'Confirmação durante a leitura' })).toHaveCount(1, { timeout: 1850 })
   } finally {

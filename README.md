@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.45.0">
+  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.46.0">
     <img src="https://img.shields.io/github/v/release/PedroHenriquePdR/reado?label=release&color=dc4c3e" alt="Release" />
   </a>
   <a href="https://github.com/PedroHenriquePdR/reado/actions/workflows/build.yml">
@@ -24,18 +24,18 @@
   <img src="docs/screenshots/01-inbox.png" width="900" alt="Caixa de entrada do ReaDo" />
 </p>
 
-## Download — v0.45.0
+## Download — v0.46.0
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.45.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.45.0/ReaDo-0.45.0-x64.exe) |
-| macOS arm64 | [`ReaDo-0.45.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.45.0/ReaDo-0.45.0-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.45.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.45.0/ReaDo-0.45.0-x86_64.AppImage) |
-| Ubuntu/Debian amd64 | [`ReaDo-0.45.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.45.0/ReaDo-0.45.0-amd64.deb) |
+| Windows x64 | [`ReaDo-0.46.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.46.0/ReaDo-0.46.0-x64.exe) |
+| macOS arm64 | [`ReaDo-0.46.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.46.0/ReaDo-0.46.0-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.46.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.46.0/ReaDo-0.46.0-x86_64.AppImage) |
+| Ubuntu/Debian amd64 | [`ReaDo-0.46.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.46.0/ReaDo-0.46.0-amd64.deb) |
 
-[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.45.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.45.0/SHA256SUMS-v0.45.0.txt) · [Changelog](CHANGELOG.md)
+[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.46.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.46.0/SHA256SUMS-v0.46.0.txt) · [Changelog](CHANGELOG.md)
 
-No Ubuntu, use `sudo apt install ./ReaDo-0.45.0-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
+No Ubuntu, use `sudo apt install ./ReaDo-0.46.0-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
@@ -215,6 +215,7 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.46.0](docs/release-notes-v0.46.0.md)
 - [Notas da v0.45.0](docs/release-notes-v0.45.0.md)
 - [Notas da v0.44.0](docs/release-notes-v0.44.0.md)
 - [Notas da v0.43.0](docs/release-notes-v0.43.0.md)
@@ -263,7 +264,7 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 ## Status
 
 - M1–M6 e M9 concluídos.
-- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco) e um teste da v0.7.0 pelo mantenedor, sem roteiro registrado; teste rápido da v0.17.0 pelo mantenedor (08/12/2026); as v0.5.0, v0.6.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.13.0, v0.14.0, v0.15.0, v0.16.0, v0.18.0, v0.19.0, v0.20.0, v0.21.0, v0.22.0, v0.23.0, v0.24.0, v0.25.0, v0.26.0, v0.27.0, v0.28.0, v0.29.0, v0.30.0, v0.31.0, v0.32.0, v0.33.0, v0.34.0, v0.35.0, v0.36.0, v0.37.0, v0.38.0, v0.39.0, v0.40.0, v0.41.0, v0.42.0, v0.43.0, v0.44.0 e v0.45.0 ainda sem teste manual; roteiro completo e macOS pendentes.
+- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco) e um teste da v0.7.0 pelo mantenedor, sem roteiro registrado; teste rápido da v0.17.0 pelo mantenedor (08/12/2026); as v0.5.0, v0.6.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.13.0, v0.14.0, v0.15.0, v0.16.0, v0.18.0, v0.19.0, v0.20.0, v0.21.0, v0.22.0, v0.23.0, v0.24.0, v0.25.0, v0.26.0, v0.27.0, v0.28.0, v0.29.0, v0.30.0, v0.31.0, v0.32.0, v0.33.0, v0.34.0, v0.35.0, v0.36.0, v0.37.0, v0.38.0, v0.39.0, v0.40.0, v0.41.0, v0.42.0, v0.43.0, v0.44.0, v0.45.0 e v0.46.0 ainda sem teste manual; roteiro completo e macOS pendentes.
 - **M8:** assinatura e notarização pendentes de certificados.
 
 ## Licença

@@ -832,16 +832,17 @@
 }
 
 .commentPill .commentAvatar {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
+  margin: 1px;
 }
 
 .commentPillButton {
   min-width: 0;
   height: 30px;
   flex: 1;
-  padding: 0 44px 0 12px;
-  border-radius: 16px;
+  padding: 0 46px 0 16px;
+  border-radius: 15px;
   color: var(--text-muted);
   font-size: 14px;
   line-height: 30px;
@@ -851,10 +852,10 @@
 .commentPillButton::before {
   position: absolute;
   inset: 0 0 0 38px;
-  border: 1px solid var(--control-border);
+  border: 1px solid var(--list-divider);
   pointer-events: none;
   content: '';
-  border-radius: 16px;
+  border-radius: 15px;
 }
 
 .commentPillButton:hover::before {
@@ -863,7 +864,7 @@
 
 .commentPill .attachButton {
   position: absolute;
-  right: 4px;
+  right: 8px;
   border: 0;
   background: transparent;
 }
@@ -906,12 +907,21 @@
 }
 
 .commentFooter .attachButton {
+  width: 32px;
+  height: 32px;
   border: 0;
   background: transparent;
 }
 
 .commentSpacer {
   flex: 1;
+}
+
+.commentDock .commentCancel,
+.commentDock .commentSubmit {
+  padding: 0 10.5px;
+  font-size: 14px;
+  line-height: 32px;
 }
 
 .commentCancel {

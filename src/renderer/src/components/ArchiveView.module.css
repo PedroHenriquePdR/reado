@@ -1,55 +1,81 @@
 .view {
   display: flex;
   height: 100%;
-  min-width: 0;
   flex-direction: column;
-  background: var(--bg-surface);
 }
 
 .header {
   display: flex;
-  flex: none;
-  min-height: 62px;
+  min-height: 56px;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 0 22px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.titleWrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.titleIcon {
-  display: flex;
-  color: var(--text-muted);
+  padding-inline: 12px;
 }
 
 .title {
-  margin: 0;
-  color: var(--text);
-  font-size: 20px;
+  margin: 0 0 9px -1px;
+  font-size: 26px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  line-height: 35px;
 }
 
 .subtitle {
-  color: var(--text-faint);
-  font-size: 11.5px;
+  display: block;
+  padding-bottom: 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.scroll::-webkit-scrollbar {
+  width: 15px;
 }
 
 .scroll {
-  flex: 1;
   overflow-y: auto;
+  flex: 1;
+  padding-inline: 56px;
+  scroll-padding: 55px 0;
 }
 
 .content {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 22px 30px 70px;
+  max-width: 800px;
+  margin-inline: auto;
+  padding: 7px 0 80px;
+}
+
+.filter {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 0 12px;
+  background: var(--list-surface);
+}
+
+.search {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  padding-inline-start: 4px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.search:focus-within {
+  border-color: var(--text-muted);
+}
+
+.search input {
+  min-width: 0;
+  height: 30px;
+  flex: 1;
+  padding-inline: 8px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 21px;
 }
 
 .section + .section {
@@ -59,16 +85,15 @@
 .sectionTitle {
   margin: 0 0 8px;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  line-height: 21px;
 }
 
 .projectRow,
 .taskRow {
   display: flex;
-  min-height: 40px;
+  min-height: 52px;
   align-items: center;
   gap: 9px;
   padding: 5px 7px;
@@ -93,7 +118,7 @@
   flex: 1;
   overflow: hidden;
   color: var(--text);
-  font-size: 13px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -103,11 +128,11 @@
 }
 
 .taskProject {
-  max-width: 180px;
+  max-width: 22%;
   flex: none;
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -115,12 +140,12 @@
 .date {
   flex: none;
   color: var(--text-faint);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .restoreButton {
   display: flex;
-  height: 27px;
+  height: 32px;
   flex: none;
   align-items: center;
   gap: 4px;

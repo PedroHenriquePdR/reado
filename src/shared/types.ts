@@ -164,6 +164,8 @@ export interface Reminder {
 
 export interface Comment {
   id: string
+  /** Revision read from the database, including the attachment ids. */
+  version: string
   /** The task, or null for a project comment (plan E71). */
   taskId: string | null
   /** A project comment's project; null with no task = the Inbox's. */

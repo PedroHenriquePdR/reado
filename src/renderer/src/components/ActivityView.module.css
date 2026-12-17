@@ -1,51 +1,60 @@
-/* "Relatórios" (plan E25e), laid out as the original's (plan E56). */
+/* The local reports share the header and use the available 800px column. */
 .view {
-  display: flex;
+  min-width: 0;
   height: 100%;
-  flex-direction: column;
+  overflow-y: auto;
+  scroll-padding-top: 90px;
 }
 
 .topBar {
+  position: sticky;
+  z-index: 2;
+  top: 0;
   display: flex;
+  background: var(--list-surface);
   height: 56px;
   flex: none;
   align-items: center;
   justify-content: space-between;
-  padding: 0 22px;
+  padding-inline: 12px;
+}
+
+.view::-webkit-scrollbar {
+  width: 15px;
 }
 
 .scroll {
-  flex: 1;
-  overflow-y: auto;
+  padding-inline: 56px;
 }
 
 .content {
-  width: 100%;
-  max-width: 860px;
+  max-width: 800px;
   margin: 0 auto;
-  padding: 8px 30px 90px;
+  padding: 6px 0 90px;
+  container: report / inline-size;
 }
 
 .titleBlock {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 10px;
+  margin-bottom: 24px;
 }
 
 .title {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0;
+  gap: 8px;
+  margin: 0 0 0 -1px;
   color: var(--text);
   font-size: 26px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  line-height: 35px;
 }
 
 .titleIcon {
-  color: var(--accent, #dc4c3e);
+  flex: none;
+  color: var(--accent);
 }
 
 .chips {
@@ -54,50 +63,88 @@
   gap: 8px;
 }
 
-.chip {
+.chip,
+.actionChip {
   display: inline-flex;
-  height: 30px;
+  max-width: 100%;
+  height: 28px;
   align-items: center;
-  gap: 6px;
-  padding: 0 8px 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-surface);
+  gap: 4px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--list-surface);
   color: var(--text);
   font-size: 13px;
+  line-height: 20px;
+}
+
+.chip, .actionTrigger {
+  padding-inline: 6px;
+}
+
+.chip > span,
+.actionTrigger > span:first-of-type,
+.option > span,
+.option small,
+.reportTrigger > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip > span,
+.actionTrigger > span:first-of-type {
+  padding-right: 1px;
+}
+
+.chip svg,
+.actionTrigger svg,
+.reportTrigger svg,
+.option svg {
+  flex: none;
+  color: var(--text-muted);
 }
 
 .chip:hover,
 .chip[aria-expanded='true'],
-.actionChip:hover {
-  background: var(--bg-hover);
-}
-
-.chip > svg:first-child {
-  color: var(--text-muted);
+.actionChip:hover,
+.actionChip:has([aria-expanded='true']),
+.option:hover,
+.option[data-active] {
+  background: var(--menu-highlight);
 }
 
 .activeDot {
   width: 6px;
   height: 6px;
-  margin-left: 2px;
+  flex: none;
   border-radius: 50%;
-  background: var(--accent, #dc4c3e);
+  background: var(--accent);
 }
 
 .export {
   display: inline-flex;
+  min-width: 105px;
+  height: 32px;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 4px 8px;
+  padding: 0 5px;
   border-radius: 6px;
   color: var(--text-muted);
   font-size: 13px;
+  font-weight: 600;
 }
 
-.export:hover {
+.export:hover:not(:disabled) {
   background: var(--bg-hover);
   color: var(--text);
+}
+
+.export:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .sentence {
@@ -105,8 +152,10 @@
   min-width: 0;
   flex: 1;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   color: var(--text);
+  font-size: 14px;
+  line-height: 21px;
 }
 
 /* Only a completed task is struck through. */
@@ -135,81 +184,180 @@
   color: var(--text-muted);
 }
 
-.actionChip {
-  display: inline-flex;
-  height: 30px;
-  align-items: center;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-surface);
-}
-
 .actionTrigger {
   display: inline-flex;
   height: 100%;
+  min-width: 0;
   align-items: center;
   gap: 4px;
-  padding: 0 8px 0 10px;
-  color: var(--text);
+  color: inherit;
   font-size: 13px;
 }
-
 
 .clear {
   display: inline-flex;
-  padding: 0 8px 0 2px;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-right: 5px;
   color: var(--text-muted);
 }
 
-.popover {
+.popover,
+.projectPicker {
   display: flex;
-  width: 300px;
-  max-height: 380px;
+  width: 299px;
+  max-height: min(376px, 100vh - 16px);
   flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border-color: var(--list-divider);
+  background: var(--list-surface);
+}
+
+.projectPicker {
+  width: 285px;
 }
 
 .search {
+  height: 32px;
+  min-width: 0;
+  flex: none;
   margin: 8px;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
+  padding: 5px 8px;
+  border: 1px solid var(--control-border);
   border-radius: 6px;
-  background: var(--bg-surface);
+  background: var(--list-surface);
   color: var(--text);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.search:focus-visible {
+  border-color: var(--text-muted);
+  outline: none;
 }
 
 .groups {
+  max-height: 281px;
+  min-height: 0;
   overflow-y: auto;
-  padding: 0 8px;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border-top: 1px solid var(--list-divider);
 }
 
 .group {
-  margin: 0 0 8px;
+  min-width: 0;
+  margin: 0;
   padding: 0;
   border: 0;
 }
 
 .groupTitle {
-  padding: 4px 0;
+  width: 100%;
+  padding: 6px 10px;
   color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
 }
 
 .option {
   display: flex;
+  min-height: 32px;
   align-items: center;
   gap: 8px;
-  padding: 5px 0;
+  padding: 4px 6px;
+  border-radius: 6px;
   color: var(--text);
   font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.option input {
+  width: 16px;
+  height: 16px;
+  margin: 4px;
+}
+
+.option small {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 .clearAll {
-  padding: 10px;
-  border-top: 1px solid var(--border-subtle);
+  min-height: 45px;
+  flex: none;
+  border-top: 1px solid var(--list-divider);
   color: var(--accent-text);
   font-size: 13px;
+}
+
+.noResults {
+  padding: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.datePicker {
+  width: 246px;
+  padding: 4px 4px 0;
+  border-color: var(--list-divider);
+  background: var(--list-surface);
+  overscroll-behavior: contain;
+}
+
+.datePicker [data-picker-months] {
+  height: 249px;
+}
+
+.datePicker [data-month] {
+  padding-inline: 8px;
+  row-gap: 0;
+}
+
+.datePicker [data-day] {
+  height: 24px;
+}
+
+.datePicker .groupTitle {
+  height: 28px;
+  padding: 4px 12px;
+  color: var(--text);
+}
+
+.datePicker [role='radiogroup'] {
+  padding-block: 4px;
+  border-bottom: 1px solid var(--list-divider);
+}
+
+.datePicker .option {
+  width: 100%;
+  padding-inline: 8px;
+}
+
+.datePicker .option:first-child {
+  position: relative;
+  height: 36px;
+  margin-bottom: 9px;
+}
+
+.datePicker .option:first-child::after {
+  position: absolute;
+  inset: auto 0 -5px;
+  border-bottom: 1px solid var(--list-divider);
+  content: '';
+}
+
+.datePicker .option svg:last-child {
+  margin-left: auto;
+  color: var(--accent);
 }
 
 .more {
@@ -230,6 +378,7 @@
 .reportTrigger {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
   gap: 4px;
   color: inherit;
   font: inherit;
@@ -244,13 +393,12 @@
 .topActions {
   display: flex;
   align-items: center;
-  gap: 4px;
 }
 
 .moreButton {
   display: flex;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   align-items: center;
   justify-content: center;
   border-radius: 6px;
@@ -265,6 +413,16 @@
 
 /* Plan E80: the check before a completed task, inside its chip. */
 .chipCheck {
-  margin-right: 4px;
-  vertical-align: -1px;
+  color: var(--action-icon);
+}
+
+@media (max-width: 750px) {
+  .export {
+    min-width: 32px;
+    padding: 0;
+  }
+
+  .export span {
+    display: none;
+  }
 }

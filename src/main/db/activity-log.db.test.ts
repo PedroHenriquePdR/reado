@@ -4,7 +4,7 @@ import { undo } from '../history'
 import { useTestDatabase } from '../testing/database'
 import { ACTIVITY_RETENTION, listActivity, recordActivity } from './activity-log'
 import { archiveSection } from './archive'
-import { createComment } from './comments'
+import { createComment, deleteComment } from './comments'
 import { applyMigrations, getSqlite } from './database'
 import { createProject } from './projects'
 import { createSection } from './sections'
@@ -87,5 +87,53 @@ describe('atividade (E25e)', () => {
     applyMigrations(legacy, ':memory:')
     expect(legacy.prepare('SELECT COUNT(*) AS count FROM activity_log').get()).toEqual({ count: 0 })
     legacy.close()
+  })
+})
+
+it('E152: fechar o período na meia-noite seguinte mesmo numa mudança de hora', () => {
+  const mark = (at: Date) => recordActivity(getSqlite(), [{
+    objectId: 'a', taskId: 'a', title: 'A', projectId: null, objectType: 'task', eventType: 'added'
+  }], at.toISOString())
+  mark(new Date(2018, 10, 4, 20))
+  mark(new Date(2018, 10, 5, 0, 25))
+  expect(listActivity({ from: '2018-11-04', to: '2018-11-04' }).items).toHaveLength(1)
+})
+
+it('E152: inclui o último dia representável dos relatórios', () => {
+  createTask({ content: 'Registro' })
+  expect(listActivity({ to: '9999-12-31' }).items).toHaveLength(1)
+})
+
+it('E152: a API de atividade não entrega o corpo de um comentário legado', () => {
+  const task = createTask({ content: 'Destino' })
+  const note = createComment({ taskId: task.id, content: 'Rever' })
+  getSqlite().prepare("UPDATE activity_log SET title = 'Nota de revisão' WHERE object_type = 'comment' AND object_id = ?").run(note.id)
+  const [row] = listActivity({ objectTypes: ['comment'] }).items
+  expect(row.title).toBe('')
+  expect(row.taskId).toBe(task.id)
+})
+
+describe('privacidade da atividade dos comentários (E153)', () => {
+  it('registra criação no projeto e na Entrada e resolve o projeto da tarefa', () => {
+    const projectId = createProject({ name: 'Revisão' }).id
+    const taskId = createTask({ projectId, content: 'Texto' }).id
+    const content = 'Só nos comentários'
+    const project = createComment({ projectId, content })
+    const inbox = createComment({ projectId: null, content })
+    const task = createComment({ taskId, content })
+    const query = { kinds: ['comment:added'] } as const
+    expect(listActivity({ kinds: [...query.kinds], projectId }).items.map(e => e.objectId)).toEqual([task.id, project.id])
+    expect(listActivity({ kinds: [...query.kinds], projectId: 'inbox' }).items.map(e => e.objectId)).toEqual([inbox.id])
+  })
+
+  it('nem a exclusão nem o registro direto copiam o texto para o banco de atividade', () => {
+    const content = 'Nota local reservada'
+    const { id } = createComment({ projectId: null, content })
+    deleteComment(id)
+    recordActivity(getSqlite(), [{
+      objectType: 'comment', eventType: 'added', title: content, objectId: id, projectId: null, taskId: null
+    }], new Date().toISOString())
+    const rows = getSqlite().prepare("SELECT title FROM activity_log WHERE object_type = 'comment'").all()
+    expect(rows).toEqual([{ title: '' }, { title: '' }, { title: '' }])
   })
 })

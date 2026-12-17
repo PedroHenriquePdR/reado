@@ -1,4 +1,4 @@
-import { formatDateKey } from '@shared/date'
+import { addDays, formatDateKey, parseDateKey } from '@shared/date'
 import type { ActivityEvent, ActivityKind, ActivityObjectType } from '@shared/types'
 
 /**
@@ -29,14 +29,14 @@ export interface ActivityDay {
 
 /** Events by local day, keeping the order they came in (newest first). */
 export function groupActivityByDay(events: ActivityEvent[]): ActivityDay[] {
-  const days: ActivityDay[] = []
+  const days = new Map<string, ActivityDay>()
   for (const item of events) {
     const day = formatDateKey(new Date(item.eventDate))
-    const last = days[days.length - 1]
-    if (last?.day === day) last.items.push(item)
-    else days.push({ day, items: [item] })
+    const group = days.get(day)
+    if (group) group.items.push(item)
+    else days.set(day, { day, items: [item] })
   }
-  return days
+  return [...days.values()]
 }
 
 /** "Exportar" (plan E25e, doc): the filtered view as Markdown. */
@@ -59,7 +59,33 @@ export function activityMarkdown(
   return lines.join('\n')
 }
 
-export type ActivityRange = 'any' | 'today' | 'last7' | 'last30'
+export const REPORT_RANGES = ['any', 'today', 'yesterday', 'thisWeek', 'lastWeek', 'thisMonth', 'lastMonth', 'last7', 'last30'] as const
+export type ActivityRange = (typeof REPORT_RANGES)[number] | `${number}-${number}-${number}`
+
+/** Both reports use the same civil days. Preserve the local rolling ranges. */
+export function activityRangeDays(
+  range: ActivityRange, today: string, week: 'sunday' | 'monday'
+): { from?: string; to?: string } {
+  const date = parseDateKey(today)
+  const capped = (value: Date) => value.getFullYear() < 1000 ? '1000-01-01' : formatDateKey(value)
+  const back = (days: number) => capped(addDays(date, -days))
+  const weekday = (date.getDay() + (week === 'monday' ? 6 : 0)) % 7
+  switch (range) {
+    case 'any': return {}
+    case 'today': return { from: today, to: today }
+    case 'yesterday': return { from: back(1), to: back(1) }
+    case 'last7': return { from: back(6), to: today }
+    case 'last30': return { from: back(29), to: today }
+    case 'thisWeek': return { from: back(weekday), to: today }
+    case 'lastWeek': return { from: back(weekday + 7), to: back(weekday + 1) }
+    case 'thisMonth': return { from: back(date.getDate() - 1), to: today }
+    case 'lastMonth': return {
+      from: capped(new Date(date.getFullYear(), date.getMonth() - 1, 1)),
+      to: back(date.getDate())
+    }
+    default: return { from: range, to: range }
+  }
+}
 
 /**
  * The original's ready-made reports (the title's menu: "Relatórios: …").

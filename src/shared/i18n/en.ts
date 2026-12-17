@@ -295,6 +295,7 @@ export const en: Catalog = {
     editLabel: 'Comment text',
     edited: '(edited)',
     deleted: 'Comment deleted',
+    attachmentLimit: 'Up to {count} files per comment. Remove an attachment to add another.',
     confirmTitle: 'Delete comment with attachment?',
     confirmDescription: { one: 'The attachment goes too (you can undo it for 30 days).', other: 'The {count} attachments go too (you can undo it for 30 days).' },
     confirmDelete: 'Delete'
@@ -410,6 +411,19 @@ export const en: Catalog = {
     }
   },
   completedView: {
+    unavailableTask: 'Unavailable task',
+    yesterday: 'Yesterday',
+    thisWeek: 'This week',
+    lastWeek: 'Last week',
+    thisMonth: 'This month',
+    lastMonth: 'Last month',
+    dateTitle: 'Filter by date',
+    searchProject: 'Search projects',
+    unavailable: 'Unavailable project',
+    noMatch: 'No results',
+    waiting: 'Loading…',
+    failed: 'Unable to load records.',
+    exportLimit: 'File too large. Filter by a shorter period.',
     title: 'Completed',
     allProjects: 'All projects',
     inbox: 'Inbox',
@@ -966,6 +980,7 @@ export const en: Catalog = {
     nextMonth: 'Next month'
   },
   attachments: {
+    previewError: 'Could not preview this attachment.',
     open: 'Open the attachment {name}',
     saved: 'Attachment saved',
     more: 'More attachment actions',
@@ -1251,6 +1266,15 @@ export const en: Catalog = {
     add: 'Add',
     closeWindow: 'Close quick add'
   },
+  templateLibrary: {
+    mine: 'My templates',
+    search: 'Search templates',
+    empty: 'No templates yet',
+    hint: 'Save a project as a template or import a CSV file.',
+    local: 'Templates on this device',
+    reuse: 'Create a project with the same sections and tasks.',
+    noMatch: 'No matches'
+  },
   templateDialog: {
     title: 'Use template',
     sections: { one: '{count} section', other: '{count} sections' },
@@ -1301,6 +1325,7 @@ export const en: Catalog = {
     recurringHint: 'Completing moves to the next occurrence'
   },
   archiveView: {
+    search: 'Search archive',
     restored: { one: '{count} task restored', other: '{count} tasks restored' },
     restoredMoved: {
       one: '{count} task restored. To the Inbox: {moved}, because the project is archived or was deleted',
@@ -1391,6 +1416,7 @@ export const en: Catalog = {
       now: 'Back up now',
       done: 'Backup done.',
       needFolder: 'Choose the backup folder first.',
+      changedFolder: 'The backup folder changed. Check the destination and try again.',
       interval: 'Frequency',
       every6: 'Every 6 hours',
       every12: 'Every 12 hours',
@@ -1728,6 +1754,10 @@ export const en: Catalog = {
     view: {
       changed: 'Another window changed this view. Check the options and try again.',
       limit: 'View limit reached.'
+    },
+    comment: {
+      notFound: 'Comment not found',
+      changed: 'Another window changed this comment. Review the current version.'
     },
     template: { notFound: 'Template not found' },
     attachment: {

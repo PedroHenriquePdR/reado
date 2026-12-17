@@ -1,3 +1,7 @@
+import { createHash } from 'node:crypto'
+import { AppError } from '@shared/errors'
+import type { CompletionListItem, CompletionQuery } from '@shared/api'
+import { completionKey } from '../completion-cursor'
 import { addDays, formatDateKey } from '@shared/date'
 import type { CompletionRecord, Priority, ProductivityData, Task } from '@shared/types'
 import {
@@ -125,12 +129,18 @@ export function productivityStats(now = new Date()): ProductivityData {
   return { totalCompleted: totals.total, points: totals.points, days, recent, dayCounts, firstDay: dayCounts[0]?.day ?? null }
 }
 
+/** SQLite can reuse a rowid after deletion. Never continue from a different
+ * occurrence, or mark a missing anchor as the end of the report. */
+function fingerprint({ completed_at, id }: Pick<CompletionRow, 'completed_at' | 'id'>): string {
+  return createHash('sha256').update(JSON.stringify([completed_at, id])).digest('hex')
+}
+
 /**
  * Completions for the "Concluídas" view (plan E44f), newest first: one row
  * per completion, so a recurring task shows once per occurrence. `projectId`
  * null is the Inbox; undefined is every project. `since` is a day key.
  */
-export function listCompletions(input: { projectId?: string | null; since?: string; limit?: number }): CompletionRecord[] {
+export function listCompletions(input: CompletionQuery): CompletionListItem[] {
   const where: string[] = []
   const params: unknown[] = []
   if (input.projectId === null) where.push('project_id IS NULL')
@@ -142,11 +152,37 @@ export function listCompletions(input: { projectId?: string | null; since?: stri
     where.push('completed_day >= ?')
     params.push(input.since)
   }
+  if (input.until) {
+    where.push('completed_day <= ?')
+    params.push(input.until)
+  }
+  if (input.since || input.until) {
+    // Normalize invalid legacy days (e.g. February 31) only for comparison.
+    where.push("date(completed_day, '+0 days') = completed_day AND completed_day >= '1000-01-01'")
+  }
+  let before = input.before
+  if (before && 'legacyRow' in before) {
+    const row = getSqlite().prepare('SELECT completed_at, id FROM task_completions WHERE rowid = ?')
+      .get(before.legacyRow) as Pick<CompletionRow, 'completed_at' | 'id'> | undefined
+    if (!row || fingerprint(row) !== before.fingerprint) {
+      throw new AppError('report.staleCursor', 'A lista de conclusões mudou.')
+    }
+    before = { completedAt: row.completed_at, id: row.id }
+  }
+  if (before) {
+    where.push('(completed_at, id) < (?, ?)')
+    params.push(before.completedAt, before.id)
+  }
   const rows = getSqlite()
     .prepare(
-      `SELECT ${COLUMNS} FROM task_completions ${where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''}
+      `SELECT rowid AS legacyRow, ${COLUMNS} FROM task_completions ${where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''}
        ORDER BY completed_at DESC, id DESC LIMIT ?`
     )
-    .all(...params, Math.min(Math.max(input.limit ?? 500, 1), 2_000)) as CompletionRow[]
-  return rows.map(toCompletionRecord)
+    .all(...params, Math.min(Math.max(input.limit ?? 500, 1), 2_000)) as Array<CompletionRow & { legacyRow: number }>
+  return rows.map(row => {
+    const item = toCompletionRecord(row)
+    const key = completionKey.safeParse({ id: item.id, completedAt: item.completedAt })
+    const cursor = key.success ? key.data : { legacyRow: row.legacyRow, fingerprint: fingerprint(row) }
+    return { ...item, cursor }
+  })
 }

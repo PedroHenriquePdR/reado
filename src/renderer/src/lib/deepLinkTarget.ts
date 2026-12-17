@@ -35,7 +35,7 @@ export function resolveDeepLinkTarget(
       return has(known.archivedSections, target.id) ? { view: { type: 'archive' } } : null
     }
     case 'activity':
-      return target.projectId && !has(known.projects, target.projectId) ? null : { view: target }
+      return target.projectId && target.projectId !== 'inbox' && !has(known.projects, target.projectId) ? null : { view: target }
     default:
       return { view: target }
   }

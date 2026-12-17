@@ -40,10 +40,26 @@ describe('arrastar e colar anexos (E19b)', () => {
     const note = join(folder, 'nota.txt')
     writeFileSync(note, 'texto')
     const picked = stagePaths([note, join(folder, 'sumiu.txt'), folder], staging)
-    expect(picked).toEqual([{ token: expect.any(String), name: 'nota.txt', size: 5, mimeType: 'text/plain' }])
+    expect(picked).toEqual([{ token: expect.any(String), selectionId: expect.stringMatching(/^[0-9a-f]{64}$/),
+      name: 'nota.txt', size: 5, mimeType: 'text/plain' }])
     expect(staging.resolve(picked[0].token)?.path).toBe(note)
     expect(stagePaths(Array.from({ length: 7 }, () => note), staging)).toHaveLength(5)
     expect(stagePaths([note], staging, 4)).toEqual([])
+  })
+
+  it('E153: reconhece o mesmo caminho sem expô-lo nem reutilizar o token', () => {
+    const staging = new AttachmentStaging(() => 1_000)
+    const a = join(folder, 'um.txt')
+    const b = join(folder, 'dois.txt')
+    writeFileSync(a, 'ABC')
+    writeFileSync(b, 'XYZ')
+    const [first, second, again] = stagePaths([a, b, a], staging)
+    expect(first.selectionId).toMatch(/^[a-f0-9]{64}$/)
+    expect(first.selectionId).toBe(again.selectionId)
+    expect(first.selectionId).not.toBe(second.selectionId)
+    expect(first.token).not.toBe(again.token)
+    expect(staging.resolve(first.selectionId!)).toBeNull()
+    expect(JSON.stringify(first)).not.toContain(folder)
   })
 
   it('imagem colada vira um arquivo temporário com token', () => {

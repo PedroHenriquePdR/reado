@@ -4,6 +4,7 @@ import { useTestDatabase } from '../testing/database'
 import { getSqlite } from './database'
 import { createFilter, deleteFilter, getFilter, listFilters, reorderFilters, updateFilter } from './filters'
 import { createProject } from './projects'
+import { archiveProject } from './archive'
 import { createReminder, deleteReminder, listDueReminders, listReminders, markReminderFired } from './reminders'
 import { createTask, createTasks, getTask } from './tasks'
 import { createTemplateFromProject, deleteTemplate, listTemplates } from './templates'
@@ -56,6 +57,25 @@ describe('desfazer de filtros, lembretes e templates (E24)', () => {
     expect(getSqlite().prepare('SELECT deleted_at FROM reminders WHERE id = ?').get(reminder.id)).not.toEqual({ deleted_at: null })
     undo()
     expect(listReminders(task.id).map((item) => item.id)).toEqual([reminder.id])
+  })
+
+  it('E153: não cria um modelo de um projeto já arquivado em outra janela', () => {
+    const project = createProject({ name: 'Roteiro' })
+    createTask({ projectId: project.id, content: 'Preparar' })
+    archiveProject(project.id)
+    expect(() => createTemplateFromProject({ projectId: project.id, name: 'Modelo' })).toThrow('Projeto não encontrado')
+    expect(listTemplates()).toEqual([])
+    undo()
+    expect(createTemplateFromProject({ projectId: project.id, name: 'Modelo' }).taskCount).toBe(1)
+  })
+
+  it('E153: excluir um modelo já removido mantém o passo anterior', () => {
+    const project = createProject({ name: 'Roteiro' })
+    const template = createTemplateFromProject({ projectId: project.id, name: 'Modelo' })
+    deleteTemplate(template.id)
+    expect(() => deleteTemplate(template.id)).toThrow('Template não encontrado')
+    undo()
+    expect(listTemplates().map(row => row.id)).toEqual([template.id])
   })
 
   it('template: salvar e excluir se desfazem', () => {

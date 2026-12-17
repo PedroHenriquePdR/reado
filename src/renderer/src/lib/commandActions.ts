@@ -164,5 +164,5 @@ export function windowTarget(view: ActiveView): string | null {
 }
 
 export function activityTarget(projectId?: string): string {
-  return projectId && projectId !== 'inbox' ? `activity/${projectId}` : 'activity'
+  return projectId ? `activity/${projectId}` : 'activity'
 }
