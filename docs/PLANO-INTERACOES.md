@@ -33,13 +33,17 @@ usam o horário de Brasília.
   e atualizar o atalho do menu Iniciar e o cache
   `%LOCALAPPDATA%\rea-todoist-updater` desse ambiente.
 
-### Decisão de 17/12/2026
+### Decisões de 17/12/2026
 
 - **U20.** O mantenedor autorizou o teste do esquema 999 a liberar
   seu próprio perfil com `closeApp` no E155. Autorizou também remover
   os 39 perfis sintéticos identificados nesta execução e, ao final,
   a pasta de registros e configurações temporárias da fase. Preservar
   os destinos dos links, os perfis anteriores e os pacotes locais.
+- **U21.** Na conferência final, o mantenedor autorizou remover
+  apenas as 120 pastas temporárias do teste de prévia de anexos do
+  E60 identificadas nesta fase. Preservar as pastas anteriores, a
+  pasta compartilhada de colagens e os pacotes locais.
 
 ### Método
 
@@ -1503,6 +1507,18 @@ para zero. A bateria de desempenho também terminou sem perfis.
 No ensaio opcional com cinco aberturas por base, a mediana com 10 mil
 tarefas foi de 999 ms e 449.927 KiB de PSS. Com 25 mil tarefas, as medianas
 foram 1.202 ms e 543.817 KiB. O ensaio usou o pacote de trabalho local.
+
+### Amostras de anexos do E60
+
+O [teste de prévia](../src/main/db/attachments-preview.db.test.ts)
+cria uma pasta temporária com cinco arquivos e a mantém ao terminar.
+Nas 120 pastas autorizadas em U21, os arquivos somaram 240 MiB e
+coincidiram byte a byte com as amostras do teste. Reconferi os
+identificadores das pastas, o proprietário e o intervalo de modificação
+das amostras. Consultei os processos acessíveis e o uso dos arquivos
+antes da remoção. O inventário dos demais perfis, arquivos de colagem
+e pacotes locais permaneceu igual. O teste pode voltar a deixar
+arquivos em execuções futuras. A autorização valeu só para essa limpeza.
 
 ## Resultado das publicações
 
