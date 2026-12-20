@@ -190,7 +190,7 @@ describe('E156: duração, falhas e conteúdo das cópias automáticas', () => {
   it('datas futuras não duplicam Y nem ocultam o retorno ao conteúdo X', () => {
     updateSettings({ backupKeep: 4, theme: 'light' })
     const old = join(folder, automaticBackupFileName(new Date('2030-03-01')))
-    writeBackupToFile(old)
+    writeFileSync(old, JSON.stringify(buildCurrentBackup()))
     const future = new Date('2031-01-01')
     utimesSync(old, future, future)
     updateSettings({ theme: 'dark' })
@@ -221,7 +221,7 @@ describe('E156: duração, falhas e conteúdo das cópias automáticas', () => {
   it('alcançar o horário anterior não volta a promover X nem descarta Y antes de X', () => {
     updateSettings({ backupKeep: 2, theme: 'light' })
     const x = join(folder, automaticBackupFileName(new Date('2030-03-01')))
-    writeBackupToFile(x)
+    writeFileSync(x, JSON.stringify(buildCurrentBackup()))
     const future = new Date(instant.getTime() + 1000)
     utimesSync(x, future, future)
     updateSettings({ theme: 'dark' })
@@ -345,7 +345,7 @@ describe('E157: cópia antes da recuperação', () => {
       mkdirSync(safety, { recursive: true })
       const names = Array.from({ length: 5 }, (_, i) => 'ReaDo-pre-import-2030-03-02T20-08-00-00' + i + 'Z')
       for (const name of names) {
-        writeBackupToFile(join(safety, name + '.json'))
+        writeFileSync(join(safety, name + '.json'), JSON.stringify(buildCurrentBackup()))
         writeFileSync(join(safety, name + '.partial.json'), 'Parcial anterior')
       }
       const old = names.map(name => readFileSync(join(safety, name + '.json')))
@@ -428,4 +428,49 @@ describe('E157: uma recuperação nunca retira a própria origem', () => {
       expect(tasks).toEqual(invalid ? ['Anterior'] : mode === 'restaurar' ? ['Preservar'] : ['Anterior', 'Preservar'])
     })
   }
+})
+
+describe('E157b: a exportação manual fica fora da rotação', () => {
+  it.each([
+    'ReaDo-backup-2030-03-02T20-08-00-003Z.json',
+    'ReaDo-backup-2030-03-02T20-08-00-003Z.partial.json',
+    'ReaDo-pre-import-2030-03-02T20-08-00-003Z.json',
+    'ReaDo-pre-import-2030-03-02T20-08-00-003Z.partial.json',
+    'reado-BACKUP-2030-03-02t20-08-00-003z.JSON'
+  ])('recusa criar e substituir %s sem mudar o destino', name => {
+    const target = join(folder, name)
+    const check = () => expect(() => writeBackupToFile(target))
+      .toThrow(expect.objectContaining({ code: 'backup.reservedName' }))
+    check()
+    expect(readdirSync(folder)).toEqual([])
+    writeFileSync(target, 'Íntegra')
+    check()
+    expect(readFileSync(target, 'utf8')).toBe('Íntegra')
+    expect(readdirSync(folder)).toEqual([name])
+  })
+
+  it('uma parcial manual não pode entrar na lista com o nome de uma completa', () => {
+    references()
+    const file = join(folder, automaticBackupFileName())
+    expect(() => writeBackupToFile(file)).toThrow(expect.objectContaining({ code: 'backup.reservedName' }))
+    expect(existsSync(file)).toBe(false)
+    expect(automaticBackupState().files).toEqual([])
+  })
+
+  it('o nome sugerido e nomes personalizados continuam fora das duas rotações', () => {
+    const names = [
+      'ReaDo-backup-2030-03-02.json',
+      'Cópia de ' + automaticBackupFileName(),
+      'ReaDo-pre-import-meu.json'
+    ]
+    references()
+    for (const name of names) {
+      expect(writeBackupToFile(join(folder, name)).omittedAttachments).toBe(2)
+    }
+    for (let i = 0; i < 3; ++i) expect(runAutoBackup({ force: true }).status).toBe('written')
+    expect(listAutomaticBackups()).toHaveLength(1)
+    for (const name of names) {
+      expect(parseBackup(readFileSync(join(folder, name), 'utf8')).omittedAttachments).toBe(2)
+    }
+  })
 })

@@ -288,6 +288,34 @@ link físico falharam, na restauração e na mescla. Os seis controles
 passaram. Com a identidade restaurada passaram 480 testes em cinco fusos.
 Os revisores de dados e interface reconferiram o resultado.
 
+### E157b — Nomes reservados às cópias gerenciadas
+
+A revisão do preparo identificou um risco ligado ao E156. A retenção e
+a lista usam o nome do arquivo. Uma exportação manual com carimbo igual
+ao das automáticas ou das prévias entrava na rotação. Uma parcial podia
+até parecer completa. A contraprova no E157 falhou em seis casos de
+unidade e nas duas entradas do app empacotado. O botão aceitou o
+destino de uma automática e a CLI devolveu sucesso para uma prévia.
+
+A verificação de `writeBackupToFile` em `src/main/db/backup.ts` é
+compartilhada pela CLI e pelo botão. O nome sugerido e os nomes próprios
+continuam disponíveis. Reservar os padrões em qualquer pasta evita que
+a escolha posterior dessa pasta para o automático mude o tratamento da
+exportação. A recusa cobre ainda variações de caixa, pontos e espaços no
+fim do nome. O reconhecimento para apagar arquivos continua estrito.
+Arquivos antigos ou renomeados fora do aplicativo com o nome reservado
+ainda participam da rotação. O README e a auditoria registram esse limite.
+
+Passaram 520 testes focados nos cinco fusos e cinco cenários de interface
+na primeira conferência. A revisão independente aprovou a proteção. Em
+perfil sintético isolado, o Debian público da v0.47.0 criou três anexos.
+Na versão com a correção, retirei um deles após a gravação completa.
+Com limite um, três gravações parciais preservaram a completa byte a byte.
+A parcial com outro nome restaurou um binário de 8.192 bytes e um arquivo
+vazio. As duas mesclagens seguidas em inglês avisaram sobre a omissão de
+origem e mantiveram uma tarefa e um comentário. A cópia completa ainda
+restaurou os três anexos. Integridade e vínculos conferidos sem rede.
+
 ### Preparo e publicação
 
 Conferir os dois manifestos do npm, notas, README, changelog, marcos,
@@ -515,6 +543,10 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Distinguir anexo ausente, duplicata, coluna ignorada e cópia prévia.
   - [x] Rever o diff e confirmar a bateria.
   - 6.965 testes de unidade e banco, 1.064 cenários de interface e três de desempenho. [Bateria completa](PLANO.md#progresso-da-execução-atualizado-a-cada-etapa).
+- [x] **E157b** — Proteger as exportações manuais na rotação
+  - [x] Reproduzir o risco do nome reservado na interface e na CLI.
+  - [x] Reconferir os nomes equivalentes e a bateria completa.
+  - 7.005 testes de unidade e banco, 1.066 cenários de interface e três de desempenho. [Bateria completa](PLANO.md#progresso-da-execução-atualizado-a-cada-etapa).
 - [ ] **Preparo da v0.47.1** — Notas, links, capturas, matriz, pacote e bateria.
 - [ ] **R47.1** — CI, publicação, conferência e registro dos resumos.
 - [ ] **v0.48.0** — E158, simulação isolada. E159, confirmação e conferência.

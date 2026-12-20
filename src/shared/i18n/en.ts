@@ -1428,10 +1428,11 @@ export const en: Catalog = {
       every12: 'Every 12 hours',
       daily: 'Once a day',
       keep: 'Copies kept',
-      keepHint: 'The limit applies separately to full and partial backups. The oldest in each group are deleted. Manual backups stay.',
+      keepHint: 'The limit applies separately to full and partial backups. The oldest in each group are deleted. Use the suggested name to keep manual exports out of rotation.',
       writeFailed: 'Could not save the backup. Check the destination and try again.',
       diskFull: 'Could not save the backup. Free up space at the destination and try again.',
       accessDenied: 'Could not save the backup. Check permissions and try again.',
+      reservedName: 'This file name is reserved for automatic and safety backups. Choose another name.',
       partialOverwrite: 'Partial backup was not saved. Choose a new name to keep the existing file.',
       partial: {
         one: 'Partial backup. 1 attachment was left out.',

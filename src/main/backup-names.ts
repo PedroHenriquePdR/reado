@@ -8,9 +8,16 @@
  * must never match them (older versions deleted them).
  */
 
-const STAMP = /\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z(?:\.partial)?\.json$/.source
-const AUTOMATIC_BACKUP_NAME = new RegExp('^ReaDo-backup-' + STAMP)
-const PRE_IMPORT_NAME = new RegExp('^ReaDo-pre-import-' + STAMP)
+const STAMP = /\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z(?:\.partial)?\.json/.source
+const AUTOMATIC_BACKUP_NAME = new RegExp('^ReaDo-backup-' + STAMP + '$')
+const PRE_IMPORT_NAME = new RegExp('^ReaDo-pre-import-' + STAMP + '$')
+const RESERVED_NAME = new RegExp('^ReaDo-(?:backup|pre-import)-' + STAMP + '[. ]*$', 'i')
+
+/** On some volumes, casing and trailing dots or spaces alias an existing
+ * file. Keep rotation strict and reject these spellings only on export. */
+export function isReservedBackupName(name: string): boolean {
+  return RESERVED_NAME.test(name)
+}
 
 export function isPreImportBackupName(name: string): boolean {
   return PRE_IMPORT_NAME.test(name)

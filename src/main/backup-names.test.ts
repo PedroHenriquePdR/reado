@@ -3,7 +3,9 @@ import {
   autoBackupDelay,
   automaticBackupFileName,
   automaticBackupsToPrune,
-  isAutomaticBackupName
+  isAutomaticBackupName,
+  isPreImportBackupName,
+  isReservedBackupName
 } from './backup-names'
 
 describe('nomes de backup automático', () => {
@@ -18,6 +20,20 @@ describe('nomes de backup automático', () => {
     expect(isAutomaticBackupName('ReaDo-backup-meu.json')).toBe(false)
     expect(isAutomaticBackupName('ReaDo-backup-2026-12-04T23-25-01-123Z.json.tmp')).toBe(false)
     expect(isAutomaticBackupName('notas.json')).toBe(false)
+  })
+
+  it('E157b: reserva grafias equivalentes na exportação sem ampliar a rotação', () => {
+    const names = [
+      'ReaDo-pre-import-2030-03-02T20-08-00-003Z.json. ',
+      'ReaDo-backup-2030-03-02T20-08-00-003Z.partial.json ',
+      'READO-BACKUP-2030-03-02T20-08-00-003Z.JSON'
+    ]
+    for (const name of names) {
+      expect(isReservedBackupName(name)).toBe(true)
+      expect(isAutomaticBackupName(name)).toBe(false)
+      expect(isPreImportBackupName(name)).toBe(false)
+    }
+    expect(isReservedBackupName(automaticBackupFileName() + '.tmp')).toBe(false)
   })
 
   it('poda só os automáticos mais antigos e preserva os manuais', () => {

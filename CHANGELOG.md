@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Nomes das exportações (E157b)
+
+- **Exportar** e a linha de comando pedem outro nome se o arquivo usar o padrão reservado a uma cópia automática ou prévia. Isso mantém a exportação fora da rotação da pasta.
+
 ### Recuperação de dados (E157)
 
 - **Importar** e **Mesclar** indicam o que o arquivo já omitia, os anexos sem conteúdo registrado, as colunas ignoradas e a situação da cópia de segurança prévia. Um anexo vazio continua válido.

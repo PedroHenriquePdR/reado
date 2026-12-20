@@ -759,3 +759,53 @@ for (const action of ['export', 'import', 'merge']) {
     }
   })
 }
+
+test('E157b: ao exportar, um nome reservado explica a recusa e permite tentar outro', async () => {
+  const h = await launchApp(undefined, { language: 'en' })
+  try {
+    const { page, profile } = h
+    const folder = join(profile, 'private-marker')
+    mkdirSync(folder)
+    await setFolder(page, folder)
+    const existing = join(folder, 'ReaDo-backup-2026-01-01T00-00-00-000Z.json')
+    writeFileSync(existing, 'Keep')
+    await page.keyboard.press('Control+,')
+    const settings = page.getByRole('dialog', { name: 'Settings' })
+    await button(settings.getByRole('navigation'), 'Backups').click()
+    const action = button(settings, 'Export')
+    await saveTo(h, existing)
+    await action.click()
+    const alert = page.getByRole('alert')
+    await expect(alert).toContainText('This file name is reserved', { timeout: 3000 })
+    expect(readFileSync(existing, 'utf8')).toBe('Keep')
+    await expect(alert).not.toContainText('private-marker')
+    expect(log(profile)).not.toContain('private-marker')
+    const manual = join(folder, 'ReaDo-backup-2026-01-01.json')
+    await saveTo(h, manual)
+    await action.click()
+    await expect(action).toBeEnabled()
+    expect(JSON.parse(readFileSync(manual, 'utf8')).formatVersion).toBe(2)
+    await expect(settings.getByRole('list', { name: 'Automatic backups' }).getByRole('button', { name: 'Show in folder' })).toHaveCount(1)
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E157b: a CLI recusa o nome da cópia prévia sem divulgar o caminho', async () => {
+  const profile = createProfile()
+  const folder = join(profile, 'privado')
+  mkdirSync(folder)
+  const target = join(folder, 'ReaDo-pre-import-2026-01-01T00-00-00-000Z.partial.json')
+  const cli = runCliReport(profile, ['--export-backup=' + target])
+  const h = await launchApp(profile)
+  try {
+    expect(cli.status).toBe(1)
+    expect(existsSync(target)).toBe(false)
+    for (const output of [cli.stderr, log(profile)]) {
+      expect(output).toContain('Este nome de arquivo é reservado')
+      expect(output).not.toContain('privado')
+    }
+  } finally {
+    await closeApp(h)
+  }
+})

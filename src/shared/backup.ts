@@ -2,7 +2,7 @@ import type { Translator } from './i18n'
 import type { BackupMergeSummary } from './types'
 
 /** Only these categories and counts cross the bridge. No OS error text. */
-export type BackupWriteIssue = { kind: 'diskFull' | 'accessDenied' | 'writeFailed' | 'partialOverwrite' }
+export type BackupWriteIssue = { kind: 'diskFull' | 'accessDenied' | 'writeFailed' | 'partialOverwrite' | 'reservedName' }
 export type BackupIssue = BackupWriteIssue | { kind: 'partial'; count: number }
 
 export interface AutomaticBackupState {

@@ -1430,10 +1430,11 @@ export const ptBR = {
       every12: 'A cada 12 horas',
       daily: 'Uma vez por dia',
       keep: 'Cópias guardadas',
-      keepHint: 'O limite vale separadamente para cópias completas e parciais. As mais antigas de cada grupo são apagadas. As manuais ficam.',
+      keepHint: 'O limite vale separadamente para cópias completas e parciais. As mais antigas de cada grupo são apagadas. Use o nome sugerido para manter as manuais fora da rotação.',
       writeFailed: 'Não foi possível gravar o backup. Confira o destino e tente de novo.',
       diskFull: 'Não foi possível gravar o backup. Libere espaço no destino e tente de novo.',
       accessDenied: 'Não foi possível gravar o backup. Confira as permissões e tente de novo.',
+      reservedName: 'Este nome de arquivo é reservado às cópias automáticas e de segurança. Escolha outro nome.',
       partialOverwrite: 'A cópia parcial não foi salva. Escolha um novo nome para preservar o arquivo existente.',
       partial: {
         one: 'Backup parcial. 1 anexo ficou de fora.',

@@ -9,7 +9,7 @@ import {
   type RecoveredBackup,
   type RecoveryResult
 } from '@shared/backup'
-import { datedBackupName, isPreImportBackupName } from '../backup-names'
+import { datedBackupName, isPreImportBackupName, isReservedBackupName } from '../backup-names'
 import {
   closeSync,
   constants,
@@ -26,7 +26,7 @@ import {
   unlinkSync,
   writeFileSync
 } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { AppError } from '@shared/errors'
 import { attachmentsDirectory } from './attachments'
 import { readableAttachment } from './attachment-retention'
@@ -155,6 +155,8 @@ export function writeDatedBackup(folder: string, payload: BackupFile, kind: 'bac
 }
 
 export function writeBackupToFile(filePath: string) {
+  // A folder can become the automatic destination even after this export.
+  if (isReservedBackupName(basename(filePath))) throw backupWriteError({ kind: 'reservedName' })
   try {
     const payload = buildCurrentBackup()
     return writeBackupPayload(filePath, payload, Boolean(payload.omittedAttachments))
