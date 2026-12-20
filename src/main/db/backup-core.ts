@@ -40,6 +40,8 @@ export interface BackupFile {
   exportedAt: string
   tables: Record<string, Row[]>
   files?: Record<string, BackupBlob>
+  /** Missing or unsafe local references. Never publish their names or paths. */
+  omittedAttachments?: number
 }
 
 export class BackupError extends Error {
@@ -198,13 +200,18 @@ export function parseBackup(raw: string): BackupFile {
       throw new BackupError('backup.invalid', `Tabela inválida no backup: ${table}`)
     }
   }
+  const omitted = payload.omittedAttachments
+  if (omitted !== undefined && (!Number.isSafeInteger(omitted) || omitted < 0)) {
+    throw new BackupError('backup.invalid', 'Contagem de anexos inválida no backup')
+  }
   return {
     formatVersion: payload.formatVersion,
     schemaVersion,
     appVersion: String(payload.appVersion ?? ''),
     exportedAt: String(payload.exportedAt ?? ''),
     tables,
-    files: payload.files ?? {}
+    files: payload.files ?? {},
+    ...(omitted ? { omittedAttachments: omitted } : {})
   }
 }
 
@@ -367,7 +374,7 @@ export interface ExportOptions {
  * What a backup holds, without when it was made (plan E27b): equal
  * fingerprints mean nothing changed, so the automatic backup is skipped.
  */
-export function backupFingerprint(backup: Pick<BackupFile, 'tables' | 'files'>): string {
+export function backupFingerprint(backup: Pick<BackupFile, 'tables' | 'files' | 'omittedAttachments'>): string {
   // Settings of this machine are not restored by an import, so they are no
   // change; neither is a default written for the first time (absent = default).
   const defaults = DEFAULT_SETTINGS as unknown as Record<string, unknown>
@@ -379,7 +386,7 @@ export function backupFingerprint(backup: Pick<BackupFile, 'tables' | 'files'>):
     })
   }
   return createHash('sha256')
-    .update(JSON.stringify({ tables, files: backup.files ?? {} }))
+    .update(JSON.stringify({ tables, files: backup.files ?? {}, omittedAttachments: backup.omittedAttachments ?? 0 }))
     .digest('hex')
 }
 
@@ -387,6 +394,7 @@ export function backupFingerprint(backup: Pick<BackupFile, 'tables' | 'files'>):
 export function buildBackup(connection: Connection, options: ExportOptions): BackupFile {
   const tables: Record<string, Row[]> = {}
   const files: Record<string, BackupBlob> = Object.create(null)
+  let omittedAttachments = 0
 
   for (const spec of TABLES) {
     if (!spec.exported) continue
@@ -396,7 +404,10 @@ export function buildBackup(connection: Connection, options: ExportOptions): Bac
       tables.attachments = []
       for (const row of rows) {
         const data = options.readAttachment(String(row.file_path ?? ''), String(row.id))
-        if (!data) continue
+        if (data === null) {
+          omittedAttachments += 1
+          continue
+        }
         tables.attachments.push({ ...row, file_path: '' })
         files[String(row.id)] = {
           fileName: String(row.file_name),
@@ -417,7 +428,8 @@ export function buildBackup(connection: Connection, options: ExportOptions): Bac
     appVersion: options.appVersion,
     exportedAt: (options.now ?? new Date()).toISOString(),
     tables,
-    files
+    files,
+    ...(omittedAttachments ? { omittedAttachments } : {})
   }
 }
 

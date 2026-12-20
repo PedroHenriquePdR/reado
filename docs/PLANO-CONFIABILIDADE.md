@@ -211,6 +211,39 @@ Conferir os nomes coletados. Não trocar a bateria pelo filtro.
 - Rever a propagação até a CLI e a interface, executar a bateria e
   registrar o commit `fix: confirmar a gravação e proteger as cópias de backup (E156)`.
 
+#### Resultado do E156
+
+Na base, 12 das 16 verificações iniciais de unidade falharam, assim
+como sete cenários do pacote. O botão confirmava uma operação sem arquivo
+e uma resposta antiga devolvia a lista de outra pasta. Para confirmar o
+defeito sem substituir funções de escrita, abri o Debian público da
+v0.47.0 sem rede em um perfil sintético. Um volume de 4 KiB já ocupado
+por uma cópia válida provocou `ENOSPC`. Outro, somente para leitura,
+provocou `EROFS`. O app exibiu “Backup feito.” nos dois casos e deixou
+um temporário vazio no primeiro. O mesmo controle em pasta gravável
+produziu um JSON legível.
+
+Na primeira correção passaram 73 testes focados e 20 cenários do pacote.
+A revisão independente de dados e interface identificou casos de
+retenção, relógio, concorrência, persistência do aviso e exposição de
+erros. A primeira rodada de contraprovas encontrou cinco falhas de
+unidade e quatro da interface. A segunda detectou duas de unidade.
+Uma publicação concorrente podia sobrescrever o destino e uma leitura
+sem mudanças apagava o aviso de escrita. A versão revista passou nos
+410 testes focados em cinco fusos. Os dois revisores reconferiram as
+correções.
+
+A escrita valida as tabelas, cria um temporário exclusivo e sincroniza
+o conteúdo. Na substituição solicitada de uma cópia manual completa,
+a troca ocorre por renomeação. Para um novo arquivo automático ou uma
+parcial, o link físico evita substituir uma criação concorrente. Se o
+volume não oferecer links físicos, a cópia usa criação exclusiva. Nesse
+caso o arquivo pode aparecer durante a transferência. O ensaio não
+simula uma queda de energia. Na repetição de `ENOSPC` e `EROFS` com o
+pacote E156, o botão, a tentativa automática e a CLI informaram a falha.
+O arquivo anterior conservou os mesmos bytes, sem sobras no destino.
+O controle gravou o JSON na pasta válida e retirou o aviso.
+
 ### E157 — Alertas de recuperação
 
 - Com um arquivo válido e outro sem conteúdo registrado no JSON, exigir um anexo recuperado
@@ -450,9 +483,10 @@ da conta do M10 continuam separados da entrega de produto.
 - [x] **D6** — Base, inventário e revisão do plano
   - [x] Comparar a main e a versão publicada. Reproduzir o falso sucesso em memória.
   - [x] Fechar a linha de base e reconferir as decisões com revisão independente.
-- [ ] **E156** — Escrita, cópia parcial e agenda
-  - [ ] Provar a falha no pacote anterior e testar rotação e recuperação.
-  - [ ] Rever o diff e confirmar a bateria.
+- [x] **E156** — Escrita, cópia parcial e agenda
+  - [x] Provar a falha no pacote anterior e testar rotação e recuperação.
+  - [x] Rever o diff e confirmar a bateria.
+  - 6.895 testes de unidade e banco, 1.050 cenários de interface e três de desempenho. [Bateria completa](PLANO.md#progresso-da-execução-atualizado-a-cada-etapa).
 - [ ] **E157** — Avisos de restauração e mesclagem
   - [ ] Distinguir anexo ausente, duplicata, coluna ignorada e cópia prévia.
   - [ ] Rever o diff e confirmar a bateria.

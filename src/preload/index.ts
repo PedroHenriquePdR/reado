@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { DesktopApi, GlobalShortcutStatus, HistoryStatus, PickedFile } from '@shared/api'
 import { EVENTS, IPC } from '@shared/ipc'
 import type { UpdateStatus } from '@shared/types'
+import type { BackupIssue } from '@shared/backup'
 
 function invoke<T>(channel: string, payload?: unknown): Promise<T> {
   return ipcRenderer.invoke(channel, payload) as Promise<T>
@@ -114,7 +115,12 @@ const api: DesktopApi = {
     },
     backupNow: (expectedFolder) => invoke(IPC.backupRunNow, expectedFolder),
     listAutomaticBackups: () => invoke(IPC.backupListAutomatic),
-    showBackupFile: (name: string) => invoke(IPC.backupShowFile, { name }),
+    onBackupChanged: (callback) => {
+      const listener = (_event: Electron.IpcRendererEvent, issue: BackupIssue | null): void => callback(issue)
+      ipcRenderer.on(EVENTS.backupChanged, listener)
+      return () => ipcRenderer.removeListener(EVENTS.backupChanged, listener)
+    },
+    showBackupFile: (name, expectedFolder) => invoke(IPC.backupShowFile, { name, expectedFolder }),
     openLogs: () => invoke(IPC.desktopOpenLogs),
     openWindow: (target: string) => invoke(IPC.desktopOpenWindow, { target }),
     exportBackup: () => invoke(IPC.backupExport),

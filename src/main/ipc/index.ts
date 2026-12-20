@@ -10,8 +10,8 @@ import { getSnapshot } from '../db/snapshot'
 import { listCompletions, productivityStats } from '../db/completions'
 import { listPriorityReview, resetPriorities } from '../db/priority-review'
 import { currentLocale, mainT } from '../i18n'
-import { exportBackup, importBackup, mergeBackup } from '../db/backup'
-import { listAutomaticBackups, runAutoBackup, startAutoBackup } from '../auto-backup'
+import { backupWriteError, exportBackup, importBackup, mergeBackup } from '../db/backup'
+import { automaticBackupState, listAutomaticBackups, runAutoBackup, startAutoBackup } from '../auto-backup'
 import type { ShortcutStatus } from '../shortcuts'
 import {
   archiveProject,
@@ -418,17 +418,10 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     // The tray shows the sidebar's views and "Manter na bandeja" (E51g).
     desktop.dataChanged()
     if (patch.language !== undefined) desktop.languageChanged()
-    if (patch.autoBackup !== undefined || patch.backupFolder !== undefined) {
-      runAutoBackup()
-    }
-    // The schedule follows the interval, retention, switch and folder (E27b).
-    if (
-      patch.autoBackup !== undefined ||
-      patch.backupFolder !== undefined ||
-      patch.backupIntervalHours !== undefined ||
-      patch.backupKeep !== undefined
-    ) {
-      startAutoBackup()
+    const checkNow = patch.autoBackup !== undefined || patch.backupFolder !== undefined
+    if (checkNow) runAutoBackup()
+    if (checkNow || patch.backupIntervalHours !== undefined || patch.backupKeep !== undefined) {
+      startAutoBackup(checkNow)
     }
     return settings
   })
@@ -582,22 +575,35 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     const { paused } = pauseShortcutsSchema.parse(payload)
     return { paused: desktop.pauseShortcuts(paused, sender) }
   })
-  register(IPC.backupRunNow, expectedFolder => {
+  function checkBackupFolder(expectedFolder: unknown): void {
     // Only the saved folder is used for IO. A late click cannot target
     // another folder if the preference changed in a different window.
     if (!expectedFolder || expectedFolder !== getSettings().backupFolder) {
       throw new AppError('backup.changedFolder', mainT()('preferences.backups.changedFolder'))
     }
-    return runAutoBackup({ force: true })
+  }
+  register(IPC.backupRunNow, expectedFolder => {
+    checkBackupFolder(expectedFolder)
+    const result = runAutoBackup({ force: true })
+    if (result.status === 'failed') throw backupWriteError(result.issue)
+    if (result.status !== 'written' || !result.path) throw backupWriteError({ kind: 'writeFailed' })
+    return { path: result.path, omittedAttachments: result.omittedAttachments }
   })
-  register(IPC.backupListAutomatic, () => listAutomaticBackups().map(({ name, time }) => ({ name, time })))
+  register(IPC.backupListAutomatic, automaticBackupState)
   register(IPC.backupShowFile, (payload) => {
-    const { name } = backupFileSchema.parse(payload)
-    // Only a file of the list: the renderer never sends a path.
+    const { name, expectedFolder } = backupFileSchema.parse(payload)
+    checkBackupFolder(expectedFolder)
+    // Use only paths obtained by scanning the current preference in main.
     const file = listAutomaticBackups().find((item) => item.name === name)
-    if (!file) throw new Error('backup not found')
-    desktop.showBackupFile(file.path)
-    return { shown: true }
+    if (file) {
+      try {
+        desktop.showBackupFile(file.path)
+        return { shown: true }
+      } catch {
+        // Do not expose the native error or path.
+      }
+    }
+    throw new AppError('backup.unavailable', mainT()('preferences.backups.unavailable'))
   })
   register(IPC.desktopOpenWindow, (payload) => {
     // A deep link path only (task/<id>, project/<id>, activity, …), plan E70.
@@ -617,14 +623,25 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
   register(IPC.updatesInstall, () => installUpdate())
   register(IPC.updatesOpenRelease, () => openLatestRelease())
 
-  register(IPC.backupExport, () => exportBackup())
+  register(IPC.backupExport, async () => {
+    try {
+      return await exportBackup()
+    } catch (error) {
+      if (isAppError(error)) throw error
+      throw backupWriteError({ kind: 'writeFailed' })
+    }
+  })
   register(IPC.backupChooseFolder, async () => {
-    const result = await dialog.showOpenDialog({
-      title: mainT()('system.dialogs.chooseBackupFolder'),
-      properties: ['openDirectory', 'createDirectory']
-    })
-    if (result.canceled || result.filePaths.length === 0) return { path: null }
-    return { path: result.filePaths[0] }
+    try {
+      const result = await dialog.showOpenDialog({
+        title: mainT()('system.dialogs.chooseBackupFolder'),
+        properties: ['openDirectory', 'createDirectory']
+      })
+      if (result.canceled || result.filePaths.length === 0) return { path: null }
+      return { path: result.filePaths[0] }
+    } catch {
+      throw new AppError('backup.folderUnavailable', mainT()('preferences.backups.folderUnavailable'))
+    }
   })
   register(IPC.backupImport, async () => {
     const result = await importBackup()

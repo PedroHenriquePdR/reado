@@ -31,6 +31,13 @@ vi.mock('node:fs', async importOriginal => {
     },
     lstatSync: () => ({ isDirectory: () => true }),
     readFileSync: () => store.input,
+    openSync: (file: string, flags: string) => {
+      if (flags !== 'wx' || store.data.has(basename(file))) throw new Error('Abertura inválida')
+      store.data.set(basename(file), '')
+      return file
+    },
+    closeSync: () => undefined,
+    fsyncSync: () => undefined,
     writeFileSync: (file: string, data: string) => {
       reject('write')
       store.data.set(basename(file), data)
@@ -90,8 +97,8 @@ describe('E134: segurança da cópia anterior à restauração', () => {
     expect(() => readBackupFromFile('entrada.json')).toThrow(expect.objectContaining({ code: 'backup.preImportFailed' }))
     expect(listTasks().map(task => task.content)).toEqual(['Anterior'])
     expect(getHistoryStatus()).toEqual(history)
-    expect(store.removed).toEqual([])
-    expect([...store.data.keys()].filter(name => name.endsWith('.json'))).toHaveLength(5)
+    expect(store.removed).toEqual(step === 'mkdir' ? [] : [expect.stringMatching(/\.json\.tmp-/)])
+    expect([...store.data.keys()]).toEqual(Array.from({ length: 5 }, (_, i) => 'ReaDo-pre-import-futura' + i + '.json'))
   })
 
   it.each(['list', 'prune', 'ok'])('a cópia nova sobrevive a datas futuras e falhas de limpeza (%s)', step => {

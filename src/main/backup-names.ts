@@ -9,25 +9,28 @@
  */
 
 const AUTOMATIC_BACKUP_NAME =
-  /^ReaDo-backup-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$/
+  /^ReaDo-backup-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z(?:\.partial)?\.json$/
 
-export function automaticBackupFileName(date = new Date()): string {
-  return `ReaDo-backup-${date.toISOString().replace(/[:.]/g, '-')}.json`
+export function automaticBackupFileName(date = new Date(), partial = false): string {
+  return `ReaDo-backup-${date.toISOString().replace(/[:.]/g, '-')}${partial ? '.partial' : ''}.json`
 }
 
 export function isAutomaticBackupName(name: string): boolean {
   return AUTOMATIC_BACKUP_NAME.test(name)
 }
 
-/** Names to delete so that only the newest `keep` automatic backups remain. */
+/** Reserve a slot for the new file even if another copy has a later mtime.
+ * A run with missing attachments must never evict a complete backup. */
 export function automaticBackupsToPrune(
   files: Array<{ name: string; mtime: number }>,
-  keep: number
+  keep: number,
+  saved?: string
 ): string[] {
   return files
-    .filter((file) => isAutomaticBackupName(file.name))
-    .sort((a, b) => b.mtime - a.mtime)
-    .slice(Math.max(0, keep))
+    .filter(({ name }) => isAutomaticBackupName(name) && name !== saved &&
+      name.endsWith('.partial.json') === Boolean(saved?.endsWith('.partial.json')))
+    .sort((a, b) => b.mtime - a.mtime || b.name.localeCompare(a.name))
+    .slice(Math.max(0, keep - (saved ? 1 : 0)))
     .map((file) => file.name)
 }
 
@@ -39,7 +42,7 @@ export const AUTO_BACKUP_INITIAL_DELAY_MS = 5_000
  * newest one, or soon after opening when there is none or it is overdue.
  */
 export function autoBackupDelay(lastBackupMs: number | null, nowMs: number, intervalHours: number): number {
-  if (lastBackupMs === null) return AUTO_BACKUP_INITIAL_DELAY_MS
+  if (lastBackupMs === null || lastBackupMs > nowMs) return AUTO_BACKUP_INITIAL_DELAY_MS
   const due = lastBackupMs + intervalHours * 3_600_000 - nowMs
   return Math.max(AUTO_BACKUP_INITIAL_DELAY_MS, due)
 }

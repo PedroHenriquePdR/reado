@@ -4,6 +4,12 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Gravação de backups (E156)
+
+- **Fazer backup agora** só confirma depois de gravar. A falha indica se é preciso verificar o destino, as permissões ou o espaço livre. O agendamento continua depois de uma falha.
+- Se um anexo faltar, a cópia conserva os dados disponíveis, informa quantos anexos ficaram de fora e aparece como **Parcial** na lista. As parciais têm rotação própria e não consomem vagas das completas.
+- Uma exportação parcial requer um nome livre. Falhas de gravação preservam o arquivo anterior. A lista nas janelas abertas acompanha a pasta confirmada.
+
 ## [0.47.0] — 2026-12-17
 
 ### Atualização no Windows (E155)

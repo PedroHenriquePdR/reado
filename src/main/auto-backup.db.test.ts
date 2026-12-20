@@ -1,0 +1,328 @@
+import {
+  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { automaticBackupState, listAutomaticBackups, runAutoBackup, startAutoBackup, stopAutoBackup } from './auto-backup'
+import { automaticBackupFileName } from './backup-names'
+import { buildCurrentBackup, writeBackupToFile } from './db/backup'
+import { backupFingerprint, parseBackup } from './db/backup-core'
+import { createComment } from './db/comments'
+import { getSqlite } from './db/database'
+import { getSettings, updateSettings } from './db/settings'
+import { createTask } from './db/tasks'
+import { useTestDatabase } from './testing/database'
+
+const probe = vi.hoisted(() => ({
+  root: '', failure: '', collision: '', reads: [] as string[]
+}))
+vi.mock('electron', () => ({
+  app: { getPath: () => probe.root, getVersion: () => '0.47.1', getLocale: () => 'pt-BR' }
+}))
+
+// Keep the actual SQLite, paths, bytes, folder and timer. Fail one OS operation.
+vi.mock('node:fs', async importOriginal => {
+  const fs = await importOriginal<typeof import('node:fs')>()
+  const fail = (code: string) => {
+    throw Object.assign(new Error('marcador-privado'), { code })
+  }
+  return {
+    ...fs,
+    writeFileSync: (...args: Parameters<typeof fs.writeFileSync>) => {
+      if (probe.failure === 'write') fail('ENOSPC')
+      fs.writeFileSync(...args)
+      if (probe.collision) fs.writeFileSync(probe.collision, 'Outra gravação', { flag: 'wx' })
+    },
+    fsyncSync: (fd: number) => {
+      if (probe.failure === 'sync') fail('ENOSPC')
+      fs.fsyncSync(fd)
+    },
+    linkSync: (...args: Parameters<typeof fs.linkSync>) => {
+      if (probe.failure === 'publish') fail('EACCES')
+      if (probe.failure === 'link' || probe.failure === 'late') fail('ENOTSUP')
+      return fs.linkSync(...args)
+    },
+    copyFileSync: (...args: Parameters<typeof fs.copyFileSync>) => {
+      if (probe.failure === 'late') fs.writeFileSync(args[1], 'Outra gravação', { flag: 'wx' })
+      return fs.copyFileSync(...args)
+    },
+    renameSync: (...args: Parameters<typeof fs.renameSync>) => {
+      if (probe.failure === 'late') fs.writeFileSync(args[1], 'Outra gravação', { flag: 'wx' })
+      if (probe.failure === 'rename') fail('EACCES')
+      return fs.renameSync(...args)
+    },
+    readFileSync: (...args: Parameters<typeof fs.readFileSync>) => {
+      probe.reads.push(String(args[0]))
+      if (probe.failure === 'read') fail('EIO')
+      return fs.readFileSync(...args)
+    }
+  }
+})
+
+useTestDatabase()
+let folder: string
+const instant = new Date('2030-03-02T20:08:00Z')
+
+beforeEach(() => {
+  probe.root = mkdtempSync(join(tmpdir(), 'reado-backup-'))
+  probe.failure = ''
+  probe.collision = ''
+  probe.reads = []
+  folder = join(probe.root, 'Cópias')
+  mkdirSync(folder)
+  vi.useFakeTimers()
+  vi.setSystemTime(instant)
+  vi.spyOn(console, 'info').mockImplementation(() => undefined)
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  updateSettings({ autoBackup: true, backupFolder: folder, backupKeep: 1, backupIntervalHours: 6 })
+})
+
+afterEach(() => {
+  stopAutoBackup()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  rmSync(probe.root, { recursive: true, force: true })
+})
+
+function references() {
+  const task = createTask({ content: 'Com arquivos' })
+  const comment = createComment({ taskId: task.id, content: 'Amostra' })
+  const dir = join(probe.root, 'attachments')
+  mkdirSync(dir)
+  const valid = join(dir, 'a-local.txt')
+  const absent = join(dir, 'b-ausente.txt')
+  const outside = join(probe.root, 'c-fora.txt')
+  writeFileSync(valid, 'Lido')
+  writeFileSync(outside, 'marcador-privado')
+  const add = getSqlite().prepare(
+    'INSERT INTO attachments (id, comment_id, file_name, file_path, mime_type, size, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  )
+  for (const [id, path] of [['a', valid], ['b', absent], ['c', outside]]) {
+    add.run(id, comment.id, id + '.txt', path, 'text/plain', 4, instant.toISOString())
+  }
+  return valid
+}
+
+describe('E156: duração, falhas e conteúdo das cópias automáticas', () => {
+  it.each([['write', 'diskFull'], ['sync', 'diskFull'], ['publish', 'accessDenied']])(
+    'uma falha em %s não confirma, não deixa a escrita pela metade e permite repetir',
+    (step, kind) => {
+      const manual = 'ReaDo-backup-2030-03-02.json'
+      const older = automaticBackupFileName(new Date('2030-03-01'))
+      for (const name of [manual, older]) writeFileSync(join(folder, name), 'Anterior')
+      probe.failure = step
+      const failed = runAutoBackup({ force: true })
+      expect(failed).toMatchObject({ status: 'failed', issue: { kind } })
+      expect(JSON.stringify(failed)).not.toContain('marcador-privado')
+      expect(vi.mocked(console.error).mock.calls.flat().map(String).join(' ')).not.toContain('marcador-privado')
+      expect(readdirSync(folder).sort()).toEqual([manual, older].sort())
+      expect(readFileSync(join(folder, older), 'utf8')).toBe('Anterior')
+      probe.failure = ''
+      const result = runAutoBackup({ force: true })
+      expect(result.status).toBe('written')
+      expect(readFileSync(join(folder, manual), 'utf8')).toBe('Anterior')
+      expect(existsSync(join(folder, older))).toBe(false)
+      const [current] = listAutomaticBackups()
+      expect(parseBackup(readFileSync(current.path, 'utf8')).schemaVersion).toBe(25)
+    }
+  )
+
+  it('uma falha na substituição manual não altera o destino nem deixa o temporário', () => {
+    const prior = join(folder, 'anterior.json')
+    writeFileSync(prior, 'Íntegra')
+    probe.failure = 'rename'
+    expect(() => writeBackupToFile(prior)).toThrow(expect.objectContaining({ code: 'backup.accessDenied' }))
+    expect(readFileSync(prior, 'utf8')).toBe('Íntegra')
+    expect(readdirSync(folder)).toEqual(['anterior.json'])
+  })
+
+  it('uma verificação sem gravar não apaga o alerta anterior de falta de espaço', () => {
+    expect(runAutoBackup().status).toBe('written')
+    const original = readdirSync(folder)
+    probe.failure = 'write'
+    expect(runAutoBackup({ force: true }).status).toBe('failed')
+    expect(automaticBackupState().issue).toEqual({ kind: 'diskFull' })
+    expect(runAutoBackup().status).toBe('unchanged')
+    expect(automaticBackupState().issue).toEqual({ kind: 'diskFull' })
+    expect(readdirSync(folder)).toEqual(original)
+    probe.failure = ''
+    expect(runAutoBackup({ force: true }).status).toBe('written')
+    expect(automaticBackupState().issue).toBeNull()
+  })
+
+  it('retenta após falha agendada, mantém a preferência e não repete sem alteração', () => {
+    probe.failure = 'write'
+    startAutoBackup()
+    vi.advanceTimersByTime(5_000)
+    expect(getSettings().autoBackup).toBe(true)
+    expect(console.error).toHaveBeenCalledTimes(1)
+    expect(readdirSync(folder)).toEqual([])
+    probe.failure = ''
+    vi.advanceTimersByTime(6 * 3_600_000 - 1)
+    expect(readdirSync(folder)).toEqual([])
+    vi.advanceTimersByTime(1)
+    const names = readdirSync(folder)
+    expect(names).toHaveLength(1)
+    vi.advanceTimersByTime(6 * 3_600_000)
+    expect(readdirSync(folder)).toEqual(names)
+    stopAutoBackup()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('a última cópia gravada sobrevive à rotação mesmo com uma data futura', () => {
+    const old = join(folder, automaticBackupFileName(new Date('2030-03-01')))
+    writeFileSync(old, 'Anterior')
+    const future = new Date('2031-01-01')
+    utimesSync(old, future, future)
+    createTask({ content: 'Depois' })
+    const saved = runAutoBackup({ force: true })
+    expect(saved).toMatchObject({ path: join(folder, automaticBackupFileName()) })
+    const [current] = listAutomaticBackups()
+    expect(current.path).not.toBe(old)
+    expect(parseBackup(readFileSync(current.path, 'utf8')).tables.tasks[0].content).toBe('Depois')
+  })
+
+  it('datas futuras não duplicam Y nem ocultam o retorno ao conteúdo X', () => {
+    updateSettings({ backupKeep: 4, theme: 'light' })
+    const old = join(folder, automaticBackupFileName(new Date('2030-03-01')))
+    writeBackupToFile(old)
+    const future = new Date('2031-01-01')
+    utimesSync(old, future, future)
+    updateSettings({ theme: 'dark' })
+    runAutoBackup()
+    expect(listAutomaticBackups()).toHaveLength(2)
+    vi.advanceTimersByTime(1000)
+    runAutoBackup()
+    expect(listAutomaticBackups()).toHaveLength(2)
+    updateSettings({ theme: 'light' })
+    runAutoBackup()
+    expect(listAutomaticBackups()).toHaveLength(3)
+  })
+
+  it('a cópia válida sobrevive a uma chave legada que o restaurador rejeitaria', () => {
+    runAutoBackup({ force: true })
+    const [initial] = listAutomaticBackups()
+    const before = readFileSync(initial.path)
+    const manual = join(folder, 'manual.json')
+    writeFileSync(manual, before)
+    getSqlite().exec("INSERT INTO projects(id, name, created_at, updated_at) VALUES(' ', 'Inválido', '2025-01-01', '2025-01-01')")
+    vi.advanceTimersByTime(1000)
+    expect(runAutoBackup()).toMatchObject({ status: 'failed' })
+    expect(() => writeBackupToFile(manual)).toThrow()
+    expect(readdirSync(folder).sort()).toEqual([initial.name, 'manual.json'].sort())
+    for (const path of [initial.path, manual]) expect(readFileSync(path)).toEqual(before)
+  })
+
+  it('alcançar o horário anterior não volta a promover X nem descarta Y antes de X', () => {
+    updateSettings({ backupKeep: 2, theme: 'light' })
+    const x = join(folder, automaticBackupFileName(new Date('2030-03-01')))
+    writeBackupToFile(x)
+    const future = new Date(instant.getTime() + 1000)
+    utimesSync(x, future, future)
+    updateSettings({ theme: 'dark' })
+    expect(runAutoBackup().status).toBe('written')
+    const [y] = listAutomaticBackups()
+    expect(y.path).not.toBe(x)
+    vi.advanceTimersByTime(1001)
+    expect(runAutoBackup().status).toBe('unchanged')
+    updateSettings({ theme: 'light' })
+    expect(runAutoBackup().status).toBe('written')
+    expect(existsSync(x)).toBe(false)
+    expect(existsSync(y.path)).toBe(true)
+    expect(listAutomaticBackups()).toHaveLength(2)
+  })
+
+  it.each(['normal', 'link'])('uma publicação concorrente não é substituída (%s)', mode => {
+    const other = join(folder, automaticBackupFileName())
+    probe.collision = other
+    probe.failure = mode
+    expect(runAutoBackup({ force: true }).status).toBe('failed')
+    expect(readFileSync(other, 'utf8')).toBe('Outra gravação')
+    expect(readdirSync(folder)).toEqual([automaticBackupFileName()])
+  })
+
+  it('uma parcial em volume sem links físicos nunca substitui uma gravação durante a publicação', () => {
+    references()
+    probe.failure = 'late'
+    const manual = join(folder, 'outra.json')
+    expect(() => writeBackupToFile(manual)).toThrow(expect.objectContaining({ code: 'backup.partialOverwrite' }))
+    expect(readFileSync(manual, 'utf8')).toBe('Outra gravação')
+    expect(readdirSync(folder)).toEqual(['outra.json'])
+  })
+
+  it('em volume sem links físicos, uma parcial nova não substitui um arquivo existente', () => {
+    references()
+    probe.failure = 'link'
+    const manual = join(folder, 'livre.json')
+    const prior = join(folder, 'anterior.json')
+    writeFileSync(prior, 'Íntegra')
+    expect(writeBackupToFile(manual).omittedAttachments).toBe(2)
+    expect(parseBackup(readFileSync(manual, 'utf8')).omittedAttachments).toBe(2)
+    expect(() => writeBackupToFile(prior)).toThrow(expect.objectContaining({ code: 'backup.partialOverwrite' }))
+    expect(readFileSync(prior, 'utf8')).toBe('Íntegra')
+    expect(runAutoBackup({ force: true })).toMatchObject({ status: 'written', omittedAttachments: 2 })
+    expect(readdirSync(folder)).toHaveLength(3)
+  })
+
+  it('dois pedidos no mesmo milissegundo conservam os dois conteúdos', () => {
+    updateSettings({ backupKeep: 2 })
+    runAutoBackup({ force: true })
+    createTask({ content: 'Extra' })
+    runAutoBackup({ force: true })
+    const counts = listAutomaticBackups().map(item => parseBackup(readFileSync(item.path, 'utf8')).tables.tasks.length)
+    expect(counts.sort()).toEqual([0, 1])
+  })
+
+  it('avisa de duas omissões sem abrir o arquivo externo ou o ausente e mantém a íntegra', () => {
+    runAutoBackup({ force: true })
+    const [complete] = listAutomaticBackups()
+    const before = readFileSync(complete.path)
+    vi.advanceTimersByTime(1000)
+    const valid = references()
+    probe.reads = []
+    const saved = runAutoBackup({ force: true })
+    expect(probe.reads).toEqual([valid])
+    expect(saved).toMatchObject({ status: 'written', omittedAttachments: 2 })
+    expect(listAutomaticBackups()).toHaveLength(2)
+    const current = listAutomaticBackups().find(item => item.name.endsWith('.partial.json'))!
+    const raw = readFileSync(current.path, 'utf8')
+    const payload = parseBackup(raw)
+    expect(raw).not.toContain('marcador-privado')
+    expect(payload.omittedAttachments).toBe(2)
+    expect(payload.tables.attachments.map(row => row.id)).toEqual(['a'])
+    expect(Buffer.from(payload.files!.a.dataBase64, 'base64').toString()).toBe('Lido')
+    expect(runAutoBackup()).toMatchObject({ status: 'unchanged', omittedAttachments: 2 })
+    vi.advanceTimersByTime(1000)
+    const next = runAutoBackup({ force: true })
+    expect(next.status).toBe('written')
+    expect(existsSync(current.path)).toBe(false)
+    expect(listAutomaticBackups()).toHaveLength(2)
+    expect(readFileSync(complete.path)).toEqual(before)
+  })
+
+  it('não substitui o destino de uma exportação manual por uma cópia parcial', () => {
+    references()
+    const path = join(folder, 'anterior.json')
+    writeFileSync(path, 'Íntegra')
+    expect(() => writeBackupToFile(path)).toThrow(expect.objectContaining({ code: 'backup.partialOverwrite' }))
+    expect(readFileSync(path, 'utf8')).toBe('Íntegra')
+  })
+
+  it('uma falha de leitura não é confundida com uma referência ausente', () => {
+    references()
+    probe.failure = 'read'
+    expect(runAutoBackup({ force: true })).toMatchObject({ status: 'failed' })
+    expect(readdirSync(folder)).toEqual([])
+  })
+
+  it('o marcador de omissões é validado e altera a comparação de conteúdo', () => {
+    const base = buildCurrentBackup()
+    expect(backupFingerprint({ ...base, omittedAttachments: 1 })).not.toBe(backupFingerprint(base))
+    for (const value of [false, -1, 1.2, '3', null, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() => parseBackup(JSON.stringify({ ...base, omittedAttachments: value }))).toThrow()
+    }
+    expect(backupFingerprint({ ...base, omittedAttachments: 0 })).toBe(backupFingerprint(base))
+  })
+})

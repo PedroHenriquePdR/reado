@@ -45,3 +45,20 @@ describe('agenda do backup automático (E27b)', () => {
     expect(autoBackupDelay(now - 30 * HOUR, now, 24)).toBe(5_000)
   })
 })
+
+describe('E156: relógio e rotação de cópias completas e parciais', () => {
+  it('uma hora futura não adia a primeira conferência por meses', () => {
+    const now = Date.UTC(2026, 11, 20)
+    expect(autoBackupDelay(Date.UTC(2027, 0, 19), now, 6)).toBe(5000)
+  })
+
+  it('preserva a nova em empate e só poda a mesma categoria', () => {
+    const names = ['01', '02', '03'].map(day => 'ReaDo-backup-2026-12-' + day + 'T10-00-00-000Z')
+    const full = names.map(stamp => stamp + '.json')
+    const partial = names.map(stamp => stamp + '.partial.json')
+    const files = [...full, ...partial, 'ReaDo-backup-2026-12-01.partial.json'].map(name => ({ name, mtime: 2 }))
+    expect(automaticBackupsToPrune(files, 1, full[0]).sort()).toEqual(full.slice(1))
+    expect(automaticBackupsToPrune(files, 1, partial[0]).sort()).toEqual(partial.slice(1))
+    expect(isAutomaticBackupName('ReaDo-backup-2026-12-01.partial.json')).toBe(false)
+  })
+})

@@ -23,7 +23,9 @@ import {
   NewerSchemaError
 } from './db/database'
 import { mergeBackupFromFile, readBackupFromFile, writeBackupToFile } from './db/backup'
-import { stopAutoBackup } from './auto-backup'
+import { onBackupChanged, stopAutoBackup } from './auto-backup'
+import { describeBackupIssue } from '@shared/backup'
+import { isAppError } from '@shared/errors'
 import { importTodoistFile } from './todoist-import'
 import { bootT, mainT } from './i18n'
 import {
@@ -743,24 +745,28 @@ function runCliBackup(): boolean {
     if (exportArg) {
       const path = exportArg.slice('--export-backup='.length)
       const result = writeBackupToFile(path)
-      console.info(`[backup] exported ${result.tables} tables to ${result.path}`)
+      if (result.omittedAttachments) {
+        console.warn('[backup]', describeBackupIssue({ kind: 'partial', count: result.omittedAttachments }, mainT()))
+      } else {
+        console.info(`[backup] exported ${result.tables} tables`)
+      }
     }
     if (importArg) {
       const path = importArg.slice('--import-backup='.length)
       const result = readBackupFromFile(path)
-      console.info(`[backup] imported from ${result.path}`)
+      console.info('[backup] imported')
       for (const warning of result.warnings) console.warn(`[backup] ${warning}`)
     }
     if (mergeArg) {
       const path = mergeArg.slice('--merge-backup='.length)
       const result = mergeBackupFromFile(path)
       console.info(
-        `[backup] merged ${result.path}: ${result.summary.tasks} tarefa(s), ${result.summary.projects} projeto(s), ${result.summary.labels} etiqueta(s), ${result.summary.skipped} item(ns) ignorado(s)`
+        `[backup] merged ${result.summary.tasks} tarefa(s), ${result.summary.projects} projeto(s), ${result.summary.labels} etiqueta(s), ${result.summary.skipped} item(ns) ignorado(s)`
       )
       for (const warning of result.warnings) console.warn(`[backup] ${warning}`)
     }
   } catch (error) {
-    console.error('[backup] command failed:', error)
+    console.error('[backup] command failed', isAppError(error) ? error.message : '')
     failed = true
   } finally {
     isQuitting = true
@@ -978,6 +984,11 @@ if (!gotTheLock) {
       openWindow: (target) => openExtraWindow(target),
       pauseShortcuts,
       openLogs: () => shell.openPath(logsFolder())
+    })
+    onBackupChanged((issue) => {
+      for (const window of [mainWindow, ...extraWindows]) {
+        if (window && !window.isDestroyed()) window.webContents.send(EVENTS.backupChanged, issue)
+      }
     })
     initUpdates((status) => {
       for (const window of [mainWindow, ...extraWindows]) {
