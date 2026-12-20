@@ -983,6 +983,208 @@ nos modos de exibição. Assegurar foco, leitura por teclado, textos nos dois
 idiomas, temas e espaço para o título em 600 × 480. Conservar o calendário
 de três dias e a ordem independente de Hoje.
 
+### Abertura, desenho e linha de base da v0.49.0
+
+A `main` local e a remota coincidiram em `8439813`, após o PR dos resumos.
+A versão pública era a v0.48.0, com 12 anexos. Conferi contra esse commit
+todos os arquivos do produto, dos testes, das ferramentas e da
+configuração usados na bateria da base. A instalação limpa não apresentou
+ocorrências na auditoria de produção.
+
+A revisão da regra de duração mostrou que usar a altura desenhada do
+cartão aumentaria a previsão de blocos curtos. Escolhi calcular os
+intervalos nas datas civis da tarefa e compartilhar com a grade apenas a
+seleção e as projeções. Para o resumo respeitar o filtro e a paginação,
+a entrada do cálculo precisa preceder o corte das primeiras 200 linhas.
+
+A revisão de interface destacou três situações em que o teclado pode
+perder o ponto de leitura. Elas ocorrem ao carregar mais conflitos, abrir
+os detalhes de uma tarefa ou remover um participante em outra janela.
+O ensaio deve conferir o foco real, a ordem das tarefas e o histórico
+antes e depois de consultar o resumo. A base e o formato de backup
+permanecem inalterados.
+
+Passaram os tipos, as 20 provas dos scripts, 7.080 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.075 cenários de interface passaram sem
+repetição na execução completa em 32,0 minutos. As três provas de
+desempenho passaram em 15,1 segundos. Com 10 mil tarefas, a abertura levou
+1.389 ms e a busca, 11 ms. O Painel com 2 mil cartões levou 63 ms. Com 25
+mil tarefas, a abertura levou 1.688 ms, a leitura inicial 292 ms e a troca
+de busca 23 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
+
+### Revisão e contraprovas do E160
+
+Na primeira prova, um adaptador usou o mesmo caminho de `timedSlots` da
+grade. Duas tarefas de dez minutos, às 9h e às 9h10, produziram 60 minutos
+previstos, 40 ocupados e 20 em conflito. O resultado correto é 20, 20 e
+zero. Em `dayWorkload.ts`, o fim de um bloco é processado antes de outro
+início no mesmo instante. O cálculo soma uma vez cada intervalo ocupado
+e uma vez cada trecho com duas ou mais tarefas. A lista guarda todos os
+participantes. Comparei os resultados com uma contagem minuto a minuto
+independente.
+
+- Conclusões ficam fora. O mesmo ID em mais de um grupo só entra uma vez.
+  A previsão inclui durações em minutos sem hora. Estimativas em dias,
+  tarefas sem hora e tarefas sem estimativa aparecem em contagens próprias.
+  O trecho que passa pela meia-noite fica no dia seguinte.
+- Na mudança para o horário de verão de Nova York, 23h59 de duração podem
+  passar por três datas civis. A prova exige 10, 1.380 e 49 minutos. Ao
+  voltar o relógio, as duas ocorrências das 1h30 continuam distintas.
+  Cobri a meia-noite inexistente, o relógio flutuante e a passagem para
+  a primeira data visível a partir de um dia anterior.
+- A revisão independente encontrou uma série horária sem instante
+  utilizável. Com a hora da própria consulta como referência, a grade
+  podia criar uma marca indevida. A contraprova falhou nos cinco fusos.
+  A guarda em `calendarGrid.ts` exige uma âncora válida. Conferi a
+  ausência de marca no caso inválido e sua presença no controle. Nas
+  projeções horárias a marca permanece sem minutos atribuídos.
+- Passaram 815 provas no recorte final em cinco fusos, além das 20 dos
+  scripts. O arquivo novo tem 15 casos. A revisão foi reconferida.
+
+#### Bateria do E160
+
+Passaram os tipos, as 20 provas dos scripts, 7.155 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.075 cenários de interface passaram sem
+repetição na execução completa em 33,2 minutos. As três provas de
+desempenho passaram em 14,9 segundos. Com 10 mil tarefas, a abertura levou
+1.370 ms e a busca, 23 ms. O Painel com 2 mil cartões levou 59 ms. Com 25
+mil tarefas, a abertura levou 1.631 ms, a leitura inicial 304 ms e a troca
+de busca 26 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
+
+### Revisão e contraprovas do E161
+
+No Debian anterior, o caso da tarefa 201 falhou por falta do controle.
+O novo resumo lê os grupos filtrados antes do corte de 200. Na Lista de
+Em breve, ele acompanha a data visível. No Painel e na Tabela, volta ao
+dia atual. No Calendário, usa o dia em foco. Os blocos em conflito abrem
+os detalhes sem alterar a data nem a ordem. Uma projeção é somente para
+leitura.
+
+- Uma edição na segunda janela muda o total de 10 para 20 minutos, com
+  15 ocupados e cinco em conflito antes de exibir a tarefa 201. O filtro
+  e o reagendamento fazem o total voltar a dez. Desfazer repõe a ordem,
+  a data e o horário. Na primeira versão, duas chaves iguais no React
+  acumulavam cópias do botão. Separei as chaves. Também corrigi a
+  expectativa da prova para a expansão da lista ao desfazer.
+- A revisão independente reproduziu a perda de foco ao paginar 21 e
+  41 conflitos e ao retirar em outra janela o item em leitura. Os três
+  casos falharam antes da correção. Agora o primeiro novo bloco recebe
+  foco e o botão de fechar o recupera se a linha some. Outra prova
+  mostrou que Esc nos detalhes não voltava ao resumo. A ação de abrir
+  fixa a origem antes de trocar de diálogo. Conferi também o retorno a
+  hoje ao sair da lista de outro dia.
+- Um conflito de 11 segundos perdia informação nos horários. A prova
+  do intervalo falhou. Mostro os segundos e as frações do relógio
+  quando presentes e identifico a meia-noite do dia seguinte.
+  A nova execução passou junto com os controles de calendário.
+- A medição de Em breve em 751 × 480 deixou apenas 35 px para o título
+  com rolagem. Reduzi os intervalos na faixa estreita e preservei os
+  74 px mínimos da prova anterior. O recorte final passou nos 14 casos.
+  A matriz adicional em português e inglês, temas claro e escuro,
+  cinco estados, seis tamanhos e quatro escalas totalizou 480 combinações
+  e 16 varreduras do axe. A revisão de interface foi reconferida.
+- Uma prova adicional de teclado depois de fechar a Adição rápida
+  encontrou a falha `label-content-name-mismatch` no botão do resumo em
+  tela larga. Os quatro casos com e sem conflito falharam nos dois
+  idiomas. As palavras ficavam coladas no conteúdo de texto, e o tempo
+  ocupado se interpunha entre previsão e conflito no nome acessível.
+  Acrescentei espaços explícitos e mantive as duas informações visíveis
+  juntas também na leitura. Conferi a frase inteira e o axe a 1.440 px.
+  Mais 480 combinações com 42 blocos de 23h59 incluíram a passagem de
+  1.320 a 1.321 px, onde aparece a frase. O título em Em breve manteve
+  74 px em português e 82 em inglês, sem recorte.
+- Durante o primeiro preparo a cota de temporários se esgotou. Na troca
+  da Lista para o Calendário o resumo conservou a data da Lista. Depois
+  de liberar espaço a troca passou 12 vezes no mesmo pacote. Simulei a
+  recusa de gravação. Em três repetições o app avisou do erro e preservou
+  a Lista e o dia escolhido. Ao aceitar a nova gravação abriu a grade
+  com a data de hoje. A primeira sonda também contava a grade da semana.
+  Passei a distinguir a célula do Calendário. Incorporei a recusa e a
+  nova tentativa ao cenário. O recorte de cinco testes passou três vezes.
+  A revisão independente reconferiu os resultados. Conferi também o marcador
+  próprio da Lista, do Painel, da Tabela e do Calendário em três
+  repetições do teste de alternância.
+
+#### Bateria do E161
+
+Passaram os tipos, as 20 provas dos scripts, 7.155 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.092 cenários de interface passaram sem
+repetição na execução completa em 38,1 minutos. As três provas de
+desempenho passaram em 16,3 segundos. Com 10 mil tarefas, a abertura levou
+1.474 ms e a busca, 15 ms. O Painel com 2 mil cartões levou 70 ms. Com 25
+mil tarefas, a abertura levou 1.754 ms, a leitura inicial 289 ms e a troca
+de busca 25 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
+Outras baterias em cópias independentes estavam em execução. Os tempos de
+cada bateria servem para conferir os orçamentos. A comparação entre
+versões usa os pacotes publicados na mesma máquina.
+
+### Preparo da v0.49.0
+
+Conferi a instalação limpa com Node 22.23.4 e npm 10.9.9. Nenhuma
+ocorrência nas dependências de produção. Com as ferramentas de
+desenvolvimento, o npm indicou 12 moderadas e 1 de gravidade alta. O
+atualizador continua com semver 7.8.6.
+
+O AppImage e o Debian têm o mesmo `app.asar`. Conferi 10.077 entradas
+internas, 60 externas, 12 saídas do compilador e o manifesto de cada
+pacote. A lista de atualização tem dois destinos. Conferi 6.709 blocos do
+AppImage. Três controles no mapa e 12 na lista falharam como esperado.
+
+Abri três perfis sintéticos no Debian público da v0.48.0 e duas vezes no
+preparo, alternando São Paulo, UTC e Kiritimati, português e inglês. As
+nove leituras conferiram a versão, o esquema, a integridade, os vínculos e
+os dados de cada tabela da amostra. O banco continua no esquema 25. Em
+tela virtual sem rede, gerei e conferi as oito capturas de demonstração.
+
+Conferi 480 combinações do resumo em três modos de Hoje, no Calendário e
+em Em breve com a lista rolada. Cada modo teve seu próprio marcador. As 16
+varreduras do axe cobriram a caixa de conflitos. Repeti 480 combinações
+perto do limite de exibição da frase longa. A bateria cobriu também os
+quatro casos de nome acessível em tela larga e os 14 cenários de exibição
+nas 336 combinações habituais.
+
+A primeira bateria de preparo passou em 1.087 dos 1.088 casos de
+interface. A falha ao trocar de visualização coincidiu com o limite da
+cota por usuário na pasta temporária. A análise e a recusa controlada
+estão no E161. Liberei espaço das cópias de teste geradas nesta execução,
+corrigi o nome acessível e refiz a bateria integral. A contagem final
+inclui os quatro novos casos. O primeiro conjunto de capturas usava o
+resumo sem estimativas porque a amostra de demonstração ainda não incluía
+durações. A v0.50.0 amplia essa amostra.
+
+Instalei as dependências da cópia inicial antes de alterar o número da
+versão. Para conferir a ordem inversa, fiz outra instalação limpa depois
+de atualizar os dois manifestos para 0.49.0. As árvores de produção
+coincidiram nas 16 dependências diretas e nas transitivas. Repeti a
+auditoria sem as ferramentas de desenvolvimento na versão do preparo.
+
+A revisão independente do preparo encontrou uma interferência entre os
+casos manuais. Uma tarefa de 45 min do caso anterior podia somar tempo
+ao exemplo do conflito. O 15.12 agora começa com carga zero. O 15.13
+usa duas datas sem tarefas e o 15.14 volta ao exemplo original.
+
+Medi cinco aberturas por volume na mesma máquina, usando o Debian do
+preparo. A tabela mostra as medianas e a faixa da abertura.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.106 | 1.097 a 1.125 | 447.332 | 743.840 | 204.670 | 200 | 9.390 |
+| 25.000 | 1.385 | 1.367 a 1.443 | 546.238 | 843.020 | 239.859 | 200 | 9.390 |
+
+#### Bateria do preparo da v0.49.0
+
+Passaram os tipos, as 20 provas dos scripts, 7.155 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.092 cenários de interface passaram sem
+repetição na execução completa em 38,0 minutos. As três provas de
+desempenho passaram em 15,5 segundos. Com 10 mil tarefas, a abertura levou
+1.609 ms e a busca, 13 ms. O Painel com 2 mil cartões levou 56 ms. Com 25
+mil tarefas, a abertura levou 1.682 ms, a leitura inicial 306 ms e a troca
+de busca 24 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
+
 ## v0.50.0 — Foco e tempo efetivo
 
 **E162, sessão por perfil.** Em `db/database.ts`, acrescentar, se ainda
@@ -1124,10 +1326,10 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Preparo da v0.48.0, empacotamento, revisão e bateria.
   - [x] R48, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.49.0** — E160, cálculo. E161, resumo e navegação.
-  - [ ] Base da v0.49.0, desenho e bateria.
-  - [ ] E160, cálculo de carga, contraprovas, revisão e bateria.
-  - [ ] E161, resumo e navegação, contraprovas, revisão e bateria.
-  - [ ] Preparo da v0.49.0, empacotamento, revisão e bateria.
+  - [x] Base da v0.49.0, desenho e bateria.
+  - [x] E160, cálculo de carga, contraprovas, revisão e bateria.
+  - [x] E161, resumo e navegação, contraprovas, revisão e bateria.
+  - [x] Preparo da v0.49.0, empacotamento, revisão e bateria.
   - [ ] R49, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.50.0** — E162, persistência. E163, controles e relatório.
   - [ ] Base da v0.50.0, desenho e bateria.

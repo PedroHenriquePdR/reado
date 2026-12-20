@@ -4,6 +4,19 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.49.0] — 2026-12-20
+
+### Carga do dia (E161)
+
+- Em Hoje, Em breve e no Calendário, abra **Carga do dia** para conferir os minutos previstos, ocupados e em conflito. Os filtros valem antes de mostrar mais tarefas.
+- A lista de conflitos permite abrir uma tarefa e voltar pelo teclado. As ocorrências futuras aparecem como itens de leitura.
+
+### Cálculo da carga (E160)
+
+- A previsão do dia inclui tarefas sem horário. Blocos que atravessam a meia-noite contam pelo trecho de cada dia.
+- Duas tarefas no mesmo horário ocupam o intervalo uma vez. O cálculo também mostra por quanto tempo há conflito.
+- O Calendário deixa de projetar uma série horária quando falta um instante inicial válido.
+
 ## [0.48.0] — 2026-12-20
 
 ### Conferir antes de recuperar (E159)

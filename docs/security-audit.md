@@ -171,6 +171,13 @@ automáticas propostas pelo npm envolvem mudar a versão principal de
 as ferramentas em uma atualização própria com provas dos três sistemas.
 O alcance da correção da v0.47.1 se limita ao atualizador distribuído.
 
+## Carga do dia na v0.49.0
+
+O resumo usa as tarefas já carregadas na janela. A lista de conflitos
+seleciona uma tarefa pelos mesmos controles dos detalhes e não grava
+estimativas. As projeções são de leitura. O cálculo não cria tabelas,
+canais de IPC, arquivos de telemetria ou serviços de rede.
+
 ## Credenciais e CI
 
 - Nenhum token, senha ou chave está no repositório (working tree e histórico

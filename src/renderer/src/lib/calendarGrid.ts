@@ -88,7 +88,8 @@ export function futureOccurrences(
   if (task.dueDate >= to || from > to) return []
   // No stable clock to project until the user sets a time or completes
   // the first occurrence. The month being viewed must never be the anchor.
-  if (!task.dueDatetime && /FREQ=HOURLY/i.test(task.recurrence)) return []
+  if (/FREQ=HOURLY/i.test(task.recurrence) &&
+    (!task.dueDatetime || !Number.isFinite(Date.parse(task.dueDatetime)))) return []
   const result: string[] = []
   let rrule = task.recurrence
   let dueDate = task.dueDate

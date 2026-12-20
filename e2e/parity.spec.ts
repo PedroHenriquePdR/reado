@@ -606,7 +606,10 @@ test('E122: mês e navegação mantêm foco e espaço com os botões extras a 75
     const month = main.getByRole('button', { name: /^\p{Lu}\p{Ll}+ \d{4}$/u })
     await expect.poll(async () => (await box(month))[1], { timeout: 2300 }).toBeLessThan(56)
     await expect(next).toBeFocused()
+    const title = main.locator('header').getByText('Em breve', { exact: true })
+    expect(await title.evaluate(el => el.clientWidth >= el.scrollWidth && el.clientWidth > 0)).toBe(true)
     const controls = [
+      main.getByRole('button', { name: /^Carga do dia/ }),
       month, next, button(main, 'Hoje'), main.getByRole('button', { name: /^Mostrar(: \d+)?$/ }),
       button(main, 'Selecionar tarefas'), main.locator('header').getByRole('button', { name: 'Adicionar tarefa' })
     ]
