@@ -1,7 +1,15 @@
 import { mainT } from '../i18n'
 import { app, dialog } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { describeBackupIssue, type BackupWriteIssue } from '@shared/backup'
+import {
+  describeBackupIssue,
+  type BackupSafety,
+  type BackupWriteIssue,
+  type MergedBackup,
+  type RecoveredBackup,
+  type RecoveryResult
+} from '@shared/backup'
+import { datedBackupName, isPreImportBackupName } from '../backup-names'
 import {
   closeSync,
   constants,
@@ -20,10 +28,10 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import { AppError } from '@shared/errors'
-import type { BackupMergeSummary } from '@shared/types'
 import { attachmentsDirectory } from './attachments'
 import { readableAttachment } from './attachment-retention'
 import {
+  BackupError,
   buildBackup,
   mergeBackup as mergeBackupPayload,
   parseBackup,
@@ -33,13 +41,6 @@ import {
   type FileStore
 } from './backup-core'
 import { getSqlite } from './database'
-
-export interface BackupMergeResult {
-  path: string
-  imported: boolean
-  summary: BackupMergeSummary
-  warnings: string[]
-}
 
 const PRE_IMPORT_COPIES = 5
 
@@ -132,11 +133,25 @@ export function buildCurrentBackup(): BackupFile {
   })
 }
 
-export function writeBackupPayload(filePath: string, payload: BackupFile, preserveExisting = false) {
+function writeBackupPayload(filePath: string, payload: BackupFile, preserveExisting = false) {
   // A local legacy key can make our own JSON ineligible for restore.
   validateBackupTables(payload, 'restore')
   publishBackup(filePath, JSON.stringify(payload, null, 2), preserveExisting)
   return { path: filePath, tables: Object.keys(payload.tables).length, omittedAttachments: payload.omittedAttachments ?? 0 }
+}
+
+export function writeDatedBackup(folder: string, payload: BackupFile, kind: 'backup' | 'pre-import') {
+  // Two requests can share a millisecond. Skip broken links, directories
+  // and leftover staging files as well as backups already published.
+  let stamp = Date.now()
+  let name: string
+  do {
+    name = datedBackupName(kind, new Date(stamp++), Boolean(payload.omittedAttachments))
+  } while (lstatSync(join(folder, name), { throwIfNoEntry: false }) ||
+    lstatSync(join(folder, name + '.tmp'), { throwIfNoEntry: false }))
+  const path = join(folder, name)
+  writeBackupPayload(path, payload, true)
+  return { name, path }
 }
 
 export function writeBackupToFile(filePath: string) {
@@ -154,33 +169,42 @@ export function writeBackupToFile(filePath: string) {
  * A merge is additive, so keep its best-effort copy. Retention failures
  * are separate: the new copy is already usable even when pruning fails.
  */
-function backupBeforeImport(mode: 'restore' | 'merge'): void {
+function backupBeforeImport(mode: 'restore' | 'merge', source: string): BackupSafety {
   let folder: string
   let saved: string
+  let omitted: number
   try {
     folder = join(app.getPath('userData'), 'backups', 'pre-import')
     mkdirSync(folder, { recursive: true })
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-    saved = `ReaDo-pre-import-${stamp}.json`
     const backup = buildCurrentBackup()
-    writeBackupPayload(join(folder, saved), backup)
+    omitted = backup.omittedAttachments ?? 0
+    saved = writeDatedBackup(folder, backup, 'pre-import').name
   } catch {
     console.warn('[backup] pre-import copy failed')
     if (mode === 'restore') throw new AppError('backup.preImportFailed', mainT()('system.preImportFailed'))
-    return
+    return { kind: 'failed' }
   }
   try {
-    // Exclude the fresh copy even if the clock went backwards.
+    // The selected input itself may be the oldest safety copy. Compare
+    // file identities so aliases and different spellings stay protected.
+    const input = statSync(source, { bigint: true })
     const copies = readdirSync(folder)
-      .filter((name) => name !== saved && /^ReaDo-pre-import-.+\.json$/.test(name))
-      .map((name) => ({ name, mtime: statSync(join(folder, name)).mtimeMs }))
-      .sort((a, b) => b.mtime - a.mtime)
+      .filter(name => name !== saved && isPreImportBackupName(name) &&
+        name.endsWith('.partial.json') === Boolean(omitted))
+      .map(name => ({ name, stat: lstatSync(join(folder, name), { bigint: true }) }))
+      .filter(copy => copy.stat.isFile())
+      .map(({ name, stat }) => ({
+        name, time: stat.mtimeMs, selected: stat.dev === input.dev && stat.ino === input.ino
+      }))
+      .sort((a, b) => Number(b.selected) - Number(a.selected) || Number(b.time - a.time) ||
+        b.name.localeCompare(a.name))
     for (const copy of copies.slice(PRE_IMPORT_COPIES - 1)) {
-      unlinkSync(join(folder, copy.name))
+      if (!copy.selected) unlinkSync(join(folder, copy.name))
     }
   } catch {
     console.warn('[backup] pre-import retention failed')
   }
+  return omitted ? { kind: 'partial', count: omitted } : { kind: 'complete' }
 }
 
 export async function exportBackup(): Promise<{ path: string | null; omittedAttachments: number }> {
@@ -196,56 +220,64 @@ export async function exportBackup(): Promise<{ path: string | null; omittedAtta
   return { path, omittedAttachments }
 }
 
-export async function importBackup(): Promise<{ path: string | null; imported: boolean }> {
-  const result = await dialog.showOpenDialog({
-    title: mainT()('system.dialogs.importBackup'),
-    properties: ['openFile'],
-    filters: [{ name: mainT()('system.dialogs.backupFiles'), extensions: ['json'] }]
-  })
-  if (result.canceled || result.filePaths.length === 0) {
-    return { path: null, imported: false }
+/** Recoverable failures use trusted, translated messages only. */
+function recoveryError(error: unknown): AppError {
+  if (error instanceof AppError && error.code === 'backup.preImportFailed') return error
+  if (error instanceof BackupError) {
+    const key = error.code === 'backup.newerSchema' ? 'newerSchema'
+      : error.code === 'backup.cycle' ? 'cycle'
+      : error.code === 'backup.invalidReferences' ? 'invalidReferences'
+      : 'invalid'
+    return new AppError(error.code, mainT()(`preferences.backups.${key}`))
   }
-  return readBackupFromFile(result.filePaths[0])
+  return new AppError('backup.recoveryFailed', mainT()('preferences.backups.recoveryFailed'))
+}
+
+async function chooseBackup(mode: 'restore' | 'merge'): Promise<string | null> {
+  try {
+    const result = await dialog.showOpenDialog({
+      title: mainT()(mode === 'restore' ? 'system.dialogs.importBackup' : 'system.dialogs.mergeBackup'),
+      properties: ['openFile'],
+      filters: [{ name: mainT()('system.dialogs.backupFiles'), extensions: ['json'] }]
+    })
+    return result.canceled ? null : result.filePaths[0] || null
+  } catch {
+    throw new AppError('backup.openFailed', mainT()('preferences.backups.openFailed'))
+  }
+}
+
+export async function importBackup(): Promise<RecoveryResult> {
+  const path = await chooseBackup('restore')
+  return path ? readBackupFromFile(path) : { path: null, imported: false }
 }
 
 /** Replaces the whole database with the backup (local machine settings stay). */
-export function readBackupFromFile(filePath: string): {
-  path: string
-  imported: boolean
-  warnings: string[]
-} {
-  const payload = parseBackup(readFileSync(filePath, 'utf8'))
-  validateBackupTables(payload, 'restore')
-  backupBeforeImport('restore')
-  const { warnings } = restoreBackup(getSqlite(), payload, fileStore())
-  return { path: filePath, imported: true, warnings }
+export function readBackupFromFile(filePath: string): RecoveredBackup {
+  try {
+    const payload = parseBackup(readFileSync(filePath, 'utf8'))
+    validateBackupTables(payload, 'restore')
+    const safety = backupBeforeImport('restore', filePath)
+    const { warnings } = restoreBackup(getSqlite(), payload, fileStore())
+    return { path: filePath, imported: true, warnings: { ...warnings, safety } }
+  } catch (error) {
+    throw recoveryError(error)
+  }
 }
 
 /** Adds what the backup has and the database does not; changes nothing else. */
-export function mergeBackupFromFile(filePath: string): BackupMergeResult {
-  const payload = parseBackup(readFileSync(filePath, 'utf8'))
-  backupBeforeImport('merge')
-  const { summary, warnings } = mergeBackupPayload(getSqlite(), payload, fileStore())
-  return { path: filePath, imported: true, summary, warnings }
+export function mergeBackupFromFile(filePath: string): MergedBackup {
+  try {
+    const payload = parseBackup(readFileSync(filePath, 'utf8'))
+    validateBackupTables(payload, 'merge')
+    const safety = backupBeforeImport('merge', filePath)
+    const { summary, warnings } = mergeBackupPayload(getSqlite(), payload, fileStore())
+    return { path: filePath, imported: true, summary, warnings: { ...warnings, safety } }
+  } catch (error) {
+    throw recoveryError(error)
+  }
 }
 
-export async function mergeBackup(): Promise<{
-  path: string | null
-  imported: boolean
-  summary: BackupMergeSummary | null
-}> {
-  const result = await dialog.showOpenDialog({
-    title: mainT()('system.dialogs.mergeBackup'),
-    properties: ['openFile'],
-    filters: [{ name: mainT()('system.dialogs.backupFiles'), extensions: ['json'] }]
-  })
-  if (result.canceled || result.filePaths.length === 0) {
-    return { path: null, imported: false, summary: null }
-  }
-  const merged = mergeBackupFromFile(result.filePaths[0])
-  return {
-    path: merged.path,
-    imported: merged.imported,
-    summary: merged.summary
-  }
+export async function mergeBackup(): Promise<RecoveryResult<MergedBackup>> {
+  const path = await chooseBackup('merge')
+  return path ? mergeBackupFromFile(path) : { path: null, imported: false }
 }

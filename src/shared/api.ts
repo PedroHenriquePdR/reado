@@ -1,4 +1,4 @@
-import type { AutomaticBackupState, BackupIssue } from './backup'
+import type { AutomaticBackupState, BackupIssue, MergedBackup, RecoveryResult } from './backup'
 import type { DeepLinkTarget, QuickAddPrefill } from './deeplink'
 import type { RecurrenceMode } from './recurrence'
 import type { TodoistImportSummary } from './todoist-import'
@@ -10,7 +10,6 @@ import type {
   AppSettings,
   AppSnapshot,
   ArchiveSnapshot,
-  BackupMergeSummary,
   Comment,
   CompletionRecord,
   DurationUnit,
@@ -545,14 +544,8 @@ export interface DesktopApi {
     /** Another window of the app on a view or task, as the original's "Abrir em nova janela" (plan E70). */
     openWindow: (target: string) => Promise<ApiResult<{ opened: boolean }>>
     exportBackup: () => Promise<ApiResult<{ path: string | null; omittedAttachments: number }>>
-    importBackup: () => Promise<ApiResult<{ path: string | null; imported: boolean }>>
-    mergeBackup: () => Promise<
-      ApiResult<{
-        path: string | null
-        imported: boolean
-        summary: BackupMergeSummary | null
-      }>
-    >
+    importBackup: () => Promise<ApiResult<RecoveryResult>>
+    mergeBackup: () => Promise<ApiResult<RecoveryResult<MergedBackup>>>
     chooseBackupFolder: () => Promise<ApiResult<{ path: string | null }>>
   }
   history: {

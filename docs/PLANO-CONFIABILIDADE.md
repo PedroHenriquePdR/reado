@@ -264,6 +264,30 @@ O controle gravou o JSON na pasta válida e retirou o aviso.
   não fecha um diálogo reaberto. Rodar bateria e revisão antes de
   `fix: informar o que ficou de fora ao recuperar backups (E157)`.
 
+#### Resultado do E157
+
+Na cópia do E156, seis verificações de unidade e oito de interface
+detectaram os avisos ausentes. Na primeira correção passaram 88 testes
+focados e 32 de interface. As revisões encontraram três problemas
+adicionais. Um seletor nativo pendente podia fechar outra abertura ou
+mudar o foco de uma janela. A lista de prévias podia retirar o arquivo
+escolhido antes mesmo de uma transação que falharia. Um comando de
+backup com o perfil em uso podia terminar com sucesso sem executar.
+
+As contraprovas produziram seis falhas de banco, três de interface e
+três na CLI. Após as correções passaram 94 testes focados e 38 de
+interface, incluindo a CLI com conferência de código de saída, saída de
+erro e registro do aplicativo. Uma falha ao avisar uma janela depois do
+commit não afeta o resultado nem impede a notificação das demais.
+
+O teste da origem usa cinco prévias e seleciona a mais antiga. Conferi
+os bytes antes e depois do sucesso, da falha por base64 inválido e da
+falha ao gravar o anexo. Ao trocar a comparação de identidade de arquivo
+por uma comparação textual em uma cópia do código, só as duas provas com
+link físico falharam, na restauração e na mescla. Os seis controles
+passaram. Com a identidade restaurada passaram 480 testes em cinco fusos.
+Os revisores de dados e interface reconferiram o resultado.
+
 ### Preparo e publicação
 
 Conferir os dois manifestos do npm, notas, README, changelog, marcos,
@@ -487,9 +511,10 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Provar a falha no pacote anterior e testar rotação e recuperação.
   - [x] Rever o diff e confirmar a bateria.
   - 6.895 testes de unidade e banco, 1.050 cenários de interface e três de desempenho. [Bateria completa](PLANO.md#progresso-da-execução-atualizado-a-cada-etapa).
-- [ ] **E157** — Avisos de restauração e mesclagem
-  - [ ] Distinguir anexo ausente, duplicata, coluna ignorada e cópia prévia.
-  - [ ] Rever o diff e confirmar a bateria.
+- [x] **E157** — Avisos de restauração e mesclagem
+  - [x] Distinguir anexo ausente, duplicata, coluna ignorada e cópia prévia.
+  - [x] Rever o diff e confirmar a bateria.
+  - 6.965 testes de unidade e banco, 1.064 cenários de interface e três de desempenho. [Bateria completa](PLANO.md#progresso-da-execução-atualizado-a-cada-etapa).
 - [ ] **Preparo da v0.47.1** — Notas, links, capturas, matriz, pacote e bateria.
 - [ ] **R47.1** — CI, publicação, conferência e registro dos resumos.
 - [ ] **v0.48.0** — E158, simulação isolada. E159, confirmação e conferência.

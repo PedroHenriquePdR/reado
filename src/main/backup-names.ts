@@ -8,11 +8,20 @@
  * must never match them (older versions deleted them).
  */
 
-const AUTOMATIC_BACKUP_NAME =
-  /^ReaDo-backup-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z(?:\.partial)?\.json$/
+const STAMP = /\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z(?:\.partial)?\.json$/.source
+const AUTOMATIC_BACKUP_NAME = new RegExp('^ReaDo-backup-' + STAMP)
+const PRE_IMPORT_NAME = new RegExp('^ReaDo-pre-import-' + STAMP)
+
+export function isPreImportBackupName(name: string): boolean {
+  return PRE_IMPORT_NAME.test(name)
+}
+
+export function datedBackupName(kind: 'backup' | 'pre-import', date: Date, partial: boolean): string {
+  return `ReaDo-${kind}-${date.toISOString().replace(/[:.]/g, '-')}${partial ? '.partial' : ''}.json`
+}
 
 export function automaticBackupFileName(date = new Date(), partial = false): string {
-  return `ReaDo-backup-${date.toISOString().replace(/[:.]/g, '-')}${partial ? '.partial' : ''}.json`
+  return datedBackupName('backup', date, partial)
 }
 
 export function isAutomaticBackupName(name: string): boolean {

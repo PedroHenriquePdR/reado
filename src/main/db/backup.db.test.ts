@@ -215,7 +215,8 @@ describe('exportar e importar (E1a–d)', () => {
     closeDatabase()
     initDatabase(':memory:')
     const result = restoreBackup(getSqlite(), parseBackup(JSON.stringify(payload)), memoryFiles())
-    expect(result.warnings.some((warning) => warning.includes('DROP TABLE'))).toBe(true)
+    expect(result.warnings.ignoredColumns).toBe(1)
+    expect(JSON.stringify(result)).not.toContain('DROP TABLE')
     expect(getTask('t-hack')?.content).toBe('Normal')
   })
 
@@ -874,5 +875,48 @@ describe('arquivos locais e restauração (E117)', () => {
     restoreBackup(getSqlite(), next, files)
     expect(paths()[0]).not.toBe(original)
     expect(getSqlite().prepare('SELECT file_path FROM attachment_retention').pluck().all()).toEqual([original])
+  })
+})
+
+describe('E157: contagens da recuperação', () => {
+  for (const [mode, apply] of [['importar', restoreBackup], ['mesclar', mergeBackup]] as const) {
+    it(mode + ' separa origens, campos, ausências e arquivos vazios sem devolver chaves privadas', () => {
+      const source = new BackupBuilder()
+        .task('t', 'Anexos').task('u', 'Também')
+        .comment('c', 't', 'Nota')
+        .attachment('a', 'c', 'presente.txt', 'Conteúdo')
+        .attachment('b', 'c', 'ausente.txt', 'Ausente')
+        .attachment('z', 'c', 'vazio.txt', '')
+        .build()
+      const payload = parseBackup(JSON.stringify({ ...source, omittedAttachments: 3 }))
+      delete payload.files!.b
+      for (const task of payload.tables.tasks) task['marcador-privado'] = 'Dado privado'
+      const files = memoryFiles()
+      const result = apply(getSqlite(), payload, files)
+      expect(result.warnings).toEqual({ sourceOmissions: 3, missingAttachments: 1, ignoredColumns: 1 })
+      expect(JSON.stringify(result)).not.toContain('privado')
+      expect([...files.files.values()].map(data => data.toString()).sort()).toEqual(['', 'Conteúdo'])
+      expect(getSqlite().prepare('SELECT id FROM attachments ORDER BY id').pluck().all()).toEqual(['a', 'z'])
+      expect(getSqlite().pragma('foreign_key_check')).toEqual([])
+      if ('summary' in result) {
+        expect(result.summary).toMatchObject({ tasks: 2, comments: 1, attachments: 2, skipped: 1 })
+        const repeat = mergeBackup(getSqlite(), payload, files)
+        expect(repeat.warnings).toMatchObject({ sourceOmissions: 3, missingAttachments: 0 })
+        expect(repeat.summary).toMatchObject({ tasks: 0, comments: 0, attachments: 0, skipped: 6 })
+        expect(files.files.size).toBe(2)
+      }
+    })
+  }
+
+  it('mesclar ignora um comentário excluído sem atribuir a ele uma nova ausência', () => {
+    const payload = parseBackup(new BackupBuilder()
+      .task('t', 'Tarefa')
+      .comment('c', 't', 'Nota', { deleted_at: '2025-01-01' })
+      .attachment('a', 'c', 'ausente.txt', 'Ausente')
+      .toJSON())
+    delete payload.files!.a
+    const result = mergeBackup(getSqlite(), payload, memoryFiles())
+    expect(result.summary).toMatchObject({ attachments: 0, skipped: 1 })
+    expect(result.warnings.missingAttachments).toBe(0)
   })
 })

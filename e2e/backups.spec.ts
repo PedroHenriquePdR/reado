@@ -3,11 +3,11 @@ import Database from 'better-sqlite3'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DesktopApi } from '../src/shared/api'
-import { IPC } from '../src/shared/ipc'
+import { EVENTS, IPC } from '../src/shared/ipc'
 import { BackupBuilder } from '../src/shared/testing/backup-builder'
 import {
   addTask, closeApp, createProfile, expectToast, hold, launchApp, openPreferences, runBackupExport,
-  runBackupImport, type AppHandle
+  runBackupImport, runCliReport, runCliStatus, type AppHandle
 } from './helpers'
 
 const button = (root: Page | Locator, name: string) => root.getByRole('button', { name, exact: true })
@@ -401,3 +401,361 @@ test('E156: a confirmação tardia identifica a pasta anterior depois de uma tro
     await closeApp(h)
   }
 })
+
+function incompleteSource(profile: string): string {
+  const source = new BackupBuilder()
+    .task('t', 'Chegou').task('u', 'Outra')
+    .comment('c', 't', 'Nota')
+    .attachment('a', 'c', 'presente.txt', 'Preservado')
+    .attachment('b', 'c', 'ausente.txt', 'Sem os bytes')
+    .build()
+  delete source.files.b
+  for (const task of source.tables.tasks) task['marcador-privado'] = 'Não imprimir'
+  const path = join(profile, 'renomeado-privado.json')
+  writeFileSync(path, JSON.stringify({ ...source, omittedAttachments: 3 }))
+  return path
+}
+
+const sourceWarning = 'O arquivo de origem já omitia 3 anexos.'
+const missingWarning = '1 anexo sem conteúdo registrado ficou de fora.'
+const columnWarning = '1 coluna desconhecida foi ignorada.'
+const safetyWarning = 'A cópia de segurança anterior ficou sem 1 anexo.'
+const noSafety = 'Não foi possível guardar a cópia de segurança antes da mescla.'
+
+async function openFile(h: AppHandle, path: string | null) {
+  await h.app.evaluate(({ dialog }, target) => {
+    dialog.showOpenDialog = async () => ({ canceled: !target, filePaths: target ? [target] : [] })
+  }, path)
+}
+
+async function recover(h: AppHandle, mode: 'importar' | 'mesclar', path: string | null) {
+  await openFile(h, path)
+  const d = await openPreferences(h.page, 'Backups')
+  await button(d, mode === 'importar' ? 'Importar' : 'Mesclar').click()
+  await button(h.page.getByRole('alertdialog'), 'Escolher arquivo e ' + mode).click()
+  return d
+}
+
+function contents(profile: string) {
+  const db = new Database(join(profile, 'reado.db'), { readonly: true })
+  try {
+    expect(db.pragma('integrity_check', { simple: true })).toBe('ok')
+    expect(db.pragma('foreign_key_check')).toEqual([])
+    return {
+      tasks: db.prepare('SELECT content FROM tasks ORDER BY content').pluck().all(),
+      bytes: (db.prepare('SELECT file_path FROM attachments ORDER BY id').pluck().all() as string[])
+        .map(path => readFileSync(path, 'utf8'))
+    }
+  } finally {
+    db.close()
+  }
+}
+
+for (const mode of ['importar', 'mesclar'] as const) {
+  test('E157: ao ' + mode + ', o aviso reúne as quatro categorias e sobrevive à navegação', async () => {
+    const profile = createProfile()
+    const prior = join(profile, 'anterior.json')
+    writeFileSync(prior, new BackupBuilder().task('local', 'Anterior')
+      .comment('local-c', 'local', 'Nota')
+      .attachment('local-a', 'local-c', 'local.txt', 'Original')
+      .toJSON())
+    runBackupImport(profile, prior)
+    const db = new Database(join(profile, 'reado.db'))
+    try {
+      expect(db.prepare('UPDATE attachments SET file_path=?').run(join(profile, 'attachments', 'local-a-sumiu.txt')).changes)
+        .toBe(1)
+    } finally {
+      db.close()
+    }
+    const path = incompleteSource(profile)
+    const h = await launchApp(profile)
+    try {
+      const { page } = h
+      const d = await recover(h, mode, path)
+      await expect(d).toBeHidden()
+      const alert = page.getByRole('alert')
+      await expect(alert).toContainText(sourceWarning, { timeout: 2500 })
+      await expect(alert).toContainText(missingWarning)
+      await expect(alert).toContainText(columnWarning)
+      await expect(alert).toContainText(safetyWarning)
+      await expect(alert).not.toContainText('privado')
+      await expect(page.getByRole('status').filter({ hasText: /Backup importado|Backup mesclado/ })).toHaveCount(0)
+      if (mode === 'mesclar') await expect(alert).toContainText('2 tarefa')
+      const files = readdirSync(join(profile, 'backups', 'pre-import'))
+      expect(files.filter(name => name.endsWith('.partial.json'))).toHaveLength(1)
+      expect(log(profile)).not.toContain('privado')
+      const current = new Database(join(profile, 'reado.db'), { readonly: true })
+      try {
+        const saved = current.prepare("SELECT file_path FROM attachments WHERE id='a'").pluck().get() as string
+        expect(readFileSync(saved, 'utf8')).toBe('Preservado')
+        expect(current.prepare("SELECT 1 FROM attachments WHERE id='b'").get()).toBeUndefined()
+        const tasks = current.prepare('SELECT content FROM tasks ORDER BY content').pluck().all()
+        expect(tasks).toEqual(mode === 'mesclar' ? ['Anterior', 'Chegou', 'Outra'] : ['Chegou', 'Outra'])
+        expect(current.pragma('foreign_key_check')).toEqual([])
+      } finally {
+        current.close()
+      }
+      await button(alert, 'Fechar aviso').click()
+      if (mode === 'mesclar') {
+        await recover(h, 'mesclar', path)
+        await expect(alert).toContainText('0 tarefa')
+        await expect(alert).toContainText(sourceWarning)
+        await expect(alert).not.toContainText(missingWarning)
+      }
+    } finally {
+      await closeApp(h)
+    }
+  })
+
+  test('E157: a CLI ao ' + mode + ' indica perdas sem registrar dados de origem', async () => {
+    const profile = createProfile()
+    const path = incompleteSource(profile)
+    const cli = runCliReport(profile, [(mode === 'mesclar' ? '--merge-backup=' : '--import-backup=') + path])
+    const h = await launchApp(profile)
+    try {
+      expect(contents(profile)).toEqual({ tasks: ['Chegou', 'Outra'], bytes: ['Preservado'] })
+      expect(cli.status).toBe(0)
+      for (const output of [cli.stderr, log(profile)]) {
+        expect(output).toContain(sourceWarning)
+        expect(output).toContain(missingWarning)
+        expect(output).toContain(columnWarning)
+        expect(output).not.toContain('privado')
+        expect(output).not.toContain('Não imprimir')
+      }
+      expect(cli.stdout).not.toContain('privado')
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
+
+test('E157: sem cópia prévia a mescla avisa e preserva os dados anteriores', async () => {
+  const h = await launchApp()
+  try {
+    const { page, profile } = h
+    await addTask(page, 'Anterior')
+    mkdirSync(join(profile, 'backups'), { recursive: true })
+    const blocker = join(profile, 'backups', 'pre-import')
+    writeFileSync(blocker, 'Manter', { flag: 'wx' })
+    const file = join(profile, 'nova.json')
+    writeFileSync(file, new BackupBuilder().task('nova', 'Nova').toJSON())
+    await recover(h, 'mesclar', file)
+    const alert = page.getByRole('alert')
+    await expect(alert).toContainText(noSafety, { timeout: 2500 })
+    await expect(alert).toContainText('1 tarefa')
+    expect(readFileSync(blocker, 'utf8')).toBe('Manter')
+    expect(contents(profile).tasks).toEqual(['Anterior', 'Nova'])
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E157: falhas nativas da recuperação e dados inválidos não expõem conteúdo nem alteram o banco', async () => {
+  const h = await launchApp()
+  try {
+    const { page, app, profile } = h
+    await addTask(page, 'Anterior')
+    const path = join(profile, 'marcador-privado.json')
+    const source = new BackupBuilder().task('t', 'Recusada').build()
+    writeFileSync(path, JSON.stringify({ ...source, tables: { ...source.tables, 'marcador-privado': false } }))
+    for (const mode of ['importar', 'mesclar'] as const) {
+      const d = await recover(h, mode, path)
+      await expect(d).toBeVisible()
+      const alert = page.getByRole('alert')
+      await expect(alert).toContainText('O arquivo de backup é inválido', { timeout: 2000 })
+      await expect(alert).not.toContainText('privado')
+      await button(alert, 'Fechar aviso').click()
+      await app.evaluate(({ dialog }) => {
+        dialog.showOpenDialog = async () => { throw new Error('marcador-privado') }
+      })
+      await button(d, mode === 'importar' ? 'Importar' : 'Mesclar').click()
+      await button(page.getByRole('alertdialog'), 'Escolher arquivo e ' + mode).click()
+      await expect(alert).toContainText('Não foi possível abrir o backup.')
+      await expect(alert).not.toContainText('privado')
+      await button(alert, 'Fechar aviso').click()
+      await page.keyboard.press('Escape')
+      await expect(d).toBeHidden()
+    }
+    expect(log(profile)).not.toContain('privado')
+    expect(contents(profile)).toEqual({ tasks: ['Anterior'], bytes: [] })
+    await closeApp(h, true)
+    expect(runCliStatus(profile, ['--import-backup=' + path])).toBe(1)
+    expect(log(profile)).not.toContain('privado')
+    expect(contents(profile)).toEqual({ tasks: ['Anterior'], bytes: [] })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E157: o cancelamento é silencioso e uma resposta tardia não fecha outra abertura', async () => {
+  const h = await launchApp()
+  try {
+    const { page, profile } = h
+    const d = await recover(h, 'importar', null)
+    await expect(button(d, 'Importar')).toBeEnabled()
+    await expect(page.locator('[data-kind="error"], [data-kind="success"]')).toHaveCount(0)
+    const gate = await hold(h, page, IPC.backupImport)
+    await button(d, 'Importar').click()
+    await button(page.getByRole('alertdialog'), 'Escolher arquivo e importar').click()
+    await gate.request()
+    await page.keyboard.press('Escape')
+    await expect(d).toBeHidden()
+    await openPreferences(page, 'Backups')
+    await gate.reply({ ok: true, data: {
+      path: join(profile, 'anterior.json'), imported: true,
+      warnings: { sourceOmissions: 0, missingAttachments: 0, ignoredColumns: 0, safety: { kind: 'complete' } }
+    } })
+    await expectToast(page, 'Backup importado. O app foi atualizado.')
+    await expect(d).toBeVisible({ timeout: 1800 })
+    await expect(button(d, 'Importar')).toBeEnabled()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E157: a versão em inglês separa o anexo ausente e preserva um arquivo vazio', async () => {
+  const h = await launchApp(undefined, { language: 'en' })
+  try {
+    const { page, profile } = h
+    const path = join(profile, 'content.json')
+    const data = new BackupBuilder().task('t', 'Task').comment('c', 't', 'Comment')
+      .attachment('a', 'c', 'empty.txt', '').attachment('b', 'c', 'missing.txt', 'Data').build()
+    delete data.files.b
+    writeFileSync(path, JSON.stringify(data))
+    await openFile(h, path)
+    await page.keyboard.press('Control+,')
+    const settings = page.getByRole('dialog', { name: 'Settings' })
+    await button(settings.getByRole('navigation'), 'Backups').click()
+    await button(settings, 'Import').click()
+    await button(page.getByRole('alertdialog'), 'Choose file and import').click()
+    const alert = page.getByRole('alert')
+    await expect(alert).toContainText('1 attachment had no stored data and was skipped.', { timeout: 2500 })
+    await expect(alert).not.toContainText('2 attachments')
+    expect(contents(profile)).toEqual({ tasks: ['Task'], bytes: [''] })
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E157: o seletor nativo pendente não fecha outra abertura ao concluir uma restauração real', async () => {
+  const h = await launchApp()
+  try {
+    const { page, profile } = h
+    const file = incompleteSource(profile)
+    const gate = await h.app.evaluateHandle(({ dialog }, path) => {
+      let release!: () => void
+      const choice = new Promise<void>(resolve => { release = resolve })
+      let requested = false
+      dialog.showOpenDialog = async () => {
+        requested = true
+        await choice
+        return { canceled: false, filePaths: [path] }
+      }
+      return { requested: () => requested, release }
+    }, file)
+    const d = await openPreferences(page, 'Backups')
+    await button(d, 'Importar').click()
+    await button(page.getByRole('alertdialog'), 'Escolher arquivo e importar').click()
+    await expect.poll(() => gate.evaluate(dialog => dialog.requested())).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(d).toBeHidden()
+    await openPreferences(page, 'Backups')
+    await gate.evaluate(dialog => dialog.release())
+    const alert = await expectToast(page, sourceWarning, 'alert')
+    await expect(alert).toContainText(missingWarning)
+    expect(contents(profile)).toEqual({ tasks: ['Chegou', 'Outra'], bytes: ['Preservado'] })
+    await expect(d).toBeVisible({ timeout: 1800 })
+    await expect(button(d, 'Importar')).toBeEnabled()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E157: atender a janela extra sem fechar o painel nem tomar o foco para a janela principal', async () => {
+  const h = await launchApp()
+  try {
+    const { page, profile } = h
+    const d = await openPreferences(page, 'Backups')
+    const pending = h.app.waitForEvent('window')
+    await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.desktop.openWindow('today'))
+    const other = await pending
+    await expect(other.getByRole('main').getByRole('heading', { level: 1 })).toContainText('Hoje')
+    const main = await h.app.browserWindow(page)
+    const calls = await main.evaluateHandle(target => {
+      let focusCalls = 0
+      const focus = target.focus.bind(target)
+      target.focus = () => { focusCalls++; focus() }
+      return () => focusCalls
+    })
+    const dialog = await recover({ ...h, page: other }, 'mesclar', incompleteSource(profile))
+    await expect(dialog).toBeHidden()
+    const alert = await expectToast(other, sourceWarning, 'alert')
+    await expect(alert).toContainText(missingWarning)
+    expect(contents(profile)).toEqual({ tasks: ['Chegou', 'Outra'], bytes: ['Preservado'] })
+    expect(await calls.evaluate(read => read())).toBe(0)
+    await expect(d).toBeVisible({ timeout: 1600 })
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(other.getByRole('main').getByRole('heading', { level: 1 })).toContainText('Entrada')
+  } finally {
+    await closeApp(h)
+  }
+})
+
+test('E157: uma janela indisponível não altera o resultado confirmado nem impede atualizar as demais', async () => {
+  const h = await launchApp()
+  try {
+    const { page, profile } = h
+    const path = incompleteSource(profile)
+    const pending = h.app.waitForEvent('window')
+    await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.desktop.openWindow('inbox'))
+    const other = await pending
+    await expect(other.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
+    await openFile(h, path)
+    const target = await h.app.browserWindow(page)
+    const attempts = await target.evaluateHandle((win, event) => {
+      const send = win.webContents.send.bind(win.webContents)
+      let count = 0
+      win.webContents.send = (channel: string, ...args: unknown[]) => {
+        if (channel === event) {
+          count++
+          throw new Error('marcador-privado')
+        }
+        send(channel, ...args)
+      }
+      return () => count
+    }, EVENTS.tasksChanged)
+    const result = await page.evaluate(() => (window as unknown as { rea: DesktopApi }).rea.desktop.importBackup())
+    expect(await attempts.evaluate(read => read())).toBe(1)
+    expect(contents(profile)).toEqual({ tasks: ['Chegou', 'Outra'], bytes: ['Preservado'] })
+    expect(result).toMatchObject({ ok: true, data: { imported: true,
+      warnings: { sourceOmissions: 3, missingAttachments: 1, ignoredColumns: 1 } } })
+    expect(JSON.stringify(result)).not.toContain('marcador-privado')
+    expect(log(profile)).not.toContain('marcador-privado')
+    await expect(other.getByRole('main').getByText('Chegou', { exact: true })).toBeVisible()
+  } finally {
+    await closeApp(h)
+  }
+})
+
+for (const action of ['export', 'import', 'merge']) {
+  test('E157: o comando de ' + action + ' recusa um perfil já aberto sem confirmar nem alterar dados', async () => {
+    const h = await launchApp()
+    try {
+      const { page, profile } = h
+      await addTask(page, 'Anterior')
+      const file = join(profile, 'marcador-privado.json')
+      const input = new BackupBuilder().task('t', 'Não aplicar').toJSON()
+      if (action !== 'export') writeFileSync(file, input)
+      const result = runCliReport(profile, ['--' + action + '-backup=' + file])
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain('Feche o ReaDo e tente de novo.')
+      expect(result.stderr + result.stdout).not.toContain('marcador-privado')
+      expect(contents(profile)).toEqual({ tasks: ['Anterior'], bytes: [] })
+      if (action === 'export') expect(existsSync(file)).toBe(false)
+      else expect(readFileSync(file, 'utf8')).toBe(input)
+      await expect(page.getByRole('main').getByText('Anterior', { exact: true })).toBeVisible()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}

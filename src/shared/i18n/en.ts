@@ -1171,7 +1171,7 @@ export const en: Catalog = {
     exported: 'Backup exported',
     imported: 'Backup imported. The app was updated.',
     merged: 'Backup merged',
-    mergedSummary: 'Backup merged: {tasks} task(s), {projects} project(s), {labels} label(s); {skipped} item(s) skipped',
+    mergedSummary: 'Backup merged with {tasks} task(s), {projects} project(s) and {labels} label(s). Skipped items ({skipped}).',
     timeFormat: 'Time format',
     hours24: '24 hours',
     hours12: '12 hours',
@@ -1438,6 +1438,31 @@ export const en: Catalog = {
         other: 'Partial backup. {count} attachments were left out.'
       },
       partialLabel: 'Partial',
+      sourceOmissions: {
+        one: 'The source file already omitted 1 attachment.',
+        other: 'The source file already omitted {count} attachments.'
+      },
+      missingAttachments: {
+        one: '1 attachment had no stored data and was skipped.',
+        other: '{count} attachments had no stored data and were skipped.'
+      },
+      ignoredColumns: {
+        one: '1 unknown column was ignored.',
+        other: '{count} unknown columns were ignored.'
+      },
+      partialSafety: {
+        one: 'The safety copy left out 1 attachment.',
+        other: 'The safety copy left out {count} attachments.'
+      },
+      noSafety: 'Could not save a safety copy before merging.',
+      importWarning: 'Import completed with warnings.',
+      invalid: 'The backup is invalid or incomplete. Check the file and try again.',
+      cycle: 'The backup contains a cycle in tasks or projects. Check the file.',
+      invalidReferences: 'The backup contains invalid references between records. Check the file.',
+      newerSchema: 'This backup was created with a newer version. Update ReaDo to import it.',
+      recoveryFailed: 'Could not recover the backup. Check the file, free space and permissions.',
+      openFailed: 'Could not open the backup. Try again.',
+      profileBusy: 'This profile is in use. Close ReaDo and try again.',
       unreadable: 'Could not list the backups. Check the backup folder.',
       unavailable: 'This backup is no longer available.',
       list: 'Automatic backups',

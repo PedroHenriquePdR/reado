@@ -19,7 +19,7 @@ import {
   TrendingUp
 } from 'lucide-react'
 import { localTimeZone, timeZoneLabel, timeZoneOffset } from '@shared/date'
-import { describeBackupIssue, type AutomaticBackupState } from '@shared/backup'
+import { describeBackupIssue, recoveryNotice, type AutomaticBackupState } from '@shared/backup'
 import { SIDEBAR_VIEWS, THEME_PALETTES } from '@shared/types'
 import { QUICK_ADD_ACTIONS } from '@shared/quick-add-actions'
 import { PreferenceSearch, type PreferencesSection, type SearchSection } from './PreferenceSearch'
@@ -195,6 +195,11 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const paneId = useId()
   const focusSection = useRef(false)
   const [backupBusy, setBackupBusy] = useState(false)
+  const currentDialog = useRef(false)
+  useLayoutEffect(() => {
+    currentDialog.current = true
+    return () => { currentDialog.current = false }
+  }, [])
   const [importingTodoist, setImportingTodoist] = useState(false)
   const [todoistReport, setTodoistReport] = useState<TodoistImportSummary | null>(null)
   const [confirmImport, setConfirmImport] = useState(false)
@@ -432,19 +437,33 @@ export function PreferencesDialog(): React.JSX.Element | null {
     }
   }
 
-  const importData = async (): Promise<void> => {
+  const recoverData = async (mode: 'restore' | 'merge'): Promise<void> => {
     setConfirmImport(false)
+    setConfirmMerge(false)
     setBackupBusy(true)
-    const result = await window.rea.desktop.importBackup()
-    setBackupBusy(false)
-    if (!result.ok) {
-      notify(result.error)
+    try {
+      const result = mode === 'restore'
+        ? await window.rea.desktop.importBackup()
+        : await window.rea.desktop.mergeBackup()
+      if (!result.ok) {
+        notify(result.error)
+        return
+      }
+      if (!result.data.imported) return
+
+      // Navigate only in the window that started the recovery. The global
+      // notice must survive cancellation of the old dialog and navigation.
+      const notice = recoveryNotice(result.data, t)
+      notify(notice.message, notice.hasWarnings ? 'error' : 'success')
+    } catch {
+      notify(t('preferences.backups.recoveryFailed'))
       return
+    } finally {
+      setBackupBusy(false)
     }
-    if (result.data.imported) {
-      notify(t('preferencesDialog.imported'), 'success')
-      closePreferences()
-    }
+    if (currentDialog.current) useAppStore.getState().setActiveView({ type: 'inbox' })
+    await refresh()
+    await refreshArchive()
   }
 
   const updateAction = async (action: 'check' | 'download'): Promise<void> => {
@@ -473,34 +492,6 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const openRelease = async (): Promise<void> => {
     const result = await window.rea.updates.openRelease()
     if (!result.ok) notify(result.error)
-  }
-
-  const mergeData = async (): Promise<void> => {
-    setConfirmMerge(false)
-    setBackupBusy(true)
-    const result = await window.rea.desktop.mergeBackup()
-    setBackupBusy(false)
-    if (!result.ok) {
-      notify(result.error)
-      return
-    }
-    if (result.data.imported) {
-      await refresh()
-      await refreshArchive()
-      const summary = result.data.summary
-      notify(
-        summary
-          ? t('preferencesDialog.mergedSummary', {
-              tasks: summary.tasks,
-              projects: summary.projects,
-              labels: summary.labels,
-              skipped: summary.skipped
-            })
-          : t('preferencesDialog.merged'),
-        'success'
-      )
-      closePreferences()
-    }
   }
 
   const importTodoist = async (): Promise<void> => {
@@ -1232,7 +1223,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
         confirmLabel={t('preferencesDialog.importConfirm')}
         danger
         onCancel={() => setConfirmImport(false)}
-        onConfirm={() => void importData()}
+        onConfirm={() => void recoverData('restore')}
       />
       <ConfirmDialog
         open={confirmMerge}
@@ -1240,7 +1231,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
         description={t('preferencesDialog.mergeDescription')}
         confirmLabel={t('preferencesDialog.mergeConfirm')}
         onCancel={() => setConfirmMerge(false)}
-        onConfirm={() => void mergeData()}
+        onConfirm={() => void recoverData('merge')}
       />
     </>
   )

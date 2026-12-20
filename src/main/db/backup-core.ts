@@ -5,6 +5,7 @@ import { basename, join } from 'node:path'
 import { storedClock } from '@shared/floating-time'
 import { normalizeText } from '@shared/text'
 import type { BackupMergeSummary } from '@shared/types'
+import type { BackupWarnings } from '@shared/backup'
 import { LATEST_SCHEMA_VERSION, runBackfillsSince } from './database'
 import { backfillProjectLayouts, storedViewOptions } from './project-layouts'
 import { managedAttachment, protectedAttachments, reservedAttachmentIds, retainAttachment } from './attachment-retention'
@@ -267,7 +268,7 @@ class RowWriter {
   constructor(
     private readonly connection: Connection,
     private readonly verb: 'INSERT' | 'INSERT OR IGNORE',
-    private readonly warnings: string[]
+    private readonly warnings: BackupWarnings
   ) {}
 
   private columnsOf(table: string): Set<string> {
@@ -302,7 +303,7 @@ class RowWriter {
         keys.push(key)
       } else if (!this.warned.has(`${table}.${key}`)) {
         this.warned.add(`${table}.${key}`)
-        this.warnings.push(`Coluna desconhecida ignorada: ${table}.${key}`)
+        this.warnings.ignoredColumns++
       }
     }
     if (keys.length === 0) return false
@@ -441,7 +442,11 @@ export interface FileStore {
 }
 
 export interface RestoreResult {
-  warnings: string[]
+  warnings: BackupWarnings
+}
+
+function recoveryWarnings(payload: BackupFile): BackupWarnings {
+  return { sourceOmissions: payload.omittedAttachments ?? 0, missingAttachments: 0, ignoredColumns: 0 }
 }
 
 function storedAttachmentPath(directory: string, fileName: string): string {
@@ -502,7 +507,7 @@ export function restoreBackup(
 ): RestoreResult {
   validateBackupTables(payload, 'restore')
   requireOwnTransaction(connection)
-  const warnings: string[] = []
+  const warnings = recoveryWarnings(payload)
   const writer = new RowWriter(connection, 'INSERT', warnings)
   const obsolete = new Set<string>()
   const localSettings = connection
@@ -542,7 +547,7 @@ export function restoreBackup(
           if (spec.name === 'attachments') {
             const file = attachmentFile(payload, row)
             if (!file) {
-              warnings.push('Anexo sem conteúdo no backup foi ignorado.')
+              warnings.missingAttachments++
               continue
             }
             const path = storedAttachmentPath(files.attachmentsDirectory, file.fileName)
@@ -588,9 +593,8 @@ export function restoreBackup(
   return { warnings }
 }
 
-export interface MergeResult {
+export interface MergeResult extends RestoreResult {
   summary: BackupMergeSummary
-  warnings: string[]
 }
 
 /**
@@ -609,7 +613,7 @@ export function mergeBackup(
 ): MergeResult {
   validateBackupTables(payload, 'merge')
   requireOwnTransaction(connection)
-  const warnings: string[] = []
+  const warnings = recoveryWarnings(payload)
   const writer = new RowWriter(connection, 'INSERT OR IGNORE', warnings)
   const summary = emptySummary()
   const options = storedViewOptions(payload.tables.settings?.find((row) => row.key === 'viewOptions')?.value)
@@ -734,8 +738,13 @@ export function mergeBackup(
           const comment = connection
             .prepare('SELECT deleted_at FROM comments WHERE id = ?')
             .get(commentId) as { deleted_at: string | null } | undefined
-          const file = insertedComments.has(commentId) && comment && !comment.deleted_at ? attachmentFile(payload, row) : null
+          if (!insertedComments.has(commentId) || !comment || comment.deleted_at) {
+            summary.skipped += 1
+            continue
+          }
+          const file = attachmentFile(payload, row)
           if (!file) {
+            warnings.missingAttachments++
             summary.skipped += 1
             continue
           }

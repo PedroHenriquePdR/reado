@@ -3,11 +3,10 @@ import { join } from 'node:path'
 import type { AutomaticBackupState, BackupIssue, BackupWriteIssue } from '@shared/backup'
 import {
   autoBackupDelay,
-  automaticBackupFileName,
   automaticBackupsToPrune,
   isAutomaticBackupName
 } from './backup-names'
-import { backupWriteIssue, buildCurrentBackup, writeBackupPayload } from './db/backup'
+import { backupWriteIssue, buildCurrentBackup, writeDatedBackup } from './db/backup'
 import { backupFingerprint, parseBackup, validateBackupTables } from './db/backup-core'
 import { getSettings } from './db/settings'
 
@@ -109,16 +108,7 @@ function save(folder: string, keep: number, force: boolean): Exclude<AutoBackupR
         return { status: 'unchanged', omittedAttachments }
       }
     }
-    // Two synchronous requests can share a millisecond. Also avoid replacing
-    // a directory or a broken link that wasn't included in the list.
-    let stamp = Date.now()
-    let name: string
-    do {
-      name = automaticBackupFileName(new Date(stamp++), omittedAttachments > 0)
-    } while (lstatSync(join(folder, name), { throwIfNoEntry: false }) ||
-      lstatSync(join(folder, name + '.tmp'), { throwIfNoEntry: false }))
-    const path = join(folder, name)
-    writeBackupPayload(path, payload, true)
+    const { name, path } = writeDatedBackup(folder, payload, 'backup')
     pruneOldBackups(folder, keep, name)
     return { status: 'written', path, omittedAttachments }
   } catch (error) {

@@ -87,7 +87,7 @@ describe('backup builder (E37g)', () => {
 
     const result = restoreBackup(getSqlite(), parseBackup(builder.toJSON()), files)
 
-    expect(result.warnings).toEqual([])
+    expect(result.warnings).toEqual({ sourceOmissions: 0, missingAttachments: 0, ignoredColumns: 0 })
     for (const table of BUILDER_TABLES) {
       if (table === 'settings') continue
       expect({ table, rows: count(table) }).toEqual({ table, rows: builder.count(table) })

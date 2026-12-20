@@ -1,18 +1,20 @@
 import {
-  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync
+  existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { automaticBackupState, listAutomaticBackups, runAutoBackup, startAutoBackup, stopAutoBackup } from './auto-backup'
 import { automaticBackupFileName } from './backup-names'
-import { buildCurrentBackup, writeBackupToFile } from './db/backup'
+import { buildCurrentBackup, mergeBackupFromFile, readBackupFromFile, writeBackupToFile } from './db/backup'
+import { BackupBuilder } from '@shared/testing/backup-builder'
 import { backupFingerprint, parseBackup } from './db/backup-core'
 import { createComment } from './db/comments'
 import { getSqlite } from './db/database'
 import { getSettings, updateSettings } from './db/settings'
 import { createTask } from './db/tasks'
 import { useTestDatabase } from './testing/database'
+import { getHistoryStatus } from './history'
 
 const probe = vi.hoisted(() => ({
   root: '', failure: '', collision: '', reads: [] as string[]
@@ -31,6 +33,7 @@ vi.mock('node:fs', async importOriginal => {
     ...fs,
     writeFileSync: (...args: Parameters<typeof fs.writeFileSync>) => {
       if (probe.failure === 'write') fail('ENOSPC')
+      if (probe.failure === 'attachment' && Buffer.isBuffer(args[1])) fail('EIO')
       fs.writeFileSync(...args)
       if (probe.collision) fs.writeFileSync(probe.collision, 'Outra gravação', { flag: 'wx' })
     },
@@ -325,4 +328,104 @@ describe('E156: duração, falhas e conteúdo das cópias automáticas', () => {
     }
     expect(backupFingerprint({ ...base, omittedAttachments: 0 })).toBe(backupFingerprint(base))
   })
+})
+
+describe('E157: cópia antes da recuperação', () => {
+  const input = () => {
+    const path = join(probe.root, 'renomeado.json')
+    const backup = new BackupBuilder().task('nova', 'Substituta').build()
+    writeFileSync(path, JSON.stringify({ ...backup, omittedAttachments: 3 }))
+    return path
+  }
+
+  it.each([['restauração', readBackupFromFile], ['mescla', mergeBackupFromFile]] as const)(
+    '%s mantém as cinco íntegras e indica a parcial prévia mesmo com horário repetido', (_, apply) => {
+      const path = input()
+      const safety = join(probe.root, 'backups', 'pre-import')
+      mkdirSync(safety, { recursive: true })
+      const names = Array.from({ length: 5 }, (_, i) => 'ReaDo-pre-import-2030-03-02T20-08-00-00' + i + 'Z')
+      for (const name of names) {
+        writeBackupToFile(join(safety, name + '.json'))
+        writeFileSync(join(safety, name + '.partial.json'), 'Parcial anterior')
+      }
+      const old = names.map(name => readFileSync(join(safety, name + '.json')))
+      writeFileSync(join(safety, 'ReaDo-pre-import-meu.json'), 'Particular')
+      references()
+      const result = apply(path)
+      expect(result.warnings).toMatchObject({
+        sourceOmissions: 3, missingAttachments: 0, ignoredColumns: 0,
+        safety: { kind: 'partial', count: 2 }
+      })
+      for (const [i, name] of names.entries()) {
+        expect(readFileSync(join(safety, name + '.json'))).toEqual(old[i])
+      }
+      expect(readFileSync(join(safety, 'ReaDo-pre-import-meu.json'), 'utf8')).toBe('Particular')
+      const partials = readdirSync(safety).filter(name => name.endsWith('.partial.json'))
+      expect(partials).toHaveLength(5)
+      const fresh = partials.filter(name => !names.includes(name.replace('.partial.json', '')))
+      expect(fresh).toEqual(['ReaDo-pre-import-2030-03-02T20-08-00-005Z.partial.json'])
+      const copy = parseBackup(readFileSync(join(safety, fresh[0]), 'utf8'))
+      expect(copy.omittedAttachments).toBe(2)
+      expect(copy.tables.tasks.map(item => item.content)).toEqual(['Com arquivos'])
+      expect(Object.keys(copy.files!)).toEqual(['a'])
+      expect(getSqlite().pragma('foreign_key_check')).toEqual([])
+    }
+  )
+
+  it('sem espaço para a segurança prévia, a restauração para e a mescla retorna aviso', () => {
+    const path = input()
+    createTask({ content: 'Manter' })
+    probe.failure = 'write'
+    expect(() => readBackupFromFile(path)).toThrow(expect.objectContaining({ code: 'backup.preImportFailed' }))
+    const read = () => getSqlite().prepare('SELECT content FROM tasks ORDER BY content').pluck().all()
+    expect(read()).toEqual(['Manter'])
+    const result = mergeBackupFromFile(path)
+    expect(result.warnings).toMatchObject({ safety: { kind: 'failed' }, sourceOmissions: 3 })
+    expect(read()).toEqual(['Manter', 'Substituta'])
+    expect(readdirSync(join(probe.root, 'backups', 'pre-import'))).toEqual([])
+  })
+})
+
+describe('E157: uma recuperação nunca retira a própria origem', () => {
+  for (const [mode, apply] of [['restaurar', readBackupFromFile], ['mesclar', mergeBackupFromFile]] as const) {
+    it.each(['ok', 'alias', 'base64', 'attachment'])(mode + ' a mais antiga das cinco prévias, etapa %s', step => {
+      const safety = join(probe.root, 'backups', 'pre-import')
+      mkdirSync(safety, { recursive: true })
+      const names = Array.from({ length: 5 }, (_, index) => 'ReaDo-pre-import-2025-01-0' + (index + 1) + 'T00-00-00-000Z.json')
+      const source = join(safety, names[0])
+      const payload = new BackupBuilder().task('first', 'Preservar')
+        .comment('c', 'first', 'Nota').attachment('a', 'c', 'nota.txt', 'Exemplo').build()
+      if (step === 'base64') payload.files.a.dataBase64 = 'inválido%'
+      const bytes = JSON.stringify(payload)
+      for (const [i, name] of names.entries()) {
+        const path = join(safety, name)
+        writeFileSync(path, i === 0 ? bytes : new BackupBuilder().task('other' + i, 'Outra').toJSON())
+        const day = new Date(Date.UTC(2025, 0, i + 1))
+        utimesSync(path, day, day)
+      }
+      createTask({ content: 'Anterior' })
+      const history = getHistoryStatus()
+      const chosen = step === 'alias' ? join(probe.root, 'outra-grafia.json') : source
+      if (step === 'alias') linkSync(source, chosen)
+      const invalid = step === 'base64' || step === 'attachment'
+      probe.failure = step
+      if (invalid) {
+        expect(() => apply(chosen)).toThrow(expect.objectContaining({
+          code: step === 'base64' ? 'backup.invalid' : 'backup.recoveryFailed'
+        }))
+        expect(getHistoryStatus()).toEqual(history)
+        expect(readdirSync(join(probe.root, 'attachments'))).toEqual([])
+      } else expect(apply(chosen).imported).toBe(true)
+      expect(readFileSync(chosen, 'utf8')).toEqual(bytes)
+      expect(existsSync(source)).toBe(true)
+      expect(readFileSync(source, 'utf8')).toEqual(bytes)
+      const files = readdirSync(safety)
+      expect(files).toHaveLength(5)
+      const fresh = files.filter(name => !names.includes(name))
+      expect(fresh).toHaveLength(1)
+      expect(parseBackup(readFileSync(join(safety, fresh[0]), 'utf8')).tables.tasks[0].content).toBe('Anterior')
+      const tasks = getSqlite().prepare('SELECT content FROM tasks ORDER BY content').pluck().all()
+      expect(tasks).toEqual(invalid ? ['Anterior'] : mode === 'restaurar' ? ['Preservar'] : ['Anterior', 'Preservar'])
+    })
+  }
 })
