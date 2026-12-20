@@ -2,10 +2,11 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.47.1**, de 20/12/2026. O ReaDo agora
-avisa quando a cópia falha ou quando um anexo fica de fora. Os
-[11 arquivos da versão](SHA256SUMS-v0.47.1.txt) passaram na conferência.
-A próxima etapa planejada é a prévia de restauração e mescla na v0.48.0.
+A última versão publicada é a **v0.48.0**, de 20/12/2026. Antes de
+importar ou mesclar um backup, é possível conferir as mudanças e os anexos
+na janela que escolheu o arquivo. Os [11 arquivos da
+versão](SHA256SUMS-v0.48.0.txt) passaram na conferência. A etapa seguinte
+é a carga do dia na v0.49.0.
 
 - [Cópias confiáveis na v0.47.1 e planejamento até a v0.52.0](PLANO-CONFIABILIDADE.md)
 
@@ -1423,3 +1424,4 @@ Prova específica do hotfix v0.3.1:
   - **Bateria.** Passaram os tipos, as 20 provas dos scripts, 7.080 testes de unidade e banco em cinco fusos, os catálogos, a auditoria offline antes e depois do pacote e a geração do Linux. Os 1.075 cenários de interface passaram sem repetição na execução completa em 38,3 minutos. As três provas de desempenho passaram em 16,2 segundos. Com 10 mil tarefas, a abertura levou 1.485 ms e a busca, 7 ms. O Painel com 2 mil cartões levou 60 ms. Com 25 mil tarefas, a abertura levou 1.965 ms, a leitura inicial 329 ms e a troca de busca 19 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
 - [x] Preparo da v0.48.0, commit `chore: preparo da release v0.48.0`. Versão nos manifestos e nos links, notas, marcos, auditoria, matriz e oito capturas sintéticas. Fixei o repositório e a origem no teste do instalador v0.47.1 → v0.48.0 no Windows descartável. A revisão independente reconferiu o escopo e as contagens.
   - **Bateria.** Passaram os tipos, as 20 provas dos scripts, 7.080 testes de unidade e banco em cinco fusos, os catálogos, a auditoria offline antes e depois do pacote e a geração do Linux. Os 1.075 cenários de interface passaram sem repetição na execução completa em 32,4 minutos. As três provas de desempenho passaram em 12,4 segundos. Com 10 mil tarefas, a abertura levou 1.183 ms e a busca, 6 ms. O Painel com 2 mil cartões levou 54 ms. Com 25 mil tarefas, a abertura levou 1.323 ms, a leitura inicial 224 ms e a troca de busca 19 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM. No Debian, conferi três perfis, 192 combinações da prévia, 16 verificações com axe e cinco aberturas por volume. O [registro do preparo](PLANO-CONFIABILIDADE.md#preparo-da-v0480) detalha as provas adicionais e a inspeção dos dois pacotes locais.
+- [x] R48, [publicação da v0.48.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.48.0) em 20/12/2026. O [PR #60](https://github.com/PedroHenriquePdR/reado/pull/60) passou nas quatro verificações. Merge `810c3ff`, tag anotada e Builds da main e da tag aprovados nos três sistemas. As três atualizações desde a v0.47.1 passaram no Windows descartável. Conferi os 12 anexos, os [11 SHA-256](SHA256SUMS-v0.48.0.txt), os cinco pacotes, os manifestos e os quatro mapas com 25.756 blocos. Repeti a atualização de perfis e as provas de interface no Debian publicado. O [registro da versão](PLANO-CONFIABILIDADE.md#publicação-da-v0480) inclui as contraprovas e as medições de abertura e memória. M7, M8 e M10 continuam em aberto.

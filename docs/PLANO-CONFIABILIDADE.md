@@ -800,6 +800,153 @@ desempenho passaram em 12,4 segundos. Com 10 mil tarefas, a abertura levou
 mil tarefas, a abertura levou 1.323 ms, a leitura inicial 224 ms e a troca
 de busca 19 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
 
+### Publicação da v0.48.0
+
+O [PR #60](https://github.com/PedroHenriquePdR/reado/pull/60) passou nas
+quatro verificações do CI, na
+[branch](https://github.com/PedroHenriquePdR/reado/actions/runs/50667550911)
+e no
+[PR](https://github.com/PedroHenriquePdR/reado/actions/runs/50667555910).
+O merge `810c3ff` e o commit `e68752f` do preparo têm a mesma árvore. A
+tag anotada `v0.48.0` aponta para o merge. Os Builds da
+[main](https://github.com/PedroHenriquePdR/reado/actions/runs/50677130379)
+e da
+[tag](https://github.com/PedroHenriquePdR/reado/actions/runs/50677147147)
+passaram em Linux, Windows e macOS. As quatro execuções passaram na
+primeira tentativa.
+
+Cada sistema executou 20 provas dos scripts e 7.080 testes de unidade e
+banco. No Linux passaram os 1.075 testes de interface sem repetição. Na
+ordem acima, levaram 27,4 min, 35,0 min, 31,5 min e 31,6 min. Cada Build
+também passou nas três provas de desempenho. Na tag, o Windows passou nos
+10 cenários específicos.
+
+O instalador atualizou da v0.47.1 para a v0.48.0 no Windows descartável da
+branch, do PR e da tag. As três execuções conferiram os resumos dos dois
+instaladores, o Registro, os pacotes, os esquemas do banco, a integridade,
+os vínculos e os dados das seis tabelas da amostra. O esquema permaneceu
+em 25. A validação em máquina física continua no M7.
+
+#### Distribuição da v0.48.0
+
+O Build da tag forneceu três ZIPs, Linux `17387718928`, Windows
+`17387340425`, macOS `17386932438`. Na simulação e na segunda
+transferência, conferi origem, execução, commit, tamanho, SHA-256 e
+conteúdo. Os 12 arquivos e as notas coincidiram. O Debian da tag passou
+nos 50 cenários selecionados e nos 15 exercícios de submenu antes do
+envio.
+
+No rascunho `490420891`, conferi cada anexo pelo nome, tamanho e SHA-256
+durante o envio sequencial. Depois da [publicação da
+v0.48.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.48.0),
+baixei os 12 arquivos. Todos coincidiram com as duas leituras do Build. A
+lista dos [11 SHA-256](SHA256SUMS-v0.48.0.txt) é a mesma no GitHub e no
+repositório. Também conferi os cinco downloads do README sem autenticação,
+com a lista inteira e os primeiros 4.096 bytes de cada instalador.
+
+Os três manifestos de atualização e os quatro mapas passaram com 25.756
+blocos. Os controles recusaram 12 mudanças nos mapas e 30 nos manifestos,
+em memória. Comparei o conteúdo dos cinco pacotes antes e depois de
+publicar. Conferi o módulo SQLite e o executável de cada arquitetura, o
+manifesto, o atualizador 6.8.11 com semver 7.8.6 e as saídas do
+compilador. O Windows coincidiu com a compilação local em CRLF nos
+arquivos CSS e HTML. Linux e macOS coincidiram com a compilação em LF.
+
+| Pacote | Entradas internas | Externas | Saídas do compilador |
+|---|---:|---:|---:|
+| `ReaDo-0.48.0-x86_64.AppImage` | 10.077 | 60 | 12 |
+| `ReaDo-0.48.0-amd64.deb` | 10.077 | 60 | 12 |
+| `ReaDo-0.48.0-x64.exe` | 10.077 | 70 | 12 |
+| `ReaDo-0.48.0-arm64.zip` | 10.077 | 60 | 12 |
+| `ReaDo-0.48.0-arm64.dmg` | 10.077 | 60 | 12 |
+
+Na primeira simulação, um nome local ocultou a função de leitura do
+SHA-256 no programa usado para conferir a transferência. A falha ocorreu
+depois da geração dos arquivos. Conferi os resumos por outra leitura,
+corrigi o programa de conferência e repeti a simulação completa. A
+primeira cópia, a nova simulação e a transferência para envio coincidiram
+nas notas, nos arquivos e nos dados de origem. A conferência dos cinco
+pacotes retornou os mesmos resultados. Não houve substituição de anexo
+no GitHub.
+
+#### Debian público da v0.48.0
+
+Em tela virtual sem rede, atualizei três perfis sintéticos da v0.47.1. As
+nove leituras por linha de comando em português e inglês, com São Paulo,
+UTC e Kiritimati, confirmaram as tabelas, os vínculos e a integridade. Os
+50 cenários selecionados de recuperação e anexos e os 15 de submenu
+passaram no Debian baixado. A matriz da prévia reuniu 192 combinações com
+teclado e 16 verificações com axe. Iniciei também uma atualização contínua
+do mesmo perfil desde a v0.47.1. Em UTC e inglês, a v0.48.0 conservou sete
+tabelas. Conferi os três anexos da cópia completa, incluindo um vazio, e
+os dois restantes da parcial. A alteração de um byte na cópia de controle
+foi detectada. Os 14 cenários de exibição cobriram seis tamanhos e quatro
+escalas emuladas, num total de 336 combinações.
+
+O comando `npm run test:memory` mediu cinco aberturas por volume no Debian
+publicado. A tabela apresenta medianas e os extremos do tempo de abertura.
+O PSS distribui a memória compartilhada pelos processos. O RSS pode
+contá-la várias vezes.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.129 | 1.106 a 1.256 | 447.669 | 745.096 | 205.035 | 200 | 9.390 |
+| 25.000 | 1.398 | 1.368 a 1.416 | 544.959 | 842.020 | 240.771 | 200 | 9.390 |
+
+Também comparei os dois Debians públicos pelo [protocolo do
+E154](PLANO-INTERACOES.md#comparação-com-alternância-de-versões). Cada
+volume usou a mesma massa nos dois aplicativos, com 4 mil tarefas na
+Entrada e 200 linhas na tela. Conferi os bytes da massa, os totais e a
+versão informada pelo aplicativo. Alternei a ordem em oito pares por
+volume, sempre em perfis novos. As colunas de versão mostram as medianas.
+Para a diferença, calculei a v0.48.0 menos a v0.47.1 dentro de cada par e
+tomei a mediana.
+
+| Tarefas | Medida | v0.47.1 | v0.48.0 | Diferença por par | Faixa das diferenças | Aumento em quantos pares |
+|---:|---|---:|---:|---:|---:|---:|
+| 10.000 | Abertura (ms) | 1.149 | 1.136,5 | +1 | −268 a +87 | 4 de 8 |
+| 10.000 | PSS total (KiB) | 404.415 | 448.678,5 | +44.197 | +41.528 a +49.498 | 8 de 8 |
+| 10.000 | PSS da janela (KiB) | 183.605 | 205.745,5 | +22.037,5 | +19.317 a +26.676 | 8 de 8 |
+| 25.000 | Abertura (ms) | 1.394,5 | 1.395,5 | −6,5 | −107 a +125 | 4 de 8 |
+| 25.000 | PSS total (KiB) | 496.899,5 | 547.566 | +51.564,5 | +37.737 a +56.996 | 8 de 8 |
+| 25.000 | PSS da janela (KiB) | 212.668,5 | 241.904,5 | +28.794 | +18.699 a +38.684 | 8 de 8 |
+
+A abertura variou nos dois sentidos. No PSS, porém, o aumento inicial
+apareceu nos oito pares de cada volume. Antes de atribuí-lo à prévia,
+conferi as páginas do executável Electron que o Linux mantinha em memória.
+As duas cópias têm 235.257.160 bytes e são idênticas byte a byte. No
+início, o `fincore` encontrou 27.475 páginas residentes na da v0.47.1 e
+57.436 na da v0.48.0. As pastas tinham sido extraídas em momentos
+diferentes no sistema de arquivos temporário.
+
+Em dois pares adicionais por volume, li o `smaps` dos processos do
+aplicativo. Com 25 mil tarefas, a mediana de PSS das regiões do executável
+foi de 103.549 KiB na v0.47.1 e 143.682,5 na v0.48.0. O PSS anônimo foi de
+379.411 e 379.060 KiB. A diferença estava sobretudo nas páginas do mesmo
+binário.
+
+Li todos os arquivos das duas instalações antes de repetir o ensaio. As
+duas cópias do executável passaram a ter 57.436 páginas residentes. A
+tabela a seguir registra os oito novos pares por volume.
+
+| Tarefas | Medida | v0.47.1 | v0.48.0 | Diferença por par | Faixa das diferenças | Aumento em quantos pares |
+|---:|---|---:|---:|---:|---:|---:|
+| 10.000 | Abertura (ms) | 1.117 | 1.160,5 | +20 | −3 a +93 | 7 de 8 |
+| 10.000 | PSS total (KiB) | 447.179,5 | 448.931,5 | +2.555 | −1.207 a +8.155 | 7 de 8 |
+| 10.000 | PSS da janela (KiB) | 204.852 | 206.164,5 | +1.521,5 | −2.737 a +6.541 | 5 de 8 |
+| 25.000 | Abertura (ms) | 1.397 | 1.434,5 | +43 | −112 a +155 | 6 de 8 |
+| 25.000 | PSS total (KiB) | 543.558 | 539.025,5 | −1.928,5 | −23.095 a +8.173 | 3 de 8 |
+| 25.000 | PSS da janela (KiB) | 235.162,5 | 234.152 | −707 | −20.641 a +8.417 | 3 de 8 |
+
+Com os arquivos lidos por inteiro, a diferença mediana do PSS total caiu
+de +44.197 para +2.555 KiB com 10 mil tarefas e de +51.564,5 para
+−1.928,5 KiB com 25 mil. Os dois intervalos incluem zero. As diferenças
+no tempo de abertura foram de +20 e +43 ms, com inversões nos dois
+volumes. A primeira diferença de memória é sensível à residência do
+binário no sistema de arquivos. Esses dados de abertura não medem
+retenção durante uso prolongado. Nas próximas comparações vou ler os dois
+pacotes antes de iniciar os pares.
+
 ## v0.49.0 — O que cabe no dia
 
 **E160, cálculo da carga.** Em `lib/dayWorkload.ts`, receber as tarefas
@@ -970,12 +1117,12 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Conferir os quatro testes do PR, o merge, a tag e os dois Builds.
   - [x] Conferir os 12 anexos da publicação e registrar os 11 SHA-256.
   - [x] Repetir as provas no Debian e comparar os dois pacotes públicos.
-- [ ] **v0.48.0** — E158, simulação isolada. E159, confirmação e conferência.
+- [x] **v0.48.0** — E158, simulação isolada. E159, confirmação e conferência.
   - [x] Base da v0.48.0, desenho e bateria.
   - [x] E158, simulação isolada, contraprovas, revisão e bateria.
   - [x] E159, confirmação na janela de origem, contraprovas, revisão e bateria.
   - [x] Preparo da v0.48.0, empacotamento, revisão e bateria.
-  - [ ] R48, CI, publicação, conferência pública e registro dos resumos.
+  - [x] R48, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.49.0** — E160, cálculo. E161, resumo e navegação.
   - [ ] Base da v0.49.0, desenho e bateria.
   - [ ] E160, cálculo de carga, contraprovas, revisão e bateria.

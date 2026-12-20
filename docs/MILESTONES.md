@@ -70,7 +70,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.46.0 | Histórico, conversas e modelos | ✅ Publicada em 17/12/2026 |
 | v0.47.0 | Adição rápida, janelas e atualização no Windows | ✅ Publicada em 17/12/2026 |
 | v0.47.1 | Backups confiáveis e avisos de recuperação | ✅ Publicada em 20/12/2026 |
-| v0.48.0 | Prévia de restauração e mescla | Em preparação |
+| v0.48.0 | Prévia de restauração e mescla | ✅ Publicada em 20/12/2026 |
 | v0.49.0 | Carga do dia | Planejada |
 | v0.50.0 | Sessões de foco e tempo efetivo | Planejada |
 | v0.51.0 | Desempenho com 50 mil tarefas e uso prolongado | Planejada |
@@ -418,14 +418,15 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.48.0 — Prévia de restauração e mescla
+## v0.48.0 — Prévia de restauração e mescla ✅
 
+[Publicada em 20/12/2026](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.48.0) · [SHA-256](SHA256SUMS-v0.48.0.txt) ·
 [Notas da versão](release-notes-v0.48.0.md) · [Plano e provas](PLANO-CONFIABILIDADE.md)
 
 - [x] Simular a recuperação em SQLite isolado e conferir as diferenças e os anexos (E158).
 - [x] Confirmar a operação uma única vez na janela de origem, com aviso de mudanças e cancelamento por teclado (E159).
-- [ ] Conferir a atualização desde a v0.47.1 nos três ensaios do Windows descartável.
-- [ ] Publicar e conferir os 11 arquivos da distribuição e a lista de resumos.
+- [x] Conferir a atualização desde a v0.47.1 nos três ensaios do Windows descartável.
+- [x] Publicar e conferir os 11 arquivos da distribuição e a lista de resumos.
 
 ## v0.47.1 — Backups confiáveis ✅
 
