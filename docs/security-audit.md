@@ -1,7 +1,8 @@
 # Auditoria de segurança e modo offline
 
-Data: 04/12/2026
-Versão: 0.3.1
+O registro inicial é de 04/12/2026, na v0.3.1. Para a v0.47.1,
+consulte a [revisão do atualizador](#atualizador-da-v0471) e as
+[orientações sobre cópias](#retenção-e-rotação-de-backups).
 
 ## Dependências (`npm audit`)
 
@@ -28,12 +29,13 @@ O `electron-builder` está na versão mais recente disponível (26.18.0) e ainda
 não publicou uma faixa compatível com `tar@8`. A correção forçada exigiria
 `npm audit fix --force`/override de major, com risco de quebrar o empacotamento.
 
-Mitigação:
+Medidas adotadas
 
-- o CI executa `npm audit --omit=dev --audit-level=high` (falha em qualquer
-  vulnerabilidade de produção);
-- Dependabot acompanha npm e GitHub Actions semanalmente;
-- o risco de devDependency fica restrito à máquina/CI que executa o build.
+- O CI executa `npm audit --omit=dev --audit-level=high`. O comando informa
+  também as ocorrências moderadas e falha se houver uma de gravidade alta ou crítica.
+- O Dependabot acompanha npm e GitHub Actions semanalmente.
+- A auditoria de produção exclui as ferramentas de desenvolvimento.
+  Examinar também o que é executado para gerar os pacotes.
 
 ## Rede e modo offline
 
@@ -96,17 +98,61 @@ mantém as preferências atuais.
 
 ## Retenção e rotação de backups
 
-- Backup manual: Preferências → Backups → Exportar.
-- Backup automático: a cada 6 horas, 12 horas ou uma vez por dia (padrão: 6 horas), mantendo as cópias mais recentes (padrão: **30 arquivos**); pulado quando nada mudou
-  desde a cópia mais recente da pasta escolhida.
-- O backup é JSON versionado e inclui anexos em base64.
-- Recomenda-se manter cópias fora da pasta do app e testar a restauração
-  periodicamente. A rotação é feita pelo próprio app ao exceder 30 arquivos.
-- A rotação apaga só backups automáticos (`ReaDo-backup-AAAA-MM-DDTHH-MM-SS-mmmZ.json`).
-  Até a v0.3.0 ela também apagava backups manuais salvos na mesma pasta
-  (`ReaDo-backup-AAAA-MM-DD.json`); corrigido na v0.3.1.
-- “Restaurar padrões” nas Preferências preserva a pasta e o liga/desliga do
-  backup automático (v0.3.1).
+Atualização desta seção em 20/12/2026 para a v0.47.1. A auditoria histórica
+das demais seções mantém as respectivas datas.
+
+- Em Configurações → Backups, **Exportar** cria uma cópia manual. Guarde
+  outra fora do perfil. O app e a CLI reservam os padrões com carimbo
+  completo de data e hora das cópias automáticas e das prévias. Arquivos
+  anteriores ou renomeados externamente que coincidam com o padrão da
+  pasta entram na rotação. Teste a restauração em um perfil de demonstração.
+- O automático confere as mudanças a cada 6, 12 ou 24 horas. O padrão
+  é de 6 horas e até 30 arquivos por categoria. O nome de uma íntegra é
+  `ReaDo-backup-AAAA-MM-DDTHH-MM-SS-mmmZ.json`. O de uma parcial termina
+  em `Z.partial.json`. O nome manual padrão, com apenas a data, fica de
+  fora da rotação. A pasta e a opção de ativação sobrevivem à restauração
+  dos padrões de preferências.
+- O formato 2 guarda arquivos em base64. Se uma referência estiver
+  ausente ou for rejeitada pela proteção do diretório de anexos, o
+  JSON registra a contagem em `omittedAttachments`. Referências
+  descartadas por versões antigas sem essa informação são indetectáveis.
+  Falhas de leitura de um arquivo aceito interrompem a cópia.
+- A escrita usa um temporário exclusivo, sincroniza seu conteúdo e valida
+  o conjunto de tabelas antes da publicação. Em volumes sem links físicos,
+  a criação exclusiva impede substituir outro arquivo, mas um leitor pode
+  ver a nova cópia durante a transferência. Aguarde a confirmação antes
+  de usá-la. Não se garante persistência depois de falta de energia.
+- A restauração precisa de uma cópia prévia gravada. A mescla permite
+  continuar com aviso se a prévia falhar. A retenção normal é de cinco
+  íntegras e cinco parciais em `backups/pre-import`. A origem escolhida e
+  a cópia recém-gravada ficam protegidas. Uma falha de limpeza pode
+  deixar cópias adicionais.
+- O aviso discrimina omissões de origem, anexos sem conteúdo registrado,
+  colunas desconhecidas e problemas da prévia. Uma mescla repetida não
+  trata duplicatas como nova perda. Os avisos de backup usam categorias
+  e contagens, sem exibir nomes de campos arbitrários ou caminhos do
+  sistema de arquivos. O perfil em uso recusa os três comandos de backup.
+
+## Atualizador da v0.47.1
+
+Em 20/12/2026, `npm audit --omit=dev` identificou duas ocorrências
+moderadas ligadas ao mesmo [aviso do semver](https://github.com/advisories/GHSA-rfgr-cjwv-66j6).
+A dependência `electron-updater` 6.8.11 usava a versão 7.7.4. A regra em
+`package.json` limita a substituição ao intervalo afetado da série 7
+sob o atualizador. A instalação limpa com Node 24 usa a versão 7.8.6
+também em produção e a mesma auditoria voltou sem ocorrências.
+Reavaliar a regra ao atualizar `electron-updater`. Retirá-la quando
+a resolução normal usar uma versão corrigida e as provas do atualizador
+e dos pacotes passarem sem ela.
+
+Com as dependências de desenvolvimento, a consulta da mesma data
+registrou 13 ocorrências, 12 moderadas e uma alta em `tar` 7.5.24.
+O `semver` 7.7.4 ainda aparece sob `app-builder-lib`, na cadeia de
+empacotamento. A auditoria de produção exclui essa cadeia. As correções
+automáticas propostas pelo npm envolvem mudar a versão principal de
+`@electron/asar` ou voltar o `electron-builder` para 26.0.20. Reavaliar
+as ferramentas em uma atualização própria com provas dos três sistemas.
+O alcance da correção da v0.47.1 se limita ao atualizador distribuído.
 
 ## Credenciais e CI
 

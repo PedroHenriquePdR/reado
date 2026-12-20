@@ -4,6 +4,13 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.47.1] — 2026-12-20
+
+### Atualizador e distribuição
+
+- A dependência `semver` de `electron-updater` foi corrigida para 7.8.6. A regra de resolução limita a alteração à faixa afetada pelo [aviso GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6).
+- O ensaio do Windows verifica a instalação da v0.47.0 e a atualização para a v0.47.1, com conferência do Registro, dos dois pacotes e dos dados de seis tabelas.
+
 ### Teclado nos submenus (E157c)
 
 - Clicar no item que já abriu um submenu com o ponteiro mantém o foco no submenu. A navegação por Home, End e setas continua no destino correto, inclusive em **Importar e exportar**.

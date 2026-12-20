@@ -60,6 +60,14 @@ telemetria ou sincronização. A interface não faz chamadas de rede.
   As interfaces futuras são propostas para conferir na base de cada
   versão. A primeira migração prevista é a de sessões de foco. Se a 26
   tiver sido ocupada, usar a próxima versão contígua.
+- **C6.** Na preparação da v0.47.1, `npm audit --omit=dev` apontou duas
+  ocorrências moderadas para a mesma causa. A resolução de produção de
+  `electron-updater` 6.8.11 usava `semver` 7.7.4, afetada pelo
+  [aviso GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6).
+  Usar 7.8.6, já presente no lock. Limitar a regra ao intervalo afetado
+  sob o atualizador, testar instalações limpas e exigir a versão corrigida
+  nos arquivos distribuídos. Registrar separadamente as ferramentas de
+  desenvolvimento na [auditoria](security-audit.md).
 
 ## D6 — Base e inventário de impacto
 
@@ -367,6 +375,84 @@ acompanhar o Build e conferir a main. Interromper a publicação em qualquer
 divergência. Depois de publicada, corrigir em versão nova preservando a
 tag e os arquivos publicados. Não abrir um banco mais novo em versão antiga.
 
+#### Medição de sugestões durante o preparo
+
+Com o foco corrigido, passaram os três testes de submenu. Na bateria
+seguinte passaram 1.067 dos 1.068 cenários. O E149 de sugestões mediu 540 × 160 na lista assim que a
+caixa atingiu 580 × 97. No Debian público da v0.47.0 e no candidato,
+a animação controlada a 66,66 ms reproduziu os mesmos 540 × 160 entre
+o fim visual do zoom e o evento `animationend`. O seletor reposicionou
+a lista em 546 × 160 assim que recebeu o evento. A prova aguarda até
+1,5 s pela medida exata da lista, como já fazia para a caixa. O app
+não mudou nessa etapa.
+
+Na primeira contraprova o observador de tamanho corrigiu uma largura
+artificial. Com um teto persistente de 540 px, o teste falhou na
+asserção esperada. No pacote inalterado passaram 15 repetições. A
+revisão independente conferiu o registro, as duas sondas, o contrato
+de [interações](PLANO-INTERACOES.md) e o teste de rolagem e foco.
+
+#### Provas adicionais da tela de backups
+
+No Debian extraído, sem rede, usei um perfil sintético com uma referência
+de anexo ausente e um caminho longo. Abri **Backups** e acionei
+**Fazer backup agora** com Enter. A cópia parcial recebeu um alerta e a
+lista exibiu **Parcial**. Tab levou o foco a **Mostrar na pasta**.
+Em português e inglês, nos temas claro e escuro, conferi nas seis janelas
+e quatro escalas do E145 que o texto do aviso e a linha da lista cabiam
+na largura disponível e que o botão focado estava visível. São 96
+combinações adicionais. Nas larguras de 600 e 1.440 px e escala de 100%,
+as oito varreduras com as regras do E37f no axe não encontraram violações
+graves nem críticas. O M7 ainda deve conferir os anúncios por leitor de tela.
+
+#### Conferência dos arquivos do preparo
+
+A instalação limpa com o lock revisado passou com as séries 22 e 24 do
+Node. A bateria do preparo usou Node 24.24.0 e npm 11.21.3. A auditoria
+de produção terminou sem ocorrência. Incluindo desenvolvimento, ficaram
+12 moderadas e uma alta. A [auditoria](security-audit.md#atualizador-da-v0471)
+registra o escopo da mudança e as dependências que ainda requerem revisão.
+
+No AppImage do preparo local, conferi os 6.709 blocos e recusei três
+alterações dirigidas. O manifesto Linux passou e as 12 versões com
+divergências foram recusadas. AppImage e Debian continham os mesmos
+10.077 arquivos no ASAR e 60 externos, com o módulo x64 do SQLite e
+`semver` 7.8.6 no atualizador. As pastas extraídas do aplicativo
+coincidiram antes e depois de ajustar a prova de animação. Foram revistas
+as oito capturas de 1.439 × 871 com dados sintéticos, os cinco destinos
+de download do README, as notas, os marcos e os casos 9.8–9.13 da matriz.
+
+Antes de usar os arquivos do GitHub, testei a conferência com os três
+ZIPs do Build da tag v0.47.0 e os 11 arquivos publicados. Na simulação,
+as provas recusaram 24 divergências de origem, conteúdo, aprovações e
+estado do rascunho. O ensaio de instalação e atualização continua restrito ao par e ao ambiente de U25.
+
+Repeti sem rede a passagem da v0.47.0 pública ao Debian local em
+três perfis sintéticos. Entre abertura e reabertura, alternei português
+e inglês nos fusos de São Paulo, UTC e Kiritimati. O esquema 25, a
+integridade, os vínculos e o conteúdo das seis tabelas foram preservados.
+Na CLI, no botão e no automático, a pasta somente para leitura e o volume
+cheio preservaram a cópia anterior com aviso. O controle gravável retirou
+o alerta. Com retenção um, as três parciais consecutivas mantiveram a
+íntegra. A parcial restaurou o anexo de 8.192 bytes e o vazio. A segunda
+mescla não duplicou dados. A íntegra restaurou os três arquivos.
+
+No Debian extraído passaram os 27 cenários de backup, os 11 dos recortes
+E27b, E117 e E134, os três casos de submenu repetidos cinco vezes e os
+14 de tela em seis larguras e quatro escalas, 336 combinações.
+
+Depois das baterias, medi cinco aberturas por base no Debian local
+extraído, sem rede. Os valores são medianas do `npm run test:memory`.
+O perfil novo tinha 4 mil tarefas na Entrada. Em cada uma das dez
+aberturas, conferi o total do banco, a quantidade na Entrada e as
+200 linhas exibidas. A leitura de memória ocorre 1,5 s depois de
+a primeira tarefa aparecer.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.119 | 1.078 a 1.150 | 452.458 | 746.328 | 205.964 | 200 | 9.390 |
+| 25.000 | 1.369 | 1.332 a 1.377 | 551.758 | 845.356 | 242.968 | 200 | 9.390 |
+
 ## v0.48.0 — Conferir antes de recuperar
 
 **E158, simulação isolada.** A pessoa escolhe o arquivo e a operação antes de
@@ -576,7 +662,8 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Reproduzir no pacote anterior e conferir mouse e teclado na correção.
   - [x] Reconferir as provas do E149 e a bateria completa.
   - 7.005 testes de unidade e banco, 1.068 cenários de interface e três de desempenho. [Bateria completa](PLANO.md#progresso-da-execução-atualizado-a-cada-etapa).
-- [ ] **Preparo da v0.47.1** — Notas, links, capturas, matriz, pacote e bateria.
+- [x] **Preparo da v0.47.1** — Notas, links, capturas, matriz, pacote e bateria.
+  - 7.005 testes de unidade e banco, 1.068 cenários de interface e três de desempenho. [Bateria completa](PLANO.md#progresso-da-execução-atualizado-a-cada-etapa).
 - [ ] **R47.1** — CI, publicação, conferência e registro dos resumos.
 - [ ] **v0.48.0** — E158, simulação isolada. E159, confirmação e conferência.
 - [ ] **v0.49.0** — E160, cálculo. E161, resumo e navegação.

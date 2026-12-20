@@ -2,14 +2,19 @@
 
 Roteiro para cada release: instalar, usar e registrar a evidência de cada passo.
 
-A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe) no app Linux empacotado, desempenho com 10 mil tarefas e o smoke da linha de comando nos 3 sistemas. Este roteiro cobre o resto: instalador, sistema operacional, notificações, atalhos globais, leitor de tela, telas de alta densidade e fuso horário.
+A automação cobre unidade e banco, o aplicativo empacotado no Linux
+(incluindo axe e desempenho com 10 mil e 25 mil tarefas) e o uso da
+linha de comando nos três sistemas. Na v0.47.1 há também um ensaio de
+instalação e atualização em Windows descartável. Este roteiro verifica
+as condições de uso em máquinas reais, inclusive notificações, atalhos
+globais, leitor de tela, telas de alta densidade e fuso horário.
 
 ## Como usar
 
 1. Baixe o instalador da release (ou o artefato do CI da tag) e confira o SHA-256 em `docs/SHA256SUMS-vX.Y.Z.txt`.
 2. Gere a massa de dados do dia: `npm run screenshots -- --demo-backup=demo-backup.json`. As datas são relativas a hoje, então gere no dia do teste.
 3. Siga as etapas na ordem. Marque cada uma com ✅, ⚠️ ou ❌ e anote a evidência: um print, um trecho do log ou um número.
-4. Para qualquer problema, anexe a pasta de registros: Preferências → Backups → Registros do app → Abrir pasta. Os registros podem conter nomes de tarefas.
+4. Para investigar um problema, use Configurações → Backups → Registros do app → Abrir pasta. Compartilhe apenas o trecho necessário depois de retirar caminhos, nomes, dados pessoais e conteúdo de tarefas.
 5. Abra uma issue por problema, com o modelo do fim deste documento, e atualize a tabela “Validado em”.
 
 ## Validado em
@@ -23,6 +28,7 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.47.1 | Windows 11 x64 | — | ⏳ Validação manual pendente. Atualizar da v0.47.0 em perfil de teste e executar os casos 9.8 a 9.13, inclusive com Narrador e duas janelas. | — |
 | v0.47.0 | Windows 11 x64 | — | ⏳ sem teste manual antes da publicação. Abra a Adição rápida nos dois temas e com movimento reduzido. Troque os atalhos, teste um conflito, confira a bandeja e reinicie. Reabra o app após desconectar uma tela. Com uma cópia de segurança, atualize da v0.46.0 e confira se as tarefas, etiquetas e comentários continuam no lugar. | — |
 | v0.46.0 | Windows 11 x64 | — | ⏳ sem teste manual antes da publicação. Filtre Concluídas e Relatórios por projeto e intervalo de datas. Busque uma tarefa em Arquivados. Abra Comentários na Entrada, publique com um anexo local e confira a aba Atividade. Em Modelos, teste a busca e o uso de um modelo. Troque o idioma em Configurações com duas janelas abertas. Na troca da pasta de backup, confira o destino antes de usar Fazer backup agora. | — |
 | v0.45.0 | Windows 11 x64 | — | ⏳ sem teste manual antes da publicação. No calendário de um projeto, alterne entre os três períodos, role entre meses e confira as prévias de repetição e as tarefas sem data. Teste um arraste com rolagem e cancele outro. Na lista Em breve, avance a semana, escolha um dia e volte a Hoje. Confira Reagendar e Desfazer com duas janelas abertas. | — |
@@ -168,6 +174,21 @@ A CI cobre o que dá para automatizar: unidade, banco, E2E e acessibilidade (axe
 | 9.5 | Atualizar um perfil de demonstração da v0.28.0 com subtarefas recolhidas. Abrir a janela, exportar, expandir e restaurar o backup | As subtarefas voltam recolhidas e a tarefa principal abre nas duas janelas | | |
 | 9.6 | Em perfil de demonstração, importar um JSON com projeto em Tabela e nota de projeto. Editar o comentário e reimportar | O projeto abre em Tabela. Há uma só cópia do comentário, com a edição local | | |
 | 9.7 | Remover um de dois anexos de um comentário de teste. Fechar o app, abrir, desfazer, refazer e desfazer de novo | Os dois arquivos abrem com o conteúdo original. A ação altera apenas o anexo escolhido | | |
+
+### 9b. Confiabilidade das cópias
+
+Use somente um perfil e arquivos de demonstração. Antes de começar, exporte
+um JSON em uma pasta separada e confira se as tarefas e os dois anexos da
+amostra estão presentes.
+
+| Caso | Ação | Resultado esperado | Estado | Observações |
+|---|---|---|---|---|
+| 9.8 | Escolha uma pasta de teste sem permissão de gravação. Ative o automático e use Fazer backup agora. Escolha depois uma pasta com gravação permitida e repita. | O Narrador anuncia a falha. O aviso continua em Backups ao reabrir a tela. Após a nova tentativa, a lista mostra a cópia, o JSON abre e o aviso some. | | |
+| 9.9 | Use o perfil de teste com um dos dois anexos ausente. Faça outra cópia automática. Exporte para um nome novo. Tente exportar sobre uma cópia manual de teste chamada `completa.json` e, em seguida, com o nome de uma automática. | A lista marca Parcial. O aviso informa um anexo. O outro consta do JSON com seus bytes. A íntegra anterior permanece intacta. O segundo aviso pede a troca do nome reservado. | | |
+| 9.10 | Em outro perfil de teste, importe a parcial. Repita por Mesclar em um perfil vazio e faça uma segunda mescla. | O aviso distingue a omissão de origem. A segunda mescla preserva os dados e não atribui nova perda ao comentário duplicado. | | |
+| 9.11 | Abra duas janelas e inicie a mescla na segunda. Troque depois a pasta dos backups em uma delas. | O resultado aparece na janela solicitante. A outra mantém o foco de edição e as duas listas acompanham a pasta salva. | | |
+| 9.12 | Execute cada comando de backup com o perfil aberto. Repita a exportação depois de fechar o ReaDo, inclusive na bandeja. | Enquanto o perfil está aberto, saída 1 e destino inalterado. Com o perfil fechado, a exportação indica o resultado correto. | | |
+| 9.13 | No menu do projeto, passe o ponteiro sobre Importar e exportar. Pressione End e clique no item que abriu o submenu. Pressione Home, ← e Esc. | O foco fica em Exportar para CSV após o clique. Home volta ao primeiro item. ← fecha o submenu e devolve o foco ao item pai. Esc fecha o menu. Nenhum arquivo é criado. | | |
 
 ### 10. Telas de alta densidade e vários monitores
 

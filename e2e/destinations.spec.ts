@@ -122,7 +122,8 @@ test('E149: sugestões pelo texto flutuam sobre o rodapé e rolam sem perder o f
     const list = box.getByRole('listbox', { name: 'Sugestões' })
     await expect(list).toBeVisible()
     await expect.poll(() => dimensions(box), { timeout: 1500 }).toEqual([580, 97])
-    expect(await dimensions(list)).toEqual([546, 160])
+    // The dialog can reach its final size before animationend repositions the picker.
+    await expect.poll(() => dimensions(list), { timeout: 1500 }).toEqual([546, 160])
     const rows = list.getByRole('option')
     await expect(rows.first()).toHaveText('Entrada')
     await expect(rows.filter({ hasText: 'Equipe' })).toContainText([/Norte/, /Sul/])
