@@ -124,8 +124,9 @@ const api: DesktopApi = {
     openLogs: () => invoke(IPC.desktopOpenLogs),
     openWindow: (target: string) => invoke(IPC.desktopOpenWindow, { target }),
     exportBackup: () => invoke(IPC.backupExport),
-    importBackup: () => invoke(IPC.backupImport),
-    mergeBackup: () => invoke(IPC.backupMerge),
+    backupPreview: mode => invoke(IPC.backupPreview, mode),
+    backupApply: key => invoke(IPC.backupApply, key),
+    backupCancel: id => invoke(IPC.backupCancel, id),
     chooseBackupFolder: () => invoke(IPC.backupChooseFolder)
   },
   history: {

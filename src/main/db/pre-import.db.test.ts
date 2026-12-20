@@ -37,7 +37,7 @@ vi.mock('node:fs', async importOriginal => {
         ? { isFile: () => true, mtimeMs: name.includes('2099') ? 1000n : 1n, dev: 2n, ino: 2n }
         : undefined
     },
-    readFileSync: () => store.input,
+    readFileSync: () => Buffer.from(store.input),
     openSync: (file: string, flags: string) => {
       if (flags !== 'wx' || store.data.has(basename(file))) throw new Error('Abertura inválida')
       store.data.set(basename(file), '')

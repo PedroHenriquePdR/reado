@@ -4,6 +4,18 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.48.0] — 2026-12-20
+
+### Conferir antes de recuperar (E159)
+
+- Antes de importar ou mesclar, confira o arquivo, o impacto nos seus dados e os avisos em português ou inglês. Esc cancela sem gravar.
+- A confirmação vale uma vez na janela da escolha. Se o arquivo, um anexo ou o perfil mudar, reabra a prévia. A linha de comando continua disponível sem confirmação interativa.
+
+### Simulação da recuperação (E158)
+
+- O ReaDo pode simular uma restauração ou mescla em memória. A simulação calcula inclusões, perdas, substituições e reaproveitamento de etiquetas, além do volume de anexos legíveis.
+- As correções de tarefas importadas ficam restritas ao banco da operação. O leitor recusa bytes inválidos mesmo quando o restante do JSON está completo.
+
 ## [0.47.1] — 2026-12-20
 
 ### Atualizador e distribuição

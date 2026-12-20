@@ -1,4 +1,4 @@
-import type { AutomaticBackupState, BackupIssue, MergedBackup, RecoveryResult } from './backup'
+import type { AutomaticBackupState, BackupIssue, BackupPreview, MergedBackup, RecoveredBackup, RecoveryKey, RecoveryMode } from './backup'
 import type { DeepLinkTarget, QuickAddPrefill } from './deeplink'
 import type { RecurrenceMode } from './recurrence'
 import type { TodoistImportSummary } from './todoist-import'
@@ -544,8 +544,9 @@ export interface DesktopApi {
     /** Another window of the app on a view or task, as the original's "Abrir em nova janela" (plan E70). */
     openWindow: (target: string) => Promise<ApiResult<{ opened: boolean }>>
     exportBackup: () => Promise<ApiResult<{ path: string | null; omittedAttachments: number }>>
-    importBackup: () => Promise<ApiResult<RecoveryResult>>
-    mergeBackup: () => Promise<ApiResult<RecoveryResult<MergedBackup>>>
+    backupPreview: (mode: RecoveryMode) => Promise<ApiResult<BackupPreview | null>>
+    backupApply: (key: RecoveryKey) => Promise<ApiResult<RecoveredBackup | MergedBackup>>
+    backupCancel: (id: string | null) => Promise<ApiResult<boolean>>
     chooseBackupFolder: () => Promise<ApiResult<{ path: string | null }>>
   }
   history: {

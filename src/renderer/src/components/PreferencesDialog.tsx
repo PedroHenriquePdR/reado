@@ -19,7 +19,7 @@ import {
   TrendingUp
 } from 'lucide-react'
 import { localTimeZone, timeZoneLabel, timeZoneOffset } from '@shared/date'
-import { describeBackupIssue, recoveryNotice, type AutomaticBackupState } from '@shared/backup'
+import { describeBackupIssue, recoveryNotice, type AutomaticBackupState, type BackupPreview, type RecoveryMode } from '@shared/backup'
 import { SIDEBAR_VIEWS, THEME_PALETTES } from '@shared/types'
 import { QUICK_ADD_ACTIONS } from '@shared/quick-add-actions'
 import { PreferenceSearch, type PreferencesSection, type SearchSection } from './PreferenceSearch'
@@ -33,7 +33,7 @@ import { ShortcutRecorder } from './ShortcutRecorder'
 import { useT } from '../lib/useT'
 import { usePreferenceWrites } from '../lib/usePreferenceWrites'
 import { useAppStore } from '../store/appStore'
-import { ConfirmDialog } from './ConfirmDialog'
+import { BackupPreviewDialog } from './BackupPreviewDialog'
 import { Dialog } from './Dialog'
 import { PriorityReviewDialog } from './PriorityReviewDialog'
 import { TodoistReportDialog } from './TodoistReportDialog'
@@ -195,15 +195,10 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const paneId = useId()
   const focusSection = useRef(false)
   const [backupBusy, setBackupBusy] = useState(false)
-  const currentDialog = useRef(false)
-  useLayoutEffect(() => {
-    currentDialog.current = true
-    return () => { currentDialog.current = false }
-  }, [])
   const [importingTodoist, setImportingTodoist] = useState(false)
   const [todoistReport, setTodoistReport] = useState<TodoistImportSummary | null>(null)
-  const [confirmImport, setConfirmImport] = useState(false)
-  const [confirmMerge, setConfirmMerge] = useState(false)
+  const [preview, setPreview] = useState<BackupPreview | null>(null)
+  const selection = useRef<{ id: string | null; trigger: HTMLButtonElement } | null>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
   /** The global shortcuts in effect (plan E27a); undefined while loading. */
   const [{ status: shortcuts, refusal }, setShortcutView] = useState<ShortcutView>({})
@@ -221,6 +216,17 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const [section, setSection] = useState<PreferencesSection>(
     PREFERENCES_SECTIONS.some((item) => item.id === initialSection) ? (initialSection as PreferencesSection) : 'general'
   )
+  useLayoutEffect(() => {
+    if (!open || section !== 'backups') return
+    return () => {
+      const request = selection.current
+      if (!request) return
+      selection.current = null
+      setPreview(null)
+      setBackupBusy(false)
+      void window.rea.desktop.backupCancel(request.id).catch(() => undefined)
+    }
+  }, [open, section])
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const paneRef = useRef<HTMLDivElement>(null)
@@ -437,20 +443,62 @@ export function PreferencesDialog(): React.JSX.Element | null {
     }
   }
 
-  const recoverData = async (mode: 'restore' | 'merge'): Promise<void> => {
-    setConfirmImport(false)
-    setConfirmMerge(false)
+  const returnToTrigger = (trigger: HTMLButtonElement): void => {
+    window.setTimeout(() => {
+      if (trigger.isConnected && document.activeElement === document.body) trigger.focus()
+    }, 0)
+  }
+
+  const chooseRecovery = async (mode: RecoveryMode, trigger: HTMLButtonElement): Promise<void> => {
+    if (selection.current || backupBusy) return
+    const request = { id: null as string | null, trigger }
+    selection.current = request
     setBackupBusy(true)
     try {
-      const result = mode === 'restore'
-        ? await window.rea.desktop.importBackup()
-        : await window.rea.desktop.mergeBackup()
+      const result = await window.rea.desktop.backupPreview(mode)
+      if (selection.current !== request) {
+        if (result.ok && result.data) void window.rea.desktop.backupCancel(result.data.id).catch(() => undefined)
+        return
+      }
+      if (!result.ok) notify(result.error)
+      else if (result.data) {
+        request.id = result.data.id
+        setPreview(result.data)
+      }
+    } catch {
+      if (selection.current === request) notify(t('preferences.backups.recoveryFailed'))
+    } finally {
+      if (selection.current === request) {
+        setBackupBusy(false)
+        if (!request.id) {
+          selection.current = null
+          returnToTrigger(trigger)
+        }
+      }
+    }
+  }
+
+  const cancelRecovery = (): void => {
+    const request = selection.current
+    if (!request) return
+    selection.current = null
+    setPreview(null)
+    void window.rea.desktop.backupCancel(request.id).catch(() => undefined)
+    returnToTrigger(request.trigger)
+  }
+
+  const recoverData = async (): Promise<void> => {
+    const request = selection.current
+    if (!preview || request?.id !== preview.id) return
+    selection.current = null
+    setPreview(null)
+    setBackupBusy(true)
+    try {
+      const result = await window.rea.desktop.backupApply({ id: preview.id, mode: preview.mode })
       if (!result.ok) {
         notify(result.error)
         return
       }
-      if (!result.data.imported) return
-
       // Navigate only in the window that started the recovery. The global
       // notice must survive cancellation of the old dialog and navigation.
       const notice = recoveryNotice(result.data, t)
@@ -460,8 +508,9 @@ export function PreferencesDialog(): React.JSX.Element | null {
       return
     } finally {
       setBackupBusy(false)
+      returnToTrigger(request.trigger)
     }
-    if (currentDialog.current) useAppStore.getState().setActiveView({ type: 'inbox' })
+    if (request.trigger.isConnected) useAppStore.getState().setActiveView({ type: 'inbox' })
     await refresh()
     await refreshArchive()
   }
@@ -1114,12 +1163,12 @@ export function PreferencesDialog(): React.JSX.Element | null {
                       </button>
                       <button
                         className={styles.dataButton}
-                        onClick={() => setConfirmImport(true)}
+                        onClick={event => void chooseRecovery('restore', event.currentTarget)}
                         disabled={backupBusy}
                       >
                         {t('preferencesDialog.import')}
                       </button>
-                      <button className={styles.dataButton} onClick={() => setConfirmMerge(true)} disabled={backupBusy}>
+                      <button className={styles.dataButton} onClick={event => void chooseRecovery('merge', event.currentTarget)} disabled={backupBusy}>
                         {t('preferencesDialog.merge')}
                       </button>
                     </div>
@@ -1216,23 +1265,9 @@ export function PreferencesDialog(): React.JSX.Element | null {
         onExportBackup={() => void exportData()}
         backupBusy={backupBusy}
       />
-      <ConfirmDialog
-        open={confirmImport}
-        title={t('preferencesDialog.importTitle')}
-        description={t('preferencesDialog.importDescription')}
-        confirmLabel={t('preferencesDialog.importConfirm')}
-        danger
-        onCancel={() => setConfirmImport(false)}
-        onConfirm={() => void recoverData('restore')}
-      />
-      <ConfirmDialog
-        open={confirmMerge}
-        title={t('preferencesDialog.mergeTitle')}
-        description={t('preferencesDialog.mergeDescription')}
-        confirmLabel={t('preferencesDialog.mergeConfirm')}
-        onCancel={() => setConfirmMerge(false)}
-        onConfirm={() => void recoverData('merge')}
-      />
+      {preview && (
+        <BackupPreviewDialog preview={preview} onCancel={cancelRecovery} onConfirm={() => void recoverData()} />
+      )}
     </>
   )
 }

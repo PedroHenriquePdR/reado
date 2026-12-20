@@ -4,7 +4,7 @@ Roteiro para cada release: instalar, usar e registrar a evidência de cada passo
 
 A automação cobre unidade e banco, o aplicativo empacotado no Linux
 (incluindo axe e desempenho com 10 mil e 25 mil tarefas) e o uso da
-linha de comando nos três sistemas. Na v0.47.1 há também um ensaio de
+linha de comando nos três sistemas. Na v0.48.0 há também um ensaio de
 instalação e atualização em Windows descartável. Este roteiro verifica
 as condições de uso em máquinas reais, inclusive notificações, atalhos
 globais, leitor de tela, telas de alta densidade e fuso horário.
@@ -28,6 +28,7 @@ globais, leitor de tela, telas de alta densidade e fuso horário.
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.48.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.47.1 e confira os casos 9.14 a 9.16 com o Narrador, duas janelas e os temas claro e escuro. | — |
 | v0.47.1 | Windows 11 x64 | — | ⏳ Validação manual pendente. Atualizar da v0.47.0 em perfil de teste e executar os casos 9.8 a 9.13, inclusive com Narrador e duas janelas. | — |
 | v0.47.0 | Windows 11 x64 | — | ⏳ sem teste manual antes da publicação. Abra a Adição rápida nos dois temas e com movimento reduzido. Troque os atalhos, teste um conflito, confira a bandeja e reinicie. Reabra o app após desconectar uma tela. Com uma cópia de segurança, atualize da v0.46.0 e confira se as tarefas, etiquetas e comentários continuam no lugar. | — |
 | v0.46.0 | Windows 11 x64 | — | ⏳ sem teste manual antes da publicação. Filtre Concluídas e Relatórios por projeto e intervalo de datas. Busque uma tarefa em Arquivados. Abra Comentários na Entrada, publique com um anexo local e confira a aba Atividade. Em Modelos, teste a busca e o uso de um modelo. Troque o idioma em Configurações com duas janelas abertas. Na troca da pasta de backup, confira o destino antes de usar Fazer backup agora. | — |
@@ -87,16 +88,16 @@ globais, leitor de tela, telas de alta densidade e fuso horário.
 | 1.1 | Rodar `ReaDo-X.Y.Z-x64.exe` | SmartScreen “O Windows protegeu o computador” → Mais informações → Executar assim mesmo. Instala sem pedir administrador. | | |
 | 1.2 | Abrir pela primeira vez (instalação limpa) | Onboarding “Bem-vindo ao ReaDo” e selo “Local” na barra lateral | | |
 | 1.2b | Instalação limpa num Windows em inglês | A interface abre em inglês (Preferências → General → Language: Follow the system); menus, bandeja e diálogos de arquivo também (E27c2) | | |
-| 1.3 | Atualizar por cima da versão anterior instalada com dados | Dados preservados. Cópia do banco de antes da migração em `%APPDATA%\ReaDo\pre-migration` | | |
+| 1.3 | Atualizar por cima da versão anterior instalada com dados | Dados preservados. Quando o esquema muda, confira a cópia do banco anterior em `%APPDATA%\ReaDo\pre-migration`. Da v0.47.1 à v0.48.0 o esquema permanece em 25. | | |
 | 1.4 | Desinstalar (Configurações → Aplicativos) | App removido. `%APPDATA%\ReaDo` continua, e reinstalar mostra os dados de volta | | |
 
 ### 2. Dados
 
 | # | Passo | Esperado | Resultado | Evidência |
 |---|---|---|---|---|
-| 2.1 | Preferências → Backups → Importar → `demo-backup.json` | Projetos Trabalho, Pessoal e Lançamento do produto. Cópia de segurança em `%APPDATA%\ReaDo\backups\pre-import` | | |
-| 2.2 | Importar do Todoist → `fixtures/todoist-sync-sample.json` | Relatório: 2 projetos, 1 seção, 6 tarefas, 2 etiquetas, concluídas/excluídas/arquivadas contadas e 1 aviso de repetição | | |
-| 2.3 | Ctrl+Z logo depois | Importação inteira desfeita num passo | | |
+| 2.1 | Preferências → Backups → Importar → `demo-backup.json`. Confira a prévia e use Importar e substituir. | Projetos Trabalho, Pessoal e Lançamento do produto. Cópia de segurança em `%APPDATA%\ReaDo\backups\pre-import` | | |
+| 2.2 | Em outro perfil de teste vazio, importar do Todoist → `fixtures/todoist-sync-sample.json` | O relatório mostra 1 projeto, 2 seções, 7 tarefas e 2 etiquetas. Ficam de fora 1 tarefa concluída, 2 itens excluídos e 3 arquivados. Nenhum aviso de repetição desconhecida. | | |
+| 2.3 | Ctrl+Z depois de fechar o relatório e as preferências | Importação inteira desfeita num passo. Volte ao perfil do passo 2.1 para os demais testes. | | |
 
 ### 3. Bandeja e janela
 
@@ -189,6 +190,9 @@ amostra estão presentes.
 | 9.11 | Abra duas janelas e inicie a mescla na segunda. Troque depois a pasta dos backups em uma delas. | O resultado aparece na janela solicitante. A outra mantém o foco de edição e as duas listas acompanham a pasta salva. | | |
 | 9.12 | Execute cada comando de backup com o perfil aberto. Repita a exportação depois de fechar o ReaDo, inclusive na bandeja. | Enquanto o perfil está aberto, saída 1 e destino inalterado. Com o perfil fechado, a exportação indica o resultado correto. | | |
 | 9.13 | No menu do projeto, passe o ponteiro sobre Importar e exportar. Pressione End e clique no item que abriu o submenu. Pressione Home, ← e Esc. | O foco fica em Exportar para CSV após o clique. Home volta ao primeiro item. ← fecha o submenu e devolve o foco ao item pai. Esc fecha o menu. Nenhum arquivo é criado. | | |
+| 9.14 | Em janela de 600 × 480, use o teclado para importar uma cópia com anexo vazio e outra com anexo ausente. Percorra os detalhes e cancele com Esc. | O foco começa em Cancelar. Há avisos de ausência, contagem dos vazios e acesso a todas as linhas. O foco volta a Importar. Nada muda no perfil. | | |
+| 9.15 | Com a prévia aberta na segunda janela, mude uma tarefa na primeira. Confirme a prévia antiga. Repita após salvar outro JSON com o mesmo nome na pasta de teste. | O aviso pede uma nova seleção. A tarefa alterada continua lá. A operação recusada não cria cópia de segurança. | | |
+| 9.16 | Mescle duas vezes um JSON com tarefa, etiqueta homônima, comentário e anexo. Depois, em perfil descartável, use Importar e substituir. | Na segunda mescla, nenhuma tarefa nova. A tarefa mesclada conserva um anexo e uma etiqueta. Ao substituir, o histórico é limpo e a pasta de backup não muda. A cópia de segurança anterior é legível. | | |
 
 ### 10. Telas de alta densidade e vários monitores
 
