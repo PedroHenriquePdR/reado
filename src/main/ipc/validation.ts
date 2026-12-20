@@ -635,6 +635,6 @@ export const setShortcutSchema = z.object({
 })
 
 /** An automatic backup of the list, by file name (plan E27b). */
-export const backupFileSchema = z.object({ name: z.string().max(200) })
+export const backupFileSchema = z.object({ name: z.string().max(200), expectedFolder: z.string().max(2048) })
 
 export const pauseShortcutsSchema = z.object({ paused: z.boolean() })

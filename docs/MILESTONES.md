@@ -5,7 +5,8 @@ M1 a M6 e M9 foram concluídos. Permanecem em aberto a validação manual
 A [fase de refinamento](PLANO-REFINAMENTO.md) reúne as medições de
 interface e as entregas da v0.33.0 à v0.37.0. A [fase de fidelidade](PLANO-FIDELIDADE.md)
 abrange da v0.38.0 à v0.42.0. A [fase de seletores e interações](PLANO-INTERACOES.md)
-cobre da v0.43.0 à v0.47.0. A tabela indica o estado de cada versão.
+cobre da v0.43.0 à v0.47.0. O [plano de confiabilidade](PLANO-CONFIABILIDADE.md)
+detalha a v0.47.1 e as cinco versões seguintes.
 
 O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e publicação, em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
 
@@ -68,6 +69,12 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.45.0 | Calendário mensal e Em breve | ✅ Publicada em 17/12/2026 |
 | v0.46.0 | Histórico, conversas e modelos | ✅ Publicada em 17/12/2026 |
 | v0.47.0 | Adição rápida, janelas e atualização no Windows | ✅ Publicada em 17/12/2026 |
+| v0.47.1 | Backups confiáveis e avisos de recuperação | Em preparo |
+| v0.48.0 | Prévia de restauração e mescla | Planejada |
+| v0.49.0 | Carga do dia | Planejada |
+| v0.50.0 | Sessões de foco e tempo efetivo | Planejada |
+| v0.51.0 | Desempenho com 50 mil tarefas e uso prolongado | Planejada |
+| v0.52.0 | Comparação com o Todoist e ajustes comprovados | Planejada |
 
 ## M1 — Fundação ✅
 
@@ -136,16 +143,16 @@ O projeto é **local-first por decisão de produto**. Não há nuvem, sync remot
 - [x] Importar backup com validação de versão, transação e checagem de referências
 - [x] Diálogos locais de salvar/abrir arquivo
 - [x] Incluir arquivos de anexos no backup (base64) e restaurá-los no diretório local
-- [x] Backup automático em pasta local (ao iniciar e a cada 6 horas, retenção de 30 arquivos)
+- [x] Backup automático local a cada 6, 12 ou 24 horas. O padrão guarda até 30 cópias completas e 30 parciais, com conferência a cada 6 horas.
 - [x] Escolher pasta de backup nas preferências
 - [x] CLI offline: `--export-backup=...` e `--import-backup=...`
 - [x] Importação incremental/merge:
   - adiciona apenas registros que ainda não existem;
   - mantém os dados e preferências atuais;
   - reutiliza etiquetas pelo nome e remapeia `task_labels`;
-  - restaura anexos de comentários existentes;
+  - recupera anexos dos comentários ativos inseridos pela mescla.
   - ignora IDs já existentes e valida referências com `foreign_key_check`;
-  - UI “Mesclar” em Preferências → Dados;
+  - “Mesclar” em Configurações → Backups.
   - CLI `--merge-backup=...`;
   - E2E cobre merge, reutilização de etiqueta, dados atuais preservados e idempotência.
 
@@ -410,6 +417,18 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.47.1 — Backups confiáveis
+
+O esquema permanece na versão 25. O formato 2 aceita a contagem opcional de
+anexos omitidos. Os formatos 1 e 2 anteriores continuam legíveis.
+
+- [x] Confirmar a gravação, proteger cópias completas, identificar parciais e manter a próxima tentativa automática (E156).
+- [x] Informar perdas e campos ignorados na recuperação, preservar a origem e recusar comandos em um perfil já aberto (E157).
+- [x] Reservar os nomes automáticos e das prévias na interface e na linha de comando para manter as exportações manuais fora da rotação (E157b).
+- [x] Preservar o foco ao clicar no item de um submenu já aberto, inclusive em Importar e exportar (E157c).
+- [x] Corrigir a versão de `semver` usada pelo atualizador e preparar o ensaio do Windows entre a v0.47.0 e a v0.47.1.
+- [ ] Publicar e conferir os 11 arquivos da distribuição e a lista de resumos.
 
 ## v0.47.0 — Adição rápida, janelas e atualização no Windows ✅
 
@@ -790,7 +809,7 @@ Objetivo: reduzir risco operacional e manter o projeto saudável.
 
 ## Verificação multiplataforma
 
-Run mais recente: **47470676688** (05/12/2026), branch `hotfix/v0.3.1`, empacotamento e smoke test nos 3 sistemas ✅.
+Na execução histórica **47470676688**, de 05/12/2026, a branch `hotfix/v0.3.1` passou no empacotamento e no teste de abertura dos três sistemas.
 
 Run de CI **47430321247** (04/12/2026), tag `v0.1.0` / commit `a56edf3`:
 
@@ -819,7 +838,12 @@ Os scripts de empacotamento usam `--publish never`; os artefatos são enviados p
 - **Karma**: pontos por prioridade (P1=4, P2=3, P3=2, P4=1), sequência baseada em dias com conclusões.
 - **Desktop**: o processo principal é dono de tray, quick add, lembretes, notificações e deep links; o renderer reage a eventos (`app:navigate`, `app:tasks-changed`, `app:reminders-changed`, `app:open-preferences`, `history:status-changed`).
 - **Offline por padrão**: nenhuma chamada de rede em segundo plano; verificação de atualização é opt-in via GitHub. Backup é local. O banco nasce vazio em cada instalação.
-- **Backup**: JSON versionado (formato 2, com `schemaVersion`) com metadados + arquivos de anexos em base64; colunas conferidas pelo `PRAGMA table_info`; importação transacional com `foreign_key_check`, cópia de segurança antes de importar e `VACUUM INTO` antes de migrar. Backup automático local a cada 6h, mantendo 30 arquivos.
+- O **backup** em JSON usa o formato 2, com `schemaVersion`, anexos em
+  base64 e a contagem opcional de omissões. A importação transacional
+  confere as colunas pelo `PRAGMA table_info` e os vínculos com
+  `foreign_key_check`. Há cópia prévia à restauração e `VACUUM INTO`
+  antes de migrar. O automático verifica mudanças a cada 6, 12 ou 24 horas.
+  O padrão é de 6 horas, com até 30 cópias completas e 30 parciais.
 - **Histórico**: `change_log` com `seq`, `action` e `undoable`; `mutation()` faz de cada ação uma transação e um passo de desfazer; o journal é podado em 500 passos ou 64 MB.
 - **Textos**: catálogo em `src/shared/i18n` (pt-BR é a fonte, en o espelho); o `check-i18n` impede que o número de textos fixos aumente.
 

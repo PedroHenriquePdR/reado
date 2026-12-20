@@ -4,6 +4,33 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.47.1] — 2026-12-20
+
+### Atualizador e distribuição
+
+- A dependência `semver` de `electron-updater` foi corrigida para 7.8.6. A regra de resolução limita a alteração à faixa afetada pelo [aviso GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6).
+- O ensaio do Windows verifica a instalação da v0.47.0 e a atualização para a v0.47.1, com conferência do Registro, dos dois pacotes e dos dados de seis tabelas.
+
+### Teclado nos submenus (E157c)
+
+- Clicar no item que já abriu um submenu com o ponteiro mantém o foco no submenu. A navegação por Home, End e setas continua no destino correto, inclusive em **Importar e exportar**.
+
+### Nomes das exportações (E157b)
+
+- **Exportar** e a linha de comando pedem outro nome se o arquivo usar o padrão reservado a uma cópia automática ou prévia. Isso mantém a exportação fora da rotação da pasta.
+
+### Recuperação de dados (E157)
+
+- **Importar** e **Mesclar** indicam o que o arquivo já omitia, os anexos sem conteúdo registrado, as colunas ignoradas e a situação da cópia de segurança prévia. Um anexo vazio continua válido.
+- A restauração para se a cópia prévia falhar. A mescla pode continuar com aviso. A rotação protege o arquivo de origem e conserva até cinco cópias prévias de cada tipo.
+- O resultado permanece na janela que iniciou a recuperação. Os comandos de backup recusam um perfil já aberto e enviam os avisos à saída de erro.
+
+### Gravação de backups (E156)
+
+- **Fazer backup agora** só confirma depois de gravar. A falha indica se é preciso verificar o destino, as permissões ou o espaço livre. O agendamento continua depois de uma falha.
+- Se um anexo faltar, a cópia conserva os dados disponíveis, informa quantos anexos ficaram de fora e aparece como **Parcial** na lista. As parciais têm rotação própria e não consomem vagas das completas.
+- Uma exportação parcial requer um nome livre. Falhas de gravação preservam o arquivo anterior. A lista nas janelas abertas acompanha a pasta confirmada.
+
 ## [0.47.0] — 2026-12-17
 
 ### Atualização no Windows (E155)

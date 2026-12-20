@@ -1,3 +1,4 @@
+import type { AutomaticBackupState, BackupIssue, MergedBackup, RecoveryResult } from './backup'
 import type { DeepLinkTarget, QuickAddPrefill } from './deeplink'
 import type { RecurrenceMode } from './recurrence'
 import type { TodoistImportSummary } from './todoist-import'
@@ -9,7 +10,6 @@ import type {
   AppSettings,
   AppSnapshot,
   ArchiveSnapshot,
-  BackupMergeSummary,
   Comment,
   CompletionRecord,
   DurationUnit,
@@ -535,22 +535,17 @@ export interface DesktopApi {
     onShortcutsChanged: (callback: (status: GlobalShortcutStatus) => void) => () => void
     onCancelShortcutRecording: (callback: () => void) => () => void
     /** Automatic backup now, even with nothing changed (plan E27b). */
-    backupNow: (expectedFolder: string) => Promise<ApiResult<{ path: string | null; skipped: boolean }>>
-    listAutomaticBackups: () => Promise<ApiResult<Array<{ name: string; time: number }>>>
-    showBackupFile: (name: string) => Promise<ApiResult<{ shown: boolean }>>
+    backupNow: (expectedFolder: string) => Promise<ApiResult<{ path: string; omittedAttachments: number }>>
+    listAutomaticBackups: () => Promise<ApiResult<AutomaticBackupState>>
+    onBackupChanged: (callback: (issue: BackupIssue | null) => void) => () => void
+    showBackupFile: (name: string, expectedFolder: string) => Promise<ApiResult<{ shown: boolean }>>
     /** Opens the folder of the app's log files (E2d). */
     openLogs: () => Promise<ApiResult<{ opened: boolean }>>
     /** Another window of the app on a view or task, as the original's "Abrir em nova janela" (plan E70). */
     openWindow: (target: string) => Promise<ApiResult<{ opened: boolean }>>
-    exportBackup: () => Promise<ApiResult<{ path: string | null }>>
-    importBackup: () => Promise<ApiResult<{ path: string | null; imported: boolean }>>
-    mergeBackup: () => Promise<
-      ApiResult<{
-        path: string | null
-        imported: boolean
-        summary: BackupMergeSummary | null
-      }>
-    >
+    exportBackup: () => Promise<ApiResult<{ path: string | null; omittedAttachments: number }>>
+    importBackup: () => Promise<ApiResult<RecoveryResult>>
+    mergeBackup: () => Promise<ApiResult<RecoveryResult<MergedBackup>>>
     chooseBackupFolder: () => Promise<ApiResult<{ path: string | null }>>
   }
   history: {

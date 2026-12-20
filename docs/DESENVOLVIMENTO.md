@@ -179,11 +179,11 @@ sua arquitetura, tamanho e SHA-256. Para repetir a conferência depois
 de empacotar, use `node scripts/check-sqlite.mjs` no sistema de destino.
 Os testes do pacote executam o programa e abrem o banco.
 
-### Ensaio descartável da v0.46.0 para a v0.47.0
+### Ensaio descartável da v0.47.0 para a v0.47.1
 
-A autorização [U19](PLANO-INTERACOES.md) abrange somente os ambientes
-Windows hospedados pelo GitHub para esse par de versões. O ensaio
-anterior da v0.41.0 para a v0.42.0 consta do [E144](PLANO-FIDELIDADE.md).
+A autorização [U25](PLANO-CONFIABILIDADE.md) abrange somente os ambientes
+Windows hospedados pelo GitHub para esse par de versões. As provas
+anteriores constam do [E144](PLANO-FIDELIDADE.md) e do [E155](PLANO-INTERACOES.md).
 O CI da branch e do PR e o Build da tag usam o instalador completo
 gerado na própria execução. A etapa verifica o SHA-256 da versão
 anterior com a lista publicada e o SHA-512 da atual com `latest.yml`.

@@ -107,6 +107,7 @@ export const EVENTS = {
   remindersChanged: 'app:reminders-changed',
   historyChanged: 'history:status-changed',
   updateStatus: 'updates:status-changed',
+  backupChanged: 'backup:changed',
   /** Files opened with the ReaDo, staged (plan E19b). */
   openFiles: 'app:open-files',
   /** reado://search, reado://quick-add?… and a link that leads nowhere (plan E28b). */

@@ -29,24 +29,37 @@ vi.mock('node:fs', async importOriginal => {
     mkdirSync: (path: string) => {
       if (basename(path) === 'pre-import') reject('mkdir')
     },
-    lstatSync: () => ({ isDirectory: () => true }),
+    statSync: () => ({ dev: 1n, ino: 1n }),
+    lstatSync: (path: string) => {
+      const name = basename(path)
+      if (name === 'attachments' || name === 'pre-import') return { isDirectory: () => true }
+      return store.data.has(name)
+        ? { isFile: () => true, mtimeMs: name.includes('2099') ? 1000n : 1n, dev: 2n, ino: 2n }
+        : undefined
+    },
     readFileSync: () => store.input,
+    openSync: (file: string, flags: string) => {
+      if (flags !== 'wx' || store.data.has(basename(file))) throw new Error('Abertura inválida')
+      store.data.set(basename(file), '')
+      return file
+    },
+    closeSync: () => undefined,
+    fsyncSync: () => undefined,
     writeFileSync: (file: string, data: string) => {
       reject('write')
       store.data.set(basename(file), data)
     },
-    renameSync: (from: string, to: string) => {
-      reject('rename')
+    linkSync: (from: string, to: string) => {
+      reject('publish')
+      if (store.data.has(basename(to))) throw new Error('Nome ocupado')
       store.data.set(basename(to), store.data.get(basename(from))!)
-      store.data.delete(basename(from))
     },
     readdirSync: () => {
       reject('list')
       return [...store.data.keys()]
     },
-    statSync: (file: string) => ({ mtimeMs: basename(file).includes('futura') ? 1000 : 1 }),
     unlinkSync: (file: string) => {
-      reject('prune')
+      if (basename(file).endsWith('.json')) reject('prune')
       store.removed.push(basename(file))
       store.data.delete(basename(file))
     }
@@ -55,13 +68,15 @@ vi.mock('node:fs', async importOriginal => {
 
 useTestDatabase()
 
+const future = Array.from({ length: 5 }, (_, i) => 'ReaDo-pre-import-2099-01-01T00-00-00-00' + i + 'Z.json')
+
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   vi.stubEnv('READO_LANGUAGE', 'pt-BR')
   store.input = new BackupBuilder().task('nova', 'Substituta').toJSON()
   store.data.clear()
   store.removed = []
-  for (let i = 0; i < 5; i++) store.data.set('ReaDo-pre-import-futura' + i + '.json', '{}')
+  for (const name of future) store.data.set(name, '{}')
   createTask({ content: 'Anterior' })
 })
 
@@ -84,21 +99,21 @@ describe('E134: segurança da cópia anterior à restauração', () => {
     expect(store.removed).toEqual([])
   })
 
-  it.each(['mkdir', 'write', 'rename'])('falha em %s preserva os dados e as cópias anteriores', step => {
+  it.each(['mkdir', 'write', 'publish'])('falha em %s preserva os dados e as cópias anteriores', step => {
     store.fail = step
     const history = getHistoryStatus()
     expect(() => readBackupFromFile('entrada.json')).toThrow(expect.objectContaining({ code: 'backup.preImportFailed' }))
     expect(listTasks().map(task => task.content)).toEqual(['Anterior'])
     expect(getHistoryStatus()).toEqual(history)
-    expect(store.removed).toEqual([])
-    expect([...store.data.keys()].filter(name => name.endsWith('.json'))).toHaveLength(5)
+    expect(store.removed).toEqual(step === 'mkdir' ? [] : [expect.stringMatching(/\.json\.tmp$/)])
+    expect([...store.data.keys()]).toEqual(future)
   })
 
   it.each(['list', 'prune', 'ok'])('a cópia nova sobrevive a datas futuras e falhas de limpeza (%s)', step => {
     store.fail = step
     expect(readBackupFromFile('entrada.json').imported).toBe(true)
     expect(listTasks().map(task => task.content)).toEqual(['Substituta'])
-    const copy = [...store.data.keys()].find(name => !name.includes('futura') && name.endsWith('.json'))
+    const copy = [...store.data.keys()].find(name => !future.includes(name) && name.endsWith('.json'))
     expect(copy).toBeDefined()
     expect(JSON.parse(store.data.get(copy!)!).tables.tasks).toMatchObject([{ content: 'Anterior' }])
     expect(store.data.size).toBe(step === 'ok' ? 5 : 6)

@@ -3,6 +3,7 @@ import { drawBadge } from './lib/badgeImage'
 import { setUiLanguage } from './lib/locale'
 import { resolveDeepLinkTarget } from './lib/deepLinkTarget'
 import { parseDeepLink } from '@shared/deeplink'
+import { describeBackupIssue } from '@shared/backup'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { CheckCircle2, PanelLeft, RefreshCw } from 'lucide-react'
 import { ArchiveView } from './components/ArchiveView'
@@ -190,6 +191,9 @@ export default function App(): React.JSX.Element {
       useAppStore.getState().openQuickAdd(prefill)
     })
     const offInvalid = window.rea.onDeepLinkInvalid(() => useAppStore.getState().notify(t('deepLink.invalid')))
+    const offBackups = window.rea.desktop.onBackupChanged(issue => {
+      if (issue) useAppStore.getState().notify(describeBackupIssue(issue, t))
+    })
     const offPreferences = window.rea.onOpenPreferences(() => openPreferences())
     // A file opened with the ReaDo: quick add with it attached (plan E19b).
     const offFiles = window.rea.onOpenFiles((files) => {
@@ -210,6 +214,7 @@ export default function App(): React.JSX.Element {
       offSearch()
       offQuickAdd()
       offInvalid()
+      offBackups()
       offPreferences()
       offFiles()
       offHistory()

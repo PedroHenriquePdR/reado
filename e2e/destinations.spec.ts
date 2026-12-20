@@ -122,7 +122,8 @@ test('E149: sugestões pelo texto flutuam sobre o rodapé e rolam sem perder o f
     const list = box.getByRole('listbox', { name: 'Sugestões' })
     await expect(list).toBeVisible()
     await expect.poll(() => dimensions(box), { timeout: 1500 }).toEqual([580, 97])
-    expect(await dimensions(list)).toEqual([546, 160])
+    // The dialog can reach its final size before animationend repositions the picker.
+    await expect.poll(() => dimensions(list), { timeout: 1500 }).toEqual([546, 160])
     const rows = list.getByRole('option')
     await expect(rows.first()).toHaveText('Entrada')
     await expect(rows.filter({ hasText: 'Equipe' })).toContainText([/Norte/, /Sul/])
@@ -450,6 +451,42 @@ test('E149: trocar de submenu para uma lista só de avisos não herda posição 
     await closeApp(h)
   }
 })
+
+for (const empty of [false, true]) {
+  const title = empty ? 'Aplicar um modelo' : 'Importar e exportar'
+  test('E157c: clicar no item que já abriu o submenu mantém o foco em ' + title, async () => {
+    const h = await open()
+    try {
+      const { page } = h
+      await page.getByRole('complementary').getByRole('button', { name: /^Norte/ }).first().click()
+      await page.setViewportSize({ width: 600, height: 480 })
+      await button(page.getByRole('main'), 'Ações do projeto').click()
+      const menu = page.getByRole('menu', { name: 'Ações do projeto', exact: true })
+      const trigger = menu.getByRole('menuitem', { name: title })
+      const sub = page.getByRole('menu', { name: title, exact: true })
+      const first = sub.getByRole('menuitem').first()
+      const last = sub.getByRole('menuitem').last()
+      // Reproduce a real hover before the browser tries to focus the button on mousedown.
+      await trigger.hover()
+      await expect(empty ? sub : first).toBeFocused()
+      if (!empty) {
+        await page.keyboard.press('End')
+        await expect(last).toBeFocused()
+      }
+      await trigger.click()
+      await expect(empty ? sub : last).toBeFocused({ timeout: 1700 })
+      await page.keyboard.press(empty ? 'Enter' : 'Home')
+      await expect(empty ? sub : first).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(sub).toBeHidden()
+      await expect(trigger).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(menu).toBeHidden()
+    } finally {
+      await closeApp(h)
+    }
+  })
+}
 
 test('E149: escolhas em lote identificam o projeto e a seção por caminho', async () => {
   const h = await open()

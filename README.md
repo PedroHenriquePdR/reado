@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.47.0">
+  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.47.1">
     <img src="https://img.shields.io/github/v/release/PedroHenriquePdR/reado?label=release&color=dc4c3e" alt="Release" />
   </a>
   <a href="https://github.com/PedroHenriquePdR/reado/actions/workflows/build.yml">
@@ -24,18 +24,18 @@
   <img src="docs/screenshots/01-inbox.png" width="900" alt="Caixa de entrada do ReaDo" />
 </p>
 
-## Download — v0.47.0
+## Download — v0.47.1
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.47.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.0/ReaDo-0.47.0-x64.exe) |
-| macOS arm64 | [`ReaDo-0.47.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.0/ReaDo-0.47.0-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.47.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.0/ReaDo-0.47.0-x86_64.AppImage) |
-| Ubuntu/Debian amd64 | [`ReaDo-0.47.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.0/ReaDo-0.47.0-amd64.deb) |
+| Windows x64 | [`ReaDo-0.47.1-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.1/ReaDo-0.47.1-x64.exe) |
+| macOS arm64 | [`ReaDo-0.47.1-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.1/ReaDo-0.47.1-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.47.1-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.1/ReaDo-0.47.1-x86_64.AppImage) |
+| Ubuntu/Debian amd64 | [`ReaDo-0.47.1-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.1/ReaDo-0.47.1-amd64.deb) |
 
-[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.47.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.0/SHA256SUMS-v0.47.0.txt) · [Changelog](CHANGELOG.md)
+[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.47.1) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.1/SHA256SUMS-v0.47.1.txt) · [Changelog](CHANGELOG.md)
 
-No Ubuntu, use `sudo apt install ./ReaDo-0.47.0-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
+No Ubuntu, use `sudo apt install ./ReaDo-0.47.1-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
@@ -45,7 +45,7 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 
 - **Local-first:** cada instalação tem seu próprio banco SQLite.
 - **Offline por padrão:** sem login, sync, telemetria ou chamadas de rede em segundo plano.
-- **Seus dados são seus:** exporte, importe ou mescle backups JSON a qualquer momento.
+- **Seus dados são seus.** Exporte, importe ou mescle backups JSON locais. Se faltar um anexo, o ReaDo avisa.
 - **Multiplataforma:** Windows, macOS e Linux a partir do mesmo código.
 
 ## Telas
@@ -124,7 +124,35 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 - Importação, restauração e **mesclagem incremental** de backups.
 - Importe arquivos ZIP, CSV ou JSON do Todoist. O relatório indica o que ficou de fora. Ao criar um projeto, o ReaDo reconhece Lista, Painel, Calendário e Tabela.
 - As notas de projeto do JSON entram como comentários. Uma nova importação do mesmo JSON preserva o texto local. Anexos externos não são baixados.
-- Backup automático local a cada 6 horas, 12 horas ou uma vez por dia (padrão: 6 horas), mantendo as cópias mais recentes (padrão: 30). Pula quando nada mudou; "Fazer backup agora" e a lista ficam em Preferências → Backups.
+
+### Como conferir uma cópia
+
+Em **Configurações → Backups**, escolha a pasta e use **Fazer backup agora**.
+O ReaDo só confirma depois de gravar. Se a gravação falhar, confira a pasta,
+as permissões e o espaço livre. Tente de novo. O aviso fica disponível
+durante a sessão. Use **Mostrar na pasta** para localizar o arquivo.
+
+- O automático verifica as mudanças a cada 6, 12 ou 24 horas. O padrão é de
+  6 horas. Se os dados forem os mesmos, ele dispensa a nova gravação.
+- Se um anexo estiver ausente ou fora do local permitido, a cópia guarda
+  os dados disponíveis e informa quantos anexos ficaram de fora.
+  A lista indica **Parcial**. O limite padrão é de 30 completas e,
+  separadamente, 30 parciais. Uma parcial não retira uma completa.
+- Para guardar uma cópia manual, use **Exportar**. O nome sugerido usa
+  apenas a data. Para uma parcial, escolha um arquivo novo. A interface e
+  a linha de comando reservam os nomes com o carimbo completo de data e
+  hora das cópias automáticas e das prévias. Evite dar esses nomes a
+  arquivos por fora do app, pois eles entram na rotação da pasta.
+  Guarde uma cópia separada e teste a restauração em um perfil de teste.
+- **Importar** substitui os dados. **Mesclar** acrescenta os itens novos.
+  Confira o aviso sobre anexos, campos ignorados e a cópia de segurança
+  anterior. O ReaDo conserva até cinco cópias prévias de cada tipo no
+  perfil. Sem conseguir gravar uma prévia, ele interrompe a substituição
+  e permite a mescla com aviso.
+- Feche o ReaDo antes de usar `--export-backup=`, `--import-backup=` ou
+  `--merge-backup=` com o caminho do JSON. A linha de comando devolve erro
+  se o perfil estiver em uso. Confira também os avisos da saída de erro,
+  inclusive quando a operação termina com código zero.
 
 ### Atualizações
 
@@ -207,6 +235,8 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 ## Documentação
 
 - [Plano de desenvolvimento](docs/PLANO.md)
+- [Cópias confiáveis e planejamento da v0.47.1 à v0.52.0](docs/PLANO-CONFIABILIDADE.md)
+- [Seletores e interações da v0.43.0 à v0.47.0](docs/PLANO-INTERACOES.md)
 - [Fidelidade visual e de interação da v0.38.0 à v0.42.0](docs/PLANO-FIDELIDADE.md)
 - [Refinamento da v0.33.0 à v0.37.0](docs/PLANO-REFINAMENTO.md)
 - [Desenvolvimento: ambiente, convenções e publicação](docs/DESENVOLVIMENTO.md)
@@ -215,6 +245,7 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.47.1](docs/release-notes-v0.47.1.md)
 - [Notas da v0.47.0](docs/release-notes-v0.47.0.md)
 - [Notas da v0.46.0](docs/release-notes-v0.46.0.md)
 - [Notas da v0.45.0](docs/release-notes-v0.45.0.md)
@@ -265,7 +296,9 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 ## Status
 
 - M1–M6 e M9 concluídos.
-- **M7:** no Windows, só o teste rápido das v0.3.1 e v0.4.0 (instalar, abrir, migrar o banco) e um teste da v0.7.0 pelo mantenedor, sem roteiro registrado; teste rápido da v0.17.0 pelo mantenedor (08/12/2026); as v0.5.0, v0.6.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.13.0, v0.14.0, v0.15.0, v0.16.0, v0.18.0, v0.19.0, v0.20.0, v0.21.0, v0.22.0, v0.23.0, v0.24.0, v0.25.0, v0.26.0, v0.27.0, v0.28.0, v0.29.0, v0.30.0, v0.31.0, v0.32.0, v0.33.0, v0.34.0, v0.35.0, v0.36.0, v0.37.0, v0.38.0, v0.39.0, v0.40.0, v0.41.0, v0.42.0, v0.43.0, v0.44.0, v0.45.0, v0.46.0 e v0.47.0 ainda sem teste manual; roteiro completo e macOS pendentes.
+- A validação manual do **M7** continua pendente no Windows 11 e no macOS
+  para a v0.47.1. A [matriz de testes](docs/manual-test-matrix.md) registra
+  o alcance dos testes rápidos anteriores e o roteiro desta versão.
 - **M8:** assinatura e notarização pendentes de certificados.
 
 ## Licença

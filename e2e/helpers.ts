@@ -168,12 +168,21 @@ export function runBackupExport(profile: string, backupPath: string, zone = APP_
 
 /** Runs the packaged app with CLI arguments and returns its exit code. */
 export function runCliStatus(profile: string, args: string[], timeout = 120_000): number {
+  return runCliReport(profile, args, timeout).status
+}
+
+export function runCliReport(profile: string, args: string[], timeout = 120_000) {
   const result = spawnSync(packagedExecutable(), [...appArgs(profile), ...args], {
     env: appEnv(),
     timeout,
+    encoding: 'utf8',
     stdio: 'pipe'
   })
-  return result.error ? -1 : result.status ?? -1
+  return {
+    status: result.error ? -1 : result.status ?? -1,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? ''
+  }
 }
 
 export function runBackupImport(profile: string, backupPath: string, zone = APP_TIME_ZONE): void {

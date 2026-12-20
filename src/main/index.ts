@@ -23,7 +23,9 @@ import {
   NewerSchemaError
 } from './db/database'
 import { mergeBackupFromFile, readBackupFromFile, writeBackupToFile } from './db/backup'
-import { stopAutoBackup } from './auto-backup'
+import { onBackupChanged, stopAutoBackup } from './auto-backup'
+import { describeBackupIssue, recoveryNotice, type RecoveredBackup } from '@shared/backup'
+import { isAppError } from '@shared/errors'
 import { importTodoistFile } from './todoist-import'
 import { bootT, mainT } from './i18n'
 import {
@@ -289,12 +291,21 @@ function notifyOtherWindows(sender?: Electron.WebContents): void {
   // A hidden global composer keeps its draft, including the destination and labels.
   for (const window of [mainWindow, ...extraWindows, quickAddWindow]) {
     if (!window || window.isDestroyed() || window.webContents === sender) continue
-    window.webContents.send(EVENTS.tasksChanged)
+    try {
+      window.webContents.send(EVENTS.tasksChanged)
+    } catch {
+      // A committed write is still successful if a window is going away.
+      console.warn('[windows] could not notify a window')
+    }
   }
 }
 
 function broadcastTasksChanged(): void {
-  refreshTray()
+  try {
+    refreshTray()
+  } catch {
+    console.warn('[windows] could not refresh the tray')
+  }
   notifyOtherWindows()
 }
 
@@ -702,7 +713,12 @@ function handleDeepLink(url: string): void {
   }
 }
 
-const CLI_ARGUMENTS = ['--export-backup=', '--import-backup=', '--merge-backup=', '--import-todoist=']
+const BACKUP_ARGUMENTS = ['--export-backup=', '--import-backup=', '--merge-backup=']
+const CLI_ARGUMENTS = [...BACKUP_ARGUMENTS, '--import-todoist=']
+
+function hasBackupCommand(args: string[]): boolean {
+  return args.some(argument => BACKUP_ARGUMENTS.some(prefix => argument.startsWith(prefix)))
+}
 
 /** No renderer or preferences are available if opening the data fails. */
 function refuseDatabase(error: unknown): void {
@@ -732,6 +748,12 @@ function refuseDatabase(error: unknown): void {
   app.exit(newer ? 3 : 1)
 }
 
+function logRecovery(result: RecoveredBackup): void {
+  const { message, hasWarnings } = recoveryNotice(result, mainT())
+  if (hasWarnings) console.warn('[backup]', message)
+  else console.info('[backup]', message)
+}
+
 function runCliBackup(): boolean {
   const exportArg = process.argv.find((argument) => argument.startsWith('--export-backup='))
   const importArg = process.argv.find((argument) => argument.startsWith('--import-backup='))
@@ -743,24 +765,22 @@ function runCliBackup(): boolean {
     if (exportArg) {
       const path = exportArg.slice('--export-backup='.length)
       const result = writeBackupToFile(path)
-      console.info(`[backup] exported ${result.tables} tables to ${result.path}`)
+      if (result.omittedAttachments) {
+        console.warn('[backup]', describeBackupIssue({ kind: 'partial', count: result.omittedAttachments }, mainT()))
+      } else {
+        console.info(`[backup] exported ${result.tables} tables`)
+      }
     }
     if (importArg) {
       const path = importArg.slice('--import-backup='.length)
-      const result = readBackupFromFile(path)
-      console.info(`[backup] imported from ${result.path}`)
-      for (const warning of result.warnings) console.warn(`[backup] ${warning}`)
+      logRecovery(readBackupFromFile(path))
     }
     if (mergeArg) {
       const path = mergeArg.slice('--merge-backup='.length)
-      const result = mergeBackupFromFile(path)
-      console.info(
-        `[backup] merged ${result.path}: ${result.summary.tasks} tarefa(s), ${result.summary.projects} projeto(s), ${result.summary.labels} etiqueta(s), ${result.summary.skipped} item(ns) ignorado(s)`
-      )
-      for (const warning of result.warnings) console.warn(`[backup] ${warning}`)
+      logRecovery(mergeBackupFromFile(path))
     }
   } catch (error) {
-    console.error('[backup] command failed:', error)
+    console.error('[backup] command failed', isAppError(error) ? error.message : '')
     failed = true
   } finally {
     isQuitting = true
@@ -905,11 +925,19 @@ function logsFolder(): string {
 const gotTheLock = app.requestSingleInstanceLock()
 
 if (!gotTheLock) {
-  app.quit()
+  if (hasBackupCommand(process.argv)) {
+    // A second instance cannot touch the live database. A zero exit status
+    // would tell a caller the backup ran even though no file was opened.
+    void app.whenReady().then(() => {
+      console.error('[backup]', bootT()('preferences.backups.profileBusy'))
+      app.exit(1)
+    })
+  } else app.quit()
 } else {
   // The console and uncaught errors also go to userData/logs/main.log (E2d).
   installFileLogger(logsFolder())
   app.on('second-instance', (_event, argv, workingDirectory) => {
+    if (hasBackupCommand(argv)) return
     const deepLink = argv.find((argument) => argument.startsWith(`${PROTOCOL}://`))
     const files = deepLink ? [] : filesFromArgv(argv, workingDirectory, ARGV_SKIP)
     if (deepLink) handleDeepLink(deepLink)
@@ -954,10 +982,7 @@ if (!gotTheLock) {
       showMainWindow,
       hideQuickAdd,
       quickAddDone,
-      backupImported: () => {
-        navigateMain({ type: 'inbox' })
-        broadcastTasksChanged()
-      },
+      backupImported: broadcastTasksChanged,
       // A reminder set for now (or the past) goes off at once, not up to 30 s later.
       remindersEdited: () => setTimeout(() => reminders?.check(), 0),
       testReminder: () => showTestReminder(),
@@ -978,6 +1003,16 @@ if (!gotTheLock) {
       openWindow: (target) => openExtraWindow(target),
       pauseShortcuts,
       openLogs: () => shell.openPath(logsFolder())
+    })
+    onBackupChanged((issue) => {
+      for (const window of [mainWindow, ...extraWindows]) {
+        if (!window || window.isDestroyed()) continue
+        try {
+          window.webContents.send(EVENTS.backupChanged, issue)
+        } catch {
+          console.warn('[backup] could not notify a window')
+        }
+      }
     })
     initUpdates((status) => {
       for (const window of [mainWindow, ...extraWindows]) {

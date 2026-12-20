@@ -1173,7 +1173,7 @@ export const ptBR = {
     exported: 'Backup exportado com sucesso',
     imported: 'Backup importado. O app foi atualizado.',
     merged: 'Backup mesclado',
-    mergedSummary: 'Backup mesclado: {tasks} tarefa(s), {projects} projeto(s), {labels} etiqueta(s); {skipped} item(ns) ignorado(s)',
+    mergedSummary: 'Backup mesclado com {tasks} tarefa(s), {projects} projeto(s) e {labels} etiqueta(s). Itens ignorados ({skipped}).',
     timeFormat: 'Formato da hora',
     hours24: '24 horas',
     hours12: '12 horas',
@@ -1421,12 +1421,53 @@ export const ptBR = {
       done: 'Backup feito.',
       needFolder: 'Escolha a pasta do backup primeiro.',
       changedFolder: 'A pasta do backup mudou. Confira o destino e tente de novo.',
+      previousFolder: 'Backup feito na pasta anterior.',
+      savedElsewhere: 'A cópia foi salva na pasta anterior.',
+      waitingFolder: 'Escolha uma pasta para iniciar o backup automático.',
+      folderUnavailable: 'Não foi possível escolher a pasta. Tente de novo.',
       interval: 'Frequência',
       every6: 'A cada 6 horas',
       every12: 'A cada 12 horas',
       daily: 'Uma vez por dia',
       keep: 'Cópias guardadas',
-      keepHint: 'As mais antigas são apagadas. Backups manuais na mesma pasta ficam.',
+      keepHint: 'O limite vale separadamente para cópias completas e parciais. As mais antigas de cada grupo são apagadas. Use o nome sugerido para manter as manuais fora da rotação.',
+      writeFailed: 'Não foi possível gravar o backup. Confira o destino e tente de novo.',
+      diskFull: 'Não foi possível gravar o backup. Libere espaço no destino e tente de novo.',
+      accessDenied: 'Não foi possível gravar o backup. Confira as permissões e tente de novo.',
+      reservedName: 'Este nome de arquivo é reservado às cópias automáticas e de segurança. Escolha outro nome.',
+      partialOverwrite: 'A cópia parcial não foi salva. Escolha um novo nome para preservar o arquivo existente.',
+      partial: {
+        one: 'Backup parcial. 1 anexo ficou de fora.',
+        other: 'Backup parcial. {count} anexos ficaram de fora.'
+      },
+      partialLabel: 'Parcial',
+      sourceOmissions: {
+        one: 'O arquivo de origem já omitia 1 anexo.',
+        other: 'O arquivo de origem já omitia {count} anexos.'
+      },
+      missingAttachments: {
+        one: '1 anexo sem conteúdo registrado ficou de fora.',
+        other: '{count} anexos sem conteúdo registrado ficaram de fora.'
+      },
+      ignoredColumns: {
+        one: '1 coluna desconhecida foi ignorada.',
+        other: '{count} colunas desconhecidas foram ignoradas.'
+      },
+      partialSafety: {
+        one: 'A cópia de segurança anterior ficou sem 1 anexo.',
+        other: 'A cópia de segurança anterior ficou sem {count} anexos.'
+      },
+      noSafety: 'Não foi possível guardar a cópia de segurança antes da mescla.',
+      importWarning: 'Importação concluída com avisos.',
+      invalid: 'O arquivo de backup é inválido ou está incompleto. Confira o arquivo e tente de novo.',
+      cycle: 'O backup contém tarefas ou projetos em ciclo. Confira o arquivo.',
+      invalidReferences: 'O backup contém referências inválidas entre registros. Confira o arquivo.',
+      newerSchema: 'O backup foi criado em uma versão mais nova. Atualize o ReaDo para importá-lo.',
+      recoveryFailed: 'Não foi possível recuperar o backup. Confira o arquivo, o espaço livre e as permissões.',
+      openFailed: 'Não foi possível abrir o backup. Tente de novo.',
+      profileBusy: 'O perfil está em uso. Feche o ReaDo e tente de novo.',
+      unreadable: 'Não foi possível listar as cópias. Confira a pasta do backup.',
+      unavailable: 'Esta cópia não está mais disponível.',
       list: 'Backups automáticos',
       empty: 'Nenhum backup automático ainda.',
       show: 'Mostrar na pasta',

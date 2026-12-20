@@ -19,6 +19,7 @@ import {
   TrendingUp
 } from 'lucide-react'
 import { localTimeZone, timeZoneLabel, timeZoneOffset } from '@shared/date'
+import { describeBackupIssue, recoveryNotice, type AutomaticBackupState } from '@shared/backup'
 import { SIDEBAR_VIEWS, THEME_PALETTES } from '@shared/types'
 import { QUICK_ADD_ACTIONS } from '@shared/quick-add-actions'
 import { PreferenceSearch, type PreferencesSection, type SearchSection } from './PreferenceSearch'
@@ -194,6 +195,11 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const paneId = useId()
   const focusSection = useRef(false)
   const [backupBusy, setBackupBusy] = useState(false)
+  const currentDialog = useRef(false)
+  useLayoutEffect(() => {
+    currentDialog.current = true
+    return () => { currentDialog.current = false }
+  }, [])
   const [importingTodoist, setImportingTodoist] = useState(false)
   const [todoistReport, setTodoistReport] = useState<TodoistImportSummary | null>(null)
   const [confirmImport, setConfirmImport] = useState(false)
@@ -204,7 +210,8 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const shortcutRevision = useRef(0)
   const shortcutAttempt = useRef(0)
   /** Automatic backups of the folder, newest first (plan E27b). */
-  const [automaticBackups, setAutomaticBackups] = useState<Array<{ name: string; time: number }>>([])
+  const [backupState, setBackupState] = useState<AutomaticBackupState | null>(null)
+  const currentBackups = !folderPending && backupState?.folder === settings.backupFolder ? backupState : null
   const t = useT()
   const projects = useAppStore((state) => state.projects)
   const labels = useAppStore((state) => state.labels)
@@ -323,14 +330,24 @@ export function PreferencesDialog(): React.JSX.Element | null {
 
   useEffect(() => {
     if (!open) return
-    let active = true
-    void window.rea.desktop.listAutomaticBackups().then((result) => {
-      if (active && result.ok) setAutomaticBackups(result.data)
-    })
-    return () => {
-      active = false
+    let revision = 0
+    const refreshBackups = async (): Promise<void> => {
+      const request = ++revision
+      const result = await window.rea.desktop.listAutomaticBackups()
+      if (request !== revision) return
+      if (!result.ok) {
+        setBackupState({ folder: settings.backupFolder, files: [], unreadable: true, issue: null })
+      } else if (result.data.folder === settings.backupFolder) {
+        setBackupState(result.data)
+      }
     }
-  }, [open])
+    const off = window.rea.desktop.onBackupChanged(() => void refreshBackups())
+    void refreshBackups()
+    return () => {
+      revision++
+      off()
+    }
+  }, [open, settings.backupFolder])
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null)
   const [updateBusy, setUpdateBusy] = useState(false)
   const updateRevision = useRef(0)
@@ -387,41 +404,66 @@ export function PreferencesDialog(): React.JSX.Element | null {
       return
     }
     setBackupBusy(true)
-    const result = await window.rea.desktop.backupNow(draft.backupFolder)
-    setBackupBusy(false)
-    if (!result.ok) {
-      notify(result.error)
-      return
+    try {
+      const result = await window.rea.desktop.backupNow(draft.backupFolder)
+      const changed = draft.backupFolder !== useAppStore.getState().settings.backupFolder
+      if (!result.ok) notify(result.error)
+      else if (!result.data.path) notify(t('preferences.backups.writeFailed'))
+      else if (result.data.omittedAttachments) {
+        const message = t('preferences.backups.partial', { count: result.data.omittedAttachments })
+        notify(changed ? message + ' ' + t('preferences.backups.savedElsewhere') : message)
+      } else notify(t(changed ? 'preferences.backups.previousFolder' : 'preferences.backups.done'), 'success')
+    } catch {
+      notify(t('preferences.backups.writeFailed'))
+    } finally {
+      setBackupBusy(false)
     }
-    notify(t('preferences.backups.done'), 'success')
-    const list = await window.rea.desktop.listAutomaticBackups()
-    if (list.ok) setAutomaticBackups(list.data)
   }
 
   const exportData = async (): Promise<void> => {
     setBackupBusy(true)
-    const result = await window.rea.desktop.exportBackup()
-    setBackupBusy(false)
-    if (!result.ok) {
-      notify(result.error)
-      return
+    try {
+      const result = await window.rea.desktop.exportBackup()
+      if (!result.ok) notify(result.error)
+      else if (result.data.path) {
+        if (result.data.omittedAttachments) {
+          notify(t('preferences.backups.partial', { count: result.data.omittedAttachments }))
+        } else notify(t('preferencesDialog.exported'), 'success')
+      }
+    } catch {
+      notify(t('preferences.backups.writeFailed'))
+    } finally {
+      setBackupBusy(false)
     }
-    if (result.data.path) notify(t('preferencesDialog.exported'), 'success')
   }
 
-  const importData = async (): Promise<void> => {
+  const recoverData = async (mode: 'restore' | 'merge'): Promise<void> => {
     setConfirmImport(false)
+    setConfirmMerge(false)
     setBackupBusy(true)
-    const result = await window.rea.desktop.importBackup()
-    setBackupBusy(false)
-    if (!result.ok) {
-      notify(result.error)
+    try {
+      const result = mode === 'restore'
+        ? await window.rea.desktop.importBackup()
+        : await window.rea.desktop.mergeBackup()
+      if (!result.ok) {
+        notify(result.error)
+        return
+      }
+      if (!result.data.imported) return
+
+      // Navigate only in the window that started the recovery. The global
+      // notice must survive cancellation of the old dialog and navigation.
+      const notice = recoveryNotice(result.data, t)
+      notify(notice.message, notice.hasWarnings ? 'error' : 'success')
+    } catch {
+      notify(t('preferences.backups.recoveryFailed'))
       return
+    } finally {
+      setBackupBusy(false)
     }
-    if (result.data.imported) {
-      notify(t('preferencesDialog.imported'), 'success')
-      closePreferences()
-    }
+    if (currentDialog.current) useAppStore.getState().setActiveView({ type: 'inbox' })
+    await refresh()
+    await refreshArchive()
   }
 
   const updateAction = async (action: 'check' | 'download'): Promise<void> => {
@@ -450,34 +492,6 @@ export function PreferencesDialog(): React.JSX.Element | null {
   const openRelease = async (): Promise<void> => {
     const result = await window.rea.updates.openRelease()
     if (!result.ok) notify(result.error)
-  }
-
-  const mergeData = async (): Promise<void> => {
-    setConfirmMerge(false)
-    setBackupBusy(true)
-    const result = await window.rea.desktop.mergeBackup()
-    setBackupBusy(false)
-    if (!result.ok) {
-      notify(result.error)
-      return
-    }
-    if (result.data.imported) {
-      await refresh()
-      await refreshArchive()
-      const summary = result.data.summary
-      notify(
-        summary
-          ? t('preferencesDialog.mergedSummary', {
-              tasks: summary.tasks,
-              projects: summary.projects,
-              labels: summary.labels,
-              skipped: summary.skipped
-            })
-          : t('preferencesDialog.merged'),
-        'success'
-      )
-      closePreferences()
-    }
   }
 
   const importTodoist = async (): Promise<void> => {
@@ -1058,18 +1072,29 @@ export function PreferencesDialog(): React.JSX.Element | null {
                     <PlusCircle size={18} aria-hidden />
                     {t('preferences.backups.now')}
                   </button>
+                  {draft.autoBackup && !draft.backupFolder && (
+                    <p className={styles.backupWarning} role="status">{t('preferences.backups.waitingFolder')}</p>
+                  )}
+                  {currentBackups?.issue && (
+                    <p className={styles.backupWarning}>{describeBackupIssue(currentBackups.issue, t)}</p>
+                  )}
                   <ul className={styles.backupList} aria-label={t('preferences.backups.list')}>
-                    {automaticBackups.length === 0 ? (
-                      <li className={styles.dataHint}>{t('preferences.backups.empty')}</li>
+                    {currentBackups && currentBackups.files.length === 0 ? (
+                      <li className={styles.dataHint}>
+                        {t(currentBackups.unreadable ? 'preferences.backups.unreadable' : 'preferences.backups.empty')}
+                      </li>
                     ) : (
-                      automaticBackups.map((backup) => (
+                      currentBackups?.files.map((backup) => (
                         <li key={backup.name} className={styles.backupItem}>
-                          <span>{formatBackupTime(backup.time)}</span>
+                          <span>
+                            {formatBackupTime(backup.time)}
+                            {backup.partial && <strong> · {t('preferences.backups.partialLabel')}</strong>}
+                          </span>
                           <button
                             type="button"
                             className={styles.backupShow}
                             onClick={() =>
-                              void window.rea.desktop.showBackupFile(backup.name).then((result) => {
+                              void window.rea.desktop.showBackupFile(backup.name, currentBackups.folder).then((result) => {
                                 if (!result.ok) notify(result.error)
                               })
                             }
@@ -1198,7 +1223,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
         confirmLabel={t('preferencesDialog.importConfirm')}
         danger
         onCancel={() => setConfirmImport(false)}
-        onConfirm={() => void importData()}
+        onConfirm={() => void recoverData('restore')}
       />
       <ConfirmDialog
         open={confirmMerge}
@@ -1206,7 +1231,7 @@ export function PreferencesDialog(): React.JSX.Element | null {
         description={t('preferencesDialog.mergeDescription')}
         confirmLabel={t('preferencesDialog.mergeConfirm')}
         onCancel={() => setConfirmMerge(false)}
-        onConfirm={() => void mergeData()}
+        onConfirm={() => void recoverData('merge')}
       />
     </>
   )

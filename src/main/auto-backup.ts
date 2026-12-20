@@ -1,16 +1,23 @@
-import { mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs'
+import { lstatSync, mkdirSync, readdirSync, readFileSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
+import type { AutomaticBackupState, BackupIssue, BackupWriteIssue } from '@shared/backup'
 import {
   autoBackupDelay,
-  automaticBackupFileName,
   automaticBackupsToPrune,
   isAutomaticBackupName
 } from './backup-names'
-import { buildCurrentBackup, writeBackupPayload } from './db/backup'
-import { backupFingerprint, type BackupFile } from './db/backup-core'
+import { backupWriteIssue, buildCurrentBackup, writeDatedBackup } from './db/backup'
+import { backupFingerprint, parseBackup, validateBackupTables } from './db/backup-core'
 import { getSettings } from './db/settings'
 
 let timer: NodeJS.Timeout | null = null
+let lastIssue: { folder: string; issue: BackupIssue } | null = null
+let latest: AutomaticBackup | undefined
+let changed: ((issue: BackupIssue | null) => void) | undefined
+
+export function onBackupChanged(listener: (issue: BackupIssue | null) => void): void {
+  changed = listener
+}
 
 export interface AutomaticBackup {
   name: string
@@ -19,92 +26,139 @@ export interface AutomaticBackup {
   time: number
 }
 
-/** The automatic backups of the folder, newest first (plan E27b). */
-export function listAutomaticBackups(folder = getSettings().backupFolder): AutomaticBackup[] {
+/** A clock correction must not promote an older file again when its time
+ * comes around. Prefer our last write while its path and mtime still match. */
+function recency(file: AutomaticBackup, now: number): number {
+  if (file.path === latest?.path && file.time === latest.time) return Infinity
+  return Math.floor(file.time) > now ? -Infinity : file.time
+}
+
+/** Ignore links and files that disappeared between readdir and lstat. */
+function scan(folder: string): AutomaticBackup[] {
   if (!folder) return []
+  const files: AutomaticBackup[] = []
+  const now = Date.now()
+  for (const name of readdirSync(folder)) {
+    if (!isAutomaticBackupName(name)) continue
+    const path = join(folder, name)
+    const stat = lstatSync(path, { throwIfNoEntry: false })
+    if (stat?.isFile()) files.push({ name, path, time: stat.mtimeMs })
+  }
+  return files.sort((a, b) => recency(b, now) - recency(a, now) || b.name.localeCompare(a.name))
+}
+
+export function listAutomaticBackups(folder = getSettings().backupFolder): AutomaticBackup[] {
   try {
-    return readdirSync(folder)
-      .filter(isAutomaticBackupName)
-      .map((name) => ({ name, path: join(folder, name), time: statSync(join(folder, name)).mtimeMs }))
-      .sort((a, b) => b.time - a.time)
+    return scan(folder)
   } catch {
     return []
   }
 }
 
-function pruneOldBackups(folder: string, keep: number): void {
+export function automaticBackupState(): AutomaticBackupState {
+  const folder = getSettings().backupFolder
+  const issue = lastIssue?.folder === folder ? lastIssue.issue : null
   try {
-    // Only automatic backups rotate; manual backups in the same folder stay.
-    const files = listAutomaticBackups(folder).map(({ name, time }) => ({ name, mtime: time }))
-    for (const name of automaticBackupsToPrune(files, keep)) {
+    const files = scan(folder).map(({ name, time }) => ({ name, time, partial: name.endsWith('.partial.json') }))
+    return { folder, files, issue, unreadable: false }
+  } catch (error) {
+    return { folder, files: [], issue, unreadable: (error as NodeJS.ErrnoException).code !== 'ENOENT' }
+  }
+}
+
+function pruneOldBackups(folder: string, keep: number, saved: string): void {
+  try {
+    const items = scan(folder)
+    const now = Date.now()
+    const files = items.map(file => ({ name: file.name, mtime: recency(file, now) }))
+    latest = items.find(file => file.name === saved)
+    if (!latest) return
+    for (const name of automaticBackupsToPrune(files, keep, saved)) {
       unlinkSync(join(folder, name))
     }
-  } catch (error) {
-    console.warn('[backup] failed to prune old automatic backups:', error)
+  } catch {
+    console.warn('[backup] failed to prune old automatic backups')
   }
 }
 
 function fingerprintOf(path: string): string | null {
   try {
-    return backupFingerprint(JSON.parse(readFileSync(path, 'utf8')) as BackupFile)
+    const backup = parseBackup(readFileSync(path, 'utf8'))
+    validateBackupTables(backup, 'restore')
+    return backupFingerprint(backup)
   } catch {
     return null
   }
 }
 
-export interface AutoBackupResult {
-  path: string | null
-  /** Nothing changed since the newest automatic backup (plan E27b). */
-  skipped: boolean
-}
+export type AutoBackupResult =
+  | { status: 'disabled' }
+  | { status: 'unchanged'; omittedAttachments: number }
+  | { status: 'written'; path: string; omittedAttachments: number }
+  | { status: 'failed'; issue: BackupWriteIssue }
 
-/**
- * Writes an automatic backup when it is on and has a folder. Skipped when the
- * data is the same as in the newest one, as the original keeps backups only
- * of days with changes; `force` ("Fazer backup agora") always writes.
- */
-export function runAutoBackup({ force = false }: { force?: boolean } = {}): AutoBackupResult {
-  const settings = getSettings()
-  if (!settings.backupFolder || (!settings.autoBackup && !force)) return { path: null, skipped: false }
-
+function save(folder: string, keep: number, force: boolean): Exclude<AutoBackupResult, { status: 'disabled' }> {
   try {
-    const folder = settings.backupFolder
     mkdirSync(folder, { recursive: true })
     const payload = buildCurrentBackup()
-    const newest = listAutomaticBackups(folder)[0]
-    if (!force && newest && fingerprintOf(newest.path) === backupFingerprint(payload)) {
-      console.info('[backup] nothing changed since the newest automatic backup; skipped')
-      return { path: null, skipped: true }
+    const omittedAttachments = payload.omittedAttachments ?? 0
+    if (!force) {
+      const newest = listAutomaticBackups(folder)[0]
+      if (newest && fingerprintOf(newest.path) === backupFingerprint(payload)) {
+        return { status: 'unchanged', omittedAttachments }
+      }
     }
-    const path = join(folder, automaticBackupFileName())
-    writeBackupPayload(path, payload)
-    pruneOldBackups(folder, settings.backupKeep)
-    console.info('[backup] automatic backup written:', path)
-    return { path, skipped: false }
+    const { name, path } = writeDatedBackup(folder, payload, 'backup')
+    pruneOldBackups(folder, keep, name)
+    return { status: 'written', path, omittedAttachments }
   } catch (error) {
-    console.error('[backup] automatic backup failed:', error)
-    return { path: null, skipped: false }
+    const issue = backupWriteIssue(error)
+    console.error('[backup] automatic backup failed', issue.kind)
+    return { status: 'failed', issue }
   }
 }
 
-/** Schedules the next automatic backup by the interval of the preferences. */
-export function startAutoBackup(): void {
+/** The caller reports manual results. Every open list gets an invalidation. */
+export function runAutoBackup({ force = false }: { force?: boolean } = {}): AutoBackupResult {
+  const { autoBackup, backupFolder: folder, backupKeep } = getSettings()
+  if (!folder || (!autoBackup && !force)) {
+    if (lastIssue?.folder !== folder) lastIssue = null
+    return { status: 'disabled' }
+  }
+  const result = save(folder, backupKeep, force)
+  let issue: BackupIssue | null = null
+  if (result.status === 'failed') issue = result.issue
+  else if (result.status === 'unchanged' && lastIssue?.folder === folder) {
+    // Comparing existing bytes cannot prove that a failed destination is writable again.
+    issue = lastIssue.issue
+  } else if (result.omittedAttachments) {
+    issue = { kind: 'partial', count: result.omittedAttachments }
+  }
+  lastIssue = issue ? { folder, issue } : null
+  try {
+    changed?.(force || result.status === 'unchanged' ? null : issue)
+  } catch {
+    // A closing window cannot turn a published file into a failure.
+    console.warn('[backup] could not notify windows')
+  }
+  return result
+}
+
+/** The initial delay is only for startup. After a check (including a failed
+ * one) wait exactly one interval, even if the folder cannot be listed. */
+export function startAutoBackup(checked = false): void {
   stopAutoBackup()
   const settings = getSettings()
   if (!settings.autoBackup || !settings.backupFolder) return
-  const newest = listAutomaticBackups(settings.backupFolder)[0]
-  const delay = autoBackupDelay(newest?.time ?? null, Date.now(), settings.backupIntervalHours)
-  timer = setTimeout(() => {
+  const interval = settings.backupIntervalHours * 3_600_000
+  const delay = checked ? interval : autoBackupDelay(
+    listAutomaticBackups(settings.backupFolder)[0]?.time ?? null, Date.now(), settings.backupIntervalHours
+  )
+  const tick = (): void => {
     timer = null
-    const result = runAutoBackup()
-    if (result.path) {
-      startAutoBackup()
-    } else {
-      // Skipped (nothing changed) or failed: wait a whole interval, so a
-      // folder that cannot be written is not retried every few seconds.
-      timer = setTimeout(() => startAutoBackup(), settings.backupIntervalHours * 3_600_000)
-    }
-  }, delay)
+    if (runAutoBackup().status !== 'disabled') timer = setTimeout(tick, interval)
+  }
+  timer = setTimeout(tick, delay)
 }
 
 export function stopAutoBackup(): void {

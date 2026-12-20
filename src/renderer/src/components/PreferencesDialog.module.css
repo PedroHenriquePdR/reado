@@ -640,8 +640,20 @@ select.select {
   list-style: none;
 }
 
+.backupWarning {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--accent-solid);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .backupItem {
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   min-height: 52px;
   align-items: center;
   justify-content: space-between;

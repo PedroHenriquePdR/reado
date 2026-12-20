@@ -1171,7 +1171,7 @@ export const en: Catalog = {
     exported: 'Backup exported',
     imported: 'Backup imported. The app was updated.',
     merged: 'Backup merged',
-    mergedSummary: 'Backup merged: {tasks} task(s), {projects} project(s), {labels} label(s); {skipped} item(s) skipped',
+    mergedSummary: 'Backup merged with {tasks} task(s), {projects} project(s) and {labels} label(s). Skipped items ({skipped}).',
     timeFormat: 'Time format',
     hours24: '24 hours',
     hours12: '12 hours',
@@ -1419,12 +1419,53 @@ export const en: Catalog = {
       done: 'Backup done.',
       needFolder: 'Choose the backup folder first.',
       changedFolder: 'The backup folder changed. Check the destination and try again.',
+      previousFolder: 'Backup saved to the previous folder.',
+      savedElsewhere: 'The copy was saved to the previous folder.',
+      waitingFolder: 'Choose a folder to start automatic backups.',
+      folderUnavailable: 'Could not select the folder. Try again.',
       interval: 'Frequency',
       every6: 'Every 6 hours',
       every12: 'Every 12 hours',
       daily: 'Once a day',
       keep: 'Copies kept',
-      keepHint: 'The oldest are deleted. Manual backups in the same folder stay.',
+      keepHint: 'The limit applies separately to full and partial backups. The oldest in each group are deleted. Use the suggested name to keep manual exports out of rotation.',
+      writeFailed: 'Could not save the backup. Check the destination and try again.',
+      diskFull: 'Could not save the backup. Free up space at the destination and try again.',
+      accessDenied: 'Could not save the backup. Check permissions and try again.',
+      reservedName: 'This file name is reserved for automatic and safety backups. Choose another name.',
+      partialOverwrite: 'Partial backup was not saved. Choose a new name to keep the existing file.',
+      partial: {
+        one: 'Partial backup. 1 attachment was left out.',
+        other: 'Partial backup. {count} attachments were left out.'
+      },
+      partialLabel: 'Partial',
+      sourceOmissions: {
+        one: 'The source file already omitted 1 attachment.',
+        other: 'The source file already omitted {count} attachments.'
+      },
+      missingAttachments: {
+        one: '1 attachment had no stored data and was skipped.',
+        other: '{count} attachments had no stored data and were skipped.'
+      },
+      ignoredColumns: {
+        one: '1 unknown column was ignored.',
+        other: '{count} unknown columns were ignored.'
+      },
+      partialSafety: {
+        one: 'The safety copy left out 1 attachment.',
+        other: 'The safety copy left out {count} attachments.'
+      },
+      noSafety: 'Could not save a safety copy before merging.',
+      importWarning: 'Import completed with warnings.',
+      invalid: 'The backup is invalid or incomplete. Check the file and try again.',
+      cycle: 'The backup contains a cycle in tasks or projects. Check the file.',
+      invalidReferences: 'The backup contains invalid references between records. Check the file.',
+      newerSchema: 'This backup was created with a newer version. Update ReaDo to import it.',
+      recoveryFailed: 'Could not recover the backup. Check the file, free space and permissions.',
+      openFailed: 'Could not open the backup. Try again.',
+      profileBusy: 'This profile is in use. Close ReaDo and try again.',
+      unreadable: 'Could not list the backups. Check the backup folder.',
+      unavailable: 'This backup is no longer available.',
       list: 'Automatic backups',
       empty: 'No automatic backup yet.',
       show: 'Show in folder',
