@@ -1,23 +1,26 @@
 import {
   existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync
 } from 'node:fs'
+import Database from 'better-sqlite3'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { automaticBackupState, listAutomaticBackups, runAutoBackup, startAutoBackup, stopAutoBackup } from './auto-backup'
 import { automaticBackupFileName } from './backup-names'
-import { buildCurrentBackup, mergeBackupFromFile, readBackupFromFile, writeBackupToFile } from './db/backup'
+import { applyPreview, buildCurrentBackup, mergeBackupFromFile, previewRecovery, readBackupFromFile, writeBackupToFile } from './db/backup'
 import { BackupBuilder } from '@shared/testing/backup-builder'
 import { backupFingerprint, parseBackup } from './db/backup-core'
 import { createComment } from './db/comments'
-import { getSqlite } from './db/database'
+import { closeDatabase, getSqlite, initDatabase } from './db/database'
 import { getSettings, updateSettings } from './db/settings'
 import { createTask } from './db/tasks'
 import { useTestDatabase } from './testing/database'
 import { getHistoryStatus } from './history'
 
 const probe = vi.hoisted(() => ({
-  root: '', failure: '', collision: '', reads: [] as string[]
+  root: '', failure: '', collision: '', reads: [] as string[],
+  duringRead: undefined as ((file: string) => void) | undefined,
+  duringWrite: undefined as (() => void) | undefined
 }))
 vi.mock('electron', () => ({
   app: { getPath: () => probe.root, getVersion: () => '0.47.1', getLocale: () => 'pt-BR' }
@@ -35,6 +38,7 @@ vi.mock('node:fs', async importOriginal => {
       if (probe.failure === 'write') fail('ENOSPC')
       if (probe.failure === 'attachment' && Buffer.isBuffer(args[1])) fail('EIO')
       fs.writeFileSync(...args)
+      probe.duringWrite?.()
       if (probe.collision) fs.writeFileSync(probe.collision, 'Outra gravação', { flag: 'wx' })
     },
     fsyncSync: (fd: number) => {
@@ -57,6 +61,7 @@ vi.mock('node:fs', async importOriginal => {
     },
     readFileSync: (...args: Parameters<typeof fs.readFileSync>) => {
       probe.reads.push(String(args[0]))
+      probe.duringRead?.(String(args[0]))
       if (probe.failure === 'read') fail('EIO')
       return fs.readFileSync(...args)
     }
@@ -68,6 +73,8 @@ let folder: string
 const instant = new Date('2030-03-02T20:08:00Z')
 
 beforeEach(() => {
+  probe.duringWrite = undefined
+  probe.duringRead = undefined
   probe.root = mkdtempSync(join(tmpdir(), 'reado-backup-'))
   probe.failure = ''
   probe.collision = ''
@@ -86,6 +93,7 @@ afterEach(() => {
   stopAutoBackup()
   vi.useRealTimers()
   vi.restoreAllMocks()
+  closeDatabase()
   rmSync(probe.root, { recursive: true, force: true })
 })
 
@@ -472,5 +480,100 @@ describe('E157b: a exportação manual fica fora da rotação', () => {
     for (const name of names) {
       expect(parseBackup(readFileSync(join(folder, name), 'utf8')).omittedAttachments).toBe(2)
     }
+  })
+})
+
+describe('E159: confirmação da prévia', () => {
+  it.each(['restore', 'merge'] as const)('recusa aplicar se o anexo muda durante a cópia prévia (%s)', mode => {
+    const valid = references()
+    const data = new BackupBuilder().task('nova', 'Substituta').toJSON()
+    const file = join(probe.root, 'entrada.json')
+    writeFileSync(file, data)
+    probe.reads = []
+    const { source, preview } = previewRecovery(file, mode)
+    expect(probe.reads).toEqual([file, valid])
+    expect(preview.localOmissions).toBe(2)
+    const history = getHistoryStatus()
+    const before = getSqlite().prepare('SELECT * FROM tasks').all()
+    probe.duringWrite = () => {
+      probe.duringWrite = undefined
+      writeFileSync(valid, 'Novo')
+    }
+    expect(() => applyPreview(source)).toThrow(expect.objectContaining({ code: 'backup.expired' }))
+    expect(getSqlite().prepare('SELECT * FROM tasks').all()).toEqual(before)
+    expect(getHistoryStatus()).toEqual(history)
+    expect(readFileSync(valid, 'utf8')).toBe('Novo')
+    const dir = join(probe.root, 'backups', 'pre-import')
+    const saved = readdirSync(dir)
+    expect(saved).toHaveLength(1)
+    const copy = parseBackup(readFileSync(join(dir, saved[0]), 'utf8'))
+    expect(Buffer.from(copy.files!.a.dataBase64, 'base64').toString()).toBe('Lido')
+  })
+
+  it('aplica os mesmos bytes que conferiu, sem reabrir o arquivo depois da cópia prévia', () => {
+    const file = join(probe.root, 'escolha.json')
+    writeFileSync(file, new BackupBuilder().task('nova', 'Conferida').toJSON())
+    const { source } = previewRecovery(file, 'restore')
+    probe.reads = []
+    probe.duringWrite = () => {
+      probe.duringWrite = undefined
+      writeFileSync(file, new BackupBuilder().task('nova', 'Diferença tardia').toJSON())
+    }
+    expect(applyPreview(source).imported).toBe(true)
+    expect(probe.reads.filter(path => path === file)).toHaveLength(1)
+    expect(getSqlite().prepare('SELECT content FROM tasks').pluck().all()).toEqual(['Conferida'])
+    expect(readFileSync(file, 'utf8')).toContain('Diferença tardia')
+  })
+})
+
+describe('E159: estabilidade durante a seleção', () => {
+  it('invalida uma simulação que não viu a gravação feita durante a leitura dos anexos', () => {
+    closeDatabase()
+    const path = join(probe.root, 'atual.db')
+    initDatabase(path)
+    const valid = references()
+    const file = join(probe.root, 'selecao.json')
+    writeFileSync(file, new BackupBuilder().task('nova', 'Substituta').toJSON())
+    probe.duringRead = filePath => {
+      if (filePath !== valid) return
+      probe.duringRead = undefined
+      const writer = new Database(path)
+      try {
+        expect(writer.pragma('journal_mode', { simple: true })).toBe('wal')
+        writer.prepare(`INSERT INTO tasks (id, content, created_at, updated_at) VALUES (?, ?, ?, ?)`)
+          .run('outra', 'Chegou depois da simulação', instant.toISOString(), instant.toISOString())
+      } finally {
+        writer.close()
+      }
+    }
+    expect(() => previewRecovery(file, 'restore')).toThrow(expect.objectContaining({ code: 'backup.expired' }))
+    expect(getSqlite().prepare('SELECT content FROM tasks').pluck().all()).toContain('Chegou depois da simulação')
+    expect(existsSync(join(probe.root, 'backups'))).toBe(false)
+  }, 30_000)
+
+  it('uma falha local de leitura recusa a restauração e ainda admite mescla com aviso', () => {
+    const valid = references()
+    const file = join(probe.root, 'selecao.json')
+    writeFileSync(file, new BackupBuilder().task('nova', 'Mesclada').toJSON())
+    const legible = previewRecovery(file, 'merge')
+    const refuse = (path: string): void => {
+      if (path === valid) throw Object.assign(new Error('marcador-privado'), { code: 'EACCES' })
+    }
+    probe.duringRead = refuse
+    expect(() => applyPreview(legible.source)).toThrow(expect.objectContaining({ code: 'backup.expired' }))
+    expect(() => previewRecovery(file, 'restore')).toThrow(expect.objectContaining({ code: 'backup.preImportFailed' }))
+    const missing = previewRecovery(file, 'merge')
+    expect(missing.preview).toMatchObject({ localOmissions: 3, safetyUnavailable: true })
+    probe.duringRead = undefined
+    expect(() => applyPreview(missing.source)).toThrow(expect.objectContaining({ code: 'backup.expired' }))
+    expect(existsSync(join(probe.root, 'backups'))).toBe(false)
+    probe.duringRead = refuse
+    const next = previewRecovery(file, 'merge')
+    expect(applyPreview(next.source)).toMatchObject({
+      imported: true, summary: { tasks: 1 }, warnings: { safety: { kind: 'failed' } }
+    })
+    probe.duringRead = undefined
+    expect(readFileSync(valid, 'utf8')).toBe('Lido')
+    expect(getSqlite().prepare('SELECT content FROM tasks ORDER BY content').pluck().all()).toEqual(['Com arquivos', 'Mesclada'])
   })
 })

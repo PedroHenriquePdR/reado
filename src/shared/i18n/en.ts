@@ -1203,11 +1203,11 @@ export const en: Catalog = {
     autoDownload: 'Download automatically',
     autoDownloadHint: 'When an update is found, downloads it in the background.',
     importTitle: 'Import backup?',
-    importDescription: 'All current data will be replaced by the content of the chosen file. Export a backup first if you need to keep the current data.',
-    importConfirm: 'Choose file and import',
+    importDescription: 'Importing replaces your data and clears the activity and undo histories. Only device preferences, such as the backup folder and global shortcuts, are kept. ReaDo must save a safety copy first.',
+    importConfirm: 'Import and replace',
     mergeTitle: 'Merge backup?',
-    mergeDescription: 'The app adds the items that do not exist yet and keeps all current data. Items with the same ID are skipped; labels with the same name are reused. The current preferences do not change.',
-    mergeConfirm: 'Choose file and merge'
+    mergeDescription: 'Merging keeps your data and preferences. It adds new items and reuses labels with the same name. If the safety copy fails, the merge continues with a warning.',
+    mergeConfirm: 'Merge data'
   },
   views: {
     invalidDate: 'Invalid date',
@@ -1414,6 +1414,39 @@ export const en: Catalog = {
       }
     },
     backups: {
+      expired: 'The preview is no longer valid. Select the file again and review the changes.',
+      preview: {
+        unknown: 'Unknown',
+        metadata: 'Exported on {date} · ReaDo {version} · Format {format} · Schema {schema}',
+        files: 'Attachments checked ({verified}) · {bytes} bytes · Empty ({empty})',
+        origin: 'ReaDo checked the data it could read. Only continue if you trust the source of the file.',
+        noSafety: 'A local attachment cannot be read. If you continue, the merge will run without a safety copy.',
+        localMissing: {
+          one: '1 local attachment is missing. The safety copy may be incomplete.',
+          other: '{count} local attachments are missing. The safety copy may be incomplete.'
+        },
+        region: 'Backup details',
+        changes: 'What will change',
+        group: 'Data',
+        source: 'In the file',
+        effect: 'Result',
+        added: 'New',
+        kept: 'Kept',
+        replaced: 'Replaced',
+        removed: 'Removed',
+        reused: 'Reused',
+        skipped: 'Left out',
+        none: 'No changes',
+        mergeSkipped: 'Items skipped ({count}). This excludes preferences and source references.',
+        legacy: 'The result includes records created to update the older format.',
+        areas: {
+          projects: 'Projects', sections: 'Sections', labels: 'Labels', filters: 'Filters',
+          templates: 'Templates', tasks: 'Tasks', task_labels: 'Label links',
+          comments: 'Comments', attachments: 'Attachments', reminders: 'Reminders',
+          task_completions: 'Completions', settings: 'Preferences', external_refs: 'Source references',
+          change_log: 'Undo history', activity_log: 'Activity'
+        }
+      },
       intro: 'ReaDo keeps automatic copies of your projects, tasks and comments in the chosen folder, only when something changed. To go back to one, use Import.',
       now: 'Back up now',
       done: 'Backup done.',

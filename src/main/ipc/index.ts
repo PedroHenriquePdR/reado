@@ -10,7 +10,8 @@ import { getSnapshot } from '../db/snapshot'
 import { listCompletions, productivityStats } from '../db/completions'
 import { listPriorityReview, resetPriorities } from '../db/priority-review'
 import { currentLocale, mainT } from '../i18n'
-import { backupWriteError, exportBackup, importBackup, mergeBackup } from '../db/backup'
+import { backupWriteError, exportBackup } from '../db/backup'
+import { cancelRecovery, confirmRecovery, selectRecovery } from './backup-recovery'
 import { automaticBackupState, listAutomaticBackups, runAutoBackup, startAutoBackup } from '../auto-backup'
 import type { ShortcutStatus } from '../shortcuts'
 import {
@@ -643,14 +644,11 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
       throw new AppError('backup.folderUnavailable', mainT()('preferences.backups.folderUnavailable'))
     }
   })
-  register(IPC.backupImport, async () => {
-    const result = await importBackup()
-    if (result.imported) desktop.backupImported()
-    return result
-  })
-  register(IPC.backupMerge, async () => {
-    const result = await mergeBackup()
-    if (result.imported) desktop.backupImported()
+  register(IPC.backupPreview, (mode, sender) => selectRecovery(sender, mode))
+  register(IPC.backupCancel, (id, sender) => cancelRecovery(sender, id))
+  register(IPC.backupApply, (key, sender) => {
+    const result = confirmRecovery(sender, key)
+    desktop.backupImported()
     return result
   })
 }

@@ -32,7 +32,6 @@ export interface RecoveryWarnings extends BackupWarnings {
 
 export interface RecoveredBackup {
   imported: true
-  path: string
   warnings: RecoveryWarnings
 }
 
@@ -40,18 +39,15 @@ export interface MergedBackup extends RecoveredBackup {
   summary: BackupMergeSummary
 }
 
-export type RecoveryResult<T extends RecoveredBackup = RecoveredBackup> =
-  | T
-  | { imported: false; path: null }
-
-export function describeRecoveryWarnings(warnings: RecoveryWarnings, t: Translator): string {
-  const { sourceOmissions, missingAttachments, ignoredColumns, safety } = warnings
+export function describeRecoveryWarnings(warnings: RecoveryWarnings | BackupWarnings, t: Translator): string {
+  const { sourceOmissions, missingAttachments, ignoredColumns } = warnings
+  const safety = 'safety' in warnings ? warnings.safety : null
   const messages: string[] = []
   if (sourceOmissions) messages.push(t('preferences.backups.sourceOmissions', { count: sourceOmissions }))
   if (missingAttachments) messages.push(t('preferences.backups.missingAttachments', { count: missingAttachments }))
   if (ignoredColumns) messages.push(t('preferences.backups.ignoredColumns', { count: ignoredColumns }))
-  if (safety.kind === 'failed') messages.push(t('preferences.backups.noSafety'))
-  if (safety.kind === 'partial') messages.push(t('preferences.backups.partialSafety', { count: safety.count }))
+  if (safety?.kind === 'failed') messages.push(t('preferences.backups.noSafety'))
+  if (safety?.kind === 'partial') messages.push(t('preferences.backups.partialSafety', { count: safety.count }))
   return messages.join(' ')
 }
 
@@ -67,6 +63,16 @@ export function recoveryNotice(result: RecoveredBackup | MergedBackup, t: Transl
 }
 
 export type RecoveryMode = 'restore' | 'merge'
+
+export interface RecoveryKey {
+  id: string
+  mode: RecoveryMode
+}
+
+export interface BackupPreview extends BackupInspection, RecoveryKey {
+  localOmissions: number
+  safetyUnavailable: boolean
+}
 
 export type RecoveryArea =
   | 'projects' | 'sections' | 'labels' | 'filters' | 'templates' | 'tasks' | 'task_labels'

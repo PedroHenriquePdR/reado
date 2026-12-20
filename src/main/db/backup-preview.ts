@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import Database from 'better-sqlite3'
 import type { BackupInspection, RecoveryArea, RecoveryDifference, RecoveryMode } from '@shared/backup'
 import {
@@ -9,13 +10,14 @@ type Connection = Database.Database
 type Column = { name: string; pk: number }
 const localSettings = new Set<string>(MACHINE_LOCAL_SETTINGS)
 
-function copyDatabase(connection: Connection): Connection {
+function copyDatabase(connection: Connection) {
   if (connection.inTransaction) throw new BackupError('backup.invalid', 'Operação em curso')
   const image = connection.serialize()
+  const databaseDigest = createHash('sha256').update(image).digest('hex')
   // sqlite3_deserialize cannot open a WAL image. serialize() already included
   // the committed WAL pages. Change only this private image to rollback mode.
   image[18] = image[19] = 1
-  return new Database(image)
+  return { db: new Database(image), databaseDigest }
 }
 
 /** Only fixed table names from TABLES and columns from our schema enter SQL. */
@@ -67,10 +69,10 @@ function exportDate(value: string): string | null {
 }
 
 /** Run the actual recovery transaction, including legacy backfills, in RAM. */
-export function inspectBackup(connection: Connection, bytes: Buffer, mode: RecoveryMode): BackupInspection {
+export function inspectBackup(connection: Connection, bytes: Buffer, mode: RecoveryMode): BackupInspection & { databaseDigest: string } {
   const payload = parseBackupBytes(bytes)
   validateBackupTables(payload, mode)
-  const db = copyDatabase(connection)
+  const { db, databaseDigest } = copyDatabase(connection)
   try {
     db.pragma('temp_store = MEMORY')
     for (const { name } of TABLES) {
@@ -93,6 +95,7 @@ export function inspectBackup(connection: Connection, bytes: Buffer, mode: Recov
       ? mergeBackup(db, payload, store)
       : { ...restoreBackup(db, payload, store), summary: null }
     return {
+      databaseDigest,
       mode,
       formatVersion: payload.formatVersion,
       schemaVersion: payload.schemaVersion,

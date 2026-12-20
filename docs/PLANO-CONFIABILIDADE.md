@@ -708,6 +708,49 @@ Os 543 arquivos de produto, configuração, testes e suporte conferiram com
 o conteúdo preparado para o commit. Houve outras baterias isoladas em
 paralelo.
 
+### Revisão e contraprovas do E159
+
+- A v0.47.1 abria a confirmação genérica. A nova janela mostra também os
+  avisos de uma cópia parcial, o total de bytes disponíveis, anexos vazios
+  e os efeitos por tabela. Os dados da confirmação ficam no processo
+  principal. A CLI usa a operação direta e mantém os avisos.
+- A revisão encontrou uma janela de tempo entre a simulação e a leitura
+  da base local. Uma segunda conexão em WAL demonstrou o risco. Agora o
+  SHA-256 parte da imagem usada na simulação. A confirmação
+  verifica os bytes do arquivo, do banco e dos anexos inclusive depois
+  da cópia de segurança. Recusei trocas de arquivo e de anexo de tamanho
+  idêntico e uma alteração na segunda janela. Um erro de leitura do anexo
+  impede a restauração e gera aviso na mescla.
+- Só a janela da escolha confirma aquela operação. Troca de operação ou
+  janela, recarga, ocultação, cancelamento e erro após a tentativa não
+  permitem aplicar uma autorização antiga. Duas chamadas simultâneas e
+  um duplo clique no botão produziram uma aplicação válida em cada prova.
+  A resposta tardia fechava a seção aberta nesse meio tempo. Conferir
+  o botão de origem preservou a nova seção e o aviso global.
+- Uma prova esperava a Entrada logo após uma recarga. Corrigi o teste para
+  conferir a tela Hoje e navegar para a Entrada. Uma captura anterior
+  media de novo em 1.440 px. A nova captura via protocolo do Chromium
+  conferiu as dimensões do PNG e da janela antes da avaliação. Passaram
+  192 combinações dos dois modos, dois idiomas, dois temas, seis dimensões
+  e quatro escalas. As 16 verificações com axe não apontaram violações
+  graves ou críticas. Conferi teclado e retorno de foco em 600 × 480.
+- A revisão independente reconferiu as correções. Passaram 595 testes
+  focados em cinco fusos e 50 cenários no aplicativo empacotado.
+
+#### Bateria do E159
+
+Passaram os tipos, as 20 provas dos scripts, 7.080 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.075 cenários de interface passaram sem
+repetição na execução completa em 38,3 minutos. As três provas de
+desempenho passaram em 16,2 segundos. Com 10 mil tarefas, a abertura levou
+1.485 ms e a busca, 7 ms. O Painel com 2 mil cartões levou 60 ms. Com 25
+mil tarefas, a abertura levou 1.965 ms, a leitura inicial 329 ms e a troca
+de busca 19 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
+A execução inicial de interface foi interrompida por sinal depois do
+cenário 25. A contagem usa apenas a nova execução integral sobre o mesmo
+pacote. Outras baterias em cópias separadas estavam em andamento.
+
 ## v0.49.0 — O que cabe no dia
 
 **E160, cálculo da carga.** Em `lib/dayWorkload.ts`, receber as tarefas
@@ -881,7 +924,7 @@ da conta do M10 continuam separados da entrega de produto.
 - [ ] **v0.48.0** — E158, simulação isolada. E159, confirmação e conferência.
   - [x] Base da v0.48.0, desenho e bateria.
   - [x] E158, simulação isolada, contraprovas, revisão e bateria.
-  - [ ] E159, confirmação na janela de origem, contraprovas, revisão e bateria.
+  - [x] E159, confirmação na janela de origem, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.48.0, empacotamento, revisão e bateria.
   - [ ] R48, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.49.0** — E160, cálculo. E161, resumo e navegação.

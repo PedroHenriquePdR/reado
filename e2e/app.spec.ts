@@ -1504,6 +1504,11 @@ test.describe('ReaDo empacotado', () => {
     const handle = await launchApp()
     try {
       const { page } = handle
+      const file = path.join(handle.profile, 'teclado.json')
+      writeFileSync(file, new BackupBuilder().task('nova', 'Para conferir').toJSON())
+      await handle.app.evaluate(({ dialog }, target) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
+      }, file)
       const preferences = await openPreferences(page, 'Backups')
       await preferences.getByRole('button', { name: 'Importar' }).click()
       const confirm = page.getByRole('alertdialog', { name: 'Importar backup?' })
@@ -6761,7 +6766,7 @@ test('E134: falha na cópia prévia explica a recusa na janela de backups', asyn
     }, backup)
     const prefs = await openPreferences(page, 'Backups')
     await prefs.getByRole('button', { name: 'Importar', exact: true }).click()
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Escolher arquivo e importar' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Importar e substituir' }).click()
     await expect(page.getByText('Não foi possível guardar a cópia de segurança antes de importar.', {
       exact: false
     })).toBeVisible({ timeout: 3000 })

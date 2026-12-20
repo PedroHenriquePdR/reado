@@ -1205,11 +1205,11 @@ export const ptBR = {
     autoDownload: 'Baixar automaticamente',
     autoDownloadHint: 'Quando uma atualização for encontrada, baixa em segundo plano.',
     importTitle: 'Importar backup?',
-    importDescription: 'Todos os dados atuais serão substituídos pelo conteúdo do arquivo escolhido. Exporte um backup antes se precisar manter os dados atuais.',
-    importConfirm: 'Escolher arquivo e importar',
+    importDescription: 'Importar substitui os dados e limpa os históricos de atividade e de desfazer. Só as preferências da máquina, como a pasta de backup e os atalhos globais, são mantidas. O ReaDo precisa salvar uma cópia de segurança antes de continuar.',
+    importConfirm: 'Importar e substituir',
     mergeTitle: 'Mesclar backup?',
-    mergeDescription: 'O app adiciona os itens que ainda não existem e mantém todos os dados atuais. Itens com o mesmo ID são ignorados; etiquetas com o mesmo nome são reaproveitadas. As preferências atuais não são alteradas.',
-    mergeConfirm: 'Escolher arquivo e mesclar'
+    mergeDescription: 'A mescla mantém seus dados e preferências. Adiciona itens novos e reaproveita etiquetas com o mesmo nome. Se a cópia de segurança falhar, a mescla prossegue com um aviso.',
+    mergeConfirm: 'Mesclar dados'
   },
   views: {
     invalidDate: 'Data inválida',
@@ -1416,6 +1416,39 @@ export const ptBR = {
       }
     },
     backups: {
+      expired: 'A prévia perdeu a validade. Selecione o arquivo de novo e confira as mudanças.',
+      preview: {
+        unknown: 'Não informado',
+        metadata: 'Exportado em {date} · ReaDo {version} · Formato {format} · Esquema {schema}',
+        files: 'Anexos conferidos ({verified}) · {bytes} bytes · Vazios ({empty})',
+        origin: 'O ReaDo conferiu os dados que podem ser lidos. Só prossiga se confiar na origem do arquivo.',
+        noSafety: 'Um anexo local está ilegível. Se prosseguir com a mescla, não haverá cópia de segurança.',
+        localMissing: {
+          one: 'Falta 1 anexo local. A cópia de segurança pode ficar incompleta.',
+          other: 'Faltam {count} anexos locais. A cópia de segurança pode ficar incompleta.'
+        },
+        region: 'Detalhes do backup',
+        changes: 'O que muda',
+        group: 'Dados',
+        source: 'No arquivo',
+        effect: 'Resultado',
+        added: 'Novos',
+        kept: 'Preservados',
+        replaced: 'Substituídos',
+        removed: 'Removidos',
+        reused: 'Reutilizados',
+        skipped: 'Ficam de fora',
+        none: 'Sem alterações',
+        mergeSkipped: 'Itens ignorados ({count}). O total exclui preferências e referências de origem.',
+        legacy: 'O resultado inclui os registros gerados para atualizar o formato antigo.',
+        areas: {
+          projects: 'Projetos', sections: 'Seções', labels: 'Etiquetas', filters: 'Filtros',
+          templates: 'Templates', tasks: 'Tarefas', task_labels: 'Vínculos de etiquetas',
+          comments: 'Comentários', attachments: 'Anexos', reminders: 'Lembretes',
+          task_completions: 'Conclusões', settings: 'Preferências', external_refs: 'Referências de origem',
+          change_log: 'Histórico de desfazer', activity_log: 'Atividade'
+        }
+      },
       intro: 'O ReaDo guarda cópias automáticas dos seus projetos, tarefas e comentários na pasta escolhida, só quando algo mudou. Para voltar a uma delas, use Importar.',
       now: 'Fazer backup agora',
       done: 'Backup feito.',

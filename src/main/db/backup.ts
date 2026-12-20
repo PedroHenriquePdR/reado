@@ -1,13 +1,13 @@
 import { mainT } from '../i18n'
 import { app, dialog } from 'electron'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import {
   describeBackupIssue,
   type BackupSafety,
   type BackupWriteIssue,
   type MergedBackup,
   type RecoveredBackup,
-  type RecoveryResult
+  type RecoveryMode
 } from '@shared/backup'
 import { datedBackupName, isPreImportBackupName, isReservedBackupName } from '../backup-names'
 import {
@@ -34,13 +34,14 @@ import {
   BackupError,
   buildBackup,
   mergeBackup as mergeBackupPayload,
-  parseBackup,
+  parseBackupBytes,
   validateBackupTables,
   restoreBackup,
   type BackupFile,
   type FileStore
 } from './backup-core'
 import { getSqlite } from './database'
+import { inspectBackup } from './backup-preview'
 
 const PRE_IMPORT_COPIES = 5
 
@@ -126,10 +127,22 @@ export function backupWriteError(issue: BackupWriteIssue): AppError {
 
 /** The backup of the database as it is now. */
 export function buildCurrentBackup(): BackupFile {
+  return snapshotForBackup()
+}
+
+function snapshotForBackup(failedReads?: string[]): BackupFile {
+  const directory = join(app.getPath('userData'), 'attachments')
   return buildBackup(getSqlite(), {
     appVersion: app.getVersion(),
-    readAttachment: (path, id) =>
-      readableAttachment(join(app.getPath('userData'), 'attachments'), path, id) ? readFileSync(path) : null
+    readAttachment: (path, id) => {
+      try {
+        return readableAttachment(directory, path, id) ? readFileSync(path) : null
+      } catch (error) {
+        if (!failedReads) throw error
+        failedReads.push(id)
+        return null
+      }
+    }
   })
 }
 
@@ -171,14 +184,14 @@ export function writeBackupToFile(filePath: string) {
  * A merge is additive, so keep its best-effort copy. Retention failures
  * are separate: the new copy is already usable even when pruning fails.
  */
-function backupBeforeImport(mode: 'restore' | 'merge', source: string): BackupSafety {
+function backupBeforeImport(mode: RecoveryMode, source: string, checked?: BackupFile): BackupSafety {
   let folder: string
   let saved: string
   let omitted: number
   try {
     folder = join(app.getPath('userData'), 'backups', 'pre-import')
     mkdirSync(folder, { recursive: true })
-    const backup = buildCurrentBackup()
+    const backup = checked ?? buildCurrentBackup()
     omitted = backup.omittedAttachments ?? 0
     saved = writeDatedBackup(folder, backup, 'pre-import').name
   } catch {
@@ -224,7 +237,7 @@ export async function exportBackup(): Promise<{ path: string | null; omittedAtta
 
 /** Recoverable failures use trusted, translated messages only. */
 function recoveryError(error: unknown): AppError {
-  if (error instanceof AppError && error.code === 'backup.preImportFailed') return error
+  if (error instanceof AppError && ['backup.preImportFailed', 'backup.expired'].includes(error.code)) return error
   if (error instanceof BackupError) {
     const key = error.code === 'backup.newerSchema' ? 'newerSchema'
       : error.code === 'backup.cycle' ? 'cycle'
@@ -235,51 +248,92 @@ function recoveryError(error: unknown): AppError {
   return new AppError('backup.recoveryFailed', mainT()('preferences.backups.recoveryFailed'))
 }
 
-async function chooseBackup(mode: 'restore' | 'merge'): Promise<string | null> {
-  try {
-    const result = await dialog.showOpenDialog({
-      title: mainT()(mode === 'restore' ? 'system.dialogs.importBackup' : 'system.dialogs.mergeBackup'),
-      properties: ['openFile'],
-      filters: [{ name: mainT()('system.dialogs.backupFiles'), extensions: ['json'] }]
-    })
-    return result.canceled ? null : result.filePaths[0] || null
-  } catch {
-    throw new AppError('backup.openFailed', mainT()('preferences.backups.openFailed'))
+export function expiredPreview(): AppError {
+  return new AppError('backup.expired', mainT()('preferences.backups.expired'))
+}
+
+export interface RecoverySource {
+  path: string
+  mode: RecoveryMode
+  fileDigest: string
+  profileDigest: string
+}
+
+function digest(bytes: Buffer): string {
+  return createHash('sha256').update(bytes).digest('hex')
+}
+
+/** All local rows (including machine settings and history) and the attachment
+ * bytes eligible for the safety copy. A missing file has no entry, unlike an
+ * empty file. Only a count crosses IPC. */
+function profileSnapshot() {
+  const failed: string[] = []
+  const backup = snapshotForBackup(failed)
+  const databaseDigest = digest(getSqlite().serialize())
+  const hash = createHash('sha256').update(databaseDigest).update(JSON.stringify(failed.sort()))
+  const files = backup.files ?? {}
+  for (const id of Object.keys(files).sort()) {
+    hash.update(JSON.stringify(id)).update(':').update(files[id].dataBase64).update('\n')
   }
+  return { backup, databaseDigest, fingerprint: hash.digest('hex'), unreadable: failed.length > 0 }
 }
 
-export async function importBackup(): Promise<RecoveryResult> {
-  const path = await chooseBackup('restore')
-  return path ? readBackupFromFile(path) : { path: null, imported: false }
-}
-
-/** Replaces the whole database with the backup (local machine settings stay). */
-export function readBackupFromFile(filePath: string): RecoveredBackup {
+export function previewRecovery(path: string, mode: RecoveryMode) {
   try {
-    const payload = parseBackup(readFileSync(filePath, 'utf8'))
-    validateBackupTables(payload, 'restore')
-    const safety = backupBeforeImport('restore', filePath)
-    const { warnings } = restoreBackup(getSqlite(), payload, fileStore())
-    return { path: filePath, imported: true, warnings: { ...warnings, safety } }
+    const bytes = readFileSync(path)
+    const { databaseDigest, ...inspection } = inspectBackup(getSqlite(), bytes, mode)
+    const current = profileSnapshot()
+    if (databaseDigest !== current.databaseDigest) throw expiredPreview()
+    if (current.unreadable && mode === 'restore') {
+      throw new AppError('backup.preImportFailed', mainT()('system.preImportFailed'))
+    }
+    return {
+      source: { path, mode, fileDigest: digest(bytes), profileDigest: current.fingerprint },
+      preview: {
+        ...inspection, localOmissions: current.backup.omittedAttachments ?? 0, safetyUnavailable: current.unreadable
+      }
+    }
   } catch (error) {
     throw recoveryError(error)
   }
 }
 
-/** Adds what the backup has and the database does not; changes nothing else. */
-export function mergeBackupFromFile(filePath: string): MergedBackup {
+function applyRecovery(path: string, mode: 'merge'): MergedBackup
+function applyRecovery(path: string, mode: RecoveryMode, checked?: RecoverySource): RecoveredBackup | MergedBackup
+function applyRecovery(path: string, mode: RecoveryMode, checked?: RecoverySource): RecoveredBackup | MergedBackup {
   try {
-    const payload = parseBackup(readFileSync(filePath, 'utf8'))
-    validateBackupTables(payload, 'merge')
-    const safety = backupBeforeImport('merge', filePath)
+    const bytes = readFileSync(path)
+    if (checked && digest(bytes) !== checked.fileDigest) throw expiredPreview()
+    const payload = parseBackupBytes(bytes)
+    validateBackupTables(payload, mode)
+    const current = checked ? profileSnapshot() : null
+    if (checked && current?.fingerprint !== checked.profileDigest) throw expiredPreview()
+    // Publish the exact data just checked. Apply the very same payload,
+    // without reopening the chosen file or yielding to another IPC call.
+    const safety: BackupSafety = current?.unreadable && mode === 'merge'
+      ? { kind: 'failed' }
+      : backupBeforeImport(mode, path, current?.backup)
+    if (checked && profileSnapshot().fingerprint !== checked.profileDigest) throw expiredPreview()
+    if (mode === 'restore') {
+      const { warnings } = restoreBackup(getSqlite(), payload, fileStore())
+      return { imported: true, warnings: { ...warnings, safety } }
+    }
     const { summary, warnings } = mergeBackupPayload(getSqlite(), payload, fileStore())
-    return { path: filePath, imported: true, summary, warnings: { ...warnings, safety } }
+    return { imported: true, summary, warnings: { ...warnings, safety } }
   } catch (error) {
     throw recoveryError(error)
   }
 }
 
-export async function mergeBackup(): Promise<RecoveryResult<MergedBackup>> {
-  const path = await chooseBackup('merge')
-  return path ? mergeBackupFromFile(path) : { path: null, imported: false }
+export function applyPreview(source: RecoverySource) {
+  return applyRecovery(source.path, source.mode, source)
+}
+
+/** The CLI keeps its non-interactive operations and safety policy. */
+export function readBackupFromFile(filePath: string): RecoveredBackup {
+  return applyRecovery(filePath, 'restore')
+}
+
+export function mergeBackupFromFile(filePath: string): MergedBackup {
+  return applyRecovery(filePath, 'merge')
 }
