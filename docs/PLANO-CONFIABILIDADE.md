@@ -751,6 +751,55 @@ A execução inicial de interface foi interrompida por sinal depois do
 cenário 25. A contagem usa apenas a nova execução integral sobre o mesmo
 pacote. Outras baterias em cópias separadas estavam em andamento.
 
+### Preparo da v0.48.0
+
+Conferi a instalação limpa com Node 22.23.4 e npm 10.9.9. Nenhuma
+ocorrência nas dependências de produção. Com as ferramentas de
+desenvolvimento, o npm indicou 12 moderadas e uma alta. A versão de
+`semver` sob o atualizador permaneceu em 7.8.6. Mantive o esquema 25
+e os formatos 1 e 2.
+
+- O AppImage e o Debian têm o mesmo `app.asar`. Conferi 10.077 entradas
+  internas, 60 externas, 12 saídas do compilador e o manifesto de cada
+  pacote. Conferi também os dois destinos da lista de atualização e 6.709
+  blocos do AppImage. Três controles no mapa e 12 na lista falharam como
+  esperado.
+- Abri três perfis sintéticos no Debian público da v0.47.1 e duas vezes
+  no Debian do preparo, alternando São Paulo, UTC e Kiritimati, português
+  e inglês. As nove leituras conferiram a versão, o esquema, a integridade
+  e as seis tabelas com vínculos.
+- No Debian local, em tela virtual sem rede, repeti as 192 combinações
+  da prévia, as 16 verificações com axe e a geração das oito capturas
+  de demonstração. A bateria inclui os 14 cenários de exibição em 336
+  combinações. Um sinal interrompeu a primeira execução de interface
+  depois do cenário 587. Repeti todos os cenários no mesmo pacote e
+  conferi o código de saída e a sequência completa.
+- A revisão independente corrigiu a orientação sobre a cópia anterior
+  à migração e os números da amostra importada. A amostra do ensaio
+  tem um projeto, duas seções, sete tarefas e duas etiquetas. A matriz
+  distingue a conferência das tabelas da conferência de itens ignorados.
+  O teste do instalador exige a origem do projeto e o par exato de U28.
+
+Medi cinco aberturas por volume no Debian do preparo em tela virtual
+sem rede, em perfis novos, depois das outras baterias. A tabela apresenta
+as medianas e a faixa observada na abertura.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.184 | 1.130 a 1.226 | 449.469 | 743.952 | 204.780 | 200 | 9.390 |
+| 25.000 | 1.376 | 1.359 a 1.409 | 544.680 | 837.392 | 235.776 | 200 | 9.390 |
+
+#### Bateria do preparo da v0.48.0
+
+Passaram os tipos, as 20 provas dos scripts, 7.080 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.075 cenários de interface passaram sem
+repetição na execução completa em 32,4 minutos. As três provas de
+desempenho passaram em 12,4 segundos. Com 10 mil tarefas, a abertura levou
+1.183 ms e a busca, 6 ms. O Painel com 2 mil cartões levou 54 ms. Com 25
+mil tarefas, a abertura levou 1.323 ms, a leitura inicial 224 ms e a troca
+de busca 19 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
+
 ## v0.49.0 — O que cabe no dia
 
 **E160, cálculo da carga.** Em `lib/dayWorkload.ts`, receber as tarefas
@@ -925,7 +974,7 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Base da v0.48.0, desenho e bateria.
   - [x] E158, simulação isolada, contraprovas, revisão e bateria.
   - [x] E159, confirmação na janela de origem, contraprovas, revisão e bateria.
-  - [ ] Preparo da v0.48.0, empacotamento, revisão e bateria.
+  - [x] Preparo da v0.48.0, empacotamento, revisão e bateria.
   - [ ] R48, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.49.0** — E160, cálculo. E161, resumo e navegação.
   - [ ] Base da v0.49.0, desenho e bateria.

@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.48.0] — 2026-12-20
+
 ### Conferir antes de recuperar (E159)
 
 - Antes de importar ou mesclar, confira o arquivo, o impacto nos seus dados e os avisos em português ou inglês. Esc cancela sem gravar.

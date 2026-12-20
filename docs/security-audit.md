@@ -78,7 +78,22 @@ A verificação de atualizações é opt-in: manual pelo botão ou automática a
 se “Verificar ao iniciar” estiver habilitado. Links externos continuam abrindo
 no navegador somente quando o usuário clica, via `shell.openExternal`.
 
-## Restore de backup
+## Restauração e mescla de backup
+
+Desde a v0.48.0, o seletor nativo pertence à janela solicitante. A interface
+recebe as diferenças, contagens, metadados normalizados e um identificador de
+uso único. O caminho da origem e os resumos de integridade ficam no processo
+principal. A linha de comando continua sem interação.
+
+A simulação ocorre numa imagem SQLite privada em memória, incluindo páginas
+do WAL. A retenção real e a gravação de anexos ficam fora da simulação.
+A confirmação compara os bytes do JSON, da base e dos anexos locais legíveis.
+Revalida o perfil após a gravação de segurança e aplica o conteúdo já lido.
+Uma alteração externa posterior à última verificação ainda é possível.
+Não altere os arquivos do perfil diretamente enquanto o aplicativo o utiliza.
+Conferir o conteúdo e a consistência do JSON não autentica quem o gerou.
+Os arquivos de backup podem conter informações pessoais. Guarde-os em local
+privado.
 
 O E2E “restore inválido não altera os dados existentes” cobre:
 
@@ -122,13 +137,15 @@ das demais seções mantém as respectivas datas.
   a criação exclusiva impede substituir outro arquivo, mas um leitor pode
   ver a nova cópia durante a transferência. Aguarde a confirmação antes
   de usá-la. Não se garante persistência depois de falta de energia.
-- A restauração precisa de uma cópia prévia gravada. A mescla permite
-  continuar com aviso se a prévia falhar. A retenção normal é de cinco
+- A restauração exige que o ReaDo grave uma cópia de segurança antes
+  de substituir os dados. A mescla pode continuar com aviso se essa gravação
+  falhar. Na interface, as duas operações exigem uma simulação bem-sucedida.
+  A retenção normal é de cinco
   íntegras e cinco parciais em `backups/pre-import`. A origem escolhida e
   a cópia recém-gravada ficam protegidas. Uma falha de limpeza pode
   deixar cópias adicionais.
 - O aviso discrimina omissões de origem, anexos sem conteúdo registrado,
-  colunas desconhecidas e problemas da prévia. Uma mescla repetida não
+  colunas desconhecidas e problemas da cópia de segurança. Uma mescla repetida não
   trata duplicatas como nova perda. Os avisos de backup usam categorias
   e contagens, sem exibir nomes de campos arbitrários ou caminhos do
   sistema de arquivos. O perfil em uso recusa os três comandos de backup.

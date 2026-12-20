@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.47.1">
+  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.48.0">
     <img src="https://img.shields.io/github/v/release/PedroHenriquePdR/reado?label=release&color=dc4c3e" alt="Release" />
   </a>
   <a href="https://github.com/PedroHenriquePdR/reado/actions/workflows/build.yml">
@@ -24,18 +24,18 @@
   <img src="docs/screenshots/01-inbox.png" width="900" alt="Caixa de entrada do ReaDo" />
 </p>
 
-## Download — v0.47.1
+## Download — v0.48.0
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.47.1-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.1/ReaDo-0.47.1-x64.exe) |
-| macOS arm64 | [`ReaDo-0.47.1-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.1/ReaDo-0.47.1-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.47.1-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.1/ReaDo-0.47.1-x86_64.AppImage) |
-| Ubuntu/Debian amd64 | [`ReaDo-0.47.1-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.1/ReaDo-0.47.1-amd64.deb) |
+| Windows x64 | [`ReaDo-0.48.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.48.0/ReaDo-0.48.0-x64.exe) |
+| macOS arm64 | [`ReaDo-0.48.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.48.0/ReaDo-0.48.0-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.48.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.48.0/ReaDo-0.48.0-x86_64.AppImage) |
+| Ubuntu/Debian amd64 | [`ReaDo-0.48.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.48.0/ReaDo-0.48.0-amd64.deb) |
 
-[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.47.1) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.47.1/SHA256SUMS-v0.47.1.txt) · [Changelog](CHANGELOG.md)
+[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.48.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.48.0/SHA256SUMS-v0.48.0.txt) · [Changelog](CHANGELOG.md)
 
-No Ubuntu, use `sudo apt install ./ReaDo-0.47.1-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
+No Ubuntu, use `sudo apt install ./ReaDo-0.48.0-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
@@ -144,11 +144,17 @@ durante a sessão. Use **Mostrar na pasta** para localizar o arquivo.
   hora das cópias automáticas e das prévias. Evite dar esses nomes a
   arquivos por fora do app, pois eles entram na rotação da pasta.
   Guarde uma cópia separada e teste a restauração em um perfil de teste.
-- **Importar** substitui os dados. **Mesclar** acrescenta os itens novos.
-  Confira o aviso sobre anexos, campos ignorados e a cópia de segurança
-  anterior. O ReaDo conserva até cinco cópias prévias de cada tipo no
-  perfil. Sem conseguir gravar uma prévia, ele interrompe a substituição
-  e permite a mescla com aviso.
+- Para recuperar dados, escolha **Importar** ou **Mesclar** e selecione o JSON.
+  Confira a data, o que entra, o que sai e o volume dos anexos legíveis.
+  A prévia simula a operação, sem comprovar a origem do arquivo. Use **Esc**
+  para cancelar. Se o arquivo ou os dados locais mudarem, escolha de novo.
+- **Importar e substituir** limpa os históricos de atividade e de desfazer.
+  As preferências da máquina, como a pasta de backup e os atalhos globais,
+  ficam. **Mesclar dados** mantém as tarefas existentes e reaproveita
+  etiquetas de mesmo nome. As preferências locais continuam como estavam.
+- O ReaDo guarda até cinco cópias de segurança anteriores de cada tipo no
+  perfil. Se faltar um anexo, ele informa que a cópia ficou parcial.
+  Se a cópia falhar, a substituição para e a mescla pode seguir com aviso.
 - Feche o ReaDo antes de usar `--export-backup=`, `--import-backup=` ou
   `--merge-backup=` com o caminho do JSON. A linha de comando devolve erro
   se o perfil estiver em uso. Confira também os avisos da saída de erro,
@@ -245,6 +251,7 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.48.0](docs/release-notes-v0.48.0.md)
 - [Notas da v0.47.1](docs/release-notes-v0.47.1.md)
 - [Notas da v0.47.0](docs/release-notes-v0.47.0.md)
 - [Notas da v0.46.0](docs/release-notes-v0.46.0.md)
@@ -297,7 +304,7 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 
 - M1–M6 e M9 concluídos.
 - A validação manual do **M7** continua pendente no Windows 11 e no macOS
-  para a v0.47.1. A [matriz de testes](docs/manual-test-matrix.md) registra
+  para a v0.48.0. A [matriz de testes](docs/manual-test-matrix.md) registra
   o alcance dos testes rápidos anteriores e o roteiro desta versão.
 - **M8:** assinatura e notarização pendentes de certificados.
 
