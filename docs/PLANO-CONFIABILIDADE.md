@@ -983,6 +983,76 @@ nos modos de exibição. Assegurar foco, leitura por teclado, textos nos dois
 idiomas, temas e espaço para o título em 600 × 480. Conservar o calendário
 de três dias e a ordem independente de Hoje.
 
+### Abertura, desenho e linha de base da v0.49.0
+
+A `main` local e a remota coincidiram em `8439813`, após o PR dos resumos.
+A versão pública era a v0.48.0, com 12 anexos. Conferi contra esse commit
+todos os arquivos do produto, dos testes, das ferramentas e da
+configuração usados na bateria da base. A instalação limpa não apresentou
+ocorrências na auditoria de produção.
+
+A revisão da regra de duração mostrou que usar a altura desenhada do
+cartão aumentaria a previsão de blocos curtos. Escolhi calcular os
+intervalos nas datas civis da tarefa e compartilhar com a grade apenas a
+seleção e as projeções. Para o resumo respeitar o filtro e a paginação,
+a entrada do cálculo precisa preceder o corte das primeiras 200 linhas.
+
+A revisão de interface destacou três situações em que o teclado pode
+perder o ponto de leitura. Elas ocorrem ao carregar mais conflitos, abrir
+os detalhes de uma tarefa ou remover um participante em outra janela.
+O ensaio deve conferir o foco real, a ordem das tarefas e o histórico
+antes e depois de consultar o resumo. A base e o formato de backup
+permanecem inalterados.
+
+Passaram os tipos, as 20 provas dos scripts, 7.080 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.075 cenários de interface passaram sem
+repetição na execução completa em 32,0 minutos. As três provas de
+desempenho passaram em 15,1 segundos. Com 10 mil tarefas, a abertura levou
+1.389 ms e a busca, 11 ms. O Painel com 2 mil cartões levou 63 ms. Com 25
+mil tarefas, a abertura levou 1.688 ms, a leitura inicial 292 ms e a troca
+de busca 23 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
+
+### Revisão e contraprovas do E160
+
+Na primeira prova, um adaptador usou o mesmo caminho de `timedSlots` da
+grade. Duas tarefas de dez minutos, às 9h e às 9h10, produziram 60 minutos
+previstos, 40 ocupados e 20 em conflito. O resultado correto é 20, 20 e
+zero. Em `dayWorkload.ts`, o fim de um bloco é processado antes de outro
+início no mesmo instante. O cálculo soma uma vez cada intervalo ocupado
+e uma vez cada trecho com duas ou mais tarefas. A lista guarda todos os
+participantes. Comparei os resultados com uma contagem minuto a minuto
+independente.
+
+- Conclusões ficam fora. O mesmo ID em mais de um grupo só entra uma vez.
+  A previsão inclui durações em minutos sem hora. Estimativas em dias,
+  tarefas sem hora e tarefas sem estimativa aparecem em contagens próprias.
+  O trecho que passa pela meia-noite fica no dia seguinte.
+- Na mudança para o horário de verão de Nova York, 23h59 de duração podem
+  passar por três datas civis. A prova exige 10, 1.380 e 49 minutos. Ao
+  voltar o relógio, as duas ocorrências das 1h30 continuam distintas.
+  Cobri a meia-noite inexistente, o relógio flutuante e a passagem para
+  a primeira data visível a partir de um dia anterior.
+- A revisão independente encontrou uma série horária sem instante
+  utilizável. Com a hora da própria consulta como referência, a grade
+  podia criar uma marca indevida. A contraprova falhou nos cinco fusos.
+  A guarda em `calendarGrid.ts` exige uma âncora válida. Conferi a
+  ausência de marca no caso inválido e sua presença no controle. Nas
+  projeções horárias a marca permanece sem minutos atribuídos.
+- Passaram 815 provas no recorte final em cinco fusos, além das 20 dos
+  scripts. O arquivo novo tem 15 casos. A revisão foi reconferida.
+
+#### Bateria do E160
+
+Passaram os tipos, as 20 provas dos scripts, 7.155 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.075 cenários de interface passaram sem
+repetição na execução completa em 33,2 minutos. As três provas de
+desempenho passaram em 14,9 segundos. Com 10 mil tarefas, a abertura levou
+1.370 ms e a busca, 23 ms. O Painel com 2 mil cartões levou 59 ms. Com 25
+mil tarefas, a abertura levou 1.631 ms, a leitura inicial 304 ms e a troca
+de busca 26 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
+
 ## v0.50.0 — Foco e tempo efetivo
 
 **E162, sessão por perfil.** Em `db/database.ts`, acrescentar, se ainda
@@ -1124,8 +1194,8 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Preparo da v0.48.0, empacotamento, revisão e bateria.
   - [x] R48, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.49.0** — E160, cálculo. E161, resumo e navegação.
-  - [ ] Base da v0.49.0, desenho e bateria.
-  - [ ] E160, cálculo de carga, contraprovas, revisão e bateria.
+  - [x] Base da v0.49.0, desenho e bateria.
+  - [x] E160, cálculo de carga, contraprovas, revisão e bateria.
   - [ ] E161, resumo e navegação, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.49.0, empacotamento, revisão e bateria.
   - [ ] R49, CI, publicação, conferência pública e registro dos resumos.
