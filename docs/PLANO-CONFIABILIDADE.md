@@ -1053,6 +1053,74 @@ desempenho passaram em 14,9 segundos. Com 10 mil tarefas, a abertura levou
 mil tarefas, a abertura levou 1.631 ms, a leitura inicial 304 ms e a troca
 de busca 26 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
 
+### Revisão e contraprovas do E161
+
+No Debian anterior, o caso da tarefa 201 falhou por falta do controle.
+O novo resumo lê os grupos filtrados antes do corte de 200. Na Lista de
+Em breve, ele acompanha a data visível. No Painel e na Tabela, volta ao
+dia atual. No Calendário, usa o dia em foco. Os blocos em conflito abrem
+os detalhes sem alterar a data nem a ordem. Uma projeção é somente para
+leitura.
+
+- Uma edição na segunda janela muda o total de 10 para 20 minutos, com
+  15 ocupados e cinco em conflito antes de exibir a tarefa 201. O filtro
+  e o reagendamento fazem o total voltar a dez. Desfazer repõe a ordem,
+  a data e o horário. Na primeira versão, duas chaves iguais no React
+  acumulavam cópias do botão. Separei as chaves. Também corrigi a
+  expectativa da prova para a expansão da lista ao desfazer.
+- A revisão independente reproduziu a perda de foco ao paginar 21 e
+  41 conflitos e ao retirar em outra janela o item em leitura. Os três
+  casos falharam antes da correção. Agora o primeiro novo bloco recebe
+  foco e o botão de fechar o recupera se a linha some. Outra prova
+  mostrou que Esc nos detalhes não voltava ao resumo. A ação de abrir
+  fixa a origem antes de trocar de diálogo. Conferi também o retorno a
+  hoje ao sair da lista de outro dia.
+- Um conflito de 11 segundos perdia informação nos horários. A prova
+  do intervalo falhou. Mostro os segundos e as frações do relógio
+  quando presentes e identifico a meia-noite do dia seguinte.
+  A nova execução passou junto com os controles de calendário.
+- A medição de Em breve em 751 × 480 deixou apenas 35 px para o título
+  com rolagem. Reduzi os intervalos na faixa estreita e preservei os
+  74 px mínimos da prova anterior. O recorte final passou nos 14 casos.
+  A matriz adicional em português e inglês, temas claro e escuro,
+  cinco estados, seis tamanhos e quatro escalas totalizou 480 combinações
+  e 16 varreduras do axe. A revisão de interface foi reconferida.
+- Uma prova adicional de teclado depois de fechar a Adição rápida
+  encontrou a falha `label-content-name-mismatch` no botão do resumo em
+  tela larga. Os quatro casos com e sem conflito falharam nos dois
+  idiomas. As palavras ficavam coladas no conteúdo de texto, e o tempo
+  ocupado se interpunha entre previsão e conflito no nome acessível.
+  Acrescentei espaços explícitos e mantive as duas informações visíveis
+  juntas também na leitura. Conferi a frase inteira e o axe a 1.440 px.
+  Mais 480 combinações com 42 blocos de 23h59 incluíram a passagem de
+  1.320 a 1.321 px, onde aparece a frase. O título em Em breve manteve
+  74 px em português e 82 em inglês, sem recorte.
+- Durante o primeiro preparo a cota de temporários se esgotou. Na troca
+  da Lista para o Calendário o resumo conservou a data da Lista. Depois
+  de liberar espaço a troca passou 12 vezes no mesmo pacote. Simulei a
+  recusa de gravação. Em três repetições o app avisou do erro e preservou
+  a Lista e o dia escolhido. Ao aceitar a nova gravação abriu a grade
+  com a data de hoje. A primeira sonda também contava a grade da semana.
+  Passei a distinguir a célula do Calendário. Incorporei a recusa e a
+  nova tentativa ao cenário. O recorte de cinco testes passou três vezes.
+  A revisão independente reconferiu os resultados. Conferi também o marcador
+  próprio da Lista, do Painel, da Tabela e do Calendário em três
+  repetições do teste de alternância.
+
+#### Bateria do E161
+
+Passaram os tipos, as 20 provas dos scripts, 7.155 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.092 cenários de interface passaram sem
+repetição na execução completa em 38,1 minutos. As três provas de
+desempenho passaram em 16,3 segundos. Com 10 mil tarefas, a abertura levou
+1.474 ms e a busca, 15 ms. O Painel com 2 mil cartões levou 70 ms. Com 25
+mil tarefas, a abertura levou 1.754 ms, a leitura inicial 289 ms e a troca
+de busca 25 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
+Outras baterias em cópias independentes estavam em execução. Os tempos de
+cada bateria servem para conferir os orçamentos. A comparação entre
+versões usa os pacotes publicados na mesma máquina.
+
 ## v0.50.0 — Foco e tempo efetivo
 
 **E162, sessão por perfil.** Em `db/database.ts`, acrescentar, se ainda
@@ -1196,7 +1264,7 @@ da conta do M10 continuam separados da entrega de produto.
 - [ ] **v0.49.0** — E160, cálculo. E161, resumo e navegação.
   - [x] Base da v0.49.0, desenho e bateria.
   - [x] E160, cálculo de carga, contraprovas, revisão e bateria.
-  - [ ] E161, resumo e navegação, contraprovas, revisão e bateria.
+  - [x] E161, resumo e navegação, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.49.0, empacotamento, revisão e bateria.
   - [ ] R49, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.50.0** — E162, persistência. E163, controles e relatório.

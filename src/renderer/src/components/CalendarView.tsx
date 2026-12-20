@@ -15,6 +15,9 @@ import {
   useSensors
 } from '@dnd-kit/core'
 import clsx from 'clsx'
+import { createPortal } from 'react-dom'
+import { DayWorkload } from './DayWorkload'
+import { indexDayTasks, projectDays } from '../lib/dayWorkload'
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, Repeat2 } from 'lucide-react'
 import { formatDateKey, parseDateKey } from '@shared/date'
 import { effectiveDatetime } from '@shared/floating-time'
@@ -24,7 +27,6 @@ import { taskDisplayContent } from '@shared/postpone'
 import type { Task } from '@shared/types'
 import {
   calendarInstant,
-  futureOccurrences,
   gridMinute,
   HOUR_HEIGHT,
   isCalendarDay,
@@ -49,6 +51,7 @@ import styles from './CalendarView.module.css'
 import { intlLocale } from '../lib/locale'
 
 interface CalendarViewProps {
+  workloadHost: HTMLSpanElement | null
   tasks: Task[]
   now: Date
   timeFormat: '12' | '24'
@@ -185,7 +188,7 @@ function addOn(day: string, minute?: number): void {
   })
 }
 
-export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): React.JSX.Element {
+export function CalendarView({ tasks, now, timeFormat, workloadHost }: CalendarViewProps): React.JSX.Element {
   const t = useT()
   const updateTask = useAppStore((state) => state.updateTask)
   const notify = useAppStore((state) => state.notify)
@@ -232,25 +235,18 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
     pendingFocus.current = null
     month.revealRow(cell)
   })
-  const tasksByDay = useMemo(() => {
-    const map = new Map<string, Task[]>()
-    for (const task of tasks) {
-      if (task.isCompleted) continue
-      const key = taskDueDateKey(task)
-      if (!key) continue
-      const list = map.get(key) ?? []
-      list.push(task)
-      map.set(key, list)
-    }
-    for (const list of map.values()) {
+  const workload = useMemo(() => {
+    const index = indexDayTasks(tasks, todayKey)
+    for (const list of index.byDay.values()) {
       list.sort((a, b) => {
         const aTime = a.dueDatetime ? new Date(a.dueDatetime).getTime() : 0
         const bTime = b.dueDatetime ? new Date(b.dueDatetime).getTime() : 0
         return aTime - bTime || a.childOrder - b.childOrder
       })
     }
-    return map
-  }, [tasks])
+    return index
+  }, [tasks, todayKey])
+  const tasksByDay = workload.byDay
 
   const agenda = useMemo(() => [short ? [anchor, shiftDay(anchor, 1), shiftDay(anchor, 2)]
     : weekDays(anchor, weekStartsOn)], [anchor, short, weekStartsOn])
@@ -275,19 +271,8 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
   const title = `${titleMonth} ${titleYear}`
 
   // Next occurrences of recurring tasks in the days shown (plan E23h).
-  const future = useMemo(() => {
-    const map = new Map<string, Task[]>()
-    if (!showFuture) return map
-    for (const task of tasks) {
-      if (task.isCompleted) continue
-      for (const key of futureOccurrences(task, first, last)) {
-        const list = map.get(key)
-        if (list) list.push(task)
-        else map.set(key, [task])
-      }
-    }
-    return map
-  }, [showFuture, tasks, first, last])
+  const future = useMemo(() => showFuture ? projectDays(tasks, first, last) : new Map<string, Task[]>(),
+    [showFuture, tasks, first, last])
 
   const undated = useMemo(
     () => tasks.filter((task) => !task.isCompleted && taskDueDateKey(task) === null),
@@ -419,6 +404,10 @@ export function CalendarView({ tasks, now, timeFormat }: CalendarViewProps): Rea
         move(event.key === 'ArrowRight' ? 1 : -1)
       }}
     >
+      {workloadHost && createPortal(
+        <DayWorkload index={workload} day={tabDay} future={future} timeFormat={timeFormat} />,
+        workloadHost
+      )}
       <div className={styles.toolbar}>
         <div className={styles.monthTitle} aria-live="polite">
           <strong>{titleMonth}</strong> <span className={styles.titleYear}>{titleYear}</span>

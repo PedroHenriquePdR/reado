@@ -73,6 +73,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.workloadHost {
+  display: flex;
+}
+
 .headerActions {
   display: flex;
   flex: none;
@@ -922,6 +926,24 @@
     clip-path: inset(50%);
     overflow: hidden;
     white-space: nowrap;
+  }
+}
+
+/* A 751 px window with the sidebar and the extra actions leaves 471 px
+   for the compact month, its controls and the day summary. */
+@container (max-width: 565px) {
+  .header:has(.weekSlot) {
+    --path-width: 66px;
+    padding-inline: 8px;
+    gap: 2px;
+  }
+
+  .headerActions:has(.weekSlot) .historyButton {
+    width: 26px;
+  }
+
+  .weekSlot {
+    margin-right: 2px;
   }
 }
 

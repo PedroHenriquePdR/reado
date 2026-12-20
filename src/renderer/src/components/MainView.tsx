@@ -115,6 +115,8 @@ import { BoardView } from './BoardView'
 import { GroupBoardView } from './GroupBoardView'
 import { BulkActionBar } from './BulkActionBar'
 import { CalendarView } from './CalendarView'
+import { DayWorkload } from './DayWorkload'
+import { indexDayTasks } from '../lib/dayWorkload'
 import { TaskSelection, useBoardOrder } from './TaskSelection'
 import { TableView } from './TableView'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -283,7 +285,7 @@ export function MainView(): React.JSX.Element {
     setUpcomingWeek(weekStart(todayKeyForWeek, startOfWeek ?? 'monday'))
     setUpcomingHorizon(pageEnd(todayKeyForWeek, 27))
     setVisibleDay(todayKeyForWeek)
-  }, [activeView.type, todayKeyForWeek, startOfWeek])
+  }, [activeView.type, todayKeyForWeek, startOfWeek, layout])
   const jumping = useRef(0)
   const keepDay = useRef<{ container: HTMLElement; element: HTMLElement; top: number } | null>(null)
   useLayoutEffect(() => {
@@ -817,6 +819,10 @@ export function MainView(): React.JSX.Element {
       return !filtered || matchesViewFilter(task, filter, env)
     })
   }, [activeView, tasks, view.groups, viewOptions.filterBy, now, startOfWeek, isCalendar])
+  const [calendarHost, setCalendarHost] = useState<HTMLSpanElement | null>(null)
+  const workload = useMemo(() => dated && !isCalendar
+    ? indexDayTasks(view.groups.flatMap(group => flattenTree(group.tasks)), todayKeyForWeek)
+    : null, [dated, isCalendar, view.groups, todayKeyForWeek])
   const canSelect = !isCalendar
   const boardRef = useRef<HTMLDivElement>(null)
   const boardIds = useBoardOrder(boardRef, isBoard)
@@ -1245,6 +1251,11 @@ export function MainView(): React.JSX.Element {
             ) : null}
           </div>
           ) : null}
+          {workload && (
+            <DayWorkload key={'workload-' + viewKey} index={workload} timeFormat={timeFormat}
+              day={upcomingList ? visibleDay : todayKeyForWeek} />
+          )}
+          {isCalendar && <span className={styles.workloadHost} ref={setCalendarHost} />}
           {listType ? (
             <ViewOptionsButton
               key={viewKey}
@@ -1587,7 +1598,7 @@ export function MainView(): React.JSX.Element {
       ) : isCalendar ? (
         <div className={styles.scroll} data-calendar-scroll="">
           {titleBlock}
-          <CalendarView tasks={calendarTasks} now={now} timeFormat={timeFormat} />
+          <CalendarView tasks={calendarTasks} now={now} timeFormat={timeFormat} workloadHost={calendarHost} />
         </div>
       ) : isTable ? (
         <div className={styles.scroll}>
