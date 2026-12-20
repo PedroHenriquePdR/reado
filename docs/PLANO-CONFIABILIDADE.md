@@ -316,6 +316,31 @@ vazio. As duas mesclagens seguidas em inglês avisaram sobre a omissão de
 origem e mantiveram uma tarefa e um comentário. A cópia completa ainda
 restaurou os três anexos. Integridade e vínculos conferidos sem rede.
 
+### E157c — Foco no submenu já aberto
+
+A bateria de preparo com o E157b passou em 1.065 dos 1.066 cenários.
+O E149 falhou em `e2e/destinations.spec.ts`. Depois de abrir **Importar
+e exportar**, End não levou o foco a **Exportar para CSV**. A execução
+isolada passou três vezes. No registro, End veio poucos milissegundos
+após abrir o submenu. Repeti o gesto com o ponteiro sobre o item antes
+do clique na v0.47.0 pública e no candidato. O submenu abria e recebia
+o foco. Ao pressionar o botão principal do mouse, o navegador devolvia o
+foco ao item pai. O registro de teclado confirmou o destino incorreto.
+
+A correção em `src/renderer/src/components/Menu.tsx` impede essa mudança
+de foco apenas no clique primário sobre o acionador já expandido. O E149
+original continua ativo. Os dois cenários novos do E157c falharam com
+os dois pacotes locais anteriores, no submenu com ações e no que contém
+apenas um aviso. Com a correção passaram os dois, o original e os dois
+cenários vizinhos.
+
+Na primeira sonda adicional, colocar o foco por código não reproduzia
+o item ativo por teclado. Corrigi a sonda para percorrer os itens com
+as setas e conferir o foco a cada passo. Passaram seis repetições de
+cada uma das cinco sequências, incluindo clique rápido, clique demorado
+e teclado. Revisão independente reconferida. A publicação exige a nova
+bateria inteira com os 1.068 cenários.
+
 ### Preparo e publicação
 
 Conferir os dois manifestos do npm, notas, README, changelog, marcos,
@@ -547,6 +572,10 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Reproduzir o risco do nome reservado na interface e na CLI.
   - [x] Reconferir os nomes equivalentes e a bateria completa.
   - 7.005 testes de unidade e banco, 1.066 cenários de interface e três de desempenho. [Bateria completa](PLANO.md#progresso-da-execução-atualizado-a-cada-etapa).
+- [x] **E157c** — Foco no submenu já aberto
+  - [x] Reproduzir no pacote anterior e conferir mouse e teclado na correção.
+  - [x] Reconferir as provas do E149 e a bateria completa.
+  - 7.005 testes de unidade e banco, 1.068 cenários de interface e três de desempenho. [Bateria completa](PLANO.md#progresso-da-execução-atualizado-a-cada-etapa).
 - [ ] **Preparo da v0.47.1** — Notas, links, capturas, matriz, pacote e bateria.
 - [ ] **R47.1** — CI, publicação, conferência e registro dos resumos.
 - [ ] **v0.48.0** — E158, simulação isolada. E159, confirmação e conferência.

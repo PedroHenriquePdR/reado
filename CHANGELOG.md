@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Teclado nos submenus (E157c)
+
+- Clicar no item que já abriu um submenu com o ponteiro mantém o foco no submenu. A navegação por Home, End e setas continua no destino correto, inclusive em **Importar e exportar**.
+
 ### Nomes das exportações (E157b)
 
 - **Exportar** e a linha de comando pedem outro nome se o arquivo usar o padrão reservado a uma cópia automática ou prévia. Isso mantém a exportação fora da rotação da pasta.

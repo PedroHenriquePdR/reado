@@ -329,6 +329,11 @@ function MenuList({
               aria-haspopup={entry.items ? 'menu' : entry.dialog ? 'dialog' : undefined}
               aria-expanded={entry.items ? submenu === index : entry.dialog?.open}
               className={clsx(styles.item, entry.danger && styles.danger)}
+              // Hover may have already focused the submenu. A primary click
+              // on its trigger must not take that keyboard target back.
+              onMouseDown={event => {
+                if (event.button === 0 && submenu === index) event.preventDefault()
+              }}
               // Only a real move: a menu opened by a key under a resting
               // pointer must keep the keyboard's item and open no submenu.
               onMouseMove={() => {
