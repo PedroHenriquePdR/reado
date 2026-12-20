@@ -4,7 +4,7 @@ Roteiro para cada release: instalar, usar e registrar a evidência de cada passo
 
 A automação cobre unidade e banco, o aplicativo empacotado no Linux
 (incluindo axe e desempenho com 10 mil e 25 mil tarefas) e o uso da
-linha de comando nos três sistemas. Na v0.48.0 há também um ensaio de
+linha de comando nos três sistemas. Na v0.49.0 há também um ensaio de
 instalação e atualização em Windows descartável. Este roteiro verifica
 as condições de uso em máquinas reais, inclusive notificações, atalhos
 globais, leitor de tela, telas de alta densidade e fuso horário.
@@ -28,6 +28,7 @@ globais, leitor de tela, telas de alta densidade e fuso horário.
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.49.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.48.0. Confira os casos 15.12 a 15.14 com o Narrador, duas janelas, tela curta e os dois temas. | — |
 | v0.48.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.47.1 e confira os casos 9.14 a 9.16 com o Narrador, duas janelas e os temas claro e escuro. | — |
 | v0.47.1 | Windows 11 x64 | — | ⏳ Validação manual pendente. Atualizar da v0.47.0 em perfil de teste e executar os casos 9.8 a 9.13, inclusive com Narrador e duas janelas. | — |
 | v0.47.0 | Windows 11 x64 | — | ⏳ sem teste manual antes da publicação. Abra a Adição rápida nos dois temas e com movimento reduzido. Troque os atalhos, teste um conflito, confira a bandeja e reinicie. Reabra o app após desconectar uma tela. Com uma cópia de segurança, atualize da v0.46.0 e confira se as tarefas, etiquetas e comentários continuam no lugar. | — |
@@ -88,7 +89,7 @@ globais, leitor de tela, telas de alta densidade e fuso horário.
 | 1.1 | Rodar `ReaDo-X.Y.Z-x64.exe` | SmartScreen “O Windows protegeu o computador” → Mais informações → Executar assim mesmo. Instala sem pedir administrador. | | |
 | 1.2 | Abrir pela primeira vez (instalação limpa) | Onboarding “Bem-vindo ao ReaDo” e selo “Local” na barra lateral | | |
 | 1.2b | Instalação limpa num Windows em inglês | A interface abre em inglês (Preferências → General → Language: Follow the system); menus, bandeja e diálogos de arquivo também (E27c2) | | |
-| 1.3 | Atualizar por cima da versão anterior instalada com dados | Dados preservados. Quando o esquema muda, confira a cópia do banco anterior em `%APPDATA%\ReaDo\pre-migration`. Da v0.47.1 à v0.48.0 o esquema permanece em 25. | | |
+| 1.3 | Atualizar por cima da versão anterior instalada com dados | Dados preservados. Quando o esquema muda, confira a cópia do banco anterior em `%APPDATA%\ReaDo\pre-migration`. Da v0.48.0 à v0.49.0 o esquema permanece em 25. | | |
 | 1.4 | Desinstalar (Configurações → Aplicativos) | App removido. `%APPDATA%\ReaDo` continua, e reinstalar mostra os dados de volta | | |
 
 ### 2. Dados
@@ -254,6 +255,9 @@ amostra estão presentes.
 | 15.9 | Nos temas claro e escuro, testar a leitura da barra compacta pelo Narrador. Abrir Mais ações → Prazo e voltar pelo mesmo botão | O leitor identifica cada ação. Só uma janela fica aberta. Esc retorna ao botão e depois à tarefa | | |
 | 15.10 | Em um perfil de demonstração com duas tarefas, selecionar a primeira e excluir pela barra. Repetir com a última | O foco passa à segunda tarefa e depois à área principal vazia | | |
 | 15.11 | Em 751 × 480, no Calendário semanal, arrastar uma tarefa de Sem data para 10h15 e de volta. Conferir também uma tarefa P1 de 45 min no relógio de 12 horas | A prévia e o início exibem AM ou PM sem corte. O título e o intervalo completo são lidos pelo Narrador. O retorno a Sem data remove a hora | | |
+| 15.12 | Começar com a carga de Hoje zerada. Criar duas tarefas de dez minutos, às 9h e às 9h05. Abrir Carga do dia pelo teclado, consultar a segunda tarefa e voltar por Esc | O Narrador lê 20 min previstos, 15 ocupados e cinco em conflito. A lista mostra os dois horários. Ao sair dos detalhes, o foco volta ao resumo | | |
+| 15.13 | No Calendário, escolher duas datas consecutivas sem tarefas. Agendar 20 min às 23h50 da primeira e consultar os dois dias. Acrescentar à primeira data 15 min sem horário e uma tarefa estimada em dias | Cada data recebe dez minutos do bloco. Com os 15 min sem horário, a previsão da primeira chega a 25 min. O tempo ocupado fica em dez. A estimativa em dias aparece separada | | |
+| 15.14 | Voltar a Hoje com as duas tarefas do caso 15.12. Abrir os conflitos na primeira janela a 600 × 480. Na outra, reagendar uma das tarefas e desfazer. Conferir também Em breve a 751 × 480 | A lista e as contagens acompanham as mudanças. O foco continua no diálogo e o título permanece legível. A ordem não muda ao consultar | | |
 
 ## Modelo de issue
 

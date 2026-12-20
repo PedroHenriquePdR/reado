@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.48.0">
+  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.49.0">
     <img src="https://img.shields.io/github/v/release/PedroHenriquePdR/reado?label=release&color=dc4c3e" alt="Release" />
   </a>
   <a href="https://github.com/PedroHenriquePdR/reado/actions/workflows/build.yml">
@@ -24,18 +24,18 @@
   <img src="docs/screenshots/01-inbox.png" width="900" alt="Caixa de entrada do ReaDo" />
 </p>
 
-## Download — v0.48.0
+## Download — v0.49.0
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.48.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.48.0/ReaDo-0.48.0-x64.exe) |
-| macOS arm64 | [`ReaDo-0.48.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.48.0/ReaDo-0.48.0-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.48.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.48.0/ReaDo-0.48.0-x86_64.AppImage) |
-| Ubuntu/Debian amd64 | [`ReaDo-0.48.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.48.0/ReaDo-0.48.0-amd64.deb) |
+| Windows x64 | [`ReaDo-0.49.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.49.0/ReaDo-0.49.0-x64.exe) |
+| macOS arm64 | [`ReaDo-0.49.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.49.0/ReaDo-0.49.0-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.49.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.49.0/ReaDo-0.49.0-x86_64.AppImage) |
+| Ubuntu/Debian amd64 | [`ReaDo-0.49.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.49.0/ReaDo-0.49.0-amd64.deb) |
 
-[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.48.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.48.0/SHA256SUMS-v0.48.0.txt) · [Changelog](CHANGELOG.md)
+[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.49.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.49.0/SHA256SUMS-v0.49.0.txt) · [Changelog](CHANGELOG.md)
 
-No Ubuntu, use `sudo apt install ./ReaDo-0.48.0-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
+No Ubuntu, use `sudo apt install ./ReaDo-0.49.0-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
@@ -95,6 +95,21 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 - Em **Mais ações** estão as prioridades, o prazo, a conclusão ou reabertura, o adiamento, o arquivamento e a opção de selecionar tudo. Use Esc para voltar à tarefa. Na janela estreita os ícones mantêm seus nomes e a contagem fica visível.
 - A janela principal vai até 600 × 480. Até 750 px de largura, a barra lateral abre sobre a lista e os campos da tarefa ficam abaixo da descrição. Até 660 px, o cabeçalho de Configurações tem um botão para trocar de seção.
 - Busca global e paleta de comandos com navegação por teclado e ações da tarefa em foco. Use as setas para percorrer os resultados, Enter para escolher, Limpar para outra busca e Esc para fechar.
+
+### Como conferir a carga de um dia
+
+Em Hoje, Em breve ou no Calendário, abra **Carga do dia** no alto da tela.
+Duas tarefas de dez minutos às 9h e às 9h05 somam 20 minutos de previsão.
+Elas ocupam 15 minutos e coincidem durante cinco. Abra uma tarefa na lista
+de conflitos para consultar os detalhes. Esc devolve o foco ao resumo.
+
+- A previsão inclui estimativas sem horário e considera os filtros mesmo
+  antes de mostrar mais tarefas. Durações em dias aparecem separadas.
+- Os blocos que atravessam a meia-noite são divididos entre os dias.
+- Na Lista de Em breve, o resumo acompanha a data visível. No Painel e
+  na Tabela, vale a data de hoje. No Calendário, vale o dia em foco e a
+  opção de mostrar ocorrências futuras. As projeções de séries por hora
+  ficam sem minutos atribuídos.
 
 ### Produtividade
 
@@ -251,6 +266,7 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.49.0](docs/release-notes-v0.49.0.md)
 - [Notas da v0.48.0](docs/release-notes-v0.48.0.md)
 - [Notas da v0.47.1](docs/release-notes-v0.47.1.md)
 - [Notas da v0.47.0](docs/release-notes-v0.47.0.md)
@@ -304,7 +320,7 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 
 - M1–M6 e M9 concluídos.
 - A validação manual do **M7** continua pendente no Windows 11 e no macOS
-  para a v0.48.0. A [matriz de testes](docs/manual-test-matrix.md) registra
+  para a v0.49.0. A [matriz de testes](docs/manual-test-matrix.md) registra
   o alcance dos testes rápidos anteriores e o roteiro desta versão.
 - **M8:** assinatura e notarização pendentes de certificados.
 

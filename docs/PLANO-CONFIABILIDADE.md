@@ -1121,6 +1121,70 @@ Outras baterias em cópias independentes estavam em execução. Os tempos de
 cada bateria servem para conferir os orçamentos. A comparação entre
 versões usa os pacotes publicados na mesma máquina.
 
+### Preparo da v0.49.0
+
+Conferi a instalação limpa com Node 22.23.4 e npm 10.9.9. Nenhuma
+ocorrência nas dependências de produção. Com as ferramentas de
+desenvolvimento, o npm indicou 12 moderadas e 1 de gravidade alta. O
+atualizador continua com semver 7.8.6.
+
+O AppImage e o Debian têm o mesmo `app.asar`. Conferi 10.077 entradas
+internas, 60 externas, 12 saídas do compilador e o manifesto de cada
+pacote. A lista de atualização tem dois destinos. Conferi 6.709 blocos do
+AppImage. Três controles no mapa e 12 na lista falharam como esperado.
+
+Abri três perfis sintéticos no Debian público da v0.48.0 e duas vezes no
+preparo, alternando São Paulo, UTC e Kiritimati, português e inglês. As
+nove leituras conferiram a versão, o esquema, a integridade, os vínculos e
+os dados de cada tabela da amostra. O banco continua no esquema 25. Em
+tela virtual sem rede, gerei e conferi as oito capturas de demonstração.
+
+Conferi 480 combinações do resumo em três modos de Hoje, no Calendário e
+em Em breve com a lista rolada. Cada modo teve seu próprio marcador. As 16
+varreduras do axe cobriram a caixa de conflitos. Repeti 480 combinações
+perto do limite de exibição da frase longa. A bateria cobriu também os
+quatro casos de nome acessível em tela larga e os 14 cenários de exibição
+nas 336 combinações habituais.
+
+A primeira bateria de preparo passou em 1.087 dos 1.088 casos de
+interface. A falha ao trocar de visualização coincidiu com o limite da
+cota por usuário na pasta temporária. A análise e a recusa controlada
+estão no E161. Liberei espaço das cópias de teste geradas nesta execução,
+corrigi o nome acessível e refiz a bateria integral. A contagem final
+inclui os quatro novos casos. O primeiro conjunto de capturas usava o
+resumo sem estimativas porque a amostra de demonstração ainda não incluía
+durações. A v0.50.0 amplia essa amostra.
+
+Instalei as dependências da cópia inicial antes de alterar o número da
+versão. Para conferir a ordem inversa, fiz outra instalação limpa depois
+de atualizar os dois manifestos para 0.49.0. As árvores de produção
+coincidiram nas 16 dependências diretas e nas transitivas. Repeti a
+auditoria sem as ferramentas de desenvolvimento na versão do preparo.
+
+A revisão independente do preparo encontrou uma interferência entre os
+casos manuais. Uma tarefa de 45 min do caso anterior podia somar tempo
+ao exemplo do conflito. O 15.12 agora começa com carga zero. O 15.13
+usa duas datas sem tarefas e o 15.14 volta ao exemplo original.
+
+Medi cinco aberturas por volume na mesma máquina, usando o Debian do
+preparo. A tabela mostra as medianas e a faixa da abertura.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.106 | 1.097 a 1.125 | 447.332 | 743.840 | 204.670 | 200 | 9.390 |
+| 25.000 | 1.385 | 1.367 a 1.443 | 546.238 | 843.020 | 239.859 | 200 | 9.390 |
+
+#### Bateria do preparo da v0.49.0
+
+Passaram os tipos, as 20 provas dos scripts, 7.155 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.092 cenários de interface passaram sem
+repetição na execução completa em 38,0 minutos. As três provas de
+desempenho passaram em 15,5 segundos. Com 10 mil tarefas, a abertura levou
+1.609 ms e a busca, 13 ms. O Painel com 2 mil cartões levou 56 ms. Com 25
+mil tarefas, a abertura levou 1.682 ms, a leitura inicial 306 ms e a troca
+de busca 24 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
+
 ## v0.50.0 — Foco e tempo efetivo
 
 **E162, sessão por perfil.** Em `db/database.ts`, acrescentar, se ainda
@@ -1265,7 +1329,7 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Base da v0.49.0, desenho e bateria.
   - [x] E160, cálculo de carga, contraprovas, revisão e bateria.
   - [x] E161, resumo e navegação, contraprovas, revisão e bateria.
-  - [ ] Preparo da v0.49.0, empacotamento, revisão e bateria.
+  - [x] Preparo da v0.49.0, empacotamento, revisão e bateria.
   - [ ] R49, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.50.0** — E162, persistência. E163, controles e relatório.
   - [ ] Base da v0.50.0, desenho e bateria.

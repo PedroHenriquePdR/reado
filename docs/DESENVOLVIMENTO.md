@@ -179,7 +179,7 @@ sua arquitetura, tamanho e SHA-256. Para repetir a conferência depois
 de empacotar, use `node scripts/check-sqlite.mjs` no sistema de destino.
 Os testes do pacote executam o programa e abrem o banco.
 
-### Ensaio descartável da v0.47.1 para a v0.48.0
+### Ensaio descartável da v0.48.0 para a v0.49.0
 
 Este ensaio usa o par acima, autorizado em [U28](PLANO-CONFIABILIDADE.md)
 apenas nos ambientes Windows descartáveis hospedados pelo GitHub. As provas

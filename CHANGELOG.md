@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.49.0] — 2026-12-20
+
 ### Carga do dia (E161)
 
 - Em Hoje, Em breve e no Calendário, abra **Carga do dia** para conferir os minutos previstos, ocupados e em conflito. Os filtros valem antes de mostrar mais tarefas.
