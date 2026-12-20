@@ -1,0 +1,465 @@
+# Confiabilidade e planejamento do ReaDo
+
+Ciclo da v0.47.1 à v0.52.0, iniciado em 20/12/2026. Datas no horário de
+São Paulo. A [lista de execução](#todolist) distingue correções comprovadas,
+publicação e trabalho futuro. A [visão geral](PLANO.md) mantém o histórico.
+
+## Objetivo e limites
+
+Na v0.47.1, quem faz uma cópia precisa saber se pode contar com ela, inclusive
+quando faltam anexos. As próximas versões acrescentam a prévia da recuperação,
+a carga do dia, o tempo de foco e provas de uso prolongado. A comparação final
+com o Todoist parte de diferenças medidas. O ReaDo continua local, sem conta,
+telemetria ou sincronização. A interface não faz chamadas de rede.
+
+### Decisões do mantenedor
+
+- **U22, 20/12/2026.** Começar pela v0.47.1 e planejar até a v0.52.0 com
+  revisão adversarial e a validação das fases anteriores. “Autorizadas as
+  migrações e atualizações no github também”. A entrega atual abrange a
+  implementação da v0.47.1 e o plano das cinco versões seguintes.
+- **U23.** Na v0.47.1, as ferramentas podem movimentar e remover os próprios
+  arquivos de ensaio em `/tmp/reado-0471-20261220/`, inclusive a pasta ao
+  final, os sockets e travas da própria tela virtual e os equivalentes
+  temporários nos ambientes descartáveis do GitHub. Preservar perfis reais,
+  pacotes anteriores e arquivos alheios. Não estender a outras versões.
+- **U24.** Se faltar um anexo, “Salvar uma cópia marcada como parcial,
+  avisar e preservar as completas.”
+- **U25.** Autorizado o teste v0.47.0 → v0.47.1 no Windows descartável
+  do GitHub. Pode substituir `%RUNNER_TEMP%\reado-e144\app`, mover e
+  limpar `%TEMP%\…\old-install`, atualizar o atalho ReaDo do menu Iniciar,
+  o Registro do app e `%LOCALAPPDATA%\rea-todoist-updater`. Limitar a esse
+  par de versões e a esse ambiente.
+
+### Decisões de desenho
+
+- **C1.** Manter o esquema 25 e o formato 2 na correção. A exportação só
+  precisa de uma contagem opcional na raiz do JSON. Formatos 1 e 2 antigos
+  permanecem legíveis. Uma cópia anterior que já omitiu um anexo sem
+  registrá-lo não permite reconstruir esse fato.
+- **C2.** Diferenciar gravação, ausência de mudanças, opção desativada e
+  falha no processo principal. Só confirmar o botão depois da gravação.
+  Manter a próxima tentativa agendada mesmo quando a primeira falhar.
+  O aviso de erro da pasta fica disponível em Backups durante a sessão.
+  Os avisos usam categorias e contagens nos dois idiomas. Não reproduzir
+  caminhos, chaves desconhecidas ou conteúdo de anexos nos avisos e logs.
+- **C3.** Identificar a cópia parcial no JSON e na lista. Uma parcial não
+  deve consumir a vaga de uma completa. Aplicar a retenção separadamente,
+  proteger o nome recém-publicado mesmo se o relógio voltar e ignorar
+  arquivos manuais. Usar o sufixo `.partial.json` nas cópias geradas pelo
+  app para a pasta e para a segurança prévia. Informar o limite por
+  categoria no README, nos marcos, em `security-audit.md` e nos catálogos.
+  Uma falta de espaço não pode substituir a cópia válida.
+- **C4.** Manter a regra do E134. Sem cópia prévia gravada, a restauração
+  para antes de tocar no banco. Na mescla aditiva, permitir continuar com
+  aviso. Uma cópia prévia que não encontrou todos os anexos disponíveis
+  deve ser identificada e informada, inclusive para permitir recuperar
+  um perfil já danificado. Diferenciar anexo sem bytes de comentário
+  duplicado. Base64 inválido continua sendo erro, arquivo vazio é válido.
+- **C5.** A entrega termina com as provas da v0.47.1 e o plano revisto.
+  As interfaces futuras são propostas para conferir na base de cada
+  versão. A primeira migração prevista é a de sessões de foco. Se a 26
+  tiver sido ocupada, usar a próxima versão contígua.
+
+## D6 — Base e inventário de impacto
+
+Base local e remota em 20/12/2026, `70b343eac8cacfa2e6a4767fbe70a72dbae32ff1`,
+última tag publicada v0.47.0. Árvore limpa. Branch `release/v0.47.1`.
+Um escritor no clone principal, revisores em leitura e uma cópia isolada
+dos arquivos rastreados em cada bateria. A cópia precisa de um diretório
+real de dependências e da URL do origin para gerar o pacote Debian.
+
+Na simulação em memória com o código de 70b343e, a escrita normal gerou
+um arquivo, a troca de pasta retornou recusa, e ENOSPC e EACCES resultaram
+em zero arquivos com “Backup feito.”. Com duas referências e um arquivo
+ausente, só uma entrou no JSON. A mesma mensagem apareceu ao importar
+com e sem aviso. A prova de interface deve repetir os cenários no pacote.
+
+A revisão independente do desenho encontrou quatro riscos centrais. A
+retenção de uma parcial podia tirar a única completa. A ordenação por uma
+data futura podia ocultar uma mudança. Um aviso da restauração podia
+sumir ao navegar. Uma consulta de lista atrasada podia passar pela troca
+de pasta. C2–C4 e as contraprovas E156 e E157 cobrem os quatro. No plano
+seguinte, a revisão exigiu isolar a simulação, vincular a confirmação aos
+dados lidos, limitar cada ocorrência no resumo diário, manter uma única
+sessão de foco e medir uso prolongado com dados controlados. Plano
+reconferido sem pendências materiais de desenho.
+
+As linhas abaixo referem-se à base. As buscas abrangem `src`, `e2e`,
+`scripts`, `.github` e a documentação. Os nomes novos da folha de
+interfaces foram conferidos contra a base.
+
+| Busca | Consumidor e efeito | Tratamento |
+|---|---|---|
+| `runAutoBackup`, `startAutoBackup` | `src/main/auto-backup.ts:66–107` e `src/main/ipc/index.ts:277,412–433` agendam na abertura e depois de salvar preferências | E156 separa a falha da cópia da gravação da preferência |
+| `automaticBackupsToPrune`, `autoBackupDelay` | `src/main/backup-names.ts:23–44`, `auto-backup.ts:35–44` e `backup-names.test.ts` usam data do arquivo. O limite 1 é válido em `ipc/validation.ts:591` | E156 protege a nova e limita a espera com hora futura |
+| `backupRunNow`, `backupNow` | `ipc/index.ts:212–225,585–592`, `src/preload/index.ts:115`, `src/shared/api.ts:538` e `PreferencesDialog.tsx:383–399` aceitam um caminho nulo como sucesso | E156 recusa e exige destino na resposta |
+| `listAutomaticBackups`, `showBackupFile` | `ipc/index.ts:593–600`, `PreferencesDialog.tsx:324–332,1051–1083` e `usePreferenceWrites.ts:9–44` controlam lista e escolha pendente | E156 liga a resposta ao destino confirmado e descarta leituras antigas |
+| `readableAttachment`, `readAttachment` | `db/attachment-retention.ts:66–70`, `db/backup.ts:78–84`, `db/backup-core.ts:387–421` excluem referências externas | E156 conta a falta sem reabrir caminhos rejeitados |
+| `backupFingerprint`, `writeBackupPayload` | `db/backup-core.ts:370–384`, `db/backup-fingerprint.db.test.ts`, `db/backup.ts:70–93` e `auto-backup.ts:73–83` | E156 distingue parciais e não perde o destino em falha de escrita |
+| `exportData`, `writeBackupToFile` | `PreferencesDialog.tsx:401–410,1191` atende também à revisão de prioridades. CLI em `src/main/index.ts:743–747` | E156 avisa inclusive fora da tela de Backups |
+| `backupBeforeImport`, `restoreBackup`, `mergeBackup` | `db/backup.ts:100–197`, `db/pre-import.db.test.ts:73–105` e `e2e/app.spec.ts:6695–6774` protegem os dados anteriores | E157 mantém a transação e a recusa do E134 |
+| `warnings`, `summary.skipped` | `db/backup-core.ts:296–298,529–535,725–729`, `db/backup.db.test.ts:202–219,729–746` e `db/backup-builder.db.test.ts:90` | E157 separa campos, anexos e duplicatas, mantém a prova de que uma coluna estranha não entra no SQL |
+| `backupImported`, `importData`, `mergeData` | `ipc/index.ts:629–637`, `src/main/index.ts:957–960`, `App.tsx:313`, `PreferencesDialog.tsx:412–425,455–481` e `Toast.tsx:14–45` | E157 entrega o aviso mesmo se a navegação desmontar Configurações |
+| `Fazer backup agora`, `Backup feito.` | `e2e/app.spec.ts:4173–4213` e `e2e/secondary.spec.ts:1271–1308,1363–1372` conferem a lista, a deduplicação e a pasta efetiva | Manter as mensagens de sucesso completo e o bloqueio do E153 |
+| `runBackupExport`, `--export-backup` | `e2e/data.spec.ts:299–329`, `e2e/helpers.ts:162–214`, `scripts/check-windows-profile.mjs:12–26`, `.github/workflows/build.yml` | E117 exige preservar o anexo válido e ignorar o externo. Conferir a CLI, o esquema e os dados |
+| `buildViewData`, `timedSlots` | `lib/selectors.ts:254,332,364` filtra e separa atrasadas. `lib/calendarGrid.ts:145` impõe o mínimo visual de 30 min | E160 mede tempo real antes de paginar |
+| `recordCompletion`, `productivityStats` | `src/main/db/completions.ts:61,95`, `TaskDetailPanel.tsx`, `ProductivityView.tsx` | E162 e E163 preservam a ocorrência antes de avançar a série |
+| `writePerformanceBackup`, `perf-task-` | `e2e/perf-fixture.ts:68,104`, `performance.spec.ts:413–482`, `memory.bench.ts:28–93` | E164 reaproveita o gerador e controla o tamanho real |
+
+Os caminhos abreviados de banco e IPC partem de `src/main/`. Os
+componentes e bibliotecas da interface partem de `src/renderer/src/`.
+
+### Linha de base de 20/12/2026
+
+No código de `70b343e`, passaram os tipos, as 20 provas dos scripts, os
+6.790 testes de unidade e banco em cinco fusos, os catálogos e as duas
+auditorias offline. A primeira tentativa de gerar o Debian na cópia de
+teste parou por falta do origin. Ao indicar o mesmo repositório público,
+o pacote Linux foi gerado com um SQLite x64. Os 1.039 cenários de interface
+passaram de primeira em 32 minutos. Os três de desempenho passaram em
+17 segundos. Com 10 mil tarefas, a abertura levou 1.748 ms e a busca,
+16 ms. O Painel com 2 mil cartões abriu em 53 ms. Com 25 mil tarefas,
+a abertura levou 1.502 ms, a leitura inicial 262 ms e a troca de busca
+18 ms. Havia outra bateria isolada em andamento. Estes tempos servem
+para conferir os limites, sem inferir diferença de velocidade entre bases.
+
+Repeti a verificação nos 11 arquivos publicados da v0.47.0. Os resumos,
+as três listas de atualização, os 25.737 blocos, os executáveis, os módulos
+SQLite e as 10.075 entradas internas de cada um dos cinco pacotes conferiram.
+O verificador recusou 12 mudanças de blocos e 30 de manifesto em memória.
+
+## Interfaces e arquivos
+
+| Etapa | Contrato e arquivos |
+|---|---|
+| E156 | Em `src/main/db/backup-core.ts`, `BackupFile.omittedAttachments?: number`. Em `src/main/db/backup.ts`, gravação e exportação. Em `src/main/backup-names.ts` e `src/main/auto-backup.ts`, nomes, retenção, `runAutoBackup` e agenda |
+| E156 | `src/shared/backup.ts` define o estado da pasta e os avisos. `src/shared/api.ts`, `src/shared/ipc.ts`, `src/main/ipc/index.ts`, `src/main/index.ts` e `src/preload/index.ts` ligam `backupNow`, `listAutomaticBackups` e `onBackupChanged`. Avisos em `App.tsx`, `PreferencesDialog.tsx`, seu CSS e catálogos `pt-BR.ts` e `en.ts` |
+| E157 | `restoreBackup` e `mergeBackup` devolvem contagens para a CLI e a interface. `backupBeforeImport` informa se a cópia prévia tem ressalvas. Mesmo caminho tipado do E156, sem expor texto livre vindo do arquivo |
+| Provas do hotfix | `src/main/auto-backup.db.test.ts`, `src/main/backup-names.test.ts`, `src/main/db/backup.db.test.ts`, `src/main/db/pre-import.db.test.ts`, `e2e/backups.spec.ts` e os vizinhos do inventário |
+| E158–E159 | `inspectBackup` em `src/main/db/backup-preview.ts`. Operações `backupPreview` e `backupApply` em IPC, ponte e API. `BackupPreviewDialog.tsx` consome o resumo e um identificador opaco |
+| E160–E161 | `dayWorkload` em `src/renderer/src/lib/dayWorkload.ts`. `DayWorkload.tsx` recebe a coleção filtrada e o dia de referência |
+| E162–E163 | `focus_sessions`, `src/main/db/focus.ts`, `src/main/focus.ts`, `src/shared/focus.ts`, `FocusControls.tsx`. Ações de iniciar, pausar, retomar e encerrar usam ID e revisão esperada |
+| E164–E165 | `e2e/performance.spec.ts`, `e2e/memory.bench.ts`, `e2e/endurance.bench.ts`, configuração dedicada do Playwright e `docs/performance.md` |
+| E166–E167 | `scripts/sondas/README.md`, `e2e/display.spec.ts`, `e2e/a11y.spec.ts` e arquivos dos componentes com desvio comprovado |
+
+## Provas de cada etapa
+
+Um commit por E na branch da versão, com CHANGELOG e o progresso no
+[plano principal](PLANO.md). Linguagem da interface em português e inglês.
+Não gravar dados reais, identificadores pessoais ou credenciais em
+amostras, commits, anexos e registros. Fazer os ensaios negativos na
+cópia anterior ou no executável empacotado anterior. Para funções novas,
+comparar com o comportamento anterior pela rota real ou por um adaptador
+de assinatura equivalente. Falha de importação não comprova o defeito.
+
+Na abertura de cada versão, anotar a base, conferir o diff local e a
+versão publicada e repetir a linha de base. Se houver uma divergência de
+SHA, uma falha sem explicação, um teste não coletado ou um dado privado
+no diff, resolver antes da publicação. Investigar intermitências segundo
+o [plano de continuação](PLANO-CONTINUACAO.md). Exigir revisão independente
+do desenho quando houver risco para dados, e do código e das provas de
+cada E. Registrar achado, decisão e contraprova antes de marcar a caixa.
+
+Na cópia isolada do Linux, com HOME, XDG e TMPDIR exclusivos e dependências
+instaladas, rodar a bateria abaixo em cada E e no preparo.
+
+```bash
+npm run typecheck
+npm test -- --maxWorkers=5
+npm run check:i18n
+npm run audit:offline
+npm run package:linux
+npm run audit:offline
+env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE TZ=America/Sao_Paulo xvfb-run -a -s "-screen 0 1440x900x24" npm run test:e2e
+env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE TZ=America/Sao_Paulo xvfb-run -a -s "-screen 0 1440x900x24" npm run test:perf
+```
+
+Cada comando deve sair com código zero. Conferir contagens, cinco fusos,
+ausência de testes pulados, uma única versão do SQLite no pacote, tradução
+e bloqueio de rede tanto no fonte como nos arquivos gerados. Os testes
+focados usam os mesmos ambientes com `npm test -- --maxWorkers=5 backup pre-import`
+e `npm run test:e2e -- --grep 'E156|E157|E134|E117|E27b|E153: .*backup'`.
+Conferir os nomes coletados. Não trocar a bateria pelo filtro.
+
+## v0.47.1 — Cópias confiáveis
+
+### E156 — Escrita e agendamento
+
+- Criar provas para falha de pasta, falta de espaço, permissão negada e
+  falha ao publicar o arquivo temporário. Na base, o botão confirma sem
+  gravar. Exigir alerta traduzido, ausência da confirmação, pasta salva,
+  botão reutilizável e arquivo realmente legível na próxima tentativa.
+  Cancelar Exportar não é erro. O sucesso normal preserva “Backup feito.”.
+- Ensaio de rotação com limite 1, hora futura e empate. O arquivo novo
+  precisa existir após a poda. Conferir um arquivo manual de controle,
+  uma cópia completa anterior e uma parcial com dois anexos, um ausente.
+  Exigir os bytes do anexo válido, zero leitura externa, contagem e aviso.
+  Instrumentar a leitura de uma referência válida e de duas rejeitadas.
+  Distinguir uma ausência de arquivo de uma falha de leitura. A repetição
+  sem alteração não cria outra cópia, mesmo com um arquivo de data futura.
+  Alterar os dados de X para Y e de volta a X, com retenção superior a um,
+  para detectar tanto uma duplicação como uma falsa igualdade.
+- Exercitar o agendamento com relógio controlado. Uma falha não desliga
+  a preferência nem cancela a tentativa seguinte. Comparar a pasta atual
+  com uma leitura antiga entregue por último em duas janelas. Confirmar
+  o aviso também após reabrir a tela, a retirada após êxito e a lista
+  atualizada. Assinar antes de ler, inverter respostas de lista e exigir
+  um alerta por tentativa. Para Mostrar na pasta, simular um clique da
+  pasta A depois de B ser salva, com nomes idênticos. O sistema não pode
+  receber a ação. Verificar a janela de 600 × 480 e os dois idiomas.
+- Rever a propagação até a CLI e a interface, executar a bateria e
+  registrar o commit `fix: confirmar a gravação e proteger as cópias de backup (E156)`.
+
+### E157 — Alertas de recuperação
+
+- Com um arquivo válido e outro sem conteúdo registrado no JSON, exigir um anexo recuperado
+  e aviso de um ausente na importação e na mescla. Na base a confirmação
+  simples oculta a perda. Provar que uma segunda mescla não atribui a
+  mesma falta a um comentário que não foi inserido.
+- Incluir uma chave desconhecida repetida. Conferir uma coluna ignorada,
+  nenhum texto livre do arquivo no aviso ou na saída da CLI, nenhum
+  falso alerta para arquivo vazio e nenhuma gravação parcial em erro
+  fatal. Separar três contagens de anexo, na origem, na operação atual
+  e na cópia de segurança prévia. Uma segunda mescla pode repetir a
+  informação da origem sem indicar nova falta. Testar um arquivo renomeado,
+  contador inválido e cinco prévias de cada categoria antes da próxima
+  parcial. Não expulsar nenhuma íntegra. Mostrar as categorias em conjunto.
+- Bloquear o destino da cópia prévia. Comparar os dados, o histórico e os
+  bytes anteriores após a recusa, e o efeito aditivo da mescla com aviso.
+  Conferir que o aviso sobrevive à navegação e que uma resposta tardia
+  não fecha um diálogo reaberto. Rodar bateria e revisão antes de
+  `fix: informar o que ficou de fora ao recuperar backups (E157)`.
+
+### Preparo e publicação
+
+Conferir os dois manifestos do npm, notas, README, changelog, marcos,
+capturas sintéticas, matriz manual e a lista de arquivos. O preparo é um
+commit com bateria completa. Seguir C8–C10 e R22 da continuação, o envio
+sequencial do [R34](PLANO-REFINAMENTO.md) e a
+[conferência da fase anterior](PLANO-INTERACOES.md#resultado-das-publicações).
+Conferir o conteúdo público antes do push e manter os destinos de publicação
+dentro da autorização do ciclo. Aplicar U25 em
+`scripts/check-windows-install.mjs`, `.github/workflows/ci.yml` e
+`.github/workflows/build.yml` só no preparo. Conferir as duas instalações,
+o Registro, o esquema, as chaves estrangeiras e as seis tabelas da amostra
+antes e depois. Ensaiar a passagem da v0.47.0 à v0.47.1 na CLI do Linux
+com três perfis sintéticos e troca de fuso. No Debian publicado, repetir
+a matriz de 336 combinações e as cinco aberturas de cada base do E154.
+
+Exigir CI da branch e do PR no SHA conferido, merge e tag anotada no
+commit correto, Builds da main e da tag nos três sistemas. Conferir os
+ZIPs do Build por origem, tamanho e resumo, simular e repetir a transferência.
+Comparar as notas e os 12 anexos do rascunho antes de publicar. Baixar a
+versão pública, validar os 11 SHA-256, destinos do README, manifestos,
+mapas de blocos, pacotes e SQLite. Registrar os resumos num PR de docs,
+acompanhar o Build e conferir a main. Interromper a publicação em qualquer
+divergência. Depois de publicada, corrigir em versão nova preservando a
+tag e os arquivos publicados. Não abrir um banco mais novo em versão antiga.
+
+## v0.48.0 — Conferir antes de recuperar
+
+**E158, simulação isolada.** A pessoa escolhe o arquivo e a operação antes de
+substituir dados. Em `db/backup-preview.ts`, usar `parseBackup`,
+`validateBackupTables` e o mesmo código de escrita de `db/backup-core.ts`
+sobre uma cópia SQLite consistente com armazenamento de anexos isolado.
+Ler arquivos em modo local, sem seguir caminhos do JSON. O mecanismo deve
+contar novos, preservados, reutilizados, ignorados e itens que sairiam na
+substituição, mais avisos do E157. Mostrar em separado o volume e o conteúdo
+verificado dos anexos. Sem um resumo original confiável não se pode
+garantir a procedência do arquivo.
+
+O argumento de conexão em `restoreBackup` e `mergeBackup` é insuficiente.
+As rotinas de correção em `db/tasks.ts:266–303` consultam `getSqlite()`.
+Injetar a conexão em toda a cadeia, conferir as migrações retroativas e
+impedir que a simulação chame o sistema de arquivos real da retenção.
+Prova em `src/main/db/backup-preview.db.test.ts`, “prévia não altera o
+perfil ativo”. Colocar no banco ativo sintético uma tarefa em projeto
+arquivado com o mesmo ID da cópia. A versão que usa a conexão global a
+move para a Entrada. Comparar linha por linha, histórico, diretório de
+anexos, retenção e pasta de cópias prévias antes e depois de cancelar.
+Provar que a cópia de teste precisou, de fato, da correção de destino.
+Na mescla, que ignora IDs existentes, usar ainda uma tarefa inédita em
+projeto arquivado e verificar seu destino corrigido apenas na cópia.
+Incluir formato 1, 2, referência inválida, arquivo truncado e ciclo.
+
+**E159, confirmação na janela de origem.** Em `ipc/index.ts`, `preload`,
+API e `BackupPreviewDialog.tsx`, exibir data, versão, operação, diferenças e
+avisos. Confirmar com identificador de uso único vinculado à janela, operação,
+bytes lidos e estado local. Invalidar ao cancelar, fechar, alterar o arquivo
+ou mudar dados locais, inclusive em outra janela. Revalidar antes da escrita
+e manter a cópia prévia. Não usar `backupFingerprint` como prova de igualdade
+exata. Ele ignora a data e as preferências locais. Incluir uma alteração
+externa dos anexos na análise do estado local. Não devolver caminhos
+internos ao renderer. A CLI sem interação mantém o contrato de saída.
+
+Em `e2e/backups.spec.ts`, “prévia não autoriza outra operação”, trocar o
+arquivo por outro de mesmo tamanho, editar na segunda janela e repetir
+com a troca de um anexo de mesmo tamanho. Usar identificadores novos para
+exercitar janela errada, operação trocada e cancelamento. Exigir zero
+escritas indevidas e exatamente uma aplicação em duplo clique válido. Na aplicação válida, comparar
+prévia e resultado para etiquetas homônimas, comentários, anexos e segunda
+mescla. A segunda deve ter zero tarefas novas depois de a primeira inserir
+pelo menos uma. Aceite visual por teclado nos dois temas e em 600 × 480.
+
+## v0.49.0 — O que cabe no dia
+
+**E160, cálculo da carga.** Em `lib/dayWorkload.ts`, receber as tarefas
+abertas no recorte de `buildViewData` após os filtros e antes da paginação.
+Distinguir atrasadas do dia atual, contar uma vez cada tarefa e ocorrência
+projetada e não duplicar uma subtarefa quando também aparecer como raiz.
+Somar minutos estimados independentemente de haver hora. Calcular tempo
+ocupado pela união dos intervalos com início e duração e o tempo em conflito
+pela união dos trechos com pelo menos duas tarefas. Intervalos contíguos
+não conflitam. Mostrar separadamente durações em dias, sem estimativa e
+sem horário. Para um bloco entre dias, repartir o tempo no limite civil
+de cada dia. Compartilhar o recorte com o caminho de calendário de
+`MainView.tsx:807–819`. Só contar projeções quando a opção de ocorrências
+futuras estiver ligada. `calendarGrid.ts:79–109` fornece apenas o dia.
+Para séries com horário civil fixo usar esse horário no dia projetado.
+Mostrar as marcas de séries horárias separadamente sem atribuir minutos
+a uma hora presumida. Incluir o bloco da véspera na página que começa
+no segundo dia, dez minutos em cada dia no exemplo abaixo.
+
+Em `dayWorkload.test.ts`, “o mínimo visual da grade não é uma estimativa”,
+duas tarefas de dez minutos às 9h e 9h10 somam 20 min, sem conflito.
+Às 9h e 9h05, são 20 min estimados, 15 ocupados, 5 em conflito. Com três
+tarefas simultâneas de dez minutos, são 30, 10 e 10. O cálculo pelas faixas
+visuais de `timedSlots` falha no primeiro exemplo. Incluir 23h50 mais 20 min,
+horário de verão, fim de recorrência, etiquetas múltiplas e uma tarefa
+concluída na mesma hora de uma aberta. Nenhuma migração prevista.
+
+**E161, resumo acessível.** Integrar `DayWorkload.tsx` a `MainView.tsx`,
+Hoje, Em breve e `CalendarView.tsx`. A ação de conflito revela as tarefas
+envolvidas sem mover nenhuma. Em `e2e/workload.spec.ts`, “a tarefa 201 muda
+a carga antes de mostrar mais”, pôr a única estimativa na linha 201,
+filtrar, alterar na segunda janela, reagendar e desfazer. Comparar o resumo
+nos modos de exibição. Assegurar foco, leitura por teclado, textos nos dois
+idiomas, temas e espaço para o título em 600 × 480. Conservar o calendário
+de três dias e a ordem independente de Hoje.
+
+## v0.50.0 — Foco e tempo efetivo
+
+**E162, sessão por perfil.** Em `db/database.ts`, acrescentar, se ainda
+livre, a migração 26. A tabela `focus_sessions` deve identificar tarefa,
+ocorrência, estimativa inicial, instantes, tempo acumulado, estado e revisão.
+Um índice parcial garante no máximo uma sessão aberta por perfil. No
+processo principal, serializar as transições, contar tempo ativo por
+relógio monotônico e pausar ao suspender. Após saída inesperada, apresentar
+a última medição confirmada em pausa. A interface nunca soma tempo por
+contagem de quadros. A edição de uma estimativa posterior não reescreve
+o passado.
+
+Aplicar o [checklist de propagação](PLANO.md#regras-de-execução) a
+`db/schema.ts`, mapeadores, desfazer, ações e payloads antigos, API, zod,
+duplicação, arquivamento, conclusão recorrente e remoção. Não duplicar
+sessões ao copiar tarefas ou modelos. Atualizar `TABLES`, resumo da mescla,
+CLI, interface, `src/shared/testing/backup-builder.ts:19,39,187`, fábricas,
+fixtures, scripts de captura e provas de esquema. Exportar o tempo acumulado,
+restaurar sessões importadas como encerradas e preservar a sessão local
+ao mesclar. Uma pausa local também ocupa a vaga. Concluir encerra a sessão
+e a vincula ao ID da conclusão e à ocorrência anterior ao avanço
+(`db/tasks.ts:872–915`). Desfazer retira o vínculo, conserva os minutos e
+não reinicia o timer. Distinguir duas conclusões no mesmo dia. Ajustar o
+ensaio de atualização entre versões para conferir os dois esquemas por
+separado. `scripts/check-windows-profile.mjs:15` fixa 25 na base.
+
+Em `src/main/db/focus.db.test.ts`, “duas janelas não iniciam duas sessões”,
+verificar diretamente o índice único e a recusa da segunda criação.
+Separadamente, pausar, retomar e repetir a pausa com a revisão inicial,
+quando o estado voltou a ser o mesmo. Exigir a recusa por revisão.
+Inverter as respostas de duas solicitações pendentes na prova da interface. Simular 12 min ativos, 7 em pausa e
+3 ativos. O total esperado é 15 min, inclusive após mudar o relógio civil.
+Cobrir encerramento duplicado, reinício, conclusão recorrente com avanço,
+desfazer, banco 25, restauração e duas mesclas. Remover a guarda de revisão
+na cópia deve deixar a resposta antiga mudar a sessão.
+
+**E163, controles e relatório.** Levar `FocusControls.tsx` aos detalhes,
+aos comandos e à navegação por teclado. Mostrar tempo previsto e realizado
+em `ProductivityView.tsx` por tarefa e período, distinguindo o que ficou
+sem estimativa. Seguir a ocorrência de `recordCompletion` sem duplicar o
+Karma. Em `e2e/focus.spec.ts`, “encerrar na segunda janela atualiza a
+primeira”, testar atraso, suspensão, reinício e a mudança de dia. O tempo
+da ocorrência anterior permanece acessível. Uma sessão não altera a próxima
+recorrência, a conclusão nem o foco de teclado em outro editor.
+
+## v0.51.0 — Volume e uso prolongado
+
+**E164, cinquenta mil tarefas.** Repetir as séries de 10 e 25 mil antes de
+ampliar `writePerformanceBackup`. Em `performance.spec.ts`, “busca até a
+tarefa 49999”, exigir 50 mil no snapshot, 4 mil na Entrada para a distribuição
+da série maior e apenas o ID esperado depois de trocar a busca de 09999
+para 49999. Abrir os detalhes e conferir o título. Na cópia de controle,
+truncar a base e, em ensaio separado, manter a resposta antiga. As duas falhas precisam
+ser detectadas. Registrar geração, importação, primeira linha, bootstrap,
+busca, DOM, reordenação e desfazer separadamente. Preservar os orçamentos
+existentes e medir antes de definir limites adicionais. Incluir a série
+de 50 mil em `npm run test:memory` sob a mesma tela virtual.
+
+**E165, sessão extensa.** Criar `e2e/endurance.bench.ts` fora da bateria
+padrão, com configuração própria e comando `npm run test:endurance`.
+Adicionar `playwright.endurance.config.ts` a `tsconfig.e2e.json` e reservar
+tempo para aquecimento, ensaio e encerramento. Os 300 segundos do orçamento
+de desempenho não bastam. Usar Linux, carga e máquina comparáveis. Como protocolo inicial, rodar uma
+hora após aquecimento, em ciclos de abrir e fechar outra janela, editar,
+desfazer, buscar, iniciar e encerrar foco. Registrar a cada ciclo o total de
+janelas, processos, DOM, PSS, latências e contagens da base. Reservar períodos
+de repouso e comparar a evolução com a execução anterior, alternando a ordem
+das versões. A referência do [E154](PLANO-INTERACOES.md#comparação-com-alternância-de-versões)
+mediu abertura. A diferença recuperável após coleta forçada não demonstra
+vazamento. Não forçar coleta na medição de uso normal.
+
+A prova “fechar a janela libera o recurso” deve detectar uma janela mantida
+por engano numa cópia. Conferir persistência depois de reabrir. Registrar
+medianas e dispersão em `docs/performance.md`. Otimizar somente um gargalo
+reproduzido e repetir a mesma carga após o ajuste.
+
+## v0.52.0 — Comparação visual e de interação
+
+**E166, medir.** Conforme o [roteiro das sondas](../scripts/sondas/README.md),
+usar uma referência autorizada em ambiente isolado, sem editar dados ou
+confirmar ações. U18 da fase anterior não se estende a este trabalho.
+Registrar versão, escala, fonte efetiva, tema, estado, geometria, ordem
+de foco e resultado de Esc e Tab. Comparar com dados sintéticos no ReaDo.
+Não publicar capturas da conta, credenciais, nomes, código ou ativos do
+original. Preservar adaptações offline, contraste, movimento reduzido e
+as funções próprias do ReaDo. Se a referência estiver indisponível,
+separar as provas locais do que ainda falta medir.
+
+**E167, corrigir diferenças comprovadas.** Ordenar desvios por impacto no
+fluxo de criar, planejar, concluir e encontrar uma tarefa. Para cada um,
+nomear o componente e escrever antes o cenário “E167, [tela] e [gesto]”
+com o valor observado, a tolerância justificada pelas repetições e o
+resultado esperado. Uma mudança visual sem desvio medido fica de fora.
+Repetir os 14 cenários de `e2e/display.spec.ts` em seis tamanhos e quatro
+escalas (336 combinações), mais teclado e axe em ambos os temas e as
+traduções. Conferir a geometria com a fonte realmente usada pelo Chromium.
+A emulação não substitui o M7.
+
+## Critérios de fechamento
+
+Cada versão repete a bateria, o preparo e as conferências de distribuição
+quando autorizada. Separar implementação, validação automatizada, aceite
+manual e publicação. A [matriz manual](manual-test-matrix.md) deve incluir
+a atualização no Windows 11, alertas de backup, anexos, bandeja, atalhos,
+suspensão e dois monitores. Testes físicos, certificados do M8 e revisão
+da conta do M10 continuam separados da entrega de produto.
+
+## Todolist
+
+- [x] **D6** — Base, inventário e revisão do plano
+  - [x] Comparar a main e a versão publicada. Reproduzir o falso sucesso em memória.
+  - [x] Fechar a linha de base e reconferir as decisões com revisão independente.
+- [ ] **E156** — Escrita, cópia parcial e agenda
+  - [ ] Provar a falha no pacote anterior e testar rotação e recuperação.
+  - [ ] Rever o diff e confirmar a bateria.
+- [ ] **E157** — Avisos de restauração e mesclagem
+  - [ ] Distinguir anexo ausente, duplicata, coluna ignorada e cópia prévia.
+  - [ ] Rever o diff e confirmar a bateria.
+- [ ] **Preparo da v0.47.1** — Notas, links, capturas, matriz, pacote e bateria.
+- [ ] **R47.1** — CI, publicação, conferência e registro dos resumos.
+- [ ] **v0.48.0** — E158, simulação isolada. E159, confirmação e conferência.
+- [ ] **v0.49.0** — E160, cálculo. E161, resumo e navegação.
+- [ ] **v0.50.0** — E162, persistência. E163, controles e relatório.
+- [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado.
+- [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final.
