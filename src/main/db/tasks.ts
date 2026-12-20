@@ -263,9 +263,8 @@ export function restoreTaskSnapshots(snapshots: TaskSnapshot[]): void {
  * to whatever archive or deletion they are part of). Returns the ids moved to
  * the Inbox.
  */
-export function sanitizeTaskContainers(ids: string[]): string[] {
+export function sanitizeTaskContainers(ids: string[], connection: ReturnType<typeof getSqlite> = getSqlite()): string[] {
   if (ids.length === 0) return []
-  const connection = getSqlite()
   const timestamp = nowIso()
   const toInbox = connection.prepare(
     `UPDATE tasks SET project_id = NULL, section_id = NULL, updated_at = ?
@@ -299,8 +298,7 @@ export function sanitizeTaskContainers(ids: string[]): string[] {
  * Set-based version of sanitizeTaskContainers for every active task, used
  * after importing or merging a backup. Returns how many tasks changed.
  */
-export function sanitizeAllTaskContainers(): number {
-  const connection = getSqlite()
+export function sanitizeAllTaskContainers(connection: ReturnType<typeof getSqlite> = getSqlite()): number {
   const timestamp = nowIso()
   const toInbox = connection
     .prepare(

@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Simulação da recuperação (E158)
+
+- O ReaDo pode simular uma restauração ou mescla em memória. A simulação calcula inclusões, perdas, substituições e reaproveitamento de etiquetas, além do volume de anexos legíveis.
+- As correções de tarefas importadas ficam restritas ao banco da operação. O leitor recusa bytes inválidos mesmo quando o restante do JSON está completo.
+
 ## [0.47.1] — 2026-12-20
 
 ### Atualizador e distribuição

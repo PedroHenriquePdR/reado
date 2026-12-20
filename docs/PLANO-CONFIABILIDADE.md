@@ -31,6 +31,22 @@ telemetria ou sincronização. A interface não faz chamadas de rede.
   o Registro do app e `%LOCALAPPDATA%\rea-todoist-updater`. Limitar a esse
   par de versões e a esse ambiente.
 
+- **U26, 20/12/2026.** Prosseguir com a execução até a v0.52.0, inclusive
+  migrações e atualizações no GitHub. Repetir a revisão adversarial e a
+  validação em cada etapa.
+- **U27.** Nas cinco versões, as ferramentas podem movimentar e remover
+  apenas o que esta execução gerar em `/tmp/reado-048-052-20261220/`,
+  inclusive essa pasta ao final, os sockets e travas das próprias telas
+  virtuais e os equivalentes temporários nos ambientes descartáveis do
+  GitHub. Conservar os perfis reais e os pacotes anteriores.
+- **U28.** Repetir o ensaio de U25 com as mesmas operações e caminhos
+  no Windows descartável do GitHub para cada par consecutivo na sequência
+  v0.47.1 → v0.48.0 → v0.49.0 → v0.50.0 → v0.51.0 → v0.52.0.
+- **U29.** No E166, medir o Todoist sem rede, em tela virtual, a partir
+  de uma cópia privada do perfil em `referencia/` dentro da pasta de U27.
+  Não editar a conta, confirmar ações ou trocar visualizações. Eliminar
+  a cópia e as saídas após extrair apenas medidas anônimas.
+
 ### Decisões de desenho
 
 - **C1.** Manter o esquema 25 e o formato 2 na correção. A exportação só
@@ -568,6 +584,49 @@ séries na v0.51.0 junto com o ensaio prolongado do E165.
 
 ## v0.48.0 — Conferir antes de recuperar
 
+### Abertura e revisão do desenho
+
+A `main` local e a remota coincidiram em `afee33d`, após o PR dos
+resumos. A v0.47.1 continuava pública em `4670169`, com 12 anexos.
+A instalação limpa pela trava do npm encontrou zero ocorrências em produção
+e 13 no conjunto com as ferramentas de desenvolvimento.
+
+- A revisão do banco apontou que a imagem de uma base em WAL conserva o
+  modo do arquivo. A sonda com uma inserção recente devolveu
+  `SQLITE_CANTOPEN` no clone. Alterar apenas os bytes 18 e 19 da cópia
+  privada para 1 permitiu ler a linha. A conexão original manteve o WAL.
+  Separar o acesso à retenção real do processamento dos bytes importados.
+  Contar o efeito no banco, inclusive correções e conclusões retroativas.
+- A revisão da interface identificou seletores simultâneos e janelas que
+  apenas se ocultam ao fechar. Vincular a escolha à janela desde a chamada
+  nativa. Invalidar também escolhas pendentes e retirar os canais antigos
+  de aplicação direta. Preservar a CLI, projetar os campos da resposta e
+  limitar os erros a mensagens traduzidas.
+- A revisão de distribuição indicou que os testes do Windows fixavam o
+  esquema 25. Usar em cada par a versão esperada antes e depois, com uma
+  amostra não vazia de foco assim que a versão anterior o exportar.
+  Uma gravação periódica de foco também deve ser considerada no E162 ao
+  conferir a validade de uma prévia.
+
+#### Linha de base da v0.48.0
+
+Passaram os tipos, as 20 provas dos scripts, 7.005 testes de unidade e banco
+em cinco fusos, os catálogos, a auditoria offline antes e depois do pacote e
+a geração do Linux. Os 1.068 cenários de interface passaram sem repetição na
+execução completa em 38,7 minutos. As três provas de desempenho passaram em
+23,4 segundos. Com 10 mil tarefas, a abertura levou 2.332 ms e a busca, 13
+ms. O Painel com 2 mil cartões levou 94 ms. Com 25 mil tarefas, a abertura
+levou 2.254 ms, a leitura inicial 398 ms e a troca de busca 23 ms. A primeira
+tela tinha 60 linhas e 3.261 elementos no DOM.
+As medições coincidiram com outras baterias em cópias separadas.
+Conferi 541 arquivos de produto, configuração, testes e suporte com
+a árvore de `afee33d`. Os cinco pacotes da tag anterior passaram
+novamente na inspeção dos três manifestos, quatro mapas e 25.751 blocos.
+A conferência recusou em memória nota trocada, título de tag divergente,
+rascunho, anexo ausente e anexo duplicado.
+
+### Plano de execução
+
 **E158, simulação isolada.** A pessoa escolhe o arquivo e a operação antes de
 substituir dados. Em `db/backup-preview.ts`, usar `parseBackup`,
 `validateBackupTables` e o mesmo código de escrita de `db/backup-core.ts`
@@ -610,6 +669,44 @@ escritas indevidas e exatamente uma aplicação em duplo clique válido. Na apli
 prévia e resultado para etiquetas homônimas, comentários, anexos e segunda
 mescla. A segunda deve ter zero tarefas novas depois de a primeira inserir
 pelo menos uma. Aceite visual por teclado nos dois temas e em 600 × 480.
+
+### Revisão e contraprovas do E158
+
+- A restauração em uma segunda conexão corrigia o destino de uma tarefa
+  no perfil aberto. A mescla não corrigia o destino da nova tarefa na
+  segunda conexão. Reproduzi as duas falhas na base. Passei a conexão às
+  duas rotinas e verifiquei os destinos no perfil ativo e no isolado.
+- O teste de retenção passava com uma referência de outra pasta. Incluí
+  uma sentinela no diretório simulado. Ao retirar a proteção na cópia de
+  controle, a prova passou a denunciar a consulta ao disco. Com a proteção,
+  nenhuma chamada de arquivo foi registrada. A base em WAL manteve tabelas,
+  histórico, retenção, anexos e cópias anteriores inalterados.
+- Um byte inválido no meio do título mantinha o JSON legível com outro
+  texto. As duas operações agora recusam esse conteúdo antes de decodificar.
+  A prova aceita o caractere de substituição quando ele faz parte do texto.
+- A troca de duas tarefas por outras duas pode esconder remoção, substituição
+  e inclusão. Conferi as três contagens, o histórico local e as conclusões
+  geradas no formato 1. A mescla distingue etiquetas reaproveitadas de
+  duplicatas. O resumo de itens ignora preferências e referências de origem,
+  detalhadas por tabela. A segunda mescla acrescentou zero tarefas.
+- A revisão independente reconferiu os três achados. Passaram 570 testes
+  focados em cinco fusos, além das 20 provas dos scripts.
+
+#### Bateria do E158
+
+Passaram os tipos, as 20 provas dos scripts, 7.055 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.068 cenários de interface passaram sem
+repetição na execução completa em 37,6 minutos. As três provas de
+desempenho passaram em 13,8 segundos. Com 10 mil tarefas, a abertura levou
+1.232 ms e a busca, 12 ms. O Painel com 2 mil cartões levou 50 ms. Com 25
+mil tarefas, a abertura levou 1.516 ms, a leitura inicial 234 ms e a troca
+de busca 44 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
+Dois processos de interface encerrados por sinal depois dos cenários 279 e
+499 ficaram fora da contagem. Repeti a execução desde o primeiro cenário.
+Os 543 arquivos de produto, configuração, testes e suporte conferiram com
+o conteúdo preparado para o commit. Houve outras baterias isoladas em
+paralelo.
 
 ## v0.49.0 — O que cabe no dia
 
@@ -782,7 +879,32 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Conferir os 12 anexos da publicação e registrar os 11 SHA-256.
   - [x] Repetir as provas no Debian e comparar os dois pacotes públicos.
 - [ ] **v0.48.0** — E158, simulação isolada. E159, confirmação e conferência.
+  - [x] Base da v0.48.0, desenho e bateria.
+  - [x] E158, simulação isolada, contraprovas, revisão e bateria.
+  - [ ] E159, confirmação na janela de origem, contraprovas, revisão e bateria.
+  - [ ] Preparo da v0.48.0, empacotamento, revisão e bateria.
+  - [ ] R48, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.49.0** — E160, cálculo. E161, resumo e navegação.
+  - [ ] Base da v0.49.0, desenho e bateria.
+  - [ ] E160, cálculo de carga, contraprovas, revisão e bateria.
+  - [ ] E161, resumo e navegação, contraprovas, revisão e bateria.
+  - [ ] Preparo da v0.49.0, empacotamento, revisão e bateria.
+  - [ ] R49, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.50.0** — E162, persistência. E163, controles e relatório.
+  - [ ] Base da v0.50.0, desenho e bateria.
+  - [ ] E162, persistência das sessões, contraprovas, revisão e bateria.
+  - [ ] E163, controles e relatório, contraprovas, revisão e bateria.
+  - [ ] Preparo da v0.50.0, empacotamento, revisão e bateria.
+  - [ ] R50, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado.
+  - [ ] Base da v0.51.0, desenho e bateria.
+  - [ ] E164, carga de 50 mil, contraprovas, revisão e bateria.
+  - [ ] E165, uso prolongado, contraprovas, revisão e bateria.
+  - [ ] Preparo da v0.51.0, empacotamento, revisão e bateria.
+  - [ ] R51, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final.
+  - [ ] Base da v0.52.0, desenho e bateria.
+  - [ ] E166, medições anônimas, contraprovas, revisão e bateria.
+  - [ ] E167, ajustes comprovados e matriz final, contraprovas, revisão e bateria.
+  - [ ] Preparo da v0.52.0, empacotamento, revisão e bateria.
+  - [ ] R52, CI, publicação, conferência pública e registro dos resumos.

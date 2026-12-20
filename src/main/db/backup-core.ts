@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer'
 import { DEFAULT_SETTINGS } from '@shared/types'
 import { createHash, randomUUID } from 'node:crypto'
 import type Database from 'better-sqlite3'
@@ -5,7 +6,7 @@ import { basename, join } from 'node:path'
 import { storedClock } from '@shared/floating-time'
 import { normalizeText } from '@shared/text'
 import type { BackupMergeSummary } from '@shared/types'
-import type { BackupWarnings } from '@shared/backup'
+import type { BackupWarnings, RecoveryArea } from '@shared/backup'
 import { LATEST_SCHEMA_VERSION, runBackfillsSince } from './database'
 import { backfillProjectLayouts, storedViewOptions } from './project-layouts'
 import { managedAttachment, protectedAttachments, reservedAttachmentIds, retainAttachment } from './attachment-retention'
@@ -70,7 +71,7 @@ type MergeRule =
   | 'skip'
 
 interface TableSpec {
-  name: string
+  name: RecoveryArea | 'attachment_retention'
   exported: boolean
   /** First schema exporting this table (default: 1). */
   since?: number
@@ -159,6 +160,12 @@ export function safeFileName(value: string): string {
 
 function quoteIdentifier(identifier: string): string {
   return `"${identifier.replaceAll('"', '""')}"`
+}
+
+/** Reject malformed byte sequences before decoding can silently replace them. */
+export function parseBackupBytes(bytes: Buffer): BackupFile {
+  if (!isUtf8(bytes)) throw new BackupError('backup.invalid', 'Codificação de arquivo inválida')
+  return parseBackup(bytes.toString('utf8'))
 }
 
 /** Parses and validates a backup file's JSON text. */
@@ -435,6 +442,8 @@ export function buildBackup(connection: Connection, options: ExportOptions): Bac
 }
 
 export interface FileStore {
+  /** A simulation must never inspect or enqueue old paths in the real profile. */
+  simulation?: true
   attachmentsDirectory: string
   /** Creates exclusively and cleans its own partial output on error. */
   writeFile: (path: string, data: Buffer) => void
@@ -520,18 +529,20 @@ export function restoreBackup(
   connection.pragma('foreign_keys = OFF')
   try {
     const run = connection.transaction(() => {
-      // Record replacements before commit. A crash or sharing violation
-      // leaves a retryable entry without invalidating a successful restore.
-      const retained = new Set(connection.prepare('SELECT file_path FROM attachment_retention').pluck().all() as string[])
-      const isProtected = protectedAttachments(files.attachmentsDirectory, retained)
-      const previous = connection.prepare('SELECT id, file_path FROM attachments').all() as Array<{
-        id: string; file_path: string
-      }>
-      const now = new Date().toISOString()
-      for (const { id, file_path: path } of previous) {
-        if (!managedAttachment(files.attachmentsDirectory, path, id) || retained.has(path)) continue
-        retainAttachment(connection, id, path, now)
-        if (!isProtected(path)) obsolete.add(path)
+      if (!files.simulation) {
+        // Record replacements before commit. A crash or sharing violation
+        // leaves a retryable entry without invalidating a successful restore.
+        const retained = new Set(connection.prepare('SELECT file_path FROM attachment_retention').pluck().all() as string[])
+        const isProtected = protectedAttachments(files.attachmentsDirectory, retained)
+        const previous = connection.prepare('SELECT id, file_path FROM attachments').all() as Array<{
+          id: string; file_path: string
+        }>
+        const now = new Date().toISOString()
+        for (const { id, file_path: path } of previous) {
+          if (!managedAttachment(files.attachmentsDirectory, path, id) || retained.has(path)) continue
+          retainAttachment(connection, id, path, now)
+          if (!isProtected(path)) obsolete.add(path)
+        }
       }
       for (const spec of [...TABLES].reverse()) {
         if (spec.name === 'attachment_retention') continue
@@ -569,7 +580,7 @@ export function restoreBackup(
 
       runBackfillsSince(connection, payload.schemaVersion)
       assertNoCycles(connection)
-      sanitizeAllTaskContainers()
+      sanitizeAllTaskContainers(connection)
       assertForeignKeys(connection)
     })
     run()
@@ -760,7 +771,7 @@ export function mergeBackup(
 
       runBackfillsSince(connection, payload.schemaVersion)
       assertNoCycles(connection)
-      sanitizeTaskContainers([...insertedTasks])
+      sanitizeTaskContainers([...insertedTasks], connection)
       assertForeignKeys(connection)
     })
     run()
