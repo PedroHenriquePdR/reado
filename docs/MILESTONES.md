@@ -69,7 +69,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.45.0 | Calendário mensal e Em breve | ✅ Publicada em 17/12/2026 |
 | v0.46.0 | Histórico, conversas e modelos | ✅ Publicada em 17/12/2026 |
 | v0.47.0 | Adição rápida, janelas e atualização no Windows | ✅ Publicada em 17/12/2026 |
-| v0.47.1 | Backups confiáveis e avisos de recuperação | Em preparo |
+| v0.47.1 | Backups confiáveis e avisos de recuperação | ✅ Publicada em 20/12/2026 |
 | v0.48.0 | Prévia de restauração e mescla | Planejada |
 | v0.49.0 | Carga do dia | Planejada |
 | v0.50.0 | Sessões de foco e tempo efetivo | Planejada |
@@ -418,17 +418,24 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.47.1 — Backups confiáveis
+## v0.47.1 — Backups confiáveis ✅
 
-O esquema permanece na versão 25. O formato 2 aceita a contagem opcional de
-anexos omitidos. Os formatos 1 e 2 anteriores continuam legíveis.
+[Publicada em 20/12/2026](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.47.1),
+sem migração. O esquema permanece na versão 25. O formato 2 aceita a
+contagem opcional de anexos omitidos. Os formatos 1 e 2 anteriores
+continuam legíveis.
 
 - [x] Confirmar a gravação, proteger cópias completas, identificar parciais e manter a próxima tentativa automática (E156).
 - [x] Informar perdas e campos ignorados na recuperação, preservar a origem e recusar comandos em um perfil já aberto (E157).
 - [x] Reservar os nomes automáticos e das prévias na interface e na linha de comando para manter as exportações manuais fora da rotação (E157b).
 - [x] Preservar o foco ao clicar no item de um submenu já aberto, inclusive em Importar e exportar (E157c).
 - [x] Corrigir a versão de `semver` usada pelo atualizador e preparar o ensaio do Windows entre a v0.47.0 e a v0.47.1.
-- [ ] Publicar e conferir os 11 arquivos da distribuição e a lista de resumos.
+- [x] Conferir a atualização desde a v0.47.0 nos três ensaios do Windows descartável.
+- [x] Publicar e conferir os 11 arquivos da distribuição e a [lista de resumos](SHA256SUMS-v0.47.1.txt).
+
+As [provas da publicação](PLANO-CONFIABILIDADE.md#publicação-da-v0471)
+incluem os pacotes e a conferência do Debian público. A validação manual
+do M7 continua pendente no Windows 11 e no macOS.
 
 ## v0.47.0 — Adição rápida, janelas e atualização no Windows ✅
 

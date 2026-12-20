@@ -453,6 +453,119 @@ a primeira tarefa aparecer.
 | 10.000 | 1.119 | 1.078 a 1.150 | 452.458 | 746.328 | 205.964 | 200 | 9.390 |
 | 25.000 | 1.369 | 1.332 a 1.377 | 551.758 | 845.356 | 242.968 | 200 | 9.390 |
 
+### Publicação da v0.47.1
+
+O [PR #58](https://github.com/PedroHenriquePdR/reado/pull/58) passou nas
+quatro verificações de Linux e Windows, na [branch](https://github.com/PedroHenriquePdR/reado/actions/runs/50590321958)
+e no [PR](https://github.com/PedroHenriquePdR/reado/actions/runs/50590326158).
+A árvore de `c48ecd9` coincidiu com a do merge `4670169`. A tag anotada
+`v0.47.1` aponta para esse merge. Os Builds da
+[main](https://github.com/PedroHenriquePdR/reado/actions/runs/50594196116)
+e da [tag](https://github.com/PedroHenriquePdR/reado/actions/runs/50594220641)
+passaram em Linux, Windows e macOS. Acompanhei até o final, inclusive após
+duas consultas interrompidas à API. As quatro execuções passaram na primeira
+tentativa.
+
+Em cada sistema dessas execuções passaram os 20 testes dos scripts e os
+7.005 de unidade e banco. No Linux foram 1.068 cenários de interface por
+execução, sem repetição, e três de desempenho em cada Build. Na tag,
+o Windows também executou os dez cenários específicos. O ensaio da
+v0.47.0 → v0.47.1 passou no Windows descartável três vezes, na branch,
+no PR e na tag. Conferi os registros de SHA-256 e SHA-512, Registro do
+Windows, SQLite, esquema 25, integridade e conteúdo das seis tabelas antes
+e depois da atualização. A matriz manual M7 continua pendente.
+
+#### Arquivos enviados ao GitHub
+
+O Build da tag forneceu os ZIPs `17354566576` (Linux), `17352808421`
+(Windows) e `17353660053` (macOS). Comparei repositório, execução, tag,
+commit, tamanho, SHA-256 e conteúdo dos ZIPs na simulação e na segunda
+transferência. As duas cópias das notas e dos 12 anexos coincidiram.
+No Debian da tag, sem rede, repeti os 27 testes de backup, os três de
+submenu cinco vezes e os 11 de E27b, E117 e E134 antes do envio.
+
+A comparação com a compilação local encontrou nomes de classes e arquivos
+diferentes no Windows. Havia quebras de linha CRLF no HTML e nos estilos.
+Recompilei a tag numa cópia isolada, alterando somente os finais de linha
+dos 63 arquivos CSS e HTML em `src`. Comparei os bytes das 12 saídas
+em `out` e o manifesto empacotado. O Windows coincidiu com essa compilação.
+Os dois formatos do Linux e os dois do macOS coincidiram com a original
+em LF. Cada pacote continha apenas o binário SQLite de sua arquitetura,
+`electron-updater` 6.8.11 e `semver` 7.8.6.
+
+A primeira consulta após a criação ainda não listava o rascunho.
+Confirmei o número `489813045`, a tag, a ausência de anexos e as notas
+antes de prosseguir no mesmo rascunho. O envio foi sequencial. Conferi o
+tamanho, o SHA-256 e as notas no GitHub a cada envio.
+
+Depois da [publicação](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.47.1),
+baixei os 12 arquivos e comparei cada um com as duas leituras do Build.
+A [lista de resumos](SHA256SUMS-v0.47.1.txt) é idêntica à publicada.
+Passaram os 11 SHA-256, os cinco destinos do README, os três manifestos
+e os quatro mapas de atualização com 25.751 blocos no total. Os controles
+detectaram as 12 alterações de blocos e as 30 de manifestos feitas em
+memória. Repeti a conferência de cada um dos cinco pacotes. São 10.077
+arquivos internos por ASAR e 60 externos no Linux e no macOS. Os 70
+externos no Windows incluem dez arquivos adicionais do processo de
+compilação do SQLite no Visual Studio.
+
+A página, os quatro links de instaladores e o link da lista de SHA-256
+do README responderam também sem autenticação. Por essa rota, conferi
+os primeiros 4.096 bytes de cada instalador e a lista toda.
+
+#### Debian publicado
+
+Repeti as provas no Debian público, em tela virtual sem rede. Os três
+perfis sintéticos da v0.47.0 conservaram as seis tabelas e os vínculos
+ao atualizar e ao reabrir em outro idioma e fuso. A CLI, o botão e o
+agendamento identificaram a falta de espaço e o destino somente para
+leitura. O controle positivo voltou a gravar e limpou o alerta.
+Com limite um, três cópias parciais conservaram a íntegra byte a byte.
+Conferi o aviso da origem em português e em inglês, os 8.192 bytes do
+binário, o anexo vazio, a segunda mescla e a restauração dos três anexos
+pela íntegra.
+
+Passaram novamente os 27 testes de backup, os 15 de submenu contando
+as repetições de controle, os 11 do recorte E27b, E117 e E134 e as
+336 combinações de tela do E145. As 96 combinações adicionais de Backups
+passaram nos dois idiomas e temas, com o aviso, a lista e o foco. As
+oito varreduras do axe não indicaram violações graves ou críticas.
+
+Na mesma máquina e tela virtual, o comando `npm run test:memory`
+mediu cinco aberturas de cada base na v0.47.1 publicada. O PSS atribui
+a cada processo sua parcela da memória compartilhada. O RSS soma páginas
+residentes e pode contar a mesma página em mais de um processo.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.084 | 1.063 a 1.096 | 454.113 | 748.280 | 208.164 | 200 | 9.390 |
+| 25.000 | 1.328 | 1.305 a 1.350 | 545.278 | 839.280 | 236.240 | 200 | 9.390 |
+
+Em seguida, usei o protocolo de [alternância do E154](PLANO-INTERACOES.md#comparação-com-alternância-de-versões).
+Para cada volume, gerei uma única massa com `writePerformanceBackup`.
+Conferi a igualdade dos bytes antes de cada importação em perfil novo
+e ao final. Cada par abriu os dois Debians públicos, alternando qual
+vinha primeiro. Os pacotes informaram suas versões e as 32 aberturas
+confirmaram os totais, as 4 mil tarefas na Entrada e as 200 linhas.
+As colunas de versão mostram as medianas de oito medidas. Para a diferença,
+subtraí a v0.47.0 da v0.47.1 dentro de cada par antes de tomar a mediana.
+
+| Tarefas | Medida | v0.47.0 | v0.47.1 | Diferença por par | Faixa das diferenças | Aumento em quantos pares |
+|---:|---|---:|---:|---:|---:|---:|
+| 10.000 | Abertura (ms) | 1.103 | 1.093 | −9 | −88 a +40 | 2 de 8 |
+| 10.000 | PSS total (KiB) | 451.415 | 451.065,5 | +607 | −5.114 a +14.209 | 6 de 8 |
+| 10.000 | PSS da janela (KiB) | 206.341 | 205.536,5 | +120,5 | −4.739 a +13.049 | 4 de 8 |
+| 25.000 | Abertura (ms) | 1.345,5 | 1.353,5 | −3 | −52 a +45 | 3 de 8 |
+| 25.000 | PSS total (KiB) | 544.268,5 | 545.155 | +3.172,5 | −22.384 a +8.833 | 6 de 8 |
+| 25.000 | PSS da janela (KiB) | 235.032 | 235.450,5 | +1.286 | −19.570 a +7.980 | 6 de 8 |
+
+A mediana das diferenças de abertura ficou em −9 ms com 10 mil tarefas
+e −3 ms com 25 mil. As faixas incluem os dois sentidos. O PSS total aos
+1,5 s ficou maior em seis dos oito pares em cada volume. Com 25 mil,
+a diferença mediana foi de cerca de 3,1 MiB. Essa amostra mede o início
+do app. Para verificar se a diferença persiste durante o uso, repetir as
+séries na v0.51.0 junto com o ensaio prolongado do E165.
+
 ## v0.48.0 — Conferir antes de recuperar
 
 **E158, simulação isolada.** A pessoa escolhe o arquivo e a operação antes de
@@ -664,7 +777,10 @@ da conta do M10 continuam separados da entrega de produto.
   - 7.005 testes de unidade e banco, 1.068 cenários de interface e três de desempenho. [Bateria completa](PLANO.md#progresso-da-execução-atualizado-a-cada-etapa).
 - [x] **Preparo da v0.47.1** — Notas, links, capturas, matriz, pacote e bateria.
   - 7.005 testes de unidade e banco, 1.068 cenários de interface e três de desempenho. [Bateria completa](PLANO.md#progresso-da-execução-atualizado-a-cada-etapa).
-- [ ] **R47.1** — CI, publicação, conferência e registro dos resumos.
+- [x] **R47.1** — CI, publicação, conferência e registro dos resumos.
+  - [x] Conferir os quatro testes do PR, o merge, a tag e os dois Builds.
+  - [x] Conferir os 12 anexos da publicação e registrar os 11 SHA-256.
+  - [x] Repetir as provas no Debian e comparar os dois pacotes públicos.
 - [ ] **v0.48.0** — E158, simulação isolada. E159, confirmação e conferência.
 - [ ] **v0.49.0** — E160, cálculo. E161, resumo e navegação.
 - [ ] **v0.50.0** — E162, persistência. E163, controles e relatório.

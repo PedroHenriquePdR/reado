@@ -2,9 +2,10 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.47.0**, de 17/12/2026. Os 11 arquivos da versão
-passaram na conferência. A fase de seletores e interações terminou com as cinco
-versões publicadas e 55 arquivos conferidos.
+A última versão publicada é a **v0.47.1**, de 20/12/2026. O ReaDo agora
+avisa quando a cópia falha ou quando um anexo fica de fora. Os
+[11 arquivos da versão](SHA256SUMS-v0.47.1.txt) passaram na conferência.
+A próxima etapa planejada é a prévia de restauração e mescla na v0.48.0.
 
 - [Cópias confiáveis na v0.47.1 e planejamento até a v0.52.0](PLANO-CONFIABILIDADE.md)
 
@@ -1415,3 +1416,4 @@ Prova específica do hotfix v0.3.1:
   - **Bateria.** Passaram os tipos, as 20 verificações dos scripts, 7.005 testes de unidade e banco em cinco fusos, os catálogos, a auditoria offline antes e depois do pacote e a geração do Linux. Os 1.068 cenários de interface passaram de primeira em 32,8 minutos. As três provas de desempenho passaram em 14,5 segundos. Com 10 mil tarefas, a abertura levou 1.315 ms e a busca, 8 ms. O Painel com 2 mil cartões levou 59 ms. Com 25 mil tarefas, a abertura levou 1.661 ms, a leitura inicial 250 ms e a troca de busca 12 ms. A primeira tela tinha 60 linhas e 3.261 nós no DOM.
 - [x] Preparo da v0.47.1, commit `chore: preparo da release v0.47.1`. Versão, correção de semver restrita ao atualizador, ensaio do instalador v0.47.0 → v0.47.1 para o Windows descartável do GitHub, notas, README, matriz, marcos e oito capturas sintéticas. A primeira medição de sugestões falhou entre o fim visual do zoom e o reposicionamento da lista. O E149 agora espera os mesmos 546 × 160. Revisão independente, 15 repetições e contraprova rejeitando o limite permanente de 540 px.
   - **Bateria.** Passaram os tipos, as 20 verificações dos scripts, 7.005 testes de unidade e banco em cinco fusos, os catálogos, a auditoria offline antes e depois do pacote e a geração do Linux. Os 1.068 cenários de interface passaram de primeira em 30,5 minutos. As três provas de desempenho passaram em 12,4 segundos. Com 10 mil tarefas, a abertura levou 1.130 ms e a busca, 10 ms. O Painel com 2 mil cartões levou 46 ms. Com 25 mil tarefas, a abertura levou 1.314 ms, a leitura inicial 222 ms e a troca de busca 25 ms. A primeira tela tinha 60 linhas e 6.762 nós no DOM. No Debian, passaram os três perfis da atualização local, disco cheio e somente leitura, a recuperação de anexos, a matriz de 336 combinações e as 96 adicionais da tela de backups. As cinco aberturas por volume e a conferência interna dos pacotes Linux estão no [plano de confiabilidade](PLANO-CONFIABILIDADE.md#conferência-dos-arquivos-do-preparo).
+- [x] R47.1, [publicação da v0.47.1](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.47.1) em 20/12/2026. O [PR #58](https://github.com/PedroHenriquePdR/reado/pull/58) passou nas quatro verificações. Merge `4670169`, tag anotada, Builds da main e da tag aprovados em Linux, Windows e macOS. O instalador preservou os dados nas três atualizações desde a v0.47.0 no Windows descartável. Comparei os ZIPs nas duas leituras, os 12 anexos e as notas no envio sequencial e a distribuição pública com a simulação. Os [11 SHA-256](SHA256SUMS-v0.47.1.txt) e os cinco destinos do README passaram. Conferi os três manifestos, os quatro mapas com 25.751 blocos e os cinco pacotes. Os controles detectaram 12 alterações nos blocos e 30 nos manifestos. Repeti as provas de backup, atualização de perfis e exibição no Debian publicado. O [registro da publicação](PLANO-CONFIABILIDADE.md#publicação-da-v0471) inclui a comparação de abertura e memória em perfis novos da v0.47.0 e da v0.47.1. A matriz manual, a assinatura e a revisão da conta continuam pendentes.
