@@ -1844,6 +1844,86 @@ e a expansão das listas, o total de Ver todas e a repetição depois
 de falha. Medir de novo edições de itens visíveis e de itens fora da
 bandeja. Repetir o protocolo completo com o pacote corrigido.
 
+**E165c, Favoritos na bandeja do Linux.** Depois de limitar as tarefas,
+continuou crescendo a contagem de itens nativos quando o título exibido
+mudava. Isolar a troca de submenus. No Linux, reutilizar o submenu de
+Favoritos quando idioma, tipo, ID, nome e ordem coincidirem. Criar a raiz
+e o item pai a cada atualização visível. Verificar o destino dos cliques,
+a opção vazia, a tradução, o checkbox e a nova tentativa após falha.
+Medir as mudanças de favoritos separadamente.
+
+### Abertura, desenho e linha de base da v0.51.0
+
+A `main` local e a remota coincidiram em `d7c8967`, após o PR dos resumos.
+A versão pública era a v0.50.0, com 12 anexos. Conferi contra esse commit
+todos os arquivos do produto, dos testes, das ferramentas e da
+configuração usados na bateria da base. A instalação limpa não apresentou
+ocorrências na auditoria de produção.
+
+A revisão de desenho identificou três falsos sucessos possíveis no teste
+de busca. A primeira página pode parecer correta com a base truncada. A
+caixa pode mostrar a nova consulta e conservar a resposta anterior. O
+texto de um resultado pode estar correto e abrir outra tarefa. Por isso
+a prova confere totais pela API, identifica os resultados e abre o detalhe.
+
+Para as séries prolongadas, defini como unidade de comparação o pacote
+Debian do preparo. Vou alternar as versões, manter a massa e o fuso,
+separar trabalho e repouso e conferir as sessões no banco após a
+reabertura. A contagem de janelas inclui as ocultas. O PSS reúne os
+processos e a coleta normal permanece sob controle do motor JavaScript.
+Evito misturar a medida da primeira linha com a espera pelas 200 linhas
+e o tempo de fechar uma janela com o intervalo de consulta do teste.
+
+Passaram os tipos, as 22 provas dos scripts, 7.350 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.119 cenários de interface passaram sem
+repetição na execução completa em 32,2 minutos. As três provas de
+desempenho passaram em 13,5 segundos. Com 10 mil tarefas, a abertura levou
+1.182 ms e a busca, 15 ms. O Painel com 2 mil cartões levou 48 ms. Com 25
+mil tarefas, a abertura levou 1.598 ms, a leitura inicial 270 ms e a troca
+de busca 17 ms. A primeira tela tinha 140 linhas e 6.762 elementos no DOM.
+
+### Revisão e contraprovas do E164
+
+O gerador de `perf-fixture.ts` já aceita a quantidade solicitada. Repeti a
+série anterior antes de ampliar os testes. A interface antiga expunha o
+texto do resultado, mas não permitia confirmar o ID pelo mesmo caminho
+até o detalhe. O E164 acrescenta os atributos de identificação na opção
+de busca e na tarefa aberta. Os títulos e a ordem de exibição permanecem
+iguais.
+
+- Na cópia de controle, retirei `perf-task-20009` do gerador. A última
+  tarefa e as 4 mil da Entrada continuaram presentes. O total lido pela
+  API foi 49.999 e a prova falhou.
+- Em outra cópia, deixei o ID da tarefa 09999 sob o texto da 24999. A
+  verificação pelo identificador recusou a troca. Com 50 mil tarefas,
+  conservar a resposta anterior até o fim da espera também falhou. O
+  percurso normal exige um único ID, abre a tarefa 49999 e confere tanto
+  o título como a identidade dos detalhes.
+- A revisão independente destacou a variação do primeiro quadro. Podiam
+  aparecer 60 ou 140 linhas durante a montagem. A abertura termina ao
+  aparecer a primeira. Depois, o teste espera as 200 para medir o DOM.
+  Os tempos de geração, importação, leitura pela API, busca, reordenação
+  e desfazer são independentes. As duas bases grandes também conferem a
+  quantidade da Entrada.
+- Mantive os limites vigentes para 10 mil tarefas e para o Painel.
+  A nova série fornece medidas e critérios de correção. Ainda não há
+  base para fixar um orçamento de tempo com 50 mil. O Build dos três
+  sistemas conserva a prova de desempenho no Linux.
+
+#### Bateria do E164
+
+Passaram os tipos, as 22 provas dos scripts, 7.350 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.119 cenários de interface passaram sem
+repetição na execução completa em 36,7 minutos. As quatro provas de
+desempenho passaram em 25,8 segundos. Com 10 mil tarefas, a abertura levou
+1.249 ms e a busca, 16 ms. O Painel com 2 mil cartões levou 71 ms. Com 25
+mil tarefas, a abertura levou 1.495 ms, a leitura inicial 318 ms e a troca
+de busca 18 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.955 ms, a leitura
+inicial 456 ms, a busca 25 ms, a reordenação 792 ms e o desfazer 792 ms.
+
 ## v0.52.0 — Comparação visual e de interação
 
 **E166, medir.** Conforme o [roteiro das sondas](../scripts/sondas/README.md),
@@ -1920,11 +2000,12 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] E163, controles e relatório, contraprovas, revisão e bateria.
   - [x] Preparo da v0.50.0, empacotamento, revisão e bateria.
   - [x] R50, CI, publicação, conferência pública e registro dos resumos.
-- [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado. E165b, memória da bandeja.
-  - [ ] Base da v0.51.0, desenho e bateria.
-  - [ ] E164, carga de 50 mil, contraprovas, revisão e bateria.
+- [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado. E165b, memória da bandeja. E165c, Favoritos no Linux.
+  - [x] Base da v0.51.0, desenho e bateria.
+  - [x] E164, carga de 50 mil, contraprovas, revisão e bateria.
   - [ ] E165, uso prolongado, contraprovas, revisão e bateria.
   - [ ] E165b, retenção de tarefas no menu da bandeja, revisão e bateria.
+  - [ ] E165c, Favoritos no Linux, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.51.0, empacotamento, revisão e bateria.
   - [ ] R51, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final.

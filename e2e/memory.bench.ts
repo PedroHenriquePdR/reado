@@ -74,7 +74,7 @@ async function sample(now: Date, version: string, count: number): Promise<Sample
   }
 }
 
-for (const [stage, count] of [['E145', 10_000], ['E154', 25_000]] as const) {
+for (const [stage, count] of [['E145', 10_000], ['E154', 25_000], ['E164', 50_000]] as const) {
   test(`${stage}: mediana de cinco aberturas da Entrada com ${count / 1000} mil tarefas na base, no Linux`, async () => {
     test.skip(process.platform !== 'linux', 'A medida usa smaps_rollup do Linux')
     const version: string = JSON.parse(readFileSync('package.json', 'utf8')).version

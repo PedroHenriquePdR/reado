@@ -52,6 +52,55 @@ function storedCompletions(page: Page) {
   })
 }
 
+async function measureDragAndUndo(page: Page) {
+  const first = page.locator('[data-task-id="perf-task-00000"]')
+  const second = page.locator('[data-task-id="perf-task-00001"]')
+  expect(await rowOrder(page)).toBe(-1)
+  const beforeDrag = await storedOrder(page)
+  expect(beforeDrag).toEqual([[null, 1], [null, 2], [null, 3]])
+
+  const dragHandle = first.locator('button[aria-label="Mover tarefa"]')
+  const sourceBox = await dragHandle.boundingBox()
+  const targetBox = await second.boundingBox()
+  if (!sourceBox || !targetBox) throw new Error('Tarefa sem posição para arrastar')
+
+  const reorderStart = Date.now()
+  await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(
+    sourceBox.x + sourceBox.width / 2,
+    sourceBox.y + sourceBox.height / 2 + 24,
+    { steps: 8 }
+  )
+  await page.mouse.move(
+    // Preserve the handle's X. A horizontal move indents the task.
+    sourceBox.x + sourceBox.width / 2,
+    targetBox.y + targetBox.height / 2,
+    { steps: 15 }
+  )
+  await page.mouse.up()
+  // The simulated gesture alone takes a few hundred ms (each step is a
+  // round trip to Chromium): the app's own part is from drop to update.
+  const dropAt = Date.now()
+  await expect.poll(() => rowOrder(page), { intervals: [10, 20, 50, 100] }).toBe(1)
+  const reorderMs = Date.now() - reorderStart
+  const dropToUpdateMs = Date.now() - dropAt
+  const [[parent, position], secondStored, thirdStored] = await storedOrder(page)
+  expect(parent).toBeNull()
+  expect(position).toBeGreaterThan(2)
+  expect(position).toBeLessThan(3)
+  expect([secondStored, thirdStored]).toEqual(beforeDrag.slice(1))
+
+  const undo = page.locator('button[aria-label="Desfazer"]')
+  await expect(undo).toBeEnabled()
+  const undoStart = Date.now()
+  await undo.click()
+  await expect.poll(() => rowOrder(page), { intervals: [10, 20, 50, 100] }).toBe(-1)
+  const undoMs = Date.now() - undoStart
+  expect(await storedOrder(page)).toEqual(beforeDrag)
+  return { reorderMs, dropToUpdateMs, undoMs, undo }
+}
+
 test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
   const profile = createProfile()
   const backupPath = path.join(profile, 'performance-backup.json')
@@ -132,51 +181,7 @@ test('10 mil tarefas: carga, busca, reordenação e undo', async () => {
     await page.keyboard.press('Escape')
     await expect(searchDialog).toBeHidden()
 
-    const first = page.locator('[data-task-id="perf-task-00000"]')
-    const second = page.locator('[data-task-id="perf-task-00001"]')
-    expect(await rowOrder(page)).toBe(-1)
-    const beforeDrag = await storedOrder(page)
-    expect(beforeDrag).toEqual([[null, 1], [null, 2], [null, 3]])
-
-    const dragHandle = first.locator('button[aria-label="Mover tarefa"]')
-    const sourceBox = await dragHandle.boundingBox()
-    const targetBox = await second.boundingBox()
-    if (!sourceBox || !targetBox) throw new Error('Tarefa sem posição para arrastar')
-
-    const reorderStart = Date.now()
-    await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(
-      sourceBox.x + sourceBox.width / 2,
-      sourceBox.y + sourceBox.height / 2 + 24,
-      { steps: 8 }
-    )
-    await page.mouse.move(
-      // Preserve the handle's X. A horizontal move indents the task.
-      sourceBox.x + sourceBox.width / 2,
-      targetBox.y + targetBox.height / 2,
-      { steps: 15 }
-    )
-    await page.mouse.up()
-    // The simulated gesture alone takes a few hundred ms (each step is a
-    // round trip to Chromium): the app's own part is from drop to update.
-    const dropAt = Date.now()
-    await expect.poll(() => rowOrder(page), { intervals: [10, 20, 50, 100] }).toBe(1)
-    const reorderMs = Date.now() - reorderStart
-    const dropToUpdateMs = Date.now() - dropAt
-    const [[parent, position], secondStored, thirdStored] = await storedOrder(page)
-    expect(parent).toBeNull()
-    expect(position).toBeGreaterThan(2)
-    expect(position).toBeLessThan(3)
-    expect([secondStored, thirdStored]).toEqual(beforeDrag.slice(1))
-
-    const undo = page.locator('button[aria-label="Desfazer"]')
-    await expect(undo).toBeEnabled()
-    const undoStart = Date.now()
-    await undo.click()
-    await expect.poll(() => rowOrder(page), { intervals: [10, 20, 50, 100] }).toBe(-1)
-    const undoMs = Date.now() - undoStart
-    expect(await storedOrder(page)).toEqual(beforeDrag)
+    const { reorderMs, dropToUpdateMs, undoMs, undo } = await measureDragAndUndo(page)
 
     const loadMore = page.getByRole('button', { name: /Mostrar mais tarefas/ })
     await expect(loadMore).toBeVisible()
@@ -410,10 +415,12 @@ test('quadro com 2 mil cartões abre no orçamento de visão (E34b)', async () =
   }
 })
 
-test('E154: 25 mil tarefas com troca de busca até a última da base', async () => {
+test('E154: 25 mil tarefas com troca de busca até a última da base', () => measureSearch(25_000))
+test('E164: 50 mil tarefas, busca até a tarefa 49999, reordenação e desfazer', () => measureSearch(50_000))
+
+async function measureSearch(count: 25_000 | 50_000) {
   const profile = createProfile()
   const backupPath = path.join(profile, 'performance-backup.json')
-  const count = 25_000
   const last = String(count - 1)
   let handle: AppHandle | null = null
   try {
@@ -426,6 +433,9 @@ test('E154: 25 mil tarefas com troca de busca até a última da base', async () 
     const { page } = handle
     await expect(page.locator('[data-task-id="perf-task-00000"]')).toBeVisible()
     const startupMs = Date.now() - imported
+    // The first frame may contain only 60 or 140 items. Sample the DOM
+    // once the first page settles, outside the first-visible-row timer.
+    await expect(page.locator('[data-task-id]')).toHaveCount(200)
     const rows = await page.locator('[data-task-id]').count()
     const dom = await page.evaluate(() => document.getElementsByTagName('*').length)
     const snapshot = await page.evaluate(async last => {
@@ -434,10 +444,14 @@ test('E154: 25 mil tarefas com troca de busca até a última da base', async () 
       if (!result.ok) throw new Error(result.error)
       const ms = Math.round(performance.now() - start)
       const tasks = result.data.tasks
-      return { ms, total: tasks.length, matches: tasks.filter(t => t.id === 'perf-task-' + last).map(t => t.content) }
+      return {
+        ms, total: tasks.length, inbox: tasks.filter(t => t.projectId === null).length,
+        matches: tasks.filter(t => t.id === 'perf-task-' + last).map(t => t.content)
+      }
     }, last)
     const title = 'Tarefa de performance ' + last + ' rotina'
     expect(snapshot.total).toBe(count)
+    expect(snapshot.inbox).toBe(4_000)
     expect(snapshot.matches).toEqual([title])
     expect(rows).toBeGreaterThan(0)
     expect(rows).toBeLessThanOrEqual(250)
@@ -446,7 +460,10 @@ test('E154: 25 mil tarefas com troca de busca até a última da base', async () 
     const field = dialog.getByRole('combobox')
     const previous = 'Tarefa de performance 09999 rotina'
     await field.fill(previous)
+    const resultIds = () => dialog.locator('[role="option"][data-result-task-id]')
+      .evaluateAll(items => items.map(item => item.getAttribute('data-result-task-id')))
     await expect(dialog.getByText(previous, { exact: true })).toBeVisible()
+    expect(await resultIds()).toEqual(['perf-task-09999'])
 
     // Time a change between two real results. Reading the input or finding
     // the previous result still in the DOM is not a successful search.
@@ -465,15 +482,24 @@ test('E154: 25 mil tarefas com troca de busca até a última da base', async () 
       return Math.round(performance.now() - start)
     }, { title, previous })
     await expect(dialog.getByText(previous, { exact: true })).toHaveCount(0)
+    expect(await resultIds()).toEqual(['perf-task-' + last])
     const hit = dialog.getByRole('option').filter({ hasText: title })
     await expect(hit).toHaveCount(1)
     await expect(hit).toBeVisible()
     await hit.click()
-    await expect(page.getByRole('dialog', { name: 'Detalhes da tarefa' })).toContainText(title)
+    const detail = page.getByRole('dialog', { name: 'Detalhes da tarefa' })
+    const heading = detail.locator('[data-detail-task-id]')
+    await expect(heading).toHaveAttribute('data-detail-task-id', 'perf-task-' + last)
+    await expect(heading.getByRole('textbox', { name: 'Conteúdo da tarefa' })).toHaveText(title)
+    await page.keyboard.press('Escape')
+    await expect(detail).toBeHidden()
+    await showExtraControls(page)
+    const { reorderMs, dropToUpdateMs, undoMs } = await measureDragAndUndo(page)
 
     const metrics = {
-      tasks: count, generateMs: generated - start, importMs: imported - generated,
-      startupMs, bootstrapMs: snapshot.ms, renderedRows: rows, domNodes: dom, searchMs
+      tasks: count, inbox: snapshot.inbox, generateMs: generated - start, importMs: imported - generated,
+      startupMs, bootstrapMs: snapshot.ms, renderedRows: rows, domNodes: dom, searchMs,
+      reorderMs, dropToUpdateMs, undoMs
     }
     console.log(`[perf] ${JSON.stringify(metrics)}`)
     test.info().annotations.push({ type: 'performance', description: JSON.stringify(metrics) })
@@ -481,4 +507,4 @@ test('E154: 25 mil tarefas com troca de busca até a última da base', async () 
     if (handle) await closeApp(handle)
     else rmSync(profile, { recursive: true, force: true })
   }
-})
+}

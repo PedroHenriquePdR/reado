@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Medições com 50 mil tarefas (E164)
+
+- O teste de desempenho agora mede também bases com 50 mil tarefas. Confere a quantidade importada, o resultado da busca, a tarefa aberta, a reordenação e o desfazer.
+- O teste de memória em Linux mede cinco aberturas com 10 mil, 25 mil e 50 mil tarefas.
+
 ## [0.50.0] — 2026-12-20
 
 ### Controles e relatório de foco (E163)
