@@ -2,11 +2,11 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.48.0**, de 20/12/2026. Antes de
-importar ou mesclar um backup, é possível conferir as mudanças e os anexos
-na janela que escolheu o arquivo. Os [11 arquivos da
-versão](SHA256SUMS-v0.48.0.txt) passaram na conferência. A etapa seguinte
-é a carga do dia na v0.49.0.
+A última versão publicada é a **v0.49.0**, de 20/12/2026. Hoje e Em breve
+mostram a previsão, os intervalos ocupados e o tempo em conflito. O
+Calendário inclui as projeções quando estão visíveis. Os [11 arquivos da
+versão](SHA256SUMS-v0.49.0.txt) passaram na conferência. A etapa seguinte
+é acompanhar o tempo de foco na v0.50.0.
 
 - [Cópias confiáveis na v0.47.1 e planejamento até a v0.52.0](PLANO-CONFIABILIDADE.md)
 
@@ -1431,3 +1431,4 @@ Prova específica do hotfix v0.3.1:
   - **Bateria.** Passaram os tipos, as 20 provas dos scripts, 7.155 testes de unidade e banco em cinco fusos, os catálogos, a auditoria offline antes e depois do pacote e a geração do Linux. Os 1.092 cenários de interface passaram sem repetição na execução completa em 38,1 minutos. As três provas de desempenho passaram em 16,3 segundos. Com 10 mil tarefas, a abertura levou 1.474 ms e a busca, 15 ms. O Painel com 2 mil cartões levou 70 ms. Com 25 mil tarefas, a abertura levou 1.754 ms, a leitura inicial 289 ms e a troca de busca 25 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
 - [x] Preparo da v0.49.0, commit `chore: preparo da release v0.49.0`. Atualizei o par do instalador para v0.48.0 e v0.49.0, as notas, o roteiro do M7 e as capturas da versão. O esquema continua em 25. O AppImage e o Debian compartilham o pacote do aplicativo. As três atualizações sintéticas e as provas de geometria, nome acessível e contraste passaram no preparo.
   - **Bateria.** Passaram os tipos, as 20 provas dos scripts, 7.155 testes de unidade e banco em cinco fusos, os catálogos, a auditoria offline antes e depois do pacote e a geração do Linux. Os 1.092 cenários de interface passaram sem repetição na execução completa em 38,0 minutos. As três provas de desempenho passaram em 15,5 segundos. Com 10 mil tarefas, a abertura levou 1.609 ms e a busca, 13 ms. O Painel com 2 mil cartões levou 56 ms. Com 25 mil tarefas, a abertura levou 1.682 ms, a leitura inicial 306 ms e a troca de busca 24 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM. O primeiro preparo coincidiu com o limite da cota de temporários. A repetição integral inclui as provas de recusa da troca de visualização e os casos adicionais de acessibilidade. Aceite em máquina física pendente.
+- [x] R49, [publicação da v0.49.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.49.0) em 20/12/2026. O [PR #62](https://github.com/PedroHenriquePdR/reado/pull/62) passou nas quatro verificações. Merge `fea6306`, tag anotada e Builds da main e da tag aprovados nos três sistemas. As três atualizações desde a v0.48.0 passaram no Windows descartável. Conferi os 12 anexos, os [11 SHA-256](SHA256SUMS-v0.49.0.txt), os cinco pacotes, os manifestos e os quatro mapas com 25.739 blocos. Repeti a atualização de perfis e as provas de interface no Debian publicado. O [registro da versão](PLANO-CONFIABILIDADE.md#publicação-da-v0490) inclui as contraprovas e as medições de abertura e memória. M7, M8 e M10 continuam em aberto.

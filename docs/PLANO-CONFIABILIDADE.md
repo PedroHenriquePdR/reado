@@ -1185,6 +1185,124 @@ desempenho passaram em 15,5 segundos. Com 10 mil tarefas, a abertura levou
 mil tarefas, a abertura levou 1.682 ms, a leitura inicial 306 ms e a troca
 de busca 24 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
 
+### Publicação da v0.49.0
+
+O [PR #62](https://github.com/PedroHenriquePdR/reado/pull/62) passou nas
+quatro verificações do CI, na
+[branch](https://github.com/PedroHenriquePdR/reado/actions/runs/50689170699)
+e no
+[PR](https://github.com/PedroHenriquePdR/reado/actions/runs/50689176652).
+O merge `fea6306` e o commit `2484026` do preparo têm a mesma árvore. A
+tag anotada `v0.49.0` aponta para o merge. Os Builds da
+[main](https://github.com/PedroHenriquePdR/reado/actions/runs/50693668778)
+e da
+[tag](https://github.com/PedroHenriquePdR/reado/actions/runs/50693688564)
+passaram em Linux, Windows e macOS. As quatro execuções passaram na
+primeira tentativa.
+
+Cada sistema executou 20 provas dos scripts e 7.155 testes de unidade e
+banco. No Linux passaram os 1.092 testes de interface sem repetição. Na
+ordem acima, levaram 37,9 min, 37,0 min, 30,3 min e 37,4 min. Cada Build
+também passou nas três provas de desempenho. Na tag, o Windows passou nos
+10 cenários específicos.
+
+O instalador atualizou da v0.48.0 para a v0.49.0 no Windows descartável da
+branch, do PR e da tag. As três execuções conferiram os resumos dos dois
+instaladores, o Registro, os pacotes, os esquemas do banco, a integridade,
+os vínculos e os dados das seis tabelas da amostra. O esquema permaneceu
+em 25. A validação em máquina física continua no M7.
+
+#### Distribuição da v0.49.0
+
+O Build da tag forneceu três ZIPs, Linux `17394848292`, macOS
+`17393950140`, Windows `17393721051`. Na simulação e na segunda
+transferência, conferi origem, execução, commit, tamanho, SHA-256 e
+conteúdo. Os 12 arquivos e as notas coincidiram. O Debian da tag passou
+nos 59 cenários selecionados antes do envio.
+
+No rascunho `490529290`, conferi cada anexo pelo nome, tamanho e SHA-256
+durante o envio sequencial. Depois da [publicação da
+v0.49.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.49.0),
+baixei os 12 arquivos. Todos coincidiram com as duas leituras do Build. A
+lista dos [11 SHA-256](SHA256SUMS-v0.49.0.txt) é a mesma no GitHub e no
+repositório. Também conferi os cinco downloads do README sem autenticação,
+com a lista inteira e os primeiros 4.096 bytes de cada instalador.
+
+Os três manifestos de atualização e os quatro mapas passaram com 25.739
+blocos. Os controles recusaram 12 mudanças nos mapas e 30 nos manifestos,
+em memória. Comparei o conteúdo dos cinco pacotes antes e depois de
+publicar. Conferi o módulo SQLite e o executável de cada arquitetura, o
+manifesto, o atualizador 6.8.11 com semver 7.8.6 e as saídas do
+compilador. O Windows coincidiu com a compilação local em CRLF nos
+arquivos CSS e HTML. Linux e macOS coincidiram com a compilação em LF.
+
+| Pacote | Entradas internas | Externas | Saídas do compilador |
+|---|---:|---:|---:|
+| `ReaDo-0.49.0-x86_64.AppImage` | 10.077 | 60 | 12 |
+| `ReaDo-0.49.0-amd64.deb` | 10.077 | 60 | 12 |
+| `ReaDo-0.49.0-x64.exe` | 10.077 | 70 | 12 |
+| `ReaDo-0.49.0-arm64.zip` | 10.077 | 60 | 12 |
+| `ReaDo-0.49.0-arm64.dmg` | 10.077 | 60 | 12 |
+
+#### Debian público da v0.49.0
+
+Em tela virtual sem rede, atualizei três perfis sintéticos da v0.48.0. As
+nove leituras por linha de comando em português e inglês, com São Paulo,
+UTC e Kiritimati, confirmaram as tabelas, os vínculos e a integridade. Os
+59 cenários selecionados passaram no Debian publicado. Conferi os nomes e
+a ordem das 17 provas do E161, das 41 do E122 e da regressão do submenu do
+E149. A matriz de carga reuniu 480 combinações de modo, tamanho, escala,
+idioma e tema. As 16 verificações com axe na caixa de conflitos não
+apontaram violações graves ou críticas.
+
+Continuei com o mesmo perfil sintético da v0.47.1, atualizado pela
+v0.48.0. Em português e com o fuso de Kiritimati, o Debian da v0.49.0
+preservou as sete tabelas do ensaio e os dois anexos ainda disponíveis. A
+parcial indicou uma omissão. A restauração da cópia completa
+de origem recuperou os três em outro perfil. Os 14 cenários de exibição
+cobriram seis tamanhos e quatro escalas emuladas, num total de 336
+combinações.
+
+O comando `npm run test:memory` mediu cinco aberturas por volume no Debian
+publicado. A tabela apresenta medianas e os extremos do tempo de abertura.
+O PSS distribui a memória compartilhada pelos processos. O RSS pode
+contá-la várias vezes.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.103 | 1.081 a 1.130 | 447.937 | 744.744 | 204.826 | 200 | 9.390 |
+| 25.000 | 1.367 | 1.362 a 1.500 | 545.144 | 842.208 | 239.506 | 200 | 9.390 |
+
+Também comparei os dois Debians públicos pelo [protocolo do
+E154](PLANO-INTERACOES.md#comparação-com-alternância-de-versões). Cada
+volume usou a mesma massa nos dois aplicativos, com 4 mil tarefas na
+Entrada e 200 linhas na tela. Conferi os bytes da massa, os totais e a
+versão informada pelo aplicativo. Alternei a ordem em oito pares por
+volume, sempre em perfis novos. As colunas de versão mostram as medianas.
+Para a diferença, calculei a v0.49.0 menos a v0.48.0 dentro de cada par e
+tomei a mediana.
+
+| Tarefas | Medida | v0.48.0 | v0.49.0 | Diferença por par | Faixa das diferenças | Aumento em quantos pares |
+|---:|---|---:|---:|---:|---:|---:|
+| 10.000 | Abertura (ms) | 1.105,5 | 1.101 | −2,5 | −48 a +42 | 3 de 8 |
+| 10.000 | PSS total (KiB) | 448.622 | 447.997 | −419 | −4.761 a +1.526 | 3 de 8 |
+| 10.000 | PSS da janela (KiB) | 205.889,5 | 205.188 | −787 | −5.833 a +2.726 | 3 de 8 |
+| 25.000 | Abertura (ms) | 1.330,5 | 1.367 | +43,5 | −5 a +106 | 6 de 8 |
+| 25.000 | PSS total (KiB) | 543.304 | 544.991 | +2.760 | −4.129 a +22.538 | 6 de 8 |
+| 25.000 | PSS da janela (KiB) | 236.207 | 239.873,5 | +2.776,5 | −3.292 a +23.861 | 5 de 8 |
+
+Para controlar o efeito das páginas residentes observado na v0.48.0, li os
+arquivos das duas instalações antes dos pares. O executável do Electron
+era idêntico e o Linux informou 57.436 páginas residentes em cada cópia.
+
+Com 10 mil tarefas, as diferenças medianas ficaram em −2,5 ms na abertura
+e −419 KiB no PSS. Com 25 mil, a v0.49.0 levou mais tempo para abrir em
+seis dos oito pares. A diferença mediana foi de +43,5 ms. O PSS aumentou
+2.760 KiB na mediana, com diferenças nos dois sentidos. Nas 32 aberturas
+alternadas, o tempo variou de 1.073 a 1.430 ms. É uma diferença local a
+acompanhar na série ampliada. A medição de abertura não informa como a
+memória evolui ao longo de uma sessão.
+
 ## v0.50.0 — Foco e tempo efetivo
 
 **E162, sessão por perfil.** Em `db/database.ts`, acrescentar, se ainda
@@ -1325,12 +1443,12 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] E159, confirmação na janela de origem, contraprovas, revisão e bateria.
   - [x] Preparo da v0.48.0, empacotamento, revisão e bateria.
   - [x] R48, CI, publicação, conferência pública e registro dos resumos.
-- [ ] **v0.49.0** — E160, cálculo. E161, resumo e navegação.
+- [x] **v0.49.0** — E160, cálculo. E161, resumo e navegação.
   - [x] Base da v0.49.0, desenho e bateria.
   - [x] E160, cálculo de carga, contraprovas, revisão e bateria.
   - [x] E161, resumo e navegação, contraprovas, revisão e bateria.
   - [x] Preparo da v0.49.0, empacotamento, revisão e bateria.
-  - [ ] R49, CI, publicação, conferência pública e registro dos resumos.
+  - [x] R49, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.50.0** — E162, persistência. E163, controles e relatório.
   - [ ] Base da v0.50.0, desenho e bateria.
   - [ ] E162, persistência das sessões, contraprovas, revisão e bateria.
