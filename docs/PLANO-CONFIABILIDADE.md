@@ -2036,6 +2036,72 @@ de busca 29 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
 Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 2.248 ms, a leitura
 inicial 520 ms, a busca 26 ms, a reordenação 839 ms e o desfazer 908 ms.
 
+### Revisão e contraprovas do E165c
+
+Depois do E165b, 24 edições de tarefas visíveis mantiveram apenas dez
+objetos com ID da amostra, mas a quantidade de itens nativos de menu no
+processo principal foi de 62 a 782. Sem instalar o menu, ficou em 62.
+Retirar o menu da bandeja antes de instalar o seguinte continuou dando
+782. Investiguei o efeito da instalação em outra bandeja de ensaio, no
+Linux em tela virtual.
+
+#### Controles com 24 instalações
+
+| Composição do menu de ensaio | Itens nativos antes | Depois |
+|---|---:|---:|
+| 30 itens, sem submenu | 62 | 92 |
+| Com ícone, marca de seleção ou atalho, em testes separados | 62 | 92 |
+| 30 itens e três em um submenu novo a cada troca | 62 | 854 |
+| 30 itens e os mesmos três em um único submenu | 62 | 95 |
+
+O aplicativo agora reutiliza apenas o submenu no Linux. Um item
+pertence a um menu. Cada nova raiz recebe seu próprio item pai. O
+estado inclui idioma e lista ordenada com tipo, ID e nome. A mudança
+da marca de Manter na bandeja invalida a raiz. A próxima instalação
+pode preservar o submenu. As referências só mudam depois de uma
+instalação bem-sucedida. Uma nova bandeja parte sem referências.
+
+#### Revisão independente e limites
+
+- Por sugestão da revisão, usei um mapa de referências fracas para
+  identificar raízes, itens pais e submenus. A prova confere os
+  vínculos e aciona os comandos de projeto, etiqueta e filtro no menu
+  nativo. Um projeto tem o mesmo nome do primeiro comando do menu e
+  de outro projeto. O teste distingue os destinos pelo tipo e pelo ID.
+- Antes do ajuste, falharam as três verificações de reaproveitamento,
+  com a opção vazia, com favoritos e na reversão da preferência.
+  A versão corrigida passou nos 14 cenários selecionados, inclusive
+  ao mudar a língua e ao repetir uma instalação que falhou.
+- Uma cópia que comparava apenas os nomes conservou o texto antigo da
+  opção vazia e o destino incorreto do projeto homônimo. As duas
+  provas falharam. Em outra, o ReaDo guardou o novo submenu antes de
+  receber a confirmação. O teste detectou a troca indevida após falha.
+  A revisão independente conferiu os três resultados.
+- Em 24 mudanças de título de uma tarefa, o pacote do E165c manteve
+  62 itens nativos. Em 24 mudanças de nome do próprio favorito, chegou
+  a 782. Nos dois casos restaram dez objetos com ID de tarefa. A
+  retenção dos itens nativos quando o submenu muda continua aberta.
+  Evitei alterar o menu já instalado, para preservar os destinos se
+  houver falha.
+
+A [medição nos pacotes](performance.md#memória-do-menu-da-bandeja)
+separa os três tipos de mudança. O acionamento direto pelo Electron
+verifica o evento de navegação. A integração com o painel do sistema
+continua na validação física.
+
+#### Bateria do E165c
+
+Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.124 cenários de interface passaram sem
+repetição na execução completa em 34,3 minutos. As quatro provas de
+desempenho passaram em 25,6 segundos. Com 10 mil tarefas, a abertura levou
+1.241 ms e a busca, 8 ms. O Painel com 2 mil cartões levou 61 ms. Com 25
+mil tarefas, a abertura levou 1.516 ms, a leitura inicial 244 ms e a troca
+de busca 23 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.906 ms, a leitura
+inicial 479 ms, a busca 23 ms, a reordenação 839 ms e o desfazer 718 ms.
+
 ## v0.52.0 — Comparação visual e de interação
 
 **E166, medir.** Conforme o [roteiro das sondas](../scripts/sondas/README.md),
@@ -2117,7 +2183,7 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] E164, carga de 50 mil, contraprovas, revisão e bateria.
   - [x] E165, uso prolongado, contraprovas, revisão e bateria.
   - [x] E165b, retenção de tarefas no menu da bandeja, revisão e bateria.
-  - [ ] E165c, Favoritos no Linux, contraprovas, revisão e bateria.
+  - [x] E165c, Favoritos no Linux, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.51.0, empacotamento, revisão e bateria.
   - [ ] R51, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final.

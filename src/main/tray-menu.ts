@@ -1,6 +1,6 @@
 import { createTranslator, type Language } from '@shared/i18n'
 import type { SidebarView } from '@shared/types'
-import type { MenuItemConstructorOptions } from 'electron'
+import type { Menu, MenuItemConstructorOptions } from 'electron'
 
 /**
  * The tray menu (plan E51g), as the original's: open, add a task, the tasks
@@ -73,10 +73,22 @@ export function trayMenuState(input: TrayInput) {
 
 export type TrayMenuState = ReturnType<typeof trayMenuState>
 
+export function buildTrayFavorites(
+  { language, favorites }: Pick<TrayMenuState, 'language' | 'favorites'>,
+  actions: TrayActions
+): MenuItemConstructorOptions[] {
+  if (!favorites.length) return [{ label: createTranslator(language)('tray.noFavorites'), enabled: false }]
+  return favorites.map(({ name, kind, id }) => ({
+    label: name,
+    click: () => actions.openFavorite(kind, id)
+  }))
+}
+
 export function buildTrayTemplate(
   menu: TrayMenuState,
   actions: TrayActions,
-  icon: (priority: 1 | 2 | 3 | 4) => MenuItemConstructorOptions['icon']
+  icon: (priority: 1 | 2 | 3 | 4) => MenuItemConstructorOptions['icon'],
+  favoritesMenu?: Menu
 ): MenuItemConstructorOptions[] {
   const t = createTranslator(menu.language)
   const separator: MenuItemConstructorOptions = { type: 'separator' }
@@ -108,13 +120,7 @@ export function buildTrayTemplate(
     separator,
     {
       label: t('tray.favorites'),
-      submenu:
-        menu.favorites.length > 0
-          ? menu.favorites.map(({ name, kind, id }) => ({
-              label: name,
-              click: () => actions.openFavorite(kind, id)
-            }))
-          : [{ label: t('tray.noFavorites'), enabled: false }]
+      submenu: favoritesMenu ?? buildTrayFavorites(menu, actions)
     },
     separator,
     { label: t('tray.preferences'), click: actions.preferences },

@@ -39,7 +39,7 @@ import { getSetting, getSettings, setSetting, updateSettings } from './db/settin
 import { registerShortcuts, sameShortcut, type ShortcutStatus } from './shortcuts'
 import { composerBounds, restoreBounds, type WindowState } from './window-state'
 import { buildAppMenuTemplate, nextZoomLevel, type ZoomDirection } from './app-menu'
-import { buildTrayTemplate, priorityDotBitmap, trayMenuState, type TrayActions, type TrayMenuState } from './tray-menu'
+import { buildTrayFavorites, buildTrayTemplate, priorityDotBitmap, trayMenuState, type TrayActions, type TrayMenuState } from './tray-menu'
 import { AUTOSTART_FILE_NAME, autostartDesktopEntry } from './autostart'
 import { listTasks } from './db/tasks'
 import { listProjects } from './db/projects'
@@ -421,6 +421,7 @@ function priorityIcon(priority: 1 | 2 | 3 | 4): Electron.NativeImage {
 }
 
 let installedTray: TrayMenuState | null = null
+let installedFavorites: (Pick<TrayMenuState, 'language' | 'favorites'> & { submenu: Menu }) | null = null
 let trayTimer: NodeJS.Timeout | null = null
 let trayDay = ''
 
@@ -475,11 +476,24 @@ function currentTrayMenu(todayKey: string): TrayMenuState {
   })
 }
 
+// On Linux, replacing a submenu can keep the previous native menu alive.
+// Share only the child. Its parent item belongs to a new root each time.
+function linuxTrayFavorites({ language, favorites }: TrayMenuState) {
+  if (installedFavorites?.language === language && isDeepStrictEqual(installedFavorites.favorites, favorites)) {
+    return installedFavorites
+  }
+  const submenu = Menu.buildFromTemplate(buildTrayFavorites({ language, favorites }, trayActions))
+  return { language, favorites, submenu }
+}
+
 function updateTrayMenu(target: Tray): void {
   const todayKey = formatDateKey(new Date())
   const next = currentTrayMenu(todayKey)
   if (!isDeepStrictEqual(installedTray, next)) {
-    target.setContextMenu(Menu.buildFromTemplate(buildTrayTemplate(next, trayActions, priorityIcon)))
+    const favorites = process.platform === 'linux' ? linuxTrayFavorites(next) : null
+    const template = buildTrayTemplate(next, trayActions, priorityIcon, favorites?.submenu)
+    target.setContextMenu(Menu.buildFromTemplate(template))
+    installedFavorites = favorites
     installedTray = next
   }
   trayDay = todayKey
@@ -543,6 +557,7 @@ function createTray(): void {
     tray = new Tray(image.resize({ width: 18, height: 18 }))
     tray.setToolTip('ReaDo')
     installedTray = null
+    installedFavorites = null
     updateTrayMenu(tray)
     // At midnight "today" changes: build the menu again (plan E51g).
     setInterval(() => {

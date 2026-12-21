@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Favoritos na bandeja do Linux (E165c)
+
+- Alterar o título de uma tarefa visível preserva o submenu de **Favoritos** no Linux. O menu acompanha mudanças de idioma, nome, ordem e destino dos favoritos.
+
 ### Memória da bandeja (E165b)
 
 - Ao editar uma tarefa, o ReaDo mantém o menu da bandeja se os comandos continuarem iguais. O menu guarda os dados das dez tarefas que pode exibir e informa o total de Ver todas.
