@@ -290,7 +290,8 @@ export function previewRecovery(path: string, mode: RecoveryMode) {
     return {
       source: { path, mode, fileDigest: digest(bytes), profileDigest: current.fingerprint },
       preview: {
-        ...inspection, localOmissions: current.backup.omittedAttachments ?? 0, safetyUnavailable: current.unreadable
+        ...inspection, runningFocus: current.backup.tables.focus_sessions.some(row => row.state === 'running'),
+        localOmissions: current.backup.omittedAttachments ?? 0, safetyUnavailable: current.unreadable
       }
     }
   } catch (error) {

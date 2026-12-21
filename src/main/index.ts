@@ -14,6 +14,7 @@ import {
   session,
   shell
 } from 'electron'
+import { broadcastFocus, startFocusClock, stopFocusClock } from './focus'
 import { EVENTS } from '@shared/ipc'
 import { parseDeepLink, type DeepLinkTarget } from '@shared/deeplink'
 import {
@@ -288,6 +289,7 @@ function openExtraWindow(target: string): void {
 
 /** A write in one window reloads the others, when there are others (plan E70). */
 function notifyOtherWindows(sender?: Electron.WebContents): void {
+  broadcastFocus()
   // A hidden global composer keeps its draft, including the destination and labels.
   for (const window of [mainWindow, ...extraWindows, quickAddWindow]) {
     if (!window || window.isDestroyed() || window.webContents === sender) continue
@@ -967,6 +969,13 @@ if (!gotTheLock) {
     if (runCliTodoistImport()) return
 
     try {
+      startFocusClock()
+    } catch (error) {
+      refuseDatabase(error)
+      return
+    }
+
+    try {
       pruneHistory()
       purgeDeletedCommentAttachments()
     } catch (error) {
@@ -983,6 +992,7 @@ if (!gotTheLock) {
       hideQuickAdd,
       quickAddDone,
       backupImported: broadcastTasksChanged,
+      focusChanged: broadcastFocus,
       // A reminder set for now (or the past) goes off at once, not up to 30 s later.
       remindersEdited: () => setTimeout(() => reminders?.check(), 0),
       testReminder: () => showTestReminder(),
@@ -1058,6 +1068,7 @@ if (!gotTheLock) {
   })
 
   app.on('will-quit', () => {
+    stopFocusClock()
     globalShortcut.unregisterAll()
     stopUpdateChecks()
     stopAutoBackup()

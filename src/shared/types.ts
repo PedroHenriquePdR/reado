@@ -191,6 +191,7 @@ export interface BackupMergeSummary {
   attachments: number
   reminders: number
   completions: number
+  focusSessions: number
   skipped: number
 }
 

@@ -1,4 +1,5 @@
 import type { AutomaticBackupState, BackupIssue, BackupPreview, MergedBackup, RecoveredBackup, RecoveryKey, RecoveryMode } from './backup'
+import type { FocusCommand, FocusStatus } from './focus'
 import type { DeepLinkTarget, QuickAddPrefill } from './deeplink'
 import type { RecurrenceMode } from './recurrence'
 import type { TodoistImportSummary } from './todoist-import'
@@ -563,6 +564,11 @@ export interface DesktopApi {
     list: (query: ActivityQuery) => Promise<ApiResult<{ items: ActivityEvent[]; nextBefore: number | null }>>
     /** "Exportar": the Markdown the view built, saved where the person chooses. */
     export: (markdown: string) => Promise<ApiResult<{ path: string | null }>>
+  }
+  focus: {
+    read: () => Promise<ApiResult<FocusStatus>>
+    change: (input: FocusCommand) => Promise<ApiResult<FocusStatus>>
+    onChanged: (callback: (status: FocusStatus) => void) => () => void
   }
   productivity: {
     stats: () => Promise<ApiResult<ProductivityData>>

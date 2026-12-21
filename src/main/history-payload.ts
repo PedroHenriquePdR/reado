@@ -216,7 +216,9 @@ function isCompletionRowArray(value: unknown): value is CompletionRow[] {
         typeof row.id === 'string' &&
         typeof row.task_id === 'string' &&
         typeof row.completed_at === 'string' &&
-        typeof row.completed_day === 'string'
+        typeof row.completed_day === 'string' &&
+        (row.focusSessionIds === undefined ||
+          (Array.isArray(row.focusSessionIds) && row.focusSessionIds.every(id => typeof id === 'string')))
     )
   )
 }

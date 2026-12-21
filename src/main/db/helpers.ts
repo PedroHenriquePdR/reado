@@ -9,6 +9,7 @@ import {
   UNDOABLE_ENTITY_TYPES
 } from '@shared/history-actions'
 import { getSqlite } from './database'
+import { reconcileFocus } from './focus'
 import { deriveActivity } from '../activity'
 import { recordActivity } from './activity-log'
 
@@ -127,6 +128,7 @@ export function logChange(
     scope.entries.push({ entityType, entityId, operation, payload })
     return ''
   }
+  if (entityType === 'task' || entityType === 'project' || entityType === 'section') reconcileFocus(connection)
   const label = (payload as { label?: unknown } | null)?.label
   const count = payloadCount(payload)
   return writeEntry(connection, {
@@ -221,6 +223,7 @@ export function mutation<T>(
       const result = fn()
       // Close the scope before writing so writeEntry/prune run unscoped.
       scope = null
+      reconcileFocus(connection)
       flushScope(connection, own)
       return result
     })()

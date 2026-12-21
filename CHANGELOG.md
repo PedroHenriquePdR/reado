@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Persistência das sessões de foco (E162)
+
+- O ReaDo salva o tempo de foco por tarefa e ocorrência. Ao suspender o computador, a sessão entra em pausa. Se o aplicativo terminar de forma inesperada, ele recupera a última medição salva em pausa.
+- As cópias passam a guardar as sessões. Ao restaurar ou mesclar, as sessões importadas entram encerradas. Mesclar conserva a sessão que já estava aberta no perfil.
+
 ## [0.49.0] — 2026-12-20
 
 ### Carga do dia (E161)

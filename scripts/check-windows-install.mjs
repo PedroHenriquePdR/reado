@@ -1,13 +1,13 @@
 // This version-pair test is limited to the GitHub-hosted Windows runner.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { isDeepStrictEqual } from 'node:util'
 import Database from 'better-sqlite3'
 import { resourcesFor, verifyPackage } from './check-sqlite.mjs'
-import { profileTables, verifyWindowsProfile } from './check-windows-profile.mjs'
+import { profileSchema, profileTables, verifyWindowsProfile } from './check-windows-profile.mjs'
 import { readWindowsRegistration, verifyWindowsRegistration } from './check-windows-registration.mjs'
 
 const previous = '0.48.0'
@@ -91,7 +91,7 @@ function setup(file, version) {
 function cli(arg) {
   run(exe, ['--user-data-dir=' + profile, arg])
 }
-function backup(name, version) {
+function backup(name, version, expectedFocus = 0) {
   const destination = join(root, name + '.json')
   cli('--export-backup=' + destination)
   const file = join(profile, 'reado.db')
@@ -99,8 +99,8 @@ function backup(name, version) {
   const db = new Database(file, { readonly: true, fileMustExist: true })
   try {
     const result = JSON.parse(readFileSync(destination, 'utf8'))
-    const tables = verifyWindowsProfile(db, result, version)
-    console.log('[Windows] Perfil %s, esquema 25, integridade, vínculos e seis tabelas conferidos', version)
+    const tables = verifyWindowsProfile(db, result, version, expectedFocus)
+    console.log('[Windows] Perfil %s, esquema %d, integridade, vínculos e seis tabelas conferidos', version, profileSchema(version))
     return tables
   } finally {
     db.close()
@@ -111,7 +111,23 @@ setup(existing, previous)
 const oldHash = binaryHash(join(resources, 'app.asar'))
 assert.ok(!existsSync(profile))
 cli('--import-todoist=' + resolve('fixtures', 'todoist-sync-sample.json'))
-const before = backup('antes', previous)
+const withFocus = profileSchema(previous) === 26
+if (withFocus) {
+  const seed = backup('inicial', previous)
+  const data = JSON.parse(readFileSync(join(root, 'inicial.json'), 'utf8'))
+  const day = '2026-12-01'
+  const end = day + 'T10:01:00.000Z'
+  data.tables.focus_sessions = [{
+    id: 'ensaio', task_id: seed.tasks[0].id, occurrence: '', completion_id: null,
+    due_date: null, due_datetime: null, estimate_amount: 5, estimate_unit: 'minute',
+    started_at: day + 'T10:00:00.000Z', started_day: day, measured_at: end, ended_at: end,
+    elapsed_ms: 60_000, elapsed_by_day: JSON.stringify([[day, 60_000]]), state: 'finished', revision: 2
+  }]
+  const file = join(root, 'com-foco.json')
+  writeFileSync(file, JSON.stringify(data), { flag: 'wx' })
+  cli('--import-backup=' + file)
+}
+const before = backup('antes', previous, Number(withFocus))
 const parent = before.tasks.find(t => t.content === 'Limpar a cozinha')
 assert.ok(parent)
 assert.ok(before.projects.some(p => p.id === parent.project_id))
@@ -128,7 +144,23 @@ const fresh = resourcesFor('win32', 'x64')
 const newHash = binaryHash(join(resources, 'app.asar'))
 assert.notEqual(newHash, oldHash, 'O pacote anterior não foi substituído')
 assert.equal(newHash, binaryHash(join(fresh, 'app.asar')))
-const after = backup('depois', current)
+const after = backup('depois', current, Number(withFocus))
+if (withFocus) {
+  assert.ok(isDeepStrictEqual(after.focus_sessions, before.focus_sessions), 'Sessão alterada na atualização')
+  assert.equal(after.focus_sessions[0].elapsed_ms, 60_000)
+  console.log('[Windows] Sessão de foco preservada')
+} else if (profileSchema(current) > profileSchema(previous)) {
+  const dir = join(profile, 'pre-migration')
+  const copies = readdirSync(dir).filter(name => /^reado-v25-.+\.db$/.test(name))
+  assert.equal(copies.length, 1)
+  const db = new Database(join(dir, copies[0]), { readonly: true, fileMustExist: true })
+  try {
+    verifyWindowsProfile(db, JSON.parse(readFileSync(join(root, 'antes.json'), 'utf8')), previous)
+  } finally {
+    db.close()
+  }
+  console.log('[Windows] Cópia anterior à migração conferida')
+}
 for (const table of profileTables) {
   assert.ok(isDeepStrictEqual(after[table], before[table]), 'Dados alterados na atualização de ' + table)
 }

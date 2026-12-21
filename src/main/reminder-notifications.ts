@@ -4,6 +4,7 @@ import type { NavigationTarget } from '@shared/types'
 import { listDueReminders, markRemindersFired } from './db/reminders'
 import { getSettings } from './db/settings'
 import { mainT } from './i18n'
+import { broadcastFocus } from './focus'
 import { performReminderAction } from './reminder-action-apply'
 import {
   createActionTokens,
@@ -66,7 +67,11 @@ function actionLabels(): Record<ReminderAction, string> {
 
 function broadcast(channel: string, ...args: unknown[]): void {
   for (const window of BrowserWindow.getAllWindows()) {
-    if (!window.isDestroyed()) window.webContents.send(channel, ...args)
+    try {
+      if (!window.isDestroyed()) window.webContents.send(channel, ...args)
+    } catch {
+      console.warn('[reminders] could not notify a window')
+    }
   }
 }
 
@@ -74,6 +79,7 @@ function broadcast(channel: string, ...args: unknown[]): void {
 export function applyReminderAction(target: ActionTarget, action: ReminderAction): void {
   const taskId = performReminderAction(target, action)
   if (!taskId) return
+  broadcastFocus()
   broadcast(EVENTS.tasksChanged)
   broadcast(EVENTS.remindersChanged, [taskId])
 }

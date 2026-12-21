@@ -1200,7 +1200,7 @@ export const en: Catalog = {
     exported: 'Backup exported',
     imported: 'Backup imported. The app was updated.',
     merged: 'Backup merged',
-    mergedSummary: 'Backup merged with {tasks} task(s), {projects} project(s) and {labels} label(s). Skipped items ({skipped}).',
+    mergedSummary: 'Backup merged with {tasks} task(s), {projects} project(s) and {labels} label(s). Focus sessions ({focusSessions}). Skipped items ({skipped}).',
     timeFormat: 'Time format',
     hours24: '24 hours',
     hours12: '12 hours',
@@ -1450,6 +1450,7 @@ export const en: Catalog = {
         files: 'Attachments checked ({verified}) · {bytes} bytes · Empty ({empty})',
         origin: 'ReaDo checked the data it could read. Only continue if you trust the source of the file.',
         noSafety: 'A local attachment cannot be read. If you continue, the merge will run without a safety copy.',
+        runningFocus: 'The focus timer saves every 15 seconds. Each save invalidates this preview. Pause focus and reopen the file to review it without interruptions.',
         localMissing: {
           one: '1 local attachment is missing. The safety copy may be incomplete.',
           other: '{count} local attachments are missing. The safety copy may be incomplete.'
@@ -1472,7 +1473,7 @@ export const en: Catalog = {
           projects: 'Projects', sections: 'Sections', labels: 'Labels', filters: 'Filters',
           templates: 'Templates', tasks: 'Tasks', task_labels: 'Label links',
           comments: 'Comments', attachments: 'Attachments', reminders: 'Reminders',
-          task_completions: 'Completions', settings: 'Preferences', external_refs: 'Source references',
+          task_completions: 'Completions', focus_sessions: 'Focus sessions', settings: 'Preferences', external_refs: 'Source references',
           change_log: 'Undo history', activity_log: 'Activity'
         }
       },
@@ -1814,6 +1815,11 @@ export const en: Catalog = {
     }
   },
   errors: {
+    focus: {
+      busy: 'End the current focus session before starting another.',
+      unavailable: 'Check that the task is open and its date and duration are valid.',
+      stale: 'The focus session has changed. Check its current status.'
+    },
     savedItem: { editConflict: 'This item changed in another window. Copy your changes before closing.' },
     generic: 'The operation could not be completed',
     validation: { invalid: 'Invalid data.' },

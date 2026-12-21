@@ -1202,7 +1202,7 @@ export const ptBR = {
     exported: 'Backup exportado com sucesso',
     imported: 'Backup importado. O app foi atualizado.',
     merged: 'Backup mesclado',
-    mergedSummary: 'Backup mesclado com {tasks} tarefa(s), {projects} projeto(s) e {labels} etiqueta(s). Itens ignorados ({skipped}).',
+    mergedSummary: 'Backup mesclado com {tasks} tarefa(s), {projects} projeto(s) e {labels} etiqueta(s). Sessões de foco ({focusSessions}). Itens ignorados ({skipped}).',
     timeFormat: 'Formato da hora',
     hours24: '24 horas',
     hours12: '12 horas',
@@ -1452,6 +1452,7 @@ export const ptBR = {
         files: 'Anexos conferidos ({verified}) · {bytes} bytes · Vazios ({empty})',
         origin: 'O ReaDo conferiu os dados que podem ser lidos. Só prossiga se confiar na origem do arquivo.',
         noSafety: 'Um anexo local está ilegível. Se prosseguir com a mescla, não haverá cópia de segurança.',
+        runningFocus: 'A sessão de foco salva o tempo a cada 15 segundos. Cada gravação invalida a prévia. Pause o foco e abra o arquivo de novo para conferir sem interrupções.',
         localMissing: {
           one: 'Falta 1 anexo local. A cópia de segurança pode ficar incompleta.',
           other: 'Faltam {count} anexos locais. A cópia de segurança pode ficar incompleta.'
@@ -1474,7 +1475,7 @@ export const ptBR = {
           projects: 'Projetos', sections: 'Seções', labels: 'Etiquetas', filters: 'Filtros',
           templates: 'Templates', tasks: 'Tarefas', task_labels: 'Vínculos de etiquetas',
           comments: 'Comentários', attachments: 'Anexos', reminders: 'Lembretes',
-          task_completions: 'Conclusões', settings: 'Preferências', external_refs: 'Referências de origem',
+          task_completions: 'Conclusões', focus_sessions: 'Sessões de foco', settings: 'Preferências', external_refs: 'Referências de origem',
           change_log: 'Histórico de desfazer', activity_log: 'Atividade'
         }
       },
@@ -1823,6 +1824,11 @@ export const ptBR = {
     }
   },
   errors: {
+    focus: {
+      busy: 'Encerre a sessão de foco atual antes de iniciar outra.',
+      unavailable: 'Confira se a tarefa está aberta e tem data e duração válidas.',
+      stale: 'A sessão de foco mudou. Confira o estado atual.'
+    },
     savedItem: { editConflict: 'O item mudou em outra janela. Copie suas alterações antes de fechar.' },
     generic: 'Não foi possível concluir a operação',
     validation: { invalid: 'Dados inválidos.' },

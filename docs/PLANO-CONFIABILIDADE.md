@@ -1348,6 +1348,95 @@ primeira”, testar atraso, suspensão, reinício e a mudança de dia. O tempo
 da ocorrência anterior permanece acessível. Uma sessão não altera a próxima
 recorrência, a conclusão nem o foco de teclado em outro editor.
 
+### Abertura, desenho e linha de base da v0.50.0
+
+A `main` local e a remota coincidiram em `ce9e27a`, após o PR dos resumos.
+A versão pública era a v0.49.0, com 12 anexos. Conferi contra esse commit
+todos os arquivos do produto, dos testes, das ferramentas e da
+configuração usados na bateria da base. A instalação limpa não apresentou
+ocorrências na auditoria de produção.
+
+A revisão prévia apontou quatro riscos que atingem o histórico. Um segundo
+pedido de pausa pode chegar quando a sessão já retomou. Duas conclusões
+no mesmo instante podem se referir a ocorrências distintas. Uma falha ao
+gravar durante a suspensão pode somar o tempo de repouso. Por fim, uma
+mescla pode ocupar um identificador necessário para refazer uma conclusão.
+
+A regra de persistência usa uma vaga por perfil, inclusive durante a
+pausa. O relógio monotônico do processo principal mede o tempo ativo.
+O relógio civil serve para distribuir os trechos entre dias. A sessão
+guarda a estimativa que havia no início e o relatório usa a primeira da
+ocorrência. As conclusões continuam responsáveis pelos pontos de Karma.
+
+A migração 26 acrescenta a tabela e os índices em uma transação. O ensaio
+precisa partir de uma base 25, conferir a cópia anterior, provocar uma
+falha de criação de índice e reabrir a base. O teste do instalador deve
+decidir o esquema esperado pela versão do aplicativo de cada lado da
+atualização.
+
+Passaram os tipos, as 20 provas dos scripts, 7.155 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.092 cenários de interface passaram sem
+repetição na execução completa em 36,2 minutos. As três provas de
+desempenho passaram em 15,9 segundos. Com 10 mil tarefas, a abertura levou
+1.455 ms e a busca, 12 ms. O Painel com 2 mil cartões levou 76 ms. Com 25
+mil tarefas, a abertura levou 1.818 ms, a leitura inicial 319 ms e a troca
+de busca 30 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
+
+### Revisão e contraprovas do E162
+
+Os dez ensaios de migração falharam antes da mudança e passaram nos cinco
+fusos após a criação da tabela `focus_sessions`. A migração 26 mantém os
+dados da base 25. Verifiquei a cópia prévia, a reabertura e a reversão da
+transação quando já existe um índice com o nome reservado. O índice
+parcial `focus_one_open` impede uma segunda sessão sem data de término,
+inclusive se a primeira estiver em pausa.
+
+- A sequência de 12 minutos de trabalho, sete em pausa e três de trabalho
+  somou 15. Um salto no relógio civil preservou o total. Ao retirar a
+  conferência da revisão na cópia, a pausa antiga foi aceita depois de
+  retomar. A prova falhou nos cinco fusos. Também recusei o início com
+  dados de uma ocorrência ou de uma vaga anterior.
+- A revisão independente encontrou a cobrança da suspensão quando a
+  gravação falhava. Na prova de 65 segundos apareceram 10.865 segundos.
+  O processo principal agora congela a medição mesmo se falhar a primeira
+  leitura do banco. O aviso de gravação pendente permanece até nova
+  confirmação. Uma falha ao avisar outra janela depois do commit não
+  transforma uma gravação concluída em erro para quem a pediu.
+- A ocorrência usa o ID da última conclusão inserida para a tarefa. Isso
+  separa dois avanços no mesmo instante e resiste a um relógio que voltou.
+  Concluir, gravar o tempo e associar a conclusão pertencem à mesma
+  transação. Desfazer desfaz o vínculo. Não apaga o tempo nem reinicia
+  o relógio. A prova de falha ao gravar a conclusão verificou a reversão
+  conjunta. Duplicar uma tarefa não copia o histórico de foco.
+- O backup inclui a medição até a leitura. A restauração encerra sessões
+  importadas. A mescla conserva a vaga local e respeita os identificadores
+  reservados pelo histórico. Verifiquei duas mesclas e uma colisão com
+  uma conclusão que seria refeita. A prévia avisa sobre os pontos de
+  gravação de 15 em 15 segundos que podem invalidar uma confirmação.
+- Na reconferência da importação, 20 casos nos cinco fusos falharam com
+  dias inválidos ou vínculos contraditórios. A leitura agora confere as
+  datas e a tarefa da conclusão. O recorte final passou em 720 provas.
+  Os testes de notificação passaram em 55 provas no recorte próprio.
+  As correções foram reconferidas na revisão independente.
+
+#### Bateria do E162
+
+Passaram os tipos, as 22 provas dos scripts, 7.325 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.092 cenários de interface passaram sem
+repetição na execução completa em 37,9 minutos. As três provas de
+desempenho passaram em 13,9 segundos. Com 10 mil tarefas, a abertura levou
+1.245 ms e a busca, 15 ms. O Painel com 2 mil cartões levou 51 ms. Com 25
+mil tarefas, a abertura levou 1.507 ms, a leitura inicial 283 ms e a troca
+de busca 20 ms. A primeira tela tinha 140 linhas e 6.762 elementos no DOM.
+A prova de migração usa bases e cópias sintéticas. O pacote desta etapa
+ainda leva a versão anterior. A atualização pelo instalador fica no
+preparo e na publicação da v0.50.0. O limite por usuário na pasta
+temporária interrompeu a primeira execução de interface durante a
+inicialização do processo gráfico. Repeti a bateria inteira com a cota
+livre e o ajuste da v0.49.0.
+
 ## v0.51.0 — Volume e uso prolongado
 
 **E164, cinquenta mil tarefas.** Repetir as séries de 10 e 25 mil antes de
@@ -1450,8 +1539,8 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Preparo da v0.49.0, empacotamento, revisão e bateria.
   - [x] R49, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.50.0** — E162, persistência. E163, controles e relatório.
-  - [ ] Base da v0.50.0, desenho e bateria.
-  - [ ] E162, persistência das sessões, contraprovas, revisão e bateria.
+  - [x] Base da v0.50.0, desenho e bateria.
+  - [x] E162, persistência das sessões, contraprovas, revisão e bateria.
   - [ ] E163, controles e relatório, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.50.0, empacotamento, revisão e bateria.
   - [ ] R50, CI, publicação, conferência pública e registro dos resumos.

@@ -419,6 +419,40 @@ const migrations: Array<(connection: Database.Database) => void> = [
       );
     `)
     backfillRetainedAttachments(connection)
+  },
+  (connection) => {
+    // v26 (0.50.0). The open slot belongs to the profile, even on pause.
+    // occurrence is the previous completion's id (empty on the first one).
+    // It survives undo, unlike the link to the actual completion.
+    connection.exec(`
+      CREATE TABLE focus_sessions (
+        id TEXT PRIMARY KEY NOT NULL,
+        task_id TEXT NOT NULL REFERENCES tasks(id),
+        occurrence TEXT NOT NULL,
+        completion_id TEXT REFERENCES task_completions(id) ON DELETE SET NULL,
+        due_date TEXT,
+        due_datetime TEXT,
+        estimate_amount INTEGER,
+        estimate_unit TEXT,
+        started_at TEXT NOT NULL,
+        started_day TEXT NOT NULL,
+        measured_at TEXT NOT NULL,
+        elapsed_ms INTEGER NOT NULL CHECK (elapsed_ms >= 0),
+        elapsed_by_day TEXT NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('running', 'paused', 'finished')),
+        ended_at TEXT,
+        revision INTEGER NOT NULL CHECK (revision > 0),
+        CHECK ((ended_at IS NOT NULL) = (state = 'finished')),
+        CHECK (completion_id IS NULL OR state = 'finished'),
+        CHECK ((estimate_amount IS NULL AND estimate_unit IS NULL) OR
+          (estimate_amount IS NOT NULL AND estimate_unit IS NOT NULL AND (
+            (estimate_unit = 'minute' AND estimate_amount BETWEEN 1 AND 1439) OR
+            (estimate_unit = 'day' AND estimate_amount BETWEEN 1 AND 365))))
+      );
+      CREATE UNIQUE INDEX focus_one_open ON focus_sessions((1)) WHERE ended_at IS NULL;
+      CREATE INDEX focus_task_idx ON focus_sessions(task_id, occurrence);
+      CREATE INDEX focus_completion_idx ON focus_sessions(completion_id);
+    `)
   }
 ]
 

@@ -121,6 +121,17 @@ export const taskCreateManySchema = z.object({ inputs: z.array(taskCreateSchema)
 export const collapsedIdsSchema = z.array(id).max(100_000)
 export const taskCollapseSchema = z.object({ ids: collapsedIdsSchema, collapsed: z.boolean() }).strict()
 
+export const focusCommandSchema = z.union([
+  z.object({
+    action: z.literal('start'), taskId: id, revision: z.number().int().nonnegative(),
+    expected: z.object({
+      updatedAt: z.string(), dueDate: dateKey.nullable(), dueDatetime: isoDatetime.nullable(),
+      durationAmount: z.number().int().positive().nullable(), durationUnit: z.enum(['minute', 'day']).nullable()
+    }).strict()
+  }).strict(),
+  z.object({ action: z.enum(['pause', 'resume', 'finish']), id, revision: z.number().int().positive() }).strict()
+])
+
 export const taskToggleSchema = z
   .object({
     id,

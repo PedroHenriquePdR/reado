@@ -1,4 +1,5 @@
-import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { sql } from 'drizzle-orm'
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const projects = sqliteTable('projects', {
   id: text('id').primaryKey(),
@@ -73,6 +74,41 @@ export const tasks = sqliteTable(
     index('tasks_completed_idx').on(table.isCompleted)
   ]
 )
+
+export const taskCompletions = sqliteTable('task_completions', {
+  id: text('id').primaryKey(),
+  taskId: text('task_id').notNull(),
+  projectId: text('project_id'),
+  content: text('content').notNull(),
+  priority: integer('priority').notNull().default(4),
+  dueDate: text('due_date'),
+  isRecurring: integer('is_recurring', { mode: 'boolean' }).notNull().default(false),
+  completedAt: text('completed_at').notNull(),
+  completedDay: text('completed_day').notNull()
+})
+
+export const focusSessions = sqliteTable('focus_sessions', {
+  id: text('id').primaryKey(),
+  taskId: text('task_id').notNull().references(() => tasks.id),
+  occurrence: text('occurrence').notNull(),
+  completionId: text('completion_id').references(() => taskCompletions.id, { onDelete: 'set null' }),
+  dueDate: text('due_date'),
+  dueDatetime: text('due_datetime'),
+  estimateAmount: integer('estimate_amount'),
+  estimateUnit: text('estimate_unit', { enum: ['minute', 'day'] }),
+  startedAt: text('started_at').notNull(),
+  startedDay: text('started_day').notNull(),
+  measuredAt: text('measured_at').notNull(),
+  elapsedMs: integer('elapsed_ms').notNull(),
+  elapsedByDay: text('elapsed_by_day').notNull(),
+  state: text('state', { enum: ['running', 'paused', 'finished'] }).notNull(),
+  endedAt: text('ended_at'),
+  revision: integer('revision').notNull()
+}, (table) => [
+  uniqueIndex('focus_one_open').on(sql`(1)`).where(sql`${table.endedAt} IS NULL`),
+  index('focus_task_idx').on(table.taskId, table.occurrence),
+  index('focus_completion_idx').on(table.completionId)
+])
 
 export const labels = sqliteTable('labels', {
   id: text('id').primaryKey(),

@@ -2,6 +2,7 @@ import type { DeepLinkTarget, QuickAddPrefill } from '../shared/deeplink'
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { DesktopApi, GlobalShortcutStatus, HistoryStatus, PickedFile } from '@shared/api'
 import { EVENTS, IPC } from '@shared/ipc'
+import type { FocusStatus } from '@shared/focus'
 import type { UpdateStatus } from '@shared/types'
 import type { BackupIssue } from '@shared/backup'
 
@@ -140,6 +141,15 @@ const api: DesktopApi = {
   activity: {
     list: (query) => invoke(IPC.activityList, query),
     export: (markdown) => invoke(IPC.activityExport, { markdown })
+  },
+  focus: {
+    read: () => invoke(IPC.focusRead),
+    change: (input) => invoke(IPC.focusChange, input),
+    onChanged: (callback) => {
+      const listener = (_event: Electron.IpcRendererEvent, status: FocusStatus) => callback(status)
+      ipcRenderer.on(EVENTS.focusChanged, listener)
+      return () => ipcRenderer.removeListener(EVENTS.focusChanged, listener)
+    }
   },
   productivity: {
     stats: () => invoke(IPC.productivityStats),

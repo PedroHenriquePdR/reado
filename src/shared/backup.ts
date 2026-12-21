@@ -56,7 +56,7 @@ export function recoveryNotice(result: RecoveredBackup | MergedBackup, t: Transl
   const summary = 'summary' in result
     ? t('preferencesDialog.mergedSummary', {
         tasks: result.summary.tasks, projects: result.summary.projects,
-        labels: result.summary.labels, skipped: result.summary.skipped
+        labels: result.summary.labels, focusSessions: result.summary.focusSessions, skipped: result.summary.skipped
       })
     : t(warnings ? 'preferences.backups.importWarning' : 'preferencesDialog.imported')
   return { message: warnings ? summary + ' ' + warnings : summary, hasWarnings: Boolean(warnings) }
@@ -70,13 +70,14 @@ export interface RecoveryKey {
 }
 
 export interface BackupPreview extends BackupInspection, RecoveryKey {
+  runningFocus: boolean
   localOmissions: number
   safetyUnavailable: boolean
 }
 
 export type RecoveryArea =
   | 'projects' | 'sections' | 'labels' | 'filters' | 'templates' | 'tasks' | 'task_labels'
-  | 'comments' | 'attachments' | 'reminders' | 'task_completions' | 'settings' | 'external_refs'
+  | 'comments' | 'attachments' | 'reminders' | 'task_completions' | 'focus_sessions' | 'settings' | 'external_refs'
   | 'change_log' | 'activity_log'
 
 export interface RecoveryDifference {

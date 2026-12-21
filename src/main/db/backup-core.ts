@@ -11,6 +11,9 @@ import { LATEST_SCHEMA_VERSION, runBackfillsSince } from './database'
 import { backfillProjectLayouts, storedViewOptions } from './project-layouts'
 import { managedAttachment, protectedAttachments, reservedAttachmentIds, retainAttachment } from './attachment-retention'
 import { finishCollapseMigration } from './collapsed'
+import { parseStoredHistoryPayload, planCompletions, type HistoryEntryRef } from '../history-payload'
+import { invalidateFocusSlot, measureFocus } from './focus'
+import { finishImported, validFocusDay, validFocusRow, type FocusRow } from './focus-row'
 import { sanitizeAllTaskContainers, sanitizeTaskContainers } from './tasks'
 
 /**
@@ -96,6 +99,7 @@ export const TABLES: readonly TableSpec[] = [
   { name: 'attachments', exported: true, since: 3, merge: 'attachments', summary: 'attachments' },
   { name: 'reminders', exported: true, since: 5, merge: 'task-children', summary: 'reminders' },
   { name: 'task_completions', exported: true, since: 10, merge: 'task-children', summary: 'completions' },
+  { name: 'focus_sessions', exported: true, since: 26, merge: 'task-children', summary: 'focusSessions' },
   { name: 'settings', exported: true, merge: 'skip' },
   { name: 'external_refs', exported: true, since: 19, merge: 'origins' },
   // Only local paths, retained even on a full restore (E117).
@@ -146,6 +150,7 @@ function emptySummary(): BackupMergeSummary {
     attachments: 0,
     reminders: 0,
     completions: 0,
+    focusSessions: 0,
     skipped: 0
   }
 }
@@ -239,6 +244,29 @@ export function validateBackupTables(backup: BackupFile, mode: 'restore' | 'merg
     if (!Array.isArray(rows)) {
       throw new BackupError('backup.invalid', 'O backup está incompleto. Confira o arquivo antes de restaurar.')
     }
+    if (spec.name === 'focus_sessions' && rows.length) {
+      const completions = new Map((backup.tables.task_completions ?? []).map(row => [row.id, row.task_id]))
+      const tasks = new Set((backup.tables.tasks ?? []).map(row => row.id))
+      // An undo leaves unlinked sessions on the same occurrence. Only
+      // non-null links must agree in both directions, including on merge.
+      const byOccurrence = new Map<string, string>()
+      const byCompletion = new Map<string, string>()
+      const invalid = () => new BackupError('backup.invalid', 'Sessão de foco inválida no backup.')
+      for (const row of rows) {
+        if (!validFocusRow(row) || !tasks.has(row.task_id)) throw invalid()
+        const id = row.completion_id
+        if (id === null) continue
+        const occurrence = JSON.stringify([row.task_id, row.occurrence])
+        if (completions.get(id) !== row.task_id ||
+            (byOccurrence.has(occurrence) && byOccurrence.get(occurrence) !== id) ||
+            (byCompletion.has(id) && byCompletion.get(id) !== occurrence)) throw invalid()
+        byOccurrence.set(occurrence, id)
+        byCompletion.set(id, occurrence)
+      }
+      for (const event of backup.tables.task_completions ?? []) {
+        if (byCompletion.has(String(event.id)) && !validFocusDay(event.completed_day)) throw invalid()
+      }
+    }
     const keys = spec.name === 'settings' ? ['key']
       : spec.name === 'task_labels' ? ['task_id', 'label_id']
       : spec.name === 'external_refs' ? ['source', 'entity', 'external_id', 'local_id']
@@ -291,6 +319,7 @@ class RowWriter {
   }
 
   write(table: string, row: Row): boolean {
+    if (table === 'focus_sessions') row = finishImported(row as FocusRow)
     if (table === 'tasks' && 'subtasks_collapsed' in row) {
       row = { ...row, subtasks_collapsed: row.subtasks_collapsed === 1 ? 1 : 0 }
     }
@@ -363,7 +392,11 @@ function assertNoCycles(connection: Connection): void {
 
 function assertForeignKeys(connection: Connection): void {
   const violations = connection.pragma('foreign_key_check') as unknown[]
-  if (violations.length > 0) {
+  // An id alone is insufficient when INSERT OR IGNORE kept an earlier
+  // completion with the same id but a different task.
+  const wrongTask = connection.prepare(`SELECT 1 FROM focus_sessions f
+    JOIN task_completions c ON c.id = f.completion_id WHERE c.task_id <> f.task_id LIMIT 1`).get()
+  if (violations.length > 0 || wrongTask) {
     throw new BackupError(
       'backup.invalidReferences',
       'O backup contém referências inválidas entre registros'
@@ -407,6 +440,10 @@ export function buildBackup(connection: Connection, options: ExportOptions): Bac
   for (const spec of TABLES) {
     if (!spec.exported) continue
     const rows = connection.prepare(`SELECT * FROM ${quoteIdentifier(spec.name)}`).all() as Row[]
+    if (spec.name === 'focus_sessions') {
+      tables.focus_sessions = rows.map(row => measureFocus(connection, row as FocusRow))
+      continue
+    }
 
     if (spec.name === 'attachments') {
       tables.attachments = []
@@ -584,6 +621,7 @@ export function restoreBackup(
       assertForeignKeys(connection)
     })
     run()
+    invalidateFocusSlot(connection)
   } catch (error) {
     cleanupFailedImport(connection, files, writtenPaths)
     throw error
@@ -606,6 +644,27 @@ export function restoreBackup(
 
 export interface MergeResult extends RestoreResult {
   summary: BackupMergeSummary
+}
+
+/** Undo may have detached the completion while retaining its session ids.
+ * Importing a different task under that id would let a later redo/undo
+ * remove the imported completion. Include the old pre-E7 payloads too. */
+function reservedCompletionIds(db: Connection): Set<string> {
+  const ids = new Set<string>()
+  const entries = db.prepare(`SELECT id, entity_id AS entityId, created_at AS createdAt, payload
+    FROM change_log WHERE entity_type IN ('task', 'batch') AND undoable = 1
+      AND coalesce(undone_at, '') <> 'discarded' AND coalesce(action, '') <> 'history.invalid'`)
+    .iterate() as Iterable<HistoryEntryRef & { payload: string }>
+  for (const entry of entries) {
+    const payload = parseStoredHistoryPayload(entry.payload)
+    if (!payload) continue
+    for (const item of payload.entity === 'batch' ? payload.items : [payload]) {
+      const changes = planCompletions(item, 'redo', entry)
+      for (const row of changes.insert) ids.add(row.id)
+      for (const id of changes.remove) ids.add(id)
+    }
+  }
+  return ids
 }
 
 /**
@@ -637,6 +696,7 @@ export function mergeBackup(
   ])
   const labelMap = new Map<string, string>()
   const copiedPaths = new Map<string, string>()
+  const reservedCompletions = payload.tables.task_completions?.length ? reservedCompletionIds(connection) : null
 
   const count = (spec: TableSpec, inserted: boolean): void => {
     if (inserted && spec.summary) summary[spec.summary] += 1
@@ -711,6 +771,13 @@ export function mergeBackup(
             if (!insertedTasks.has(String(row.task_id))) {
               summary.skipped += 1
               continue
+            }
+            if (spec.name === 'task_completions' && reservedCompletions?.has(String(row.id))) {
+              throw new BackupError('backup.invalidReferences', 'Conflito com uma conclusão do histórico.')
+            }
+            if (spec.name === 'focus_sessions' && row.completion_id !== null &&
+                !origins.get('completion')?.has(String(row.completion_id))) {
+              throw new BackupError('backup.invalidReferences', 'Conflito na conclusão da sessão de foco.')
             }
             const target =
               spec.name === 'task_labels'
