@@ -1,4 +1,8 @@
 import { useMemo } from 'react'
+import { Timer, Pause, Play, Square } from 'lucide-react'
+import { startFocusCommand } from '@shared/focus'
+import { taskDisplayContent } from '@shared/postpone'
+import { submitFocus, useFocusStore } from '../store/focusStore'
 import {
   Archive,
   BarChart3,
@@ -64,6 +68,8 @@ const ICONS: Partial<Record<CommandId, React.ReactNode>> = {
  */
 export function usePaletteCommands(): PaletteCommand[] {
   const t = useT()
+  const focus = useFocusStore(state => state.status)
+  const pending = useFocusStore(state => state.pending)
   const paletteTaskId = useAppStore((state) => state.paletteTaskId)
   const tasks = useAppStore((state) => state.tasks)
   const projects = useAppStore((state) => state.projects)
@@ -150,6 +156,16 @@ export function usePaletteCommands(): PaletteCommand[] {
       }
     }
 
+    if (focus && !pending && !focus.active && task && !task.isCompleted && !task.archivedAt) {
+      list.push({
+        id: `focus:start:${task.id}:${focus.slot}:${task.updatedAt}`,
+        label: t('focusTime.command', { action: t('focusTime.start'), task: taskDisplayContent(task.content) }),
+        section: 'task',
+        icon: <Timer size={16} />,
+        run: () => void submitFocus(startFocusCommand(task, focus.slot))
+      })
+    }
+
     for (const command of COMMANDS) {
       if (command.scope !== 'global' || !('palette' in command)) continue
       list.push({
@@ -168,6 +184,21 @@ export function usePaletteCommands(): PaletteCommand[] {
       icon: resolvedTheme === 'dark' ? <Sun size={16} /> : <Moon size={16} />,
       run: () => void updateSettings({ theme: resolvedTheme === 'dark' ? 'light' : 'dark' })
     })
+    const active = focus?.active
+    const target = active && tasks.find(item => item.id === active.taskId)
+    if (active && target && !pending) {
+      // SearchDialog keeps its cursor by key. A choice made before a remote
+      // pause/resume must never transfer to another revision or session.
+      for (const action of [active.state === 'running' ? 'pause' : 'resume', 'finish'] as const) {
+        list.push({
+          id: `focus:${action}:${active.id}:${active.revision}`,
+          label: t('focusTime.command', { action: t(`focusTime.${action}`), task: taskDisplayContent(target.content) }),
+          section: 'actions',
+          icon: action === 'pause' ? <Pause size={16} /> : action === 'resume' ? <Play size={16} /> : <Square size={16} />,
+          run: () => void submitFocus({ action, id: active.id, revision: active.revision })
+        })
+      }
+    }
     for (const project of projects) {
       list.push({
         id: `project:${project.id}`,
@@ -198,5 +229,5 @@ export function usePaletteCommands(): PaletteCommand[] {
     // Grouped: the task first, then actions, then places (sort is stable).
     const order = { task: 0, actions: 1, navigation: 2 }
     return list.sort((a, b) => order[a.section] - order[b.section])
-  }, [t, paletteTaskId, tasks, projects, labels, filters, resolvedTheme, setActiveView, updateSettings])
+  }, [t, paletteTaskId, focus, pending, tasks, projects, labels, filters, resolvedTheme, setActiveView, updateSettings])
 }

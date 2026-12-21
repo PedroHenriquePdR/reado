@@ -144,6 +144,7 @@ const api: DesktopApi = {
   },
   focus: {
     read: () => invoke(IPC.focusRead),
+    report: period => invoke(IPC.focusReport, period),
     change: (input) => invoke(IPC.focusChange, input),
     onChanged: (callback) => {
       const listener = (_event: Electron.IpcRendererEvent, status: FocusStatus) => callback(status)

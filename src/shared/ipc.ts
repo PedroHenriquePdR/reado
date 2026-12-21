@@ -79,6 +79,7 @@ export const IPC = {
   historyUndo: 'history:undo',
   historyRedo: 'history:redo',
   historyStatus: 'history:status',
+  focusReport: 'focus:report',
   focusRead: 'focus:read',
   focusChange: 'focus:change',
   productivityStats: 'productivity:stats',

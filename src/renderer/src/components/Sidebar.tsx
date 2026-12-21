@@ -68,6 +68,7 @@ import { useAppStore } from '../store/appStore'
 import { useSavedItemEditor } from './SavedItemEditor'
 import { InlineNameForm } from './InlineNameForm'
 import { TemplateLibrary } from './TemplateLibrary'
+import { FocusShortcut } from './FocusControls'
 import { TemplateDialog } from './TemplateDialog'
 import { Menu } from './Menu'
 import { hint } from './CommandHint'
@@ -625,6 +626,7 @@ export function Sidebar(): React.JSX.Element {
       </button>
 
       <div className={styles.scroll}>
+        <FocusShortcut fallback={closeButton} />
         <nav className={styles.nav} aria-label={t('sidebar.mainNav')}>
           {/* As the original: Buscar opens the search (plan E52). */}
           <NavItem command="search" icon={<Search size={24} viewBox="-2 -2 28 28" strokeWidth={1.6} />} label={t('sidebar.search')} active={false} onClick={() => openSearch()} />

@@ -7,6 +7,7 @@ import { EVENTS, IPC } from '@shared/ipc'
 import { atomic } from '../db/helpers'
 import { setTasksCollapsed } from '../db/collapsed'
 import { getSnapshot } from '../db/snapshot'
+import { focusReport } from '../db/focus-report'
 import { changeFocus, readFocus } from '../db/focus'
 import type { FocusStatus } from '@shared/focus'
 import { listCompletions, productivityStats } from '../db/completions'
@@ -116,6 +117,7 @@ import {
   filterReorderSchema,
   filterUpdateSchema,
   focusCommandSchema,
+  focusPeriodSchema,
   historyUndoSchema,
   labelCreateSchema,
   labelReorderSchema,
@@ -535,6 +537,7 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     return result
   })
   register(IPC.historyStatus, () => getHistoryStatus())
+  register(IPC.focusReport, payload => focusReport(focusPeriodSchema.parse(payload)))
   register(IPC.focusRead, () => readFocus())
   register(IPC.focusChange, (payload) => {
     const result = changeFocus(focusCommandSchema.parse(payload))

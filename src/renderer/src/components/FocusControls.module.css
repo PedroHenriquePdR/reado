@@ -1,0 +1,119 @@
+.controls {
+  padding: 0 8px 4px;
+  min-width: 0;
+  line-height: 1.4;
+  font-size: 13px;
+}
+
+.heading, .shortcut, .shortcutAction, .buttons button:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+}
+
+.heading {
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sidebar-heading);
+}
+
+.timer {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.buttons button {
+  min-width: 0;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--text);
+}
+
+.buttons button:first-child {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.buttons button[aria-disabled] {
+  cursor: progress;
+}
+
+.buttons button:hover, .shortcut:hover {
+  background: var(--bg-hover);
+}
+
+.hint, .warning {
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  margin: 4px 0;
+}
+
+.warning {
+  color: var(--danger-text);
+}
+
+.retry {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.shortcut {
+  position: relative;
+  margin: 0 12px 4px;
+  max-width: calc(100% - 24px);
+  padding: 0 8px;
+  color: var(--accent-text);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.shortcutAction {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The clock and the label share the same pointer target. */
+.shortcutAction::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.shortcut:has(.shortcutAction:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.shortcutAction:focus-visible {
+  outline: none;
+}
+
+.name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 750px) {
+  .controls {
+    padding: 4px 12px;
+  }
+
+  .buttons button:not([hidden]) {
+    min-height: 36px;
+  }
+}

@@ -61,6 +61,7 @@ import { TaskCheck } from './TaskCheck'
 import { TaskComposer } from './TaskComposer'
 import type { RecoverCreation } from './QuickAddDialog'
 import { RecoverText } from './RecoverText'
+import { FocusControls } from './FocusControls'
 import { TASK_FOCUS, taskIdAt, taskTarget } from '../lib/taskKeys'
 import { TaskRow } from './TaskRow'
 import styles from './TaskDetailPanel.module.css'
@@ -1003,6 +1004,9 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                     )}
                   </div>
                 </div>
+                {!task.isCompleted && !task.archivedAt && <div className={styles.field}>
+                  <FocusControls task={task} fallback={closeButtonRef} />
+                </div>}
               </div>
 
               <span className={styles.created}>{t('taskPanel.createdAt', { date: formatCreatedAt(task.createdAt) })}</span>

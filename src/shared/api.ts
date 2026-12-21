@@ -1,5 +1,5 @@
 import type { AutomaticBackupState, BackupIssue, BackupPreview, MergedBackup, RecoveredBackup, RecoveryKey, RecoveryMode } from './backup'
-import type { FocusCommand, FocusStatus } from './focus'
+import type { FocusCommand, FocusPeriod, FocusReport, FocusStatus } from './focus'
 import type { DeepLinkTarget, QuickAddPrefill } from './deeplink'
 import type { RecurrenceMode } from './recurrence'
 import type { TodoistImportSummary } from './todoist-import'
@@ -567,6 +567,7 @@ export interface DesktopApi {
   }
   focus: {
     read: () => Promise<ApiResult<FocusStatus>>
+    report: (period: FocusPeriod) => Promise<ApiResult<FocusReport>>
     change: (input: FocusCommand) => Promise<ApiResult<FocusStatus>>
     onChanged: (callback: (status: FocusStatus) => void) => () => void
   }

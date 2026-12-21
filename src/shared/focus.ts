@@ -29,3 +29,32 @@ export function startFocusCommand(task: FocusTarget & { id: string }, revision: 
   const { updatedAt, dueDate, dueDatetime, durationAmount, durationUnit } = task
   return { action: 'start', taskId: task.id, revision, expected: { updatedAt, dueDate, dueDatetime, durationAmount, durationUnit } }
 }
+
+export interface FocusPeriod {
+  since: string | null
+  until: string | null
+}
+
+export interface FocusEntry {
+  taskId: string
+  occurrence: string
+  content: string
+  dueDate: string | null
+  firstDay: string
+  lastDay: string
+  estimateAmount: number | null
+  estimateUnit: DurationUnit | null
+  elapsedMs: number
+  completedDay: string | null
+  /** Time actually linked to that completion, excluding work after undo. */
+  linkedMs: number
+}
+
+export interface FocusReport {
+  entries: FocusEntry[]
+  elapsedMs: number
+  minutes: number
+  days: number
+  unestimated: number
+  unestimatedMs: number
+}

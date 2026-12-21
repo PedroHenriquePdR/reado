@@ -121,6 +121,10 @@ export const taskCreateManySchema = z.object({ inputs: z.array(taskCreateSchema)
 export const collapsedIdsSchema = z.array(id).max(100_000)
 export const taskCollapseSchema = z.object({ ids: collapsedIdsSchema, collapsed: z.boolean() }).strict()
 
+export const focusPeriodSchema = z.object({
+  since: z.iso.date().nullable(), until: z.iso.date().nullable()
+}).strict().refine(({ since, until }) => !since || !until || since <= until)
+
 export const focusCommandSchema = z.union([
   z.object({
     action: z.literal('start'), taskId: id, revision: z.number().int().nonnegative(),

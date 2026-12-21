@@ -1437,6 +1437,69 @@ temporária interrompeu a primeira execução de interface durante a
 inicialização do processo gráfico. Repeti a bateria inteira com a cota
 livre e o ajuste da v0.49.0.
 
+### Revisão e contraprovas do E163
+
+A primeira prova de controle entre janelas falhou pela ausência do botão.
+Depois de criar os controles, encerrar na segunda janela ainda fazia o
+teclado se perder na primeira. O destino agora depende da superfície que
+recebeu a ação. O botão principal dos detalhes, o controle de fechar ou a
+barra continuam acessíveis mesmo se a sessão desaparecer.
+
+- O revisor de interface reproduziu três perdas de foco em 600 e 1.280 px
+  e em duas janelas. Outras quatro provas mostraram que um gesto começado
+  antes da pausa remota podia retomar a sessão ao soltar o botão ou a
+  tecla. A intenção guarda a ação, a sessão e a revisão no início do
+  gesto. A nova medição exige uma nova ação. Conferi Espaço, Enter,
+  repetição, mouse e a passagem do atalho para a paleta.
+- Inverti a chegada de duas respostas. O estado mais novo prevaleceu.
+  Na cópia que ignorava a ordem e a identidade da sessão, os dois casos
+  falharam. Também conferi a seleção preservada em outro editor durante a
+  pausa e o retorno ao controle depois de repetir uma consulta com erro.
+- O relatório agrupa por tarefa e ocorrência. A primeira previsão vale
+  mesmo que a sessão inicial seja anterior ao período. O realizado usa os
+  trechos dos dias incluídos. Minutos, dias e itens sem estimativa ficam
+  separados. Concluir uma série e desfazer o avanço conservaram o tempo
+  e mantiveram o Karma de acordo com as conclusões.
+- A revisão de dados identificou uma data inválida. Os cinco casos
+  falharam antes da validação, e o recorte corrigido passou em 25. No
+  teste histórico, o ano 99 virava 1999 e o dia 30 virava 31 em Apia
+  em dezembro de 2011. A formatação preserva o dia civil. Os três casos
+  passaram com a correção.
+- Ao examinar a barra sem o painel aberto, o axe detectou que o nome
+  do atalho não incluía o texto do relógio. Falharam os quatro pares de
+  idioma e tema. Separei o botão do relógio. O nome inclui o estado e a
+  tarefa e a descrição traz o tempo, sem uma região viva que anuncie a
+  passagem de cada segundo. A prova confere um avanço real do relógio,
+  a descrição, o foco, o clique sobre o tempo e a tecla Enter em pausa.
+  Uma tentativa de iniciar o recorte antes do fim do empacotamento ficou
+  fora da contagem. As quatro provas passaram no pacote pronto.
+- Na reconferência, o revisor encontrou a perda do teclado ao recolher
+  a barra com os detalhes abertos pelo atalho. Ao reduzir a janela de
+  1.280 para 600 px, Esc falhou com a sessão ativa e depois de encerrá-la.
+  O retorno agora verifica a presença do botão, a visibilidade da barra
+  e o foco de outra camada. Quando a barra se recolhe, o controle para
+  reabri-la recebe o teclado. Os dois casos passaram com a correção.
+- A execução final reuniu 27 casos do E163 e quatro de regressão. A
+  matriz adicional verificou a sessão ativa, a pausa, o início e o fim do
+  relatório em seis tamanhos, quatro escalas, dois idiomas e dois temas.
+  Foram 384 combinações e 48 verificações com axe. Os revisores de
+  interface e dados reconferiram as mudanças.
+
+#### Bateria do E163
+
+Passaram os tipos, as 22 provas dos scripts, 7.350 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.119 cenários de interface passaram sem
+repetição na execução completa em 37,3 minutos. As três provas de
+desempenho passaram em 12,8 segundos. Com 10 mil tarefas, a abertura levou
+1.130 ms e a busca, 10 ms. O Painel com 2 mil cartões levou 52 ms. Com 25
+mil tarefas, a abertura levou 1.393 ms, a leitura inicial 225 ms e a troca
+de busca 19 ms. A primeira tela tinha 140 linhas e 6.762 elementos no DOM.
+As provas de suspensão usam um evento simulado. A verificação em
+computador físico com suspensão real continua no M7. A cota de temporários
+interrompeu a primeira execução de interface. A tela virtual deixou de
+aceitar a conexão. A contagem é da bateria repetida desde o início.
+
 ## v0.51.0 — Volume e uso prolongado
 
 **E164, cinquenta mil tarefas.** Repetir as séries de 10 e 25 mil antes de
@@ -1541,7 +1604,7 @@ da conta do M10 continuam separados da entrega de produto.
 - [ ] **v0.50.0** — E162, persistência. E163, controles e relatório.
   - [x] Base da v0.50.0, desenho e bateria.
   - [x] E162, persistência das sessões, contraprovas, revisão e bateria.
-  - [ ] E163, controles e relatório, contraprovas, revisão e bateria.
+  - [x] E163, controles e relatório, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.50.0, empacotamento, revisão e bateria.
   - [ ] R50, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado.
