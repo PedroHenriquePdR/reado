@@ -2,12 +2,12 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.50.0**, de 20/12/2026. As sessões de
-foco funcionam entre janelas e o relatório compara as estimativas com o
-tempo registrado por tarefa e período. A primeira abertura migra o perfil
-para o esquema 26. Os [11 arquivos da versão](SHA256SUMS-v0.50.0.txt)
-passaram na conferência. A v0.51.0 vai medir o uso prolongado e o
-desempenho com 50 mil tarefas.
+A última versão publicada é a **v0.51.0**, de 21/12/2026. A bandeja evita
+reter as listas completas de tarefas depois de uma edição. As medições
+cobrem 50 mil tarefas e uma hora de uso com abertura de janelas, edição,
+busca e foco. Os [11 arquivos da versão](SHA256SUMS-v0.51.0.txt) passaram
+na conferência. A v0.52.0 encerra o ciclo com uma comparação de interface
+e navegação por teclado.
 
 - [Cópias confiáveis na v0.47.1 e planejamento até a v0.52.0](PLANO-CONFIABILIDADE.md)
 
@@ -1455,3 +1455,4 @@ Prova específica do hotfix v0.3.1:
   - **Bateria.** Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e banco em cinco fusos, os catálogos, a auditoria offline antes e depois do pacote e a geração do Linux. Os 1.124 cenários de interface passaram sem repetição na execução completa em 32,5 minutos. As quatro provas de desempenho passaram em 25,7 segundos. Com 10 mil tarefas, a abertura levou 1.257 ms e a busca, 16 ms. O Painel com 2 mil cartões levou 57 ms. Com 25 mil tarefas, a abertura levou 1.518 ms, a leitura inicial 251 ms e a troca de busca 26 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM. Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.955 ms, a leitura inicial 529 ms, a busca 21 ms, a reordenação 792 ms e o desfazer 724 ms.
 - [x] Preparo da v0.51.0, commit `chore: preparo da release v0.51.0`. Atualizei a prova de instalação da v0.50.0 para a v0.51.0, a referência de memória com 50 mil tarefas e o roteiro de uso por uma hora. Acrescentei à matriz manual a busca com mudança de resultado, o desfazer e o acompanhamento de janelas e memória. A matriz também pede a conferência do menu da bandeja depois de uma edição.
   - **Bateria.** Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e banco em cinco fusos, os catálogos, a auditoria offline antes e depois do pacote e a geração do Linux. Os 1.124 cenários de interface passaram sem repetição na execução completa em 32,1 minutos. As quatro provas de desempenho passaram em 24,1 segundos. Com 10 mil tarefas, a abertura levou 1.106 ms e a busca, 6 ms. O Painel com 2 mil cartões levou 48 ms. Com 25 mil tarefas, a abertura levou 1.414 ms, a leitura inicial 217 ms e a troca de busca 35 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM. Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.760 ms, a leitura inicial 431 ms, a busca 26 ms, a reordenação 783 ms e o desfazer 643 ms. Depois da correção da bandeja, as quatro execuções prolongadas usaram perfis separados com 25 mil tarefas. O ensaio alternou as versões e confirmou em cada reabertura as 53 sessões de foco. A conferência em máquina física continua no M7.
+- [x] R51, [publicação da v0.51.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.51.0) em 21/12/2026. O [PR #68](https://github.com/PedroHenriquePdR/reado/pull/68) passou nas quatro verificações. Merge `3f1c89e`, tag anotada e Builds da main e da tag aprovados nos três sistemas. As três atualizações desde a v0.50.0 passaram no Windows descartável. Conferi os 12 anexos, os [11 SHA-256](SHA256SUMS-v0.51.0.txt), os cinco pacotes, os manifestos e os quatro mapas com 25.796 blocos. Repeti a atualização de perfis e as provas de interface no Debian publicado. O [registro da versão](PLANO-CONFIABILIDADE.md#publicação-da-v0510) inclui as contraprovas e as medições de abertura e memória. M7, M8 e M10 continuam em aberto.

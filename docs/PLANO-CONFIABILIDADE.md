@@ -2264,6 +2264,171 @@ de busca 35 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
 Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.760 ms, a leitura
 inicial 431 ms, a busca 26 ms, a reordenação 783 ms e o desfazer 643 ms.
 
+### Publicação da v0.51.0
+
+O [PR #68](https://github.com/PedroHenriquePdR/reado/pull/68) passou nas
+quatro verificações do CI, na
+[branch](https://github.com/PedroHenriquePdR/reado/actions/runs/50811072114)
+e no
+[PR](https://github.com/PedroHenriquePdR/reado/actions/runs/50811079672).
+O merge `3f1c89e` e o commit `204adbc` do preparo têm a mesma árvore. A
+tag anotada `v0.51.0` aponta para o merge. Os Builds da
+[main](https://github.com/PedroHenriquePdR/reado/actions/runs/50819177291)
+e da
+[tag](https://github.com/PedroHenriquePdR/reado/actions/runs/50819201122)
+passaram em Linux, Windows e macOS. As quatro execuções passaram na
+primeira tentativa.
+
+Cada sistema executou 22 provas dos scripts e 7.365 testes de unidade e
+banco. No Linux passaram os 1.124 testes de interface sem repetição. Na
+ordem acima, levaram 28,7 min, 38,8 min, 38,7 min e 39,0 min. Cada Build
+também passou nas quatro provas de desempenho. Na tag, o Windows passou
+nos 10 cenários específicos.
+
+O instalador atualizou da v0.50.0 para a v0.51.0 no Windows descartável da
+branch, do PR e da tag. As três execuções conferiram os resumos dos dois
+instaladores, o Registro, os pacotes, os esquemas do banco, a integridade,
+os vínculos e os dados das seis tabelas da amostra. A sessão de foco
+sintética permaneceu idêntica no esquema 26. A validação em máquina física
+continua no M7.
+
+#### Distribuição da v0.51.0
+
+O Build da tag forneceu três ZIPs, Linux `17449840714`, macOS
+`17446650716`, Windows `17446342198`. Na simulação e na segunda
+transferência, conferi origem, execução, commit, tamanho, SHA-256 e
+conteúdo. Os 12 arquivos e as notas coincidiram. O Debian da tag passou
+nos 63 cenários selecionados e nas quatro provas de desempenho antes do
+envio.
+
+No rascunho `491394592`, conferi cada anexo pelo nome, tamanho e SHA-256
+durante o envio sequencial. Depois da [publicação da
+v0.51.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.51.0),
+baixei os 12 arquivos. Todos coincidiram com as duas leituras do Build. A
+lista dos [11 SHA-256](SHA256SUMS-v0.51.0.txt) é a mesma no GitHub e no
+repositório. Também conferi os cinco downloads do README sem autenticação,
+com a lista inteira e os primeiros 4.096 bytes de cada instalador.
+
+Os três manifestos de atualização e os quatro mapas passaram com 25.796
+blocos. Os controles recusaram 12 mudanças nos mapas e 30 nos manifestos,
+em memória. Comparei o conteúdo dos cinco pacotes antes e depois de
+publicar. Conferi o módulo SQLite e o executável de cada arquitetura, o
+manifesto, o atualizador 6.8.11 com semver 7.8.6 e as saídas do
+compilador. O Windows coincidiu com a compilação local em CRLF nos
+arquivos CSS e HTML. Linux e macOS coincidiram com a compilação em LF.
+
+| Pacote | Entradas internas | Externas | Saídas do compilador |
+|---|---:|---:|---:|
+| `ReaDo-0.51.0-x86_64.AppImage` | 10.077 | 60 | 12 |
+| `ReaDo-0.51.0-amd64.deb` | 10.077 | 60 | 12 |
+| `ReaDo-0.51.0-x64.exe` | 10.077 | 70 | 12 |
+| `ReaDo-0.51.0-arm64.zip` | 10.077 | 60 | 12 |
+| `ReaDo-0.51.0-arm64.dmg` | 10.077 | 60 | 12 |
+
+#### Debian público da v0.51.0
+
+Em tela virtual sem rede, atualizei três perfis sintéticos da v0.50.0. As
+nove leituras por linha de comando em português e inglês, com São Paulo,
+UTC e Kiritimati, confirmaram as tabelas, os vínculos e a integridade. O
+esquema 26 e a sessão de foco se mantiveram nos três perfis. O Debian
+publicado passou nos 63 cenários selecionados. Eles cobriram a bandeja, os
+atalhos, os submenus e o foco.
+
+Continuei com o perfil que percorreu os pacotes públicos desde a v0.47.1.
+Na v0.51.0, em português e UTC, a sessão em pausa conservou o
+identificador, a duração e a distribuição por dia. Reabri a cópia parcial
+em outro perfil e conferi a sessão encerrada com a mesma duração e os dois
+anexos disponíveis. A cópia completa da v0.47.1 restaurou os três anexos.
+A comparação das 17 exportações incluiu sete tabelas da amostra, dez
+referências externas e seis preferências. A posição da janela é local e
+ficou fora do JSON.
+
+Com o temporizador normal de 300 ms, o menu nativo
+acompanhou as 120 trocas de idioma em três perfis na tag e outras 120
+depois da publicação. Conferi o idioma gravado, o atributo da página, os
+textos do menu e a ausência de avisos de atualização da bandeja. Os 14
+cenários de exibição cobriram seis tamanhos e quatro escalas emuladas, num
+total de 336 combinações.
+
+O comando `npm run test:memory` mediu cinco aberturas por volume no Debian
+publicado. A tabela apresenta medianas e os extremos do tempo de abertura.
+O PSS distribui a memória compartilhada pelos processos. O RSS pode
+contá-la várias vezes.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.176 | 1.102 a 1.208 | 446.915 | 746.268 | 205.721 | 200 | 9.390 |
+| 25.000 | 1.462 | 1.427 a 1.479 | 542.729 | 842.308 | 239.661 | 200 | 9.390 |
+| 50.000 | 1.954 | 1.888 a 2.050 | 628.797 | 927.500 | 271.724 | 200 | 9.390 |
+
+Também comparei os dois Debians públicos pelo [protocolo do
+E154](PLANO-INTERACOES.md#comparação-com-alternância-de-versões). Cada
+volume usou a mesma massa nos dois aplicativos, com 4 mil tarefas na
+Entrada e 200 linhas na tela. Conferi os bytes da massa, os totais e a
+versão informada pelo aplicativo. Alternei a ordem em oito pares por
+volume, sempre em perfis novos. As colunas de versão mostram as medianas.
+Para a diferença, calculei a v0.51.0 menos a v0.50.0 dentro de cada par e
+tomei a mediana.
+
+| Tarefas | Medida | v0.50.0 | v0.51.0 | Diferença por par | Faixa das diferenças | Aumento em quantos pares |
+|---:|---|---:|---:|---:|---:|---:|
+| 10.000 | Abertura (ms) | 1.206,5 | 1.173 | −15,5 | −106 a +151 | 2 de 8 |
+| 10.000 | PSS total (KiB) | 451.564 | 446.561,5 | −5.261 | −17.986 a +3.616 | 2 de 8 |
+| 10.000 | PSS da janela (KiB) | 210.007 | 205.998,5 | −4.345,5 | −17.146 a +4.186 | 2 de 8 |
+| 25.000 | Abertura (ms) | 1.469 | 1.433,5 | −23,5 | −65 a +20 | 2 de 8 |
+| 25.000 | PSS total (KiB) | 546.129,5 | 545.393 | +1.198 | −7.990 a +8.836 | 5 de 8 |
+| 25.000 | PSS da janela (KiB) | 240.968,5 | 240.404,5 | −1.055,5 | −2.496 a +7.576 | 3 de 8 |
+| 50.000 | Abertura (ms) | 1.885 | 1.876,5 | +1 | −66 a +137 | 4 de 8 |
+| 50.000 | PSS total (KiB) | 628.203 | 627.437,5 | −1.058,5 | −12.070 a +8.133 | 2 de 8 |
+| 50.000 | PSS da janela (KiB) | 271.545,5 | 271.827 | +769 | −1.284 a +10.256 | 6 de 8 |
+
+Com 50 mil tarefas, cada versão levou menos tempo para abrir em quatro
+dos oito pares. A diferença mediana foi de +1 ms. Com 10 mil e 25 mil,
+as medianas foram de
+−15,5 e −23,5 ms. Nos três volumes houve variação nos dois sentidos. A
+diferença mediana do PSS total foi de −5.261, +1.198 e −1.058,5 KiB em
+ordem crescente de volume. Essas aberturas curtas não permitem prever a
+memória retida durante uma hora de uso. As séries longas estão em
+[desempenho](performance.md).
+
+#### Desempenho no Debian da v0.51.0
+
+Rodei as quatro provas de desempenho antes e depois de publicar. Conferi o
+SHA-256 do arquivo `app.asar` nas duas execuções. O quadro mostra as duas
+maiores bases, sempre com 4 mil tarefas na Entrada e 200 linhas montadas.
+Os tempos estão em milissegundos. Após soltar é parte do tempo de
+arrastar. As linhas mostram duas execuções do mesmo pacote e ajudam a ver
+quanto as medidas variam.
+
+| Série | Tarefas | Geração | Importação | Primeira linha | Leitura pela API | Busca | Arrastar | Após soltar | Desfazer | Elementos |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Tag | 25.000 | 186 | 701 | 1.447 | 226 | 18 | 699 | 105 | 454 | 9.390 |
+| Tag | 50.000 | 280 | 1.051 | 1.831 | 454 | 34 | 835 | 192 | 695 | 9.390 |
+| Público | 25.000 | 154 | 708 | 1.420 | 252 | 23 | 717 | 109 | 484 | 9.390 |
+| Público | 50.000 | 258 | 1.104 | 1.993 | 451 | 21 | 830 | 194 | 692 | 9.390 |
+
+#### Bandeja no Debian publicado
+
+Repeti o [diagnóstico dos E165b e E165c](performance.md#memória-do-menu-da-bandeja)
+com as duas distribuições públicas. Inverti a ordem dentro de cada par.
+As contagens referem-se aos objetos de tarefas sintéticas e aos itens
+nativos do processo principal depois de 24 ciclos por perfil.
+
+| Edição | Versão | Instalações do menu | Objetos com ID no início | Objetos com ID no fim | IDs distintos no fim | Itens nativos no fim | Heap inicial (MiB) | Heap final (MiB) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Tarefa fora do menu | 0.50.0 | 26 | 6.733 | 181.791 | 6.733 | 842 | 16 | 31 |
+| Tarefa fora do menu | 0.51.0 | 0 | 10 | 10 | 10 | 62 | 15 | 16 |
+| Tarefa visível | 0.50.0 | 24 | 6.733 | 168.349 | 6.734 | 782 | 16 | 30 |
+| Tarefa visível | 0.51.0 | 24 | 10 | 10 | 10 | 62 | 15 | 15 |
+| Favorito | 0.50.0 | 24 | 6.733 | 168.325 | 6.733 | 782 | 16 | 30 |
+| Favorito | 0.51.0 | 24 | 10 | 10 | 10 | 782 | 15 | 15 |
+
+As três provas começaram com 62 itens nativos na v0.51.0. Depois de editar
+o título de uma tarefa, visível ou fora do menu, a contagem continuou em
+62. Depois de renomear o próprio favorito, chegou a 782. Essa retenção de
+itens nativos no Linux permanece em aberto. Nas três provas restaram dez
+objetos com ID da amostra.
+
 ## v0.52.0 — Comparação visual e de interação
 
 **E166, medir.** Conforme o [roteiro das sondas](../scripts/sondas/README.md),
@@ -2340,7 +2505,7 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] E163, controles e relatório, contraprovas, revisão e bateria.
   - [x] Preparo da v0.50.0, empacotamento, revisão e bateria.
   - [x] R50, CI, publicação, conferência pública e registro dos resumos.
-- [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado. E165b, memória da bandeja. E165c, Favoritos no Linux. E165d, acionamento da bandeja no teste. E165e, leitura da janela após fechar.
+- [x] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado. E165b, memória da bandeja. E165c, Favoritos no Linux. E165d, acionamento da bandeja no teste. E165e, leitura da janela após fechar.
   - [x] Base da v0.51.0, desenho e bateria.
   - [x] E164, carga de 50 mil, contraprovas, revisão e bateria.
   - [x] E165, uso prolongado, contraprovas, revisão e bateria.
@@ -2349,7 +2514,7 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] E165d, acionamento da bandeja no teste, contraprovas, revisão e bateria.
   - [x] E165e, leitura da janela após fechar, contraprovas, revisão e bateria.
   - [x] Preparo da v0.51.0, empacotamento, revisão e bateria.
-  - [ ] R51, CI, publicação, conferência pública e registro dos resumos.
+  - [x] R51, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final.
   - [ ] Base da v0.52.0, desenho e bateria.
   - [ ] E166, medições anônimas, contraprovas, revisão e bateria.
