@@ -2451,6 +2451,127 @@ escalas (336 combinações), mais teclado e axe em ambos os temas e as
 traduções. Conferir a geometria com a fonte realmente usada pelo Chromium.
 A emulação não substitui o M7.
 
+### Abertura, desenho e linha de base da v0.52.0
+
+A `main` local e a remota coincidiram em `b3277f5`, após o PR dos resumos.
+A versão pública era a v0.51.0, com 12 anexos. Conferi contra esse commit
+todos os arquivos do produto, dos testes, das ferramentas e da
+configuração usados na bateria da base. A instalação limpa não apresentou
+ocorrências na auditoria de produção.
+
+A comparação tem duas perguntas. A geometria e o percurso do teclado
+ainda correspondem aos valores anônimos disponíveis nas etapas
+anteriores? Quem começou a criar ou procurar uma tarefa consegue
+continuar pelo teclado depois que a janela encolhe?
+
+A revisão do desenho separou as medidas do aplicativo instalado, as
+referências históricas e os ensaios com dados sintéticos do ReaDo. Para
+a conta, uma tecla só pode ser emitida em estado reconhecido e na janela
+esperada. Sem acesso à rede, a tela de carregamento é um resultado
+possível. Para o ReaDo, os controles incluem mudar a largura nos dois
+sentidos, conservar a largura e abrir outra caixa ao fechar a anterior.
+
+Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.124 cenários de interface passaram sem
+repetição na execução completa em 33,0 minutos. As quatro provas de
+desempenho passaram em 25,6 segundos. Com 10 mil tarefas, a abertura levou
+1.194 ms e a busca, 8 ms. O Painel com 2 mil cartões levou 61 ms. Com 25
+mil tarefas, a abertura levou 1.435 ms, a leitura inicial 229 ms e a troca
+de busca 28 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.952 ms, a leitura
+inicial 450 ms, a busca 34 ms, a reordenação 799 ms e o desfazer 704 ms.
+
+### Revisão e contraprovas do E166
+
+#### Referência e limites
+
+A revisão do procedimento de U29 pediu uma regra explícita para recusar
+as teclas diante de um estado ambíguo da janela. A sonda recusa uma
+janela sem foco, um campo com conteúdo, mais de um diálogo, uma camada
+desconhecida ou um controle de outro quadro. As contraprovas incluíram
+teclas proibidas, sugestões, um botão de controle, conteúdo sentinela e
+interrupção. A primeira tentativa de interrupção revelou que uma espera
+podia continuar. Corrigi o tratamento do sinal e conferi a limpeza em
+três interrupções seguidas.
+
+A cópia privada do Todoist 9.37.0 ficou sem rede, com uma tela virtual
+própria e sem acesso ao perfil original. As primeiras leituras não
+encontraram a tela esperada. Mesmo ampliando a espera, a aplicação ficou
+no carregamento. A sonda não enviou teclas à conta. Conferi a remoção
+do espaço de trabalho privado. Não há medidas novas do conteúdo do
+Todoist. A comparação abaixo usa as medidas anônimas do
+[D3](PLANO-REFINAMENTO.md), a ordem de Tab do [E138](PLANO-FIDELIDADE.md)
+e o título do [E154](PLANO-INTERACOES.md). Continua pendente conferir a
+interface da versão atual do original.
+
+#### Medidas locais no ReaDo v0.51.0
+
+No primeiro Debian do preparo da v0.51.0, antes do ajuste da bandeja,
+medi Hoje, a adição rápida vazia e a Busca vazia. Usei um ambiente
+isolado com tema claro e escala 1. As três repetições por estado e
+tamanho coincidiram nos 18 grupos de medidas, com 54 leituras. As
+dimensões abaixo são em pixels de CSS. A coluna Hoje usa a primeira
+tarefa de uma lista com rolagem. As outras usam o retângulo do diálogo.
+
+| Janela | Linha em Hoje | Adição rápida | Busca clara |
+|---|---:|---:|---:|
+| 600 × 480 | 473 | 536 × 66 | 536 × 355,19 |
+| 680 × 480 | 553 | 580 × 66 | 616 × 355,19 |
+| 751 × 550 | 344 | 580 × 66 | 650 × 407 |
+| 1024 × 768 | 617 | 580 × 66 | 650 × 450 |
+| 1440 × 900 | 800 | 580 × 66 | 650 × 450 |
+| 1920 × 1080 | 800 | 580 × 66 | 650 × 450 |
+
+Conferi o título com uma tarefa e com 64, nos dois temas. Os 24 casos
+tiveram três leituras estáveis cada um. Em 1440 × 900, o texto em y = 63
+começa em x = 491 sem rolagem e x = 483,5 com ela. Os 15 px da barra
+deslocam a coluna centralizada 7,5 px. O texto começa 31 px depois da
+caixa do título. A medida anterior de 484 corresponde ao texto com a
+barra visível, arredondado. O Chromium usou Noto Sans Bold, tamanho 26,
+linha 35 e peso 700. A Busca na lateral conserva os 256 × 34 clicáveis
+do ReaDo.
+
+Na sonda isolada, o foco inicial estava no corpo da página. Esc fechou
+os 36 diálogos e recuperou esse estado neutro. Nos
+18 percursos da adição rápida, Tab passou por Cancelar, Adicionar,
+Ações e voltou ao título. A sonda evita Tab quando a Busca apresenta
+sugestões. A prova específica do ReaDo confere Tab no campo e Esc de
+volta a Carga do dia. Foram 16 percursos em 1920 × 1080, depois de
+percorrer os seis tamanhos em cada escala, idioma e tema.
+
+A prova nova de Busca cobre 96 combinações nos seis tamanhos, escalas
+1, 1,25, 1,5 e 2, dois idiomas e dois temas. O limite de um pixel de CSS
+acomoda o arredondamento das dimensões de referência e do alinhamento
+na tela. A altura máxima é de 450 no claro e 452 no escuro. Os quatro
+cenários passaram na base. Em duas cópias de controle, a prova detectou
+a troca de fonte para DejaVu Sans Mono Bold e um deslocamento de 13 px.
+Os números não indicaram necessidade de mudar a geometria.
+
+Com o novo pacote do preparo, após o E165b, repeti a geometria e os
+percursos da janela. A fonte, as posições e as medidas dos 24 casos
+coincidiram com as da primeira candidata. As alterações deliberadas da
+fonte e da posição voltaram a falhar nas asserções previstas.
+
+Repeti a conferência depois do E165c e no Debian público da v0.51.0.
+Recompilar nos E165d e E165e mudou apenas o horário do histórico
+do Debian. Os 24 casos de título continuaram iguais. Nos dois pacotes,
+as quatro provas de Busca passaram e os dois desvios provocados foram
+detectados. A confirmação vale para o ReaDo no Linux.
+
+#### Bateria do E166
+
+Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.128 cenários de interface passaram sem
+repetição na execução completa em 33,1 minutos. As quatro provas de
+desempenho passaram em 35,8 segundos. Com 10 mil tarefas, a abertura levou
+1.238 ms e a busca, 10 ms. O Painel com 2 mil cartões levou 61 ms. Com 25
+mil tarefas, a abertura levou 1.404 ms, a leitura inicial 215 ms e a troca
+de busca 23 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 2.244 ms, a leitura
+inicial 459 ms, a busca 36 ms, a reordenação 1.236 ms e o desfazer 994 ms.
+
 ## Critérios de fechamento
 
 Cada versão repete a bateria, o preparo e as conferências de distribuição
@@ -2516,8 +2637,8 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Preparo da v0.51.0, empacotamento, revisão e bateria.
   - [x] R51, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final.
-  - [ ] Base da v0.52.0, desenho e bateria.
-  - [ ] E166, medições anônimas, contraprovas, revisão e bateria.
+  - [x] Base da v0.52.0, desenho e bateria.
+  - [x] E166, medições anônimas, contraprovas, revisão e bateria.
   - [ ] E167, ajustes comprovados e matriz final, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.52.0, empacotamento, revisão e bateria.
   - [ ] R52, CI, publicação, conferência pública e registro dos resumos.

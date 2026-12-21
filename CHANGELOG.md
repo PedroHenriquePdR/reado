@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Conferência da interface (E166)
+
+- A bateria de interface confere a posição e o tamanho da Busca, a fonte efetiva no título de Hoje e a navegação pelo teclado em português e inglês.
+
 ## [0.51.0] — 2026-12-21
 
 ### Conferência de janelas no ensaio de uma hora (E165e)
