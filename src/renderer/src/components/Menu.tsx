@@ -196,7 +196,9 @@ function MenuList({
   }, [level, placement, anchor])
 
   const ready = position !== null
-  useEffect(() => {
+  // Commit focus with tabIndex. A deferred hover effect could otherwise
+  // take focus back after onChoose returned it to the dialog's trigger.
+  useLayoutEffect(() => {
     if (!ready || suspended || submenu !== null) return
     // Even an all-disabled submenu needs a keyboard target for Left and Esc.
     if (active < 0) listRef.current?.focus()

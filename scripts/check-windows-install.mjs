@@ -10,8 +10,8 @@ import { resourcesFor, verifyPackage } from './check-sqlite.mjs'
 import { profileSchema, profileTables, verifyWindowsProfile } from './check-windows-profile.mjs'
 import { readWindowsRegistration, verifyWindowsRegistration } from './check-windows-registration.mjs'
 
-const previous = '0.50.0'
-const current = '0.51.0'
+const previous = '0.51.0'
+const current = '0.52.0'
 const env = process.env
 assert.equal(process.platform, 'win32', 'Ensaio exclusivo para Windows')
 assert.equal(process.arch, 'x64')

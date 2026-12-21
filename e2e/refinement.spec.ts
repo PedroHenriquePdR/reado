@@ -708,6 +708,79 @@ for (const theme of ['light', 'dark'] as const) {
   })
 }
 
+for (const theme of ['light', 'dark'] as const) {
+  for (const save of [true, false]) {
+    const action = save ? 'criar' : 'cancelar'
+    test('E167c: ' + action + ' ao selecionar o segundo comando do menu de filtro em ' + theme, async () => {
+      const h = await filtersPage(theme)
+      try {
+        const { page } = h
+        await resize(page, 680, 480)
+        const origin = button(row(page, 'Perto'), 'Perto')
+        const menu = page.getByRole('menu', { name: 'Ações do filtro' })
+        const dialog = page.getByRole('dialog', { name: 'Novo filtro' })
+        const name = dialog.getByRole('textbox', { name: 'Nome' })
+
+        await origin.click({ button: 'right' })
+        await expect(menu.getByRole('menuitem').first()).toBeFocused()
+        const second = menu.getByRole('menuitem', { name: 'Adicionar filtro abaixo', exact: true })
+        await expect(second).toHaveAttribute('tabindex', '-1')
+        const track = await origin.evaluateHandle(source => {
+          const steps: string[] = []
+          const record = (event: FocusEvent) => {
+            if (event.target === source) steps.push('origem')
+            else if (event.target instanceof Element && event.target.closest('[role="menu"]')) steps.push('menu')
+            else if (event.target instanceof HTMLInputElement) steps.push('campo')
+          }
+          document.addEventListener('focusin', record)
+          return () => {
+            document.removeEventListener('focusin', record)
+            return steps
+          }
+        })
+        // Click as soon as the pointer makes the second item current.
+        // A late focus effect must not take focus back from the trigger.
+        const clicks = await second.evaluate(item => new Promise<number>(resolve => {
+          if (!(item instanceof HTMLButtonElement)) throw new Error('O comando precisa ser um botão')
+          let count = 0
+          item.addEventListener('click', () => { count++ })
+          const watch = new MutationObserver(() => {
+            if (item.tabIndex !== 0) return
+            watch.disconnect()
+            clearTimeout(timeout)
+            item.click()
+            resolve(count)
+          })
+          const timeout = window.setTimeout(() => {
+            watch.disconnect()
+            resolve(0)
+          }, 2500)
+          watch.observe(item, { attributes: true, attributeFilter: ['tabindex'] })
+          item.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }))
+        }))
+        expect(clicks).toBe(1)
+        await expect(name).toBeFocused()
+        const path = await track.evaluate(stop => stop())
+        await track.dispose()
+        expect.soft(path.slice(path.indexOf('origem'))).toEqual(['origem', 'campo'])
+        if (save) {
+          await name.fill('Depois')
+          await dialog.getByRole('textbox', { name: 'Consulta' }).fill('p1')
+          await button(dialog, 'Criar filtro').click()
+        } else {
+          await page.keyboard.press('Escape')
+        }
+        await expect(dialog).toBeHidden()
+        await expect(origin).toBeFocused({ timeout: 2500 })
+        const names = (await currentFilters(page)).map(item => item.name)
+        expect(names).toEqual(save ? ['Perto', 'Depois', 'Outra semana'] : ['Perto', 'Outra semana'])
+      } finally {
+        await closeApp(h)
+      }
+    })
+  }
+}
+
 test('E131: duplicar cria uma linha após o filtro sem repetir o favorito', async () => {
   const h = await filtersPage('light')
   try {
