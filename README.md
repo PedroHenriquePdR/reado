@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.51.0">
+  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.52.0">
     <img src="https://img.shields.io/github/v/release/PedroHenriquePdR/reado?label=release&color=dc4c3e" alt="Release" />
   </a>
   <a href="https://github.com/PedroHenriquePdR/reado/actions/workflows/build.yml">
@@ -24,25 +24,27 @@
   <img src="docs/screenshots/01-inbox.png" width="900" alt="Caixa de entrada do ReaDo" />
 </p>
 
-## Download — v0.51.0
+## Download — v0.52.0
 
 **Antes de atualizar da v0.49.0 ou de uma versão anterior**, exporte
 um backup completo em **Configurações → Backups**. Confira os avisos de
-anexos e guarde o JSON em separado. O novo esquema 26 guarda as sessões
-de foco. A v0.49.0 recusa o banco atualizado e os backups desse esquema.
+anexos e guarde o JSON em separado. Até a v0.47.0, um anexo podia faltar
+sem aviso. Se você usa uma dessas versões, confira também os arquivos.
+O esquema 26 guarda as sessões de foco. A v0.49.0 recusa o banco
+atualizado e os backups desse esquema.
 A cópia em `pre-migration` contém referências aos anexos e pode faltar se
 houver falha na gravação.
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.51.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.51.0/ReaDo-0.51.0-x64.exe) |
-| macOS arm64 | [`ReaDo-0.51.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.51.0/ReaDo-0.51.0-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.51.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.51.0/ReaDo-0.51.0-x86_64.AppImage) |
-| Ubuntu/Debian amd64 | [`ReaDo-0.51.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.51.0/ReaDo-0.51.0-amd64.deb) |
+| Windows x64 | [`ReaDo-0.52.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.52.0/ReaDo-0.52.0-x64.exe) |
+| macOS arm64 | [`ReaDo-0.52.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.52.0/ReaDo-0.52.0-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.52.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.52.0/ReaDo-0.52.0-x86_64.AppImage) |
+| Ubuntu/Debian amd64 | [`ReaDo-0.52.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.52.0/ReaDo-0.52.0-amd64.deb) |
 
-[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.51.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.51.0/SHA256SUMS-v0.51.0.txt) · [Changelog](CHANGELOG.md)
+[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.52.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.52.0/SHA256SUMS-v0.52.0.txt) · [Changelog](CHANGELOG.md)
 
-No Ubuntu, use `sudo apt install ./ReaDo-0.51.0-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
+No Ubuntu, use `sudo apt install ./ReaDo-0.52.0-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
@@ -102,6 +104,21 @@ O ReaDo recria a experiência do Todoist desktop sem transformar seus dados em s
 - Em **Mais ações** estão as prioridades, o prazo, a conclusão ou reabertura, o adiamento, o arquivamento e a opção de selecionar tudo. Use Esc para voltar à tarefa. Na janela estreita os ícones mantêm seus nomes e a contagem fica visível.
 - A janela principal vai até 600 × 480. Até 750 px de largura, a barra lateral abre sobre a lista e os campos da tarefa ficam abaixo da descrição. Até 660 px, o cabeçalho de Configurações tem um botão para trocar de seção.
 - Busca global e paleta de comandos com navegação por teclado e ações da tarefa em foco. Use as setas para percorrer os resultados, Enter para escolher, Limpar para outra busca e Esc para fechar.
+
+### Voltar ao teclado depois de redimensionar a janela
+
+Para fechar **Buscar** ou **Adicionar tarefa**, pressione Esc. Se você
+abriu a caixa pela barra lateral e ela se recolheu ao reduzir a janela,
+o foco vai para **Abrir a barra lateral**. Pressione Enter para reabri-la.
+Se o controle de origem continuar disponível, o foco volta a ele.
+
+### Restaurar itens em Arquivados
+
+Restaurar um projeto também restaura as tarefas arquivadas com ele.
+Se você arquivou uma delas em outra ação, ela permanece em **Arquivados**.
+O mesmo vale para seções e subtarefas. Em dados anteriores à v0.52.0,
+duas ações no mesmo milissegundo podem ter a mesma marca. Confira o
+resultado ao restaurar esses grupos antigos.
 
 ### Como conferir a carga de um dia
 
@@ -298,6 +315,7 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.52.0](docs/release-notes-v0.52.0.md)
 - [Notas da v0.51.0](docs/release-notes-v0.51.0.md)
 - [Notas da v0.50.0](docs/release-notes-v0.50.0.md)
 - [Notas da v0.49.0](docs/release-notes-v0.49.0.md)
@@ -354,7 +372,7 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 
 - M1–M6 e M9 concluídos.
 - A validação manual do **M7** continua pendente no Windows 11 e no macOS
-  para a v0.51.0. A [matriz de testes](docs/manual-test-matrix.md) registra
+  para a v0.52.0. A [matriz de testes](docs/manual-test-matrix.md) registra
   o alcance dos testes rápidos anteriores e o roteiro desta versão.
 - **M8:** assinatura e notarização pendentes de certificados.
 

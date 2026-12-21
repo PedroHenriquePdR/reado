@@ -2670,10 +2670,14 @@ formato do JSON, no 2.
 
 A transação consulta as marcas das três tabelas naquele milissegundo,
 sorteia o primeiro candidato e procura uma vaga entre um milhão de
-possibilidades. Se não houver lugar, a operação falha. A conexão reserva
-as marcas novas e as exibidas no Arquivo enquanto uma janela pode manter
-uma confirmação antiga. Uma ação conjunta recebe uma marca só. Cada
-seção importada do Todoist recebe a própria marca com suas tarefas.
+possibilidades. Se não houver lugar, a operação falha. Até o encerramento,
+a conexão reserva as marcas de nove casas que emitiu, encontrou nessa
+consulta ou devolveu à tela **Arquivados**. Assim, outra janela não confirma
+uma nova ação com uma marca anterior.
+
+Uma ação conjunta recebe uma marca só. Cada seção nova importada do
+Todoist como arquivada recebe a própria marca com suas tarefas ativas.
+As seções reutilizadas conservam o estado anterior.
 
 Uma data antiga com três casas continua válida. Não reescrevi o histórico.
 Se dois arquivamentos anteriores gravaram exatamente a mesma data, os
@@ -2731,10 +2735,11 @@ correspondem à execução completa aprovada.
 
 #### Perda intermitente do foco
 
-O E131 falhou na bateria do E167b. Em 680 × 480, tema escuro, o teste
-abriu o menu de um filtro e cancelou a inclusão pelo teclado. Depois,
-simulou o clique com o botão direito e criou um filtro acima. O foco retornou ao
-controle correto nas duas vezes. Ao criar outro abaixo, o botão de
+O E131 falhou na bateria do E167b no tema escuro. Em 1440 × 900, o
+teste abriu o menu de um filtro e cancelou a inclusão pelo teclado.
+Depois, reduziu a janela para 680 × 480, simulou o clique com o botão
+direito e criou um filtro acima. O foco retornou ao controle correto
+nas duas vezes. Ao criar outro abaixo, o botão de
 origem ficou sem o foco por todo o limite de dez segundos. O primeiro
 preparo com o E167b passou no mesmo cenário. Uma passagem isolada não
 bastava para explicar a diferença.
@@ -2799,6 +2804,126 @@ mil tarefas, a abertura levou 1.424 ms, a leitura inicial 228 ms e a troca
 de busca 26 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
 Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.839 ms, a leitura
 inicial 456 ms, a busca 27 ms, a reordenação 761 ms e o desfazer 668 ms.
+
+### Preparo da v0.52.0
+
+Conferi a instalação limpa com Node 22.23.4 e npm 10.9.9. Nenhuma
+ocorrência nas dependências de produção. Com as ferramentas de
+desenvolvimento, o npm indicou 12 moderadas e 1 de gravidade alta. O
+atualizador continua com semver 7.8.6.
+
+A segunda consulta deu a mesma contagem e preservou o arquivo de
+dependências. A ocorrência alta está em `tar` 7.5.24, usado pelas
+ferramentas de desenvolvimento. O [registro da auditoria](security-audit.md#atualizador-da-v0471)
+identifica essa pendência desde a v0.47.1.
+
+O AppImage e o Debian têm o mesmo `app.asar`. Conferi 10.077 entradas
+internas, 60 externas, 12 saídas do compilador e o manifesto de cada
+pacote. A lista de atualização tem dois destinos. Conferi 6.704 blocos do
+AppImage. Três controles no mapa e 12 na lista falharam como esperado.
+
+Abri três perfis sintéticos no Debian público da v0.51.0 e duas vezes no
+preparo, alternando São Paulo, UTC e Kiritimati, português e inglês. As
+nove leituras conferiram a versão, o esquema, a integridade, os vínculos e
+os dados de seis tabelas da amostra. Cada perfil manteve o esquema 26 e
+uma sessão de foco já encerrada, de 60 segundos. Em tela virtual sem rede,
+gerei e conferi as oito capturas de demonstração.
+
+No aplicativo empacotado, conferi a demonstração de Carga do dia e a
+previsão de uma hora para a sessão de 45 minutos de ontem. A sessão
+apareceu nos últimos sete dias e ficou de fora do relatório de hoje.
+
+Repeti os 14 cenários de exibição em seis tamanhos e quatro escalas, com
+336 combinações. Os dois temas e idiomas entraram na conferência adicional
+de 192 combinações de teclado e 48 varreduras do axe. Conferi a Busca, a
+criação rápida e a origem do foco antes e depois de recolher a barra. A
+emulação e as medidas anônimas anteriores mantêm os limites descritos no
+E166. Repeti os três casos de arquivamento com o executor em São Paulo,
+UTC e Tóquio. As nove verificações passaram. Repeti os 28 cenários do menu
+e do retorno do foco no Debian do preparo.
+
+Em 21 aberturas adicionais no Debian do preparo, associei a versão e o
+SHA-256 do arquivo interno a seis cenários de teclado, quatro de
+geometria, sete de foco e quatro provas de referência. Nos dois idiomas,
+ao passar de 751 para 750 px, Esc devolveu o teclado ao botão que abre a
+barra. Também confirmei o botão nos seis casos de redução de 1440 para 600
+px. Os 18 controles preservaram a origem.
+
+Em uma prova separada, alterei a largura da janela do Electron com
+`BrowserWindow.setContentSize` em tela virtual na escala 1. Conferi a
+largura na janela e no conteúdo da página. Quatro testes combinaram
+Adicionar tarefa e Buscar com português e inglês, em 16 percursos por
+versão. Nas oito reduções de 751 para 750 ou de 1040 para 600 px, o Debian
+público da v0.51.0 deixou o foco no corpo da página. O preparo da v0.52.0
+devolveu o foco ao botão e Enter reabriu a barra. Nas duas versões, os
+oito controles a 1040 px ou com o retorno de 750 para 751 px preservaram a
+origem. A revisão independente conferiu os resultados. O aceite em monitor
+físico continua pendente.
+
+Testei a retenção de uma cópia por categoria. A segunda parcial substituiu
+a primeira. O relógio gravou 14.556 e 29.571 ms. Quando a aplicação saiu
+com código 27, a leitura em memória já indicava 30.824 ms. Ao reabrir, a
+sessão estava em pausa com 29.571 ms. Depois de retomar e sair pelo fluxo
+normal, ficaram 31.041 ms. As duas parciais registraram 4.823 e 15.442 ms.
+Restaurei cada uma em um novo perfil. Ambas preservaram os dois anexos
+disponíveis e trouxeram a sessão encerrada com o tempo correspondente. A
+cópia completa permaneceu intacta e restaurou os três anexos. Ao restaurar
+outro arquivo, uma prévia vencida pela gravação periódica foi recusada. A
+nova conferência permitiu continuar.
+
+Usei o Debian público da v0.51.0 e o do preparo da v0.52.0. Em ambos os
+sentidos, restaurei e mesclei o JSON em perfis novos e vazios. Na v0.51.0,
+criei cinco grupos em milissegundos distintos. Na v0.52.0, criei os cinco
+no mesmo milissegundo. Em cada teste, comparei os vínculos e as marcas de
+dois projetos, uma seção e cinco tarefas no banco e nas exportações. Após
+as cinco restaurações individuais pela API em cada caso, conferi a
+hierarquia, a integridade do banco e os arquivos originais.
+
+Conferi a leitura de 33 mil datas ISO em cada processo, o principal e o da
+janela, nos dois pacotes Debian. Combinei três instantes de referência
+perto da mudança de dia, os mil valores de milissegundo e 11 sufixos por
+valor. As frações de nove casas preservaram o milissegundo em todos os
+casos.
+
+#### Atualização direta no Linux com o preparo
+
+Usei o Debian público da v0.47.1 e o Debian do preparo da v0.52.0 em
+perfis sintéticos separados. Conferi o esquema, a integridade, sete
+tabelas, os vínculos e os bytes de três anexos, inclusive um de tamanho
+zero. O esquema passou de 25 para 26. A v0.47.1 recusou abrir o banco
+atualizado e recusou importar ou mesclar o JSON do esquema 26. O banco e
+as cópias existentes ficaram intactos. Restaurei a exportação do esquema
+25 em outro perfil com a v0.47.1 e importei a do esquema 26 na v0.52.0.
+
+Provoquei uma colisão de nome ao criar o índice de foco. A migração parou
+e o perfil reabriu na v0.47.1, sem tabela parcial. Em outro perfil, ocupei
+o destino da cópia prévia com um arquivo. A migração prosseguiu e
+preservou esse arquivo. Por isso é importante guardar o JSON completo
+antes de atualizar.
+
+#### Abertura no Linux
+
+Medi cinco aberturas por volume na mesma máquina, usando o Debian do
+preparo. A tabela mostra as medianas e a faixa da abertura.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.157 | 1.111 a 1.234 | 447.061 | 744.140 | 204.862 | 200 | 9.390 |
+| 25.000 | 1.398 | 1.362 a 1.450 | 543.002 | 840.028 | 239.399 | 200 | 9.390 |
+| 50.000 | 1.827 | 1.789 a 1.993 | 627.810 | 924.520 | 269.883 | 200 | 9.390 |
+
+#### Bateria do preparo da v0.52.0
+
+Passaram os tipos, as 22 provas dos scripts, 7.425 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.142 cenários de interface passaram sem
+repetição na execução completa em 33,1 minutos. As quatro provas de
+desempenho passaram em 26,6 segundos. Com 10 mil tarefas, a abertura levou
+1.288 ms e a busca, 6 ms. O Painel com 2 mil cartões levou 53 ms. Com 25
+mil tarefas, a abertura levou 1.580 ms, a leitura inicial 256 ms e a troca
+de busca 13 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 2.104 ms, a leitura
+inicial 500 ms, a busca 33 ms, a reordenação 888 ms e o desfazer 715 ms.
 
 ## Critérios de fechamento
 
@@ -2870,5 +2995,5 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] E167, ajustes comprovados e matriz final, contraprovas, revisão e bateria.
   - [x] E167b, arquivamentos no mesmo milissegundo, contraprovas, revisão e bateria.
   - [x] E167c, foco ao escolher um comando do menu, contraprovas, revisão e bateria.
-  - [ ] Preparo da v0.52.0, empacotamento, revisão e bateria.
+  - [x] Preparo da v0.52.0, empacotamento, revisão e bateria.
   - [ ] R52, CI, publicação, conferência pública e registro dos resumos.

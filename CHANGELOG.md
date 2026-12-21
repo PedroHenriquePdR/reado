@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.52.0] — 2026-12-21
+
 ### Voltar ao filtro depois de usar o menu (E167c)
 
 - Em Filtros e Etiquetas, ao escolher rapidamente Adicionar filtro abaixo, o teclado volta ao nome do filtro de origem depois de criar ou cancelar. A navegação pelos submenus continua disponível.

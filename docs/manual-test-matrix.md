@@ -4,7 +4,7 @@ Roteiro para cada release: instalar, usar e registrar a evidência de cada passo
 
 A automação cobre unidade e banco, o aplicativo empacotado no Linux
 (incluindo axe e desempenho com 10 mil, 25 mil e 50 mil tarefas) e o uso da
-linha de comando nos três sistemas. Na v0.51.0 há também um ensaio de
+linha de comando nos três sistemas. Na v0.52.0 há também um ensaio de
 instalação e atualização em Windows descartável. Este roteiro verifica
 as condições de uso em máquinas reais, inclusive notificações, atalhos
 globais, leitor de tela, telas de alta densidade e fuso horário.
@@ -28,6 +28,7 @@ globais, leitor de tela, telas de alta densidade e fuso horário.
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.52.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.51.0. Verifique os casos 15.21 a 15.25 com duas escalas físicas, os dois temas, um leitor de tela e dois monitores. | — |
 | v0.51.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.50.0. Confira os casos 15.19 e 15.20 em uma máquina de uso diário com o Gerenciador de Tarefas. | — |
 | v0.50.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.49.0 com uma cópia separada. Confira os casos 15.15 a 15.18, incluindo suspensão real, duas janelas e o Narrador. | — |
 | v0.49.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.48.0. Confira os casos 15.12 a 15.14 com o Narrador, duas janelas, tela curta e os dois temas. | — |
@@ -91,7 +92,7 @@ globais, leitor de tela, telas de alta densidade e fuso horário.
 | 1.1 | Rodar `ReaDo-X.Y.Z-x64.exe` | SmartScreen “O Windows protegeu o computador” → Mais informações → Executar assim mesmo. Instala sem pedir administrador. | | |
 | 1.2 | Abrir pela primeira vez (instalação limpa) | Onboarding “Bem-vindo ao ReaDo” e selo “Local” na barra lateral | | |
 | 1.2b | Instalação limpa num Windows em inglês | A interface abre em inglês (Preferências → General → Language: Follow the system); menus, bandeja e diálogos de arquivo também (E27c2) | | |
-| 1.3 | Atualizar por cima da versão anterior instalada com dados. Se partir da v0.49.0, prepare antes o perfil do caso 15.15 | Dados preservados. Quando o esquema muda, confira a cópia do banco anterior em `%APPDATA%\ReaDo\pre-migration`. Da v0.50.0 à v0.51.0 o esquema permanece em 26. | | |
+| 1.3 | Atualizar por cima da versão anterior instalada com dados. Se partir da v0.49.0, prepare antes o perfil do caso 15.15 | Dados preservados. Quando o esquema muda, confira a cópia do banco anterior em `%APPDATA%\ReaDo\pre-migration`. Da v0.51.0 à v0.52.0 o esquema permanece em 26. | | |
 | 1.4 | Desinstalar (Configurações → Aplicativos) | App removido. `%APPDATA%\ReaDo` continua, e reinstalar mostra os dados de volta | | |
 
 ### 2. Dados
@@ -267,6 +268,11 @@ amostra estão presentes.
 | 15.18 | No perfil de origem, pausar o foco em uma tarefa exclusiva e exportar o JSON. Em outro perfil, pausar uma sessão local diferente e abrir a prévia de Mesclar. Retomar a sessão local na segunda janela e tentar confirmar na primeira. Pausar de novo. Selecionar o arquivo e mesclar duas vezes, conferindo a prévia e o relatório a cada vez. Exportar o resultado e comparar `tables.focus_sessions` pelos IDs | A primeira confirmação avisa que a prévia perdeu a validade. A primeira mescla válida traz a tarefa e a sessão importada encerrada. A segunda não duplica a tarefa nem o tempo. Há uma linha por ID. A sessão da origem está em `finished` e a local em `paused` | | |
 | 15.19 | No perfil de ensaio com uma lista grande, buscar duas tarefas de nomes bem diferentes, abrir a segunda, fechar os detalhes, reordenar e desfazer | Depois da troca, a busca mostra apenas o novo resultado. Os detalhes pertencem à segunda tarefa e desfazer recupera a ordem | | |
 | 15.20 | Com o Gerenciador de Tarefas aberto, usar uma segunda janela, editar e desfazer, registrar foco e fechar a janela extra a cada poucos minutos por uma hora. Alternar trabalho e repouso. Incluir 11 tarefas para hoje. Conferir o total de Ver todas na bandeja. Editar o título de uma das dez tarefas exibidas e abri-la pelo menu. Sair pela bandeja e reabrir | O menu mostra dez tarefas e informa o total. O título atualizado abre a tarefa correta. A segunda janela fecha a cada ciclo. A contagem de janelas volta ao valor inicial. O tempo de foco permanece no relatório. Anotar processos, memória e lentidão nos períodos ativos e de repouso | | |
+| 15.21 | Na janela com mais de 750 px, abrir Adicionar tarefa pelo teclado na barra lateral. Reduzir até a barra se recolher, pressionar Esc e Enter. Repetir com Buscar | O Narrador anuncia Abrir a barra lateral depois de Esc. Enter mostra a barra. Se a janela voltar a ser larga antes de Esc, o foco volta ao controle inicial | | |
+| 15.22 | Com a janela estreita, colocar o foco em Carga do dia, abrir Buscar com F, usar Tab e Esc. Abrir Adicionar tarefa com Q, digitar um rascunho, usar Esc e cancelar o descarte | Buscar devolve o foco a Carga do dia. Depois de cancelar o descarte, o texto e o foco permanecem no campo do rascunho. A barra não abre sozinha | | |
+| 15.23 | Alternar entre monitores com escalas diferentes. Em Adicionar tarefa e Buscar, navegar com Tab e Shift+Tab, depois Esc. Repetir em inglês, com tema escuro e movimento reduzido | O foco continua visível dentro da caixa, sem texto cortado. O retorno por Esc preserva a posição da janela e permite continuar a navegação pelo teclado | | |
+| 15.24 | Em um perfil de teste, arquivar um subprojeto. Arquivar o projeto principal e restaurá-lo. Repetir com uma tarefa dentro de uma seção e depois com uma subtarefa. Exportar e restaurar a cópia em outro perfil de teste | Os itens arquivados separadamente ficam em **Arquivados**, inclusive após restaurar a cópia. Os demais voltam com o respectivo grupo | | |
+| 15.25 | Em Filtros e Etiquetas, clicar com o botão direito no nome de um filtro. Escolher rapidamente Adicionar filtro abaixo. Cancelar com Esc e repetir criando um filtro. Repetir pelo teclado com Shift+F10, seta para baixo e Enter | Ao abrir, o teclado vai ao nome. Depois de cancelar ou criar, o foco volta ao nome do filtro original. A nova linha aparece logo abaixo apenas quando se confirma a criação | | |
 
 ## Modelo de issue
 
