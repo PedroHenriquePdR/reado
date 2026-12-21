@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Conferência de janelas no ensaio de uma hora (E165e)
+
+- O ensaio de uma hora aguarda a saída da janela fechada da lista do Electron antes de ler os processos das janelas restantes. Ainda identifica uma janela que só ficou oculta.
+
 ### Teste da bandeja no Electron (E165d)
 
 - O teste de troca de idioma aguarda o ciclo de eventos do Electron antes de acionar a bandeja. Também detecta se um erro impediu a atualização do menu.

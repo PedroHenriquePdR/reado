@@ -92,9 +92,12 @@ async function openAndClose(h: AppHandle, baseline: Windows) {
     const beginClose = performance.now()
     page.once('close', () => { closeMs = elapsed(beginClose) })
     await ref.evaluate(w => { w.close() })
-    await expect.poll(() => windows(h), {
+    // A closing window can still be listed after its webContents was
+    // destroyed. Count every window, including hidden ones, until it leaves.
+    await expect.poll(() => h.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), {
       message: 'Fechar a janela libera o recurso, inclusive se a janela ficar oculta', timeout: 6_000
-    }).toEqual(baseline)
+    }).toBe(baseline.length)
+    expect(await windows(h)).toEqual(baseline)
     await expect.poll(() => page.isClosed()).toBe(true)
     expect(closeMs).toBeDefined()
     return { openMs, closeMs }

@@ -1858,6 +1858,12 @@ da instalação do menu. Comparar o acionamento pelo inspetor com o
 temporizador normal do aplicativo e detectar os avisos mesmo quando
 o menu deve permanecer igual.
 
+**E165e, leitura da janela após fechar.** Separar a contagem de janelas
+da leitura dos processos durante o fechamento. Reproduzir a indisponibilidade
+do conteúdo da janela, conferir a identificação das janelas ocultas e
+a troca do processo. Repetir as quatro sessões de uso prolongado com a
+mesma prova corrigida.
+
 ### Abertura, desenho e linha de base da v0.51.0
 
 A `main` local e a remota coincidiram em `d7c8967`, após o PR dos resumos.
@@ -2154,6 +2160,48 @@ de busca 21 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
 Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 2.134 ms, a leitura
 inicial 517 ms, a busca 21 ms, a reordenação 781 ms e o desfazer 753 ms.
 
+### Revisão e contraprovas do E165e
+
+A segunda rodada de uso prolongado completou A2, B2 e B3. Em A3,
+na v0.50.0, a prova parou ao conferir a janela no 19º minuto.
+O Electron ainda podia listar a janela depois de destruir o conteúdo.
+O teste percorria a lista para obter inclusive o processo dessa janela.
+A leitura lançou `Object has been destroyed`. Guardei os resultados
+dessa rodada à parte.
+
+- Em uma cópia com a prova anterior, ocultei a janela extra e adiei
+  o fechamento em 400 ms. Fiz a consulta do processo lançar o mesmo
+  erro nesse intervalo. A prova parou no mesmo ponto da leitura.
+- A revisão independente confirmou a separação em duas verificações.
+  O teste espera até seis segundos pelo total original de janelas,
+  contando inclusive as ocultas. Depois confere ID, conteúdo,
+  visibilidade e processo de todas as janelas restantes. Continua
+  exigindo o evento de fechamento e a página fechada. A amostra após
+  cinco segundos confere novamente a lista.
+- Com o atraso e o erro simulados, passaram seis fechamentos. Deixar
+  a janela oculta, inclusive simulando o conteúdo inacessível, fez o
+  teste acusar duas janelas. Alterar o identificador do processo da
+  janela principal fez a comparação falhar. A mesma exceção na leitura
+  da janela principal também interrompeu o teste.
+- Em uma cópia sem atraso, passaram 72 aberturas e fechamentos
+  seguidos em cada versão. A prova curta na v0.51.0 reiniciou com as
+  três sessões de foco e seis registros de atividade. Repetir a rodada
+  completa com o mesmo teste corrigido nas duas versões permite
+  comparar as quatro séries sem misturar os procedimentos.
+
+#### Bateria do E165e
+
+Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.124 cenários de interface passaram sem
+repetição na execução completa em 32,5 minutos. As quatro provas de
+desempenho passaram em 25,7 segundos. Com 10 mil tarefas, a abertura levou
+1.257 ms e a busca, 16 ms. O Painel com 2 mil cartões levou 57 ms. Com 25
+mil tarefas, a abertura levou 1.518 ms, a leitura inicial 251 ms e a troca
+de busca 26 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.955 ms, a leitura
+inicial 529 ms, a busca 21 ms, a reordenação 792 ms e o desfazer 724 ms.
+
 ## v0.52.0 — Comparação visual e de interação
 
 **E166, medir.** Conforme o [roteiro das sondas](../scripts/sondas/README.md),
@@ -2230,13 +2278,14 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] E163, controles e relatório, contraprovas, revisão e bateria.
   - [x] Preparo da v0.50.0, empacotamento, revisão e bateria.
   - [x] R50, CI, publicação, conferência pública e registro dos resumos.
-- [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado. E165b, memória da bandeja. E165c, Favoritos no Linux. E165d, acionamento da bandeja no teste.
+- [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado. E165b, memória da bandeja. E165c, Favoritos no Linux. E165d, acionamento da bandeja no teste. E165e, leitura da janela após fechar.
   - [x] Base da v0.51.0, desenho e bateria.
   - [x] E164, carga de 50 mil, contraprovas, revisão e bateria.
   - [x] E165, uso prolongado, contraprovas, revisão e bateria.
   - [x] E165b, retenção de tarefas no menu da bandeja, revisão e bateria.
   - [x] E165c, Favoritos no Linux, contraprovas, revisão e bateria.
   - [x] E165d, acionamento da bandeja no teste, contraprovas, revisão e bateria.
+  - [x] E165e, leitura da janela após fechar, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.51.0, empacotamento, revisão e bateria.
   - [ ] R51, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final.
