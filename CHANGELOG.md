@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Voltar ao filtro depois de usar o menu (E167c)
+
+- Em Filtros e Etiquetas, ao escolher rapidamente Adicionar filtro abaixo, o teclado volta ao nome do filtro de origem depois de criar ou cancelar. A navegação pelos submenus continua disponível.
+
 ### Restauração de itens arquivados separadamente (E167b)
 
 - Restaurar um projeto, uma seção ou uma tarefa mantém arquivados os itens que você arquivou separadamente, mesmo quando as novas ações ocorrem no mesmo milissegundo. As confirmações antigas perdem a validade ao arquivar o item outra vez.

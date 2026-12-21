@@ -2727,6 +2727,79 @@ no mesmo pacote do E167b, seguida das provas de desempenho. O E167c contém
 a reprodução controlada e a correção. Os números da interface acima
 correspondem à execução completa aprovada.
 
+### Revisão e contraprovas do E167c
+
+#### Perda intermitente do foco
+
+O E131 falhou na bateria do E167b. Em 680 × 480, tema escuro, o teste
+abriu o menu de um filtro e cancelou a inclusão pelo teclado. Depois,
+simulou o clique com o botão direito e criou um filtro acima. O foco retornou ao
+controle correto nas duas vezes. Ao criar outro abaixo, o botão de
+origem ficou sem o foco por todo o limite de dez segundos. O primeiro
+preparo com o E167b passou no mesmo cenário. Uma passagem isolada não
+bastava para explicar a diferença.
+
+Repeti o percurso em perfis sintéticos do Debian do preparo. Com o
+registro dos eventos, passaram as 14 tentativas no tema escuro.
+Ao acrescentar leituras da posição do botão durante a abertura do
+diálogo, duas das dez tentativas falharam, ambas no claro. Nos dois
+registros, o foco voltou ao botão de origem e logo em seguida ao
+comando do menu que estava desaparecendo. O diálogo recebeu o foco
+com o corpo da página registrado como origem. Isso ocorreu antes de
+salvar o filtro e de a lista mudar de ordem.
+
+#### Como repetir e conferir o ajuste
+
+O primeiro comando do menu já começa selecionado. Ir ao segundo com o
+ponteiro muda o índice ativo. O efeito que acompanhava essa mudança
+ainda podia executar depois de o clique devolver o teclado ao botão de
+origem. Em `MenuList`, passei a aplicar o foco na mesma atualização
+de layout em que o React altera o `tabIndex`. Mantive as condições de
+suspensão por outro diálogo e de abertura de submenus.
+
+O novo teste espera o primeiro comando estar em foco. Envia o movimento
+do ponteiro ao segundo e usa um `MutationObserver` para clicar assim
+que o índice muda de −1 para 0. Confere um clique, a passagem do foco
+da origem para o campo, o retorno ao botão e os nomes após salvar ou
+cancelar. A prova compara os elementos exatos. Ela não força foco nem
+desfoque. Mantive o clique original do E131.
+
+- Nos dois temas, repeti duas vezes a criação e o cancelamento por
+  pacote. As oito execuções do Debian público da v0.51.0 e as oito do
+  primeiro preparo com E167b registraram a passagem indevida pelo menu
+  e o botão inativo após fechar.
+- Após o ajuste, passaram três repetições de cada um dos quatro casos
+  e mais dez percursos com as leituras de posição. A revisão
+  independente conferiu as falhas e os 28 casos selecionados, incluindo
+  os quatro novos, o clique original, a navegação por teclado, as
+  opções desabilitadas, o submenu e a troca de idioma em outra janela.
+- O preparo e a conferência da distribuição passam a incluir os quatro
+  cenários novos no conjunto de filtros, menus, atalhos e exibição.
+
+A primeira execução local da bateria do E167c terminou com sinal 15
+durante os testes de unidade, antes do resultado. Descartei essa
+execução da contagem e reiniciei a bateria desde a verificação de tipos.
+
+Na segunda execução, o pacote passou nas verificações até a auditoria
+offline. O processo terminou pelo mesmo sinal após 1.025 cenários de
+interface, sem informar uma falha de teste. Recomecei todos os cenários
+de interface e as provas de desempenho com o mesmo pacote. Conferi o
+SHA-256 do `app.asar` antes e depois. A contagem abaixo inclui apenas
+a execução completa de cada parte.
+
+#### Bateria do E167c
+
+Passaram os tipos, as 22 provas dos scripts, 7.425 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.142 cenários de interface passaram sem
+repetição na execução completa em 32,6 minutos. As quatro provas de
+desempenho passaram em 24,3 segundos. Com 10 mil tarefas, a abertura levou
+1.169 ms e a busca, 10 ms. O Painel com 2 mil cartões levou 47 ms. Com 25
+mil tarefas, a abertura levou 1.424 ms, a leitura inicial 228 ms e a troca
+de busca 26 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.839 ms, a leitura
+inicial 456 ms, a busca 27 ms, a reordenação 761 ms e o desfazer 668 ms.
+
 ## Critérios de fechamento
 
 Cada versão repete a bateria, o preparo e as conferências de distribuição
@@ -2791,10 +2864,11 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] E165e, leitura da janela após fechar, contraprovas, revisão e bateria.
   - [x] Preparo da v0.51.0, empacotamento, revisão e bateria.
   - [x] R51, CI, publicação, conferência pública e registro dos resumos.
-- [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final. E167b, independência dos arquivamentos.
+- [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final. E167b, independência dos arquivamentos. E167c, foco ao escolher um comando do menu.
   - [x] Base da v0.52.0, desenho e bateria.
   - [x] E166, medições anônimas, contraprovas, revisão e bateria.
   - [x] E167, ajustes comprovados e matriz final, contraprovas, revisão e bateria.
   - [x] E167b, arquivamentos no mesmo milissegundo, contraprovas, revisão e bateria.
+  - [x] E167c, foco ao escolher um comando do menu, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.52.0, empacotamento, revisão e bateria.
   - [ ] R52, CI, publicação, conferência pública e registro dos resumos.
