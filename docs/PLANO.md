@@ -2,14 +2,18 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.51.0**, de 21/12/2026. A bandeja evita
-reter as listas completas de tarefas depois de uma edição. As medições
-cobrem 50 mil tarefas e uma hora de uso com abertura de janelas, edição,
-busca e foco. Os [11 arquivos da versão](SHA256SUMS-v0.51.0.txt) passaram
-na conferência. A v0.52.0 encerra o ciclo com uma comparação de interface
-e navegação por teclado.
+A última versão publicada é a **v0.52.0**, de 21/12/2026. Se você abriu
+Buscar ou Adicionar tarefa pela barra lateral e a barra se recolheu, Esc
+devolve o foco ao botão de abertura. Ao criar ou cancelar um filtro, o
+teclado volta ao filtro de origem. O ReaDo também distingue novos
+arquivamentos realizados no mesmo milissegundo. O ciclo inclui cópias,
+recuperação, planejamento, tempo de foco e medições com até 50 mil
+tarefas. Os [11 arquivos da versão](SHA256SUMS-v0.52.0.txt) passaram na
+conferência. O Todoist atual ficou na tela de carregamento sem rede. A
+comparação usa medidas anônimas anteriores. Continuam pendentes o aceite
+físico do M7, os certificados do M8 e a revisão de conta do M10.
 
-- [Cópias confiáveis na v0.47.1 e planejamento até a v0.52.0](PLANO-CONFIABILIDADE.md)
+- [Confiabilidade da v0.47.1 à v0.52.0, resultados e limites](PLANO-CONFIABILIDADE.md#resultado-das-cinco-versões-após-a-v0471)
 
 - [Plano de seletores e interações e Todolist](PLANO-INTERACOES.md)
 
@@ -1466,3 +1470,4 @@ Prova específica do hotfix v0.3.1:
   - **Bateria.** Passaram os tipos, as 22 provas dos scripts, 7.425 testes de unidade e banco em cinco fusos, os catálogos, a auditoria offline antes e depois do pacote e a geração do Linux. Os 1.142 cenários de interface passaram sem repetição na execução completa em 32,6 minutos. As quatro provas de desempenho passaram em 24,3 segundos. Com 10 mil tarefas, a abertura levou 1.169 ms e a busca, 10 ms. O Painel com 2 mil cartões levou 47 ms. Com 25 mil tarefas, a abertura levou 1.424 ms, a leitura inicial 228 ms e a troca de busca 26 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM. Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.839 ms, a leitura inicial 456 ms, a busca 27 ms, a reordenação 761 ms e o desfazer 668 ms.
 - [x] Preparo da v0.52.0, commit `chore: preparo da release v0.52.0`. Atualizei o ensaio de instalação da v0.51.0 para a v0.52.0 e a orientação sobre o teclado depois de recolher a barra. Acrescentei à matriz manual os tamanhos de janela, o leitor de tela, as escalas físicas e a navegação entre dois monitores. Registrei o risco de omissão sem aviso ao exportar anexos até a v0.47.0. Documentei como conferir os itens restaurados e o limite das marcas antigas de arquivamento. Incluí a criação e o cancelamento de um filtro pelo menu com o mouse e o teclado.
   - **Bateria.** Passaram os tipos, as 22 provas dos scripts, 7.425 testes de unidade e banco em cinco fusos, os catálogos, a auditoria offline antes e depois do pacote e a geração do Linux. Os 1.142 cenários de interface passaram sem repetição na execução completa em 33,1 minutos. As quatro provas de desempenho passaram em 26,6 segundos. Com 10 mil tarefas, a abertura levou 1.288 ms e a busca, 6 ms. O Painel com 2 mil cartões levou 53 ms. Com 25 mil tarefas, a abertura levou 1.580 ms, a leitura inicial 256 ms e a troca de busca 13 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM. Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 2.104 ms, a leitura inicial 500 ms, a busca 33 ms, a reordenação 888 ms e o desfazer 715 ms. O Todoist instalado permaneceu no carregamento sem rede. A referência disponível vem das medidas anônimas anteriores. A comparação com a versão atual e o aceite em hardware real permanecem pendentes.
+- [x] R52, [publicação da v0.52.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.52.0) em 21/12/2026. O [PR #70](https://github.com/PedroHenriquePdR/reado/pull/70) passou nas quatro verificações. Merge `a3ce301`, tag anotada e Builds da main e da tag aprovados nos três sistemas. As três atualizações desde a v0.51.0 passaram no Windows descartável. Conferi os 12 anexos, os [11 SHA-256](SHA256SUMS-v0.52.0.txt), os cinco pacotes, os manifestos e os quatro mapas com 25.791 blocos. Repeti a atualização de perfis e as provas de interface no Debian publicado. O [registro da versão](PLANO-CONFIABILIDADE.md#publicação-da-v0520) inclui as contraprovas e as medições de abertura e memória. M7, M8 e M10 continuam em aberto.

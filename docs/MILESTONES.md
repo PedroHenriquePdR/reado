@@ -74,7 +74,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.49.0 | Carga do dia | ✅ Publicada em 20/12/2026 |
 | v0.50.0 | Sessões de foco e tempo efetivo | ✅ Publicada em 20/12/2026 |
 | v0.51.0 | Desempenho com 50 mil tarefas e uso prolongado | ✅ Publicada em 21/12/2026 |
-| v0.52.0 | Comparação com o Todoist e ajustes comprovados | Em preparação |
+| v0.52.0 | Comparação com o Todoist e ajustes comprovados | ✅ Publicada em 21/12/2026 |
 
 ## M1 — Fundação ✅
 
@@ -418,8 +418,9 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
 
-## v0.52.0 — Comparação com o Todoist e ajustes comprovados
+## v0.52.0 — Comparação com o Todoist e ajustes comprovados ✅
 
+[Publicada em 21/12/2026](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.52.0) · [SHA-256](SHA256SUMS-v0.52.0.txt) ·
 [Notas da versão](release-notes-v0.52.0.md) · [Plano e provas](PLANO-CONFIABILIDADE.md)
 
 A comparação usa medições anônimas de etapas anteriores. O Todoist
@@ -430,8 +431,8 @@ a interface com a versão atual.
 - [x] Devolver o foco ao controle visível quando a barra se recolhe e conferir a matriz de exibição (E167).
 - [x] Separar novos arquivamentos no mesmo milissegundo, preservando a leitura de cópias antigas (E167b).
 - [x] Preservar o foco ao sair de uma ação escolhida durante o movimento pelo menu (E167c).
-- [ ] Conferir a atualização desde a v0.51.0 nos três ensaios do Windows descartável.
-- [ ] Publicar e conferir os 11 arquivos da distribuição e a lista de resumos.
+- [x] Conferir a atualização desde a v0.51.0 nos três ensaios do Windows descartável.
+- [x] Publicar e conferir os 11 arquivos da distribuição e a lista de resumos.
 
 ## v0.51.0 — Desempenho com 50 mil tarefas e uso prolongado ✅
 
