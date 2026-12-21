@@ -19,6 +19,8 @@ export interface CompletionRow {
   is_recurring: number
   completed_at: string
   completed_day: string
+  /** Journal only. Older entries predate focus sessions. */
+  focusSessionIds?: string[]
 }
 
 export const COMPLETION_COLUMNS =

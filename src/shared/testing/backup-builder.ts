@@ -16,7 +16,7 @@
  * No Node or Electron imports: the Playwright suite imports it directly.
  */
 
-export const BUILDER_SCHEMA_VERSION = 25
+export const BUILDER_SCHEMA_VERSION = 26
 export const BUILDER_LEGACY_SCHEMA_VERSION = 7
 export const BUILDER_BASE_DATE = '2026-01-01T00:00:00.000Z'
 
@@ -33,6 +33,7 @@ export type BackupTable =
   | 'attachments'
   | 'reminders'
   | 'task_completions'
+  | 'focus_sessions'
   | 'settings'
   | 'external_refs'
 
@@ -49,6 +50,7 @@ export const BUILDER_TABLES: readonly BackupTable[] = [
   'attachments',
   'reminders',
   'task_completions',
+  'focus_sessions',
   'settings',
   'external_refs'
 ]
@@ -180,6 +182,11 @@ const DEFAULTS: Record<BackupTable, (at: string) => BackupRow> = {
     completed_at: at,
     completed_day: at.slice(0, 10)
   }),
+  focus_sessions: (at) => ({
+    id: '', task_id: '', occurrence: '', completion_id: null, due_date: null, due_datetime: null,
+    estimate_amount: null, estimate_unit: null, started_at: at, started_day: at.slice(0, 10),
+    measured_at: at, elapsed_ms: 0, elapsed_by_day: '[]', state: 'finished', ended_at: at, revision: 1
+  }),
   settings: () => ({ key: '', value: '' }),
   external_refs: (at) => ({ source: 'todoist', entity: '', external_id: '', local_id: '', created_at: at })
 }
@@ -193,6 +200,7 @@ const NEWER_THAN_LEGACY: Partial<Record<BackupTable, readonly string[] | 'table'
   projects: ['description'],
   filters: ['description'],
   task_completions: 'table',
+  focus_sessions: 'table',
   external_refs: 'table'
 }
 
@@ -305,6 +313,10 @@ export class BackupBuilder {
     })
   }
 
+  focus(id: string, taskId: string, extra: BackupRow = {}): this {
+    return this.row('focus_sessions', { id, task_id: taskId, ...extra })
+  }
+
   setting(key: string, value: unknown): this {
     return this.row('settings', { key, value: JSON.stringify(value) })
   }
@@ -332,6 +344,9 @@ export class BackupBuilder {
         }
       }
       tables[table] = rows.map((row) => Object.fromEntries(columns.map((column) => [column, row[column]])))
+    }
+    if (format === 1 && this.count('focus_sessions') > 0) {
+      throw new Error('BackupBuilder: focus_sessions não existia no formato 1')
     }
     if (format === 1 && this.count('task_completions') > 0) {
       throw new Error('BackupBuilder: task_completions não existia no formato 1')

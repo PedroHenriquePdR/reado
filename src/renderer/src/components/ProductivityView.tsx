@@ -1,5 +1,6 @@
 import { ViewHistoryArrows } from './ViewHistoryArrows'
 import { Dialog } from './Dialog'
+import { FocusReport } from './FocusReport'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { BarChart3, Medal, Sparkles, Trophy, X } from 'lucide-react'
 import { formatDateKey, parseDateKey } from '@shared/date'
@@ -43,6 +44,7 @@ export function ProductivityView({ onClose }: { onClose?: () => void } = {}): Re
   const t = useT()
   const [tab, setTab] = useState<Tab>('daily')
   const tabsId = useId()
+  const [report, setReport] = useState(false)
 
   // Keep the date cut-off in sync even if this window stays open overnight.
   const today = formatDateKey(now)
@@ -113,8 +115,13 @@ export function ProductivityView({ onClose }: { onClose?: () => void } = {}): Re
             <button type="button" className={styles.link} onClick={() => setActiveView({ type: 'completed' })}>
               {t('productivity.seeCompleted')}
             </button>
+            {' · '}
+            <button type="button" className={styles.link} onClick={() => setReport(value => !value)}>
+              {report ? t('focusTime.goals') : t('focusTime.report')}
+            </button>
           </p>
 
+          {report ? <FocusReport today={today} /> : <>
           <div className={styles.tabs} role="tablist" aria-label={t('productivity.title')}>
             {tabs.map((value, index) => (
               <button
@@ -214,6 +221,7 @@ export function ProductivityView({ onClose }: { onClose?: () => void } = {}): Re
           <button type="button" className={styles.footerLink} onClick={() => openPreferences('productivity')}>
             {settings.karmaEnabled ? t('productivity.goalsAndKarma') : t('productivity.goalsSettings')}
           </button>
+          </>}
         </div>
       </div>
     </div>

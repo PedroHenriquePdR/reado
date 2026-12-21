@@ -679,6 +679,45 @@ export const ptBR = {
     showMore: 'Mostrar mais',
     shownOf: '{shown} de {total}'
   },
+  focusTime: {
+    title: 'Foco',
+    start: 'Iniciar foco',
+    pause: 'Pausar foco',
+    resume: 'Retomar foco',
+    finish: 'Encerrar foco',
+    running: 'Em foco',
+    paused: 'Em pausa',
+    other: 'Outra tarefa ocupa o foco. Encerre a sessão atual para iniciar aqui.',
+    pending: 'Medição ainda não salva. O ReaDo vai tentar novamente.',
+    unavailable: 'Não foi possível consultar o foco.',
+    retry: 'Tentar novamente',
+    clock: 'Tempo da sessão',
+    sessionEstimate: 'Previsão ao iniciar a sessão',
+    noEstimate: 'Sem estimativa',
+    command: '{action} — {task}',
+    showTask: '{state} — {task}',
+    report: 'Tempo de foco',
+    goals: 'Voltar aos objetivos',
+    period: 'Período de foco',
+    today: 'Hoje',
+    week: 'Últimos 7 dias',
+    month: 'Últimos 30 dias',
+    all: 'Todo o histórico',
+    expected: 'Previsto',
+    actual: 'Realizado',
+    unestimated: 'Sem estimativa',
+    unknownTime: '{count} · {time}',
+    noData: 'Ainda não há tempo de foco neste período.',
+    note: 'O tempo segue o dia em que você trabalhou. A previsão usa a primeira sessão de cada ocorrência, mesmo que a duração mude depois.',
+    list: 'Tempo por tarefa e ocorrência',
+    day: 'Planejada para {date}',
+    startDay: 'Início em {date}',
+    completed: 'Conclusão em {date}',
+    linked: 'Vinculado à conclusão · {time}',
+    more: 'Mostrar mais ({count})',
+    loading: 'Carregando o tempo de foco…',
+    error: 'Não foi possível consultar o tempo de foco.'
+  },
   productivity: {
     close: 'Fechar a produtividade',
     title: 'Produtividade',
@@ -1202,7 +1241,7 @@ export const ptBR = {
     exported: 'Backup exportado com sucesso',
     imported: 'Backup importado. O app foi atualizado.',
     merged: 'Backup mesclado',
-    mergedSummary: 'Backup mesclado com {tasks} tarefa(s), {projects} projeto(s) e {labels} etiqueta(s). Itens ignorados ({skipped}).',
+    mergedSummary: 'Backup mesclado com {tasks} tarefa(s), {projects} projeto(s) e {labels} etiqueta(s). Sessões de foco ({focusSessions}). Itens ignorados ({skipped}).',
     timeFormat: 'Formato da hora',
     hours24: '24 horas',
     hours12: '12 horas',
@@ -1452,6 +1491,7 @@ export const ptBR = {
         files: 'Anexos conferidos ({verified}) · {bytes} bytes · Vazios ({empty})',
         origin: 'O ReaDo conferiu os dados que podem ser lidos. Só prossiga se confiar na origem do arquivo.',
         noSafety: 'Um anexo local está ilegível. Se prosseguir com a mescla, não haverá cópia de segurança.',
+        runningFocus: 'A sessão de foco salva o tempo a cada 15 segundos. Cada gravação invalida a prévia. Pause o foco e abra o arquivo de novo para conferir sem interrupções.',
         localMissing: {
           one: 'Falta 1 anexo local. A cópia de segurança pode ficar incompleta.',
           other: 'Faltam {count} anexos locais. A cópia de segurança pode ficar incompleta.'
@@ -1474,7 +1514,7 @@ export const ptBR = {
           projects: 'Projetos', sections: 'Seções', labels: 'Etiquetas', filters: 'Filtros',
           templates: 'Templates', tasks: 'Tarefas', task_labels: 'Vínculos de etiquetas',
           comments: 'Comentários', attachments: 'Anexos', reminders: 'Lembretes',
-          task_completions: 'Conclusões', settings: 'Preferências', external_refs: 'Referências de origem',
+          task_completions: 'Conclusões', focus_sessions: 'Sessões de foco', settings: 'Preferências', external_refs: 'Referências de origem',
           change_log: 'Histórico de desfazer', activity_log: 'Atividade'
         }
       },
@@ -1823,6 +1863,11 @@ export const ptBR = {
     }
   },
   errors: {
+    focus: {
+      busy: 'Encerre a sessão de foco atual antes de iniciar outra.',
+      unavailable: 'Confira se a tarefa está aberta e tem data e duração válidas.',
+      stale: 'A sessão de foco mudou. Confira o estado atual.'
+    },
     savedItem: { editConflict: 'O item mudou em outra janela. Copie suas alterações antes de fechar.' },
     generic: 'Não foi possível concluir a operação',
     validation: { invalid: 'Dados inválidos.' },

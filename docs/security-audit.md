@@ -178,6 +178,20 @@ seleciona uma tarefa pelos mesmos controles dos detalhes e não grava
 estimativas. As projeções são de leitura. O cálculo não cria tabelas,
 canais de IPC, arquivos de telemetria ou serviços de rede.
 
+## Tempo de foco na v0.50.0
+
+O perfil e a exportação guardam as tarefas, suas estimativas, datas de
+trabalho, tempos e vínculos com conclusões. Esses dados também aparecem
+nas cópias automáticas. Considere o conteúdo antes de compartilhar um
+backup. As medições ficam no dispositivo.
+
+Ao iniciar, o processo principal confere a tarefa, a previsão e a vaga do
+perfil. Nos demais comandos, confere a sessão, o estado e a revisão.
+Uma sessão em pausa também ocupa a vaga. A importação
+valida os dias, os totais e os vínculos. Sessões importadas chegam
+encerradas. A mescla preserva a sessão local. Os avisos entre janelas
+não expõem o caminho do banco.
+
 ## Credenciais e CI
 
 - Nenhum token, senha ou chave está no repositório (working tree e histórico

@@ -677,6 +677,45 @@ export const en: Catalog = {
     showMore: 'Show more',
     shownOf: '{shown} of {total}'
   },
+  focusTime: {
+    title: 'Focus',
+    start: 'Start focus',
+    pause: 'Pause focus',
+    resume: 'Resume focus',
+    finish: 'End focus',
+    running: 'Focusing',
+    paused: 'Paused',
+    other: 'Another task is in focus. End the current session to start here.',
+    pending: 'Measurement not saved yet. ReaDo will try again.',
+    unavailable: 'Could not check the focus session.',
+    retry: 'Try again',
+    clock: 'Session time',
+    sessionEstimate: 'Estimate at session start',
+    noEstimate: 'No estimate',
+    command: '{action} — {task}',
+    showTask: '{state} — {task}',
+    report: 'Focus time',
+    goals: 'Back to goals',
+    period: 'Focus period',
+    today: 'Today',
+    week: 'Last 7 days',
+    month: 'Last 30 days',
+    all: 'All time',
+    expected: 'Estimated',
+    actual: 'Actual',
+    unestimated: 'No estimate',
+    unknownTime: '{count} · {time}',
+    noData: 'No focus time for this period yet.',
+    note: 'Time is counted on the day you worked. The estimate comes from the first session for each occurrence, even if the duration changes later.',
+    list: 'Time by task and occurrence',
+    day: 'Planned for {date}',
+    startDay: 'Started on {date}',
+    completed: 'Completed on {date}',
+    linked: 'Linked to completion · {time}',
+    more: 'Show more ({count})',
+    loading: 'Loading focus time…',
+    error: 'Could not load focus time.'
+  },
   productivity: {
     close: 'Close productivity',
     title: 'Productivity',
@@ -1200,7 +1239,7 @@ export const en: Catalog = {
     exported: 'Backup exported',
     imported: 'Backup imported. The app was updated.',
     merged: 'Backup merged',
-    mergedSummary: 'Backup merged with {tasks} task(s), {projects} project(s) and {labels} label(s). Skipped items ({skipped}).',
+    mergedSummary: 'Backup merged with {tasks} task(s), {projects} project(s) and {labels} label(s). Focus sessions ({focusSessions}). Skipped items ({skipped}).',
     timeFormat: 'Time format',
     hours24: '24 hours',
     hours12: '12 hours',
@@ -1450,6 +1489,7 @@ export const en: Catalog = {
         files: 'Attachments checked ({verified}) · {bytes} bytes · Empty ({empty})',
         origin: 'ReaDo checked the data it could read. Only continue if you trust the source of the file.',
         noSafety: 'A local attachment cannot be read. If you continue, the merge will run without a safety copy.',
+        runningFocus: 'The focus timer saves every 15 seconds. Each save invalidates this preview. Pause focus and reopen the file to review it without interruptions.',
         localMissing: {
           one: '1 local attachment is missing. The safety copy may be incomplete.',
           other: '{count} local attachments are missing. The safety copy may be incomplete.'
@@ -1472,7 +1512,7 @@ export const en: Catalog = {
           projects: 'Projects', sections: 'Sections', labels: 'Labels', filters: 'Filters',
           templates: 'Templates', tasks: 'Tasks', task_labels: 'Label links',
           comments: 'Comments', attachments: 'Attachments', reminders: 'Reminders',
-          task_completions: 'Completions', settings: 'Preferences', external_refs: 'Source references',
+          task_completions: 'Completions', focus_sessions: 'Focus sessions', settings: 'Preferences', external_refs: 'Source references',
           change_log: 'Undo history', activity_log: 'Activity'
         }
       },
@@ -1814,6 +1854,11 @@ export const en: Catalog = {
     }
   },
   errors: {
+    focus: {
+      busy: 'End the current focus session before starting another.',
+      unavailable: 'Check that the task is open and its date and duration are valid.',
+      stale: 'The focus session has changed. Check its current status.'
+    },
     savedItem: { editConflict: 'This item changed in another window. Copy your changes before closing.' },
     generic: 'The operation could not be completed',
     validation: { invalid: 'Invalid data.' },

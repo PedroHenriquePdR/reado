@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BackupBuilder } from '@shared/testing/backup-builder'
 import { getHistoryStatus } from '../history'
 import { useTestDatabase } from '../testing/database'
-import { readBackupFromFile } from './backup'
+import { applyPreview, previewRecovery, readBackupFromFile } from './backup'
+import { startFocusCommand } from '@shared/focus'
+import { readFocus, changeFocus, checkpointFocus } from './focus'
 import { getSqlite } from './database'
 import { createTask, listTasks } from './tasks'
 
@@ -83,6 +85,28 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
+})
+
+describe('E162, a prévia acompanha o foco', () => {
+  it.each(['restore', 'merge'] as const)('uma medição invalida a prévia de %s e a pausa permite confirmar', mode => {
+    store.fail = ''
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1)
+    const first = changeFocus(startFocusCommand(listTasks()[0], readFocus().slot)).active!
+    const old = previewRecovery('entrada.json', mode)
+    expect(old.preview.runningFocus).toBe(true)
+    clock.mockReturnValue(15_001)
+    expect(checkpointFocus()?.active?.revision).toBe(first.revision)
+    expect(() => applyPreview(old.source)).toThrow(expect.objectContaining({ code: 'backup.expired' }))
+    expect(store.removed).toHaveLength(0)
+    expect([...store.data.keys()]).toEqual(future)
+    const pause = changeFocus({ action: 'pause', id: first.id, revision: first.revision }).active!
+    const renewed = previewRecovery('entrada.json', mode)
+    expect(renewed.preview.runningFocus).toBe(false)
+    expect(checkpointFocus()).toBeNull()
+    expect(applyPreview(renewed.source).imported).toBe(true)
+    expect(readFocus().active).toEqual(mode === 'merge' ? pause : null)
+    expect(listTasks().map(t => t.content)).toContain('Substituta')
+  })
 })
 
 describe('E134: segurança da cópia anterior à restauração', () => {

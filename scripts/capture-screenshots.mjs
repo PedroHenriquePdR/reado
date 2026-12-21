@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { _electron as electron } from '@playwright/test'
@@ -24,6 +24,9 @@ async function chooseLayout(page, name) {
 function dateKey(offset) {
   const date = new Date(now)
   date.setDate(date.getDate() + offset)
+  return localDay(date)
+}
+function localDay(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
     date.getDate()
   ).padStart(2, '0')}`
@@ -95,6 +98,8 @@ const task = (
   due_date: options.dueDate ?? null,
   due_datetime: options.dueDatetime ?? null,
   due_timezone: options.dueDatetime ? 'America/Sao_Paulo' : null,
+  duration_amount: options.minutes ?? null,
+  duration_unit: options.minutes ? 'minute' : null,
   due_string: null,
   is_recurring: 0,
   recurrence: null,
@@ -114,6 +119,7 @@ const demoHour = Math.min(21, now.getHours() + 1)
 const tasks = [
   task('demo-inbox-1', 'Revisar proposta do cliente', {
     description: 'Revisar escopo, prazos e valores antes de enviar a proposta final.',
+    minutes: 15,
     priority: 1,
     dueDate: dateKey(0),
     order: 1
@@ -122,6 +128,7 @@ const tasks = [
     priority: 2,
     dueDate: dateKey(0),
     dueDatetime: iso(0, demoHour),
+    minutes: 90,
     order: 2
   }),
   task('demo-inbox-3', 'Planejar viagem de fim de ano', {
@@ -159,6 +166,7 @@ const tasks = [
     priority: 1,
     dueDate: dateKey(0),
     dueDatetime: iso(0, demoHour + 1),
+    minutes: 45,
     order: 1
   }),
   task('demo-personal-1', 'Comprar presentes de fim de ano', {
@@ -287,7 +295,7 @@ const comments = [
     updated_at: iso(-1, 16),
     deleted_at: null
   }
-]
+].map(row => ({ ...row, search_text: row.content.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() }))
 
 const settings = [
   ['theme', 'light'],
@@ -302,9 +310,16 @@ const settings = [
   ['autoDownloadUpdates', false]
 ].map(([key, value]) => ({ key, value: JSON.stringify(value) }))
 
+const completions = tasks.filter(task => task.is_completed).map(task => ({
+  id: 'completion-' + task.id, task_id: task.id, project_id: task.project_id,
+  content: task.content, priority: task.priority, due_date: task.due_date, is_recurring: task.is_recurring,
+  completed_at: task.completed_at, completed_day: localDay(new Date(task.completed_at))
+}))
+
 const backup = {
-  formatVersion: 1,
-  appVersion: '0.3.0',
+  formatVersion: 2,
+  schemaVersion: 26,
+  appVersion: JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version,
   exportedAt: new Date().toISOString(),
   tables: {
     projects: [
@@ -333,6 +348,15 @@ const backup = {
     comments,
     attachments: [],
     reminders: [],
+    task_completions: completions,
+    focus_sessions: [{
+      id: 'demo-focus', task_id: 'demo-done-1', occurrence: '', completion_id: 'completion-demo-done-1',
+      due_date: null, due_datetime: null, estimate_amount: 60, estimate_unit: 'minute',
+      started_at: iso(-1, 15), started_day: dateKey(-1), measured_at: iso(-1, 16), ended_at: iso(-1, 16),
+      elapsed_ms: 45 * 60_000, elapsed_by_day: JSON.stringify([[dateKey(-1), 45 * 60_000]]),
+      state: 'finished', revision: 4
+    }],
+    external_refs: [],
     settings
   },
   files: {}

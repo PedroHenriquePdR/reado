@@ -38,6 +38,7 @@ export function BackupPreviewDialog({ preview, onCancel, onConfirm }: Props): Re
       </header>
       <div className={styles.details} role="region" tabIndex={0} aria-label={t('preferences.backups.preview.region')}>
         <p id={description}>{t(restore ? 'preferencesDialog.importDescription' : 'preferencesDialog.mergeDescription')}</p>
+        {preview.runningFocus && <p className={styles.warning}>{t('preferences.backups.preview.runningFocus')}</p>}
         {warnings || preview.localOmissions ? (
           <div className={styles.warning}>
             {warnings && <p>{warnings}</p>}

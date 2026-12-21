@@ -4,7 +4,7 @@ Roteiro para cada release: instalar, usar e registrar a evidência de cada passo
 
 A automação cobre unidade e banco, o aplicativo empacotado no Linux
 (incluindo axe e desempenho com 10 mil e 25 mil tarefas) e o uso da
-linha de comando nos três sistemas. Na v0.49.0 há também um ensaio de
+linha de comando nos três sistemas. Na v0.50.0 há também um ensaio de
 instalação e atualização em Windows descartável. Este roteiro verifica
 as condições de uso em máquinas reais, inclusive notificações, atalhos
 globais, leitor de tela, telas de alta densidade e fuso horário.
@@ -28,6 +28,7 @@ globais, leitor de tela, telas de alta densidade e fuso horário.
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.50.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.49.0 com uma cópia separada. Confira os casos 15.15 a 15.18, incluindo suspensão real, duas janelas e o Narrador. | — |
 | v0.49.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.48.0. Confira os casos 15.12 a 15.14 com o Narrador, duas janelas, tela curta e os dois temas. | — |
 | v0.48.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.47.1 e confira os casos 9.14 a 9.16 com o Narrador, duas janelas e os temas claro e escuro. | — |
 | v0.47.1 | Windows 11 x64 | — | ⏳ Validação manual pendente. Atualizar da v0.47.0 em perfil de teste e executar os casos 9.8 a 9.13, inclusive com Narrador e duas janelas. | — |
@@ -89,7 +90,7 @@ globais, leitor de tela, telas de alta densidade e fuso horário.
 | 1.1 | Rodar `ReaDo-X.Y.Z-x64.exe` | SmartScreen “O Windows protegeu o computador” → Mais informações → Executar assim mesmo. Instala sem pedir administrador. | | |
 | 1.2 | Abrir pela primeira vez (instalação limpa) | Onboarding “Bem-vindo ao ReaDo” e selo “Local” na barra lateral | | |
 | 1.2b | Instalação limpa num Windows em inglês | A interface abre em inglês (Preferências → General → Language: Follow the system); menus, bandeja e diálogos de arquivo também (E27c2) | | |
-| 1.3 | Atualizar por cima da versão anterior instalada com dados | Dados preservados. Quando o esquema muda, confira a cópia do banco anterior em `%APPDATA%\ReaDo\pre-migration`. Da v0.48.0 à v0.49.0 o esquema permanece em 25. | | |
+| 1.3 | Atualizar por cima da versão anterior instalada com dados. Se partir da v0.49.0, prepare antes o perfil do caso 15.15 | Dados preservados. Quando o esquema muda, confira a cópia do banco anterior em `%APPDATA%\ReaDo\pre-migration`. Da v0.49.0 à v0.50.0 o esquema passa de 25 para 26. | | |
 | 1.4 | Desinstalar (Configurações → Aplicativos) | App removido. `%APPDATA%\ReaDo` continua, e reinstalar mostra os dados de volta | | |
 
 ### 2. Dados
@@ -99,6 +100,7 @@ globais, leitor de tela, telas de alta densidade e fuso horário.
 | 2.1 | Preferências → Backups → Importar → `demo-backup.json`. Confira a prévia e use Importar e substituir. | Projetos Trabalho, Pessoal e Lançamento do produto. Cópia de segurança em `%APPDATA%\ReaDo\backups\pre-import` | | |
 | 2.2 | Em outro perfil de teste vazio, importar do Todoist → `fixtures/todoist-sync-sample.json` | O relatório mostra 1 projeto, 2 seções, 7 tarefas e 2 etiquetas. Ficam de fora 1 tarefa concluída, 2 itens excluídos e 3 arquivados. Nenhum aviso de repetição desconhecida. | | |
 | 2.3 | Ctrl+Z depois de fechar o relatório e as preferências | Importação inteira desfeita num passo. Volte ao perfil do passo 2.1 para os demais testes. | | |
+| 2.4 | Antes de editar a demonstração, abrir Carga do dia em Hoje. Consultar Produtividade → Tempo de foco em Hoje e em Últimos 7 dias | A carga tem 2h30 de previsão, 1h45 de tempo ocupado e 30 min em conflito entre dois blocos. Hoje ainda não tem sessão. Na semana aparece Enviar prévia do relatório, com 45 min trabalhados de 1h prevista | | |
 
 ### 3. Bandeja e janela
 
@@ -258,6 +260,10 @@ amostra estão presentes.
 | 15.12 | Começar com a carga de Hoje zerada. Criar duas tarefas de dez minutos, às 9h e às 9h05. Abrir Carga do dia pelo teclado, consultar a segunda tarefa e voltar por Esc | O Narrador lê 20 min previstos, 15 ocupados e cinco em conflito. A lista mostra os dois horários. Ao sair dos detalhes, o foco volta ao resumo | | |
 | 15.13 | No Calendário, escolher duas datas consecutivas sem tarefas. Agendar 20 min às 23h50 da primeira e consultar os dois dias. Acrescentar à primeira data 15 min sem horário e uma tarefa estimada em dias | Cada data recebe dez minutos do bloco. Com os 15 min sem horário, a previsão da primeira chega a 25 min. O tempo ocupado fica em dez. A estimativa em dias aparece separada | | |
 | 15.14 | Voltar a Hoje com as duas tarefas do caso 15.12. Abrir os conflitos na primeira janela a 600 × 480. Na outra, reagendar uma das tarefas e desfazer. Conferir também Em breve a 751 × 480 | A lista e as contagens acompanham as mudanças. O foco continua no diálogo e o título permanece legível. A ordem não muda ao consultar | | |
+| 15.15 | Antes de atualizar, preparar na v0.49.0 um perfil de teste com uma recorrente diária na Entrada para hoje, com horário e estimativa de 15 min, outra tarefa aberta, uma conclusão, comentário e anexo. Exportar o JSON completo em separado. Após atualizar, conferir a cópia em `pre-migration` e a nova exportação | Com espaço e permissão para gravar, a cópia do banco tem esquema 25 e a nova exportação tem esquema 26. As tarefas, o comentário, o anexo e a conclusão permanecem disponíveis. O JSON anterior inclui o arquivo do anexo | | |
+| 15.16 | Iniciar foco na outra tarefa aberta. Anotar o relógio, suspender o computador por alguns minutos e retomar o sistema. Abrir a tarefa em outra janela e retomar o foco. Sair pelo menu da bandeja, reabrir, conferir o relógio e encerrar a sessão | A suspensão e o tempo fora do app ficam de fora. A sessão reabre em pausa. Encerrar libera a vaga do perfil | | |
+| 15.17 | Com o Narrador e sem sessão aberta, colocar o foco do teclado na linha da recorrente na Entrada. Usar Ctrl+Shift+P para iniciar o foco, pausar pela outra janela e tentar iniciar em outra tarefa. Alterar a previsão da recorrente para 30 min, retomar e concluir. Iniciar e encerrar o foco na ocorrência de amanhã. Conferir Produtividade → Tempo de foco. Fechar o relatório, desfazer a conclusão com Ctrl+Z e conferir de novo | A pausa impede uma segunda sessão. O relatório separa a primeira ocorrência com 15 min previstos da próxima com 30 min. Desfazer retira o vínculo com a conclusão, preserva os dois tempos e mantém o relógio encerrado | | |
+| 15.18 | No perfil de origem, pausar o foco em uma tarefa exclusiva e exportar o JSON. Em outro perfil, pausar uma sessão local diferente e abrir a prévia de Mesclar. Retomar a sessão local na segunda janela e tentar confirmar na primeira. Pausar de novo. Selecionar o arquivo e mesclar duas vezes, conferindo a prévia e o relatório a cada vez. Exportar o resultado e comparar `tables.focus_sessions` pelos IDs | A primeira confirmação avisa que a prévia perdeu a validade. A primeira mescla válida traz a tarefa e a sessão importada encerrada. A segunda não duplica a tarefa nem o tempo. Há uma linha por ID. A sessão da origem está em `finished` e a local em `paused` | | |
 
 ## Modelo de issue
 

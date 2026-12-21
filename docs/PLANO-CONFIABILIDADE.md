@@ -1348,6 +1348,295 @@ primeira”, testar atraso, suspensão, reinício e a mudança de dia. O tempo
 da ocorrência anterior permanece acessível. Uma sessão não altera a próxima
 recorrência, a conclusão nem o foco de teclado em outro editor.
 
+### Abertura, desenho e linha de base da v0.50.0
+
+A `main` local e a remota coincidiram em `ce9e27a`, após o PR dos resumos.
+A versão pública era a v0.49.0, com 12 anexos. Conferi contra esse commit
+todos os arquivos do produto, dos testes, das ferramentas e da
+configuração usados na bateria da base. A instalação limpa não apresentou
+ocorrências na auditoria de produção.
+
+A revisão prévia apontou quatro riscos que atingem o histórico. Um segundo
+pedido de pausa pode chegar quando a sessão já retomou. Duas conclusões
+no mesmo instante podem se referir a ocorrências distintas. Uma falha ao
+gravar durante a suspensão pode somar o tempo de repouso. Por fim, uma
+mescla pode ocupar um identificador necessário para refazer uma conclusão.
+
+A regra de persistência usa uma vaga por perfil, inclusive durante a
+pausa. O relógio monotônico do processo principal mede o tempo ativo.
+O relógio civil serve para distribuir os trechos entre dias. A sessão
+guarda a estimativa que havia no início e o relatório usa a primeira da
+ocorrência. As conclusões continuam responsáveis pelos pontos de Karma.
+
+A migração 26 acrescenta a tabela e os índices em uma transação. O ensaio
+precisa partir de uma base 25, conferir a cópia anterior, provocar uma
+falha de criação de índice e reabrir a base. O teste do instalador deve
+decidir o esquema esperado pela versão do aplicativo de cada lado da
+atualização.
+
+Passaram os tipos, as 20 provas dos scripts, 7.155 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.092 cenários de interface passaram sem
+repetição na execução completa em 36,2 minutos. As três provas de
+desempenho passaram em 15,9 segundos. Com 10 mil tarefas, a abertura levou
+1.455 ms e a busca, 12 ms. O Painel com 2 mil cartões levou 76 ms. Com 25
+mil tarefas, a abertura levou 1.818 ms, a leitura inicial 319 ms e a troca
+de busca 30 ms. A primeira tela tinha 60 linhas e 3.261 elementos no DOM.
+
+### Revisão e contraprovas do E162
+
+Os dez ensaios de migração falharam antes da mudança e passaram nos cinco
+fusos após a criação da tabela `focus_sessions`. A migração 26 mantém os
+dados da base 25. Verifiquei a cópia prévia, a reabertura e a reversão da
+transação quando já existe um índice com o nome reservado. O índice
+parcial `focus_one_open` impede uma segunda sessão sem data de término,
+inclusive se a primeira estiver em pausa.
+
+- A sequência de 12 minutos de trabalho, sete em pausa e três de trabalho
+  somou 15. Um salto no relógio civil preservou o total. Ao retirar a
+  conferência da revisão na cópia, a pausa antiga foi aceita depois de
+  retomar. A prova falhou nos cinco fusos. Também recusei o início com
+  dados de uma ocorrência ou de uma vaga anterior.
+- A revisão independente encontrou a cobrança da suspensão quando a
+  gravação falhava. Na prova de 65 segundos apareceram 10.865 segundos.
+  O processo principal agora congela a medição mesmo se falhar a primeira
+  leitura do banco. O aviso de gravação pendente permanece até nova
+  confirmação. Uma falha ao avisar outra janela depois do commit não
+  transforma uma gravação concluída em erro para quem a pediu.
+- A ocorrência usa o ID da última conclusão inserida para a tarefa. Isso
+  separa dois avanços no mesmo instante e resiste a um relógio que voltou.
+  Concluir, gravar o tempo e associar a conclusão pertencem à mesma
+  transação. Desfazer desfaz o vínculo. Não apaga o tempo nem reinicia
+  o relógio. A prova de falha ao gravar a conclusão verificou a reversão
+  conjunta. Duplicar uma tarefa não copia o histórico de foco.
+- O backup inclui a medição até a leitura. A restauração encerra sessões
+  importadas. A mescla conserva a vaga local e respeita os identificadores
+  reservados pelo histórico. Verifiquei duas mesclas e uma colisão com
+  uma conclusão que seria refeita. A prévia avisa sobre os pontos de
+  gravação de 15 em 15 segundos que podem invalidar uma confirmação.
+- Na reconferência da importação, 20 casos nos cinco fusos falharam com
+  dias inválidos ou vínculos contraditórios. A leitura agora confere as
+  datas e a tarefa da conclusão. O recorte final passou em 720 provas.
+  Os testes de notificação passaram em 55 provas no recorte próprio.
+  As correções foram reconferidas na revisão independente.
+
+#### Bateria do E162
+
+Passaram os tipos, as 22 provas dos scripts, 7.325 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.092 cenários de interface passaram sem
+repetição na execução completa em 37,9 minutos. As três provas de
+desempenho passaram em 13,9 segundos. Com 10 mil tarefas, a abertura levou
+1.245 ms e a busca, 15 ms. O Painel com 2 mil cartões levou 51 ms. Com 25
+mil tarefas, a abertura levou 1.507 ms, a leitura inicial 283 ms e a troca
+de busca 20 ms. A primeira tela tinha 140 linhas e 6.762 elementos no DOM.
+A prova de migração usa bases e cópias sintéticas. O pacote desta etapa
+ainda leva a versão anterior. A atualização pelo instalador fica no
+preparo e na publicação da v0.50.0. O limite por usuário na pasta
+temporária interrompeu a primeira execução de interface durante a
+inicialização do processo gráfico. Repeti a bateria inteira com a cota
+livre e o ajuste da v0.49.0.
+
+### Revisão e contraprovas do E163
+
+A primeira prova de controle entre janelas falhou pela ausência do botão.
+Depois de criar os controles, encerrar na segunda janela ainda fazia o
+teclado se perder na primeira. O destino agora depende da superfície que
+recebeu a ação. O botão principal dos detalhes, o controle de fechar ou a
+barra continuam acessíveis mesmo se a sessão desaparecer.
+
+- O revisor de interface reproduziu três perdas de foco em 600 e 1.280 px
+  e em duas janelas. Outras quatro provas mostraram que um gesto começado
+  antes da pausa remota podia retomar a sessão ao soltar o botão ou a
+  tecla. A intenção guarda a ação, a sessão e a revisão no início do
+  gesto. A nova medição exige uma nova ação. Conferi Espaço, Enter,
+  repetição, mouse e a passagem do atalho para a paleta.
+- Inverti a chegada de duas respostas. O estado mais novo prevaleceu.
+  Na cópia que ignorava a ordem e a identidade da sessão, os dois casos
+  falharam. Também conferi a seleção preservada em outro editor durante a
+  pausa e o retorno ao controle depois de repetir uma consulta com erro.
+- O relatório agrupa por tarefa e ocorrência. A primeira previsão vale
+  mesmo que a sessão inicial seja anterior ao período. O realizado usa os
+  trechos dos dias incluídos. Minutos, dias e itens sem estimativa ficam
+  separados. Concluir uma série e desfazer o avanço conservaram o tempo
+  e mantiveram o Karma de acordo com as conclusões.
+- A revisão de dados identificou uma data inválida. Os cinco casos
+  falharam antes da validação, e o recorte corrigido passou em 25. No
+  teste histórico, o ano 99 virava 1999 e o dia 30 virava 31 em Apia
+  em dezembro de 2011. A formatação preserva o dia civil. Os três casos
+  passaram com a correção.
+- Ao examinar a barra sem o painel aberto, o axe detectou que o nome
+  do atalho não incluía o texto do relógio. Falharam os quatro pares de
+  idioma e tema. Separei o botão do relógio. O nome inclui o estado e a
+  tarefa e a descrição traz o tempo, sem uma região viva que anuncie a
+  passagem de cada segundo. A prova confere um avanço real do relógio,
+  a descrição, o foco, o clique sobre o tempo e a tecla Enter em pausa.
+  Uma tentativa de iniciar o recorte antes do fim do empacotamento ficou
+  fora da contagem. As quatro provas passaram no pacote pronto.
+- Na reconferência, o revisor encontrou a perda do teclado ao recolher
+  a barra com os detalhes abertos pelo atalho. Ao reduzir a janela de
+  1.280 para 600 px, Esc falhou com a sessão ativa e depois de encerrá-la.
+  O retorno agora verifica a presença do botão, a visibilidade da barra
+  e o foco de outra camada. Quando a barra se recolhe, o controle para
+  reabri-la recebe o teclado. Os dois casos passaram com a correção.
+- A execução final reuniu 27 casos do E163 e quatro de regressão. A
+  matriz adicional verificou a sessão ativa, a pausa, o início e o fim do
+  relatório em seis tamanhos, quatro escalas, dois idiomas e dois temas.
+  Foram 384 combinações e 48 verificações com axe. Os revisores de
+  interface e dados reconferiram as mudanças.
+
+#### Bateria do E163
+
+Passaram os tipos, as 22 provas dos scripts, 7.350 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.119 cenários de interface passaram sem
+repetição na execução completa em 37,3 minutos. As três provas de
+desempenho passaram em 12,8 segundos. Com 10 mil tarefas, a abertura levou
+1.130 ms e a busca, 10 ms. O Painel com 2 mil cartões levou 52 ms. Com 25
+mil tarefas, a abertura levou 1.393 ms, a leitura inicial 225 ms e a troca
+de busca 19 ms. A primeira tela tinha 140 linhas e 6.762 elementos no DOM.
+As provas de suspensão usam um evento simulado. A verificação em
+computador físico com suspensão real continua no M7. A cota de temporários
+interrompeu a primeira execução de interface. A tela virtual deixou de
+aceitar a conexão. A contagem é da bateria repetida desde o início.
+
+### Preparo da v0.50.0
+
+Conferi a instalação limpa com Node 22.23.4 e npm 10.9.9. Nenhuma
+ocorrência nas dependências de produção. Com as ferramentas de
+desenvolvimento, o npm indicou 12 moderadas e 1 de gravidade alta. O
+atualizador continua com semver 7.8.6.
+
+O AppImage e o Debian têm o mesmo `app.asar`. Conferi 10.077 entradas
+internas, 60 externas, 12 saídas do compilador e o manifesto de cada
+pacote. A lista de atualização tem dois destinos. Conferi 6.705 blocos do
+AppImage. Três controles no mapa e 12 na lista falharam como esperado.
+
+Abri três perfis sintéticos no Debian público da v0.49.0 e duas vezes no
+preparo, alternando São Paulo, UTC e Kiritimati, português e inglês. As
+nove leituras conferiram a versão, o esquema, a integridade, os vínculos e
+os dados de seis tabelas da amostra. A primeira atualização migrou cada
+perfil do esquema 25 para o 26. Em tela virtual sem rede, gerei e conferi
+as oito capturas de demonstração.
+
+A amostra de demonstração passou pela CLI e pela leitura do banco. Conferi
+duas buscas, sete conclusões e a sessão encerrada de 45 minutos ligada à
+tarefa. No pacote, Hoje mostrou 2h30 de previsão, 1h45 de tempo ocupado e
+30 min em conflito. Os dois blocos apareceram na lista. A sessão de ontem
+apareceu em Últimos 7 dias, com a previsão original de uma hora, e ficou
+de fora do período de hoje. O caso 2.4 da matriz permite repetir o
+exemplo.
+
+Conferi a sessão em andamento, a pausa, a escolha do período do relatório
+e o botão de paginação em 384 combinações de tamanho, escala, idioma e
+tema, com 48 verificações do axe. O atalho da barra lateral passou em
+outras oito verificações, em atividade e em pausa. A suspensão no ensaio
+automatizado foi simulada. A matriz manual reserva o teste com o
+computador real.
+
+Em quatro perfis do esquema 25 com três anexos, provoquei também os casos
+de falha. Um arquivo ocupando o destino da cópia em `pre-migration`
+impediu a cópia. A migração prosseguiu e o JSON completo anterior
+restaurou as sete tabelas e os anexos em outro perfil da v0.49.0. Uma
+colisão com o nome do índice único abortou a migração com código 1. A
+versão anterior reabriu o esquema 25 sem tabela de foco parcial.
+
+Depois da migração normal, a v0.49.0 recusou o banco com código 3 e
+preservou os bytes de `reado.db`. Também recusou importar e mesclar o JSON da v0.50.0
+em outro perfil, com os anexos anteriores intactos. Conferi a cópia do
+banco e a nova abertura do esquema 26. O teste foi feito primeiro com os
+dois executáveis candidatos e repetido com o Debian público anterior e o
+Debian do preparo.
+
+A revisão independente mostrou que o código de erro 1 e um aviso genérico
+da CLI também aceitavam um arquivo ausente. Reproduzi os dois falsos
+sucessos. A prova revista exige a frase específica sobre a versão mais
+nova, compara os bytes do banco e das cópias prévias e importa o mesmo
+JSON no esquema 26. As duas tentativas com o arquivo ausente foram
+detectadas. O controle positivo refez a exportação com os três anexos.
+
+Em outro perfil, combinei o relógio de foco com a rotação dos backups.
+Ajustei a retenção para um arquivo de cada categoria, tornei a cópia
+completa elegível para nova verificação pelo horário e deixei um caminho
+de anexo sem arquivo. Iniciei o foco antes da verificação agendada. A
+lista marcou a parcial e avisou que faltava um anexo. Guardei os bytes
+dessa primeira parcial antes de pedir a segunda por `backupNow` via IPC. A
+segunda substituiu apenas a primeira parcial.
+
+O relógio gravou 14.604 e 29.619 ms. Quando a aplicação saiu com código
+27, a leitura em memória já indicava 30.835 ms. Ao reabrir, a sessão
+estava em pausa com 29.619 ms. Depois de retomar e sair pelo fluxo normal,
+ficaram 31.085 ms. As duas parciais registraram 4.841 e 15.445 ms.
+Restaurei cada uma em um novo perfil. Ambas preservaram os dois anexos
+disponíveis e trouxeram a sessão encerrada com o tempo correspondente. A
+cópia completa permaneceu intacta e restaurou os três anexos.
+
+O ensaio usa `app.exit(27)` para omitir o tratamento de saída normal. A
+versão de controle que solicitava uma saída normal gravou a medição
+posterior e falhou na conferência do ponto anterior. Não houve corte de
+energia. No piloto, a primeira leitura do código de saída tentou acessar
+um identificador que o Playwright já havia liberado. A prova passou a
+guardar a referência ao processo antes de sair.
+
+A revisão independente constatou que o caminho inicial seria ignorado pelo
+nome mesmo com o arquivo presente. Confirmei a falha ao repor os bytes e
+corrigi a referência para um nome gerenciado pelo app. Repeti a prova e
+comparei as linhas e os bytes dos anexos. Quando recoloquei o conteúdo no
+mesmo caminho, a exportação voltou a incluir o terceiro anexo. A
+reconferência independente aprovou as três restaurações.
+
+Em um segundo percurso, abri pelo teclado uma das duas tarefas em
+conflito. A carga continuou com 70 minutos de previsão, 50 de tempo
+ocupado e 20 em conflito. Iniciei o foco nos detalhes e gravei a cópia aos
+1.367 ms. A prévia avisou sobre a gravação periódica e perdeu a validade
+após o registro de 14.382 ms. O ReaDo recusou a confirmação e preservou os
+dados e as cópias prévias. Após a pausa e uma nova conferência, a
+restauração conservou os 15.188 ms locais na cópia de segurança. A sessão
+do arquivo entrou encerrada com 1.367 ms. O relatório mostrou a tarefa, a
+estimativa de 40 minutos e a duração recuperada em segundos.
+
+No controle com o foco ainda em andamento, confirmei antes da primeira
+gravação periódica. O banco tinha zero milissegundos e a leitura ao vivo
+já mostrava 1.579 ms. O ReaDo aceitou a prévia, guardou 1.591 ms na
+segurança prévia e restaurou os 1.347 ms do arquivo. A criação da cópia e
+a pausa usaram a API do aplicativo. Simulei a seleção do arquivo. Naveguei
+pela interface para abrir o conflito, iniciar o foco, consultar a prévia,
+confirmar e conferir o relatório.
+
+Entre a prévia e a recusa, comparei o JSON e as demais tabelas do banco.
+Na contraprova, a mudança da preferência de retenção também invalidou a
+prévia, mas falhou na comparação das tabelas. A revisão independente pediu
+o controle positivo para excluir um bloqueio geral com o foco em andamento
+e reconferiu o resultado. Restringi a coleta ao nome exato de cada arquivo
+depois de um filtro inicial ter incluído o controle negativo junto com o
+caso normal.
+
+A revisão do preparo encontrou uma sessão que continuava em pausa no
+roteiro manual e impedia o passo seguinte. O caso 15.16 agora termina
+liberando a vaga. O 15.17 mede duas ocorrências e o 15.18 provoca uma
+mudança explícita entre a prévia e a confirmação. Também distingui a
+validação da tarefa ao iniciar da validação dos comandos seguintes e
+explicitei o limite da recuperação na v0.49.0.
+
+Medi cinco aberturas por volume na mesma máquina, usando o Debian do
+preparo. A tabela mostra as medianas e a faixa da abertura.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.122 | 1.110 a 1.134 | 453.491 | 750.776 | 210.297 | 200 | 9.390 |
+| 25.000 | 1.387 | 1.346 a 1.449 | 543.493 | 841.016 | 238.774 | 200 | 9.390 |
+
+#### Bateria do preparo da v0.50.0
+
+Passaram os tipos, as 22 provas dos scripts, 7.350 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.119 cenários de interface passaram sem
+repetição na execução completa em 36,9 minutos. As três provas de
+desempenho passaram em 14,8 segundos. Com 10 mil tarefas, a abertura levou
+1.363 ms e a busca, 23 ms. O Painel com 2 mil cartões levou 73 ms. Com 25
+mil tarefas, a abertura levou 1.695 ms, a leitura inicial 238 ms e a troca
+de busca 20 ms. A primeira tela tinha 60 linhas e 6.762 elementos no DOM.
+
 ## v0.51.0 — Volume e uso prolongado
 
 **E164, cinquenta mil tarefas.** Repetir as séries de 10 e 25 mil antes de
@@ -1450,10 +1739,10 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Preparo da v0.49.0, empacotamento, revisão e bateria.
   - [x] R49, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.50.0** — E162, persistência. E163, controles e relatório.
-  - [ ] Base da v0.50.0, desenho e bateria.
-  - [ ] E162, persistência das sessões, contraprovas, revisão e bateria.
-  - [ ] E163, controles e relatório, contraprovas, revisão e bateria.
-  - [ ] Preparo da v0.50.0, empacotamento, revisão e bateria.
+  - [x] Base da v0.50.0, desenho e bateria.
+  - [x] E162, persistência das sessões, contraprovas, revisão e bateria.
+  - [x] E163, controles e relatório, contraprovas, revisão e bateria.
+  - [x] Preparo da v0.50.0, empacotamento, revisão e bateria.
   - [ ] R50, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado.
   - [ ] Base da v0.51.0, desenho e bateria.

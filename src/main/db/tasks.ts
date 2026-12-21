@@ -835,6 +835,11 @@ function shiftReminders(
 }
 
 export function toggleTask(input: ToggleTaskInput): Task {
+  // The notification action also calls this entry point outside IPC.
+  return atomic(() => applyToggleTask(input))
+}
+
+function applyToggleTask(input: ToggleTaskInput): Task {
   const current = getTask(input.id)
   if (!current) throw new AppError('task.notFound', 'Tarefa não encontrada')
   const before = getTaskSnapshot(input.id)
@@ -926,7 +931,7 @@ export function toggleTask(input: ToggleTaskInput): Task {
     .run()
 
   const added = input.completed ? [recordCompletion(current, timestamp)] : []
-  const removed = input.completed ? [] : [removeLatestCompletion(input.id)].filter(
+  const removed = input.completed ? [] : [removeLatestCompletion(input.id, current.completedAt)].filter(
     (row): row is CompletionRow => row !== null
   )
   const after = getTaskSnapshot(input.id)

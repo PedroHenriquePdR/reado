@@ -11,6 +11,7 @@ import {
 } from './completions-backfill'
 import { getSqlite } from './database'
 import { newId } from './helpers'
+import { finishForCompletion } from './focus'
 
 export type { CompletionRow }
 
@@ -38,7 +39,7 @@ export function insertCompletionRows(rows: CompletionRow[]): void {
     `INSERT OR IGNORE INTO task_completions (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
   for (const row of rows) {
-    insert.run(
+    const inserted = insert.run(
       row.id,
       row.task_id,
       row.project_id,
@@ -49,6 +50,11 @@ export function insertCompletionRows(rows: CompletionRow[]): void {
       row.completed_at,
       row.completed_day
     )
+    if (inserted.changes && row.focusSessionIds?.length) {
+      const link = getSqlite().prepare(`UPDATE focus_sessions SET completion_id = ?
+        WHERE id = ? AND task_id = ? AND completion_id IS NULL AND ended_at IS NOT NULL`)
+      for (const id of row.focusSessionIds) link.run(row.id, id, row.task_id)
+    }
   }
 }
 
@@ -61,19 +67,24 @@ export function deleteCompletionRows(ids: string[]): void {
 export function recordCompletion(task: Task, completedAt: string): CompletionRow {
   const row = completionRow(newId(), task, completedAt)
   if (!row) throw new Error(`invalid completion instant: ${completedAt}`)
+  const sessions = finishForCompletion(task.id)
+  if (sessions.length) row.focusSessionIds = sessions
   insertCompletionRows([row])
   return row
 }
 
 /** Reopening a task takes back its latest completion. */
-export function removeLatestCompletion(taskId: string): CompletionRow | null {
+export function removeLatestCompletion(taskId: string, completedAt: string | null): CompletionRow | null {
   const row = getSqlite()
     .prepare(
       `SELECT ${COLUMNS} FROM task_completions WHERE task_id = ?
-       ORDER BY completed_at DESC LIMIT 1`
+       ORDER BY (completed_at = ?) DESC, completed_at DESC, rowid DESC LIMIT 1`
     )
-    .get(taskId) as CompletionRow | undefined
+    .get(taskId, completedAt) as CompletionRow | undefined
   if (!row) return null
+  const sessions = getSqlite().prepare('SELECT id FROM focus_sessions WHERE completion_id = ?')
+    .all(row.id) as { id: string }[]
+  if (sessions.length) row.focusSessionIds = sessions.map(s => s.id)
   deleteCompletionRows([row.id])
   return row
 }

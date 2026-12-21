@@ -136,7 +136,7 @@ describe('E156: duração, falhas e conteúdo das cópias automáticas', () => {
       expect(readFileSync(join(folder, manual), 'utf8')).toBe('Anterior')
       expect(existsSync(join(folder, older))).toBe(false)
       const [current] = listAutomaticBackups()
-      expect(parseBackup(readFileSync(current.path, 'utf8')).schemaVersion).toBe(25)
+      expect(parseBackup(readFileSync(current.path, 'utf8')).schemaVersion).toBe(26)
     }
   )
 

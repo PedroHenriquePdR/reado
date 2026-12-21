@@ -82,6 +82,7 @@ describe('backup builder (E37g)', () => {
       .attachment('a', 'c', 'nota.txt', 'anexo')
       .reminder('r', 't', '2026-12-10T12:00:00.000Z')
       .completion('done:1', 'done', 'Concluída', '2026-12-02T12:00:00.000Z', '2026-12-02')
+      .focus('foco', 'done', { completion_id: 'done:1' })
       .setting('theme', 'dark')
     const files = memoryFiles()
 
@@ -118,5 +119,6 @@ describe('backup builder (E37g)', () => {
     expect(() =>
       new BackupBuilder().completion('c', 't', 'X', '2026-12-02T12:00:00.000Z', '2026-12-02').build({ format: 1 })
     ).toThrow(/task_completions não existia/)
+    expect(() => new BackupBuilder().focus('x', 't').build({ format: 1 })).toThrow(/focus_sessions não existia/)
   })
 })

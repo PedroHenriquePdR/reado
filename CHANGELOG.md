@@ -4,6 +4,18 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.50.0] — 2026-12-20
+
+### Controles e relatório de foco (E163)
+
+- Use **Iniciar foco**, **Pausar foco**, **Retomar foco** e **Encerrar foco** nos detalhes da tarefa ou pela paleta de comandos. A barra lateral mostra a sessão atual.
+- Em **Produtividade → Tempo de foco**, compare a previsão com o tempo trabalhado hoje, nos últimos sete ou 30 dias ou em todo o histórico. Cada ocorrência tem sua própria previsão. O tempo sem estimativa aparece separado.
+
+### Persistência das sessões de foco (E162)
+
+- O ReaDo salva o tempo de foco por tarefa e ocorrência. Ao suspender o computador, a sessão entra em pausa. Se o aplicativo terminar de forma inesperada, ele recupera a última medição salva em pausa.
+- As cópias passam a guardar as sessões. Ao restaurar ou mesclar, as sessões importadas entram encerradas. Mesclar conserva a sessão que já estava aberta no perfil.
+
 ## [0.49.0] — 2026-12-20
 
 ### Carga do dia (E161)

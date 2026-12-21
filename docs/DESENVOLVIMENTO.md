@@ -78,7 +78,12 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
   origem. A 25 registra localmente os anexos retirados de comentários.
   A tabela `attachment_retention` contém caminhos privados e fica fora do
   backup. Ela sobrevive à restauração. A limpeza só roda depois do commit
-  da poda do histórico. A próxima versão livre é a 26.
+  da poda do histórico. A migração 26 acrescenta `focus_sessions`
+  e os índices de tarefa, conclusão e sessão aberta. O histórico preserva
+  o tempo ao desfazer e refazer uma conclusão. Só o processo principal
+  altera o relógio, inclusive durante a suspensão e na saída. Importar
+  encerra as sessões do arquivo. Mesclar preserva a sessão local em curso.
+  A próxima versão livre é a 27.
 - **Lógica nova em funções puras** (`src/shared/`, `src/renderer/src/lib/`): o
   Vitest roda sem DOM. A interface é provada pelo E2E.
 - **Textos de interface** nascem nos dois catálogos, `src/shared/i18n/pt-BR.ts`
@@ -162,8 +167,8 @@ Repita comparações na mesma máquina, sob carga semelhante.
 
 ## Conferir os pacotes e a atualização no Windows
 
-O `npm test` começa com 20 verificações. O leitor de binários do SQLite
-tem oito, o perfil de ensaio tem oito e a conferência do Registro tem
+O `npm test` começa com 22 verificações. O leitor de binários do SQLite
+tem oito, o perfil de ensaio tem dez e a conferência do Registro tem
 quatro. Em seguida, o Vitest roda nos cinco fusos. O primeiro grupo lê
 os cabeçalhos de ELF, PE e Mach-O em x64 e arm64 na instalação de
 desenvolvimento. Essa instalação conserva as variantes da dependência.
@@ -179,7 +184,7 @@ sua arquitetura, tamanho e SHA-256. Para repetir a conferência depois
 de empacotar, use `node scripts/check-sqlite.mjs` no sistema de destino.
 Os testes do pacote executam o programa e abrem o banco.
 
-### Ensaio descartável da v0.48.0 para a v0.49.0
+### Ensaio descartável da v0.49.0 para a v0.50.0
 
 Este ensaio usa o par acima, autorizado em [U28](PLANO-CONFIABILIDADE.md)
 apenas nos ambientes Windows descartáveis hospedados pelo GitHub. As provas
@@ -209,11 +214,16 @@ em memória e rodam nos três sistemas.
 
 Os dois instaladores passam pela verificação do pacote e do módulo nativo
 do SQLite. Depois de cada exportação, a prova abre o banco daquele perfil
-em modo de leitura e compara o resultado da CLI com os dados das seis
-tabelas. A base de ensaio precisa ter um projeto, duas seções, sete
+em modo de leitura e compara a saída da CLI com os dados de seis
+tabelas comuns às versões. A base de ensaio precisa ter um projeto, duas seções, sete
 tarefas, dois vínculos de etiquetas, duas etiquetas e um comentário.
-A prova confere ainda o esquema 25, a integridade do banco e as chaves
-estrangeiras. Os oito testes de `scripts/check-windows-profile.test.mjs`
+A prova confere o esquema de cada versão, a integridade e as chaves
+estrangeiras. A v0.49.0 usa o esquema 25. A partir da v0.50.0, o esquema
+26 acrescenta a tabela de sessões de foco e o índice parcial que reserva
+uma vaga por perfil. Na atualização de 25 para 26, a prova abre a cópia em
+`pre-migration` e confere os dados da versão anterior. Se os dois lados
+usam o esquema 26, compara também uma sessão encerrada de um minuto.
+Os dez testes de `scripts/check-windows-profile.test.mjs`
 rodam no início de `npm test` em todos os sistemas. Usam uma base em
 memória, inclusive nos cenários de exportação incorreta ou vínculo ausente.
 

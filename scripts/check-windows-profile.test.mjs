@@ -88,3 +88,36 @@ test('a verificação de integridade detecta uma restrição violada no perfil',
     assert.throws(() => verifyWindowsProfile(db, data, '0.47.0'), /[Ii]ntegridade/)
   })
 })
+
+test('o esquema 25 nunca comprova a versão que migra o perfil para 26', () => {
+  fixture((db, data) => {
+    data.appVersion = '0.50.0'
+    assert.throws(() => verifyWindowsProfile(db, data, '0.50.0'), /[Ee]squema/)
+    data.schemaVersion = 26
+    assert.throws(() => verifyWindowsProfile(db, data, '0.50.0'), /[Ee]squema/)
+    db.pragma('user_version = 26')
+    assert.throws(() => verifyWindowsProfile(db, data, '0.50.0'), /focus_sessions/)
+    db.exec('CREATE TABLE focus_sessions (id TEXT PRIMARY KEY, ended_at TEXT, elapsed_ms INTEGER)')
+    data.tables.focus_sessions = []
+    assert.throws(() => verifyWindowsProfile(db, data, '0.50.0'), /Índice/)
+    db.exec('CREATE UNIQUE INDEX focus_one_open ON focus_sessions((1)) WHERE ended_at IS NULL')
+    verifyWindowsProfile(db, data, '0.50.0')
+  })
+})
+
+test('uma atualização entre versões 26 confere também o tempo de uma sessão encerrada', () => {
+  fixture((db, data) => {
+    db.pragma('user_version = 26')
+    db.exec('CREATE TABLE focus_sessions (id TEXT PRIMARY KEY, ended_at TEXT, elapsed_ms INTEGER)')
+    db.exec('CREATE UNIQUE INDEX focus_one_open ON focus_sessions((1)) WHERE ended_at IS NULL')
+    data.schemaVersion = 26
+    data.appVersion = '0.51.0'
+    data.tables.focus_sessions = []
+    assert.throws(() => verifyWindowsProfile(db, data, '0.51.0', 1), /Contagem/)
+    db.exec("INSERT INTO focus_sessions VALUES ('sessao', 'fim', 60000)")
+    data.tables.focus_sessions = db.prepare('SELECT * FROM focus_sessions').all()
+    verifyWindowsProfile(db, data, '0.51.0', 1)
+    data.tables.focus_sessions[0].elapsed_ms = 0
+    assert.throws(() => verifyWindowsProfile(db, data, '0.51.0', 1), /focus_sessions/)
+  })
+})

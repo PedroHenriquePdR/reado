@@ -33,6 +33,7 @@ import { countToday } from './lib/selectors'
 import { settleOverlay } from './lib/overlayMotion'
 import { useKeyboardShortcuts } from './lib/useKeyboardShortcuts'
 import { useT } from './lib/useT'
+import { watchFocus } from './store/focusStore'
 import { useAppStore } from './store/appStore'
 import styles from './App.module.css'
 
@@ -126,6 +127,7 @@ export default function App(): React.JSX.Element {
   setUiLanguage(t.language)
 
   useKeyboardShortcuts(!isQuickAddWindow)
+  useEffect(() => isQuickAddWindow ? undefined : watchFocus(), [])
 
   useEffect(() => {
     document.documentElement.lang = t.language
@@ -287,6 +289,7 @@ export default function App(): React.JSX.Element {
           {!sidebarOpen || compact ? (
             <button
               ref={opener}
+              data-sidebar-opener=""
               type="button"
               className={styles.openSidebar}
               onClick={toggleSidebar}

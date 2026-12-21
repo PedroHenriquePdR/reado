@@ -9,6 +9,7 @@ import {
   softDeleteProjectBundles
 } from './db/project-snapshots'
 import { deleteLabelBundles, restoreLabelBundles } from './db/labels'
+import { reconcileFocus } from './db/focus'
 import { deleteCompletionRows, insertCompletionRows } from './db/completions'
 import { writeReminderTimes } from './db/reminders'
 import { writeCommentRow, writeRemovedAttachments } from './db/comments'
@@ -207,6 +208,7 @@ function applyDirection(direction: HistoryDirection, expectedSeq?: number): Hist
         createdAt: row.created_at
       })
       if (performed) {
+        reconcileFocus(connection)
         // Activity (plan E25e): undo is the change the other way round.
         const raw = JSON.parse(row.payload) as unknown
         recordActivity(

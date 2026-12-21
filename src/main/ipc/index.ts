@@ -7,6 +7,9 @@ import { EVENTS, IPC } from '@shared/ipc'
 import { atomic } from '../db/helpers'
 import { setTasksCollapsed } from '../db/collapsed'
 import { getSnapshot } from '../db/snapshot'
+import { focusReport } from '../db/focus-report'
+import { changeFocus, readFocus } from '../db/focus'
+import type { FocusStatus } from '@shared/focus'
 import { listCompletions, productivityStats } from '../db/completions'
 import { listPriorityReview, resetPriorities } from '../db/priority-review'
 import { currentLocale, mainT } from '../i18n'
@@ -113,6 +116,8 @@ import {
   filterDuplicateSchema,
   filterReorderSchema,
   filterUpdateSchema,
+  focusCommandSchema,
+  focusPeriodSchema,
   historyUndoSchema,
   labelCreateSchema,
   labelReorderSchema,
@@ -170,6 +175,7 @@ export interface DesktopActions {
   /** Data or settings changed: the tray menu is built again (E51g), and
    *  the other windows reload (plan E70). */
   dataChanged: (sender?: WebContents) => void
+  focusChanged: (status: FocusStatus) => void
   /** A new window on `target` (a deep link path, plan E70). */
   openWindow: (target: string) => void
   /** The interface language changed: menus and tray again (plan E27c2). */
@@ -531,6 +537,13 @@ export function registerIpcHandlers(desktop: DesktopActions): void {
     return result
   })
   register(IPC.historyStatus, () => getHistoryStatus())
+  register(IPC.focusReport, payload => focusReport(focusPeriodSchema.parse(payload)))
+  register(IPC.focusRead, () => readFocus())
+  register(IPC.focusChange, (payload) => {
+    const result = changeFocus(focusCommandSchema.parse(payload))
+    desktop.focusChanged(result)
+    return result
+  })
   register(IPC.productivityStats, () => productivityStats())
   register(IPC.activityList, (payload) => listActivity(activityQuerySchema.parse(payload ?? {})))
   register(IPC.activityExport, (payload) => exportActivity(activityExportSchema.parse(payload).markdown))
