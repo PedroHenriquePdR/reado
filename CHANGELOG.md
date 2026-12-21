@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.50.0] — 2026-12-20
+
 ### Controles e relatório de foco (E163)
 
 - Use **Iniciar foco**, **Pausar foco**, **Retomar foco** e **Encerrar foco** nos detalhes da tarefa ou pela paleta de comandos. A barra lateral mostra a sessão atual.

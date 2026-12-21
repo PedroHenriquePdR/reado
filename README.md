@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.49.0">
+  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.50.0">
     <img src="https://img.shields.io/github/v/release/PedroHenriquePdR/reado?label=release&color=dc4c3e" alt="Release" />
   </a>
   <a href="https://github.com/PedroHenriquePdR/reado/actions/workflows/build.yml">
@@ -24,18 +24,25 @@
   <img src="docs/screenshots/01-inbox.png" width="900" alt="Caixa de entrada do ReaDo" />
 </p>
 
-## Download — v0.49.0
+## Download — v0.50.0
+
+**Antes de atualizar da v0.49.0 ou de uma versão anterior**, exporte
+um backup completo em **Configurações → Backups**. Confira os avisos de
+anexos e guarde o JSON em separado. O novo esquema 26 guarda as sessões
+de foco. A v0.49.0 recusa o banco atualizado e os backups desse esquema.
+A cópia em `pre-migration` contém referências aos anexos e pode faltar se
+houver falha na gravação.
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.49.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.49.0/ReaDo-0.49.0-x64.exe) |
-| macOS arm64 | [`ReaDo-0.49.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.49.0/ReaDo-0.49.0-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.49.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.49.0/ReaDo-0.49.0-x86_64.AppImage) |
-| Ubuntu/Debian amd64 | [`ReaDo-0.49.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.49.0/ReaDo-0.49.0-amd64.deb) |
+| Windows x64 | [`ReaDo-0.50.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.50.0/ReaDo-0.50.0-x64.exe) |
+| macOS arm64 | [`ReaDo-0.50.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.50.0/ReaDo-0.50.0-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.50.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.50.0/ReaDo-0.50.0-x86_64.AppImage) |
+| Ubuntu/Debian amd64 | [`ReaDo-0.50.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.50.0/ReaDo-0.50.0-amd64.deb) |
 
-[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.49.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.49.0/SHA256SUMS-v0.49.0.txt) · [Changelog](CHANGELOG.md)
+[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.50.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.50.0/SHA256SUMS-v0.50.0.txt) · [Changelog](CHANGELOG.md)
 
-No Ubuntu, use `sudo apt install ./ReaDo-0.49.0-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
+No Ubuntu, use `sudo apt install ./ReaDo-0.50.0-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
@@ -117,6 +124,23 @@ de conflitos para consultar os detalhes. Esc devolve o foco ao resumo.
 - Histórico de conclusões dos últimos 30 dias.
 - Templates de projeto reutilizáveis.
 
+### Como registrar o tempo de foco
+
+Abra uma tarefa e escolha **Iniciar foco**. A barra lateral mostra a
+sessão atual. Para voltar aos detalhes, selecione a sessão na barra.
+Com o foco do teclado na linha da tarefa, use `Ctrl+Shift+P` para abrir
+a paleta de comandos.
+
+- **Pausar foco** interrompe a contagem e mantém a sessão. Para trabalhar
+  em outra tarefa, escolha **Encerrar foco**. As janelas usam a mesma sessão.
+- Em **Produtividade → Tempo de foco**, compare o previsto e o realizado
+  hoje, nos últimos sete ou 30 dias ou em todo o histórico. Cada ocorrência
+  usa a previsão da primeira sessão. O tempo conta no dia trabalhado.
+- Concluir encerra a sessão da tarefa. Desfazer a conclusão mantém o
+  tempo registrado. Suspender o computador pausa a sessão. Se o aplicativo
+  fechar de forma inesperada, ele recupera a última medição salva em
+  pausa. O trecho desde a última gravação pode se perder.
+
 ### Desktop
 
 - Interface em português ou inglês (Preferências → Geral → Idioma, ou seguir o sistema), inclusive menus, bandeja, diálogos e datas.
@@ -163,6 +187,11 @@ durante a sessão. Use **Mostrar na pasta** para localizar o arquivo.
   Confira a data, o que entra, o que sai e o volume dos anexos legíveis.
   A prévia simula a operação, sem comprovar a origem do arquivo. Use **Esc**
   para cancelar. Se o arquivo ou os dados locais mudarem, escolha de novo.
+- Durante o foco, uma nova gravação a cada 15 segundos pode invalidar
+  a prévia. Pause antes de conferir. As sessões importadas entram
+  encerradas. Mesclar preserva a sessão local e só traz as sessões
+  das tarefas novas. Se a tarefa já existe no destino, o histórico de
+  foco dela permanece como estava.
 - **Importar e substituir** limpa os históricos de atividade e de desfazer.
   As preferências da máquina, como a pasta de backup e os atalhos globais,
   ficam. **Mesclar dados** mantém as tarefas existentes e reaproveita
@@ -190,7 +219,9 @@ durante a sessão. Use **Mostrar na pasta** para localizar o arquivo.
 4. **Linux:** dê permissão de execução ao AppImage e abra.
 5. **Ubuntu/Debian:** `sudo apt install ./ReaDo-<versão>-amd64.deb`.
 
-O banco é criado vazio em cada instalação. Para levar dados de outra instalação, use **Preferências → Backups → Importar** ou **Mesclar**.
+Um perfil novo começa vazio. A atualização preserva os dados do perfil
+existente. Para levar dados de outra instalação, use **Configurações →
+Backups → Importar** ou **Mesclar**.
 
 ## Atualizações
 
@@ -266,6 +297,7 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.50.0](docs/release-notes-v0.50.0.md)
 - [Notas da v0.49.0](docs/release-notes-v0.49.0.md)
 - [Notas da v0.48.0](docs/release-notes-v0.48.0.md)
 - [Notas da v0.47.1](docs/release-notes-v0.47.1.md)
@@ -320,7 +352,7 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 
 - M1–M6 e M9 concluídos.
 - A validação manual do **M7** continua pendente no Windows 11 e no macOS
-  para a v0.49.0. A [matriz de testes](docs/manual-test-matrix.md) registra
+  para a v0.50.0. A [matriz de testes](docs/manual-test-matrix.md) registra
   o alcance dos testes rápidos anteriores e o roteiro desta versão.
 - **M8:** assinatura e notarização pendentes de certificados.
 

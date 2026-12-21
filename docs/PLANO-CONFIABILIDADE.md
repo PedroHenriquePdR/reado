@@ -1500,6 +1500,143 @@ computador físico com suspensão real continua no M7. A cota de temporários
 interrompeu a primeira execução de interface. A tela virtual deixou de
 aceitar a conexão. A contagem é da bateria repetida desde o início.
 
+### Preparo da v0.50.0
+
+Conferi a instalação limpa com Node 22.23.4 e npm 10.9.9. Nenhuma
+ocorrência nas dependências de produção. Com as ferramentas de
+desenvolvimento, o npm indicou 12 moderadas e 1 de gravidade alta. O
+atualizador continua com semver 7.8.6.
+
+O AppImage e o Debian têm o mesmo `app.asar`. Conferi 10.077 entradas
+internas, 60 externas, 12 saídas do compilador e o manifesto de cada
+pacote. A lista de atualização tem dois destinos. Conferi 6.705 blocos do
+AppImage. Três controles no mapa e 12 na lista falharam como esperado.
+
+Abri três perfis sintéticos no Debian público da v0.49.0 e duas vezes no
+preparo, alternando São Paulo, UTC e Kiritimati, português e inglês. As
+nove leituras conferiram a versão, o esquema, a integridade, os vínculos e
+os dados de seis tabelas da amostra. A primeira atualização migrou cada
+perfil do esquema 25 para o 26. Em tela virtual sem rede, gerei e conferi
+as oito capturas de demonstração.
+
+A amostra de demonstração passou pela CLI e pela leitura do banco. Conferi
+duas buscas, sete conclusões e a sessão encerrada de 45 minutos ligada à
+tarefa. No pacote, Hoje mostrou 2h30 de previsão, 1h45 de tempo ocupado e
+30 min em conflito. Os dois blocos apareceram na lista. A sessão de ontem
+apareceu em Últimos 7 dias, com a previsão original de uma hora, e ficou
+de fora do período de hoje. O caso 2.4 da matriz permite repetir o
+exemplo.
+
+Conferi a sessão em andamento, a pausa, a escolha do período do relatório
+e o botão de paginação em 384 combinações de tamanho, escala, idioma e
+tema, com 48 verificações do axe. O atalho da barra lateral passou em
+outras oito verificações, em atividade e em pausa. A suspensão no ensaio
+automatizado foi simulada. A matriz manual reserva o teste com o
+computador real.
+
+Em quatro perfis do esquema 25 com três anexos, provoquei também os casos
+de falha. Um arquivo ocupando o destino da cópia em `pre-migration`
+impediu a cópia. A migração prosseguiu e o JSON completo anterior
+restaurou as sete tabelas e os anexos em outro perfil da v0.49.0. Uma
+colisão com o nome do índice único abortou a migração com código 1. A
+versão anterior reabriu o esquema 25 sem tabela de foco parcial.
+
+Depois da migração normal, a v0.49.0 recusou o banco com código 3 e
+preservou os bytes de `reado.db`. Também recusou importar e mesclar o JSON da v0.50.0
+em outro perfil, com os anexos anteriores intactos. Conferi a cópia do
+banco e a nova abertura do esquema 26. O teste foi feito primeiro com os
+dois executáveis candidatos e repetido com o Debian público anterior e o
+Debian do preparo.
+
+A revisão independente mostrou que o código de erro 1 e um aviso genérico
+da CLI também aceitavam um arquivo ausente. Reproduzi os dois falsos
+sucessos. A prova revista exige a frase específica sobre a versão mais
+nova, compara os bytes do banco e das cópias prévias e importa o mesmo
+JSON no esquema 26. As duas tentativas com o arquivo ausente foram
+detectadas. O controle positivo refez a exportação com os três anexos.
+
+Em outro perfil, combinei o relógio de foco com a rotação dos backups.
+Ajustei a retenção para um arquivo de cada categoria, tornei a cópia
+completa elegível para nova verificação pelo horário e deixei um caminho
+de anexo sem arquivo. Iniciei o foco antes da verificação agendada. A
+lista marcou a parcial e avisou que faltava um anexo. Guardei os bytes
+dessa primeira parcial antes de pedir a segunda por `backupNow` via IPC. A
+segunda substituiu apenas a primeira parcial.
+
+O relógio gravou 14.604 e 29.619 ms. Quando a aplicação saiu com código
+27, a leitura em memória já indicava 30.835 ms. Ao reabrir, a sessão
+estava em pausa com 29.619 ms. Depois de retomar e sair pelo fluxo normal,
+ficaram 31.085 ms. As duas parciais registraram 4.841 e 15.445 ms.
+Restaurei cada uma em um novo perfil. Ambas preservaram os dois anexos
+disponíveis e trouxeram a sessão encerrada com o tempo correspondente. A
+cópia completa permaneceu intacta e restaurou os três anexos.
+
+O ensaio usa `app.exit(27)` para omitir o tratamento de saída normal. A
+versão de controle que solicitava uma saída normal gravou a medição
+posterior e falhou na conferência do ponto anterior. Não houve corte de
+energia. No piloto, a primeira leitura do código de saída tentou acessar
+um identificador que o Playwright já havia liberado. A prova passou a
+guardar a referência ao processo antes de sair.
+
+A revisão independente constatou que o caminho inicial seria ignorado pelo
+nome mesmo com o arquivo presente. Confirmei a falha ao repor os bytes e
+corrigi a referência para um nome gerenciado pelo app. Repeti a prova e
+comparei as linhas e os bytes dos anexos. Quando recoloquei o conteúdo no
+mesmo caminho, a exportação voltou a incluir o terceiro anexo. A
+reconferência independente aprovou as três restaurações.
+
+Em um segundo percurso, abri pelo teclado uma das duas tarefas em
+conflito. A carga continuou com 70 minutos de previsão, 50 de tempo
+ocupado e 20 em conflito. Iniciei o foco nos detalhes e gravei a cópia aos
+1.367 ms. A prévia avisou sobre a gravação periódica e perdeu a validade
+após o registro de 14.382 ms. O ReaDo recusou a confirmação e preservou os
+dados e as cópias prévias. Após a pausa e uma nova conferência, a
+restauração conservou os 15.188 ms locais na cópia de segurança. A sessão
+do arquivo entrou encerrada com 1.367 ms. O relatório mostrou a tarefa, a
+estimativa de 40 minutos e a duração recuperada em segundos.
+
+No controle com o foco ainda em andamento, confirmei antes da primeira
+gravação periódica. O banco tinha zero milissegundos e a leitura ao vivo
+já mostrava 1.579 ms. O ReaDo aceitou a prévia, guardou 1.591 ms na
+segurança prévia e restaurou os 1.347 ms do arquivo. A criação da cópia e
+a pausa usaram a API do aplicativo. Simulei a seleção do arquivo. Naveguei
+pela interface para abrir o conflito, iniciar o foco, consultar a prévia,
+confirmar e conferir o relatório.
+
+Entre a prévia e a recusa, comparei o JSON e as demais tabelas do banco.
+Na contraprova, a mudança da preferência de retenção também invalidou a
+prévia, mas falhou na comparação das tabelas. A revisão independente pediu
+o controle positivo para excluir um bloqueio geral com o foco em andamento
+e reconferiu o resultado. Restringi a coleta ao nome exato de cada arquivo
+depois de um filtro inicial ter incluído o controle negativo junto com o
+caso normal.
+
+A revisão do preparo encontrou uma sessão que continuava em pausa no
+roteiro manual e impedia o passo seguinte. O caso 15.16 agora termina
+liberando a vaga. O 15.17 mede duas ocorrências e o 15.18 provoca uma
+mudança explícita entre a prévia e a confirmação. Também distingui a
+validação da tarefa ao iniciar da validação dos comandos seguintes e
+explicitei o limite da recuperação na v0.49.0.
+
+Medi cinco aberturas por volume na mesma máquina, usando o Debian do
+preparo. A tabela mostra as medianas e a faixa da abertura.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.122 | 1.110 a 1.134 | 453.491 | 750.776 | 210.297 | 200 | 9.390 |
+| 25.000 | 1.387 | 1.346 a 1.449 | 543.493 | 841.016 | 238.774 | 200 | 9.390 |
+
+#### Bateria do preparo da v0.50.0
+
+Passaram os tipos, as 22 provas dos scripts, 7.350 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.119 cenários de interface passaram sem
+repetição na execução completa em 36,9 minutos. As três provas de
+desempenho passaram em 14,8 segundos. Com 10 mil tarefas, a abertura levou
+1.363 ms e a busca, 23 ms. O Painel com 2 mil cartões levou 73 ms. Com 25
+mil tarefas, a abertura levou 1.695 ms, a leitura inicial 238 ms e a troca
+de busca 20 ms. A primeira tela tinha 60 linhas e 6.762 elementos no DOM.
+
 ## v0.51.0 — Volume e uso prolongado
 
 **E164, cinquenta mil tarefas.** Repetir as séries de 10 e 25 mil antes de
@@ -1605,7 +1742,7 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Base da v0.50.0, desenho e bateria.
   - [x] E162, persistência das sessões, contraprovas, revisão e bateria.
   - [x] E163, controles e relatório, contraprovas, revisão e bateria.
-  - [ ] Preparo da v0.50.0, empacotamento, revisão e bateria.
+  - [x] Preparo da v0.50.0, empacotamento, revisão e bateria.
   - [ ] R50, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado.
   - [ ] Base da v0.51.0, desenho e bateria.
