@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Ensaio de uso prolongado (E165)
+
+- O novo comando `npm run test:endurance` acompanha uma hora de uso após o aquecimento. A prova alterna trabalho e repouso, verifica as janelas e confere os tempos registrados depois de reiniciar o aplicativo.
+
 ### Medições com 50 mil tarefas (E164)
 
 - O teste de desempenho agora mede também bases com 50 mil tarefas. Confere a quantidade importada, o resultado da busca, a tarefa aberta, a reordenação e o desfazer.

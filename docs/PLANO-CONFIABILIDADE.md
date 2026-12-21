@@ -1924,6 +1924,43 @@ de busca 18 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
 Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.955 ms, a leitura
 inicial 456 ms, a busca 25 ms, a reordenação 792 ms e o desfazer 792 ms.
 
+### Revisão e contraprovas do E165
+
+O ensaio usa um único processo de teste, uma tentativa e limite de 80
+minutos. O perfil de teste recebe 25 mil tarefas, 4 mil na Entrada e
+5 mil conclusões. Em cada ciclo ativo, o ReaDo abre e fecha outra janela,
+edita e desfaz, busca uma tarefa e inicia e encerra o foco. O banco é
+consultado em modo de leitura e fechado entre as ações. Depois de
+reiniciar, confiro as sessões completas em ordem de gravação.
+
+- No ensaio curto, o título da busca também aparecia entre os comandos.
+  Restringi a verificação ao resultado em Tarefas. Na cópia que ocultava a
+  janela em vez de fechar, restava um segundo identificador. A prova
+  recusou a janela escondida.
+- A revisão independente pediu a verificação explícita de visibilidade,
+  5 mil conclusões, nenhuma tarefa removida e o fim do último minuto
+  inteiro. A latência de fechamento usa o evento da janela. A checagem da
+  lista de janelas acontece em seguida, fora desse tempo.
+- A prova reduzida de controle encerrou com três sessões e seis registros
+  de atividade. O erro provocado voltou a ser detectado. A execução
+  normal conserva os cinco minutos de aquecimento e seis blocos de oito
+  minutos de trabalho e dois de repouso. Não há coleta forçada. O
+  resultado das quatro execuções completas fica em
+  [desempenho](performance.md).
+
+#### Bateria do E165
+
+Passaram os tipos, as 22 provas dos scripts, 7.350 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.119 cenários de interface passaram sem
+repetição na execução completa em 36,5 minutos. As quatro provas de
+desempenho passaram em 24,3 segundos. Com 10 mil tarefas, a abertura levou
+1.200 ms e a busca, 17 ms. O Painel com 2 mil cartões levou 56 ms. Com 25
+mil tarefas, a abertura levou 1.365 ms, a leitura inicial 218 ms e a troca
+de busca 13 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.779 ms, a leitura
+inicial 458 ms, a busca 30 ms, a reordenação 777 ms e o desfazer 663 ms.
+
 ## v0.52.0 — Comparação visual e de interação
 
 **E166, medir.** Conforme o [roteiro das sondas](../scripts/sondas/README.md),
@@ -2003,7 +2040,7 @@ da conta do M10 continuam separados da entrega de produto.
 - [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado. E165b, memória da bandeja. E165c, Favoritos no Linux.
   - [x] Base da v0.51.0, desenho e bateria.
   - [x] E164, carga de 50 mil, contraprovas, revisão e bateria.
-  - [ ] E165, uso prolongado, contraprovas, revisão e bateria.
+  - [x] E165, uso prolongado, contraprovas, revisão e bateria.
   - [ ] E165b, retenção de tarefas no menu da bandeja, revisão e bateria.
   - [ ] E165c, Favoritos no Linux, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.51.0, empacotamento, revisão e bateria.
