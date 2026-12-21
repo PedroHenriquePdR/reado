@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isAppError } from '@shared/errors'
 import { redo, undo } from '../history'
 import { useTestDatabase } from '../testing/database'
@@ -111,6 +111,8 @@ describe('subprojetos: criar e mover (E16b)', () => {
 })
 
 describe('subprojetos: excluir, arquivar e restaurar em cascata (E16c)', () => {
+  afterEach(() => { vi.useRealTimers() })
+
   it('excluir leva os subprojetos, seções e tarefas; um desfazer traz tudo', () => {
     const tree = seedTree()
     const section = createSection({ projectId: tree.armarios, name: 'Pratos' })
@@ -144,6 +146,7 @@ describe('subprojetos: excluir, arquivar e restaurar em cascata (E16c)', () => {
   })
 
   it('restaurar traz só o que foi arquivado junto', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2032-02-29T23:59:59.999Z') })
     const tree = seedTree()
     const solta = createTask({ content: 'Arquivada antes', projectId: tree.cozinha })
     archiveTasks([solta.id])

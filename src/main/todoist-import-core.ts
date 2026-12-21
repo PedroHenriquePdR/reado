@@ -26,7 +26,7 @@ import { readZip, ZipError } from './zip-read'
 import { logChange, mutation, newId } from './db/helpers'
 import { importRefs } from './db/external-refs'
 import { createReminder } from './db/reminders'
-import { archiveSection } from './db/archive'
+import { archiveSections } from './db/archive'
 import { createLabel, findLabelByName, updateLabel } from './db/labels'
 import { createProject, updateProject } from './db/projects'
 import { createSection } from './db/sections'
@@ -287,11 +287,13 @@ export function applyTodoistImport(data: TodoistImportData, options: { targetPro
       }
 
       // Archived sections go archived with their tasks (plan E25a, E35b).
+      const toArchive: string[] = []
       for (const section of data.sections) {
         // Only the ones created now: a reused section keeps its state here.
         const sectionId = section.archived && newSections.has(section.key) ? sectionIdByKey.get(section.key) : undefined
-        if (sectionId) archiveSection(sectionId)
+        if (sectionId) toArchive.push(sectionId)
       }
+      archiveSections(toArchive)
 
       return {
         projects: projectsCreated,

@@ -2634,6 +2634,99 @@ de busca 14 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
 Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.892 ms, a leitura
 inicial 476 ms, a busca 33 ms, a reordenação 771 ms e o desfazer 751 ms.
 
+### Revisão e contraprovas do E167b
+
+#### Incidente na conferência da v0.51.0
+
+Depois do PR [#69](https://github.com/PedroHenriquePdR/reado/pull/69),
+a [primeira execução no macOS](https://github.com/PedroHenriquePdR/reado/actions/runs/50843463127/job/156921427994)
+falhou no teste do E16c em UTC. O programa devolveu quatro projetos ativos
+quando deveria ter devolvido três. Os outros 7.364 testes de unidade e
+banco passaram. Desde a tag, só a documentação havia mudado.
+O erro estava em código que já existia na v0.47.1. O log do CI registra
+a diferença de contagem e não contém as horas gravadas.
+
+Na base `b3277f5`, congelei apenas o relógio usado para as datas. Nos
+cinco fusos, voltou um subprojeto que tinha sido arquivado antes do
+projeto principal. A mesma falha apareceu na interface do Debian público
+da v0.51.0, com os milissegundos 001 e 999. Ao arquivar cinco grupos
+distintos no mesmo instante, encontrei uma única marca no JSON e no banco.
+
+Repeti o [Build inteiro](https://github.com/PedroHenriquePdR/reado/actions/runs/50843463127/attempts/2)
+no mesmo commit. Linux e Windows tinham passado na primeira tentativa.
+Os três sistemas passaram na segunda tentativa, ainda sem controle
+do relógio. A prova da correção está nos casos com o relógio fixo e
+na bateria do E167b. A tag e os 12 anexos da v0.51.0 permanecem
+inalterados.
+
+#### Como separar os grupos
+
+A igualdade de `archived_at` define quais itens voltam juntos. Também
+protege o item contra uma confirmação desatualizada em outra janela. O
+relógio só distinguia milissegundos. Acrescentei seis casas à fração da
+data ISO para identificar o grupo. A data que a pessoa vê e o valor de
+`updated_at` conservam a precisão anterior. O esquema continua no 26 e o
+formato do JSON, no 2.
+
+A transação consulta as marcas das três tabelas naquele milissegundo,
+sorteia o primeiro candidato e procura uma vaga entre um milhão de
+possibilidades. Se não houver lugar, a operação falha. A conexão reserva
+as marcas novas e as exibidas no Arquivo enquanto uma janela pode manter
+uma confirmação antiga. Uma ação conjunta recebe uma marca só. Cada
+seção importada do Todoist recebe a própria marca com suas tarefas.
+
+Uma data antiga com três casas continua válida. Não reescrevi o histórico.
+Se dois arquivamentos anteriores gravaram exatamente a mesma data, os
+dados existentes podem ser insuficientes para separar os grupos.
+
+#### Provas e revisão independente
+
+- No banco, forcei o mesmo primeiro candidato e a passagem do último
+  ao primeiro número. Conferi 29 de fevereiro, recuo do relógio, grupos
+  aninhados, desfazer, refazer, importação, restauração e mesclagem.
+  Nas provas do E16c e do E167b, 55 de 120 casos falharam na base. Com a
+  correção, passaram os 190 casos selecionados, incluindo a importação.
+- Em duas cópias, retirei a reserva das marcas exibidas e depois a das
+  marcas emitidas. Na primeira, a troca do banco por uma cópia ativa
+  voltou a permitir a marca anterior. Na segunda, uma confirmação
+  vencida pôde excluir o item ao voltar o relógio. Cada controle falhou
+  nos cinco fusos. As outras 55 verificações de cada cópia passaram.
+- A revisão da interface detectou que a asserção de 29 de fevereiro
+  dependia do fuso da máquina. Fixei o fuso do aplicativo em São Paulo
+  nos dois cenários com data. O terceiro recusa uma marca truncada e
+  confirma a restauração com a marca completa. Os três passaram com o
+  executor em São Paulo, UTC e Tóquio no primeiro pacote da correção.
+- A revisão dos dados pediu medir o custo de consultar as seções a
+  cada arquivamento. A primeira correção preparou quatro consultas para
+  quatro seções e levou 2.297 e 2.245 ms para importar 4 mil seções
+  arquivadas sem tarefas, em memória. A base levou 1.625 e 1.641 ms.
+  Passei a consultar as marcas uma vez por lote. Repeti a medição na
+  ordem base, correção, correção, base. Os tempos foram 1.667, 1.628,
+  1.631 e 1.629 ms. A integridade passou nas quatro medições. As duas
+  bases geraram 450 e 424 marcas distintas. A versão revista gerou 4 mil
+  em cada vez. A revisão independente reconferiu o custo e o desfazer
+  conjunto da importação.
+
+#### Bateria do E167b
+
+Passaram os tipos, as 22 provas dos scripts, 7.425 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.138 cenários de interface passaram sem
+repetição na execução completa em 43,9 minutos. As quatro provas de
+desempenho passaram em 25,4 segundos. Com 10 mil tarefas, a abertura levou
+1.286 ms e a busca, 8 ms. O Painel com 2 mil cartões levou 74 ms. Com 25
+mil tarefas, a abertura levou 1.496 ms, a leitura inicial 225 ms e a troca
+de busca 25 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.960 ms, a leitura
+inicial 454 ms, a busca 31 ms, a reordenação 740 ms e o desfazer 756 ms.
+
+Na primeira execução de interface, passaram 1.137 dos 1.138 casos. O E131
+perdeu o foco ao criar o segundo filtro no tema escuro. Conservei o
+registro, isolei a falha do menu e repeti a bateria de interface inteira
+no mesmo pacote do E167b, seguida das provas de desempenho. O E167c contém
+a reprodução controlada e a correção. Os números da interface acima
+correspondem à execução completa aprovada.
+
 ## Critérios de fechamento
 
 Cada versão repete a bateria, o preparo e as conferências de distribuição
@@ -2698,9 +2791,10 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] E165e, leitura da janela após fechar, contraprovas, revisão e bateria.
   - [x] Preparo da v0.51.0, empacotamento, revisão e bateria.
   - [x] R51, CI, publicação, conferência pública e registro dos resumos.
-- [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final.
+- [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final. E167b, independência dos arquivamentos.
   - [x] Base da v0.52.0, desenho e bateria.
   - [x] E166, medições anônimas, contraprovas, revisão e bateria.
   - [x] E167, ajustes comprovados e matriz final, contraprovas, revisão e bateria.
+  - [x] E167b, arquivamentos no mesmo milissegundo, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.52.0, empacotamento, revisão e bateria.
   - [ ] R52, CI, publicação, conferência pública e registro dos resumos.

@@ -1,4 +1,5 @@
 import type { ArchivedSection, ArchiveSnapshot } from '@shared/types'
+import { archiveStamp, archiveStamps, rememberArchiveStamp } from './archive-stamp'
 import { getSqlite } from './database'
 import { atomic, logChange, mutation, nowIso } from './helpers'
 import { logRows, readRows } from './rows'
@@ -24,11 +25,15 @@ function uniqueSnapshots(ids: string[]): TaskSnapshot[] {
 }
 
 export function listArchive(): ArchiveSnapshot {
-  return {
+  const snapshot = {
     tasks: listArchivedTasks(),
     projects: listArchivedProjects(),
     sections: listArchivedSections()
   }
+  for (const items of [snapshot.projects, snapshot.sections, snapshot.tasks]) {
+    for (const item of items) rememberArchiveStamp(item.archivedAt)
+  }
+  return snapshot
 }
 
 function listArchivedSections(): ArchivedSection[] {
@@ -68,30 +73,42 @@ function sectionInActiveProject(id: string) {
  * (plan E25a, decision 22); one undo step brings both back.
  */
 export function archiveSection(id: string): { count: number } {
+  return archiveSections([id])
+}
+
+/** Import can archive many sections in one step. Each keeps its own group. */
+export function archiveSections(ids: string[]): { count: number } {
+  if (ids.length === 0) return { count: 0 }
   return mutation('section.archive', () => {
     const connection = getSqlite()
-    const section = sectionInActiveProject(id)
-    if (section.archived_at) return { count: 0 }
-    const taskIds = (
-      connection
-        .prepare('SELECT id FROM tasks WHERE section_id = ? AND deleted_at IS NULL AND archived_at IS NULL')
-        .all(id) as Array<{ id: string }>
-    ).map((row) => row.id)
+    const active = [...new Set(ids)].map(sectionInActiveProject).filter(section => !section.archived_at)
     const timestamp = nowIso()
-    const before = taskIds.map((taskId) => getTaskSnapshot(taskId)).filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
-    setTasksArchived(taskIds, timestamp)
-    if (before.length > 0) {
-      logChange(connection, 'task', before[0].id, 'update', {
-        undoable: true,
-        action: 'update',
-        label: 'Arquivar seção',
-        before,
-        after: taskIds.map((taskId) => getTaskSnapshot(taskId)).filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
-      })
+    const stamps = archiveStamps(timestamp, active.length)
+    let count = 0
+    for (const [index, section] of active.entries()) {
+      const id = section.id
+      const stamp = stamps[index]
+      const taskIds = (
+        connection
+          .prepare('SELECT id FROM tasks WHERE section_id = ? AND deleted_at IS NULL AND archived_at IS NULL')
+          .all(id) as Array<{ id: string }>
+      ).map((row) => row.id)
+      const before = taskIds.map((taskId) => getTaskSnapshot(taskId)).filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
+      setTasksArchived(taskIds, stamp)
+      if (before.length > 0) {
+        logChange(connection, 'task', before[0].id, 'update', {
+          undoable: true,
+          action: 'update',
+          label: 'Arquivar seção',
+          before,
+          after: taskIds.map((taskId) => getTaskSnapshot(taskId)).filter((snapshot): snapshot is TaskSnapshot => snapshot !== null)
+        })
+      }
+      connection.prepare('UPDATE sections SET archived_at = ?, updated_at = ? WHERE id = ?').run(stamp, timestamp, id)
+      logRows('section', id, 'update', 'section.archive', [section], readRows('section', [id], connection), connection)
+      count += taskIds.length
     }
-    connection.prepare('UPDATE sections SET archived_at = ?, updated_at = ? WHERE id = ?').run(timestamp, timestamp, id)
-    logRows('section', id, 'update', 'section.archive', [section], readRows('section', [id], connection), connection)
-    return { count: taskIds.length }
+    return { count }
   })
 }
 
@@ -154,7 +171,7 @@ function applyArchive(ids: string[]): { count: number } {
   const connection = getSqlite()
   setTasksArchived(
     before.map((snapshot) => snapshot.id),
-    nowIso()
+    archiveStamp(nowIso())
   )
   const after = before
     .map((snapshot) => getTaskSnapshot(snapshot.id))
@@ -259,14 +276,14 @@ export function archiveProject(id: string): { count: number } {
     bundle.tasks.filter((task) => !task.deletedAt && !task.archivedAt).map((task) => task.id)
   )
   const connection = getSqlite()
-  const timestamp = nowIso()
-
   const run = connection.transaction(() => {
-    setTasksArchived(activeTaskIds, timestamp)
+    const timestamp = nowIso()
+    const stamp = archiveStamp(timestamp)
+    setTasksArchived(activeTaskIds, stamp)
     const archive = connection.prepare(
       'UPDATE projects SET archived_at = ?, updated_at = ? WHERE id = ?'
     )
-    for (const projectId of ids) archive.run(timestamp, timestamp, projectId)
+    for (const projectId of ids) archive.run(stamp, timestamp, projectId)
   })
   run()
   const after = bundlesOf(ids)

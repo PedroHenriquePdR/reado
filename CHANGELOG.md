@@ -4,6 +4,11 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Restauração de itens arquivados separadamente (E167b)
+
+- Restaurar um projeto, uma seção ou uma tarefa mantém arquivados os itens que você arquivou separadamente, mesmo quando as novas ações ocorrem no mesmo milissegundo. As confirmações antigas perdem a validade ao arquivar o item outra vez.
+- Cópias existentes continuam legíveis. Se ações anteriores já ficaram com a mesma marca, o ReaDo pode não conseguir separá-las ao restaurar.
+
 ### Retorno do teclado depois de redimensionar (E167)
 
 - Se você abrir Adicionar tarefa ou Buscar pela barra lateral e reduzir a janela até a barra se recolher, Esc leva ao botão Abrir a barra lateral. O foco de outro campo aberto nesse intervalo permanece nele.
