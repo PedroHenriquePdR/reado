@@ -3,8 +3,8 @@
 Roteiro para cada release: instalar, usar e registrar a evidência de cada passo.
 
 A automação cobre unidade e banco, o aplicativo empacotado no Linux
-(incluindo axe e desempenho com 10 mil e 25 mil tarefas) e o uso da
-linha de comando nos três sistemas. Na v0.50.0 há também um ensaio de
+(incluindo axe e desempenho com 10 mil, 25 mil e 50 mil tarefas) e o uso da
+linha de comando nos três sistemas. Na v0.51.0 há também um ensaio de
 instalação e atualização em Windows descartável. Este roteiro verifica
 as condições de uso em máquinas reais, inclusive notificações, atalhos
 globais, leitor de tela, telas de alta densidade e fuso horário.
@@ -28,6 +28,7 @@ globais, leitor de tela, telas de alta densidade e fuso horário.
 | v0.6.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.5.0 (migração 12 → 14) e os botões da notificação (itens 5.5–5.9) | — |
 | v0.7.0 | Windows 11 x64 | 06/12/2026 | ⚠️ testado pelo Pedro depois da publicação (relato: "testei no Windows"); alcance não detalhado, roteiro completo não registrado | — |
 | v0.8.0 | Windows 11 x64 | — | ⏳ não testado antes da publicação; testar ao instalar por cima da v0.7.0 (migração 16 → 19), a importação do Todoist e o CSV do projeto | — |
+| v0.51.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.50.0. Confira os casos 15.19 e 15.20 em uma máquina de uso diário com o Gerenciador de Tarefas. | — |
 | v0.50.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.49.0 com uma cópia separada. Confira os casos 15.15 a 15.18, incluindo suspensão real, duas janelas e o Narrador. | — |
 | v0.49.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.48.0. Confira os casos 15.12 a 15.14 com o Narrador, duas janelas, tela curta e os dois temas. | — |
 | v0.48.0 | Windows 11 x64 | — | ⏳ Pendente. Atualize da v0.47.1 e confira os casos 9.14 a 9.16 com o Narrador, duas janelas e os temas claro e escuro. | — |
@@ -90,7 +91,7 @@ globais, leitor de tela, telas de alta densidade e fuso horário.
 | 1.1 | Rodar `ReaDo-X.Y.Z-x64.exe` | SmartScreen “O Windows protegeu o computador” → Mais informações → Executar assim mesmo. Instala sem pedir administrador. | | |
 | 1.2 | Abrir pela primeira vez (instalação limpa) | Onboarding “Bem-vindo ao ReaDo” e selo “Local” na barra lateral | | |
 | 1.2b | Instalação limpa num Windows em inglês | A interface abre em inglês (Preferências → General → Language: Follow the system); menus, bandeja e diálogos de arquivo também (E27c2) | | |
-| 1.3 | Atualizar por cima da versão anterior instalada com dados. Se partir da v0.49.0, prepare antes o perfil do caso 15.15 | Dados preservados. Quando o esquema muda, confira a cópia do banco anterior em `%APPDATA%\ReaDo\pre-migration`. Da v0.49.0 à v0.50.0 o esquema passa de 25 para 26. | | |
+| 1.3 | Atualizar por cima da versão anterior instalada com dados. Se partir da v0.49.0, prepare antes o perfil do caso 15.15 | Dados preservados. Quando o esquema muda, confira a cópia do banco anterior em `%APPDATA%\ReaDo\pre-migration`. Da v0.50.0 à v0.51.0 o esquema permanece em 26. | | |
 | 1.4 | Desinstalar (Configurações → Aplicativos) | App removido. `%APPDATA%\ReaDo` continua, e reinstalar mostra os dados de volta | | |
 
 ### 2. Dados
@@ -264,6 +265,8 @@ amostra estão presentes.
 | 15.16 | Iniciar foco na outra tarefa aberta. Anotar o relógio, suspender o computador por alguns minutos e retomar o sistema. Abrir a tarefa em outra janela e retomar o foco. Sair pelo menu da bandeja, reabrir, conferir o relógio e encerrar a sessão | A suspensão e o tempo fora do app ficam de fora. A sessão reabre em pausa. Encerrar libera a vaga do perfil | | |
 | 15.17 | Com o Narrador e sem sessão aberta, colocar o foco do teclado na linha da recorrente na Entrada. Usar Ctrl+Shift+P para iniciar o foco, pausar pela outra janela e tentar iniciar em outra tarefa. Alterar a previsão da recorrente para 30 min, retomar e concluir. Iniciar e encerrar o foco na ocorrência de amanhã. Conferir Produtividade → Tempo de foco. Fechar o relatório, desfazer a conclusão com Ctrl+Z e conferir de novo | A pausa impede uma segunda sessão. O relatório separa a primeira ocorrência com 15 min previstos da próxima com 30 min. Desfazer retira o vínculo com a conclusão, preserva os dois tempos e mantém o relógio encerrado | | |
 | 15.18 | No perfil de origem, pausar o foco em uma tarefa exclusiva e exportar o JSON. Em outro perfil, pausar uma sessão local diferente e abrir a prévia de Mesclar. Retomar a sessão local na segunda janela e tentar confirmar na primeira. Pausar de novo. Selecionar o arquivo e mesclar duas vezes, conferindo a prévia e o relatório a cada vez. Exportar o resultado e comparar `tables.focus_sessions` pelos IDs | A primeira confirmação avisa que a prévia perdeu a validade. A primeira mescla válida traz a tarefa e a sessão importada encerrada. A segunda não duplica a tarefa nem o tempo. Há uma linha por ID. A sessão da origem está em `finished` e a local em `paused` | | |
+| 15.19 | No perfil de ensaio com uma lista grande, buscar duas tarefas de nomes bem diferentes, abrir a segunda, fechar os detalhes, reordenar e desfazer | Depois da troca, a busca mostra apenas o novo resultado. Os detalhes pertencem à segunda tarefa e desfazer recupera a ordem | | |
+| 15.20 | Com o Gerenciador de Tarefas aberto, usar uma segunda janela, editar e desfazer, registrar foco e fechar a janela extra a cada poucos minutos por uma hora. Alternar trabalho e repouso. Incluir 11 tarefas para hoje. Conferir o total de Ver todas na bandeja. Editar o título de uma das dez tarefas exibidas e abri-la pelo menu. Sair pela bandeja e reabrir | O menu mostra dez tarefas e informa o total. O título atualizado abre a tarefa correta. A segunda janela fecha a cada ciclo. A contagem de janelas volta ao valor inicial. O tempo de foco permanece no relatório. Anotar processos, memória e lentidão nos períodos ativos e de repouso | | |
 
 ## Modelo de issue
 

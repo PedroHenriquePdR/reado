@@ -4,6 +4,8 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.51.0] — 2026-12-21
+
 ### Conferência de janelas no ensaio de uma hora (E165e)
 
 - O ensaio de uma hora aguarda a saída da janela fechada da lista do Electron antes de ler os processos das janelas restantes. Ainda identifica uma janela que só ficou oculta.

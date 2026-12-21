@@ -2202,6 +2202,68 @@ de busca 26 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
 Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.955 ms, a leitura
 inicial 529 ms, a busca 21 ms, a reordenação 792 ms e o desfazer 724 ms.
 
+### Preparo da v0.51.0
+
+Conferi a instalação limpa com Node 22.23.4 e npm 10.9.9. Nenhuma
+ocorrência nas dependências de produção. Com as ferramentas de
+desenvolvimento, o npm indicou 12 moderadas e 1 de gravidade alta. O
+atualizador continua com semver 7.8.6.
+
+O AppImage e o Debian têm o mesmo `app.asar`. Conferi 10.077 entradas
+internas, 60 externas, 12 saídas do compilador e o manifesto de cada
+pacote. A lista de atualização tem dois destinos. Conferi 6.701 blocos do
+AppImage. Três controles no mapa e 12 na lista falharam como esperado.
+
+Abri três perfis sintéticos no Debian público da v0.50.0 e duas vezes no
+preparo, alternando São Paulo, UTC e Kiritimati, português e inglês. As
+nove leituras conferiram a versão, o esquema, a integridade, os vínculos e
+os dados de seis tabelas da amostra. Cada perfil manteve o esquema 26 e os
+dados da sessão de foco. Em tela virtual sem rede, gerei e conferi as oito
+capturas de demonstração.
+
+Após as mudanças dos testes nos E165d e E165e, conferi os caminhos, os
+modos e os 145 arquivos do Debian instalado nas três compilações do
+preparo. Os 144 arquivos idênticos incluem o executável, os recursos e
+todos os módulos do aplicativo. Só mudou a hora que a ferramenta de
+empacotamento registra no histórico comprimido do Debian. Mantive as
+provas da atualização, da bandeja, da interface e das capturas com o mesmo
+executável. Repeti a bateria completa no novo pacote.
+
+No Debian de demonstração, conferi a carga do dia, os conflitos e o
+relatório de foco. A tarefa de ontem manteve os 45 minutos medidos e a
+previsão de uma hora na consulta dos últimos sete dias. A consulta de hoje
+ficou vazia. Verifiquei as oito capturas e as 336 combinações da bateria
+de exibição.
+
+Separei o ensaio longo da bateria do CI. Comparei os pacotes Debian dos
+preparos da v0.50.0 e da v0.51.0 usando o mesmo código de ensaio. Associei
+o executável de cada série à versão informada pelo aplicativo e ao SHA-256
+do arquivo interno. Os resultados de abertura, consulta, arrastar e
+desfazer das bases maiores e as quatro séries completas estão em
+[desempenho](performance.md).
+
+Medi cinco aberturas por volume na mesma máquina, usando o Debian do
+preparo. A tabela mostra as medianas e a faixa da abertura.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.095 | 1.082 a 1.127 | 446.762 | 743.968 | 205.180 | 200 | 9.390 |
+| 25.000 | 1.386 | 1.373 a 1.394 | 547.738 | 845.308 | 240.618 | 200 | 9.390 |
+| 50.000 | 1.789 | 1.764 a 1.814 | 627.042 | 925.584 | 270.616 | 200 | 9.390 |
+
+#### Bateria do preparo da v0.51.0
+
+Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.124 cenários de interface passaram sem
+repetição na execução completa em 32,1 minutos. As quatro provas de
+desempenho passaram em 24,1 segundos. Com 10 mil tarefas, a abertura levou
+1.106 ms e a busca, 6 ms. O Painel com 2 mil cartões levou 48 ms. Com 25
+mil tarefas, a abertura levou 1.414 ms, a leitura inicial 217 ms e a troca
+de busca 35 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.760 ms, a leitura
+inicial 431 ms, a busca 26 ms, a reordenação 783 ms e o desfazer 643 ms.
+
 ## v0.52.0 — Comparação visual e de interação
 
 **E166, medir.** Conforme o [roteiro das sondas](../scripts/sondas/README.md),
@@ -2286,7 +2348,7 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] E165c, Favoritos no Linux, contraprovas, revisão e bateria.
   - [x] E165d, acionamento da bandeja no teste, contraprovas, revisão e bateria.
   - [x] E165e, leitura da janela após fechar, contraprovas, revisão e bateria.
-  - [ ] Preparo da v0.51.0, empacotamento, revisão e bateria.
+  - [x] Preparo da v0.51.0, empacotamento, revisão e bateria.
   - [ ] R51, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final.
   - [ ] Base da v0.52.0, desenho e bateria.

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.50.0">
+  <a href="https://github.com/PedroHenriquePdR/reado/releases/tag/v0.51.0">
     <img src="https://img.shields.io/github/v/release/PedroHenriquePdR/reado?label=release&color=dc4c3e" alt="Release" />
   </a>
   <a href="https://github.com/PedroHenriquePdR/reado/actions/workflows/build.yml">
@@ -24,7 +24,7 @@
   <img src="docs/screenshots/01-inbox.png" width="900" alt="Caixa de entrada do ReaDo" />
 </p>
 
-## Download — v0.50.0
+## Download — v0.51.0
 
 **Antes de atualizar da v0.49.0 ou de uma versão anterior**, exporte
 um backup completo em **Configurações → Backups**. Confira os avisos de
@@ -35,14 +35,14 @@ houver falha na gravação.
 
 | Plataforma | Arquivo |
 |---|---|
-| Windows x64 | [`ReaDo-0.50.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.50.0/ReaDo-0.50.0-x64.exe) |
-| macOS arm64 | [`ReaDo-0.50.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.50.0/ReaDo-0.50.0-arm64.dmg) |
-| Linux x86_64 | [`ReaDo-0.50.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.50.0/ReaDo-0.50.0-x86_64.AppImage) |
-| Ubuntu/Debian amd64 | [`ReaDo-0.50.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.50.0/ReaDo-0.50.0-amd64.deb) |
+| Windows x64 | [`ReaDo-0.51.0-x64.exe`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.51.0/ReaDo-0.51.0-x64.exe) |
+| macOS arm64 | [`ReaDo-0.51.0-arm64.dmg`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.51.0/ReaDo-0.51.0-arm64.dmg) |
+| Linux x86_64 | [`ReaDo-0.51.0-x86_64.AppImage`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.51.0/ReaDo-0.51.0-x86_64.AppImage) |
+| Ubuntu/Debian amd64 | [`ReaDo-0.51.0-amd64.deb`](https://github.com/PedroHenriquePdR/reado/releases/download/v0.51.0/ReaDo-0.51.0-amd64.deb) |
 
-[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.50.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.50.0/SHA256SUMS-v0.50.0.txt) · [Changelog](CHANGELOG.md)
+[Release completa](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.51.0) · [Checksums](https://github.com/PedroHenriquePdR/reado/releases/download/v0.51.0/SHA256SUMS-v0.51.0.txt) · [Changelog](CHANGELOG.md)
 
-No Ubuntu, use `sudo apt install ./ReaDo-0.50.0-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
+No Ubuntu, use `sudo apt install ./ReaDo-0.51.0-amd64.deb` para instalar o ReaDo e suas dependências. Abra o ReaDo pelo menu de aplicativos.
 
 > Os instaladores ainda não são assinados/notarizados; Windows SmartScreen e macOS Gatekeeper podem exibir avisos. Isso será tratado no M8.
 
@@ -248,7 +248,7 @@ Desde a v0.3.1, uma atualização baixada só é instalada quando você clica em
 | Banco | SQLite via better-sqlite3 + Drizzle ORM |
 | Validação IPC | Zod |
 | Datas naturais | chrono-node + RRULE |
-| Testes | Vitest + Playwright + benchmark de 10 mil tarefas |
+| Testes | Vitest + Playwright + medições com até 50 mil tarefas |
 
 ## Arquitetura
 
@@ -272,12 +272,13 @@ npm run dev
 npm run typecheck
 npm test              # pacotes, depois unidade e banco em 5 fusos horários
 npm run test:e2e      # E2E no app empacotado
-npm run test:perf     # benchmark de 10 mil tarefas
-npm run test:memory   # opcional no Linux, cinco aberturas com a mesma carga
+npm run test:perf     # 10 mil, 25 mil e 50 mil tarefas e Painel com 2 mil cartões
+npm run test:memory   # no Linux, cinco aberturas por volume
+npm run test:endurance # no Linux, uma hora após cinco minutos de aquecimento
 npm run audit:offline
 ```
 
-No Linux, os testes de interface, desempenho e memória usam o pacote em `release/linux-unpacked`. Para uma rodada de interface em tela virtual, use o Xvfb.
+No Linux, os testes de interface, desempenho, memória e uso prolongado usam o pacote em `release/linux-unpacked`. Para uma rodada de interface em tela virtual, use o Xvfb.
 
 ```bash
 npm run package:linux
@@ -293,10 +294,11 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 - [Refinamento da v0.33.0 à v0.37.0](docs/PLANO-REFINAMENTO.md)
 - [Desenvolvimento: ambiente, convenções e publicação](docs/DESENVOLVIMENTO.md)
 - [Milestones e roadmap](docs/MILESTONES.md)
-- [Performance com 10 mil tarefas](docs/performance.md)
+- [Desempenho com até 50 mil tarefas e uso prolongado](docs/performance.md)
 - [Auditoria de segurança e modo offline](docs/security-audit.md)
 - [Matriz de testes manuais](docs/manual-test-matrix.md)
 - [Changelog](CHANGELOG.md)
+- [Notas da v0.51.0](docs/release-notes-v0.51.0.md)
 - [Notas da v0.50.0](docs/release-notes-v0.50.0.md)
 - [Notas da v0.49.0](docs/release-notes-v0.49.0.md)
 - [Notas da v0.48.0](docs/release-notes-v0.48.0.md)
@@ -352,7 +354,7 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1440x900x24
 
 - M1–M6 e M9 concluídos.
 - A validação manual do **M7** continua pendente no Windows 11 e no macOS
-  para a v0.50.0. A [matriz de testes](docs/manual-test-matrix.md) registra
+  para a v0.51.0. A [matriz de testes](docs/manual-test-matrix.md) registra
   o alcance dos testes rápidos anteriores e o roteiro desta versão.
 - **M8:** assinatura e notarização pendentes de certificados.
 
