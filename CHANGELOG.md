@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Teste da bandeja no Electron (E165d)
+
+- O teste de troca de idioma aguarda o ciclo de eventos do Electron antes de acionar a bandeja. Também detecta se um erro impediu a atualização do menu.
+
 ### Favoritos na bandeja do Linux (E165c)
 
 - Alterar o título de uma tarefa visível preserva o submenu de **Favoritos** no Linux. O menu acompanha mudanças de idioma, nome, ordem e destino dos favoritos.

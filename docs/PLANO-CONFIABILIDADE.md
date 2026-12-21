@@ -1852,6 +1852,12 @@ e o item pai a cada atualização visível. Verificar o destino dos cliques,
 a opção vazia, a tradução, o checkbox e a nova tentativa após falha.
 Medir as mudanças de favoritos separadamente.
 
+**E165d, acionamento da bandeja no teste.** Investigar a falha
+intermitente de tradução no preparo. Separar a gravação do idioma
+da instalação do menu. Comparar o acionamento pelo inspetor com o
+temporizador normal do aplicativo e detectar os avisos mesmo quando
+o menu deve permanecer igual.
+
 ### Abertura, desenho e linha de base da v0.51.0
 
 A `main` local e a remota coincidiram em `d7c8967`, após o PR dos resumos.
@@ -2102,6 +2108,52 @@ de busca 23 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
 Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.906 ms, a leitura
 inicial 479 ms, a busca 23 ms, a reordenação 839 ms e o desfazer 718 ms.
 
+### Revisão e contraprovas do E165d
+
+No primeiro preparo com o E165c, a bandeja continuou em português em
+uma das 1.124 provas de interface. O teste passou em 30 repetições
+isoladas. Ao acompanhar a gravação e as instalações do menu, reproduzi
+a falha uma vez em 65 repetições. O idioma salvo, o documento e o menu
+da janela já estavam em inglês. A atualização da bandeja parou antes
+de construir o novo menu.
+
+O teste chamava pelo inspetor a função que o Electron agendaria para
+300 ms depois. A chamada podia interromper uma leitura síncrona do
+SQLite. Ao consultar as preferências na mesma conexão, a função
+recebia um erro de banco ocupado e mantinha o menu anterior.
+Reproduzi a falha nas quatro séries de trocas seguidas de idioma.
+Outras quatro confirmaram o caminho da chamada até a leitura.
+
+- O teste agora agenda a atualização e os cliques com `setImmediate`.
+  Confere o idioma gravado e, no passo da tradução, quatro construções
+  e três instalações. Uma tentativa anterior deve falhar de propósito.
+- Ao acionar a atualização, o teste verifica se houve aviso. Tolera
+  somente o erro que ele próprio injeta na tentativa de instalação.
+  O aviso artificial em uma atualização sem mudança fez a prova falhar.
+- Os cinco cenários passaram cinco vezes cada. Quatro séries de
+  500 trocas de idioma tiveram uma instalação por troca. Voltar só o
+  acionamento da atualização à chamada síncrona fez as quatro séries
+  falharem com a conexão ocupada. A alternativa com `Promise.resolve()`
+  também passou nas 2 mil trocas. Escolhi `setImmediate` para devolver
+  o controle ao ciclo de eventos do Electron.
+- Com o temporizador normal do aplicativo em três perfis novos,
+  as 120 trocas traduziram o menu, sem aviso de banco ocupado.
+  A revisão independente conferiu os controles e o tratamento da
+  falha simulada. A mudança de código ficou no teste.
+
+#### Bateria do E165d
+
+Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.124 cenários de interface passaram sem
+repetição na execução completa em 33,2 minutos. As quatro provas de
+desempenho passaram em 26,6 segundos. Com 10 mil tarefas, a abertura levou
+1.301 ms e a busca, 14 ms. O Painel com 2 mil cartões levou 51 ms. Com 25
+mil tarefas, a abertura levou 1.583 ms, a leitura inicial 246 ms e a troca
+de busca 21 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 2.134 ms, a leitura
+inicial 517 ms, a busca 21 ms, a reordenação 781 ms e o desfazer 753 ms.
+
 ## v0.52.0 — Comparação visual e de interação
 
 **E166, medir.** Conforme o [roteiro das sondas](../scripts/sondas/README.md),
@@ -2178,12 +2230,13 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] E163, controles e relatório, contraprovas, revisão e bateria.
   - [x] Preparo da v0.50.0, empacotamento, revisão e bateria.
   - [x] R50, CI, publicação, conferência pública e registro dos resumos.
-- [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado. E165b, memória da bandeja. E165c, Favoritos no Linux.
+- [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado. E165b, memória da bandeja. E165c, Favoritos no Linux. E165d, acionamento da bandeja no teste.
   - [x] Base da v0.51.0, desenho e bateria.
   - [x] E164, carga de 50 mil, contraprovas, revisão e bateria.
   - [x] E165, uso prolongado, contraprovas, revisão e bateria.
   - [x] E165b, retenção de tarefas no menu da bandeja, revisão e bateria.
   - [x] E165c, Favoritos no Linux, contraprovas, revisão e bateria.
+  - [x] E165d, acionamento da bandeja no teste, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.51.0, empacotamento, revisão e bateria.
   - [ ] R51, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final.

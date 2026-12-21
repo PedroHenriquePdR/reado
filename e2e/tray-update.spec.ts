@@ -9,6 +9,9 @@ import { closeApp, createProfile, launchApp, runBackupImport, type AppHandle } f
 // refresh even on a busy runner. Build and install real native menus.
 async function watchTray(h: AppHandle) {
   const handle = await h.app.evaluateHandle(({ Tray, Menu }) => {
+    // Inspector evaluation can interrupt a synchronous SQLite query. Dispatch
+    // the timer and clicks from the main loop, like real Electron events.
+    const nextTurn = () => new Promise<void>(resolve => setImmediate(resolve))
     const original = globalThis.setTimeout
     let pending: (() => void) | undefined
     globalThis.setTimeout = ((callback: () => void, delay: number, ...args: unknown[]) => {
@@ -25,6 +28,7 @@ async function watchTray(h: AppHandle) {
     let current: Electron.Menu | undefined
     let builds = 0
     let installed = 0
+    const simulated = new Error('Falha de instalação simulada')
     let fail = false
     Menu.buildFromTemplate = template => {
       if (['Abrir o ReaDo', 'Open ReaDo'].includes(template[0]?.label ?? '') && template.some(item => item.submenu)) builds++
@@ -33,7 +37,7 @@ async function watchTray(h: AppHandle) {
     Tray.prototype.setContextMenu = function (menu) {
       if (fail) {
         fail = false
-        throw new Error('Falha de instalação simulada')
+        throw simulated
       }
       install.call(this, menu)
       installed++
@@ -56,12 +60,29 @@ async function watchTray(h: AppHandle) {
         names: child.items.map(item => item.label), enabled: child.items.map(item => item.enabled) }
     }
     return {
-      flush(reject: boolean) {
+      async flush(reject: boolean) {
+        await nextTurn()
         if (!pending) throw new Error('Faltou agendar a atualização da bandeja')
         const run = pending
         pending = undefined
+        // A failed refresh normally logs and keeps the last menu. A test
+        // for an unchanged menu must not mistake that for success.
+        const warn = console.warn
+        const warnings: unknown[][] = []
+        console.warn = (...args) => {
+          if (!reject || !args.includes(simulated)) warnings.push(args)
+          warn(...args)
+        }
         fail = reject
-        run()
+        try {
+          run()
+        } finally {
+          console.warn = warn
+        }
+        if (warnings.length) {
+          const error = warnings[0].find(arg => arg instanceof Error)
+          throw error ?? new Error('Aviso inesperado ao atualizar a bandeja')
+        }
         if (fail) throw new Error('A tentativa de instalar o menu não ocorreu')
         return {
           builds, installed, labels: current?.items.map(item => item.label),
@@ -69,12 +90,14 @@ async function watchTray(h: AppHandle) {
           ...favorites()
         }
       },
-      clickFavorite(index: number) {
+      async clickFavorite(index: number) {
+        await nextTurn()
         const item = current?.items.find(entry => entry.submenu)?.submenu?.items[index]
         if (!item?.enabled) throw new Error('Favorito ausente ou desabilitado')
         item.click()
       },
-      click(name: string) {
+      async click(name: string) {
+        await nextTurn()
         const item = current?.items.find(entry => entry.label === name)
         if (!item) throw new Error('Item ausente')
         item.click()
@@ -221,12 +244,16 @@ test('E165c: preservar o submenu de favoritos entre tarefas e traduzir a opção
     expect(next.parent).not.toBe(first.parent)
     if (process.platform === 'linux') expect(next.child).toBe(first.child)
 
-    await h.page.evaluate(async () => {
+    const language = await h.page.evaluate(async () => {
       const result = await (window as unknown as { rea: DesktopApi }).rea.settings.update({ patch: { language: 'en' } })
       if (!result.ok) throw new Error(result.error)
+      return result.data.language
     })
+    expect(language).toBe('en')
     const english = await tray.flush()
-    expect(english).toMatchObject({ title: 'Favorites', names: ['No favorites'], enabled: [false] })
+    expect(english).toMatchObject({
+      builds: 4, installed: 3, title: 'Favorites', names: ['No favorites'], enabled: [false]
+    })
     expect(english.child).not.toBe(next.child)
     await create(h, 'Three')
     const last = await tray.flush()
