@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react'
+import { restoreFocus } from './restoreFocus'
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -50,10 +51,7 @@ export function useFocusTrap(
       document.removeEventListener('keydown', onKeyDown, true)
       // After React re-renders: the dialog under this one may still be inert
       // during this cleanup (lib/layers), and an inert element takes no focus.
-      window.setTimeout(() => {
-        // A new menu or popover may already own focus, e.g. from the palette.
-        if (previous?.isConnected && document.activeElement === document.body) previous.focus()
-      }, 0)
+      window.setTimeout(() => restoreFocus(previous), 0)
     }
   }, [active, containerRef])
 

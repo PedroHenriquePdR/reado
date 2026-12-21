@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Retorno do teclado depois de redimensionar (E167)
+
+- Se você abrir Adicionar tarefa ou Buscar pela barra lateral e reduzir a janela até a barra se recolher, Esc leva ao botão Abrir a barra lateral. O foco de outro campo aberto nesse intervalo permanece nele.
+
 ### Conferência da interface (E166)
 
 - A bateria de interface confere a posição e o tamanho da Busca, a fonte efetiva no título de Hoje e a navegação pelo teclado em português e inglês.

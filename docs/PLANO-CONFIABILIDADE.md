@@ -2572,6 +2572,68 @@ de busca 23 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
 Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 2.244 ms, a leitura
 inicial 459 ms, a busca 36 ms, a reordenação 1.236 ms e o desfazer 994 ms.
 
+### Revisão e contraprovas do E167
+
+A perda de foco interrompia a criação e a busca pelo teclado. Era o
+primeiro desvio a tratar. A consulta da carga de um dia, a abertura da
+tarefa em conflito e o retorno à sessão de foco já tinham cobertura dos
+E161 e E163. A medição não justificou mudar larguras, cores ou fontes.
+
+No Debian da v0.51.0, ao pressionar Enter no botão de Adicionar tarefa
+ou de Buscar da barra lateral, reduzir a largura de 1440 para 600 e
+fechar com Esc, o foco ficou no corpo da página nas seis tentativas.
+As três repetições por ação mantendo a largura, começando na janela
+compacta com a barra aberta ou ampliando a janela deram 18 retornos
+corretos. Os quatro cenários automatizados de passagem de 751 para 750
+falharam antes do ajuste, nos dois idiomas. O foco exige o controle
+exato. O limite de 2,2 segundos permite a animação e o ciclo de
+renderização.
+
+O gatilho continua no documento mesmo quando a barra está oculta. O
+`useFocusTrap` tentava devolver o foco a esse elemento indisponível.
+Reutilizei `restoreFocus` do E163. A função conserva o foco de um novo
+editor e devolve o teclado ao botão de abertura quando o gatilho está
+na barra recolhida. Não altera a preferência. Enter reabre a barra.
+
+A revisão independente pediu um controle de origem visível com a barra
+recolhida. Em uma cópia que desviava o foco para o botão de abertura
+sempre que a barra estivesse oculta, os dois casos de Carga do dia a
+600 px falharam e os cinco controles passaram. Depois de restringir a
+regra à origem dentro da barra, passaram os 16 cenários selecionados.
+Também conferi o retorno ao campo depois de cancelar o descarte de um
+rascunho e a Busca aberta logo depois de Esc.
+
+Conferi a largura da janela antes e depois de recolher a barra.
+O ensaio associado ao caminho, à versão e ao SHA-256 do `app.asar`
+confirmou a origem das 20 aberturas do Debian da v0.51.0 e das 17
+aberturas do pacote com a correção. Nele, as seis reduções de 1440 para
+600 px levaram ao botão de abertura e os 18 controles voltaram à origem.
+A revisão independente reconferiu as contagens e as falhas de
+751 para 750 px.
+
+Após corrigir o menu de bandeja no E165b, repeti as 20 aberturas da
+v0.51.0 com a nova compilação. A perda de foco permaneceu nas seis
+reduções de 1440 para 600 px e nos quatro testes de 751 para 750 px.
+Os 18 controles voltaram ao ponto inicial.
+
+Na versão final do preparo e no Debian público da v0.51.0, conferi
+mais 20 aberturas por pacote. A perda de foco e os controles se
+repetiram nos dois. Os testes de título, de Busca e os dois desvios
+provocados do E166 fazem parte dessas mesmas 20 aberturas.
+
+#### Bateria do E167
+
+Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.135 cenários de interface passaram sem
+repetição na execução completa em 33,1 minutos. As quatro provas de
+desempenho passaram em 25,5 segundos. Com 10 mil tarefas, a abertura levou
+1.326 ms e a busca, 6 ms. O Painel com 2 mil cartões levou 49 ms. Com 25
+mil tarefas, a abertura levou 1.436 ms, a leitura inicial 231 ms e a troca
+de busca 14 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.892 ms, a leitura
+inicial 476 ms, a busca 33 ms, a reordenação 771 ms e o desfazer 751 ms.
+
 ## Critérios de fechamento
 
 Cada versão repete a bateria, o preparo e as conferências de distribuição
@@ -2639,6 +2701,6 @@ da conta do M10 continuam separados da entrega de produto.
 - [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final.
   - [x] Base da v0.52.0, desenho e bateria.
   - [x] E166, medições anônimas, contraprovas, revisão e bateria.
-  - [ ] E167, ajustes comprovados e matriz final, contraprovas, revisão e bateria.
+  - [x] E167, ajustes comprovados e matriz final, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.52.0, empacotamento, revisão e bateria.
   - [ ] R52, CI, publicação, conferência pública e registro dos resumos.
