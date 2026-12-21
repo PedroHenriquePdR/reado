@@ -54,8 +54,9 @@ Exportar** numa máquina e **Importar** (ou **Mesclar**) na outra.
 | `npm run audit:offline` | confere que só o updater acessa a rede |
 | `npm run package:linux` | AppImage, `.deb` e `release/linux-unpacked` |
 | `npm run test:e2e` | Playwright no app empacotado (inclui axe nos dois temas) |
-| `npm run test:perf` | orçamentos com 10 mil tarefas e quadro de 2 mil cartões, medição e busca com 25 mil tarefas |
-| `npm run test:memory` | Linux, cinco aberturas por base de 10 mil e de 25 mil tarefas e memória dos processos |
+| `npm run test:perf` | limites com 10 mil tarefas e Painel de 2 mil cartões, busca, reordenação e desfazer com 25 mil e 50 mil tarefas |
+| `npm run test:memory` | Linux, cinco aberturas por base de 10 mil, 25 mil e 50 mil tarefas e memória dos processos |
+| `npm run test:endurance` | Linux, cinco minutos de aquecimento e uma hora de uso com 25 mil tarefas |
 | `npm run screenshots` | regera `docs/screenshots` a partir do app empacotado |
 
 **Bateria antes de cada commit de etapa:** `typecheck`, `test`, `check:i18n`,
@@ -155,15 +156,51 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE TZ=America/Sao_Paulo xvfb-run -a -s "
 ```
 
 O ensaio opcional cria cinco perfis sintéticos para cada volume.
-São 10 mil tarefas na primeira série e 25 mil na segunda, sempre
-com 4 mil na Entrada. A base das datas é o dia seguinte. A mediana
-é calculada por campo em cada série. `open` mede em ms desde o início da execução
-até aparecer a primeira tarefa, incluindo o clique de Hoje para a
+São 10 mil, 25 mil e 50 mil tarefas, sempre com 4 mil na Entrada.
+A base das datas é o dia seguinte. A mediana é calculada por campo
+em cada série. `open` mede em ms desde o início da execução até
+aparecer a primeira tarefa, incluindo o clique de Hoje para a
 Entrada. `pss` e `rss` somam os processos do app em KiB. `renderer`
 é a parcela de PSS do processo da janela. A leitura usa `/proc` depois
 de 1,5 s com a primeira tarefa visível. O teste confere 200 linhas
 montadas, o pacote e a versão. Confere o total pela API após a coleta.
 Repita comparações na mesma máquina, sob carga semelhante.
+
+## Acompanhar uma hora de uso no Linux
+
+Use o pacote Linux com `/proc` acessível, na mesma máquina e sem outras
+baterias locais concorrentes. Reserve mais de 65 minutos. O limite de 80
+minutos inclui preparar o perfil, reiniciar e conferir a persistência.
+
+```bash
+env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE TZ=America/Sao_Paulo xvfb-run -a -s "-screen 0 1440x900x24" npm run test:endurance
+```
+
+Cada execução cria um perfil temporário exclusivo. A massa é sintética.
+O teste confere a versão do pacote, gera um registro JSON por amostra com
+o prefixo `[endurance]` e usa um processo de teste, sem repetir falhas.
+A bateria normal de interface e o CI ficam fora desse ensaio longo.
+
+Para comparar duas versões, use o mesmo código de teste nas quatro
+execuções e alterne a ordem A, B, B, A. Defina `REA_E2E_EXECUTABLE` com
+o caminho absoluto do executável de cada pacote e `READO_BENCH_VERSION`
+com a versão correspondente sem o prefixo v. Fixe `READO_BENCH_DAY`
+no mesmo dia civil em formato AAAA-MM-DD para gerar a massa e confira o
+mesmo SHA-256 em todas as saídas. A data real de cada coleta permanece no
+registro. Compare as medianas e a dispersão dentro de cada fase, separando
+aquecimento, atividade e repouso. O [relatório](performance.md) explica
+as medidas e os limites da comparação.
+
+### Favoritos no painel do Linux
+
+Com uma bandeja disponível e um perfil de teste, marque dois projetos
+como favoritos. Abra cada um pelo menu da bandeja. Edite o título de
+uma tarefa de hoje e repita os cliques. Verifique a ordem depois de
+reorganizar os projetos e o destino depois de substituir um deles por
+outro com o mesmo nome. Desmarque ambos, confira a opção desabilitada e
+mude o idioma da interface. Registre o ambiente gráfico, a integração
+com a bandeja e o resultado. Os testes em tela virtual acionam os itens
+pelo Electron e deixam essa integração para a conferência manual.
 
 ## Conferir os pacotes e a atualização no Windows
 
@@ -184,7 +221,7 @@ sua arquitetura, tamanho e SHA-256. Para repetir a conferência depois
 de empacotar, use `node scripts/check-sqlite.mjs` no sistema de destino.
 Os testes do pacote executam o programa e abrem o banco.
 
-### Ensaio descartável da v0.49.0 para a v0.50.0
+### Ensaio descartável da v0.50.0 para a v0.51.0
 
 Este ensaio usa o par acima, autorizado em [U28](PLANO-CONFIABILIDADE.md)
 apenas nos ambientes Windows descartáveis hospedados pelo GitHub. As provas

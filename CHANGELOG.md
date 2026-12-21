@@ -4,6 +4,33 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+## [0.51.0] — 2026-12-21
+
+### Conferência de janelas no ensaio de uma hora (E165e)
+
+- O ensaio de uma hora aguarda a saída da janela fechada da lista do Electron antes de ler os processos das janelas restantes. Ainda identifica uma janela que só ficou oculta.
+
+### Teste da bandeja no Electron (E165d)
+
+- O teste de troca de idioma aguarda o ciclo de eventos do Electron antes de acionar a bandeja. Também detecta se um erro impediu a atualização do menu.
+
+### Favoritos na bandeja do Linux (E165c)
+
+- Alterar o título de uma tarefa visível preserva o submenu de **Favoritos** no Linux. O menu acompanha mudanças de idioma, nome, ordem e destino dos favoritos.
+
+### Memória da bandeja (E165b)
+
+- Ao editar uma tarefa, o ReaDo mantém o menu da bandeja se os comandos continuarem iguais. O menu guarda os dados das dez tarefas que pode exibir e informa o total de Ver todas.
+
+### Ensaio de uso prolongado (E165)
+
+- O novo comando `npm run test:endurance` acompanha uma hora de uso após o aquecimento. A prova alterna trabalho e repouso, verifica as janelas e confere os tempos registrados depois de reiniciar o aplicativo.
+
+### Medições com 50 mil tarefas (E164)
+
+- O teste de desempenho agora mede também bases com 50 mil tarefas. Confere a quantidade importada, o resultado da busca, a tarefa aberta, a reordenação e o desfazer.
+- O teste de memória em Linux mede cinco aberturas com 10 mil, 25 mil e 50 mil tarefas.
+
 ## [0.50.0] — 2026-12-20
 
 ### Controles e relatório de foco (E163)

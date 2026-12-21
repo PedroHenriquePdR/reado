@@ -73,7 +73,7 @@ O plano detalhado, etapa por etapa, está em [PLANO.md](PLANO.md); ambiente e pu
 | v0.48.0 | Prévia de restauração e mescla | ✅ Publicada em 20/12/2026 |
 | v0.49.0 | Carga do dia | ✅ Publicada em 20/12/2026 |
 | v0.50.0 | Sessões de foco e tempo efetivo | ✅ Publicada em 20/12/2026 |
-| v0.51.0 | Desempenho com 50 mil tarefas e uso prolongado | Planejada |
+| v0.51.0 | Desempenho com 50 mil tarefas e uso prolongado | Em preparação |
 | v0.52.0 | Comparação com o Todoist e ajustes comprovados | Planejada |
 
 ## M1 — Fundação ✅
@@ -417,6 +417,19 @@ Publicada em 06/12/2026, a pedido do mantenedor. Sem migração (esquema 19).
 - [x] Release: screenshots, notas, tag e publicação
 
 **Critério de conclusão:** preferências do original disponíveis, atalhos globais configuráveis, menus e bandeja nos três sistemas, interface completa em inglês com seletor de idioma e documentação atualizada.
+
+## v0.51.0 — Desempenho com 50 mil tarefas e uso prolongado
+
+[Notas da versão](release-notes-v0.51.0.md) · [Plano e provas](PLANO-CONFIABILIDADE.md)
+
+- [x] Conferir totais, busca, identidade da tarefa, reordenação, desfazer e memória nas bases grandes (E164).
+- [x] Medir quatro sessões de uma hora com aquecimento, repouso e conferência ao reabrir (E165).
+- [x] Corrigir a retenção de tarefas pela bandeja e confirmar os comandos do menu (E165b).
+- [x] Reutilizar o submenu de Favoritos no Linux e verificar idioma, ordem e destino dos cliques (E165c).
+- [x] Agendar as interações do teste no processo principal e detectar avisos de atualização da bandeja (E165d).
+- [x] Conferir a saída da janela da lista antes de medir a identidade e o processo das janelas restantes (E165e).
+- [ ] Conferir a atualização desde a v0.50.0 nos três ensaios do Windows descartável.
+- [ ] Publicar e conferir os 11 arquivos da distribuição e a lista de resumos.
 
 ## v0.50.0 — Sessões de foco e tempo efetivo ✅
 

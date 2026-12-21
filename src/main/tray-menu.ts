@@ -1,41 +1,38 @@
-import type { Translator } from '@shared/i18n'
+import { createTranslator, type Language } from '@shared/i18n'
 import type { SidebarView } from '@shared/types'
-import type { MenuItemConstructorOptions } from 'electron'
+import type { Menu, MenuItemConstructorOptions } from 'electron'
 
 /**
  * The tray menu (plan E51g), as the original's: open, add a task, the tasks
  * of today (overdue first), the views shown in the sidebar, favorites,
  * preferences, "Manter na bandeja" and quit. Pure (Electron types only).
  */
-export interface TrayTask {
+interface TrayTask {
   id: string
   content: string
-  priority: 1 | 2 | 3 | 4
+  priority: number
 }
 
 export interface TrayInput {
-  t: Translator
-  version: string
+  language: Language
   overdue: TrayTask[]
   today: TrayTask[]
   sidebarHidden: SidebarView[]
   favorites: Array<{ kind: 'project' | 'label' | 'filter'; id: string; name: string }>
   stayInTray: boolean
-  /** The accelerators in effect, shown next to the items (plan E27a). */
   showAppAccelerator?: string | null
   quickAddAccelerator?: string | null
-  actions: {
-    open: () => void
-    quickAdd: () => void
-    openTask: (id: string) => void
-    navigate: (view: 'inbox' | 'today' | 'upcoming' | 'completed') => void
-    openFavorite: (kind: 'project' | 'label' | 'filter', id: string) => void
-    preferences: () => void
-    toggleStayInTray: () => void
-    quit: () => void
-  }
-  /** The image of a priority (built by the caller; Electron's NativeImage). */
-  icon: (priority: 1 | 2 | 3 | 4) => MenuItemConstructorOptions['icon']
+}
+
+export interface TrayActions {
+  open: () => void
+  quickAdd: () => void
+  openTask: (id: string) => void
+  navigate: (view: 'inbox' | 'today' | 'upcoming' | 'completed') => void
+  openFavorite: (kind: 'project' | 'label' | 'filter', id: string) => void
+  preferences: () => void
+  toggleStayInTray: () => void
+  quit: () => void
 }
 
 const MAX_TASKS = 10
@@ -50,52 +47,84 @@ export function trayTaskTitle(content: string): string {
   return `${space > 0 ? head.slice(0, space) : head}…`
 }
 
-export function buildTrayTemplate(input: TrayInput): MenuItemConstructorOptions[] {
-  const { t, actions } = input
+// Native menus may outlive the refresh that installed them. Keep the full
+// task lists out of click handlers, even if V8 shares a closure's context.
+// Include IDs as well as labels: a new task can have the same visible title.
+export function trayMenuState(input: TrayInput) {
+  const visible = (tasks: TrayTask[], room: number) => tasks.slice(0, room).map(({ id, content, priority }) => ({
+    id,
+    title: trayTaskTitle(content),
+    priority: (priority >= 1 && priority <= 4 ? priority : 4) as 1 | 2 | 3 | 4
+  }))
+  const overdue = visible(input.overdue, MAX_TASKS)
+  const views = (['inbox', 'today', 'upcoming'] as const).filter(view => !input.sidebarHidden.includes(view))
+  return {
+    language: input.language,
+    overdue,
+    today: visible(input.today, MAX_TASKS - overdue.length),
+    total: input.overdue.length + input.today.length,
+    views,
+    favorites: input.favorites.map(({ kind, id, name }) => ({ kind, id, name })),
+    stayInTray: input.stayInTray,
+    showAppAccelerator: input.showAppAccelerator ?? undefined,
+    quickAddAccelerator: input.quickAddAccelerator ?? undefined
+  }
+}
+
+export type TrayMenuState = ReturnType<typeof trayMenuState>
+
+export function buildTrayFavorites(
+  { language, favorites }: Pick<TrayMenuState, 'language' | 'favorites'>,
+  actions: TrayActions
+): MenuItemConstructorOptions[] {
+  if (!favorites.length) return [{ label: createTranslator(language)('tray.noFavorites'), enabled: false }]
+  return favorites.map(({ name, kind, id }) => ({
+    label: name,
+    click: () => actions.openFavorite(kind, id)
+  }))
+}
+
+export function buildTrayTemplate(
+  menu: TrayMenuState,
+  actions: TrayActions,
+  icon: (priority: 1 | 2 | 3 | 4) => MenuItemConstructorOptions['icon'],
+  favoritesMenu?: Menu
+): MenuItemConstructorOptions[] {
+  const t = createTranslator(menu.language)
   const separator: MenuItemConstructorOptions = { type: 'separator' }
   const items: MenuItemConstructorOptions[] = [
-    { label: t('tray.open'), click: actions.open, accelerator: input.showAppAccelerator ?? undefined, registerAccelerator: false },
-    { label: t('tray.quickAdd'), click: actions.quickAdd, accelerator: input.quickAddAccelerator ?? undefined, registerAccelerator: false }
+    { label: t('tray.open'), click: actions.open, accelerator: menu.showAppAccelerator, registerAccelerator: false },
+    { label: t('tray.quickAdd'), click: actions.quickAdd, accelerator: menu.quickAddAccelerator, registerAccelerator: false }
   ]
 
   // Today's tasks, overdue first (at most 10, then "Ver todas").
-  let room = MAX_TASKS
   const taskItems: MenuItemConstructorOptions[] = []
   for (const [title, tasks] of [
-    [t('tray.overdue'), input.overdue],
-    [t('tray.today'), input.today]
+    [t('tray.overdue'), menu.overdue],
+    [t('tray.today'), menu.today]
   ] as const) {
-    if (tasks.length === 0 || room === 0) continue
+    if (tasks.length === 0) continue
     taskItems.push({ label: title, enabled: false })
-    for (const task of tasks.slice(0, room)) {
-      taskItems.push({ label: trayTaskTitle(task.content), icon: input.icon(task.priority), click: () => actions.openTask(task.id) })
+    for (const { id, title, priority } of tasks) {
+      taskItems.push({ label: title, icon: icon(priority), click: () => actions.openTask(id) })
     }
-    room -= Math.min(room, tasks.length)
   }
-  const total = input.overdue.length + input.today.length
-  if (total > MAX_TASKS) taskItems.push({ label: t('tray.seeAll', { count: total }), click: () => actions.navigate('today') })
+  if (menu.total > MAX_TASKS) taskItems.push({ label: t('tray.seeAll', { count: menu.total }), click: () => actions.navigate('today') })
   if (taskItems.length > 0) items.push(separator, ...taskItems)
 
   // The views the sidebar shows (plan E50d), as the original's tray.
-  const views = (['inbox', 'today', 'upcoming'] as const).filter((view) => !input.sidebarHidden.includes(view))
   items.push(
     separator,
-    ...views.map((view) => ({ label: t(`sidebar.${view}`), click: () => actions.navigate(view) })),
+    ...menu.views.map((view) => ({ label: t(`sidebar.${view}`), click: () => actions.navigate(view) })),
     { label: t('tray.completed'), click: () => actions.navigate('completed') },
     separator,
     {
       label: t('tray.favorites'),
-      submenu:
-        input.favorites.length > 0
-          ? input.favorites.map((favorite) => ({
-              label: favorite.name,
-              click: () => actions.openFavorite(favorite.kind, favorite.id)
-            }))
-          : [{ label: t('tray.noFavorites'), enabled: false }]
+      submenu: favoritesMenu ?? buildTrayFavorites(menu, actions)
     },
     separator,
     { label: t('tray.preferences'), click: actions.preferences },
-    { label: t('tray.stayInTray'), type: 'checkbox', checked: input.stayInTray, click: actions.toggleStayInTray },
+    { label: t('tray.stayInTray'), type: 'checkbox', checked: menu.stayInTray, click: actions.toggleStayInTray },
     separator,
     { label: t('tray.quit'), click: actions.quit }
   )

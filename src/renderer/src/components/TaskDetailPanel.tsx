@@ -647,7 +647,7 @@ export function TaskDetailPanel(): React.JSX.Element | null {
                 </span>
               </button>
             ) : null}
-            <div className={styles.titleRow}>
+            <div className={styles.titleRow} data-detail-task-id={task.id}>
               <TaskCheck task={task} />
               <RichField
                 key={task.id}

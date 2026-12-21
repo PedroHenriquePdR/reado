@@ -1844,6 +1844,426 @@ e a expansão das listas, o total de Ver todas e a repetição depois
 de falha. Medir de novo edições de itens visíveis e de itens fora da
 bandeja. Repetir o protocolo completo com o pacote corrigido.
 
+**E165c, Favoritos na bandeja do Linux.** Depois de limitar as tarefas,
+continuou crescendo a contagem de itens nativos quando o título exibido
+mudava. Isolar a troca de submenus. No Linux, reutilizar o submenu de
+Favoritos quando idioma, tipo, ID, nome e ordem coincidirem. Criar a raiz
+e o item pai a cada atualização visível. Verificar o destino dos cliques,
+a opção vazia, a tradução, o checkbox e a nova tentativa após falha.
+Medir as mudanças de favoritos separadamente.
+
+**E165d, acionamento da bandeja no teste.** Investigar a falha
+intermitente de tradução no preparo. Separar a gravação do idioma
+da instalação do menu. Comparar o acionamento pelo inspetor com o
+temporizador normal do aplicativo e detectar os avisos mesmo quando
+o menu deve permanecer igual.
+
+**E165e, leitura da janela após fechar.** Separar a contagem de janelas
+da leitura dos processos durante o fechamento. Reproduzir a indisponibilidade
+do conteúdo da janela, conferir a identificação das janelas ocultas e
+a troca do processo. Repetir as quatro sessões de uso prolongado com a
+mesma prova corrigida.
+
+### Abertura, desenho e linha de base da v0.51.0
+
+A `main` local e a remota coincidiram em `d7c8967`, após o PR dos resumos.
+A versão pública era a v0.50.0, com 12 anexos. Conferi contra esse commit
+todos os arquivos do produto, dos testes, das ferramentas e da
+configuração usados na bateria da base. A instalação limpa não apresentou
+ocorrências na auditoria de produção.
+
+A revisão de desenho identificou três falsos sucessos possíveis no teste
+de busca. A primeira página pode parecer correta com a base truncada. A
+caixa pode mostrar a nova consulta e conservar a resposta anterior. O
+texto de um resultado pode estar correto e abrir outra tarefa. Por isso
+a prova confere totais pela API, identifica os resultados e abre o detalhe.
+
+Para as séries prolongadas, defini como unidade de comparação o pacote
+Debian do preparo. Vou alternar as versões, manter a massa e o fuso,
+separar trabalho e repouso e conferir as sessões no banco após a
+reabertura. A contagem de janelas inclui as ocultas. O PSS reúne os
+processos e a coleta normal permanece sob controle do motor JavaScript.
+Evito misturar a medida da primeira linha com a espera pelas 200 linhas
+e o tempo de fechar uma janela com o intervalo de consulta do teste.
+
+Passaram os tipos, as 22 provas dos scripts, 7.350 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.119 cenários de interface passaram sem
+repetição na execução completa em 32,2 minutos. As três provas de
+desempenho passaram em 13,5 segundos. Com 10 mil tarefas, a abertura levou
+1.182 ms e a busca, 15 ms. O Painel com 2 mil cartões levou 48 ms. Com 25
+mil tarefas, a abertura levou 1.598 ms, a leitura inicial 270 ms e a troca
+de busca 17 ms. A primeira tela tinha 140 linhas e 6.762 elementos no DOM.
+
+### Revisão e contraprovas do E164
+
+O gerador de `perf-fixture.ts` já aceita a quantidade solicitada. Repeti a
+série anterior antes de ampliar os testes. A interface antiga expunha o
+texto do resultado, mas não permitia confirmar o ID pelo mesmo caminho
+até o detalhe. O E164 acrescenta os atributos de identificação na opção
+de busca e na tarefa aberta. Os títulos e a ordem de exibição permanecem
+iguais.
+
+- Na cópia de controle, retirei `perf-task-20009` do gerador. A última
+  tarefa e as 4 mil da Entrada continuaram presentes. O total lido pela
+  API foi 49.999 e a prova falhou.
+- Em outra cópia, deixei o ID da tarefa 09999 sob o texto da 24999. A
+  verificação pelo identificador recusou a troca. Com 50 mil tarefas,
+  conservar a resposta anterior até o fim da espera também falhou. O
+  percurso normal exige um único ID, abre a tarefa 49999 e confere tanto
+  o título como a identidade dos detalhes.
+- A revisão independente destacou a variação do primeiro quadro. Podiam
+  aparecer 60 ou 140 linhas durante a montagem. A abertura termina ao
+  aparecer a primeira. Depois, o teste espera as 200 para medir o DOM.
+  Os tempos de geração, importação, leitura pela API, busca, reordenação
+  e desfazer são independentes. As duas bases grandes também conferem a
+  quantidade da Entrada.
+- Mantive os limites vigentes para 10 mil tarefas e para o Painel.
+  A nova série fornece medidas e critérios de correção. Ainda não há
+  base para fixar um orçamento de tempo com 50 mil. O Build dos três
+  sistemas conserva a prova de desempenho no Linux.
+
+#### Bateria do E164
+
+Passaram os tipos, as 22 provas dos scripts, 7.350 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.119 cenários de interface passaram sem
+repetição na execução completa em 36,7 minutos. As quatro provas de
+desempenho passaram em 25,8 segundos. Com 10 mil tarefas, a abertura levou
+1.249 ms e a busca, 16 ms. O Painel com 2 mil cartões levou 71 ms. Com 25
+mil tarefas, a abertura levou 1.495 ms, a leitura inicial 318 ms e a troca
+de busca 18 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.955 ms, a leitura
+inicial 456 ms, a busca 25 ms, a reordenação 792 ms e o desfazer 792 ms.
+
+### Revisão e contraprovas do E165
+
+O ensaio usa um único processo de teste, uma tentativa e limite de 80
+minutos. O perfil de teste recebe 25 mil tarefas, 4 mil na Entrada e
+5 mil conclusões. Em cada ciclo ativo, o ReaDo abre e fecha outra janela,
+edita e desfaz, busca uma tarefa e inicia e encerra o foco. O banco é
+consultado em modo de leitura e fechado entre as ações. Depois de
+reiniciar, confiro as sessões completas em ordem de gravação.
+
+- No ensaio curto, o título da busca também aparecia entre os comandos.
+  Restringi a verificação ao resultado em Tarefas. Na cópia que ocultava a
+  janela em vez de fechar, restava um segundo identificador. A prova
+  recusou a janela escondida.
+- A revisão independente pediu a verificação explícita de visibilidade,
+  5 mil conclusões, nenhuma tarefa removida e o fim do último minuto
+  inteiro. A latência de fechamento usa o evento da janela. A checagem da
+  lista de janelas acontece em seguida, fora desse tempo.
+- A prova reduzida de controle encerrou com três sessões e seis registros
+  de atividade. O erro provocado voltou a ser detectado. A execução
+  normal conserva os cinco minutos de aquecimento e seis blocos de oito
+  minutos de trabalho e dois de repouso. Não há coleta forçada. O
+  resultado das quatro execuções completas fica em
+  [desempenho](performance.md).
+
+#### Bateria do E165
+
+Passaram os tipos, as 22 provas dos scripts, 7.350 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.119 cenários de interface passaram sem
+repetição na execução completa em 36,5 minutos. As quatro provas de
+desempenho passaram em 24,3 segundos. Com 10 mil tarefas, a abertura levou
+1.200 ms e a busca, 17 ms. O Painel com 2 mil cartões levou 56 ms. Com 25
+mil tarefas, a abertura levou 1.365 ms, a leitura inicial 218 ms e a troca
+de busca 13 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.779 ms, a leitura
+inicial 458 ms, a busca 30 ms, a reordenação 777 ms e o desfazer 663 ms.
+
+### Revisão e contraprovas do E165b
+
+#### Da medição ao ajuste
+
+Nos dois primeiros ensaios, o processo principal cresceu cerca de 25 MiB
+entre o primeiro e o último bloco. A janela principal continuava com
+9.390 elementos e o total voltava a quatro processos. Separei as
+operações em perfis novos, sempre com as mesmas 25 mil tarefas. Houve
+72 repetições por grupo de janelas, leitura inicial e edição com desfazer,
+além do controle em repouso. No grupo de busca e foco, houve 36.
+Fiz mais duas leituras, após 12 e mais 15 segundos sem nova ação.
+Na última, a memória em uso no heap JavaScript do processo principal
+chegava a 60,6 MiB no grupo de edição e ficava entre 17,0 e 18,4 MiB
+nos demais.
+
+Uma prova separada com dados sintéticos registrou os objetos acessíveis
+ao motor. Ela interfere na coleta de lixo e ficou fora dos tempos de uso
+normal. A primeira edição do ensaio trabalha com uma tarefa sem data.
+A bandeja não a exibe. Ainda assim, editar e desfazer podia recriar o
+menu. Um comando nativo de clique mantinha o contexto de
+`buildTrayTemplate`, que por sua vez continha as listas de atrasadas e
+de hoje. Mesmo uma tarefa bem depois da décima posição seguia acessível.
+Na amostra inicial havia 6.516 objetos de tarefas. Após seis ciclos
+havia 45.612. Após 24, 175.932.
+
+Passei a separar os itens que entram no menu e o total antes de construir
+os comandos. A comparação conserva a identidade de cada ação e o título
+visível. A instalação bem-sucedida confirma o estado. Se o usuário
+acionar Manter na bandeja, a marca já pode ter mudado no sistema. O
+ReaDo invalida o estado e confere novamente a preferência mesmo que ela
+volte ao valor anterior antes da atualização.
+
+#### Revisão independente e controles
+
+- A revisão do desenho identificou duas provas que usavam uma tarefa
+  sem data para forçar o menu e o risco de reverter a opção de bandeja
+  durante os 300 ms de espera. As duas provas agora criam tarefas
+  atrasadas. O teste novo controla a espera e usa o menu nativo no Linux.
+- No pacote anterior ao ajuste, uma tarefa sem vencimento produziu duas
+  montagens onde se esperava uma. Os controles de falha de instalação
+  e troca de preferência passaram. A primeira escrita da preferência
+  no ensaio usou a forma errada do pedido. Corrigi o campo `patch`
+  antes de considerar o resultado.
+- A criação direta pela API não renovava a lista da janela de origem.
+  O comando do menu enviava o ID correto, mas a janela ainda desconhecia
+  a tarefa. Recarreguei a lista antes de clicar. Por sugestão da revisão,
+  conferi o ID tanto no evento quanto nos detalhes.
+- Em três controles no mesmo pacote de teste, fixei o ID, confirmei o
+  estado antes de uma instalação que falhou e omiti a invalidação do
+  checkbox. Cada cenário detectou a falha correspondente. Na versão
+  correta, os três passaram em quatro repetições, incluindo a mudança de
+  11 para 12 e depois dez tarefas, a entrada da tarefa antes oculta e a
+  saída de Ver todas.
+- Alterar a navegação de Ver todas para Entrada e cortar os favoritos
+  no décimo gerou as duas falhas esperadas em cada um dos cinco fusos.
+  Na versão corrigida, passaram os 40 testes selecionados de unidade.
+  A revisão independente reconferiu o resultado.
+
+Os [dados de desempenho](performance.md) separam as provas de retenção
+das novas execuções de uma hora. A validação física de posição, clique
+e comportamento da bandeja em cada sistema continua no M7.
+
+#### Bateria do E165b
+
+Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.122 cenários de interface passaram sem
+repetição na execução completa em 35,1 minutos. As quatro provas de
+desempenho passaram em 28,8 segundos. Com 10 mil tarefas, a abertura levou
+1.418 ms e a busca, 16 ms. O Painel com 2 mil cartões levou 92 ms. Com 25
+mil tarefas, a abertura levou 1.610 ms, a leitura inicial 265 ms e a troca
+de busca 29 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 2.248 ms, a leitura
+inicial 520 ms, a busca 26 ms, a reordenação 839 ms e o desfazer 908 ms.
+
+### Revisão e contraprovas do E165c
+
+Depois do E165b, 24 edições de tarefas visíveis mantiveram apenas dez
+objetos com ID da amostra, mas a quantidade de itens nativos de menu no
+processo principal foi de 62 a 782. Sem instalar o menu, ficou em 62.
+Retirar o menu da bandeja antes de instalar o seguinte continuou dando
+782. Investiguei o efeito da instalação em outra bandeja de ensaio, no
+Linux em tela virtual.
+
+#### Controles com 24 instalações
+
+| Composição do menu de ensaio | Itens nativos antes | Depois |
+|---|---:|---:|
+| 30 itens, sem submenu | 62 | 92 |
+| Com ícone, marca de seleção ou atalho, em testes separados | 62 | 92 |
+| 30 itens e três em um submenu novo a cada troca | 62 | 854 |
+| 30 itens e os mesmos três em um único submenu | 62 | 95 |
+
+O aplicativo agora reutiliza apenas o submenu no Linux. Um item
+pertence a um menu. Cada nova raiz recebe seu próprio item pai. O
+estado inclui idioma e lista ordenada com tipo, ID e nome. A mudança
+da marca de Manter na bandeja invalida a raiz. A próxima instalação
+pode preservar o submenu. As referências só mudam depois de uma
+instalação bem-sucedida. Uma nova bandeja parte sem referências.
+
+#### Revisão independente e limites
+
+- Por sugestão da revisão, usei um mapa de referências fracas para
+  identificar raízes, itens pais e submenus. A prova confere os
+  vínculos e aciona os comandos de projeto, etiqueta e filtro no menu
+  nativo. Um projeto tem o mesmo nome do primeiro comando do menu e
+  de outro projeto. O teste distingue os destinos pelo tipo e pelo ID.
+- Antes do ajuste, falharam as três verificações de reaproveitamento,
+  com a opção vazia, com favoritos e na reversão da preferência.
+  A versão corrigida passou nos 14 cenários selecionados, inclusive
+  ao mudar a língua e ao repetir uma instalação que falhou.
+- Uma cópia que comparava apenas os nomes conservou o texto antigo da
+  opção vazia e o destino incorreto do projeto homônimo. As duas
+  provas falharam. Em outra, o ReaDo guardou o novo submenu antes de
+  receber a confirmação. O teste detectou a troca indevida após falha.
+  A revisão independente conferiu os três resultados.
+- Em 24 mudanças de título de uma tarefa, o pacote do E165c manteve
+  62 itens nativos. Em 24 mudanças de nome do próprio favorito, chegou
+  a 782. Nos dois casos restaram dez objetos com ID de tarefa. A
+  retenção dos itens nativos quando o submenu muda continua aberta.
+  Evitei alterar o menu já instalado, para preservar os destinos se
+  houver falha.
+
+A [medição nos pacotes](performance.md#memória-do-menu-da-bandeja)
+separa os três tipos de mudança. O acionamento direto pelo Electron
+verifica o evento de navegação. A integração com o painel do sistema
+continua na validação física.
+
+#### Bateria do E165c
+
+Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.124 cenários de interface passaram sem
+repetição na execução completa em 34,3 minutos. As quatro provas de
+desempenho passaram em 25,6 segundos. Com 10 mil tarefas, a abertura levou
+1.241 ms e a busca, 8 ms. O Painel com 2 mil cartões levou 61 ms. Com 25
+mil tarefas, a abertura levou 1.516 ms, a leitura inicial 244 ms e a troca
+de busca 23 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.906 ms, a leitura
+inicial 479 ms, a busca 23 ms, a reordenação 839 ms e o desfazer 718 ms.
+
+### Revisão e contraprovas do E165d
+
+No primeiro preparo com o E165c, a bandeja continuou em português em
+uma das 1.124 provas de interface. O teste passou em 30 repetições
+isoladas. Ao acompanhar a gravação e as instalações do menu, reproduzi
+a falha uma vez em 65 repetições. O idioma salvo, o documento e o menu
+da janela já estavam em inglês. A atualização da bandeja parou antes
+de construir o novo menu.
+
+O teste chamava pelo inspetor a função que o Electron agendaria para
+300 ms depois. A chamada podia interromper uma leitura síncrona do
+SQLite. Ao consultar as preferências na mesma conexão, a função
+recebia um erro de banco ocupado e mantinha o menu anterior.
+Reproduzi a falha nas quatro séries de trocas seguidas de idioma.
+Outras quatro confirmaram o caminho da chamada até a leitura.
+
+- O teste agora agenda a atualização e os cliques com `setImmediate`.
+  Confere o idioma gravado e, no passo da tradução, quatro construções
+  e três instalações. Uma tentativa anterior deve falhar de propósito.
+- Ao acionar a atualização, o teste verifica se houve aviso. Tolera
+  somente o erro que ele próprio injeta na tentativa de instalação.
+  O aviso artificial em uma atualização sem mudança fez a prova falhar.
+- Os cinco cenários passaram cinco vezes cada. Quatro séries de
+  500 trocas de idioma tiveram uma instalação por troca. Voltar só o
+  acionamento da atualização à chamada síncrona fez as quatro séries
+  falharem com a conexão ocupada. A alternativa com `Promise.resolve()`
+  também passou nas 2 mil trocas. Escolhi `setImmediate` para devolver
+  o controle ao ciclo de eventos do Electron.
+- Com o temporizador normal do aplicativo em três perfis novos,
+  as 120 trocas traduziram o menu, sem aviso de banco ocupado.
+  A revisão independente conferiu os controles e o tratamento da
+  falha simulada. A mudança de código ficou no teste.
+
+#### Bateria do E165d
+
+Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.124 cenários de interface passaram sem
+repetição na execução completa em 33,2 minutos. As quatro provas de
+desempenho passaram em 26,6 segundos. Com 10 mil tarefas, a abertura levou
+1.301 ms e a busca, 14 ms. O Painel com 2 mil cartões levou 51 ms. Com 25
+mil tarefas, a abertura levou 1.583 ms, a leitura inicial 246 ms e a troca
+de busca 21 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 2.134 ms, a leitura
+inicial 517 ms, a busca 21 ms, a reordenação 781 ms e o desfazer 753 ms.
+
+### Revisão e contraprovas do E165e
+
+A segunda rodada de uso prolongado completou A2, B2 e B3. Em A3,
+na v0.50.0, a prova parou ao conferir a janela no 19º minuto.
+O Electron ainda podia listar a janela depois de destruir o conteúdo.
+O teste percorria a lista para obter inclusive o processo dessa janela.
+A leitura lançou `Object has been destroyed`. Guardei os resultados
+dessa rodada à parte.
+
+- Em uma cópia com a prova anterior, ocultei a janela extra e adiei
+  o fechamento em 400 ms. Fiz a consulta do processo lançar o mesmo
+  erro nesse intervalo. A prova parou no mesmo ponto da leitura.
+- A revisão independente confirmou a separação em duas verificações.
+  O teste espera até seis segundos pelo total original de janelas,
+  contando inclusive as ocultas. Depois confere ID, conteúdo,
+  visibilidade e processo de todas as janelas restantes. Continua
+  exigindo o evento de fechamento e a página fechada. A amostra após
+  cinco segundos confere novamente a lista.
+- Com o atraso e o erro simulados, passaram seis fechamentos. Deixar
+  a janela oculta, inclusive simulando o conteúdo inacessível, fez o
+  teste acusar duas janelas. Alterar o identificador do processo da
+  janela principal fez a comparação falhar. A mesma exceção na leitura
+  da janela principal também interrompeu o teste.
+- Em uma cópia sem atraso, passaram 72 aberturas e fechamentos
+  seguidos em cada versão. A prova curta na v0.51.0 reiniciou com as
+  três sessões de foco e seis registros de atividade. Repetir a rodada
+  completa com o mesmo teste corrigido nas duas versões permite
+  comparar as quatro séries sem misturar os procedimentos.
+
+#### Bateria do E165e
+
+Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.124 cenários de interface passaram sem
+repetição na execução completa em 32,5 minutos. As quatro provas de
+desempenho passaram em 25,7 segundos. Com 10 mil tarefas, a abertura levou
+1.257 ms e a busca, 16 ms. O Painel com 2 mil cartões levou 57 ms. Com 25
+mil tarefas, a abertura levou 1.518 ms, a leitura inicial 251 ms e a troca
+de busca 26 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.955 ms, a leitura
+inicial 529 ms, a busca 21 ms, a reordenação 792 ms e o desfazer 724 ms.
+
+### Preparo da v0.51.0
+
+Conferi a instalação limpa com Node 22.23.4 e npm 10.9.9. Nenhuma
+ocorrência nas dependências de produção. Com as ferramentas de
+desenvolvimento, o npm indicou 12 moderadas e 1 de gravidade alta. O
+atualizador continua com semver 7.8.6.
+
+O AppImage e o Debian têm o mesmo `app.asar`. Conferi 10.077 entradas
+internas, 60 externas, 12 saídas do compilador e o manifesto de cada
+pacote. A lista de atualização tem dois destinos. Conferi 6.701 blocos do
+AppImage. Três controles no mapa e 12 na lista falharam como esperado.
+
+Abri três perfis sintéticos no Debian público da v0.50.0 e duas vezes no
+preparo, alternando São Paulo, UTC e Kiritimati, português e inglês. As
+nove leituras conferiram a versão, o esquema, a integridade, os vínculos e
+os dados de seis tabelas da amostra. Cada perfil manteve o esquema 26 e os
+dados da sessão de foco. Em tela virtual sem rede, gerei e conferi as oito
+capturas de demonstração.
+
+Após as mudanças dos testes nos E165d e E165e, conferi os caminhos, os
+modos e os 145 arquivos do Debian instalado nas três compilações do
+preparo. Os 144 arquivos idênticos incluem o executável, os recursos e
+todos os módulos do aplicativo. Só mudou a hora que a ferramenta de
+empacotamento registra no histórico comprimido do Debian. Mantive as
+provas da atualização, da bandeja, da interface e das capturas com o mesmo
+executável. Repeti a bateria completa no novo pacote.
+
+No Debian de demonstração, conferi a carga do dia, os conflitos e o
+relatório de foco. A tarefa de ontem manteve os 45 minutos medidos e a
+previsão de uma hora na consulta dos últimos sete dias. A consulta de hoje
+ficou vazia. Verifiquei as oito capturas e as 336 combinações da bateria
+de exibição.
+
+Separei o ensaio longo da bateria do CI. Comparei os pacotes Debian dos
+preparos da v0.50.0 e da v0.51.0 usando o mesmo código de ensaio. Associei
+o executável de cada série à versão informada pelo aplicativo e ao SHA-256
+do arquivo interno. Os resultados de abertura, consulta, arrastar e
+desfazer das bases maiores e as quatro séries completas estão em
+[desempenho](performance.md).
+
+Medi cinco aberturas por volume na mesma máquina, usando o Debian do
+preparo. A tabela mostra as medianas e a faixa da abertura.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.095 | 1.082 a 1.127 | 446.762 | 743.968 | 205.180 | 200 | 9.390 |
+| 25.000 | 1.386 | 1.373 a 1.394 | 547.738 | 845.308 | 240.618 | 200 | 9.390 |
+| 50.000 | 1.789 | 1.764 a 1.814 | 627.042 | 925.584 | 270.616 | 200 | 9.390 |
+
+#### Bateria do preparo da v0.51.0
+
+Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.124 cenários de interface passaram sem
+repetição na execução completa em 32,1 minutos. As quatro provas de
+desempenho passaram em 24,1 segundos. Com 10 mil tarefas, a abertura levou
+1.106 ms e a busca, 6 ms. O Painel com 2 mil cartões levou 48 ms. Com 25
+mil tarefas, a abertura levou 1.414 ms, a leitura inicial 217 ms e a troca
+de busca 35 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.760 ms, a leitura
+inicial 431 ms, a busca 26 ms, a reordenação 783 ms e o desfazer 643 ms.
+
 ## v0.52.0 — Comparação visual e de interação
 
 **E166, medir.** Conforme o [roteiro das sondas](../scripts/sondas/README.md),
@@ -1920,12 +2340,15 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] E163, controles e relatório, contraprovas, revisão e bateria.
   - [x] Preparo da v0.50.0, empacotamento, revisão e bateria.
   - [x] R50, CI, publicação, conferência pública e registro dos resumos.
-- [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado. E165b, memória da bandeja.
-  - [ ] Base da v0.51.0, desenho e bateria.
-  - [ ] E164, carga de 50 mil, contraprovas, revisão e bateria.
-  - [ ] E165, uso prolongado, contraprovas, revisão e bateria.
-  - [ ] E165b, retenção de tarefas no menu da bandeja, revisão e bateria.
-  - [ ] Preparo da v0.51.0, empacotamento, revisão e bateria.
+- [ ] **v0.51.0** — E164, carga de 50 mil. E165, ensaio de uso prolongado. E165b, memória da bandeja. E165c, Favoritos no Linux. E165d, acionamento da bandeja no teste. E165e, leitura da janela após fechar.
+  - [x] Base da v0.51.0, desenho e bateria.
+  - [x] E164, carga de 50 mil, contraprovas, revisão e bateria.
+  - [x] E165, uso prolongado, contraprovas, revisão e bateria.
+  - [x] E165b, retenção de tarefas no menu da bandeja, revisão e bateria.
+  - [x] E165c, Favoritos no Linux, contraprovas, revisão e bateria.
+  - [x] E165d, acionamento da bandeja no teste, contraprovas, revisão e bateria.
+  - [x] E165e, leitura da janela após fechar, contraprovas, revisão e bateria.
+  - [x] Preparo da v0.51.0, empacotamento, revisão e bateria.
   - [ ] R51, CI, publicação, conferência pública e registro dos resumos.
 - [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final.
   - [ ] Base da v0.52.0, desenho e bateria.

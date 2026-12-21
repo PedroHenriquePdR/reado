@@ -134,7 +134,7 @@ jobs:
           TZ: America/Sao_Paulo
         run: xvfb-run -a npx playwright test
 
-      - name: Performance tests 10k and 25k tasks (Linux)
+      - name: Performance tests 10k, 25k and 50k tasks (Linux)
         if: runner.os == 'Linux'
         shell: bash
         env:
@@ -183,7 +183,7 @@ jobs:
           node -e "const b=require(process.env.RUNNER_TEMP + '/todoist-import-check.json'); if (!b.tables.tasks.some(t => t.content === 'Tarefa importada')) process.exit(1); if (!b.tables.sections.some(s => s.name === 'Importado')) process.exit(1)"
 
       - name: Instalação e atualização do ReaDo com o instalador da tag
-        if: runner.os == 'Windows' && github.event_name == 'push' && github.repository == 'PedroHenriquePdR/reado' && github.ref == 'refs/tags/v0.50.0'
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.repository == 'PedroHenriquePdR/reado' && github.ref == 'refs/tags/v0.51.0'
         run: node scripts/check-windows-install.mjs
 
       # Plan E37i (decision 17): the E2E subset tagged @windows runs on the

@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["playwright.config.ts", "playwright.perf.config.ts", "playwright.memory.config.ts", "e2e/**/*.ts"]
+  "include": ["playwright.config.ts", "playwright.perf.config.ts", "playwright.memory.config.ts", "playwright.endurance.config.ts", "e2e/**/*.ts"]
 }

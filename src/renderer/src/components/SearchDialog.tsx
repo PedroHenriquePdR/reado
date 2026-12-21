@@ -18,6 +18,7 @@ import styles from './SearchDialog.module.css'
 
 interface Entry {
   key: string
+  taskId?: string
   section: string
   icon: React.ReactNode
   title: React.ReactNode
@@ -178,6 +179,7 @@ export function SearchDialog(): React.JSX.Element | null {
       const project = item.projectId ? projects.find((entry) => entry.id === item.projectId) : undefined
       return {
         key: `task:${item.id}`,
+        taskId: item.id,
         section: inCompleted ? t('quickFind.completed') : t('quickFind.tasks'),
         icon: item.isCompleted ? <CheckCircle2 size={16} /> : <Circle size={16} />,
         title: highlight(item.content, text),
@@ -459,6 +461,7 @@ export function SearchDialog(): React.JSX.Element | null {
                   key={entry.key}
                   id={`${resultsId}-${index}`}
                   role="option"
+                  data-result-task-id={entry.taskId}
                   aria-selected={active === entry}
                   data-keyboard={(active === entry && keyboard) || undefined}
                   className={styles.result}
