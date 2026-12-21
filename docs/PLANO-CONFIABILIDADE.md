@@ -1,16 +1,49 @@
 # Confiabilidade e planejamento do ReaDo
 
-Ciclo da v0.47.1 à v0.52.0, iniciado em 20/12/2026. Datas no horário de
-São Paulo. A [lista de execução](#todolist) distingue correções comprovadas,
-publicação e trabalho futuro. A [visão geral](PLANO.md) mantém o histórico.
+As seis versões deste ciclo foram publicadas em 20 e 21/12/2026. As
+datas seguem o horário de São Paulo. A [lista de execução](#todolist)
+reúne as etapas e as entregas. A [visão geral](PLANO.md) mantém o histórico.
 
 ## Objetivo e limites
 
-Na v0.47.1, quem faz uma cópia precisa saber se pode contar com ela, inclusive
-quando faltam anexos. As próximas versões acrescentam a prévia da recuperação,
-a carga do dia, o tempo de foco e provas de uso prolongado. A comparação final
-com o Todoist parte de diferenças medidas. O ReaDo continua local, sem conta,
-telemetria ou sincronização. A interface não faz chamadas de rede.
+Desde a v0.47.1, se faltar um anexo no backup automático, o ReaDo avisa,
+salva uma cópia parcial e preserva as completas. As cinco versões seguintes
+acrescentaram a prévia da recuperação, a carga do dia, o tempo de foco,
+as provas de uso prolongado e os ajustes de teclado e restauração.
+A comparação da interface usou medições anônimas de etapas anteriores.
+O ReaDo continua local, sem conta, telemetria ou sincronização. A
+interface não faz chamadas de rede.
+
+### Resultado das cinco versões após a v0.47.1
+
+O quadro mostra uma execução por versão no Linux do Build da tag. A
+contagem de unidade e banco inclui os cinco fusos. Cada publicação tem 11
+arquivos de distribuição e uma lista de resumos. Conferi os 60 anexos
+públicos e as 15 atualizações de instalador no Windows descartável, três
+por par de versões.
+
+| Versão | Entrega | Esquema | Unidade e banco | Interface | Arquivos |
+|---|---|---:|---:|---:|---|
+| [v0.48.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.48.0) | Conferir antes de restaurar ou mesclar uma cópia | 25 | 7.080 | 1.075 | [SHA-256](SHA256SUMS-v0.48.0.txt) |
+| [v0.49.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.49.0) | Consultar carga e conflitos no dia | 25 | 7.155 | 1.092 | [SHA-256](SHA256SUMS-v0.49.0.txt) |
+| [v0.50.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.50.0) | Medir o tempo de foco e consultar o relatório | 25 → 26 | 7.350 | 1.119 | [SHA-256](SHA256SUMS-v0.50.0.txt) |
+| [v0.51.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.51.0) | Reduzir a memória retida pela bandeja e medir até 50 mil tarefas | 26 | 7.365 | 1.124 | [SHA-256](SHA256SUMS-v0.51.0.txt) |
+| [v0.52.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.52.0) | Recuperar o foco na barra e nos menus e separar novos arquivamentos no mesmo milissegundo | 26 | 7.425 | 1.142 | [SHA-256](SHA256SUMS-v0.52.0.txt) |
+
+Para atualizar da v0.49.0 ou de uma versão anterior, guarde um JSON
+completo da versão anterior antes de abrir o perfil no aplicativo
+atualizado. A migração para o esquema 26 pode prosseguir se a gravação da
+cópia prévia falhar. Até a v0.47.0 um anexo podia faltar sem gerar aviso.
+Confira os arquivos. O [ensaio no
+Linux](#atualização-direta-no-linux-com-a-versão-publicada) inclui o
+retorno ao esquema 25 em outro perfil.
+
+Faltam a comparação com a interface atual do Todoist sem rede e o [aceite
+físico](manual-test-matrix.md). No Linux, renomear repetidamente o próprio
+favorito ainda retém itens do menu nativo. Os [resultados de
+memória](performance.md) separam esse caso das edições de tarefas. A
+assinatura e a revisão de conta seguem nos [marcos M8 e
+M10](MILESTONES.md).
 
 ### Decisões do mantenedor
 
@@ -2925,6 +2958,255 @@ de busca 13 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
 Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 2.104 ms, a leitura
 inicial 500 ms, a busca 33 ms, a reordenação 888 ms e o desfazer 715 ms.
 
+### Publicação da v0.52.0
+
+O [PR #70](https://github.com/PedroHenriquePdR/reado/pull/70) passou nas
+quatro verificações do CI, na
+[branch](https://github.com/PedroHenriquePdR/reado/actions/runs/50874010038)
+e no
+[PR](https://github.com/PedroHenriquePdR/reado/actions/runs/50874018371).
+O merge `a3ce301` e o commit `eeae0e2` do preparo têm a mesma árvore. A
+tag anotada `v0.52.0` aponta para o merge. Os Builds da
+[main](https://github.com/PedroHenriquePdR/reado/actions/runs/50882327060)
+e da
+[tag](https://github.com/PedroHenriquePdR/reado/actions/runs/50882349259)
+passaram em Linux, Windows e macOS. As quatro execuções passaram na
+primeira tentativa.
+
+Cada sistema executou 22 provas dos scripts e 7.425 testes de unidade e
+banco. No Linux passaram os 1.142 testes de interface sem repetição. Na
+ordem acima, levaram 33,1 min, 39,3 min, 36,7 min e 33,7 min. Cada Build
+também passou nas quatro provas de desempenho. Na tag, o Windows passou
+nos 10 cenários específicos.
+
+O instalador atualizou da v0.51.0 para a v0.52.0 no Windows descartável da
+branch, do PR e da tag. As três execuções conferiram os resumos dos dois
+instaladores, o Registro, os pacotes, os esquemas do banco, a integridade,
+os vínculos e os dados das seis tabelas da amostra. A sessão de foco
+sintética permaneceu idêntica no esquema 26. A validação em máquina física
+continua no M7.
+
+#### Distribuição da v0.52.0
+
+O Build da tag forneceu três ZIPs, Linux `17474873681`, Windows
+`17474331262`, macOS `17472238801`. Na simulação e na segunda
+transferência, conferi origem, execução, commit, tamanho, SHA-256 e
+conteúdo. Os 12 arquivos e as notas coincidiram. O Debian da tag passou
+nos 84 cenários selecionados e nas quatro provas de desempenho antes do
+envio.
+
+No rascunho `491814320`, conferi cada anexo pelo nome, tamanho e SHA-256
+durante o envio sequencial. Depois da [publicação da
+v0.52.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.52.0),
+baixei os 12 arquivos. Todos coincidiram com as duas leituras do Build. A
+lista dos [11 SHA-256](SHA256SUMS-v0.52.0.txt) é a mesma no GitHub e no
+repositório. Também conferi os cinco downloads do README sem autenticação,
+com a lista inteira e os primeiros 4.096 bytes de cada instalador.
+
+Os três manifestos de atualização e os quatro mapas passaram com 25.791
+blocos. Os controles recusaram 12 mudanças nos mapas e 30 nos manifestos,
+em memória. Comparei o conteúdo dos cinco pacotes antes e depois de
+publicar. Conferi o módulo SQLite e o executável de cada arquitetura, o
+manifesto, o atualizador 6.8.11 com semver 7.8.6 e as saídas do
+compilador. O Windows coincidiu com a compilação local em CRLF nos
+arquivos CSS e HTML. Linux e macOS coincidiram com a compilação em LF.
+
+Na cópia de controle, alterei as quebras de linha dos 67 arquivos CSS e
+HTML. Dos 12 arquivos gerados, nove permaneceram idênticos. As diferenças
+nos outros três se limitaram às quebras de linha, às referências aos nomes
+dos arquivos gerados e a 989 identificadores de estilos. Conferi a
+correspondência de cada identificador entre o CSS e o JavaScript. Para
+conferir os pacotes, comparei os bytes com a saída local em CRLF para o
+Windows e em LF para Linux e macOS.
+
+| Pacote | Entradas internas | Externas | Saídas do compilador |
+|---|---:|---:|---:|
+| `ReaDo-0.52.0-x86_64.AppImage` | 10.077 | 60 | 12 |
+| `ReaDo-0.52.0-amd64.deb` | 10.077 | 60 | 12 |
+| `ReaDo-0.52.0-x64.exe` | 10.077 | 70 | 12 |
+| `ReaDo-0.52.0-arm64.zip` | 10.077 | 60 | 12 |
+| `ReaDo-0.52.0-arm64.dmg` | 10.077 | 60 | 12 |
+
+#### Recuperação no Debian público da v0.52.0
+
+Em perfil sintético, combinei a agenda de backups com o relógio de foco.
+Com retenção de uma cópia por categoria, a nova parcial substituiu a
+anterior e preservou a completa. Confirmei a volta de todos os anexos
+depois de repor os bytes no mesmo local. A saída com código 27 simula o
+encerramento do app sem a pausa de saída normal.
+
+O relógio gravou 14.625 e 29.640 ms. Quando a aplicação saiu com código
+27, a leitura em memória já indicava 30.929 ms. Ao reabrir, a sessão
+estava em pausa com 29.640 ms. Depois de retomar e sair pelo fluxo normal,
+ficaram 31.111 ms. As duas parciais registraram 4.881 e 15.445 ms.
+Restaurei cada uma em um novo perfil. Ambas preservaram os dois anexos
+disponíveis e trouxeram a sessão encerrada com o tempo correspondente. A
+cópia completa permaneceu intacta e restaurou os três anexos.
+
+Repeti o percurso da tarefa em conflito até o relatório. Usei a API do
+aplicativo para solicitar a cópia e a pausa e simulei a seleção do
+arquivo. As demais verificações combinaram a interface e a leitura do
+SQLite.
+
+Em um segundo percurso, abri pelo teclado uma das duas tarefas em
+conflito. A carga continuou com 70 minutos de previsão, 50 de tempo
+ocupado e 20 em conflito. Iniciei o foco nos detalhes e gravei a cópia aos
+1.365 ms. A prévia avisou sobre a gravação periódica e perdeu a validade
+após o registro de 14.420 ms. O ReaDo recusou a confirmação e preservou os
+dados e as cópias prévias. Após a pausa e uma nova conferência, a
+restauração conservou os 15.205 ms locais na cópia de segurança. A sessão
+do arquivo entrou encerrada com 1.365 ms. O relatório mostrou a tarefa, a
+estimativa de 40 minutos e a duração recuperada em segundos.
+
+No controle com o foco ainda em andamento, confirmei antes da primeira
+gravação periódica. O banco tinha zero milissegundos e a leitura ao vivo
+já mostrava 1.582 ms. O ReaDo aceitou a prévia, guardou 1.596 ms na
+cópia de segurança e restaurou os 1.353 ms do arquivo.
+
+#### Atualização direta no Linux com a versão publicada
+
+Repeti o salto direto da v0.47.1 à v0.52.0 com os dois pacotes Debian
+públicos. Conferi o esquema, a integridade, sete tabelas, os vínculos e os
+bytes de três anexos, inclusive um de tamanho zero. O esquema passou de 25
+para 26. A v0.47.1 recusou abrir o banco atualizado e recusou importar ou
+mesclar o JSON do esquema 26. O banco e as cópias existentes ficaram
+intactos. Restaurei a exportação do esquema 25 em outro perfil com a
+v0.47.1 e importei a do esquema 26 na v0.52.0.
+
+Provoquei uma colisão de nome ao criar o índice de foco. A migração parou
+e o perfil reabriu na v0.47.1, sem tabela parcial. Em outro perfil, ocupei
+o destino da cópia prévia com um arquivo. A migração prosseguiu e
+preservou esse arquivo. Por isso é importante guardar o JSON completo
+antes de atualizar.
+
+#### Debian público da v0.52.0
+
+Em tela virtual sem rede, atualizei três perfis sintéticos da v0.51.0. As
+nove leituras por linha de comando em português e inglês, com São Paulo,
+UTC e Kiritimati, confirmaram as tabelas, os vínculos e a integridade. Os
+14 cenários de exibição cobriram seis tamanhos e quatro escalas emuladas,
+num total de 336 combinações. Os três perfis preservaram o esquema 26 e
+uma sessão sintética já encerrada de 60 segundos em cada perfil. Passaram
+os 84 cenários selecionados, incluindo os três de arquivamento e os quatro
+sobre a escolha rápida no menu de filtros. Em ambos os temas e idiomas,
+conferi outras 192 combinações de teclado. As 48 varreduras com axe
+cobriram larguras de 600, 751 e 1440 px na escala 1. O critério foi a
+ausência de violações graves ou críticas.
+
+Em 21 aberturas adicionais, relacionei cada leitura ao caminho, à versão e
+ao SHA-256 do arquivo interno. Conferi os 24 casos do título nas seis
+janelas e nas duas condições de rolagem. As seis reduções de 1440 para 600
+px e os quatro casos de 751 para 750 devolveram o teclado ao botão de
+abertura. Nos 18 controles, o foco voltou à origem. Os testes de Busca e a
+fonte Noto Sans Bold mantiveram os resultados do preparo. Repeti os 16
+percursos com a própria janela do Electron em tela virtual na escala 1. Os
+oito casos de redução e os oito controles passaram.
+
+Repeti a troca de cópias entre os dois pacotes Debian públicos da v0.51.0
+e da v0.52.0. Em ambos os sentidos, restaurei e mesclei o JSON em perfis
+novos e vazios. Na v0.51.0, criei cinco grupos em milissegundos distintos.
+Na v0.52.0, criei os cinco no mesmo milissegundo. Em cada teste, comparei
+os vínculos e as marcas de dois projetos, uma seção e cinco tarefas no
+banco e nas exportações. Após as cinco restaurações individuais pela API
+em cada caso, conferi a hierarquia, a integridade do banco e os arquivos
+originais.
+
+Antes e depois de publicar, conferi mais uma vez as 33 mil datas de teste
+no processo principal e no da janela do Debian da v0.52.0. O milissegundo
+permaneceu intacto.
+
+No perfil que passou pelos seis pacotes Debian públicos desde a v0.47.1,
+finalizei em inglês e no fuso de Kiritimati a sessão pausada na v0.50.0. O
+identificador, a duração de 1.356 ms e o dia registrado se mantiveram.
+Conferi as 21 exportações desse percurso e nove perfis restaurados
+separadamente, seis a partir da cópia completa e três a partir das
+parciais. Os dados das sete tabelas da amostra, as dez referências
+externas e as seis preferências coincidiram. As recuperações preservaram
+os três anexos da cópia completa e os dois da parcial. A única cópia
+prévia do esquema 25 correspondia ao perfil da v0.49.0.
+
+Para simular uma ausência, a amostra da v0.47.1 apontava para um arquivo
+inexistente. O original de 22 bytes ficou na pasta de anexos. Após a
+revisão, conferi o conteúdo dele, os caminhos de cada perfil e os
+metadados. Em memória, o verificador recusou o caminho de outro perfil com
+os mesmos bytes, um tamanho incorreto e uma divergência de conteúdo.
+
+Com o temporizador normal de 300 ms, o menu nativo acompanhou 120 trocas de
+idioma em três perfis na tag e outras 120 depois da publicação. Conferi o
+idioma gravado, o atributo da página, os textos do menu e a ausência de
+avisos de atualização da bandeja.
+
+O comando `npm run test:memory` mediu cinco aberturas por volume no Debian
+publicado. A tabela apresenta medianas e os extremos do tempo de abertura.
+O PSS distribui a memória compartilhada pelos processos. O RSS pode
+contá-la várias vezes.
+
+| Tarefas | Abertura (ms) | Mín. a máx. (ms) | PSS (KiB) | RSS (KiB) | PSS da janela (KiB) | Linhas | Elementos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 1.193 | 1.139 a 1.292 | 445.849 | 746.008 | 205.876 | 200 | 9.390 |
+| 25.000 | 1.410 | 1.381 a 1.417 | 542.600 | 842.256 | 240.163 | 200 | 9.390 |
+| 50.000 | 1.794 | 1.782 a 1.819 | 627.949 | 926.992 | 272.421 | 200 | 9.390 |
+
+Também comparei os dois Debians públicos pelo [protocolo do
+E154](PLANO-INTERACOES.md#comparação-com-alternância-de-versões). Cada
+volume usou a mesma massa nos dois aplicativos, com 4 mil tarefas na
+Entrada e 200 linhas na tela. Conferi os bytes da massa, os totais e a
+versão informada pelo aplicativo. Alternei a ordem em oito pares por
+volume, sempre em perfis novos. As colunas de versão mostram as medianas.
+Para a diferença, calculei a v0.52.0 menos a v0.51.0 dentro de cada par e
+tomei a mediana.
+
+| Tarefas | Medida | v0.51.0 | v0.52.0 | Diferença por par | Faixa das diferenças | Aumento em quantos pares |
+|---:|---|---:|---:|---:|---:|---:|
+| 10.000 | Abertura (ms) | 1.153 | 1.132 | −30,5 | −215 a +24 | 1 de 8 |
+| 10.000 | PSS total (KiB) | 445.105,5 | 448.541 | +3.153 | −2.682 a +16.370 | 6 de 8 |
+| 10.000 | PSS da janela (KiB) | 204.697 | 208.050 | +3.051,5 | −1.556 a +17.562 | 7 de 8 |
+| 25.000 | Abertura (ms) | 1.438,5 | 1.431 | +18 | −57 a +61 | 5 de 8 |
+| 25.000 | PSS total (KiB) | 545.421 | 543.614,5 | −1.513 | −7.622 a +23.090 | 3 de 8 |
+| 25.000 | PSS da janela (KiB) | 239.300,5 | 239.479,5 | −188,5 | −2.685 a +23.197 | 3 de 8 |
+| 50.000 | Abertura (ms) | 1.865,5 | 1.863,5 | −16,5 | −208 a +18 | 3 de 8 |
+| 50.000 | PSS total (KiB) | 626.133,5 | 627.501,5 | +1.738 | −1.447 a +11.971 | 6 de 8 |
+| 50.000 | PSS da janela (KiB) | 271.401 | 272.105,5 | −46,5 | −1.591 a +11.599 | 4 de 8 |
+
+As diferenças medianas de abertura por par foram de −30,5 ms com 10 mil
+tarefas, +18 ms com 25 mil e −16,5 ms com 50 mil. A versão mais rápida
+variou. No mesmo conjunto, o PSS total mudou +3.153, −1.513 e +1.738 KiB,
+respectivamente.
+
+Com 10 mil tarefas, a janela da v0.52.0 consumiu mais memória em sete dos
+oito pares. A diferença mediana foi de +3.051,5 KiB. Fiz oito novos pares
+com esse volume, agora começando pela v0.52.0 e alternando a ordem.
+Conferi a versão de cada aplicativo, o caminho do executável, o SHA-256
+do `app.asar`, os bytes do JSON de entrada e os totais importados de
+10 mil tarefas, 4 mil delas na Entrada. Registrei a memória 1,5 s, 8 s
+e 16 s depois de ver a primeira tarefa. As leituras terminaram até 67 ms
+depois de cada alvo. Mantive a janela ociosa até a última leitura, com
+200 linhas e 9.390 elementos.
+
+Em cada instante da nova série, o PSS da janela da v0.52.0 foi maior
+em quatro dos oito pares. As diferenças medianas foram de +668,5, +618,5
+e +654 KiB. Aos 16 s, a faixa foi de −12.873 a +14.816 KiB e a diferença
+mediana de PSS total ficou em +758,5 KiB. A diferença de cerca de 3 MiB da
+primeira série não se repetiu. Essas medições cobrem a abertura e os
+primeiros segundos. Os [ensaios de uma hora](performance.md) compararam a
+v0.50.0 com a v0.51.0.
+
+#### Desempenho no Debian da v0.52.0
+
+Rodei as quatro provas de desempenho antes e depois de publicar. Conferi o
+SHA-256 do arquivo `app.asar` nas duas execuções. O quadro mostra as duas
+maiores bases, sempre com 4 mil tarefas na Entrada e 200 linhas montadas.
+Os tempos estão em milissegundos. Após soltar é parte do tempo de
+arrastar. As linhas mostram duas execuções do mesmo pacote e ajudam a ver
+quanto as medidas variam.
+
+| Série | Tarefas | Geração | Importação | Primeira linha | Leitura pela API | Busca | Arrastar | Após soltar | Desfazer | Elementos |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Tag | 25.000 | 164 | 682 | 1.412 | 220 | 24 | 685 | 101 | 438 | 9.390 |
+| Tag | 50.000 | 266 | 1.025 | 1.791 | 437 | 33 | 784 | 170 | 692 | 9.390 |
+| Público | 25.000 | 161 | 691 | 1.408 | 232 | 18 | 748 | 115 | 464 | 9.390 |
+| Público | 50.000 | 299 | 1.085 | 1.824 | 473 | 28 | 839 | 185 | 677 | 9.390 |
+
 ## Critérios de fechamento
 
 Cada versão repete a bateria, o preparo e as conferências de distribuição
@@ -2989,11 +3271,11 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] E165e, leitura da janela após fechar, contraprovas, revisão e bateria.
   - [x] Preparo da v0.51.0, empacotamento, revisão e bateria.
   - [x] R51, CI, publicação, conferência pública e registro dos resumos.
-- [ ] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final. E167b, independência dos arquivamentos. E167c, foco ao escolher um comando do menu.
+- [x] **v0.52.0** — E166, referência. E167, ajustes comprovados e matriz final. E167b, independência dos arquivamentos. E167c, foco ao escolher um comando do menu.
   - [x] Base da v0.52.0, desenho e bateria.
   - [x] E166, medições anônimas, contraprovas, revisão e bateria.
   - [x] E167, ajustes comprovados e matriz final, contraprovas, revisão e bateria.
   - [x] E167b, arquivamentos no mesmo milissegundo, contraprovas, revisão e bateria.
   - [x] E167c, foco ao escolher um comando do menu, contraprovas, revisão e bateria.
   - [x] Preparo da v0.52.0, empacotamento, revisão e bateria.
-  - [ ] R52, CI, publicação, conferência pública e registro dos resumos.
+  - [x] R52, CI, publicação, conferência pública e registro dos resumos.
