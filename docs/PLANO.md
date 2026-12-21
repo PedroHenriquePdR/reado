@@ -2,11 +2,12 @@
 
 ## Estado atual
 
-A última versão publicada é a **v0.49.0**, de 20/12/2026. Hoje e Em breve
-mostram a previsão, os intervalos ocupados e o tempo em conflito. O
-Calendário inclui as projeções quando estão visíveis. Os [11 arquivos da
-versão](SHA256SUMS-v0.49.0.txt) passaram na conferência. A etapa seguinte
-é acompanhar o tempo de foco na v0.50.0.
+A última versão publicada é a **v0.50.0**, de 20/12/2026. As sessões de
+foco funcionam entre janelas e o relatório compara as estimativas com o
+tempo registrado por tarefa e período. A primeira abertura migra o perfil
+para o esquema 26. Os [11 arquivos da versão](SHA256SUMS-v0.50.0.txt)
+passaram na conferência. A v0.51.0 vai medir o uso prolongado e o
+desempenho com 50 mil tarefas.
 
 - [Cópias confiáveis na v0.47.1 e planejamento até a v0.52.0](PLANO-CONFIABILIDADE.md)
 
@@ -1439,3 +1440,4 @@ Prova específica do hotfix v0.3.1:
   - **Bateria.** Passaram os tipos, as 22 provas dos scripts, 7.350 testes de unidade e banco em cinco fusos, os catálogos, a auditoria offline antes e depois do pacote e a geração do Linux. Os 1.119 cenários de interface passaram sem repetição na execução completa em 37,3 minutos. As três provas de desempenho passaram em 12,8 segundos. Com 10 mil tarefas, a abertura levou 1.130 ms e a busca, 10 ms. O Painel com 2 mil cartões levou 52 ms. Com 25 mil tarefas, a abertura levou 1.393 ms, a leitura inicial 225 ms e a troca de busca 19 ms. A primeira tela tinha 140 linhas e 6.762 elementos no DOM.
 - [x] Preparo da v0.50.0, commit `chore: preparo da release v0.50.0`. Atualizei o teste de instalação da v0.49.0 para a v0.50.0. As três migrações de ensaio preservaram os vínculos e as cópias do banco anterior. Documentei como guardar um JSON completo com os anexos antes de atualizar. As capturas mostram a carga do dia e os controles de foco.
   - **Bateria.** Passaram os tipos, as 22 provas dos scripts, 7.350 testes de unidade e banco em cinco fusos, os catálogos, a auditoria offline antes e depois do pacote e a geração do Linux. Os 1.119 cenários de interface passaram sem repetição na execução completa em 36,9 minutos. As três provas de desempenho passaram em 14,8 segundos. Com 10 mil tarefas, a abertura levou 1.363 ms e a busca, 23 ms. O Painel com 2 mil cartões levou 73 ms. Com 25 mil tarefas, a abertura levou 1.695 ms, a leitura inicial 238 ms e a troca de busca 20 ms. A primeira tela tinha 60 linhas e 6.762 elementos no DOM. As contraprovas distinguem a recusa do banco novo, a do JSON de esquema superior e a falha ao criar o índice. A primeira verificação aceitava um arquivo ausente pelo motivo errado. Corrigi e reconferi as duas operações na revisão independente. A suspensão real ainda integra o M7.
+- [x] R50, [publicação da v0.50.0](https://github.com/PedroHenriquePdR/reado/releases/tag/v0.50.0) em 20/12/2026. O [PR #64](https://github.com/PedroHenriquePdR/reado/pull/64) passou nas quatro verificações. Merge `e23e225`, tag anotada e Builds da main e da tag aprovados nos três sistemas. As três atualizações desde a v0.49.0 passaram no Windows descartável. Conferi os 12 anexos, os [11 SHA-256](SHA256SUMS-v0.50.0.txt), os cinco pacotes, os manifestos e os quatro mapas com 25.672 blocos. Repeti a atualização de perfis e as provas de interface no Debian publicado. O [registro da versão](PLANO-CONFIABILIDADE.md#publicação-da-v0500) inclui as contraprovas e as medições de abertura e memória. M7, M8 e M10 continuam em aberto.
