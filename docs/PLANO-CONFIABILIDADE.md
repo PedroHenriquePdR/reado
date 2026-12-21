@@ -1961,6 +1961,81 @@ de busca 13 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
 Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 1.779 ms, a leitura
 inicial 458 ms, a busca 30 ms, a reordenação 777 ms e o desfazer 663 ms.
 
+### Revisão e contraprovas do E165b
+
+#### Da medição ao ajuste
+
+Nos dois primeiros ensaios, o processo principal cresceu cerca de 25 MiB
+entre o primeiro e o último bloco. A janela principal continuava com
+9.390 elementos e o total voltava a quatro processos. Separei as
+operações em perfis novos, sempre com as mesmas 25 mil tarefas. Houve
+72 repetições por grupo de janelas, leitura inicial e edição com desfazer,
+além do controle em repouso. No grupo de busca e foco, houve 36.
+Fiz mais duas leituras, após 12 e mais 15 segundos sem nova ação.
+Na última, a memória em uso no heap JavaScript do processo principal
+chegava a 60,6 MiB no grupo de edição e ficava entre 17,0 e 18,4 MiB
+nos demais.
+
+Uma prova separada com dados sintéticos registrou os objetos acessíveis
+ao motor. Ela interfere na coleta de lixo e ficou fora dos tempos de uso
+normal. A primeira edição do ensaio trabalha com uma tarefa sem data.
+A bandeja não a exibe. Ainda assim, editar e desfazer podia recriar o
+menu. Um comando nativo de clique mantinha o contexto de
+`buildTrayTemplate`, que por sua vez continha as listas de atrasadas e
+de hoje. Mesmo uma tarefa bem depois da décima posição seguia acessível.
+Na amostra inicial havia 6.516 objetos de tarefas. Após seis ciclos
+havia 45.612. Após 24, 175.932.
+
+Passei a separar os itens que entram no menu e o total antes de construir
+os comandos. A comparação conserva a identidade de cada ação e o título
+visível. A instalação bem-sucedida confirma o estado. Se o usuário
+acionar Manter na bandeja, a marca já pode ter mudado no sistema. O
+ReaDo invalida o estado e confere novamente a preferência mesmo que ela
+volte ao valor anterior antes da atualização.
+
+#### Revisão independente e controles
+
+- A revisão do desenho identificou duas provas que usavam uma tarefa
+  sem data para forçar o menu e o risco de reverter a opção de bandeja
+  durante os 300 ms de espera. As duas provas agora criam tarefas
+  atrasadas. O teste novo controla a espera e usa o menu nativo no Linux.
+- No pacote anterior ao ajuste, uma tarefa sem vencimento produziu duas
+  montagens onde se esperava uma. Os controles de falha de instalação
+  e troca de preferência passaram. A primeira escrita da preferência
+  no ensaio usou a forma errada do pedido. Corrigi o campo `patch`
+  antes de considerar o resultado.
+- A criação direta pela API não renovava a lista da janela de origem.
+  O comando do menu enviava o ID correto, mas a janela ainda desconhecia
+  a tarefa. Recarreguei a lista antes de clicar. Por sugestão da revisão,
+  conferi o ID tanto no evento quanto nos detalhes.
+- Em três controles no mesmo pacote de teste, fixei o ID, confirmei o
+  estado antes de uma instalação que falhou e omiti a invalidação do
+  checkbox. Cada cenário detectou a falha correspondente. Na versão
+  correta, os três passaram em quatro repetições, incluindo a mudança de
+  11 para 12 e depois dez tarefas, a entrada da tarefa antes oculta e a
+  saída de Ver todas.
+- Alterar a navegação de Ver todas para Entrada e cortar os favoritos
+  no décimo gerou as duas falhas esperadas em cada um dos cinco fusos.
+  Na versão corrigida, passaram os 40 testes selecionados de unidade.
+  A revisão independente reconferiu o resultado.
+
+Os [dados de desempenho](performance.md) separam as provas de retenção
+das novas execuções de uma hora. A validação física de posição, clique
+e comportamento da bandeja em cada sistema continua no M7.
+
+#### Bateria do E165b
+
+Passaram os tipos, as 22 provas dos scripts, 7.365 testes de unidade e
+banco em cinco fusos, os catálogos, a auditoria offline antes e depois do
+pacote e a geração do Linux. Os 1.122 cenários de interface passaram sem
+repetição na execução completa em 35,1 minutos. As quatro provas de
+desempenho passaram em 28,8 segundos. Com 10 mil tarefas, a abertura levou
+1.418 ms e a busca, 16 ms. O Painel com 2 mil cartões levou 92 ms. Com 25
+mil tarefas, a abertura levou 1.610 ms, a leitura inicial 265 ms e a troca
+de busca 29 ms. A primeira tela tinha 200 linhas e 9.390 elementos no DOM.
+Com 50 mil tarefas, 4 mil na Entrada, a abertura levou 2.248 ms, a leitura
+inicial 520 ms, a busca 26 ms, a reordenação 839 ms e o desfazer 908 ms.
+
 ## v0.52.0 — Comparação visual e de interação
 
 **E166, medir.** Conforme o [roteiro das sondas](../scripts/sondas/README.md),
@@ -2041,7 +2116,7 @@ da conta do M10 continuam separados da entrega de produto.
   - [x] Base da v0.51.0, desenho e bateria.
   - [x] E164, carga de 50 mil, contraprovas, revisão e bateria.
   - [x] E165, uso prolongado, contraprovas, revisão e bateria.
-  - [ ] E165b, retenção de tarefas no menu da bandeja, revisão e bateria.
+  - [x] E165b, retenção de tarefas no menu da bandeja, revisão e bateria.
   - [ ] E165c, Favoritos no Linux, contraprovas, revisão e bateria.
   - [ ] Preparo da v0.51.0, empacotamento, revisão e bateria.
   - [ ] R51, CI, publicação, conferência pública e registro dos resumos.

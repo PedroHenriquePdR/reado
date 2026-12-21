@@ -318,7 +318,7 @@ test('E154: sem ícone de bandeja a janela principal pode encerrar', async () =>
       }
     })
     await h.page.evaluate(async () => {
-      const r = await (window as unknown as { rea: DesktopApi }).rea.tasks.create({ content: 'Atualizar a bandeja' })
+      const r = await (window as unknown as { rea: DesktopApi }).rea.tasks.create({ content: 'Atualizar a bandeja', dueDate: '2025-01-10' })
       if (!r.ok) throw new Error(r.error)
     })
     await expect.poll(() => h.app.evaluate(() =>
@@ -569,7 +569,7 @@ test('E154: Manter na bandeja acompanha a troca feita no menu e em Configuraçõ
     const toggle = prefs.getByRole('button', { name: 'Ficar na bandeja ao fechar' })
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
     await h.page.evaluate(async () => {
-      const result = await (window as unknown as { rea: DesktopApi }).rea.tasks.create({ content: 'Conferir o menu' })
+      const result = await (window as unknown as { rea: DesktopApi }).rea.tasks.create({ content: 'Conferir o menu', dueDate: '2025-01-10' })
       if (!result.ok) throw new Error(result.error)
     })
     await expect.poll(trayChoice).toBe(true)

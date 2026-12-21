@@ -4,6 +4,10 @@ Todas as mudanças relevantes do ReaDo.
 
 ## [Não publicado]
 
+### Memória da bandeja (E165b)
+
+- Ao editar uma tarefa, o ReaDo mantém o menu da bandeja se os comandos continuarem iguais. O menu guarda os dados das dez tarefas que pode exibir e informa o total de Ver todas.
+
 ### Ensaio de uso prolongado (E165)
 
 - O novo comando `npm run test:endurance` acompanha uma hora de uso após o aquecimento. A prova alterna trabalho e repouso, verifica as janelas e confere os tempos registrados depois de reiniciar o aplicativo.

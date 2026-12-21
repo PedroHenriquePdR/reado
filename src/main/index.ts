@@ -28,7 +28,7 @@ import { onBackupChanged, stopAutoBackup } from './auto-backup'
 import { describeBackupIssue, recoveryNotice, type RecoveredBackup } from '@shared/backup'
 import { isAppError } from '@shared/errors'
 import { importTodoistFile } from './todoist-import'
-import { bootT, mainT } from './i18n'
+import { bootT, mainLanguage, mainT } from './i18n'
 import {
   describeTodoistSkipped,
   describeTodoistSummary,
@@ -39,7 +39,7 @@ import { getSetting, getSettings, setSetting, updateSettings } from './db/settin
 import { registerShortcuts, sameShortcut, type ShortcutStatus } from './shortcuts'
 import { composerBounds, restoreBounds, type WindowState } from './window-state'
 import { buildAppMenuTemplate, nextZoomLevel, type ZoomDirection } from './app-menu'
-import { buildTrayTemplate, priorityDotBitmap } from './tray-menu'
+import { buildTrayTemplate, priorityDotBitmap, trayMenuState, type TrayActions, type TrayMenuState } from './tray-menu'
 import { AUTOSTART_FILE_NAME, autostartDesktopEntry } from './autostart'
 import { listTasks } from './db/tasks'
 import { listProjects } from './db/projects'
@@ -420,64 +420,72 @@ function priorityIcon(priority: 1 | 2 | 3 | 4): Electron.NativeImage {
   return icon
 }
 
-/** The tray menu from the data (plan E51g), as the original's. */
-function buildTrayMenu(): Menu {
+let installedTray: TrayMenuState | null = null
+let trayTimer: NodeJS.Timeout | null = null
+let trayDay = ''
+
+const trayActions: TrayActions = {
+  open: () => showMainWindow(),
+  quickAdd: () => showQuickAdd(),
+  openTask: (id) => navigateMain({ type: 'task', id }),
+  navigate: (view) => navigateMain({ type: view }),
+  openFavorite: (kind, id) => navigateMain({ type: kind, id }),
+  preferences: () => {
+    showMainWindow()
+    sendToMain(EVENTS.openPreferences)
+  },
+  toggleStayInTray: () => {
+    // Electron already flipped the native checkbox. A second change before
+    // the debounce can restore the old preference without restoring the UI.
+    installedTray = null
+    try {
+      updateSettings({ stayInTray: !getSettings().stayInTray })
+    } finally {
+      broadcastTasksChanged()
+    }
+  },
+  quit: () => {
+    isQuitting = true
+    app.quit()
+  }
+}
+
+/** The tray menu from the data (plan E51g). */
+function currentTrayMenu(todayKey: string): TrayMenuState {
   const settings = getSettings()
-  const todayKey = formatDateKey(new Date())
   const open = listTasks()
     .filter((task) => !task.isCompleted)
     .map((task) => ({ task, key: taskDueDateKey(task) }))
     .filter((entry): entry is { task: (typeof entry)['task']; key: string } => entry.key !== null && entry.key <= todayKey)
     .sort((a, b) => a.task.priority - b.task.priority || a.key.localeCompare(b.key))
-  const toTray = ({ task }: { task: { id: string; content: string; priority: number } }) => ({
-    id: task.id,
-    content: task.content,
-    priority: (task.priority >= 1 && task.priority <= 4 ? task.priority : 4) as 1 | 2 | 3 | 4
-  })
   const favorites = [
     ...listProjects().filter((item) => item.isFavorite).map((item) => ({ kind: 'project' as const, id: item.id, name: item.name })),
     ...listLabels().filter((item) => item.isFavorite).map((item) => ({ kind: 'label' as const, id: item.id, name: `@${item.name}` })),
     ...listFilters().filter((item) => item.isFavorite).map((item) => ({ kind: 'filter' as const, id: item.id, name: item.name }))
   ]
-  return Menu.buildFromTemplate(
-    buildTrayTemplate({
-      t: mainT(),
-      version: app.getVersion(),
-      overdue: open.filter((entry) => entry.key < todayKey).map(toTray),
-      today: open.filter((entry) => entry.key === todayKey).map(toTray),
-      sidebarHidden: settings.sidebarHidden,
-      favorites,
-      stayInTray: settings.stayInTray,
-      showAppAccelerator: shortcutStatus.showApp,
-      quickAddAccelerator: shortcutStatus.quickAdd,
-      icon: priorityIcon,
-      actions: {
-        open: () => showMainWindow(),
-        quickAdd: () => showQuickAdd(),
-        openTask: (id) => navigateMain({ type: 'task', id }),
-        navigate: (view) => navigateMain({ type: view }),
-        openFavorite: (kind, id) => navigateMain({ type: kind, id }),
-        preferences: () => {
-          showMainWindow()
-          sendToMain(EVENTS.openPreferences)
-        },
-        toggleStayInTray: () => {
-          updateSettings({ stayInTray: !getSettings().stayInTray })
-          broadcastTasksChanged()
-        },
-        quit: () => {
-          isQuitting = true
-          app.quit()
-        }
-      }
-    })
-  )
+  return trayMenuState({
+    language: mainLanguage(),
+    overdue: open.filter(entry => entry.key < todayKey).map(entry => entry.task),
+    today: open.filter(entry => entry.key === todayKey).map(entry => entry.task),
+    sidebarHidden: settings.sidebarHidden,
+    favorites,
+    stayInTray: settings.stayInTray,
+    showAppAccelerator: shortcutStatus.showApp,
+    quickAddAccelerator: shortcutStatus.quickAdd
+  })
 }
 
-let trayTimer: NodeJS.Timeout | null = null
-let trayDay = ''
+function updateTrayMenu(target: Tray): void {
+  const todayKey = formatDateKey(new Date())
+  const next = currentTrayMenu(todayKey)
+  if (!isDeepStrictEqual(installedTray, next)) {
+    target.setContextMenu(Menu.buildFromTemplate(buildTrayTemplate(next, trayActions, priorityIcon)))
+    installedTray = next
+  }
+  trayDay = todayKey
+}
 
-/** Builds the tray menu again a moment after changes (many writes, one build). */
+/** Check once after a burst of writes. Rebuild only if menu items changed. */
 function refreshTray(): void {
   if (!hasTray()) return
   if (trayTimer) clearTimeout(trayTimer)
@@ -485,8 +493,7 @@ function refreshTray(): void {
     trayTimer = null
     if (!tray || tray.isDestroyed() || !isDatabaseInitialized()) return
     try {
-      trayDay = formatDateKey(new Date())
-      tray.setContextMenu(buildTrayMenu())
+      updateTrayMenu(tray)
     } catch (error) {
       console.warn('[main] could not build the tray menu:', error)
     }
@@ -535,8 +542,8 @@ function createTray(): void {
     }
     tray = new Tray(image.resize({ width: 18, height: 18 }))
     tray.setToolTip('ReaDo')
-    trayDay = formatDateKey(new Date())
-    tray.setContextMenu(buildTrayMenu())
+    installedTray = null
+    updateTrayMenu(tray)
     // At midnight "today" changes: build the menu again (plan E51g).
     setInterval(() => {
       if (formatDateKey(new Date()) !== trayDay) refreshTray()
